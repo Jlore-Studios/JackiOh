@@ -1,6 +1,6 @@
-//! #8 Mr. Vanilla (SPEC §8.1).
-//! No text on either face, so both Scripts are empty: the answer, not a placeholder. Made Radiant on the
-//! field, it swaps its stat layer in place (§5.2), keeping its damage.
+//! #8 Mr. Vanilla (SPEC §8.1, §10.4, §10.5).
+//! No text, so both Scripts are empty. Made Radiant on the field, it swaps its stat layer in place (§5.2).
+//! Its announce is part of the play (R448).
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +18,6 @@ mod tests {
 
     use crate::scenario;
 
-    /// The §10.4-computed keyword kinds.
     fn keyword_kinds(s: &Scenario, card: &CardInstance) -> Vec<String> {
         s.stats(card)
             .keywords
@@ -47,7 +46,6 @@ mod tests {
             s.expect_stats("core-008", json!({ "attack": 4, "health": 4, "maxHealth": 4 }));
             let vanilla = s.card("core-008").clone();
             assert_eq!(keyword_kinds(&s, &vanilla), Vec::<String>::new());
-            // No Cry and no trigger; its announce (§10.5 step 3a, R448) is part of the play.
             let types: Vec<&str> = s.last_events().iter().map(|event| event.event_type().as_str()).collect();
             assert_eq!(
                 types,
@@ -60,7 +58,6 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-008-sheepish",
                 "p1": { "hand": ["core-008"], "mana": 4 },
-                // #41 transforms the played Unit into a Sheep Token (§8.2).
                 "p2": { "backrow": ["core-041"], "field": ["core-020"] }
             }));
             let vanilla = s.card("core-008").clone();
@@ -83,7 +80,6 @@ mod tests {
         fn r275_the_radiant_face_is_a_12_12_with_no_keywords_its_stats_are_its_whole_upgrade() {
             let mut s = scenario(json!({
                 "seed": "core-008-radiant",
-                // #26 makes a chosen hand card Radiant (§8.2 row 26).
                 "p1": { "hand": ["core-026", "core-008"], "mana": 8 },
                 "p2": { "field": ["core-020"] }
             }));
@@ -100,8 +96,7 @@ mod tests {
         fn s5_2_made_radiant_on_the_field_it_takes_the_12_12_face_at_once_and_keeps_its_damage() {
             let mut s = scenario(json!({
                 "seed": "core-008-radiant-flip",
-                // Radiant #29 makes every hand card and permanent Radiant (§8.2 row 29); its cost 7 needs mana above
-                // the refresh (§2.3).
+                // Radiant #29 makes hand cards and permanents Radiant (§8.2 row 29); cost 7 needs mana above the refresh (§2.3).
                 "p1": {
                     "hand": [{ "def": GIGA, "radiant": true }, FILLER],
                     "field": [{ "def": "core-008", "damage": 3 }],

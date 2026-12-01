@@ -1,8 +1,5 @@
-//! C+ #57 Book of Stats (SPEC §8.7 row 57). (1) Spell, Book, Epic.
-//!   Base:    "Give a Unit +{buff}/+{buff}." — buff 5
-//!   Radiant: the same text, buff 10.
-//!   Engine:  "A target Unit on either side, declared at play (R81); a permanent buff (§10.4 layer 4).
-//!            Tunes: buff 5 ↑."
+//! C+ #57 Book of Stats (SPEC §8.7 row 57, R81, R656, §10.4).
+//! A target Unit on either side, declared at play (R81); a permanent buff (§10.4 layer 4).
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -26,24 +23,22 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 10 is its declared `buff`, which `param` reads.
+    // Same script: the Radiant face's 10 is its declared `buff`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #57 Book of Stats — SPEC §8.7 row 57, BUILD M9 Classic+ row C+ 57.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     const BOOK: &str = "classicplus-057";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FLOOD: &str = "core-017"; // Flood: bounce all Units
+    const FLOOD: &str = "core-017"; // Flood
     const FILLER: &str = "core-005";
 
     use crate::scenario;
 
-    /// The unit's instance id, or "" (which no card answers to).
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.unit(player, lane).map(|card| card.id).unwrap_or_default()
     }
@@ -55,7 +50,6 @@ mod tests {
         }))
     }
 
-    /// The instance ids `legalActions` offers Book of Stats as targets.
     fn offered(s: &Scenario) -> Vec<String> {
         pick::instance_ids(&s.play_targets(BOOK))
     }

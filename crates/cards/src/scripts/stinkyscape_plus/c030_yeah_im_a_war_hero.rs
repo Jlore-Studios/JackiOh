@@ -1,20 +1,14 @@
-//! SPEC §8.12 S+ #30 Yeah I'm a War Hero, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    (1) Field Spell: "Aura: The first card you draw each turn is replaced with a Warhero Token."
-//!   Radiant: "… replaced with a Radiant Warhero Token."
-//!
-//! Engine: the replacement is a draw hook (R3553002): `static_flags.warhero_draws` is the whole of
-//! it. `draw_one` reads it off the backrow before taking the turn's first draw and `add_to_hand`s
-//! the §8 index "T-warhero-token" token (§8.12's Engine cell: a hand card, never a summon), the
-//! library top staying for the next draw; a Radiant source mints a Radiant token. The engine owns
-//! R4 (a full hand burns the token), R3 (an empty library still fatigues) and the setup guard
-//! (§2.1). §3.2 makes the Field Spell public and permanent: destroying it ends the replacement.
+//! SPEC §8.12 S+ #30 Yeah I'm a War Hero (R1420, R3535000; R3553002, R3, R4, §2.1, §2.4, §3.2).
+//! A draw hook: `static_flags.warhero_draws`. `draw_one` reads it off the backrow before the turn's
+//! first draw and `add_to_hand`s the §8 "T-warhero-token" token (a hand card, never a summon), the
+//! library top staying; Radiant mints a Radiant token. The engine owns R4 (full hand burns it), R3
+//! (empty library fatigues) and the setup guard (§2.1). §3.2: destroying the Field Spell ends it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-030";
 
-/// R3553002: the first draw each turn is a Warhero Token card instead; the source card's face
-/// selects the base or Radiant token in the engine. Declares no numbers.
+/// R3553002: the first draw each turn is a Warhero Token; the source's face picks the token.
 fn war_hero() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -31,8 +25,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S+ #30 Yeah I'm a War Hero — SPEC §8.12 row S+ 30 (R3553002; R3, R4, §2.1, §2.4, §3.2).
-// The first draw each turn is a Warhero Token card; the library top stays.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,7 +65,6 @@ mod tests {
 
             s.start_turn();
 
-            // The token, not the Anchor: the library is untouched, top first.
             let tokens = warhero_tokens(&s, P1);
             assert_eq!(tokens.len(), 1);
             assert!(!tokens[0].radiant);
@@ -81,7 +72,6 @@ mod tests {
             assert_eq!(s.pile(P1, "library").len(), 2);
             s.expect_events(json!(["turnStarted", "drawn", "addedToHand"]));
 
-            // The skipped card is drawn next, in order.
             s.play(FILLER, json!({}));
             assert!(s.hand(P1).iter().any(|card| card.def_id == ANCHOR));
             assert!(s.pile(P1, "library").is_empty());
@@ -96,7 +86,6 @@ mod tests {
 
             s.play(FILLER, json!({}));
 
-            // Stockpile draws 2, both library cards in order; no second token.
             assert_eq!(warhero_tokens(&s, P1).len(), 1);
             assert!(s.pile(P1, "library").len() == 1);
         }
@@ -136,7 +125,6 @@ mod tests {
             s.expect_in_zone(ID, "graveyard");
             s.end_turn();
             s.end_turn();
-            // The next turn's first draw is the library top again.
             assert_eq!(warhero_tokens(&s, P1).len(), 1, "no new token");
             assert!(s.hand(P1).iter().any(|card| card.def_id == ANCHOR));
         }
@@ -149,11 +137,9 @@ mod tests {
                 "p2": { "hand": [FILLER], "library": [ANCHOR, FILLER] },
             }));
             s.end_turn();
-            // p2's turn start draws their library top, no token.
             assert!(warhero_tokens(&s, P2).is_empty());
             assert!(s.hand(P2).iter().any(|card| card.def_id == ANCHOR));
             s.end_turn();
-            // …while p1's own turn start replaces.
             assert_eq!(warhero_tokens(&s, P1).len(), 1);
         }
 

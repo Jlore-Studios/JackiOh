@@ -1,10 +1,8 @@
 //! FvH #78.1 Human Harbinger Prime (SPEC §8.14 row 78.1; §10.4, R64, R688, R1136000, R57, R1, R387, R923).
-//! C+ #46.1's shape with Human for Felinor. "Fill your board" is one `summon_copy` of itself per unit
-//! zone: each takes the leftmost empty, unlocked, unreserved zone (R64), else the leftmost empty Locked
-//! one (R688, R1136000), and fizzles once none is left. Copies are made per R57 (Radiant flag, buffs and
-//! granted keywords kept), run no Cry (R1) so nothing loops, and are not generation (R387). The aura
-//! (§10.4 layer 5) reaches its controller's other Human-tagged Units (tags now, R923), so every copy's
-//! aura lifts the others.
+//! C+ #46.1's shape with Human for Felinor. One `summon_copy` of itself per unit zone: the leftmost empty,
+//! unlocked, unreserved zone (R64), else the leftmost empty Locked one (R688, R1136000), fizzling once none
+//! is left. Copies per R57, no Cry (R1) so nothing loops, not generation (R387). The aura (§10.4 layer 5)
+//! reaches other Human-tagged Units (tags now, R923), so every copy lifts the others.
 
 use jackioh_engine::prelude::*;
 
@@ -36,13 +34,12 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // Same script on both faces: 12/12 is catalog data, +4/+4 its `aura`.
+    // Same script: 12/12 is catalog data, +4/+4 its `aura`.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-// FvH #78.1 Human Harbinger Prime — SPEC §8.14 row 78.1.
 #[cfg(test)]
 mod tests {
     use super::*;

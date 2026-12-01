@@ -1,22 +1,14 @@
-//! SPEC §8.12 S+ #58 Phase Conveyer (§2.4, §5.1, §6.1 Flexible; R62, R1420, R1840002, R3535000, R3543000,
-//! R3549002): (1) Unit, Mindustrial, Epic, 0/3 → 0/6, a card of the Stinkyscape+ set.
-//!   Base:    "Flexible
-//!            Start of turn: Add a Mineral and Resource to your hand."
-//!   Radiant: "Flexible
-//!            Start of turn: Add a Radiant Mineral and a Radiant Resource to your hand."
-//!
-//! Flexible is catalog data, a keyword the engine reads (R3543000). At the start of its controller's turn
-//! (R62), before their draw, it adds two cards in the text's order (R3549002): a random Mineral, a card of
-//! the Stinkyscape+ cards tagged Mineral (#44 to #50), tokens out (§5.1), the pool naming its set so that
-//! it reaches them while the set is held (R1420), at its printed price (the text prints no (0) as the
-//! drills' do); then a Resource, `gainResources` (R1840002). No prompt opens: both are drawn from the
-//! match rng. The Radiant face adds both Radiant. A full hand burns what does not fit (§2.4).
+//! SPEC §8.12 S+ #58 Phase Conveyer (§2.4, §5.1, §6.1; R62, R1420, R1840002, R3535000, R3543000, R3549002).
+//! Flexible is catalog data (R3543000). At its controller's turn start (R62), before their draw, it
+//! adds two cards in order (R3549002): a random Stinkyscape+ Mineral (#44 to #50, tokens out, the
+//! pool naming its set so it reaches them while held, R1420; printed price), then a Resource
+//! (`gainResources`, R1840002). No prompt; both draw from the match rng. Radiant adds both Radiant.
+//! A full hand burns the rest (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-058";
 
-/// R3549002: "a Mineral": the held set's, tagged Mineral.
 fn minerals() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mineral] }))
 }
@@ -40,7 +32,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #58 Phase Conveyer — SPEC §8.12 row S+ 58 (R3549002; R62, R1840002, R3543000, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,7 +54,6 @@ mod tests {
         )
     }
 
-    /// The Minerals and Resources p1 gained in the last step, in order (the turn's draw is neither).
     fn gained(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -83,7 +73,6 @@ mod tests {
         crate::resources_in_hand(s, P1).iter().any(|held| held.id == card.id)
     }
 
-    /// p1's next turn start, from their main phase.
     fn next_turn(s: &mut Scenario) {
         s.end_turn().end_turn();
     }

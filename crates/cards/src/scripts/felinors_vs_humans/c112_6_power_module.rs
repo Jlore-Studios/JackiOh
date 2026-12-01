@@ -1,9 +1,7 @@
-//! FvH #112.6 Power Module (SPEC §8.14 row 112.6; R62, R4079000): (2) Unit, Token (printed Mythic), 1/3 →
-//! 2/6, of the held Felinors vs Humans set. A module FvH #112 Jilliax Deluxe offers and fuses (FV2 #112).
-//!   Base and Radiant: "Start of turn: Double this's Attack."
-//! Engine: a `start_of_turn` hook (its controller's, R62): a permanent `buff` of its own Attack by its Attack
-//! now, read through the layers as the hook resolves (§10.4), IA #202 Exponent's base shape, capped so the
-//! doubled Attack never passes `MULTIPLIED_STAT_CAP` (R4079000). Fused, "this" is the fused card.
+//! FvH #112.6 Power Module (SPEC §8.14 row 112.6; R62, R4079000, §10.4).
+//! A `start_of_turn` hook (its controller's, R62): a permanent `buff` of its own Attack by its Attack now,
+//! read through the layers (§10.4), as IA #202's base shape, capped so it never passes
+//! `MULTIPLIED_STAT_CAP` (R4079000). Fused, "this" is the fused card.
 
 use jackioh_engine::prelude::*;
 
@@ -24,12 +22,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 2/6 is catalog data.
+    // Same script: the Radiant face's 2/6 is catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #112.6 Power Module — SPEC §8.14 row 112.6.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

@@ -1,22 +1,16 @@
-//! #73 Anti-oneshot Armor (SPEC §8.3, R275, §8): the Radiant face's cap is tightened, its hero armoured AND
-//! its Cry draws twice as many. `script_v0_5_9f` is kept for the replays before that (R767000).
-//! The cap is step 3 of the §4.4 damage pipeline, so the card only contributes a static flag:
-//! `damage.rs hero_damage_cap` reads `static_flags.anti_oneshot`, takes `ANTI_ONESHOT_CAP.radiant` for a
-//! radiant instance (else `.base`) and clamps with the smallest. Per damage instance, hero-only; no
-//! radiant-specific code here.
-//! The Radiant face's Armor is #84 Going Long's layer (`heroArmor`, §4.4 step 2, R124), its number the
-//! declared `armor` (R749), read by `damage::hero_armor_of`.
-//! R18: "lose health" is not damage and never calls `hero_damage_cap`, so #27's "you lose 7 health" goes
-//! through in full. §5.1 and §3.2: a played Field Spell is public, so nothing here touches `face_up`. The
-//! Cry fires only when played from hand or cast (R1).
+//! #73 Anti-oneshot Armor (SPEC §8.3, R275, §8). `script_v0_5_9f` is kept for replays before the Radiant
+//! Armor (R767000).
+//! The cap is step 3 of the §4.4 damage pipeline: the script only sets `static_flags.anti_oneshot`, which
+//! `damage.rs hero_damage_cap` reads. The Radiant Armor is #84's `heroArmor` layer (§4.4 step 2, R124),
+//! the declared `armor` (R749). R18: losing health never calls the cap. §5.1, §3.2: a public Field
+//! Spell, so nothing touches `face_up`. The Cry fires only from hand or cast (R1).
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-073";
 
-/// The cap is the declared `cap` (R386), the Cry's draw the declared `draw`: both faces run this one script.
-/// `hero_armor`: the Radiant face's "Your hero has Armor {armor}".
+/// The cap and the draw are declared (`cap`, `draw`, R386); `hero_armor` is the Radiant face's Armor.
 fn anti_oneshot_armor(hero_armor: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -36,17 +30,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f its Radiant face gave its hero no Armor; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: `KEPT_SCRIPTS` folds the replays through v0.5.9f (no Radiant Armor) under it.
 pub fn script_v0_5_9f() -> CardScripts {
     let base = anti_oneshot_armor(false);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// #73 — R275. The 12-damage hit is a radiant core-002 set to 12/2 (`statsOverride`): a `field` setup
-// fires no Cry (R1), so the attack is a bare 12-damage instance. R18 (lose health bypasses the cap) is
-// the engine's rule, tested in `crates/engine/tests/rules/damage.rs`.
+// #73: the 12-damage hit is a radiant core-002 set to 12/2 (`statsOverride`); a `field` setup fires no
+// Cry (R1), so it is a bare 12-damage instance.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -125,7 +117,6 @@ mod tests {
             let mut s = setup(json!({
                 "seed": "core-073-hero-only",
                 "active": "p2",
-                // core-019 Midrange Menace is 9/9 with Taunt, so it is the only legal target anyway.
                 "p1": { "field": ["core-019"], "backrow": ["core-073"], "hand": ["core-005"] },
                 "p2": { "field": [{ "def": "core-002", "radiant": true, "statsOverride": { "attack": 12, "health": 2 } }], "hand": ["core-005"] },
             }));
@@ -134,7 +125,6 @@ mod tests {
 
             s.attack(&speciesist, &menace);
 
-            // A capped 4 would have left a 9-health unit alive; the full 12 kills it.
             assert_eq!(damage_to(&s, &menace.id), [12]);
             s.expect_in_zone(&menace, "graveyard").expect_health(P1, 30);
         }
@@ -170,7 +160,6 @@ mod tests {
             assert!(s.hand(P1).iter().any(|card| card.def_id == "core-035"));
             assert_eq!(s.pile(P1, "library").len(), 1);
             s.expect_events(json!(["cardPlayed", "summoned", "drawn", "addedToHand"]));
-            // §5.1: it went to the backrow and stayed there.
             assert_eq!(s.backrow(P1, 1).map(|card| card.def_id), Some("core-073".to_string()));
         }
     }
@@ -241,7 +230,6 @@ mod tests {
             s.attack(&first, &menace);
             assert_eq!(damage_to(&s, &menace.id), [12]);
 
-            // The Taunt unit is gone, so the hero is reachable; two instances would be 3 + 3.
             s.attack(&second, "hero");
             s.expect_health(P1, 27);
             assert_eq!(damage_to(&s, "hero-p1"), [3]);

@@ -1,12 +1,10 @@
 //! FvH #79 Post Human Aesthetist (SPEC §8.14 row 79; R1, R81, R90, R923, R5237006, R5238008, R963, R4205000, R57, R78, R60).
-//! Can't attack is catalog data. Cry (R1): one declared Human Unit of either side but itself (R81), a
-//! helpful pick; with none it enters and the Cry does nothing (R90). The Unit gains the Felinor tag
-//! (`grant_tag`, R923) and the quoted ability, a `grant_ability` with `on: EndOfTurn` (R5237006) named
-//! `felinorsvshumans-079#endOfTurn`, whose text is the face's `grants` entry and whose hook is this
-//! file's `grants["endOfTurn"]` on that face. It runs at its holder's controller's end of turn as the
-//! holder's own (FV2 #79), so on an enemy Human it acts against the Aesthetist's side. Base:
-//! `allure_unit` of one random enemy Unit of the holder, stolen at its controller's next turn start
-//! (R5238008, R963). Radiant: `steal` of one random enemy Unit, drawn from the match rng as the effect
+//! Cry (R1): one declared Human Unit of either side but itself (R81), a helpful pick; none: nothing (R90).
+//! The Unit gains the Felinor tag (`grant_tag`, R923) and a `grant_ability` with `on: EndOfTurn` (R5237006)
+//! named `felinorsvshumans-079#endOfTurn`, whose hook is this file's `grants["endOfTurn"]`. It runs at its
+//! holder's controller's end of turn as the holder's own, so on an enemy Human it acts against the
+//! Aesthetist's side. Base: `allure_unit` of one random enemy Unit, stolen at its controller's next turn
+//! start (R5238008, R963). Radiant: `steal` of one random enemy Unit, drawn from the match rng as the effect
 //! applies (R60, C #40's shape), destroyed with no room (R4205000). A copy keeps the grant (R57); the
 //! holder loses it leaving the field (R78).
 
@@ -14,7 +12,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-079";
 
-/// The granted ability's key, in this file's `grants` and in each face's catalog `grants`.
+/// The granted ability's key.
 const GRANT_KEY: &str = "endOfTurn";
 
 fn random_enemy_unit(ctx: &mut EffectContext<'_>) -> Vec<String> {
@@ -76,7 +74,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #79 Post Human Aesthetist — SPEC §8.14 row 79.
 #[cfg(test)]
 mod tests {
     use super::*;

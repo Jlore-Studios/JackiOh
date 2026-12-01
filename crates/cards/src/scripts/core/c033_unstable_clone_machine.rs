@@ -1,13 +1,12 @@
-//! #33 Unstable Clone Machine (SPEC §8.2 row 33).
-//! R275's Radiant cell restates only which copies are Radiant, so the rest stays (§8 Conventions). R34
-//! copies token cards too; R11 lets a unit-token card sit in a library. R57: a copy is a fresh instance
-//! with only the radiant flag. R80: a library never takes a copy past `LIBRARY_CAP`, so no cap check
-//! here; R316 reports the refusal as `libraryOverflow`, `copyOf` naming the played card. R70: a cast is
-//! a play, but not one on draw (R2179002) or from the deck (R3920001). R17: it answers `cardResolved`
-//! (§10.5 step 7), never `cardPlayed`, or a Stockpile could draw its own copies; the event carries the
-//! resolved face, since #41 transforms a played Unit at step 4. R119: a permanent is on the field before
-//! its own `cardResolved`, so it counts from the next play. The Activate is R384's, the declared `draw`
-//! (R386); `script_v0_6_4c` keeps the face without it for replays (R767000).
+//! #33 Unstable Clone Machine (SPEC §8.2 row 33, §8, §10.5).
+//! R34 copies token cards too; R11 lets a unit-token card sit in a library. R57: a copy is a fresh
+//! instance with only the radiant flag. R80: a library never takes a copy past `LIBRARY_CAP`, so no cap
+//! check here; R316 reports the refusal as `libraryOverflow`. R70: a cast is a play, but not one on draw
+//! (R2179002) or from the deck (R3920001). R17: it answers `cardResolved` (§10.5 step 7), never
+//! `cardPlayed`, or a Stockpile could draw its own copies; the event carries the resolved face (#41
+//! transforms at step 4). R119: a permanent is on the field before its own `cardResolved`, so it counts
+//! from the next play. R384's Activate draws the declared `draw` (R386); `script_v0_6_4c` keeps the face
+//! without it (R767000). R275's Radiant cell restates only which copies are Radiant.
 //! ENGINE GAP: `shuffleInto` has no `statsOverride`, so a Fused or Crafted body copies at printed stats,
 //! which R57 says it should keep.
 
@@ -42,8 +41,7 @@ fn resolved_of(event: &GameEvent) -> Option<ResolvedEvent<'_>> {
     }
 }
 
-/// The event says (R34, R57); a card the instance table still reaches is the fallback for one that
-/// does not.
+/// The event says (R34, R57); the instance table is the fallback.
 fn played_radiant_flag(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bool {
     event
         .radiant
@@ -51,8 +49,7 @@ fn played_radiant_flag(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bo
         .unwrap_or(false)
 }
 
-/// "You" is the controller (R33: a stolen Field Spell's new one); proposed R82 excludes the play that
-/// put this one onto the field.
+/// "You" is the controller (R33); proposed R82 excludes the play that put this one onto the field.
 fn answers(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bool {
     let Some(self_) = ctx.self_.as_ref() else {
         return false;
@@ -63,8 +60,7 @@ fn answers(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bool {
     event.instance_id != self_.id
 }
 
-/// The Radiant face makes every copy Radiant; the base keeps the played flag. `copies` is declared
-/// (R386).
+/// The Radiant face makes every copy Radiant; `copies` is declared (R386).
 fn after_play(all_radiant: bool) -> TriggerDef {
     TriggerDef::new(
         if all_radiant {
@@ -74,7 +70,6 @@ fn after_play(all_radiant: bool) -> TriggerDef {
         },
         &[GameEventType::CardResolved],
         move |ctx, event| {
-            // R2179002: a card cast on draw is no play.
             if cast_on_draw_event(event) {
                 return vec![];
             }
@@ -85,8 +80,7 @@ fn after_play(all_radiant: bool) -> TriggerDef {
                 return vec![];
             }
             let flag = all_radiant || played_radiant_flag(ctx, &event);
-            // R316: the copies copy the played card, so a refused one is judged by it: a Trap set face-down stays
-            // unnamed to the other player.
+            // R316: a refused copy is judged by the played card: a face-down Trap stays unnamed to the other player.
             vec![shuffle_into(json_as(json!({
                 "defId": event.def_id,
                 "count": param(&*ctx, "copies"),
@@ -146,7 +140,6 @@ mod tests {
 
     use crate::scenario;
 
-    /// `register_all` first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -461,7 +454,6 @@ mod tests {
                     json!(["p1", "core-031", "notCreated"]),
                 ]
             );
-            // Played face-up, so its copies read openly on both seats.
             for viewer in ["p1", "p2"] {
                 let seen: Vec<Value> = view_events_of_type(&view_json(&s, viewer), "libraryOverflow")
                     .iter()

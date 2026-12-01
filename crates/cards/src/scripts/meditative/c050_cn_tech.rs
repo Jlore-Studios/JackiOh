@@ -1,33 +1,23 @@
-//! M #50 CN Tech (SPEC §8.8 row 50): (0) Spell, CN, Rare.
-//!
-//! Base:    "Add the highest win rate card to your hand."
-//! Radiant: "Add the highest win rate card to your hand. It is Radiant."
-//! Engine: ME-STATS (docs/meditative-set.md M5, MD-D1) — the game's win-rate snapshot, the server's
-//! cached card stats as the match started (R3049000; R377's in-deck wins and games per card id), read
-//! through `win_rate_leader`: the highest Wilson lower bound (R3049001), never CN Tech itself (R387).
-//! A game handed no snapshot (practice, hotseat, the Sandbox, the run) reads its shipped catalog's
-//! frozen table, which a replay of a game recorded before #3049 folds against (R1266000), else none,
-//! and ranks it by the exact rate, as its version did (R1100).
-//!
-//! The fallback (#3869, R3869005): when no row qualifies it adds a random non-token card of the sets
-//! that ship, never CN Tech itself (R387), drawn from the match rng, Radiant on the Radiant face, as
-//! R142 had it before #2521. Through v0.6.3b it added Core #35 Lunar Eclipse instead (R2521007;
-//! `script_v0_6_3b`, kept, R767000).
+//! M #50 CN Tech (SPEC §8.8 row 50; R142, R377, R387, R1100, R1266000, R2521007, R3049000, R3049001, R3869005, R767000).
+//! ME-STATS (MD-D1): the game's win-rate snapshot, the server's cached card stats as the match started (R3049000;
+//! R377's in-deck wins and games per card id), read through `win_rate_leader`: the highest Wilson lower bound
+//! (R3049001), never CN Tech itself (R387). A game handed no snapshot reads its shipped catalog's frozen table, which
+//! a replay of an older game folds against (R1266000), else none, and ranks it by the exact rate (R1100).
+//! Fallback (R3869005): with no qualifying row it adds a random non-token card of the sets that ship, never itself
+//! (R387), from the match rng, Radiant on the Radiant face, as R142 had it. Through v0.6.3b it added Core #35 Lunar
+//! Eclipse (R2521007; `script_v0_6_3b`, R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-050";
 
-/// R767000, R2521007: the card added through v0.6.3b when the table named no leader, Core #35 Lunar
-/// Eclipse, 33/48, the leader of v0.4.0's provisional table.
+/// R767000, R2521007: the card added through v0.6.3b when the table named no leader.
 pub const FALLBACK_LEADER_V0_6_3B: &str = "core-035";
 
-/// The Cry; `kept`, the script through v0.6.3b.
 fn tech(radiant: bool, kept: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| match win_rate_leader(&*ctx.state, ID) {
             Some(id) => vec![add_to_hand(json_as(json!({ "defId": id, "radiant": radiant })))],
-            // R3869005: no leader, a random non-token card of the sets that ship, never this one.
             None if !kept => vec![add_random_from_catalog(json_as(json!({ "query": { "excludeDefId": ID }, "radiant": radiant })))],
             None => vec![add_to_hand(json_as(json!({ "defId": FALLBACK_LEADER_V0_6_3B, "radiant": radiant })))],
         })),
@@ -42,8 +32,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.3b a table with no leader added Lunar Eclipse (R2521007); `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: replays through v0.6.3b (R2521007).
 pub fn script_v0_6_3b() -> CardScripts {
     CardScripts {
         base: tech(false, true),
@@ -51,10 +40,6 @@ pub fn script_v0_6_3b() -> CardScripts {
     }
 }
 
-// M #50 CN Tech — SPEC §8.8 row 50, BUILD M10 row M 50: "Add the highest win rate card (the
-// game's snapshot's pick, R377's in-deck rate) to your hand (MD-D1), never itself (R387), the Radiant
-// face's Radiant (MD-D3); a random non-token card when the table names none (R3869005), hidden
-// from the opponent (R440), burned by a full hand".
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,8 +68,7 @@ mod tests {
         }
     }
 
-    /// p1 holds CN Tech (base unless `radiant_face`); both sides keep cards in hand so no turn
-    /// auto-ends.
+    /// p1 holds CN Tech; both sides keep cards in hand so no turn auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -100,16 +84,13 @@ mod tests {
         use super::*;
 
         const NA_TECH: &str = "meditativeplus-002";
-        /// R1266000: the earlier version a game is played on, and the build that folds it.
+        /// R1266000: the earlier version a game is played on.
         const PLAYED_ON: &str = "v-r1266000-before";
         const BUILD: &str = "v-r1266000-build";
-        /// The actions a game runs to, if it has not ended first.
         const STEPS: usize = 120;
-        /// The dearest card `tech_deck` fills with, so CN Tech and NA Tech are cast early.
         const FILL_COST: i32 = 1;
 
-        /// CN Tech and NA Tech beside the first deckable cards of at most `FILL_COST`, each once
-        /// (§2.6 L3).
+        /// CN Tech and NA Tech beside the first deckable cards costing at most `FILL_COST` (§2.6 L3).
         fn tech_deck() -> Vec<String> {
             let mut deck = vec![TECH.to_string(), NA_TECH.to_string()];
             deck.extend(
@@ -123,8 +104,8 @@ mod tests {
             deck
         }
 
-        /// R1266000: a game of two `tech_deck`s on `PLAYED_ON`, casting a Tech whenever one can be and a
-        /// random legal action otherwise: its input and final hash.
+        /// R1266000: a game of two `tech_deck`s on `PLAYED_ON`, casting a Tech when it can, else a random legal
+        /// action: input and final hash.
         fn played_on_before(seed: &str) -> (ReplayInput, String) {
             let shipped = shipped_catalog(PLAYED_ON).expect("the test carries PLAYED_ON");
             with_shipped(Some(shipped), || {
@@ -173,7 +154,6 @@ mod tests {
                 crate::CATALOG.clone(),
                 IndexMap::new(),
             )]);
-            // Played on a version that shipped with the empty table.
             register_win_rates(table(vec![]));
             let (game, hash) = played_on_before("r1266000-fold");
             assert_eq!(
@@ -211,7 +191,6 @@ mod tests {
             assert!(!added[0].radiant);
         }
 
-        /// The def CN Tech added to p1's hand in `s`.
         fn added_by(mut s: Scenario) -> String {
             let before = s.hand(PlayerId::P1).len();
             s.play(TECH, json!({}));
@@ -220,15 +199,13 @@ mod tests {
             added[0].def_id.clone()
         }
 
-        /// The def CN Tech added to p1's hand in a game handed no snapshot, with `rows` the table such
-        /// a game reads (a shipped version's frozen table, R1266000), ranked by the exact rate (R1100).
+        /// As above in a game handed no snapshot: `rows` is a frozen table (R1266000), ranked by the exact rate (R1100).
         fn picked(rows: Vec<(&str, i32, i32)>, seed: &str) -> String {
             register_win_rates(table(rows));
             added_by(casting(seed, false))
         }
 
-        /// The def CN Tech added to p1's hand in a game handed `rows` as its snapshot (R3049000),
-        /// ranked by the Wilson bounds (R3049001).
+        /// As above in a game handed `rows` as its snapshot (R3049000), ranked by Wilson bounds (R3049001).
         fn picked_handed(rows: Vec<(&str, i32, i32)>, seed: &str) -> String {
             added_by(scenario(json!({
                 "seed": seed,
@@ -280,7 +257,6 @@ mod tests {
             // 25 wins in 32 games is the better rate, 300 in 450 the surer one.
             let rows = || vec![("core-008", 25, 32), (LEADER, 300, 450)];
             assert_eq!(picked_handed(rows(), "cn-tech-bound"), LEADER);
-            // A game handed none ranks the table it reads by the rate, as its version did (R1100).
             assert_eq!(picked(rows(), "cn-tech-bound"), "core-008");
             clear_overrides();
         }
@@ -318,8 +294,8 @@ mod tests {
             jackioh_engine::with_shipped(Some(shipped), || {
                 let s = casting("cn-tech-v0-4-0", false);
                 assert_eq!(s.state().win_rates, None, "a game recorded before #3049");
-                // Lunar Eclipse leads v0.4.0's table at 33 wins in 48 games; ranked by the bound,
-                // Fig of Life's 92 in 146 would, so this tells the two rankings apart.
+                // Lunar Eclipse leads v0.4.0's table at 33/48; by the bound Fig of Life's 92/146 would, so this tells
+                // the rankings apart.
                 assert_eq!(
                     leader_of(shipped.win_rates(), WinRateRanking::Bound, &[TECH]).as_deref(),
                     Some("core-047")
@@ -345,8 +321,7 @@ mod tests {
             );
         }
 
-        /// R3869005: whether `id` is a card the fallback may add: a non-token card of a set that ships,
-        /// never CN Tech.
+        /// R3869005: whether `id` is a non-token card of a set that ships, not CN Tech.
         fn a_random_stand_in(id: &str) -> bool {
             let def = crate::card_def(id);
             !def.token && set_ships(def.set) && id != TECH

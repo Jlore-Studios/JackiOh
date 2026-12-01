@@ -1,20 +1,12 @@
-//! IA #226 Escalated Privileges (SPEC §8.13 row 226), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Steal two random cards from your opponent's hand."
-//!   Radiant: "Steal three random cards from your opponent's hand."
-//!
-//! `give_from_hand` with random cards: `count` distinct random cards (R60) become the stealer's
-//! (R12), hidden per zone (R97), the hand cap burning the overflow into the stealer's graveyard
-//! (§2.4); an empty or short hand takes what there is and draws no number for what there is not
-//! (R129).
-//!
-//! Engine: `giveFromHand`. Built by C10 (#4594).
+//! IA #226 Escalated Privileges (SPEC §8.13 row 226, R4577000).
+//! `give_from_hand`: `count` distinct random cards (R60) become the stealer's (R12), hidden per
+//! zone (R97), the hand cap burning the overflow into the stealer's graveyard (§2.4); a short hand
+//! takes what there is and draws no number for the rest (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-226";
 
-/// How many cards the faces steal.
 const COUNT: i32 = 2;
 const RADIANT_COUNT: i32 = 3;
 
@@ -35,7 +27,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: privileges(COUNT), radiant: privileges(RADIANT_COUNT) }
 }
 
-// IA #226 Escalated Privileges — SPEC §8.13 row 226.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

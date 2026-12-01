@@ -1,11 +1,7 @@
-//! S+ #34 Neoconservative (SPEC §8.12 row 34). (2) Unit, Human, Common, 5/3 → 10/6.
-//!   Base:    "Cry: Add a Jlockeed card from the past to your hand."
-//!   Radiant: "Cry: Add a Radiant Jlockeed card from the past to your hand."
-//!
-//! Cry (R1): one draw from the past Jlockeed definitions of the sets that ship
-//! (`{ tags: ["Jlockeed"], past: "only" }`, R3538004), Radiant on the Radiant face. The card reaches
-//! a hand, so the opponent never reads it (R440).
-//! Its catalog row, sound, flavour and Chinese entries are already written.
+//! S+ #34 Neoconservative (SPEC §8.12 row 34; R1, R3538004, R440).
+//! Cry (R1): one draw from the past Jlockeed definitions of shipped sets
+//! (`{ tags: ["Jlockeed"], past: "only" }`, R3538004), Radiant on the Radiant face; hidden from the
+//! opponent in hand (R440).
 
 use jackioh_engine::prelude::*;
 
@@ -30,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #34 Neoconservative — SPEC §8.12 row 34 (R3538004).
 #[cfg(test)]
 mod tests {
     use super::*;

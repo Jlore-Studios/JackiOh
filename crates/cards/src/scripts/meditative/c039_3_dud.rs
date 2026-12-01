@@ -1,6 +1,6 @@
 //! Meditative #39.3 Dud (SPEC §8.8 row 39.3, §4.4).
-//! The target is declared with the play (any unit or hero, B1's convention), and `damage` is one instance
-//! through §4.4; the shape is Classic #16 Book of Flame's.
+//! Target declared with the play (any unit or hero, B1), one `damage` instance through §4.4, as Classic #16
+//! Book of Flame.
 
 use jackioh_engine::prelude::*;
 
@@ -20,7 +20,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face's 4 is its declared `damage`, which `param` reads off the running face.
+    // Same script: the Radiant face's 4 is its declared `damage`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -45,7 +45,6 @@ mod tests {
             "p2": { "hand": [FILLER] },
         }));
         s.expect_refused(|s| s.play(ID, json!({})));
-        // Both faces run the one script: the Radiant face's 4 is its declared `damage`.
         let CardScripts { base, radiant } = script();
         assert!(Arc::ptr_eq(base.cry.as_ref().unwrap(), radiant.cry.as_ref().unwrap()));
         assert_eq!(radiant.targets, base.targets);

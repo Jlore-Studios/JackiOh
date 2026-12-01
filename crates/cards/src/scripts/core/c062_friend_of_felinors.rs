@@ -5,8 +5,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-062";
 
-/// §7's shared Felinor Token. Read through `card_def` so a wrong id fails as the script is built, not
-/// in play.
+/// §7's shared Felinor Token, read via `card_def` so a wrong id fails at build.
 fn felinor_token() -> String {
     crate::card_def("core-t-felinor").id
 }
@@ -21,11 +20,11 @@ pub fn script() -> CardScripts {
         },
         radiant: Script {
             cry: Some(hook(move |ctx| {
-                // The +2/+2 is the declared number `buff` (R386).
+                // `buff` is declared (R386).
                 let buff = param(&*ctx, "buff");
                 vec![
                     fill_board(json_as(json!({ "defId": radiant_token }))),
-                    // "Then your units get +2/+2": after the fill, so the new tokens are included.
+                    // After the fill, so the new tokens are included.
                     buff_all_units(json_as(json!({ "side": "self", "attack": buff, "health": buff }))),
                 ]
             })),
@@ -78,7 +77,6 @@ mod tests {
 
             s.play(FRIEND, json!({}));
 
-            // "Then": the buff lands after the fill, so the Felinors it just made are units you control.
             let timmy = s.unit_at(PlayerId::P1, 1);
             s.expect_stats(&timmy, json!({ "attack": 5, "maxHealth": 5 }));
             for lane in [2, 3, 4, 5] {

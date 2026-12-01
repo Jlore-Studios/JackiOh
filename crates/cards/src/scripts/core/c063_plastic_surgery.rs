@@ -6,11 +6,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-063";
 
-/// "Target unit": either side, no narrowing in either cell (§8's Conventions).
 fn targets() -> Vec<TargetDecl> {
     vec![
-        // R656: a buff and a keyword help, so a random cast that targets enemies aims this at friends.
-        // R703: and the play needs it, so no Unit to target means no play.
+        // R656: a buff and a keyword help, so random casts aim this at friends. R703: no Unit means no play.
         json_as(json!({
             "kind": "target",
             "min": 1,
@@ -22,7 +20,7 @@ fn targets() -> Vec<TargetDecl> {
     ]
 }
 
-/// One script for both faces: the declared numbers `buff` (3, 6) and `keywords` (1, 2), R386.
+/// The declared `buff` and `keywords` (R386).
 fn surgery() -> Script {
     Script {
         targets: targets(),
@@ -59,8 +57,7 @@ mod tests {
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // both in the pool
     const MENACE: &str = "core-019"; // Midrange Menace: with Taunt, in the pool
 
-    /// R21's pool as keyword KINDS, read from the engine's pool so this test never restates the keywords
-    /// (SPEC §6.1, R781005, R1025000).
+    /// R21's pool as keyword KINDS, read from the engine (SPEC §6.1, R781005, R1025000).
     fn pool_kinds() -> Vec<&'static str> {
         random_pool_keywords().iter().map(|keyword| keyword.kind().as_str()).collect()
     }
@@ -139,7 +136,6 @@ mod tests {
 
             s.play(SURGERY, json!({ "targets": [sel(&menace)] }));
 
-            // Taunt is printed on #19 and is in the pool, so the one draw cannot be Taunt.
             assert!(!granted_kinds(s.card(&menace)).iter().any(|kind| kind == "Taunt"));
         }
 

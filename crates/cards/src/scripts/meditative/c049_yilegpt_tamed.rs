@@ -1,27 +1,20 @@
-//! M #49 YileGPT (SPEC §8.8 row 49): (2) Unit, CN, Acclaimed, Catalyst, Mythic, 2/6 → 4/12. YileGPT
-//! Tamed until #1563.
-//!
-//! Base:    "Cry: Summon a Yile's Virus for your opponent across from this.
-//!           Death: Shuffle a YileGPT Prime into your deck."
-//! Radiant: "Cry: Summon a Radiant Yile's Virus for your opponent across from this.
-//!           Death: Shuffle a Radiant YileGPT Prime into your deck."
-//! Engine: the Cry is an aimed summon of M #49.2 for the opponent into the unit zone across from
-//! this (§3.2, R47): they own and control it (R12), and it fails if that zone is occupied. The
-//! Death shuffles a fresh M #49.1 into the deck of the player who controlled this as it died, at a
-//! uniformly random position (§6.3 Shuffle into): R80's cap applies, and its owner's own-library list
-//! shows it (R310).
+//! M #49 YileGPT (SPEC §8.8 row 49, §3.2, §6.3; R12, R47, R80, R310).
+//! The Cry is an aimed summon of M #49.2 for the opponent into the unit zone across from this (§3.2, R47): they own
+//! and control it (R12); it fails if that zone is occupied. The Death shuffles a fresh M #49.1 into the deck of the
+//! player who controlled this as it died, at a uniformly random position (§6.3 Shuffle into): R80's cap applies and
+//! its owner's own-library list shows it (R310).
 
 use jackioh_engine::effects::{shuffle_into, summon};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-049";
 
-/// M #49.2 Yile's Virus, summoned for the opponent.
+/// M #49.2 Yile's Virus.
 const VIRUS: &str = "meditative-049-2";
-/// M #49.1 YileGPT Prime, shuffled into the deck.
+/// M #49.1 YileGPT Prime.
 const PRIME: &str = "meditative-049-1";
 
-/// The unit zone across from this: its lane, read as the Cry resolves.
+/// The unit zone across from this, read as the Cry resolves.
 fn across(ctx: &EffectContext) -> Option<i32> {
     match ctx.live_self().map(|me| &me.zone) {
         Some(Zone::Field { lane, .. }) => Some(*lane),
@@ -29,7 +22,7 @@ fn across(ctx: &EffectContext) -> Option<i32> {
     }
 }
 
-/// `bottom`: the Death puts the Prime on the bottom of the deck, as it did through v0.4.0f.
+/// `bottom`: the Death puts the Prime on the bottom, as through v0.4.0f.
 fn yilegpt(radiant: bool, bottom: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -66,8 +59,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: YileGPT Tamed through v0.4.0f, whose Death put the Prime (then YileGPT Unleashed) on the
-/// bottom of the deck.
+/// R767000: replays through v0.4.0f, whose Death put the Prime on the bottom of the deck.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
         base: yilegpt(false, true),
@@ -75,7 +67,6 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-// M #49 YileGPT — SPEC §8.8 row 49, BUILD M10 row M 49.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -164,7 +155,7 @@ mod tests {
                         "library": [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
                     },
                     "p2": {
-                        // Speciesist at its old 6/1 (it prints 4/1 since patch v0.3.10).
+                        // Speciesist at its old 6/1.
                         "field": [{ "def": SPECIESIST, "lane": 1, "statsOverride": { "attack": 6, "health": 1 } }],
                         "hand": [FILLER],
                         "library": [FILLER, FILLER],
@@ -224,8 +215,7 @@ mod tests {
                 assert_eq!(virus.def_id, VIRUS);
                 assert!(virus.radiant);
 
-                // The Radiant Tamed is 4/12: a Radiant Speciesist set to 12/2 (it prints 8/2) kills it
-                // where a 6/1 would not.
+                // The Radiant Tamed is 4/12: a Radiant Speciesist set to 12/2 kills it where a 6/1 would not.
                 let mut s = scenario(json!({
                     "seed": "tamed-radiant-death",
                     "p1": {

@@ -1,15 +1,14 @@
 //! FvH #52 Ace Hunter Jay (SPEC §8.14 row 52).
-//! The aura (§10.4 layer 5) lends Ranged (R783000), and Rush on Radiant, to every Unit its controller has,
-//! itself included; `applies` reads instance data only. The bonus is a combat-only attack modifier like
-//! M #52's (`attack_mods`, R1120): a strike on a Unit whose tags hold Felinor (`tags_of`, R923) gains
-//! `bonus`; not effect damage, not a strike back, nothing on a hero. A Felinor immune to tribal hate
-//! (R940) or whose harm passes Felinor by (FvH #88, R5237009) takes no bonus.
+//! The aura (§10.4 layer 5) lends Ranged (R783000), and Rush on Radiant, to every Unit its controller has.
+//! The bonus is a combat-only attack modifier like M #52's (`attack_mods`, R1120): a strike on a Unit whose
+//! tags hold Felinor (`tags_of`, R923) gains `bonus`; none on a hero. Not given to a Felinor immune to
+//! tribal hate (R940) or whose harm passes Felinor by (FvH #88, R5237009).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-052";
 
-/// The tag the bonus names: its harm, for the tribal-hate reads.
+/// The tag the bonus names, for the tribal-hate reads.
 const FELINOR: &[Tag] = &[Tag::Felinor];
 
 fn ace_hunter(keywords: Vec<Keyword>) -> Script {
@@ -49,7 +48,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #52 — SPEC §8.14 row 52.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,7 +72,7 @@ mod tests {
         }))
     }
 
-    /// What the last step's hit from `source` on `target` dealt: its `damage` event's amount.
+/// What the last step's hit from `source` on `target` dealt.
     fn dealt(s: &Scenario, source: &str, target: &str) -> Option<i32> {
         s.last_events().iter().find_map(|event| match event {
             GameEvent::Damage {
@@ -91,7 +89,7 @@ mod tests {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)
     }
 
-    /// The ally's strike on the enemy in lane 1: what it dealt, and its printed Attack as listed.
+/// The ally's strike on the enemy in lane 1: what it dealt, and its printed Attack.
     fn ally_strikes(s: &mut Scenario) -> (Option<i32>, i32) {
         let ally = s.unit_at(P1, 2).id;
         let victim = s.unit_at(P2, 1).id;

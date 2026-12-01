@@ -1,20 +1,12 @@
-//! M #69 The Maestro (SPEC §8.8 row 69): (4) Unit, Human, Plague, Rare, 4/4 → 8/8.
-//!
-//! Base:    "When you spend mana, place 1 Plague Counter on this.
-//!          Activate: Spend ({price}) Plague Counters: Exile {exiles|random card|random cards} each from
-//!          their field, hand, deck and graveyard."
-//! Radiant: the same text, two exiles per zone.
-//! Engine: the `manaSpent` event (MD-D26) feeds a field trigger; the Activate refuses below {price}
-//! Plague Counters and exiles {exiles} per zone (MD-D27).
+//! M #69 The Maestro (SPEC §8.8 row 69).
+//! The `manaSpent` event (MD-D26) feeds a field trigger; the Activate refuses below {price} Plague
+//! Counters and exiles {exiles} per zone (MD-D27).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-069";
 
-/// "Whenever you spend mana, place 1 Plague Counter on this": one placement per mana the
-/// controller spent — never the opponent's, never the Maestro's own play (R212: it was not on the
-/// field yet).
-/// "place 1 Plague Counter": what it printed before it declared `counters` (#2657).
+/// One placement per mana the controller spent, never the opponent's nor the Maestro's own play (R212).
 const PRINTED_COUNTERS: i32 = 1;
 
 fn mana_trigger() -> TriggerDef {
@@ -25,7 +17,7 @@ fn mana_trigger() -> TriggerDef {
         if *player != ctx.controller {
             return vec![];
         }
-        // R2657006: the declared `counters`, 1 as printed before #2657 (`param_or`).
+        // R2657006: the declared `counters` (`param_or`).
         let counters = param_or(&*ctx, "counters", PRINTED_COUNTERS);
         (0..*amount)
             .map(|_| place_plague(json_as(json!({ "amount": counters }))))
@@ -33,8 +25,7 @@ fn mana_trigger() -> TriggerDef {
     })
 }
 
-/// Its label is a template: the client fills `{price}` and `{exiles}` from the card's
-/// current numbers (R386), so a tuned number shows as the one the ability uses.
+/// Its label is a template: the client fills `{price}` and `{exiles}` from the card's numbers (R386).
 fn exile_ability() -> ActivationDecl {
     ActivationDecl {
         id: "maestro-exile".to_string(),
@@ -79,7 +70,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #69 The Maestro — SPEC §8.8 row 69, BUILD M10 row M 69.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,8 +82,6 @@ mod tests {
     const MAESTRO: &str = "meditative-069";
     const FILLER: &str = "core-005";
 
-    /// p1 holds the Maestro (base unless `radiant_face`); both sides keep cards in hand so no turn
-    /// auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -105,7 +93,6 @@ mod tests {
         }))
     }
 
-    /// Play the Maestro into lane 1 and place `counters` Plague Counters on it.
     fn staged(seed: &str, radiant_face: bool, counters: i32) -> Scenario {
         let mut s = casting(seed, radiant_face);
         s.play(MAESTRO, json!({ "zone": 1 }));
@@ -165,8 +152,7 @@ mod tests {
             let maestro = s.unit("p1", 1).expect("the Maestro");
             s.activate(&maestro, json!({ "ability": "maestro-exile" }));
             assert_eq!(plague(&s, &maestro.id), 0);
-            // One card from each enemy zone that holds one; the empty field and graveyard
-            // are skipped (p2 holds 1 in hand, 4 in the library).
+            // One card from each enemy zone that holds one (p2 holds 1 in hand, 4 in the library).
             assert!(s.hand("p2").is_empty());
             assert_eq!(s.pile("p2", "library").len(), 3);
             let exiled = s
@@ -177,7 +163,7 @@ mod tests {
             assert_eq!(exiled, 2);
         }
 
-        /// #98 Heroic Power, whose Life Tap ("draw") is an Activate with a mana price of (1) (R752).
+        /// #98 Heroic Power: Life Tap is an Activate with a mana price (R752).
         const HEROIC_POWER: &str = "core-098";
         const VANILLA: &str = "core-008";
 
@@ -189,12 +175,10 @@ mod tests {
                 .collect()
         }
 
-        /// The Maestro on p1's field with `counters` Plague Counters, and every enemy zone full.
         fn full_enemy(seed: &str, radiant_face: bool, counters: i32) -> Scenario {
             with_enemy_field(seed, radiant_face, counters, json!([VANILLA, VANILLA, VANILLA]))
         }
 
-        /// `full_enemy` with `field` on the enemy's field.
         fn with_enemy_field(seed: &str, radiant_face: bool, counters: i32, field: Value) -> Scenario {
             scenario(json!({
                 "seed": seed,
@@ -270,8 +254,7 @@ mod tests {
             let mut s = with_enemy_field("maestro-dormant-only", false, 4, json!([dormant_smith()]));
             let before = s.unit("p2", 1).expect("the Smith");
             activate_exile(&mut s);
-            // The hand, the library and the graveyard lose one each; the field, holding only a card
-            // no effect reaches, is skipped as an empty zone is (R1110).
+            // Hand, library and graveyard lose one each; the field, holding only an unreachable card, is skipped (R1110).
             assert_eq!(exiled_of(&s).len(), 3);
             assert_eq!(s.pile("p2", "exile").len(), 3);
             let smith = s.unit("p2", 1).expect("the Smith still stands");
@@ -302,7 +285,6 @@ mod tests {
         fn the_exiles_are_public() {
             let mut s = full_enemy("maestro-public", false, 4);
             activate_exile(&mut s);
-            // p1 reads each exiled card, the hand and deck ones included.
             let events = js(&s.view(PlayerId::P1).events);
             let exiled: Vec<&Value> = events
                 .as_array()
@@ -354,14 +336,12 @@ mod tests {
             assert_eq!(exiled_of(&s).len(), 8);
         }
 
-        /// R386: the Activate's words are the template the view's `params` fill, so a button shows the
-        /// price and exile count the ability will use, tuned or printed, on either face.
+        /// R386: the Activate's label is a template the view's `params` fill, tuned or printed.
         #[test]
         fn r386_the_activate_label_is_its_template_once_its_numbers_are_tuned() {
             for radiant_face in [false, true] {
                 let mut s = full_enemy("maestro-label", radiant_face, 4);
                 let maestro = s.unit("p1", 1).expect("the Maestro");
-                // One Upgrade each: the exiles one more, the price one less.
                 let exiles_now = crate::upgrade_number(&mut s, &maestro.id, "exiles");
                 let price_now = crate::upgrade_number(&mut s, &maestro.id, "price");
                 assert_eq!(
@@ -404,7 +384,6 @@ mod tests {
             let maestro = s.unit("p1", 1).expect("the Maestro");
             s.activate(&maestro, json!({ "ability": "maestro-exile" }));
             assert_eq!(plague(&s, &maestro.id), 0);
-            // Two from the library, one from the hand (all it holds).
             assert!(s.hand("p2").is_empty());
             assert_eq!(s.pile("p2", "library").len(), 2);
             let exiled = s
@@ -416,8 +395,7 @@ mod tests {
         }
     }
     /// R1850000, R1884005: a copier running the Maestro's text (S #20 Tnack Trav copying a Legendary
-    /// fusion of the Maestro and Core #92 Felinor Fiender) reads the Activate's price off the copied
-    /// text, as `param` does, and its legality check does not panic on the copier's own card.
+    /// fusion of the Maestro and Core #92) reads the price off the copied text, as `param` does.
     #[test]
     fn r1884005_a_copier_of_the_maestro_s_text_reads_its_price_off_the_copy() {
         const TNACK_TRAV: &str = "stinkyscape-020";

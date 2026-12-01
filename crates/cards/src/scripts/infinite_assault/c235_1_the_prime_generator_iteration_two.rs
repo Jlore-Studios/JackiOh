@@ -1,25 +1,14 @@
-//! SPEC §8.13 IA #235.1 The Prime Generator, Iteration Two (token, (4) Unit, 12/16 → 24/32),
-//! a token of the held Infinite Assault set (R4577000).
-//!   Base:    "Immune to Spells, Rush. Start of turn: Summon a random Radiant Infinite Assault
-//!            Unit."
-//!   Radiant: "Immune to Spells, Rush. Start of turn: Summon two random Radiant Infinite Assault
-//!            Units."
-//!
-//! Immune to Spells and Rush are catalog data. The Start of turn summons from the set-named pool
-//! (R1846001, R4577000): a random Unit of the set, Radiant ones, itself never offered (R387,
-//! §5.1). With no open zone it draws nothing (R129).
-//!
-//! Engine: `summonRandom` (R4594003 is the Drone's; this token's reading is §7). Built by C10
-//! (#4594).
+//! SPEC §8.13 IA #235.1 The Prime Generator, Iteration Two (R4577000, R1846001, R387, §5.1, §7).
+//! The Start of turn summons from the set-named pool (R1846001): Radiant Units, itself never
+//! offered (R387, §5.1); no open zone draws nothing (R129). R4594003 is the Drone's; this token's
+//! reading is §7.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-235-1";
 
-/// The set the pool names (R4577000).
 const SET: &str = "Infinite Assault";
 
-/// How many Units the Start of turn summons.
 const SUMMONS: i32 = 1;
 const RADIANT_SUMMONS: i32 = 2;
 
@@ -43,7 +32,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: iteration_two(SUMMONS), radiant: iteration_two(RADIANT_SUMMONS) }
 }
 
-// IA #235.1 The Prime Generator, Iteration Two — SPEC §8.13 row 235.1, §7.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

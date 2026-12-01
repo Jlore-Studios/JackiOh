@@ -1,22 +1,16 @@
-//! SPEC §8.14 FvH #109 Keymaster Kalabaster ((3) Unit, Human, Legendary, 6/8 → 12/16), a card of the
-//! Felinors vs Humans set (R5235000).
-//!   Base:    "Whenever your opponent draws a card, add a copy of it to your hand. It costs ({setCost})." (1)
-//!   Radiant: "Whenever your opponent draws a card, add a copy of it to your hand. It costs ({setCost})." (0)
-//!
+//! SPEC §8.14 FvH #109 Keymaster Kalabaster (R5235000, R5261000, R3, R57, R65, R466, §2.4).
 //! A trigger on each `drawn` of its controller's opponent (R5261000): a card cast on draw is drawn and
-//! copied; a card the hand cap burned (§2.4) left nothing to copy, nor did a draw from an empty deck,
-//! which draws no card (R3). `add_to_hand` with `copyOf` the drawn card: a fresh card of its definition
-//! and face with R57's riders, its price set at `setCost` by `costOverride` (R65). The copy shows its
-//! holder what was drawn, by the card's own design; the opponent's view tells them only that a card was
-//! added (R466). Both faces run this script: the Radiant (0) is its declared `setCost`. Built by S11
-//! (#5261).
+//! copied; one the hand cap burned (§2.4) or a draw from an empty deck left nothing to copy (R3).
+//! `add_to_hand` with `copyOf` the drawn card: a fresh card of its definition and face with R57's riders,
+//! its price set at `setCost` by `costOverride` (R65). The copy shows its holder what was drawn; the
+//! opponent's view tells them only that a card was added (R466).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-109";
 
-/// R5261000: the card an opponent's draw drew, while there is one to copy: a card in a graveyard that
-/// did not cast on draw is one the hand cap burned.
+/// R5261000: the card an opponent's draw drew, while there is one to copy; a card in a graveyard that did
+/// not cast on draw was burned by the hand cap.
 fn copyable_draw(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::Drawn { player, instance_id, .. } = event else {
         return None;
@@ -48,14 +42,13 @@ pub fn script() -> CardScripts {
         triggers: vec![copies_draws()],
         ..Script::default()
     };
-    // The same script: the Radiant face's (0) is its declared `setCost`.
+    // Same script: the Radiant face's (0) is its declared `setCost`.
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// FvH #109 Keymaster Kalabaster — SPEC §8.14 row 109 (R5261000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -66,12 +59,12 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile
     /// What the opponent draws.
     const THEIR_DRAW: &str = "stand-in (3) 9/9";
     /// What p1 draws.
     const OUR_DRAW: &str = "stand-in (2) 5/5";
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw
+    const HINDER: &str = "core-021"; // Hinder
 
     fn board(radiant: bool, their_hand: Value) -> Scenario {
         scenario(json!({

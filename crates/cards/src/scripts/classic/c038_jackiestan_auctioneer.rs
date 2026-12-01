@@ -1,14 +1,11 @@
 //! C #38 Jackiestan Auctioneer (SPEC §8.6 row 38; R395, R99).
-//! Face-down only the reveal condition is live. It answers the `cardPlayed` that takes its controller's
-//! per-turn count to {plays} (already counting the play under way; a cast counts, R70, a cast on draw
-//! not, R2179002; a countered card was never played, R448), then animates (B3.1, R383) in Attack
-//! Position into its own lane, else the leftmost open, unlocked, unreserved zone (R64), summoning sick;
-//! with none it stays face-up in the backrow. From its controller's next play on (a permanent never
-//! answers its own arrival, R119) every play draws and hits the enemy hero once ("each enemy hero" is
-//! the multiplayer phrasing, R45), animated or not; a later firing animates it once a unit zone opens
-//! (B3.1 rule 4) and a Unit stays put (R383). One trigger carries both texts, so one event never
-//! answers both the reveal and the "whenever" (R395); the conditions live in `when` (R99). A Field Trap
-//! is never consumed.
+//! Face-down only the reveal condition is live: the `cardPlayed` that takes its controller's per-turn
+//! count to {plays} (counting the play under way; a cast counts, R70, a cast on draw not, R2179002; a
+//! countered card was never played, R448) animates it (B3.1, R383) into its own lane, else the leftmost
+//! open zone (R64), summoning sick; with none it stays in the backrow. From the next play on (a
+//! permanent never answers its own arrival, R119) every play draws and hits the enemy hero once ("each
+//! enemy hero" is the multiplayer phrasing, R45). One trigger carries both texts, so one event never
+//! answers both (R395); the conditions live in `when` (R99). A Field Trap is never consumed.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::{animate, damage, draw, remember};
@@ -51,8 +48,7 @@ fn run(ctx: &mut EffectContext, event: &GameEvent) -> Vec<Effect> {
         ];
     }
     if kind == Some(Answer::Sale) {
-        // B3.1 rule 4: every firing ends with its animating, so a trap stuck in the backrow steps into a
-        // unit zone once one is open; a Unit stays put.
+        // B3.1 rule 4: every firing ends by animating, so a stuck trap steps into an open zone.
         return vec![
             draw(json_as(json!({ "count": param(ctx, "draw") }))),
             damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": param(ctx, "damage") }))),
@@ -62,8 +58,8 @@ fn run(ctx: &mut EffectContext, event: &GameEvent) -> Vec<Effect> {
     vec![]
 }
 
-/// R2476000: the cards its controller has played this turn, after "in a turn", until it has activated;
-/// then nothing. In hand and face-down, to its controller alone. Plays are public (Core #38's count).
+/// R2476000: the cards its controller has played this turn until it has activated, then nothing.
+/// Hand and face-down, to its controller alone; plays are public (Core #38's count).
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.self_.memory.get(ACTIVATED).and_then(Value::as_bool) == Some(true) {
@@ -90,8 +86,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// R395, R33, R386: face-down only its reveal is live; animated it is a Unit and keeps its trigger; the
-// opponent's view never names it face-down; tuned numbers via `param()`.
+// R395, R33, R386: face-down only its reveal is live; animated it keeps its trigger; the opponent's
+// view never names it face-down.
 #[cfg(test)]
 mod tests {
     use crate::merged;

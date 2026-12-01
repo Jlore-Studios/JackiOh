@@ -1,31 +1,18 @@
-//! SPEC §8.14 FvH #165 Plagiarized: Synthetic Data, a frozen copy of IA #20 Synthetic Data (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Synthetic Data`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #20: it costs (1), from (2), and its pool is the Plagiarized cards, not the Infinite
-//! Assault ones. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #20 Synthetic Data ((2) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Fill your hand with random Infinite Assault cards. They're Temporary."
-//!   Radiant: "Fill your hand with random Infinite Assault cards. They're Temporary and cost ({discount})
-//!             less." (discount 1)
-//!
-//! M #77 Bulk Booster's fill (the room its hand has as it resolves, R4) from the set-named pool
-//! (R1846001, R4577000; this card and the tokens left out, R387, §5.1), each Temporary (R637); the Radiant face's adds carry
-//! `costMod` −`discount` (a price never below (0), R65).
+//! SPEC §8.14 FvH #165 Plagiarized: Synthetic Data, a frozen copy of IA #20 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export; differs from IA in filling from the Plagiarized pool, not the Infinite Assault one.
+//! M #77 Bulk Booster's fill (the room the hand has as it resolves, R4) from the set-named pool (R1846001;
+//! this card and tokens left out, R387, §5.1), each Temporary (R637); the Radiant face's adds carry
+//! `costMod` −`discount` (never below (0), R65).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-165";
 
-/// FV4: the Plagiarized cards' set, which the pool names while it is held (a pool that names no set
-/// holds only the sets that ship, R380, R1420); every Plagiarized card is of it.
+/// FV4: the set the pool names while it is held (a pool naming no set holds only shipped sets, R380, R1420).
 const SET: &str = "Felinors vs Humans";
 
-/// FV4: "Plagiarized cards", the tag the pool keeps to (IA #20's pool is the Infinite Assault set's).
+/// FV4: the tag the pool keeps to.
 const TAG: &str = "Plagiarized";
 
 fn synthetic_data(radiant: bool) -> Script {
@@ -56,8 +43,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #165 Plagiarized: Synthetic Data — SPEC §8.14 row 165; IA #20's tests (SPEC §8.13 row 20), on this
-// card.
+// IA #20's tests, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

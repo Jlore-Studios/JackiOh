@@ -1,21 +1,15 @@
-//! S #42 Core Researcher (SPEC §8.10 row 42): (2) Unit, Human, Rare, 3/3 → 6/6, a card of the
-//! Stinkyscape set.
-//!   Base:    "Death: Add {cards|random Radiant Drone Core card|random Radiant Drone Core cards} to your
-//!            hand." — cards 1
-//!   Radiant: the same words — cards 2
-//! Engine: Death (§4.5 step 3, R89), so it adds as it dies however it reached the field, a summon
-//!   included, and not as it is played; a bounce or an exile is no death. It picks from S #41's Drone Core
-//!   pool (the non-token cards tagged Drone Core, R380), one draw of the match rng per card (R60), each
-//!   added Radiant on both faces (§5.2) to its controller's hand as it died; a full hand burns it (§2.4).
-//!   The count is the declared `cards`, read off the card as it died (R89, R386). The pool names no set,
-//!   so it reaches the set's Drone Cores because the set ships (R1420). Through v0.6.5b it was a Cry (R1)
-//!   (issue #3996), which `script_v0_6_5b` keeps for those replays (R767000).
+//! S #42 Core Researcher (SPEC §8.10 row 42; §4.5, R1, R89, R767000, R1420).
+//! Death (§4.5 step 3, R89), so it adds as it dies however it reached the field (a summon included), not
+//! as played; a bounce or exile is no death. It picks from S #41's Drone Core pool (non-token, R380), one
+//! draw of the match rng per card (R60), each Radiant on both faces (§5.2), to its controller's hand as it
+//! died; a full hand burns it (§2.4). The count is the declared `cards`, read off the card as it died
+//! (R89, R386). The pool names no set, so it reaches the set's Drone Cores because the set ships (R1420).
+//! Through v0.6.5b it was a Cry (R1), which `script_v0_6_5b` keeps for those replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-042";
 
-/// "Add {cards} random Radiant Drone Core cards to your hand."
 fn research(ctx: &EffectContext<'_>) -> Vec<Effect> {
     vec![add_random_from_catalog(json_as(json!({
         "query": { "tags": ["Drone Core"] },
@@ -25,7 +19,7 @@ fn research(ctx: &EffectContext<'_>) -> Vec<Effect> {
 }
 
 pub fn script() -> CardScripts {
-    // One script: both faces add Radiant cards, and the Radiant face's 2 and 6/6 are catalog data.
+    // One script: both faces add Radiant cards; the Radiant face's 2 and 6/6 are catalog data.
     let researcher = Script {
         death: Some(hook(|ctx| research(ctx))),
         ..Script::default()
@@ -36,8 +30,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.6.5b and every version before it ran, the cards added by a Cry (issue #3996).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.6.5b, the cards added by a Cry; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_5b() -> CardScripts {
     let researcher = Script {
         cry: Some(hook(|ctx| research(ctx))),
@@ -49,7 +42,6 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-// S #42 Core Researcher — SPEC §8.10 row 42, BUILD M12 row S 42 (§4.5, R89; R1 for the kept Cry).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -59,8 +51,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const RESEARCHER: &str = "stinkyscape-042";
-    const CALL_TO_ARMS: &str = "core-069"; // Call to Arms: Recruit cheap Units; Radiant raises the cap.
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
+    const CALL_TO_ARMS: &str = "core-069"; // Call to Arms
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const FILLER: &str = "core-005";
 
     fn cores(s: &Scenario) -> Vec<(String, bool)> {
@@ -75,7 +67,7 @@ mod tests {
             .collect()
     }
 
-    /// p1 plays the Researcher (base unless `radiant`), a Hit Job in hand to destroy it with.
+    /// p1 plays the Researcher (base unless `radiant`), a Hit Job in hand to destroy it.
     fn played(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "core-researcher",
@@ -90,7 +82,6 @@ mod tests {
         s
     }
 
-    /// p1's Hit Job on the Researcher in lane 1.
     fn destroy_it(s: &mut Scenario) {
         let researcher = s.unit_at(P1, 1);
         assert_eq!(researcher.def_id, RESEARCHER);
@@ -116,7 +107,7 @@ mod tests {
             assert!(added[0].1, "Radiant");
         }
 
-        /// A Death answers however the card reached the field: recruited, it still adds as it dies.
+        /// A Death answers however the card reached the field: recruited, it still adds.
         #[test]
         fn recruited_it_adds_nothing_until_it_dies() {
             let mut s = scenario(json!({
@@ -152,8 +143,7 @@ mod tests {
             assert_eq!((stats.attack, stats.health), (3, 3));
         }
 
-        /// R767000, R1: through v0.6.5b it was a Cry (issue #3996): played it added the card, and a summon
-        /// added nothing.
+        /// R767000, R1: through v0.6.5b it was a Cry: played it added, a summon added nothing.
         #[test]
         fn r767000_r1_the_script_kept_for_v0_6_5b_adds_as_it_is_played_and_not_as_it_is_recruited() {
             crate::under_kept(RESEARCHER, super::super::script_v0_6_5b(), || {

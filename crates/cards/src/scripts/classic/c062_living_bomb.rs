@@ -1,7 +1,7 @@
-//! C #62 Living Bomb (SPEC §8.6 row 62; §6.3, §4.5, §6.1; R46, R59, R62, R68, R78, R177, R384, R400, R689, R767000).
-//! Base places a Plague Counter with a Cry, Radiant with an Activate (once a turn, R384; no Cry on Radiant): `place_plague_tokens` of one (R689), one prompt naming the permanent, either side, face-down by id alone (R177), the Bomb among them. `script_v0_5_11o` keeps the card with neither, cost (1), for replays (R767000).
-//! R400: at a player's turn start every permanent they control with a Plague Counter is destroyed (face-down and the Bomb included; §6.3), all together at the state check (§4.5, R59); Indestructible stays (§6.1, R46), R78 clears tokens on leave.
-//! Hooks queue at R62's start-of-turn trigger point in R68's order: `startOfTurn` on own turn (base), `startOfOpponentTurn` on the opponent's turn, queued after the active player's own hooks.
+//! C #62 Living Bomb (SPEC §8.6 row 62; §2.5, §6.3, §4.5, §6.1; R46, R59, R62, R68, R78, R177, R384, R400, R689, R767000).
+//! Base places a Plague Counter with a Cry, Radiant with an Activate (once a turn, R384): one `place_plague_tokens` (R689), one prompt naming the permanent, either side, face-down by id alone (R177), the Bomb among them. `script_v0_5_11o` keeps the card with neither, for replays (R767000).
+//! R400: at a player's turn start every permanent they control with a Plague Counter is destroyed (the Bomb and face-down ones included; §6.3), together at the state check (§4.5, R59); Indestructible stays (§6.1, R46), R78 clears tokens.
+//! Hooks queue at R62's start-of-turn trigger point in R68's order: `startOfTurn` on own turn, `startOfOpponentTurn` on the opponent's, after the active player's own.
 
 use jackioh_engine::effects::{destroy, place_plague_tokens};
 use jackioh_engine::prelude::*;
@@ -31,12 +31,10 @@ fn at_opponents_turn() -> Hook {
     })
 }
 
-/// "Place a Plague Counter" (R689): one placement on the permanent a prompt names.
 fn place_a_counter() -> Effect {
     place_plague_tokens(json_as(json!({ "count": 1 })))
 }
 
-/// "Activate: Place a Plague Counter" (R384): once a turn, no price.
 fn place_activation() -> ActivationDecl {
     ActivationDecl {
         id: "plague".to_string(),
@@ -70,8 +68,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the script v0.5.11r and the versions before it ran, with no Cry and no Activate; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: v0.5.11r and before, with no Cry and no Activate; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     let at_opponents_turn = at_opponents_turn();
 
@@ -89,7 +86,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #62: at each player's turn start, in R68's order, destroy that player's permanents with a Plague Counter (R400; Indestructible stays, R46; tokens cleared, R78). Radiant: only the opponent's turn start. Base places as a Cry, Radiant as an Activate (R689, R384).
+// Radiant: only the opponent's turn start. Base places as a Cry, Radiant as an Activate (R689, R384).
 #[cfg(test)]
 mod tests {
     use super::script_v0_5_11o;
@@ -104,15 +101,15 @@ mod tests {
     const BOMB: &str = "classic-062";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock: Indestructible, Tribute 1
+    const ROCK: &str = "core-066"; // The Rock
     const FAUCI: &str = "core-091"; // Fed Fauci
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const REBORN: &str = "core-003"; // Right-house defender
-    const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
+    const PAWN: &str = "core-096"; // My Pawn
     const MANA_WELL: &str = "core-006"; // Mana Well
     const FLOOD: &str = "core-017"; // Flood
-    const FILLER: &str = "core-005"; // Stockpile: a Spell to keep a turn from auto-ending (§2.5).
-    const X: &str = "core-020"; // Pointmaster: library filler
+    const FILLER: &str = "core-005"; // Stockpile
+    const X: &str = "core-020"; // Pointmaster
 
     use crate::js;
 
@@ -158,7 +155,6 @@ mod tests {
         ids.into_iter().collect()
     }
 
-    /// The instance ids the open placement prompt offers (R689).
     fn option_ids(s: &Scenario) -> BTreeSet<String> {
         must(s.state().pending.as_ref(), "an open prompt")
             .options
@@ -180,7 +176,6 @@ mod tests {
             .collect()
     }
 
-    /// p1 holds a Living Bomb (`radiant`'s face) with the mana to play it (2), and `board` is p2's side.
     fn in_hand(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": BOMB, "radiant": radiant }, FILLER], "field": [VANILLA], "library": lib(4) },
@@ -205,7 +200,6 @@ mod tests {
         mod base {
             use super::*;
 
-            /// One prompt names the permanent, of either side, face-down ones by id alone, the Bomb among them (R689, R177).
             #[test]
             fn r689_its_cry_places_one_counter_on_the_permanent_a_single_prompt_names() {
                 let mut s = in_hand(false);
@@ -233,8 +227,7 @@ mod tests {
                 s.expect_mana(P1, 1);
             }
 
-            /// The counter the Cry placed is the Bomb's own weapon: the enemy Unit it names is destroyed at the
-            /// start of the enemy's turn (R400).
+            /// The Cry's counter is its own weapon: it destroys the enemy Unit at the start of their turn (R400).
             #[test]
             fn r400_the_unit_its_cry_marks_is_destroyed_at_the_start_of_that_players_turn() {
                 let mut s = in_hand(false);
@@ -488,7 +481,6 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// The Radiant face has the Activate in place of the Cry: playing it places nothing.
             #[test]
             fn r384_playing_it_places_no_counter_and_asks_nothing_it_has_no_cry() {
                 let mut s = in_hand(true);
@@ -513,9 +505,7 @@ mod tests {
                 assert!(s.state().pending.is_none());
                 assert_eq!(placements(&s), vec![1]);
                 assert_eq!(s.card(&menace).counters.plague, Some(1));
-                // Once a turn (R384): a second activation is refused...
                 s.expect_refused(|s| s.activate(BOMB, json!({})));
-                // ...and it serves again on the next turn of its controller.
                 s.end_turn();
                 s.end_turn();
                 assert_eq!(s.state().active, P1);
@@ -524,7 +514,6 @@ mod tests {
                 assert_eq!(s.card(MANA_WELL).counters.plague, Some(1));
             }
 
-            /// The Radiant face's counter is destroyed on the enemy's turn only (R400).
             #[test]
             fn r400_the_permanent_its_activate_marks_is_destroyed_at_the_opponents_turn_start() {
                 let mut s = in_hand(true);
@@ -595,7 +584,7 @@ mod tests {
             }
         }
 
-        /// R767000: through v0.5.11r it had no Cry and no Activate, and cost (1) in the catalog it folded under.
+        /// R767000: through v0.5.11r it had no Cry and no Activate.
         #[test]
         fn r767000_the_script_kept_for_v0_5_11o_places_nothing_on_either_face() {
             let kept = script_v0_5_11o();

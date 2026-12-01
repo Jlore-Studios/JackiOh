@@ -1,27 +1,20 @@
-//! SPEC §8.14 FvH #93 Twin Tyrant ((3) Unit, Common, 4/10 → 8/20), a card of the held Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "Cry: Deal {damage} damage to two different random enemies." (damage 4)
-//!   Radiant: "Lucky 1\nCry: Deal {damage} damage to two different random enemies." (damage 8)
-//!
-//! Engine: the Cry (R1) hits two different standing enemies, the hero or Units, one hit each, as
-//! `damage_random_enemies` draws them (R60, R1860004): the designer's "must be separate"; fewer stand, fewer
-//! are hit. The pair is drawn as one luck roll (R1438): Lucky 1 is the Radiant face's catalog data, read with
-//! `lucky_on` beside its controller's Luck (R987), and the roll keeps the pair that would destroy more, the
-//! earlier draw on a tie (R5251000), as R3567005 ruled Snom Bunny's. With no luck it is one plain draw, so
-//! both faces run the one script. The pair is drawn as the list reaches it (`for_each_card`, Soul Shot's
-//! shape), so a pause after the first hit resumes over the same pair. Built by S01 (#5251).
+//! SPEC §8.14 FvH #93 Twin Tyrant (R5235000, R1, R60, R1860004, R1438, R987, R5251000, R3567005).
+//! The Cry hits two different standing enemies, hero or Units, as `damage_random_enemies` draws them (R60,
+//! R1860004); fewer stand, fewer are hit. The pair is one luck roll (R1438): Lucky 1 is catalog data, read
+//! with `lucky_on` beside its controller's Luck (R987), keeping the pair that would destroy more, the
+//! earlier draw on a tie (R5251000, as R3567005 ruled Snom Bunny's). With no luck it is one plain draw, so
+//! both faces run one script. The pair is drawn as the list reaches it (`for_each_card`, Soul Shot's shape),
+//! so a pause after the first hit resumes over the same pair.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-093";
 
-/// "two different random enemies".
 const TARGETS: usize = 2;
-/// The name the enemy hero goes by among the enemy Units' instance ids in the drawn pair.
+/// The enemy hero's name among the enemy Units' instance ids in the drawn pair.
 const ENEMY_HERO: &str = "enemy-hero";
 
-/// The enemies the Cry may hit, each with whether `amount` would destroy it: the standing enemy Units a
-/// harmful effect may reach (R60), then the enemy hero.
+/// The enemies the Cry may hit, each with whether `amount` would destroy it.
 fn enemies(ctx: &EffectContext<'_>, amount: i32) -> Vec<(String, bool)> {
     let state: &GameState = &*ctx.state;
     let scope: BoardScope = json_as(json!({ "side": "enemy" }));
@@ -31,8 +24,7 @@ fn enemies(ctx: &EffectContext<'_>, amount: i32) -> Vec<(String, bool)> {
             let view = unit_view(state, &unit);
             let standing =
                 view.health > 0 && unit.marked_destroyed != Some(true) && unit.marked_exiled != Some(true);
-            // R5251000: a hit destroys a Unit when its Health and Armor come to no more than the damage
-            // and no Divine Shield takes it.
+            // R5251000: destroyed when Health and Armor are no more than the damage and no Divine Shield.
             let destroys = !has_keyword(&view.keywords, KeywordKind::DivineShield)
                 && view.health + view.armor <= amount;
             standing.then(|| (unit.id.clone(), destroys))
@@ -43,9 +35,8 @@ fn enemies(ctx: &EffectContext<'_>, amount: i32) -> Vec<(String, bool)> {
     pool
 }
 
-/// R5251000: the two different enemies the Cry hits, in the order drawn. One draw shuffles the enemies and
-/// takes the first two; Lucky X (the card's, plus its controller's Luck, R987) draws X more and keeps the
-/// pair that would destroy more, the earlier draw on a tie (below 0, the worst, R5236020).
+/// R5251000: the two different enemies the Cry hits, in order drawn. One draw shuffles and takes two; Lucky X
+/// (R987) draws X more and keeps the pair that would destroy more, the earlier on a tie (below 0, R5236020).
 fn pair(ctx: &mut EffectContext<'_>, amount: i32) -> Vec<String> {
     let pool = enemies(ctx, amount);
     let lucky = {
@@ -87,14 +78,13 @@ fn twin_tyrant() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: Lucky 1 is the Radiant face's catalog keyword, which `pair` reads.
+    // Same script: Lucky 1 is catalog data, which `pair` reads.
     CardScripts {
         base: twin_tyrant(),
         radiant: twin_tyrant(),
     }
 }
 
-// FvH #93 Twin Tyrant — SPEC §8.14 row 93 (R60, R1438, R5251000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -103,13 +93,11 @@ mod tests {
     use super::ID;
     use crate::{filler, scenario};
 
-    /// Survives any one hit of the Cry.
     const STURDY: &str = "stand-in (1) 1/20";
-    /// Dies to either face's hit, 4 or 8.
     const FRAIL: &str = "stand-in (1) 1/4";
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
+    const FILLER: &str = "core-005"; // Stockpile: keeps a play open.
 
-    /// p1 plays Twin Tyrant (`radiant` its face, given `lucky` more Lucky) into lane 1, facing `foes`.
+    /// p1 plays Twin Tyrant (`lucky` more Lucky) into lane 1, facing `foes`.
     fn cast(radiant: bool, lucky: i32, foes: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": "fvh-93",
@@ -123,7 +111,6 @@ mod tests {
         s
     }
 
-    /// Facing one Sturdy, the only two enemies are it and the hero: each is hit once for `amount`.
     fn hits_both_once(radiant: bool, amount: i32) {
         let s = cast(radiant, 0, json!([STURDY]));
         let sturdy = s.unit_at(P2, 1);
@@ -135,8 +122,7 @@ mod tests {
         assert_eq!(s.unit_at(P1, 1).def_id, ID);
     }
 
-    /// R5251000: given Lucky 30 more, of the three pairs among two Frails and the hero the roll keeps the
-    /// one that destroys both Frails, whatever the seed's first draw.
+    /// R5251000: given Lucky 30 more, the roll keeps the pair that destroys both Frails.
     fn lucky_keeps_the_pair_that_destroys_more(radiant: bool) {
         let mut s = cast(radiant, 30, json!([FRAIL, FRAIL]));
         assert!(s.unit(P2, 1).is_none() && s.unit(P2, 2).is_none(), "both Frails were hit and destroyed");

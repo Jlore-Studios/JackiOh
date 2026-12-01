@@ -1,9 +1,6 @@
-//! M #61 Joon Juicer (SPEC §8.8 row 61): (3) Unit, Human, Common, 7/6 → 14/12 (7/5 → 14/10 before issue
-//! #5347).
-//!   Both faces: "End of turn: Buff the Unit to the right of this {times|time|times}." — times 2
-//!   (Radiant 4; 4 and 8 before issue #5347, 5 and 10 through v0.5.2), catalog data.
-//! Engine: at its controller's end of turn, separate Buffs (Upgrade, R386) on the acting Unit in the
-//!   next lane on its own side (MD-D16, R1060); none or Immutable neighbour: nothing (R129).
+//! M #61 Joon Juicer (SPEC §8.8 row 61, R386).
+//! At its controller's end of turn, separate Buffs (Upgrade, R386) on the acting Unit in the next lane
+//! on its own side (MD-D16, R1060); none or Immutable neighbour: nothing (R129).
 
 use jackioh_engine::prelude::*;
 
@@ -18,14 +15,12 @@ fn joon() -> Script {
             let Some(at) = slot_of(&*ctx.state, me) else {
                 return vec![];
             };
-            // R1081000: standing in the backrow, the Unit to its right is the one standing in the next
-            // backrow zone (`is_adjacent_card`), never a backrow card.
+            // R1081000: in the backrow, the Unit to its right is the one in the next backrow zone, never a backrow card.
             if !in_units_row_or_standing(&*ctx.state, me) {
                 return vec![];
             }
             let zones = if at.row == Row::Units { UNIT_ZONES } else { BACKROW_ZONES };
-            // R3546001: a GIGA Joon is in both its lanes, so the Unit to its right is past its last one
-            // (a neighbour's anchor is always that next lane).
+            // R3546001: a GIGA Joon is in both its lanes, so the Unit to its right is past its last one.
             let last = lanes_of(me).into_iter().max().unwrap_or(at.lane);
             if last >= zones {
                 return vec![];
@@ -45,12 +40,11 @@ fn joon() -> Script {
 
 pub fn script() -> CardScripts {
     let base = joon();
-    // The Radiant face differs only in stats and its `times` value, both catalog data.
+    // Same script: only stats and `times` differ.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// M #61 Joon Juicer — SPEC §8.8 row 61, BUILD M10 row M 61.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

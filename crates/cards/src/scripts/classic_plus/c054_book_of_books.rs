@@ -1,45 +1,34 @@
-//! C+ #54 Book of Books (SPEC §8.7 row 54). (1) Spell, Book, Epic.
-//!   Base:    "Add 1-2 random Books to your hand. Each costs ({setCost}) and is Temporary."
-//!   Radiant: "Lucky 1 / Add 1-2 random Radiant Books to your hand. Each costs ({setCost}) and is
-//!            Temporary."
-//!   Engine:  "Non-token Books of every set (R380) but this one (R387), no repeat until the pool runs out
-//!            (R3563000); `costOverride` 0 and Temporary (R637), so an unplayed Book is discarded at the end
-//!            of the turn; the hand cap burns extras (§2.4)."
-//!
-//! One tag pool; `addRandomFromCatalog` leaves out the card running the script by its def id (R387) and
-//! prices only a card that reached the hand (§2.4, R4). R5482001 (issue #5482, Felinors vs Humans Balance
-//! Changes II): the count is one even draw of 1 or 2 from the match rng, as C+ #53 Book of Tokens rolled
-//! through v0.5.9f, and Lucky X (§6.1) rolls X more times and keeps the most Books: the Radiant face
-//! prints Lucky 1, read off the running card (R1438), and its controller's Luck rolls beside it (R987). The
-//! count is no declared number, so no Buff or Nerf moves it (`tests/cross/params.rs`). Before the issue the
-//! card added the declared `books`, 2 (`script_before_5482`, kept, R767000).
+//! C+ #54 Book of Books (SPEC §8.7 row 54, §6.1, §2.4).
+//! Non-token Books of every set (R380) but this one (R387), no repeat until the pool runs out (R3563000);
+//! `costOverride` 0 and Temporary (R637), so an unplayed Book is discarded at turn end; the hand cap burns
+//! extras. `addRandomFromCatalog` prices only a card that reached the hand (R4). R5482001: the count is one
+//! even draw of 1 or 2 from the match rng, as C+ #53 rolled through v0.5.9f; Lucky X (§6.1) rolls X more
+//! times keeping the most: Radiant prints Lucky 1, read off the running card (R1438), beside its
+//! controller's Luck (R987). No declared number, so no Buff or Nerf moves it (`tests/cross/params.rs`).
+//! `script_before_5482` keeps the declared `books`, 2 (R767000).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-054";
 
-/// R5482001: the printed "1-2", the fewest and most Books one cast adds.
+/// R5482001: the printed "1-2".
 const FEWEST_BOOKS: i32 = 1;
 const MOST_BOOKS: i32 = 2;
 
-/// §6.1: the Lucky X the running card has now, printed plus given (R1438; its Radiant face prints
-/// Lucky 1).
 fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.live_self().map_or(0, |card| lucky_on(&*ctx.state, card))
 }
 
-/// R5482001: one even roll of the count, `FEWEST_BOOKS` to `MOST_BOOKS`.
 fn roll_of(rng: &mut Rng) -> i32 {
     FEWEST_BOOKS + rng.int(MOST_BOOKS - FEWEST_BOOKS + 1)
 }
 
-/// The add, `count` Books.
 fn add_books(ctx: &EffectContext<'_>, radiant: bool, count: i32) -> Effect {
     add_random_from_catalog(json_as(json!({
         "query": { "tags": ["Book"] },
         "count": count,
-        // "Each costs (0)": the declared number `setCost` (R386).
+        // "Each costs (0)": the declared `setCost` (R386).
         "costOverride": param(ctx, "setCost"),
         "radiant": radiant,
         "temporary": true,
@@ -49,9 +38,9 @@ fn add_books(ctx: &EffectContext<'_>, radiant: bool, count: i32) -> Effect {
 fn book_of_books(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // R987: the controller's Luck rolls extra times beside the card's own Lucky.
+        // R987: the controller's Luck rolls too.
             let lucky = lucky_of(ctx) + luck_of(&*ctx.state, ctx.controller);
-            // R5236020: a net luck below 0 rolls again too, keeping the worst.
+        // R5236020: a net luck below 0 rolls again, keeping the worst.
             let count = if lucky != 0 {
                 ctx.rng.lucky(lucky, roll_of, |a, b| a.max(b))
             } else {
@@ -63,8 +52,7 @@ fn book_of_books(radiant: bool) -> Script {
     }
 }
 
-/// Before issue #5482: the declared `books` Books, 2, with no roll (read as the 2 it printed under a
-/// definition that no longer declares it, R2657006).
+/// The declared `books`, 2, with no roll (R2657006: read as the 2 it printed).
 fn books_before_5482(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| vec![add_books(ctx, radiant, param_or(&*ctx, "books", MOST_BOOKS))])),
@@ -79,8 +67,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #5482 the card added its declared `books`, 2, with no roll; `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: through issue #5482 the card added its declared `books`; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
         base: books_before_5482(false),
@@ -88,7 +75,7 @@ pub fn script_before_5482() -> CardScripts {
     }
 }
 
-// C+ #54 Book of Books — SPEC §8.7 row 54, BUILD M9 Classic+ row C+ 54 (R97, R5482001).
+// C+ #54 Book of Books (SPEC §8.7 row 54, R97, R5482001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -109,7 +96,6 @@ mod tests {
         }))
     }
 
-    /// The `addedToHand` events of p1 in the last step, as `(instanceId, defId)`.
     fn added(s: &Scenario) -> Vec<(String, String)> {
         s.last_events()
             .iter()
@@ -126,14 +112,12 @@ mod tests {
         added(s).iter().map(|(id, _)| s.card(id).clone()).collect()
     }
 
-    /// R5482001: how many Books one play adds on `seed`, no hand cap in the way.
     fn rolled(radiant: bool, seed: &str) -> usize {
         let mut s = book(radiant, Some(seed), None);
         s.play(BOOK, json!({}));
         added(&s).len()
     }
 
-    /// R5482001: a played Book of Books on the first seed of `prefix` whose roll comes to `count`.
     fn played_rolling(radiant: bool, prefix: &str, count: usize, fillers: Option<usize>) -> Scenario {
         let seed = seed_where(prefix, |seed| rolled(radiant, seed) == count);
         let mut s = book(radiant, Some(&seed), fillers);
@@ -141,12 +125,10 @@ mod tests {
         s
     }
 
-    /// C #55 Book of Wildfire, which its owner's turn's end Replaces by another Book under a fresh id
-    /// (R671): a test that follows the added Books by id past that end takes a seed that adds none.
+    /// C #55 Book of Wildfire, which its owner's turn's end Replaces by another Book under a fresh id (R671).
     const WILDFIRE: &str = "classic-055";
 
-    /// `played_rolling` with 2 Books, on the first seed of `prefix` whose Books hold no Wildfire: which Books
-    /// a seed adds moves with every Book joining the pool (#848).
+    /// `played_rolling` with 2 Books on the first seed of `prefix` whose Books hold no Wildfire (#848).
     fn played_adding_two_but_no_wildfire(radiant: bool, prefix: &str) -> Scenario {
         let seed = seed_where(prefix, |seed| {
             let mut s = book(radiant, Some(seed), None);
@@ -159,7 +141,6 @@ mod tests {
         s
     }
 
-    /// The view of p1's own hand (a list for its owner).
     fn own_hand(s: &Scenario) -> Vec<CardView> {
         match s.view(PlayerId::P1).you.hand {
             HandView::Cards(cards) => cards,
@@ -171,7 +152,6 @@ mod tests {
         matches!(event, GameEvent::AddedToHand { instance_id, def_id, .. } if instance_id == "hidden" && def_id == "hidden")
     }
 
-    /// R5482001: of `seeds` plays, how many added 2 Books; every play added 1 or 2.
     fn twos_of(radiant: bool, prefix: &str, seeds: usize) -> usize {
         let mut twos = 0;
         for n in 0..seeds {
@@ -208,7 +188,6 @@ mod tests {
         fn r5482001_one_book_and_two_come_up_about_evenly() {
             crate::register_all();
             let twos = twos_of(false, "r5482001-odds", 400);
-            // 200 expected of 400; the band is about four standard deviations wide.
             assert!((160..=240).contains(&twos), "{twos} of 400 added two");
         }
 
@@ -229,7 +208,6 @@ mod tests {
                 }
                 found
             };
-            // With Lucky 1 it keeps the better of two rolls, so 2 comes up more often on the same seeds.
             assert!(twos(true) > twos(false));
         }
 
@@ -270,7 +248,7 @@ mod tests {
         }
 
         /// R3563000: the Books of one play are different cards while the pool lasts (R60's repeats no longer
-        /// stand for a card an effect generates): the pool holds fifteen, so two never match.
+        /// stand for a generated card): the pool holds fifteen.
         #[test]
         fn r3563000_the_picks_are_distinct_until_the_pool_runs_out() {
             let mut pairs = 0;
@@ -359,7 +337,6 @@ mod tests {
             crate::register_all();
             let base = twos_of(false, "r5482001-radiant", 200);
             let radiant = twos_of(true, "r5482001-radiant", 200);
-            // The better of two even rolls is 2 three times in four: 150 expected of 200.
             assert!((125..=175).contains(&radiant), "{radiant} of 200 added two");
             assert!(radiant > base, "{radiant} Radiant twos against {base} base");
         }

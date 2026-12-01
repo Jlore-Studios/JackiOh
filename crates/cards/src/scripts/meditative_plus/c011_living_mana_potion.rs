@@ -1,10 +1,6 @@
-//! M+ #11 Living Mana Potion (SPEC §8.9 row 11, BUILD M11 row M+ 11): (1) Unit, Potion, Rare,
-//! 5/1 → 10/2.
-//!   Base:    "Activate: Tribute this. You have Spell Damage +{spellDamage} this turn." (5)
-//!   Radiant: "Activate: You have Spell Damage +{spellDamage} this turn." (5)
-//!
-//! Activate in main phase (§6.2, R384): base tributes self (C #84, M #54); Radiant stays on field.
-//! Grants SpellDamage player modifier this turn (R1180001, §4.4 step 0, M+ #9); read via param (R386).
+//! M+ #11 Living Mana Potion (SPEC §8.9 row 11, BUILD M11 row M+ 11, R384).
+//! Activate in main phase (§6.2, R384): base tributes self (C #84, M #54); Radiant stays on field. Grants
+//! SpellDamage player modifier this turn (R1180001, §4.4 step 0, M+ #9); via param (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -49,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #11 Living Mana Potion — SPEC §8.9 row 11, BUILD M11 row M+ 11 (R384).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -137,7 +132,7 @@ mod tests {
 
     #[test]
     fn spell_damage_reads_through_param() {
-        // A card in hand, so the turn does not end itself once the potion is gone (§2.5).
+        // A card in hand, so the turn does not end with the potion gone (§2.5).
         let mut s = game("m+011-param", json!({ "field": [ID], "hand": [FILLER] }), json!({}));
         let potion = s.unit(P1, 1).expect("the potion").id.clone();
         set_param(s.card_mut(&potion), "spellDamage", 3);

@@ -1,20 +1,14 @@
-//! C+ #42.1 KY's Gift (SPEC §8.7 row 42.1, §7, R16, R62, R380). (4) Field Spell, KY, Token (printed
-//! Legendary); C+ #42 KY's Test's Hard reward.
-//!   Activate: Gain {mana} mana. Your opponent discards {discards|random card|random cards}. Heal your hero {heal}. Add a
-//!   random Book, KY card, Legendary and (4) Cost card to your hand. They cost (0). Radiant: 2 mana,
-//!   2 discards, heal 10, and the four cards are Radiant.
-//!
-//! The mana is temporary (§2.3). The discard
-//! is random from the opponent's hand (R682): fewer cards than asked taking what they have and none
-//! taking nothing. The four cards come from non-token pools of every set (R380), each at `costOverride`
-//! 0; the hand cap burns.
+//! C+ #42.1 KY's Gift (SPEC §8.7 row 42.1, §7, R16, R62, R380).
+//! The mana is temporary (§2.3). The discard is random from the opponent's hand (R682): fewer cards than
+//! asked take what they have, none takes nothing. The four cards come from non-token pools of every set
+//! (R380), each at `costOverride` 0; the hand cap burns.
 
 use jackioh_engine::effects::{add_random_from_catalog, discard_random, gain_mana, heal};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-042-1";
 
-/// A Book, a KY card, a Legendary card and a (4) Cost card, in the order the text names them.
+/// A Book, a KY card, a Legendary and a (4) Cost card, in the order the text names them.
 fn pools() -> [Value; 4] {
     [json!({ "tags": ["Book"] }), json!({ "tags": ["KY"] }), json!({ "rarity": "Legendary" }), json!({ "cost": 4 })]
 }
@@ -37,7 +31,6 @@ fn gift() -> ActivationDecl {
                 heal(json_as(json!({ "target": { "of": "selfHero" }, "amount": param(&*ctx, "heal") }))),
             ];
             let radiant = ctx.radiant;
-            // "They cost (0)": the declared number `setCost` (R386).
             let cost = param(&*ctx, "setCost");
             effects.extend(pools().into_iter().map(|query| {
                 add_random_from_catalog(json_as(json!({ "query": query, "costOverride": cost, "radiant": radiant })))
@@ -52,12 +45,12 @@ pub fn script() -> CardScripts {
         activations: vec![gift()],
         ..Script::default()
     };
-    // The same script: the Radiant face's 2, 2 and 10 are its declared numbers, and `ctx.radiant` makes the cards Radiant.
+    // Same script: the Radiant face's 2, 2 and 10 are declared numbers, and `ctx.radiant` makes the cards Radiant.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #42.1 KY's Gift — SPEC §8.7 row 42.1, R682, R384, R97, R177, R380, R386, BUILD M9 row C+ 42.1.
+// C+ #42.1 KY's Gift (SPEC §8.7 row 42.1, R682, R384, R97, R177, R380, R386).
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
@@ -79,7 +72,6 @@ mod tests {
 
     use crate::merged;
 
-    /// p1's Gift in the backrow, p1 to move.
     fn gift(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({
             "p1": merged(
@@ -90,7 +82,6 @@ mod tests {
         }))
     }
 
-    /// The cards the Gift added: p1's hand cards carrying `costOverride` 0.
     fn added(s: &Scenario) -> Vec<(String, bool)> {
         s.hand(P1)
             .into_iter()

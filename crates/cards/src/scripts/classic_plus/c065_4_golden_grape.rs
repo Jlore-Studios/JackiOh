@@ -1,22 +1,15 @@
-//! C+ #65.4 Golden Grape (SPEC §8.7 row 65.4). (1) Spell, Fruit, Token (printed Legendary).
-//!   Base:    "Make a card on your side of the field or in your hand Radiant."
-//!   Radiant: "Make a card on your side of the field or in your hand Radiant, and the cards next to it
-//!            (beside it in its row, or beside it in your hand)."
-//!
-//! The pick travels in the play (R81): your Units, your backrow cards (a face-down one included, R33)
-//! and your other hand cards. Make Radiant (§6.3) converts a field card in place with no Cry (§5.2, R22)
-//! and leaves a Radiant card as it is; a change to a card someone may not read is cued to them redacted
-//! whether or not the flag moved (R177).
-//!
-//! "Next to it" is read as the Spell resolves: §3.1's adjacency on the pick's own side and row
-//! (an empty or dormant neighbour is nothing), or the hand cards at the indices either side of it.
+//! C+ #65.4 Golden Grape (SPEC §8.7 row 65.4, R81, R33, R22, R177, §6.3, §5.2, §3.1).
+//! The pick travels in the play (R81): your Units, backrow cards (a face-down one included, R33) and other
+//! hand cards. Make Radiant (§6.3) converts a field card in place with no Cry (§5.2, R22); a change to a card
+//! someone may not read is cued to them redacted whether or not the flag moved (R177). "Next to it" is read
+//! as the Spell resolves: §3.1's adjacency on the pick's own side and row (an empty or dormant neighbour is
+//! nothing), or the hand cards at the indices either side.
 
 use jackioh_engine::effects::{BoardScope, TargetSpec, adjacent_permanents_to, instance_of, set_radiant};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-4";
 
-/// §8.7: a card on your side of the field or in your hand.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "ally", "of": ["unit", "backrow", "hand"] }))]
 }
@@ -25,8 +18,7 @@ fn chosen() -> TargetSpec {
     json_as(json!({ "of": "chosen" }))
 }
 
-/// "The cards next to it": its row neighbours on the field (a Ticketed lying there among them, R4665000),
-/// or its neighbours by index in your hand.
+/// "The cards next to it": its row neighbours on the field (a Ticketed among them, R4665000), or its hand neighbours.
 fn neighbours_of(ctx: &EffectContext<'_>, picked: &CardInstance) -> Vec<CardInstance> {
     if picked.zone.z() == ZoneName::Field {
         return adjacent_permanents_to(ctx, &chosen(), &BoardScope::default());
@@ -75,7 +67,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// BUILD M9 Classic+ row C+ 65.4.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,7 +82,7 @@ mod tests {
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const DFENDER: &str = "core-001"; // Big D-fender
     const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
+    const SHEEPISH: &str = "core-041"; // Sheepish
 
     fn radiant_sets(s: &Scenario, viewer: PlayerId) -> Vec<Value> {
         s.view(viewer)
@@ -165,8 +156,7 @@ mod tests {
                 find_instance_mut(s.state_mut(), &id).expect("the card is in the game").granted_keywords =
                     vec![json_as(json!({ "kind": "Immutable" }))];
             }
-            // A Spell may target an Immutable card in play (R4353001), as in a hand, and Immutable never
-            // blocks Radiant, the card's own text (§6.1).
+            // A Spell may target an Immutable card in play (R4353001); Immutable never blocks Radiant (§6.1).
             let on_field = pick::card(&s, FELINORS);
             s.play(GOLDEN, json!({ "targets": on_field }));
             assert!(s.card(FELINORS).radiant);
@@ -296,7 +286,7 @@ mod tests {
         #[test]
         fn in_your_hand_the_cards_at_the_neighbouring_indices_become_radiant_and_no_others() {
             let mut s = scenario(json!({ "p1": { "hand": [radiant_golden(), DFENDER, TIMMY, FELINORS, "core-019"] }, "p2": { "hand": [FILLER] } }));
-            // The Grape leaves the hand as it is played, so the hand reads D-fender, Timmy, Felinors, Menace.
+            // The Grape leaves the hand as played: D-fender, Timmy, Felinors, Menace remain.
             let targets = pick::card(&s, TIMMY);
             s.play(GOLDEN, json!({ "targets": targets }));
             assert_eq!(

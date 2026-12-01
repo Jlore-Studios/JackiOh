@@ -1,20 +1,8 @@
-//! SPEC §8.14 FvH #118 Plagiarized: Benchmark Run, a frozen copy of IA #16 Benchmark Run (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Benchmark Run`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #16: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #16 Benchmark Run ((1) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Set a friendly Unit's Attack to the highest Attack and its Health to the highest Health among
-//!             enemy Units."
-//!   Radiant: "Set a friendly Unit's Attack to the highest Attack and its Health to the highest Health among
-//!             enemy Units, and give it Rush."
-//!
-//! TG #34 Dino-size's `setStats` on a friendly target, its two numbers read off the enemy Units on the
-//! field as it resolves: the highest Attack and, apart, the highest current Health (R4577007). With no
-//! enemy Unit no stat changes, though the Radiant face still gives Rush; Immutable refuses the set (R23).
+//! SPEC §8.14 FvH #118 Plagiarized: Benchmark Run (R2195003, R4577000, R4577007, R23).
+//! A copy of IA #16 Benchmark Run as of the set's founding (FV4), not a re-export (R2195003); no change.
+//! TG #34 Dino-size's `setStats` on a friendly target, read off the enemy Units as it resolves: the highest
+//! Attack and, apart, the highest current Health (R4577007). With no enemy Unit no stat changes, though
+//! Radiant still gives Rush; Immutable refuses the set (R23).
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::prelude::*;
@@ -28,7 +16,6 @@ fn targets() -> Vec<TargetDecl> {
     }]
 }
 
-/// R4577007: the highest Attack and the highest Health among the enemy Units, if there is one.
 fn benchmark(ctx: &EffectContext<'_>) -> Option<(i32, i32)> {
     let views: Vec<UnitView> = active_units_of(ctx.state, opponent_of(ctx.controller))
         .into_iter()
@@ -67,8 +54,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #118 Plagiarized: Benchmark Run — SPEC §8.14 row 118; IA #16's tests (SPEC §8.13 row 16, R4577007), on
-// this card.
+// FvH #118 — SPEC §8.14 row 118; IA #16's tests (§8.13 row 16, R4577007), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

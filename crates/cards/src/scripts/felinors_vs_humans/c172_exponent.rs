@@ -1,20 +1,7 @@
-//! SPEC §8.14 FvH #172 Plagiarized: Exponent, a frozen copy of IA #202 Exponent (R2195003, FV4), a card of
-//! the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Exponent`, tagged Plagiarized only, and a token it makes stays the IA token. Its change from
-//! IA #202: none. The IA file's notes, as they stood:
-//!
-//! IA #202 Exponent (SPEC §8.13 row 202), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Start of turn: Double this's Attack."
-//!   Radiant: "Start of turn: Double this's Attack and Health."
-//!
-//! Engine: a `start_of_turn` hook (its controller's, R68): a permanent `buff` of its own Attack
-//! now — the Radiant face's, its Health now too — read through the layers as the hook resolves
-//! (§10.4), capped so no multiplied stat passes `MULTIPLIED_STAT_CAP` (R4079000). Built by C9
-//! (#4593).
+//! SPEC §8.14 FvH #172 Plagiarized: Exponent, a frozen copy of IA #202 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! A `start_of_turn` hook (R68): a permanent `buff` of its own Attack (Radiant: Health too) read through the
+//! layers as it resolves (§10.4), capped at `MULTIPLIED_STAT_CAP` (R4079000).
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -56,7 +43,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #172 Plagiarized: Exponent — SPEC §8.14 row 172; IA #202's tests (SPEC §8.13 row 202), on this card.
+// IA #202's tests, on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

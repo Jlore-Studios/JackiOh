@@ -1,19 +1,13 @@
-//! Meditative+ #21 Harmony Spirit (SPEC §8.9 row 21, R1185002, R23, R942, R1136000, R1300). (2) Unit,
-//! CN, Rare, 3/7 → 6/14.
-//!   Base:    "Taunt / Cry: Set every other Unit's Attack and Health to 3/3."
-//!   Radiant: "Taunt / Cry: Set every other Unit's Attack and Health to 3/3. Fill your board with Rush
-//!            Tokens in Chinese."
-//!
-//! set_stats_all sets other Units to 3/3 as §10.4 layer 1 (R1185002; Immutable untouched, R23).
-//! Radiant fill_board summons Rush Tokens in Chinese (R942, R1136000, R1300, R1176000).
+//! Meditative+ #21 Harmony Spirit (SPEC §8.9 row 21, §7, R1185002, R23, R942, R1136000, R1300, R1176000).
+//! set_stats_all sets other Units to 3/3 as §10.4 layer 1 (R1185002; Immutable untouched, R23). Radiant
+//! fill_board summons Rush Tokens in Chinese (R942, R1136000, R1300, R1176000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-021";
 
-/// "3/3": the Attack and Health the Cry sets, the frame of the card (no declared number).
+/// The Attack and Health the Cry sets (no declared number).
 const HARMONY_STATS: i32 = 3;
-/// The Rush Token (§7).
 const RUSH_TOKEN: &str = "core-t-rush";
 
 fn set_every_other_unit() -> Effect {
@@ -43,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative+ #21 Harmony Spirit — SPEC §8.9 row 21, BUILD M11 row M+ 21 (R1176000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,7 +52,7 @@ mod tests {
     const BIG: &str = "core-008";
     /// Core #19 Midrange Menace, whose Radiant face is an Immutable 18/18.
     const IMMUTABLE: &str = "core-019";
-    /// C+ #46 Felinor Flagbearer: "Aura: Your other Felinors have +{aura}/+{aura}."
+    /// C+ #46 Felinor Flagbearer.
     const FLAGBEARER: &str = "classicplus-046";
     /// Core #12 Duplicating Felinors, a 3/4 Felinor.
     const FELINOR: &str = "core-012";

@@ -1,20 +1,14 @@
-//! M #97.6 University (SPEC §8.8 row 97.6). (4) Unit, Token (printed Epic), 0/12 → 0/24.
-//!   Base:    "Can't attack\nActivate: Buff each of your other permanents {times|time|times}."
-//!   Radiant: "Can't attack\nActivate: Buff each of your other permanents {times|time|times}."
-//!   Engine:  "Activate (R384): separate Buffs (Upgrade, R386) on each other permanent acting on your side
-//!            (unit tops, backrow cards, face-down ones; itself left out since patch v0.3.10, #831), each application its own draw; an
-//!            Immutable card is left alone (R23); a face-down card's applications are reported as R440
-//!            reports hidden ones. Tunes: times 2 ↑ (Radiant 4; never above 5, R884000)."
-//!
-//! One script serves both faces: only the declared `times` (2, Radiant 4) and the health differ. S #26
-//! ZolarKeth's "Activate your Universities" runs this ability as its own effect when it has not been
-//! used this turn, then spends every use it has this turn (`spendUse`, R2521003).
+//! M #97.6 University (SPEC §8.8 row 97.6; R23, R82, R384, R386, R440, R884000, R2521003).
+//! Activate (R384): separate Buffs (R386) on each other permanent acting on your side (unit tops,
+//! backrow, face-down ones; itself left out), each application its own draw; Immutable is left alone
+//! (R23); a face-down card's applications are reported as hidden ones (R440). One script serves both
+//! faces: only the declared `times` and health differ. S #26's "Activate your Universities" runs this
+//! as its own effect, then spends every use this turn (`spendUse`, R2521003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-097-6";
 
-/// §8.8: "Activate" is once a turn.
 const USES: i32 = 1;
 
 fn study() -> ActivationDecl {
@@ -45,10 +39,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M 97.6 University — SPEC §8.8 row 97.6, BUILD M10 row M 97.6.
-//
-// A Buff is counted by the `upgraded` events naming each card. Every scenario keeps a 0-cost Spell in each
-// hand and spares in the libraries, so R82 does not end the turn after the Activate.
+// A Buff is counted by the `upgraded` events naming each card. Every scenario keeps a 0-cost Spell in
+// each hand and spares in the libraries, so R82 does not end the turn.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -64,8 +56,8 @@ mod tests {
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt, Immutable on its Radiant face.
     const TRAP: &str = "core-060"; // Bear Honeypot: a Trap
 
-    /// The University in lane 1, a Vanilla in lane 2, a Radiant Menace (Immutable) in lane 3 and a face-down
-    /// Trap in backrow lane 1 on p1's side; a Vanilla on p2's.
+    /// The University in lane 1, a Vanilla in lane 2, a Radiant Menace in lane 3 and a face-down Trap in
+    /// backrow lane 1 on p1's side; a Vanilla on p2's.
     fn setup(radiant: bool) -> Scenario {
         crate::scenario(json!({
             "p1": {
@@ -82,7 +74,6 @@ mod tests {
         }))
     }
 
-    /// The `upgraded` events of the last step naming `id`.
     fn upgraded(s: &Scenario, id: &str) -> Vec<GameEvent> {
         s.last_events()
             .iter()
@@ -91,7 +82,6 @@ mod tests {
             .collect()
     }
 
-    /// Each p1 card's Buffs, in the order university, vanilla, menace, trap, and p2's vanilla.
     fn tally(s: &Scenario) -> [usize; 5] {
         let id = |card: &CardInstance| card.id.clone();
         let ids = [
@@ -146,15 +136,13 @@ mod tests {
             assert_eq!(crate::upgrade_number(&mut s, ID, "times"), want);
         }
         assert!(!crate::can_upgrade_number(&s, ID, "times"));
-        // The Radiant face's 4 steps up once, to the ceiling.
         let mut radiant = setup(true);
         assert_eq!(crate::upgrade_number(&mut radiant, ID, "times"), 5);
         assert!(!crate::can_upgrade_number(&radiant, ID, "times"));
     }
 
-    /// The loop #884 found: each use's own Buffs could step its Activate N and its `times`, each use
-    /// funding more, until one turn never ended. The turn's uses stop at the cap, and its Buffs leave it
-    /// out (#831), so its `times` stays as printed.
+    /// Loop guard: each use's Buffs could step its Activate N and `times` until a turn never ended. Uses
+    /// stop at the cap and its Buffs leave it out, so `times` stays as printed.
     #[test]
     fn r884000_a_set_activate_n_stops_at_the_cap_its_own_buffs_never_feed_it_and_the_game_goes_on() {
         let mut s = setup(false);
@@ -169,7 +157,6 @@ mod tests {
             param_value(s.state(), Some(s.card(ID)), "times", ParamValueOptions::default()),
             2
         );
-        // The turn ends and the next one starts its count afresh.
         s.end_turn();
         s.end_turn();
         s.activate(ID, json!({}));
@@ -182,8 +169,8 @@ mod tests {
         fn r386_buffs_each_of_your_other_permanents_twice_a_face_down_card_included_itself_never() {
             let mut s = setup(false);
             s.activate(ID, json!({}));
-            // The Vanilla and the face-down Trap twice; the University itself never; the Immutable Menace
-            // never (R23); the enemy Vanilla never.
+            // The Vanilla and face-down Trap twice; the University, the Immutable Menace (R23) and the
+            // enemy Vanilla never.
             assert_eq!(tally(&s), [0, 2, 0, 2, 0]);
         }
 

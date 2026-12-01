@@ -1,25 +1,18 @@
-//! M #95.1 CN Golem (SPEC §8.8 row 95.1, §7; R42, R80, R311, R1245, R2396000): (4) Unit, CN, Token, printed
-//! Legendary, 10/10 → 20/20.
-//!
-//! Base:    "Rush, Poisonous, Cleave, Pierce\nWhenever this destroys a Unit, shuffle
-//!          {viruses|Super-Virus|Super-Viruses} into your opponent's deck."
-//! Radiant: "Rush, Poisonous, Cleave, Pierce, Windfury\nWhenever this destroys a Unit, shuffle
-//!          {viruses|Radiant Super-Virus|Radiant Super-Viruses} into your opponent's deck."
-//! Engine: the keywords are catalog data (§6.1). A kill trigger, C+ #19.5 Bot Loser's: on each
-//! `destroyed` whose `killerId` is this (R42), Cleave and Poisonous kills included, even when it has
-//! left the field since, as the snapshot it killed with and for the player who controlled it then
-//! ("Whenever", `even_if_gone`, R2396000, R212), `shuffle_into` the opponent's deck `viruses`
-//! Super-Viruses (Core #90.1), Radiant on the Radiant face; public and listed (R311), a full deck refuses it (R80).
+//! M #95.1 CN Golem (SPEC §8.8 row 95.1, §6.1, §7; R42, R80, R212, R311, R636, R943, R1245, R2396000).
+//! A kill trigger, as C+ #19.5 Bot Loser's: on each `destroyed` whose `killerId` is this (R42),
+//! Cleave and Poisonous kills included, even when it has left the field, as the snapshot it killed
+//! with and for the player who controlled it ("Whenever", `even_if_gone`, R2396000, R212),
+//! `shuffle_into` the opponent's deck `viruses` Super-Viruses, public and listed (R311); a full deck
+//! refuses it (R80). Keywords are catalog data (§6.1).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-095-1";
 
-/// §7: the Super-Virus it shuffles in.
 const SUPER_VIRUS: &str = "core-090-1";
 
-/// "Whenever this destroys a Unit, shuffle {viruses} Super-Virus into your opponent's deck." `gone`: it
-/// answers the kill even once it has left the field (R2396000); the v0.5.11 script's did not (R1245).
+/// `gone`: it answers the kill even once it has left the field (R2396000); the v0.5.11 script's did not
+/// (R1245).
 fn on_kill(radiant: bool, gone: bool) -> TriggerDef {
     let trigger = TriggerDef::new("cn-golem-kill", &[GameEventType::Destroyed], move |ctx, event| {
         let killed_by_me = match (event, ctx.self_.as_ref()) {
@@ -62,15 +55,11 @@ pub fn script() -> CardScripts {
     scripts(true)
 }
 
-/// R767000: the scripts v0.5.11 and before ran: the kill answered only while the Golem still stood on
-/// the field as it was dispatched (R1245).
+/// R767000: the scripts v0.5.11 and before ran: the kill answered only while the Golem still stood.
 pub fn script_v0_5_11() -> CardScripts {
     scripts(false)
 }
 
-// M #95.1 CN Golem — SPEC §8.8 row 95.1, R1245, R2396000: "Rush, Poisonous, Cleave, Pierce, 10/10;
-// whenever it is R42's killer of a Unit, even when it has left the field since, `viruses` Super-Viruses go
-// into the opponent's deck (R311, R80); radiant 20/20 with Windfury (R636), and the viruses Radiant".
 #[cfg(test)]
 mod tests {
     use super::{SUPER_VIRUS, ID};
@@ -82,8 +71,6 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005";
 
-    /// The Golem in p1's lane 3 (`golem` is its field entry), p2's units `enemies`, p2's library
-    /// `library` fillers long.
     fn game(golem: Value, enemies: Value, library: usize) -> Scenario {
         let mut golem = golem;
         golem["def"] = json!(ID);
@@ -101,7 +88,6 @@ mod tests {
             .id
     }
 
-    /// Attacks the unit in p2's `lane` with the Golem, wherever it stands.
     fn attack_lane(s: &mut Scenario, golem: &str, lane: i32) {
         let target = crate::unit_or_blank(s, P2, lane);
         s.attack(golem, target);
@@ -209,7 +195,6 @@ mod tests {
                 let golem = golem_id(&s);
                 let splashed = crate::unit_or_blank(&s, P2, 4);
                 attack_lane(&mut s, &golem, 3);
-                // The neighbour died to the Cleave, the Golem its killer (R42).
                 assert!(destroyed(&s).contains(&(splashed, Some(golem.clone()))));
                 assert_eq!(destroyed(&s).len(), 2);
                 assert_eq!(viruses(&s, P2).len(), 2);
@@ -226,7 +211,6 @@ mod tests {
                 // It was R42's killer of the Vanilla, and "Whenever" answers the kill though it is gone.
                 assert!(destroyed(&s).contains(&(target, Some(golem.clone()))));
                 assert!(destroyed(&s).iter().any(|(id, _)| *id == golem));
-                // A Token that leaves the field ceases to exist.
                 s.expect_in_zone(golem.as_str(), "gone");
                 let added = viruses(&s, P2);
                 assert_eq!(added.len(), 1);
@@ -245,7 +229,6 @@ mod tests {
                 );
                 let golem = golem_id(&s);
                 attack_lane(&mut s, &golem, 3);
-                // Both Vanillas died, the Golem their killer, and the Golem died with them.
                 let kills = destroyed(&s)
                     .iter()
                     .filter(|(_, killer)| killer.as_deref() == Some(golem.as_str()))
@@ -333,8 +316,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.11 and before, which answered a kill only
-        /// while the Golem still stood on the field (R1245).
+        /// R767000: replays of v0.5.11 and before, which answered a kill only while the Golem stood (R1245).
         mod v0_5_11 {
             use super::*;
 

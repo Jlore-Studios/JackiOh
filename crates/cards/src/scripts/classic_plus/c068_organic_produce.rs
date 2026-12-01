@@ -1,17 +1,8 @@
-//! C+ #68 Organic Produce (SPEC §8.7 row 68; BUILD M9 row C+ 68). (4) Field Spell, Epic (a Fruit until
-//! #1837, R1837000).
-//!   Base:    "Cry: Add {fruits|random Fruit|random Fruits} to your hand. Each costs ({setCost}). / Aura:
-//!            Fruits you play are Radiant." — fruits 1
-//!   Radiant: the same — fruits 3
-//!
-//! The Cry's pool is the Fruit pool (R382: the non-token Fruits and the five Grapes), never Organic
-//! Produce itself (R387: `addRandomFromCatalog` leaves out the running card's id), repeats allowed
-//! (R60); neither it nor C+ #63 Fruit Tree is a Fruit (R1837000). Each Fruit added costs the declared
-//! `setCost` (R386, less being better). Issue #3951 gave the base face the Radiant face's (0) and the
-//! Radiant face its third Fruit; through v0.6.4c the base face's Fruits kept their cost, which
-//! `script_v0_6_4c` keeps for those replays (R767000).
-//! The aura is Core #64 Gifted Program's static flag at §10.5 step 3 by tag (R213, R214): every Fruit
-//! its controller plays, casts included, resolves on its Radiant face.
+//! C+ #68 Organic Produce (SPEC §8.7 row 68, R382, R387, R60, R1837000, R386, R767000, R213, R214, R177, §10.5).
+//! The Cry's pool is the Fruit pool (R382), never this card (R387: `addRandomFromCatalog` leaves out the
+//! running card's id), repeats allowed (R60); it is no Fruit (R1837000). Each Fruit costs the declared
+//! `setCost` (R386). The aura is Core #64's static flag at §10.5 step 3 by tag (R213, R214): every Fruit its
+//! controller plays, casts included, resolves Radiant.
 
 use jackioh_engine::prelude::*;
 
@@ -46,8 +37,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.4c, whose base face's Fruits kept their cost (issue #3951).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.6.4c, whose base face's Fruits kept their cost; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: produce(false),
@@ -55,7 +45,6 @@ pub fn script_v0_6_4c() -> CardScripts {
     }
 }
 
-// C+ #68 Organic Produce — SPEC §8.7 row 68, BUILD M9 row C+ 68 (R177).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -67,9 +56,9 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const PRODUCE: &str = "classicplus-068";
-    const TREE: &str = "classicplus-063"; // Fruit Tree: a Field Spell, no Fruit since #1837 (R1837000).
-    const FIG: &str = "core-047"; // Fig of Life: a Spell, Fruit. "Heal a target 20." / Radiant 40.
-    const TRAP: &str = "core-041"; // Sheepish: a Trap with no Fruit tag.
+    const TREE: &str = "classicplus-063"; // Fruit Tree: no Fruit (R1837000).
+    const FIG: &str = "core-047"; // Fig of Life: a Spell, Fruit
+    const TRAP: &str = "core-041"; // Sheepish: no Fruit tag
     const FILLER: &str = "core-005";
 
     /// The Fruit query's ids, Organic Produce left out.
@@ -240,7 +229,7 @@ mod tests {
             assert!(!s.events().iter().any(|event| matches!(event, GameEvent::RadiantSet { .. })));
         }
 
-        /// R767000: through v0.6.4c the base face's Fruit kept its cost (issue #3951).
+        /// R767000: through v0.6.4c the base face's Fruit kept its cost.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_adds_a_fruit_at_its_own_cost() {
             crate::under_kept(PRODUCE, super::super::script_v0_6_4c(), || {
@@ -266,7 +255,6 @@ mod tests {
                     "p1": { "hand": [PRODUCE, FILLER] },
                     "p2": { "hand": [FILLER] }
                 }));
-                // R3566001: a Smoothie arrives fused with two Fruits, so a pick is read by what it stands for.
                 for id in play_produce(&mut s) {
                     seen.extend(jackioh_engine::catalog::self_def_ids(Some(s.state()), &id));
                 }
@@ -377,7 +365,6 @@ mod tests {
                     "p1": { "hand": [{ "def": PRODUCE, "radiant": true }, FILLER] },
                     "p2": { "hand": [FILLER] }
                 }));
-                // R3566001: a Smoothie arrives fused with two Fruits, so a pick is read by what it stands for.
                 for id in play_produce(&mut s) {
                     seen.extend(jackioh_engine::catalog::self_def_ids(Some(s.state()), &id));
                 }

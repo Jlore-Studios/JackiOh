@@ -1,14 +1,8 @@
-//! M #49.2 Yile's Virus (SPEC §8.8 row 49.2): (2) Unit, CN, Token (printed Mythic),
-//! 0/8 → 0/16, Can't attack.
-//!
-//! "Can't attack. Start of turn: Deal {damage} damage to your hero and each adjacent Unit that isn't
-//! a Yile's Virus. Always in Attack Position. Activate: Destroy this. Death: Discard
-//! {discards|random card|random cards}."
-//! Engine: "can't be in Defense Position" is #65.1 Spikey Pillow's `neverDefense` flag, so the
-//! token never has Defense's Taunt. Activate (R384) works once a turn in its controller's main
-//! phase. Death discards at random (R682), firing though the token vanishes (R11, §6.2). Adjacent
-//! is beside it on its side and row (§3.1). "Your" is the Virus's controller, its victim, since
-//! M #49 and M #49.1 make it for the opponent (R12); forced attacks still make it attack (R53).
+//! M #49.2 Yile's Virus (SPEC §8.8 row 49.2, §6.2, §3.1; R11, R12, R53, R384, R682).
+//! `neverDefense` (as #65.1 Spikey Pillow) keeps it out of Defense's Taunt. Activate (R384) works once a turn in its
+//! controller's main phase. Death discards at random (R682), firing though the token vanishes (R11, §6.2).
+//! Adjacent is beside it on its side and row (§3.1). "Your" is its controller, the victim, since M #49 and M #49.1
+//! make it for the opponent (R12); forced attacks still make it attack (R53).
 
 use jackioh_engine::effects::{damage, destroy, discard_random, for_each_card};
 use jackioh_engine::prelude::*;
@@ -30,8 +24,8 @@ fn destroy_self() -> ActivationDecl {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces share the one script: only the declared `discards` and `damage` differ. The amount
-    // is read as the hook resolves and moved into each hit, so a Nerf or Buff moves every hit (R386).
+    // Same script: the declared `discards` and `damage` differ. The amount is read as the hook resolves and moved
+    // into each hit, so a Nerf or Buff moves every hit (R386).
     let virus = Script {
         static_flags: Some(StaticFlags {
             never_defense: Some(true),
@@ -75,7 +69,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #49.2 Yile's Virus — SPEC §8.8 row 49.2, BUILD M10 row M 49.2.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -86,8 +79,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const VIRUS: &str = "meditative-049-2";
-    const TAMED: &str = "meditative-049"; // YileGPT: "Cry: Summon a Yile's Virus for your opponent across from this."
-    const GIRLFRIEND: &str = "meditative-049-3"; // AI Girlfriend: every enemy Unit attacks it at its start of turn.
+    const TAMED: &str = "meditative-049"; // YileGPT
+    const GIRLFRIEND: &str = "meditative-049-3"; // AI Girlfriend
     const NEIGHBOUR: &str = "core-012"; // Duplicating Felinors: standing beside the Virus
     const FILLER: &str = "core-005";
 

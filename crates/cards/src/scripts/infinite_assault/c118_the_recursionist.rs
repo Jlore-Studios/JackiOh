@@ -1,9 +1,8 @@
 //! SPEC §8.13 IA #118 The Recursionist (R4577000).
 //! `death_extra` and `reborn_extra` both read 1 (`read_hook`, R4589003): Deaths run once more (the
-//! highest multiplier holds with Double Counting's, R820), Reborns come back twice. A kept Reborn
-//! returns with Reborn again, so it comes back twice and stays dead; a Recursionist dying in the same
-//! pass doubles nothing (R823), and two bodies never share the one reserved zone (R64). Radiant's
-//! Reborn aura is C #14 Jlockeed's Weapons' shape (`aura_hook`).
+//! highest multiplier holds with Double Counting's, R820), Reborns come back twice and stay dead
+//! after; a Recursionist dying in the same pass doubles nothing (R823), and two bodies never share
+//! the one reserved zone (R64). Radiant's aura is C #14's shape (`aura_hook`).
 
 use jackioh_engine::prelude::*;
 
@@ -22,7 +21,6 @@ fn recursionist(aura: bool) -> Script {
             let controller = args.self_.controller;
             let state = args.state;
             vec![AuraEntry {
-                // C #14 Jlockeed's Weapons' shape: the controller's Units, itself among them.
                 applies: Box::new(move |unit: &CardInstance| {
                     unit.controller == controller && in_units_row_or_standing(state, unit)
                 }),
@@ -55,7 +53,6 @@ mod tests {
     const PAWN: &str = "stand-in (1) 1/1 Reborn";
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// The Recursionist watches p1's Reborn Pawn die three times.
     fn watched(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
@@ -87,7 +84,6 @@ mod tests {
         #[test]
         fn r4589003_deaths_and_reborns_happen_twice() {
             let s = watched(false);
-            // Three kills: the first two each return the Pawn, the third leaves it dead.
             assert!(pawns(&s).is_empty(), "two returns, then dead");
         }
     }
@@ -108,7 +104,6 @@ mod tests {
                 },
                 "p2": { "hand": [FILLER], "library": crate::filler(4) },
             }));
-            // The aura gives the plain Unit Reborn.
             let plain = s.unit_at(P1, 2);
             assert!(has_keyword(&s.stats(&plain).keywords, KeywordKind::Reborn));
             for _ in 0..3 {

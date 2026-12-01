@@ -1,29 +1,20 @@
-//! Meditative+ #24 Bob, Wisconsin's Strongest Soldier (SPEC §8.9 row 24, R1185003, R1185004,
-//! R1174000, R81, R703, R596, R1242). (3) Unit, Legendary, 5/5 → 10/10.
-//!   Base:    "Cry: Choose one: / Freeze all enemy Units. / Put an enemy Unit into your hand. Your
-//!            opponent gets {coins|Coin|Coins}. / Discover a Unit. Make it Radiant. / Draw 1. Fill your
-//!            hand with copies of it."
-//!   Radiant: "Cry: Do all of these, in order: …" the same four.
-//!
-//! Modes declared in play (R81, R703, R1185004). Radiant does all four in order (R113).
-//! 1. freeze_all (§6.3, R1174000). 2. take_to_hand gives Coins to opponent (R1185003, R78).
-//! 3. Discover unit (R380, R387, #88). 4. Draw and fillWithCopies (R596, R1242).
+//! Meditative+ #24 Bob, Wisconsin's Strongest Soldier (SPEC §8.9 row 24, §7, §10.6, R1185003, R1185004,
+//! R1174000, R81, R703, R596, R1242, R13).
+//! Modes declared in play (R81, R703, R1185004); Radiant does all four in order (R113). 1. freeze_all
+//! (§6.3, R1174000). 2. take_to_hand, Coins to the opponent (R1185003, R78). 3. Discover a Unit (R380,
+//! R387). 4. Draw and fillWithCopies (R596, R1242).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-024";
 
-/// The four modes, in the order the card prints them (R81).
 const FREEZE: &str = "freeze";
 const TAKE: &str = "take";
 const DISCOVER: &str = "discover";
 const COPIES: &str = "copies";
 
-/// The Discover's resume step: the pick, added Radiant.
 const PICKED: &str = "picked";
-/// §6.3 Discover: one of 3.
 const OFFERED: i32 = 3;
-/// The Coin (§7).
 const COIN: &str = "core-t-coin";
 
 fn modes() -> Vec<ModeDecl> {
@@ -33,7 +24,6 @@ fn modes() -> Vec<ModeDecl> {
     }]
 }
 
-/// An enemy Unit, the top of its pile (R13).
 fn an_enemy_unit() -> TargetDecl {
     TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))
 }
@@ -42,7 +32,6 @@ fn freeze_enemies() -> Vec<Effect> {
     vec![freeze_all(json_as(json!({ "side": "enemy" })))]
 }
 
-/// Mode 2: the declared Unit to your hand, then the Coins — both only for a play that declared one.
 fn take_and_pay(ctx: &EffectContext<'_>) -> Vec<Effect> {
     let declared = ctx
         .targets
@@ -71,7 +60,6 @@ fn draw_and_copy() -> Vec<Effect> {
     vec![draw_priced(json_as(json!({ "fillWithCopies": true })))]
 }
 
-/// The pick arrives as a `mode` selection carrying a catalog id (§10.6), added Radiant.
 fn add_the_pick() -> Hook {
     hook(|ctx| {
         let Some(picked) = chosen_options(ctx).into_iter().next() else {
@@ -114,8 +102,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Meditative+ #24 Bob, Wisconsin's Strongest Soldier — SPEC §8.9 row 24, BUILD M11 row M+ 24
-// (#1174).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,7 +113,6 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
     const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
-    /// M #30.1 Love Bomb, cast on draw.
     const LOVE_BOMB: &str = "meditative-030-1";
 
     fn bob(seed: &str, radiant: bool, p1_library: Value, p2_field: Value) -> Scenario {
@@ -293,10 +278,9 @@ mod tests {
 
         #[test]
         fn r1185004_with_no_enemy_unit_the_take_does_nothing_and_no_coins_are_given() {
-            // Re-pinned for v0.3.15
-            // (Meditative+ ships, #1187): its Units join the Discover's pool, so "bob-radiant-empty"
-            // now offers C #66 EU Striker first, which summons itself from the hand once Bob resolves
-            // (R401, R548); the seed is the first whose Radiant pick is still in the hand.
+            // Its Units join the Discover's pool, so "bob-radiant-empty" offers C #66 EU Striker first, which
+            // summons itself from the hand once Bob resolves (R401, R548); the seed is the first whose
+            // Radiant pick is still in the hand.
             let seed = seed_where("bob-radiant-empty", |seed| {
                 let mut s = bob(seed, true, json!([VANILLA, FILLER]), json!([]));
                 s.play(ID, json!({ "zone": 1 }));

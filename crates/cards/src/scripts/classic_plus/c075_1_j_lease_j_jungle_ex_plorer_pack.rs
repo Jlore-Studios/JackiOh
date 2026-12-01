@@ -1,20 +1,15 @@
-//! C+ #75.1 J-lease J-Jungle EX-plorer Pack (SPEC §8.7 row 75.1). (2) Spell, Token (printed Legendary).
-//!   Base:    "Cast on draw: Add {cards|random Radiant Classic or Classic+ card|…cards} to your hand."
-//!   Radiant: "… Each costs (0)."
-//!   Engine:  "Cast on draw (§6.2, R58). Non-token cards of the Classic and Classic+ sets (the text names
-//!            them, R380), repeats allowed (R60), made Radiant; the hand cap burns what doesn't fit
-//!            (§2.4); the Radiant sets `costOverride` 0. A spell token, so it goes to the graveyard
-//!            after it resolves (§7). Tunes: cards 5 ↑."
-//!
-//! A Pack is a token, so it is never in its own pool (§5.1, R387). Each card is made Radiant before it
-//! reaches the hand (R74), and the Radiant face's price lands only on a card that reached it (§2.4, R4).
+//! C+ #75.1 J-lease J-Jungle EX-plorer Pack (SPEC §8.7 row 75.1, R58, R70, R97, §6.2, §7).
+//! Cast on draw (§6.2, R58); a spell token, so it goes to the graveyard after it resolves (§7). Pool:
+//! non-token Classic and Classic+ cards (R380), repeats allowed (R60), never this token (§5.1, R387). Each
+//! card is made Radiant before it reaches the hand (R74); the hand cap burns extras (§2.4) and the Radiant
+//! price lands only on a card that reached it (R4).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-075-1";
 
-// §8.7 row 75.1: "Each costs (0)" on the Radiant face: the declared number `setCost` (R386).
+// "Each costs (0)" on the Radiant face: the declared `setCost` (R386).
 
 fn pack(free: bool) -> Script {
     Script {
@@ -44,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #75.1 J-lease J-Jungle EX-plorer Pack — SPEC §8.7 row 75.1, BUILD M9 Classic+ row C+ 75.1 (R70, R97).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -52,7 +46,7 @@ mod tests {
     use crate::scenario;
 
     const PACK: &str = "classicplus-075-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: "Draw 2. Heal your hero 2."
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const FILLER: &str = "core-011"; // Tempo Timmy: deck filler
     const MENACE: &str = "core-019";
 

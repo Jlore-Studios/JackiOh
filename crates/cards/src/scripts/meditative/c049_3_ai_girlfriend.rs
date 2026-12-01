@@ -1,12 +1,7 @@
-//! M #49.3 AI Girlfriend (SPEC §8.8 row 49.3): (4) Unit, CN, Token (printed
-//! Mythic), 2/30 → 4/60, Can't attack.
-//!
-//! "Can't attack. Start of turn: Every enemy Unit attacks this. After this is attacked:
-//! Nerf the attacker [Radiant: {times|time|times}]."
-//! Engine: Start of turn is Moths to the Flame's `forced_attacks_on` self
-//! (R53): every enemy Unit attacks in lane order, each its own combat with its own state check,
-//! Can't attack and 0-attack Units included, the run stopping once this leaves the field.
-//! ME-AFTER-ATTACKED (MD-C26, R1026): after each combat it was the target of, declared or forced,
+//! M #49.3 AI Girlfriend (SPEC §8.8 row 49.3; R53, R1026, MD-C26).
+//! Start of turn is Moths to the Flame's `forced_attacks_on` self (R53): every enemy Unit attacks in lane order,
+//! each its own combat with its own state check, Can't attack and 0-attack Units included, stopping once this
+//! leaves the field. ME-AFTER-ATTACKED (MD-C26, R1026): after each combat it was the target of, declared or forced,
 //! the attacker still on the field is Nerfed (a Cleave splash is no attack on it).
 
 use jackioh_engine::effects::{degrade, forced_attacks_on};
@@ -15,7 +10,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "meditative-049-3";
 
 fn girlfriend() -> Script {
-    // Both faces share the one script: the Radiant face's two Nerfs are its declared `times`.
+    // Same script: the Radiant face's two Nerfs are its declared `times`.
     Script {
         start_of_turn: Some(hook(|_ctx| {
             vec![forced_attacks_on(json_as(json!({
@@ -47,8 +42,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.7 the start-of-turn hook ran with the Animated backrow guard;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.5.7, the Animated backrow guard.
 pub fn script_v0_5_7() -> CardScripts {
     let guarded: Hook = hook(|ctx| {
         let animated = matches!(
@@ -71,7 +65,6 @@ pub fn script_v0_5_7() -> CardScripts {
     }
 }
 
-// M #49.3 AI Girlfriend — SPEC §8.8 row 49.3, BUILD M10 row M 49.3.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -89,7 +82,6 @@ mod tests {
     const VIRUS: &str = "meditative-049-2"; // Yile's Virus: Can't attack
     const CLEAVER: &str = "classic-073"; // Nurse Cleaver: Rush, Cleave, Lifesteal
 
-    /// The forced attacks the game declared, attacker then target, in order.
     fn forced(s: &Scenario) -> Vec<(String, String)> {
         s.events()
             .iter()
@@ -105,7 +97,6 @@ mod tests {
             .collect()
     }
 
-    /// p1 plays the Girlfriend into unit zone `lane` with `mana` to pay for it.
     fn played(seed: &str, radiant_face: bool, lane: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -154,7 +145,6 @@ mod tests {
                 let girlfriend = s.unit(P1, 1).expect("girlfriend");
                 let keywords = serde_json::to_string(&s.stats(&girlfriend).keywords).expect("JSON");
                 assert!(keywords.contains("Can't attack"), "{keywords}");
-                // A turn later, no longer newly summoned, it still can't.
                 s.end_turn();
                 s.end_turn();
                 s.expect_refused(|s| s.attack(&girlfriend, "hero"));
@@ -323,7 +313,6 @@ mod tests {
                 }));
                 s.play(GIRLFRIEND, json!({ "zone": 1 }));
                 let girlfriend = s.unit(P1, 1).expect("girlfriend");
-                // One step down: the Radiant face's 2 becomes 1.
                 step_param(s.card_mut(&girlfriend), "times", -1);
 
                 s.start_turn();
@@ -355,8 +344,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.7 and before, when it was an Animated
-        /// Field Spell whose forced attacks found no target from the backrow.
+        /// R767000: replays through v0.5.7, when it was an Animated Field Spell.
         mod v0_5_7 {
             use super::*;
 
@@ -386,8 +374,7 @@ mod tests {
                         },
                     }));
                     s.play(GIRLFRIEND, json!({ "zone": 1 }));
-                    // No open unit zone: it stays a backrow card, and the kept guard finds its
-                    // forced attacks no target.
+                    // No open unit zone: it stays a backrow card, and the kept guard finds no target.
                     let back = s.backrow(P1, 1).expect("in the backrow");
                     assert_eq!(back.def_id, GIRLFRIEND);
                     s.start_turn();

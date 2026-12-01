@@ -1,20 +1,16 @@
-//! M #51 Devin Bot (SPEC §8.8 row 51, R1080, R5347007): (2) Unit, Legendary, 1/1 → 2/2.
-//!
-//! Base:    "Cry: Fill your board with random 1/1 Units. Overload ({mana})."
-//! Radiant: "Cry: Fill your board with random Radiant 1/1 Units. Overload ({mana})."
-//! Engine: `fill_board_random` (R1080): every empty unit zone (R1136000), left to right, gets its own
-//! pick from the match rng, repeats allowed, from the Units whose printed base face is 1/1, tokens
-//! included, never Devin Bot itself (R387). Summons fire no Cry (R1). It has no Reborn.
-//! R5347007: since issue #5347 both faces' Cry ends "Overload ({mana}).", the declared `mana` (1, read
-//! by the Cry alone), its controller's next refresh giving that much less (§6.3 Overload, `next_turn_mana`,
-//! as Core #2 Speciesist's, R4353021); it comes with every Cry that runs, however many zones it fills.
-//! Before it the Cry cost nothing, which `script_kept_5347` keeps for those replays (R767000).
+//! M #51 Devin Bot (SPEC §8.8 row 51, §6.3, R1080, R5347007).
+//! `fill_board_random` (R1080): every empty unit zone (R1136000), left to right, gets its own pick from the match
+//! rng, repeats allowed, from the Units whose printed base face is 1/1, tokens included, never itself (R387).
+//! Summons fire no Cry (R1). It has no Reborn.
+//! R5347007: both faces' Cry ends with Overload of the declared `mana` (§6.3, `next_turn_mana`, as Core #2
+//! Speciesist's, R4353021), once per Cry that runs however many zones it fills; `script_kept_5347` keeps the free
+//! Cry (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-051";
 
-/// The face; `overloads`: whether the Cry also Overloads its controller (R5347007, since issue #5347).
+/// The face; `overloads`: whether the Cry also Overloads its controller (R5347007).
 fn devin_bot(radiant: bool, overloads: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -42,7 +38,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5347 the Cry Overloaded nothing; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays before issue #5347, when the Cry Overloaded nothing; `KEPT_SCRIPTS` folds them.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: devin_bot(false, false),
@@ -50,7 +46,6 @@ pub fn script_kept_5347() -> CardScripts {
     }
 }
 
-// M #51 Devin Bot — SPEC §8.8 row 51, BUILD M10 row M 51.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -66,7 +61,6 @@ mod tests {
     const BOT: &str = "meditative-051";
     const FILLER: &str = "core-005";
 
-    /// p1 plays Devin Bot (`radiant_face`) with an otherwise empty board.
     fn played(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -84,10 +78,9 @@ mod tests {
         active_units_of(s.state(), player).into_iter().cloned().collect()
     }
 
-    /// Lunar Eclipse (Core #35): (1) Spell, deals 3 to a target.
+    /// Lunar Eclipse (Core #35): deals 3 to a target.
     const ECLIPSE: &str = "core-035";
 
-    /// p1 with `field` already on the board and Devin Bot in hand.
     fn board(seed: &str, field: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -96,7 +89,6 @@ mod tests {
         }))
     }
 
-    /// The units p1's Cry summoned (every one but the Bot).
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         let me = s.card(BOT).id.clone();
         units_of(s, P1).into_iter().filter(|unit| unit.id != me).collect()
@@ -105,8 +97,7 @@ mod tests {
     mod m51_devin_bot {
         use super::*;
 
-        /// R5347007: both faces' Cry Overloads its controller 1, its next refresh alone, whatever it
-        /// fills; the opponent loses nothing.
+        /// R5347007: both faces' Cry Overloads its controller 1, its next refresh alone; the opponent loses nothing.
         #[test]
         fn r5347007_both_faces_cry_overloads_1_next_turn_and_the_turn_after_is_whole() {
             for radiant in [false, true] {
@@ -122,7 +113,7 @@ mod tests {
             }
         }
 
-        /// R5347007: the Overload is the Cry's, so a full board that it fills nothing on still costs it.
+        /// R5347007: the Overload is the Cry's, so a full board it fills nothing on still pays it.
         #[test]
         fn r5347007_the_cry_overloads_with_no_zone_to_fill() {
             let mut s = board("devin-full", json!(["core-008", "core-008", "core-008", "core-008"]));
@@ -177,7 +168,6 @@ mod tests {
                 assert!(!keywords.contains("Reborn"), "{keywords}");
                 s.end_turn();
                 s.play(ECLIPSE, pick::targets(pick::id(&me)));
-                // Nothing comes back into its zone, lane 5.
                 assert!(s.unit(P1, 5).is_none());
                 s.expect_in_zone(&me, "graveyard");
             }
@@ -204,7 +194,6 @@ mod tests {
                     settle(&mut sink, SettleOptions::default());
                 }
                 s.state_mut().rng_cursor = rng.cursor();
-                // Cast, it enters and its Cry fills the other four zones.
                 assert_eq!(units_of(&s, P1).len(), 5);
             }
 
@@ -271,7 +260,6 @@ mod tests {
                 );
                 let cursor = s.state().rng_cursor;
                 s.play(BOT, json!({}));
-                // It took the last open zone: its Cry finds none and draws nothing.
                 assert_eq!(units_of(&s, P1).len(), 5);
                 assert_eq!(s.state().rng_cursor, cursor);
             }
@@ -287,8 +275,8 @@ mod tests {
                     },
                     "p2": { "hand": [FILLER], "library": filler(4) },
                 }));
-                // No open zone: the play itself is refused, so the Cry never runs (R129's draw
-                // count is proved at the verb level in the engine's `effects_summon.rs`).
+                // No open zone: the play is refused, so the Cry never runs (R129's draw count is proved in the
+                // engine's `effects_summon.rs`).
                 s.expect_refused(|s| s.play(BOT, json!({})));
             }
 
@@ -309,7 +297,6 @@ mod tests {
                 let mut before: Vec<String> = units_of(&s, P1).iter().map(|unit| unit.id.clone()).collect();
                 before.sort();
                 assert_eq!(before.len(), 5);
-                // Lunar Eclipse deals 3 to the 1/1 Bot itself: a deterministic kill.
                 s.end_turn();
                 let me = s.card(BOT).id.clone();
                 s.play(ECLIPSE, pick::targets(pick::id(&me)));

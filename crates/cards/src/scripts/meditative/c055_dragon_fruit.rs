@@ -1,9 +1,6 @@
-//! M #55 Dragon Fruit (SPEC §8.8 row 55): (2) Spell, CN, Fruit, Rare.
-//!   Base:    "Add {cards|random Prime card|random Prime cards} to your hand." — cards 1
-//!   Radiant: "Add {cards|random Radiant Prime card|random Radiant Prime cards} to your hand."
-//! Engine: the Prime pool (R1421): the Prime-tagged tokens, `query::prime_cards` (spec/CARDS.md lists
-//!   them, #3804), via `add_random_from_catalog` (R382's pool takes its tokens);
-//!   repeats allowed (R60); a full hand burns; hidden (R97). A Fruit, it joins Fruit pools (R382).
+//! M #55 Dragon Fruit (SPEC §8.8 row 55, R1421).
+//! `add_random_from_catalog` over the Prime pool (`query::prime_cards`), repeats allowed (R60), a full
+//! hand burns, hidden (R97); a Fruit, it joins Fruit pools (R382).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -30,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #55 Dragon Fruit — SPEC §8.8 row 55, BUILD M10 row M 55.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -99,8 +95,8 @@ mod tests {
 
     #[test]
     fn r1421_yilegpt_unleashed_is_a_prime_pool_card() {
-        // #831: M #49.1 YileGPT Prime, the token M #49's Death puts in the deck,
-        // is a Prime, so the pool this Fruit, M #31's Radiant face and M #95 draw from holds it.
+        // #831: M #49.1 YileGPT Prime, the token M #49's Death puts in the deck, is a Prime, so the
+        // pool this Fruit draws from holds it.
         crate::register_all();
         let ids: Vec<String> = crate::query::query(&json_as(json!({ "tags": ["Prime"] })))
             .iter()
@@ -152,8 +148,7 @@ mod tests {
         up.play(FRUIT, json!({}));
         assert_eq!(added(&up).len(), 2);
 
-        // Ten in hand, nine once the Fruit is cast: two cards asked for, the first fills the hand to
-        // HAND_CAP and the second burns.
+        // Ten in hand, nine once the Fruit is cast: the first card fills the hand to HAND_CAP, the second burns.
         crate::register_all();
         let mut full = fruited(false, None, Some(9));
         crate::upgrade_number(&mut full, FRUIT, "cards");

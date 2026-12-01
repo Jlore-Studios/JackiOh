@@ -1,16 +1,14 @@
 //! FvH #77 Anaphylaxis (SPEC §8.14 row 77; R81, R65, R923, R1839000, R584, R783012, R4285000, R767000).
-//! One declared Unit of either side (R81) is `destroy`ed. A `cost` hook (R65, C+ #64's shape): the printed
-//! cost less `discount` while its controller's field holds a Felinor Unit (tags now, granted counted,
-//! R923; a Dormant one is no Unit, R1839000), floored at 0. A price for a play (R584's reading), so it
-//! holds in the hand and, for Radiant's Flashback, in the graveyard it may be played from (R783012, at
-//! least (1) there, R4285000); elsewhere the printed (4). Flashback is catalog data, so both faces run
-//! one script.
+//! One declared Unit of either side (R81) is `destroy`ed. A `cost` hook (R65, C+ #64's shape): printed cost
+//! less `discount` while its controller's field holds a Felinor Unit (tags now, R923; Dormant is no Unit,
+//! R1839000), floored at 0. A price for a play (R584), so it holds in hand and in the graveyard for Radiant's
+//! Flashback (R783012, at least (1) there, R4285000); elsewhere the printed (4). Both faces run one script.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-077";
 
-/// R923, R1839000: whether `player` controls a Felinor Unit on the field.
+/// Whether `player` controls a Felinor Unit on the field.
 fn controls_a_felinor(state: &GameState, player: PlayerId) -> bool {
     active_units_of(state, player)
         .iter()
@@ -49,7 +47,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #77 Anaphylaxis — SPEC §8.14 row 77 (R65, R783012).
 #[cfg(test)]
 mod tests {
     use super::ID;

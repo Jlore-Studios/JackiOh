@@ -1,20 +1,8 @@
-//! SPEC §8.14 FvH #133 Plagiarized: Redundant Copy, a frozen copy of IA #111 Redundant Copy (R2195003, FV4),
-//! a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Redundant Copy`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #111: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #111 Redundant Copy ((1) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when a friendly Unit dies: Summon a copy of it."
-//!   Radiant: "Reveals when a friendly Unit dies: Summon a copy of it with +{buff}/+{buff}." (buff 2)
-//!
-//! C #14 Shadowstep's trigger shape: the trap answers its controller's Unit deaths (`is_unit_death`,
-//! R4423000), summoning a fresh copy of the card that died on the face it died with (R4577002),
-//! with no Cry (R1). The Radiant face then buffs every copy the firing summoned, S Z'Zoth's shape
-//! (`summoned_so_far`, R4589001's one pick). A backrow Trap fires once; the Field Trap IA #117
-//! fires on every death.
+//! SPEC §8.14 FvH #133 Plagiarized: Redundant Copy (R2195003, R4577000, R4423000, R4577002, R1, R4589001).
+//! A copy of IA #111 as of the set's founding (FV4), not a re-export; no change. C #14 Shadowstep's trigger
+//! shape: the trap answers its controller's Unit deaths (`is_unit_death`, R4423000), summoning a fresh copy of
+//! the card that died on its face (R4577002), no Cry (R1). Radiant then buffs every copy the firing summoned
+//! (`summoned_so_far`, R4589001's one pick). A backrow Trap fires once; the Field Trap IA #117 on every death.
 
 use jackioh_engine::prelude::*;
 
@@ -68,8 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #133 Plagiarized: Redundant Copy — SPEC §8.14 row 133; IA #111's tests (SPEC §8.13 row 111), on this
-// card.
+// FvH #133 — SPEC §8.14 row 133; IA #111's tests (SPEC §8.13 row 111), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -78,11 +65,10 @@ mod tests {
 
     use crate::scenario;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const FODDER: &str = "stand-in (1) 2/2";
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// The Copy set face-down behind p1's Fodder; p1 kills the Fodder.
     fn copied(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

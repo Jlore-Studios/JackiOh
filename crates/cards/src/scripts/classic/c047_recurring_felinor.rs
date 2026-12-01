@@ -1,11 +1,10 @@
 //! C #47 Recurring Felinor (SPEC §8.6 row 47; §6.3 Cast; R4, R68, R70, R78, R87, R386, R684).
 //! The Cry casts a generated C #34 on its base face, free, returning 2 random cards (R684), then to
-//! your graveyard (R70, R87). The return is a graveyard trigger on your `trapFired` (a Field Trap's
-//! firing included), live only while this card is in your graveyard; the hand cap applies (R4).
-//! Radiant returns it with `costOverride` 0, which persists in every zone (R78). A graveyard
-//! trigger's `when` is not consulted outside the trap window, so "one of your Traps" is checked in
-//! `run` (R68), which answers anything else with no effects. R2657001: a Field Trap reveals once, the
-//! first time it fires, so a face-up one firing again (`trapFired.again`) returns nothing.
+//! your graveyard (R70, R87). The return is a graveyard trigger on your `trapFired`, live only while
+//! this card is in your graveyard; the hand cap applies (R4). Radiant returns it with `costOverride` 0,
+//! which persists in every zone (R78). A graveyard trigger's `when` is not consulted outside the trap
+//! window, so "one of your Traps" is checked in `run` (R68). R2657001: a Field Trap reveals once, so a
+//! face-up one firing again (`trapFired.again`) returns nothing.
 
 use jackioh_engine::effects::{CastDef, CastHow, CastNewArgs, CastNewDef, add_to_hand, cast_new};
 use jackioh_engine::prelude::*;
@@ -16,7 +15,7 @@ const ANCIENT_ACQUISITION: &str = "classic-034";
 
 type ReturnCost = Arc<dyn Fn(&EffectContext<'_>) -> i32 + Send + Sync>;
 
-/// The return. `reveals_only` (R2657001) leaves out a Field Trap's later firings, which reveal nothing.
+/// The return. `reveals_only` (R2657001) leaves out a Field Trap's later firings.
 fn recur(cost_override: Option<ReturnCost>, reveals_only: bool) -> TriggerDef {
     TriggerDef::new("recurring-felinor", &[GameEventType::TrapFired], move |ctx, event| {
         let GameEvent::TrapFired { controller, again, .. } = event else {
@@ -69,15 +68,13 @@ pub fn script() -> CardScripts {
     scripts(true)
 }
 
-/// R767000: kept for replays through v0.5.9f, which answered every firing, a Field Trap's later ones
-/// included, before R2657001.
+/// R767000: kept for replays through v0.5.9f, which answered a Field Trap's later firings too.
 pub fn script_v0_5_9f() -> CardScripts {
     scripts(false)
 }
 
-// R70, R684, R87: the Cry casts a free generated C #34 (it has its own tests); the graveyard return
-// answers your own Traps and Field Traps only (R68) and follows R97 in the opponent's view; radiant
-// costs (0) through `param()` (R386). The traps that fire are Sheepish, Bread and Butter, C #52.
+// R70, R684, R87: the Cry casts a free generated C #34; the return answers your own Traps and Field
+// Traps only (R68) and follows R97 in the opponent's view; radiant cost 0 via `param()` (R386).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -298,8 +295,8 @@ mod tests {
                 assert!(!graveyard_defs.contains(&json!(FELINOR)));
             }
 
-            // Seed 118 (#3182): Rewind triggers this Cry out of the graveyard with no card, and its
-            // Ancient Acquisition returns this card to its owner's hand.
+            // Seed 118 (#3182): Rewind triggers this Cry out of the graveyard with no card; Ancient
+            // Acquisition returns this card to its owner's hand.
             #[test]
             fn r3182000_rewound_out_of_your_graveyard_its_cry_returns_it_and_the_opponent_never_reads_whose_hook_ran() {
                 let mut s = scenario(json!({

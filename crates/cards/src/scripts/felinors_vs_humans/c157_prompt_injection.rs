@@ -1,26 +1,15 @@
-//! SPEC §8.14 FvH #157 Plagiarized: Prompt Injection, a frozen copy of IA #130 Prompt Injection (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Prompt Injection`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #130: it costs (1), from (2). The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #130 Prompt Injection ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Your opponent's next Spell has its targets chosen randomly."
-//!   Radiant: "Your opponent's next two Spells have their targets chosen randomly."
-//!
-//! One `used` modifier per affected Spell on the opponent (R4590001): only the declared targets of
-//! that player's face-up Spell plays are drawn at random, each spending one modifier at §10.5 step 4.
-//! Unit plays, face-down sets and the caster's own Spells choose as usual; a countered Spell spends
-//! none. The modifier shows as a badge.
+//! SPEC §8.14 FvH #157 Plagiarized: Prompt Injection, a frozen copy of IA #130 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! One `used` modifier per affected opponent Spell (R4590001): only declared targets of face-up Spell plays
+//! are drawn at random, each spending one at §10.5 step 4. Unit plays, face-down sets and the caster's own
+//! Spells choose as usual; a countered Spell spends none.
 
 use jackioh_engine::effects::random_targets_next_spells;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-157";
 
-/// "Your opponent's next Spell" (base) or "next two Spells" (Radiant).
+/// Base face: the next Spell; Radiant: the next two.
 const SPELLS: i32 = 1;
 const RADIANT_SPELLS: i32 = 2;
 
@@ -43,8 +32,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #157 Plagiarized: Prompt Injection — SPEC §8.14 row 157; IA #130's tests (SPEC §8.13 row 130,
-// R4590001), on this card.
+// IA #130's tests (R4590001), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,19 +1,12 @@
-//! SPEC §8.12 S+ #43 Segment (R3550005; R121, R1420):
-//! (2) Field Trap, Mindustrial, Rare, a card of the Stinkyscape+ set.
-//!   Base:    "The first enemy Ranged attack or Activate per turn is countered."
-//!   Radiant: "All enemy Ranged attack or Activate are countered."
-//!
-//! The E6 counter (R3550005): a declared Ranged attack is cancelled before §4.2 step 4's trap
-//! window and an `activate` action does nothing, the Activate's use and costs staying spent; one
-//! budget a turn shared by both, and a forced attack is never countered (R121). The base face
-//! counters the first one a turn, the Radiant face every one. A Field Trap set face-down, no script
-//! beyond its flags.
+//! SPEC §8.12 S+ #43 Segment (R3550005; R121, R1420).
+//! The E6 counter (R3550005): a declared Ranged attack is cancelled before §4.2 step 4's trap window
+//! and an `activate` does nothing, its use and costs staying spent; one budget a turn shared by both,
+//! and a forced attack is never countered (R121). Base counters the first, Radiant every one.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-043";
 
-/// R3550005: how many a turn the base face counters.
 const COUNTERED_PER_TURN: i32 = 1;
 
 fn segment(radiant: bool) -> Script {
@@ -40,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #43 Segment — SPEC §8.12 row S+ 43 (R3550005; R121).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -51,12 +43,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A 3-attack Ranged Unit (Stinkyscape #68 Stratos).
     const STRATOS: &str = "stinkyscape-068";
-    /// S+ #143 Fire Beam mk3: a Unit with an Activate.
     const ZAPPER: &str = "stinkyscapeplus-143";
 
-    /// p1 holds the Segment; `"mana": 10` sets it from hand.
     fn segmented(radiant: bool, seed: &str, p1_field: Value, p2_field: Value) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -71,7 +60,6 @@ mod tests {
                 "library": filler(6),
             }),
         );
-        // A Trap played from hand is set face-down.
         s.play(ID, json!({ "zone": 1 }));
         s
     }
@@ -85,7 +73,6 @@ mod tests {
         matches!((kinds.next(), kinds.next()), (Some(0), Some(1)))
     }
 
-    /// p2's zapper burns p1's body — countered, so the body never Burns.
     fn activate_zapper(s: &mut Scenario, zapper: &str, body: &str) {
         s.activate(zapper, json!({ "ability": "burn", "targets": pick::id(body) }));
     }

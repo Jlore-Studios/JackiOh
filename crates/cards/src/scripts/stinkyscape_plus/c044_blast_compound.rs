@@ -1,24 +1,16 @@
-//! SPEC §8.12 S+ #44 Blast Compound (§3.2 Lock, §6.1 Cleave, §6.3 Buff, Lock; R81, R1420, R3535000,
-//! R3547000, R3547001): (1) Spell, Rare, Mindustrial, Mineral, a card of the Stinkyscape+ set.
-//!   Base:    "Give a Unit +{attack} attack and Cleave, lock the tile it is on." — 2.
-//!   Radiant: "Give a Unit +{attack} attack and Cleave, lock the tile it is on." — 6.
-//!
-//! Engine: a declared target, any Unit on either side (R81, R3547000), then in the text's order a
-//! `buff` of attack alone, `grant_keyword` Cleave and `lock` on the zone the chosen Unit stands in
-//! (§6.3 Lock; R3547001), as Stinkyscape's Meteor locks its target's. The two faces differ by the
-//! number alone, `attack`, 2 on the base face and 6 on the Radiant one. The Lock refuses summons
-//! into the zone until something unlocks it; its occupant is unaffected and keeps its Cleave.
+//! SPEC §8.12 S+ #44 Blast Compound (§3.2, §6.1, §6.3; R81, R1420, R3535000, R3547000, R3547001).
+//! A declared target, any Unit (R81, R3547000), then `buff` of attack alone, `grant_keyword` Cleave and
+//! `lock` on the target's zone (§6.3 Lock; R3547001), as Meteor does. The Lock refuses summons into
+//! the zone; its occupant keeps its Cleave.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-044";
 
-/// R81, R3547000: any Unit on either side, picked with the play.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// One script for both faces: `attack` is declared per face.
 fn blast_compound() -> Script {
     Script {
         targets: targets(),
@@ -39,7 +31,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S+ #44 Blast Compound — SPEC §8.12 row S+ 44 (R81, R3547000, R3547001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

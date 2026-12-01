@@ -1,15 +1,13 @@
 //! C+ #19.5 Bot Loser (SPEC §8.7 row 19.5, R412, R4665003, R42, R1245, R2396000, R767000, R195, R78, R53).
-//! While Berserk (lost on leave, R78) it forced-attacks its own hero (R53); conditionMet reflects it
-//! (R195). Through v0.6.12c a kill granted permanent Attack to R42's killer still standing as the kill
-//! was dispatched, so dying in that combat gained nothing (R1245, R2396000); `script_v0_6_12c` keeps
-//! that (R767000).
+//! While Berserk (lost on leave, R78) it forced-attacks its own hero (R53); conditionMet reflects it (R195).
+//! Through v0.6.12c a kill granted Attack only to R42's killer still standing at dispatch (R1245, R2396000);
+//! `script_v0_6_12c` replays that (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-019-5";
 
-/// Through v0.6.12c (R4665003): the kill's +`attackGain` (`when` is read for traps only, so the test
-/// is in `run`).
+/// Through v0.6.12c (R4665003): the kill's +`attackGain`; `when` is read for traps only, so the test is in `run`.
 fn on_kill() -> TriggerDef {
     TriggerDef::new("bot-loser-kill", &[GameEventType::Destroyed], |ctx, event| {
         let killed_by_me = match (event, ctx.self_.as_ref()) {
@@ -33,7 +31,7 @@ fn berserk_attack(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// Both faces; `kills`: whether each gains `attackGain` after a kill, as through v0.6.12c (R4665003).
+/// Both faces; `kills`: whether each gains `attackGain` after a kill (R4665003, through v0.6.12c).
 fn scripts(kills: bool) -> CardScripts {
     let kill: Vec<TriggerDef> = if kills { vec![on_kill()] } else { Vec::new() };
 
@@ -45,14 +43,13 @@ fn scripts(kills: bool) -> CardScripts {
         ..Script::default()
     };
 
-    // No Berserk flag, no Berserk attacks printed (R412).
     let radiant = Script {
         triggers: kill,
         static_flags: Some(StaticFlags {
             never_berserk: Some(true),
             ..StaticFlags::default()
         }),
-        // R195: this face prints no condition, so it never glows; R195's list pins the hook on both faces.
+        // R195: no printed condition, so it never glows; the hook is pinned on both faces.
         condition_met: Some(condition_hook(|_c| false)),
         ..Script::default()
     };
@@ -64,7 +61,7 @@ pub fn script() -> CardScripts {
     scripts(false)
 }
 
-/// R767000, R4665003: kept for replays through v0.6.12c, whose faces gained `attackGain` per kill.
+/// R767000, R4665003: replays through v0.6.12c, whose faces gained `attackGain` per kill.
 pub fn script_v0_6_12c() -> CardScripts {
     scripts(true)
 }
@@ -187,7 +184,6 @@ mod tests {
                 let mut s = with_bot(json!({}), false, json!({}));
                 let me = bot(&s, P1);
                 send_berserk(&mut s, &me);
-                // Its 3 at the end of p1's turn, and again at the start of p1's next.
                 s.end_turn();
                 s.expect_health(P1, 27);
                 let me = bot(&s, P1);
@@ -220,7 +216,7 @@ mod tests {
                 let me = bot(&s, P1);
                 send_berserk(&mut s, &me);
                 s.end_turn();
-                // 9 attack, 2 Armor, then the cap of 4 (5 until #2657).
+                // 9 attack, 2 Armor, then the cap of 4.
                 s.expect_health(P1, 26);
             }
 
@@ -304,7 +300,6 @@ mod tests {
             }
         }
 
-        /// R767000, R4665003: the scripts kept for v0.6.12c, with the `attackGain` they declared then.
         mod kept_v0_6_12c {
             use super::*;
 
@@ -325,7 +320,6 @@ mod tests {
             #[test]
             fn r767000_r42_whenever_it_destroys_a_unit_it_gets_2_attack_permanently() {
                 kept(|| {
-                    // Its First Strike 3 destroys the 4/3 before it strikes back: 3 + 2 attack, health untouched.
                     let mut s = with_bot(json!({}), false, json!({ "field": [{ "def": PREY, "lane": 3 }] }));
                     let me = bot(&s, P1);
                     let target = unit_or_blank(&s, P2, 3);
@@ -341,8 +335,7 @@ mod tests {
             #[test]
             fn r767000_r2396000_after_a_kill_it_dies_in_it_gains_nothing() {
                 kept(|| {
-                    // Tempo Timmy's First Strike meets its own: 3 kills the 3/3 as its 3 kills the 3/3 Bot
-                    // Loser, 1 damage down already, and "After this destroys a Unit" asks that it still stands.
+                    // Tempo Timmy's First Strike meets its own: both 3/3s die, "After this destroys a Unit" still holds.
                     let mut s = with_bot(
                         json!({}),
                         false,

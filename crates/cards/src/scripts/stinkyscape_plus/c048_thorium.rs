@@ -1,25 +1,17 @@
-//! SPEC §8.12 S+ #48 Thorium (§6.1 Brittle X, R385, R441; §6.3 Buff, Give Brittle; R81, R1420,
-//! R3535000, R3547000): (1) Spell, Epic, Mindustrial, Mineral, a card of the Stinkyscape+ set.
-//!   Base:    "Give a Unit +{buff}/+{buff} and Brittle {brittle2}." — 6, 1 (5, 1 through v0.7.0, issue #5382).
-//!   Radiant: "Give a Unit +{buff2}/+{buff2} and Brittle {brittle2}." — 12, 2 (10, 1 through v0.7.0).
-//!
-//! Engine: a declared target, any Unit on either side (R81, R3547000), then in the text's order a
-//! `buff` of attack and health by the same number and `give_brittle`, which sets the Unit's count to
-//! N from now, whatever it had (R385: "Give Brittle N", never `gain_brittle`'s "+N"). The count's
-//! first tick waits a turn cycle (`BRITTLE_FIRST_TICK_TURNS`), and at 0 the Unit is destroyed. The
-//! faces differ in the stats number alone, `buff` and `buff2`, each tuned on its own face;
-//! `brittle2` is the one count both read.
+//! SPEC §8.12 S+ #48 Thorium (§6.1, §6.3; R81, R385, R441, R1420, R3535000, R3547000).
+//! A declared target, any Unit (R81, R3547000), then `buff` of attack and health by the same number
+//! and `give_brittle`, which sets the count to N whatever it had (R385: "Give Brittle N", never
+//! `gain_brittle`'s "+N"). The first tick waits a turn cycle (`BRITTLE_FIRST_TICK_TURNS`). `buff`
+//! and `buff2` are tuned per face; `brittle2` is the one count both read.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-048";
 
-/// R81, R3547000: any Unit on either side, picked with the play.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// Both faces run the same two verbs; `key` names the stats number the face prints.
 fn thorium(key: &'static str) -> Script {
     Script {
         targets: targets(),
@@ -41,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #48 Thorium — SPEC §8.12 row S+ 48 (R81, R385, R3547000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

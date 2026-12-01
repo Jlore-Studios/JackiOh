@@ -1,15 +1,13 @@
 //! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000, R767000).
-//! Terminus is a family tag (R1837000). In order: `exile_hand` and `exile_board` of its caster (R3539002,
-//! both rows); `fill_board` with M #94, every unit zone, a Locked one included (R1136000), Radiant on
-//! Radiant, no Cry (R1); then `watch_deaths` on Felinor (R5238009), a never-expiring watch run after each
-//! Felinor death's state check, so a dying Shrinking Felinor's own Death has summoned its smaller self
-//! first. R5260000 (FV2 #82): when the dead card was a Shrinking Felinor its caster controlled as it died
-//! and the caster then controls none, the caster loses (`win_game` for the opponent): the last one is the
-//! 3/3 the chain ends on. A body lost another way (bounce, steal, transform, exile) loses nothing.
-//! R5482000: a cost hook adds `surcharge` for each Felinor as it stands (`tags_of`, granted counted) in its
-//! owner's deck, and on the base face hand, wherever the card is played from, as C+ #64's discount is
-//! read (R63). The Meow is no Felinor, so it never counts itself. `script_before_5482` is kept (R767000):
-//! it had no surcharge.
+//! Terminus is a family tag (R1837000). In order: `exile_hand` and `exile_board` of its caster (R3539002);
+//! `fill_board` with M #94, every unit zone, a Locked one included (R1136000), Radiant on Radiant, no Cry
+//! (R1); then `watch_deaths` on Felinor (R5238009), run after each Felinor death's state check, so a dying
+//! Shrinking Felinor's own Death has summoned its smaller self first. R5260000: when the dead card was a
+//! Shrinking Felinor its caster controlled as it died and the caster then controls none, the caster loses
+//! (`win_game` for the opponent); a body lost another way (bounce, steal, exile) loses nothing. R5482000:
+//! a cost hook adds `surcharge` per Felinor (`tags_of`) in its owner's deck, and on the base face hand,
+//! wherever it is played from, as C+ #64's discount is read (R63, R65). `script_before_5482` is kept
+//! (R767000): it had no surcharge.
 
 use jackioh_engine::prelude::*;
 
@@ -18,11 +16,10 @@ pub const ID: &str = "felinorsvshumans-082";
 const SHRINKING_FELINOR: &str = "meditative-094";
 
 const ONE_DIED: &str = "oneDied";
-/// R169: the watch's badge, in the card's own words.
+/// R169: the watch's badge.
 const WATCH_LABEL: &str = "When the last Shrinking Felinor dies, you lose the game";
 
-/// R5260000: after a Felinor's death, its own Death run, whether it was the holder's last Shrinking
-/// Felinor: the dead card one, its controller as it died the holder, that side holding none now.
+/// R5260000: after a Felinor's death, whether it was the holder's last Shrinking Felinor.
 fn the_last_one_died(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let holder = ctx.data.get(DEATH_WATCH_HOLDER_KEY).and_then(Value::as_str);
     if holder != Some(ctx.controller.as_str()) {
@@ -42,8 +39,7 @@ fn the_last_one_died(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![win_game(json_as(json!({ "player": "enemy" })))]
 }
 
-/// R5482000: printed cost plus `surcharge` per Felinor in its owner's deck and, when `hand`, hand;
-/// printed off a hand or graveyard it could be played from, as R65 reads a cost off the field.
+/// R5482000: printed cost plus `surcharge` per Felinor in its owner's deck and, when `hand`, hand.
 fn meow_cost(hand: bool) -> CostHook {
     cost_hook(move |CostArgs { state, instance }| {
         // The printed cost of the version the game folds under (R767000).
@@ -84,7 +80,7 @@ fn last_meow(radiant: bool) -> Script {
     }
 }
 
-/// The Meow's text before issue #5482, no surcharge.
+/// The Meow's text before #5482.
 fn meow_before_5482(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -113,8 +109,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: until issue #5482 the Meow cost its printed (4) anywhere; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: the Meow cost its printed (4) anywhere before #5482; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
         base: meow_before_5482(false),
@@ -122,7 +117,6 @@ pub fn script_before_5482() -> CardScripts {
     }
 }
 
-// FvH #82 The Last Meow — SPEC §8.14 row 82 (R1, R1136000, R3539002, R5238009, R5260000, R5482000).
 #[cfg(test)]
 mod tests {
     use super::{ID, SHRINKING_FELINOR};
@@ -133,7 +127,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
-    /// A Unit, a Field Spell and a hand card for the Meow to exile.
     const UNIT: &str = "stand-in (1) 1/1";
     const FIELD: &str = "stand-in (1) Field Spell";
     const SPARE: &str = "stand-in (9) Spell";
@@ -238,8 +231,7 @@ mod tests {
         }
     }
 
-    /// R5482000: p1 holds the Meow, two Felinors and a non-Felinor, its deck three Felinors and two
-    /// non-Felinors.
+    /// R5482000: p1 holds the Meow, two Felinors and a non-Felinor; its deck three Felinors and two others.
     fn among_felinors(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {

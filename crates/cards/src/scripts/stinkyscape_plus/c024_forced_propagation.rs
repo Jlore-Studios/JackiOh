@@ -1,10 +1,7 @@
 //! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000).
-//! A declared target: one of your own cards in hand or on the field, a Unit or backrow card (R81,
-//! R3557001). A fused card (R179) is no card to copy and the Spell does nothing with it. The copies are
-//! fresh cards of the chosen card's definition (`shuffle_into`, R57's cost and buff riders left out),
-//! `copy` of them, `copy2` when Embiggened (`ctx.embiggened`), each on the face the chosen card wears.
-//! The Radiant face marks the new cards by the resolution and Buffs each once, silent in the deck
-//! (R440, R3557001).
+//! Target: your own Unit or backrow card in hand or field (R81, R3557001); a fused card (R179) is
+//! not copied. Copies are fresh cards of its definition (`shuffle_into`, R57 riders left out), on its
+//! face. The Radiant face marks them by the resolution and Buffs each once, silent in the deck (R440).
 
 use std::sync::Arc;
 
@@ -13,7 +10,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-024";
 
-/// The key the copies of one resolution carry (R3557001), so the Radiant sweep Buffs them alone.
+/// The key one resolution's copies carry (R3557001), so the Radiant sweep Buffs them alone.
 const MARK_KEY: &str = "propagation";
 
 const BUFFS: i32 = 1;
@@ -29,8 +26,7 @@ fn chosen_card(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     Some(chosen)
 }
 
-/// This resolution's mark: the casting card's id, the turn, and where this run's events begin (R136),
-/// so two resolutions never share one; an Echo repeat has a later window.
+/// This resolution's mark: card id, turn and where this run's events begin (R136), so an Echo repeat differs.
 fn cast_mark(ctx: &EffectContext<'_>) -> String {
     let id = ctx.self_.as_ref().map_or("", |card| card.id.as_str());
     format!("{id}@{turn}@{from}", turn = ctx.state.turn, from = ctx.events_from)
@@ -83,7 +79,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the mark through v0.6.13c: card id and turn only, so an Echo repeat on the same turn shared one.
+/// R767000: the mark through v0.6.13c: card id and turn only, so an Echo repeat shared one.
 fn cast_mark_v0_6_13c(ctx: &EffectContext<'_>) -> String {
     let id = ctx.self_.as_ref().map_or("", |card| card.id.as_str());
     format!("{id}@{turn}", turn = ctx.state.turn)
@@ -129,7 +125,7 @@ fn propagation_v0_6_13c(radiant: bool) -> Script {
     }
 }
 
-/// R767000: the scripts through v0.6.13c; `KEPT_SCRIPTS` folds those replays under them.
+/// R767000: the scripts through v0.6.13c; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_13c() -> CardScripts {
     CardScripts {
         base: propagation_v0_6_13c(false),
@@ -137,7 +133,6 @@ pub fn script_v0_6_13c() -> CardScripts {
     }
 }
 
-// S+ #24 Forced Propagation — SPEC §8.12 row 24 (R3557001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -190,7 +185,7 @@ mod tests {
         s.state().players[P1].library.iter().filter(|card| card.def_id == def_id).cloned().collect()
     }
 
-    /// p1 casts Radiant Forced Propagation with an awake Overdrive Projector behind it, so the Spell
+    /// p1 casts Radiant Forced Propagation with an awake Overdrive Projector behind it: the Spell
     /// resolves twice (Echo +1, R3556001); a scenario-placed Projector carries no slumber.
     fn echo_board() -> Scenario {
         scenario(json!({
@@ -231,7 +226,7 @@ mod tests {
         assert_eq!(buffed, ids, "each copy exactly once");
     }
 
-    /// R767000: the script kept for v0.6.13c shares one mark across Echo repeats, so the repeat re-Buffs the first ten.
+    /// R767000: the v0.6.13c script shares one mark across Echo repeats, so the repeat re-Buffs the first ten.
     #[test]
     fn r767000_the_script_kept_for_v0_6_13c_shares_one_mark_across_echo_repeats() {
         crate::under_kept(ID, script_v0_6_13c(), || {

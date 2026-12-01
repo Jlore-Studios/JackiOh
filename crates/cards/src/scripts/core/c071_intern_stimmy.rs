@@ -10,14 +10,14 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-071";
 
-/// Strictly greater; the sizes come through the read-only `zone_count` (§10.9).
+/// Strictly greater (§10.9).
 fn library_is_larger(state: &GameState, controller: PlayerId) -> bool {
     let mine = zone_count(state, controller, OffFieldZone::Library);
     let theirs = zone_count(state, opponent_of(controller), OffFieldZone::Library);
     mine > theirs
 }
 
-/// R386: the declared `costLimit`, read off the face that is up.
+/// R386: the declared `costLimit`.
 fn intern_stimmy() -> Script {
     let at_end_of_any_turn = TriggerDef::new("intern-stimmy-window", &[GameEventType::TurnEnded], |ctx, _event| {
         if library_is_larger(ctx.state, ctx.controller) {
@@ -32,7 +32,7 @@ fn intern_stimmy() -> Script {
 
     Script {
         triggers: vec![at_end_of_any_turn],
-        // R195: hand and field alike — the condition is the board's, not the play's.
+        // R195: hand and field alike: the board's condition.
         condition_met: Some(condition_hook(|ctx| library_is_larger(ctx.state, ctx.controller))),
         ..Script::default()
     }
@@ -44,9 +44,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Library fillers are Spells (core-005, core-035; Recruit never takes them, §6.3) and Units without
-// turn triggers; Recruit fires no Cry (R1). Both sides keep a playable card, since §2.5/R82 auto-ends a
-// turn with none.
+// Fillers are Spells (Recruit never takes them, §6.3) and Units without turn triggers (Recruit fires no
+// Cry, R1); both sides keep a playable card (§2.5/R82).
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -119,7 +118,7 @@ mod tests {
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id), Some("core-003".to_string()));
             s.expect_in_zone(&righthouse, "field");
 
-            // "Costing 1 or less": the 2-cost Unit sitting above it in the library is skipped, not taken.
+            // The 2-cost Unit above it is skipped.
             s.expect_in_zone(&big_dfender, "library");
         }
 
@@ -136,7 +135,6 @@ mod tests {
                 "p2": { "library": ["core-005", "core-023"], "hand": ["core-005"] },
             }));
 
-            // p1's library (3) still beats p2's (2).
             s.end_turn();
 
             assert_eq!(trap_firings(&s), 1);
@@ -160,7 +158,7 @@ mod tests {
             s.end_turn();
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id), Some("core-003".to_string()));
 
-            // p1 still leads (4 cards to 0 after p2's draw): it fires again.
+            // p1 still leads: it fires again.
             s.end_turn();
             assert_eq!(s.unit(P1, 2).map(|card| card.def_id), Some("core-004".to_string()));
 
@@ -225,7 +223,7 @@ mod tests {
             s.end_turn();
 
             assert_eq!(trap_firings(&s), 1);
-            // Base takes core-003 out of this very library (see the first test); radiant reaches core-001.
+            // Base takes core-003 from this library; radiant reaches core-001.
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id), Some("core-001".to_string()));
             s.expect_in_zone(&righthouse, "library");
         }

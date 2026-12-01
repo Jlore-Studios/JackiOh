@@ -1,17 +1,9 @@
-//! S #94 Tmack Trav (SPEC §8.10 row 94): (3) Unit, Human, Epic, 7/7 → 14/14 (8/8 → 16/16 until issue #4154), of the Stinkyscape
-//! set. Not Tnack Trav, S #20 (ST9).
-//!   Base:    "Rush, Frenzy"
-//!   Radiant: "Rush, Frenzy, Pierce"
-//!   Through v0.5.13g: "Rush / After this destroys a Unit, it may attack again" (Radiant: "Rush,
-//!   Pierce" and the same), `tmack`'s `after_attack` (`script_v0_5_13g`, kept, R767000).
-//! Engine: Rush, Pierce (its hits ignore Armor, R346) and Frenzy (S01, R3551004: "after this kills a
-//! Unit it may attack again", B5 E35) are catalog keywords: after killing a Unit it may attack again,
-//! a fresh exertion this turn, the rest of §4.2's restrictions still applying. Each kill grants one
-//! more attack, with no cap; a forced attack counts as a declared one does. A hit on the hero, a
-//! target that lives, and a kill while defending give nothing. The fresh exertion keeps its summoning
-//! sickness (`keepSick`, R2521002): on its summon turn Rush lets it attack again a Unit only, the hero
-//! neither offered nor allowed (§6.1); on a later turn the extra attack may hit the hero.
-//! Through v0.5.11 the kill lifted its sickness, which `script_v0_5_11` keeps (R767000).
+//! S #94 Tmack Trav (SPEC §8.10 row 94; R346, R2521002, R3551004, R767000). Not Tnack Trav, S #20 (ST9).
+//! Rush, Pierce (hits ignore Armor, R346) and Frenzy (R3551004, B5 E35) are catalog keywords: a kill grants
+//! a fresh exertion (no cap, forced attacks count), §4.2's restrictions still applying; a hero hit, a
+//! surviving target and a kill while defending give nothing. It keeps summoning sickness (`keepSick`,
+//! R2521002): on its summon turn the extra attack may hit a Unit only (§6.1). `script_v0_5_13g`
+//! (`after_attack`) and `script_v0_5_11` (the kill lifted sickness) are kept for replays (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -20,7 +12,7 @@ pub const ID: &str = "stinkyscape-094";
 /// A hero target is `hero-<player>` in the combat's facts.
 const HERO_TARGET: &str = "hero-";
 
-/// "After this destroys a Unit, it may attack again": `keep_sick` since issue #2521 (R2521002).
+/// `keep_sick`: R2521002.
 fn tmack(keep_sick: bool) -> Script {
     Script {
         after_attack: Some(hook(move |ctx| {
@@ -33,8 +25,8 @@ fn tmack(keep_sick: bool) -> Script {
             if !killed {
                 return Vec::new();
             }
-            // R2521002: it may attack again, still summoning sick if it entered this turn; v0.5.11's lifted
-            // the sickness, which a refresh does only when it says so since R2657004 (`liftSick`).
+            // R2521002: it may attack again, still summoning sick if it entered this turn; v0.5.11's lifted it
+            // (`liftSick`, R2657004).
             let mut args = json!({ "target": { "of": "self" } });
             if keep_sick {
                 args["keepSick"] = json!(true);
@@ -56,8 +48,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.13g the kill ran `tmack`'s `after_attack`; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.5.13g the kill ran `tmack`'s `after_attack`; kept for those replays.
 pub fn script_v0_5_13g() -> CardScripts {
     let base = tmack(true);
     CardScripts {
@@ -66,8 +57,7 @@ pub fn script_v0_5_13g() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11 its kill lifted its summoning sickness, so its summon turn's extra attack
-/// could hit the hero; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11 the kill lifted summoning sickness; kept for those replays.
 pub fn script_v0_5_11() -> CardScripts {
     let base = tmack(false);
     CardScripts {
@@ -130,9 +120,9 @@ mod tests {
 
     use super::{ID, script_v0_5_11};
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile: keeps a turn from ending
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const GRUNT: &str = "core-001"; // Big D-fender: Big D-fender: dies to Tmack's 7, and strikes back for nothing
+    const GRUNT: &str = "core-001"; // Big D-fender: dies to Tmack's 7, strikes back for nothing
     const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
 
     fn fauci() -> Value {
@@ -154,7 +144,6 @@ mod tests {
         }))
     }
 
-    /// Whether `legal_actions` offers `attacker` an attack on `target`.
     fn offers(s: &Scenario, attacker: &CardInstance, target: &str) -> bool {
         legal_actions(s.state(), P1).iter().any(|action| {
             matches!(
@@ -174,7 +163,7 @@ mod tests {
         assert!(s.unit(P2, 1).is_none(), "the Vanilla died");
         assert!(!s.card(&tmack.id).exertion.attacked, "a fresh exertion");
         assert_eq!(s.card(&tmack.id).summoned_turn, Some(s.state().turn), "still summoning sick");
-        // The hero is neither offered nor allowed (it was offered `hero-p2` before #2521)...
+        // The hero is neither offered nor allowed...
         assert!(!offers(&s, &tmack, "hero-p2"));
         s.expect_refused_with(|s| s.attack(&tmack, "hero"), "Rush cannot hit the hero");
         // ...an enemy Unit is.
@@ -240,7 +229,7 @@ mod tests {
             s.expect_health(P2, HERO_HEALTH - 7);
         }
 
-        /// R767000: the script kept for the replays of v0.5.11 and before, whose kill lifted the sickness.
+        /// R767000: kept for the replays of v0.5.11 and before, whose kill lifted the sickness.
         #[test]
         fn r767000_a_game_on_v0_5_11_lets_its_summon_turn_kill_free_it_to_hit_the_hero() {
             crate::under_kept(ID, script_v0_5_11(), || {

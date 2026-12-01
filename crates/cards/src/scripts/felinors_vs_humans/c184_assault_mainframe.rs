@@ -1,23 +1,12 @@
-//! SPEC §8.14 FvH #184 Plagiarized: Assault Mainframe, a frozen copy of IA #22 Assault Mainframe (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Assault Mainframe`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #22: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #22 Assault Mainframe ((4) Unit, Epic, 6/10 → 12/20), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt\nAura: Your Created Units have +{buff}/+{buff}." (buff 2)
-//!   Radiant: "Taunt\nAura: Your Created Units have +{buff}/+{buff}." (buff 4)
-//!
-//! C+ #46 Felinor Flagbearer's aura over its controller's Units on the field, narrowed to the Created
-//! ones (R943), this one among them when it is Created. Taunt is the catalog's.
+//! SPEC §8.14 FvH #184 Plagiarized: Assault Mainframe, a frozen copy of IA #22 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! C+ #46 Felinor Flagbearer's aura over its controller's Units on the field, narrowed to Created ones
+//! (R943), this one included when Created.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-184";
 
-/// "Your Created Units have +N/+N".
 fn created_units_aura() -> AuraHook {
     aura_hook(move |ctx| {
         let amount = param(&ctx, "buff");
@@ -44,8 +33,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #184 Plagiarized: Assault Mainframe — SPEC §8.14 row 184; IA #22's tests (SPEC §8.13 row 22), on this
-// card.
+// IA #22's tests, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

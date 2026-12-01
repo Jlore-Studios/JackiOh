@@ -1,15 +1,8 @@
-//! M #97 Jlockeed's Evil Blueprints (SPEC §8.8 row 97, R1280). (0) Spell, Mythic, Jlockeed.
-//!   Base:    "Discover a building: Empty Plot, Wishing Well, School, Mega Church, Bunker, University, The
-//!            Great Wall, Prison or Jlockeed's Headquarters. Piece together the blueprint."
-//!   Radiant: "Discover a Radiant building: … Piece together the Radiant blueprint." (The last line is
-//!            the designer's flavour, which the face hides behind "…", #1017.)
-//!   Engine:  "A Discover (§6.3) of three different buildings drawn uniformly from the nine (M #97.1 to
-//!            #97.9, a named pool with tokens, R60), shown to the chooser only (§10.8), the pick added to
-//!            your hand, Radiant on the Radiant face, the hand cap burning it (§2.4)."
-//!
-//! The nine are token cards, in no other pool but C+ #23's (R382), offered uniformly without replacement
-//! (R60). The prompt names the card as the catalog the game runs under does (`def_of`), so a replay of
-//! an older version asks in that version's words (R767000).
+//! M #97 Jlockeed's Evil Blueprints (SPEC §8.8 row 97, §2.4, §6.3, §10.8; R60, R382, R767000, R1280).
+//! A Discover of three different buildings drawn uniformly without replacement from the nine (M #97.1
+//! to #97.9, token cards in no other pool but C+ #23's, R382; R60), shown to the chooser only (§10.8),
+//! the pick added to hand, the hand cap burning it (§2.4). The prompt names the card as the game's
+//! catalog does (`def_of`), so a replay of an older version asks in that version's words (R767000).
 
 use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog};
 use jackioh_engine::prelude::*;
@@ -66,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M 97 Jlockeed's Evil Blueprints — SPEC §8.8 row 97, BUILD M10 row M 97 (MD-F11).
 #[cfg(test)]
 mod tests {
     use super::{BUILDINGS, ID};
@@ -208,7 +200,7 @@ mod tests {
                 open_pending(s.state()).prompt.clone()
             };
             assert_eq!(prompt(), "Jlockeed's Evil Blueprints: Discover a building");
-            // Older versions spelled the faction the designer's way (#1067).
+            // Older versions spelled the faction the designer's way.
             let shipped = crate::shipped_catalog("v0.3.0c").expect("v0.3.0c is carried");
             let named = &shipped.defs()[ID].name;
             assert_ne!(*named, crate::card_def(ID).name);

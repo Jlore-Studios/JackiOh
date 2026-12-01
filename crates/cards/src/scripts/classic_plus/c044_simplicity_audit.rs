@@ -1,13 +1,10 @@
-//! C+ #44 Simplicity Audit (SPEC §8.7 row 44, E36, R280, R583). (3) Spell, Rare.
-//!   Exile every permanent whose card has fewer lines of code than this one. Radiant: choose all
-//!   permanents or only your opponent's (a mode declared at play, R81) — and "highlight targets".
-//!
-//! Each permanent's `loc` (§5: its script file's non-blank, non-comment lines, imports excluded; a fused
-//! card's is its ingredients' sum) against this card's own, read off the running definition, so this
-//! file's own length is the card's balance (R388). The permanents are the tops of piles and the backrow
-//! cards, face-down ones included; an equal `loc` stays. Exile fires no Death and a token ceases to exist
-//! (§6.3, R11). The Radiant preview (R280, R583) is, per choice, what it would exile now, never a card its
-//! controller may not read (an enemy face-down card, R177), which the exile still takes.
+//! C+ #44 Simplicity Audit (SPEC §8.7 row 44, E36, R280, R583).
+//! Each permanent's `loc` (§5; a fused card's is its ingredients' sum) against this card's own, read off the
+//! running definition, so this file's own length is the card's balance (R388). Permanents are the tops of
+//! piles and the backrow, face-down included; an equal `loc` stays. Exile fires no Death and a token ceases
+//! to exist (§6.3, R11). The Radiant mode is declared at play (R81); its preview (R280, R583) is, per choice,
+//! what it would exile now, never a card its controller may not read (an enemy face-down card, R177), which
+//! the exile still takes.
 
 use jackioh_engine::effects::{ForEachCardArgs, chosen_options, exile, for_each_card, unreadable_by};
 use jackioh_engine::prelude::*;
@@ -17,7 +14,6 @@ pub const ID: &str = "classicplus-044";
 const ALL: &str = "All permanents";
 const THEIRS: &str = "Only your opponent's";
 
-/// The permanents whose card has fewer lines of code than `def_id`'s.
 fn targets(
     state: &GameState,
     controller: PlayerId,
@@ -29,10 +25,8 @@ fn targets(
     subsystems::audit_targets(state, subsystems::AuditArgs { controller, active, loc, more: false, enemy_only })
 }
 
-/// Which permanents a run of the Audit exiles: all of them, or only the opponent's.
 type EnemyOnly = fn(&EffectContext<'_>) -> bool;
 
-/// The `forEachCard` list of one run: the permanents below the running definition's `loc`, by id.
 fn run_targets(run: &EffectContext<'_>, enemy_only: EnemyOnly) -> Vec<String> {
     let def_id = run
         .self_
@@ -45,7 +39,6 @@ fn run_targets(run: &EffectContext<'_>, enemy_only: EnemyOnly) -> Vec<String> {
     targets(state, run.controller, state.active, &def_id, enemy_only).into_iter().map(|card| card.id).collect()
 }
 
-/// The `forEachCard` list, read once as the list reaches it (`run` is the running context).
 fn cards_of(enemy_only: EnemyOnly) -> impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static {
     move |run| run_targets(run, enemy_only)
 }
@@ -107,8 +100,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #44 Simplicity Audit — SPEC §8.7 row 44, BUILD M9 row C+ 44, R13.
-// Every `loc` here is read off the catalog, so a script edit that moves one fails the guard that names it.
+// C+ #44 Simplicity Audit (SPEC §8.7 row 44, R13): every `loc` is read off the catalog, so a script edit
+// that moves one fails the guard that names it.
 #[cfg(test)]
 mod tests {
     use crate::events_json;
@@ -121,11 +114,11 @@ mod tests {
     const AUDIT: &str = "classicplus-044";
     const LOW: &str = "core-008"; // Mr. Vanilla
     const HIGH: &str = "core-022"; // Carnivorous Cube
-    const LOW_TRAP: &str = "core-071"; // Intern Stimmy: a Field Trap
-    const REBORN: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
+    const LOW_TRAP: &str = "core-071"; // Intern Stimmy
+    const REBORN: &str = "core-003"; // Right-house defender
     const RUSH: &str = "core-t-rush";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const INDESTRUCTIBLE: &str = "classic-041"; // State of the Game: Indestructible
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const INDESTRUCTIBLE: &str = "classic-041"; // State of the Game
     const FILLER: &str = "core-005";
     const ALL: &str = "All permanents";
     const THEIRS: &str = "Only your opponent's";

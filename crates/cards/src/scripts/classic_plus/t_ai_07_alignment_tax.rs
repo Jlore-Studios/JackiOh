@@ -1,13 +1,8 @@
-//! T-AI-7 Alignment Tax (SPEC §8.7 row T-AI-7, §7, B8). (1) Spell, AI, Token.
-//!   Base:    "Your opponent's cards cost (1) more during their next turn."
-//!   Radiant: "Your opponent's cards cost (2) more during their next turn."
-//!   Engine:  "A player modifier on the opponent (Cost, §6.3, R65), #77 Professor Curvature's timing
-//!            turned outward (R48, R363): it holds only during their next turn and expires at its
-//!            cleanup; X-cost cards ignore it (R65). Tunes: none."
-//!
-//! E15's price rule on the opponent (`add_cost_rule`, R455) lasting "theirNextTurn": R48's `nextTurnOf`
-//! expiry, live only once they are the active player on a later turn and gone at that turn's cleanup.
-//! Two Taxes are two modifiers, and they add.
+//! T-AI-7 Alignment Tax (SPEC §8.7 row T-AI-7, §7, B8, R65, R48, R363, R455, §6.3).
+//! A player modifier on the opponent (Cost, §6.3, R65), #77 Professor Curvature's timing turned outward
+//! (R48, R363): E15's price rule (`add_cost_rule`, R455) lasting "theirNextTurn", R48's `nextTurnOf` expiry,
+//! live once they are the active player on a later turn and gone at that turn's cleanup; X-cost cards
+//! ignore it (R65). Two Taxes are two modifiers, and they add.
 
 use jackioh_engine::effects::add_cost_rule;
 use jackioh_engine::prelude::*;
@@ -20,7 +15,6 @@ struct ByFaceTax {
     radiant: i32,
 }
 
-/// §8.7: "(1) more", Radiant "(2) more". An AI card declares no params (B8), so its numbers live here.
 const TAX: ByFaceTax = ByFaceTax { base: 1, radiant: 2 };
 
 fn tax(amount: i32) -> Script {
@@ -43,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-AI-7 Alignment Tax — SPEC §8.7 row T-AI-7, BUILD M9 Classic+ row T-AI-7.
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -51,10 +44,10 @@ mod tests {
 
     const TAX: &str = "classicplus-t-ai-07";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FELINOR: &str = "core-043"; // Big Felinor: a Spell
-    const ADAPTIVE_UI: &str = "core-074"; // Adaptive UI: a Spell
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FELINOR: &str = "core-043"; // Big Felinor
+    const ADAPTIVE_UI: &str = "core-074"; // Adaptive UI
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
@@ -79,7 +72,7 @@ mod tests {
         setup(vec![json!(TAX)], json!({}))
     }
 
-    /// What `player` reads as the price of their own hand card of `def_id` (the client prints this).
+    /// What `player` reads as the price of their own hand card of `def_id`.
     fn price_of(s: &Scenario, player: PlayerId, def_id: &str) -> i64 {
         let hand = js(&s.view(player))["you"]["hand"].clone();
         let card = s.hand(player).into_iter().find(|card| card.def_id == def_id);

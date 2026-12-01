@@ -1,15 +1,14 @@
 //! C+ #8 Withering Storm (SPEC §8.7 row 8, R177).
-//! The Degrades (R386) fall on different random cards of the opponent's deck among those a Degrade can
-//! change (R60; all of them when fewer); the changes stay hidden while in the deck (R311). R569: so the
-//! count of `degraded` cues never says how many deck cards could change (R440), the pick is padded to
-//! `cards` with cues on cards no change reaches, change `none`, as the Radiant sweep cues every one.
+//! Degrades (R386) fall on distinct random opponent deck cards a Degrade can change (R60; all when fewer),
+//! hidden in the deck (R311). R569: the pick is padded to `cards` with cues on cards no change reaches
+//! (change `none`), so the `degraded` cue count never reveals how many could change (R440).
 
 use indexmap::IndexSet;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-008";
 
-/// The deck cards the base face reaches, in deck order (R242); read once, so a pause resumes over them (R113).
+/// The base face's deck cards, in deck order (R242); read once so a pause resumes over them (R113).
 fn picks(ctx: &mut EffectContext<'_>) -> Vec<CardInstance> {
     let deck = zone_cards(ctx.state, opponent_of(ctx.controller), OffFieldZone::Library);
     let count = param(&*ctx, "cards").min(deck.len() as i32).max(0) as usize;
@@ -79,7 +78,6 @@ mod tests {
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
-    /// Radiant Midrange Menace: Immutable.
     fn immutable() -> Value {
         json!({ "def": "core-019", "radiant": true })
     }

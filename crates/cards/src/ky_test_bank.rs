@@ -1,6 +1,6 @@
-//! C+ #42 KY's Test's question bank (SPEC §8.7 row 42, R420): Medium and Hard problems (easy from RNG; R580, R2179003).
-//! Card data versioned with catalog (R388). Patch v0.3.10 (#831) hardened topics.
-//! Issue #2179 (R2179003) moved v0.5.2 problems to Medium, Hard to graduate math (R767000 kept script).
+//! C+ #42 KY's Test's question bank (SPEC §8.7 row 42, R420, R580, R388, R2179003, R767000): Medium
+//! and Hard problems, easy ones from RNG. Changing a problem is a patch; `KY_TEST_BANK_V0_5_2` is the
+//! bank the kept script replays.
 
 use std::sync::LazyLock;
 
@@ -29,7 +29,7 @@ fn hard(id: &str, statement: &str, answer: &str, wrong: &[&str]) -> Problem {
     problem(KyTestDifficulty::Hard, id, statement, answer, wrong)
 }
 
-/// R2179003: the bank since issue #2179 (R420): Medium problems then graduate Hard.
+/// R2179003: Medium problems then graduate Hard.
 pub static KY_TEST_BANK: LazyLock<Vec<Problem>> = LazyLock::new(|| {
     let mut bank: Vec<Problem> = KY_TEST_BANK_V0_5_2
         .iter()
@@ -43,7 +43,6 @@ pub static KY_TEST_BANK: LazyLock<Vec<Problem>> = LazyLock::new(|| {
     bank
 });
 
-/// Hard problems since #2179: graduate qualifying exam problems.
 fn graduate() -> Vec<Problem> {
     vec![
         // Complex analysis.

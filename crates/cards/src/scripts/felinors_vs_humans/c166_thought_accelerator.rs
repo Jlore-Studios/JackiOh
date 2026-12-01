@@ -1,21 +1,7 @@
-//! SPEC §8.14 FvH #166 Plagiarized: Thought Accelerator, a frozen copy of IA #206 Thought Accelerator
-//! (R2195003, FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Thought Accelerator`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #206: it gains Tradable on both faces (a catalog keyword, R1838000). The IA file's notes,
-//! as they stood:
-//!
-//! IA #206 Thought Accelerator (SPEC §8.13 row 206), a card of the held Infinite Assault
-//! set (R4577000).
-//!   Base:    "Cry: Your Dormant Units awaken."
-//!   Radiant: "Cry: Your Dormant Units awaken. They gain +{buff}/+{buff}."
-//!
-//! Engine: a Cry (R1): each Dormant card its controller has on the field, in lane order,
-//! `awaken`s — each "When this awakens" answering (R1839002) — and on the Radiant face each
-//! takes a permanent `buff` of the declared `buff` after it wakes (R4593011). Built by C9
-//! (#4593).
+//! SPEC §8.14 FvH #166 Plagiarized: Thought Accelerator, a frozen copy of IA #206 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export; differs from IA in gaining Tradable on both faces (a catalog keyword, R1838000).
+//! A Cry (R1): each Dormant card its controller has on the field, in lane order, `awaken`s, each "When this
+//! awakens" answering (R1839002); the Radiant face then gives each a permanent `buff` (R4593011).
 
 use jackioh_engine::effects::{awaken, buff};
 use jackioh_engine::prelude::*;
@@ -57,8 +43,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #166 Plagiarized: Thought Accelerator — SPEC §8.14 row 166; IA #206's tests (SPEC §8.13 row 206,
-// R4593011), on this card.
+// IA #206's tests (R4593011), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

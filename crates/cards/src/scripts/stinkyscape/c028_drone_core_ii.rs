@@ -1,15 +1,13 @@
-//! S #28 Drone Core II (SPEC §8.10 row 28): (1) Spell, Drone Core, Common, a card of the Stinkyscape set.
-//!   Base:    "Summon a Drone Interceptor."
-//!   Radiant: "Summon a Radiant Drone Interceptor."
-//! Engine: a summon of the Drone Interceptor into the caster's leftmost open unit zone (R64), no Cry (R1),
-//!   with a full unit row the leftmost open backrow zone (R2248000); with no open zone nothing. The Interceptor draws its own combat keyword as it arrives (R781004).
-//!   Radiant: summoned Radiant.
+//! S #28 Drone Core II (SPEC §8.10 row 28, R2248000).
+//! The Interceptor into the leftmost open unit zone (R64), no Cry (R1); with a full unit row the leftmost
+//! open backrow zone (R2248000), with no open zone nothing. It draws its own combat keyword as it arrives
+//! (R781004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-028";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
+/// The Drone Interceptor token.
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
 fn face(radiant: bool) -> Script {
@@ -28,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #28 Drone Core II — SPEC §8.10 row 28, BUILD M12 row S 28 (R2248000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::drawn_combat_keywords;

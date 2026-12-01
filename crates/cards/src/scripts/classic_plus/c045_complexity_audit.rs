@@ -1,14 +1,10 @@
-//! C+ #45 Complexity Audit (SPEC §8.7 row 45, E36, R280, R583). (2) Spell, Rare.
-//!   Exile every permanent whose card has more lines of code than this one. Radiant: choose all
-//!   permanents or only your opponent's (a mode declared at play, R81) — and "highlight targets".
-//!
-//! Each permanent's `loc` (§5: its script file's non-blank, non-comment lines, imports excluded; a fused
-//! card's is its ingredients' sum) against this card's own, read off the running definition, so this
-//! file's own length is the card's balance (R388). The permanents are the tops of piles and the backrow
-//! cards, face-down ones included (`subsystems.auditTargets`); an equal `loc` stays. Exile fires no Death
-//! and a token ceases to exist (§6.3, R11). The Radiant face's preview (R280, R583) is, for each choice,
-//! the permanents it would exile now — never one its controller may not read (an enemy face-down card,
-//! R177), which the exile still takes; the base face marks nothing.
+//! C+ #45 Complexity Audit (SPEC §8.7 row 45, E36, R280, R583).
+//! #44 with the comparison reversed: each permanent's `loc` (§5; a fused card's is its ingredients' sum)
+//! against this card's own, so this file's length is its balance (R388). Permanents are the tops of piles and
+//! the backrow, face-down included (`subsystems.auditTargets`); an equal `loc` stays. Exile fires no Death and
+//! a token ceases to exist (§6.3, R11). The Radiant mode is declared at play (R81); its preview (R280, R583)
+//! is, per choice, what it would exile now, never a card its controller may not read (R177), which the exile
+//! still takes; the base face marks nothing.
 
 use jackioh_engine::effects::{ForEachCardArgs, chosen_options, exile, for_each_card, unreadable_by};
 use jackioh_engine::prelude::*;
@@ -19,7 +15,6 @@ pub const ID: &str = "classicplus-045";
 const ALL: &str = "All permanents";
 const THEIRS: &str = "Only your opponent's";
 
-/// The permanents whose card has more lines of code than `defId`'s.
 fn targets(
     state: &GameState,
     controller: PlayerId,
@@ -43,8 +38,6 @@ fn targets(
     .collect()
 }
 
-/// One `forEachCard` over the permanents the run would exile, read
-/// once as the list reaches it, each exiled by id.
 fn audit(enemy_only: impl Fn(&EffectContext<'_>) -> bool + Send + Sync + 'static) -> Hook {
     let enemy_only: Arc<dyn Fn(&EffectContext<'_>) -> bool + Send + Sync> = Arc::new(enemy_only);
     hook(move |_ctx| {
@@ -111,8 +104,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #45 Complexity Audit — SPEC §8.7 row 45, E36, R13, R177, R280, R583, BUILD M9 row C+ 45: C+ #44
-// with the comparison reversed. Every `loc` is read off the catalog and guarded.
+// C+ #45 Complexity Audit (SPEC §8.7 row 45, E36, R13, R177, R280, R583): every `loc` is read off the catalog.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -123,9 +115,9 @@ mod tests {
 
     const AUDIT: &str = "classicplus-045";
     const LOW: &str = "core-008"; // Mr. Vanilla
-    const HIGH: &str = "core-022"; // Carnivorous Cube: whose Death an exile never fires
+    const HIGH: &str = "core-022"; // Carnivorous Cube
     const HIGH_TRAP: &str = "core-060"; // Bear Honeypot
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const FIENDER: &str = "core-092"; // Felinor Fiender
     const FILLER: &str = "core-005";
     const ALL: &str = "All permanents";
     const THEIRS: &str = "Only your opponent's";

@@ -1,25 +1,16 @@
-//! M #76 Do or Die (SPEC §8.8 row 76): (1) Spell, Common.
-//!
-//! Base:    "Mark {marks|random card|random cards} in your opponent's hand. At the start of your next
-//!          turn, steal each marked card still in their hand."
-//! Radiant: "Mark every card in your opponent's hand. At the start of your next turn, steal each
-//!          marked card still in their hand."
-//! Engine:
-//! - **The marks:** as it resolves, `marks` different cards of the opponent's hand are drawn from
-//!   the match rng (R60; all of them when fewer); the Radiant face takes every card it holds then.
-//! - **The watch:** one `delay` at the start of this player's next turn (§2.2, R62), its `handWatch`
-//!   the picked cards and its `mark` the steal's purple (ME-HANDMARK, R1140, R1141). A watched card
-//!   is dropped as its stay in that hand ends, so a card that comes back later is unmarked.
-//! - **The steal:** in hand order (`give_from_hand` by `ids`, §6.3 Steal, R12), the hand cap burning
-//!   the rest into this player's graveyard (§2.4, R4). A unit-token card lives on in theirs (R1145).
-//! - **Hidden information:** the hand's owner sees the mark on each marked card; this player sees
-//!   only how many (`SideView.handMarked`, R1141) and meets each card as it reaches their hand (R97).
+//! M #76 Do or Die (SPEC §8.8 row 76, §2.2, §2.4, §6.3, R60, R62, R12, R4, R1140, R1141, R1145, R97).
+//! Marks: `marks` different opponent hand cards drawn from the match rng as it resolves (all when
+//! fewer), every card on the Radiant face. Watch: one `delay` at the start of this player's next turn,
+//! its `handWatch` the picked cards, its `mark` the steal's purple (ME-HANDMARK); a card is dropped as
+//! it leaves that hand. Steal: in hand order (`give_from_hand`, §6.3 Steal), the hand cap burning the
+//! rest into this player's graveyard; a unit-token card lives on in theirs. Hidden: the owner sees each
+//! mark, this player only a count (`SideView.handMarked`) and meets each card as it arrives (R97).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-076";
 
-/// The step the delayed steal re-enters at the start of this player's next turn (§10.6, R62).
+/// The step the delayed steal re-enters (§10.6, R62).
 const STEAL_STEP: &str = "steal";
 
 /// R437, R1141: the pending steal's mark, purple as #50 K-Pop Fanatic's.
@@ -27,7 +18,6 @@ fn steal_mark() -> Value {
     json!({ "mark": "steal", "color": "purple" })
 }
 
-/// The cards the watch still holds as it comes due, in the order they were picked.
 fn still_watched(ctx: &EffectContext<'_>) -> Vec<String> {
     ctx.data
         .get(HAND_WATCH_KEY)
@@ -45,7 +35,7 @@ fn steal_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![give_from_hand(json_as(json!({ "from": "enemy", "ids": ids })))]
 }
 
-/// `every` is the Radiant face: every card of their hand, not `marks` of them.
+/// `every` is the Radiant face.
 fn do_or_die(every: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -82,10 +72,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #76 Do or Die — SPEC §8.8 row 76, BUILD M10 row M 76.
-//
-// Every case crosses a turn boundary, so both sides keep a card in hand and a deck: R82 ends a turn
-// with nothing left in it, and an empty deck would add fatigue.
+// Every case crosses a turn boundary, so both sides keep a card in hand and a deck (R82 ends an empty
+// turn; an empty deck adds fatigue).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -112,13 +100,11 @@ mod tests {
         }))
     }
 
-    /// The cards the one delayed entry watches.
     fn watched(s: &Scenario) -> Vec<String> {
         assert_eq!(s.state().delayed.len(), 1, "one delayed steal");
         s.state().delayed[0].hand_watch.clone().expect("a hand watch")
     }
 
-    /// The marks on each card of `seat`'s own hand, by id, as that seat's view shows them.
     fn own_hand_marks(s: &Scenario, seat: PlayerId) -> Vec<(String, bool)> {
         match s.view(seat).you.hand {
             HandView::Cards(cards) => cards
@@ -129,7 +115,6 @@ mod tests {
         }
     }
 
-    /// Hand the turn over until `player` is the active one.
     fn until_active(s: &mut Scenario, player: PlayerId) {
         for _ in 0..2 {
             if s.state().active != player {
@@ -155,7 +140,6 @@ mod tests {
                     assert_eq!(picked.len(), 2);
                     assert_ne!(picked[0], picked[1]);
                     assert!(picked.iter().all(|id| theirs.contains(id)));
-                    // R1141: p2 sees the two marks on its own cards.
                     let marked: Vec<String> = own_hand_marks(&s, P2)
                         .into_iter()
                         .filter(|(_, marked)| *marked)
@@ -196,7 +180,6 @@ mod tests {
                 let theirs = ids(&s.hand(P2));
                 s.play(ID, json!({}));
                 s.end_turn();
-                // p2's own start of turn does not run it: the steal is p1's.
                 assert_eq!(s.state().active, P2);
                 assert_eq!(watched(&s), theirs);
                 s.end_turn();
@@ -205,7 +188,6 @@ mod tests {
                 let mine = ids(&s.hand(P1));
                 for id in &theirs {
                     assert!(mine.contains(id), "{id} reached p1's hand");
-                    // R12: the stolen card is p1's now, owner and controller.
                     assert_eq!(s.card(id.as_str()).owner, P1);
                     assert_eq!(s.card(id.as_str()).controller, P1);
                 }
@@ -216,7 +198,6 @@ mod tests {
                     .map(|id| mine.iter().position(|held| held == id).expect("held"))
                     .collect();
                 assert_eq!(at, vec![1, 2]);
-                // The marks went with the watch.
                 assert_eq!(s.view(P1).opponent.hand_marked, None);
                 assert!(s.state().marks.is_none());
             }
@@ -229,7 +210,6 @@ mod tests {
                 until_active(&mut s, P2);
                 let played = theirs[0].clone();
                 s.play(played.as_str(), json!({}));
-                // Played out of the hand, it is no longer watched or marked.
                 assert_eq!(watched(&s), vec![theirs[1].clone()]);
                 assert_eq!(s.view(P1).opponent.hand_marked, Some(1));
                 until_active(&mut s, P1);
@@ -261,7 +241,6 @@ mod tests {
                 let theirs = ids(&s.hand(P2));
                 s.play(ID, json!({}));
                 let picked = watched(&s);
-                // p1 reads a count, never which.
                 let mine = s.view(P1);
                 assert_eq!(mine.opponent.hand_marked, Some(2));
                 assert_eq!(mine.opponent.hand, HandView::Count { count: 3 });
@@ -276,7 +255,6 @@ mod tests {
                     assert_eq!(event["instanceId"], json!(HIDDEN_ID));
                     assert!(!theirs.iter().any(|id| event.to_string().contains(&format!("\"{id}\""))));
                 }
-                // p2 reads the marks on its own cards, and the events that made them.
                 let theirs_view = s.view(P2);
                 assert_eq!(theirs_view.opponent.hand_marked, None);
                 assert_eq!(theirs_view.you.hand_marked, None);
@@ -308,7 +286,6 @@ mod tests {
                 let mine = ids(&s.hand(P1));
                 assert_eq!(mine.len() as i32, HAND_CAP);
                 assert!(mine.contains(&theirs[0]));
-                // The second burned into p1's graveyard, as p1's card (§2.4).
                 assert!(ids(&s.pile(P1, "graveyard")).contains(&theirs[1]));
                 assert_eq!(s.card(theirs[1].as_str()).owner, P1);
             }
@@ -318,7 +295,6 @@ mod tests {
                 let mut s = casting("do-or-die-token", false, json!([RUSH_TOKEN, FILLER]));
                 let token = s.hand(P2)[0].clone();
                 s.play(ID, json!({}));
-                // As above: the steal waits for p1's next start of turn, past the end of this one.
                 s.end_turn();
                 until_active(&mut s, P1);
                 // A hand to a hand: it stays in a hand, so it does not cease to exist (R11).
@@ -338,13 +314,11 @@ mod tests {
                 assert_eq!(watched(&s), theirs);
                 assert_eq!(s.view(P1).opponent.hand_marked, Some(3));
                 until_active(&mut s, P2);
-                // p2's draw is a new card, never marked.
                 assert_eq!(s.view(P1).opponent.hand_marked, Some(3));
                 assert_eq!(s.hand(P2).len(), 4);
                 until_active(&mut s, P1);
                 let mine = ids(&s.hand(P1));
                 assert!(theirs.iter().all(|id| mine.contains(id)));
-                // The card p2 drew stays with p2.
                 assert_eq!(s.hand(P2).len(), 1);
                 assert!(!theirs.contains(&s.hand(P2)[0].id));
             }

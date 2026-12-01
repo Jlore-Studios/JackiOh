@@ -1,27 +1,13 @@
-//! SPEC §8.14 FvH #155 Plagiarized: Patient Machine, a frozen copy of IA #199 Patient Machine (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Patient Machine`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #199: it costs (1), from (2). The IA file's notes, as they stood:
-//!
-//! IA #199 Patient Machine (SPEC §8.13 row 199), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Dormant for 1 turn."
-//!   Radiant: "Dormant for 1 turn.\nWhen this awakens, deal {damage} damage to a random enemy."
-//!
-//! Engine: Dormant (R1839000), `StaticFlags.slumber { turns: 1 }`, awake at the start of its
-//! controller's next turn (R1839001). The Radiant face's `when_this_awakens` (R1839002) deals the
-//! declared `damage` to one random enemy still standing (`damage_random_enemies`). Built by C9
-//! (#4593).
+//! SPEC §8.14 FvH #155 Plagiarized: Patient Machine (R2195003, R4577000, R1839000, R1839001, R1839002, §8.13).
+//! A copy of IA #199 as of the set's founding (FV4), not a re-export. Change: it costs (1), from (2). Dormant
+//! (`StaticFlags.slumber { turns: 1 }`), awake at the start of its controller's next turn; Radiant's
+//! `when_this_awakens` deals `damage` to one random enemy still standing (`damage_random_enemies`).
 
 use jackioh_engine::effects::damage_random_enemies;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-155";
 
-/// "Dormant for 1 turn": the status's printed count, no param.
 const DORMANT_TURNS: i32 = 1;
 
 fn patient(radiant_face: bool) -> Script {
@@ -54,8 +40,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #155 Plagiarized: Patient Machine — SPEC §8.14 row 155; IA #199's tests (SPEC §8.13 row 199), on this
-// card.
+// FvH #155 — SPEC §8.14 row 155; IA #199's tests (SPEC §8.13 row 199), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -64,7 +49,7 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

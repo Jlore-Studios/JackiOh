@@ -1,11 +1,10 @@
 //! C+ #22 Blood Moon (SPEC §8.7 row 22, R33, R97, R413, B5 E5, E8).
-//! One `healed` replacement shared by both faces; the Radiant face is a Field Trap that keeps it.
+//! One `healed` replacement shared by both faces; Radiant is a Field Trap that keeps it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-022";
 
-/// `{ id: "blood-moon", on: "healed", instead }`: the one replacement both faces declare.
 fn blood_moon(instead: ReplacementInstead) -> ReplacementDef {
     ReplacementDef {
         id: "blood-moon".to_string(),
@@ -65,7 +64,6 @@ mod tests {
     const FILLER: &str = "core-005";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
-    /// p1 holds Blood Moon face-down in backrow lane 1; p2 is the active enemy who heals.
     fn moon_up(radiant_face: bool, p2: Value, p1: Value) -> Scenario {
         crate::register_all();
         let mut side1 = merged(json!({ "hand": [FILLER], "library": DECK }), p1.clone());
@@ -76,14 +74,13 @@ mod tests {
         scenario(json!({ "active": "p2", "p1": side1, "p2": side2 }))
     }
 
-    // Differs from Scenario::count: whether a Blood Moon fired (a bool), filtered by def id.
+    // Whether a Blood Moon fired (a bool), unlike Scenario::count.
     fn fired(s: &Scenario) -> bool {
         s.events()
             .iter()
             .any(|event| matches!(event, GameEvent::TrapFired { def_id, .. } if def_id == MOON))
     }
 
-    /// The `damage` events whose source is a Blood Moon that fired: each one's amount.
     fn moon_hits(s: &Scenario) -> Vec<i32> {
         let moon_ids: IndexSet<String> = s
             .events()

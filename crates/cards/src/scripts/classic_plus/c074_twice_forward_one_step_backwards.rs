@@ -1,32 +1,18 @@
-//! C+ #74 Twice Forward One Step Backwards (SPEC §8.7 row 74, B7). (2) Field Trap, Mythic, no stats
-//! (R2280000; 0/1 → 0/2 before issue #2280).
-//!   Base:    "Animated, Brittle 2 / Every {plays|card|cards} your opponent plays, fuse a copy of the
-//!            last into this and gain +{brittleGain} Brittle." (balance patch 1; patch v0.3.10)
-//!   Radiant: "Animated, Brittle 4 / Every {plays|card|cards} your opponent plays, fuse a Radiant copy
-//!            of the last into this and gain +{brittleGain} Brittle."
-//!   Engine:  A Field Trap (R425), so it is not consumed when it fires. No Brittle while unrevealed
-//!            (R687); it turns face-up at its first activation (R33), its play count read by its
-//!            controller alone until then (a card destroyed unrevealed reads public, R97). It counts the
-//!            opponent's plays since it was set (casts count, R70, a cast on draw not, R2179002; a
-//!            countered card never played). On
-//!            each even count, once that card resolves (§10.5 step 7), a copy of its definition is fused
-//!            into this (Fuse, §6.3, R77, R102; a Radiant copy on the Radiant face): this is the kept
-//!            instance and stays a Field Trap, and the opponent's card is never consumed, wherever it
-//!            went (R831011). The fused texts work for you where they can, a fused Cry never runs, this
-//!            gains +1 Brittle, and then, Animated (§6), it animates into its lane's unit zone as the
-//!            last step of its firing once what it fused gives it stats, a copy of a Unit (the stats of
-//!            what it fused, R77); with only stat-less copies (Spells, Traps) it stays a face-up Field
-//!            Trap in its zone (R2280000).
-//!
-//! All of it is `subsystems/twice_forward.rs`' trap trigger; Brittle tunes through B3.4's X change.
+//! C+ #74 Twice Forward One Step Backwards (SPEC §8.7 row 74, B7, R2280000, R425, R386).
+//! A Field Trap (R425), not consumed when it fires. No Brittle while unrevealed (R687); it turns face-up at
+//! its first activation (R33), its play count read by its controller alone until then (a destroyed unrevealed
+//! card reads public, R97). Counts the opponent's plays since set (casts count, R70; a cast on draw not,
+//! R2179002). On each even count, once that card resolves (§10.5 step 7), a copy of its definition is fused
+//! in (§6.3, R77, R102; Radiant on the Radiant face); the opponent's card is never consumed (R831011). A
+//! fused Cry never runs; +1 Brittle, then, Animated (§6), it animates into its lane's unit zone as the last
+//! step of its firing if what it fused gives it stats (R77), else stays a face-up Field Trap (R2280000).
+//! `subsystems/twice_forward.rs`' trap trigger; Brittle tunes through B3.4's X change.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-074";
 
-/// SPEC §8.7 row 74: "until then its Brittle count and its play count are read by its controller only".
-/// The play count rides the card's preview (R280), which a face-down card shows its controller alone
-/// (R33); in play only, since the count starts as it is set.
+/// The play count rides the card's preview (R280); a face-down card shows it its controller alone (R33).
 fn preview() -> PreviewHook {
     condition_hook(|c: ConditionContext<'_>| {
         if c.zone == ConditionZone::Field {
@@ -57,7 +43,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #74 Twice Forward One Step Backwards — SPEC §8.7 row 74, BUILD M9 Classic+ row C+ 74 (R386).
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -69,18 +54,18 @@ mod tests {
     const FORWARD: &str = "classicplus-074";
     const REFUSAL: &str = "classicplus-t-ai-09";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt; End of turn: heal this to full
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const RAPID: &str = "core-010"; // Rapid Replenish: a Spell
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: Pierce. Deal 4 damage. Exile this.
-    const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10: End of turn: deal 2 damage to each enemy.
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: Cry: Summon a copy of this.
-    const TIGER_DOJO: &str = "core-014"; // Jlockeed's Weapons: Aura: your Units have +1 attack, Rush and First Strike.
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const RAPID: &str = "core-010"; // Rapid Replenish
+    const TRUE_STRIKE: &str = "core-044"; // True Strike
+    const BEAR: &str = "core-060"; // Bear Honeypot
+    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
+    const FELINORS: &str = "core-012"; // Duplicating Felinors
+    const TIGER_DOJO: &str = "core-014"; // Jlockeed's Weapons
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const HINDER: &str = "core-021"; // Hinder
     const TIMMY: &str = "core-011"; // Tempo Timmy
-    const GUY_ATT: &str = "classicplus-005"; // Guy Att: Cry: Destroy every backrow card you control.
+    const GUY_ATT: &str = "classicplus-005"; // Guy Att
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
@@ -91,7 +76,6 @@ mod tests {
         (0..n).map(|_| json!(card)).collect()
     }
 
-    /// p1 sets the trap (lane 2) on turn 9 and ends its turn; p2's turn 10 begins, p2 with mana to spare.
     fn set_then_their_turn(radiant_face: bool, p1: Value, p2: Value, tune: impl FnOnce(&mut Scenario)) -> Scenario {
         let mut s = scenario(json!({
             "p1": merged(json!({ "hand": [{ "def": FORWARD, "radiant": radiant_face }, VANILLA], "library": deck(10, TIMMY) }), p1),
@@ -107,8 +91,7 @@ mod tests {
         set_then_their_turn(false, json!({}), json!({}), |_| {})
     }
 
-    /// The trap p1 set in backrow lane 2 — or, once it has animated, the Unit it became in that lane's
-    /// unit zone (R831011, R2280000).
+    /// The trap p1 set in backrow lane 2, or the Unit it became in that lane's unit zone (R831011, R2280000).
     fn trap_of(s: &Scenario) -> CardInstance {
         match s.backrow(P1, 2).or_else(|| s.unit(P1, 2)) {
             Some(card) => card,
@@ -116,7 +99,6 @@ mod tests {
         }
     }
 
-    /// The ingredient record a fused definition keeps for this definition.
     fn part_of(s: &Scenario, fused_id: &str, def_id: &str) -> Option<Value> {
         def_of(Some(s.state()), fused_id)
             .ingredients
@@ -295,9 +277,8 @@ mod tests {
                 s.play(RAPID, json!({}));
                 let menace = s.card(MENACE).clone();
                 s.play(MENACE, json!({ "zone": 1 }));
-                // A Field Trap may target an Immutable card in play (R4353001): a copy of the Radiant
-                // Menace's definition is fused in (a plain one, on the base face), the Menace staying where
-                // it is, and it gains its Brittle.
+                // A Field Trap may target an Immutable card in play (R4353001): a copy of the Radiant Menace's
+                // definition is fused in, the Menace staying put, and it gains its Brittle.
                 s.expect_in_zone(&menace, "field");
                 assert_eq!(fused_events(&s), 1);
                 let trap = trap_of(&s);
@@ -346,8 +327,7 @@ mod tests {
                     set_then_their_turn(false, json!({}), json!({ "hand": [RAPID, TRUE_STRIKE, VANILLA] }), |_| {});
                 s.play(RAPID, json!({}));
                 s.play(TRUE_STRIKE, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
-                // R589's "if it still exists" is gone with the consumed card: the exiled Spell stays
-                // exiled, and a copy of it is fused in all the same.
+                // R589's "if it still exists" is gone with the consumed card: the exiled Spell stays exiled, a copy is fused all the same.
                 s.expect_in_zone(TRUE_STRIKE, "exile");
                 assert_eq!(fused_events(&s), 1);
                 // No Brittle sits on an unrevealed card: the fire reveals it first, then the gain lands on the started 2.
@@ -410,7 +390,6 @@ mod tests {
                         _ => None,
                     })
                     .collect();
-                // The Hinder is logged as cast (`onDraw`), but it is no play.
                 assert_eq!(played, vec![STOCKPILE, HINDER]);
                 assert_eq!(twice_forward_plays(&s), 1);
                 assert_eq!(fused_events(&s), 0);
@@ -420,7 +399,6 @@ mod tests {
                     ingredient_ids(&s, &trap_of(&s).def_id),
                     Some(vec![RAPID.to_string(), FORWARD.to_string()])
                 );
-                // The Hinder and the Stockpile rest in p2's graveyard: nothing of theirs was consumed.
                 let graveyard = def_ids(&s.pile(P2, "graveyard"));
                 assert!(graveyard.contains(&HINDER.to_string()) && graveyard.contains(&STOCKPILE.to_string()));
             }
@@ -485,7 +463,6 @@ mod tests {
                 s.play(RAPID, json!({})).play(FELINORS, json!({ "zone": 1 }));
                 assert_eq!(fused_events(&s), 1);
                 assert!(s.unit(P1, 1).is_none());
-                // Its own Cry ran as it was played: the copy stays p2's.
                 assert_eq!(s.unit(P2, 2).map(|unit| unit.def_id), Some(FELINORS.to_string()));
             }
 

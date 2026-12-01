@@ -1,21 +1,13 @@
-//! C+ #50 Adaptive Growth (SPEC §8.7 row 50). (1) Spell, Epic.
-//!   Base:    "Cast on draw: If you control fewer Units than your opponent, give all Units
-//!            −{debuff}/−{debuff}. Otherwise, give all Units +{buff}/+{buff}." — debuff 2, buff 2
-//!   Radiant: "Cast on draw: If you control fewer Units than your opponent, give enemy Units
-//!            −{debuff}/−{debuff}. Otherwise, give your Units +{buff}/+{buff}." — debuff 3, buff 3
-//!   Engine:  "Cast on draw (§6.2, R58); the counts are read as it resolves (Units on top of their
-//!            piles). Permanent buffs (§10.4 layer 4); −2/−2 lowers max health, so units at 0 die at
-//!            the state check. Tunes: buff 2 ↑ (Radiant 3); debuff 2 ↑ (Radiant 3)."
-//!
-//! Played from a hand it does the same (R70: Cast on draw is a cast). `conditionMet` (R195) is the
-//! same `fewer` the Cry branches on, so the glow and the branch agree.
+//! C+ #50 Adaptive Growth (SPEC §8.7 row 50, §6.2, §10.4, R58, R70, R195).
+//! Cast on draw (§6.2, R58): the counts are read as it resolves (Units on top of their piles). Buffs are
+//! permanent (§10.4 layer 4); −2/−2 lowers max health, so units at 0 die at the state check. Played from a
+//! hand it does the same (R70). `conditionMet` (R195) is the same `fewer` the Cry branches on.
 
 use jackioh_engine::effects::buff_all_units;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-050";
 
-/// "If you control fewer Units than your opponent": the tops of their piles, read now.
 fn fewer(state: &GameState, player: PlayerId) -> bool {
     active_units_of(state, player).len() < active_units_of(state, opponent_of(player)).len()
 }
@@ -60,25 +52,23 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #50 Adaptive Growth — SPEC §8.7 row 50, BUILD M9 row C+ 50 (R69; proofs where README §5 says).
+// C+ #50 Adaptive Growth (SPEC §8.7 row 50, §5, R69).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     const GROWTH: &str = "classicplus-050";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const ROCK: &str = "core-066"; // The Rock
+    const FIENDER: &str = "core-092"; // Felinor Fiender
     const FILLER: &str = "core-005";
 
     use crate::scenario;
 
-    /// The unit's instance id, or "" (which no card answers to).
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.unit(player, lane).map(|card| card.id).unwrap_or_default()
     }
 
-    /// Adaptive Growth on top of p1's library, p2 about to end their turn so p1 draws it.
     fn drawn(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
             "active": "p2",
@@ -139,8 +129,7 @@ mod tests {
             );
         }
 
-        /// R5113000: an Indestructible Unit is Immutable (R4353000), so the −2/−2 passes it by and it
-        /// stands at its 2 Health.
+        /// R5113000: an Indestructible Unit is Immutable (R4353000), so the −2/−2 passes it by.
         #[test]
         fn r5113000_an_indestructible_unit_takes_none_of_it_and_stands() {
             let mut s = drawn(

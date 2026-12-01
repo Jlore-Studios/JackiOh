@@ -1,31 +1,28 @@
-//! #80 Zao Gao (SPEC §8.3, §5.2, §7; R11, R16, R21, R64, R215, R275, R276, R354). Spell, CN, cost 2.
-//!   Base:    "Discard 2 random cards. Summon 2 Rush Tokens, each with 2 random combat keywords."
-//!   Radiant: "Discard 2 random cards. Summon 2 Radiant Rush Tokens, each with 3 random combat keywords." (§8).
-//! Random discard from hand (R354, R682). Summons tokens leftmost open zones (R64; §7, R11, R16, R275).
-//! Grants distinct random combat keywords from R21 pool (§5.2, R276, §9.3; Radiant adds 3rd, R215; R636, R346).
+//! #80 Zao Gao (SPEC §8.3, §5.2, §7, §8; R11, R16, R21, R64, R215, R275, R276, R354).
+//! Random discard from hand (R354, R682); tokens into the leftmost open zones (R64, R11, R275). Distinct
+//! random combat keywords from R21's pool (§5.2, R276, §9.3; Radiant's 3rd, R215; R636, R346).
 
 use jackioh_engine::effects::{discard_random, summon};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-080";
 
-/// §7: the token this card makes, taken from the catalog rather than restated.
+/// §7: the token, from the catalog.
 fn rush_token_id() -> String {
     crate::card_def("core-t-rush").id
 }
 
-/// "Summon 2 Rush Tokens" as v0.4.4b printed it, before it was the declared `tokens` (R1748003).
+/// The printed 2, before the declared `tokens` (R1748003).
 const TOKEN_COUNT: i32 = 2;
 
-/// What a face summons: whether the tokens are Radiant (R276, R354), and how many keywords each rolls
-/// (R21) — the declared number `keywords`, 2 and 3 on the Radiant face.
+/// What a face summons: Radiant tokens or not (R276, R354), and the keywords each rolls (R21), the
+/// declared `keywords`.
 #[derive(Clone, Copy)]
 struct Tokens {
     radiant: bool,
     keywords: i32,
 }
 
-/// One Rush Token with its rolled keywords (R21, R64).
 fn rush_token(def_id: &str, tokens: Tokens) -> Effect {
     summon(json_as(json!({
         "defId": def_id,
@@ -34,9 +31,8 @@ fn rush_token(def_id: &str, tokens: Tokens) -> Effect {
     })))
 }
 
-/// The faces differ only in the tokens they summon. The discard is the declared number `discard`
-/// (R386), less being better; how many tokens, the declared number `tokens` (R1748003), or the
-/// printed 2 when `declared` is off.
+/// The faces differ only in the tokens. The discard is the declared `discard` (R386); the count is the
+/// declared `tokens` (R1748003), or the printed 2 when `declared` is off.
 fn zao_gao(rush_token_def: String, radiant: bool, declared: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -66,7 +62,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.4.4b its token count was printed; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: `KEPT_SCRIPTS` folds replays through v0.4.4b (printed count) under it.
 pub fn script_v0_4_4b() -> CardScripts {
     let rush = rush_token_id();
     CardScripts {
@@ -75,9 +71,8 @@ pub fn script_v0_4_4b() -> CardScripts {
     }
 }
 
-// BUILD M4-T4's must-pass row: each Radiant token is summoned on its Radiant face (§7: 6/6, Rush,
-// Cleave) and then rolls three keywords that never repeat one it has (R21), so neither Rush nor
-// Cleave is ever one of them.
+// BUILD M4-T4: each Radiant token is summoned Radiant (§7: 6/6, Rush, Cleave) and then rolls three
+// keywords never repeating one it has (R21), so never Rush or Cleave.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,21 +106,17 @@ mod tests {
         view.keywords.iter().map(|keyword| keyword.kind().as_str().to_string()).collect()
     }
 
-    /// §7: the Rush Token's printed keywords on each face.
     const BASE_PRINTED: [&str; 1] = ["Rush"];
     const RADIANT_PRINTED: [&str; 2] = ["Rush", "Cleave"];
 
-    /// R21 on one token: its printed keywords (§7) plus exactly `count` more, all distinct, all from the
-    /// pool, and none of them one it already printed.
+    /// R21 on one token: its printed keywords (§7) plus `count` more, distinct, from the pool.
     fn expect_pool_keywords(s: &Scenario, lane: i32, count: usize, printed: &[&str]) {
         let kinds = keyword_kinds(s, lane);
         for kind in printed {
             assert!(kinds.iter().any(|have| have == kind), "{kinds:?} lacks {kind}");
         }
-        // R21: "no repeats on one unit".
         assert_eq!(kinds.iter().collect::<IndexSet<_>>().len(), kinds.len(), "{kinds:?}");
-        // The keywords it was given: an Indestructible one has no Taunt to show (R347, R781004), so the
-        // grant is read off the card, not off its acting set.
+        // Indestructible has no Taunt to show (R347, R781004): read the grant off the card.
         let given: Vec<String> = s
             .unit(P1, lane)
             .expect("a token in that lane")
@@ -140,7 +131,6 @@ mod tests {
             assert!(pool.contains(*kind), "{kind} is not in the pool");
         }
 
-        // The `keywordGranted` events for this token are the roll itself, never a printed keyword.
         let token_id = s.unit(P1, lane).expect("a token in that lane").id.clone();
         let rolled: Vec<String> = s
             .events()
@@ -177,7 +167,7 @@ mod tests {
                 "hand": cards,
                 "library": LIBRARY
             },
-            // R82: the opponent keeps something to do, so nothing auto-ends under the assertions.
+            // R82: the opponent keeps something to do.
             "p2": { "hand": ["core-005"], "field": ["core-019"], "library": LIBRARY }
         });
         if let Some(seed) = seed {
@@ -186,7 +176,6 @@ mod tests {
         scenario(options)
     }
 
-    /// The def ids of p1's graveyard, sorted.
     fn graveyard(s: &Scenario) -> Vec<String> {
         let mut ids = def_ids(&s.pile(P1, "graveyard"));
         ids.sort();
@@ -352,7 +341,6 @@ mod tests {
 
         #[test]
         fn r276_the_radiant_face_is_its_own_script_not_the_base_object() {
-            // Identity of each face's Cry.
             let scripts = script();
             let (Some(base_cry), Some(radiant_cry)) = (&scripts.base.cry, &scripts.radiant.cry) else {
                 panic!("both faces have a Cry");
@@ -376,7 +364,6 @@ mod tests {
             for lane in [1, 2] {
                 let token = s.unit(P1, lane).expect("a token in that lane").clone();
                 assert_eq!(token.def_id, RUSH_TOKEN);
-                // §7: the Radiant Rush Token is 6/6 with Rush and Cleave.
                 assert!(token.radiant);
                 s.expect_stats(&token, json!({ "attack": 6, "health": 6, "maxHealth": 6 }));
             }
@@ -396,9 +383,8 @@ mod tests {
         #[test]
         fn r21_the_roll_reads_the_radiant_face_on_every_seed_cleave_is_never_rolled_onto_a_token_that_prints_it() {
             crate::register_all();
-            // Each token's three draws come from the ten pool keywords a Radiant Rush Token lacks; were the
-            // roll made before the flag set (or off the base face), Cleave would be offered and, over
-            // enough seeds, rolled.
+            // Each token's draws come from the ten keywords a Radiant Rush Token lacks; rolled before the
+            // flag set, Cleave would be offered and, over enough seeds, rolled.
             const SEEDS: i32 = 40;
             for n in 0..SEEDS {
                 let mut s = board(true, &DISCARDABLE, Some(&format!("core-080-radiant-roll-{n}")));

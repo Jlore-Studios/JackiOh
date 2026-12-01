@@ -1,35 +1,31 @@
 //! #65 Masochism Mask (SPEC §8.3, §6.2, §10.6, §6.3, §10.1, §4.4, §8 Conventions, R18, R62, R78, R3139001).
-//! The Radiant face's restated clause replaces the base's single pick (§8 Conventions); Quickdraw (§6.2) is the
-//! `quickdraw` static flag. A downside is a pick of the Start-of-turn Choose that is not "nothing" (R3139001):
-//! a count in the card's memory (`remember`, key `DOWNSIDES`) rises by one per downside, after its own effect;
-//! at the `downsides`th the whole hand becomes Radiant (`make_hand_radiant`, §6.3 Make Radiant) and the count
-//! restarts at 0. The Radiant face's two picks count one by one; the opponent's turn asks nothing. The count
-//! lives on the instance, so it goes when the Mask leaves the field (R78). `script_v0_5_11o` keeps the Mask
-//! without it.
-//! §10.6, §10.1: each prompt is a `PendingChoice` re-entering a named `resume` step. The prompt effect is LAST
-//! in every list, correct under `apply_resumable` (parks a tail) and `resolve::apply_effects` (does not;
-//! `turn.rs` runs start-of-turn hooks with it). R18: "lose 3 health" is not damage: `lose_health` skips the
-//! §4.4 pipeline. R62: start-of-turn triggers run before the draw, so "the bottom card" is the bottom before
-//! this turn's draw.
+//! The Radiant face's restated clause replaces the base's single pick (§8 Conventions); Quickdraw (§6.2) is
+//! the `quickdraw` static flag. A downside is a pick of the Start-of-turn Choose that is not "nothing"
+//! (R3139001): a count in the card's memory (`remember`, key `DOWNSIDES`) rises per downside after its own
+//! effect; at the `downsides`th the whole hand becomes Radiant (`make_hand_radiant`, §6.3) and the count
+//! restarts. The Radiant face's two picks count one by one; the count lives on the instance (R78);
+//! `script_v0_5_11o` keeps the Mask without it. #65.1 is its token (§7).
+//! §10.6, §10.1: each prompt is a `PendingChoice` re-entering a `resume` step, the prompt effect LAST in
+//! every list: correct under `apply_resumable` (parks a tail) and `resolve::apply_effects` (does not;
+//! `turn.rs` runs start-of-turn hooks with it). R18: "lose 3 health" is not damage: `lose_health` skips
+//! §4.4. R62: start-of-turn triggers run before the draw, so "the bottom card" is the bottom before it.
 
 use jackioh_engine::effects::{choose_mode, chosen_options, exile_bottom_of_library, lose_health, remember, summon};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-065";
 
-/// #65.1, the token this card defines (§7, §8.3).
 const SPIKEY_PILLOW: &str = "core-065-1";
 
-// The option names in §8.3's order: prompt options, not declared modes (R81), so they reach the client
-// through `state.pending.options`.
+// §8.3's option order: prompt options, not declared modes (R81), reaching the client via `state.pending.options`.
 const EXILE_BOTTOM: &str = "exile bottom";
 const SUMMON_PILLOW: &str = "summon Spikey Pillow";
 const NOTHING: &str = "nothing";
 
-/// The Mask's memory of the downsides taken since the hand last became Radiant (R3139001).
+/// Downsides taken since the hand last became Radiant.
 const DOWNSIDES: &str = "downsides";
 
-/// "lose 3": the declared number `loss` (R386) as the card stands when the prompt opens.
+/// The declared `loss` (R386).
 fn lose_option(ctx: &EffectContext<'_>) -> String {
     format!("lose {}", param(ctx, "loss"))
 }
@@ -42,17 +38,15 @@ fn radiant_options(ctx: &EffectContext<'_>) -> Vec<String> {
     vec![NOTHING.to_string(), EXILE_BOTTOM.to_string(), lose_option(ctx), SUMMON_PILLOW.to_string()]
 }
 
-/// The steps of the `resume` table (§10.6); the radiant face uses both.
+/// `resume` steps (§10.6); the radiant face uses both.
 const STEP_FIRST: &str = "firstPick";
 const STEP_SECOND: &str = "secondPick";
 
-/// What one answered option does. "nothing" and an answer that named no option are both the empty
-/// list: the trigger still fired and the card stays on the field.
+/// "nothing" and an answer naming no option are both the empty list.
 fn effects_for(ctx: &EffectContext<'_>, option: Option<&str>) -> Vec<Effect> {
     match option {
         Some(EXILE_BOTTOM) => vec![exile_bottom_of_library(json_as(json!({ "player": "self" })))],
         Some(SUMMON_PILLOW) => vec![summon(json_as(json!({ "defId": SPIKEY_PILLOW })))],
-        // R18: lost health, not damage.
         Some(picked) if picked == lose_option(ctx) => {
             vec![lose_health(json_as(json!({ "player": "self", "amount": param(ctx, "loss") })))]
         }
@@ -60,8 +54,7 @@ fn effects_for(ctx: &EffectContext<'_>, option: Option<&str>) -> Vec<Effect> {
     }
 }
 
-/// One pick, answered: its effect, then, for a downside, the count and, at the `downsides`th, the whole hand
-/// made Radiant and the count back to 0 (R3139001). "nothing" and a pick naming no option count none.
+/// One pick answered: its effect, then for a downside the count and, at the `downsides`th, the hand made Radiant.
 fn after_pick(ctx: &EffectContext<'_>, option: Option<&str>, counting: bool) -> Vec<Effect> {
     let mut effects = effects_for(ctx, option);
     if !counting || effects.is_empty() {
@@ -77,12 +70,11 @@ fn after_pick(ctx: &EffectContext<'_>, option: Option<&str>, counting: bool) -> 
     effects
 }
 
-/// The answered pick: §10.6 delivers a mode selection in `ctx.targets`, which is what this reads.
+/// §10.6 delivers a mode selection in `ctx.targets`.
 fn pick_of(ctx: &EffectContext) -> Option<String> {
     chosen_options(ctx).into_iter().next()
 }
 
-/// `counting`: whether the downsides are counted toward the Radiant hand.
 fn base(counting: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -121,8 +113,7 @@ fn radiant(counting: bool) -> Script {
             })))]
         })),
         resume: IndexMap::from([
-            // The first pick resolves, then the second prompt opens; the same option may be picked
-            // again, as the "picked twice" check in `prompts.rs` is per-prompt.
+            // The same option may be picked again: the "picked twice" check in `prompts.rs` is per-prompt.
             (
                 STEP_FIRST,
                 hook(move |ctx| {
@@ -155,8 +146,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the script v0.5.11r and the versions before it ran, with no count of downsides; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: v0.5.11r and before, no downsides count; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: base(false),
@@ -179,7 +169,7 @@ mod tests {
     const TIMMY: &str = "core-011";
     const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: the bottom card of the library in the exile test
 
-    // The prompt options as §8.3 words them, pinned where the client reads them (R81).
+    // The prompt options as §8.3 words them (R81).
     const EXILE_BOTTOM: &str = "exile bottom";
     const LOSE_THREE: &str = "lose 3";
     const SUMMON_PILLOW: &str = "summon Spikey Pillow";
@@ -200,8 +190,7 @@ mod tests {
         s.hand(P1).iter().map(|card| card.radiant).collect()
     }
 
-    /// p1's hand as the Mask's trigger saw it: without the card the turn's draw added after it (R62, the
-    /// start-of-turn triggers run before the draw), the last one.
+    /// p1's hand as the trigger saw it, without the turn's draw (R62).
     fn held_before_the_draw(s: &Scenario) -> Vec<bool> {
         let mut flags = radiance(s);
         flags.pop();
@@ -212,7 +201,7 @@ mod tests {
         s.card(MASK).memory.get("downsides").and_then(Value::as_i64).unwrap_or(0)
     }
 
-    /// A Mask with `taken` downsides already counted, a bare hand to make Radiant and a deep library.
+    /// A Mask with `taken` downsides counted, a bare hand and a deep library.
     fn counting(face_radiant: bool, taken: i64) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
@@ -257,7 +246,7 @@ mod tests {
 
         #[test]
         fn s6_2_quickdraw_both_faces_carry_the_flag_that_starts_the_card_in_the_opening_hand() {
-            // The placement is `setup.rs`'s own test; what this card owes is the flag, on both faces.
+            // Placement is `setup.rs`'s test; this card owes the flag, on both faces.
             crate::register_all();
             let faces = script();
             assert_eq!(faces.base.static_flags.and_then(|flags| flags.quickdraw), Some(true));
@@ -308,7 +297,6 @@ mod tests {
             s.start_turn().answer(json!(EXILE_BOTTOM));
 
             s.expect_in_zone(POSTDOC, "exile");
-            // The draw took the top card, so the two are never the same card.
             s.expect_in_zone(MENACE, "hand");
             assert!(!s.pile(P1, "library").iter().any(|card| card.def_id == POSTDOC));
         }
@@ -386,7 +374,7 @@ mod tests {
             s.expect_health(P1, 27);
         }
 
-        // Issue #3139, R3139001: "After you take {downsides} downsides from this, make your hand Radiant."
+        // R3139001.
 
         #[test]
         fn r3139001_the_sixth_downside_makes_the_whole_hand_radiant_and_the_count_restarts() {
@@ -399,21 +387,21 @@ mod tests {
 
             s.start_turn().answer(json!(LOSE_THREE));
 
-            // The 6th: every card in the hand, the five drawn since the start included, and the count back to 0.
-            // The turn's own draw comes after the trigger (R62), so that card is plain.
+            // The 6th: every hand card, the five drawn since included; count back to 0. The turn's own draw comes
+            // after (R62), so it is plain.
             assert_eq!(radiance(&s).len(), 2 + 6);
             assert!(held_before_the_draw(&s).iter().all(|&radiant| radiant), "{:?}", radiance(&s));
             assert_eq!(radiance(&s).iter().filter(|&&radiant| !radiant).count(), 1);
             assert_eq!(counted(&s), 0);
             s.expect_health(P1, 30 - 6 * 3);
-            // The count starts over: the cards drawn after it are plain (the hand holds 10 at most, §2.4).
+            // The count starts over (the hand holds 10 at most, §2.4).
             for n in 1..=2 {
                 s.start_turn().answer(json!(EXILE_BOTTOM));
                 assert_eq!(counted(&s), n);
             }
             assert_eq!(radiance(&s).len(), 10);
             assert_eq!(radiance(&s).iter().filter(|&&radiant| !radiant).count(), 1 + 2, "the cards drawn since are plain");
-            // It repeats every 6: four more downsides take it to the next 6th and the hand is Radiant again.
+            // It repeats every 6.
             for _ in 0..3 {
                 s.start_turn().answer(json!(EXILE_BOTTOM));
             }
@@ -451,7 +439,6 @@ mod tests {
             s.start_turn().answer(json!(NOTHING)).answer(json!(NOTHING));
             assert_eq!(counted(&s), 0);
 
-            // One downside and one nothing is one.
             s.start_turn().answer(json!(NOTHING)).answer(json!(LOSE_THREE));
             assert_eq!(counted(&s), 1);
             s.start_turn().answer(json!(SUMMON_PILLOW)).answer(json!(NOTHING));
@@ -511,7 +498,7 @@ mod tests {
             assert!(held_before_the_draw(&s).iter().all(|&radiant| radiant));
         }
 
-        /// R767000: through v0.5.11r the Mask counted nothing and made no hand Radiant.
+        /// R767000: through v0.5.11r the Mask counted nothing.
         #[test]
         fn r767000_the_script_kept_for_v0_5_11o_counts_no_downsides() {
             crate::under_kept(MASK, script_v0_5_11o(), || {

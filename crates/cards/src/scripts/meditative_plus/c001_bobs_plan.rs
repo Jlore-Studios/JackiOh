@@ -1,38 +1,18 @@
-//! Meditative+ #1 Bob's Plan (SPEC §8.9 row 1, R1185000, R1563003, R2521008, R640, R380, R387, R673). (1)
-//! Spell, Quickdraw, Mythic.
-//!   Base:    "Add a random Wincon card to your hand, and its plan: a Base Camp for Reach the Summit; a
-//!            Star Chart for Alteran Reach; an Infinite Reserves for A Glimpse into the Endless Sea; for
-//!            Aestheticize the Game, Discover a Spa Day, a Garage Sale or a Leg Day."
-//!   Radiant: "Add a random Radiant Wincon card to your hand, and its Radiant plan: a Radiant Base Camp
-//!            for Reach the Summit; a Radiant Star Chart for Alteran Reach; a Radiant Infinite Reserves
-//!            for A Glimpse into the Endless Sea; for Aestheticize the Game, Discover a Radiant Spa Day,
-//!            Radiant Garage Sale or Radiant Leg Day." (R5355001)
-//!
-//! THE PICK is one draw of the match rng over the Wincon pool (`{ tags: [Wincon] }`, the non-token
-//! cards of the sets that ship, R380, in catalog order, so it replays, R60; never this card, R387),
-//! through `pick_generated`, so R673's Glitch odds apply to it as to any card generated into a hand.
-//! THE PLAN is the AI generated card `WINCON_PLANS` names for the card picked (R1185000, the brief's
-//! MP5 D3), added after it: M+ #1.1 Base Camp for M #8 Reach the Summit, and since #2521 M+ #1.5 Star
-//! Chart for S #148 Alteran Reach (R2521008), which travels its starscape map. M #20 Aestheticize the Game
-//! has three lines to win on, so since #1563 its plan is a Discover of one card per line (R1563003): M+
-//! #1.2 Spa Day (the hero's health), #1.3 Garage Sale (the graveyard) and #1.4 Leg Day (the Units'
-//! totals), the chosen one added. Since #3569 S+ #79 A Glimpse into the Endless Sea has one too, Core #75
-//! Infinite Reserves, so the deck it exiles costs its owner no fatigue before its countdown ends
-//! (R3569006); the card joined the pool when its set shipped (R1420), and since #3886 the printed text
-//! names it and its plan. A card with no plan (a later set's Wincon card, or a Glitch) is added alone.
-//! The Radiant face adds both Radiant. A full hand burns what does not fit, in that order (§2.4).
-//! Quickdraw (R640) is a static flag beside the tag.
-//!
-//! `script_v0_4_0f` keeps the card as it ran through v0.4.0f, Spa Day M #20's only plan, for its
-//! replays, and `script_v0_5_11` as it ran through v0.5.11, Alteran Reach added with no plan, for
-//! theirs (R767000).
+//! Meditative+ #1 Bob's Plan (SPEC §8.9 row 1, R1185000, R1563003, R2521008, R640, R380, R387, R673, R5355001).
+//! THE PICK: one match-rng draw over the Wincon pool (non-token cards of shipped sets, R380, in catalog
+//! order so it replays, R60; never this card, R387) through `pick_generated`, so R673's Glitch odds apply.
+//! THE PLAN: the card `WINCON_PLANS` names for the pick (R1185000), added after it; Aestheticize the Game
+//! Discovers one of three (R1563003); Alteran Reach's is Star Chart (R2521008); Glimpse's is Infinite
+//! Reserves, so its exiled deck costs no fatigue (R3569006, R1420). A card with no plan is added alone.
+//! The Radiant face adds both Radiant (R5355001). A full hand burns what does not fit, in that order (§2.4).
+//! Quickdraw is a static flag (R640). `script_v0_4_0f` (Spa Day M #20's only plan) and `script_v0_5_11`
+//! (Alteran Reach with no plan) keep the card for those versions' replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-001";
 
-/// R1185000, R1563003: each Wincon card's plans — the AI generated cards that help it win (MP5 D3). One
-/// plan is added; several are Discovered.
+/// R1185000, R1563003: each Wincon card's plans (MP5 D3). One plan is added; several are Discovered.
 pub const WINCON_PLANS: &[(&str, &[&str])] = &[
     // M #8 Reach the Summit: levels and mana, M+ #1.1 Base Camp.
     ("meditative-008", &["meditativeplus-001-1"]),
@@ -49,16 +29,14 @@ pub const WINCON_PLANS: &[(&str, &[&str])] = &[
         ],
     ),
     // S+ #79 A Glimpse into the Endless Sea: no fatigue from the exiled deck, Core #75 Infinite
-    // Reserves (R3569006). Stinkyscape+ ships (R1420), so the card is in the pool and the printed text
-    // names it with Infinite Reserves (#3886).
+    // Reserves (R3569006).
     ("stinkyscapeplus-079", &["core-075"]),
 ];
 
 /// A table of Wincon cards and their plans, as `WINCON_PLANS`.
 type Plans = &'static [(&'static str, &'static [&'static str])];
 
-/// R767000: `WINCON_PLANS` through v0.5.11, before S #148 Alteran Reach had its Star Chart (R2521008),
-/// so it was added alone.
+/// R767000: `WINCON_PLANS` through v0.5.11, before Alteran Reach had its Star Chart (R2521008).
 const WINCON_PLANS_V0_5_11: Plans = &[
     ("meditative-008", &["meditativeplus-001-1"]),
     (
@@ -74,7 +52,6 @@ const WINCON_PLANS_V0_5_11: Plans = &[
 /// The step a Discovered plan's answer re-enters.
 const PLAN: &str = "plan";
 
-/// The plans `table` names for a card; none for a card it does not name.
 fn plans_in(table: Plans, def_id: &str) -> &'static [&'static str] {
     table
         .iter()
@@ -82,7 +59,6 @@ fn plans_in(table: Plans, def_id: &str) -> &'static [&'static str] {
         .map_or(&[], |(_, plans)| *plans)
 }
 
-/// The plans `WINCON_PLANS` names for a card; none for a card it does not name.
 pub fn plans_of(def_id: &str) -> &'static [&'static str] {
     plans_in(WINCON_PLANS, def_id)
 }
@@ -146,8 +122,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: Bob's Plan through v0.5.11, whose Alteran Reach came with no Star Chart (R2521008);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: Bob's Plan through v0.5.11, Alteran Reach with no Star Chart (R2521008); `KEPT_SCRIPTS`.
 pub fn script_v0_5_11() -> CardScripts {
     CardScripts {
         base: bobs_plan(false, WINCON_PLANS_V0_5_11),
@@ -185,7 +160,6 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-// Meditative+ #1 Bob's Plan — SPEC §8.9 row 1, BUILD M11 row M+ 1 (R640, R2521008, R1563003).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -202,10 +176,10 @@ mod tests {
     const LEG_DAY: &str = "meditativeplus-001-4";
     const ALTERAN_REACH: &str = "stinkyscape-148";
     const STAR_CHART: &str = "meditativeplus-001-5";
-    /// S+ #79 A Glimpse into the Endless Sea, whose plan is Core #75 Infinite Reserves (R3569006).
+    /// S+ #79 A Glimpse into the Endless Sea (plan: Core #75 Infinite Reserves, R3569006).
     const GLIMPSE: &str = "stinkyscapeplus-079";
     const INFINITE_RESERVES: &str = "core-075";
-    /// FvH #196 Plagiarized: Singularity, a later set's Wincon card with no plan, added alone (#5222).
+    /// FvH #196 Plagiarized: Singularity, a later set's Wincon card with no plan, added alone.
     const SINGULARITY: &str = "felinorsvshumans-196";
 
     fn casting(seed: &str, radiant: bool, hand_extra: usize) -> Scenario {
@@ -358,15 +332,14 @@ mod tests {
         #[test]
         fn r3569006_the_card_joins_the_pool_once_its_set_ships() {
             crate::register_all();
-            // R1420: Stinkyscape+ ships since #3573's release, so its Wincon card is in the pool.
+            // R1420: Stinkyscape+ ships, so its Wincon card is in the pool.
             assert!(set_ships(SetName::StinkyscapePlus));
             let pool = crate::query::pool(ID, &json_as(json!({ "tags": ["Wincon"] })));
             assert!(pool.iter().any(|def| def.id == GLIMPSE), "{} ids", pool.len());
         }
 
-        /// R279, R3569006: every Wincon card `WINCON_PLANS` names, and every plan it names, is in the
-        /// card's `refs` and by name in both its faces' text, so a later Wincon card cannot join the
-        /// pool with no words for it (#3886).
+        /// R279, R3569006: every Wincon card `WINCON_PLANS` names, and every plan, is in the card's `refs`
+        /// and by name in both faces' text, so no Wincon card joins the pool with no words for it.
         #[test]
         fn r279_r3569006_the_text_and_refs_name_every_wincon_card_and_plan_in_the_plan_table() {
             let def = &crate::CATALOG[ID];
@@ -390,7 +363,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.11 and before adds Alteran Reach alone.
+        /// R767000: the script kept for v0.5.11 and before adds Alteran Reach alone.
         #[test]
         fn r767000_the_script_kept_for_v0_5_11_adds_alteran_reach_with_no_star_chart() {
             assert!(plans_in(WINCON_PLANS_V0_5_11, ALTERAN_REACH).is_empty());
@@ -402,8 +375,7 @@ mod tests {
             });
         }
 
-        /// R767000: the script kept for the replays of v0.4.0f and before is Quickdraw, and adds Spa Day
-        /// alone for Aestheticize the Game, with no Discover.
+        /// R767000: the script kept for v0.4.0f and before is Quickdraw, adds Spa Day alone for M #20.
         #[test]
         fn r767000_the_script_kept_for_v0_4_0f_is_quickdraw_and_adds_spa_day_alone_with_aestheticize_the_game() {
             assert_eq!(script_v0_4_0f().base.flags().quickdraw, Some(true));
@@ -458,8 +430,8 @@ mod tests {
                 "type": "Spell", "tags": ["Wincon"], "rarity": "Common", "token": false, "cost": 0,
                 "base": face, "radiant": face,
             }));
-            // Every Wincon card out (the plan table's four, S+ #79 among them since #3569, and any a later
-            // set prints), so fx-wincon is the pool's one card wherever the roll lands.
+            // Every Wincon card out (the plan table's four and any a later set prints), so fx-wincon is
+            // the pool's one card wherever the roll lands.
             let catalog: CardDefs = registered_catalog()
                 .iter()
                 .filter(|(_, def)| !def.tags.contains(&Tag::Wincon))

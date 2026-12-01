@@ -1,20 +1,14 @@
-//! M #46 Conjure Intellect (SPEC §8.8 row 46): (2, embiggen 4) Spell, Epic.
-//!
-//! Base:    "Add a random KY card, a random CN card and a random Book to your hand.
-//!           Embiggened (+2): They cost ({setCost})."
-//! Radiant: "Add a random Radiant KY card, a random Radiant CN card and a random Radiant Book to
-//!           your hand. Embiggened (+2): They cost ({setCost})."
-//! Engine: three independent `add_random_from_catalog` draws, with `tags: [KY]`, then `[CN]`, then
-//! `[Book]`: non-token cards of every set (R380, R382), never this card (R387), repeats allowed
-//! (R60). `costOverride` is `setCost` when the embiggen price was paid (`ctx.embiggened`, R81, R65);
-//! `radiant` is set on the Radiant face. The hand cap burns extras (§2.4, R4).
+//! M #46 Conjure Intellect (SPEC §8.8 row 46, §2.4, §5.1; R4, R60, R65, R81, R380, R382, R387).
+//! Three independent `add_random_from_catalog` draws (`tags: [KY]`, `[CN]`, `[Book]`): non-token cards of every
+//! set (R380, R382), never this card (R387), repeats allowed (R60). `costOverride` is `setCost` when the embiggen
+//! price was paid (`ctx.embiggened`, R81, R65); `radiant` on the Radiant face. The hand cap burns extras (§2.4, R4).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-046";
 
-/// §5.1's pool for one tag: the tag's non-token cards of every set, minus this card (R387).
+/// The tag's non-token cards of every set, minus this card (§5.1, R387).
 fn pool(tag: &str) -> Value {
     json!({ "tags": [tag], "excludeDefId": ID })
 }
@@ -22,8 +16,7 @@ fn pool(tag: &str) -> Value {
 fn conjure(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // "Embiggened (+2): They cost (0)" — the Embiggened version, read as the Cry resolves, so the paid
-            // face is the declared `setCost` (R386).
+            // The Embiggened version is read as the Cry resolves, so the paid face is the declared `setCost` (R386).
             let paid = ctx.embiggened.then(|| param(&*ctx, "setCost"));
             ["KY", "CN", "Book"]
                 .iter()
@@ -50,7 +43,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #46 Conjure Intellect — SPEC §8.8 row 46, BUILD M10 row M 46.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -90,7 +82,6 @@ mod tests {
         s
     }
 
-    /// The three cards the Cry added, in order.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()
@@ -109,8 +100,8 @@ mod tests {
                 let s = cast("intellect-base", false, false);
                 let got = added(&s);
                 assert_eq!(got.len(), 3);
-                // What each pick added, as `addedToHand` names it: a card may change once in the
-                // hand (M #37 CN in a Bottle transforms as it arrives), so the hand alone cannot say.
+                // What each pick added, per `addedToHand`: a card may change in hand (M #37 transforms on arrival),
+                // so the hand alone cannot say.
                 let picks: Vec<(String, String)> = s
                     .events()
                     .iter()
@@ -132,7 +123,6 @@ mod tests {
                     );
                     assert_ne!(pick, INTELLECT);
                 }
-                // Each card still as it was added: at its printed cost, on its base face.
                 for card in got
                     .iter()
                     .filter(|card| picks.iter().any(|(id, _)| *id == card.id))
@@ -152,7 +142,6 @@ mod tests {
                 }
             }
 
-            /// The tuned, paid cast on `seed`.
             fn cast_tuned(seed: &str) -> Scenario {
                 let mut s = scenario(json!({
                     "seed": seed,
@@ -170,9 +159,8 @@ mod tests {
 
             #[test]
             fn set_cost_reads_through_param() {
-                // `setCost` is the declared number: tuned, the paid cards cost that. A card picked may change as
-                // it reaches the hand (M #37 CN in a Bottle), so the seed is one where all three arrive as they
-                // were added, searched for at run time (#848).
+                // `setCost` is the declared number. A pick may change as it reaches the hand (M #37), so the seed is
+                // one where all three arrive as added, searched for at run time (#848).
                 let seed = seed_where("intellect-paid-tuned", |seed| {
                     let got = added(&cast_tuned(seed));
                     got.len() == 3 && got.iter().all(|card| card.cost_override == Some(1))
@@ -186,7 +174,6 @@ mod tests {
 
             #[test]
             fn r387_each_a_non_token_card_of_any_set_never_itself() {
-                // The pools span the sets: KY and CN cards come from more than one.
                 for tag in ["KY", "CN"] {
                     let sets: Vec<SetName> = pool_ids(json!({ "tags": [tag] }))
                         .iter()
@@ -214,7 +201,6 @@ mod tests {
 
             #[test]
             fn the_hand_cap_burns_in_that_order() {
-                // Eight cards stay after the play: the KY card and the CN card land, the Book burns.
                 let mut hand = vec![json!(INTELLECT)];
                 hand.extend(std::iter::repeat_n(json!(FILLER), HAND_CAP as usize - 2));
                 let mut s = scenario(json!({

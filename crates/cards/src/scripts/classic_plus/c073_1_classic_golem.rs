@@ -1,37 +1,22 @@
-//! C+ #73.1 Classic Golem (SPEC §8.7 row 73.1, B7). (4) Unit, Token (printed Legendary). 10/10 → 20/20.
-//!   Base:    "Rush, First Strike, Trample, Frenzy / When this attacks a Unit, that Unit transforms into a
-//!            random Radiant Classic or Classic+ Unit."
-//!   Radiant: "Rush, First Strike, Trample, Frenzy / When this attacks a Unit, that Unit transforms into a
-//!            random Classic or Classic+ Unit." (issue #4292: First Strike again, where Divine Shield had
-//!            taken its place).
-//!   Through v0.5.13g: both faces ended "... If it dies, this may attack again" (`script_v0_5_13g`, kept,
-//!   R767000).
-//!
-//! R2285002 (the designer's note, back from R424's self-transform): "when this attacks" is its
-//! `when_attacks` hook, before any damage of each attack it makes on a Unit, declared or forced (R53,
-//! R2285000). The attacked Unit is transformed in place (§6.3) into a random non-token Classic or
-//! Classic+ Unit (R380; no rng draw when none can land or the Unit is Immutable, R23, R129), with no
-//! Cry (R1) and type kept (R35): on its Radiant face for the base Golem, on its base face for the
-//! Radiant one, whose Radiant faces have the higher stats. The attack goes on against the new Unit.
-//! "If this destroys it" is its `after_attack` hook, run only for a Golem that survived the combat
-//! (R2285001): when the attacked Unit is among the ones it destroyed (R42), it may attack again. R2657004:
-//! a Golem that entered this turn stays summoning sick through that second attack, so its Rush keeps it
-//! off the hero; through v0.5.9f the refresh lifted the sickness (`script_v0_5_9f`, kept, R767000).
+//! C+ #73.1 Classic Golem (SPEC §8.7 row 73.1, B7, R2285002, R424, R2285000, R2285001, R2657004, R767000).
+//! R2285002: "when this attacks" is its `when_attacks` hook, before any damage of each attack on a Unit,
+//! declared or forced (R53, R2285000). The attacked Unit is transformed in place (§6.3) into a random
+//! non-token Classic or Classic+ Unit (R380; no rng draw when none can land or the Unit is Immutable, R23,
+//! R129), no Cry (R1), type kept (R35): Radiant face for the base Golem, base face for the Radiant one. The
+//! attack goes on against the new Unit.
 
 use jackioh_engine::effects::{may_attack_again, transform_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-073-1";
 
-/// §8.7: "a random Classic or Classic+ Unit" — non-token Units of the two sets the text names (R380).
+/// A random non-token Unit of the Classic and Classic+ sets (R380).
 fn classic_units() -> Value {
     json!({ "type": "Unit", "set": ["Classic", "Classic+"] })
 }
 
-/// A hero target is `hero-<player>` in an attack's facts.
 const HERO_TARGET: &str = "hero-";
 
-/// "When this attacks a Unit, transform that Unit": `radiant` is the new Unit's face.
 fn when_it_attacks(radiant: bool) -> Hook {
     hook(move |ctx| {
         let Some(attack) = when_attacks_of(ctx) else {
@@ -45,9 +30,8 @@ fn when_it_attacks(radiant: bool) -> Hook {
     })
 }
 
-/// "If it dies, this may attack again" (through v0.5.13g; S01's Frenzy keyword since): `lift_sick`
-/// is v0.5.9f's refresh, which lifted summoning sickness for the turn (R2657004). `attack_again` is
-/// `None` on the new face — no `after_attack`, the keyword does it — and `Some` on the kept scripts.
+/// "If it dies, this may attack again" (through v0.5.13g; Frenzy since): `lift_sick` is v0.5.9f's refresh
+/// (R2657004); `attack_again` is `None` on the new face, `Some` on the kept scripts.
 fn after_it_attacks(lift_sick: bool) -> Hook {
     hook(move |ctx| {
         let Some(combat) = after_attack_of(ctx) else {
@@ -85,19 +69,17 @@ pub fn script() -> CardScripts {
     scripts(None)
 }
 
-/// R767000: through v0.5.13g killing a Unit ran `after_it_attacks` (B5 E35), keeping the summoning
-/// sickness (R2657004); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.13g killing a Unit ran `after_it_attacks` (B5 E35; R2285001: only for a surviving
+/// Golem whose victim is among those destroyed, R42), keeping the summoning sickness (R2657004); `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_13g() -> CardScripts {
     scripts(Some(false))
 }
 
-/// R767000: through v0.5.9f its second attack lifted its summoning sickness, so a Golem played that
-/// turn could hit the hero after a kill, before R2657004; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f its second attack lifted the summoning sickness (before R2657004); `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_9f() -> CardScripts {
     scripts(Some(true))
 }
 
-// BUILD M9 Classic+ row C+ 73.1.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,7 +126,6 @@ mod tests {
             .collect()
     }
 
-    /// The Golem attacks p2's lane-1 Unit, or the hero when there is none.
     fn attack_with(s: &mut Scenario) {
         match s.unit(P2, 1) {
             Some(target) => s.attack(GOLEM, &target.id),
@@ -200,8 +181,7 @@ mod tests {
         assert_eq!([def.base.attack, def.base.health], [Some(10), Some(10)]);
         assert_eq!(keyword_kinds(&def.base.keywords), vec![json!("Rush"), json!("First Strike"), json!("Trample"), json!("Frenzy")]);
         assert_eq!([def.radiant.attack, def.radiant.health], [Some(20), Some(20)]);
-        // Issue #4292: the Radiant face prints the base face's keywords, First Strike back in place of the
-        // Divine Shield it had.
+        // The Radiant face prints the base face's keywords.
         assert_eq!(keyword_kinds(&def.radiant.keywords), keyword_kinds(&def.base.keywords));
         let CardScripts { base, radiant } = script();
         assert!(base.when_attacks.is_some() && base.after_attack.is_none());

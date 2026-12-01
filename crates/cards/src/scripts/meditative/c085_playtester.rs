@@ -1,34 +1,27 @@
-//! M #85 Playtester (SPEC §8.8 row 85): (2) Unit, Rare, 4/5 → 8/10.
-//!
-//! Base:    "Start of turn: At random, add {books|Book of Buff|Books of Buff} or {books|Book of
-//!          Nerf|Books of Nerf} to your hand."
-//! Radiant: "Start of turn: At random, add {books|Radiant Book of Buff|Radiant Books of Buff} or
-//!          {books|Radiant Book of Nerf|Radiant Books of Nerf} to your hand."
-//! Engine: at its controller's start of turn (R62), one uniform pick of C+ #71 `classicplus-071` or
-//! C+ #72 `classicplus-072` by the match rng (R2179004, issue #2179), then `add_to_hand` of {books}
-//! copies of the one picked (Radiant: `radiant: true`). Both are real cards, named, so no pool and no
-//! R387. No prompt opens; the opponent sees a hidden card arrive.
+//! M #85 Playtester (SPEC §8.8 row 85, R62, R2179004, R387).
+//! At its controller's start of turn, one uniform pick of C+ #71 or C+ #72 by the match rng, then
+//! `add_to_hand` of {books} copies of it (Radiant: `radiant: true`). Both are named cards, so no pool
+//! and no R387. No prompt opens; the opponent sees a hidden card arrive.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-085";
 
-/// C+ #71 Book of Buff, the first mode.
+/// C+ #71 Book of Buff.
 const BUFF_BOOK: &str = "classicplus-071";
-/// C+ #72 Book of Nerf, the second mode.
+/// C+ #72 Book of Nerf.
 const NERF_BOOK: &str = "classicplus-072";
 
-/// R2179004: the two Books one pick is made among, in the order the text names them.
+/// R2179004: the two Books one pick is made among.
 const BOOKS: [&str; 2] = [BUFF_BOOK, NERF_BOOK];
 
-/// The two modes of v0.5.2's prompt, worded as the faces printed them. The same labels on both faces.
+/// v0.5.2's prompt modes, the same labels on both faces.
 const BUFF: &str = "Book of Buff";
 const NERF: &str = "Book of Nerf";
 
 /// The resume step v0.5.2's mode prompt re-entered (§10.6).
 const STEP_BOOK: &str = "book";
 
-/// {books} copies of the Book `id`, Radiant on the Radiant face.
 fn add_books(ctx: &EffectContext<'_>, id: &str, radiant: bool) -> Vec<Effect> {
     let n = param(ctx, "books").max(0) as usize;
     (0..n)
@@ -38,7 +31,6 @@ fn add_books(ctx: &EffectContext<'_>, id: &str, radiant: bool) -> Vec<Effect> {
 
 fn playtester(radiant: bool) -> Script {
     Script {
-        // R2179004: one pick of the two by the match rng, then {books} copies of it.
         start_of_turn: Some(hook(move |ctx| {
             let Some(id) = ctx.rng.pick(&BOOKS).copied() else {
                 return vec![];
@@ -83,7 +75,6 @@ pub fn script_v0_5_2() -> CardScripts {
     CardScripts { base: playtester_v0_5_2(false), radiant: playtester_v0_5_2(true) }
 }
 
-// M #85 Playtester — SPEC §8.8 row 85, BUILD M10 row M 85.
 
 #[cfg(test)]
 mod tests {
@@ -101,8 +92,7 @@ mod tests {
     const PLAYTESTER: &str = "meditative-085";
     const FILLER: &str = "core-005";
 
-    /// p1's Playtester stands on the field (base unless `radiant_face`); both sides hold and draw
-    /// fillers, so turns pass normally.
+    /// p1's Playtester on the field; both sides hold and draw fillers, so turns pass normally.
     fn standing(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -150,9 +140,8 @@ mod tests {
                 let made = books_added(&s, &before);
                 assert_eq!(made.len(), 1);
                 assert!(!made[0].radiant);
-                // The turn draw plus the Book.
                 assert_eq!(s.hand(P1).len(), before.len() + 2);
-                // Hidden from the opponent: a count, never the card.
+                // Hidden from the opponent: a count.
                 let view: Value = js(&s.view(P2));
                 assert_eq!(view["opponent"]["hand"], json!({ "count": s.hand(P1).len() }));
                 assert!(!serde_json::to_string(&view["events"]).expect("events").contains(&made[0].def_id));
@@ -207,7 +196,6 @@ mod tests {
                 crate::upgrade_number(&mut s, PLAYTESTER, "books");
                 let before = hand_ids(&s);
                 s.start_turn();
-                // The turn draw plus two Books, both the same one.
                 assert_eq!(s.hand(P1).len(), before.len() + 3);
                 let made = books_added(&s, &before);
                 assert_eq!(made.len(), 2);
@@ -230,7 +218,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.2 and before, whose controller chose the Book.
+        /// R767000: kept for the replays of v0.5.2 and before.
         mod v0_5_2 {
             use super::*;
 

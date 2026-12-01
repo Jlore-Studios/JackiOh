@@ -1,36 +1,27 @@
-//! S #18.3 CASPER (SPEC §8.10 row S 18.3, §7; §6.1, §6.2, §6.3, R12, R62, R78, R384, R437, R963,
-//! R1045000, R1140, R1141, R1563000, R1839000, R1843000, R1866003, R1866004): (3) Field Spell, Tech,
-//! Token (printed Legendary), summoned by S #18 Imitated Instrumentality.
-//!   Base:    "Indestructible / Start of turn: Vote to remove you if you Floated on your last turn. /
-//!            Activate: Allure a random enemy Unit."
-//!   Radiant: "… / Activate: Allure a random enemy Unit and a random Unit in your opponent's hand."
-//!
-//! Indestructible printed (§6.1). Float trigger on turnEnded remembers player and Float (§6.2, R1563000, R1866003, R78).
-//! Start of turn vote_out on float (R62, R1843000).
-//! Activate allures random enemy Unit (R384, R1866004, R446, R1839000, R963, R1045000, R437, R174).
-//! Radiant also allures random enemy hand unit (R1140, R1141, R12).
+//! S #18.3 CASPER (SPEC §8.10 row S 18.3, §7; §6.1, §6.2, §6.3, R12, R62, R78, R82, R384, R437, R963,
+//! R1045000, R1140, R1141, R1563000, R1839000, R1843000, R1866003, R1866004).
+//! Indestructible is printed (§6.1). A Float trigger on turnEnded remembers player and Float (§6.2,
+//! R1563000, R1866003, R78); start of turn votes out on a float (R62, R1843000). Activate allures a random
+//! enemy Unit (R384, R1866004, R446, R1839000, R963, R1045000, R437, R174); Radiant also a random enemy
+//! hand Unit (R1140, R1141, R12).
 
 use jackioh_engine::effects::remember;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-018-3";
 
-/// Where CASPER keeps the last turn end of its controller's it saw: `{ player, float }`.
 const LAST_TURN_KEY: &str = "lastTurnEnd";
 
-/// The steps the delayed steals re-enter at the start of its controller's next turn (§10.6, R62).
+/// The delayed steals' re-entry steps (§10.6, R62).
 const ALLURE_STEP: &str = "allure";
 const HAND_STEP: &str = "handAllure";
 
-/// The one thing the field steal's continuation captures: which Unit was picked.
 const TARGET_KEY: &str = "targetId";
 
-/// R437, R1045000: Allure's pink mark, on the field and in the hand alike.
 fn allure_mark() -> Value {
     json!({ "mark": ALLURE_MARK, "color": ALLURE_MARK_COLOR })
 }
 
-/// R1866003: each of its controller's turn ends it sees, with the Float it held.
 fn turn_watch() -> TriggerDef {
     TriggerDef::new("casper-turn-watch", &[GameEventType::TurnEnded], |ctx, event| match event {
         GameEvent::TurnEnded { player, unspent_mana, .. } if *player == ctx.controller => vec![remember(json_as(
@@ -41,8 +32,7 @@ fn turn_watch() -> TriggerDef {
     .with_when(|ctx, event| matches!(event, GameEvent::TurnEnded { player, .. } if *player == ctx.controller))
 }
 
-/// R1866003: the Float CASPER saw `controller`'s last turn end with, `None` before it has seen one of
-/// theirs (a record of another seat's is a turn it never saw for them, after a change of control).
+/// R1866003: the Float it saw `controller`'s last turn end with; `None` before one.
 fn float_seen(seen: Option<&Value>, controller: PlayerId) -> Option<i64> {
     let seen = seen?;
     if seen["player"] != json!(controller) {
@@ -51,9 +41,8 @@ fn float_seen(seen: Option<&Value>, controller: PlayerId) -> Option<i64> {
     seen["float"].as_i64()
 }
 
-/// R2476000: after "if you Floated on your last turn", the Float it saw that turn end with, which it
-/// votes on when above 0; the dash before it has seen one of its controller's turns end. On the field,
-/// to both seats: unspent mana is public (§10.8). R78 forgets it as it leaves.
+/// R2476000: the Float it saw that turn end with (votes when above 0); the dash before one. To both seats:
+/// unspent mana is public (§10.8).
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -67,7 +56,6 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// R1866003: "votes to remove you if you Floated on your last turn".
 fn vote_if_floated(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if float_seen(recalled(ctx, LAST_TURN_KEY).as_ref(), ctx.controller).is_some_and(|float| float > 0) {
         vec![vote_out(Default::default())]
@@ -76,7 +64,7 @@ fn vote_if_floated(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// R963: the enemy Units an Allure may take, in R68's order, by id.
+/// R963: in R68's order.
 fn enemy_units(ctx: &EffectContext<'_>, slash_aware: bool) -> Vec<String> {
     active_units_of(ctx.state, opponent_of(ctx.controller))
         .into_iter()
@@ -86,7 +74,6 @@ fn enemy_units(ctx: &EffectContext<'_>, slash_aware: bool) -> Vec<String> {
         .collect()
 }
 
-/// The Unit cards of the opponent's hand, in hand order, by id.
 fn enemy_hand_units(ctx: &EffectContext<'_>) -> Vec<String> {
     zone_cards(ctx.state, opponent_of(ctx.controller), OffFieldZone::Hand)
         .into_iter()
@@ -95,7 +82,6 @@ fn enemy_hand_units(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// R1866004: one random enemy Unit, and on the Radiant face then one random Unit card of their hand.
 fn allure(ctx: &mut EffectContext<'_>, radiant: bool, slash_aware: bool) -> Vec<Effect> {
     let mut effects = Vec::new();
     let units = enemy_units(ctx, slash_aware);
@@ -105,7 +91,7 @@ fn allure(ctx: &mut EffectContext<'_>, radiant: bool, slash_aware: bool) -> Vec<
             "step": ALLURE_STEP,
             "hook": RESUME_HOOK,
             "data": { TARGET_KEY: target_id },
-            // R174: a Unit that leaves the field before the steal fires is gone for good.
+            // R174: a Unit that leaves the field before the steal fires is gone.
             "watch": target_id,
             "mark": allure_mark(),
         }))));
@@ -136,7 +122,6 @@ fn steal_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })]
 }
 
-/// R12, R1140: the watched card, if still in their hand, becomes this player's, in their hand.
 fn hand_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let ids: Vec<&str> = ctx
         .data
@@ -187,8 +172,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// v0.6.9k and before: Activate drew among every enemy Unit, across a slash too (R3554003);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// v0.6.9k and before: Activate drew among every enemy Unit, across a slash too (R3554003).
 pub fn script_v0_6_9j() -> CardScripts {
     CardScripts {
         base: casper(false, false),
@@ -196,7 +180,6 @@ pub fn script_v0_6_9j() -> CardScripts {
     }
 }
 
-// S #18.3 CASPER — SPEC §8.10 row S 18.3, BUILD M12 row S 18.3 (R1866003, R1866004, R82, R963).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -208,7 +191,7 @@ mod tests {
 
     const CASPER: &str = "stinkyscape-018-3";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-016"; // Hit Job: a Spell, inert in a hand.
+    const FILLER: &str = "core-016"; // Hit Job
 
     fn until_active(s: &mut Scenario, player: PlayerId) {
         for _ in 0..2 {
@@ -274,8 +257,7 @@ mod tests {
             votes(&s)
         }
 
-        /// R2476000: after "if you Floated on your last turn", the Float it saw: the dash before any
-        /// turn end, then 2 once p1's turn ends with 2 unspent, to both seats, and it votes.
+        /// R2476000: the dash before any turn end, then 2 once p1's turn ends with 2 unspent.
         #[test]
         fn r2476000_it_previews_the_float_it_saw_your_last_turn_end_with() {
             for radiant in [false, true] {
@@ -339,7 +321,6 @@ mod tests {
             allure(&mut s);
             let target = allured(&s);
             assert!(theirs.contains(&target));
-            // R437: the pink mark, in both views.
             let pink = json!([{ "mark": "allure", "color": "pink" }]);
             assert_eq!(marks_in(&s.view(P1), &target), pink);
             assert_eq!(marks_in(&s.view(P2), &target), pink);
@@ -405,8 +386,7 @@ mod tests {
             assert_eq!(s.view(P1).opponent.hand_marked, None);
         }
 
-        /// R3554003: a Field Spell's Activate stops at the slash, so its pick is among the Units on its
-        /// own half only, and the steal a turn later lands on the one it picked.
+        /// R3554003: a Field Spell's Activate stops at the slash; its pick is on its own half.
         #[test]
         fn r3554003_activate_allures_only_a_unit_of_its_own_half() {
             for cursor in 0..16u32 {

@@ -1,19 +1,9 @@
-//! IA #217 Echo-1, First Hallucination (SPEC §8.13 row 217), a card of the held Infinite Assault
-//! set (R4577000).
-//!   Base:    "Cloaked. Start of turn: Set a Figment. Whenever a Figment of yours reveals, deal
-//!            {damage} damage to the attacker." (3)
-//!   Radiant: "Cloaked. Start of turn: Set two Figments. Whenever a Figment of yours reveals, deal
-//!            {damage} damage to the attacker." (6)
-//!
-//! Cloaked is catalog data. The Start of turn sets one Figment (two Radiant ones on the Radiant
-//! face, `set_figments`, R4586000). A Figment of its own revealing is an ordinary trigger that runs
-//! after the combat (§10.3): this answers its `trapFired` — one of mine, the Figment's, no refire
-//! (`again`, R2657001) — and the firing names the attack it answered (`attackerId`, R4586007). The
-//! hit lands only on an attacker still on the field (R57); a firing with no attacker to hit, or an
-//! enemy Figment's, answers nothing.
-//!
-//! Engine: a Figment `summon` on `startOfTurn`, `damage` on `trapFired` (R4594000). Built by C10
-//! (#4594).
+//! IA #217 Echo-1, First Hallucination (SPEC §8.13 row 217, R4577000, R4586000, R2657001, R4586007, R4594000, R57, §10.3).
+//! A Figment of its own revealing is an ordinary trigger that runs after the combat (§10.3): this
+//! answers its `trapFired` (one of mine, the Figment's, no refire via `again`, R2657001), and the
+//! firing names the attack it answered (`attackerId`, R4586007). The hit lands only on an
+//! attacker still on the field (R57); an enemy Figment's firing answers nothing. Radiant's Start
+//! of turn sets two (`set_figments`, R4586000).
 
 use jackioh_engine::prelude::*;
 
@@ -21,10 +11,8 @@ use crate::scripts::infinite_assault::c025_1_figment::set_figments;
 
 pub const ID: &str = "infiniteassault-217";
 
-/// The Figment whose reveal this answers.
 const FIGMENT: &str = "infiniteassault-025-1";
 
-/// A reveal of one of mine Figments that names its attacker.
 fn figment_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::TrapFired {
         controller,
@@ -73,7 +61,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: echo(false), radiant: echo(true) }
 }
 
-// IA #217 Echo-1, First Hallucination — SPEC §8.13 row 217 (R4594000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

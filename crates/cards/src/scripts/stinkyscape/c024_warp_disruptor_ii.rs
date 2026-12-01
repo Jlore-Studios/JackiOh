@@ -1,14 +1,9 @@
-//! S #24 Warp Disruptor II (SPEC §8.10 row 24; R1849006, R1849007, R1875003): (2) Field Spell, Rare, of
-//! the Stinkyscape set.
-//!   Base:    "Stack, Brittle 5 / Aura: Units can't be in Defense Position and have +{attack} Attack. /
-//!            After your opponent summons a Unit, each of your Units attacks it."
-//!   Radiant: the same, and "Your Units have First Strike."
-//! Engine: S #23 Warp Disruptor's, with +{attack} Attack, Brittle 5 (R638) and, after a Unit arrives on
-//! the opponent's side (however summoned; a played one once it resolves, R1875003), a forced attack on
-//! it by every one of its controller's Units that may attack it, in lane order, each its own combat and
-//! state check, the run stopping once the arrival has left the field (`forced_attacks` without
-//! `random`, R1849007, R53). Radiant: its controller's Units have First Strike too. Tunes: attack 3 ↑.
-//! The end (REVIEW A3.6, R3800004): as S #23's, it answers each card once a turn.
+//! S #24 Warp Disruptor II (SPEC §8.10 row 24; R1849006, R1849007, R1875003).
+//! S #23's, with Brittle 5 (R638) and, after a Unit arrives on the opponent's side (a played one once it
+//! resolves, R1875003), a forced attack on it by every one of its controller's Units that may attack it,
+//! in lane order, each its own combat and state check, stopping once the arrival has left the field
+//! (`forced_attacks` without `random`, R1849007, R53). The end (REVIEW A3.6, R3800004): as S #23's, it
+//! answers each card once a turn.
 
 use jackioh_engine::effects::forced_attacks;
 use jackioh_engine::prelude::*;
@@ -17,9 +12,9 @@ use crate::scripts::stinkyscape::c023_warp_disruptor::{remember_answered, unansw
 
 pub const ID: &str = "stinkyscape-024";
 
-/// R1875003: the opponent's Unit this event brings onto the field, or None: a summon of a Unit onto
-/// their side (Recruit, a token, a copy, Reborn), or a played one once it resolves — its play's own
-/// placement (§10.5 step 4, which carries `exitsFrom`) waits for that, as C #5 Tesla's does.
+/// R1875003: the opponent's Unit this event brings onto the field, or None: a summon onto their side
+/// (Recruit, a token, a copy, Reborn), or a played one once it resolves (its play's own placement, §10.5
+/// step 4, waits for that, as C #5's does).
 fn arrival(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let state: &GameState = &*ctx.state;
     match event {
@@ -33,14 +28,14 @@ fn arrival(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
             if *player == ctx.controller || exits_from.is_some() {
                 return None;
             }
-            // R1081000: a Unit summoned standing in a backrow zone is a summoned Unit too.
+            // R1081000: a Unit summoned in a backrow zone is a summoned Unit too.
             let unit = find_instance(state, instance_id)?;
             (*row == Row::Units || stands_in_backrow(state, unit)).then(|| instance_id.clone())
         }
         GameEvent::CardResolved {
             permanent, instance_id, ..
         } => {
-            // R783005: the play as it counts, so a Unit set by its Cloaked is the Trap it was set as.
+            // R783005: the play as counted, so a Unit set by its Cloaked is the Trap it was set as.
             if !*permanent || played_type_of(state, event) != Some(CardType::Unit) {
                 return None;
             }
@@ -51,8 +46,6 @@ fn arrival(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     }
 }
 
-/// "Aura: Units … have +{attack} Attack", every Unit of both sides; on the Radiant face also "Your
-/// Units have First Strike".
 fn disruptor_aura(radiant: bool) -> AuraHook {
     aura_hook(move |a| {
         let amount = param(&a, "attack");
@@ -79,7 +72,7 @@ fn disruptor_aura(radiant: bool) -> AuraHook {
     })
 }
 
-/// The answer: `once` (R3800004) lets it answer each card once a turn; without it, as through v0.6.3.
+/// `once` (R3800004) answers each card once a turn; without it, as through v0.6.3.
 fn disruptor_with(radiant: bool, once: bool) -> Script {
     let answer = TriggerDef::new(
         "warp-disruptor-ii",
@@ -126,8 +119,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R3800004: through v0.6.3 it answered every arrival, a card it had answered this turn
-/// included; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R3800004: through v0.6.3 it answered every arrival, repeats included; `KEPT_SCRIPTS` folds
+/// those replays under it.
 pub fn script_v0_6_3() -> CardScripts {
     CardScripts {
         base: disruptor_with(false, false),
@@ -135,7 +128,6 @@ pub fn script_v0_6_3() -> CardScripts {
     }
 }
 
-// S #24 Warp Disruptor II — SPEC §8.10 row 24, BUILD M12 row S 24.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -143,7 +135,7 @@ mod tests {
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a card in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MOTHS: &str = "core-009"; // Moths to the Flame
     const GENN: &str = "stand-in (4) 14/14 R42/42";
@@ -203,7 +195,7 @@ mod tests {
             assert_eq!(s.stats(MOTHS).attack, 1 + ATTACK);
         }
 
-        /// R783005: a Unit set face-down by its Cloaked is a Trap play, no Unit played.
+        /// R783005: a Unit set face-down by its Cloaked is a Trap play.
         #[test]
         fn r783005_a_unit_set_face_down_by_its_cloaked_is_not_attacked() {
             let mut s = played(
@@ -282,7 +274,7 @@ mod tests {
         }
     }
 
-    /// R3800004: S #23's end of daily fuzz seed 9999's loop, on Warp Disruptor II's every-Unit answer.
+    /// R3800004: S #23's end of daily fuzz seed 9999's loop, on the every-Unit answer.
     mod r3800004_it_answers_each_card_once_a_turn {
         use super::*;
 

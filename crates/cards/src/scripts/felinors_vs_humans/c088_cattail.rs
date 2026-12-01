@@ -1,8 +1,7 @@
 //! SPEC §8.14 FvH #88 Cattail (R5235000, R5382008, R940, R5237009, R767000).
-//! Keywords are catalog data; it prints the Felinor tag. Holds M #25's static flag `immune_to_tribal_hate`
-//! (R940): while it acts on the field, a harmful effect whose card filter names a tribal tag in `tags` or
-//! `not_tags` can neither pick nor reach it; harm naming no tribe still does. `script_before_5382` keeps the
-//! v0.7.0 `harm_ignores_tags` [Felinor] read, which passed only a filter whose `tags` named Felinor (R5237009).
+//! Holds M #25's static flag `immune_to_tribal_hate` (R940): while on the field, a harmful effect whose card
+//! filter names a tribal tag in `tags` or `not_tags` can neither pick nor reach it; harm naming no tribe
+//! still does. `script_before_5382` keeps the v0.7.0 `harm_ignores_tags` [Felinor] read (R5237009).
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +15,7 @@ pub fn script() -> CardScripts {
         }),
         ..Script::default()
     };
-    // The same script: the Radiant face's Cleave and stats are catalog data.
+    // Same script: Cleave and stats are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -34,7 +33,6 @@ pub fn script_before_5382() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #88 Cattail — SPEC §8.14 row 88.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -43,11 +41,11 @@ mod tests {
 
     use crate::scenario;
 
-    const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer: Aura: your other Felinors have +aura/+aura
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor: Cry: destroy a random non-Felinor Unit
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human, no Felinor
-    const SPECIESIST: &str = "core-002"; // Speciesist: Cry: destroy an enemy non-Human Unit
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer
+    const BIG_FELINOR: &str = "core-043"; // Big Felinor
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const SPECIESIST: &str = "core-002"; // Speciesist
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn cattail(s: &Scenario, player: PlayerId) -> CardInstance {
         must(
@@ -63,8 +61,7 @@ mod tests {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)
     }
 
-    /// R5382008: on the field, harm whose filter names any tribal tag passes it by; harm naming no tribe
-    /// reaches it.
+    /// R5382008: harm whose filter names any tribal tag passes it by; harm naming no tribe reaches it.
     fn tribal_hate_passes_it_by(radiant: bool) {
         let s = scenario(json!({
             "p1": { "field": [{ "def": ID, "radiant": radiant }, "core-t-felinor"], "hand": [FILLER] },
@@ -134,8 +131,7 @@ mod tests {
             s.expect_stats(&me, json!({ "attack": 5 + 1, "health": 3 + 1 }));
         }
 
-        /// R5382008: Speciesist's "non-Human" names a tribe, so it may not pick it; the Human is no target
-        /// either.
+        /// R5382008: Speciesist's "non-Human" names a tribe, so it may not pick it.
         #[test]
         fn r5382008_speciesist_may_not_pick_it() {
             let s = scenario(json!({

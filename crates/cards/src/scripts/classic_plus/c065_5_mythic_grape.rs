@@ -1,23 +1,16 @@
-//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5). (0) Spell, Fruit, Token (printed Mythic).
-//!   Base:    "Replace your hand with random Mythic cards. They cost (0)."
-//!   Radiant: "Replace your hand with random Radiant Mythic cards. They cost (0)."
-//!   Engine:  "Each other card in your hand goes to your graveyard (a unit-token card ceases to exist,
-//!            R11) and is replaced one for one by a random non-token Mythic of every set (R380), #76 Field
-//!            of Dreams' reading; repeats allowed (R60); `costOverride` 0. An empty hand gets nothing.
-//!            Tunes: none."
-//!
-//! The Grape is resolving, not in the hand, so "each other card" is the whole hand as it resolves.
-//! `replaceHandWithRandom` MOVES each card to the graveyard — not a discard, so nothing that answers a
-//! discard sees it (BUILD M9) — then adds as many fresh random Mythics. A token's printed rarity never
-//! feeds a pool (§5), so no Grape is ever one of them, this one included (R387). An empty hand moves
-//! nothing and draws nothing from the rng (R129).
+//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R11, R380, R60, R387, R129, R97, §5).
+//! The Grape is resolving, so "each other card" is the whole hand. `replaceHandWithRandom` MOVES each card to
+//! the graveyard (a unit-token card ceases to exist, R11), not a discard, so nothing that answers a discard
+//! sees it; then adds as many random non-token Mythics of every set (R380, #76 Field of Dreams' reading),
+//! repeats allowed (R60). A token's rarity never feeds a pool (§5), this Grape included (R387). An empty hand
+//! moves nothing and draws nothing from the rng (R129).
 
 use jackioh_engine::effects::replace_hand_with_random;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-5";
 
-/// §8.7: "They cost (0)": the declared number `setCost` (R386), less being better.
+/// "They cost (0)": the declared `setCost` (R386).
 fn mythic_grape(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -39,7 +32,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #65.5 Mythic Grape — SPEC §8.7 row 65.5, BUILD M9 Classic+ row C+ 65.5 (R97).
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,34 +1,23 @@
-//! M #97.4 Mega Church (SPEC §8.8 row 97.4, R1282). (3) Unit, Token (printed Rare), 0/5 → 0/10.
-//!   Base:    "Tribute 5, Can't attack\nThis may Tribute any side's ({cheap}) Cost or less
-//!            permanent.\nActivate: Steal an enemy permanent."
-//!   Radiant: "Tribute 5, Can't attack, Divine Shield\nThis may Tribute any side's ({cheap}) Cost or
-//!            less permanent.\nActivate: Steal an enemy permanent. Make it Radiant."
-//!   Engine:  "NEW: a wider Tribute (WIDE-TRIBUTE), a static flag the legal Tribute sets read: besides
-//!            your own Units, every permanent acting on the field on either side (unit tops, backrow
-//!            cards, face-down ones included, their cost public, R33; never a dormant card, R13) whose
-//!            cost is 1 or less (R65; an X card its X, R396) may pay, each worth 1 (a Sheep Token its
-//!            2 or 3); the set is minimal (R101) and travels in the play (R81), and the payment is §10.5
-//!            step 2's Sacrifice (a Death fires, the card going to its owner's graveyard); hand cards
-//!            never pay, and the Church stays with its player, with no hand-over to the opponent as
-//!            R360's (MD-F13). R101 lists every minimal set (R90), up to 15,504 of them with twenty
-//!            permanents out, so the builder measures the legal actions and the AI's budget on a full
-//!            board. Activate (R384): one declared enemy permanent acting on the field, stolen (§6.3; the
-//!            same lane if free, else the first free zone, R15, else it is destroyed instead, R4205000;
-//!            R171's entry), then, on the Radiant face, made Radiant if it was taken (R282's reading).
-//!            Tunes: cheap 1 ↑; Tribute 5 ↓ (never below 1)."
+//! M #97.4 Mega Church (SPEC §8.8 row 97.4, §6.3, §10.5; R13, R15, R33, R65, R81, R90, R101, R171,
+//! R282, R360, R384, R396, R1282, R4205000).
+//! WIDE-TRIBUTE, a static flag the legal Tribute sets read: besides your own Units, every permanent
+//! acting on either side (unit tops, backrow cards, face-down ones, cost public R33; never a dormant
+//! card, R13) of cost 1 or less (R65; an X card its X, R396) may pay, each worth 1. The set is minimal
+//! (R101), travels in the play (R81), and the payment is §10.5 step 2's Sacrifice; hand cards never
+//! pay and the Church stays with its player (R360). R101 lists every minimal set (R90), up to 15,504
+//! with twenty permanents, so the builder measures the legal actions and the AI's budget on a full
+//! board. Activate (R384) steals one declared enemy permanent (§6.3; the same lane if free, else the
+//! first free zone, R15, else destroyed, R4205000; R171), the Radiant face making it Radiant (R282).
 
 use jackioh_engine::effects::steal;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-097-4";
 
-/// §8.8: "Tribute 5".
 const TRIBUTE_COST: i32 = 5;
 
-/// Costs (1) or less on either side.
 const TRIBUTE_CHEAP: i32 = 1;
 
-/// Activate is once a turn.
 const USES: i32 = 1;
 
 fn church(radiant: bool) -> Script {
@@ -70,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M 97.4 Mega Church — SPEC §8.8 row 97.4, BUILD M10 row M 97.4.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -262,7 +250,6 @@ mod tests {
                 )
             });
         }
-        /// The tribute sets `legalActions` offers for the Church's plays.
         fn offered_sets(s: &Scenario) -> Vec<Vec<String>> {
             s.plays_of(ID)
                 .into_iter()
@@ -273,7 +260,6 @@ mod tests {
                 .collect()
         }
 
-        /// Four cheap Units of p1's and the Church in hand, with `p2` as the opponent's side.
         fn four_and(p2: Value) -> Scenario {
             crate::register_all();
             let mut p2 = p2;
@@ -317,7 +303,6 @@ mod tests {
                 "p2": { "hand": [FILLER], "library": [SPARE, SPARE] },
             }));
             let sheep = s.unit(P1, 1).unwrap().id;
-            // Every offered set is minimal: the Sheep and three, or the four without it.
             for set in offered_sets(&s) {
                 assert_eq!(set.len(), if set.contains(&sheep) { 4 } else { 5 }, "{set:?}");
             }
@@ -329,8 +314,7 @@ mod tests {
 
         #[test]
         fn r1282_each_payment_is_a_sacrifice_its_death_runs() {
-            // The enemy Brother Lar (1): "Death: Summon a Brother Ping." (Core #81 Radiant Saintess,
-            // which this test used, costs (2) since #2179.)
+            // The enemy Brother Lar (1): Death summons a Brother Ping.
             let mut s = four_and(json!({ "field": [LAR, DEAR_UNIT] }));
             let lar = s.unit(P2, 1).unwrap().id;
             let mut tributes = own_four(&s);
@@ -388,10 +372,9 @@ mod tests {
 
         #[test]
         fn r1282_legal_actions_on_a_full_board_offers_every_minimal_set() {
-            // Twenty (1) permanents: C(20, 5) = 15,504 sets of 5, less the C(15, 5) = 3,003 that
-            // free none of p1's five full unit zones (the Church needs one): 12,501, every one listed.
-            // The AI's cut of these to its budget (`AI_SEARCH.tribute_sets`) is proved with this
-            // card in crates/ai/tests/ai/search.rs.
+            // Twenty (1) permanents: C(20, 5) = 15,504 sets, less C(15, 5) = 3,003 that free none of
+            // p1's full unit zones: 12,501, every one listed. The AI's cut to its budget is proved in
+            // crates/ai/tests/ai/search.rs.
             crate::register_all();
             let row = |def: &str| json!(vec![def; 5]);
             let s = crate::scenario(json!({
@@ -450,7 +433,6 @@ mod tests {
 
         #[test]
         fn r1282_cheap_reads_through_param() {
-            // Cheap 1 -> 2 lets a (2) enemy Unit pay.
             let mut s = four_and(json!({ "field": [TWO_COST] }));
             let two = s.unit(P2, 1).unwrap().id;
             assert!(offered_sets(&s).iter().all(|set| !set.contains(&two)));

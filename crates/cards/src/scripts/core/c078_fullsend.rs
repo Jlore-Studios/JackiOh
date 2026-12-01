@@ -1,27 +1,23 @@
-//! #78 /fullsend (SPEC §8.3, R62, R65, R364, §2.2, §2.3, §10.5 step 5, §10.1).
-//! Base: "Replenish 3 mana. Your cards cost (1) less this turn. End of turn: Exile your hand." Radiant adds
-//! "gain 'Combo: Draw 1'" to the discount. §8's Engine cell: "Turn-scoped player modifiers plus an
-//! end-of-turn delayed exile": replenish mana (§6.3, R364, §2.3); turn cost discount (R65, R78, R280).
-//! End-of-turn delayed exile (§10.1, §10.5 step 5, §2.2, R62, §8, R241, R155, R127, R68).
+//! #78 /fullsend (SPEC §8.3, R62, R65, R364, §2.2, §2.3, §10.5 step 5, §10.1, §8).
+//! Turn-scoped player modifiers plus an end-of-turn delayed exile: replenish (§6.3, R364, §2.3), cost
+//! discount (R65, R78, R280), exile (§10.1, §2.2, R62, R241, R155, R127, R68).
 
 use jackioh_engine::effects::{add_player_modifier, delay, exile_hand, refresh_mana};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-078";
 
-// The numbers are declared (R386): `refresh`, §6.3 Replenish's 3 (R364: spent mana given back, never past
-// max); `discount`, "Your cards cost (1) less this turn"; and `comboDraw`, the Radiant "Combo: Draw 1".
+// Declared numbers (R386): `refresh` (§6.3 Replenish's 3; R364: spent mana given back, never past max),
+// `discount`, and the Radiant `comboDraw`.
 
-/// The step name the delayed effect carries; it labels the pause.
 const EXILE_STEP: &str = "exileHand";
 
-/// R62: the end-of-turn delayed effect. It runs after the trap window and before cleanup, and it
-/// exiles whatever the hand holds then — including cards drawn by the Combo rider this turn.
+/// R62: runs after the trap window, before cleanup; it exiles whatever the hand holds then, Combo draws
+/// included.
 fn exile_the_hand(_ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![exile_hand(json_as(json!({ "player": "self" })))]
 }
 
-/// The Radiant face's rider: each card played this turn draws 1 (§10.5 step 5).
 fn combo_draw(ctx: &EffectContext<'_>) -> Effect {
     add_player_modifier(json_as(json!({
         "player": "self",
@@ -33,7 +29,6 @@ fn combo_draw(ctx: &EffectContext<'_>) -> Effect {
     })))
 }
 
-/// The two faces differ only in whether the turn's cards gain the Combo draw.
 fn fullsend(with_combo_draw: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -41,7 +36,7 @@ fn fullsend(with_combo_draw: bool) -> Script {
                 refresh_mana(json_as(json!({ "amount": param(&*ctx, "refresh") }))),
                 add_player_modifier(json_as(json!({
                     "player": "self",
-                    // "your cards", so no `onlyType`; R65 applies it as a flat discount before Curvature.
+                    // No `onlyType`; R65 applies it as a flat discount before Curvature.
                     "mod": {
                         "kind": "costDiscount",
                         "amount": param(&*ctx, "discount"),
@@ -60,7 +55,7 @@ fn fullsend(with_combo_draw: bool) -> Script {
             }))));
             effects
         })),
-        // The one registration (R126): the step table the `delay` above names.
+        // R126: the step table `delay` names.
         resume: IndexMap::from([(EXILE_STEP, hook(exile_the_hand))]),
         ..Script::default()
     }
@@ -73,10 +68,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #78 /fullsend — SPEC §8.3, R62, R65, R364, §2.3, §10.5 step 5. BUILD M4-T4.
-// The discount is read off the hand's own cost (`viewFor`, §10.8) and confirmed by paying; R65's X-cost
-// clause by playing an X card. R62's place for the exile is proved by the event order. R662's yellow glow
-// (Radiant only) is tested at the end of this file.
+// #78: the discount is read off the hand's own cost (§10.8) and confirmed by paying; R65's X-cost clause
+// by playing an X card; R62's exile place by the event order; R662's glow (Radiant only) at the end.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,12 +94,10 @@ mod tests {
 
     use crate::matches_object;
 
-    /// The position, or -1 when there is none.
     fn index_of(found: Option<usize>) -> i64 {
         found.map_or(-1, |index| index as i64)
     }
 
-    /// The cost a card in the viewer's own hand shows now (§10.8, R65).
     fn hand_cost(s: &Scenario, def_id: &str) -> i32 {
         let HandView::Cards(hand) = s.view(P1).you.hand else {
             panic!("§10.8: the viewer's own hand is a list of cards");
@@ -117,7 +108,7 @@ mod tests {
         }
     }
 
-    /// No `mods()` accessor, so the test reads `state` — B1.7 covers `src` only.
+    /// No `mods()` accessor: read off `state`.
     fn mods_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.state()
             .players
@@ -135,7 +126,7 @@ mod tests {
                 "hand": [{ "def": FULLSEND, "radiant": radiant }, COST_0, COST_3, COST_4, X_CARD],
                 "library": LIBRARY
             },
-            // R82: the opponent keeps something to do, so `endTurn()` does not cascade.
+            // R82: the opponent keeps something to do.
             "p2": { "hand": ["core-005"], "field": ["core-019"], "library": LIBRARY }
         }))
     }
@@ -152,7 +143,6 @@ mod tests {
             };
             assert_eq!(moved, refresh);
             s.play(FULLSEND, json!({}));
-            // 4 paid of 4, then the replenish, never past max (R364).
             s.expect_mana(P1, refresh);
         }
     }
@@ -192,7 +182,7 @@ mod tests {
                 "p2": { "hand": ["core-005"], "field": ["core-019"], "library": LIBRARY }
             }));
 
-            // 6 of max 4, pay 4: 2 left, and the Refresh stops at max 4 — a gain of 3 would have made 5.
+            // 6 of max 4, pay 4: 2 left; the Refresh stops at max 4 (a gain of 3 would make 5).
             s.play(FULLSEND, json!({}));
 
             s.expect_mana(P1, 4);
@@ -244,7 +234,6 @@ mod tests {
 
             s.play(X_CARD, json!({ "x": 2, "targets": pick::hero("p2") }));
 
-            // Exactly 2, not 1: "costMod and discounts don't change it" (R65).
             s.expect_mana(P1, 1);
         }
 
@@ -278,9 +267,8 @@ mod tests {
             expected.sort();
             assert_eq!(exiled, expected);
 
-            // R62 puts the exile between the trap window and cleanup. `turnEnded` is emitted at the TOP of
-            // the window, because its traps read it (#18 answers `event.unspentMana`), so the exile follows
-            // it and cleanup follows the exile, visible as the `modifierChanged` that retires the discount.
+            // R62: the exile sits between the trap window and cleanup. `turnEnded` is emitted at the TOP of
+            // the window (traps read it), so the exile follows it and cleanup the exile.
             let types: Vec<GameEventType> = s.events().iter().map(GameEvent::event_type).collect();
             let window_opened = index_of(types.iter().position(|kind| *kind == GameEventType::TurnEnded));
             let last_exile = index_of(types.iter().rposition(|kind| *kind == GameEventType::Exiled));
@@ -308,8 +296,7 @@ mod tests {
         }
     }
 
-    /// R169, BUILD M5-T4 ("badge list equals the view's modifiers"): /fullsend's riders are badges, on
-    /// both seats, from the moment the spell resolves until the cleanup that retires them.
+    /// R169, BUILD M5-T4: /fullsend's riders are badges on both seats from the resolve until cleanup.
     mod r169_n78_fullsend_visible_to_the_player_while_active_s10_8 {
         use super::*;
 
@@ -325,7 +312,6 @@ mod tests {
                 badges.iter().map(|modifier| modifier.label.as_str()).collect::<Vec<_>>(),
                 vec!["Your cards cost 1 less"]
             );
-            // The ids are the engine's, so a `modifierChanged` animation lands on the badge it names.
             assert_eq!(
                 badges.iter().map(|modifier| modifier.id.clone()).collect::<Vec<_>>(),
                 s.state().players.p1.mods.iter().map(|modifier| modifier.id.clone()).collect::<Vec<_>>()
@@ -411,8 +397,7 @@ mod tests {
 
             s.play(COST_0, json!({}));
 
-            // One draw for the play: the library is one shorter, and the hand is the played card plus the
-            // drawn one.
+            // One draw for the play: the library is one shorter.
             assert_eq!(s.pile(P1, "library").len(), library_before - 1);
             assert_eq!(s.pile(P1, "hand").len(), hand_before - 1 + 1);
         }
@@ -463,7 +448,6 @@ mod tests {
             assert!(hand_glows(&s, &cheap, P1));
             let before = s.hand(P1).len();
             s.play(COST_0, json!({}));
-            // Rapid Replenish leaves the hand and the Combo draw brings one in.
             assert_eq!(s.hand(P1).len(), before);
         }
 

@@ -1,14 +1,11 @@
 //! C #23 Devil's Pact (SPEC §8.6 row 23; R1838000).
-//! Indestructible and Spell Damage are catalog keywords (#1563): Indestructible keeps it through a
-//! destroy (§6.1); its Spell Damage is its controller's, summed with their Units' (R1563002), so each
-//! Book of Flame it makes is raised too. Tradable is catalog data the engine reads in the hand
-//! (`trade.rs`); the shipped catalogs keep it off through v0.6.11c (R767000).
-//! The Cry discards as a hand holding that many or fewer all goes (R682), a discard each, so C #64 sees
-//! each card. Activate (R384) installs a this-turn player modifier (`replacePlays`, R449): at §10.5
-//! step 3 each card you play, a cast included (R70), is replaced by a new C #16 Book of Flame that
-//! resolves as that play, counts as one and asks its target then. The old card ceases to exist (R35),
-//! unread by the opponent when it left a hand (R177); the price paid was the old card's; a replaced
-//! Unit or trap takes no zone. Activating is not a play.
+//! Its Spell Damage is its controller's, summed with their Units' (R1563002), so each Book of Flame it
+//! makes is raised too; Indestructible keeps it through a destroy (§6.1); the shipped catalogs keep
+//! Tradable off through v0.6.11c (R767000). The Cry discards a hand of that size or less whole (R682),
+//! a discard each. Activate (R384) installs a this-turn `replacePlays` modifier (R449): at §10.5 step 3
+//! each card played, a cast included (R70), is replaced by a new C #16 that counts as that play and asks
+//! its target then. The old card ceases to exist (R35), unread by the opponent (R177); the price paid
+//! was its; a replaced Unit or trap takes no zone.
 
 use jackioh_engine::effects::{add_player_modifier, discard_hand, discard_random};
 use jackioh_engine::prelude::*;
@@ -69,8 +66,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: kept for replays through v0.5.2, whose Radiant face's Book of Flame was Radiant
-/// (`script_v0_5_2`, issue #2179).
+/// R767000: kept for replays through v0.5.2, whose Radiant Book of Flame was Radiant.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: pact(false),
@@ -78,7 +74,7 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// R454: a play from the graveyard; R177; tuned number (discards) via `param()` (R386).
+// R454: a play from the graveyard; R177; tuned number via `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,8 +101,8 @@ mod tests {
 
     const EIGHT: [&str; 8] = [VANILLA, VANILLA, TIMMY, TIMMY, STOCKPILE, STOCKPILE, FILLER, BEAR];
 
-    /// R1838000: Tradable on both faces: Traded into the deck at no mana, and a Trade is no play
-    /// (R1838002), so its Cry discards nothing.
+    /// R1838000: Tradable on both faces: Traded into the deck at no mana; a Trade is no play (R1838002),
+    /// so its Cry discards nothing.
     #[test]
     fn r1838000_both_faces_trade_into_the_deck_for_a_draw_at_no_mana_and_discard_nothing() {
         for radiant in [false, true] {
@@ -139,7 +135,7 @@ mod tests {
         }))
     }
 
-    // Differs from Scenario::count: it counts any event list, and one call passes a list no scenario holds.
+    // Unlike Scenario::count, it counts any event list.
     fn count(events: &[GameEvent], kind: GameEventType) -> usize {
         events.iter().filter(|event| event.event_type() == kind).count()
     }
@@ -409,7 +405,7 @@ mod tests {
                 let play = play_of(&s, &vanilla.id).expect("Second Wind offers no graveyard play");
 
                 let played = reduce(s.state(), &Action::new(play, P1, "pacts-graveyard-play"));
-                // Both faces name a base Book of Flame, so the second Pact finds its card already played (R449).
+                // Both faces name a base Book of Flame, so the second Pact finds it already played (R449).
                 assert_eq!(count(&played.events, GameEventType::Transformed), 1);
                 let answered = reduce(&played.state, &answer_at_p2(&played.state, "pacts-graveyard-answer"));
 
@@ -580,7 +576,7 @@ mod tests {
                 assert!(!s.state().players[P1].graveyard.iter().any(|card| card.def_id == BOOK && card.radiant));
             }
 
-            /// R767000: the script kept for replays through v0.5.2, whose Radiant Book of Flame was Radiant.
+            /// R767000: kept for replays through v0.5.2.
             #[test]
             fn r767000_a_game_on_v0_5_2_replaces_each_play_with_a_radiant_book_of_flame() {
                 crate::under_kept(PACT, script_v0_5_2(), || {

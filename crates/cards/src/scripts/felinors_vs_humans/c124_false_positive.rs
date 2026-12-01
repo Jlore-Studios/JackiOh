@@ -1,24 +1,8 @@
-//! SPEC §8.14 FvH #124 Plagiarized: False Positive, a frozen copy of IA #29 False Positive (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: False Positive`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #29: none. The IA file's notes, as they stood:
-//!
-//! IA #29 False Positive (SPEC §8.13 row 29), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker."
-//!   Radiant: "Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker.
-//!            Then set a Figment."
-//!
-//! Any declared enemy attack springs it — on a Unit or the hero — but a forced one declares
-//! nothing (R53), and its own controller's attacks never do. The cancel lands first, then the
-//! Freeze, then the Radiant face's Figment (`set_figments`). Every condition is in `when`, so any
-//! other attack leaves it set (R61).
-//!
-//! Engine: §4.2 step 4's trap window on `attackDeclared`, `cancel_attack` (R44), `freeze`, and a
-//! Figment `summon` (R4586000). Built by C2 (#4586).
+//! SPEC §8.14 FvH #124 Plagiarized: False Positive (R2195003, R4577000, R53, R61, R44, R4586000, §4.2).
+//! A copy of IA #29 (§8.13) as of the set's founding (FV4), not a re-export; no change. Any declared enemy
+//! attack springs it (§4.2 step 4's trap window on `attackDeclared`), but a forced one declares nothing (R53)
+//! and its controller's attacks never do. Order: `cancel_attack` (R44), `freeze`, then the Radiant Figment
+//! (`set_figments`, R4586000). Every condition is in `when`, so other attacks leave it set (R61).
 
 use jackioh_engine::prelude::*;
 
@@ -26,7 +10,6 @@ use crate::scripts::infinite_assault::c025_1_figment::set_figments;
 
 pub const ID: &str = "felinorsvshumans-124";
 
-/// A declared enemy attack's attacker, if this trap answers it.
 fn answered_attacker(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -76,8 +59,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #124 Plagiarized: False Positive — SPEC §8.14 row 124; IA #29's tests (SPEC §8.13 row 29, R4586000), on
-// this card.
+// FvH #124 — SPEC §8.14 row 124; IA #29's tests (§8.13 row 29, R4586000), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -89,7 +71,7 @@ mod tests {
     const FIGMENT: &str = "infiniteassault-025-1";
     const ATTACKER: &str = "core-008";
     const VANILLA: &str = "core-001";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn armed(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

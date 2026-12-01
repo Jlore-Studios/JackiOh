@@ -1,18 +1,12 @@
-//! SPEC §8.14 FvH #94 Bad Luck Felinor ((2) Unit, Felinor, Common, 4/3 → 8/6), a card of the held Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Death: Shuffle {tokens|Felinor Token|Felinor Tokens} into your opponent's deck." (tokens 2)
-//!   Radiant: "Reborn\nDeath: Shuffle {tokens|Felinor Token|Felinor Tokens} into your opponent's deck."
-//!
-//! The Death is `shuffle_into` of the declared `tokens` Felinor Tokens (`core-t-felinor`) into the enemy
-//! deck, each at a random place; the tokens are base face on both faces, as the text names no Radiant one,
-//! and a full deck takes what fits (R80, R316). The Radiant face's Reborn is catalog data, its order with
-//! the Death R8's. Built by S07 (#5257).
+//! SPEC §8.14 FvH #94 Bad Luck Felinor (R5235000, R80, R316, R8).
+//! The Death is `shuffle_into` of the declared `tokens` Felinor Tokens into the enemy deck, each at a random
+//! place; the tokens are base face on both faces and a full deck takes what fits (R80, R316). Reborn is
+//! catalog data, its order with the Death R8's.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-094";
 
-/// The token the Death shuffles in.
 pub const FELINOR_TOKEN: &str = "core-t-felinor";
 
 pub fn script() -> CardScripts {
@@ -26,12 +20,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same Death: the Radiant face's Reborn is catalog data and its tokens are not Radiant.
+    // Same Death: Reborn is catalog data, the tokens are not Radiant.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #94 Bad Luck Felinor — SPEC §8.14 row 94.
 #[cfg(test)]
 mod tests {
     use super::{FELINOR_TOKEN, ID};
@@ -40,8 +33,8 @@ mod tests {
 
     use crate::scenario;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

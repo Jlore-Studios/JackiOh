@@ -1,18 +1,8 @@
-//! SPEC §8.14 FvH #190 Plagiarized: Gestalt, a frozen copy of IA #93 Gestalt (R2195003, FV4), a card of the
-//! held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Gestalt`, tagged Plagiarized only, and a token it makes stays the IA token. Its change from
-//! IA #93: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #93 Gestalt ((4) Unit, Epic, 2/2 → 4/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Fuse every other friendly Unit into this."
-//!   Radiant: "Cry: Fuse every other friendly Unit into this. Then it gains Rush and Divine Shield."
-//!
-//! Every other friendly Unit in lane order, fused into itself (R77, R4588003): the fused-in cards
-//! cease to exist with no Death, and a fused-in Cry never runs. The Radiant face then grants itself
-//! Rush and Divine Shield, fused anything or not.
+//! SPEC §8.14 FvH #190 Plagiarized: Gestalt, a frozen copy of IA #93 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! Every other friendly Unit in lane order is fused into itself (R77, R4588003): the fused-in cards cease to
+//! exist with no Death, and a fused-in Cry never runs. The Radiant face then grants itself Rush and Divine
+//! Shield, fused anything or not.
 
 use jackioh_engine::prelude::*;
 
@@ -57,8 +47,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #190 Plagiarized: Gestalt — SPEC §8.14 row 190; IA #93's tests (SPEC §8.13 row 93, R4588003), on this
-// card.
+// IA #93's tests (R4588003), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

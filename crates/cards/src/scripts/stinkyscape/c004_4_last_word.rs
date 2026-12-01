@@ -1,17 +1,17 @@
 //! S #4.4 Last Word (SPEC §8.10 row S 4.4, SPEC §7; §3.2, §4.4 step 4a, §6.1 Charge, §6.2
 //! Replacement, §2.2 End the turn, Extra turn, Mana, R456, R845, R846, R850, R1181000, R1204,
 //! R1704001, R1857002, R1870004).
-//! A Replacement on hero lethal damage (C #52, R1204, R1704001) cancels the hit and ends the turn
-//! (R456), owing an extra turn when it is its controller's own (R845, R846). Their Units have Charge
-//! then (`give_units_keyword_next_turn`, R1859007), and a delayed step at its end wins for the
-//! opponent (R1181000, R850). The Radiant face tops mana up at that turn's start (§6.3 Mana).
+//! A Replacement on hero lethal damage (C #52, R1204, R1704001) cancels the hit and ends the turn (R456),
+//! owing an extra turn on its controller's own (R845, R846). Their Units have Charge then
+//! (`give_units_keyword_next_turn`, R1859007); a delayed step at its end wins for the opponent (R1181000,
+//! R850). Radiant tops mana up at that turn's start (§6.3 Mana).
 
 use jackioh_engine::effects::{end_turn, gain_mana, give_units_keyword_next_turn, take_extra_turn, win_game};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-004-4";
 
-/// The replacement's follow-up, and the two delayed steps (§10.6).
+/// The replacement's follow-up and the two delayed steps (§10.6).
 const AFTER_PREVENT: &str = "afterPrevent";
 const LOSE: &str = "lose";
 const MANA: &str = "mana";
@@ -52,7 +52,6 @@ fn lose(_ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![win_game(json_as(json!({ "player": "enemy" })))]
 }
 
-/// What the refresh left them, topped up to the declared mana.
 fn mana(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let target = ctx.data.get(MANA).and_then(Value::as_i64).unwrap_or(0) as i32;
     let amount = target - unspent_mana_of(ctx.state, ctx.controller);
@@ -83,7 +82,7 @@ pub fn script() -> CardScripts {
         ]),
         ..Script::default()
     };
-    // The face is read off the context, so both faces run the one script.
+    // Both faces run the one script: the face is read off the context.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -240,7 +239,7 @@ mod tests {
         #[test]
         fn r1870004_radiant_has_param_mana_that_turn() {
             let s = lethal_attack(4, true);
-            // R5148000: 100 mana, past MAX_MANA, held at the mana ceiling.
+            // R5148000: 100 mana, past MAX_MANA, held at the ceiling.
             assert_eq!(s.state().players.p1.mana.current, MANA_CEILING);
             let s = lethal_attack(4, false);
             assert!(s.state().players.p1.mana.current < MANA_CEILING);
@@ -263,7 +262,7 @@ mod tests {
             let declared = param_value(s.state(), Some(s.card(set.id.as_str())), "mana", ParamValueOptions::default());
             assert_eq!(declared, MANA - 25);
             s.attack(VANILLA, "hero");
-            // R5148000: 75 mana, its minimum of 25 included, is held at the mana ceiling.
+            // R5148000: 75 mana, minimum 25 included, held at the ceiling.
             assert_eq!(s.state().players.p1.mana.current, MANA_CEILING);
         }
     }

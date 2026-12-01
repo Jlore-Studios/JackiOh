@@ -1,35 +1,25 @@
-//! SPEC §8.12 S+ #53 Laser Drill (§2.4, §5.1, §6.1 GIGA, R62, R1420, R1840002, R3535000, R3546000, R3549001):
-//! (4) Field Spell, Mindustrial, Epic, a card of the Stinkyscape+ set.
-//!   Base:    "GIGA
-//!            End of turn: Add three random Minerals (that cost (0)) or Resources to your hand."
-//!   Radiant: "GIGA
-//!            End of turn: Add three random Radiant Minerals (that cost (0)) or Radiant Resources to your hand."
-//!
-//! GIGA is catalog data, a keyword the engine reads (R3546000). At the end of its controller's turn (R62)
-//! it makes `DRILL_FINDS` finds (R3549001), each its own flip (`MINERAL_CHANCE`) between a Mineral and a
-//! Resource, as #54's: a Mineral is a random card of the Stinkyscape+ cards tagged Mineral (#44 to #50),
-//! the pool naming its set so that it reaches them while the set is held (R1420), and it costs (0)
-//! (`costOverride`, "that cost (0)"); a Resource is `gainResources` (R1840002), which cost (0) already. The
-//! Radiant face adds all Radiant. The list prints GIGA twice on the Radiant face; it is one keyword
-//! (R3549001). A full hand burns what does not fit (§2.4).
+//! SPEC §8.12 S+ #53 Laser Drill (§2.4, §5.1, §6.1; R62, R1420, R1840002, R3535000, R3546000, R3549001).
+//! GIGA is catalog data (R3546000), printed twice on Radiant but one keyword (R3549001). At its
+//! controller's end of turn (R62) it makes `DRILL_FINDS` finds (R3549001), each a flip
+//! (`MINERAL_CHANCE`) between a Mineral (a random Stinkyscape+ Mineral, #44 to #50, the pool naming
+//! its set so it reaches them while held, R1420; `costOverride` 0) and a Resource (`gainResources`,
+//! R1840002). Radiant is all Radiant. A full hand burns the rest (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-053";
 
-/// "three random Minerals or Resources".
 const DRILL_FINDS: i32 = 3;
-/// R3549001: the chance that a find is a Mineral rather than a Resource.
+/// R3549001: the chance a find is a Mineral rather than a Resource.
 const MINERAL_CHANCE: f64 = 0.5;
-/// "Minerals (that cost (0))".
 const MINERAL_COST: i32 = 0;
 
-/// R3549001: "a random Mineral": the held set's, tagged Mineral.
+/// R3549001: a random Mineral of the held set.
 fn minerals() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mineral] }))
 }
 
-/// R3549001: one find, a Mineral at cost (0) or a Resource by the flip.
+/// R3549001: one find, a Mineral at cost (0) or a Resource.
 fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
     if ctx.rng.chance(MINERAL_CHANCE) {
         add_random_from_catalog(json_as(json!({
@@ -56,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #53 Laser Drill — SPEC §8.12 row S+ 53 (R3549001; R62, R1840002, R3546000, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,7 +68,6 @@ mod tests {
         )
     }
 
-    /// The Minerals and Resources p1 gained in the last step, in order (a turn's draw is neither).
     fn gained(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -99,7 +87,6 @@ mod tests {
         crate::resources_in_hand(s, P1).iter().any(|held| held.id == card.id)
     }
 
-    /// Plays `games` first end of turns and returns what each gained.
     fn rounds(radiant: bool, games: usize) -> Vec<(Scenario, Vec<CardInstance>)> {
         (0..games)
             .map(|i| {

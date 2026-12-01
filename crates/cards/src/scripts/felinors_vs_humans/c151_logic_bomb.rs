@@ -1,30 +1,17 @@
-//! SPEC §8.14 FvH #151 Plagiarized: Logic Bomb, a frozen copy of IA #141 Logic Bomb (R2195003, FV4), a card
-//! of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Logic Bomb`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #141: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #141 Logic Bomb ((2) Unit, Epic, 0/6 → 0/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Can't attack. In 3 turns: Destroy every enemy Unit."
-//!   Radiant: "Can't attack. In 2 turns: Destroy every enemy Unit."
-//!
-//! M+ #4 Supply Drop's shape: its arrival arms a `delay` for the start of the controller's Nth turn
-//! (played or summoned, R5475000), watching the bomb itself — killing the bomb defuses it (R4590007,
-//! R78). When it fires it destroys the Units of whoever does not control the bomb then: the enemy
-//! side while the bomb is the caster's, the caster's own once stolen. Can't attack is catalog data.
+//! SPEC §8.14 FvH #151 Plagiarized: Logic Bomb (R2195003, R4577000, R5475000, R4590007, R78, R1181000, R4593005, R767000).
+//! A copy of IA #141 as of the set's founding (FV4), not a re-export; no change. M+ #4 Supply Drop's shape: its
+//! arrival arms a `delay` for the start of the controller's Nth turn (played or summoned, R5475000), watching the
+//! bomb itself, so killing it defuses it (R4590007, R78). It destroys the Units of whoever does not control the
+//! bomb when it fires: the caster's enemy, the caster's own once stolen.
 
 use jackioh_engine::effects::{delay, destroy_all};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-151";
 
-/// The step answering the armed countdown.
 const DETONATE: &str = "detonate";
 
-/// "In 3 turns" (base) or "In 2 turns" (Radiant): the card's declared `turns`, in the controller's
-/// own turns (R1181000).
+/// The card's declared `turns`, in the controller's own turns (R1181000).
 fn bomb_cry() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -39,7 +26,7 @@ fn bomb_cry() -> Script {
                 "hook": RESUME_HOOK,
                 "data": { "instanceId": this.id },
                 "watch": this.id,
-                // The badge adds the countdown ("in 3 turns") to the label itself.
+                // The badge adds the countdown to the label itself.
                 "label": "Plagiarized: Logic Bomb: destroys every enemy Unit",
             })))]
         })),
@@ -67,7 +54,7 @@ fn bomb_cry() -> Script {
     }
 }
 
-/// This card arrived on the field (played or summoned, R5475000): its `Summoned` names its own id.
+/// Arrived on the field (played or summoned, R5475000): its `Summoned` names its own id.
 fn arrived(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = ctx.live_self() else {
         return false;
@@ -75,8 +62,7 @@ fn arrived(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::Summoned { instance_id, .. } if *instance_id == me.id)
 }
 
-/// "In 3 turns" (base) or "In 2 turns" (Radiant): IA #205 Doomsday Clock's shape (R4593005): the
-/// arrival plants the arrival controller's watched `delay` of the declared `turns`.
+/// IA #205 Doomsday Clock's shape (R4593005): the arrival plants the arrival controller's watched `delay`.
 fn bomb() -> Script {
     Script {
         triggers: vec![
@@ -93,7 +79,7 @@ fn bomb() -> Script {
                     "hook": RESUME_HOOK,
                     "data": { "instanceId": id },
                     "watch": id,
-                    // The badge adds the countdown ("in 3 turns") to the label itself.
+                    // The badge adds the countdown to the label itself.
                     "label": "Plagiarized: Logic Bomb: destroys every enemy Unit",
                 })))]
             })
@@ -130,8 +116,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: until issue #5475 the countdown armed only in the Cry, so a summoned, copied or
-/// reborn bomb never counted down; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the countdown armed only in the Cry (before #5475), so a summoned, copied or reborn bomb never
+/// counted down; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_kept_5475() -> CardScripts {
     CardScripts {
         base: bomb_cry(),
@@ -139,8 +125,7 @@ pub fn script_kept_5475() -> CardScripts {
     }
 }
 
-// FvH #151 Plagiarized: Logic Bomb — SPEC §8.14 row 151; IA #141's tests (SPEC §8.13 row 141, R4590007),
-// and R5475000's, on this card.
+// FvH #151 — SPEC §8.14 row 151; IA #141's tests (SPEC §8.13 row 141, R4590007), and R5475000's, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -150,11 +135,11 @@ mod tests {
     use crate::scenario;
 
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const PHOENIX: &str = "felinorsvshumans-195"; // Plagiarized: Phoenix Protocol: Cry: Give your other Units Reborn.
-    const REDUNDANT_COPY: &str = "felinorsvshumans-133"; // Plagiarized: Redundant Copy: when a friendly Unit dies, summon a copy of it.
-    const DEEPFAKE: &str = "felinorsvshumans-143"; // Plagiarized: Deepfake: summon a copy of an enemy Unit for yourself.
+    const FILLER: &str = "core-005"; // Stockpile
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const PHOENIX: &str = "felinorsvshumans-195"; // Plagiarized: Phoenix Protocol
+    const REDUNDANT_COPY: &str = "felinorsvshumans-133"; // Plagiarized: Redundant Copy
+    const DEEPFAKE: &str = "felinorsvshumans-143"; // Plagiarized: Deepfake
 
     fn board(radiant: bool, seed: &str, p2_hand: Value) -> Scenario {
         scenario(json!({
@@ -168,10 +153,8 @@ mod tests {
         }))
     }
 
-    /// `GameState.turn` counts player-turns: a round is p1's and p2's.
     const PLAYER_TURNS_A_ROUND: i32 = 2;
 
-    /// Both sides pass `rounds` full rounds (p1 then p2).
     fn pass_rounds(s: &mut Scenario, rounds: usize) {
         for _ in 0..rounds {
             s.end_turn().end_turn();
@@ -192,8 +175,8 @@ mod tests {
         jackioh_engine::zones::units_on_field_of(s.state(), P1).len()
     }
 
-    /// A bomb put on the field by a summon, not a play, on P1's side: the set trap copies the
-    /// bomb that died (the issue's example). The second Hit Job is for the defused test's copy.
+    /// A bomb put on the field by a summon, not a play, on P1's side: the set trap copies the bomb that died.
+    /// The second Hit Job is for the defused test's copy.
     fn summoned(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -336,8 +319,8 @@ mod tests {
                 "p1": { "hand": [{ "def": DEEPFAKE, "radiant": true }, FILLER], "field": [VANILLA], "mana": 10, "library": crate::filler(4) },
                 "p2": { "hand": [FILLER], "field": [{ "def": ID }, VANILLA], "mana": 10, "library": crate::filler(4) },
             }));
-            // A copy of the opponent's bomb summoned on P1's side: P1's arrival, P1's turns. The
-            // Radiant face copies with no Brittle, so the copy is a plain bomb.
+            // A copy of the opponent's bomb summoned on P1's side: P1's arrival, P1's turns. Radiant copies
+            // with no Brittle, so the copy is a plain bomb.
             let source = s.unit_at(P2, 1);
             s.play(
                 DEEPFAKE,

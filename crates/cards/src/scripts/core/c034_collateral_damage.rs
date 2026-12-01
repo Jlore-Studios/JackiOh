@@ -1,15 +1,14 @@
-//! #34 Collateral Damage (SPEC §8.2 row 34).
-//! "Also …" keeps every base clause (§8 Conventions). Exile (§6.3) bypasses Indestructible and bumps
-//! the exile counter in the engine's verb (R55); a unit token ceases to exist instead (R11). R81: the
-//! target comes with the `play` action. §3.1: adjacent is the same side and row, no wrap; exile moves
-//! the card at once, so the neighbours go first, while the target still stands in its lane.
+//! #34 Collateral Damage (SPEC §8.2 row 34, §8).
+//! Exile (§6.3) bypasses Indestructible and bumps the exile counter in the engine's verb (R55); a unit
+//! token ceases to exist (R11). R81: the target comes with the `play` action. §3.1: adjacent is the same
+//! side and row, no wrap; exile moves the card at once, so neighbours go first while the target stands.
 
 use jackioh_engine::effects::{exile, exile_adjacent_to, exile_random_from_library};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-034";
 
-/// R81: a unit or backrow card, either side (§8 Conventions, §5.1).
+/// R81: a unit or backrow card, either side (§5.1).
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "backrow"] }))]
 }
@@ -49,7 +48,6 @@ mod tests {
     use crate::scenario;
     use crate::def_ids;
 
-    /// Registers the catalog first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -84,7 +82,6 @@ mod tests {
             let rock = must(s.unit("p2", 1), "p2 lane 1");
             s.play("34", json!({ "targets": pick::instance(&rock) }));
 
-            // One for the permanent, one for the library card.
             assert_eq!(s.state().counters.exiled, 2);
         }
 
@@ -118,7 +115,6 @@ mod tests {
 
             let s = run();
             assert_eq!(s.pile("p2", "library").len(), 2);
-            // The permanent and exactly one library card.
             assert_eq!(s.pile("p2", "exile").len(), 2);
 
             // §9.3: the seeded rng picks, so the same seed exiles the same card.

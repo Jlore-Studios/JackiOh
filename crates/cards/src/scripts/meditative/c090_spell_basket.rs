@@ -1,22 +1,14 @@
-//! M #90 Spell Basket (SPEC §8.8 row 90): (1) Spell, Common.
-//!
-//! Base:    "Add {cards|random Spell|random Spells} to your hand. Give each Temporary {temporary}."
-//! Radiant: "Add {cards|random Radiant Spell|random Radiant Spells} to your hand. Give each Temporary
-//!          {temporary}."
-//! Engine: `add_random_from_catalog` over `{ type: "Spell" }`: the Spell type, never a Field Spell, as
-//! C+ #38.1's random Spells are; non-token Spells of every set that ships (R380, R1420), never this
-//! card (R387), repeats allowed (R60), each on its base face at its printed cost; the Radiant face's
-//! are Radiant (§5.2). The hand cap burns the rest (§2.4). Since #2657 each takes Temporary
-//! {temporary} (R2179001) as it reaches the hand, C+ #23 Dropshipping's way, so a card the cap burns
-//! takes none; through v0.5.9f they took nothing (`script_v0_5_9f`, kept, R767000).
+//! M #90 Spell Basket (SPEC §8.8 row 90, §2.4, §5.2, R60, R380, R387, R1420, R2179001, R767000).
+//! `add_random_from_catalog` over `{ type: "Spell" }`: non-token Spells of every set (R380, R1420),
+//! never this card (R387), repeats allowed (R60), Radiant on the Radiant face (§5.2). Each takes
+//! Temporary as it reaches the hand (R2179001), so a card the hand cap burns (§2.4) takes none.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-090";
 
-/// One face; `temporary` gives each added Spell its Temporary {temporary} (R2179001), as it has since
-/// #2657.
+/// One face; `temporary` gives each added Spell Temporary {temporary} (R2179001).
 fn spell_basket(radiant: bool, temporary: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -41,8 +33,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f the Spells it added were not Temporary; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: replays through v0.5.9f, where added Spells were not Temporary.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: spell_basket(false, false),
@@ -50,7 +41,6 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-// M #90 Spell Basket — SPEC §8.8 row 90, BUILD M10 row M 90.
 #[cfg(test)]
 mod tests {
     use super::ID;

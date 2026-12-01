@@ -1,12 +1,11 @@
 //! C #40 MC Tech (SPEC §8.6 row 40; R13, R60, R15, R171, R177, R33, R386).
-//! Permanents the opponent controls: the top of each unit pile (a card dormant under a Stack is not on
-//! the field, R13) and every backrow card, face-down included; never a Dormant card (R4322000,
-//! `query::enemy_permanents`); the count is public. Read as the Cry resolves. Base: a random pick (R60)
-//! from the match rng. Radiant: a target prompt opened then (§10.6), since the condition is only known
-//! at resolution (R81); a face-down option names only its id to its chooser (R177). §6.3 Steal: R15
+//! Permanents the opponent controls: each unit pile's top (a card dormant under a Stack is not on the
+//! field, R13) and every backrow card, face-down included; never a Dormant card (R4322000,
+//! `query::enemy_permanents`). Base: a random pick (R60) from the match rng. Radiant: a target prompt
+//! (§10.6) opened at resolution (R81); a face-down option names only its id (R177). §6.3 Steal: R15
 //! places it in the same lane if free, else the first free zone; with none it is destroyed past
-//! Indestructible (R4205000); the change is an entry (R171). R33: a stolen face-down trap stays
-//! face-down. R195: in hand the card glows when the opponent controls enough now.
+//! Indestructible (R4205000); the change is an entry (R171). R33: a stolen trap stays face-down.
+//! R195: in hand the card glows when the opponent controls enough.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::{ForEachCardArgs, choose_target, for_each_card, steal};
@@ -162,7 +161,7 @@ mod tests {
                 let stolen = s.card(first_or_empty(&stolen_ids(&s))).id.clone();
                 let from = theirs.iter().find(|(_, id)| *id == stolen).map(|(l, _)| *l);
                 let lane = (1..=5).find(|&l| s.unit(PlayerId::P1, l).is_some_and(|unit| unit.id == stolen));
-                // MC Tech took lane 5 of your row, so a Unit stolen from their lane 5 takes your first free zone.
+                // MC Tech took your lane 5, so a Unit stolen from their lane 5 takes your first free zone.
                 assert_eq!(lane, from.map(|l| if l == 5 { 1 } else { l }));
                 assert!(s.unit(PlayerId::P2, from.unwrap_or(0)).is_none());
             }
@@ -238,8 +237,8 @@ mod tests {
                 }
             }
 
-            /// R3554003: on a slashed board the pick stops at the slash: MC Tech on the right half steals
-            /// one of the two permanents there, never one across it.
+            /// R3554003: on a slashed board the pick stops at the slash: the right half's MC Tech steals
+            /// one of the two there.
             #[test]
             fn r3554003_the_base_cry_steals_only_from_its_own_half_of_a_slashed_board() {
                 for cursor in 0..16u32 {

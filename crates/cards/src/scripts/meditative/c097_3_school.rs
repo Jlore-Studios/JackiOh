@@ -1,9 +1,7 @@
-//! M #97.3 School (SPEC §8.8 row 97.3). (2) Unit, Token (printed Rare), 0/8 → 0/16.
-//!   Base:    "Can't attack\nActivate: Summon a random ({cost}) Cost Unit."
-//!   Radiant: "Can't attack\nActivate: Summon a random Radiant ({cost}) Cost Unit."
-//!   Engine:  "Activate (R384): one uniform pick of the non-token Units of every set at that printed cost
-//!            (R380, R60), placed per R64 (a Locked zone only when no open one is left, R688), with no Cry
-//!            (R1); no zone to land in draws nothing (R129). Tunes: cost 1 ↑."
+//! M #97.3 School (SPEC §8.8 row 97.3; R1, R60, R64, R129, R380, R384, R688).
+//! Activate (R384): one uniform pick of the non-token Units of every set at that printed cost (R380,
+//! R60), placed per R64 (a Locked zone only when no open one is left, R688), with no Cry (R1); no zone
+//! to land in draws nothing (R129).
 
 use jackioh_engine::prelude::*;
 
@@ -44,8 +42,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M 97.3 School — SPEC §8.8 row 97.3, BUILD M10 row M 97.3. Every scenario keeps a 0-cost Spell in each
-// hand and spares in the libraries, so R82 does not end the turn after the Activate.
+// Every scenario keeps a 0-cost Spell in each hand and spares in the libraries, so R82 does not end
+// the turn.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -64,8 +62,7 @@ mod tests {
     fn setup(seed: &str, radiant: bool, p1_field: &[Value]) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
         field.extend(p1_field.iter().cloned());
-        // R2248000: a Flying Unit of the pool stands in the backrow when the unit row is full, so a
-        // full board fills the backrow too.
+        // R2248000: a Flying Unit of the pool stands in the backrow when the unit row is full.
         let backrow: Vec<Value> = if field.len() == UNIT_ZONES as usize {
             vec![json!({ "def": TRAP, "faceUp": false }); BACKROW_ZONES as usize]
         } else {
@@ -89,8 +86,8 @@ mod tests {
             .collect()
     }
 
-    /// R380, R1420: "any set" is the sets that ship; their non-token Units at that printed cost, which
-    /// R65 reads out of play: an embiggen card (S+ #67 Phase Wall, base (1)) at its base price.
+    /// R380, R1420: non-token Units of the sets that ship at that printed cost, which R65 reads out of
+    /// play (S+ #67 Phase Wall at base (1)).
     fn pool(cost: i32) -> Vec<String> {
         crate::register_all();
         crate::CATALOG
@@ -157,7 +154,7 @@ mod tests {
             let def = crate::card_def(&units[0].def_id);
             assert_eq!(def.type_, CardType::Unit);
             assert!(!def.token);
-            // R65: the pool reads a card's cost out of play, an embiggen card's base among it.
+            // R65: base cost counts.
             assert_eq!(jackioh_engine::catalog::query_cost(&def), 1, "{}", def.id);
             assert!(jackioh_engine::set_ships(def.set));
             assert!(!units[0].radiant);
@@ -224,7 +221,7 @@ mod tests {
             s.activate(ID, json!({}));
             let units = summoned(&s);
             assert_eq!(units.len(), 1);
-            // R65: the pool reads a card's cost out of play, an embiggen card's base among it.
+            // R65: base cost counts.
             assert_eq!(
                 jackioh_engine::catalog::query_cost(&crate::card_def(&units[0].def_id)),
                 2,

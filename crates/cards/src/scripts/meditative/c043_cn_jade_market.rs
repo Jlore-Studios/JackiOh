@@ -1,7 +1,7 @@
 //! Meditative #43 CN Jade Market (SPEC §8.8 row 43, §2.4, §6.3; R65, R348).
-//! X is chosen with the play, between 1 and the caster's current mana (R348); cost modifiers never apply
-//! (R65). Then `add_to_hand` the Rock (M #39.1) X times, Radiant on the Radiant face; the hand cap burns
-//! extras (§2.4). A Nerf or Buff moves X by 1 at resolution (§6.3's X row).
+//! X is chosen with the play, 1 to the caster's current mana (R348); cost modifiers never apply (R65). Then
+//! `add_to_hand` the Rock (M #39.1) X times, Radiant on the Radiant face; the hand cap burns extras (§2.4). A
+//! Nerf or Buff moves X by 1 at resolution (§6.3's X row).
 
 use jackioh_engine::prelude::*;
 
@@ -12,9 +12,8 @@ pub const ROCK: &str = "meditative-039-1";
 fn market(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // R348: X is at least 1 (the play validator refused 0 and above-mana); `ctx.x` is the
-            // X paid as Nerf and Buff tuned it (§6.3's X row, `tuning::x_of`), and `max(0)` keeps
-            // a tuned-down X from underflowing.
+            // R348: X is at least 1 (the validator refused 0); `ctx.x` is X as Nerf and Buff tuned it (§6.3's X
+            // row, `tuning::x_of`); `max(0)` keeps a tuned-down X from underflowing.
             let x = ctx.x.max(0);
             (0..x)
                 .map(|_| add_to_hand(json_as(json!({ "defId": ROCK, "radiant": radiant }))))
@@ -69,7 +68,7 @@ mod tests {
             "p2": { "hand": [FILLER] },
         }));
 
-        // Nine after the play: the first Rock makes ten, the cap (§2.4), so the other two burn.
+        // Nine after the play: the first Rock makes ten (§2.4), the other two burn.
         s.play(ID, json!({ "x": 3 }));
 
         assert_eq!(s.hand(P1).len(), 10);

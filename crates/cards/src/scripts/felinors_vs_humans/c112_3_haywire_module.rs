@@ -1,8 +1,6 @@
-//! FvH #112.3 Haywire Module (SPEC §8.14 row 112.3; R62): (1) Unit, Token (printed Mythic), 2/2 → 4/4, of
-//! the held Felinors vs Humans set. A module FvH #112 Jilliax Deluxe offers and fuses (FV2 #112).
-//!   Base and Radiant: "End of turn: Deal {damage} damage to your hero." — damage 3 on both faces.
-//! Engine: an `end_of_turn` hook (its controller's turn, R62): `damage` of `damage` to its own hero, as S #43
-//! Healing Capsule's end-of-turn heal. Fused, it is the fused card's, its number read off this ingredient.
+//! FvH #112.3 Haywire Module (SPEC §8.14 row 112.3; R62).
+//! An `end_of_turn` hook (its controller's turn, R62): `damage` to its own hero, as S #43's heal. Fused, it
+//! is the fused card's, its number read off this ingredient.
 
 use jackioh_engine::prelude::*;
 
@@ -19,12 +17,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 3 is its declared `damage`; its 4/4 is catalog data.
+    // Same script: the Radiant face's 3 is its declared `damage`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #112.3 Haywire Module — SPEC §8.14 row 112.3 (R62).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -33,8 +30,7 @@ mod tests {
     use super::ID;
     use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    /// The printed damage on both faces.
+    const FILLER: &str = "core-005"; // Stockpile
     const DAMAGE: i32 = 3;
 
     fn on_field(radiant: bool) -> Scenario {

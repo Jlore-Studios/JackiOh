@@ -1,15 +1,13 @@
-//! M #29 Forbiddenous Factory (SPEC §8.8 row 29, §6.3; R1, R471, R689).
-//! - Cry (only when played, R1): `place_plague({ amount: counters })` on itself, one placement (§6.3, R689);
-//!   R471's multiplier applies.
-//! - End of turn (the controller's): with `counters.plague` at least 1, `consume_plague({ amount: 1 })` then
-//!   the same `shuffle_into` as M #28; with none it does nothing ("Spend … to …" is a price).
-//! - Other Plague cards can refill it: C #53, C #61, C #76 and C #42's Activate.
+//! M #29 Forbiddenous Factory (SPEC §8.8 row 29, §6.3, §7; R1, R471, R689).
+//! - Cry (only when played, R1): one `place_plague` on itself (R689); R471's multiplier applies.
+//! - End of turn: `consume_plague` 1, then the same `shuffle_into` as M #28; with no plague it does nothing
+//!   ("Spend … to …" is a price).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-029";
 
-/// M #28.1 Ancient Curse, the token the end-of-turn clause shuffles (§7).
+/// M #28.1 Ancient Curse.
 const CURSE: &str = "meditative-028-1";
 
 fn factory() -> Script {
@@ -36,14 +34,12 @@ fn factory() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces share the one script: the declared `counters` (3 and 3) and `curses` (1,
-    // radiant 2) are what differ.
+    // Same script: `counters` and `curses` are declared.
     let base = factory();
     let radiant = factory();
     CardScripts { base, radiant }
 }
 
-// The name keeps the designer's spelling, "Forbiddenous".
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,7 +52,7 @@ mod tests {
 
     const FACTORY: &str = "meditative-029";
     const FILLER: &str = "core-005";
-    const FREE: &str = "core-010"; // Rapid Replenish: keeps the turn from ending by itself with no mana left
+    const FREE: &str = "core-010"; // Rapid Replenish: keeps the turn from ending with no mana left
 
     fn changes(s: &Scenario) -> Vec<Value> {
         s.events()
@@ -104,7 +100,6 @@ mod tests {
     mod m29_forbiddenous_factory {
         use super::*;
 
-        /// It costs (2) on both faces: refused with 1 mana, played with 2.
         #[test]
         fn issue_3138_it_costs_2_on_both_faces() {
             for radiant in [false, true] {
@@ -162,7 +157,7 @@ mod tests {
                 s.end_turn();
 
                 assert_eq!(s.card(FACTORY).counters.plague, None);
-                // p2's own turn-start draw is the only movement: no curse went in.
+                // Only p2's turn-start draw moves: no curse went in.
                 assert_eq!(s.state().players[P2].library.len(), before - 1);
                 assert!(curses_in(&s, P2).is_empty());
                 assert!(
@@ -215,8 +210,7 @@ mod tests {
 
                 s.end_turn();
                 assert_eq!(s.card(FACTORY).counters.plague, Some(3));
-                // Two Curses went in, one `shuffledIn` each. p2's own draw may land on one and
-                // cast it on the same turn, so the total spans the library and the graveyards.
+                // Two Curses went in; p2's draw may cast one, so the total spans library and graveyards.
                 let shuffled = s
                     .events()
                     .iter()

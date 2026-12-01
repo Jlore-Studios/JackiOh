@@ -1,12 +1,10 @@
-//! #3483: the Stinkyscape families' shared card-test bodies.
+//! #3483: the Stinkyscape families' shared card-test bodies, one per family.
 //!
-//! Beam, Repeater, Cannon and Flak at three power levels, five Miners, four Asteroids and most of
-//! the Drone Cores repeat the same test bodies with different numbers. Each family file keeps thin
-//! `#[test]` wrappers under its own names (CLAUDE.md rule 6; every `r<n>` name stays in the file
-//! its ruling's `proven_in` lists), and the bodies live here once, taking the card id, the seed
-//! tag and the numbers as arguments. No helper name holds an `r<n>` token, so `spec check` keeps
-//! reading the wrappers as the proving tests. The `its_health_is_doubled` tests are gone: they only
-//! reread printed Radiant stats, which a card test must not do (cards README §5, #1125).
+//! Each family file keeps thin `#[test]` wrappers under its own names (CLAUDE.md rule 6; every `r<n>`
+//! name stays in the file its ruling's `proven_in` lists); the bodies live here, taking the card id,
+//! seed tag and numbers. No helper name holds an `r<n>` token, so `spec check` reads the wrappers as
+//! the proving tests. Tests that only reread printed Radiant stats are left out (cards README §5,
+//! #1125).
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::prelude::*;
@@ -17,44 +15,35 @@ use crate::{
     under_kept, under_kept_as, upgrade_number, weapon_board,
 };
 
-/// (3) 9/9 Taunt, the wall every weapon family shoots through.
+/// The Taunt wall every weapon family shoots through.
 pub(crate) const MENACE: &str = "core-019";
-/// The 4/4 stand-in every family fields as its victim and neighbour.
 pub(crate) const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-/// (4) Spell: "Bounce all Units."
 pub(crate) const FLOOD: &str = "core-017";
 /// A Common Resource, for the Miners' full-hand burn.
 pub(crate) const REKNITE: &str = "stinkyscape-t-reknite";
 /// First Strike, destroyed by one Flak round.
 pub(crate) const POINTMASTER: &str =
     "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-/// Filler copies of Core #5 (Stockpile), as a card id.
 pub(crate) const FILLER: &str = "core-005";
-/// 9/9, the body the Asteroids' victim leaves and their combat partner.
 pub(crate) const BODY: &str = "core-019";
-/// 10/10, Indestructible, the Asteroids' combat partner.
 pub(crate) const ROCK: &str = "core-066";
-/// (4) Spell: destroy all permanents.
 pub(crate) const NETHER: &str = "core-088";
 
-/// The Beam's Activate at `target`.
 pub(crate) fn beam_at(target: &str) -> Value {
     json!({ "ability": "beam", "targets": pick::id(target) })
 }
 
-/// The Beam's Activate at the enemy hero: refused, since #2521.
+/// Refused (#2521).
 pub(crate) fn beam_at_hero() -> Value {
     json!({ "ability": "beam", "targets": [{ "pick": "hero", "player": "p2" }] })
 }
 
-/// `id` on p1's field, `radiant` or not, over `p1`/`p2`.
 pub(crate) fn beam_on(id: &str, seed: &str, radiant: bool, p1: Value, p2: Value) -> Scenario {
     let mut p1 = p1;
     p1["field"] = json!([{ "def": id, "radiant": radiant }]);
     weapon_board(seed, p1, p2)
 }
 
-/// The targets `legal_actions` offers p1 for `id`'s Beam Activate, one per action.
 pub(crate) fn beam_offered(s: &Scenario, id: &str) -> Vec<Value> {
     let beam = s.card(id).id.clone();
     legal_actions(s.state(), PlayerId::P1)
@@ -81,8 +70,8 @@ pub(crate) fn beam_wall(id: &str, seed: &str, radiant: bool) -> (Scenario, [Stri
     (s, lanes)
 }
 
-/// R1862000: the chosen Unit's hit, then the same hit on each Unit beside it, read before the
-/// first; the Armored Menace's hit is whole, since Pierce is `ignoreArmor` (R346).
+/// R1862000: the chosen Unit's hit, then each neighbour's, read before the first; the Armored
+/// Menace's hit is whole (Pierce is `ignoreArmor`, R346).
 pub(crate) fn beam_cleaves(id: &str, seed: &str, radiant: bool, amount: i32) {
     let (mut s, lanes) = beam_wall(id, seed, radiant);
     s.activate(id, beam_at(&lanes[1]));
@@ -96,8 +85,7 @@ pub(crate) fn beam_cleaves(id: &str, seed: &str, radiant: bool, amount: i32) {
     s.expect_health(PlayerId::P2, HERO_HEALTH);
 }
 
-/// "an enemy Unit": the enemy Unit is the one target offered, the enemy hero never is, and aiming
-/// at the hero is refused, leaving it untouched.
+/// "an enemy Unit": the hero is never offered, and aiming at it is refused, leaving it untouched.
 pub(crate) fn beam_never_hero(id: &str, seed: &str, radiant: bool) {
     let mut s = beam_on(id, seed, radiant, json!({}), json!({ "field": [VANILLA] }));
     let unit = s.unit_at(PlayerId::P2, 1).id;
@@ -117,7 +105,6 @@ pub(crate) fn beam_own_unit_refused(id: &str, seed: &str) {
     s.expect_refused(|s| s.activate(id, beam_at(&mine)));
 }
 
-/// R1841000: once a turn, then cooling down, then back.
 pub(crate) fn beam_cooldown_cycle(id: &str, seed: &str, damage: i32) {
     // Menaces in lanes 1 and 3: neither is beside the other, so each shot hits its own alone.
     let row = json!({ "field": [{ "def": MENACE, "lane": 1 }, { "def": MENACE, "lane": 3 }] });
@@ -172,7 +159,6 @@ pub(crate) fn beam_equip_takes_activate(id: &str, seed: &str, damage: i32) {
     assert_eq!(hits(s.last_events()), vec![(target, damage)]);
 }
 
-/// The number is the declared `damage` (R386), read through `param`.
 pub(crate) fn beam_param_reads(id: &str, seed: &str) {
     let mut s = beam_on(id, seed, false, json!({}), json!({ "field": [VANILLA] }));
     let amount = upgrade_number(&mut s, id, "damage");
@@ -181,8 +167,8 @@ pub(crate) fn beam_param_reads(id: &str, seed: &str) {
     assert_eq!(hits(s.last_events()), vec![(target, amount)]);
 }
 
-/// R767000: the script kept for the replays of v0.5.11 and before may aim at the enemy hero,
-/// whose hit is halved, rounded down, with no Cleave off it (R1841001).
+/// R767000: the script kept for v0.5.11 and before may aim at the enemy hero, its hit halved,
+/// rounded down, with no Cleave off it (R1841001).
 pub(crate) fn beam_kept_halves_hero(id: &str, seed: &str, damage: i32, kept: fn() -> CardScripts) {
     under_kept(id, kept(), || {
         let halved = damage / HALF_DAMAGE_TO_HEROES_DIVISOR;
@@ -193,22 +179,18 @@ pub(crate) fn beam_kept_halves_hero(id: &str, seed: &str, damage: i32, kept: fn(
     });
 }
 
-/// The Repeater's Activate at `target`.
 pub(crate) fn rep_at(target: &str) -> Value {
     json!({ "ability": "repeater", "targets": pick::id(target) })
 }
 
-/// The Repeater's Activate at the enemy hero: refused, since #2521.
 pub(crate) fn rep_at_hero() -> Value {
     json!({ "ability": "repeater", "targets": [{ "pick": "hero", "player": "p2" }] })
 }
 
-/// `id` on p1's field, `radiant` or not, over p2's `p2`.
 pub(crate) fn rep_on(id: &str, seed: &str, radiant: bool, p2: Value) -> Scenario {
     weapon_board(seed, json!({ "field": [{ "def": id, "radiant": radiant }] }), p2)
 }
 
-/// The targets `legal_actions` offers p1 for `id`'s Repeater Activate, one per action.
 pub(crate) fn rep_offered(s: &Scenario, id: &str) -> Vec<Value> {
     let repeater = s.card(id).id.clone();
     legal_actions(s.state(), PlayerId::P1)
@@ -219,8 +201,6 @@ pub(crate) fn rep_offered(s: &Scenario, id: &str) -> Vec<Value> {
         .collect()
 }
 
-/// R1862000: one hit on an Armored Menace between two others, whole, and none beside it: Pierce
-/// is `ignoreArmor` (R346).
 pub(crate) fn rep_pierces(id: &str, seed: &str, radiant: bool, amount: i32) {
     let mut s = rep_on(id, seed, radiant, json!({ "field": [MENACE, MENACE, MENACE] }));
     let target = s.unit_at(PlayerId::P2, 2).id;
@@ -232,8 +212,6 @@ pub(crate) fn rep_pierces(id: &str, seed: &str, radiant: bool, amount: i32) {
     s.expect_health(PlayerId::P2, HERO_HEALTH);
 }
 
-/// "an enemy Unit": the enemy Unit is the one target offered, the enemy hero never is, and aiming
-/// at the hero is refused, leaving it untouched.
 pub(crate) fn rep_never_hero(id: &str, seed: &str, radiant: bool) {
     let mut s = rep_on(id, seed, radiant, json!({ "field": [VANILLA] }));
     let unit = s.unit_at(PlayerId::P2, 1).id;
@@ -242,9 +220,8 @@ pub(crate) fn rep_never_hero(id: &str, seed: &str, radiant: bool) {
     s.expect_health(PlayerId::P2, HERO_HEALTH);
 }
 
-/// R1857003: `uses` uses a turn, one per Vanilla in lanes 1 to `uses`, the last of them landing;
-/// the next, at the Vanilla in lane `uses` + 1, is refused; the turn after, it is back (no
-/// cooldown).
+/// R1857003: `uses` uses a turn, one per Vanilla in lanes 1 to `uses`; the next is refused; the turn
+/// after, it is back (no cooldown).
 pub(crate) fn rep_uses_a_turn(id: &str, seed: &str, radiant: bool, uses: i32, amount: i32) {
     let row = json!({ "field": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA] });
     let mut s = rep_on(id, seed, radiant, row);
@@ -265,7 +242,6 @@ pub(crate) fn rep_uses_a_turn(id: &str, seed: &str, radiant: bool, uses: i32, am
     assert_eq!(hits(s.last_events()), vec![(next, amount)], "radiant {radiant}");
 }
 
-/// R1086, R1852001: an equipped host takes the Activate and is no starship piece.
 pub(crate) fn rep_equip_takes_activate(id: &str, seed: &str, damage: i32) {
     let mut s = weapon_board(
         &format!("{seed}-equip"),
@@ -282,7 +258,6 @@ pub(crate) fn rep_equip_takes_activate(id: &str, seed: &str, damage: i32) {
     assert_eq!(hits(s.last_events()), vec![(target, damage)]);
 }
 
-/// The number is the declared `damage` (R386), read through `param`.
 pub(crate) fn rep_param_reads(id: &str, seed: &str) {
     let mut s = rep_on(id, seed, false, json!({ "field": [VANILLA] }));
     let amount = upgrade_number(&mut s, id, "damage");
@@ -291,8 +266,8 @@ pub(crate) fn rep_param_reads(id: &str, seed: &str) {
     assert_eq!(hits(s.last_events()), vec![(target, amount)]);
 }
 
-/// R767000: the script kept for the replays of v0.5.11 and before may aim at the enemy hero,
-/// whose hit is halved, rounded down (R1841001), `old_uses` times a turn; the next is refused.
+/// R767000: the kept script of v0.5.11 and before may aim at the enemy hero, its hit halved, rounded
+/// down (R1841001), `old_uses` times a turn.
 pub(crate) fn rep_kept_halves_hero(
     id: &str,
     seed: &str,
@@ -312,22 +287,18 @@ pub(crate) fn rep_kept_halves_hero(
     });
 }
 
-/// The Cannon's Activate at `target`.
 pub(crate) fn can_at(target: &str) -> Value {
     json!({ "ability": "cannon", "targets": pick::id(target) })
 }
 
-/// The Cannon's Activate at the enemy hero: refused, since #2521.
 pub(crate) fn can_at_hero() -> Value {
     json!({ "ability": "cannon", "targets": [{ "pick": "hero", "player": "p2" }] })
 }
 
-/// `id` on p1's field, `radiant` or not, over p2's `p2`.
 pub(crate) fn can_on(id: &str, seed: &str, radiant: bool, p2: Value) -> Scenario {
     weapon_board(seed, json!({ "field": [{ "def": id, "radiant": radiant }] }), p2)
 }
 
-/// The targets `legal_actions` offers p1 for `id`'s Cannon Activate, one per action.
 pub(crate) fn can_offered(s: &Scenario, id: &str) -> Vec<Value> {
     let cannon = s.card(id).id.clone();
     legal_actions(s.state(), PlayerId::P1)
@@ -338,11 +309,8 @@ pub(crate) fn can_offered(s: &Scenario, id: &str) -> Vec<Value> {
         .collect()
 }
 
-/// The Armor the Cannon's target wears in its test.
 pub(crate) const CANNON_ARMOR: i32 = 3;
 
-/// R1862000: one hit on an Armored Menace between two others, the Armor taking its part, and none
-/// beside it.
 pub(crate) fn can_hits(id: &str, seed: &str, radiant: bool, amount: i32) {
     let mut s = can_on(id, seed, radiant, json!({ "field": [MENACE, MENACE, MENACE] }));
     let target = s.unit_at(PlayerId::P2, 2).id;
@@ -358,8 +326,6 @@ pub(crate) fn can_hits(id: &str, seed: &str, radiant: bool, amount: i32) {
     s.expect_health(PlayerId::P2, HERO_HEALTH);
 }
 
-/// "an enemy Unit": the enemy Unit is the one target offered, the enemy hero never is, and aiming
-/// at the hero is refused, leaving it untouched.
 pub(crate) fn can_never_hero(id: &str, seed: &str, radiant: bool) {
     let mut s = can_on(id, seed, radiant, json!({ "field": [VANILLA] }));
     let unit = s.unit_at(PlayerId::P2, 1).id;
@@ -368,7 +334,6 @@ pub(crate) fn can_never_hero(id: &str, seed: &str, radiant: bool) {
     s.expect_health(PlayerId::P2, HERO_HEALTH);
 }
 
-/// R384: once a turn; a second use refused.
 pub(crate) fn can_once_a_turn(id: &str, seed: &str, damage: i32) {
     let mut s = can_on(id, seed, false, json!({ "field": [MENACE, MENACE] }));
     let [first, second] = [1, 2].map(|lane| s.unit_at(PlayerId::P2, lane).id);
@@ -379,7 +344,6 @@ pub(crate) fn can_once_a_turn(id: &str, seed: &str, damage: i32) {
     assert_eq!(hits(s.last_events()), vec![(second, damage)]);
 }
 
-/// R1086, R1852001: an equipped host takes the Activate and is no starship piece.
 pub(crate) fn can_equip_takes_activate(id: &str, seed: &str, damage: i32) {
     let mut s = weapon_board(
         &format!("{seed}-equip"),
@@ -396,7 +360,6 @@ pub(crate) fn can_equip_takes_activate(id: &str, seed: &str, damage: i32) {
     assert_eq!(hits(s.last_events()), vec![(target, damage)]);
 }
 
-/// The number is the declared `damage` (R386), read through `param`.
 pub(crate) fn can_param_reads(id: &str, seed: &str) {
     let mut s = can_on(id, seed, false, json!({ "field": [MENACE] }));
     let amount = upgrade_number(&mut s, id, "damage");
@@ -405,8 +368,6 @@ pub(crate) fn can_param_reads(id: &str, seed: &str) {
     assert_eq!(hits(s.last_events()), vec![(target, amount)]);
 }
 
-/// R767000: the script kept for the replays of v0.5.11 and before may aim at the enemy hero,
-/// whose hit is halved, rounded down (R1841001).
 pub(crate) fn can_kept_halves_hero(id: &str, seed: &str, damage: i32, kept: fn() -> CardScripts) {
     under_kept(id, kept(), || {
         let halved = damage / HALF_DAMAGE_TO_HEROES_DIVISOR;
@@ -419,10 +380,8 @@ pub(crate) fn can_kept_halves_hero(id: &str, seed: &str, damage: i32, kept: fn()
 
 /// The printed Flak ranges, base and Radiant, and the Radiant face's Lucky.
 pub(crate) const FLAK_BASE_RANGE: (i32, i32) = (1, 3);
-/// The base range since issue #4292; (2, 4) before.
 pub(crate) const FLAK_RADIANT_RANGE: (i32, i32) = (1, 3);
 pub(crate) const FLAK_RADIANT_LUCKY: i32 = 1;
-/// The printed odds as the test reads them, lowest first: 60, 33 and 7 since issue #4665 (R4665004).
 pub(crate) const FLAK_PRINTED: [i32; 3] = [60, 33, 7];
 /// R767000, R4665004: the odds through v0.6.12c, which the kept scripts roll.
 pub(crate) const FLAK_PRINTED_V0_6_12C: [i32; 3] = [60, 30, 10];
@@ -432,7 +391,6 @@ pub(crate) fn flak_wall() -> Value {
     json!({ "def": MENACE, "statsOverride": { "attack": 9, "health": 40 } })
 }
 
-/// `id` on p1's field beside a Vanilla, `radiant` or not, over p2's `p2`.
 pub(crate) fn flak_on(id: &str, seed: &str, radiant: bool, p2: Value) -> Scenario {
     weapon_board(
         seed,
@@ -441,18 +399,14 @@ pub(crate) fn flak_on(id: &str, seed: &str, radiant: bool, p2: Value) -> Scenari
     )
 }
 
-/// Two walls for p2.
 pub(crate) fn flak_walls() -> Value {
     json!({ "field": [flak_wall(), flak_wall()] })
 }
 
-/// One roll over `lo..=hi` as the text reads: `FLAK_PRINTED` from the low end, a value past the
-/// third weighted as the third.
 pub(crate) fn flak_printed_roll(rng: &mut Rng, range: (i32, i32)) -> i32 {
     flak_roll(rng, range, FLAK_PRINTED)
 }
 
-/// One roll over `lo..=hi` at `odds` from the low end, a value past the third weighted as the third.
 pub(crate) fn flak_roll(rng: &mut Rng, (lo, hi): (i32, i32), odds: [i32; 3]) -> i32 {
     let weight = |amount: i32| odds[((amount - lo) as usize).min(odds.len() - 1)];
     let mut at = rng.int((lo..=hi).map(weight).sum());
@@ -478,7 +432,6 @@ pub(crate) fn flak_fire(
     flak_fire_at(s, card, range, lucky, rounds, FLAK_PRINTED)
 }
 
-/// `flak_fire` with each roll at `odds`.
 pub(crate) fn flak_fire_at(
     s: &mut Scenario,
     card: &str,
@@ -517,9 +470,9 @@ pub(crate) fn flak_fire_at(
     got
 }
 
-/// What activations over `seeds` seeds of the given face against two walls showed: how often each
-/// amount came up, whether the two walls ever took different amounts in one round, and whether a
-/// wall's hit in a later round ever differed from its first.
+/// What activations over `seeds` seeds against two walls showed: how often each amount came up,
+/// whether the walls ever took different amounts in one round, and whether a later round's hit
+/// differed from its first.
 pub(crate) struct FlakSeen {
     pub(crate) counts: IndexMap<i32, usize>,
     pub(crate) differed: bool,
@@ -548,7 +501,6 @@ pub(crate) fn flak_over_the_seeds(
             flak_walls(),
         );
         let got = flak_fire(&mut s, id, range, lucky, rounds);
-        // Two walls a round.
         let per_round = got.len() / rounds as usize;
         seen.differed |= got[0].1 != got[1].1;
         seen.rerolled |= (1..rounds as usize).any(|round| got[0].1 != got[round * per_round].1);
@@ -559,15 +511,14 @@ pub(crate) fn flak_over_the_seeds(
     seen
 }
 
-/// R767000, R4665004: the script kept for v0.6.12c rolls the odds printed until issue #4665
-/// (`FLAK_PRINTED_V0_6_12C`), and some seed's rolls tell them from today's.
+/// R767000, R4665004: the script kept for v0.6.12c rolls the old odds (`FLAK_PRINTED_V0_6_12C`);
+/// some seed tells them from today's.
 pub(crate) fn flak_kept_v12(id: &str, prefix: &str, rounds: i32, seeds: usize, kept: fn() -> CardScripts) {
     under_kept(id, kept(), || {
         let mut told = false;
         for seed in 0..seeds {
             let mut s = flak_on(id, &format!("{prefix}-kept-12-{seed}"), false, flak_walls());
             let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
-            // Two walls a round, each its own roll at today's odds.
             let today: Vec<i32> = (0..2 * rounds)
                 .map(|_| flak_roll(&mut rng, FLAK_BASE_RANGE, FLAK_PRINTED))
                 .collect();
@@ -578,8 +529,7 @@ pub(crate) fn flak_kept_v12(id: &str, prefix: &str, rounds: i32, seeds: usize, k
     });
 }
 
-/// R767000: the script kept for the replays of v0.5.9f and before rolls for the enemy hero too,
-/// after each enemy Unit.
+/// R767000: the script kept for v0.5.9f and before rolls for the enemy hero too, after each Unit.
 pub(crate) fn flak_kept_v9(id: &str, seed: &str, rounds: i32, kept: fn() -> CardScripts) {
     under_kept(id, kept(), || {
         let mut s = flak_on(id, seed, false, json!({ "field": [flak_wall()] }));
@@ -593,10 +543,10 @@ pub(crate) fn flak_kept_v9(id: &str, seed: &str, rounds: i32, kept: fn() -> Card
     });
 }
 
-/// R767000: the script kept for the replays of v0.5.11 and before dealt its declared `damage` to
-/// each enemy Unit and then the enemy hero, round after round.
+/// R767000: the script kept for v0.5.11 and before dealt its declared `damage` to each enemy Unit,
+/// then the enemy hero, round after round.
 pub(crate) fn flak_kept_v11(id: &str, seed: &str, rounds: i32, kept: fn() -> CardScripts) {
-    // v0.5.11's number, which its definition declared and the replay carries.
+    // v0.5.11's declared number.
     const DAMAGE: i32 = 2;
     let old = |def: &mut CardDef| {
         let declared: Vec<Param> = serde_json::from_value(json!([{
@@ -647,7 +597,6 @@ pub(crate) fn flak_lucky_again(id: &str, prefix: &str, range: (i32, i32), seeds:
     }
 }
 
-/// R384: once a turn; a second use refused.
 pub(crate) fn flak_once_a_turn(id: &str, prefix: &str, range: (i32, i32), rounds: i32) {
     let mut s = flak_on(id, &format!("{prefix}-once"), false, json!({}));
     flak_fire(&mut s, id, range, 0, rounds);
@@ -656,7 +605,6 @@ pub(crate) fn flak_once_a_turn(id: &str, prefix: &str, range: (i32, i32), rounds
     flak_fire(&mut s, id, range, 0, rounds);
 }
 
-/// R1086, R1852001: an equipped host takes the Activate and is no starship piece.
 pub(crate) fn flak_equip_takes_activate(id: &str, prefix: &str, range: (i32, i32), rounds: i32) {
     let mut s = weapon_board(
         &format!("{prefix}-equip"),
@@ -686,7 +634,6 @@ pub(crate) fn flak_upgrade_most(id: &str, prefix: &str, range: (i32, i32), seeds
     assert!(seen.contains(&(range.1 + 1)), "{seen:?}");
 }
 
-/// R386, R2521001: an Upgrade of `least` lifts the low end.
 pub(crate) fn flak_upgrade_least(id: &str, prefix: &str, range: (i32, i32), rounds: i32) {
     let mut s = flak_on(id, &format!("{prefix}-least"), false, flak_walls());
     let least = upgrade_number(&mut s, id, "least");
@@ -694,7 +641,6 @@ pub(crate) fn flak_upgrade_least(id: &str, prefix: &str, range: (i32, i32), roun
     assert!(got.iter().all(|(_, amount)| *amount >= least), "{got:?}");
 }
 
-/// R2521001: a lift of `least` past `most` rolls between the two.
 pub(crate) fn flak_roll_between(id: &str, prefix: &str, range: (i32, i32), seeds: usize, rounds: i32) {
     for seed in 0..seeds {
         let mut s = flak_on(id, &format!("{prefix}-crossed-{seed}"), false, flak_walls());
@@ -704,7 +650,6 @@ pub(crate) fn flak_roll_between(id: &str, prefix: &str, range: (i32, i32), seeds
     }
 }
 
-/// R2521001: a Radiant first hit is the higher of its two rolls.
 pub(crate) fn flak_radiant_pair(
     id: &str,
     prefix: &str,
@@ -723,7 +668,6 @@ pub(crate) fn flak_radiant_pair(
     }
 }
 
-/// A hero with room for three Radiant activations' worth of hits.
 pub(crate) const FLAK_DEEP_HEALTH: i32 = 100;
 
 /// R1857003: the Radiant face's Activate 3 is three uses a turn; the fourth refused.
@@ -743,7 +687,6 @@ pub(crate) fn flak_uses_limit(id: &str, prefix: &str, range: (i32, i32), lucky: 
     );
 }
 
-/// `id` on p1's field, base face unless `radiant`, under `seed`.
 pub(crate) fn miner_board(id: &str, seed: &str, radiant: bool) -> Scenario {
     weapon_board(
         seed,
@@ -752,18 +695,16 @@ pub(crate) fn miner_board(id: &str, seed: &str, radiant: bool) -> Scenario {
     )
 }
 
-/// The Miner's Activate.
 pub(crate) fn miner_dig() -> Value {
     json!({ "ability": "mine" })
 }
 
-/// The Resources in p1's hand.
 pub(crate) fn miner_mined(s: &Scenario) -> Vec<CardInstance> {
     resources_in_hand_of(s.state(), PlayerId::P1)
 }
 
-/// R1872000, R2250000: its Activate gains one random Resource into the hand; the roll replays
-/// from the seed (R1840002).
+/// R1872000, R2250000: its Activate gains one random Resource; the roll replays from the seed
+/// (R1840002).
 pub(crate) fn miner_gains_one(id: &str, seed: &str) {
     let mut s = miner_board(id, seed, false);
     let hand = s.hand(PlayerId::P1).len();
@@ -777,7 +718,6 @@ pub(crate) fn miner_gains_one(id: &str, seed: &str) {
     );
     assert!(!in_hand[0].radiant);
     assert_eq!(s.hand(PlayerId::P1).len(), hand + 1, "it takes a hand slot");
-    // R1840002: the roll replays from the seed.
     let mut again = miner_board(id, seed, false);
     again.activate(id, miner_dig());
     assert_eq!(
@@ -803,8 +743,8 @@ pub(crate) fn miner_burns_when_full(id: &str, seed: &str) {
     );
 }
 
-/// R384: `uses` uses a turn, then a refusal, and again next turn. One use a turn is refused as
-/// "already been used"; more as "used `uses` times this turn".
+/// R384: `uses` a turn, then a refusal ("already been used" for one, "used `uses` times this turn"
+/// for more), back next turn.
 pub(crate) fn miner_uses_limit(id: &str, seed: &str, uses: i32) {
     let mut s = miner_board(id, &format!("{seed}-uses"), false);
     for _ in 0..uses {
@@ -822,7 +762,6 @@ pub(crate) fn miner_uses_limit(id: &str, seed: &str, uses: i32) {
     assert_eq!(miner_mined(&s).len(), uses as usize + 1);
 }
 
-/// R1841000: once a turn, then cooling down, then back.
 pub(crate) fn miner_cooldown(id: &str, seed: &str) {
     let mut s = miner_board(id, &format!("{seed}-cooldown"), false);
     s.activate(id, miner_dig());
@@ -834,7 +773,6 @@ pub(crate) fn miner_cooldown(id: &str, seed: &str) {
     assert_eq!(miner_mined(&s).len(), 2);
 }
 
-/// R1086, R1872000: equipped onto a Unit, the host takes the Activate.
 pub(crate) fn miner_equip(id: &str, seed: &str) {
     let mut s = weapon_board(
         &format!("{seed}-equip"),
@@ -849,11 +787,10 @@ pub(crate) fn miner_equip(id: &str, seed: &str) {
     assert_eq!(miner_mined(&s).len(), 1);
 }
 
-/// R5382003: how many seeds `miner_lucky_keeps_the_rarer` rolls on.
 const MINER_LUCK_SEEDS: usize = 40;
 
-/// R5382003: a Miner printing Lucky rolls again and keeps the rarer Resource: over `MINER_LUCK_SEEDS` seeds it
-/// gains fewer Commons than the same Miner under `kept`, its script before issue #5382, which rolled once.
+/// R5382003: a Miner printing Lucky rolls again and keeps the rarer Resource: over `MINER_LUCK_SEEDS`
+/// seeds it gains fewer Commons than `kept`, which rolled once.
 pub(crate) fn miner_lucky_keeps_the_rarer(id: &str, seed: &str, kept: fn() -> jackioh_engine::CardScripts) {
     let common = |s: &Scenario| {
         miner_mined(s)
@@ -879,7 +816,6 @@ pub(crate) fn miner_lucky_keeps_the_rarer(id: &str, seed: &str, kept: fn() -> ja
     assert!(lucky < plain, "{id}: {lucky} Commons with Lucky, {plain} without");
 }
 
-/// The Radiant face's Resource is Radiant.
 pub(crate) fn miner_radiant_gain(id: &str, seed: &str) {
     let mut s = miner_board(id, &format!("{seed}-radiant"), true);
     s.activate(id, miner_dig());
@@ -888,7 +824,7 @@ pub(crate) fn miner_radiant_gain(id: &str, seed: &str) {
     assert!(in_hand[0].radiant);
 }
 
-/// The Asteroid on p1's field, `radiant` or not, a Twisting Nether and a filler in hand.
+/// The Asteroid on p1's field with a Twisting Nether and a filler in hand.
 pub(crate) fn asteroid_node(id: &str, radiant: bool) -> Scenario {
     scenario(json!({
         "p1": {
@@ -900,7 +836,6 @@ pub(crate) fn asteroid_node(id: &str, radiant: bool) -> Scenario {
     }))
 }
 
-/// Its Activate.
 pub(crate) fn asteroid_mine(id: &str, s: &mut Scenario) {
     s.activate(id, json!({ "ability": "mine" }));
 }
@@ -916,8 +851,8 @@ pub(crate) fn asteroid_activate_pays(id: &str, self_damage: i32, resources: usiz
     assert!(in_hand.iter().all(|card| !card.radiant));
 }
 
-/// Any other death pays too; an exile or a Bounce nothing. Here: destroyed by Twisting Nether,
-/// and in combat against an Indestructible.
+/// Any other death pays too, an exile or Bounce nothing: here Twisting Nether, and combat against an
+/// Indestructible.
 pub(crate) fn asteroid_death_pays(id: &str, resources: usize) {
     let mut s = asteroid_node(id, false);
     s.play(NETHER, json!({}));
@@ -940,7 +875,6 @@ pub(crate) fn asteroid_death_pays(id: &str, resources: usize) {
     assert!(resources_in_hand(&s, PlayerId::P2).is_empty());
 }
 
-/// Can't attack, and Can't switch: it never attacks and never changes position.
 pub(crate) fn asteroid_never_attacks(id: &str) {
     let mut s = asteroid_node(id, false);
     s.expect_refused(|s| s.attack(id, "hero"));
@@ -949,7 +883,6 @@ pub(crate) fn asteroid_never_attacks(id: &str) {
     s.expect_refused(|s| s.attack(id, &target));
 }
 
-/// `resources` and `selfDamage` read through `param` (R386).
 pub(crate) fn asteroid_params(id: &str) {
     let mut s = asteroid_node(id, false);
     set_param(s.card_mut(id), "resources", 3);
@@ -959,7 +892,6 @@ pub(crate) fn asteroid_params(id: &str) {
     assert_eq!(resources_in_hand(&s, PlayerId::P1).len(), 3);
 }
 
-/// The Radiant face's Activate is the tribute alone, and its Resources are Radiant.
 pub(crate) fn asteroid_radiant(id: &str, resources: usize) {
     let mut s = asteroid_node(id, true);
     asteroid_mine(id, &mut s);
@@ -970,9 +902,9 @@ pub(crate) fn asteroid_radiant(id: &str, resources: usize) {
     assert!(in_hand.iter().all(|card| card.radiant));
 }
 
-/// R2476000, R1855002: with no rider it previews nothing; with an Anomaly board's rider it names
-/// the pool after "random Stinkyscape Resource" (Radiant: "random Radiant Stinkyscape Resource"),
-/// to both seats, and its Death's Resources come from that pool alone.
+/// R2476000, R1855002: no rider previews nothing; an Anomaly board's rider names the pool after
+/// "random Stinkyscape Resource" (Radiant: "random Radiant Stinkyscape Resource"), to both seats, and
+/// its Death's Resources come from that pool alone.
 pub(crate) fn asteroid_rider_pool(id: &str) {
     for radiant in [false, true] {
         let mut s = asteroid_node(id, radiant);
@@ -1004,8 +936,7 @@ pub(crate) fn asteroid_rider_pool(id: &str) {
     }
 }
 
-/// The single-summon cores' setup (Drone Cores II and V): `core` in hand, `radiant` or not, over
-/// `field`; played.
+/// Setup of the single-summon cores (Drone Cores II and V): `core` in hand over `field`; played.
 pub(crate) fn drone_single_cast(core: &str, seed: &str, radiant: bool, field: Value) -> Scenario {
     let mut s = scenario(json!({
         "seed": seed,
@@ -1016,14 +947,12 @@ pub(crate) fn drone_single_cast(core: &str, seed: &str, radiant: bool, field: Va
     s
 }
 
-/// p1's unit row, each lane the def id and Radiant flag there, if any.
 pub(crate) fn drone_unit_row(s: &Scenario) -> Vec<Option<(String, bool)>> {
     (1..=5)
         .map(|lane| s.unit(PlayerId::P1, lane).map(|unit| (unit.def_id, unit.radiant)))
         .collect()
 }
 
-/// p1's backrow, the same way.
 pub(crate) fn drone_backrow_row(s: &Scenario) -> Vec<Option<(String, bool)>> {
     (1..=5)
         .map(|lane| {
@@ -1033,13 +962,10 @@ pub(crate) fn drone_backrow_row(s: &Scenario) -> Vec<Option<(String, bool)>> {
         .collect()
 }
 
-/// A `token` summon, `radiant` or not, as the row helpers read it.
 pub(crate) fn drone_cell(token: &str, radiant: bool) -> Option<(String, bool)> {
     Some((token.to_string(), radiant))
 }
 
-/// The multi-summon cores' setup (Drone Cores III, IV and VI): `core` in hand, `radiant` or not,
-/// over `field`.
 pub(crate) fn drone_multi_setup(core: &str, seed: &str, radiant: bool, field: Value) -> Scenario {
     scenario(json!({
         "seed": seed,
@@ -1048,7 +974,6 @@ pub(crate) fn drone_multi_setup(core: &str, seed: &str, radiant: bool, field: Va
     }))
 }
 
-/// p1 holds one `core` in hand and one in the deck, `mana` unspent as its turn ends.
 pub(crate) fn drone_floating(core: &str, mana: i32, radiant: bool) -> (Scenario, String, String) {
     let s = scenario(json!({
         "p1": {
@@ -1073,7 +998,6 @@ pub(crate) fn drone_floating(core: &str, mana: i32, radiant: bool) -> (Scenario,
     (s, hand, deck)
 }
 
-/// The price a play of `id` reads.
 pub(crate) fn drone_price_of(s: &Scenario, id: &str) -> i32 {
     effective_cost(s.state(), s.card(id), CostOptions::default())
 }
@@ -1089,7 +1013,6 @@ pub(crate) fn drone_float_two_less(core: &str, printed: i32) {
     }
 }
 
-/// R1563000: the opponent's Float lowers nothing.
 pub(crate) fn drone_float_opponent(core: &str, printed: i32) {
     let (mut s, hand, _) = drone_floating(core, 0, false);
     s.end_turn();
@@ -1102,7 +1025,6 @@ pub(crate) fn drone_float_opponent(core: &str, printed: i32) {
 
 // R4334000: a piece in a launched Starship, on the face it fused on.
 
-/// A durable enemy that strikes nothing back: every piece's victim and neighbour in a Starship.
 pub(crate) const DURABLE: &str = "stand-in (1) 0/40";
 
 /// p1's launched Starship, built from one `id` that died `radiant` or not in lane 1 (R1852000,
@@ -1118,7 +1040,6 @@ pub(crate) fn piece_ship(id: &str, seed: &str, radiant: bool, p1: Value, p2: Val
     (s, ship)
 }
 
-/// The declared number `key` the card `id` shows (`CardView.params`, `params_view`).
 pub(crate) fn shown_number(s: &Scenario, id: &str, key: &str) -> Option<i32> {
     params_view(s.state(), s.card(id)).and_then(|numbers| numbers.get(key).copied())
 }
@@ -1142,8 +1063,7 @@ fn ship_fires(
     (hits(s.last_events()), lanes, shown_number(&s, &ship, "damage"))
 }
 
-/// R4334000: a Starship's Beam hits the chosen Unit and each Unit beside it for `amount`, the number
-/// its card shows.
+/// R4334000: a Starship's Beam hits the chosen Unit and each neighbour for `amount`, its card's number.
 pub(crate) fn beam_ship_cleaves(id: &str, seed: &str, radiant: bool, amount: i32) {
     let (hit, lanes, shown) = ship_fires(id, seed, radiant, "beam");
     let expected: Vec<(String, i32)> = [&lanes[1], &lanes[0], &lanes[2]]
@@ -1154,8 +1074,7 @@ pub(crate) fn beam_ship_cleaves(id: &str, seed: &str, radiant: bool, amount: i32
     assert_eq!(shown, Some(amount), "radiant {radiant}");
 }
 
-/// R4334000: a Starship's Repeater or Cannon hits the chosen Unit alone for `amount`, the number its
-/// card shows.
+/// R4334000: a Starship's Repeater or Cannon hits the chosen Unit alone for `amount`, its card's number.
 pub(crate) fn shot_ship_hits(id: &str, seed: &str, ability: &str, radiant: bool, amount: i32) {
     let (hit, lanes, shown) = ship_fires(id, seed, radiant, ability);
     assert_eq!(hit, vec![(lanes[1].clone(), amount)], "radiant {radiant}");

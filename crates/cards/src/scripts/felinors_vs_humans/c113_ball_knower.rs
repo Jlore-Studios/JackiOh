@@ -1,27 +1,16 @@
-//! SPEC §8.14 FvH #113 Ball Knower ((1) Unit, Human, Epic, 1/1 → 2/2), a card of the Felinors vs Humans
-//! set (R5235000).
-//!   Base:    "Cry: Discover a Unit, one of them from the past. If you pick that one, this gains
-//!            +{buff}/+{buff}." (3)
-//!   Radiant: "Cry: Discover a Radiant Unit, one of them from the past. If you pick that one, this gains
-//!            +{buff}/+{buff}." (6)
-//!
-//! Cry (R1): `discover_from_catalog` of the non-token Units of the sets that ship with `past_options` 1
-//! (R5239008): one of the three options is a past Unit version (R3538002), the offer keyed by place so the
-//! other seat is not told which, each shown as its card and never labelled. The resume reads the pick with
-//! `discovered_card` and `add_to_hand`s it, Radiant on the Radiant face (a past id adds as R3538004's do);
-//! the pick always reaches the hand (the designer's note for the AI), and a past pick also `buff`s this
-//! +`buff`/+`buff` (R5261004). With no past Unit in the catalog the three options are current ones. Built
-//! by S11 (#5261).
+//! SPEC §8.14 FvH #113 Ball Knower (R5235000, R5239008, R5261004, §10.6).
+//! Cry (R1): `discover_from_catalog` of the non-token Units with `past_options` 1: one of the three options
+//! is a past Unit version (R3538002), the offer keyed by place so the other seat is not told which. The
+//! resume reads the pick with `discovered_card` and `add_to_hand`s it, Radiant on the Radiant face (R3538004);
+//! a past pick also `buff`s this. With no past Unit in the catalog the options are current ones.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-113";
 
-/// The resume step the Discover's answer re-enters (§10.6).
 const PICKED: &str = "ball-knower-pick";
 
-/// "One of them from the past" (R5239008).
 const PAST_OPTIONS: i32 = 1;
 
 fn knower(radiant: bool) -> Script {
@@ -90,7 +79,6 @@ mod tests {
         s
     }
 
-    /// The cards behind the open offer's places, in order (R5239008's resume data).
     fn offer_cards(s: &Scenario) -> Vec<String> {
         let pending = must(s.state().pending.clone(), "an open Discover");
         assert_eq!(pending.kind, PromptKind::Discover);
@@ -102,7 +90,6 @@ mod tests {
             .collect()
     }
 
-    /// The place of the offer whose card is (or is not) a past version.
     fn place_of(s: &Scenario, past: bool) -> (String, String) {
         let cards = offer_cards(s);
         let at = must(

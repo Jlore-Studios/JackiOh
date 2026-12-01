@@ -1,10 +1,9 @@
 //! FvH #68 Closeted Commentator (SPEC §8.14 row 68; R3536001, R177, R3536000, R3536003, R923, R963).
-//! "Evolves when" (R3536001). Base: the card's own trigger on `transformed`, any card of either side in
-//! any zone while it stands on the field (a hidden zone's transform shows only that it happened, R177),
-//! as IA #112's. Radiant ("Evolve IMMEDIATELY"): an always-true `evolves_when`, so it evolves at the
-//! first settled state check after it enters, played or summoned. It evolves once (R3536000), the
-//! multiplier as ever (R3536003). Evolve: `grant_tag` Felinor on itself (R923) and `allure_enemy_units`,
-//! each enemy stolen at its controller's next turn start, or destroyed with no room (R963).
+//! "Evolves when" (R3536001). Base: its own trigger on `transformed`, any card of either side in any zone
+//! while it stands (a hidden zone's transform shows only that it happened, R177), as IA #112's. Radiant: an
+//! always-true `evolves_when`, so it evolves at the first settled state check after it enters. Once
+//! (R3536000), multiplier as ever (R3536003). Evolve: `grant_tag` Felinor on itself (R923) and
+//! `allure_enemy_units`, each enemy stolen at its controller's next turn start, or destroyed with no room (R963).
 
 use jackioh_engine::prelude::*;
 
@@ -49,7 +48,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #68 Closeted Commentator — SPEC §8.14 row 68.
 #[cfg(test)]
 mod tests {
     use super::*;

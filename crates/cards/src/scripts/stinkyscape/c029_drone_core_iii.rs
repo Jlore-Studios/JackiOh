@@ -1,17 +1,13 @@
-//! S #29 Drone Core III (SPEC §8.10 row 29): (2) Spell, Drone Core, Common, a card of the
-//! Stinkyscape set.
-//!   Base:    "Summon {interceptors|Drone Interceptor|Drone Interceptors}." — interceptors 2
-//!   Radiant: "Summon {interceptors|Radiant Drone Interceptor|Radiant Drone Interceptors}." — interceptors 2
-//! Engine: one summon per Interceptor, each into the caster's leftmost open unit zone in turn (R64), no Cry
-//!   (R1), and once the unit row is full into the leftmost open backrow zone, where it stands (R2248000),
-//!   as many as fit; the count is the declared `interceptors` (R386), C #13 Boots' loop. Each
-//!   Interceptor draws its own combat keyword as it arrives (R781004). Radiant: summoned Radiant.
+//! S #29 Drone Core III (SPEC §8.10 row 29, R2248000).
+//! One summon per Interceptor, each into the leftmost open unit zone in turn (R64), no Cry (R1), then the
+//! leftmost open backrow zone once the unit row is full (R2248000), as many as fit; the count is the
+//! declared `interceptors` (R386), C #13 Boots' loop. Each draws its own combat keyword as it arrives (R781004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-029";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
+/// The Drone Interceptor token.
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
 fn face(radiant: bool) -> Script {
@@ -32,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #29 Drone Core III — SPEC §8.10 row 29, BUILD M12 row S 29 (R2248000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

@@ -1,18 +1,8 @@
-//! SPEC §8.14 FvH #195 Plagiarized: Phoenix Protocol, a frozen copy of IA #115 Phoenix Protocol (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Phoenix Protocol`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #115: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #115 Phoenix Protocol ((4) Unit, Epic, 7/7 → 14/14), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reborn\nCry: Give your other Units Reborn."
-//!   Radiant: "Reborn\nCry: Give your other Units Reborn and Divine Shield."
-//!
-//! IA #9 Heavy Lifter mk2's shape over its own side's Units but itself (`cards_in_scope` with
-//! `excludeSelf`): a granted Reborn on each, lasting while it stays in every zone (R78). The
-//! Radiant face grants Divine Shield too. Its own Reborn is the catalog's.
+//! SPEC §8.14 FvH #195 Plagiarized: Phoenix Protocol, a frozen copy of IA #115 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! IA #9 Heavy Lifter mk2's shape over its own side's Units but itself (`cards_in_scope` with `excludeSelf`):
+//! a granted Reborn on each, lasting while it stays in every zone (R78). The Radiant face grants Divine
+//! Shield too.
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::prelude::*;
@@ -57,8 +47,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #195 Plagiarized: Phoenix Protocol — SPEC §8.14 row 195; IA #115's tests (SPEC §8.13 row 115), on this
-// card.
+// IA #115's tests, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

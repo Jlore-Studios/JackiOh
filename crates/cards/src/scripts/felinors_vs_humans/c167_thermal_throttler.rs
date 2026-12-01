@@ -1,20 +1,9 @@
-//! SPEC §8.14 FvH #167 Plagiarized: Thermal Throttler, a frozen copy of IA #71 Thermal Throttler (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Thermal Throttler`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #71: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #71 Thermal Throttler ((2) Unit, Legendary, 3/6 → 6/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Start of turn: Gain {mana} mana this turn for each {health} Health your hero is missing." (mana 1, health 10)
-//!   Radiant: "Start of turn: Gain {mana} mana this turn for each {health} Health your hero is missing." (mana 1, health 5)
-//!
-//! Core #6 Mana Well's shape with a count: at its controller's start of turn (§2.2, §6.2, R68) the
-//! declared `mana` for each declared `health` its hero is missing — missing from the hero's
-//! starting health (R290, a handicap's `heroHealth`, R4587004; a Duos seat's own HP at setup,
-//! R4831000), floored at 0, so a hero above its
-//! start gives nothing. The gain is this turn's mana (`gain_mana`, §2.3).
+//! SPEC §8.14 FvH #167 Plagiarized: Thermal Throttler, a frozen copy of IA #71 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! Core #6 Mana Well's shape with a count: at its controller's start of turn (§2.2, §6.2, R68), the declared
+//! `mana` per declared `health` the hero is missing from its starting health (R290; a handicap's
+//! `heroHealth`, R4587004; a Duos seat's own HP, R4831000), floored at 0. The gain is this turn's mana
+//! (`gain_mana`, §2.3).
 
 use jackioh_engine::prelude::*;
 
@@ -40,8 +29,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #167 Plagiarized: Thermal Throttler — SPEC §8.14 row 167; IA #71's tests (SPEC §8.13 row 71, R4587004),
-// on this card.
+// IA #71's tests (R4587004), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

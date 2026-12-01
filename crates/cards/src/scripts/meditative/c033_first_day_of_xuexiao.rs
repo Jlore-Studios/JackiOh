@@ -1,14 +1,12 @@
 //! M #33 First Day of 学校 (SPEC §8.8 row 33; R387, R673, R767000).
-//! The `chinese` rider (ME-CN) is set before the card moves, as the Radiant rider is, so a card the hand cap
-//! burns is Chinese in its graveyard too. The pool never holds this card (R387), and R673 applies. The
-//! printed text never says Chinese, as the designer asked. `script_v0_6_5b` keeps the ({discount}) less per
-//! card for replays through v0.6.5b (R767000).
+//! The `chinese` rider (ME-CN) is set before the card moves, so a card the hand cap burns is Chinese in its
+//! graveyard too. The pool never holds this card (R387); R673 applies. `script_v0_6_5b` replays through v0.6.5b (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-033";
 
-/// `discounted`: each card also costs `discount` less, as through v0.6.5b.
+/// `discounted`: each card costs `discount` less, as through v0.6.5b.
 fn first_day(radiant: bool, discounted: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -35,15 +33,14 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.6.5b each card it added cost ({discount}) less (issue #3996); `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: replays through v0.6.5b, when each card cost ({discount}) less; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_6_5b() -> CardScripts {
     let base = first_day(false, true);
     let radiant = first_day(true, true);
     CardScripts { base, radiant }
 }
 
-// M #33: random non-token CN cards of any set (R380).
+// Random non-token CN cards of any set (R380).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -104,7 +101,7 @@ mod tests {
             #[test]
             fn a_burned_card_reaches_the_graveyard_chinese_at_its_printed_cost() {
                 crate::register_all();
-                // Nine in hand besides the Spell: the first add fits, the second and third burn.
+                // Nine in hand besides the Spell: the first add fits, the others burn.
                 let mut s = scenario(json!({
                     "seed": "first-day-burn",
                     "p1": {
@@ -144,8 +141,7 @@ mod tests {
                 assert_eq!(new_cards[0].cost_mod, 0);
             }
 
-            /// R767000: through v0.6.5b it added two, each costing ({discount}) less (issue #3996): the
-            /// kept script under v0.6.5b's numbers.
+            /// R767000: the kept script under v0.6.5b's numbers (two cards, each ({discount}) less).
             #[test]
             fn r767000_the_script_kept_for_v0_6_5b_discounts_each_card_it_adds() {
                 let old = |def: &mut CardDef| {

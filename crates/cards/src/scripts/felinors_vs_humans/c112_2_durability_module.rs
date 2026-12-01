@@ -1,21 +1,16 @@
-//! FvH #112.2 Durability Module (SPEC §8.14 row 112.2): (0) Unit, Token (printed Mythic), 0/1 → 0/2, of the
-//! held Felinors vs Humans set. A module FvH #112 Jilliax Deluxe offers and fuses (FV2 #112).
-//!   Base:    "Armor 1"
-//!   Radiant: "Armor 2"
-//! Engine: Armor (§6.1) is catalog data; its name is not the Durability keyword (FV2's Durability X).
+//! FvH #112.2 Durability Module (SPEC §8.14 row 112.2; §6.1).
+//! Armor is catalog data; its name is not the Durability keyword.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-112-2";
 
 pub fn script() -> CardScripts {
-    // Armor 1 (Radiant Armor 2): catalog data only.
     let base = Script::default();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #112.2 Durability Module — SPEC §8.14 row 112.2.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

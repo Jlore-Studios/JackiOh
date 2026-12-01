@@ -101,7 +101,6 @@ mod tests {
         mod base {
             use super::*;
 
-            /// §4.1: it may declare an attack like any Unit.
             #[test]
             fn s4_1_with_3_attack_it_may_declare_an_attack() {
                 let s = support(json!({}), false, json!({}));
@@ -111,7 +110,6 @@ mod tests {
                 ));
             }
 
-            /// Attacked by a 4/4, its Divine Shield takes the hit and it strikes back for 3, leaving the 4/4 at 1.
             #[test]
             fn attacked_its_divine_shield_takes_the_hit_and_it_strikes_back_for_3() {
                 let mut s = scenario(json!({
@@ -146,7 +144,6 @@ mod tests {
                     false,
                     json!({ "field": [{ "def": VANILLA, "lane": 1, "damage": 3 }] }),
                 );
-                // The 3/3 at 1 health: healed 3, but only up to its 3.
                 loser_mut(&mut s).damage = 2;
                 s.end_turn();
                 let first = unit_or_blank(&s, P1, 1);
@@ -167,7 +164,6 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": DECK },
                 }));
                 s.end_turn();
-                // p1's own start of turn follows; no heal came at p2's end.
                 s.expect_health(P1, 20);
             }
 
@@ -180,8 +176,8 @@ mod tests {
                 );
                 let vanilla = s.unit(P1, 1).expect("setup");
                 s.end_turn();
-                // The hero heal fires the trap and is converted, and so is each Unit's heal that turn: the damaged
-                // 4/4 (2 health left) takes 3 and dies, and the Support Loser's own Divine Shield takes its 3.
+                // The hero heal fires the trap and is converted, as is each Unit's heal: the 4/4 (2 left) dies, and the
+                // Support Loser's Divine Shield takes its 3.
                 s.expect_health(P1, 17);
                 s.expect_in_zone(&vanilla, "graveyard");
                 let me = loser(&s);

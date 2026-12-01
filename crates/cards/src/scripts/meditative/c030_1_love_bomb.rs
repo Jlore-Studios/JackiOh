@@ -1,7 +1,6 @@
 //! M #30.1 Love Bomb (SPEC §8.8 row 30.1, §7, §2.4; R40, R58, R70, R413, R635, R748).
-//! Cast on draw, as M #28.1, and the draw repeats: `heal` of `heal` on its caster's hero (§6.3), no cap.
-//! C+ #22 Blood Moon's would-be-healed replacement applies when its controller's enemy casts it (R413).
-//! M #30 and Meditative #67 make this card.
+//! Cast on draw as M #28.1, repeating the draw: `heal` on its caster's hero (§6.3), no cap. C+ #22 Blood Moon's
+//! replacement applies when its controller's enemy casts it (R413).
 
 use jackioh_engine::prelude::*;
 
@@ -24,7 +23,7 @@ fn bomb() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces share the one script: only the declared `heal` differs (7, radiant 14).
+    // Same script: only the declared `heal` differs.
     let base = bomb();
     let radiant = bomb();
     CardScripts { base, radiant }
@@ -88,8 +87,7 @@ mod tests {
             #[test]
             fn an_enemy_blood_moon_turns_it_into_7_pierce_damage() {
                 crate::register_all();
-                // p1 holds Blood Moon face-down; p2 draws the bomb on p2's turn, so the cast is
-                // p2's and the Moon's replacement (its controller's enemy healing) applies.
+                // p1's face-down Blood Moon; the bomb drawn on p2's turn is p2's cast, so the replacement applies.
                 let mut s = scenario(json!({
                     "seed": "bomb-moon",
                     "p1": {

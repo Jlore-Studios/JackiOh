@@ -1,20 +1,15 @@
-//! #85 Unlicensed Experimentation (SPEC §8.4 row 85): Trap, cost 1, Legendary.
-//!   Base:    "When the opponent plays a permanent whose type matches one you control: Fuse it onto
-//!             a random permanent of yours of that type"
-//!   Radiant: "Onto every such permanent": only the targets change (§8 Conventions); R77 fuses the
-//!            played permanent onto each matching permanent separately, one fusion at a time.
-//!
-//! ARMING vs FIRING (R61): what must leave the trap armed and face-down lives in `when`, never in
-//! `run`, whose empty list means "fired for nothing". An Immutable permanent of yours still counts in
-//! `when` but `run` never picks it (R23); a Dormant card matches nothing in either, so a Dormant-only
-//! match leaves the trap armed (R4424000). EVENT: `CardResolved` (§10.5 step 7, R17, R70), not
-//! `CardPlayed` (#41 Sheepish's moment): the trap fires after the played permanent's Cry.
+//! #85 Unlicensed Experimentation (SPEC §8.4 row 85, §8).
+//! ARMING vs FIRING (R61): what leaves the trap armed and face-down lives in `when`, never in `run`, whose
+//! empty list means "fired for nothing". An Immutable permanent still counts in `when` but `run` never
+//! picks it (R23); a Dormant card matches nothing in either (R4424000). R77 fuses onto each matching
+//! permanent separately (Radiant). EVENT: `CardResolved` (§10.5 step 7, R17, R70), not `CardPlayed`: the
+//! trap fires after the played permanent's Cry.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-085";
 
-/// R61 and §5.1: "Field Trap counts as Trap", in both directions, so both read as one key.
+/// R61, §5.1: Field Trap counts as Trap, both ways.
 fn type_key(type_: CardType) -> CardType {
     if type_ == CardType::FieldTrap {
         CardType::Trap
@@ -23,9 +18,8 @@ fn type_key(type_: CardType) -> CardType {
     }
 }
 
-/// The permanent this play put on the opponent's field and the type its play counts as (R783005: a
-/// card set by its Cloaked is the Trap it was set as), or `None` when the event is not one this trap
-/// answers.
+/// The permanent this play put on the opponent's field and the type it counts as (R783005: a card set by
+/// its Cloaked is the Trap it was set as), or `None` when the event is not one this trap answers.
 fn played_permanent(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(CardInstance, CardType)> {
     let GameEvent::CardResolved {
         player,
@@ -36,13 +30,12 @@ fn played_permanent(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(CardI
     else {
         return None;
     };
-    // §8: "the opponent plays". A trap never answers its own controller's play, and a card cast on
-    // draw is no play (R2179002).
+    // §8: a trap never answers its controller's play; a card cast on draw is no play (R2179002).
     if *player == ctx.controller || cast_on_draw_event(event) {
         return None;
     }
-    // R61: "played permanents only". Step 7 read this as it landed, so no board check is needed (a
-    // Spell, a Unit an earlier trap took, R138's cast permanent that found no zone).
+    // R61: played permanents only. Step 7 read this as it landed (not a Spell, a Unit an earlier trap took,
+    // or R138's cast permanent that found no zone).
     if !*permanent {
         return None;
     }
@@ -50,17 +43,15 @@ fn played_permanent(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(CardI
     let card = find_instance(ctx.state, instance_id)?;
 
     let played = def_of(Some(&*ctx.state), &card.def_id);
-    // R61: "tokens … never set it off", including a token card played from a hand.
     if played.token || played.tags.contains(&Tag::Token) {
         return None;
     }
     Some((card.clone(), played_type_of(&*ctx.state, event)?))
 }
 
-/// "a permanent of yours of that type" (§8): never the firing trap (R61), a card dormant under a Stack
-/// (R13), a Dormant card (R4424000), or the played card: #52 Silly Silas rotated onto this side (§3.1)
-/// would be fused onto himself, which `fuse` refuses, spending the trap although another match was
-/// there. Left out of both, the trap stays armed when he is the only match (R99).
+/// §8: never the firing trap (R61), a card dormant under a Stack (R13), a Dormant card (R4424000), or the
+/// played card: #52 Silly Silas rotated onto this side (§3.1) would fuse onto himself, which `fuse`
+/// refuses, spending the trap though another match existed (R99).
 fn matching_permanents(
     ctx: &EffectContext<'_>,
     type_: CardType,
@@ -79,7 +70,6 @@ fn matching_permanents(
                     if Some(&card.id) == self_id.as_ref() || card.id == played.id {
                         return None;
                     }
-                    // R4424000: no effect reaches a Dormant card, so it matches nothing.
                     if !kept && is_slumbering(card) {
                         return None;
                     }
@@ -94,7 +84,6 @@ fn matching_permanents(
         .collect()
 }
 
-/// `on_all` is the radiant face: R77's "onto each matching permanent separately".
 fn experimentation(on_all: bool, kept: bool) -> TrapTrigger {
     TriggerDef::new(
         if on_all {
@@ -111,22 +100,19 @@ fn experimentation(on_all: bool, kept: bool) -> TrapTrigger {
                 return vec![];
             };
 
-            // R23: "Immutable permanents are never chosen" as the Fuse target.
             let target_ids: Vec<String> = matching_permanents(ctx, type_, &played, kept)
                 .into_iter()
                 .filter(|card| !is_immutable(ctx.state, card))
                 .map(|card| card.id)
                 .collect();
 
-            // R61: with no legal target the trap fires, is consumed (a Trap goes to its owner's
-            // graveyard, §3.2) and does nothing, and the played permanent stays: an empty effect list.
+            // R61: no legal target: the trap fires, is consumed (§3.2) and does nothing.
             if target_ids.is_empty() {
                 return vec![];
             }
 
-            // R77, §6.3: one fusion per target. One effect names all the targets because after the first
-            // fusion the played card is gone and no id reaches it; the base face's random pick is
-            // `ctx.rng` inside that effect, so the draw stays in the reducer (§9.3, §10.7).
+            // R77, §6.3: one effect names all targets, as after the first fusion the played card is gone;
+            // the base face's random pick is `ctx.rng` inside it (§9.3, §10.7).
             let pick = if on_all { "all" } else { "random" };
             vec![fuse_cards(json_as(json!({
                 "instanceIds": [played.id],
@@ -142,15 +128,12 @@ fn experimentation(on_all: bool, kept: bool) -> TrapTrigger {
         let Some((played, type_)) = played_permanent(ctx, event) else {
             return false;
         };
-        // §8: "whose type matches one you control". R61 counts an Immutable permanent of yours here,
-        // so the trap fires and is consumed even though nothing can be fused onto it.
         !matching_permanents(ctx, type_, &played, kept).is_empty()
     })
 }
 
 /// R662: armed while a permanent of its controller's, other than this trap, could take a Fuse (not
-/// Immutable, R23). Which type the opponent plays is theirs to choose, so the glow only says the Fuse
-/// has somewhere to land, the same on both faces; R61 still fires the trap on an Immutable match alone.
+/// Immutable, R23); the type played is the opponent's choice, so the glow is the same on both faces.
 fn condition_met() -> ConditionHook {
     condition_hook(|ctx| {
         ctx.zone == ConditionZone::Field
@@ -173,8 +156,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.6.9l a Dormant card matched in `when` and `run` (issue #4424); `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: through v0.6.9l a Dormant card matched in `when` and `run`.
 pub fn script_v0_6_9l() -> CardScripts {
     let condition_met = condition_met();
     let base = Script {
@@ -190,9 +172,7 @@ pub fn script_v0_6_9l() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #85 Unlicensed Experimentation — SPEC §8.4 row 85, BUILD M4-T4 row 85. Every test puts the trap
-// face-down in p1's backrow lane 3 with p2 active: a Trap answers the OPPONENT's action (§10.3). The
-// "arming" tests are R99's proof: an event the trap must ignore leaves it on the field, face-down.
+// #85: the trap is face-down in p1's backrow lane 3, p2 active (a Trap answers the OPPONENT, §10.3).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -209,7 +189,7 @@ mod tests {
     const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
     const MR_VANILLA: &str = "core-008"; // Mr. Vanilla: no text
 
-    /// A Radiant #19 Midrange Menace: an 18/18 with Taunt and Immutable (§8.1 row 19).
+    /// A Radiant #19 Midrange Menace: 18/18, Taunt, Immutable (§8.1 row 19).
     fn immutable() -> Value {
         json!({ "def": "core-019", "radiant": true })
     }
@@ -223,7 +203,6 @@ mod tests {
 
     use crate::js;
 
-    /// Issue #3136: it costs (3), from (2), on both faces.
     #[test]
     fn issue_3136_costs_3_refused_with_2_mana_on_both_faces() {
         for radiant in [false, true] {
@@ -232,7 +211,6 @@ mod tests {
         }
     }
 
-    /// The trap as it sits in play: face-down in lane 3, so lanes 1 and 2 are free for the board.
     fn armed(radiant: bool) -> Value {
         let mut entry = json!({ "def": TRAP, "lane": 3 });
         if radiant {
@@ -245,7 +223,7 @@ mod tests {
         s.events().iter().filter(|event| event.event_type() == type_).count()
     }
 
-    /// A trap that declined the event is still there and still hidden (§5.1, R33).
+    /// A declined event leaves the trap there and hidden (§5.1, R33).
     fn expect_still_armed(s: &Scenario) {
         assert_eq!(count_of(s, GameEventType::TrapFired), 0);
         let trap = s.backrow(P1, 3);
@@ -266,7 +244,6 @@ mod tests {
             .unwrap_or_else(|| panic!("{player} has no {def_id} in hand"))
     }
 
-    /// The index of the first matching event, -1 when none matches.
     fn index_of_event(s: &Scenario, matching: impl Fn(&GameEvent) -> bool) -> isize {
         s.events()
             .iter()
@@ -304,8 +281,7 @@ mod tests {
             expect_still_armed(&s);
         }
 
-        /// R783005: a Unit set face-down by its Cloaked is a Field Trap play, no Unit played: a Unit of
-        /// yours is no match for it.
+        /// R783005: a Unit set face-down by its Cloaked is a Field Trap play, no Unit played.
         #[test]
         fn r783005_a_unit_set_face_down_by_its_cloaked_is_no_unit_play_and_leaves_it_armed() {
             let mut s = scenario(json!({
@@ -360,8 +336,7 @@ mod tests {
             expect_still_armed(&s);
         }
 
-        /// R1177000: a token fused with a real card is a real card (R102's `token`: every ingredient a
-        /// token) without the Token tag, so the opponent's play of one sets the trap off.
+        /// R1177000: a token fused with a real card is a real card (R102's `token`) without the Token tag.
         #[test]
         fn r1177000_r61_a_token_fused_with_a_real_card_is_a_real_card_whose_play_sets_it_off() {
             let mut s = scenario(json!({
@@ -369,7 +344,6 @@ mod tests {
                 "p1": { "backrow": [armed(false)], "field": [TIMMY] },
                 "p2": { "hand": [STOCKPILE] },
             }));
-            // A Rush Token and Mr. Vanilla fused into p2's hand, as Craft a Card fuses (R77).
             let mut events: Vec<GameEvent> = vec![];
             let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
             let fused = {
@@ -422,7 +396,6 @@ mod tests {
                     "backrow": [armed(false)],
                     "field": [{ "def": "stinkyscape-017", "slumber": { "turns": 2 } }],
                 },
-                // R82: core-010 is always playable, so the turn never auto-ends under the assertions.
                 "p2": { "hand": [BIG_UNIT, STOCKPILE, "core-010"] },
             }));
 
@@ -454,17 +427,15 @@ mod tests {
 
             s.expect_events(json!(["cardPlayed", "trapFired", "fused"]));
             s.expect_in_zone(&trap, "graveyard");
-            // R77: the target instance is kept, with its damage and its position.
             s.expect_stats(&mine, json!({ "attack": 10, "maxHealth": 10, "health": 9 }));
             assert_eq!(s.card(&mine).id, mine.id);
             assert_eq!(s.card(&mine).position, Some(Position::Def));
-            // R102: the capped sum of the printed costs, min(1 + 4, 4).
             let fused_def = s.card(&mine).def_id.clone();
             assert_eq!(
                 s.state().transient_defs.get(&fused_def).map(|def| js(&def.cost)),
                 Some(json!(4))
             );
-            // R102/R86: the consumed ingredient ceases to exist — no graveyard, no Death, no counter.
+            // R102/R86: the consumed ingredient ceases to exist.
             s.expect_in_zone(&played, "gone");
             assert!(s.pile(P2, "graveyard").is_empty());
             assert_eq!(count_of(&s, GameEventType::Destroyed), 0);
@@ -532,8 +503,7 @@ mod tests {
                     "backrow": [armed(false)],
                     "field": [{ "def": "stinkyscape-017", "slumber": { "turns": 2 } }, TIMMY],
                 },
-                // R82: core-010 is always playable, so the consumed play never auto-ends p2's turn
-                // and ticks the Smith.
+                // R82: core-010 is always playable, so the consumed play never auto-ends p2's turn.
                 "p2": { "hand": [BIG_UNIT, STOCKPILE, "core-010"] },
             }));
             let smith = s.unit(P1, 1).expect("the Smith");
@@ -554,7 +524,6 @@ mod tests {
         fn r61_field_trap_counts_as_trap_and_the_result_is_promoted_to_field_trap_r77() {
             let mut s = scenario(json!({
                 "active": "p2",
-                // My Pawn watches `attackDeclared`, so it is a Trap of p1's that this play cannot wake.
                 "p1": { "backrow": [{ "def": MY_PAWN, "lane": 1 }, armed(false)] },
                 "p2": { "hand": [INTERN, STOCKPILE] },
             }));
@@ -572,8 +541,7 @@ mod tests {
             s.expect_in_zone(&played, "gone");
         }
 
-        /// R783005: a Unit set face-down by its Cloaked is a Field Trap play, so it is fused onto a Trap of
-        /// yours, as any Trap play is (R61: Field Trap counts as Trap).
+        /// R783005: a Unit set face-down by its Cloaked is a Field Trap play (R61: counts as Trap).
         #[test]
         fn r783005_a_unit_set_face_down_by_its_cloaked_is_a_trap_play_fused_onto_your_trap() {
             let mut s = scenario(json!({
@@ -620,7 +588,7 @@ mod tests {
 
             s.play(MR_TOKEN, json!({ "zone": 1 }));
 
-            // #15's Cry summons a Rush Token for p2. R17 puts this trap at §10.5 step 7, after that.
+            // R17 puts this trap at §10.5 step 7, after #15's Cry.
             let cry = index_of_event(
                 &s,
                 |event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == RUSH_TOKEN),
@@ -709,8 +677,7 @@ mod tests {
                     "backrow": [armed(true)],
                     "field": [{ "def": "stinkyscape-017", "slumber": { "turns": 2 } }, TIMMY],
                 },
-                // R82: core-010 is always playable, so the consumed play never auto-ends p2's turn
-                // and ticks the Smith.
+                // R82: core-010 is always playable, so the turn never auto-ends.
                 "p2": { "hand": [BIG_UNIT, STOCKPILE, "core-010"] },
             }));
             let smith = s.unit(P1, 1).expect("the Smith");
@@ -786,7 +753,6 @@ mod tests {
             }));
             assert!(!backrow_glows(&s, 1, P1));
 
-            // R61: it still fires and is consumed, and the Unit stays where it landed.
             s.play(VANILLA, json!({}));
             assert_eq!(s.unit(P2, 1).map(|card| card.def_id.clone()), Some(VANILLA.to_string()));
         }

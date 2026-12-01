@@ -1,18 +1,7 @@
-//! SPEC §8.14 FvH #169 Plagiarized: DDoS, a frozen copy of IA #136 DDoS (R2195003, FV4), a card of the held
-//! Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: DDoS`, tagged Plagiarized only, and a token it makes stays the IA token. Its change from IA
-//! #136: it costs (2), from (3). The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #136 DDoS ((3) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Freeze every enemy Unit."
-//!   Radiant: "Freeze every enemy Unit and deal {damage} damage to them."
-//!
-//! S #1 Freeze Ray's Radiant shape: `freezeAll` over the enemy's Units (§6.3 Freeze, R1174000);
-//! on the Radiant face the same Units then take the card's declared `damage` (M+ T-AI-3's shape,
-//! §6.3 Damage).
+//! SPEC §8.14 FvH #169 Plagiarized: DDoS, a frozen copy of IA #136 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! S #1 Freeze Ray's Radiant shape: `freezeAll` over the enemy's Units (§6.3, R1174000); on the Radiant face
+//! the same Units then take the declared `damage` (M+ T-AI-3's shape).
 
 use jackioh_engine::effects::{damage_all, freeze_all};
 use jackioh_engine::prelude::*;
@@ -42,7 +31,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #169 Plagiarized: DDoS — SPEC §8.14 row 169; IA #136's tests (SPEC §8.13 row 136), on this card.
+// IA #136's tests, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

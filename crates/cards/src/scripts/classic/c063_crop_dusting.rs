@@ -1,5 +1,5 @@
 //! C #63 Crop Dusting (SPEC §8.6 row 63; §2.2, §6.3, §5.1; R33, R62, R68, R78, R97, R99, R386, R550).
-//! A Trap whose condition is its controller's start of turn, fired with the start-of-turn triggers (§2.2, R62), once, then the graveyard. Set face-down (R33), it answers `turnStarted` (§5.1, R99) before the turn's draw. Each permanent on both sides, face-down included, gets the placements in R68's order, the firing trap too (R550, R78), unrevealed to players who may not read them (R97). Numbers are `tokens` and `draw` (R386).
+//! A Trap fired at its controller's start of turn with the start-of-turn triggers (§2.2, R62), once, then the graveyard. Set face-down (R33), it answers `turnStarted` (§5.1, R99) before the turn's draw. Each permanent on both sides, face-down included, gets the placements in R68's order, the firing trap too (R550, R78), unrevealed to players who may not read them (R97). Numbers: R386.
 
 use jackioh_engine::effects::{draw, place_plague_each};
 use jackioh_engine::prelude::*;
@@ -34,7 +34,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #63: the C #27 Pestilent Slime case needs C #27's script registered.
+// The C #27 case needs C #27's script registered.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

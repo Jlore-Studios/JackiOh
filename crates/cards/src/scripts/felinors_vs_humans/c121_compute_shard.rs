@@ -1,21 +1,7 @@
-//! SPEC §8.14 FvH #121 Plagiarized: Compute Shard, a frozen copy of IA #194 Compute Shard (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Compute Shard`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #194: its Start of turn is an End of turn: the hook is `end_of_turn`, not `start_of_turn`. The IA
-//! file's notes, as they stood:
-//!
-//! IA #194 Compute Shard (SPEC §8.13 row 194), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Start of turn: The most expensive card in your hand costs ({discount}) less."
-//!   Radiant: "Start of turn: The most expensive card in your hand costs ({discount}) less."
-//!
-//! Engine: a `start_of_turn` hook (its controller's, R68): the dearest hand card by `cost_now`
-//! takes a lasting `costMod` of the declared `discount` (R4593002). Tied dearest cards are drawn
-//! uniformly through the match rng, a single candidate drawing none; at (0) or with an empty
-//! hand, nothing happens. Built by C9 (#4593).
+//! SPEC §8.14 FvH #121 Plagiarized: Compute Shard (R2195003, R4577000, R68, R4593002).
+//! A copy of IA #194 Compute Shard (§8.13) as of the set's founding (FV4), not a re-export. Change: its Start
+//! of turn is an End of turn (`end_of_turn`, not `start_of_turn`). The dearest hand card by `cost_now` takes a
+//! lasting `costMod` of the declared `discount`; ties are drawn through the match rng, one candidate draws none.
 
 use jackioh_engine::effects::set_cost_mod;
 use jackioh_engine::prelude::*;
@@ -24,7 +10,7 @@ pub const ID: &str = "felinorsvshumans-121";
 
 fn shard() -> Script {
     Script {
-        // FV4: IA #194's Start of turn is this card's End of turn (its controller's, R68).
+        // FV4: IA #194's Start of turn is this card's End of turn (R68).
         end_of_turn: Some(hook(|ctx| {
             let hand = zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand);
             let dearest = hand
@@ -39,7 +25,6 @@ fn shard() -> Script {
                 .into_iter()
                 .filter(|card| cost_now(ctx.state, card) == dearest)
                 .collect();
-            // R4593002: one candidate draws no rng.
             let picked = if tied.len() == 1 {
                 tied[0].id.clone()
             } else {
@@ -59,7 +44,7 @@ fn shard() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's (2) is its declared `discount`.
+    // Same script: the Radiant face's (2) is its declared `discount`.
     let radiant = shard();
     CardScripts {
         base: shard(),
@@ -67,8 +52,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #121 Plagiarized: Compute Shard — SPEC §8.14 row 121; IA #194's tests (SPEC §8.13 row 194, R4593002),
-// on this card.
+// FvH #121 — SPEC §8.14 row 121; IA #194's tests (§8.13 row 194, R4593002), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -77,13 +61,12 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
+    const FILLER: &str = "core-005"; // Stockpile: a play always open
     const CHEAP: &str = "stand-in (2) 2/2";
     const DEAR: &str = "stand-in (4) 4/4";
     const DEAR_TWIN: &str = "stand-in (4) 4/5";
     const FREE: &str = "stand-in (0) 1/1";
 
-    /// p1's turn ends once: the Shard's End of turn has run, and no turn of p1's has started.
     fn ended(radiant: bool, hand: Vec<Value>, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

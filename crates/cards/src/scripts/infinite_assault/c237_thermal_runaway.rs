@@ -1,15 +1,6 @@
-//! IA #237 Thermal Runaway (SPEC §8.13 row 237), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Charge. Aura: Your cards cost ({discount}) less. End of turn: Deal {damage} damage to
-//!            each hero." (1, 3)
-//!   Radiant: "Charge. Aura: Your cards cost ({discount}) less. End of turn: Deal {damage} damage to
-//!            the enemy hero." (1, 3)
-//!
-//! Charge is catalog data. The aura discounts its controller's cards, with no floor and no Created
-//! gate. The End of turn hits its controller's hero then the enemy's — Radiant only the enemy's —
-//! so both heroes at 0 is a draw.
-//!
-//! Engine: `costAura`, `damage` on `endOfTurn`. Built by C10 (#4594).
+//! IA #237 Thermal Runaway (SPEC §8.13 row 237, R4577000).
+//! The aura discounts its controller's cards, no floor, no Created gate. The End of turn hits its
+//! controller's hero then the enemy's (Radiant only the enemy's), so both at 0 is a draw.
 
 use jackioh_engine::prelude::*;
 
@@ -54,7 +45,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: runaway(false), radiant: runaway(true) }
 }
 
-// IA #237 Thermal Runaway — SPEC §8.13 row 237.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

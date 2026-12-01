@@ -1,17 +1,13 @@
-//! M #84 Volatility (SPEC §8.8 row 84): (1) Unit, Common, 1/1 → 2/2.
-//!
-//! Base:    "Cry: Buff this.\nBuffs and Nerfs are twice as effective on this."
-//! Radiant: "Cry: Buff this.\nBuffs are three times as effective on this."
-//! Engine: NEW: ME-TUNEMULT (R1160) — a static flag `tuneMultiplier`, read off the card's running
-//! face wherever it is (field, hand, deck), by which each Buff or Nerf application on this card is
-//! scaled: still one application and one draw, with the change N times as large. "Twice" and
-//! "three times" are kept out of `params`, so a Buff can never raise its own multiplier.
+//! M #84 Volatility (SPEC §8.8 row 84, R1160).
+//! ME-TUNEMULT: static flag `tuneMultiplier`, read off the running face wherever the card is, scales each
+//! Buff or Nerf application on it: still one application and one draw, the change N times as large.
+//! "Twice" and "three times" stay out of `params`, so a Buff can never raise its own multiplier.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-084";
 
-/// "Cry: Buff this" (#831): one Buff on itself, which its own multiplier scales.
+/// One Buff on itself, which its own multiplier scales.
 fn buff_this() -> Hook {
     hook(|_ctx| vec![upgrade(json_as(json!({ "target": { "of": "self" } })))])
 }
@@ -43,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #84 Volatility — SPEC §8.8 row 84, BUILD M10 row M 84.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,7 +66,7 @@ mod tests {
     const KY_CONSTANT: &str = "classicplus-041";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
 
-    /// One Buff or Nerf of `id`, as one application of a tune verb makes it (B3.4 rule 1).
+    /// One Buff or Nerf of `id` as one application of a tune verb (B3.4 rule 1).
     fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) -> Vec<GameEvent> {
         let card = s.card(id).clone();
         let state = s.state_mut();
@@ -93,7 +88,6 @@ mod tests {
         events
     }
 
-    /// `effects` run once with p1 as controller.
     fn apply(s: &mut Scenario, effects: Vec<Effect>) {
         let state = s.state_mut();
         let mut events = Vec::new();
@@ -113,8 +107,7 @@ mod tests {
         state.rng_cursor = rng.cursor();
     }
 
-    /// A Volatility in p1's hand (or `zone`), with `keywords` granted so the keyword and X rows
-    /// have something to move.
+    /// A Volatility in p1's hand (or `zone`) with `keywords` granted for the keyword and X rows to move.
     fn volatile(seed: &str, zone: &str, radiant: bool, keywords: &[Keyword]) -> (Scenario, String) {
         crate::register_all();
         let mut p1 = json!({ "hand": [FILLER], "library": filler(3) });
@@ -147,8 +140,7 @@ mod tests {
         vec![Keyword::Taunt, Keyword::Rush, Keyword::CantAttack]
     }
 
-    /// A field Volatility with the 7/7's printed Armor 7 fused in (R102), so its X row (a
-    /// printed numbered keyword) has something to move; its multipliers are its own.
+    /// A field Volatility with the 7/7's Armor 7 fused in (R102), so its X row has something to move.
     fn armored(seed: &str, radiant: bool, keywords: &[Keyword]) -> (Scenario, String) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -178,7 +170,6 @@ mod tests {
         (s, kept.id)
     }
 
-    /// The one tune event of a step, panicking unless there is exactly one.
     fn only(events: &[GameEvent]) -> TuningChange {
         let changes: Vec<TuningChange> = events
             .iter()
@@ -220,8 +211,7 @@ mod tests {
 
         #[test]
         fn r1160_a_buff_from_medina_outfitter_in_hand_is_one_event_doubled() {
-            // One Buff from an Outfitter's Cry, across the seeds: still one event, with a doubled
-            // change — stats of 8, two keywords, or cost at its floor.
+            // One Buff from an Outfitter's Cry: one event, doubled change.
             let mut stats = 0;
             let mut keyword = 0;
             let mut cost = 0;
@@ -271,7 +261,6 @@ mod tests {
         fn r1160_a_buffs_cost_row_moves_two_steps_never_below_0() {
             let (mut two, mut floored) = (false, false);
             for seed in 1..=40 {
-                // (3): two steps reach (1).
                 let (mut s, id) = volatile(&format!("vol-cost-{seed}"), "hand", false, &[]);
                 s.card_mut(id.as_str()).cost_mod = 2;
                 if let TuningChange::Cost { delta } = only(&tune(&mut s, &id, TuneDirection::Upgrade)) {
@@ -360,8 +349,7 @@ mod tests {
                     "still one `degraded` event"
                 );
                 match only(&events) {
-                    // R5236011: a Nerf may add Fragile to a Unit, the one keyword it adds on the field,
-                    // so a doubled add stops at one.
+                    // R5236011: a Nerf may add Fragile, the one keyword it adds on the field, so a doubled add stops at one.
                     TuningChange::Keyword {
                         keyword,
                         added: true,
@@ -413,7 +401,6 @@ mod tests {
                     "{zone}"
                 );
             }
-            // A Buff in the deck is doubled as it is in hand.
             let mut seen = false;
             for seed in 1..=40 {
                 let (mut s, id) = volatile(&format!("vol-deck-{seed}"), "library", false, &[]);
@@ -443,8 +430,7 @@ mod tests {
 
         #[test]
         fn r1160_kys_constant_is_not_doubled() {
-            // KY's Constant sets a random number on a hand card to 3: Volatility's numbers are its
-            // cost (1) and its 1/1, and the one picked goes to 3 outright, not twice as far.
+            // KY's Constant sets a random number on a hand card to 3 outright, not twice as far.
             let mut s = scenario(json!({
                 "seed": "vol-constant",
                 "p1": { "hand": [KY_CONSTANT, VOLATILITY, FILLER], "library": filler(3) },
@@ -525,8 +511,7 @@ mod tests {
                         assert_eq!(also.as_ref().map(Vec::len), Some(2));
                         tripled += 1;
                     }
-                    // The cost row (1, tripled to −3, floored) and the X row (no X here) are
-                    // covered by the engine's own R1160 tests; any tripled row counts.
+                    // The cost row and X row are covered by the engine's R1160 tests.
                     GameEvent::Upgraded { .. } => {
                         tripled += 1;
                     }
@@ -536,8 +521,7 @@ mod tests {
             assert!(tripled > 0);
         }
 
-        /// The one `upgraded` event the Cry of a Volatility played from hand makes, over `seeds`, and
-        /// each stat split it drew.
+        /// The one `upgraded` event a played Volatility's Cry makes, over `seeds`, and each stat split drawn.
         fn cried(radiant: bool) -> (usize, Vec<i32>) {
             let mut stat_totals = Vec::new();
             let mut cries = 0;

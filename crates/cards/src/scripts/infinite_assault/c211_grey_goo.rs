@@ -1,20 +1,13 @@
-//! IA #211 Grey Goo (SPEC §8.13 row 211), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "End of turn: Transform a random adjacent Unit into a copy of this."
-//!   Radiant: "End of turn: Transform two random adjacent Units into copies of this."
-//!
-//! Engine: an `end_of_turn` hook (its controller's, R68): the same-side Units in lanes ±1
-//! (`adjacent_to`, R4593007), Immutable neighbours no candidates; the base face rewrites one of
-//! them into R57's copy of the Goo as it stands (`transform_into_copy`), drawn uniformly through
-//! the match rng only between two, and the Radiant face every candidate, at most two. Built by C9
-//! (#4593).
+//! IA #211 Grey Goo (SPEC §8.13 row 211, R4577000, R4593007).
+//! An `end_of_turn` hook (R68): same-side Units in lanes ±1 (`adjacent_to`), Immutable ones no
+//! candidates; each is rewritten into R57's copy of the Goo (`transform_into_copy`), one drawn
+//! through the match rng only between two on base, every candidate (at most two) on Radiant.
 
 use jackioh_engine::effects::{BoardScope, transform_into_copy};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-211";
 
-/// The base face rewrites one neighbour; the Radiant face every candidate (at most two).
 const BASE_PICKS: i32 = 1;
 const RADIANT_PICKS: i32 = 2;
 
@@ -56,7 +49,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #211 Grey Goo — SPEC §8.13 row 211 (R4593007).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

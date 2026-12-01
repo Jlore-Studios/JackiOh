@@ -1,30 +1,20 @@
-//! Stinkyscape #25 KY's Tricknology (SPEC §8.10 row 25). (2) Spell, KY, Epic.
-//!   Base:    "Choose a zone. Its Jacobian stretches a unit square. Summon a random Starship Piece in each
-//!            zone it covers, for the player whose zone it is. F(x, y) = (x² − y, xy)."
-//!   Radiant: "Choose a zone. Its Jacobian stretches a unit square. Summon a random Radiant Starship Piece
-//!            in each of your zones it covers. F(x, y) = (x² − y, xy)."
-//!
-//! a zone's point is its center. The caster chooses any zone (`choose_cell`, B5 E18). The unit square
-//! mapped through the Jacobian of F at that point, J = [[2x, −1], [y, x]], with its corner at the zone,
-//! is the parallelogram of the points (x, y) + s·(2x, y) + t·(−1, x), s and t in 0 to 1, edges included
-//! (`covers`; at (1, −2) J is singular and it is a segment). Each unit zone whose point lies in it, empty,
-//! Locked or not (R5380002; until issue #5380 a Locked one was passed by), gets one random Starship Piece
-//! Unit (`query::starship_pieces()`, R1878000, narrowed to Units as S #26's is, so S #131 Spacerace
-//! Stimulus, a Field Trap, is never one) summoned for the player whose zone it is (`summon_random`: no
-//! Cry, R1; R387), the caster's zones first, each lane upward.
+//! Stinkyscape #25 KY's Tricknology (SPEC §8.10 row 25, §10.6, R1877000).
+//! A zone's point is its center; the caster chooses any zone (`choose_cell`, B5 E18). The unit square
+//! mapped through F's Jacobian at that point, J = [[2x, -1], [y, x]], cornered at the zone, is the
+//! parallelogram (x, y) + s*(2x, y) + t*(-1, x), s, t in 0 to 1 (`covers`; at (1, -2) J is singular, a
+//! segment). Each unit zone whose point lies in it, empty, Locked or not (R5380002), gets one random
+//! Starship Piece Unit (`query::starship_pieces()`, R1878000, narrowed to Units as S #26's is, so S #131, a
+//! Field Trap, is never one) for the zone's player (`summon_random`: no Cry, R1; R387), caster's first.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-025";
 
-/// The resume step the chosen zone comes back to (§10.6).
 const CHOSEN: &str = "chosen";
 
-/// R1877000: the y of each row, from the caster's seat.
 const YOUR_UNITS_Y: i32 = 1;
 const YOUR_BACKROW_Y: i32 = 2;
 
-/// R1877000: a zone's point (x, y) from `caster`'s seat.
 fn point_of(caster: PlayerId, zone: &ZoneRef) -> (i32, i32) {
     let y = if zone.row == Row::Units {
         YOUR_UNITS_Y
@@ -34,11 +24,10 @@ fn point_of(caster: PlayerId, zone: &ZoneRef) -> (i32, i32) {
     (zone.lane, if zone.player == caster { y } else { -y })
 }
 
-/// R1877000: whether `point` lies in the unit square mapped through F's Jacobian at `corner`, cornered
-/// there: `point − corner = s·a + t·b` with a = (2x, y), b = (−1, x) and s, t in 0 to 1. With
-/// det J = 2x² + y > 0 (every zone but (1, −2)) that is J⁻¹·d in the unit square, J⁻¹ = [[x, 1], [−y, 2x]]
-/// / det, in integers; with det J = 0, a and b lie on one line and the cover is the segment of it from
-/// min(0, a·b) to a·a + max(0, a·b) along a.
+/// R1877000: whether `point` lies in the unit square mapped through F's Jacobian at `corner`:
+/// `point - corner = s*a + t*b`, a = (2x, y), b = (-1, x). With det J = 2x^2 + y > 0 (every zone but
+/// (1, -2)) that is J^-1*d in the unit square, J^-1 = [[x, 1], [-y, 2x]] / det, in integers; with det
+/// J = 0 the cover is the segment from min(0, a.b) to a.a + max(0, a.b) along a.
 fn covers(corner: (i32, i32), point: (i32, i32)) -> bool {
     let (x, y) = corner;
     let (dx, dy) = (point.0 - x, point.1 - y);
@@ -57,9 +46,8 @@ fn covers(corner: (i32, i32), point: (i32, i32)) -> bool {
     on_line && (ab.min(0)..=aa + ab.max(0)).contains(&along)
 }
 
-/// R1877000: the unit zones a choice of `chosen` covers (empty ones are `summon_random`'s to find, a
-/// Locked one among them, R5380002; the kept script's `skip_locked` passes it by), the caster's first,
-/// each lane upward; on the Radiant face only the caster's.
+/// R1877000: the unit zones a choice covers (Locked ones included, R5380002; the kept script's
+/// `skip_locked` passes them by), the caster's first; on Radiant only the caster's.
 fn piece_zones(ctx: &EffectContext<'_>, chosen: &ZoneRef, radiant: bool, skip_locked: bool) -> Vec<ZoneRef> {
     let caster = ctx.controller;
     let corner = point_of(caster, chosen);
@@ -125,8 +113,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts before issue #5380, a Locked zone passed by; `KEPT_SCRIPTS` folds those
-/// versions' replays under them.
+/// R767000: the scripts before #5380 passed a Locked zone by.
 pub fn script_kept_5380() -> CardScripts {
     CardScripts {
         base: tricknology(false, true),
@@ -134,7 +121,6 @@ pub fn script_kept_5380() -> CardScripts {
     }
 }
 
-// Stinkyscape #25 KY's Tricknology — SPEC §8.10 row 25, BUILD M12 row S 25 (R1877000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -145,10 +131,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const POOL_SEEDS: u32 = 20;
-    /// The fifteen Units that #2521 took off the Starship Pieces: the pool offers none of them.
     const NO_LONGER_PIECES: [&str; 15] = [
         "stinkyscape-068",
         "stinkyscape-069",
@@ -265,7 +250,7 @@ mod tests {
     #[test]
     fn its_pool_is_the_starship_piece_units_never_spacerace_stimulus_s_field_trap() {
         crate::register_all();
-        // S #131 Spacerace Stimulus prints Starship Piece on a Field Trap (§8.10 row 131): never summoned.
+        // S #131 prints Starship Piece on a Field Trap (§8.10 row 131).
         const SPACERACE_STIMULUS: &str = "stinkyscape-131";
         let mut seen: Vec<String> = Vec::new();
         for seed in 0..POOL_SEEDS {

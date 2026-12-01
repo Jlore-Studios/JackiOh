@@ -1,16 +1,14 @@
 //! M #36 CN Peptides (SPEC §8.8 row 36, §6.1; R70, R81, R129, R703, R1438; MD-B17, R902).
-//! - Play-time pick: a declared Unit on either side (R81), `required` (R703): with no Unit the play is
-//!   refused; a cast still fizzles (R70).
-//! - The roll: the Cry resolves the target first; with no target it draws nothing (R129). Then one
-//!   `ctx.rng.coin()`, and X more for the card's Lucky X (`rng.lucky`, R1438). The comparator keeps the
-//!   outcome better for the caster: the Buffs on a Unit it controls, the destroy on an enemy one (MD-B17, R902).
+//! - Play-time pick: a Unit on either side (R81), `required` (R703): no Unit refuses the play; a cast fizzles (R70).
+//! - Roll: the target resolves first; none means no draw (R129). Then one `ctx.rng.coin()`, plus X more for Lucky X
+//!   (`rng.lucky`, R1438). The comparator keeps the outcome better for the caster: Buffs on its own Unit, the
+//!   destroy on an enemy (MD-B17, R902).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-036";
 
-/// The card's Lucky X, printed plus given (R1438) as `effects/fruit.rs`'s `lucky_of` reads it, plus
-/// its controller's Luck (R987).
+/// Lucky X as `effects/fruit.rs`'s `lucky_of` reads it (R1438), plus its controller's Luck (R987).
 fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.self_.as_ref().map_or(0, |own| lucky_on(ctx.sink.state, own)) + luck_of(ctx.sink.state, ctx.controller)
 }
@@ -18,8 +16,7 @@ fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
 fn peptides() -> Script {
     Script {
         targets: vec![TargetDecl {
-            // R703: no Unit to target means no play. The default `aim: harm` stays: the destroy
-            // is the harmful branch, and a cast that targets enemies should aim it at them.
+            // R703: no Unit to target means no play. `aim: harm` stays: the destroy is the harmful branch.
             required: Some(true),
             ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))
         }],
@@ -91,7 +88,7 @@ mod tests {
         }))
     }
 
-    /// The coins the match rng would flip for a scenario built but not yet played.
+    /// The coins the match rng would flip for this scenario.
     fn coins(s: &Scenario, radiant_face: bool) -> Vec<bool> {
         let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
         let count = if radiant_face { 2 } else { 1 };
@@ -195,8 +192,7 @@ mod tests {
             }
         }
 
-        /// R1438: given Lucky 1, the base face flips twice and keeps the result better for the caster:
-        /// on your own Unit, the 7 Buffs unless both coins land tails.
+        /// R1438: with Lucky 1 the base face flips twice, keeping the better for the caster.
         #[test]
         fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
             let mut pairs = std::collections::BTreeSet::new();

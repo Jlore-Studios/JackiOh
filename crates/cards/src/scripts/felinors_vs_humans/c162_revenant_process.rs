@@ -1,19 +1,8 @@
-//! SPEC §8.14 FvH #162 Plagiarized: Revenant Process, a frozen copy of IA #109 Revenant Process (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Revenant Process`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #109: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #109 Revenant Process ((2) Unit, Rare, 4/2 → 8/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reborn\nWhen this returns by Reborn, it gains +{buff}/+{buff}." (buff 3)
-//!   Radiant: "Reborn\nWhen this returns by Reborn, it gains +{buff}/+{buff}." (buff 6)
-//!
-//! S T-Drone Corvette's `arrived` shape on `Summoned`: the trigger fires only when the event names
-//! its own id and the live card came back by Reborn (`returned_by_reborn`, R4589004 — `Summoned.via`
-//! never reaches a trigger, R2783001). The return sets the body to 1 Health first, so a 4/2 comes
-//! back with 7 Attack and 4 of 5 Health: the buff lands after the return.
+//! SPEC §8.14 FvH #162 Plagiarized: Revenant Process, a frozen copy of IA #109 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! S T-Drone Corvette's `arrived` shape on `Summoned`: fires only when the event names its own id and the
+//! card came back by Reborn (`returned_by_reborn`, R4589004; `Summoned.via` never reaches a trigger,
+//! R2783001). The return sets 1 Health first, so a 4/2 comes back 7/4 of 5: the buff lands after.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -63,8 +52,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #162 Plagiarized: Revenant Process — SPEC §8.14 row 162; IA #109's tests (SPEC §8.13 row 109,
-// R4589004), on this card.
+// IA #109's tests (R4589004), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

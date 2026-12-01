@@ -1,18 +1,12 @@
-//! S #44 Great Paperclip Theory I (SPEC §8.10 row 44): (1) Spell, Quickdraw, Paperclip, Mythic, a
-//! card of the Stinkyscape set. Its name is the designer's satire, kept, with S01's numeral.
-//!   Base:    "Add a Drone Core I to your hand. For the rest of the game, the first time you play each tier
-//!            of Drone Core, add the next tier to your hand."
-//!   Radiant: "Add a Radiant Drone Core I to your hand. For the rest of the game, the first time you play
-//!            each tier of Drone Core, add a Radiant one of the next tier to your hand."
-//! Quickdraw deals in opening hand (R640). Adds Drone Core I (S #27).
-//! Sets watch_first_plays on caster (R1863000, §10.1, R70, S #28–#36, §2.4, R127, R169, R767000): next tier added on first play of each tier.
+//! S #44 Great Paperclip Theory I (SPEC §8.10 row 44; §2.4, §10.1, R70, R127, R169, R640, R767000, R1863000).
+//! Quickdraw deals in opening hand (R640). Adds Drone Core I (S #27). Sets watch_first_plays on caster
+//! (R1863000, S #28-#36): next tier added on first play of each tier.
 
 use jackioh_engine::effects::{WatchFirstPlaysArgs, watch_first_plays};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-044";
 
-/// Drone Core I to X (S #27–#36), in tier order.
 const TIERS: [&str; 10] = [
     "stinkyscape-027",
     "stinkyscape-028",
@@ -26,7 +20,6 @@ const TIERS: [&str; 10] = [
     "stinkyscape-036",
 ];
 
-/// The step the watcher re-enters for each tier's first resolved play.
 const NEXT_TIER: &str = "next-tier";
 
 /// R1863000: the tier after the one the watcher answered (`defId`), Radiant on `radiant`; none after X.
@@ -77,7 +70,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #44 Great Paperclip Theory — SPEC §8.10 row 44, BUILD M12 row S 44 (R1863000, R640).
 #[cfg(test)]
 mod tests {
     use super::{ID, TIERS, script};
@@ -91,7 +83,7 @@ mod tests {
     const THEORY: &str = "stinkyscape-044";
     const CORE_II: &str = "stinkyscape-028";
     const CORE_III: &str = "stinkyscape-029";
-    const COUNTERSPELL: &str = "classic-017"; // Counterspell: counter the opponent's Spell
+    const COUNTERSPELL: &str = "classic-017"; // Counterspell
     const FILLER: &str = "core-005";
 
     fn setup(hand: Value, p2: Value) -> Scenario {
@@ -104,7 +96,7 @@ mod tests {
         p2["library"] = filler(6);
         scenario(json!({
             "seed": "great-paperclip",
-            // The theory and every tier's price, Drone Core VII's (6) since issue #4665.
+            // The theory and every tier's price, Drone Core VII's (6).
             "p1": { "hand": cards, "library": filler(6), "mana": 43 },
             "p2": p2,
         }))

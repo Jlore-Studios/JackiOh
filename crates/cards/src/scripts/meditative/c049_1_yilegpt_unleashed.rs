@@ -1,27 +1,13 @@
-//! M #49.1 YileGPT Prime (SPEC §8.8 row 49.1): (4) Unit, CN, Acclaimed, Prime, Token (printed
-//! Mythic), 8/20 → 16/40 (Radiant: no keyword; Armor 5 until issue #4292). YileGPT Unleashed until
-//! #1563. Through v0.5.9f it cost (10), had Can't attack and "Start of turn: Make [a random permanent
-//! / {radiants} random permanents] of yours Radiant" (`script_v0_5_9f`, kept for those replays,
-//! R767000). Issue #4783 cut its cost (8) → (4) and gave both faces' Cry "Overload ({mana})." first,
-//! `mana` 2 on both faces; `script_v0_6_13h` keeps the Cry without it for the replays after v0.5.9f
-//! through v0.6.13h (R767000).
-//!
-//! "Float reduces cost." plus "Cry: Overload ({mana}). Do {picks} of these at random …" / Radiant
-//! "Cry: Overload ({mana}). [all five] …"
-//! Engine:
-//! - "Overload ({mana})" (§6.3 Overload X, R1848004) is paid where the text puts it, as the Cry
-//!   begins: `next_turn_mana` of minus the declared `mana`, so a Cry that never runs pays nothing.
-//! - "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464)
-//!   on its owner's `turnEnded`: the event's `unspentMana`, the Float, becomes a `costMod` of minus
-//!   that (MD-C22). The `costMod` keeps in hand and deck until a graveyard or exile (R766), and the
-//!   price floors at 0. Through v0.5.9f it was a deck trigger too (R2657002). Until #1563 the face
-//!   printed it as "Whenever your turn ends with unspent mana, this costs that much less", the same
-//!   rule.
-//! - The Cry is ME-PICK-N (MD-C23) over the five entries below: the base face does `picks` different
-//!   ones by the match rng, named to both players and resolved in list order; the Radiant face does
-//!   all five in order, with two Radiant Viruses for the opponent in place of the fill (MD-C24).
-//! - Through v0.5.9f, start of turn: `set_radiant_random` among your non-Radiant permanents on the
-//!   field (R60, R242), this one included.
+//! M #49.1 YileGPT Prime (SPEC §8.8 row 49.1, §6.2, §6.3; R767000, R1848004, R1563000, R464, R766, R2657002, R60, R242).
+//! - Overload (R1848004) is paid as the Cry begins: `next_turn_mana` of minus the declared `mana`, so a Cry that
+//!   never runs pays nothing; `script_v0_6_13h` keeps the Cry without it (R767000).
+//! - "Float reduces cost" (R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464) on `turnEnded`:
+//!   `unspentMana` becomes a `costMod` of minus that (MD-C22), kept until a graveyard or exile (R766), price floored
+//!   at 0. `script_v0_5_9f` also had a deck trigger (R2657002).
+//! - The Cry is ME-PICK-N (MD-C23) over the five entries: the base face does `picks` different ones by the match
+//!   rng, named to both players, resolved in list order; the Radiant face does all five, with two Radiant Viruses for
+//!   the opponent in place of the fill (MD-C24).
+//! - `script_v0_5_9f`: start of turn `set_radiant_random` among your non-Radiant permanents (R60, R242).
 
 use jackioh_engine::effects::{
     DoRandomEntriesArgs, RandomEntry, add_to_hand, degrade, do_random_entries, fill_board, set_radiant_random,
@@ -40,12 +26,10 @@ const GIRLFRIEND: &str = "meditative-049-3";
 /// M #49.2 Yile's Virus, filling the opponent's board (or two Radiant ones, Radiant face).
 const VIRUS: &str = "meditative-049-2";
 
-/// One clause the way the card prints it, with its current number.
 fn plural(count: i32, one: &str, many: &str) -> String {
     format!("{count} {}", if count == 1 { one } else { many })
 }
 
-/// The five entries in the list's order, with the face's current numbers (MD-C23).
 fn entries(ctx: &EffectContext, radiant: bool) -> Vec<RandomEntry> {
     let datacenters = param(ctx, "datacenters");
     let glitches = param(ctx, "glitches");
@@ -123,9 +107,7 @@ fn entries(ctx: &EffectContext, radiant: bool) -> Vec<RandomEntry> {
     ]
 }
 
-/// One face. `v0_5_9f` builds the face v0.5.9f shipped: its start-of-turn Radiant and its Float deck
-/// trigger, both gone since #2657. `overload`: whether the Cry begins with "Overload ({mana})." (issue
-/// #4783; not through v0.6.13h).
+/// `v0_5_9f` builds v0.5.9f's face; `overload`: whether the Cry begins with Overload.
 fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -151,8 +133,7 @@ fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool) -> Script {
                 })))]
             })
         }),
-        // "Float reduces cost" (R1563000), its trigger ids kept from before the keyword; in the hand
-        // alone since R2657002.
+        // R1563000, its trigger ids kept from before the keyword; in the hand alone since R2657002.
         hand_triggers: vec![float_reduces_cost("unleashed-discount-hand")],
         deck_triggers: if v0_5_9f {
             vec![float_reduces_cost("unleashed-discount-deck")]
@@ -170,8 +151,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: after v0.5.9f through v0.6.13h the Cry paid no Overload (issue #4783); `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: replays after v0.5.9f through v0.6.13h, no Overload.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: unleashed(false, false, false),
@@ -179,8 +159,7 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f it made permanents Radiant at the start of its controller's turn and a
-/// Float lowered its cost in the deck too; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.5.9f.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: unleashed(false, true, false),
@@ -188,7 +167,6 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-// M #49.1 YileGPT Prime — SPEC §8.8 row 49.1, BUILD M10 row M 49.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -205,7 +183,6 @@ mod tests {
     const VIRUS: &str = "meditative-049-2";
     const FILLER: &str = "core-005";
 
-    /// p1 holds the Prime (base unless `radiant_face`) with 10 mana to play it.
     fn holding(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -218,7 +195,6 @@ mod tests {
         }))
     }
 
-    /// The labels the Cry named to both players, in order.
     fn rolled(s: &Scenario) -> Vec<String> {
         s.last_events()
             .iter()
@@ -230,7 +206,7 @@ mod tests {
             .collect()
     }
 
-    /// What playing this copy now costs in its owner's hand (R65): never below 0.
+    /// What playing this copy now costs in its owner's hand (R65).
     fn price_of(s: &Scenario, id: &str) -> i32 {
         jackioh_engine::mana::effective_cost(
             s.state(),
@@ -265,7 +241,6 @@ mod tests {
             .count()
     }
 
-    /// The entry a label names, by its place in the list (MD-C23).
     fn entry_index(label: &str) -> usize {
         ["Datacenter", "Glitch", "AI Girlfriend", "Fill", "Nerf"]
             .iter()
@@ -273,8 +248,8 @@ mod tests {
             .unwrap_or_else(|| panic!("no entry for {label}"))
     }
 
-    /// The base face played from a seed whose roll names the entry holding `key` (and, with
-    /// `without`, not the one holding that): the match rng decides, so the test looks for a seed.
+    /// The base face played from a seed whose roll names the entry holding `key` (and, with `without`, not that
+    /// one): the match rng decides, so the test searches a seed.
     fn rolling(key: &str, without: Option<&str>) -> Scenario {
         for n in 0..96 {
             let mut s = holding(&format!("unleashed-{key}-{n}"), false);
@@ -330,12 +305,10 @@ mod tests {
 
                 s.end_turn();
 
-                // The copy in hand costs 10 less, a permanent `costMod` (R766); the deck's is untouched
-                // (R2657002).
+                // The hand copy costs 10 less, a permanent `costMod` (R766); the deck's is untouched (R2657002).
                 assert_eq!(s.card(hand_id.as_str()).cost_mod, -10);
                 assert_eq!(s.card(deck_id.as_str()).cost_mod, 0);
                 assert_eq!(price_of(&s, &hand_id), 0);
-                // Ending another turn with mana left lowers it again, and the price floors at 0.
                 s.end_turn();
                 s.end_turn();
                 assert!(s.card(hand_id.as_str()).cost_mod < -10);
@@ -366,8 +339,8 @@ mod tests {
 
             #[test]
             fn r1022_the_discount_ends_as_the_card_leaves_hand_and_deck() {
-                // A Yile's Virus's Death discards it. YileGPT Prime is a token, so it reaches no
-                // graveyard: it ceases to exist (R11) and its discount with it.
+                // A Yile's Virus's Death discards it. YileGPT Prime is a token: it ceases to exist (R11), its
+                // discount too.
                 let mut s = scenario(json!({
                     "seed": "unleashed-discount-graveyard",
                     "p1": {
@@ -568,8 +541,7 @@ mod tests {
                 assert!(pairs.len() > 1, "more than one pair comes up: {pairs:?}");
             }
 
-            /// Issue #4783: the Cry begins with "Overload (2)." (§6.3 Overload X, R1848004): its
-            /// controller's next refresh gives 2 less.
+            /// Overload (2) (R1848004): its controller's next refresh gives 2 less.
             #[test]
             fn r1848004_its_cry_overloads_its_controller_by_2() {
                 let mut s = holding("unleashed-overload", false);
@@ -579,7 +551,7 @@ mod tests {
                 assert_eq!(s.state().players.p2.mana.next_turn_mod, 0);
             }
 
-            /// R767000: after v0.5.9f through v0.6.13h the Cry paid no Overload, on either face.
+            /// R767000: no Overload on either face.
             #[test]
             fn r767000_the_script_kept_for_v0_6_13h_overloads_nothing() {
                 crate::under_kept(
@@ -607,7 +579,6 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": [FILLER] },
                 }));
                 let stats = s.stats(s.unit(P1, 1).expect("unleashed"));
-                // Armor 5 until issue #4292; now its Radiant face prints no keyword, as the base.
                 assert_eq!((stats.attack, stats.health, stats.armor), (16, 40, 0));
                 assert!(crate::card_def(UNLEASHED).radiant.keywords.is_empty());
             }
@@ -669,7 +640,7 @@ mod tests {
                 assert!(degraded(&s) >= 2, "every enemy card Nerfed twice");
             }
 
-            /// Issue #4783: the Radiant face's Cry begins with the same "Overload (2)." (R1848004).
+            /// The Radiant face's Cry Overloads the same (R1848004).
             #[test]
             fn r1848004_radiant_its_cry_overloads_its_controller_by_2_as_well() {
                 let mut s = holding("unleashed-radiant-overload", true);

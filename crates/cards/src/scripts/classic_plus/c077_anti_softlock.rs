@@ -1,12 +1,8 @@
-//! C+ #77 Anti-Softlock (SPEC §8.7 row 77, E20, E21, E38, R81, R346, R386, R440). (2) Spell, Epic.
-//!   Draw {draw}. Every card on the field, in hands and in decks gains Stack and Pierce. Unlock every
-//!   zone. Radiant: Draw {draw}. Choose all cards or only yours: each of them gains Stack and Pierce.
-//!   Unlock every zone.
-//!
-//! In the order written, so the drawn card gains the keywords too. The grants are E38's: on the field
-//! at once, in a hand or a deck carried onto the field as the card enters, silent on a card someone may
-//! not read (R440). Stack on a backrow card lets it be played onto an occupied backrow zone (E21); on a
-//! Spell, Pierce is R346's and Stack does nothing.
+//! C+ #77 Anti-Softlock (SPEC §8.7 row 77, E20, E21, E38, R81, R346, R386, R440, R97).
+//! In the order written, so the drawn card gains the keywords too. The grants are E38's: on the field at
+//! once, in a hand or a deck carried onto the field as the card enters, silent on a card someone may not
+//! read (R440). Stack on a backrow card lets it be played onto an occupied backrow zone (E21); on a Spell,
+//! Pierce is R346's and Stack does nothing.
 
 use jackioh_engine::effects::{chosen_options, draw, grant_keyword_cards, unlock_all};
 use jackioh_engine::prelude::*;
@@ -51,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #77 Anti-Softlock — SPEC §8.7 row 77, BUILD M9 row C+ 77 (R97).
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -65,9 +60,9 @@ mod tests {
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const CONJURE_KY: &str = "core-057"; // Conjure KY: add 3 random KY cards to your hand
+    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const CONJURE_KY: &str = "core-057"; // Conjure KY
     const FILLER: &str = "core-005";
     const ALL: &str = "All cards";
     const YOURS: &str = "Only yours";

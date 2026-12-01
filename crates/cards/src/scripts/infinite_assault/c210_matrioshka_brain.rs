@@ -1,10 +1,5 @@
-//! IA #210 Matrioshka Brain (SPEC §8.13 row 210), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "GIGA, Taunt"
-//!   Radiant: "GIGA, Taunt, Divine Shield"
-//!
-//! GIGA, Taunt and the Radiant face's Divine Shield are catalog data: no script. Built by C9
-//! (#4593).
+//! IA #210 Matrioshka Brain (SPEC §8.13 row 210, R4577000).
+//! GIGA, Taunt and Radiant's Divine Shield are catalog data: no script.
 
 use jackioh_engine::prelude::*;
 
@@ -12,12 +7,10 @@ pub const ID: &str = "infiniteassault-210";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds Divine Shield and doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #210 Matrioshka Brain — SPEC §8.13 row 210.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

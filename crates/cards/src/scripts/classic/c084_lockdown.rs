@@ -1,9 +1,8 @@
-//! C #84 Lockdown (SPEC §8.6 row 84; §3.2, §6.2, §6.3, R33, R46, R70, R119, R384, R1850006).
-//! A `cardPlayed` trigger Locks the zone the permanent entered; the card stays. A cast by an effect
-//! counts (R70), a summon that is not a play does not, and it does not answer its own arrival (R119;
-//! its Crater, R1850006, Locks its own zone). Face-down Trap zones lock without revealing the Trap (R33).
-//! Indestructible survives destroy (R46); exile removes it. Activate (R384) Tributes it, bypassing
-//! Indestructible; the Locks stay.
+//! C #84 Lockdown (SPEC §8.6 row 84; §3.2, §6.2, §6.3, R13, R33, R46, R70, R119, R384, R1850006).
+//! A `cardPlayed` trigger Locks the zone the permanent entered. A cast by an effect counts (R70), a
+//! summon that is no play does not, nor its own arrival (R119; its Crater, R1850006, Locks its own
+//! zone). Face-down Trap zones lock without revealing the Trap (R33). Indestructible survives destroy
+//! (R46), exile removes it. Activate (R384) Tributes it past Indestructible; the Locks stay.
 
 use jackioh_engine::effects::lock_played_zone;
 use jackioh_engine::prelude::*;
@@ -153,7 +152,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// §8.6 after a Unit is played its zone Locks, and the Unit stays
         #[test]
         fn s8_6_after_a_unit_is_played_its_zone_locks_and_the_unit_stays() {
             let mut s = scenario(json!({
@@ -165,7 +163,6 @@ mod tests {
             assert_eq!(s.unit(P1, 3).map(|card| card.def_id), Some(VANILLA.to_string()));
         }
 
-        /// §8.6 a Field Spell's zone and a face-down Trap's zone lock too, the other seat never told which Trap (R33)
         #[test]
         fn s8_6_a_field_spell_s_zone_and_a_face_down_trap_s_zone_lock_too_the_other_seat_never_told_which_trap_r33() {
             let mut s = scenario(json!({
@@ -192,7 +189,6 @@ mod tests {
             assert!(!text.contains(&format!("\"{}\"", trap.id)));
         }
 
-        /// §8.6 either player's plays: the opponent's Unit Locks its zone on their turn
         #[test]
         fn s8_6_either_player_s_plays_the_opponent_s_unit_locks_its_zone_on_their_turn() {
             let mut s = scenario(json!({
@@ -204,7 +200,6 @@ mod tests {
             assert!(locked(&s, P2, Row::Units, 4));
         }
 
-        /// §8.6 a Spell stands in no zone and locks nothing
         #[test]
         fn s8_6_a_spell_stands_in_no_zone_and_locks_nothing() {
             let mut s = scenario(json!({
@@ -215,8 +210,7 @@ mod tests {
             assert!(lock_events(&s).is_empty());
         }
 
-        /// R119 Lockdown's trigger does not answer its own arrival; its Crater Locks the zone it enters,
-        /// once (R1850006).
+        /// R119 its trigger does not answer its own arrival; its Crater Locks the zone once (R1850006).
         #[test]
         fn r119_lockdown_does_not_answer_its_own_arrival() {
             let mut s = scenario(json!({ "p1": { "hand": [LOCKDOWN, STOCKPILE], "library": spare_library() }, "p2": spare() }));
@@ -225,7 +219,6 @@ mod tests {
             assert!(locked(&s, P1, Row::Backrow, 1));
         }
 
-        /// R70 a summon that is no play locks nothing: a Cry's token, a Recruit, a Reborn
         #[test]
         fn r70_a_summon_that_is_no_play_locks_nothing_a_cry_s_token_a_recruit_a_reborn() {
             let mut s = scenario(json!({
@@ -250,7 +243,6 @@ mod tests {
             assert!(!locked(&s, P1, Row::Units, 5));
         }
 
-        /// R70 a cast by an effect counts as a play: the cast Unit's zone Locks, the casting Spell's nothing
         #[test]
         fn r70_a_cast_by_an_effect_counts_as_a_play_the_cast_unit_s_zone_locks_the_casting_spell_s_nothing() {
             let mut s = scenario(json!({
@@ -283,7 +275,7 @@ mod tests {
             assert_eq!(lock_events(&s), ["p1 units 1"]);
         }
 
-        /// §8.6 a countered card locks nothing: C #72 Grand Counterspell stops a Field Spell before it reaches a zone
+        /// §8.6 a countered card locks nothing: C #72 stops a Field Spell before it reaches a zone
         #[test]
         fn s8_6_a_countered_card_locks_nothing_c_n72_grand_counterspell_stops_a_field_spell_before_it_reaches_a_zone() {
             let mut s = scenario(json!({
@@ -297,7 +289,7 @@ mod tests {
             assert!(!locked(&s, P1, Row::Backrow, 3));
         }
 
-        /// R13 a Lockdown dormant under a backrow pile does not act: a play locks nothing
+        /// R13 a Lockdown dormant under a backrow pile does not act
         #[test]
         fn r13_a_lockdown_dormant_under_a_backrow_pile_does_not_act_a_play_locks_nothing() {
             let mut s = scenario(json!({
@@ -312,7 +304,6 @@ mod tests {
             assert!(lock_events(&s).is_empty());
         }
 
-        /// R46 Indestructible: a destroy leaves it; an exile removes it
         #[test]
         fn r46_indestructible_a_destroy_leaves_it_an_exile_removes_it() {
             let mut s = scenario(json!({
@@ -328,7 +319,6 @@ mod tests {
             s.expect_in_zone(LOCKDOWN, "exile");
         }
 
-        /// R384 Activate: Tribute this, which bypasses Indestructible; the Locks it made stay
         #[test]
         fn r384_activate_tribute_this_which_bypasses_indestructible_the_locks_it_made_stay() {
             let mut s = scenario(json!({
@@ -353,7 +343,6 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// §8.6 only the opponent's plays: your own Unit locks nothing, theirs locks its zone
         #[test]
         fn s8_6_only_the_opponent_s_plays_your_own_unit_locks_nothing_theirs_locks_its_zone() {
             let mut s = scenario(json!({
@@ -368,7 +357,6 @@ mod tests {
             assert!(!locked(&s, P1, Row::Units, 1));
         }
 
-        /// R384 the Radiant face keeps Indestructible and its Activate
         #[test]
         fn r384_the_radiant_face_keeps_indestructible_and_its_activate() {
             let mut s = scenario(json!({

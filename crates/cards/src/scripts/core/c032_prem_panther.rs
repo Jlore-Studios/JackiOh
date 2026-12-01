@@ -1,10 +1,10 @@
 //! #32 Prem Panther (SPEC §8.2 row 32, R2396000).
-//! Rush and Cleave are catalog keywords (§10.4 layer 1). The text is the engine's `afterAttack` hook,
-//! run after the state check that closes each combat it attacked in (declared or forced, R53, R59), with
-//! the combat's facts (`afterAttackOf`): the Units its own strike and Cleave dealt lethal hits to; a
-//! defending Panther runs no hook. `afterAttackEvenIfGone` runs it for a Panther that traded itself
-//! away, as its snapshot, and once for one back through Reborn, a new stay (R83, R426), for the player
-//! who controlled it in that combat, though a Death in the check took it since (R212).
+//! Rush and Cleave are catalog keywords (§10.4 layer 1). The text is the engine's `afterAttack` hook, run
+//! after the state check closing each combat it attacked in (declared or forced, R53, R59), with
+//! `afterAttackOf`'s facts: the Units its own strike and Cleave dealt lethal hits to; a defending Panther
+//! runs no hook. `afterAttackEvenIfGone` runs it for a Panther that traded itself away (as its snapshot)
+//! and once for one back through Reborn, a new stay (R83, R426), for the player who controlled it in that
+//! combat, though a Death in the check took it since (R212).
 
 use jackioh_engine::combat::after_attack_of;
 use jackioh_engine::effects::draw;
@@ -12,7 +12,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-032";
 
-/// §8 row 32: the 2 per Unit is the declared `draw` (R386).
+/// The 2 per Unit is the declared `draw` (R386; §8 row 32).
 fn after_attack() -> Hook {
     hook(|ctx| {
         let Some(facts) = after_attack_of(ctx) else {
@@ -33,7 +33,7 @@ pub fn script() -> CardScripts {
             after_attack_even_if_gone: true,
             ..Script::default()
         },
-        // The same hook: the Radiant face's Cleave is catalog data.
+        // Same hook: the Radiant face's Cleave is catalog data.
         radiant: Script {
             after_attack: Some(after_attack),
             after_attack_even_if_gone: true,
@@ -42,7 +42,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: older replays' face, whose hook ran only for a Panther that survived (R2285001).
+/// R767000: older replays' face, whose hook ran only for a survivor (R2285001).
 pub fn script_v0_5_11() -> CardScripts {
     let after_attack = after_attack();
     CardScripts {
@@ -57,8 +57,8 @@ pub fn script_v0_5_11() -> CardScripts {
     }
 }
 
-// Partners: #15 (no Cry from a `field` setup), #13 (another attacker), the 6/8 stand-in (kills a 5/4
-// Panther back), #11 (First Strike), #9 (makes every enemy Unit attack it).
+// Partners: #15 (no Cry from `field`), #13 (another attacker), the 6/8 stand-in, #11 (First Strike), #9
+// (every enemy Unit attacks it).
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -68,7 +68,6 @@ mod tests {
 
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
 
-    /// `register_all` first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -143,7 +142,7 @@ mod tests {
             let panther = must(s.unit("p1", 1), "p1's Panther");
             let other = must(s.unit("p2", 1), "p2's Panther");
 
-            // 5 into a 5/4 and 5 back: both die. "Whenever" asks no survival, so the trade draws 2.
+            // 5 into a 5/4 and 5 back: both die; "Whenever" asks no survival, so it draws 2.
             s.attack(&panther, &other);
 
             s.expect_in_zone(&panther, "graveyard");
@@ -151,7 +150,6 @@ mod tests {
             assert_eq!(s.hand("p1").len(), 2);
             assert_eq!(s.pile("p1", "library").len(), 1);
             assert_eq!(draws_in(s.last_events()), 2);
-            // R42: the Panther is the killer.
             let death = destroyed_event(&s, &other.id);
             assert_eq!(death["killerId"], json!(panther.id));
         }
@@ -168,7 +166,6 @@ mod tests {
 
             s.attack(&panther, &wall);
 
-            // 5 into a 6/8 is not lethal; 6 back into a 5/4 is.
             s.expect_in_zone(&panther, "graveyard");
             s.expect_in_zone(&wall, "field");
             assert_eq!(s.hand("p1").len(), 0);
@@ -187,13 +184,12 @@ mod tests {
             let panther = must(s.unit("p1", 1), "p1's Panther");
             let timmy = must(s.unit("p2", 1), "p2's Tempo Timmy");
 
-            // First Strike 3 leaves the 5/4 Panther at 1; its 5 back kills the 3/3.
             s.attack(&timmy, &panther);
 
             s.expect_in_zone(&timmy, "graveyard");
             s.expect_in_zone(&panther, "field");
             let death = destroyed_event(&s, &timmy.id);
-            // R42: the Panther killed it, but in p2's attack, which runs no hook of its (R426).
+            // R42: the Panther killed it in p2's attack, which runs no hook of its (R426).
             assert_eq!(death["killerId"], json!(panther.id));
             assert_eq!(s.hand("p1").len(), 0);
             assert_eq!(s.pile("p1", "library").len(), 3);
@@ -202,8 +198,7 @@ mod tests {
         #[test]
         fn r426_r53_a_forced_attack_is_an_attack_forced_into_9_moths_to_the_flame_it_kills_it_survives_and_draws_2()
         {
-            // Moths forces the attack at p2's start of turn: its 14 health, 10 gone, falls to the Panther's 5, and
-            // its 1 back leaves the Panther standing.
+            // Moths forces the attack on p2's turn: 14 health, 10 gone, falls to the Panther's 5; its 1 back leaves it standing.
             let mut s = scn(json!({
                 "seed": "panther-forced",
                 "p1": { "field": ["32"], "hand": ["15"], "library": ["15", "15", "15"] },
@@ -228,8 +223,8 @@ mod tests {
         #[test]
         fn r426_r212_a_panther_stolen_by_the_death_of_the_unit_it_destroyed_still_draws_for_the_player_who_attacked_with_it_86()
         {
-            // #86's Death takes control of its killer. The Panther keeps the stay it attacked from (a change of
-            // control is no leaving, R171), so the draws go to p1, who controlled it in that combat (R212).
+            // #86's Death takes control of its killer; a change of control is no leaving (R171), so p1, who controlled
+            // it in that combat, draws (R212).
             let mut s = scn(json!({
                 "seed": "panther-mrow",
                 "p1": { "field": ["32"], "hand": ["5"], "library": ["15", "15", "15"] },
@@ -259,8 +254,8 @@ mod tests {
                 .granted_keywords
                 .push(json_as(json!({ "kind": "Reborn" })));
 
-            // Both die and p1's comes back at 1 health. The attack is answered once, as the Panther that died
-            // (R2396000); the Reborn body is a new arrival (R83, R174) and answers nothing.
+            // Both die, p1's returns at 1 health. The attack is answered once, as the dead Panther (R2396000); the
+            // Reborn body is a new arrival (R83, R174).
             let other = must(s.unit("p2", 1), "p2's Panther");
             s.attack(&panther, &other);
 
@@ -342,7 +337,7 @@ mod tests {
 
             s.attack("32", &middle);
 
-            // §4.4 step 10: Cleave hits the same-side neighbours as separate instances of 10.
+            // §4.4 step 10: Cleave hits same-side neighbours as separate instances of 10.
             s.expect_in_zone(&left, "graveyard");
             s.expect_in_zone(&middle, "graveyard");
             s.expect_in_zone(&right, "graveyard");
@@ -363,8 +358,7 @@ mod tests {
             }));
             let panther = must(s.unit("p1", 1), "the radiant Panther");
 
-            // 10 kills the 6/8 and cleaves both 1/1s; 6 back kills the 10/8, 2 down already. Three kills, and the
-            // dead Panther draws 2 for each (R2396000).
+            // 10 kills the 6/8 and cleaves both 1/1s; 6 back kills the 10/8: three kills, 2 draws each (R2396000).
             let shredder = must(s.unit("p2", 2), "p2's Shredder");
             s.attack(&panther, &shredder);
 
@@ -413,7 +407,6 @@ mod tests {
             let panther = must(s.unit("p1", 1), "p1 lane 1");
             s.expect_stats(&panther, json!({ "attack": 10, "maxHealth": 8 }));
 
-            // 10 into #43's 3/10 is lethal; 3 back into a 10/8 is not.
             let prey = must(s.unit("p2", 1), "p2 lane 1");
             s.attack(&panther, &prey);
 
@@ -445,7 +438,7 @@ mod tests {
         }
     }
 
-    /// R767000: the kept v0.5.11 script, for a Panther that survived (R2285001).
+    /// R767000: the kept v0.5.11 script (R2285001).
     mod v0_5_11 {
         use super::*;
 

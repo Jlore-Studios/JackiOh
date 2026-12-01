@@ -1,20 +1,19 @@
 //! C #52 Final Gambit (SPEC §8.6 row 52; §4.4 step 4a; R18, R33, R44, R58, R125, R216, R317, R386,
 //! R1704001).
 //! A replacement at "would take lethal damage" (after Armor, multipliers and caps; this hit alone, R44):
-//! the trap fires and the hit is canceled, dealing nothing (R1704001); then the heal and the draws
-//! ("draw your deck" counts the deck as the step starts, R58). Fatigue counts; losing health does not
-//! (R18). The replacement is data (`Script.replacements`); its `then` step is owed on `state.work` and
-//! runs after the hit. A copy that stays on the field (fused into C+ #74's Field Trap) cancels one hit a
-//! turn (R1704001), so its follow-up's own fatigue cannot be canceled for ever.
-//! `script_v0_4_0f` keeps the older redirect to the enemy hero (§6.3 Redirect; its step did nothing once
-//! that hit left them at 0 or less, R216) for those versions' replays (R767000).
+//! the trap fires and the hit is canceled (R1704001); then the heal and the draws ("draw your deck"
+//! counts the deck as the step starts, R58). Fatigue counts; losing health does not (R18). The
+//! replacement is data (`Script.replacements`); its `then` step is owed on `state.work` and runs after
+//! the hit. A copy that stays on the field (fused into C+ #74's Field Trap) cancels one hit a turn
+//! (R1704001), so its follow-up's own fatigue cannot be canceled for ever. `script_v0_4_0f` keeps the
+//! older redirect to the enemy hero (§6.3 Redirect; R216) for those replays (R767000).
 
 use jackioh_engine::effects::{draw, heal};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-052";
 
-/// How many cards the follow-up draws: the declared number, or the deck as the step begins (R58).
+/// Cards the follow-up draws: the declared number, or the deck as the step begins (R58).
 type DrawCount = Arc<dyn Fn(&EffectContext<'_>) -> i32 + Send + Sync>;
 
 fn final_gambit(draw_count: DrawCount, instead: ReplacementInstead, then: &'static str) -> Script {
@@ -72,7 +71,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts v0.4.0f and every version before it ran, the redirect to the enemy hero.
+/// R767000: the redirect to the enemy hero, as v0.4.0f and before ran it.
 pub fn script_v0_4_0f() -> CardScripts {
     let redirect = ReplacementInstead {
         redirect: Some(InsteadRedirect::EnemyHero),
@@ -84,10 +83,9 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-// R33, R44, R767000; set health (C #29) never opens it. Going Long, C #75 Argusland and Anti-oneshot
-// Armor stand on either hero's side; Hinder, drawn by the follow-up, discards at random with no prompt
-// (R682). "A draw if both heroes are at 0" needs a second hit after the trap is spent: Prem Panther's
-// "draw 2" into an empty deck.
+// R33, R44, R767000; set health (C #29) never opens it. Going Long, C #75 and Anti-oneshot Armor stand
+// on either hero's side; Hinder, drawn by the follow-up, discards at random with no prompt (R682). "A
+// draw if both heroes are at 0" needs a second hit after the trap is spent: Prem Panther's "draw 2".
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -127,7 +125,7 @@ mod tests {
             .collect()
     }
 
-    // Differs from Scenario::events_of: the trapFired events as JSON (`Vec<Value>`), not typed events.
+    // Unlike Scenario::events_of: the trapFired events as JSON, not typed events.
     fn fired(s: &Scenario) -> Vec<Value> {
         s.events().iter().map(js).filter(|event| event["type"] == "trapFired").collect()
     }
@@ -338,8 +336,8 @@ mod tests {
                 s.play(FORWARD, json!({ "zone": 2 }));
                 s.end_turn();
                 s.state_mut().players.p2.mana.current = 10;
-                // A copy of p2's second play is fused into p1's Field Trap, which keeps Final Gambit's text
-                // and stays (C+ #74, R831011); a Trap's copy has no stats, so it stays face-up (R2280000).
+                // A copy of p2's second play is fused into p1's Field Trap, which stays (C+ #74, R831011);
+                // a Trap's copy has no stats, so it stays face-up (R2280000).
                 s.play(RAPID, json!({}));
                 s.play(GAMBIT, json!({}));
                 assert!(s.backrow(PlayerId::P1, 2).is_some_and(|card| card.def_id.contains(GAMBIT)));
@@ -376,7 +374,7 @@ mod tests {
                     "health": 4,
                     "p1": { "library": [HINDER, FILLER, FILLER, FILLER] },
                 }));
-                // Hinder's discard is random (R682): no prompt opens and the follow-up runs straight through.
+                // Hinder's discard is random (R682): no prompt, the follow-up runs straight through.
                 assert!(s.state().pending.is_none());
                 s.expect_health(PlayerId::P1, 14);
 
@@ -518,7 +516,7 @@ mod tests {
             }
         }
 
-        /// R767000: the scripts kept for the replays of v0.4.0f and before, which redirected the hit.
+        /// R767000: kept for replays of v0.4.0f and before, which redirected the hit.
         mod v0_4_0f {
             use super::*;
 
@@ -636,7 +634,7 @@ mod tests {
                     s.play(FORWARD, json!({ "zone": 2 }));
                     s.end_turn();
                     s.state_mut().players.p2.mana.current = 10;
-                    // As above: the copy is fused into p1's Field Trap and stays (C+ #74, R831011; R2280000).
+                    // As above: the copy is fused into p1's Field Trap and stays (R831011, R2280000).
                     s.play(RAPID, json!({}));
                     s.play(GAMBIT, json!({}));
                     assert!(s.backrow(PlayerId::P1, 2).is_some_and(|card| card.def_id.contains(GAMBIT)));

@@ -1,21 +1,13 @@
-//! IA #207 Recursive Self-Improvement (SPEC §8.13 row 207), a card of the held Infinite
-//! Assault set (R4577000).
-//!   Base:    "Give a friendly Unit +{buff}/+{buff}. Shuffle a copy of this into your deck that
-//!            gives +{more}/+{more} more."
-//!   Radiant: "Give a friendly Unit +{buff}/+{buff}. Shuffle a copy of this into your deck that
-//!            gives +{more}/+{more} more."
-//!
-//! Engine: one declared friendly Unit, aimed to help (R656); a Cry (R1): a permanent `buff` of
-//! the declared `buff` plus the memory `extra` the cast card carries, then `shuffle_into` of a
-//! fresh card of the same face whose memory `extra` carries that bonus plus the declared `more`
-//! (R4593004, R1246). Built by C9 (#4593).
+//! IA #207 Recursive Self-Improvement (SPEC §8.13 row 207, R4577000, R4593004, R1246).
+//! One declared friendly Unit, aimed to help (R656); a Cry (R1): `buff` plus the cast card's
+//! memory `extra`, then `shuffle_into` of a fresh same-face card whose `extra` carries that
+//! bonus plus `more`.
 
 use jackioh_engine::effects::{buff, shuffle_into};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-207";
 
-/// The memory carrying the running bonus the shuffled copy gives on top of its face's `buff`.
 const EXTRA: &str = "extra";
 
 fn targets() -> Vec<TargetDecl> {
@@ -62,7 +54,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #207 Recursive Self-Improvement — SPEC §8.13 row 207 (R4593004).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -105,7 +96,6 @@ mod tests {
         (view.attack, view.health)
     }
 
-    /// Move the shuffled copy from the library to the hand, as a draw would leave it.
     fn draw_copy(s: &mut Scenario) {
         let id = copies(s)[0].id.clone();
         let state = s.state_mut();

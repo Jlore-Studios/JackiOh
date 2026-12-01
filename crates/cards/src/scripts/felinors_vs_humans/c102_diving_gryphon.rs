@@ -1,23 +1,16 @@
-//! SPEC §8.14 FvH #102 Diving Gryphon ((1) Unit, Rare, 3/1 → 6/2), a card of the Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "Rush / Death: Draw a random Rush card from your deck."
-//!   Radiant: "Rush / Death: Draw a random Rush card from your deck. Make it Radiant."
-//!
-//! Rush is catalog data. Death: one uniform pick of the match rng (R60) among its owner's library cards
-//! whose keywords, printed or given, hold Rush (read through the layers, §10.4; R5261006), then
-//! `draw_from_library` of it (§6.3 Draw: R55's counter, the hand cap, a cast on draw). The pick is made
-//! as the effect applies (`for_each_card`'s read, memoized), never as the hook builds it, so a list a
-//! drawn card's question pauses resumes on the same card. A deck with no Rush card draws nothing and
-//! fatigues nothing (R129). Radiant: the `radiant` rider makes the drawn card Radiant once it is in the
-//! hand; one cast on draw or burned stays as it was (R1061). Built by S11 (#5261).
+//! SPEC §8.14 FvH #102 Diving Gryphon (R5235000, R60, R5261006, R55, R129, R1061, §10.4, §6.3).
+//! Death: one uniform pick of the match rng (R60) among its owner's library cards whose keywords, printed
+//! or given, hold Rush (§10.4; R5261006), then `draw_from_library` of it (§6.3 Draw: R55, hand cap, cast on
+//! draw). The pick is made as the effect applies (`for_each_card`'s read, memoized), so a list a drawn
+//! card's question pauses resumes on the same card. No Rush card draws and fatigues nothing (R129).
+//! Radiant: the `radiant` rider makes the drawn card Radiant in hand; one cast on draw or burned stays (R1061).
 
 use jackioh_engine::effects::draw_from_library;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-102";
 
-/// R5261006: one of the library's Rush cards, picked uniformly by the match rng; a lone one is taken
-/// with no draw (R129), none leaves nothing.
+/// R5261006: one of the library's Rush cards, picked uniformly by the match rng (R129).
 fn random_rush_card(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let rush: Vec<CardInstance> = zone_cards(ctx.state, ctx.controller, OffFieldZone::Library)
         .into_iter()
@@ -52,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #102 Diving Gryphon — SPEC §8.14 row 102 (R5261006).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,12 +55,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile
     const RUSHER: &str = "stand-in (1) 3/3 Rush";
     const PLAIN: &str = "stand-in (1) 2/2";
-    /// What the Gryphon attacks: it strikes back for 1, which kills the 3/1 (Radiant 6/2 lives).
     const WALL: &str = "stand-in (1) 1/20";
-    /// What the Radiant Gryphon attacks: it strikes back for 2.
     const BIG_WALL: &str = "stand-in (1) 2/20";
 
     fn board(radiant: bool, library: Value) -> Scenario {
@@ -83,7 +73,6 @@ mod tests {
         }))
     }
 
-    /// The Gryphon attacks the wall that kills it.
     fn dives(s: &mut Scenario, radiant: bool) {
         let gryphon = s.unit_at(P1, 1);
         let wall = if radiant { s.unit_at(P2, 2) } else { s.unit_at(P2, 1) };

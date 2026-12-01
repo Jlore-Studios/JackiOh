@@ -1,27 +1,13 @@
-//! SPEC §8.14 FvH #194 Plagiarized: Model Collapse, a frozen copy of IA #233 Model Collapse (R2195003, FV4),
-//! a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Model Collapse`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #233: none. The IA file's notes, as they stood:
-//!
-//! IA #233 Model Collapse (SPEC §8.13 row 233), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Start of turn: Nerf every enemy Unit and every card in your opponent's hand."
-//!   Radiant: "Start of turn: Nerf every enemy Unit and every card in your opponent's hand twice."
-//!
-//! Two Nerfs, each once on the base face and twice on the Radiant face: one over the enemy Units
-//! on the field, one over every card in the opponent's hand (the hand's changes silent to the
-//! other seat, R440). Its controller's cards are untouched.
-//!
-//! Engine: `degrade`. Built by C10 (#4594).
+//! SPEC §8.14 FvH #194 Plagiarized: Model Collapse, a frozen copy of IA #233 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! Two Nerfs (`degrade`), each once on the base face and twice Radiant: one over the enemy Units on the
+//! field, one over every card in the opponent's hand (silent to the other seat, R440). Its controller's
+//! cards are untouched.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-194";
 
-/// How many times each Nerf lands.
 const TIMES: i32 = 1;
 const RADIANT_TIMES: i32 = 2;
 
@@ -47,8 +33,7 @@ pub fn script() -> CardScripts {
     CardScripts { base: collapse(TIMES), radiant: collapse(RADIANT_TIMES) }
 }
 
-// FvH #194 Plagiarized: Model Collapse — SPEC §8.14 row 194; IA #233's tests (SPEC §8.13 row 233), on this
-// card.
+// IA #233's tests, on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

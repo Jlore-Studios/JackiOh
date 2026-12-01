@@ -1,26 +1,23 @@
-//! M #75 Ever Growing Tree (SPEC §8.8 row 75, R1087): (4) Field Spell, Legendary.
-//!
-//! Base:    "Activate: Discover a Field Spell. Fuse it into this."
-//! Radiant: "Activate: Discover a Radiant Field Spell. Fuse it into this."
-//! Engine: Activate (R384, once a turn). A Discover of three (`discover_from_catalog`, R831012) over
-//! the non-token Field Spells of every set; with none to offer nothing happens. A Cry
-//! never runs, auras and turn lines run, each fused Activate keeps its own per-turn count (R1751000),
-//! and a fused keyword applies at once (R1087).
+//! M #75 Ever Growing Tree (SPEC §8.8 row 75, R1087, R468).
+//! Activate (R384, once a turn): a Discover of three (`discover_from_catalog`, R831012) over the
+//! non-token Field Spells of every set; with none, nothing happens. A Cry never runs, auras and turn
+//! lines run, each fused Activate keeps its own per-turn count (R1751000), a fused keyword applies at
+//! once (R1087).
 
 use jackioh_engine::effects::fuse_cards;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-075";
 
-/// Discover's three (§6.3, R831012; #831, #1194).
+/// Discover's three (§6.3, R831012).
 const TREE_OFFERS: i32 = 3;
 
 /// The resume step the choice re-enters (§10.6).
 const PICKED: &str = "picked";
 
-/// C+ #31 Fusion Lab's shape: one Activate, once a turn, fusing a Field Spell into self (R77, R102),
-/// never this card or an ingredient already in it (R387), the Tree's cost kept; on the Radiant face the
-/// pick goes in on its Radiant face (R469). The three on offer are random; the one fused is chosen.
+/// C+ #31 Fusion Lab's shape: one Activate fusing a Field Spell into self (R77, R102), never this card
+/// or an ingredient in it (R387), the Tree's cost kept; the Radiant face's pick goes in Radiant (R469).
+/// The three on offer are random; the one fused is chosen.
 fn tree(radiant: bool) -> Script {
     let prompt = if radiant {
         "Ever Growing Tree: Discover a Radiant Field Spell to fuse into it"
@@ -76,7 +73,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #75 Ever Growing Tree — SPEC §8.8 row 75, BUILD M10 row M 75 (R468).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -94,8 +90,7 @@ mod tests {
         serde_json::from_value(crate::js(state)).expect("the state round-trips")
     }
 
-    /// The fused Tree's ingredient defs, read off the backrow card: after the activation the
-    /// Tree's def id is composite (`pick+tree`), so no name lookup finds it.
+    /// The fused Tree's ingredient defs, read off the backrow card (its def id is composite, `pick+tree`).
     fn fused_parts(s: &Scenario) -> Vec<String> {
         let def_id = state_backrow_tree(s.state());
         match fused_id_parts(Some(s.state()), &def_id) {
@@ -111,11 +106,9 @@ mod tests {
     const GOING_LONG: &str = "core-084";
     const THRIVE: &str = "classic-081";
     const WARAXE: &str = "meditative-066";
-    /// The Power to Thrive's Activate, as the fused Tree carries it.
     const THRIVE_ABILITY: &str = "thrive";
 
-    /// A Tree on p1's backrow and a 4/4 beside it, with the catalog's Field Spells narrowed to the
-    /// Tree and `keep`, so the random pick is the one the clause is about.
+    /// A Tree and a 4/4 on p1's side, the catalog's Field Spells narrowed to the Tree and `keep`.
     fn narrowed(seed: &str, keep: &[&str]) -> Scenario {
         crate::register_all();
         let catalog: CardDefs = registered_catalog()
@@ -133,7 +126,6 @@ mod tests {
         }))
     }
 
-    /// The fused Tree's ingredient defs, read by its instance id.
     fn parts_of(s: &Scenario, tree: &str) -> Vec<String> {
         let def_id = s.card(tree).def_id.clone();
         fused_id_parts(Some(s.state()), &def_id).unwrap_or_else(|| panic!("{def_id} is not fused"))
@@ -143,8 +135,7 @@ mod tests {
         keywords.iter().any(|keyword| keyword.kind() == kind)
     }
 
-    /// Activates the Tree and takes the first Field Spell it offers (a Discover of three, R831012); the
-    /// pick, by def id.
+    /// Activates the Tree and takes the first Field Spell it offers; its def id.
     fn grow(s: &mut Scenario, tree: &str) -> String {
         s.activate(tree, json!({ "ability": "grow" }));
         let pick = s.prompt_modes().into_iter().next().expect("a Field Spell on offer");
@@ -181,7 +172,6 @@ mod tests {
                 // R387: the Tree is never its own pick — it goes in as the target, last.
                 assert_ne!(parts[0], TREE);
                 assert_eq!(parts[1], TREE);
-                // Once a turn: a second activation is refused.
                 s.expect_refused(|s| s.activate(tree.as_str(), json!({})));
             }
 
@@ -202,7 +192,6 @@ mod tests {
                 let options = s.prompt_modes();
                 assert_eq!(options.len(), 3, "{options:?}");
                 assert_eq!(options.iter().collect::<IndexSet<_>>().len(), 3, "{options:?}");
-                // Seeded: the same game offers the same three.
                 assert_eq!(choosing().0.prompt_modes(), options);
                 for option in &options {
                     assert_ne!(option, TREE);
@@ -247,11 +236,9 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": filler(4) },
                 }));
                 let tree = s.card(TREE).id.clone();
-                // On the opponent's turn the Tree cannot be activated.
                 s.end_turn();
                 assert_eq!(s.state().active, PlayerId::P2);
                 s.expect_refused(|s| s.activate(tree.as_str(), json!({})));
-                // Back on its controller's turn: once, then refused.
                 s.end_turn();
                 grow(&mut s, tree.as_str());
                 assert!(fused(&s));
@@ -286,7 +273,7 @@ mod tests {
 
             #[test]
             fn r1087_a_fused_aura_works_from_then_on() {
-                // Jlockeed's Weapons: "Aura: Your Units have +1 Attack, Rush and First Strike."
+                // Jlockeed's Weapons: +1 Attack, Rush and First Strike aura.
                 let mut s = narrowed("tree-aura", &[WEAPONS]);
                 assert_eq!(s.stats(VANILLA).attack, 4);
                 let tree = s.card(TREE).id.clone();
@@ -304,7 +291,6 @@ mod tests {
 
             #[test]
             fn r1087_a_fused_turn_line_works_from_then_on() {
-                // Mana Well: "Start of turn: Gain 1 mana."
                 let mut s = narrowed("tree-turn-line", &[MANA_WELL]);
                 let tree = s.card(TREE).id.clone();
                 grow(&mut s, tree.as_str());
@@ -317,8 +303,7 @@ mod tests {
 
             #[test]
             fn r1087_a_fused_cry_never_runs() {
-                // Anti-oneshot Armor: "Cry: Draw 1." Fused into a Tree already on the field, it
-                // draws nothing.
+                // Anti-oneshot Armor's Cry fused into a Tree on the field draws nothing.
                 let mut s = narrowed("tree-cry", &[ANTI_ONESHOT]);
                 let hand = s.hand(P1).len();
                 let library = s.pile(P1, "library").len();
@@ -337,13 +322,11 @@ mod tests {
 
             #[test]
             fn r1751000_r1087_fused_activates_have_separate_cooldowns_and_can_both_activate_in_one_turn() {
-                // The Power to Thrive: "Activate: Choose one: heal, draw or gain mana."
                 let mut s = narrowed("tree-shared", &[THRIVE]);
                 let tree = s.card(TREE).id.clone();
                 grow(&mut s, tree.as_str());
                 assert_eq!(parts_of(&s, &tree)[0], THRIVE);
-                // Under R1751000 (amending R1087), each activate has its own cooldown and use count.
-                // The fused Activate can be activated in the same turn as grow!
+                // R1751000 (amending R1087): each activate has its own cooldown and use count.
                 let hand = s.hand(P1).len();
                 s.activate(
                     tree.as_str(),
@@ -351,7 +334,6 @@ mod tests {
                 );
                 assert_eq!(s.hand(P1).len(), hand + 1, "the fused Activate drew");
 
-                // Both abilities are now spent for this turn.
                 s.expect_refused(|s| s.activate(tree.as_str(), json!({ "ability": "grow" })));
                 s.expect_refused(|s| {
                     s.activate(
@@ -363,8 +345,7 @@ mod tests {
 
             #[test]
             fn r1087_a_fused_keyword_applies_at_once() {
-                // Fiery Waraxe (3/2): "Animated on your turn". Fused in, the Tree animates at
-                // its controller's next start of turn with the summed stats (MD-D34).
+                // Fiery Waraxe fused in: the Tree animates at its controller's next start of turn with the summed stats (MD-D34).
                 let mut s = narrowed("tree-keyword", &[WARAXE]);
                 let tree = s.card(TREE).id.clone();
                 grow(&mut s, tree.as_str());
@@ -417,7 +398,6 @@ mod tests {
         }
     }
 
-    /// The Tree's def id on the backrow of `state`.
     fn state_backrow_tree(state: &GameState) -> String {
         state.players[P1]
             .backrow

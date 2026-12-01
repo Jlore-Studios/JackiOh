@@ -1,12 +1,12 @@
 //! C #70 Book of Plague (SPEC §8.6 row 70; §6.3, §2.4; R60, R74, R81, R177, R380, R386, R387, R689, R767000, R13, §10.6, §3.2, §9.3).
-//! Two declared modes (R81), the pick travelling in the `play` action. Counters: `tokens` individual placements (C #53 answers each; C #27 multiplies) on the single permanent a prompt names (R689), over every permanent on the field, face-down offered by id alone (R177); with none nothing is placed. Cards: `add_random_from_catalog` of the Plague tag, `cards` non-token cards never this one (R380, R387), repeats allowed (R60), Radiant ones on the Radiant face (R74), a full hand burning the rest (§2.4). `script_v0_5_11o` (kept for replays, R767000) was the placement alone, with no choice.
+//! Two declared modes (R81), the pick in the `play` action. Counters: `tokens` placements on the one permanent a prompt names (R689), over every permanent, face-down offered by id alone (R177). Cards: `add_random_from_catalog` of the Plague tag, non-token cards never this one (R380, R387), repeats allowed (R60), Radiant ones on the Radiant face (R74), a full hand burning the rest (§2.4). `script_v0_5_11o` (replays, R767000) was the placement alone.
 
 use jackioh_engine::effects::{add_random_from_catalog, place_plague_tokens};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-070";
 
-/// The two modes' words: `modeText.ts` gives each its label (R81).
+/// The two modes (R81); `modeText.ts` gives each its label.
 const COUNTERS: &str = "counters";
 const CARDS: &str = "cards";
 
@@ -39,8 +39,7 @@ fn book(radiant: bool) -> Script {
     }
 }
 
-/// R767000: the script v0.5.11r and the versions before it ran, the placement alone with no mode;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the placement alone with no mode, as v0.5.11r and before ran it.
 pub fn script_v0_5_11o() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {
@@ -54,7 +53,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// C #70: five placements of one Plague Token on the permanent a prompt names (R689, R177), or three random Plague cards (R380, R387); radiant 10 (R386).
+// Five placements of one Plague Token on a prompt's permanent (R689, R177), or three random Plague cards (R380, R387).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,8 +128,8 @@ mod tests {
         ids
     }
 
-    /// The Plague cards a Book of Plague can add: every non-token card of the shipped sets that carries the Plague
-    /// tag, but this one (R380, R387).
+    /// The Plague cards a Book can add: every non-token shipped card with the Plague tag but this one
+    /// (R380, R387).
     fn plague_pool() -> Vec<String> {
         crate::register_all();
         crate::query::pool(ID, &json_as(json!({ "tags": ["Plague"] })))
@@ -207,9 +206,8 @@ mod tests {
             }
         }
 
-        /// R380, R387, R3563000: the pool is the non-token Plague cards but this one; over many seeds every one
-        /// is offered, never a token, never Book of Plague itself, and the three picks are distinct (the pool
-        /// holds many more than three, so none repeats).
+        /// R380, R387, R3563000: over many seeds every non-token Plague card but this one is offered,
+        /// never a token, and the three picks are distinct (the pool holds many more than three).
         #[test]
         fn r380_r387_r3563000_the_pool_is_the_other_non_token_plague_cards_and_the_picks_are_distinct() {
             let pool = plague_pool();
@@ -414,7 +412,7 @@ mod tests {
             assert_eq!(placements(&s), vec![2, 2, 2, 2, 2]);
         }
 
-        /// R3139000: Palantir answers a (2) Cost Spell; the Book costs (1), so it is played as usual. A Book
+        /// R3139000: Palantir answers a (2) Cost Spell; the Book costs (1), so it plays as usual. A Book
         /// made dear by a `costMod` of 1 is stolen, and its thief casts it with a random mode (R452).
         #[test]
         fn r3139000_r831001_c_n4_the_opponents_palantir_ignores_it_at_1_and_steals_it_at_2() {
@@ -452,8 +450,8 @@ mod tests {
             assert!(counters && cards, "the thief's random mode took both: counters {counters}, cards {cards}");
         }
 
-        /// R4453000: a Spell can't target a Unit Immune to Spells (§6.1), so its placement never offers one
-        /// (the targeting point's filter, R450, and the placement's own pool both leave it out).
+        /// R4453000: a Spell can't target a Unit Immune to Spells (§6.1), so its placement never offers
+        /// one (the targeting filter, R450, and the placement's pool both leave it out).
         #[test]
         fn r4453000_the_chosen_placement_offers_no_immune_unit() {
             let mut s = board(false);

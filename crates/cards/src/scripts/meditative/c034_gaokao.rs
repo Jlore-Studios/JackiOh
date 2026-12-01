@@ -1,10 +1,8 @@
 //! M #34 高考 (SPEC §8.8 row 34, §6.3; MD-B1, R440, R59, R1176000).
-//! - Destroy (§6.3): Indestructible cards, cards Immune to Spells (E35) and #25's immunity (ME-TRIBAL)
-//!   survive it.
-//! - Buff (B3.4): a card scope's `tags` means any of them, so it takes permanents with either tag (MD-B14).
-//! - The destroyed cards leave at the state check after the whole list (R59), and the two sets never
-//!   overlap. Tags are read with the tags effects have granted (#35, `tags_of`, MD-B15) and the CN of a card
-//!   in Chinese (R1176000).
+//! - Destroy: Indestructible cards, Immune-to-Spells cards (E35) and #25's immunity (ME-TRIBAL) survive.
+//! - Buff (B3.4): a card scope's `tags` means any of them (MD-B14).
+//! - Destroyed cards leave at the state check after the whole list (R59); the two sets never overlap. Tags
+//!   include those effects granted (#35, `tags_of`, MD-B15); the CN of a Chinese card counts (R1176000).
 
 use jackioh_engine::prelude::*;
 
@@ -84,8 +82,7 @@ mod tests {
             .count()
     }
 
-    /// Brother Lar's id on `player`'s field (lane 2), read before the play: CN is never
-    /// destroyed, so the id still names the card after it.
+    /// Brother Lar's id on `player`'s field (lane 2), read before the play (CN is never destroyed).
     fn brother(s: &Scenario, player: PlayerId) -> String {
         s.unit(player, 2).expect("Brother Lar stands").id
     }
@@ -102,7 +99,7 @@ mod tests {
                 let p1_brother = brother(&s, P1);
                 let p2_brother = brother(&s, P2);
                 s.play(GAOKAO, json!({}));
-                // Neither tag: both Vanillas and the face-down Honeypot are gone, besides the Spell.
+                // Neither tag: both Vanillas and the face-down Honeypot go.
                 for card in s
                     .state()
                     .players
@@ -241,8 +238,7 @@ mod tests {
 
             #[test]
             fn one_state_check_after_both() {
-                // The destroyed leave at the one state check after the whole list: every Buff lands
-                // before the first card dies.
+                // The destroyed leave at one state check after the whole list: every Buff lands first.
                 let mut s = casting("gaokao-state-check", false);
                 let mark = s.events().len();
                 s.play(GAOKAO, json!({}));
@@ -260,8 +256,7 @@ mod tests {
 
             #[test]
             fn r440_a_buff_on_a_face_down_card_is_reported_hidden() {
-                // p2's face-down Trap carries a granted CN tag (M 35's): Gaokao Buffs it, and p1, who
-                // cannot read it, is cued with the card hidden.
+                // p2's face-down Trap has a granted CN tag (M 35's): Gaokao Buffs it, p1 is cued with it hidden.
                 let mut s = scenario(json!({
                     "seed": "gaokao-hidden",
                     "p1": { "hand": [{ "def": GAOKAO }, FILLER], "library": filler(4) },

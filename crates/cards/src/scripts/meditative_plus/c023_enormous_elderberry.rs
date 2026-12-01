@@ -1,29 +1,18 @@
-//! Meditative+ #23 Enormous Elderberry (SPEC §8.9 row 23, BUILD M11 row M+ 23, R4350000, R1178001):
-//! (2, Embiggened 4) Spell, Fruit, Epic.
-//!   Base:    "Add {cards} random embiggen card to your hand. Their Embiggened version costs no extra
-//!            mana. / Embiggened (+2): Add {embiggenedCards} instead." (1; 3)
-//!   Radiant: the same, the cards Radiant.
-//!
-//! `add_random_from_catalog` over the embiggen pool (R1178001: the non-token cards of the sets that
-//! ship that print two prices), never this card (R387), repeats allowed (R60), the count the
-//! Embiggened version's where it was played (R81, `ctx.embiggened`). Each card added has no Embiggen
-//! premium (R4350000, `noEmbiggenPremium`): its Embiggened version costs its normal price, read live,
-//! so every modifier (R65) moves both prices alike, and under Mountaintop Garden its dearer choice
-//! costs the normal price too (R1181002); the normal version keeps its price. A full hand burns the
-//! rest (§2.4, R4), and R766 takes the mark off a card that reaches a graveyard or an exile pile.
-//! Through v0.6.9 each carried a price for its Embiggened version alone instead, `EMBIGGENED_COST`
-//! (R1181003, `embiggenCostOverride`), the script `KEPT_SCRIPTS` keeps (`script_v0_6_8d`). Tunes: cards
-//! 1 ↑; embiggenedCards 3 ↑.
+//! Meditative+ #23 Enormous Elderberry (SPEC §8.9 row 23, BUILD M11 row M+ 23, R4350000, R1178001).
+//! `add_random_from_catalog` over the embiggen pool (R1178001: non-token cards of shipped sets that print
+//! two prices), never this card (R387), repeats allowed (R60), the count the Embiggened one's when played so
+//! (R81, `ctx.embiggened`). Each card has no Embiggen premium (R4350000, `noEmbiggenPremium`): its
+//! Embiggened version costs its normal price, read live, so every modifier (R65) moves both alike, under
+//! Mountaintop Garden too (R1181002). A full hand burns the rest (§2.4, R4); R766 takes the mark off a card
+//! reaching a graveyard or exile. Through v0.6.9 a price for the Embiggened version alone, `EMBIGGENED_COST`
+//! (R1181003, `embiggenCostOverride`), kept as `script_v0_6_8d` (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-023";
 
-/// R1181003: v0.6.8d's "Their Embiggened version costs (0)", the kept script's price.
 const EMBIGGENED_COST: i32 = 0;
 
-/// The Cry: each card added with no Embiggen premium when `no_premium` (R4350000), else with v0.6.8d's
-/// (0) for its Embiggened version (R1181003).
 fn elderberry(radiant: bool, no_premium: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -48,8 +37,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R1181003: each card added priced its Embiggened version at (0), through v0.6.9 (issue
-/// #4350); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R1181003: through v0.6.9 each card's Embiggened version cost (0); `KEPT_SCRIPTS`.
 pub fn script_v0_6_8d() -> CardScripts {
     CardScripts {
         base: elderberry(false, false),
@@ -57,7 +45,6 @@ pub fn script_v0_6_8d() -> CardScripts {
     }
 }
 
-// Meditative+ #23 Enormous Elderberry — SPEC §8.9 row 23, BUILD M11 row M+ 23 (R4350000, R1181003).
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_6_8d};
@@ -105,7 +92,6 @@ mod tests {
             .collect()
     }
 
-    /// The card's printed prices, `(base, embiggen)`.
     fn printed(card: &CardInstance) -> (i32, i32) {
         let CardCost::Embiggen { base, embiggen } = crate::card_def(&card.def_id).cost else {
             panic!("{} prints two prices", card.def_id);
@@ -113,8 +99,6 @@ mod tests {
         (base, embiggen)
     }
 
-    /// R4350000: each card added is an embiggen card with no Embiggen premium, both its prices its
-    /// normal one.
     fn assert_priced(s: &Scenario, cards: &[CardInstance]) {
         let pool = pool();
         for card in cards {
@@ -130,8 +114,7 @@ mod tests {
         }
     }
 
-    /// A game whose cast of the normal version added a card printing a normal price above 0, so the
-    /// Embiggened price shows apart from (0), and the card.
+    /// A game whose cast added a card with a normal price above 0, and the card.
     fn priced_pick(radiant: bool) -> (Scenario, CardInstance) {
         for n in 0..20 {
             let mut s = game(&format!("m+023-priced-{n}"), radiant, 1);
@@ -144,8 +127,7 @@ mod tests {
         panic!("twenty casts added no card printing a normal price above 0");
     }
 
-    /// R4350000: an added card printed `a embiggen b` (b > a) offers its Embiggened version at `a`, not
-    /// at (0) nor at `b`, and that play pays `a`.
+    /// R4350000: an added card `a embiggen b` (b > a) offers its Embiggened version at `a`, and that play pays `a`.
     fn assert_plays_embiggened_at_its_normal_price(radiant: bool) {
         let (mut s, card) = priced_pick(radiant);
         assert_eq!(card.radiant, radiant);
@@ -202,8 +184,8 @@ mod tests {
             assert_plays_embiggened_at_its_normal_price(false);
         }
 
-        /// R4350000, R65: the Embiggened price is read live from the normal one, so a discount on the
-        /// card or a `costOverride` set after it was added moves both prices alike.
+        /// R4350000, R65: the Embiggened price is read live from the normal one, so a discount or a
+        /// `costOverride` set after it was added moves both alike.
         #[test]
         fn r4350000_a_cost_change_to_the_normal_price_moves_the_embiggened_price() {
             let (mut s, card) = priced_pick(false);
@@ -218,8 +200,7 @@ mod tests {
             assert_eq!((view.cost, view.embiggen_cost), (base + 3, Some(base + 3)), "a costOverride");
         }
 
-        /// R1181003, R767000: through v0.6.9 each card added priced its Embiggened version alone at (0),
-        /// and a replay of those games folds under that script.
+        /// R1181003, R767000: through v0.6.9 each card's Embiggened version cost (0); replays fold under that script.
         #[test]
         fn r1181003_r767000_the_kept_v0_6_8d_script_prices_the_embiggened_version_at_0() {
             crate::under_kept(ID, script_v0_6_8d(), || {

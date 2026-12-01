@@ -1,15 +1,9 @@
-//! SPEC §8.14 FvH #107 KY, Himself ((1) Unit, Human, KY, Acclaimed, Mythic; 1/3 → 2/3), a card of the
-//! Felinors vs Humans set (R5235000).
-//!   Base:    "Cry: Swap hands with your opponent until the end of this turn."
-//!   Radiant: "Cry: Swap hands with your opponent until the end of this turn. The cards you get cost
-//!            ({discount}) less until then." (1)
-//!
-//! Cry (R1): `swap_hands` with `until_end_of_turn` (R5238013): the whole hands change holders, owner and
+//! SPEC §8.14 FvH #107 KY, Himself (R5235000, R1, R5238013, R4586008, R366).
+//! Cry (R1): `swap_hands` with `until_end_of_turn` (R5238013): whole hands change holders, owner and
 //! controller, with no burn (R4586008); at the end of the swapping player's turn every swapped card still
-//! in the hand the swap put it in goes back to the seat it came from, and a card that joined a hand
-//! later stays (FV2 #107). The Radiant face's swap takes the declared `discount` off the cards its
-//! player gets (IA #48 Ego Death's `costMod`), which they give back as they go back. The list's "until
-//! the end of your turn" prints as "this turn" (R366).
+//! in the hand the swap put it in goes back to its seat, and a card that joined a hand later stays. The
+//! Radiant face takes the declared `discount` off the cards its player gets (IA #48's `costMod`), given
+//! back as they go back. "Until the end of your turn" prints as "this turn" (R366).
 
 use jackioh_engine::prelude::*;
 
@@ -31,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #107 KY, Himself — SPEC §8.14 row 107 (R5238013, R4586008).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -41,10 +34,9 @@ mod tests {
     use crate::{def_ids, weapon_board};
 
     const MINE: &str = "core-005"; // Stockpile: held by p1.
-    /// Held by p2: a (0) Unit, so p1 can play one it takes.
     const THEIRS: &str = "stand-in (0) 1/1";
 
-    /// p1 plays KY (`radiant` its face) holding two MINE; p2 holds three THEIRS.
+    /// p1 plays KY holding two MINE; p2 holds three THEIRS.
     fn swapped(seed: &str, radiant: bool) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -55,7 +47,6 @@ mod tests {
         s
     }
 
-    /// The first `count` cards of `player`'s hand by def id.
     fn first_of(s: &Scenario, player: PlayerId, count: usize) -> Vec<String> {
         def_ids(&s.hand(player)).into_iter().take(count).collect()
     }

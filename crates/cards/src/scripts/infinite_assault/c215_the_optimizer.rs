@@ -1,25 +1,15 @@
-//! IA #215 The Optimizer (SPEC §8.13 row 215), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "End of turn: Transform a random card in your hand into a random Infinite Assault
-//!            card whose Cost is ({step}) higher."
-//!   Radiant: "End of turn: Transform two random cards in your hand into random Infinite Assault
-//!            cards whose Cost is ({step}) higher."
-//!
-//! Engine: an `end_of_turn` hook (its controller's, R68): one distinct hand card — two on the
-//! Radiant face — picked uniformly through the match rng, none drawn when the hand holds no
-//! more cards than picks; each `transform_random`s (§6.3) into the set-named pool (R4577000) at
-//! its printed cost (R4577006) plus the declared `step`, keeping its face, and stays itself with
-//! no such card (R129, R4593010). Built by C9 (#4593).
+//! IA #215 The Optimizer (SPEC §8.13 row 215, R4577000, R4577006, R129, R4593010).
+//! An `end_of_turn` hook (R68): distinct hand cards picked uniformly through the match rng, none
+//! drawn when the hand holds no more than picks; each `transform_random`s (§6.3) into the set's
+//! pool at printed cost plus `step`, keeping its face, and stays itself with no such card (R129).
 
 use jackioh_engine::effects::transform_random;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-215";
 
-/// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
-/// The base face rewrites one hand card; the Radiant face two.
 const BASE_PICKS: i32 = 1;
 const RADIANT_PICKS: i32 = 2;
 
@@ -66,7 +56,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #215 The Optimizer — SPEC §8.13 row 215 (R4593010).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::catalog::def_of;

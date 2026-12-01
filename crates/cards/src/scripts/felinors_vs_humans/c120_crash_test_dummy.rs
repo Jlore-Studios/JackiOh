@@ -1,16 +1,6 @@
-//! SPEC §8.14 FvH #120 Plagiarized: Crash Test Dummy, a frozen copy of IA #64 Crash Test Dummy (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Crash Test Dummy`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #64: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #64 Crash Test Dummy ((1) Unit, Rare, 1/6 → 2/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt. Death: Deal {damage} damage to the enemy hero." (damage 5)
-//!   Radiant: "Taunt. Death: Deal {damage} damage to the enemy hero." (damage 10)
-//!
-//! Taunt is the catalog's. Its Death deals the declared `damage` to the enemy hero (§4.4).
+//! SPEC §8.14 FvH #120 Plagiarized: Crash Test Dummy (R2195003, R4577000, §4.4).
+//! A copy of IA #64 Crash Test Dummy as of the set's founding (FV4), not a re-export (R2195003); no change.
+//! Its Death deals the declared `damage` to the enemy hero (§4.4).
 
 use jackioh_engine::prelude::*;
 
@@ -25,13 +15,12 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 10 is its declared `damage`.
+    // Same script: the Radiant face's 10 is its declared `damage`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #120 Plagiarized: Crash Test Dummy — SPEC §8.14 row 120; IA #64's tests (SPEC §8.13 row 64), on this
-// card.
+// FvH #120 — SPEC §8.14 row 120; IA #64's tests (§8.13 row 64), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

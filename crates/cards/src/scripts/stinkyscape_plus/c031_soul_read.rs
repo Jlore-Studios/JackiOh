@@ -1,27 +1,15 @@
-//! SPEC §8.12 S+ #31 Soul Read, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    (1) Trap; "When played face down: Look at your opponent's hand and choose a card
-//!            secretly. Reveals if your opponent plays the chosen card before any of the other
-//!            cards you saw. Take control of that card instead. Otherwise, Tribute this Trap."
-//!   Radiant: (1) Trap; "When played face down:" the same pick; "Reveals if your opponent plays
-//!            the chosen card. Take control of that card instead."
-//!   The designer's note prints "Cry:"; R3806000 words it "When played face down:", since no Trap
-//!   prints a Cry. The script's play-time hook (`cry`) runs it as the Trap is set, as before.
-//!
-//! Engine: E6's secret pick (R3550008): the Cry opens the opponent's hand to its owner alone,
-//! who secretly chooses one card; the pick and every card seen are kept on the Trap's own
-//! instance memory, so no view and no event ever names them. When the opponent plays the
-//! chosen card first, the announce is countered into its owner's hand; when they play
-//! another seen card first, the base face tributes itself instead. The Radiant face answers
-//! the chosen card alone and waits for it. Only its owner ever sees the hand, and only
-//! during the pick.
-//! Its catalog row, sound, flavour and Chinese entries are already written.
+//! SPEC §8.12 S+ #31 Soul Read (R1420, R3535000; R3550008, R3806000).
+//! E6's secret pick (R3550008): the Cry opens the opponent's hand to its owner alone, who secretly
+//! chooses a card; the pick and cards seen live in the Trap's instance memory, so no view or event
+//! names them. R3806000 words the Cry "When played face down:"; the play-time hook `cry` runs it.
+//! The chosen card played first is countered into its owner's hand; another seen card first tributes
+//! the base face. The Radiant face answers the chosen card alone and waits.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-031";
 
-/// Soul Read's answer to an announce: the chosen card is stolen into its owner's hand, another
-/// seen card tributes the base trap. The Radiant face answers the chosen card alone.
+/// The answer to an announce: the chosen card is stolen, another seen card tributes the base trap.
 fn soul_read(radiant: bool) -> Script {
     let trigger = TriggerDef::new("s31-soul-read", &[GameEventType::CardAnnounced], |ctx, event| {
         let Some(card) = ctx.self_.clone() else {
@@ -71,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #31 Soul Read — SPEC §8.12 row 31 (R3550008).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -86,7 +73,6 @@ mod tests {
     const PLAIN: &str = "stand-in (1) 1/1";
     const RANGER: &str = "stand-in (2) 2/2";
 
-    /// Soul Read set with p2 holding two cards: the pick prompt opens for p1 alone.
     fn reading(seed: &str, radiant: bool) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -133,18 +119,14 @@ mod tests {
             let s = reading("s031-pick", radiant);
             let seen = hand_ids(&s, P2);
             assert_eq!(seen.len(), 2);
-            // Its owner sees the opponent's hand as the options...
             assert_eq!(option_ids(&s.view(P1)), seen);
-            // ...and only then: the opponent's view names none of them.
             assert!(option_ids(&s.view(P2)).is_empty());
-            // Every option is a legal answer for the owner, and the opponent may only concede.
             let answers = legal_actions(s.state(), P1)
                 .into_iter()
                 .filter(|action| matches!(action, ActionBody::Answer { .. }))
                 .count();
             assert_eq!(answers, seen.len());
             assert_eq!(legal_actions(s.state(), P2), vec![ActionBody::Concede]);
-            // The AI policy answers the pick too.
             let policy = policy_actions(s.state(), P1, Default::default());
             assert_eq!(
                 policy
@@ -153,7 +135,6 @@ mod tests {
                     .count(),
                 seen.len()
             );
-            // A timeout answers through the AI policy.
             let timed_out = reduce(s.state(), &Action::new(ActionBody::Timeout, P1, "s031-t"));
             assert_eq!(timed_out.error, None);
             assert!(

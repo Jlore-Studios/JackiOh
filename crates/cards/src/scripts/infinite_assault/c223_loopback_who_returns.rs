@@ -1,28 +1,16 @@
-//! IA #223 Loopback, Who Returns (SPEC §8.13 row 223), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reborn. When this returns by Reborn, it gains +{buff}/+{buff} and Reborn, up to three
-//!            times a game." (3)
-//!   Radiant: "Reborn. When this returns by Reborn, it gains +{buff}/+{buff} and Reborn, up to three
-//!            times a game." (6)
-//!
-//! Reborn is catalog data. The return lands as a reset instance at 1 health, its Cry unfired
-//! (§4.5 step 4, R83, R78): the trigger answers its own `summoned` when the return set
-//! `returned_by_reborn` — a plain play or summon is no return — and gains the reset body +N/+N
-//! with Reborn again, the first three returns of each instance a game, each on its own
-//! once-a-game key (R4594004). The regained Reborn returns the card again (R78's reset cleared the
-//! spent mark when the granted Reborn landed).
-//!
-//! Engine: `returned_by_reborn`, `markOnceAGame`, `buff`, `grantKeyword` (R4594004). Built by C10
-//! (#4594).
+//! IA #223 Loopback, Who Returns (SPEC §8.13 row 223, R4577000, R4594004, R83, R78, §4.5).
+//! The return lands as a reset instance at 1 health, its Cry unfired (§4.5 step 4, R83, R78): the
+//! trigger answers its own `summoned` when the return set `returned_by_reborn` (a plain play or
+//! summon is no return), gaining the reset body +N/+N with Reborn again, the first three returns
+//! of each instance a game, each on its own once-a-game key (R4594004). R78's reset cleared the
+//! spent mark when the granted Reborn landed, so it returns again.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-223";
 
-/// How many returns a game gain.
 const RETURNS: i32 = 3;
 
-/// This card arrived on the field: its `summoned` names its own id.
 fn arrived(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = ctx.live_self() else {
         return false;
@@ -83,7 +71,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #223 Loopback, Who Returns — SPEC §8.13 row 223 (R4594004).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

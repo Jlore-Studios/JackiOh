@@ -1,11 +1,6 @@
-//! IA #204 Moore's Law (SPEC §8.13 row 204), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "The Units in your hand cost ({discount}) less."
-//!   Radiant: "The cards in your hand cost ({discount}) less."
-//!
-//! Engine: a Cry (R1): `for_each_card` over the hand — Units only on the base face, every card
-//! on the Radiant face — each taking a lasting `costMod` of the declared `discount` (R78: kept
-//! until a graveyard takes it off, R766). Built by C9 (#4593).
+//! IA #204 Moore's Law (SPEC §8.13 row 204, R4577000).
+//! A Cry (R1): `for_each_card` over the hand, each taking a lasting `costMod` (R78: kept until a
+//! graveyard takes it off, R766); Units only on the base face.
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, set_cost_mod};
 use jackioh_engine::prelude::*;
@@ -45,7 +40,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #204 Moore's Law — SPEC §8.13 row 204.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

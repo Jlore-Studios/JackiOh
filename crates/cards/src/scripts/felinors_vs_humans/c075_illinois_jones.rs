@@ -1,9 +1,8 @@
 //! SPEC §8.14 FvH #75 Illinois Jones (R1, R65, R66, R81, R90, R15, R4, R4205000).
-//! Cry (R1): one declared enemy Field Spell in the backrow (R81), so a face-down card, no Field Spell to
-//! its enemy, is never offered. Its cost is read as the Cry resolves, before it moves (R65, an X card's X
-//! as 0; R66); then `destroy` it (Radiant: `steal` it into the stealer's backrow, destroyed with no
-//! room, R15, R4205000) and `draw` that many, the hand cap burning the rest (R4). A pick gone by then
-//! takes and draws nothing. No legal target: it enters and the Cry does nothing (R90).
+//! Cry (R1): one declared enemy Field Spell in the backrow (R81), so a face-down card is never offered. Its
+//! cost is read as the Cry resolves, before it moves (R65, X as 0; R66); then `destroy` it (Radiant: `steal`
+//! it into the stealer's backrow, destroyed with no room, R15, R4205000) and `draw` that many, the hand cap
+//! burning the rest (R4). A pick gone by then takes and draws nothing. No legal target: nothing (R90).
 
 use jackioh_engine::prelude::*;
 
@@ -53,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #75 Illinois Jones — SPEC §8.14 row 75 (R1, R4, R15, R65, R81, R90, R4205000).
 #[cfg(test)]
 mod tests {
     use super::ID;

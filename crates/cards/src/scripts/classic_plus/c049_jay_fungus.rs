@@ -1,18 +1,9 @@
-//! C+ #49 Jay Fungus (SPEC §8.7 row 49). (2) Unit, Rare, 3/6 → 6/12, tag Swarm.
-//!   Base:    "Taunt. End of turn: A random card in your hand costs ({discount}) less. Evolves when
-//!            your hand has at least {zeroes|(0) Cost card|(0) Cost cards}. Evolve: Gain Poisonous."
-//!            — discount 2, zeroes 3.
-//!   Radiant: the same text, discount 20, zeroes 1.
-//!   Engine:  "`costMod` −2 (Radiant −20) on a random card in your hand it can make cheaper: current cost
-//!            above 0 and not an X-cost card (R65: modifiers never reach X); with none, nothing. The cost
-//!            floors at 0 (§2.3). Tunes: discount 2 ↑."
-//!
-//! "End of turn" is its controller's (§6.2), so the opponent's turn end does nothing. The pick and the
-//! R129 rule that an empty choice draws nothing are `discount_random_in_hand`'s.
-//!
-//! R3551000: `evolves_when` counts the hand cards at their cost now (R65, X cards included), and the
-//! condition is read at the settled state check (R3536001). `evolve` grants Poisonous, as S #91 the
-//! Propagation's Wasp's does Flying.
+//! C+ #49 Jay Fungus (SPEC §8.7 row 49, §6.2, §2.3).
+//! `costMod` −discount on a random hand card it can make cheaper: cost above 0 and not X (R65); none,
+//! nothing; floors at 0 (§2.3). "End of turn" is its controller's (§6.2). The pick and R129's empty-choice
+//! rule are `discount_random_in_hand`'s. R3551000: `evolves_when` counts hand cards at their cost now (R65,
+//! X cards included), read at the settled state check (R3536001). `evolve` grants Poisonous, as S #91's
+//! Wasp does Flying.
 
 use jackioh_engine::effects::discount_random_in_hand;
 use jackioh_engine::prelude::*;
@@ -32,8 +23,7 @@ pub fn script() -> CardScripts {
         end_of_turn: Some(hook(|ctx| {
             vec![discount_random_in_hand(json_as(json!({ "amount": param(&*ctx, "discount") })))]
         })),
-        // R3551000: Evolves when its controller's hand holds at least the declared `zeroes` (3,
-        // Radiant 1) cards costing (0).
+        // R3551000: Evolves at the declared `zeroes` cards costing (0) in its controller's hand.
         evolves_when: Some(read_hook(|a| {
             zero_cost_in_hand(a.state, a.self_.controller) >= param(&a, "zeroes") as usize
         })),
@@ -45,8 +35,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face's 20 is its declared `discount` (and its 1 its `zeroes`),
-    // which `param` reads.
+    // Same script: the Radiant face's 20 and 1 are its declared `discount` and `zeroes`.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
@@ -64,7 +53,7 @@ pub fn script_v0_5_13g() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #49 Jay Fungus — SPEC §8.7 row 49, BUILD M9 Classic+ row C+ 49, R177.
+// C+ #49 Jay Fungus (SPEC §8.7 row 49, R177).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -135,7 +124,6 @@ mod tests {
         let mut s = grown(Grown::default());
         assert!(s.stats(FUNGUS).keywords.contains(&Keyword::Taunt));
         s.expect_stats(FUNGUS, json!({ "attack": 3, "health": 6 }));
-        // Both faces hold the very same hook.
         let scripts = script();
         assert!(Arc::ptr_eq(
             scripts.radiant.end_of_turn.as_ref().unwrap(),
@@ -278,14 +266,12 @@ mod tests {
     mod evolves_r3551000 {
         use super::*;
 
-        /// The Fungus on the field, evolved exactly when its controller's hand holds enough (0)s.
         fn evolved(s: &Scenario) -> bool {
             s.card(FUNGUS).evolved == Some(true)
         }
 
-        /// How many times P1's cards evolved this game (R3536004). The setup's state check evolves a
-        /// Fungus whose hand already holds its (0)s, and that Evolved event stays in setup, which the
-        /// log does not keep (R3536001), so the count is the controller's, not the log's.
+        /// How many times P1's cards evolved this game (R3536004): the setup's Evolved event stays in setup,
+        /// which the log does not keep (R3536001), so the count is the controller's, not the log's.
         fn evolved_events(s: &Scenario) -> usize {
             evolutions_of(s.state(), P1) as usize
         }
@@ -301,7 +287,6 @@ mod tests {
                 hand: Some(vec![FREE, FREE, FREE]),
                 ..Grown::default()
             });
-            // The state check after an action settles the standing condition (R3536001).
             s.end_turn();
             s.end_turn();
             assert!(evolved(&s));
@@ -351,7 +336,7 @@ mod tests {
             s.end_turn();
             s.end_turn();
             assert!(evolved(&s));
-            // Later settled checks evolve it no more (R3536000).
+            // R3536000: no more evolving at later settled checks.
             s.end_turn();
             s.end_turn();
             assert!(evolved(&s));

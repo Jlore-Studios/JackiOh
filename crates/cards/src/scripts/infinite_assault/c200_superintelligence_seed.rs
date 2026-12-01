@@ -1,21 +1,14 @@
-//! IA #200 Superintelligence Seed (SPEC §8.13 row 200), a card of the held Infinite Assault
-//! set (R4577000).
-//!   Base:    "Dormant for 3 turns.\nWhen this awakens, transform it into an Ascendant."
-//!   Radiant: "Dormant for 3 turns.\nWhen this awakens, transform it into a Radiant Ascendant."
-//!
-//! Engine: Dormant (R1839000), `StaticFlags.slumber { turns: 3 }`, awake at the start of its
-//! controller's third turn after it arrived (R1839001). `when_this_awakens` (R1839002) Transforms
-//! (§6.3) it into IA #200.1 Ascendant, Radiant on the Radiant face. Built by C9 (#4593).
+//! IA #200 Superintelligence Seed (SPEC §8.13 row 200, R4577000).
+//! Dormant (R1839000, `StaticFlags.slumber`, awake at its controller's third turn, R1839001);
+//! `when_this_awakens` (R1839002) Transforms (§6.3) it, Radiant on the Radiant face.
 
 use jackioh_engine::effects::transform;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-200";
 
-/// "Dormant for 3 turns": the status's printed count, no param.
 const DORMANT_TURNS: i32 = 3;
 
-/// IA #200.1 Ascendant, the Unit the Seed becomes.
 const ASCENDANT: &str = "infiniteassault-200-1";
 
 fn seed(radiant_face: bool) -> Script {
@@ -49,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #200 Superintelligence Seed — SPEC §8.13 row 200.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

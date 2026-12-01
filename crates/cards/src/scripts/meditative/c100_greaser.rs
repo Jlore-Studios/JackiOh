@@ -1,5 +1,4 @@
-//! M #100 Greaser (SPEC §8.8 row 100): a 2-cost 7/7 → 21/21 Unit with no tags and no text on either
-//! face. A card with no text has no hooks, so both Scripts are empty, as Core #8 Mr. Vanilla's are.
+//! M #100 Greaser (SPEC §8.8 row 100, R275). No text, so both Scripts are empty, as Core #8's are.
 
 use jackioh_engine::prelude::*;
 
@@ -11,7 +10,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #100 Greaser — SPEC §8.8 row 100, BUILD M10 row M 100, R275.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};

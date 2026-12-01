@@ -1,30 +1,23 @@
-//! #76 Field of Dreams (SPEC §8.3, R31, R4, R11, R50, §10.5). (0) Spell, Rare; it cost (1) until issue
-//! #4154, (2) until issue #3996 and (3) until patch v0.3.13 (#1194).
-//!
-//! Base: "Replace your hand with the same number of Reminisce; exile this". The radiant cell is
-//! "Radiant Reminisce", so every other clause is kept (§8 Conventions): the faces differ by one flag.
-//!
-//! R31: the replacement is a DISCARD of the whole hand, so the old cards land in the graveyard, the pool
-//! #72 Reminisce discovers from (R50); a unit-token card in that hand ceases to exist instead (R11).
-//! N is the hand size AT RESOLUTION: §10.5 step 4 already moved this card to `resolving`, so it never
-//! counts itself. R4's cap never bites: N ≤ HAND_CAP − 1 and the copies arrive into an emptied hand.
-//! `discard_random` would shift `rng_cursor` and break replay parity (§9.3, §10.7).
+//! #76 Field of Dreams (SPEC §8.3, R31, R4, R11, R50, §10.5, §8).
+//! R31: the replacement is a DISCARD of the whole hand, so the old cards land in the graveyard #72
+//! Reminisce discovers from (R50); a unit-token card there ceases to exist (R11). N is the hand size AT
+//! RESOLUTION: §10.5 step 4 already moved this card to `resolving`. R4's cap never bites (N ≤ HAND_CAP − 1,
+//! emptied hand). `discard_random` would shift `rng_cursor` and break replay parity (§9.3, §10.7).
 
 use jackioh_engine::effects::{add_to_hand, discard_hand, exile};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-076";
 
-/// R31: the card the hand is replaced with — #72 Reminisce, by catalog id (the catalog check holds it).
+/// R31: #72 Reminisce, by catalog id.
 const REMINISCE: &str = "core-072";
 
-/// §10.9: N, the one read, goes through the read-only `zone_count`, which keeps BUILD M3-T1's and
-/// REVIEW B1.7's `state.players` grep over `src` clean.
+/// §10.9: N goes through the read-only `zone_count` (keeps BUILD M3-T1's `state.players` grep clean).
 fn hand_size_of(ctx: &EffectContext<'_>) -> i32 {
     zone_count(ctx.state, ctx.controller, OffFieldZone::Hand)
 }
 
-/// The two faces differ only in whether the copies are Radiant (§5.2, R74).
+/// The faces differ only in whether the copies are Radiant (§5.2, R74).
 fn field_of_dreams(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -34,7 +27,7 @@ fn field_of_dreams(radiant: bool) -> Script {
             for _ in 0..count {
                 effects.push(add_to_hand(json_as(json!({ "defId": REMINISCE, "radiant": radiant }))));
             }
-            // "exile this": the spell leaves from `resolving` and never reaches the graveyard.
+            // "exile this": leaves from `resolving`, never reaching the graveyard.
             effects.push(exile(json_as(json!({ "target": { "of": "self" } }))));
             effects
         })),
@@ -49,7 +42,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #76 Field of Dreams — SPEC §8.3, R31, R4, R11, R50; BUILD M4-T4.
+// #76: BUILD M4-T4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -62,14 +55,12 @@ mod tests {
     const FIELD_OF_DREAMS: &str = "core-076";
     const REMINISCE: &str = "core-072";
 
-    /// Four cards that are only ever hand filler here; none of them is played.
     const FILLER: [&str; 4] = ["core-001", "core-002", "core-003", "core-004"];
-    /// Nine, so the hand is exactly HAND_CAP (10) with Field of Dreams in it (R4).
     const NINE: [&str; 9] = [
         "core-001", "core-002", "core-003", "core-004", "core-005", "core-006", "core-007", "core-008", "core-009",
     ];
 
-    /// A unit on each side and a library, so no turn auto-ends underneath the assertions (R82).
+    /// A unit on each side and a library, so no turn auto-ends (R82).
     fn keep_busy() -> Value {
         json!({ "field": ["core-019"], "library": ["core-008", "core-008"] })
     }
@@ -84,7 +75,6 @@ mod tests {
         scenario(opts)
     }
 
-    /// Field of Dreams (or its radiant copy) followed by `rest`, as a hand fixture.
     fn hand_of(first: Value, rest: &[&str]) -> Value {
         let mut hand = vec![first];
         hand.extend(rest.iter().map(|id| json!(id)));
@@ -102,7 +92,7 @@ mod tests {
         ids
     }
 
-    /// Field of Dreams (Radiant on `radiant`) costs (0) since issue #4154 and its play spends none of 5 mana.
+    /// Costs (0) and its play spends none of 5 mana.
     fn spends_0(radiant: bool) {
         assert_eq!(crate::card_def(FIELD_OF_DREAMS).cost, CardCost::Fixed(0));
         let mut p1 = busy_with_hand(hand_of(json!({ "def": FIELD_OF_DREAMS, "radiant": radiant }), &FILLER));
@@ -129,7 +119,7 @@ mod tests {
 
             s.play(FIELD_OF_DREAMS, json!({}));
 
-            // N = 4: the four filler cards are replaced, Field of Dreams never counts itself (§10.5 step 4).
+            // N = 4: Field of Dreams never counts itself (§10.5 step 4).
             assert_eq!(def_ids(&s.pile(P1, "hand")), [REMINISCE, REMINISCE, REMINISCE, REMINISCE]);
             assert_eq!(sorted_owned(def_ids(&s.pile(P1, "graveyard"))), sorted(&FILLER));
         }
@@ -159,7 +149,7 @@ mod tests {
 
             s.expect_in_zone(&self_, "exile");
             assert!(!def_ids(&s.pile(P1, "graveyard")).contains(&FIELD_OF_DREAMS.to_string()));
-            // The order the card states: the hand is discarded, then replaced, then this is exiled.
+            // Order: discarded, replaced, then exiled.
             s.expect_events(json!(["cardPlayed", "discarded", "enteredGraveyard", "exiled"]));
         }
 
@@ -187,7 +177,7 @@ mod tests {
 
             s.play(FIELD_OF_DREAMS, json!({}));
 
-            // Field of Dreams held a slot and the copies arrive into an empty hand: the cap never bites.
+            // The cap never bites: the copies arrive into an emptied hand.
             assert_eq!(def_ids(&s.pile(P1, "hand")), vec![REMINISCE; 9]);
             assert_eq!(sorted_owned(def_ids(&s.pile(P1, "graveyard"))), sorted(&NINE));
         }
@@ -213,7 +203,7 @@ mod tests {
             let hand = s.pile(P1, "hand");
             let ids: Vec<&str> = hand.iter().map(|card| card.def_id.as_str()).collect();
             assert_eq!(ids, [REMINISCE, REMINISCE, REMINISCE, REMINISCE]);
-            // §5.2, R74: "Radiant Reminisce" is the radiant flag on each created copy and nothing else.
+            // §5.2, R74: "Radiant Reminisce" is the radiant flag on each copy and nothing else.
             let radiant: Vec<bool> = hand.iter().map(|card| card.radiant).collect();
             assert_eq!(radiant, [true, true, true, true]);
             assert_eq!(sorted_owned(def_ids(&s.pile(P1, "graveyard"))), sorted(&FILLER));

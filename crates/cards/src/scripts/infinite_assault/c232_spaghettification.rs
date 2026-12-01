@@ -1,22 +1,13 @@
-//! IA #232 Spaghettification (SPEC §8.13 row 232), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Exile an enemy Unit and every enemy Unit adjacent to it."
-//!   Radiant: "Exile an enemy Unit and every enemy Unit adjacent to it, and Lock their zones."
-//!
-//! Adjacent is §3.1: the same row, lanes ±1, no wrap, never the target itself; an empty neighbour
-//! contributes nothing. The exile pairs `exileAdjacentTo` over enemy Units in the unit row and the
-//! backrow (an Animated one included) with a plain `exile` on the chosen Unit — adjacent first,
-//! while the target is still in its lane for `adjacent` to read. Immune neighbours are passed by
-//! (R4453000). The Radiant face first Locks the chosen and neighbour zones; the lock persists
-//! after they leave.
-//!
-//! Engine: `exileAdjacentTo`, `exile`, `lock` (R4594011). Built by C10 (#4594).
+//! IA #232 Spaghettification (SPEC §8.13 row 232, R4577000, R4453000, R4594011, §3.1).
+//! Adjacent is §3.1 (same row, lanes ±1, no wrap, never the target). `exileAdjacentTo` over enemy
+//! Units in the unit row and backrow (an Animated one included), then a plain `exile` of the
+//! chosen Unit: adjacent first, while the target is still in its lane. Immune neighbours are
+//! passed by (R4453000). Radiant first Locks the chosen and neighbour zones; the lock persists.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-232";
 
-/// The neighbours the exile reaches: enemy Units in the unit row and the backrow.
 fn scope() -> BoardScope {
     json_as(json!({ "side": "enemy", "rows": ["units", "backrow"], "types": ["Unit"] }))
 }
@@ -29,7 +20,6 @@ fn spaghettification(radiant: bool) -> Script {
             let chosen = TargetSpec::Chosen { index: None };
             let mut effects = Vec::new();
             if radiant {
-                // The zones going to empty: the chosen one beside its neighbours.
                 let mut zoned: Vec<(Row, i32)> = Vec::new();
                 if let Some(target) = instance_of(ctx, &chosen)
                     && let Zone::Field { row, lane, .. } = target.zone
@@ -64,7 +54,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: spaghettification(false), radiant: spaghettification(true) }
 }
 
-// IA #232 Spaghettification — SPEC §8.13 row 232 (R4594011).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P2;

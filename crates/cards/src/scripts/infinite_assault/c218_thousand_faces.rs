@@ -1,29 +1,18 @@
-//! IA #218 Thousand Faces (SPEC §8.13 row 218), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Aura: Your face-down cards can't be destroyed. Once per turn, when you set a
-//!            card face-down, draw a card."
-//!   Radiant: "Aura: Your face-down cards can't be destroyed. Twice per turn, when you set a
-//!            card face-down, draw a card."
-//!
+//! IA #218 Thousand Faces (SPEC §8.13 row 218, R4577000, R4594001, R4586003, R61, §4.5).
 //! The guard is `StaticFlags.face_down_indestructible`: a destroy from either side is stopped at
-//! §4.5 step 1, but reveal, Exile, bounce, steal and transform are not (R4594001). A card its
-//! controller sets face-down arrives face-down in its controller's backrow — a face-down play and
-//! a summon landing face-down both emit `summoned` with the backrow row — so the one arrival event
-//! answers each set exactly once (R4586003); face-up arrivals never do (R61). The draw cap is per
-//! turn on its controller's memory, on either player's turn; simultaneous sets count in order.
-//!
-//! Engine: `StaticFlags.face_down_indestructible`, `draw` on `summoned` (R4594001). Built by C10
-//! (#4594).
+//! §4.5 step 1; reveal, Exile, bounce, steal and transform are not (R4594001). A face-down play
+//! and a summon landing face-down both emit `summoned` with the backrow row, so the one arrival
+//! event answers each set exactly once (R4586003); face-up arrivals never do (R61). The draw cap
+//! is per turn on its controller's memory, on either player's turn; simultaneous sets count in
+//! order.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::preview::is_face_down;
 
 pub const ID: &str = "infiniteassault-218";
 
-/// This turn's draws so far: the turn and the count, on the card's own memory.
 const DRAWN: &str = "drawn";
 
-/// One of its controller's cards arriving face-down in its controller's backrow.
 fn set_face_down(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::Summoned {
         player,
@@ -82,7 +71,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: faces(1), radiant: faces(2) }
 }
 
-// IA #218 Thousand Faces — SPEC §8.13 row 218 (R4594001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

@@ -1,5 +1,5 @@
 //! C #60 Pile On (SPEC §8.6 row 60; §6.2 Replacement, §6.3 Recruit, §2.3; R1, R11, R33, R80, R275).
-//! `recruitAll`: the deck top down, each permanent into its row while that row has an open zone, Traps face-down (R33), no Cry (R1); Spells and unit-token cards stay (R11). The base clause is a replacement on this card's own move to its graveyard (resolving, discarded, burned); a full deck turns it away (R80). Radiant drops it on purpose (R275).
+//! `recruitAll`: the deck top down, each permanent into its row while it has an open zone, Traps face-down (R33), no Cry (R1); Spells and unit-token cards stay (R11). The base clause replaces this card's own move to its graveyard; a full deck turns it away (R80). Radiant drops it on purpose (R275).
 
 use jackioh_engine::effects::recruit_all;
 use jackioh_engine::prelude::*;
@@ -24,7 +24,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The Radiant face drops the return: this Spell goes to the graveyard as any Spell does.
+    // Radiant drops the return: this Spell goes to the graveyard as any Spell does.
     let radiant = Script {
         cry: base.cry.clone(),
         ..Script::default()
@@ -33,8 +33,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// The deck holds Core cards with their own tests; Speciesist's Cry would destroy an enemy Unit, which a
-// Recruit never fires (R1); a Rush Token card stands for a unit-token card a deck may hold (R11).
+// Speciesist's Cry would destroy an enemy Unit, which a Recruit never fires (R1); a Rush Token card
+// stands for a unit-token card a deck may hold (R11).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

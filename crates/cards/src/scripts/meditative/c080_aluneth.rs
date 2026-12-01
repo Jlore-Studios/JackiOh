@@ -1,33 +1,18 @@
-//! M #80 Aluneth (SPEC §8.8 row 80). (2) Field Spell, Legendary (no Quickdraw tag since #2521).
-//!
-//! Base:    "Indestructible, Untributable, Immutable\nEnd of turn: Draw 3. They cost ({discount}) less."
-//! Radiant: "Indestructible, Immutable\nActivate: Exile this.\nEnd of turn: Draw 3. They cost ({discount})
-//!          less."
-//! Engine:  "An Indestructible Field Spell that draws 3 at its controller's end of turn, each draw its
-//!          own (burning past the cap, fatigue past the deck), and each card a draw puts in the hand
-//!          costs (1) less. Immutable blocks
-//!          Transform, Vanilla, Fuse-onto, Buff, Nerf and KY's Constant (R23, R386). NEW: the keyword
-//!          Untributable (R1220): no Tribute cost may take it, and every Sacrifice of it does nothing;
-//!          it is not in R21's pool, and a Nerf never removes it. The Radiant face drops Untributable
-//!          and adds an Activate (R384) that exiles it, with no Death.
-//!          Voice: \"Come, child. Let us wreak havoc.\" (R204). Tunes: none."
-//!
-//! Indestructible, Untributable and Immutable are catalog keywords (§10.4 layers, R1220); the draws are
-//! three `drawPriced` draws, C+ #65.2's: each burns past the cap and takes fatigue past the deck (§2.4),
-//! and each prices only the card it put in the hand, `costMod` −`discount`, the declared number; a card
-//! cast on draw, a burned card and a fatigue draw get nothing. It has no Quickdraw tag (#2521) and no
-//! `quickdraw` static flag, which `setup.rs` reads (R640), so setup deals it as any other card.
+//! M #80 Aluneth (SPEC §8.8 row 80, §10.4, §2.4, R23, R386, R1220, R21, R384, R204, R640).
+//! Indestructible, Untributable (R1220) and Immutable (R23) are catalog keywords; Untributable is not in
+//! R21's pool and a Nerf never removes it. The draws are three `drawPriced` draws, C+ #65.2's: each burns
+//! past the cap and takes fatigue past the deck (§2.4), and each prices only the card it put in the hand,
+//! `costMod` −`discount`; a card cast on draw, burned, or a fatigue draw gets nothing. The Radiant face
+//! drops Untributable and adds an Activate (R384) that exiles it with no Death. No `quickdraw` static
+//! flag, which `setup.rs` reads (R640), so setup deals it as any other card. Voice: R204.
 
 use jackioh_engine::effects::{draw, draw_priced, exile};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-080";
 
-/// What the end of its controller's turn draws.
 const DRAWS: i32 = 3;
 
-/// "Draw 3. They cost ({discount}) less.": one `drawPriced` per draw (§2.4), each pricing the card it
-/// put in the hand (C+ #65.2's), `discount` the declared number (R386).
 fn draws_discounted(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let discount = -param(ctx, "discount");
     (0..DRAWS)
@@ -35,13 +20,11 @@ fn draws_discounted(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .collect()
 }
 
-/// R767000: "Draw 3." as v0.3.7b and every version before it printed it, with no discount.
+/// R767000: v0.3.7b and before printed "Draw 3." with no discount.
 fn draws_v0_3_7b(_ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![draw(json_as(json!({ "count": DRAWS })))]
 }
 
-/// `quickdraw`: the static flag setup reads (R640), which only the kept v0.3.7b and v0.5.11 scripts
-/// carry.
 fn aluneth(radiant: bool, quickdraw: bool, draws: fn(&mut EffectContext<'_>) -> Vec<Effect>) -> Script {
     let mut script = Script {
         static_flags: quickdraw.then(|| StaticFlags {
@@ -74,8 +57,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, whose end of turn drew 3 with no
-/// discount (patch v0.3.13, #1194) and which were Quickdraw; `KEPT_SCRIPTS` folds those versions'
+/// R767000: v0.3.7b and before drew 3 with no discount and were Quickdraw; `KEPT_SCRIPTS` folds those
 /// replays under them.
 pub fn script_v0_3_7b() -> CardScripts {
     CardScripts {
@@ -84,8 +66,8 @@ pub fn script_v0_3_7b() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.5.11 and every version back to v0.3.7b's ran, whose draws were discounted
-/// and which were Quickdraw (R640); `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: v0.5.11 back to v0.3.7b's drew discounted and were Quickdraw (R640); `KEPT_SCRIPTS` folds
+/// those replays under them.
 pub fn script_v0_5_11() -> CardScripts {
     CardScripts {
         base: aluneth(false, true, draws_discounted),
@@ -93,9 +75,6 @@ pub fn script_v0_5_11() -> CardScripts {
     }
 }
 
-// M #80 Aluneth — SPEC §8.8 row 80, BUILD M10 row M 80: no Quickdraw; at your end of turn only, three
-// draws, each card they put in the hand costing (1) less and no other draw's; Indestructible,
-// Untributable (R1220) and Immutable; radiant no Untributable, and Activate: exile this.
 #[cfg(test)]
 mod tests {
     use super::{DRAWS, ID, script, script_v0_3_7b, script_v0_5_11};
@@ -111,7 +90,6 @@ mod tests {
     const JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card, Lock its zone
     const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
 
-    /// Aluneth in p1's backrow, both sides with hands and libraries to draw into.
     fn fielded(seed: &str, radiant: bool) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
@@ -120,7 +98,6 @@ mod tests {
         }))
     }
 
-    /// The costs of the Menaces in p1's hand, lowest first.
     fn menace_costs(s: &Scenario) -> Vec<i32> {
         let mut costs: Vec<i32> = s
             .hand(P1)
@@ -132,8 +109,7 @@ mod tests {
         costs
     }
 
-    /// Aluneth's end of turn draws three (3) Menaces: each costs (1) less; p1's next turn's own draw,
-    /// a fourth, does not.
+    /// Three Menaces drawn at end of turn each cost (1) less; p1's next turn's own draw does not.
     fn discounted_draws(radiant: bool) {
         let mut s = crate::scenario(json!({
             "seed": "aluneth-discount",
@@ -156,7 +132,6 @@ mod tests {
         mod base {
             use super::*;
 
-            /// Whether setup on `seed` deals Aluneth into p1's opening hand.
             fn in_opening_hand(seed: &str) -> bool {
                 // Plain Core Units, then Aluneth: one copy of each (§2.6 L3).
                 let others = [
@@ -183,7 +158,6 @@ mod tests {
                 assert_ne!(scripts.base.flags().quickdraw, Some(true));
                 assert_ne!(scripts.radiant.flags().quickdraw, Some(true));
                 assert_eq!(script_v0_3_7b().base.flags().quickdraw, Some(true));
-                // A Quickdraw card is dealt on every seed; this one stays in the library on some.
                 let seed = seed_where("aluneth-no-quickdraw", |seed| !in_opening_hand(seed));
                 assert!(!in_opening_hand(&seed));
             }
@@ -224,8 +198,7 @@ mod tests {
                 }));
                 let health = s.state().players.p1.hero.health;
                 s.end_turn();
-                // Ten in hand already: the one library card burns the three draws away, and the two
-                // draws past the empty deck are fatigue.
+                // Ten in hand: the library card burns the three draws away, the two past the empty deck are fatigue.
                 assert_eq!(s.hand(P1).len(), 10);
                 assert!(s.state().players.p1.hero.health < health);
             }
@@ -239,14 +212,12 @@ mod tests {
                     "p2": { "hand": [JAMMED, NETHER, FILLER], "library": [VANILLA, VANILLA], "mana": 10 },
                 }));
                 let aluneth = s.card(ID).id.clone();
-                // Immutable bars no aim (R4353001): Magic Jammed, a Spell, may target it in play, and
-                // Indestructible survives its destroy…
+                // Immutable bars no aim (R4353001): Magic Jammed may target it, Indestructible survives…
                 s.play(
                     JAMMED,
                     json!({ "targets": [{ "pick": "instance", "instanceId": aluneth }] }),
                 );
                 s.expect_in_zone(ID, "field");
-                // …as it survives an effect on every permanent.
                 s.play(NETHER, json!({}));
                 s.expect_in_zone(ID, "field");
             }

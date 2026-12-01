@@ -1,22 +1,17 @@
-//! C+ #65.3 Large Grape (SPEC §8.7 row 65.3). (3) Spell, Fruit, Token (printed Rare).
-//!   Base:    "Deal {amount} damage to an enemy or heal an ally {amount}. Draw {draw}. Each costs (0)."
-//!   Radiant: the same text, amount 10 and draw 2.
-//!   Engine:  "As C+ #65.2, the drawn card taking `costOverride` 0. Tunes: amount 5 ↑; draw 1 ↑."
-//!
-//! The set price (R65) is one an X-cost card's X never minds. A card cast on draw, a burned card, a
-//! fatigue draw and a limited draw get nothing (`drawPriced`).
+//! C+ #65.3 Large Grape (SPEC §8.7 row 65.3, R65, R386).
+//! As C+ #65.2, the drawn card taking `costOverride` 0, a price an X-cost card's X never minds (R65); a card
+//! cast on draw, a burned card, a fatigue draw and a limited draw get nothing (`drawPriced`).
 
 use jackioh_engine::effects::{damage_enemy_or_heal_friend, draw_priced};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-3";
 
-/// §8.7: "an enemy or an ally" — any Unit or hero, either side.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// §8.7: "Each costs (0)": the declared number `setCost` (R386), less being better.
+/// "Each costs (0)": the declared `setCost` (R386).
 pub fn script() -> CardScripts {
     let base = Script {
         targets: targets(),
@@ -29,13 +24,12 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face's 10 and 2 are its declared `amount` and `draw`, which `param` reads.
+    // Same script: the Radiant face's 10 and 2 are its declared `amount` and `draw`.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-// C+ #65.3 Large Grape — SPEC §8.7 row 65.3, BUILD M9 Classic+ row C+ 65.3.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,9 +42,9 @@ mod tests {
 
     const GRAPE: &str = "classicplus-065-3";
     const FILLER: &str = "core-005";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw; base face makes its caster discard 1 at random (R682)
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const HINDER: &str = "core-021"; // Hinder: Cast on draw; discards at random (R682)
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
     const DECK_A: &str = "core-043"; // Big Felinor
     const DECK_B: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const BILLY: &str = "classicplus-069"; // Buff Billy
@@ -221,8 +215,8 @@ mod tests {
             let revived: GameState = serde_json::from_value(js(s.state())).expect("the state round-trips");
             assert_eq!(&revived, s.state());
             assert_eq!(hash_state(&revived), hash_state(s.state()));
-            // Hinder was cast (no price) and discarded the one card held; its chain's repeat brought
-            // DECK_A (no price, R596); the grape's own second draw brought DECK_B, priced (0).
+            // Hinder was cast (no price) and discarded the one card held; its chain's repeat brought DECK_A
+            // (no price, R596); the grape's own second draw brought DECK_B, priced (0).
             assert_eq!(zone_of(&s, HINDER), ZoneName::Graveyard);
             assert_eq!(zone_of(&s, FILLER), ZoneName::Graveyard);
             assert_eq!(zone_of(&s, DECK_A), ZoneName::Hand);

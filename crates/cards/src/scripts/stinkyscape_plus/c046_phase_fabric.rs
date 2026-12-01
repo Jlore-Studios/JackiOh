@@ -1,37 +1,24 @@
-//! SPEC §8.12 S+ #46 Phase Fabric (§6.1 Immutable, Immune to Spells, Evasive; R81, R1420, R3535000,
-//! R3543002, R3547000, R3547002, R4353001, R4353002, R5382007): (1) Spell, Epic, Mindustrial, Mineral, a card
-//! of the Stinkyscape+ set.
-//!   Base:    "Give a Unit Immutable, Immune to Spells and Armor {armor}." — 2.
-//!   Radiant: "Give a Unit Immutable, Immune to Spells, Armor {armor} and Evasive." — 4.
-//!
-//! Engine: a declared target, any Unit on either side (R81, R3547000), then `grant_keyword` Immutable
-//! and Immune to Spells, and on the Radiant face Evasive, which is "Can't be attacked" as a keyword
-//! (R3543002, the issue's reading): no attack may target the Unit, it implies Can't Defend without
-//! adding it, and effects still reach it, but for a Spell's or a Field Spell's aim (R4353002). Immune to
-//! Spells bars every Spell's pick of the Unit from then on, this card's own among them (E35; Immutable
-//! bars no aim, R4353001); Immune to Spells is given last, so the Spell's own remaining grants are not
-//! turned away by it (R3547002). Issue #3951 added Divine Shield to
-//! both faces; through v0.6.4c neither gave it, which `script_v0_6_4c` keeps for those replays (R767000).
-//! Issue #3996 added Armor `armor` to both faces (§6.1: a granted Armor N, stacking with every other
-//! source), given with the rest before Immune to Spells; through v0.6.5b neither gave it, which
-//! `script_v0_6_5b` keeps for those replays (R767000). Issue #5382 took the Divine Shield off both faces
-//! again (R5382007), and the Radiant face prints its "Can't be attacked" as Evasive; through v0.7.0 both gave
-//! it, which `script_before_5382` keeps for those replays (R767000).
+//! SPEC §8.12 S+ #46 Phase Fabric (§6.1; R81, R1420, R3535000, R3543002, R3547000, R3547002, R4353001, R4353002, R5382007, R767000).
+//! A declared target, any Unit (R81, R3547000), then `grant_keyword` Immutable and Immune to Spells,
+//! Radiant also Evasive ("Can't be attacked", R3543002; effects still reach it but for a Spell's or Field
+//! Spell's aim, R4353002). Immune to Spells bars every Spell's pick from then on, this card's own
+//! included (E35; Immutable bars no aim, R4353001), so it is given last and the Spell's other grants
+//! land (R3547002). Armor stacks with every source (§6.1). Kept for replays (R767000):
+//! `script_v0_6_4c` (no Divine Shield), `script_v0_6_5b` (no Armor), `script_before_5382` (Divine
+//! Shield on both faces; R5382007 took it off).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-046";
 
-/// R81, R3547000: any Unit on either side, picked with the play.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// The Radiant face adds Evasive to what the base face gives. The keywords are given together by one
-/// `grant_keywords` (R5113001), Immune to Spells last, as R3547002 reads them: once Immutable stands it
-/// turns away another card's grant (R5113000), and once Immune to Spells stands "a Spell doesn't affect
-/// it" (E35), so one grant at a time would land only the first. The printed order is not observable.
-/// `shield` is issue #3951's Divine Shield and `armor` issue #3996's Armor `armor`.
+/// The Radiant face adds Evasive. The keywords go in one `grant_keywords` (R5113001), Immune to Spells
+/// last (R3547002): once Immutable stands it turns away another card's grant (R5113000), and Immune
+/// to Spells bars the Spell (E35), so one grant at a time would land only the first. `shield` and
+/// `armor` select the kept versions.
 fn phase_fabric(radiant: bool, shield: bool, armor: bool) -> Script {
     Script {
         targets: targets(),
@@ -62,8 +49,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, which gave Divine Shield too (issue #5382). `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.7.0, with Divine Shield too; `KEPT_SCRIPTS` folds those replays.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: phase_fabric(false, true, true),
@@ -71,8 +57,7 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.5b, which gave no Armor (issue #3996). `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.6.5b, no Armor; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: phase_fabric(false, true, false),
@@ -80,8 +65,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.4c, which gave no Divine Shield (issue #3951). `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: through v0.6.4c, no Divine Shield; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: phase_fabric(false, false, false),
@@ -89,7 +73,6 @@ pub fn script_v0_6_4c() -> CardScripts {
     }
 }
 
-// S+ #46 Phase Fabric — SPEC §8.12 row S+ 46 (R81, R3543002, R3547000, R3547002, R4353001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -100,7 +83,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const FABRIC: &str = "stinkyscapeplus-046";
-    const CRYO: &str = "stinkyscapeplus-022"; // Cryofluid: a Spell that declares one Unit, for the "no Spell picks it" check.
+    const CRYO: &str = "stinkyscapeplus-022"; // Cryofluid: a Spell that declares one Unit.
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const WALL: &str = "stand-in (1) 1/30";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
@@ -131,7 +114,7 @@ mod tests {
             assert!(!offered.iter().any(|pick| matches!(pick, Selection::Hero { .. })));
         }
 
-        /// R5382007: Immutable, Immune to Spells and Armor 2, and since issue #5382 no Divine Shield.
+        /// R5382007: Immutable, Immune to Spells and Armor 2, no Divine Shield.
         #[test]
         fn r5382007_immutable_immune_to_spells_and_armor_2_and_no_divine_shield_or_evasive() {
             let mut s = board(false, json!([VANILLA]), json!([]));
@@ -146,7 +129,7 @@ mod tests {
             s.expect_stats(&unit, json!({ "attack": 4, "health": 4 }));
         }
 
-        /// R767000: through v0.7.0 it gave Divine Shield too (issue #5382).
+        /// R767000: through v0.7.0 it gave Divine Shield too.
         #[test]
         fn r767000_the_script_kept_for_v0_7_0_gives_divine_shield_too() {
             crate::under_kept(FABRIC, super::super::script_before_5382(), || {
@@ -169,8 +152,7 @@ mod tests {
             assert_eq!(s.stats(&unit).armor, 9);
         }
 
-        /// The Armor takes the first hit, which no Divine Shield stops since issue #5382: a 9-attack hit deals 9
-        /// less 2.
+        /// The Armor takes the first hit (no Divine Shield): a 9-attack hit deals 9 less 2.
         #[test]
         fn r5382007_the_armor_softens_the_first_hit() {
             let mut s = scenario(json!({
@@ -214,7 +196,7 @@ mod tests {
             assert_eq!(s.card(&theirs).damage, 4 - 2, "the attack reached it, Armor 2 taking 2");
         }
 
-        /// R767000: through v0.6.4c it gave no Divine Shield (issue #3951), nor any Armor.
+        /// R767000: through v0.6.4c it gave no Divine Shield nor Armor.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_gives_no_divine_shield() {
             crate::under_kept(FABRIC, super::super::script_v0_6_4c(), || {
@@ -227,7 +209,7 @@ mod tests {
             });
         }
 
-        /// R767000: through v0.6.5b it gave Divine Shield and no Armor (issue #3996), on both faces.
+        /// R767000: through v0.6.5b it gave Divine Shield and no Armor, on both faces.
         #[test]
         fn r767000_the_script_kept_for_v0_6_5b_gives_divine_shield_and_no_armor() {
             crate::under_kept(FABRIC, super::super::script_v0_6_5b(), || {

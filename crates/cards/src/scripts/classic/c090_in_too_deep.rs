@@ -1,19 +1,9 @@
-//! C #90 In Too Deep (SPEC §8.6 row 90). (1) Field Spell, Quickdraw (§2.1), Mythic.
-//! Indestructible; ten quests, thirteen rewards. Base offers a reward prompt (§10.6), to a non-active
-//! player too (R79); reward G's discard prompt waits for the start of the opponent's next turn while
-//! they are not active, its quest behind it on this stay (R1279000, R174); Radiant gives every reward
-//! and opens all paths (R543).
-//! Engine: Quests (§10.1, R404), the engine/card split (B5 E33), views (§10.8).
-//! Rewards: A heal, B damage (§8), C return (R60, §2.4), D Plague (§6.3, R471, R689), E buff (R60),
-//! F bounce (R78), G discard (R16, R1279000), H draw, I Recruit (§6.3), J mana (R540), K exile deck,
-//! L graveyard play (§6.3), M Indestructible aura (§10.4 layer 5, R347); L and M hold while it stays on
-//! the field, and leaving it resets the quest line (R78). Indestructible (R46).
-//! Quests (R404): 1 draws (R541); 2 kills; 3 board; 4 float; 5 damage (R542); 6 totals; 7 float;
-//! 8 exiles; 9 empty deck; 10 grave units. #1704 raised quest 3 to 4 permanents, quest 5 to 15 damage
-//! and quest 6 to totals of 13 (from 3, 12 and 10); `script_v0_4_0f` keeps the old goals for the
-//! replays of v0.4.0f and before (R767000). Issue #3042 raised every goal about a fifth, quest 10 by
-//! half, to 3 draws, 3 kills, 5 permanents, a float of 4, 18 damage, totals of 16, a float of 6, 4
-//! exiles and 9 Units in the graveyard (R3042000); `script_v0_5_11o` keeps the goals before it.
+//! C #90 In Too Deep (SPEC §8.6 row 90; §2.1, §6.3, §8, §10.1, §10.6, R79, R404, R543, R3042000, R767000).
+//! Base offers a reward prompt, to a non-active player too (R79); reward G's discard prompt waits for the
+//! opponent's next turn start while they are not active, its quest behind it (R1279000, R174); Radiant
+//! gives every reward and opens all paths (R543). Leaving the field resets the quest line (R78). Rewards
+//! cite R60, §2.4, R471, R689, R16, R540, §10.4 layer 5, R347, R46; quests R541, R542.
+//! `script_v0_4_0f` and `script_v0_5_11o` keep the older goals for replays (R767000; #1704, R3042000).
 
 use jackioh_engine::effects::{
     bounce, buff_random_unit, choose_from_hand, choose_reward, choose_target, chosen_options, damage,
@@ -24,7 +14,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-090";
 
-// The tree's rewards' numbers (SPEC §8.6 row 90; no declared params).
 const REWARD_HEAL: i32 = 6;
 const REWARD_DAMAGE: i32 = 3;
 const REWARD_RETURN: i32 = 2;
@@ -34,8 +23,6 @@ const REWARD_DISCARD: i32 = 2;
 const REWARD_DRAW: i32 = 2;
 const REWARD_MANA: i32 = 100;
 
-/// What each quest that counts asks for: quest 1's draws, 2's kills, 3's permanents, 4's float, 5's
-/// damage, 6's totals, 7's float, 8's exiles and 10's Units in the graveyard (quest 9 has no number).
 #[derive(Clone, Copy)]
 struct QuestNumbers {
     draws: i32,
@@ -61,7 +48,6 @@ const QUESTS: QuestNumbers = QuestNumbers {
     exiles: 4,
     grave_units: 9,
 };
-/// R767000: the goals through v0.5.11r.
 const QUESTS_V0_5_11O: QuestNumbers = QuestNumbers {
     draws: 2,
     kills: 2,
@@ -73,7 +59,6 @@ const QUESTS_V0_5_11O: QuestNumbers = QuestNumbers {
     exiles: 3,
     grave_units: 6,
 };
-/// R767000: the goals through v0.4.0f.
 const QUESTS_V0_4_0F: QuestNumbers = QuestNumbers {
     draws: 2,
     kills: 2,
@@ -103,7 +88,7 @@ fn reward(id: &str, text: &str, next: Option<&str>) -> QuestRewardDef {
     }
 }
 
-/// The quest tree (SPEC §8.6 row 90, R404): what completes each quest, and where each reward leads.
+/// The quest tree (R404): what completes each quest, and where each reward leads.
 fn in_too_deep_quests(numbers: QuestNumbers) -> QuestBook {
     QuestBook {
         first: "1".to_string(),
@@ -209,7 +194,6 @@ const REWARD_G_DEFERRED_STEP: &str = "rewardGDeferred";
 /// The deferred reward G's path, re-entered behind its discard while this card keeps its stay (R174).
 const REWARD_G_PATH_STEP: &str = "rewardGPath";
 
-/// Reward G's own prompt: the opponent discards 2 cards of their choice (R16).
 fn reward_g_prompt() -> Effect {
     choose_from_hand(json_as(json!({
         "of": "enemy",
@@ -220,13 +204,12 @@ fn reward_g_prompt() -> Effect {
     })))
 }
 
-/// Whether reward G's discard waits: the opponent holds it while they are not active (R1279000).
 fn reward_g_defers(ctx: &EffectContext<'_>) -> bool {
     ctx.state.active != opponent_of(ctx.controller)
 }
 
-/// One reward's own effects, before the quest it leads to opens. `defer_g` is R1279000's
-/// wait: the kept v0.3.16 scripts pass `false`, asking G at once on any turn.
+/// One reward's own effects, before the quest it leads to opens. `defer_g` is R1279000's wait; the kept
+/// v0.3.16 scripts pass `false`, asking G at once.
 fn reward_effects(ctx: &EffectContext<'_>, id: &str, defer_g: bool) -> Vec<Effect> {
     match id {
         "A" => vec![heal(json_as(json!({ "target": { "of": "selfHero" }, "amount": REWARD_HEAL })))],
@@ -244,18 +227,16 @@ fn reward_effects(ctx: &EffectContext<'_>, id: &str, defer_g: bool) -> Vec<Effec
             "prompt": "Bounce a permanent",
         })))],
         "G" => {
-            // R1279000: no opponent-held prompt opens while its holder is not active. While the opponent is not
-            // the active player the discard waits for the start of their next turn; on their turn
-            // it asks at once, as before.
+            // R1279000: no opponent-held prompt opens while its holder is not active: the discard waits for
+            // the start of their next turn; on their turn it asks at once.
             if defer_g && reward_g_defers(ctx) {
                 let mut effects = vec![delay(json_as(json!({
                     "at": { "phase": "start", "player": "enemy" },
                     "step": REWARD_G_DEFERRED_STEP,
                     "hook": RESUME_HOOK,
                 })))];
-                // The discard is the reward earned and comes even if this card is gone (R76); the
-                // quest it leads to is this stay's, so it waits behind it watching this card and is
-                // forgotten if the card leaves the field meanwhile (R174, R78).
+                // The discard is the reward earned and comes even if this card is gone (R76); its quest is
+                // this stay's, so it waits behind it and is forgotten if the card leaves (R174, R78).
                 if let Some(card) = &ctx.self_ {
                     effects.push(delay(json_as(json!({
                         "at": { "phase": "start", "player": "enemy" },
@@ -325,13 +306,11 @@ fn quest_completed(radiant: bool, defer_g: bool, numbers: QuestNumbers) -> Trigg
             let Some(quest) = completed_here(ctx, event, numbers) else {
                 return vec![];
             };
-            // R543: every reward, in the tree's order, then every path they lead to.
             if radiant {
                 let mut effects: Vec<Effect> =
                     quest.rewards.iter().flat_map(|id| reward_effects(ctx, id, defer_g)).collect();
                 effects.extend(quest.rewards.iter().flat_map(|id| {
-                    // R1279000: while the opponent is not active, G's path waits with its prompt
-                    // for the deferred step.
+                    // R1279000: G's path waits with its prompt for the deferred step.
                     if defer_g && id.as_str() == "G" && reward_g_defers(ctx) {
                         vec![]
                     } else {
@@ -349,8 +328,8 @@ fn quest_completed(radiant: bool, defer_g: bool, numbers: QuestNumbers) -> Trigg
     )
 }
 
-/// `spends`: R4331000's end, a base line that ends on a reward that is no Aura (J or K) sending the card to
-/// the graveyard; the kept scripts of v0.6.9c and before pass `false`, the card staying.
+/// `spends`: R4331000's end, a line ending on a reward that is no Aura (J or K) sends the card to the
+/// graveyard; the kept v0.6.9c and before pass `false`.
 fn in_too_deep(radiant: bool, defer_g: bool, numbers: QuestNumbers, spends: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -366,14 +345,13 @@ fn in_too_deep(radiant: bool, defer_g: bool, numbers: QuestNumbers, spends: bool
                     None => vec![],
                     Some(id) => {
                         let mut effects = reward_effects(ctx, &id, defer_g);
-                        // R1279000: while the opponent is not active, G's path waits with its
-                        // prompt for the deferred step.
+                        // R1279000: G's path waits with its prompt for the deferred step.
                         if !(defer_g && id == "G" && reward_g_defers(ctx)) {
                             effects.extend(path_of(&id));
                         }
-                        // R4331000: J and K end the line with nothing lasting, so the card is spent.
-                        // L and M are Auras, which `end_quest_line` finds held. Radiant follows every
-                        // path, so its line ends only once L and M are held: it is never spent.
+                        // R4331000: J and K end the line with nothing lasting, so the card is spent. L and M
+                        // are Auras (`end_quest_line` finds them held); Radiant ends only once L and M are
+                        // held: never spent.
                         if spends && path_of(&id).is_empty() {
                             effects.push(end_quest_line());
                         }
@@ -381,9 +359,8 @@ fn in_too_deep(radiant: bool, defer_g: bool, numbers: QuestNumbers, spends: bool
                     }
                 }),
             ),
-            // R1279000: the wait is over; G's prompt opens, and its path, due behind it at the same
-            // point (R68), opens after the answer, or at once when their hand is empty and nothing
-            // asks.
+            // R1279000: the wait is over; G's prompt opens, and its path, due behind it (R68), opens
+            // after the answer, or at once when their hand is empty.
             (REWARD_G_DEFERRED_STEP, hook(|_ctx| vec![reward_g_prompt()])),
             (REWARD_G_PATH_STEP, hook(|_ctx| path_of("G"))),
             (
@@ -436,8 +413,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.6.9c and the versions after v0.5.11r ran, kept for their replays: a line
-/// that ended on J or K left the card on the field (issue #4331).
+/// R767000: v0.6.9c and later versions after v0.5.11r: a line ending on J or K left the card on the field.
 pub fn script_v0_6_9c() -> CardScripts {
     CardScripts {
         base: in_too_deep(false, true, QUESTS, false),
@@ -445,9 +421,7 @@ pub fn script_v0_6_9c() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.5.11r and the versions back to v0.4.0f's ran, kept for their replays: the
-/// goals of #1704 (4 permanents, 15 damage, totals of 13) and the others as they stood before #3042
-/// (2 draws, 2 kills, a float of 3, a float of 5, 3 exiles, 6 Units in the graveyard).
+/// R767000: v0.5.11r back to v0.4.0f: the goals of #1704, before #3042.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: in_too_deep(false, true, QUESTS_V0_5_11O, false),
@@ -455,8 +429,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.4.0f and the versions before it back to `script_v0_3_16`'s ran, kept for
-/// their replays: quest 3 at 3 permanents, quest 5 at 12 damage and quest 6 at totals of 10.
+/// R767000: v0.4.0f back to `script_v0_3_16`: quest 3 at 3 permanents, 5 at 12 damage, 6 at totals of 10.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
         base: in_too_deep(false, true, QUESTS_V0_4_0F, false),
@@ -464,8 +437,7 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.3.16 and every version before it ran, kept for their replays: reward G
-/// asked at once on any turn, and its quest opened beside the prompt, at the goals through v0.4.0f.
+/// R767000: v0.3.16 and before: reward G asked at once, its quest opened beside the prompt.
 pub fn script_v0_3_16() -> CardScripts {
     CardScripts {
         base: in_too_deep(false, false, QUESTS_V0_4_0F, false),
@@ -473,8 +445,7 @@ pub fn script_v0_3_16() -> CardScripts {
     }
 }
 
-// SPEC §8.6 (R404, R540, R543): Field Spell with 10 quests and 13 rewards. Tests verify the tree,
-// each quest and reward, both faces, and test helpers (line) set up deep quest states directly.
+// R404, R540, R543: the tree, each quest and reward, both faces; `line` sets up deep quest states.
 #[cfg(test)]
 mod tests {
     use super::{QUESTS, script};
@@ -490,7 +461,7 @@ mod tests {
     const ITD: &str = "classic-090";
 
     const STOCKPILE: &str = "core-005";
-    /// Spell 1: no hit against an empty enemy exile (R63), then draw 1
+    /// R63: no hit against an empty enemy exile.
     const CURSE: &str = "classic-001";
     const HIT_JOB: &str = "core-016";
     const NETHER: &str = "core-088";
@@ -506,7 +477,7 @@ mod tests {
     const VIRUS: &str = "core-090-1";
     const RUSH_TOKEN: &str = "core-t-rush";
 
-    /// The cards a side holds so §2.5 never ends a turn on its own.
+    /// So §2.5 never ends a turn on its own.
     const SPARE_HAND: [&str; 3] = [CURSE, STOCKPILE, TIMMY];
     const SPARE_LIBRARY: [&str; 4] = [VANILLA, VANILLA, VANILLA, VANILLA];
     const MIND_CONTROL: &str = "core-049";
@@ -514,12 +485,9 @@ mod tests {
     const GIFTED: &str = "core-064";
     const EXPERIMENT: &str = "core-085";
     const LOCKDOWN: &str = "classic-084";
-    /// C+ #54 Book of Books, (1) Spell: add 2 random Books to your hand, each costing (0)
     const BOOK_OF_BOOKS: &str = "classicplus-054";
-    /// C+ #57 Book of Stats, (1) Spell: give a Unit +5/+5
     const BOOK_OF_STATS: &str = "classicplus-057";
-    /// Issue #473's loop: the seeds tried for a Book of Books that adds a Book of Stats (one of 13 Books,
-    /// two adds, so the first few seeds find one), and the mana the replays may spend.
+    /// Issue #473's loop: seeds tried for a Book of Books that adds a Book of Stats, and the mana the replays may spend.
     const BOOK_OF_STATS_SEEDS: u32 = 64;
     const REPLAY_MANA: i32 = 6;
 
@@ -564,7 +532,7 @@ mod tests {
         assert!(matches_object(&memory, &pattern), "quest line {memory} does not match {pattern}");
     }
 
-    /// R4331000: the line ended on a single-use reward, so In Too Deep went to p1's graveyard.
+    /// R4331000: the line ended on a single-use reward, so it went to p1's graveyard.
     fn expect_spent(s: &Scenario) {
         assert!(s.state().players.p1.backrow.iter().flatten().all(|card| card.def_id != ITD), "off the field");
         assert!(
@@ -877,7 +845,6 @@ mod tests {
                 s.play(STOCKPILE, json!({}));
                 s.play(ITD, json!({}));
                 assert_eq!(progress_of(&s), json!({ "1": 0 }));
-                // Stockpile's two draws leave the quest one short.
                 s.play(STOCKPILE, json!({}));
                 assert_eq!(progress_of(&s), json!({ "1": 2 }));
                 assert!(completed_in(s.last_events()).is_empty());
@@ -928,7 +895,7 @@ mod tests {
             #[test]
             fn r541_a_draw_burned_at_the_hand_cap_and_a_draw_cast_on_draw_are_draws_of_yours() {
                 crate::register_all();
-                // Eleven cards: the Curse leaves ten, and its draw comes to a full hand (§2.4, R4).
+                // Eleven cards: the Curse leaves ten, and its draw fills the hand (§2.4, R4).
                 let mut hand = vec![CURSE];
                 hand.extend([VANILLA; 10]);
                 let mut burn = scenario(json!({
@@ -948,7 +915,7 @@ mod tests {
                     "p2": spare(json!({})),
                 }));
                 cast.play(CURSE, json!({}));
-                // The virus is drawn and cast (R58), and the draw goes on: two draws of yours.
+                // The virus is drawn and cast (R58), and the draw goes on.
                 assert_eq!(
                     cast.last_events()
                         .iter()
@@ -967,7 +934,6 @@ mod tests {
                     "p1": spare(json!({ "backrow": [ITD], "health": 20 })),
                     "p2": spare(json!({})),
                 }));
-                // Stockpile draws 2: quest 1 one draw counted completes with it.
                 on_quest(&mut s, "1", QUESTS.draws - 2, json!({}));
                 s.play(STOCKPILE, json!({}));
                 s.answer(json!("A"));
@@ -1019,7 +985,6 @@ mod tests {
                 assert_eq!(completed_in(s.last_events()), vec!["2"]);
                 assert_eq!(reward_keys(&s, P1), vec!["mode:C", "mode:D"]);
 
-                // Two enemy permanents are one short.
                 let mut short = scenario(json!({
                     "p1": { "backrow": [ITD], "hand": [NETHER, STOCKPILE], "library": SPARE_LIBRARY, "mana": 10 },
                     "p2": spare(json!({ "field": [VANILLA, { "def": RUSH_TOKEN }] })),
@@ -1122,7 +1087,6 @@ mod tests {
                     "p2": spare(json!({ "field": [MENACE, VANILLA] })),
                 }));
                 on_quest(&mut s, "3", 0, json!({}));
-                // Four of yours are one short, whatever they control.
                 assert!(matches_object(
                     &first_open(&s, P1),
                     &json!({ "id": "3", "progress": 4, "goal": 5 })
@@ -1256,7 +1220,6 @@ mod tests {
                 let first = must(hand.first().cloned(), "a card");
                 let second = must(hand.get(1).cloned(), "a card");
                 s.answer(json!([first.id, second.id]));
-                // The prompt opens in their turn's delayed stage; its draw comes after the discard (§2.2).
                 let left = def_ids(&s.hand(P2));
                 assert_eq!(left, vec![MENACE, VANILLA]);
                 expect_line_matches(&s, json!({ "active": ["8"], "done": ["4"] }));
@@ -1348,7 +1311,6 @@ mod tests {
                 let first = must(hand.first().cloned(), "a card");
                 let second = must(hand.get(1).cloned(), "a card");
                 s.answer(json!([first.id, second.id]));
-                // The prompt opens in their turn's delayed stage; its draw comes after the discard (§2.2).
                 let left = def_ids(&s.hand(P2));
                 assert_eq!(left, vec![MENACE, VANILLA]);
                 expect_line_matches(&s, json!({ "active": ["8"], "done": ["5"] }));
@@ -1397,7 +1359,6 @@ mod tests {
                 any_action(&mut s);
                 s.answer(json!("G"));
                 assert!(s.state().pending.is_none());
-                // bounces In Too Deep itself, and it is played again: a new stay on quest 1 (R78).
                 on_quest(&mut s, "4", 1, json!({}));
                 s.play(STOCKPILE, json!({}));
                 s.answer(json!("F"));
@@ -1407,7 +1368,6 @@ mod tests {
                 s.play(ITD, json!({}));
                 assert_eq!(active_of(&s), strings(&["1"]));
                 s.end_turn();
-                // The discard is the reward earned, so it still comes (R76).
                 let pending = must(s.state().pending.clone(), "the discard prompt");
                 assert_eq!((pending.kind, pending.player_id), (PromptKind::Hand, P2));
                 let hand = s.hand(P2);
@@ -1416,7 +1376,6 @@ mod tests {
                 s.answer(json!([first.id, second.id]));
                 let left = def_ids(&s.hand(P2));
                 assert_eq!(left, vec![MENACE, VANILLA]);
-                // Quest 8 was the old stay's path: the card that came back is not on it (R174).
                 assert_eq!(active_of(&s), strings(&["1"]));
             }
 
@@ -1441,7 +1400,6 @@ mod tests {
                 s.attack(MENACE, "hero");
                 assert_eq!(progress_of(&s), json!({ "5": 12 }));
                 s.play(LUNAR, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
-                // 15 is three short of 18, and the next hit of 3 is the last.
                 assert_eq!(progress_of(&s), json!({ "5": 15 }));
                 assert!(completed_in(s.last_events()).is_empty());
                 s.play(LUNAR, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
@@ -1497,7 +1455,6 @@ mod tests {
                 assert_eq!(completed_in(s.last_events()), vec!["6"]);
                 assert_eq!(reward_keys(&s, P1), vec!["mode:H", "mode:I"]);
 
-                // Totals of 15 are one short.
                 let mut short = scenario(json!({
                     "p1": {
                         "backrow": [ITD],
@@ -1608,7 +1565,6 @@ mod tests {
                 assert_eq!(progress_of(&s), json!({ "8": 1 }));
                 let vanilla = must(s.unit(P2, 1), "Vanilla");
                 s.play(COLLATERAL, json!({ "targets": [instance_pick(&vanilla.id)] }));
-                // The Spell, the Vanilla and a card of their deck: three, one short of four.
                 assert_eq!(progress_of(&s), json!({ "8": 3 }));
                 assert!(completed_in(s.last_events()).is_empty());
                 s.play(TRUE_STRIKE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
@@ -1704,9 +1660,9 @@ mod tests {
             #[test]
             fn r766_issue_473_a_book_of_stats_book_of_books_priced_0_is_replayed_under_reward_l_at_its_printed_1_never_for_free() {
                 crate::register_all();
-                // Issue #473's sweep: C+ #54 priced a C+ #57 at (0), the Book reached the graveyard with its
-                // (0), and reward L replayed it for free until the action cap. #54's two Books are random, so
-                // the first seed that adds a Book of Stats is the game played.
+                // Issue #473's sweep: C+ #54 priced a C+ #57 at (0), it reached the graveyard with its (0),
+                // and reward L replayed it for free until the action cap. #54's Books are random, so the
+                // first seed that adds a Book of Stats is played.
                 let (mut s, stats) = (0..BOOK_OF_STATS_SEEDS)
                     .find_map(|n| {
                         let mut s = scenario(json!({
@@ -2070,8 +2026,7 @@ mod tests {
                 }));
                 on_quest(&mut s, "5", QUESTS.damage, json!({ "done": ["1", "2"] }));
                 any_action(&mut s);
-                // No opponent-held prompt opens while its holder is not active (R1279000): G waits, while H's
-                // draw landed and its quest opened at once.
+                // R1279000: G waits, while H's draw landed and its quest opened at once.
                 assert!(s.state().pending.is_none());
                 expect_line_matches(&s, json!({ "active": ["9"], "done": ["1", "2", "5"] }));
                 s.end_turn();
@@ -2098,8 +2053,8 @@ mod tests {
                 }));
                 on_quest(&mut s, "4", 1, json!({}));
                 any_action(&mut s);
-                // F asks first, and G's delays wait behind its answer: In Too Deep bounced itself, so
-                // G's quest has no stay to wait on (R174), while its discard is scheduled (R76).
+                // F asks first, G's delays wait behind its answer: it bounced itself, so G's quest has
+                // no stay to wait on (R174), while its discard is scheduled (R76).
                 assert_eq!(pending_kind(&s), Some(PromptKind::Target));
                 let itd = s.card(ITD).id.clone();
                 s.answer(json!(itd));
@@ -2132,7 +2087,7 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.5.11r and before, at the goals before #3042.
+    /// R767000: kept for replays of v0.5.11r and before, at the goals before #3042.
     mod v0_5_11o {
         use super::*;
 
@@ -2156,7 +2111,6 @@ mod tests {
                 assert_eq!(goal("10"), QuestGoal::UnitsInGraveyard { count: 6 });
             }
             crate::under_kept(ITD, kept.clone(), || {
-                // Quest 1 asks 2 draws: one Stockpile completes it.
                 let mut s = scenario(json!({
                     "p1": spare(json!({ "backrow": [ITD] })),
                     "p2": spare(json!({})),
@@ -2164,7 +2118,6 @@ mod tests {
                 s.play(STOCKPILE, json!({}));
                 assert_eq!(completed_in(s.last_events()), vec!["1"]);
 
-                // Quest 10 asks 6 Units in the graveyard.
                 let mut s = scenario(json!({
                     "p1": {
                         "backrow": [ITD],
@@ -2183,7 +2136,7 @@ mod tests {
         }
     }
 
-    /// R767000: the scripts kept for the replays of v0.4.0f and before, at the old goals.
+    /// R767000: kept for replays of v0.4.0f and before, at the old goals.
     mod v0_4_0f {
         use super::*;
 

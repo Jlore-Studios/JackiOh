@@ -1,9 +1,8 @@
 //! FvH #61 Devolve (SPEC §8.14 row 61; R5238010, R3557004, R691, R1, R23, R4453000, R1839000, R1748003).
-//! `transform_cost_step` over the enemy's Units with a negative step (FV2 #61): each is replaced in place
-//! by a non-token Unit of the shipped sets at its printed price less the step, else the closest cheaper
-//! price, a (0) becoming a random (0) (R5238010, the mirror of R3557004's closest higher), keeping
-//! position and face, no Cry (R691, R1). An Immutable Unit stays (R23), a Spell-immune Unit is passed by
-//! (R4453000), a Dormant card is not reached (R1839000). The costs are prices, declared nowhere (R1748003).
+//! `transform_cost_step` over the enemy's Units with a negative step: each is replaced in place by a
+//! non-token Unit at its price less the step, else the closest cheaper price, a (0) becoming a random (0)
+//! (R5238010, the mirror of R3557004), keeping position and face, no Cry (R691, R1). Immutable stays
+//! (R23), Spell-immune is passed by (R4453000), Dormant is not reached (R1839000). Costs are prices (R1748003).
 
 use jackioh_engine::prelude::*;
 
@@ -31,7 +30,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #61 Devolve — SPEC §8.14 row 61 (R5238010).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -43,8 +41,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
     const FILLER: &str = "core-005";
     const MENACE: &str = "core-019";
-    /// 4-mana 7/7, p2's lane 2 on its Radiant face (Armor 7, Reborn). Not Midrange Menace's Radiant face,
-    /// which is Immutable and so stays (R23).
+    /// 4-mana 7/7, p2's lane 2 on its Radiant face (Armor 7, Reborn); not Midrange Menace's, which is Immutable (R23).
     const RADIANT_FOE: &str = "core-025";
 
     fn printed(def_id: &str) -> i32 {
@@ -59,7 +56,7 @@ mod tests {
         }))
     }
 
-    /// p1 plays Devolve: each enemy Unit is replaced by one `less` cheaper, face kept; p1's Unit stays.
+    /// p1 plays Devolve: each enemy Unit is replaced by one `less` cheaper, face kept.
     fn devolves_by(radiant: bool, less: i32) {
         let mut s = board(radiant);
         let mine = s.unit_at(P1, 1).id;

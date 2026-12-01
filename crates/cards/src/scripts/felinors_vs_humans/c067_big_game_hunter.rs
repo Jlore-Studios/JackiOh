@@ -1,9 +1,8 @@
 //! FvH #67 Big Game Hunter (SPEC §8.14 row 67; R81, R90, R1839000, R59, R46, §10.4).
-//! Base: one declared enemy Unit whose Attack through the layers (§10.4) is `attack` or more as it is
-//! chosen (R81), S #12.1's `attackAtLeast` check, then `destroy`ed; not required, so with none to choose
-//! the Unit still enters and the Cry does nothing (R90). Radiant: no target; every enemy Unit at `attack`
-//! or more as the Cry runs (a Dormant one is not reached, R1839000) is marked, all collected at one state
-//! check (R59). Indestructible keeps its Unit (R46).
+//! Base: one declared enemy Unit with Attack (§10.4) `attack` or more as chosen (R81), `destroy`ed; with
+//! none to choose the Unit still enters and the Cry does nothing (R90). Radiant: no target; every enemy
+//! Unit at `attack` or more as the Cry runs (Dormant not reached, R1839000) is marked, collected at one
+//! state check (R59). Indestructible stays (R46).
 
 use jackioh_engine::prelude::*;
 
@@ -46,7 +45,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #67 Big Game Hunter — SPEC §8.14 row 67.
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,12 +1,10 @@
 //! C #51 Back Breaker (SPEC §8.6 row 51; R3777000).
-//! Both backrows (Radiant: the enemy's), face-down cards included: the top card of each backrow zone (a
-//! dormant card under a backrow pile is not on the field, R13, §3.2). Indestructible cards stay (#98
-//! Heroic Power, C #84 Lockdown, C #90 In Too Deep). An animated card (§6.1, R383) is in the unit row,
-//! not backrow. A card set face-down by its Cloaked is a backrow card (R3777000). Stack (§6.2) buries
-//! the card beneath. The Death is §4.5 step 3's hook: any death fires it (destroy, Tribute §6.3, combat),
-//! a bounce or exile never. The next state check collects the marked cards together (R59);
-//! indestructible ones keep their zones (R46); a carried Unit is no backrow card (R446). Radiant's
-//! `enemy` is the opponent of the controller it died under (R89).
+//! Both backrows (Radiant: the enemy's), face-down included: each zone's top card (a dormant card under
+//! a pile is not on the field, R13, §3.2). Indestructible cards stay (R46). An animated card (§6.1,
+//! R383) is in the unit row, not backrow (R446); a card set face-down by its Cloaked is a backrow card
+//! (R3777000). Stack (§6.2) buries the card beneath. The Death is §4.5 step 3's hook: any death (destroy,
+//! Tribute §6.3, combat) fires it, a bounce or exile never. The next state check collects the marked
+//! cards together (R59). Radiant's `enemy` is the opponent of the controller it died under (R89).
 
 use jackioh_engine::effects::destroy_all;
 use jackioh_engine::prelude::*;
@@ -203,7 +201,7 @@ mod tests {
             #[test]
             fn r13_only_the_top_of_a_backrow_pile_is_destroyed_and_the_card_beneath_resumes() {
                 crate::register_all();
-                // A backrow pile (B5 E21): a Mana Well stacked onto Going Long, as a Stack play would put it.
+                // A backrow pile (B5 E21): a Mana Well stacked onto Going Long.
                 let mut s = scenario(json!({
                     "p1": { "field": [BACK_BREAKER], "hand": [HIT_JOB, STOCKPILE], "library": spare_library() },
                     "p2": with_spare(json!({ "backrow": [GOING_LONG, { "def": MANA_WELL, "stack": true }] })),

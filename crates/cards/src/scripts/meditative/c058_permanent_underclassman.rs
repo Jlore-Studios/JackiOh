@@ -1,23 +1,15 @@
-//! M #58 Permanent Underclassman (SPEC §8.8 row 58): (2) Unit, Human, Common, 3/3 → 6/6.
-//!
-//! Base:    "Cry: Summon a random (1) Cost Unit. It gains "Death: Add {books|random Book|random Books}
-//! to your hand.""
-//! Radiant: "Cry: Summon a random Radiant (1) Cost Unit. It gains "Death: Add {books|random Radiant
-//! Book|random Radiant Books} to your hand."" (the granted Death quoted in its sentence, R1445)
-//! Engine: ME-GRANT (docs/meditative-set.md M5, MD-D13) — the summoned Unit is granted
-//! `meditative-058#bookDeath` with the face's numbers, as plain data naming the hook this file
-//! registers beside its faces; `grants::death_hook_of` runs it after the Unit's own Death, for the
-//! controller at the death. Both faces carry the quoted ability in `grants`, so the view prints it.
+//! M #58 Permanent Underclassman (SPEC §8.8 row 58, R1445, R1420).
+//! ME-GRANT (docs/meditative-set.md M5, MD-D13): the summoned Unit is granted `meditative-058#bookDeath`
+//! as data naming the hook this file registers; `grants::death_hook_of` runs it after the Unit's own
+//! Death, for the controller at the death. Both faces carry the grant, so the view prints it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-058";
 
-/// The granted Death, as both faces quote it and the grant map keys it.
 pub const BOOK_DEATH: &str = "meditative-058#bookDeath";
 
-/// Summon a random (1) Unit, then grant every Unit this Cry summoned the Book Death with the
-/// face's numbers (one summon, read off `summoned_so_far` as C+ #19 does).
+/// Summon a random (1) Unit and grant it the Book Death (one summon, read off `summoned_so_far` as C+ #19 does).
 fn underclassman(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -61,7 +53,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #58 Permanent Underclassman — SPEC §8.8 row 58, BUILD M10 row M 58 (R1420).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,13 +64,9 @@ mod tests {
 
     const UNDERCLASSMAN: &str = "meditative-058";
     const FILLER: &str = "core-005";
-    /// (1) 4/4 Unit with no text: what fills the board.
     const VANILLA: &str = "core-008";
-    /// Double Counting: its controller's Cries and Deaths run again.
     const DOUBLE_COUNTING: &str = "meditative-010";
 
-    /// p1 holds the Underclassman (base unless `radiant_face`); both sides keep cards in hand so no
-    /// turn auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -91,7 +78,6 @@ mod tests {
         }))
     }
 
-    /// The Book cards in p1's hand.
     fn books(s: &Scenario) -> Vec<CardInstance> {
         s.hand("p1")
             .into_iter()
@@ -99,7 +85,6 @@ mod tests {
             .collect()
     }
 
-    /// Destroy the unit through the real death pass (marked, then `state_check`).
     fn kill(s: &mut Scenario, unit: &CardInstance) {
         s.card_mut(&unit.id).marked_destroyed = Some(true);
         let mut events = Vec::new();
@@ -112,7 +97,6 @@ mod tests {
         s.state_mut().rng_cursor = rng.cursor();
     }
 
-    /// Apply `effects` as `controller`'s, outside any card (a steal, a transform, a copy, a cast).
     fn run_as(s: &mut Scenario, effects: &[Effect], controller: PlayerId) {
         let mut events = Vec::new();
         let (seed, cursor) = (s.state().seed.clone(), s.state().rng_cursor);
@@ -139,7 +123,6 @@ mod tests {
             .collect()
     }
 
-    /// p1 plays the base Underclassman into lane 1; the summoned Unit stands in lane 2.
     fn summoned(seed: &str) -> (Scenario, CardInstance) {
         let mut s = casting(seed, false);
         s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
@@ -147,7 +130,6 @@ mod tests {
         (s, unit)
     }
 
-    /// The granted lines on p1's Unit in `lane`, as the client reads them.
     fn granted_lines(s: &Scenario, lane: usize) -> Vec<String> {
         let view: Value = js(&view_for(s.state(), PlayerId::P1));
         view["you"]["units"][lane - 1]["grants"]
@@ -159,9 +141,7 @@ mod tests {
             .collect()
     }
 
-    /// p1 plays the base Underclassman into lane 1, then Double Counting (its Radiant face when
-    /// `counting_radiant`) into backrow lane 1: the summoned Unit, in lane 2, dies under the multiplier.
-    /// Double Counting comes second, since it would double the Underclassman's own Cry too.
+    /// p1 plays the base Underclassman, then Double Counting (second, or it would double the Cry too).
     fn under_double_counting(seed: &str, counting_radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -295,7 +275,7 @@ mod tests {
             assert_eq!(books(&s).len(), 1);
         }
 
-        /// The summoned Unit copied: the scenario, the Unit and the copy standing in lane 3, if one does.
+        /// The summoned Unit copied: the scenario, the Unit and its lane-3 copy, if any.
         fn copied(seed: &str) -> (Scenario, CardInstance, Option<CardInstance>) {
             let (mut s, unit) = summoned(seed);
             run_as(
@@ -311,8 +291,7 @@ mod tests {
 
         #[test]
         fn the_grant_survives_a_copy() {
-            // A random (1) Unit may leave its copy somewhere else (or none), so the seed is one where the copy
-            // stands in lane 3, searched for at run time (#848).
+            // A seed whose copy stands in lane 3, searched at run time (#848).
             let seed = seed_where("underclassman-copy", |seed| {
                 let (_, unit, copy) = copied(seed);
                 copy.is_some_and(|copy| copy.def_id == unit.def_id)
@@ -329,8 +308,7 @@ mod tests {
 
         #[test]
         fn r1107_the_grant_survives_a_json_round_trip() {
-            // A seed whose summon dies plainly and whose grant adds the Book with no round trip, searched
-            // for at run time (#848): a summon with a text of its own may answer its death otherwise.
+            // A seed whose summon dies plainly and whose grant adds the Book with no round trip (#848).
             let seed = seed_where("underclassman-json", |seed| {
                 let (mut s, unit) = summoned(seed);
                 kill(&mut s, &unit);

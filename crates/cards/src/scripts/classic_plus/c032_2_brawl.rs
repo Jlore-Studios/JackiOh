@@ -1,7 +1,7 @@
 //! C+ #32.2 Brawl (SPEC §8.7 row 32.2, §6.1, §6.3, R46, R59, R60, R81, R129).
-//! The survivor is one of the Units a Spell may affect (either side, the tops of piles; an Immune to
-//! Spells Unit stays anyway, §6.1). Every other is marked at once, so one state check collects them
-//! (R59); an Indestructible one survives (R46) and a Reborn one comes back.
+//! The survivor is one of the Units a Spell may affect (§6.1: an Immune to Spells Unit stays anyway). Every
+//! other is marked at once, so one state check collects them (R59); an Indestructible one survives (R46)
+//! and a Reborn one comes back.
 
 use jackioh_engine::effects::{
     ForEachCardArgs, cards_in_scope, destroy, for_each_card, instance_of, remember_random,
@@ -10,14 +10,14 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-032-2";
 
-/// Where the base face keeps the survivor it drew, until the destroy reads it.
+/// Where the base face keeps the survivor until the destroy reads it.
 const SURVIVOR: &str = "survivor";
 
 fn survivor_pick() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// "All Units": both sides' Units a Spell may affect, the tops of piles (§3.2), in R68's order.
+/// Both sides' Units a Spell may affect, tops of piles (§3.2), in R68's order.
 fn unit_ids(ctx: &EffectContext<'_>) -> Vec<String> {
     cards_in_scope(ctx, &json_as(json!({ "side": "any" })))
         .iter()
@@ -44,7 +44,7 @@ pub fn script() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {
             vec![
-                // R60: one draw of the match rng over the Units it would destroy; none, no draw (R129).
+                // R60: one match-rng draw over the Units it would destroy; none, no draw (R129).
                 remember_random(json_as(json!({ "key": SURVIVOR, "options": unit_ids(&*ctx) }))),
                 destroy_all_but(|at| recalled(at, SURVIVOR).and_then(|drawn| drawn.as_str().map(str::to_string))),
             ]
@@ -76,14 +76,11 @@ mod tests {
     const BRAWL: &str = "classicplus-032-2";
     const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
-    /// #56 Jilliax: Divine Shield, which a destroy ignores.
     const JILLIAX: &str = "core-056";
-    /// C #41 State of the Game, Indestructible.
     const UNBREAKABLE: &str = "classic-041";
-    /// #3 Right-house defender: Taunt, Divine Shield, Reborn.
     const DEFENDER: &str = "core-003";
     const FILLER: &str = "core-005";
-    /// C+ #19.1 Top Loser, whose Radiant face is Immune to Spells.
+    /// C+ #19.1 Top Loser: its Radiant face is Immune to Spells.
     const TOP_LOSER: &str = "classicplus-019-1";
 
     fn units(s: &Scenario) -> Vec<String> {

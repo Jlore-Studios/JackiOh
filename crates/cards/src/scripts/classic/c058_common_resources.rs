@@ -1,6 +1,6 @@
 //! C #58 Common Resources (SPEC §8.6 row 58; §6.3 Steal, §3.2, §2.4, §2.2, §6.2, §10.1; R12, R58, R62, R97, R113, R153, R317, R386, R457).
-//! Each draw is B5 E16's `drawFromOpponent`: the bottom card of the other library. The drawer's draw limit stops it before any card moves (R457); then the owner changes as it leaves (R12; a `stolen` event hidden per zone, R97) and §2.4's draw finishes it as the drawer's own: cast on draw (R58), hand-cap burn to the drawer's graveyard (R317), per-turn count (§10.1).
-//! An empty enemy deck gives nothing, and fatigue for no one. "Draw N" is N effects (`param`, R386); a cast on draw that asks pauses the list (R113). The hooks run on their controller's turn only, while the card acts on the field (R153), the start one before the turn's own draw (R62).
+//! Each draw is B5 E16's `drawFromOpponent`, the other library's bottom card. The drawer's draw limit stops it before any card moves (R457); then the owner changes as it leaves (R12; a `stolen` event hidden per zone, R97) and §2.4's draw finishes it as the drawer's own: cast on draw (R58), hand-cap burn (R317), per-turn count (§10.1).
+//! An empty enemy deck gives nothing, and no fatigue. "Draw N" is N effects (R386); a cast on draw that asks pauses the list (R113). The hooks run on their controller's turn only (R153), the start one before the turn's own draw (R62).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::draw_from_opponent;
@@ -27,7 +27,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #58: the opponent's view never names the card (R97) and no event carries a deck position. The draw limit is C #49 Anti-Greed Machine's; the start trigger is the turn's first draw, so the turn's own draw is the one a limit of 1 stops.
+// The opponent's view never names the card (R97). The draw limit is C #49's; the start trigger is the turn's first draw, so a limit of 1 stops the turn's own.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -156,7 +156,7 @@ mod tests {
                 crate::register_all();
                 let mut s = waiting(json!({ "p1Hand": [FILLER, VANILLA], "p2Library": [VANILLA, MENACE, HINDER] }));
                 s.end_turn();
-                // R682: the cast's discard is random, so no prompt opens and the turn just finishes.
+                // R682: the cast's discard is random: no prompt, the turn just finishes.
                 assert!(s.state().pending.is_none());
                 let round: GameState = serde_json::from_str(&serde_json::to_string(s.state()).expect("the state serializes"))
                     .expect("the state parses back");
@@ -180,8 +180,7 @@ mod tests {
                     p1.graveyard.iter().map(|card| json!([card.def_id, js(&card.owner)])).collect::<Vec<Value>>(),
                     vec![json!([victim, "p1"]), json!([HINDER, "p1"])],
                 );
-                // §2.4's repeat of the draw and the turn's own draw are p1's own draws, from p1's deck: only the
-                // one bottom card left p2's deck.
+                // §2.4's repeat and the turn's own draw are p1's own, from p1's deck: only one card left p2's.
                 assert_eq!(
                     s.state().players.p2.library.iter().map(|card| card.def_id.clone()).collect::<Vec<String>>(),
                     vec![VANILLA, MENACE],
@@ -322,8 +321,8 @@ mod tests {
                 s.end_turn();
                 assert_eq!(s.pile(PlayerId::P2, "library").len(), 0);
                 s.end_turn();
-                // Up to p2's own start of turn (whose own draw from its empty deck is fatigue of its own, §2.4),
-                // p1's end of turn drew nothing and hit nobody.
+                // Up to p2's start of turn (its own draw from an empty deck is its fatigue, §2.4), p1's end of
+                // turn drew nothing and hit nobody.
                 let events: Vec<Value> = s.last_events().iter().map(js).collect();
                 let p2_starts = events.iter().position(|event| event["type"] == "turnStarted");
                 let before = &events[..p2_starts.unwrap_or(events.len())];

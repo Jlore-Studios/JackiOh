@@ -1,32 +1,21 @@
-//! SPEC §8.12 S+ #62 Overdrive Projector (R3556000, R3556001, R3556008, R4665002; R62, R1420):
-//! (3) Field Spell, Mindustrial, Epic, a card of the Stinkyscape+ set.
-//!   Base:    "Dormant for {dormant|turn|turns}.
-//!            Aura: Your Units gain Rush and Windfury, and your Spells gain Echo +{spellEcho}." (2 turns)
-//!   Radiant: the same (1 turn).
-//!
-//! It enters Dormant for `dormant` turns (R3556000), 2 on the base face and 1 on the Radiant one since
-//! issue #4665. While it acts awake (R3556008), every Unit of its controller's gains Rush and Windfury
-//! (as S #23 Warp Disruptor's aura), and every Spell its controller plays or casts resolves `spellEcho`
-//! more times (R3556001). Issue #4665 made it (3), from (1), and its base face its controller's alone
-//! (R4665002): through v0.6.12c that face reached every Unit on both sides and either player's Spells
-//! (`SpellEchoAura.both`), which `script_v0_6_12c` keeps (R767000).
+//! SPEC §8.12 S+ #62 Overdrive Projector (R3556000, R3556001, R3556008, R4665002; R62, R1420, R386, R767000, §6.2).
+//! Dormant `dormant` turns (R3556000). Awake (R3556008), every Unit of its controller's gains Rush and
+//! Windfury (as S #23's aura), and their Spells resolve `spellEcho` more times (R3556001). The base
+//! face is its controller's alone (R4665002); through v0.6.12c it reached both sides' Units and
+//! Spells (`SpellEchoAura.both`), kept as `script_v0_6_12c` (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-062";
 
-/// "Dormant for 2 turns" on the base face since issue #4665, the printed countdown its declared
-/// `dormant` tunes (R386).
+/// "Dormant for 2 turns", the printed countdown its declared `dormant` tunes (R386).
 const DORMANT_TURNS: i32 = 2;
-/// "Dormant for 1 turn" on the Radiant face.
 const RADIANT_DORMANT_TURNS: i32 = 1;
-/// R767000: the base face's countdown through v0.6.12c.
 const DORMANT_TURNS_V0_6_12C: i32 = 1;
-/// "Spells gain Echo +1".
 const SPELL_ECHO: i32 = 1;
 
-/// R3556008, R4665002: Rush and Windfury on its controller's Units — every Unit on both sides with
-/// `everyone`, as the base face ran through v0.6.12c — read through the layers while it is awake.
+/// R3556008, R4665002: Rush and Windfury on its controller's Units, every Unit with `everyone` (the
+/// v0.6.12c base face), read through the layers while awake.
 fn overdrive_aura(everyone: bool) -> AuraHook {
     aura_hook(move |args| {
         let controller = args.self_.controller;
@@ -43,8 +32,7 @@ fn overdrive_aura(everyone: bool) -> AuraHook {
     })
 }
 
-/// R4665002: `everyone`, both sides' Units and Spells, as the base face ran through v0.6.12c; `turns`,
-/// the printed countdown.
+/// R4665002: `everyone`, both sides' Units and Spells (the v0.6.12c base face); `turns`, the countdown.
 fn overdrive(everyone: bool, turns: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -64,16 +52,14 @@ fn overdrive(everyone: bool, turns: i32) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // R4665002: both faces reach only their controller's since issue #4665, the base face asleep 2
-    // turns and the Radiant face 1.
+    // R4665002: both faces reach only their controller's, the base face asleep 2 turns, Radiant 1.
     CardScripts {
         base: overdrive(false, DORMANT_TURNS),
         radiant: overdrive(false, RADIANT_DORMANT_TURNS),
     }
 }
 
-/// R767000, R4665002: through v0.6.12c the base face reached every Unit and both players' Spells, and
-/// slept 1 turn; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4665002: through v0.6.12c the base face reached both sides and slept 1 turn; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_12c() -> CardScripts {
     CardScripts {
         base: overdrive(true, DORMANT_TURNS_V0_6_12C),
@@ -81,7 +67,6 @@ pub fn script_v0_6_12c() -> CardScripts {
     }
 }
 
-// S+ #62 Overdrive Projector — SPEC §8.12 row S+ 62 (R3556000, R3556001, R3556008).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,12 +77,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A durable body to read keywords on.
     const BODY: &str = "stand-in (1) 4/4 R12/12";
-    /// True Strike (Core #44): a (1) Spell dealing 4 damage.
     const ZAP: &str = "core-044";
 
-    /// p1 holds the Projector with Units on both sides; `"mana": 10` plays it from hand.
     fn projector(radiant: bool, seed: &str) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -125,7 +107,6 @@ mod tests {
         keywords(s, player, lane).contains(&kind)
     }
 
-    /// R4665002: p1 holds the Projector and a Zap and p2 a Zap, each with a Unit; `"mana": 10` plays it.
     fn zaps(radiant: bool, seed: &str) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -145,10 +126,8 @@ mod tests {
         s
     }
 
-    /// R3556001, R4665002: awake, p1's Zap resolves twice (4 + 4) and p2's, on p2's turn, once.
     fn only_p1_echoes(s: &mut Scenario) {
         s.play(ZAP, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
-        // §6.2 Echo: each repeat asks its target afresh.
         s.answer(json!("hero:p2"));
         s.expect_health(P2, HERO_HEALTH - 8);
         s.end_turn();
@@ -159,7 +138,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R4665002: Dormant for 2 turns since issue #4665.
         #[test]
         fn r3556000_r4665002_dormant_for_two_turns_nothing_applies() {
             let mut s = projector(false, "s62-sleep");
@@ -214,7 +192,6 @@ mod tests {
                 s.play(ZAP, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
                 s.answer(json!("hero:p2"));
                 s.expect_health(P2, HERO_HEALTH - 8);
-                // p2's own Zap echoes too.
                 s.end_turn();
                 s.play(ZAP, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
                 s.answer(json!("hero:p1"));

@@ -1,19 +1,19 @@
 //! C #74 Corpse Plantation (SPEC §8.6 row 74; §10.5; R65, R70, R78, R386, R384, R831015, R81, §3).
-//! Play from graveyard (§10.5) for a Unit, armed by the Activate (R384): it remembers the turn, the permission holds only while that is this turn, and the play it allowed spends it (R831015). Token payment spends at least 1 counter, rest in mana; (0) cost cannot use it; choices as from hand; R65 player discounts apply. That play is a play (Cry fires, counts as played; not an R70 cast); spent tokens are removed; other cards' tokens pay; R78 clears them on leave. The Cry places `tokens` (R386).
+//! The Activate (R384) arms one play from the graveyard: it remembers the turn, the permission holds only while that is this turn, and the play it allowed spends it (R831015). Token payment spends at least 1 counter, the rest in mana; R65 discounts apply. That play is a play (Cry fires; not an R70 cast); other cards' tokens pay; R78 clears them on leave.
 
 use jackioh_engine::effects::{place_plague, remember};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-074";
 
-/// The Activate arms one play from the graveyard this turn (R831015), the turn it was armed on remembered here; that play or the turn's end disarms it.
+/// The turn the Activate armed one graveyard play (R831015); that play or the turn's end disarms it.
 const ARMED: &str = "armed";
 
 fn is_this_turn(state: &GameState, value: Option<&Value>) -> bool {
     value.and_then(Value::as_i64) == Some(i64::from(state.turn))
 }
 
-/// Activate, once per turn (R384): arm the graveyard permission below for one play.
+/// Once per turn (R384): arm the graveyard permission below for one play.
 fn plant() -> ActivationDecl {
     ActivationDecl {
         id: "plant".to_string(),
@@ -45,8 +45,7 @@ fn spent() -> TriggerDef {
 
 pub fn script() -> CardScripts {
     let base = Script {
-        // Cry: place the declared `tokens` on this (R386); a Field Spell's Cry fires as it is played or
-        // cast (R1).
+        // Cry: place the declared `tokens` (R386); a Field Spell's Cry fires as played or cast (R1).
         cry: Some(hook(|ctx| {
             vec![place_plague(json_as(json!({
                 "target": { "of": "self" },
@@ -75,9 +74,8 @@ pub fn script() -> CardScripts {
 }
 
 // The harness's `play` takes a card from a hand, so a graveyard play is sent to `reduce` as
-// `legalActions` offers it and read back off its result (as C #28 Second Wind's test does).
+// `legalActions` offers it and read back off its result (as C #28's test does).
 
-/// `describe("C #74 Corpse Plantation")`.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,7 +161,7 @@ mod tests {
             .collect()
     }
 
-    /// Its Activate, arming one play from the graveyard this turn (R831015).
+    /// Its Activate (R831015).
     fn arm(s: &mut Scenario) {
         s.activate(PLANTATION, json!({}));
     }
@@ -204,7 +202,7 @@ mod tests {
                 radiant: false,
             }))
         };
-        // R831015: nothing until its Activate arms it, then Units paid with its tokens.
+        // R831015: nothing until armed, then Units paid with its tokens.
         assert_eq!(answer(&standing_unarmed(0, &GRAVEYARD, None)), json!([]));
         assert_eq!(answer(&standing(0, &GRAVEYARD, None)), json!([{ "units": true, "plague": true }]));
         assert!(Arc::ptr_eq(
@@ -247,7 +245,7 @@ mod tests {
             );
         }
 
-        /// R831015 one Activate arms one play: after it, nothing more is offered that turn
+        /// R831015 one Activate arms one play
         #[test]
         fn r831015_one_activate_arms_one_play_from_the_graveyard() {
             let s = standing(3, &[MR_TOKEN, VANILLA], None);
@@ -259,7 +257,7 @@ mod tests {
             assert!(plays_in(&after.state, P1, &s.card(VANILLA).id).is_empty());
         }
 
-        /// R831015 the arming ends with the turn, and its next Activate arms it again
+        /// R831015 the arming ends with the turn
         #[test]
         fn r831015_the_arming_ends_with_the_turn() {
             let mut s = standing(2, &[MENACE], None);

@@ -1,50 +1,33 @@
-//! M #47 饕餮 (SPEC §8.8 row 47): (4) Unit, CN, Legendary, 2/2 → 4/4 (0/1 → 0/2 from v0.5.12 through
-//! v0.6.5b).
-//!
-//! Base:    "Activate: Fuse a random enemy Unit into this, then Freeze this now and at the start of your
-//!          next turn. Has an extra turn cooldown."
-//! Radiant: "Activate: Fuse a random enemy Unit into this."
-//! Engine (R3996002): an Activate, once a turn with no cost (R384), offered while 饕餮 is not Immutable
-//! and an enemy Unit stands that is not Immutable, with this as the kept target and one ingredient drawn
-//! inside `apply` from the match rng (ME-FUSE-RANDOM, MD-C20): the enemy Units on the field (the top of
-//! each pile, both the unit row and a Flying Unit standing in the backrow, R1081000; never a Field Spell
-//! or a Trap, face-up or face-down, and never an Immutable one, R1020). The base face then Freezes 饕餮
-//! (§6.3 Freeze), which costs it its attack this turn, or its next turn and that turn's Activate once it
-//! has attacked (R2246000). R5347008: since issue #5347 it Freezes 饕餮 again at the start of its
-//! controller's next turn, a delayed step aimed at its stay (`delay` with `watch`, R174: one that left the
-//! field meanwhile is not frozen), so that turn begins Frozen too; `script_kept_5347` keeps the one Freeze
-//! for the replays before it (R767000). Since issue #4154 the base face's Activate also has an extra turn cooldown, as
-//! the Beams' (R1841000): a use sits out its user's next turn, on top of the Freeze; the Radiant face's
-//! has none. The fusion is R77 and R102's: this keeps its instance, zone, damage, Radiant
-//! flag and this turn's use; the eaten card ceases to exist with no Death. Through v0.6.5b it was "End of
-//! turn: Fuse a random enemy Unit into this." (R62), the Radiant face then also fusing a random card of
-//! the opponent's library (`script_v0_6_5b`), through v0.6.6h the base face's Activate had no cooldown
-//! (`script_v0_6_6h`), and through v0.5.11r the field ingredient was any enemy
-//! permanent, a Field Spell or a Trap too (`script_v0_5_11o`), both kept for their replays (R767000).
+//! M #47 饕餮 (SPEC §8.8 row 47; R468, R3996002).
+//! An Activate (R3996002), once a turn, free (R384), offered while 饕餮 and an enemy Unit are not Immutable. The
+//! ingredient is drawn inside `apply` from the match rng (ME-FUSE-RANDOM, MD-C20) from the enemy Units on the field:
+//! top of each pile, unit row and Flying Units in the backrow (R1081000), never a Field Spell, Trap or Immutable one
+//! (R1020).
+//! The base face then Freezes 饕餮 (§6.3 Freeze): its attack this turn, or its next turn and Activate once it has
+//! attacked (R2246000); again at the start of its controller's next turn, a delayed step aimed at its stay (`delay`
+//! with `watch`, R174, R5347008), and with an extra turn cooldown (R1841000). Fusion is R77 and R102's: this keeps
+//! its instance, zone, damage, Radiant flag and use; the eaten card ceases to exist with no Death.
+//! Kept for replays (R767000): `script_v0_6_6h`, `script_kept_5347`, `script_v0_6_5b` (an end-of-turn fusion, R62),
+//! `script_v0_5_11o`.
 
 use jackioh_engine::effects::fuse_cards;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-047";
 
-/// The Activate's id.
 const DEVOUR: &str = "devour";
-/// R5347008: the delayed step of the base face's second Freeze.
 const REFREEZE: &str = "refreeze";
-/// "Activate": once a turn (R384).
 const USES: i32 = 1;
 
-/// The field ingredient: an enemy Unit, the unit row's (R1081000), never a backrow card.
 fn enemy_unit() -> Value {
     json!({ "side": "enemy", "zones": ["field"], "rows": ["units"], "types": ["Unit"] })
 }
 
-/// R767000: through v0.5.11r, any enemy permanent: both rows.
 fn enemy_permanent() -> Value {
     json!({ "side": "enemy", "zones": ["field"] })
 }
 
-/// R3996002, R23: whether there is a meal: 饕餮 is not Immutable and an enemy Unit stands that is not.
+/// R3996002, R23: whether there is a meal.
 fn has_meal(state: &GameState, me: &CardInstance, controller: PlayerId) -> bool {
     !is_immutable(state, me)
         && active_units_of(state, opponent_of(controller))
@@ -52,9 +35,7 @@ fn has_meal(state: &GameState, me: &CardInstance, controller: PlayerId) -> bool 
             .any(|unit| !is_immutable(state, unit))
 }
 
-/// R3996002: "Activate: Fuse a random enemy Unit into this[, then Freeze this][ now and at the start of
-/// your next turn][. Has an extra turn cooldown]." (`cooldown`, R1841000, the base face's since issue
-/// #4154; `refreeze`, R5347008, since issue #5347).
+/// `cooldown`: R1841000; `refreeze`: R5347008.
 fn devour(freeze_self: bool, cooldown: bool, refreeze: bool) -> ActivationDecl {
     let label = match (freeze_self, refreeze) {
         (true, true) => "Fuse a random enemy Unit into this, then Freeze this now and at the start of your next turn",
@@ -101,8 +82,6 @@ fn devour(freeze_self: bool, cooldown: bool, refreeze: bool) -> ActivationDecl {
     }
 }
 
-/// R767000: through v0.6.5b, the end of turn's fusion (R62), the Radiant face's second meal from the
-/// opponent's library.
 fn taotie_end_of_turn(radiant: bool, field_ingredient: fn() -> Value) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
@@ -126,7 +105,6 @@ fn taotie_end_of_turn(radiant: bool, field_ingredient: fn() -> Value) -> Script 
     }
 }
 
-/// R5347008: the base face's second Freeze, at the start of its controller's next turn.
 fn refrozen() -> Hook {
     hook(|ctx| {
         let Some(me) = ctx.live_self() else {
@@ -141,8 +119,6 @@ fn refrozen() -> Hook {
     })
 }
 
-/// Both faces' Activates; `cooldown`: whether the base face's has an extra turn cooldown (issue #4154);
-/// `refreeze`: whether it Freezes again at the start of the next turn (R5347008, issue #5347).
 fn devouring(cooldown: bool, refreeze: bool) -> CardScripts {
     CardScripts {
         base: Script {
@@ -161,19 +137,17 @@ pub fn script() -> CardScripts {
     devouring(true, true)
 }
 
-/// R767000: before issue #5347 the base face Froze it once; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays before issue #5347, one Freeze.
 pub fn script_kept_5347() -> CardScripts {
     devouring(true, false)
 }
 
-/// R767000: after v0.6.5b through v0.6.6h the base face's Activate had no extra turn cooldown (issue
-/// #4154); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.6h, no extra cooldown.
 pub fn script_v0_6_6h() -> CardScripts {
     devouring(false, false)
 }
 
-/// R767000: through v0.6.5b an end of turn ate a random enemy Unit, the Radiant face a random card of
-/// the opponent's library too; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.5b, an end-of-turn fusion.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: taotie_end_of_turn(false, enemy_unit),
@@ -181,8 +155,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r the field ingredient was any enemy permanent; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: replays through v0.5.11r, any enemy permanent.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: taotie_end_of_turn(false, enemy_permanent),
@@ -190,7 +163,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// M #47 饕餮 — SPEC §8.8 row 47, BUILD M10 row M 47, R468, R767000, R3996002.
 #[cfg(test)]
 mod tests {
     use super::{DEVOUR, script_v0_5_11o, script_v0_6_5b, script_v0_6_6h};
@@ -207,19 +179,19 @@ mod tests {
     const BODY: &str = "core-012"; // Duplicating Felinors: the meal
     const FILLER: &str = "core-005";
     const MROW: &str = "core-086"; // "Miss" Mrow: Felinor, Can't attack, a Death
-    const D_FENDER: &str = "core-001"; // Big D-fender: "Aura: … Defense Position … +2 Armor."
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10: "End of turn: Deal 2 damage …".
-    const SPECIESIST: &str = "core-002"; // Speciesist: "Cry: Destroy an enemy non-Human Unit."
-    const SAINTESS: &str = "core-081"; // Radiant Saintess: "Death: Make your other Units Radiant."
+    const D_FENDER: &str = "core-001"; // Big D-fender
+    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
+    const SPECIESIST: &str = "core-002"; // Speciesist
+    const SAINTESS: &str = "core-081"; // Radiant Saintess
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap, set face-down
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell, a backrow card
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: the bottom of a Stack pile.
     const FIENDER: &str = "core-092"; // Felinor Fiender: Stack, the pile's top
     const WALL: &str = "meditative-097-7"; // The Great Wall: printed Immutable
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse: deal 3 damage.
-    const WORMHOLE: &str = "stinkyscape-139"; // Wormhole: counters an opponent's Spell aimed at their own side.
-    const BOOK: &str = "classicplus-057"; // Book of Stats: gives a Unit +attack/+health
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: no text
+    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const WORMHOLE: &str = "stinkyscape-139"; // Wormhole
+    const BOOK: &str = "classicplus-057"; // Book of Stats
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
     /// An enemy that strikes back for nothing.
     const HARMLESS: &str = "stand-in (1) 0/30";
 
@@ -231,12 +203,10 @@ mod tests {
         json!([{ "def": BODY, "lane": n }])
     }
 
-    /// p1's 饕餮 in lane 1 (plus `mine`), facing `theirs` on p2's board, p1 to move.
     fn table(seed: &str, mine: Value, theirs: Value) -> Scenario {
         table_as(seed, false, mine, theirs)
     }
 
-    /// `table` with 饕餮 on the face `radiant`.
     fn table_as(seed: &str, radiant: bool, mine: Value, theirs: Value) -> Scenario {
         let mut field = vec![json!({ "def": TAOTIE, "lane": 1, "radiant": radiant })];
         field.extend(mine.as_array().cloned().unwrap_or_default());
@@ -251,17 +221,14 @@ mod tests {
         }))
     }
 
-    /// p1's 饕餮 in lane 1, by its instance id (a fusion keeps it, R77).
     fn taotie_id(s: &Scenario) -> String {
         s.unit(P1, 1).expect("饕餮").id
     }
 
-    /// 饕餮's Activate.
     fn devour<'a>(s: &'a mut Scenario, id: &str) -> &'a mut Scenario {
         s.activate(id, json!({ "ability": DEVOUR }))
     }
 
-    /// How many Activates 饕餮 is offered.
     fn offers(s: &Scenario, id: &str) -> usize {
         activate_actions_for(s.state(), P1, s.card(id))
             .into_iter()
@@ -307,7 +274,7 @@ mod tests {
 
                 devour(&mut s, &before);
 
-                // The meal is gone with no Death, and 饕餮 summed its stats (R77): 2 + 3 attack, 2 + 4 health.
+                // The meal is gone with no Death; 饕餮 summed its stats (R77): 2 + 3 attack, 2 + 4 health.
                 assert!(s.unit(P2, 1).is_none());
                 let after = s.unit(P1, 1).expect("taotie");
                 assert_eq!(after.id, before);
@@ -325,7 +292,6 @@ mod tests {
                 let target = (1..=UNIT_ZONES).find_map(|lane| s.unit(P2, lane)).expect("an enemy Unit left").id;
                 s.expect_refused_with(|s| s.attack(id.as_str(), target.as_str()), "Frozen");
                 assert_eq!(offers(&s, &id), 0);
-                // R5347008: Frozen again as its next turn starts, so that turn's attack is lost too.
                 s.end_turn().end_turn();
                 assert!(s.card(&id).frozen.is_some(), "frozen again at the start of its next turn");
                 s.expect_refused_with(|s| s.attack(id.as_str(), target.as_str()), "Frozen");
@@ -333,8 +299,7 @@ mod tests {
                 assert!(s.card(&id).frozen.is_none(), "thawed at the cleanup of the turn it lost the attack in");
             }
 
-            /// R5347008, R174: the second Freeze is aimed at its stay: one that left the field and came
-            /// back is not frozen by it.
+            /// R5347008, R174: the second Freeze is aimed at its stay: one that left and came back is not frozen.
             #[test]
             fn r5347008_one_that_left_the_field_is_not_frozen_again() {
                 let mut s = table("taotie-refreeze-left", json!([]), json!([{ "def": BODY, "lane": 1 }, HARMLESS]));
@@ -361,8 +326,7 @@ mod tests {
                 });
             }
 
-            /// R1841000: since issue #4154 the base face's Activate has an extra turn cooldown: it sits its
-            /// next turn out (Frozen again then since issue #5347, R5347008), and it is offered again, thawed,
+            /// R1841000: the base Activate sits its next turn out (Frozen again then, R5347008), offered again, thawed,
             /// the turn after.
             #[test]
             fn r1841000_its_activate_sits_out_its_next_turn_and_comes_back_the_turn_after() {
@@ -372,7 +336,6 @@ mod tests {
                 devour(&mut s, &id);
 
                 s.end_turn().end_turn();
-                // R5347008: Frozen again as its next turn starts, the turn its cooldown sits out.
                 assert!(s.card(&id).frozen.is_some(), "frozen again");
                 assert_eq!(offers(&s, &id), 0, "cooling down");
                 s.end_turn().end_turn();
@@ -678,24 +641,22 @@ mod tests {
 
                 devour(&mut s, &id);
 
-                // One meal, from the field, and no card of the opponent's deck: the library keeps its three.
+                // One meal, from the field, none from the deck: the library keeps its three.
                 assert_eq!(
                     s.events().iter().filter(|event| matches!(event, GameEvent::Fused { .. })).count(),
                     1
                 );
                 assert_eq!(s.pile(P2, "library").len(), 3);
                 assert!(s.card(&id).frozen.is_none(), "no Freeze on the Radiant face");
-                // The kept card is Radiant, so it shows the fusion's radiant form, the sum of the radiant
-                // forms: 4 + 6 attack and 4 + 8 health (a Radiant Duplicating Felinors is 6/8).
+                // The kept card is Radiant, so it shows the sum of the radiant forms: 4 + 6 attack, 4 + 8 health (a
+                // Radiant Duplicating Felinors is 6/8).
                 assert!(s.card(&id).radiant);
                 s.expect_stats(id.as_str(), json!({ "attack": RADIANT.0 + 6, "health": RADIANT.1 + 8 }));
-                // It may still attack this turn.
                 s.attack(id.as_str(), "hero");
                 s.expect_health(P2, HERO_HEALTH - RADIANT.0 - 6);
             }
 
-            /// R3996002, R1841000: once a turn, and with no extra turn cooldown on the Radiant face: it is
-            /// offered again on its next turn.
+            /// R3996002, R1841000: once a turn, no cooldown on the Radiant face.
             #[test]
             fn r3996002_once_a_turn_the_fusion_keeps_the_use() {
                 let mut s = table_as("taotie-radiant-once", true, json!([]), json!([HARMLESS, HARMLESS]));
@@ -725,8 +686,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays after v0.6.5b through v0.6.6h: the base face's Activate
-        /// with no extra turn cooldown.
+        /// R767000: replays after v0.6.5b through v0.6.6h.
         mod v0_6_6h {
             use super::*;
 
@@ -746,15 +706,13 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.6.5b and before, back to v0.5.12: an end of
-        /// turn's fusion, the Radiant face's second meal from the opponent's deck.
+        /// R767000: replays of v0.6.5b and before.
         mod v0_6_5b {
             use super::*;
 
             #[test]
             fn r767000_r1020_a_game_on_v0_6_5b_eats_at_its_end_of_turn_only_its_own() {
                 crate::under_kept(TAOTIE, script_v0_6_5b(), || {
-                    // Its opponent's end of turn eats nothing...
                     let mut s = scenario(json!({
                         "seed": "taotie-kept-their-end",
                         "active": "p2",
@@ -766,7 +724,6 @@ mod tests {
                     assert_eq!(s.state().active, P1);
                     assert!(!fused(&s));
                     assert_eq!(offers(&s, &id), 0, "no Activate");
-                    // ...and its own eats the Unit: 2 + 3 attack, 2 + 4 health.
                     s.end_turn();
                     assert!(fused(&s));
                     assert!(s.unit(P2, 1).is_none());
@@ -786,12 +743,10 @@ mod tests {
 
                     s.end_turn();
 
-                    // Both meals went in: the field's and one of the deck's (the turn's draw took
-                    // the third).
+                    // Both meals went in: the field's and one of the deck's (the turn's draw took the third).
                     assert!(s.unit(P2, 1).is_none());
                     assert_eq!(s.pile(P2, "library").len(), 1);
-                    // Both fusions summed their stats (R77), the kept card's radiant form the sum of the
-                    // radiant forms: 4 + 6 + 6 attack and 4 + 8 + 8 health.
+                    // Both fusions summed their stats (R77): 4 + 6 + 6 attack, 4 + 8 + 8 health.
                     assert!(s.card(&id).radiant);
                     s.expect_stats(id.as_str(), json!({ "attack": RADIANT.0 + 12, "health": RADIANT.1 + 16 }));
                 });
@@ -809,8 +764,7 @@ mod tests {
 
                     s.end_turn();
 
-                    // The field's meal went in; every deck card is Immutable, so the deck kept all three
-                    // (one of them drawn as p2's turn began).
+                    // The field's meal went in; every deck card is Immutable, so the deck kept all three (one drawn).
                     assert!(s.unit(P2, 1).is_none());
                     let walls = s.pile(P2, "library").len()
                         + s.hand(P2).iter().filter(|card| card.def_id == WALL).count();
@@ -820,7 +774,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.11r and before, which ate any enemy permanent.
+        /// R767000: replays of v0.5.11r and before.
         mod v0_5_11o {
             use super::*;
 
@@ -868,9 +822,8 @@ mod tests {
                         json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }),
                     );
 
-                    // The eaten Wormhole's text never answers from 饕餮's unit zone, not even p2's Spell aimed
-                    // at its own Unit, which its condition admits (R2271000): no counter, no prompt, and the
-                    // Book's +5/+5 lands on p2's 4/4.
+                    // The eaten Wormhole never answers from 饕餮's unit zone, not even p2's Spell aimed at its own Unit
+                    // (R2271000): no counter, no prompt; the Book's +5/+5 lands on p2's 4/4.
                     assert!(s.state().pending.is_none());
                     assert!(!s
                         .events()

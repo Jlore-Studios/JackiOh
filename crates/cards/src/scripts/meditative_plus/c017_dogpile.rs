@@ -1,18 +1,13 @@
-//! M+ #17 Dogpile (SPEC §8.9 row 17, BUILD M11 row M+ 17): (1) Spell, Rare. The designer's "Pile On",
-//! renamed because Classic #60 holds the name (R381, R1178002).
-//!   Base:    "Deal {damage} damage to an enemy.\nIn your hand or deck: After another Spell of yours that
-//!            targeted an enemy resolves, cast this at it." (2)
-//!   Radiant: the same, {damage} 4.
-//!
-//! Played: damage to declared enemy Unit or hero (R81).
-//! Hand/deck trigger on cardResolved (R1180005, §10.5 step 7, R464): casts at targeted enemy (§6.3 Cast, R70); read via param.
+//! M+ #17 Dogpile (SPEC §8.9 row 17, BUILD M11 row M+ 17, R381, R1178002). The designer's "Pile On",
+//! renamed because Classic #60 holds the name.
+//! Played: damage to a declared enemy Unit or hero (R81). Hand/deck trigger on cardResolved (R1180005,
+//! §10.5 step 7, R464): casts at the targeted enemy (§6.3 Cast, R70); read via param.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-017";
 
-/// R1180005: cast this card at the enemy the engine named, when it is the card named.
 fn answer() -> TriggerDef {
     // The condition is read in `run`, as a `when` would be for a trigger that is no trap (R2271000).
     TriggerDef::new("dogpile", &[GameEventType::CardResolved], |ctx, event| {
@@ -53,13 +48,11 @@ fn dogpile() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The faces differ only in the declared `damage`, which `param` reads off the running face.
     let base = dogpile();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// M+ #17 Dogpile — SPEC §8.9 row 17, BUILD M11 row M+ 17 (R70).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -130,14 +123,13 @@ mod tests {
 
     #[test]
     fn r1180005_from_your_hand_it_is_cast_at_the_enemy_your_spell_targeted() {
-        // A card left in hand, so the turn does not end itself before the log is read (§2.5).
+        // A card left in hand keeps the turn alive (§2.5).
         let mut s = game("m+017-hand", json!({ "hand": [TRUE_STRIKE, ID, FILLER] }), json!({}));
         let dogpile = s.card(ID).id.clone();
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
         assert_eq!(hits_on(&s, "hero-p2"), vec![4, 2]);
         assert_eq!(dogpiles_in(&s, P1, "hand"), 0);
         assert_eq!(dogpiles_in(&s, P1, "graveyard"), 1);
-        // A cast is a play (R70).
         assert!(was_played_this_turn(s.state(), P1, dogpile.as_str()));
         assert_eq!(s.state().players.p1.mana.current, 3, "the cast was free");
     }
@@ -288,9 +280,8 @@ mod tests {
         assert_eq!(health(&s, P2), 26);
     }
 
-    /// R1180006, fuzz seeds 934, 2632, 2995 and 5204 (#1216): Core #33 Unstable Clone Machine shuffles 3
-    /// copies of every answered cast into the library, so each answer mints its successor; the armored
-    /// hero survives them all, the chain still ends at its cap of casts, and the turn can pass.
+    /// R1180006, fuzz seeds 934, 2632, 2995, 5204: Core #33 Unstable Clone Machine shuffles 3 copies of
+    /// every answered cast into the library, so each answer mints its successor; the chain ends at its cap.
     #[test]
     fn r1180006_clone_machine_answers_end_at_the_chain_cap() {
         let mut s = game(

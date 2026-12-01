@@ -1,20 +1,8 @@
-//! SPEC §8.14 FvH #182 Plagiarized: Takeoff, a frozen copy of IA #209 Takeoff (R2195003, FV4), a card of the
-//! held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Takeoff`, tagged Plagiarized only, and a token it makes stays the IA token. Its change from
-//! IA #209: none. The IA file's notes, as they stood:
-//!
-//! IA #209 Takeoff (SPEC §8.13 row 209), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Double a friendly Unit's Attack and Health."
-//!   Radiant: "Double a friendly Unit's Attack and Health. It has Rush."
-//!
-//! Engine: one declared friendly Unit, aimed to help (R656); a Cry (R1): a permanent `buff` of
-//! its Attack and Health now, read through the layers as the Cry resolves (§10.4), capped so no
-//! multiplied stat passes `MULTIPLIED_STAT_CAP` (R4079000); the Radiant face then `grant_keyword`s
-//! it Rush. Built by C9 (#4593).
+//! SPEC §8.14 FvH #182 Plagiarized: Takeoff, a frozen copy of IA #209 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! One declared friendly Unit, aimed to help (R656); a Cry (R1): a permanent `buff` of Attack and Health read
+//! through the layers as it resolves (§10.4), capped at `MULTIPLIED_STAT_CAP` (R4079000); the Radiant face
+//! then `grant_keyword`s Rush.
 
 use jackioh_engine::effects::{buff, grant_keyword};
 use jackioh_engine::prelude::*;
@@ -65,7 +53,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #182 Plagiarized: Takeoff — SPEC §8.14 row 182; IA #209's tests (SPEC §8.13 row 209), on this card.
+// IA #209's tests, on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

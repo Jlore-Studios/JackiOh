@@ -1,9 +1,8 @@
-//! #35 Lunar Eclipse (SPEC §8.2 row 35).
-//! The Radiant cell changes only the numbers, so both clauses stay (§8 Conventions). R81: the target
-//! comes with the `play` action. The discount is a `PlayerModifier`; `onlyType: "Spell"` keeps a unit
-//! play off it. `{ until: "used" }` would leak past cleanup (R30 needs #79's rider to survive it), so
-//! the expiry is `thisTurn` (§2.2) and `oncePerTurn` consumes it on the first Spell (§8.2 Engine cell),
-//! which `consume_used_discounts` reads as a second "consumed on use":
+//! #35 Lunar Eclipse (SPEC §8.2 row 35, §8).
+//! R81: the target comes with the `play` action. The discount is a `PlayerModifier`; `onlyType: "Spell"`
+//! keeps a unit play off it. `{ until: "used" }` would leak past cleanup (R30 needs #79's rider to survive
+//! it), so the expiry is `thisTurn` (§2.2) and `oncePerTurn` consumes it on the first Spell (§8.2 Engine
+//! cell), which `consume_used_discounts` reads as a second "consumed on use":
 //!
 //! ```text
 //! if (mod.kind !== "costDiscount") continue;
@@ -15,12 +14,11 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-035";
 
-/// R81: any unit or hero (§8 Conventions).
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// One hook for both faces: the declared `damage` and `discount` (R386) of the face running.
+/// One hook for both faces: the declared `damage` and `discount` (R386).
 fn eclipse() -> Hook {
     hook(|ctx| {
         vec![
@@ -32,7 +30,6 @@ fn eclipse() -> Hook {
                     "amount": param(&*ctx, "discount"),
                     "onlyType": "Spell",
                     "oncePerTurn": true,
-                    // §2.2: cleanup takes it if no Spell used it.
                     "expiry": { "until": "thisTurn", "turn": ctx.state.turn },
                 },
             }))),
@@ -57,7 +54,6 @@ mod tests {
 
     use crate::scenario;
 
-    /// Registers the catalog first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -114,7 +110,6 @@ mod tests {
             s.play("35", json!({ "targets": pick::hero("p2") }));
             s.expect_mana("p1", 3);
 
-            // #15 is a Unit, so `onlyType` leaves it at 1 and the discount stands.
             s.play("15", json!({}));
             s.expect_mana("p1", 2);
 

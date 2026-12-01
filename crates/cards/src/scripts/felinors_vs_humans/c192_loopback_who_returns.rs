@@ -1,36 +1,17 @@
-//! SPEC §8.14 FvH #192 Plagiarized: Loopback, Who Returns, a frozen copy of IA #223 Loopback, Who Returns
-//! (R2195003, FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Loopback, Who Returns`, tagged Plagiarized only, and a token it makes stays the IA token.
-//! Its change from IA #223: none. The IA file's notes, as they stood:
-//!
-//! IA #223 Loopback, Who Returns (SPEC §8.13 row 223), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reborn. When this returns by Reborn, it gains +{buff}/+{buff} and Reborn, up to three
-//!            times a game." (3)
-//!   Radiant: "Reborn. When this returns by Reborn, it gains +{buff}/+{buff} and Reborn, up to three
-//!            times a game." (6)
-//!
-//! Reborn is catalog data. The return lands as a reset instance at 1 health, its Cry unfired
-//! (§4.5 step 4, R83, R78): the trigger answers its own `summoned` when the return set
-//! `returned_by_reborn` — a plain play or summon is no return — and gains the reset body +N/+N
-//! with Reborn again, the first three returns of each instance a game, each on its own
-//! once-a-game key (R4594004). The regained Reborn returns the card again (R78's reset cleared the
-//! spent mark when the granted Reborn landed).
-//!
-//! Engine: `returned_by_reborn`, `markOnceAGame`, `buff`, `grantKeyword` (R4594004). Built by C10
-//! (#4594).
+//! SPEC §8.14 FvH #192 Plagiarized: Loopback, Who Returns, a frozen copy of IA #223 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! The return lands as a reset instance at 1 health, its Cry unfired (§4.5 step 4, R83, R78): the trigger
+//! answers its own `summoned` when the return set `returned_by_reborn` (a plain play or summon is no return)
+//! and gains +N/+N with Reborn again, the first three returns of each instance a game, each on its own
+//! once-a-game key (R4594004). The regained Reborn returns the card again (R78's reset cleared the spent
+//! mark).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-192";
 
-/// How many returns a game gain.
 const RETURNS: i32 = 3;
 
-/// This card arrived on the field: its `summoned` names its own id.
 fn arrived(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = ctx.live_self() else {
         return false;
@@ -91,8 +72,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #192 Plagiarized: Loopback, Who Returns — SPEC §8.14 row 192; IA #223's tests (SPEC §8.13 row 223,
-// R4594004), on this card.
+// IA #223's tests (R4594004), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

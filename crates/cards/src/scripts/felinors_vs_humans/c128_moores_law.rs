@@ -1,19 +1,7 @@
-//! SPEC §8.14 FvH #128 Plagiarized: Moore's Law, a frozen copy of IA #204 Moore's Law (R2195003, FV4), a card
-//! of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Moore's Law`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #204: none. The IA file's notes, as they stood:
-//!
-//! IA #204 Moore's Law (SPEC §8.13 row 204), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "The Units in your hand cost ({discount}) less."
-//!   Radiant: "The cards in your hand cost ({discount}) less."
-//!
-//! Engine: a Cry (R1): `for_each_card` over the hand — Units only on the base face, every card
-//! on the Radiant face — each taking a lasting `costMod` of the declared `discount` (R78: kept
-//! until a graveyard takes it off, R766). Built by C9 (#4593).
+//! SPEC §8.14 FvH #128 Plagiarized: Moore's Law (R2195003, R4577000, R1, R78, R766).
+//! A copy of IA #204 (§8.13) as of the set's founding (FV4), not a re-export; no change. A Cry (R1):
+//! `for_each_card` over the hand (Units only on the base face), each taking a lasting `costMod` of the declared
+//! `discount` (R78: kept until a graveyard takes it off, R766).
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, set_cost_mod};
 use jackioh_engine::prelude::*;
@@ -53,7 +41,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #128 Plagiarized: Moore's Law — SPEC §8.14 row 128; IA #204's tests (SPEC §8.13 row 204), on this card.
+// FvH #128 — SPEC §8.14 row 128; IA #204's tests (SPEC §8.13 row 204), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

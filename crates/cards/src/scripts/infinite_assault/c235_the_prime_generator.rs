@@ -1,31 +1,18 @@
-//! SPEC §8.13 IA #235 The Prime Generator ((4) Unit, Mythic, 8/12 → 16/24), a card of the held
-//! Infinite Assault set (R4577000).
-//!   Base:    "Immune to Spells. Start of turn: Add a random Radiant Infinite Assault card to your
-//!            hand. It costs ({setCost}). Death: Summon The Prime Generator, Iteration Two." (0)
-//!   Radiant: "Immune to Spells. Start of turn: Add two random Radiant Infinite Assault cards to
-//!            your hand. They cost ({setCost}). Death: Summon The Prime Generator, Iteration Two."
-//!            (0)
-//!
-//! Immune to Spells is catalog data. The Start of turn adds from the set-named pool (R1846001,
-//! R4577000; this card and the tokens left out, R387, §5.1) — Radiant cards at (0), a full hand
-//! burning what it cannot hold (§2.4). The Death summons Iteration Two, Radiant on the Radiant
-//! face (§7).
-//!
-//! Engine: `addRandomFromCatalog` Radiant, `summon` on `death`. Built by C10 (#4594).
+//! SPEC §8.13 IA #235 The Prime Generator (R4577000, R1846001, R387, §5.1, §2.4, §7).
+//! The Start of turn adds from the set-named pool (R1846001; this card and the tokens left out,
+//! R387, §5.1), Radiant cards at (0), a full hand burning the overflow (§2.4). The Death summons
+//! Iteration Two, Radiant on the Radiant face (§7).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-235";
 
-/// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
-/// "a random Radiant … card", Radiant "two random Radiant … cards".
 const CARDS: i32 = 1;
 const RADIANT_CARDS: i32 = 2;
 
-/// Iteration Two, summoned by the Death.
 const ITERATION_TWO: &str = "infiniteassault-235-1";
 
 fn generator(cards: i32, radiant: bool) -> Script {
@@ -49,7 +36,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: generator(CARDS, false), radiant: generator(RADIANT_CARDS, true) }
 }
 
-// IA #235 The Prime Generator — SPEC §8.13 row 235.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -61,8 +47,8 @@ mod tests {
     const BIG: &str = "stand-in (4) 7/7"; // Two of them trade the 8/12 Generator down.
     const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
-    /// The Immune Generator answers no Spell: 7-attack Units trade it down in combat, two for
-    /// the 12-health base face, four for the 24-health Radiant one.
+    /// Immune to Spells: 7-attack Units trade it down in combat (two for the 12-health base, four
+    /// for the 24-health Radiant).
     fn combat_death(radiant_gen: bool) -> Scenario {
         let beatters = if radiant_gen { 4 } else { 2 };
         let mut field = vec![];

@@ -1,24 +1,16 @@
-//! C+ #63 Fruit Tree (SPEC §8.7 row 63). (3) Field Spell, Rare (a Fruit until #1837, R1837000).
-//!   Base:    "Start of Turn: Add a random Fruit to your hand. It costs (0)."
-//!   Radiant: "Start of Turn: Add a random Radiant Fruit to your hand. It costs (0)."
-//!   Engine:  "Its controller's start of turn (R62). The Fruit pool (R382), which holds no Fruit
-//!            Tree: it and C+ #68 Organic Produce, the two Field Spells that make Fruit, lost the Fruit
-//!            tag in #1837 (R1837000); `costOverride` 0; the hand cap burns it (§2.4). Tunes: none."
-//!
-//! `startOfTurn` fires for the controller alone, on their own turn (§2.2, R62). A `tags: ["Fruit"]`
-//! query is the Fruit pool (R382), less the card running the script (R387). Repeats are allowed (R60);
-//! a full hand burns what doesn't fit (§2.4, R4), and the cost rider lands only on a card that reached
-//! the hand.
+//! C+ #63 Fruit Tree (SPEC §8.7 row 63, R62, R382, R387, R60, R1837000, R97, §2.2, §2.4, R4).
+//! Fires for the controller alone at their own start of turn (§2.2, R62). A `tags: ["Fruit"]` query is the
+//! Fruit pool (R382), less this card (R387); repeats allowed (R60); a full hand burns extras (§2.4, R4), and
+//! the cost rider lands only on a card that reached the hand. No Fruit since R1837000.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-063";
 
-/// The printed "a random Fruit": one card per start of turn.
 const FRUITS: i32 = 1;
 
-/// The two faces differ only in whether the Fruit is Radiant (R276: the Radiant face's proposal).
+/// R276: the faces differ only in whether the Fruit is Radiant.
 fn fruit_tree(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |ctx| {
@@ -41,14 +33,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #63 Fruit Tree — SPEC §8.7 row 63, BUILD M9 Classic+ row C+ 63 (R97).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     const TREE: &str = "classicplus-063";
-    const PRODUCE: &str = "classicplus-068"; // Organic Produce: no Fruit since #1837 (R1837000).
-    const FILLER: &str = "core-005"; // Stockpile: a hand card so turns do not auto-end, and deck filler
+    const PRODUCE: &str = "classicplus-068"; // Organic Produce
+    const FILLER: &str = "core-005"; // Stockpile: a hand card so turns do not auto-end
     const GRAPES: [&str; 5] = [
         "classicplus-065-1",
         "classicplus-065-2",
@@ -63,8 +54,7 @@ mod tests {
         GRAPES.contains(&id)
     }
 
-    /// The cards `player`'s start of turn added before its draw: `addedToHand` between `turnStarted` and
-    /// `drawn`, as `(instanceId, defId)`.
+    /// The cards `player`'s start of turn added before its draw (between `turnStarted` and `drawn`).
     fn fruits_added(s: &Scenario, player: PlayerId) -> Vec<(String, String)> {
         let events = s.last_events();
         let Some(start) = events
@@ -86,7 +76,7 @@ mod tests {
         out
     }
 
-    /// A board with the Tree in p1's backrow and p1 about to start a turn (p2 ends theirs).
+    /// The Tree in p1's backrow, p1 about to start a turn (p2 ends theirs).
     fn grown(radiant: bool, seed: Option<&str>, hand: Option<Vec<&str>>) -> Scenario {
         scenario(json!({
             "seed": seed.unwrap_or("fruit-tree"),

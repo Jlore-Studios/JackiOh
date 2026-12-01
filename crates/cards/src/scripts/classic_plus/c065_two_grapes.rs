@@ -1,17 +1,8 @@
-//! C+ #65 Two Grapes (SPEC §8.7 row 65). (1) Spell, Fruit, Rare.
-//!   Base:    "Add {grapes|Grape|Grapes} to your hand." (exactly two, each rolled, balance patch 1;
-//!            the odds stay in code, never in player text)
-//!   Radiant: "Lucky 1 / Add {grapes|Radiant Grape|Radiant Grapes} to your hand."
-//!   Engine:  "Two independent weighted rolls (`GRAPE_ODDS` in `config.ts`) over C+ #65.1 to C+ #65.5,
-//!            a pool the text names; Lucky 1 (§6.1) rolls twice and keeps the better, in the order
-//!            Rotten < Normal < Large < Golden < Mythic. The hand cap burns extras (§2.4). Tunes:
-//!            grapes 2 ↑."
-//!
-//! The roll is the engine's `addRolledGrapes`, shared with C+ #66 Vine of Grapes:
-//! one draw over `GRAPE_ODDS` per Grape, Lucky's extra draws keeping the later entry, each Grape added
-//! before the next is rolled. The Lucky it reads is the running card's own — the Radiant face prints
-//! Lucky 1, and a Degrade or an Upgrade of that number moves it (B3.4's X change) — so both faces run
-//! one hook and differ by the face's keyword and by whether the Grapes are Radiant.
+//! C+ #65 Two Grapes (SPEC §8.7 row 65, R97, §6.1, §2.4).
+//! `addRolledGrapes`, shared with C+ #66: one draw over `GRAPE_ODDS` per Grape, Lucky's extra draws keeping
+//! the later entry (Rotten < Normal < Large < Golden < Mythic), each Grape added before the next is rolled.
+//! The Lucky read is the running card's own (the Radiant face prints Lucky 1; a Degrade or Upgrade of it
+//! moves it, B3.4's X change), so both faces run one hook. The hand cap burns extras (§2.4); Lucky is §6.1.
 
 use jackioh_engine::effects::add_rolled_grapes;
 use jackioh_engine::prelude::*;
@@ -39,10 +30,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #65 Two Grapes — SPEC §8.7 row 65, BUILD M9 Classic+ row C+ 65 (R97).
-//
-// The odds themselves are proved on 20,000 rolls of the verb in the engine's `tests/rules/effects_fruit.rs`;
-// here the card is played, many times over, and its Grapes counted.
+// Odds are proved in the engine's `tests/rules/effects_fruit.rs`; here the card is played many times and its Grapes counted.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -277,8 +265,8 @@ mod tests {
         }
     }
 
-    /// R1438: given Lucky 1, the base face rolls each of its two Grapes twice and keeps the better:
-    /// four draws of the rng, and the Grapes the same cursor's pairs predict, none of them Radiant.
+    /// R1438: given Lucky 1, the base face rolls each Grape twice and keeps the better: four rng draws, the
+    /// Grapes the same cursor's pairs predict, none Radiant.
     #[test]
     fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
         crate::register_all();

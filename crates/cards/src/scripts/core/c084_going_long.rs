@@ -1,26 +1,17 @@
-//! #84 Going Long (SPEC §8.4 row 84): Field Spell, cost 2 embiggen 4, Rare (no Quickdraw since #2521).
-//!   Base:    "Aura: Your hero has Armor 2 (Embiggened (+2): 5)"
-//!   Radiant: "Armor 4 (Embiggened (+2): 10)" — the cell changes only the two numbers (§8 Conventions).
-//!   (Embiggened 4 and 8 until #2657.)
-//!   Engine:  "Hero armor in pipeline step 2".
-//!
-//! Four numbers: normal 2, Embiggened 5; radiant normal 4, Embiggened 10 (`config.HERO_ARMOR`). The embiggen choice
-//! lands on the instance (R81) and Radiant is its flag, so the engine reads both off the card in the
-//! backrow and no card-side code is needed. #2521 took its Quickdraw tag away, and with it §6.2's
-//! `quickdraw` static flag, so setup deals it as any other card. The Armor is the `heroArmor` static
-//! flag, #73's shape: the pipeline sums every backrow grant (R124: sources add, unlike step 3's cap),
-//! and §4.4 step 2, lethal, the scorer and §10.8's hero block all read that one function. Nothing is
-//! stored, so the Armor stops when the Field Spell leaves, and "Ignores armor" skips step 2 whole.
-//! Through v0.5.11 it was Quickdraw, which `script_v0_5_11` keeps (R767000).
+//! #84 Going Long (SPEC §8.4 row 84, §8, §6.2).
+//! Four numbers (`config.HERO_ARMOR`): the embiggen choice lands on the instance (R81) and Radiant is its
+//! flag, so the engine reads both off the backrow card. The Armor is the `heroArmor` static flag, #73's
+//! shape: the pipeline sums every backrow grant (R124: sources add, unlike step 3's cap); §4.4 step 2,
+//! lethal, the scorer and §10.8's hero block read that one function. Nothing is stored, so the Armor stops
+//! when the Field Spell leaves; "Ignores armor" skips step 2. Through v0.5.11 it was Quickdraw, which
+//! `script_v0_5_11` keeps (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-084";
 
-/// Both faces are the same script: the `heroArmor` flag, and no Quickdraw (#2521). The four values
-/// live in `config.HERO_ARMOR`, selected by the instance's `radiant` and `embiggened`. The card
-/// declares them as `armor` and `paidArmor` (R386), which `damage::hero_armor_of` reads through
-/// `params::declared_or`, so a Degrade or an Upgrade moves the Armor the price selects.
+/// Both faces are the same script: the `heroArmor` flag. The values are the declared `armor` and
+/// `paidArmor` (R386), read by `damage::hero_armor_of` via `params::declared_or`, so Degrade/Upgrade moves them.
 fn going_long() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -33,12 +24,12 @@ fn going_long() -> Script {
 
 pub fn script() -> CardScripts {
     let base = going_long();
-    // "Armor 4 (Embiggened (+2): 10)": two numbers, both of them the pipeline's to read (`HERO_ARMOR.radiant`).
+    // Radiant: the pipeline reads `HERO_ARMOR.radiant`.
     let radiant = going_long();
     CardScripts { base, radiant }
 }
 
-/// R767000: Going Long through v0.5.11, with §6.2's Quickdraw flag beside the `heroArmor` one.
+/// R767000: through v0.5.11, with §6.2's Quickdraw flag beside `heroArmor`.
 fn going_long_v0_5_11() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -50,8 +41,7 @@ fn going_long_v0_5_11() -> Script {
     }
 }
 
-/// R767000: through v0.5.11 it was Quickdraw, setup dealing it into the opening hand (R640);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11 it was Quickdraw (R640); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11() -> CardScripts {
     CardScripts {
         base: going_long_v0_5_11(),
@@ -59,9 +49,9 @@ pub fn script_v0_5_11() -> CardScripts {
     }
 }
 
-// #84 Going Long (SPEC §8.4 row 84). BUILD M4-T4 (#2521). The Armor is asserted through a real damage
-// instance on the protected hero (§4.4 step 2); attackers are placed by `field`, so no Cry fires (R1). A card placed by setup is "paid 2"; "paid 4" is PLAYED with `embiggen:
-// true`. R63: a hit that is 0 after Armor emits no `damage`.
+// #84: Armor is asserted through a real damage instance (§4.4 step 2); attackers are placed by `field`, so
+// no Cry fires (R1). Setup is "paid 2"; "paid 4" is PLAYED with `embiggen: true`. R63: a hit that is 0
+// after Armor emits no `damage`.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,12 +70,10 @@ mod tests {
     const TIMMY: &str = "core-011";
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: no Taunt — a body of p1's so §2.5 never auto-ends the turn
 
-    /// Speciesist at the 6/1 these hits are measured with.
     fn six_one() -> Value {
         json!({ "def": SPECIESIST, "statsOverride": { "attack": 6, "health": 1 } })
     }
 
-    /// `extra` with the spare hand `[STOCKPILE, TIMMY]` and library `[MENACE, TIMMY]` set.
     fn spare(extra: Value) -> Value {
         let mut side = extra;
         if let Some(fields) = side.as_object_mut() {
@@ -112,7 +100,6 @@ mod tests {
             .count()
     }
 
-    /// What the client is told this hero's Armor is (§10.8).
     fn shown_armor(s: &Scenario, player: PlayerId) -> i32 {
         s.view(Some(player)).you.hero.armor
     }
@@ -139,14 +126,13 @@ mod tests {
     mod n84_going_long_the_opening_hand {
         use super::*;
 
-        /// Plain Core cards, none of them Quickdraw, to fill a 25-card deck around Going Long (§2.6 L3).
+        /// Plain Core cards, none Quickdraw, to fill a 25-card deck around Going Long (§2.6 L3).
         const OTHERS: [&str; 24] = [
             "core-002", "core-005", "core-006", "core-008", "core-011", "core-012", "core-013", "core-015",
             "core-016", "core-019", "core-020", "core-025", "core-026", "core-032", "core-036", "core-043",
             "core-044", "core-053", "core-055", "core-001", "core-003", "core-004", "core-009", "core-010",
         ];
 
-        /// Whether setup on `seed` deals Going Long into p1's opening hand.
         fn in_opening_hand(seed: &str) -> bool {
             let mut deck: Vec<String> = OTHERS.iter().map(|id| id.to_string()).collect();
             deck.push(GOING_LONG.to_string());
@@ -162,7 +148,7 @@ mod tests {
         #[test]
         fn no_quickdraw_on_either_face_so_setup_deals_it_as_any_other_card() {
             crate::register_all();
-            // #2521: no Quickdraw tag, and no `quickdraw` flag on either face, the one setup reads (R640).
+            // #2521: no Quickdraw tag and no `quickdraw` flag, the one setup reads (R640).
             assert!(!crate::card_def(GOING_LONG).tags.contains(&Tag::Quickdraw));
             let scripts = script();
             assert_ne!(scripts.base.flags().quickdraw, Some(true));
@@ -176,12 +162,11 @@ mod tests {
             assert_ne!(flags_of(s.state(), plain).quickdraw, Some(true));
             assert_ne!(flags_of(s.state(), shiny).quickdraw, Some(true));
 
-            // A Quickdraw card is dealt on every seed; this one stays in the library on some.
             let seed = seed_where("going-long-no-quickdraw", |seed| !in_opening_hand(seed));
             assert!(!in_opening_hand(&seed));
         }
 
-        /// R767000: the script kept for the replays of v0.5.11 and before is Quickdraw on both faces.
+        /// R767000: the kept script for v0.5.11 and before is Quickdraw on both faces.
         #[test]
         fn r767000_the_script_kept_for_v0_5_11_is_quickdraw() {
             let kept = script_v0_5_11();
@@ -209,8 +194,7 @@ mod tests {
             s.expect_health(P1, 26);
         }
 
-        /// R5183000: Going Long's Armor is an aura's, which no hit wears; the Armor on the hero itself
-        /// wears 1 with the same hit.
+        /// R5183000: Going Long's Armor is an aura's, which no hit wears; the hero's own wears 1 per hit.
         #[test]
         fn r5183000_its_armor_never_wears_and_the_heros_own_does() {
             let mut s = scenario(json!({
@@ -227,8 +211,7 @@ mod tests {
             assert_eq!(shown_armor(&s, P1), 2, "Going Long's stays whole");
         }
 
-        /// R5183000 (issue #5242): the §10.7 scorer's board projection wears the hero's own Armor hit by
-        /// hit and leaves Going Long's whole, as the pipeline does.
+        /// R5183000: the §10.7 scorer's board projection wears the hero's own Armor hit by hit, Going Long's whole.
         #[test]
         fn r5183000_the_scorers_board_projection_leaves_its_armor_whole_hit_by_hit() {
             let three = json!({ "def": SPECIESIST, "statsOverride": { "attack": 3, "health": 3 } });

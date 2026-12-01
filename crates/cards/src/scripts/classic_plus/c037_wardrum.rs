@@ -1,14 +1,9 @@
-//! C+ #37 Wardrum (SPEC §8.7 row 37): (2) Unit ((3) and 5/5 → 10/10 until issue #3951, (4) until issue
-//! #3837, (5) until issue #3138), Quickdraw, Legendary, 4/4 → 8/8, no Divine Shield since issue #4440
-//! (both faces printed it from issue #3138 through v0.6.11c, catalog data the shipped catalogs keep).
-//!   Base:    "While in your hand or deck: After you play {threshold} non-Units in a turn, summon this.
-//!            End of turn: Cast a copy of a random non-Unit you played this turn."
-//!   Radiant: "… End of turn: Cast a copy of each non-Unit you played this turn."
-//! A hand and deck trigger (B5 E26) on the resolution of the play that is the threshold-th non-Unit play
-//! of the turn (casts count, R70, but a cast on draw is no play, R2179002) summons it into the leftmost open
-//! unit zone, else the leftmost empty Locked one (R688), with no Cry, or leaves it where it is; it glows
-//! in hand when that play would (R195, R5380002). The end of turn casts fresh copies by definition and face
-//! (E12, R87), skipping played cards that no longer exist (R86).
+//! C+ #37 Wardrum (SPEC §8.7 row 37).
+//! A hand and deck trigger (B5 E26) on the play that is the threshold-th non-Unit play of the turn (casts
+//! count, R70; a cast on draw is no play, R2179002) summons it into the leftmost open unit zone, else the
+//! leftmost empty Locked one (R688), with no Cry; it glows in hand when that play would (R195, R5380002).
+//! The end of turn casts fresh copies by definition and face (E12, R87), skipping cards that no longer
+//! exist (R86).
 
 use jackioh_engine::effects::{
     CastDef, CastHow, CastNewArgs, CastNewDef, ForEachCardArgs, cast_new, for_each_card, summon_this,
@@ -19,15 +14,12 @@ pub const ID: &str = "classicplus-037";
 
 const NON_UNIT: &[CardType] = &[CardType::Spell, CardType::FieldSpell, CardType::Trap, CardType::FieldTrap];
 
-/// The type a card was played as: its running face's, wherever it stands now (B2.7). It reads the
-/// printed face, not the play as it counts (`played_type_of`), because the end of turn casts copies by
-/// definition and face (E12): a Unit set by its Cloaked, a Trap play (R783005) that the threshold
-/// counts, would be cast as the Unit it is, so it stays out of the pool.
+/// The type a card was played as: its running face's. Not `played_type_of`: the end of turn casts copies
+/// by definition and face (E12), so a Unit set by its Cloaked (a Trap play, R783005) is no candidate.
 fn non_unit(state: &GameState, card: &CardInstance) -> bool {
     NON_UNIT.contains(&card_type_of_face(state, &card.def_id, card.radiant))
 }
 
-/// The non-Units among `played`, the ids of this turn's plays, that still exist, in play order (R86).
 fn non_units_of(state: &GameState, played: &[String]) -> Vec<CardInstance> {
     played
         .iter()
@@ -37,25 +29,20 @@ fn non_units_of(state: &GameState, played: &[String]) -> Vec<CardInstance> {
         .collect()
 }
 
-/// This turn's non-Unit plays of `player` that still exist, made before the turn's end began: another
-/// Wardrum's end-of-turn copies are none of them (R3800003).
+/// Plays before the turn's end began: another Wardrum's end-of-turn copies are none (R3800003).
 fn non_unit_plays(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     non_units_of(state, &played_ids_before_this_end(state, player))
 }
 
-/// R767000: the pool as it was through v0.6.3, every non-Unit played this turn, the copies an earlier
-/// Wardrum's end of turn cast included; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the pool through v0.6.3, an earlier Wardrum's copies included (`KEPT_SCRIPTS`).
 fn non_unit_plays_v0_6_3(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     non_units_of(state, &played_ids_this_turn(state, player))
 }
 
-/// Where an end of turn casts from: `non_unit_plays`, or the kept script's pool.
 type Pool = fn(&GameState, PlayerId) -> Vec<CardInstance>;
 
-/// R578: whether the play this event resolves is the controller's threshold-th non-Unit play of the turn.
-/// Its place is the turn's count of such plays (which keeps a play whose card has since ceased to exist)
-/// less those logged after its latest play — the casts its own resolution made — so a 4th cast inside the
-/// 3rd's resolution answers neither as the 3rd, and a card played again this turn is placed by this play.
+/// R578: whether this play is the controller's threshold-th non-Unit play of the turn: the turn's count
+/// less the plays logged after it (its own casts), so a 4th cast inside the 3rd's resolution is not the 3rd.
 fn reaches_threshold(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardResolved { player, instance_id, .. } = event else {
         return false;
@@ -64,7 +51,7 @@ fn reaches_threshold(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
         return false;
     }
     let state: &GameState = ctx.state;
-    // R783005: the play as it counts (as the turn's count does), so a Unit set by its Cloaked is a Trap.
+    // R783005: the play as it counts, so a Unit set by its Cloaked is a Trap.
     if !played_type_of(state, event).is_some_and(|played| NON_UNIT.contains(&played)) {
         return false;
     }
@@ -87,8 +74,7 @@ fn summon_at_threshold() -> TriggerDef {
     })
 }
 
-/// R195: in hand, on your turn, your next Spell, Field Spell or Trap would summon it into an empty zone,
-/// a Locked one included, as `summon_this` enters it (R688, R5380002).
+/// R195: in hand, on your turn, whether your next Spell, Field Spell or Trap would summon it (R688, R5380002).
 fn next_play_summons(c: ConditionContext<'_>) -> bool {
     if c.zone != ConditionZone::Hand || !c.your_turn {
         return false;
@@ -98,10 +84,8 @@ fn next_play_summons(c: ConditionContext<'_>) -> bool {
         && first_entry_zone(c.state, c.controller, Row::Units).is_some()
 }
 
-/// R2476000: in hand, the non-Units its controller has played this turn, after "non-Units in a turn"
-/// (the count `reaches_threshold` reads); on the field, the pool its end of turn casts from, after
-/// "non-Unit you played this turn", which both faces print. Counts alone: setting a backrow card is a
-/// public non-Unit play, so they name nothing hidden.
+/// R2476000: in hand, the count `reaches_threshold` reads; on the field, the pool its end of turn casts from.
+/// Counts alone: setting a backrow card is a public non-Unit play.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone == ConditionZone::Hand {
@@ -130,12 +114,10 @@ fn copy_of(id: String) -> impl Fn(&mut EffectContext<'_>) -> Option<CastDef> + S
     }
 }
 
-/// The radiant face's `forEachCard` list: the pool's cards, by id.
 fn played_non_unit_ids(pool: Pool) -> impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static {
     move |ctx| pool(ctx.state, ctx.controller).into_iter().map(|card| card.id).collect()
 }
 
-/// The radiant face's `forEachCard` step: cast a copy of that card, by definition and face.
 fn cast_copy_of(id: &str) -> Effect {
     cast_new_read(copy_of(id.to_string()))
 }
@@ -180,8 +162,7 @@ pub fn script() -> CardScripts {
     scripts(non_unit_plays)
 }
 
-/// R767000, R3800003: through v0.6.3 each end of turn cast from every non-Unit played this turn, an
-/// earlier Wardrum's copies included; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R3800003: through v0.6.3 each end of turn cast from every non-Unit played this turn.
 pub fn script_v0_6_3() -> CardScripts {
     scripts(non_unit_plays_v0_6_3)
 }
@@ -199,19 +180,19 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const WARDRUM: &str = "classicplus-037";
-    const REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3: draw 3
-    const STOCKPILE: &str = "core-005"; // Stockpile: draw 2, heal your hero 2
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: 3 damage to a target
-    const BONE_STORM: &str = "classicplus-036-1"; // Bone Storm: 1 damage to each enemy
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const REPLENISH: &str = "core-010"; // Rapid Replenish
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const LUNAR: &str = "core-035"; // Lunar Eclipse
+    const BONE_STORM: &str = "classicplus-036-1"; // Bone Storm
+    const SHEEPISH: &str = "core-041"; // Sheepish
+    const BREAD: &str = "core-018"; // Bread and Butter
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const TIMMY: &str = "core-011"; // Tempo Timmy: Rush, First Strike
-    const FOREVER: &str = "classicplus-014"; // Forever&: the next Spell you play returns to your hand after it resolves.
-    const SPATULA: &str = "classicplus-012-8"; // Frostspatula: Field Spell token: Animated on your turn, Rush.
+    const TIMMY: &str = "core-011"; // Tempo Timmy
+    const FOREVER: &str = "classicplus-014"; // Forever&
+    const SPATULA: &str = "classicplus-012-8"; // Frostspatula
     const FILLER: &str = STOCKPILE;
 
     const LIBRARY: [&str; 8] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
@@ -271,8 +252,7 @@ mod tests {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::DivineShield)
     }
 
-    /// Issue #3951: it costs (2), from (3) ((4) until issue #3837, (5) until issue #3138), on both faces:
-    /// played with 2, as a 4/4 (Radiant 8/8). Issue #4440: with no Divine Shield on either face.
+    /// Costs (2) on both faces: played with 2, a 4/4 (Radiant 8/8).
     #[test]
     fn issue_3951_it_costs_2_and_issue_4440_enters_the_field_with_no_divine_shield_on_both_faces() {
         for (radiant, health) in [(false, 4), (true, 8)] {
@@ -289,8 +269,7 @@ mod tests {
         }
     }
 
-    /// Issue #4440: neither face prints Divine Shield, so a summoned Wardrum has none and its first hit
-    /// lands: the Menace's 9 kills it on either face (4/4, Radiant 8/8).
+    /// No Divine Shield on either face: the Menace's 9 kills a summoned Wardrum (4/4, Radiant 8/8).
     #[test]
     fn issue_4440_a_summoned_wardrum_has_no_divine_shield_and_its_first_hit_lands_on_both_faces() {
         let def = crate::card_def(WARDRUM);
@@ -356,7 +335,6 @@ mod tests {
             assert_eq!(wardrum_in(&s), ZoneName::Hand);
             play_from_hand(&mut s, REPLENISH, json!({}));
             assert_eq!(s.unit(P1, 2).map(|card| card.def_id), Some(WARDRUM.to_string()));
-            // Summoned after the 3rd resolved: its draw-3 came first.
             let events = events_json(&s);
             let resolved = events.iter().rposition(|event| event["type"] == "cardResolved").map_or(-1, |at| at as i64);
             let summoned = events
@@ -367,8 +345,6 @@ mod tests {
             assert!(!events.iter().any(|event| event["type"] == "cardPlayed" && event["defId"] == WARDRUM));
         }
 
-        /// R783005: a Unit set face-down by its Cloaked is a Trap play, so it is a non-Unit play, the
-        /// third of the turn here.
         #[test]
         fn r783005_a_unit_set_face_down_by_its_cloaked_is_the_third_non_unit_that_summons_it() {
             let mut s = scenario(json!({
@@ -409,7 +385,6 @@ mod tests {
                 "p2": { "hand": [FILLER] },
             }));
             play_from_hand(&mut s, REPLENISH, json!({}));
-            // Draws the Bone Storm: it casts itself, no play, then draws again.
             play_from_hand(&mut s, STOCKPILE, json!({}));
             assert_eq!(wardrum_in(&s), ZoneName::Hand);
             play_from_hand(&mut s, REPLENISH, json!({})); // the 3rd
@@ -425,7 +400,7 @@ mod tests {
             play_from_hand(&mut s, REPLENISH, json!({}));
             play_from_hand(&mut s, REPLENISH, json!({}));
             let stockpile = hand(&s, STOCKPILE);
-            s.play(&stockpile, json!({})); // its draw casts the Bone Storm (no play, R2179002) before the Stockpile (the 3rd) resolves
+            s.play(&stockpile, json!({})); // its draw casts the Bone Storm (no play, R2179002) first
             assert_eq!(wardrum_in(&s), ZoneName::Field);
             let order: Vec<String> = events_json(&s)
                 .iter()
@@ -463,8 +438,8 @@ mod tests {
                 "p2": { "hand": [FILLER], "field": [TIMMY], "library": LIBRARY },
             }));
             let spatula = s.card(SPATULA).id.clone();
-            s.play(&spatula, json!({ "zone": 5 })); // the 1st: it animates into unit zone 5
-            s.attack(&spatula, TIMMY); // Tempo Timmy's First Strike kills it first: a token that dies ceases to exist
+            s.play(&spatula, json!({ "zone": 5 })); // the 1st: animates into zone 5
+            s.attack(&spatula, TIMMY); // First Strike kills it: a dying token ceases to exist
             s.expect_in_zone(&spatula, "gone");
             play_from_hand(&mut s, REPLENISH, json!({})); // the 2nd
             assert_eq!(wardrum_in(&s), ZoneName::Hand);
@@ -575,7 +550,6 @@ mod tests {
             assert!(!glows(&s));
             play_from_hand(&mut s, REPLENISH, json!({}));
             assert_eq!(wardrum_in(&s), ZoneName::Hand);
-            // The opponent never sees the flag.
             assert!(!view_text(&s, P2).contains("conditionActive"));
         }
 
@@ -656,8 +630,6 @@ mod tests {
             assert!(!events_json(&s)[from..].iter().any(|event| event["type"] == "cardAnnounced" && event["player"] == "p1"));
         }
 
-        /// R783005: a Unit set face-down by its Cloaked is a Trap play, but its copy would be the Unit it
-        /// is (cast by definition and face, E12), so it is no candidate.
         #[test]
         fn r783005_a_unit_set_face_down_by_its_cloaked_is_not_a_candidate() {
             let mut s = scenario(json!({
@@ -739,9 +711,8 @@ mod tests {
             s.expect_stats(MENACE, json!({ "health": 7 }));
         }
 
-        /// R3800003 (issue #3800, fuzz seed 5763): each Radiant Wardrum casts a copy of the non-Units
-        /// played before the turn's end began, not of the copies another Wardrum's end of turn cast, so
-        /// two of them cast the two plays twice, four casts, where reading each other's would make six.
+        /// R3800003 (fuzz seed 5763): each Radiant Wardrum casts copies of the non-Units played before the
+        /// end began, not another's copies: two cast the two plays four times, not six.
         #[test]
         fn r3800003_two_radiant_wardrums_each_cast_the_plays_made_before_the_end_not_each_others_copies() {
             let mut s = scenario(json!({
@@ -765,10 +736,9 @@ mod tests {
             assert_eq!(casts, vec![BONE_STORM, MANA_WELL, BONE_STORM, MANA_WELL]);
         }
 
-        /// R3800003, R767000: the count of plays before the end is noted by the first card the end of turn
-        /// plays or casts, on that player's log alone, and cleared when the game ends, so a game that ends
-        /// inside an end of turn (here the turn cap's draw) leaves `playedBeforeEnd` absent on both logs
-        /// and keeps the final state it had before the count was kept.
+        /// R3800003, R767000: the pre-end play count is noted by the first card the end plays or casts, on
+        /// that player's log, and cleared at game end, so a game ending inside an end of turn (the turn
+        /// cap's draw) leaves `playedBeforeEnd` absent.
         #[test]
         fn r3800003_the_count_of_plays_before_the_end_is_kept_only_while_the_end_plays_a_card() {
             let board = |turn: i32, hand: Value| {
@@ -785,8 +755,7 @@ mod tests {
             };
             let counts = |s: &Scenario| [P1, P2].map(|player| s.state().players[player].turn_log.played_before_end);
 
-            // Paused inside the end on the copy of Lunar Eclipse, after the copy of Bone Storm was cast:
-            // the count holds the two plays before the end.
+            // Paused on the Lunar Eclipse copy after Bone Storm's: the count holds the two plays before the end.
             let mut paused = board(1, json!([BONE_STORM, LUNAR, FILLER]));
             paused.play(BONE_STORM, json!({}));
             paused.play(LUNAR, pick::targets(pick::hero("p2")));
@@ -833,13 +802,12 @@ mod tests {
             let frozen = reduce(&thawed, &action);
             assert_eq!(live.error, None);
             assert_eq!(frozen.state, live.state);
-            // Lunar Eclipse 3 twice, Bone Storm 1 twice: 8 in all on p2's hero.
             assert_eq!(live.state.players.p2.hero.health, 30 - 8);
         }
     }
 
-    /// R2476000: in hand, the non-Units played this turn after "non-Units in a turn", 0, 1, 2; the
-    /// third summons it, and on the field it shows the pool its end of turn casts from, 3.
+    /// R2476000: in hand, the non-Units played this turn (0, 1, 2; the third summons it); on the field,
+    /// the pool its end of turn casts from (3).
     #[test]
     fn r2476000_it_previews_the_non_units_played_this_turn_in_hand_and_its_cast_pool_on_the_field() {
         crate::register_all();

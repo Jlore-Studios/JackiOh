@@ -1,16 +1,15 @@
 //! S #4.1 Farewell (SPEC §8.10 row S 4.1, SPEC §7; §3.2, §6.3 Exile, R11, R68, R1839000, R1857002,
 //! R1870001).
-//! `exile_all_piles` over both sides' unit zones and backrows in R68's order: a Stack pile goes whole,
-//! what it uncovers on the next pass, a face-down card as a face-up one; a Dormant card stays (R1839000).
-//! Then `exile_matching` per graveyard, caster's first, and on the Radiant face each hand and library,
-//! so each next draw is fatigue (R1870001). An exile fires no Death (§6.2); a unit token ceases (R11).
+//! `exile_all_piles` over both sides' unit zones and backrows in R68's order: a Stack goes whole, what it
+//! uncovers next pass, a face-down card as face-up; a Dormant card stays (R1839000). Then `exile_matching`
+//! per graveyard, caster's first, and on Radiant each hand and library (next draw is fatigue, R1870001).
+//! No Death fires (§6.2); a unit token ceases (R11).
 
 use jackioh_engine::effects::{exile_all_piles, exile_matching};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-004-1";
 
-/// Both players' `zones`, its caster's first.
 fn exile_both(zones: &[&str]) -> [Effect; 2] {
     ["self", "enemy"].map(|player| exile_matching(json_as(json!({ "zones": zones, "player": player }))))
 }
@@ -46,10 +45,10 @@ mod tests {
 
     const FAREWELL: &str = "stinkyscape-004-1";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SHEEPLE: &str = "classic-082"; // Sheeople: Death: draw 1
+    const SHEEPLE: &str = "classic-082"; // Sheeople
     const FILLER: &str = "core-005"; // Stockpile
-    const WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: a Trap
+    const WELL: &str = "core-006"; // Mana Well
+    const HONEYPOT: &str = "core-060"; // Bear Honeypot
 
     fn farewell(radiant: bool) -> Value {
         json!({ "def": FAREWELL, "radiant": radiant })
@@ -212,7 +211,7 @@ mod tests {
         #[test]
         fn r1870001_radiant_next_draw_is_fatigue() {
             let mut s = board(true);
-            // With both hands and boards gone neither turn holds anything meaningful (R345).
+            // Both hands and boards gone: neither turn holds anything meaningful (R345).
             for player in [P1, P2] {
                 s.state_mut().players[player].auto_end_turn = Some(false);
             }

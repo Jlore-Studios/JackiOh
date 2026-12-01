@@ -1,9 +1,7 @@
-//! M #68 Catnip (SPEC §8.8 row 68): (1) Field Trap, Felinor, Rare, 5/5 → 10/10.
-//!   Base:    "Animated\nReveals after your opponent plays a Spell."
-//!   Radiant: "Animated, Taunt\nReveals after your opponent plays a Spell."
-//! Engine: an Animated Field Trap (R383) as C #5 Tesla: fires once a Spell the opponent played or
-//!   cast has resolved (R17, MD-D25, R1063), then animates; already a Unit, later Spells do nothing;
-//!   no open zone: stays face-up to fire again; hidden (R33).
+//! M #68 Catnip (SPEC §8.8 row 68, R383, R17, R1063, R33).
+//! An Animated Field Trap as C #5 Tesla: fires once a Spell the opponent played or cast has resolved
+//! (MD-D25), then animates; already a Unit, later Spells do nothing; no open zone: stays face-up to fire
+//! again; hidden.
 
 use jackioh_engine::effects::animate;
 use jackioh_engine::prelude::*;
@@ -37,12 +35,11 @@ fn catnip() -> Script {
 
 pub fn script() -> CardScripts {
     let base = catnip();
-    // The Radiant face differs only in stats and Taunt, both catalog data.
+    // Same script: only stats and Taunt differ.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// M #68 Catnip — SPEC §8.8 row 68, BUILD M10 row M 68.
 #[cfg(test)]
 mod tests {
     use super::*;

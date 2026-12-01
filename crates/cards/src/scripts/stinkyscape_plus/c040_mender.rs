@@ -1,23 +1,14 @@
-//! SPEC §8.12 S+ #40 Mender (R3556002, R5510000; R62, R1420, R3828000):
-//! (0) Field Spell, Mindustrial, Common, a card of the Stinkyscape+ set.
-//!   Base:    "End of turn: Heal your Units in this lane and adjacent lanes to full."
-//!   Radiant: "End of turn: Heal your Units in this lane and adjacent lanes to full and give them
-//!             Divine Shield."
-//!
-//! It printed Flexible until issue #3828, which made Flexible a Unit's keyword alone (R3828000), so it
-//! keeps to its backrow as any Field Spell does. At the end of its controller's turn (R62)
-//! it heals the adjacent Units — its controller's Units standing in its lane or a lane beside it
-//! (R3556002) — to full (`heal` with `toFull`); the Radiant face then grants each of them Divine
-//! Shield (as S+ #13 Shield Repairer's).
+//! SPEC §8.12 S+ #40 Mender (R3556002, R5510000; R62, R1420, R3828000).
+//! No Flexible (R3828000): it keeps to its backrow as any Field Spell does. At the end of its
+//! controller's turn (R62) it heals their Units in its lane or a lane beside it (R3556002) to full
+//! (`heal` with `toFull`); Radiant then grants each Divine Shield (as S+ #13's).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-040";
 
-/// R3556002: how far beside its lane the Mender reaches.
 const REACH: i32 = 1;
 
-/// The controller's Units adjacent to `self_`: standing in its lane or a lane beside it.
 fn adjacent(ctx: &EffectContext<'_>, self_: &CardInstance) -> Vec<String> {
     let lanes = lanes_of(self_);
     active_units_of(ctx.state, ctx.controller)
@@ -62,7 +53,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #40 Mender — SPEC §8.12 row S+ 40 (R3556002, R5510000; R62, R3828000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,15 +63,12 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A durable Unit to wound and heal.
     const BODY: &str = "stand-in (1) 4/4 R12/12";
 
-    /// p1's Mender in backrow lane 2 with Units around it; `"mana": 10` plays it from hand.
     fn mended(radiant: bool, seed: &str) -> Scenario {
         mended_at(radiant, seed, 2)
     }
 
-    /// The same, with the Mender in backrow lane `zone`.
     fn mended_at(radiant: bool, seed: &str, zone: i32) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -100,7 +87,6 @@ mod tests {
         s
     }
 
-    /// Wound every Unit on the board by 2, as p1 and outside any turn boundary.
     fn wound_all(s: &mut Scenario) {
         for player in [P1, P2] {
             for lane in 1..=4 {
@@ -129,8 +115,7 @@ mod tests {
         s.stats(id).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::DivineShield)
     }
 
-    /// R5510000: both faces print the reach R3556002 gives them, never a bare "adjacent Units",
-    /// which reads as §3.1's same-row neighbors.
+    /// R5510000: both faces print the reach R3556002 gives, never a bare "adjacent Units" (§3.1's same-row neighbors).
     #[test]
     fn r5510000_both_faces_name_its_lane_and_the_lanes_beside_it() {
         let def = crate::card_def(ID);
@@ -175,7 +160,6 @@ mod tests {
         #[test]
         fn r3556002_not_on_the_opponents_end_of_turn() {
             let mut s = mended(false, "s40-turns");
-            // Past its controller's end of turn, so its heal already fired; wound afresh.
             next_turn_of(&mut s, P2);
             wound_all(&mut s);
             s.end_turn();

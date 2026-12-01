@@ -1,26 +1,17 @@
-//! SPEC §8.10 Stinkyscape 96 Ocean Tsunami, a card of the Stinkyscape set.
-//!   Base:    "Tribute 1. Cry: Discard your hand. Fill your hand with random Stinkyscape Resources."
-//!            (6/6, cost 4)
-//!   Radiant: "Tribute 1. Cry: Discard your hand. Fill your hand with random Radiant Stinkyscape
-//!            Resources." (12/12)
-//!
-//! Tribute 1 since issue #3837 (§6.3, as C #45 Nature Titan's): one of your units, or one Sheep Token,
-//! sacrificed as the play is paid, so before the Cry. Through v0.6.2c it had none, which
-//! `script_v0_6_2c` keeps for those replays (R767000).
-//!
-//! Cry (R1): §6.3's Discard of its controller's whole hand (`discard_hand`, no draw from the rng), each
-//! Resource in it paying its Credits as it goes (R2250001), then `gain_resources { fill }`: as many
-//! random Resources as the hand has room for under its cap, into the hand (R2250000). Summoned, it has
-//! no Cry. Radiant: Radiant Resources.
+//! SPEC §8.10 Stinkyscape 96 Ocean Tsunami (R1, R2250000, R2250001, R767000; §6.3).
+//! Tribute is paid with the play, before the Cry. Cry (R1): `discard_hand` (no rng draw), each Resource
+//! paying its Credits as it goes (R2250001), then `gain_resources { fill }`: random Resources up to the
+//! hand's cap (R2250000). Summoned, no Cry. Radiant: Radiant Resources. `script_v0_6_2c` (no Tribute) and
+//! `script_v0_6_6h` (Tribute 1) are kept for replays (R767000).
 
 use jackioh_engine::effects::{discard_hand, gain_resources};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-096";
 
-/// "Tribute 2" (§6.3): two of your units, or one Sheep Token, since issue #4154.
+/// "Tribute 2" (§6.3).
 const TRIBUTE_COST: i32 = 2;
-/// "Tribute 1", from issue #3837 through v0.6.6h.
+/// "Tribute 1", through v0.6.6h.
 const TRIBUTE_V0_6_6H: i32 = 1;
 
 fn face(radiant: bool, tribute: Option<i32>) -> Script {
@@ -46,8 +37,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: Tribute 1 from issue #3837 through v0.6.6h (issue #4154); `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: Tribute 1 through v0.6.6h; kept for those replays.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: face(false, Some(TRIBUTE_V0_6_6H)),
@@ -55,7 +45,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: no Tribute through v0.6.2c; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: no Tribute through v0.6.2c; kept for those replays.
 pub fn script_v0_6_2c() -> CardScripts {
     CardScripts {
         base: face(false, None),
@@ -90,7 +80,7 @@ mod tests {
         }))
     }
 
-    /// Issue #3837: a Tribute, 2 since issue #4154, and with no unit to pay it the play is refused (R101).
+    /// A Tribute of 2: with no unit to pay it the play is refused (R101).
     #[test]
     fn issue_3837_with_no_unit_to_tribute_it_cant_be_played() {
         for radiant in [false, true] {
@@ -118,7 +108,7 @@ mod tests {
         }
     }
 
-    /// Issue #4154: Tribute 2 on both faces; one unit no longer pays it.
+    /// Tribute 2 on both faces; one unit no longer pays it.
     #[test]
     fn issue_4154_both_faces_need_tribute_2() {
         for radiant in [false, true] {
@@ -151,7 +141,7 @@ mod tests {
         });
     }
 
-    /// #3142: it costs (4) on both faces, where it cost (3).
+    /// It costs (4) on both faces.
     #[test]
     fn it_costs_4_on_both_faces() {
         for radiant in [false, true] {

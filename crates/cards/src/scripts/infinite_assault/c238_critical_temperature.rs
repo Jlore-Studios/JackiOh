@@ -1,29 +1,18 @@
-//! IA #238 Critical Temperature (SPEC §8.13 row 238), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Start of turn: Deal {damage} damage to each hero, {growth} more each turn this has
-//!            been on the field." (2, 1)
-//!   Radiant: "Start of turn: Deal {damage} damage to the enemy hero, {growth} more each turn this
-//!            has been on the field." (2, 1)
-//!
-//! The first start deals `damage`; each later start of its controller's turn adds another `growth`
-//! per turn seen. The count rides on the card's own memory as `{turn, seen}`, bumped once a turn —
-//! an extra firing in the same turn (Meditative #9 Joint Filing) deals the same amount again — and
-//! a card that left and came back counts from its first start (R4594013).
-//!
-//! Engine: `damage` on `startOfTurn`, `remember` (R4594013). Built by C10 (#4594).
+//! IA #238 Critical Temperature (SPEC §8.13 row 238, R4577000, R4594013).
+//! The count rides on the card's own memory as `{turn, seen}`, bumped once a turn (an extra
+//! firing in the same turn, Meditative #9 Joint Filing, deals the same amount again); a card that
+//! left and came back counts from its first start (R4594013).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-238";
 
-/// The turns this has seen, on its own memory: the turn and the count.
 const SEEN: &str = "seen";
 
 fn critical(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |ctx| {
             let turn = i64::from(ctx.state.turn);
-            // Once a turn: an extra firing in the same turn keeps the count it found.
             let seen = match recalled(&*ctx, SEEN) {
                 Some(done) if done.get("turn").and_then(Value::as_i64) == Some(turn) => {
                     done.get("seen").and_then(Value::as_i64).unwrap_or(1).max(1)
@@ -56,7 +45,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: critical(false), radiant: critical(true) }
 }
 
-// IA #238 Critical Temperature — SPEC §8.13 row 238 (R4594013).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

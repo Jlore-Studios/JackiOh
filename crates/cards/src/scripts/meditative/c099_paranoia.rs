@@ -1,16 +1,8 @@
-//! M #99 Paranoia (SPEC §8.8 row 99): (2) Field Spell, Epic.
-//!
-//! Base:    "Aura: Your Spells have Cloaked. Spells you set face-down resolve when set and when
-//!           revealed.
-//!           Cry: Draw {draw}."
-//! Radiant: "Aura: Your Spells have Cloaked. Spells you set face-down resolve when set and when
-//!           revealed. Spells you reveal have Echo +{echo}.
-//!           Cry: Draw {draw}."
-//! Engine: Cloaked for the Spells in its controller's hand while it acts (`cloak_hand_aura`, R1044);
-//! a Spell its controller sets face-down while it acts resolves as it is set, its choices prompted,
-//! and stays set to resolve again as it reveals (`resolves_set_spells`, R3806000); the Radiant face's
-//! Echo +{echo} for each Spell its controller reveals while it acts, read as the Spell reveals
-//! (`reveal_echo`, R1045), never as it is set; the Cry draws. Kept script v0.6.0g (R767000).
+//! M #99 Paranoia (SPEC §8.8 row 99; R767000, R1044, R1045, R3806000).
+//! Cloaked for the Spells in its controller's hand while it acts (`cloak_hand_aura`, R1044); a Spell
+//! set face-down resolves as set, its choices prompted, and stays set to resolve again on reveal
+//! (`resolves_set_spells`, R3806000); the Radiant face's Echo applies as the Spell reveals, never as it
+//! is set (`reveal_echo`, R1045).
 
 use jackioh_engine::alt_play::cloak_hand_aura;
 use jackioh_engine::prelude::*;
@@ -37,8 +29,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the script v0.6.0g and before ran: a set Spell resolved only as it revealed (before
-/// R3806000). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.0g and before, where a set Spell resolved only as it revealed (before R3806000).
 pub fn script_v0_6_0g() -> CardScripts {
     let mut scripts = script();
     scripts.base.resolves_set_spells = false;
@@ -46,7 +37,6 @@ pub fn script_v0_6_0g() -> CardScripts {
     scripts
 }
 
-// M #99 Paranoia — SPEC §8.8 row 99, BUILD M10 row M 99.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::alt_play::CLOAKED_REVEAL;
@@ -72,7 +62,6 @@ mod tests {
     const TRUE_STRIKE: &str = "core-044"; // True Strike: deal 4 to a target, exile this
     const CATALYST_COMET: &str = "stinkyscape-156"; // Catalyst Comet: add a Catalyst card, shuffle this into your deck
 
-    /// Answer the open Target prompt at the enemy hero.
     fn answer_hero(s: &mut Scenario) {
         let pending = s.state().pending.clone().expect("an open prompt");
         let picked = pending
@@ -106,7 +95,6 @@ mod tests {
             .expect("the card in p1's hand")
     }
 
-    /// Paranoia acting in p1's backrow (Radiant on `radiant`), `hand` in p1's hand, `p1_field` beside it.
     fn paranoid_as(seed: &str, radiant: bool, hand: Value, p1_field: Value, p2: Value) -> Scenario {
         let mut field = vec![json!({ "def": PARANOIA, "lane": 1, "radiant": radiant })];
         field.extend(p1_field.as_array().cloned().unwrap_or_default());
@@ -154,7 +142,6 @@ mod tests {
         s.state().pending.as_ref().map(|pending| pending.kind)
     }
 
-    /// Set the card of `def` face-down by its Cloaked into backrow lane 2; the set card's fresh id.
     fn set(s: &mut Scenario, def: &str) -> String {
         let card = in_hand(s, def);
         s.play(&card.id, json!({ "zone": 2, "row": "backrow", "faceDown": "cloaked" }));
@@ -173,7 +160,6 @@ mod tests {
         })
     }
 
-    /// The card of `def` in p1's graveyard, if one is there.
     fn in_grave(s: &Scenario, def: &str) -> Option<CardInstance> {
         s.state()
             .players
@@ -184,7 +170,6 @@ mod tests {
             .cloned()
     }
 
-    /// Paranoia leaves p1's field (lane 1 of the backrow) for the graveyard.
     fn paranoia_leaves(s: &mut Scenario) {
         let state = s.state_mut();
         let mut aura = state.players.p1.backrow[0].take().expect("Paranoia");
@@ -221,7 +206,6 @@ mod tests {
             assert!(cloaked(&s, &spell.id));
             let plays = set_plays(&s, &spell.id);
             assert!(!plays.is_empty());
-            // No timing to choose: a Cloaked set alone.
             assert!(
                 plays
                     .iter()
@@ -243,12 +227,10 @@ mod tests {
                 json!({}),
             );
             let health = s.state().players.p2.hero.health;
-            // Set, it resolves as it is set (R3806000): its 3 to the chosen hero is a Trap's, so
-            // Solarius's Spell Damage +2 adds nothing (MD-E17).
+            // Set, it resolves as set (R3806000): its 3 is a Trap's, so Solarius's +2 adds nothing (MD-E17).
             let eclipse = set(&mut s, ECLIPSE);
             answer_hero(&mut s);
             assert_eq!(s.state().players.p2.hero.health, health - 3);
-            // Revealed, it deals its 3 again, a Trap's still.
             reveal(&mut s, &eclipse);
             answer_hero(&mut s);
             assert_eq!(s.state().players.p2.hero.health, health - 6);
@@ -270,7 +252,6 @@ mod tests {
                 .unwrap_or_default();
             assert_eq!(by_type.get(&CardType::Trap), Some(&1), "a Trap play: {by_type:?}");
             assert_eq!(by_type.get(&CardType::Spell), None);
-            // The opponent sees a face-down card and its cost, nothing more.
             let foe = serde_json::to_value(s.view(P2).opponent.backrow[1].clone()).unwrap();
             assert_eq!(foe["faceDown"], json!(true));
             assert_eq!(foe["cost"], json!(1));
@@ -329,8 +310,8 @@ mod tests {
         #[test]
         fn r1044_r703_r3806000_a_needed_target_with_no_pick_bars_the_set_under_paranoia_and_the_reveal_under_a_buff()
          {
-            // Plastic Surgery's Unit target is needed (R703). Under Paranoia it would resolve as it is
-            // set, so with no Unit anywhere it is neither offered set nor set.
+            // Plastic Surgery's Unit target is needed (R703): under Paranoia it would resolve as set, so
+            // with no Unit it is neither offered set nor set.
             let mut s = paranoid("paranoia-fizzle", json!([SURGERY, VANILLA]), json!([]), json!({}));
             let surgery = in_hand(&s, SURGERY);
             assert!(cloaked(&s, &surgery.id));
@@ -339,8 +320,7 @@ mod tests {
                 s.play(&surgery.id, json!({ "zone": 2, "row": "backrow", "faceDown": "cloaked" }))
             });
 
-            // Cloaked by a Buff with no Paranoia out, it is set, resolving nothing, and its Reveal waits
-            // for a Unit.
+            // Cloaked by a Buff with no Paranoia out, it is set, resolving nothing; its Reveal waits.
             let mut s = buffed("paranoia-fizzle-buffed", json!([SURGERY, VANILLA]), &[SURGERY]);
             let surgery = set(&mut s, SURGERY);
             assert!(s.state().pending.is_none());
@@ -353,8 +333,7 @@ mod tests {
 
         #[test]
         fn r1044_r90_a_target_it_can_go_without_lets_it_reveal_and_fizzle() {
-            // Hit Job's target is not a needed one: with no Unit anywhere it reveals, as it could be
-            // played face-up, and fizzles into the graveyard.
+            // Hit Job's target is not needed: with no Unit it reveals as if played face-up and fizzles.
             let mut s = paranoid("paranoia-hit-job", json!([HIT_JOB, VANILLA]), json!([]), json!({}));
             let hit_job = set(&mut s, HIT_JOB);
             assert!(reveal_offered(&s, &hit_job));
@@ -387,7 +366,6 @@ mod tests {
             s.expect_in_zone(&eclipse, "field");
             s.end_turn().end_turn();
             s.expect_in_zone(&eclipse, "field");
-            // Paranoia gone, it still resolves as it reveals (R3806000).
             reveal(&mut s, &eclipse);
             answer_hero(&mut s);
             assert_eq!(s.state().players.p2.hero.health, health - 6);
@@ -418,8 +396,8 @@ mod tests {
 
         #[test]
         fn r4353001_its_revealed_spell_may_target_an_immutable_unit() {
-            // The Great Wall (Immutable) on p2's field: the revealed Lunar Eclipse is a Spell card
-            // however it was played, and Immutable bars no Spell's aim, so its prompt lists the Wall.
+            // The Great Wall (Immutable) on p2's field: the Spell's aim is not barred by Immutable however
+            // it was played, so its prompt lists the Wall.
             let mut s = paranoid(
                 "paranoia-immutable",
                 json!([ECLIPSE, VANILLA]),
@@ -428,7 +406,6 @@ mod tests {
             );
             let wall = s.unit(P2, 1).expect("the Wall").id;
             let eclipse = set(&mut s, ECLIPSE);
-            // As it is set (R3806000) and as it reveals, its prompt lists the Wall.
             for resolution in ["set", "reveal"] {
                 if resolution == "reveal" {
                     reveal(&mut s, &eclipse);
@@ -486,7 +463,6 @@ mod tests {
             answer_hero(&mut s);
             assert_eq!(s.state().players.p2.hero.health, health - 3);
 
-            // It stays set: face-down in its zone, a Trap, hidden from p2, its Reveal offered.
             let still = s.backrow(P1, 2).expect("the set Spell");
             assert_eq!(still.id, eclipse);
             assert_eq!(still.face_up, None);
@@ -536,7 +512,6 @@ mod tests {
             let strike = set(&mut s, TRUE_STRIKE);
             answer_hero(&mut s);
             assert_eq!(s.state().players.p2.hero.health, health - 4);
-            // "Exile this" names where its reveal sends it: as it is set it stays set.
             assert_eq!(s.backrow(P1, 2).map(|card| card.id), Some(strike.clone()));
             assert!(s.state().players.p1.exile.is_empty());
             reveal(&mut s, &strike);
@@ -575,7 +550,6 @@ mod tests {
             };
             let comet = set(&mut s, CATALYST_COMET);
             assert!(s.state().pending.is_none());
-            // Its Catalyst card is added as it is set, and "shuffle this into your deck" waits.
             assert_eq!(others(&s), 1);
             assert_eq!(s.backrow(P1, 2).map(|card| card.id), Some(comet.clone()));
             assert_eq!(in_library(&s), 0);
@@ -613,12 +587,10 @@ mod tests {
             let mut s = radiant_paranoid("paranoia-echo", json!([]));
             let health = s.state().players.p2.hero.health;
             let eclipse = set(&mut s, ECLIPSE);
-            // As it is set, its Echo is its own, none: one resolution.
             assert_eq!(open_kind(&s), Some(PromptKind::Target));
             answer_hero(&mut s);
             assert!(s.state().pending.is_none(), "no Echo repeat as it is set");
             assert_eq!(s.state().players.p2.hero.health, health - 3);
-            // As it reveals, Echo +1: two, each with its prompt.
             reveal(&mut s, &eclipse);
             assert_eq!(open_kind(&s), Some(PromptKind::Target));
             answer_hero(&mut s);

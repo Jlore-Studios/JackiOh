@@ -1,13 +1,13 @@
 //! C #66 EU Striker (SPEC §8.6 row 66; §6.2, §6.3, §10.3, §10.4, §10.5, §2.4, §4.1; R1, R64, R70, R78, R119, R212, R401, R548).
-//! A hand trigger on your play of a Unit once it has resolved (`cardResolved`, R548) summons this (`summonThis`, B5 E26: hand only, no Cry R1, summoning sick §4.1, R64's leftmost open zone; none open: it stays in hand); a field trigger on your play of any card once resolved returns it (§6.3 Bounce, R78's reset; the hand cap burns a card to the graveyard, §2.4). `cardResolved` is §10.5 step 7's, which a cast's play emits too (R70) and a countered play never does (B5 E1).
-//! Neither trigger answers the play that moved the card (R401, R119): an event is offered to the cards where they stand as it is dispatched (§10.3, R212), so the Unit that summons it reaches it in hand and never on the field, and the bouncer reaches it on the field and never in hand. A summon is no play, so it answers nothing that answers plays. Rush on the Radiant face is printed (§10.4 layer 1).
+//! A hand trigger on your resolved play of a Unit (`cardResolved`, R548) summons this (`summonThis`: hand only, no Cry R1, summoning sick §4.1, R64's leftmost open zone; none open: it stays); a field trigger on your resolved play of any card returns it (§6.3 Bounce, R78's reset; the hand cap burns to the graveyard, §2.4). `cardResolved` is §10.5 step 7's, which a cast emits too (R70) and a countered play never does.
+//! Neither trigger answers the play that moved the card (R401, R119): events are offered to the cards where they stand as dispatched (§10.3, R212), so the summoner reaches it in hand never on the field, and the bouncer on the field never in hand. A summon is no play. Rush on Radiant is printed (§10.4).
 
 use jackioh_engine::effects::{bounce, summon_this};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-066";
 
-/// R548: a play of this card's controller's that has resolved, other than this card's own (R119).
+/// R548: a resolved play of this card's controller's, other than its own (R119).
 fn your_other_play<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<&'e GameEvent> {
     let GameEvent::CardResolved { player, instance_id, .. } = event else {
         return None;
@@ -57,7 +57,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #66: both triggers answer a resolved play of yours (R548, §10.5); neither answers the play that moved it (R401, R119).
+// Both triggers answer a resolved play of yours (R548, §10.5); neither the play that moved it (R401, R119).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

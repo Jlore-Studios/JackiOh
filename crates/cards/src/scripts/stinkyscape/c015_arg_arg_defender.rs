@@ -1,17 +1,13 @@
-//! S #15 Arg Arg Defender (SPEC §8.10 row 15): (1) Unit, Human, Common, 2/3 → 4/6, of the
-//! Stinkyscape set.
-//!   Base:    "Cry: Give adjacent Units +{buff}/+{buff} and Taunt."
-//!   Radiant: "Cry: Give adjacent Units +{buff}/+{buff}, Divine Shield and Taunt."
-//! Engine: Cry (R1): each Unit in the unit zones beside it on its own side (§3.1, `adjacent_to`, as C+
-//! #20 Mushroom Power reads them) gets a +{buff}/+{buff} buff (kept, R78) and Taunt (`grant_keyword`);
-//! an empty neighbour gets nothing, and the enemy's Unit across the lane is no neighbour. The buff is
-//! its Cry's number (R1748000). Radiant: +2/+2, Divine Shield and Taunt.
+//! S #15 Arg Arg Defender (SPEC §8.10 row 15).
+//! Cry (R1): each Unit beside it on its own side (§3.1, `adjacent_to`, as C+ #20 reads them) gets a kept
+//! buff (R78) and Taunt (`grant_keyword`); an empty neighbour gets nothing, the lane's enemy is no
+//! neighbour. The buff is its Cry's number (R1748000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-015";
 
-/// A `for_each_card` of `each` over the Units beside this one on its side, read as the clause begins.
+/// A `for_each_card` of `each` over the Units beside this one, read as the clause begins.
 fn beside(each: impl Fn(&str) -> Effect + Send + Sync + 'static) -> Effect {
     for_each_card(ForEachCardArgs {
         cards: Arc::new(|ctx: &mut EffectContext<'_>| {
@@ -61,7 +57,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #15 Arg Arg Defender — SPEC §8.10 row 15, BUILD M12 row S 15.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

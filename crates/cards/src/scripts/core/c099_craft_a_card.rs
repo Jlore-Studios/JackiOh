@@ -1,29 +1,22 @@
-//! #99 Craft a Card (SPEC §8.5, §6.3 Fuse and Discover, §10.6, R77). Spell, Mythic.
-//!   Base:    "Discover a Unit, then Discover another; Fuse them; the result costs 0 and goes to
-//!             your hand"
-//!   Radiant: the same with a third Discover (§8's cell "Three Discovers", R275). Neither face draws.
-//!   Engine:  "Fuse per 6.3 creates a transient definition stored in match state".
-//!
-//! THE CHAIN (§10.6). Each Discover is a `PendingChoice` whose `resume` names the next step in the
+//! #99 Craft a Card (SPEC §8.5, §6.3 Fuse and Discover, §10.6, §8, R77, R275).
+//! THE CHAIN (§10.6): each Discover is a `PendingChoice` whose `resume` names the next step in the
 //! card's own `resume` table (`prompts::hook_for`): no callback or closure in state (§9.3). The picks
-//! ride in `data`; `resume_self` merges it onward. FUSE (R77, `subsystems/fuse.rs`): both faces fused
-//! into `state.transientDefs`, cost 0 on the instance (`CRAFTED_CARD_COST`), not the def.
+//! ride in `data`; `resume_self` merges it onward. FUSE (R77, `subsystems/fuse.rs`): cost 0 is on the
+//! instance (`CRAFTED_CARD_COST`), not the def.
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-099";
 
-/// One resume step per Discover, named for the Discover whose answer it receives (§10.6).
 const FIRST: &str = "first";
 const SECOND: &str = "second";
 const THIRD: &str = "third";
 
-/// The `data` key the picks travel in; `data` is the only place a chained step may keep anything.
 const PICKS: &str = "picks";
 
-/// §6.3 Discover: 1 of 3 Units. A plain `type` filter drops tokens (§5.1), and each Discover is an
-/// independent draw over the same pool, so a Unit can be offered twice (R60 lets generated cards repeat).
+/// §6.3 Discover: 1 of 3 Units. A plain `type` filter drops tokens (§5.1); each Discover is an
+/// independent draw over the same pool, so a Unit can be offered twice (R60).
 fn discover_unit(step: &'static str, picks: &[String]) -> Effect {
     discover_from_catalog(json_as(json!({
         "step": step,
@@ -33,7 +26,6 @@ fn discover_unit(step: &'static str, picks: &[String]) -> Effect {
     })))
 }
 
-/// The ids picked so far, read back out of the captured data.
 fn picks_of(ctx: &EffectContext<'_>) -> Vec<String> {
     let Some(Value::Array(stored)) = ctx.data.get(PICKS) else {
         return vec![];
@@ -44,7 +36,6 @@ fn picks_of(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// Those ids plus the one this step was answered with.
 fn with_answer(ctx: &EffectContext<'_>) -> Vec<String> {
     let picked = chosen_options(ctx).into_iter().next();
     let mut picks = picks_of(ctx);
@@ -57,20 +48,18 @@ fn with_answer(ctx: &EffectContext<'_>) -> Vec<String> {
     }
 }
 
-/// R77: two or three definitions, no target on the field, and a fresh non-Radiant hand card with
-/// `costOverride` 0. Fewer than `FUSE_MIN_INGREDIENTS` is not a fusion, so a chain that lost an answer
-/// fizzles and the spell still counts as played (§8 Conventions).
+/// R77: no target on the field, and a fresh non-Radiant hand card with `costOverride` 0. Fewer than
+/// `FUSE_MIN_INGREDIENTS` is not a fusion, so a chain that lost an answer fizzles (§8 Conventions).
 fn craft(picks: &[String]) -> Vec<Effect> {
     if picks.len() < subsystems::FUSE_MIN_INGREDIENTS {
         return vec![];
     }
-    // No target: R77 takes the ingredients' shared type ("Unit") and "your hand" is the caster's
-    // (§8.5). `fuse_cards` takes catalog ids, so no state is mutated here (CLAUDE.md rule 5); each
-    // pick is an ingredient in no pile (R86) and R102 composes the result.
+    // No target: R77 takes the ingredients' shared type ("Unit"), "your hand" is the caster's (§8.5).
+    // `fuse_cards` takes catalog ids, so no state is mutated here; each pick is an ingredient in no
+    // pile (R86) and R102 composes the result.
     vec![fuse_cards(json_as(json!({ "defIds": picks, "toHand": "self" })))]
 }
 
-/// `discovers` is the whole of the difference between the two faces (§8.5's radiant cell): 2 or 3.
 fn craft_a_card(discovers: i32) -> Script {
     let open_second: Hook = hook(|ctx| vec![discover_unit(SECOND, &with_answer(ctx))]);
     let open_third: Hook = hook(|ctx| vec![discover_unit(THIRD, &with_answer(ctx))]);
@@ -78,7 +67,6 @@ fn craft_a_card(discovers: i32) -> Script {
 
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert(FIRST, open_second);
-    // The last Discover's answer fuses; the radiant face has one more before that.
     resume.insert(SECOND, if discovers == 3 { open_third } else { fuse_them.clone() });
     if discovers == 3 {
         resume.insert(THIRD, fuse_them);
@@ -98,8 +86,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #99 Craft a Card — SPEC §8.5, §6.3 (Fuse, Discover), §10.5, §10.6, R4, R23, R60, R65, R77, R86,
-// R102, R113; BUILD M4-T4 row 99. `FUSE_COST_CAP` and `HAND_CAP` are R77's and R4's numbers.
+// #99 — SPEC §8.5, §6.3, §10.5, §10.6, R4, R23, R60, R65, R77, R86, R102, R113; BUILD M4-T4 row 99.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,18 +98,14 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const CRAFT: &str = "core-099"; // Craft a Card: a Spell, Mythic
-    /// #53 Reno, a 3-cost Unit: the spare card that keeps §2.5's auto-end off the assertions.
+    /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
     const SPARE: &str = "core-053";
-    /// #19 Midrange Menace: base 9/9 Taunt, radiant 18/18 Taunt + Immutable — R23's target.
     const MENACE: &str = "core-019";
-    /// #11 Tempo Timmy, a 1-cost Unit, for a plain on-field ingredient.
     const TIMMY: &str = "core-011";
-    /// #26 Glowy Jelly Bean: "Choose a card in your hand; it becomes Radiant" — a real Make Radiant.
     const GLOWY: &str = "core-026";
 
     use crate::js;
 
-    // Differs from Scenario::events_of: the events as JSON (`Vec<Value>`), not typed `GameEvent`s.
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events()
             .iter()
@@ -135,7 +118,6 @@ mod tests {
         js(must(s.state().pending.as_ref(), "an open prompt"))
     }
 
-    /// The key of the prompt's first option, the answer the tests give.
     fn first_key(pending: &Value) -> Value {
         must(pending["options"].as_array().and_then(|options| options.first()), "the first option")["key"].clone()
     }
@@ -164,7 +146,6 @@ mod tests {
         }))
     }
 
-    /// Play #99 and answer every Discover with its first option, collecting the picks in order.
     fn craft(opts: CraftOpts) -> (Scenario, Vec<String>) {
         let expected = if opts.radiant_face { 3 } else { 2 };
         let mut s = craft_scenario(opts);
@@ -179,7 +160,7 @@ mod tests {
         (s, picks)
     }
 
-    /// The one transient definition a #99 resolution should have written (§10.1, R77).
+    /// The one transient definition a #99 resolution writes (§10.1, R77).
     fn fused_def_of(state: &GameState) -> CardDef {
         let defs: Vec<&CardDef> = state.transient_defs.values().collect();
         assert_eq!(
@@ -191,7 +172,6 @@ mod tests {
         must(defs.first().map(|def| (*def).clone()), "the fused definition")
     }
 
-    /// R77: a fused face sums its ingredients' attack and health on that same face.
     fn face_sums(picks: &[String], key: &str) -> (i64, i64) {
         picks
             .iter()
@@ -214,7 +194,6 @@ mod tests {
             .collect()
     }
 
-    /// The rng a sink over the live state starts from; the sink borrows the state, so is built where used.
     fn rng_for(s: &Scenario) -> Rng {
         Rng::new(&s.state().seed, s.state().rng_cursor)
     }
@@ -230,7 +209,6 @@ mod tests {
             .collect()
     }
 
-    // The card and the Discover chain (§8.5, §10.6, R113).
 
     mod n99_craft_a_card_the_discover_chain {
         use super::*;
@@ -265,11 +243,10 @@ mod tests {
             for id in &ids {
                 assert!(units.contains(id));
                 assert_eq!(js(&crate::card_def(id))["type"], "Unit");
-                // §5.1: a plain type filter asks for no tokens, so no Rush Token or Chaos Golem is craftable.
                 assert!(!crate::card_def(id).token);
             }
 
-            // §10.8: the opponent is told a prompt is open and nothing about its options but how many (R2739000).
+            // §10.8: the opponent is told a prompt is open and only how many options (R2739000).
             let as_seen_by_p2 = js(&s.view(PlayerId::P2))["pending"].clone();
             assert_eq!(as_seen_by_p2, json!({ "forYou": false, "pendingFor": "p1", "optionCount": 3 }));
         }
@@ -296,7 +273,6 @@ mod tests {
 
             s.answer(first_key(&second));
             assert!(s.state().pending.is_none());
-            // The spell only finishes after the whole chain: §10.5 steps 6-8 were owed while it paused.
             s.expect_in_zone(CRAFT, "graveyard");
             assert!(!first_pick.is_empty());
         }
@@ -304,8 +280,6 @@ mod tests {
         #[test]
         fn r60_the_second_discover_can_offer_the_card_the_first_one_gave_over_the_seeds() {
             crate::register_all();
-            // A repeat is rare and a card joining the pool makes it rarer, so the search runs to the
-            // testkit's bound.
             let mut offered_again = false;
             let mut n = 0;
             while n < SEED_SEARCH_BOUND && !offered_again {
@@ -346,7 +320,6 @@ mod tests {
         }
     }
 
-    // The fused result (R77, R102).
 
     mod n99_craft_a_card_the_fused_result_r77_r102 {
         use super::*;
@@ -361,9 +334,7 @@ mod tests {
             assert_eq!(crafted.len(), 1);
             let card = must(crafted.first().cloned(), "the crafted card");
             assert_eq!(card.cost_override, Some(subsystems::CRAFTED_CARD_COST));
-            // "the result costs 0": the price the play validator reads, not merely a rider (R65).
             assert_eq!(effective(&s, &card), 0);
-            // "a fresh, NON-Radiant hand card" (R77), and the fusion happened in a hand, not on a board.
             assert!(!card.radiant);
             assert!(s.unit(P1, 1).is_none());
             assert_eq!(events_of(&s, "fused").len(), 1);
@@ -391,7 +362,6 @@ mod tests {
                 }
             }
 
-            // Identity, member by member (R102).
             assert_eq!(fused["type"], "Unit"); // no target on the field, so the ingredients' shared type
             let names: Vec<&str> = ingredients.iter().map(|def| def["name"].as_str().unwrap_or_default()).collect();
             assert_eq!(fused["name"], json!(names.join(" + ")));
@@ -413,7 +383,6 @@ mod tests {
                 .collect();
             union.sort();
             assert_eq!(tags, union);
-            // Cost is the capped sum of the printed costs read per R65 — not the crafted instance's 0.
             let sum: i32 = picks.iter().map(|id| query_cost(&crate::card_def(id))).sum();
             assert_eq!(fused["cost"], json!(sum.min(FUSE_COST_CAP)));
         }
@@ -439,8 +408,6 @@ mod tests {
         #[test]
         fn r77_the_crafted_card_is_playable_and_it_is_the_fused_card_that_lands() {
             crate::register_all();
-            // A seed whose fused card plays with nothing but the card (no Tribute, no pick): the first
-            // options a pool's roll offers may fuse one that needs either, so search for one that does not.
             let seed = seed_where("craft-playable", |seed| {
                 std::panic::catch_unwind(|| {
                     let (mut s, _) = craft(CraftOpts { seed: Some(seed.to_string()), ..CraftOpts::default() });
@@ -472,8 +439,6 @@ mod tests {
             crate::register_all();
             let (s, _) = craft(CraftOpts::default());
             fused_def_of(s.state());
-            // #99's ingredients are Discovered DEFINITIONS that were never cards on a board, so the only
-            // thing to assert is that the fusion created no corpse and counted no destruction.
             assert_eq!(
                 def_ids(&s.pile(P1, "graveyard")),
                 vec![CRAFT.to_string()],
@@ -489,7 +454,6 @@ mod tests {
         #[test]
         fn s8_5_r77_radiant_fuses_all_three_picks_into_one_card_both_faces_summed_over_the_three() {
             crate::register_all();
-            // #26 in hand, and the mana for it after #99, to make the crafted card Radiant by a real play.
             let (mut s, picks) = craft(CraftOpts {
                 radiant_face: true,
                 p1: Some(json!({ "hand": [GLOWY], "library": [TIMMY], "mana": 8 })),
@@ -514,7 +478,6 @@ mod tests {
                 }
             }
 
-            // A fresh, non-Radiant hand card at 0 (R77), even from the Radiant face.
             let crafted: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == fused_def.id).collect();
             assert_eq!(crafted.len(), 1);
             let card = must(crafted.first().cloned(), "the crafted card");
@@ -532,8 +495,7 @@ mod tests {
         #[test]
         fn r4_the_crafted_card_goes_through_s2_4_s_pipeline_and_takes_the_slot_n99_vacated() {
             crate::register_all();
-            // §2.4's cap is HAND_CAP. #99 leaves the hand at step 4, so a full hand has one slot free
-            // when the fusion lands. A burn would need a card added in between: this is R4's reachable half.
+            // §2.4's cap is HAND_CAP; #99 leaves the hand at step 4, so a full hand has one slot free.
             let filler = vec![json!(SPARE); (HAND_CAP - 2) as usize];
             let (s, _) = craft(CraftOpts { p1: Some(json!({ "hand": filler, "mana": 8 })), ..CraftOpts::default() });
             let fused = fused_def_of(s.state());
@@ -579,7 +541,6 @@ mod tests {
         #[test]
         fn r4_with_the_hand_full_the_crafted_card_still_lands_and_nothing_burns() {
             crate::register_all();
-            // The crafted card takes the slot #99 left, and no draw follows it to burn.
             let filler = vec![json!(SPARE); (HAND_CAP - 2) as usize];
             let (s, _) = craft(CraftOpts {
                 radiant_face: true,
@@ -606,8 +567,7 @@ mod tests {
         }
     }
 
-    // R102's "the whole verb does nothing at all" is unreachable from a #99 play, so it is asserted
-    // against `subsystems::fuse`, where the rule lives.
+    // R102's "the whole verb does nothing" is unreachable from a #99 play, so it is asserted on `subsystems::fuse`.
 
     mod fuse_does_nothing_at_all_r102_r23 {
         use super::*;
@@ -619,7 +579,6 @@ mod tests {
             }
         }
 
-        /// `subsystems::fuse`'s argument, from a literal (instances as their JSON).
         fn fuse_args(literal: Value) -> subsystems::FuseArgs {
             json_as(literal)
         }
@@ -648,7 +607,7 @@ mod tests {
         #[test]
         fn r23_with_an_immutable_target_the_fusion_is_refused_and_the_target_keeps_its_identity() {
             crate::register_all();
-            // A radiant #19 Midrange Menace is Taunt + Immutable (§8.2), and R23 blocks Fuse-onto.
+            // A radiant #19 is Taunt + Immutable (§8.2), and R23 blocks Fuse-onto.
             let mut s = scenario(json!({
                 "p1": { "field": [{ "def": MENACE, "radiant": true }, TIMMY], "hand": [SPARE] },
             }));
@@ -719,9 +678,7 @@ mod tests {
         #[test]
         fn r102_an_ingredient_s_own_cost_hook_is_dropped_so_r77_s_cap_wins_n100_s_case() {
             crate::register_all();
-            // #100 Ceaseless Void's printed cost is a hook (100 minus four game counters, R55). R102:
-            // "Cost is the capped sum of the printed costs and any ingredient `cost` hook is dropped, so
-            // R77's cap wins over a cost-rewriting hook."
+            // #100's printed cost is a hook (R55); R102 drops an ingredient `cost` hook, so R77's cap wins.
             let mut s = scenario(json!({ "p1": { "field": ["core-100", TIMMY], "hand": [SPARE] } }));
             let empty = must(s.unit(P1, 1), "the #100 on the field");
             let timmy = must(s.unit(P1, 2), "the #11");
@@ -742,7 +699,6 @@ mod tests {
             };
             let fused = js(&fused_def_of(s.state()));
             assert_eq!(fused["cost"], json!(FUSE_COST_CAP));
-            // The kept instance now reads the fused def's flat cost, not #100's hook.
             assert_eq!(printed_cost(s.state(), s.card(&result)), FUSE_COST_CAP);
         }
     }

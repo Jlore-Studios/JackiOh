@@ -1,25 +1,23 @@
 //! #69 Call to Arms (SPEC §8.3, §6.3 Recruit, R1, R64, R65; §8 Conventions, §10.9, R4238000, R1748003, R767000).
-//! A Spell's script hangs off `cry`, its on-resolve hook (§10.9). §6.3: `recruit` is one top-down scan, so
-//! "Recruit 3" is three in order; a card a scan cannot place is passed over and stays in the library (R4238000),
-//! so a full row stops the recruiting. R64: no named zone takes the leftmost empty, unlocked, unreserved zone.
-//! R1: Recruit never fires a Cry, which is why #12 Duplicating Felinors cannot fill a board for 2 mana. R65:
-//! the filter reads each def's cost out of play; `type: "Unit"` keeps out other permanents.
-//! Through v0.4.4b the count was printed, not declared (R1748003); `script_v0_4_4b` keeps that (R767000).
+//! A Spell's script hangs off `cry` (§10.9). §6.3: `recruit` is one top-down scan, so "Recruit 3" is three in
+//! order; a card a scan cannot place stays in the library (R4238000), so a full row stops the recruiting. R64:
+//! no named zone takes the leftmost empty, unlocked, unreserved zone. R1: Recruit never fires a Cry (#12
+//! cannot fill a board for 2 mana). R65: the filter reads each def's cost out of play; `type: "Unit"` keeps
+//! out other permanents. `script_v0_4_4b` keeps the count printed, not declared (R1748003, R767000).
 
 use jackioh_engine::effects::{RecruitFilter, recruit};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-069";
 
-/// "Recruit 3" as v0.4.4b printed it (R1748003).
+/// v0.4.4b's printed count (R1748003).
 const RECRUITS: i32 = 3;
 
 fn units_costing(max: i32) -> RecruitFilter {
     json_as(json!({ "type": "Unit", "costRange": { "max": max } }))
 }
 
-/// The declared number `costLimit` (R386), read off the running face; the count is the declared
-/// `units`, or the printed 3 when `declared` is off.
+/// `costLimit` and `units` are declared (R386); the printed 3 when `declared` is off.
 fn call_to_arms(declared: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -55,7 +53,6 @@ mod tests {
 
     const CALL: &str = "core-069"; // Call to Arms: a Spell
 
-    // The library fixtures, at their printed costs (R65).
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // no Cry.
     const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no Cry.
     const DEFENDER: &str = "core-003"; // Right-house defender: Divine Shield + Reborn — no Cry
@@ -66,7 +63,7 @@ mod tests {
     const SPELL: &str = "core-010"; // Rapid Replenish: a Spell, never a Recruit candidate (§6.3).
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: Unit token — a card that leaves a library only by a draw (R11).
 
-    /// R82: a free Spell kept in p1's hand, never played, so the turn never auto-ends.
+    /// R82: a free Spell kept unplayed so the turn never auto-ends.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
     fn board(opts: Value) -> Scenario {
@@ -150,7 +147,6 @@ mod tests {
             }));
             s.play(CALL, json!({}));
 
-            // Top down, past the Spell, Menace (cost 3), the Trap and Pointmaster (cost 2).
             assert_eq!(unit_ids(&s), row([Some(TIMMY), Some(VANILLA), Some(DEFENDER), None, None]));
         }
 
@@ -171,7 +167,7 @@ mod tests {
 
             assert_eq!(unit_ids(&s), row([None, None, None, None, None]));
             assert_eq!(def_ids(&s.pile(P1, "library")), [SPELL, TRAP, SPELL, TRAP]);
-            // §8 Conventions: the spell still counts as played, and it goes to the graveyard (§10.5).
+            // §8 Conventions: it still counts as played and goes to the graveyard (§10.5).
             s.expect_in_zone(CALL, "graveyard").expect_mana(P1, 2);
         }
 
@@ -195,8 +191,7 @@ mod tests {
             }));
             s.play(CALL, json!({}));
 
-            // Two free zones, three scans: the third passes Timmy over, since no zone takes him, and
-            // finds no other Unit that can land (R4238000), so he stays in the library.
+            // Two free zones, three scans: the third passes Timmy over (no zone takes him), so he stays (R4238000).
             assert_eq!(
                 unit_ids(&s),
                 row([Some(TIMMY), Some(TIMMY), Some(TIMMY), Some(DEFENDER), Some(VANILLA)])
@@ -210,7 +205,6 @@ mod tests {
             s.play(CALL, json!({}));
 
             assert_eq!(unit_ids(&s), row([Some(TOKEN_MAKER), None, None, None, None]));
-            // A Rush Token would have taken lane 2 (R1).
             assert!(!unit_ids(&s).contains(&Some("core-t-rush".to_string())));
         }
 
@@ -224,7 +218,6 @@ mod tests {
                 .expect_events(json!(["cardPlayed", "enteredGraveyard"]));
         }
 
-        // Radiant: "2 or less" (§8 Conventions — only the number moves)
 
         #[test]
         fn s8_3_the_radiant_face_recruits_cost_2_units_as_well_still_three_of_them_still_top_down() {
@@ -258,8 +251,8 @@ mod tests {
 
         #[test]
         fn r218_call_to_arms_does_not_recruit_a_unit_token_card_out_of_the_library_r11() {
-            // A Rush Token card in the library, as #33 shuffles in copies of one #75 gave (R34): it leaves a
-            // library only by being drawn (R11), so the Recruit passes over it to the Timmy behind it.
+            // A Rush Token card in the library (as #33 shuffles in copies, R34) leaves only by a draw (R11), so
+            // Recruit passes it over.
             let mut s = board(json!({ "p1": { "hand": [CALL], "library": [RUSH_TOKEN, TIMMY, MENACE] } }));
             let token = s.pile(P1, "library").first().cloned();
             s.play(CALL, json!({}));

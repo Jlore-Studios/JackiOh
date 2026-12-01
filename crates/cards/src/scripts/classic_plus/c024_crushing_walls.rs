@@ -1,6 +1,5 @@
 //! C+ #24 Crushing Walls (SPEC §8.7 row 24, R3546001, R446, R653, R418, §3.1, §4.5, R11).
-//! Passes by a Unit on an Ivory Tower while its play resolves (R446, R653); the Tower is destroyed
-//! whatever it has fused (R418).
+//! Passes by a Unit on an Ivory Tower while its play resolves (R446, R653); the Tower is destroyed whatever it fused (R418).
 
 use jackioh_engine::prelude::*;
 
@@ -68,7 +67,6 @@ mod tests {
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
     const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill
 
-    /// p1 plays Walls; each side holds a GIGA stand-in anchored at the given units lane.
     fn gigas(radiant_face: bool, p1_anchor: Option<i32>, p2_anchor: i32) -> Scenario {
         let mut p1 = json!({ "hand": [{ "def": WALLS, "radiant": radiant_face }, FILLER] });
         if let Some(lane) = p1_anchor {
@@ -145,7 +143,6 @@ mod tests {
                 s.play(WALLS, json!({}));
                 s.expect_in_zone(&giga, "graveyard");
                 assert!(s.unit(P2, 4).is_none() && s.unit(P2, 5).is_none());
-                // The backrow row: a GIGA Field Spell anchored at lane 4.
                 let mut s = scenario(json!({
                     "p1": { "hand": [WALLS, FILLER] },
                     "p2": { "hand": [FILLER], "backrow": [{ "def": AIRBLAST_DRILL, "lane": 4 }] },
@@ -184,7 +181,7 @@ mod tests {
                 s.play(WALLS, json!({}));
                 let types: Vec<GameEventType> = s.last_events().iter().map(|event| event.event_type()).collect();
                 assert_eq!(types.iter().filter(|each| **each == GameEventType::Destroyed).count(), 8);
-                // One pass: the eight deaths are reported together, before anything else happens.
+                // One pass: the eight deaths are reported together.
                 let first = types.iter().position(|each| *each == GameEventType::Destroyed).expect("a death");
                 assert_eq!(
                     types.get(first..first + 8).map(<[GameEventType]>::to_vec),
@@ -198,8 +195,8 @@ mod tests {
                     "p1": { "hand": [WALLS, FILLER], "library": [FILLER, FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
-                // A test-only Field Spell whose Death draws its controller a card, so the Death shows (the real
-                // backrow Deaths, C+ #12.8's copies and C+ #61's Stockpiles, need a history or another set's card).
+                // A test-only Field Spell whose Death draws its controller a card, so the Death shows (real
+                // backrow Deaths need a history or another set's card).
                 let id = "test-backrow-death";
                 let face = json!({ "keywords": [], "text": "Death: Draw 1." });
                 let def: CardDef = json_as(json!({
@@ -293,7 +290,6 @@ mod tests {
                 }));
                 let frost = s.backrow(P2, 5).map(|card| card.id).unwrap_or_default();
                 s.play(WALLS, json!({}));
-                // A Field Spell in its backrow zone, not a Unit token: R11 sends it to the graveyard.
                 s.expect_in_zone(&frost, "graveyard");
             }
 
@@ -313,7 +309,6 @@ mod tests {
                 s.end_turn();
                 assert!(matches!(s.card(&frost).zone, Zone::Field { row: Row::Units, lane: 1, .. }));
                 s.play(WALLS, json!({}));
-                // Destroyed as the Unit it is there (a token, so R11 takes it out of the game).
                 assert!(s.last_events().iter().any(|event| matches!(
                     event,
                     GameEvent::Destroyed { instance_id, .. } if *instance_id == frost.id

@@ -1,25 +1,14 @@
-//! S #95 Faction: Vanguard Coalition (SPEC §8.10 row S 95; §2.4, §5.2, §6.3): (2) Spell, Faction, Rare.
-//!   Base:    "Add a Scornboi, Ocean Tsunami, Tylannt, Vxyl, Siva 1 and Siva 2 to your hand."
-//!   Radiant: "Add a Radiant Scornboi, a Radiant Ocean Tsunami, a Radiant Tylannt, a Radiant Vxyl, a Radiant
-//!            Siva 1 and a Radiant Siva 2 to your hand." (R5355001: Radiant before each, #5355)
-//!
-//! Engine: one `add_to_hand` per card named, S #115 Scornboi, S #96 Ocean Tsunami, S #6 Tylannt, S #103 Vxyl,
-//! S #87 Siva 1, S #88 Siva 2, in the order printed (S #10 Otherworldly Endurance's pattern), each a new card
-//! on its own face at its own price, a full hand burning what does not fit, in that order (§2.4). Radiant:
-//! each `radiant: true` (§5.2, R1880000). ST8: the Radiant face keeps Vxyl, which the designer's line
-//! dropped. The cards are named, so they reach the hand whether or not the set ships (R1420). Declares no
-//! numbers.
-//!
-//! #2521: renamed from Vanguard Coalition, tagged Faction and (2) where it was (3). It and the six cards it
-//! adds are the Vanguard Coalition faction that S #163 Swear Loyalities keeps or exiles (R2521004). Tylannt
-//! is ETHICS' too.
+//! S #95 Faction: Vanguard Coalition (SPEC §8.10 row S 95; §2.4, §5.2, §6.3; R1880000, R5355001, R1420, R2521004).
+//! One `add_to_hand` per card in the order printed (S #10's pattern), each a new card at its own price, a
+//! full hand burning the overflow in that order (§2.4). Radiant: each `radiant: true` (§5.2). ST8: the
+//! Radiant face keeps Vxyl, which the designer's line dropped. Named, so the cards reach the hand whether
+//! or not the set ships (R1420). With the six it adds, it is the faction S #163 keeps or exiles (R2521004).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-095";
 
-/// The six cards it adds, in the order printed.
 const ADDS: [&str; 6] = [
     "stinkyscape-115", // Scornboi (S #115)
     "stinkyscape-096", // Ocean Tsunami (S #96)

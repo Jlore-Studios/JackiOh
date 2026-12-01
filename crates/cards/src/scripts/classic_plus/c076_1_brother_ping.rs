@@ -1,27 +1,19 @@
-//! C+ #76.1 Brother Ping (SPEC §8.7 row 76.1). (2) Unit, CN, Human, Token (printed Rare), 4/4 → 8/8.
-//!   Base:    "Pierce / Activate: Deal {damage} damage."
-//!   Radiant: "Pierce / Activate 2: Deal {damage} damage."
-//!   Engine:  "Activate (§6.2, R384): its controller, in their own main phase with no prompt open, while it
-//!            is on the field; once per turn (Radiant twice), counted in `memory.activations` and reset
-//!            when it leaves the field (R78); summoning sickness and exertion don't apply, and it is not a
-//!            play. The target, any unit or hero, is declared with the activation (`activate { instanceId,
-//!            targets }`, §10.2). Tunes: Activate 1 ↑ (its X); damage 1 ↑."
-//!
-//! The activate subsystem counts the uses per turn on the instance and reads the count through B3.4's X
-//! change. The hit is one §4.4 instance sourced by this Unit, so its Pierce skips Armor (R346); it is not
-//! a Spell's hit, so Spell Damage never raises it.
+//! C+ #76.1 Brother Ping (SPEC §8.7 row 76.1, R384, R346, R386, R78, R11, §6.2, §10.2, §4.4).
+//! Activate (§6.2, R384): its controller, own main phase, no prompt open, while on the field; once per turn
+//! (Radiant twice), counted in `memory.activations` (reset on leaving the field, R78) and read through
+//! B3.4's X change; no summoning sickness or exertion, not a play. The target, any unit or hero, is declared
+//! with the activation (`activate { instanceId, targets }`, §10.2). The hit is one §4.4 instance from this
+//! Unit, so its Pierce skips Armor (R346) and Spell Damage never raises it.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-076-1";
 
-/// §8.7: "Deal 1 damage" with no target named is targeted: any unit or hero, either side.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// §8.7: "Activate" is once a turn, the Radiant face's "Activate 2" twice.
 const BASE_USES: i32 = 1;
 const RADIANT_USES: i32 = 2;
 
@@ -54,9 +46,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #76.1 Brother Ping — SPEC §8.7 row 76.1, BUILD M9 Classic+ row C+ 76.1 (R384, R346, R386).
-// "Its count resets on leaving the field" (R78): Brother Ping is a unit token, so leaving the field it
-// ceases to exist (R11) and no instance comes back with a count; the reset itself is the activate subsystem's.
+// R78: Brother Ping is a unit token, so on leaving the field it ceases to exist (R11) and no instance comes back with a count; the reset is the activate subsystem's.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -66,10 +56,10 @@ mod tests {
     const PING: &str = "classicplus-076-1";
     const LAR: &str = "classicplus-076";
     const FILLER: &str = "core-005";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
-    const CEASELESS_VOID: &str = "core-100"; // Ceaseless Void: costs 1 less for each card played this game, R55's pattern
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
+    const CEASELESS_VOID: &str = "core-100"; // Ceaseless Void: R55's cost pattern
     const HIT_JOB: &str = "core-016";
 
     const P1: PlayerId = PlayerId::P1;

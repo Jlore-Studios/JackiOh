@@ -1,19 +1,9 @@
-//! Meditative+ #20.1 Lil' Kenny (SPEC §8.9 row 20.1, §7, R1184003). (1) Unit, KY, Token (printed Rare),
-//! X/X → 2X/2X.
-//!
-//!   Base:    "With X at least 4, it has Rush; 8, Divine Shield; 12, First Strike; 16, Cleave; 20,
-//!             Lifesteal; 30, Indestructible."
-//!   Radiant: the same text, on a 2X/2X.
-//!
-//! Only M+ #20 KY's Competition makes one, summoned with X its right answers (`summon`'s `x`). Its
-//! stats are its faces' `xStats`, 1/1 and 2/2 times X (B2.7, as C+ #69 Buff Billy's), so the Radiant
-//! face's 2X/2X is data. Its keywords are a `conditional_keywords` read of its X (C #69's shape), each
-//! threshold cumulative: they read X, never the stats, so a buff gives none, and the Radiant face has the
-//! same thresholds on X; a Vanilla takes them and keeps X/X (R781003, X being no buff). Both faces run
-//! the same script. Declares no numbers: the thresholds are the frame.
-//!
-//! Voice audio is owed with the patch that ships the set (R1420): the `card-audio.json5` entry and
-//! its `card-text.yaml` lines are written, and the release renders it (`[gen:voice]`, R1448).
+//! Meditative+ #20.1 Lil' Kenny (SPEC §8.9 row 20.1, §7, R1184003).
+//! Only M+ #20 KY's Competition makes one, summoned with X its right answers (`summon`'s `x`). Stats are
+//! the faces' `xStats` (B2.7, as C+ #69), so the Radiant 2X/2X is data. Keywords are a
+//! `conditional_keywords` read of X (C #69's shape), cumulative thresholds: they read X, never the stats,
+//! so a buff gives none; a Vanilla takes them and keeps X/X (R781003). Both faces run one script.
+//! Voice audio is owed with the set's patch (R1420, `[gen:voice]` R1448).
 
 use jackioh_engine::prelude::*;
 
@@ -29,9 +19,8 @@ const KEYWORDS_BY_X: &[(i32, Keyword)] = &[
     (30, Keyword::Indestructible),
 ];
 
-/// R2476000: after "With X", its X as its summon fixed it (`x_of`, a Buff or Nerf of X included), the
-/// number its keywords are read from. On the field, to both seats: the summon's X/X showed it. A Kenny
-/// anywhere else has no X and shows nothing.
+/// R2476000: after "With X", its X as its summon fixed it (`x_of`, Buff or Nerf included), the number its
+/// keywords are read from. Shown to both seats on the field; a Kenny elsewhere has no X.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -58,7 +47,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Meditative+ #20.1 Lil' Kenny — SPEC §8.9 row 20.1, §7, R1184003, BUILD M11 row M+ 20.1.
 #[cfg(test)]
 mod tests {
     use super::*;

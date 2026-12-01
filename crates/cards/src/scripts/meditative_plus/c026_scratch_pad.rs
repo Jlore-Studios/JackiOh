@@ -1,33 +1,21 @@
-//! Meditative+ #26 Scratch Pad (SPEC §8.9 row 26, ME-CRAFT's from-scratch mode, R880–R883,
-//! R1182002, R178). (0) Spell, Mythic.
-//!   Base:    "Code a card from scratch and add it to your hand. Exile this."
-//!   Radiant: "Code a Radiant card from scratch and add it to your hand. Exile this."
-//!
-//! THE CHAIN is Meditative #17 True Craft a Card's (§10.6, R880): a `number` prompt for the crafted
-//! card's cost, 0 to `CRAFT_MAX_COST` (4), whose answer opens the `craft` prompt at that budget
-//! (`2 + 5 ×` the cost points, 24 lines), whose answer mints the card into the caster's hand —
-//! Radiant on the Radiant face — or burns it on a full one (§2.4). The craft prompt carries the
-//! from-scratch flag (`CraftMode::Scratch`, R1182002): the client opens an empty canvas with no
-//! presets, tooltips or hints, while the engine still rolls M #17's four presets so the AI, the
-//! random policy and a timeout answer with one (R881). The recipes and the card a recipe makes are
-//! M #17's: "from scratch" is the canvas, not a smaller budget. The budget is the crafter's whole,
-//! keyed on the prompt's mode, where M #17's own prompt has 80% of it (R3043000).
-//!
+//! Meditative+ #26 Scratch Pad (SPEC §8.9 row 26, ME-CRAFT's from-scratch mode, R880–R883, R1182002, R178,
+//! R882).
+//! THE CHAIN is Meditative #17 True Craft a Card's (§10.6, R880): a `number` prompt for the cost opens the
+//! `craft` prompt at that budget, whose answer mints the card into the hand (Radiant on the Radiant face)
+//! or burns it on a full one (§2.4). The craft prompt carries `CraftMode::Scratch` (R1182002): the client
+//! opens an empty canvas, while the engine still rolls M #17's four presets so the AI, policy and a
+//! timeout answer with one (R881). The budget is the crafter's whole, where M #17's own has 80% (R3043000).
 //! EXILE THIS (R178): after the mint, Scratch Pad goes to its owner's exile, not the graveyard.
-//!
-//! Voice audio is owed with the patch that ships the set (R1420): the `card-audio.json5` entry and
-//! its `card-text.yaml` lines are written, and the release renders it (`[gen:voice]`, R1448).
+//! Voice audio is owed with the set's patch (R1420, `[gen:voice]` R1448).
 
 use jackioh_engine::effects::{choose_craft, choose_number, chosen_number, chosen_recipe, craft_card, exile};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-026";
 
-/// The `data`-less resume steps: the cost answer opens the canvas, the craft answer mints.
 const COST: &str = "cost";
 const CRAFT: &str = "craft";
 
-/// The two faces differ only in `radiant`: the Radiant face codes the card Radiant.
 fn scratch_pad(radiant: bool) -> Script {
     let open_canvas: Hook = hook(move |ctx| match chosen_number(ctx) {
         Some(cost) => vec![choose_craft(json_as(json!({
@@ -70,7 +58,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative+ #26 Scratch Pad — SPEC §8.9 row 26, R178, R880, R881, R882, R1182002.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -153,7 +140,6 @@ mod tests {
             assert_eq!(pending.kind, PromptKind::Craft);
             assert_eq!(pending.budget, Some(2));
             assert_eq!(pending.craft_mode, Some(CraftMode::Scratch));
-            // The engine still rolls Meditative #17's four presets, which the client does not show.
             let types: Vec<CardType> = presets(&s).iter().map(|recipe| recipe.type_).collect();
             assert_eq!(
                 types,

@@ -1,33 +1,24 @@
-//! SPEC §8.12 S+ #39 Mindustrial Cross-over (§5.1, §6.1 Equip and Starship Piece, §6.3 Discover; R65, R387,
-//! R1420, R1878003, R3535000, R3549000): (1) Spell, Rare, a card of the Stinkyscape+ set.
-//!   Base:    "Discover a Mindustrial Unit. Give it Starship Piece."
-//!   Radiant: "Discover a Radiant Mindustrial Unit. Give it Starship Piece. It costs (1) less."
-//!
-//! Engine: one Discover of three (§6.3) from the Stinkyscape+ Units tagged Mindustrial, tokens out, the pool
-//! naming its set so that it reaches them while the set is held (R1420); it never offers this card (R387),
-//! a Spell. The pick reaches its caster's hand (§2.4's cap burns it) given Starship Piece, kept onto the
-//! field (R1878003), as `addRandomFromCatalog`'s `keywords` rider gives it: a pool of the one card picked,
-//! since `addToHand` has no rider (R3549000). "Starpiece" is Starship Piece (SP5). Its death fuses a copy
-//! into its owner's Dormant Starship (R1852000). The Radiant face adds the pick Radiant and costing
-//! `DISCOUNT` less, never below (0) (R65). R4285001: through v0.6.7k it gave Equip too, so the card might be
-//! Equipped into one of its owner's Units, its Starship Piece staying only with a piece (R1852001)
-//! (`script_v0_6_7k`, kept, R767000).
+//! SPEC §8.12 S+ #39 Mindustrial Cross-over (§5.1, §6.1, §6.3, §2.4; R65, R387, R1420, R1748003, R1878003, R3535000, R3549000).
+//! One Discover of three from the Stinkyscape+ Mindustrial Units, tokens out, the pool naming its set
+//! so it reaches them while held (R1420); never this card (R387). The pick goes to the caster's hand
+//! (§2.4's cap burns it) given Starship Piece, kept onto the field (R1878003) via a pool of the one
+//! card picked, since `addToHand` has no rider (R3549000). "Starpiece" is Starship Piece (SP5); its
+//! death fuses a copy into its owner's Dormant Starship (R1852000). Radiant adds the pick Radiant and
+//! `DISCOUNT` cheaper, never below (0) (R65). R4285001: through v0.6.7k it gave Equip too
+//! (`script_v0_6_7k`, kept, R767000; R1852001).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-039";
 
-/// The resume step the Discover's answer comes back to (§10.6).
 const PICKED: &str = "picked";
-/// "it costs (1) less" on the Radiant face (R1748003: printed, declared nowhere).
+/// Radiant "costs (1) less" (R1748003: printed, declared nowhere).
 const DISCOUNT: i32 = 1;
 
-/// R3549000: "a random Mindustrial Unit", the held set's.
 fn mindustrial_units() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "type": CardType::Unit, "tags": [Tag::Mindustrial] }))
 }
 
-/// R4285001: what the pick is given: Starship Piece, and through v0.6.7k Equip too (`with_equip`).
 fn granted(with_equip: bool) -> Vec<Keyword> {
     if with_equip {
         vec![Keyword::StarshipPiece, Keyword::Equip]
@@ -93,8 +84,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R4285001: through v0.6.7k the pick was given Equip too (issue #4285); `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000, R4285001: through v0.6.7k the pick was given Equip too; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_7k() -> CardScripts {
     CardScripts {
         base: cross_over(false, true),
@@ -102,7 +92,6 @@ pub fn script_v0_6_7k() -> CardScripts {
     }
 }
 
-// S+ #39 Mindustrial Cross-over — SPEC §8.12 row S+ 39 (R3549000, R4285001; R1878003, R387, R1420).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -125,7 +114,6 @@ mod tests {
         }))
     }
 
-    /// The definitions the open Discover offers, in option order.
     fn offered(s: &Scenario) -> Vec<String> {
         let pending = s.state().pending.as_ref().expect("the Discover is open");
         assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P1));
@@ -134,7 +122,6 @@ mod tests {
         offered
     }
 
-    /// The card the last step added to p1's hand, if one was.
     fn added(s: &Scenario) -> Option<CardInstance> {
         s.last_events().iter().find_map(|event| match event {
             GameEvent::AddedToHand { player: P1, instance_id, .. } => Some(s.card(instance_id).clone()),
@@ -142,7 +129,6 @@ mod tests {
         })
     }
 
-    /// Plays the Spell and answers the Discover with its `n`th option.
     fn pick(s: &mut Scenario, n: usize) -> String {
         s.play(ID, json!({}));
         let options = offered(s);
@@ -214,7 +200,6 @@ mod tests {
             }
         }
 
-        /// The (0) pick played into lane 1: the keywords it wears there.
         fn worn_on_the_field() -> Vec<Keyword> {
             let seed = seed_where("s39-keeps", |seed| {
                 let mut s = crossing(false, seed, 0);

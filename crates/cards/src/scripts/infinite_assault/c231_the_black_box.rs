@@ -1,25 +1,14 @@
-//! IA #231 The Black Box (SPEC §8.13 row 231), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Can't attack, Taunt. Start of turn: Exile a random enemy permanent. This gains +5
-//!            Health."
-//!   Radiant: "Can't attack, Taunt. Start of turn: Exile two random enemy permanents. This gains +5
-//!            Health."
-//!
-//! Taunt and Can't attack are catalog data. A permanent is any card in a unit or backrow zone — a
-//! face-down card in, a Dormant one out — exiled at random (`exileRandomFrom` off the field); then
-//! this gains +5 Health, with nothing to exile too (R4594010).
-//!
-//! Engine: `exileRandomFrom`, `buff` (R4594010). Built by C10 (#4594).
+//! IA #231 The Black Box (SPEC §8.13 row 231, R4577000, R4594010).
+//! A permanent is any card in a unit or backrow zone (face-down in, Dormant out), exiled at
+//! random (`exileRandomFrom`); this gains +5 Health even with nothing to exile (R4594010).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-231";
 
-/// How many enemy permanents the Start of turn exiles.
 const EXILES: i32 = 1;
 const RADIANT_EXILES: i32 = 2;
 
-/// The Health this gains, exiles or none.
 const GAIN: i32 = 5;
 
 fn black_box(exiles: i32) -> Script {
@@ -45,7 +34,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: black_box(EXILES), radiant: black_box(RADIANT_EXILES) }
 }
 
-// IA #231 The Black Box — SPEC §8.13 row 231 (R4594010).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

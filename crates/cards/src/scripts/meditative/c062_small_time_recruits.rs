@@ -1,14 +1,11 @@
-//! M #62 Small Time Recruits (SPEC §8.8 row 62): (0) Spell, Rare.
-//!   Base:    "Draw {cards|(1) Cost Unit|(1) Cost Units} from your deck." — cards 3
-//!   Radiant: the same, then "Make them Radiant."
-//! Engine: three different random Units costing (1) in the deck (R65/R66, X excluded, MD-D17, R1061),
-//!   each a named §2.4 draw (R113's set read once); radiant makes each still in hand Radiant.
+//! M #62 Small Time Recruits (SPEC §8.8 row 62, R65, R66, R1061, R113).
+//! Three different random Units costing (1) in the deck (X excluded, MD-D17), each a named §2.4 draw
+//! (R113's set read once); radiant makes each still in hand Radiant.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-062";
 
-/// The one cost the card names.
 const RECRUIT_COST: i32 = 1;
 
 fn recruits(ctx: &mut EffectContext<'_>) -> Vec<String> {
@@ -48,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #62 Small Time Recruits — SPEC §8.8 row 62, BUILD M10 row M 62.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -77,7 +73,6 @@ mod tests {
         }));
         s.play(SMALL, json!({}));
         let drawn = drawn_ids(&s);
-        // Issue #5482 cut the draw from 3 to 2.
         assert_eq!(drawn.len(), 2);
         let defs: Vec<String> = drawn.iter().map(|id| s.card(id).def_id.clone()).collect();
         assert_eq!(defs.iter().collect::<IndexSet<_>>().len(), 2);

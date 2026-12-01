@@ -1,7 +1,6 @@
 //! C+ #3 Second Amendment Snake (SPEC §8.7 row 3, R129).
-//! Pierce is catalog data (§6.1). End of turn: one placement of Plague Counters (E19). The Death reads its
-//! last-known tokens (R78) as that many hits, each on a random enemy still standing (E37, R59). Both faces
-//! run this script with the face's `params` (R386). Preview: the hits (R280).
+//! End of turn: one placement of Plague Counters (E19). The Death reads last-known tokens (R78) as that
+//! many hits, each on a random enemy still standing (E37, R59). Both faces run this script (R386); §6.1, R280.
 
 use jackioh_engine::prelude::*;
 
@@ -10,7 +9,6 @@ pub const ID: &str = "classicplus-003";
 /// R280: the words the preview's value follows.
 const HITS_LABEL: &str = "for each Plague Counter on this";
 
-/// The Death's count and the preview's (R78: last-known).
 fn hits(self_: Option<&CardInstance>) -> i32 {
     self_.and_then(|card| card.counters.plague).unwrap_or(0)
 }
@@ -54,7 +52,6 @@ mod tests {
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const HITS_LABEL: &str = "for each Plague Counter on this";
 
-    /// One of the Snake's `damage` events.
     struct Hit {
         index: usize,
         target_id: String,
@@ -108,7 +105,6 @@ mod tests {
         s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": id }] }))
     }
 
-    /// `None`: no Snake, or no preview.
     fn snake_preview(s: &Scenario, viewer: PlayerId) -> Option<Vec<PreviewValue>> {
         let view = s.view(viewer);
         let side = if viewer == P1 { view.you } else { view.opponent };
@@ -121,7 +117,6 @@ mod tests {
         serde_json::to_value(shown).unwrap()
     }
 
-    /// The 7/7's health after the Snake attacks it through Armor 7.
     fn into_armor(radiant: bool) -> i32 {
         let mut s = with_snake(0, json!({ "field": [ARMORED] }), Extra { radiant, ..Extra::default() });
         let armored = s.unit(P2, 1).expect("the 7/7").id;

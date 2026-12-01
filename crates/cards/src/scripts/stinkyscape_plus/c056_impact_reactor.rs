@@ -1,36 +1,19 @@
-//! SPEC §8.12 S+ #56 Impact Reactor (R3546000, R3556000, R4783020; R62, R1420):
-//! (3) Field Spell, Mindustrial, Legendary, a card of the Stinkyscape+ set.
-//!   Base:    "GIGA
-//!            Cry: Overload ({mana}).
-//!            Dormant for {dormant|turn|turns}.
-//!            When this awakens: Gain infinite mana."
-//!   Radiant: "GIGA
-//!            Cry: Overload ({mana}).
-//!            Dormant for {dormant|turn|turns}.
-//!            When this awakens: Gain infinite mana."
-//! (2; 1.)
-//!
-//! GIGA is catalog data (R3546000): the Field Spell stands in four zones. The Cry (run as it is
-//! played) Overloads its controller by `mana` (§6.3 Overload, R1848004, R4783020): a `next_turn_mana`
-//! of minus `mana` at their next refresh, and nothing the turn after. It enters Dormant for `dormant`
-//! turns (R3556000), and while it acts awake its `infinite_mana` flag spends no mana (R3548004).
-//!
-//! Issue #4783 (Stinkyscape+ Balance Changes VIII) made the Cry one Overload of 2 (Radiant 1). Through
-//! v0.6.13h (`script_v0_6_13h`, R767000) it queued two stacking losses (R3556006): minus `mana`, 4
-//! (Radiant 2), at the next refresh, and a `delay` of minus `mana2`, 2 (Radiant 1), to the start of
-//! its controller's next turn, queued unwatched, so it stood if the Reactor left.
+//! SPEC §8.12 S+ #56 Impact Reactor (R3546000, R3556000, R4783020; R62, R1420, R1848004, R3548004, R3556006, R767000, §6.3).
+//! GIGA is catalog data (R3546000). The Cry Overloads its controller by `mana` (§6.3, R1848004,
+//! R4783020): a `next_turn_mana` of minus `mana` at their next refresh, nothing the turn after. It is
+//! Dormant `dormant` turns (R3556000); awake, its `infinite_mana` flag spends no mana (R3548004).
+//! `script_v0_6_13h` (R767000) kept: the Cry queued two stacking losses (R3556006), minus `mana` at the
+//! next refresh and a `delay` of minus `mana2` at their next turn start, unwatched, so it stood if the
+//! Reactor left.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::prompts::RESUME_HOOK;
 
 pub const ID: &str = "stinkyscapeplus-056";
 
-/// "Dormant for 2 turns".
 const DORMANT_TURNS: i32 = 2;
-/// The delayed second loss's resume step (through v0.6.13h).
 const THE_TURN_AFTER: &str = "the-turn-after";
 
-/// A number the v0.6.13h Cry carried into the delayed entry's data.
 fn stored(ctx: &EffectContext<'_>, key: &str) -> Option<i32> {
     ctx.data
         .get(key)
@@ -38,7 +21,6 @@ fn stored(ctx: &EffectContext<'_>, key: &str) -> Option<i32> {
         .and_then(|value| i32::try_from(value).ok())
 }
 
-/// The face: today's when `through_v0_6_13h` is false, else the one v0.6.13h and before ran.
 fn impact_reactor(through_v0_6_13h: bool) -> Script {
     let mut script = Script {
         static_flags: Some(StaticFlags {
@@ -49,7 +31,7 @@ fn impact_reactor(through_v0_6_13h: bool) -> Script {
             infinite_mana: Some(true),
             ..StaticFlags::default()
         }),
-        // R4783020: "Overload ({mana})", taken off its controller's next refresh.
+        // R4783020: "Overload ({mana})", off its controller's next refresh.
         cry: Some(hook(|ctx| {
             vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))]
         })),
@@ -93,8 +75,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: what it ran through v0.6.13h, before issue #4783: the Cry's second loss, `mana2`, the
-/// turn after (R3556006).
+/// R767000: through v0.6.13h, with the Cry's second loss, `mana2`, the turn after (R3556006).
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: impact_reactor(true),
@@ -102,7 +83,6 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-// S+ #56 Impact Reactor — SPEC §8.12 row S+ 56 (R3546000, R3556000, R4783020; R62).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -114,10 +94,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const FILLER: &str = "core-005";
-    /// A dearer card, playable only past the early mana.
     const DEAR: &str = "core-025";
 
-    /// p1 holds the Reactor of `radiant`'s face; `"mana": 10` plays it (and the GIGA anchor) from hand.
     fn reactor_board(seed: &str, radiant: bool) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -140,7 +118,6 @@ mod tests {
         (mana.current, mana.max)
     }
 
-    /// What p1 lacks of a full refresh at their next turn and at the one after it.
     fn losses(s: &mut Scenario) -> (i32, i32) {
         next_turn_of(s, P2);
         let (current, max) = mana(s, P2);
@@ -184,14 +161,12 @@ mod tests {
             let id = s.card(ID).id.clone();
             assert_eq!(slumber_turns_of(s.card(id.as_str())), Some(2));
             assert_eq!(s.view(P1).you.infinite_mana, None, "no infinite mana while Dormant");
-            // A dearer card is not playable yet.
             next_turn_of(&mut s, P1);
             assert_eq!(slumber_turns_of(s.card(id.as_str())), Some(1), "counting down");
             assert_eq!(s.view(P1).you.infinite_mana, None);
             next_turn_of(&mut s, P1);
             assert_eq!(slumber_turns_of(s.card(id.as_str())), None, "awake on the second own turn");
             assert_eq!(s.view(P1).you.infinite_mana, Some(true), "infinite mana once awake");
-            // A dearer card plays into a free lane though the tray is empty: mana is not spent.
             let before = mana(&s, P1);
             s.play(DEAR, json!({ "zone": 3 }));
             assert_eq!(mana(&s, P1), before, "nothing spent");
@@ -208,8 +183,7 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.6.13h and before (issue #4783), under its v0.6.13h
-    /// numbers: `mana` 4 (Radiant 2) and `mana2` 2 (Radiant 1).
+    /// R767000: the script kept for v0.6.13h and before, under its numbers: `mana` 4 (Radiant 2), `mana2` 2 (Radiant 1).
     mod kept_v0_6_13h {
         use super::*;
 

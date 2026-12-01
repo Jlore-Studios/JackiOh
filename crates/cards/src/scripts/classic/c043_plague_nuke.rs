@@ -1,13 +1,12 @@
 //! C #43 Plague Nuke (SPEC §8.6 row 43; §4.5, R1, R11, R13, R59, R64, R68, R174, R280, R386, R4207000).
 //! Tokens are counted on every unit first, then all are destroyed in one §4.5 check, then the temporary
-//! mana (§2.3). "Them" is the top of each unit pile on both sides, never a card dormant under a Stack
-//! (R13). The check runs where `afterStateCheck` sits in the list (R59), so an Indestructible
-//! survivor's tokens still count. Radiant summons (§6.3) each non-token unit card that had a token and
-//! is now in a graveyard to your side (control yours, owner unchanged, §3.2; no Cry, R1) into your
-//! leftmost open zones (R64) in R68's order, skipping a unit a replacement exiled as it died (R4207000)
-//! and a Reborn one already back; tokens are gone (R11). It runs on a stay that begins after the check
-//! (R174). R280: the preview is the mana it would give now, off public counters (§10.8). `mana` is
-//! declared (R386).
+//! mana (§2.3). "Them" is each unit pile's top on both sides (R13). The check runs where
+//! `afterStateCheck` sits in the list (R59), so an Indestructible survivor's tokens still count.
+//! Radiant summons (§6.3) each non-token unit card that had a token and is now in a graveyard to your
+//! side (control yours, owner unchanged, §3.2; no Cry, R1) into your leftmost open zones (R64) in R68's
+//! order, skipping one a replacement exiled as it died (R4207000) and a Reborn one already back; tokens
+//! are gone (R11). It runs on a stay that begins after the check (R174). R280: the preview is the mana
+//! it would give now, off public counters (§10.8).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::{after_state_check, destroy_all, gain_mana, summon};
@@ -82,9 +81,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// §4.5, R11, R386. The preview's proofs (R280) are in `tests/cross/preview.rs`. The C #50 cases use
-// Voidwalker's real script, which exiles what would go to a graveyard; a Voidwalker the Nuke kills
-// exiles none of them (R398, R463).
+// §4.5, R11, R386. Preview proofs (R280): `tests/cross/preview.rs`. The C #50 cases use Voidwalker's
+// real script, which exiles what would go to a graveyard; a Voidwalker the Nuke kills exiles none (R398, R463).
 #[cfg(test)]
 mod tests {
     use super::{script, ID};
@@ -122,7 +120,7 @@ mod tests {
     }
 
     fn mana_gained(s: &Scenario) -> i32 {
-        // The cast paid (4) from 4; anything above 0 is the Spell's gain (read off p1's own view, §10.8).
+        // The cast paid (4) from 4; anything above 0 is the Spell's gain (p1's view, §10.8).
         s.view(PlayerId::P1).you.mana.current
     }
 
@@ -365,8 +363,8 @@ mod tests {
             #[test]
             fn c_50_a_unit_exiled_instead_of_dying_into_a_graveyard_is_not_summoned() {
                 crate::register_all();
-                // Voidwalker's Aura exiles what would go to a graveyard; an Indestructible one survives the
-                // Nuke (R46), so the plagued Vanilla beside it is exiled (R4207000: died into exile).
+                // Voidwalker's Aura exiles what would go to a graveyard; an Indestructible one survives
+                // (R46), so the plagued Vanilla beside it is exiled (R4207000).
                 let mut s = scenario(json!({
                     "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [plagued(VANILLA, 1), VOIDWALKER] },

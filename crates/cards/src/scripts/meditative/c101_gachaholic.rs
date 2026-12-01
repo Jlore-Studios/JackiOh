@@ -1,17 +1,12 @@
-//! M #101 Gachaholic (SPEC §8.8 row 101): (1) Unit, CN, Human, Common, 1/1 → 2/2. The designer's #98.
-//!
-//! Base:    "Cry: Add a random Luck-based card to your hand. Give it Lucky {lucky}."
-//! Radiant: "Activate: Add a random Luck-based card to your hand. Give it Lucky {lucky}."
-//! Engine:
-//! - **The pull:** `add_random_from_catalog` over `query::luck_based()` (MD-G1, R1444): one uniform pick
-//!   of the non-token cards that print Lucky or flip a coin, of every set that ships (R1420), on its
-//!   base face at its printed cost, hidden from the opponent (R97); a full hand burns it (§2.4).
-//! - **Given Lucky:** the verb's `lucky` rider (MD-G2, R1438) gives the card Lucky {lucky} once it is in
-//!   the hand, a granted keyword that adds to the Lucky it prints and that its roll reads.
-//! - **Radiant:** the same pull as an Activate (R384): once a turn, in your main phase, at no cost,
-//!   the turn it is played included. It has no Cry.
-//! - **Tuned:** `lucky` is `cry: "base"` (R2261001): on the field a base Gachaholic's Cry has run, so
-//!   no Nerf or Buff draws it there, while a Radiant one's Activate still reads it.
+//! M #101 Gachaholic (SPEC §8.8 row 101, §2.4; R97, R384, R386, R1420, R1438, R1444, R2261001).
+//! - The pull: `add_random_from_catalog` over `query::luck_based()` (R1444): one uniform pick of the
+//!   non-token cards that print Lucky or flip a coin, of every set that ships (R1420), on its base
+//!   face at its printed cost, hidden from the opponent (R97); a full hand burns it (§2.4).
+//! - Given Lucky: the verb's `lucky` rider (R1438) gives the card Lucky once it is in hand, a granted
+//!   keyword adding to the Lucky it prints.
+//! - Radiant: the same pull as an Activate (R384), once a turn, the turn it is played included.
+//! - `lucky` is `cry: "base"` (R2261001): on the field a base Gachaholic's Cry has run, so no Nerf or
+//!   Buff draws it there, while a Radiant one's Activate still reads it.
 
 use jackioh_engine::effects::{AddRandomFromCatalogArgs, add_random_from_catalog};
 use jackioh_engine::prelude::*;
@@ -50,7 +45,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #101 Gachaholic — SPEC §8.8 row 101, BUILD M10 row M 101, R386.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -64,16 +58,9 @@ mod tests {
     const FILLER: &str = "core-016";
     const PEPTIDES: &str = "meditative-036";
 
-    /// The pool from the sets that ship: the non-token cards that print Lucky or flip a coin (MD-G1,
-    /// R1444), C+ #16 Conjure Rush Token+ among them since #3140 (its base face flips a coin, R3140002).
-    /// Meditative's are #36 CN Peptides, #54 Money Machine (its end of turn flips a coin since #3786), #86
-    /// Mayor Medinamogger and #102 Catboy Maid SSR+ (not #65 Keymaster Keenus, R781004, nor Core #42
-    /// Selective Breeding, R831014); Stinkyscape's (#1884) #77 Yuma, #112 Job Application, #145 Fortify
-    /// Flesh, #153 Stimmycheck, #166 and #167 (the Scanning Probes) and #53, #57 and #61 (the Flaks, whose
-    /// Radiant faces print Lucky 1, #2521); Training Grounds' #49 Reoccurring Dream (#2204), the snapshot of
-    /// Core #23; and Stinkyscape+'s #20 B-Patch (it flips a coin), #25 Snom Bunny and #55 Thorium Reactor
-    /// (whose Radiant faces print Lucky 1, #3573); and Felinors vs Humans' #93 Twin Tyrant (#5222); and since
-    /// #5382 Stinkyscape's #64 to #66, the Miners mk3 to mk5, which print Lucky.
+    /// The pool from the sets that ship: non-token cards that print Lucky or flip a coin (R1444), C+ #16
+    /// Conjure Rush Token+ among them (its base face flips a coin, R3140002), not #65 Keymaster Keenus
+    /// (R781004) nor Core #42 Selective Breeding (R831014). Radiant faces printing Lucky 1 count too.
     const SHIPPED_POOL: [&str; 30] = [
         "core-004",
         "core-023",
@@ -81,7 +68,7 @@ mod tests {
         "classicplus-016",
         "classicplus-025",
         "classicplus-053",
-        // R5482001: C+ #54 Book of Books, Lucky 1 on its Radiant face since issue #5482.
+        // R5482001: C+ #54 Book of Books, Lucky 1 on its Radiant face.
         "classicplus-054",
         "classicplus-065",
         "classicplus-066",
@@ -108,7 +95,6 @@ mod tests {
         "felinorsvshumans-093",
     ];
 
-    /// p1 holds Gachaholic (Radiant on `radiant`) and `others` fillers.
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {
         crate::register_all();
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
@@ -120,12 +106,10 @@ mod tests {
         }))
     }
 
-    /// The cards p1 holds past the fillers it kept.
     fn added(s: &Scenario, kept: usize) -> Vec<CardInstance> {
         s.hand(P1).into_iter().skip(kept).collect()
     }
 
-    /// The keys of the declared numbers a Buff would move on it now.
     fn buffable(s: &Scenario) -> Vec<String> {
         steppable_params(s.state(), s.card(ID), TuneDirection::Upgrade)
             .into_iter()
@@ -184,7 +168,6 @@ mod tests {
 
             #[test]
             fn s2_4_a_full_hand_burns_it() {
-                // Ten fillers behind it: the hand is full again as the Cry resolves.
                 let mut s = holding("gachaholic-full", false, 10);
                 s.play(ID, json!({}));
                 assert_eq!(s.hand(P1).len() as i32, HAND_CAP);

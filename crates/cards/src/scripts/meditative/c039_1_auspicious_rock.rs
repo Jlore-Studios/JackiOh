@@ -1,14 +1,13 @@
 //! Meditative #39.1 Auspicious Rock (SPEC §8.8 row 39.1, §2.4; R18, R960, MD-C1).
-//! `lose_health` on your hero (R18: no pipeline, no Armor), then one weighted roll (ME-WEIGHTED-ROLL:
-//! `add_rolled` over `AUSPICIOUS_ROCK_ODDS`, R960, MD-C1). The token rolled (M #39.2 to #39.4) lands in your
-//! hand uncast, on its base face; a burned roll is lost (§2.4). Each extra roll of Lucky, or of a player's
-//! Luck (ME-LUCK, M #40), is kept if better. "When played" on a Spell is its resolution.
+//! `lose_health` on your hero (R18: no pipeline, no Armor), then one weighted roll (ME-WEIGHTED-ROLL: `add_rolled`
+//! over `AUSPICIOUS_ROCK_ODDS`, R960, MD-C1). The token lands in your hand uncast, on its base face; a burned roll
+//! is lost (§2.4). Extra rolls of Lucky or Luck (ME-LUCK, M #40) keep the better.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-039-1";
 
-/// The table the Rock rolls on (R960): Dud < Jade < Red Jade, worst to best.
+/// The table the Rock rolls on (R960).
 pub const ROCK_TABLE: &str = "auspiciousRock";
 
 fn rock_cry() -> Script {
@@ -26,7 +25,7 @@ fn rock_cry() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Same script on both faces: Lucky 2 is printed, which `add_rolled` reads off the running face.
+    // Same script: Lucky 2 is printed, which `add_rolled` reads off the running face.
     let base = rock_cry();
     let radiant = base.clone();
     CardScripts { base, radiant }
@@ -70,7 +69,7 @@ mod tests {
         }));
         s.play(ID, json!({}));
 
-        // R18: lose health is no pipeline, so Armor never stops it — and no `damage` event fires.
+        // R18: lose health is no pipeline, so Armor never stops it; no `damage` event fires.
         s.expect_health(P1, 28);
         assert_eq!(s.view(P1).you.hero.armor, 5, "the Armor is untouched");
     }
@@ -93,7 +92,7 @@ mod tests {
             .find(|card| card.def_id == def)
             .expect("the roll");
         assert!(!card.radiant, "the roll lands on its base face");
-        // Uncast: it sits in the hand, and no Jade Counter moved for a Jade.
+        // Uncast: in the hand, and no Jade Counter moved for a Jade.
         assert!(rank(&def) != 1 || s.view(P1).you.jade.unwrap_or(0) == 0);
     }
 
@@ -144,7 +143,7 @@ mod tests {
             "p1": { "hand": [ID, FILLER] },
             "p2": { "hand": [FILLER] },
         }));
-        // MD-C21's hero immunity stops damage, and lose health is no damage (R18).
+        // MD-C21's hero immunity stops damage, not lose health (R18).
         s.state_mut().players[P1].mods.push(PlayerModifier {
             id: "immune".to_string(),
             expiry: ModifierExpiry::Never,
@@ -196,9 +195,8 @@ mod tests {
 
     #[test]
     fn r987_a_lucky_x_given_to_the_rock_joins_the_roll() {
-        // Lucky 1 given to the base Rock (R1438) gives its roll a second roll, keeping the better: the best-of
-        // path Feng Shui's Luck 1 took through v0.5.11r (R3140000: no card gives Luck now; the engine keeps
-        // it, tested on its fixture).
+        // Lucky 1 on the base Rock (R1438) gives a second roll, keeping the better: the best-of path Feng Shui's
+        // Luck 1 took through v0.5.11r (R3140000; the engine keeps it, tested on its fixture).
         crate::register_all();
         let mut worse_never = true;
         let mut better_once = false;

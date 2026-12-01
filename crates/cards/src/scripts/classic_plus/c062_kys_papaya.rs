@@ -1,22 +1,13 @@
-//! C+ #62 KY's Papaya (SPEC §8.7 row 62, R422, R831003, R1704000; BUILD M9 row C+ 62). (2) Spell, Fruit,
-//! KY, Epic.
-//!   Base:    "Discover 4 cells, each from 2 random cells in different lanes. Destroy every card on the
-//!             cubic curve through them (x = lane, y = row)."
-//!   Radiant: "Discover 4 cells, each from 3 random cells in different lanes. Destroy every enemy card
-//!             on the cubic curve through them (x = lane, y = row)."
-//!
-//! The curve is the engine's (E32): the player Discovers 4 cells in different lanes, each among
-//! `PAPAYA_BASE_OFFERS` random cells of the lanes not used yet (`PAPAYA_OFFERS` on the Radiant face),
-//! with no "done" (R1704000). The curve is the lowest-degree polynomial through them in exact
-//! rationals, announced in a public `curveDrawn`; the top card at every cell on it is destroyed, the
-//! Radiant face keeping to the enemy's rows 2 and 3.
+//! C+ #62 KY's Papaya (SPEC §8.7 row 62, R422, R831003, R1704000, R177, R452).
+//! The curve is the engine's (E32): 4 Discovers of cells in different lanes, each among `PAPAYA_BASE_OFFERS`
+//! random cells of unused lanes (`PAPAYA_OFFERS` on Radiant), no "done" (R1704000). The lowest-degree
+//! polynomial through them, in exact rationals, is announced in a public `curveDrawn`; the top card at every
+//! cell on it is destroyed, Radiant only on the enemy's rows 2 and 3.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-062";
 
-/// The curve under `rules`, on either face: the Radiant face's offers and its "every enemy card" are
-/// the running face, read by the subsystem.
 fn papaya(rules: subsystems::PapayaRules) -> Script {
     Script {
         cry: Some(hook(move |_ctx| subsystems::papaya_begin_with(rules))),
@@ -34,30 +25,27 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts v0.4.0f and every version back to v0.3.10 ran: 1 to 4 Discovers of 3 cells,
-/// then "done", and the exiles (R831003); `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: the script v0.4.0f and back to v0.3.10 ran (1 to 4 Discovers of 3 cells, "done", exiles, R831003); `KEPT_SCRIPTS` folds their replays.
 pub fn script_v0_4_0f() -> CardScripts {
     let base = papaya(subsystems::PAPAYA_RULES_V0_4_0F);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #62 KY's Papaya — SPEC §8.7 row 62, R422, R831003, R1704000, BUILD M9 row C+ 62 (R177, R452).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{cast_new, lock};
     use jackioh_engine::testkit::*;
 
     const PAPAYA: &str = "classicplus-062";
-    const UNIT: &str = "core-008"; // Mr. Vanilla: a plain card
-    const FIELD: &str = "core-006"; // Mana Well: a Field Spell
-    const TRAP: &str = "core-041"; // Sheepish: set face-down
+    const UNIT: &str = "core-008"; // Mr. Vanilla
+    const FIELD: &str = "core-006"; // Mana Well
+    const TRAP: &str = "core-041"; // Sheepish
     const TOKEN: &str = "core-t-rush";
     const FILLER: &str = "core-005";
 
     use crate::scenario;
 
-    /// A card on every cell: Mr. Vanilla in each unit zone, a Mana Well in each backrow zone.
     fn full_side() -> Value {
         json!({
             "hand": [FILLER],
@@ -72,17 +60,14 @@ mod tests {
         scenario(json!({ "p1": p1, "p2": full_side() }))
     }
 
-    /// "Done"'s option key (through v0.4.0f).
     const DONE: &str = "mode:done";
 
-    /// The option key of the cell (x, y) from the caster's seat (R831003): y 0 their backrow, 1 their
-    /// units, 2 the other seat's units, 3 the other seat's backrow.
+    /// The cell (x, y)'s option key from the caster's seat (R831003): y 0 their backrow, 1 their units, 2 the other's units, 3 the other's backrow.
     fn cell(x: i32, y: usize) -> String {
         format!("mode:{x},{y}")
     }
 
-    /// R831003: answer the open Discover with the cell (x, y). Its offer is the match rng's, so a test
-    /// that means a particular curve puts the cell in the offer first, in place of the first cell offered.
+    /// R831003: answer the open Discover with the cell (x, y); the offer is the match rng's, so put the cell in first.
     fn pick(s: &mut Scenario, x: i32, y: usize) {
         let key = cell(x, y);
         let Some(pending) = s.state_mut().pending.as_mut() else {
@@ -102,7 +87,6 @@ mod tests {
         s.answer(json!(key));
     }
 
-    /// The keys of the open Discover's options.
     fn keys(s: &Scenario) -> Vec<String> {
         s.state()
             .pending
@@ -111,7 +95,6 @@ mod tests {
             .unwrap_or_default()
     }
 
-    /// R1704000: play the Papaya and Discover these four cells.
     fn curve(s: &mut Scenario, cells: &[(i32, usize); 4]) {
         s.play(PAPAYA, json!({}));
         for &(x, y) in cells {
@@ -130,7 +113,6 @@ mod tests {
         pile_ids(s, "exile")
     }
 
-    /// The cards both graveyards hold, the Papaya itself left out.
     fn destroyed(s: &Scenario) -> Vec<String> {
         [PlayerId::P1, PlayerId::P2]
             .into_iter()
@@ -157,7 +139,6 @@ mod tests {
         ids
     }
 
-    /// Runs `effects` on a hand-built sink at the state's rng cursor, settling when asked; returns its events.
     fn by_hand(
         s: &mut Scenario,
         effects: Vec<Effect>,
@@ -213,7 +194,6 @@ mod tests {
                 assert_eq!(answers, PAPAYA_BASE_OFFERS as usize);
                 let cells = keys(&s);
                 assert!(!cells.iter().any(|key| key.as_str() == DONE));
-                // Never a lane already on the curve.
                 assert!(
                     cells
                         .iter()
@@ -230,7 +210,7 @@ mod tests {
 
         #[test]
         fn r831003_the_offers_are_cells_empty_occupied_or_locked_alike() {
-            // A locked enemy unit zone in lane 2, (1, 2) from p1's seat, is offered under some seed.
+            // A locked enemy unit zone, (1, 2) from p1's seat, is offered under some seed.
             let offered = (0..100).any(|n| {
                 let mut s = scenario(json!({
                     "seed": format!("papaya-locked-{n}"),
@@ -259,7 +239,7 @@ mod tests {
                 "p1": { "hand": [FILLER], "field": [UNIT, UNIT], "backrow": [FIELD] },
                 "p2": { "hand": [PAPAYA, FILLER], "field": [UNIT] },
             }));
-            // p2's y = 2 row is p1's unit row: the constant through it destroys p1's units in lanes 1 and 2.
+            // p2's y = 2 row is p1's unit row: the constant destroys p1's units in lanes 1 and 2.
             let lanes = vec![at(&s, PlayerId::P1, "units", 1), at(&s, PlayerId::P1, "units", 2)];
             curve(&mut s, &[(0, 2), (1, 2), (2, 2), (3, 2)]);
             assert_eq!(sorted(destroyed(&s)), sorted(lanes));
@@ -289,7 +269,6 @@ mod tests {
             ];
             curve(&mut s, &[(0, 0), (1, 1), (2, 2), (3, 3)]);
             assert_eq!(sorted(destroyed(&s)), sorted(line));
-            // Lane 5 would be row 4, off the board.
             assert!(s.unit(PlayerId::P1, 5).is_some());
         }
 
@@ -493,7 +472,7 @@ mod tests {
                         .iter()
                         .any(|event| matches!(event, GameEvent::PromptOpened { .. }))
                 );
-                // A full board: at least the four cells the curve was drawn through, never two cards of one lane.
+                // A full board: the curve's four cells at least, never two cards of one lane.
                 let lanes: Vec<Option<i32>> = events
                     .iter()
                     .filter_map(|event| match event {
@@ -525,7 +504,6 @@ mod tests {
             }
             let mut live = paused;
             let mut revived = copy;
-            // The first cell offered, twice.
             for index in 0..2 {
                 let pending = live.pending.clone().unwrap_or_else(|| panic!("a prompt"));
                 let option = pending.options[0].clone();
@@ -608,7 +586,6 @@ mod tests {
                     &mut log,
                 );
             }
-            // Up to p1's second turn, so p1 has the Papaya's (2), whoever went first.
             let mut p1_turns = u32::from(state.active == PlayerId::P1);
             while p1_turns < 2 {
                 let player = state.active;
@@ -630,7 +607,6 @@ mod tests {
                 &mut count,
                 &mut log,
             );
-            // The first cell each of the four Discovers offers.
             for _ in 0..4 {
                 let Some(pending) = state.pending.clone() else {
                     panic!("a Discover");
@@ -706,7 +682,7 @@ mod tests {
         }
     }
 
-    /// R767000: the scripts kept for the replays of v0.4.0f and before.
+    /// R767000: the scripts kept for v0.4.0f and before.
     mod v0_4_0f {
         use super::*;
 

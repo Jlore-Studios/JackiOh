@@ -1,25 +1,15 @@
-//! SPEC §8.14 FvH #176 Plagiarized: Privilege Escalation, a frozen copy of IA #131 Privilege Escalation
-//! (R2195003, FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Privilege Escalation`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #131: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #131 Privilege Escalation ((3) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Steal an enemy Unit that costs (2) or less."
-//!   Radiant: "Steal an enemy Unit that costs (3) or less."
-//!
-//! A declared enemy Unit under the face's cost cap (#49 Snom Bunny's shape, §6.3 Steal, R15, R65),
-//! stolen as it is picked. The caps are fixed prices (`tests/cross/params.rs`, R1748003); the text is
-//! reworded to "(N) Cost or less" (R432, IA11 rule 7).
+//! SPEC §8.14 FvH #176 Plagiarized: Privilege Escalation, a frozen copy of IA #131 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! A declared enemy Unit under the face's cost cap (#49 Snom Bunny's shape, §6.3, R15, R65), stolen as
+//! picked. The caps are fixed prices (`tests/cross/params.rs`, R1748003); text reworded to "(N) Cost or
+//! less" (R432, IA11 rule 7).
 
 use jackioh_engine::effects::steal;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-176";
 
-/// "Costs (2) or less" (base) or "(3) or less" (Radiant): R65's cost where the Unit stands.
+/// The cap, by R65's cost where the Unit stands.
 const CAP: i32 = 2;
 const RADIANT_CAP: i32 = 3;
 
@@ -45,8 +35,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #176 Plagiarized: Privilege Escalation — SPEC §8.14 row 176; IA #131's tests (SPEC §8.13 row 131,
-// R432), on this card.
+// IA #131's tests (R432), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

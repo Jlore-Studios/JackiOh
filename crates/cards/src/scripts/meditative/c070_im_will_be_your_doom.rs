@@ -1,7 +1,5 @@
-//! M #70 I'M WILL BE YOUR DOOM (SPEC §8.8 row 70): (1) Unit, Common, 5/8 → 10/16.
-//!   Base:    "Cry: Summon a Ready… I'm for your opponent."
-//!   Radiant: "Cry: Summon a Ready… I'm for your opponent and a Radiant Ready… I'm for yourself."
-//! Engine: summons the token under the other seat (R360, MD-D35, R1066), then a Radiant one for you.
+//! M #70 I'M WILL BE YOUR DOOM (SPEC §8.8 row 70, R360, R1066).
+//! Summons the token under the other seat (MD-D35), then a Radiant one for you.
 
 use jackioh_engine::prelude::*;
 
@@ -29,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #70 I'M WILL BE YOUR DOOM — SPEC §8.8 row 70, BUILD M10 row M 70.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

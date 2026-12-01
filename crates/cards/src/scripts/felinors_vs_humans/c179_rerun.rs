@@ -1,27 +1,16 @@
-//! SPEC §8.14 FvH #179 Plagiarized: Rerun, a frozen copy of IA #113 Rerun (R2195003, FV4), a card of the held
-//! Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Rerun`, tagged Plagiarized only, and a token it makes stays the IA token. Its change from IA
-//! #113: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #113 Rerun ((3) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cast the last three Spells you played this game, at random targets."
-//!   Radiant: "Cast the last four Spells you played this game, at random targets."
-//!
-//! The last `COUNT` entries of the controller's `played_this_game` log (R4589000) whose type is
-//! Spell and whose id is not this card's (R4589002: never itself), oldest first, each cast new on
-//! the face it was played with (`cast_new`, R57's fresh copy) with every choice random (R452).
-//! A random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
+//! SPEC §8.14 FvH #179 Plagiarized: Rerun, a frozen copy of IA #113 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! The last `COUNT` Spells in the controller's `played_this_game` log (R4589000) other than this card
+//! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with every choice
+//! random (R452). A random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-179";
 
-/// "the last three Spells", the base face's.
+/// Base face's count.
 const COUNT: usize = 3;
-/// "the last four Spells", the Radiant face's.
+/// Radiant face's count.
 const RADIANT_COUNT: usize = 4;
 
 fn rerun(count: usize) -> Script {
@@ -63,8 +52,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #179 Plagiarized: Rerun — SPEC §8.14 row 179; IA #113's tests (SPEC §8.13 row 113, R4589002), on this
-// card.
+// IA #113's tests (R4589002), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

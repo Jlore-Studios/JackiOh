@@ -1,15 +1,9 @@
-//! C+ #53 Book of Tokens (SPEC §8.7 row 53). (1) Spell, Book, Epic.
-//!   Base:    "Summon 1-2 Rush Tokens." — the count is random (balance patch 1)
-//!   Radiant: "Lucky 1 / Summon 1-2 Radiant Rush Tokens."
-//!   Engine:  "Rush Tokens (§7) placed per R64; a full board takes fewer. Tunes: none."
-//!
-//! One laneless `summon` per token: each takes the leftmost empty, unlocked, unreserved unit zone (R64)
-//! and fizzles silently on a full row (§3.2), as Core #15's do. The token's stats are its own (§7).
-//! The count is one draw from the match rng: 1 token `ONE_TOKEN_CHANCE` (60%) of the time and 2 the
-//! rest, since #2657 (50/50 through v0.5.9f, `script_v0_5_9f`, kept, R767000), so the curve stays near a
-//! single 1-cost token summon; a tuned count would be a param, and there is none. Lucky X (§6.1) rolls X more times and
-//! keeps the most tokens: the Radiant face prints Lucky 1, and the Lucky read is the running card's
-//! own, so a Degrade or an Upgrade of that number moves it (B3.4), as Two Grapes reads its Lucky.
+//! C+ #53 Book of Tokens (SPEC §8.7 row 53, §7, §3.2, §6.1, R64).
+//! One laneless `summon` per token: leftmost empty, unlocked, unreserved unit zone (R64), fizzling silently
+//! on a full row (§3.2), as Core #15's do. The count is one draw from the match rng: 1 token
+//! `ONE_TOKEN_CHANCE` of the time, else 2 (#2657; 50/50 through v0.5.9f, `script_v0_5_9f`, R767000); a tuned
+//! count would be a param, and there is none. Lucky X (§6.1) rolls X more times keeping the most tokens:
+//! Radiant prints Lucky 1, read off the running card, so a Degrade or Upgrade of it moves it (B3.4).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
@@ -18,20 +12,14 @@ pub const ID: &str = "classicplus-053";
 
 const RUSH_TOKEN: &str = "core-t-rush";
 
-/// The printed "1-2": the fewest and most tokens one cast summons.
 const MIN_TOKENS: i32 = 1;
 const MAX_TOKENS: i32 = 2;
-/// #2657: the percent chance a roll comes to `MIN_TOKENS`, `MAX_TOKENS` the rest, 10 points over even.
 const ONE_TOKEN_CHANCE: i32 = 60;
 
-/// §6.1: the Lucky X the running card has now, printed plus given (R1438; its Radiant face prints
-/// Lucky 1).
 fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.live_self().map_or(0, |card| lucky_on(&*ctx.state, card))
 }
 
-/// One roll of the count: `ONE_TOKEN_CHANCE` percent `MIN_TOKENS`, else `MAX_TOKENS`; with `even`, as
-/// v0.5.9f rolled it, one even pick of the two.
 fn roll_of(rng: &mut Rng, even: bool) -> i32 {
     if even {
         MIN_TOKENS + rng.int(MAX_TOKENS - MIN_TOKENS + 1)
@@ -46,9 +34,9 @@ fn book_of_tokens(radiant: bool, even: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let roll = |rng: &mut Rng| -> i32 { roll_of(rng, even) };
-            // R987: the controller's Luck rolls extra times beside the card's own Lucky.
+            // R987: the controller's Luck rolls too.
             let lucky = lucky_of(ctx) + luck_of(&*ctx.state, ctx.controller);
-            // R5236020: a net luck below 0 rolls again too, keeping the worst.
+            // R5236020: a net luck below 0 rolls again, keeping the worst.
             let count = if lucky != 0 {
                 ctx.rng.lucky(lucky, roll, |a, b| a.max(b))
             } else {
@@ -69,8 +57,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f the count was an even pick of 1 and 2; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.5.9f the count was an even pick of 1 and 2; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: book_of_tokens(false, true),
@@ -78,7 +65,7 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-// C+ #53 Book of Tokens — SPEC §8.7 row 53, BUILD M9 Classic+ row C+ 53.
+// C+ #53 Book of Tokens (SPEC §8.7 row 53).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -101,7 +88,6 @@ mod tests {
         scenario(opts)
     }
 
-    /// The Rush Tokens on p1's unit row: `(lane, radiant)`.
     fn tokens(s: &Scenario) -> Vec<(i32, bool)> {
         let mut out = Vec::new();
         for lane in 1..=5 {
@@ -174,7 +160,6 @@ mod tests {
                 }
                 found
             };
-            // With Lucky 1 it keeps the better of two rolls, so 2 comes up more often on the same seeds.
             assert!(twos(true) > twos(false));
         }
 

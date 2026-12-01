@@ -1,19 +1,13 @@
-//! C+ #76 Brother Lar (SPEC §8.7 row 76). (1) Unit, CN, Human, Rare, 1/1 → 2/2.
-//!   Base:    "Death: Summon a Brother Ping."
-//!   Radiant: "Death: Summon a Radiant Brother Ping."
-//!   Engine:  "Brother Ping (C+ #76.1) goes into your leftmost open unit zone (R64): Brother Lar's own zone
-//!            is free again unless a Reborn reserves it, and a full row summons nothing. Summoned, so no
-//!            Cry. Tunes: none."
-//!
-//! Death fires when Brother Lar goes from the field to a graveyard (§6.2): destroyed or tributed — not
-//! when it is exiled or bounced.
+//! C+ #76 Brother Lar (SPEC §8.7 row 76, R64, §6.2, §7).
+//! Brother Ping goes into your leftmost open unit zone (R64): Lar's own zone is free again unless a Reborn
+//! reserves it, and a full row summons nothing. Death fires when Lar goes from the field to a graveyard
+//! (§6.2), not when exiled or bounced.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-076";
 
-/// §7, §8.7: the token Brother Lar leaves behind, read off the catalog.
 fn ping_id() -> String {
     crate::card_def("classicplus-076-1").id
 }
@@ -35,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #76 Brother Lar — SPEC §8.7 row 76, BUILD M9 Classic+ row C+ 76.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -45,11 +38,11 @@ mod tests {
     const LAR: &str = "classicplus-076";
     const PING: &str = "classicplus-076-1";
     const FILLER: &str = "core-005";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "core-011";
-    const HIT_JOB: &str = "core-016"; // Hit Job: "Destroy target Unit."
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: "Exile target permanent and a random card from your opponent's deck."
-    const FLOOD: &str = "core-017"; // Flood: "Bounce all Units."
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const FLOOD: &str = "core-017"; // Flood
 
     const P1: PlayerId = PlayerId::P1;
 

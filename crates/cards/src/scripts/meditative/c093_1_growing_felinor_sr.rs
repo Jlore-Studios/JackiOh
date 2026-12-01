@@ -1,19 +1,10 @@
-//! M #93.1 Growing Felinor Sr (SPEC §8.8 row 93.1, SPEC §7 token): (1) Unit, Felinor, Token (printed
-//! Common), 2/2 → 4/4.
-//!
-//! Base:    "Can't Defend
-//!           Death: Summon a Growing Felinor Sr Sr."
-//! Radiant: "Rush, Can't Defend
-//!           Death: Summon a Radiant Growing Felinor Sr Sr."
-//!          (Divine Shield too until issue #4292.)
-//! Engine:
-//! - **Can't Defend** (R2657000, the static flag `never_defense` through v0.5.9f), as #65.1 Spikey Pillow: `reduce.rs` refuses the switch
-//!   and `legal_actions` leaves it out, and `combat.rs` checks a switch made as an effect (§6.1).
-//! - **The Death:** summons the next size up, `meditative-093-2`, into the leftmost open unit zone
-//!   (R64): a fresh card, on its Radiant face when this is the Radiant face (R1180). With no zone open it
-//!   summons nothing. A named token, so no pool and no R387.
-//! - **A token:** a unit token vanishes when it leaves the field and still fires its Death (R11). The
-//!   designer's base face summoned a Sr, itself; R1180 reads it as a copy slip, since that chain never ends.
+//! M #93.1 Growing Felinor Sr (SPEC §8.8 row 93.1, SPEC §7, §6.1, R11, R64, R387, R1180, R2657000).
+//! - Can't Defend (R2657000), as #65.1 Spikey Pillow: `reduce.rs` refuses the switch, `legal_actions`
+//!   omits it, `combat.rs` checks a switch made as an effect (§6.1).
+//! - The Death summons `meditative-093-2` into the leftmost open unit zone (R64), Radiant on the
+//!   Radiant face (R1180); no zone open, nothing. A named token: no pool, no R387.
+//! - A token vanishes on leaving the field and still fires its Death (R11). The designer's base face
+//!   summoned a Sr, itself; R1180 reads it as a copy slip, since that chain never ends.
 
 use jackioh_engine::prelude::*;
 
@@ -40,13 +31,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both
-/// faces, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.5.9f, where Can't Defend was the static flag `never_defense`.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }
 
-// M #93.1 Growing Felinor Sr — SPEC §8.8 row 93.1, BUILD M10 row M 93.1 (R11).
 #[cfg(test)]
 mod tests {
     use super::{ID, NEXT, script_v0_5_9f};
@@ -91,7 +80,7 @@ mod tests {
             assert_eq!([def.base.attack, def.base.health], [Some(2), Some(2)]);
             assert_eq!([def.radiant.attack, def.radiant.health], [Some(4), Some(4)]);
             assert_eq!(def.base.keywords, vec![Keyword::CantDefend]);
-            // Radiant adds Rush alone: it added Divine Shield too until issue #4292.
+            // Radiant adds Rush alone.
             assert_eq!(def.radiant.keywords, vec![Keyword::Rush, Keyword::CantDefend]);
             // R767000: the script kept for v0.5.9f carries the flag the keyword took over from.
             let scripts = script_v0_5_9f();
@@ -171,7 +160,7 @@ mod tests {
                 assert_eq!(next.def_id, NEXT);
                 assert!(next.radiant);
                 s.expect_stats(&next, json!({ "attack": 6, "maxHealth": 6 }));
-                // No Divine Shield since issue #4292.
+                // No Divine Shield.
                 assert_eq!(keywords_of(s.state(), &next), vec![Keyword::Rush, Keyword::CantDefend]);
                 assert_eq!(s.unit_at(P1, 1).id, next.id);
                 assert!(s.unit(P1, 3).is_none());

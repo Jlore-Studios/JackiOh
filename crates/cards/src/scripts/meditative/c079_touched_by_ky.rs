@@ -1,17 +1,9 @@
-//! M #79 Touched by KY (SPEC §8.8 row 79): (3) Unit, KY, Legendary, 4/4 → 8/8.
-//!
-//! Base:    "Cry: For the rest of the game, your hand size is {handSize}. Draw {draw}."
-//! Radiant: "Cry: For the rest of the game, your hand size is {handSize}. Draw {draw}. Each
-//!          becomes Radiant."
-//! Engine:
-//! - **The hand size** (ME-HANDCAP, R1143): `set_hand_cap` sets this player's hand cap to `handSize`
-//!   for the rest of the game, whatever becomes of this card; the latest setting wins. Every rule
-//!   that reads the hand cap reads it (`hand_cap_of`). The designer's order is reversed so the cap is
-//!   set before the draws, which then use the new room.
-//! - **The draws:** `draw` separate §2.4 draws, each with its own cast-on-draw chain. The Radiant
-//!   face's are `draw_priced` draws whose card, if the draw put it in the hand, becomes Radiant
-//!   (§5.2); a card cast on draw, burned, or a fatigue or limited draw gets nothing (R596).
-//! - **Voice line** (R204, `card-text.yaml`): "We must expand our minds."
+//! M #79 Touched by KY (SPEC §8.8 row 79, §2.4, §5.2, R1143, R596, R204).
+//! `set_hand_cap` (ME-HANDCAP) sets this player's hand cap for the rest of the game, the latest setting
+//! winning; the designer's order is reversed so the cap is set before the draws, which use the new room.
+//! `draw` separate draws, each with its own cast-on-draw chain; the Radiant face's are `draw_priced`
+//! draws whose card, if put in the hand, becomes Radiant (a card cast on draw, burned, or from a
+//! fatigue or limited draw gets nothing). Voice line in `card-text.yaml`.
 
 use jackioh_engine::prelude::*;
 
@@ -40,7 +32,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #79 Touched by KY — SPEC §8.8 row 79, BUILD M10 row M 79.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -52,7 +43,7 @@ mod tests {
     const FILLER: &str = "core-016";
     const FLOOD: &str = "core-017"; // Flood: Bounce every Unit.
 
-    /// p1 holds Touched by KY (Radiant on `radiant`) and `others` fillers, with a deck of `deck`.
+    /// p1 holds Touched by KY and `others` fillers, with a deck of `deck`.
     fn holding(seed: &str, radiant: bool, others: usize, deck: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend((0..others).map(|_| json!(FILLER)));
@@ -116,7 +107,6 @@ mod tests {
                 s.play(ID, json!({}));
                 let touched = s.card(ID).clone();
                 s.play(FLOOD, json!({}));
-                // Bounced off the field, the card is gone from it; the hand size is not.
                 s.expect_in_zone(&touched, "hand");
                 assert_eq!(s.state().players[P1].hand_cap, Some(12));
                 s.end_turn();
@@ -147,7 +137,6 @@ mod tests {
                 s.play(ID, json!({}));
                 assert_eq!(s.view(P1).you.hand_cap, Some(12));
                 assert_eq!(s.view(P2).opponent.hand_cap, Some(12));
-                // p2's own hand size is unset.
                 assert_eq!(s.view(P2).you.hand_cap, None);
                 assert_eq!(s.view(P1).opponent.hand_cap, None);
             }
@@ -182,7 +171,6 @@ mod tests {
                 assert_eq!(s.state().players[P1].hand_cap, Some(12));
                 let hand = s.hand(P1);
                 assert_eq!(hand.len(), 6);
-                // The two kept are as they were; the four drawn are Radiant.
                 assert!(hand.iter().take(2).all(|card| !card.radiant));
                 assert!(hand.iter().skip(2).all(|card| card.radiant));
                 let made: usize =

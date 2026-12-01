@@ -1,29 +1,15 @@
-//! SPEC §8.14 FvH #187 Plagiarized: Dream Within a Dream, a frozen copy of IA #45 Dream Within a Dream
-//! (R2195003, FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Dream Within a Dream`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #45: none. The IA file's notes, as they stood:
-//!
-//! IA #45 Dream Within a Dream (SPEC §8.13 row 45), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Summon a copy of every enemy Unit for yourself. They have Brittle 1."
-//!   Radiant: "Summon a copy of every enemy Unit for yourself. They have Brittle 2."
-//!
-//! Every enemy Unit a Spell may reach is copied (R4453000); the copies land for their
-//! controller (R57) and are given Brittle once they stand, one count on the base face and two
-//! on the Radiant face. With no enemy Unit, nothing is summoned and nothing is given (R129).
-//!
-//! Engine: `summon_copy`, `give_brittle` (R4586009). Built by C2 (#4586).
+//! SPEC §8.14 FvH #187 Plagiarized: Dream Within a Dream, a frozen copy of IA #45 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! Every enemy Unit a Spell may reach is copied (R4453000); the copies land for their controller (R57) and
+//! are then given Brittle, one count base, two Radiant. No enemy Unit, nothing summoned or given (R129).
+//! `summon_copy`, `give_brittle` (R4586009).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-187";
 
-/// "Brittle N" on the copies.
 /// A Spell declares no number it prints unless the cross test names why it is fixed
-/// (`tests/cross/params.rs`, R1748003): the two counts are that file's `FIXED` Brittle rows.
+/// (`tests/cross/params.rs`, R1748003): these are that file's `FIXED` Brittle rows.
 const BASE_BRITTLE: i32 = 1;
 const RADIANT_BRITTLE: i32 = 2;
 
@@ -69,8 +55,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #187 Plagiarized: Dream Within a Dream — SPEC §8.14 row 187; IA #45's tests (SPEC §8.13 row 45,
-// R4586009), on this card.
+// IA #45's tests (R4586009), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

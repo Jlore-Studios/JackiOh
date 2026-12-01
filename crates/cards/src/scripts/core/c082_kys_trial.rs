@@ -1,29 +1,23 @@
-//! #82 KY's Trial (SPEC §8.4 row 82): Spell, KY, cost 2 (1 until issue #3136), Rare.
-//!   Base:    "Discover one of 3 random sets, then one of 3 random numbers in it. Add the Radiant card
-//!             with that number to your hand."
-//!   Radiant: "… It costs ({setCost})."
-//! Two-step Discover prompt (§6.3, R81, §10.6, R106; set then number, B2, R387). Adds Radiant card (§5.2, R74; R60).
-//! Radiant face overrides cost to setCost (R766, R65; §8, §2.4, R4).
+//! #82 KY's Trial (SPEC §8.4 row 82, §8).
+//! Two-step Discover prompt (§6.3, R81, §10.6, R106; set then number, B2, R387) adding the Radiant card
+//! (§5.2, R74; R60). The Radiant face overrides the cost to setCost (R766, R65; §2.4, R4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-082";
 
-/// §6.3 Discover offers three, of sets and then of numbers.
+/// §6.3 Discover offers three.
 const OPTIONS: usize = 3;
 
-/// The `resume` steps the two Discovers' answers re-enter (§10.6).
 const SET: &str = "set";
 const PICKED: &str = "picked";
 
-/// A set's name as the wire spells it ("Classic+"), or None.
 fn set_named(name: &str) -> Option<SetName> {
     serde_json::from_value(Value::String(name.to_string())).ok()
 }
 
-/// The first Discover: three of the sets, drawn from the match rng.
 fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
-    // Patch v0.3.10 (#831, R831004): every set that ships; it named the Core set's numbers alone before.
+    // R831004: every set that ships.
     let offered: Vec<SetName> = ctx.rng.shuffle(&SHIPPED_SETS).into_iter().take(OPTIONS).collect();
     vec![choose_mode(json_as(json!({
         "step": SET,
@@ -32,8 +26,7 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })))]
 }
 
-/// The second Discover: three of the chosen set's numbers (R247: the options are the numbers, not the
-/// cards they index), the set riding the resume data.
+/// R247: the options are the numbers, not the cards they index; the set rides the resume data.
 fn set_chosen(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(set) = chosen_options(ctx).into_iter().next() else {
         return vec![];
@@ -41,7 +34,7 @@ fn set_chosen(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![discover_from_catalog(json_as(json!({
         "step": PICKED,
         "count": OPTIONS,
-        // §5.1's one pool source. Tokens and #82 itself are excluded for us — see the header.
+        // §5.1's one pool source; tokens and #82 itself are excluded.
         "query": { "set": set },
         "offer": "index",
         "prompt": "KY's Trial: Discover a number",
@@ -49,10 +42,10 @@ fn set_chosen(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })))]
 }
 
-/// The faces differ only in whether the card that arrives carries a `costOverride` of 0 (R65).
+/// The faces differ only in the arriving card's `costOverride` of 0 (R65).
 fn trial(costs_zero: bool) -> Script {
     Script {
-        // A Spell's script hangs off `cry`: that is its on-resolve hook (§10.9).
+        // The on-resolve hook (§10.9).
         cry: Some(hook(cry)),
         resume: IndexMap::from([
             (SET, hook(set_chosen)),
@@ -69,7 +62,7 @@ fn trial(costs_zero: bool) -> Script {
                         return vec![];
                     };
                     let mut args = json!({ "defId": def_id, "radiant": true });
-                    // "It costs 0": the declared number `setCost` (R386).
+                    // The declared `setCost` (R386).
                     if costs_zero {
                         args["costOverride"] = json!(param(&*ctx, "setCost"));
                     }
@@ -83,14 +76,12 @@ fn trial(costs_zero: bool) -> Script {
 
 pub fn script() -> CardScripts {
     let base = trial(false);
-    // "It costs 0": the card the Discover adds, per the source note and BUILD M4-T4.
     let radiant = trial(true);
     CardScripts { base, radiant }
 }
 
-// #82 KY's Trial (SPEC §8.4 row 82; R54, R60, R65, R247). BUILD M4-T4's row. The options are
-// the numbers (R247), so each case reads them off `state.pending.options` and looks the card up in
-// the catalog, as a player does in the collection.
+// #82 (SPEC §8.4 row 82; R54, R60, R65, R247): the options are the numbers, read off
+// `state.pending.options` and looked up in the catalog, as a player does in the collection.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,9 +93,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const TRIAL: &str = "core-082";
-    /// The nine sets that ship, which the first Discover draws from (R831004). Re-pinned for the
-    /// Training Grounds release (#2204): that set joins them; for the Stinkyscape+ release (#3573); and for
-    /// the Felinors vs Humans release (#5222).
+    /// The nine sets that ship, which the first Discover draws from (R831004).
     const SETS: [&str; 9] = [
         "Core",
         "Classic",
@@ -119,7 +108,7 @@ mod tests {
 
     use crate::js;
 
-    /// The catalog card a number names in a set (§5: its index), as the collection shows it.
+    /// The catalog card a number names in a set (§5: its index).
     fn card_numbered(set: &str, index: &str) -> Option<String> {
         crate::CATALOG
             .values()
@@ -127,7 +116,6 @@ mod tests {
             .map(|def| def.id.clone())
     }
 
-    /// The options of the open prompt, as their `mode` strings, after checking its kind.
     fn options_of(s: &Scenario, kind: PromptKind) -> Vec<String> {
         let pending = s.state().pending.as_ref().expect("a prompt is open");
         assert_eq!(pending.kind, kind);
@@ -136,12 +124,10 @@ mod tests {
         modes
     }
 
-    /// The numbers the second Discover offered (§10.6, R247).
     fn numbers(s: &Scenario) -> Vec<String> {
         options_of(s, PromptKind::Discover)
     }
 
-    /// The catalog ids those numbers name in `set`.
     fn offered(s: &Scenario, set: &str) -> Vec<String> {
         numbers(s)
             .into_iter()
@@ -149,15 +135,14 @@ mod tests {
             .collect()
     }
 
-    /// KY's Trial played from p1's hand on `seed`, its first Discover open.
     fn played(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [{ "def": TRIAL, "radiant": radiant_face }] } }));
         s.play(TRIAL, json!({}));
         s
     }
 
-    /// R831004: answer the set Discover with `set`. Its offer is the match rng's, so a test that means
-    /// a set puts it in the offer first, in place of the first set offered.
+    /// R831004: answer the set Discover with `set`; the offer is the match rng's, so a test that means a
+    /// set swaps it in first.
     fn choose_set(s: &mut Scenario, set: &str) {
         let key = format!("mode:{set}");
         let Some(pending) = s.state_mut().pending.as_mut() else {
@@ -175,14 +160,12 @@ mod tests {
         s.answer(json!(key));
     }
 
-    /// Played, the set `set` chosen: the numbers Discover open.
     fn trial_scenario(radiant_face: bool, set: &str) -> Scenario {
         let mut s = played("kys-trial", radiant_face);
         choose_set(&mut s, set);
         s
     }
 
-    /// Answers the numbers Discover with its first option; the card it names.
     fn take_first(s: &mut Scenario, set: &str) -> String {
         let first = numbers(s).first().cloned().unwrap_or_default();
         let chosen = card_numbered(set, &first).unwrap_or_default();
@@ -190,7 +173,7 @@ mod tests {
         chosen
     }
 
-    /// Issue #3136: it costs (2), from (1), on both faces.
+    /// It costs (2) on both faces.
     #[test]
     fn issue_3136_costs_2_refused_with_1_mana_on_both_faces() {
         for radiant in [false, true] {
@@ -226,7 +209,6 @@ mod tests {
                 let s = trial_scenario(false, set);
                 let ids = offered(&s, set);
                 assert_eq!(ids.len(), 3, "{set}");
-                // R60: "Discover options are always different".
                 assert_eq!(ids.iter().collect::<IndexSet<_>>().len(), 3, "{set}");
                 for id in &ids {
                     let Some(def) = crate::CATALOG.get(id) else {
@@ -316,8 +298,7 @@ mod tests {
 
             let added = s.hand(Some(P1)).into_iter().find(|card| card.def_id == chosen);
             assert_eq!(added.as_ref().map(|card| card.radiant), Some(true));
-            // R65 starts the calculation from `costOverride`, so 0 here is a card that costs 0 in hand and
-            // keeps costing 0 in every zone (R78).
+            // R65 starts from `costOverride`, so 0 costs 0 in hand and in every zone (R78).
             assert_eq!(added.and_then(|card| card.cost_override), Some(0));
         }
 
@@ -350,7 +331,6 @@ mod tests {
                 assert!(card_numbered("Core", &index).is_some(), "{index} numbers a Core card");
                 assert_eq!(option.label, index);
                 assert_eq!(option.key, format!("mode:{index}"));
-                // Nothing in the option names a card: neither its key, its label nor its selection.
                 assert!(!serde_json::to_string(option).expect("serializes").contains("core-"));
             }
         }
@@ -374,8 +354,7 @@ mod tests {
                 assert!(option.def_id.is_none(), "option {} names no definition", option.key);
                 assert!(option.instance_id.is_none());
             }
-            // §10.6: the other seat learns that a choice is open, whose, and (R2739000) how many cards it offers,
-            // the numbers being drawn from the public catalog.
+            // §10.6: the other seat learns a choice is open, whose, and (R2739000) how many cards it offers.
             assert_eq!(chooser.options.len(), 3);
             assert_eq!(js(&watcher), json!({ "forYou": false, "pendingFor": "p1", "optionCount": 3 }));
         }

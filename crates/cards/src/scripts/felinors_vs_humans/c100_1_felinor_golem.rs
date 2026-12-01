@@ -1,15 +1,10 @@
-//! FvH #100.1 Felinor Golem (SPEC §8.14 row 100.1; R5237010, R5238008, R5262003): (4) Unit, Token (printed
-//! Legendary), Felinor, Golem, 5/5 → 10/10, of the held Felinors vs Humans set. Its maker is FvH #100 Call to
-//! Chaos (Felinors vs. Humans Edition), entry 9.
-//!   Base:    "Rush, Reborn / Immune to Humans. / Allure every Unit this is in combat with."
-//!   Radiant: "Rush, Cleave, Reborn / Immune to Humans. / Allure every Unit this is in combat with."
-//! Engine: Rush, Reborn and the Radiant face's Cleave are catalog data. Immune to Humans is
-//! `StaticFlags.immune_to_tag` Human (R5237010): a card whose tags hold Human cannot target, affect or damage
-//! it, a Human attacker's combat damage included; it bars no attack. R5262003: "every Unit this is in combat
-//! with" is the Unit it attacks (`when_attacks`, before any damage) and the Unit that attacks it
-//! (`after_attacked`), never a Cleave splash's side victims; each is Allured by `allure_unit` naming it
-//! (R5238008), so it is stolen at the start of this card's controller's next turn, a card gone first not
-//! taken (R174). A hero is no Unit and is not Allured.
+//! FvH #100.1 Felinor Golem (SPEC §8.14 row 100.1; R5237010, R5238008, R5262003, R174).
+//! Immune to Humans is `StaticFlags.immune_to_tag` Human (R5237010): a card whose tags hold Human cannot
+//! target, affect or damage it, a Human attacker's combat damage included; it bars no attack. R5262003:
+//! "every Unit this is in combat with" is the Unit it attacks (`when_attacks`, before any damage) and the
+//! Unit that attacks it (`after_attacked`), never a Cleave splash's side victims; each is Allured by
+//! `allure_unit` (R5238008), stolen at the start of its controller's next turn, a card gone first not taken
+//! (R174). A hero is no Unit and is not Allured.
 
 use jackioh_engine::prelude::*;
 
@@ -43,13 +38,12 @@ fn golem() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face adds Cleave and doubles the stats: catalog data only.
+    // Cleave and the doubled stats are catalog data only.
     let base = golem();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #100.1 Felinor Golem — SPEC §8.14 row 100.1, R5237010, R5262003.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::ALLURE_MARK;
@@ -60,14 +54,13 @@ mod tests {
     use super::ID;
     use crate::{card_def, filler, next_turn_of, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile
     /// A sturdy Unit that strikes back; a test gives it a tag.
     const WALL: &str = "stand-in (1) 3/9";
-    /// The Golem's printed Health, and the Radiant face's.
     const HEALTH: i32 = 5;
     const RADIANT_HEALTH: i32 = 10;
 
-    /// p1 holds the Golem in lane 2 on `radiant`'s face; p2 `defenders` in lanes 1 to 3; `active` moves first.
+    /// p1 holds the Golem in lane 2; p2 `defenders` in lanes 1 to 3; `active` moves first.
     fn board(radiant: bool, defenders: Value, active: &str) -> Scenario {
         let mut s = scenario(json!({
             "active": active,

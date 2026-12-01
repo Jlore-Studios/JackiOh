@@ -1,21 +1,7 @@
-//! SPEC §8.14 FvH #127 Plagiarized: Glitch Specter, a frozen copy of IA #32 Glitch Specter (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Glitch Specter`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #32: none. The IA file's notes, as they stood:
-//!
-//! IA #32 Glitch Specter (SPEC §8.13 row 32), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Evasive while you have a face-down card."
-//!   Radiant: "Lifesteal. Evasive while you have a face-down card."
-//!
-//! Lifesteal on the Radiant face is catalog data. The conditional Evasive reads the board as the
-//! layers do: a face-down card of its controller's — one set by its Cloaked counts, a Revealed
-//! one does not (R4586001) — lends it Evasive, and none takes it away.
-//!
-//! Engine: `conditional_keywords` over `face_down_count` (R4586001). Built by C2 (#4586).
+//! SPEC §8.14 FvH #127 Plagiarized: Glitch Specter (R2195003, R4577000, R4586001).
+//! A copy of IA #32 (§8.13) as of the set's founding (FV4), not a re-export; no change. `conditional_keywords`
+//! over `face_down_count`: a face-down card of its controller's, one set by Cloaked included and a Revealed one
+//! not, lends it Evasive (R4586001).
 
 use jackioh_engine::prelude::*;
 
@@ -37,13 +23,12 @@ fn specter() -> Script {
 pub fn script() -> CardScripts {
     CardScripts {
         base: specter(),
-        // The same condition: the Radiant face's Lifesteal is catalog data.
+        // Same condition: the Radiant face's Lifesteal is catalog data.
         radiant: specter(),
     }
 }
 
-// FvH #127 Plagiarized: Glitch Specter — SPEC §8.14 row 127; IA #32's tests (SPEC §8.13 row 32, R4586001), on
-// this card.
+// FvH #127 — SPEC §8.14 row 127; IA #32's tests (§8.13 row 32, R4586001), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -52,7 +37,7 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

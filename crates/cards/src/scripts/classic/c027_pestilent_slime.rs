@@ -1,13 +1,10 @@
 //! C #27 Pestilent Slime (SPEC §8.6 row 27; R471, R2521005; Plague Counters §6.3).
-//! B5 E19, R471: the multiplier is the card's `plagueMultiplier`, read by `plague.placePlagueOn` on
-//! every placement onto it, so "Place N" puts N × multiplier and each placement of a split puts 1 ×
-//! multiplier; each is still ONE placement (one `counterChanged` carrying `placed`). R78 clears its
-//! tokens. `multiplier` is read through `param` (R386); both faces run this script.
-//! The Death (#2521, R2521005): the counters it held, read off the Death's snapshot (before R78's
-//! reset, R89), each become one placement of one counter (`placePlagueRandom`) on a random permanent
-//! its controller controls (units and backrow, face-up or down), each drawn on its own from the match
-//! rng as it resolves, so one permanent may take several. A placement onto another Pestilent Slime is
-//! multiplied (R471). With no permanent the counters are lost; with none held nothing is drawn.
+//! R471: `plague.placePlagueOn` multiplies every placement onto it by `plagueMultiplier` (read through
+//! `param`, R386), each split placement too, and each stays ONE placement. R78 clears its tokens.
+//! The Death (R2521005): each counter it held, read off the Death's snapshot (before R78's reset, R89),
+//! is one `placePlagueRandom` of one counter on a random permanent of its controller's (units and
+//! backrow, face-up or down), each drawn on its own from the match rng, so one may take several. Onto
+//! another Slime it is multiplied (R471). With no permanent the counters are lost.
 //! `script_v0_5_11` keeps the Death-less script (R767000).
 
 use jackioh_engine::effects::place_plague_random;
@@ -55,8 +52,7 @@ pub fn script_v0_5_11() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// R78, R386, R2521005. Placements come from C #39 Outbreak and C #70 Book of Plague (R689); Core #35
-// Lunar Eclipse kills the Slime.
+// R78, R386, R2521005. Placements come from C #39 and C #70 (R689); Core #35 kills the Slime.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,8 +98,8 @@ mod tests {
         }
     }
 
-    /// Outbreak's placement on `instance_id`, Nerfed to 1 (Radiant 2) tokens so the Slime's multiplier
-    /// is measured on a placement of 1 (#4154).
+    /// Outbreak's placement on `instance_id`, Nerfed to 1 (Radiant 2) tokens so the multiplier is
+    /// measured on a placement of 1 (#4154).
     fn outbreak_on<'a>(s: &'a mut Scenario, instance_id: &str) -> &'a mut Scenario {
         let nerfs = if s.card(OUTBREAK).radiant { -2 } else { -1 };
         step_param(s.card_mut(OUTBREAK), "tokens", nerfs);
@@ -117,8 +113,8 @@ mod tests {
     const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
     const SHEEPISH: &str = "core-041"; // Sheepish
 
-    /// p1's Slime (Radiant when `radiant`) holding `held` Plague Counters in lane 1, `field` beside it
-    /// from lane 2 and `backrow` behind; p2's Vanilla and Sheepish, which no placement may reach.
+    /// p1's Slime (Radiant when `radiant`) holding `held` counters in lane 1, `field` from lane 2 and
+    /// `backrow` behind; p2's Vanilla and Sheepish, which no placement may reach.
     fn dying(seed: &str, radiant: bool, held: i32, field: Value, backrow: Value) -> Scenario {
         crate::register_all();
         let slime = json!({ "def": SLIME, "radiant": radiant, "counters": { "plague": held }, "lane": 1 });
@@ -162,7 +158,7 @@ mod tests {
         mod base {
             use super::*;
 
-            /// R767000: kept for replays through v0.5.11, which multiply and have no Death.
+            /// R767000: kept for replays through v0.5.11.
             #[test]
             fn r767000_the_script_kept_for_v0_5_11_has_no_death() {
                 let kept = script_v0_5_11();

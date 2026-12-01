@@ -1,8 +1,6 @@
-//! C+ #38 Solarius (SPEC §8.7 row 38): (2) Unit, Epic, 3/2 → 6/4.
-//!   Base:    "Spell Damage +2. Death: Shuffle a Solarius Prime into your deck." (no Cry, balance patch 1)
-//!   Radiant: "Spell Damage +4. Death: Shuffle a Radiant Solarius Prime into your deck."
-//! Spell Damage is the catalog's numbered keyword, which §4.4 step 0 reads off the field;
-//! the Death shuffles a fresh C+ #38.1 in at a random position, R80's cap turning it away.
+//! C+ #38 Solarius (SPEC §8.7 row 38).
+//! Spell Damage is the catalog's numbered keyword, which §4.4 step 0 reads off the field; the Death shuffles
+//! a fresh C+ #38.1 in at a random position, R80's cap turning it away.
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
@@ -28,7 +26,7 @@ pub fn script() -> CardScripts {
 }
 
 // C+ #38 Solarius (SPEC §8.7): Spell Damage is a numbered keyword (§6.1), so a B3.4 X change tunes it, not a
-// param (R482). A Trap's hit, which Spell Damage never raises, is proved in C+ #22 Blood Moon's test.
+// param (R482). A Trap's hit, which Spell Damage never raises, is proved in C+ #22's test.
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -44,11 +42,11 @@ mod tests {
     const SOLARIUS: &str = "classicplus-038";
     const PRIME: &str = "classicplus-038-1";
     const BONE_STORM: &str = "classicplus-036-1";
-    const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
-    const ECHOES: &str = "core-040"; // Echoes of the Forgotten: start of turn, damage to the enemy hero = your exile count
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: Cry: deal 4 damage to a target
-    const HEROIC: &str = "core-098"; // Heroic Power: a Field Spell, its "burn" power: 2 damage to each opposing hero
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const ECHOES: &str = "core-040"; // Echoes of the Forgotten
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const HEROIC: &str = "core-098"; // Heroic Power
+    const MENACE: &str = "core-019"; // Midrange Menace
     const FILLER: &str = "core-005";
 
     use crate::scenario;

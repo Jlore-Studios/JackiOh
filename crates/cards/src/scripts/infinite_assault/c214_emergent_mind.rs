@@ -1,20 +1,13 @@
-//! IA #214 Emergent Mind (SPEC §8.13 row 214), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Start of turn: Gain +{buff}/+{buff} for each card you played last turn."
-//!   Radiant: "Start of turn: Gain +{buff}/+{buff} for each card you played last turn."
-//!
-//! Engine: at each of its controller's ends of turn its memory `played` remembers their
-//! `cards_played_this_turn` — itself included on the turn it is played — and at their next
-//! start of turn a permanent `buff` of the declared `buff` times that count lands on itself
-//! (R4593009). A Mind that arrived on the opponent's turn remembered nothing, so it gains
-//! nothing at its first start. Built by C9 (#4593).
+//! IA #214 Emergent Mind (SPEC §8.13 row 214, R4577000, R4593009).
+//! At each of its controller's ends of turn memory `played` keeps `cards_played_this_turn` (itself
+//! included); at their next start a `buff` times it lands on itself. Arriving on the opponent's
+//! turn remembers nothing.
 
 use jackioh_engine::effects::{buff, remember};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-214";
 
-/// The memory holding last turn's plays.
 const PLAYED: &str = "played";
 
 fn mind() -> Script {
@@ -48,7 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #214 Emergent Mind — SPEC §8.13 row 214 (R4593009).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

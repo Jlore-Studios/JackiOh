@@ -1,11 +1,6 @@
-//! IA #201 Overparameterized (SPEC §8.13 row 201), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Costs ({discount}) less for each other Unit you control."
-//!   Radiant: "Costs ({discount}) less for each other Unit you control."
-//!
-//! Engine: a cost hook as M #74 Montaña Giant's (R65, floor 0): the printed cost minus the
-//! declared `discount` for each of its controller's active Units — every one of them another
-//! Unit while this sits in the hand, the only place the hook reads it. Built by C9 (#4593).
+//! IA #201 Overparameterized (SPEC §8.13 row 201, R4577000).
+//! A cost hook as M #74's (R65, floor 0): `discount` per active Unit of its controller, every
+//! one another Unit while this sits in the hand, the only place the hook reads it.
 
 use jackioh_engine::prelude::*;
 
@@ -34,7 +29,6 @@ fn overparameterized_cost() -> CostHook {
 }
 
 pub fn script() -> CardScripts {
-    // The same hook: the Radiant face's (2) is its declared `discount`.
     CardScripts {
         base: Script {
             cost: Some(overparameterized_cost()),
@@ -47,7 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #201 Overparameterized — SPEC §8.13 row 201.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

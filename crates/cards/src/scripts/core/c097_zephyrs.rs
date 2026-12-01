@@ -1,27 +1,19 @@
-//! #97 Zephrys (SPEC §8.5, §10.7's scorer bullet, §6.3 Discover and Exile, R29, R1446). Spell, cost 1.
-//!   Base:    "Discover the 'perfect' card; exile this"
-//!   Radiant: "A perfect Radiant card" — the cell restates only which card the Discover hands over,
-//!            so "exile this" is kept and the pick arrives Radiant (§8 Conventions).
-//!   Engine:  "Scorer in 10.7 ranks every non-token card of every set that ships except #97 for the
-//!            current state; Discover offers the top 3 (R29, R1446)".
-//! `subsystems/scorer.rs` owns every weight and filter (§10.7); this card asks it for three ids, a
-//! `defId` pool (§5.1), passing `{ radiant }` so the radiant face ranks radiant faces (§5.2). Tokens and
-//! #97 are out already (R29, B2.6, R387). The exile is the second effect, as §8.5 prints it:
-//! `apply_resumable` parks it on `state.work` until the answer (§10.6); §10.5 step 7's "or exile"
-//! bumps R55's counter.
+//! #97 Zephrys (SPEC §8.5, §10.7's scorer bullet, §6.3 Discover and Exile, §8, R29, R1446).
+//! `subsystems/scorer.rs` owns every weight and filter (§10.7); this card asks it for three `defId`s
+//! (§5.1), passing `{ radiant }` so the radiant face ranks radiant faces (§5.2). Tokens and #97 are
+//! out already (R29, B2.6, R387). The exile is the second effect: `apply_resumable` parks it on
+//! `state.work` until the answer (§10.6); §10.5 step 7's "or exile" bumps R55's counter.
 
 use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog, exile};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-097";
 
-/// The one resume step: the Discover's answer comes back here (§10.6, `prompts::RESUME_HOOK`).
 const PICKED: &str = "picked";
 
-/// R29: "Discover shows the top 3" — §6.3's Discover is 1 of 3 either way, said explicitly.
+/// R29: the Discover shows the top 3, said explicitly.
 const OFFERED: i32 = 3;
 
-/// The two faces differ only in which face the scorer ranks and which face reaches the hand.
 fn zephyrs(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -30,9 +22,9 @@ fn zephyrs(radiant: bool) -> Script {
                 "count": OFFERED,
                 "prompt": if radiant { "Discover a perfect Radiant card" } else { "Discover the perfect card" },
             }));
-            // R29: the scorer's top three, by id, for the state as the Discover meets it. A function, so
-            // the ranking is made when the Discover applies, and not again when the hook is rebuilt to
-            // resume "exile this" after the answer (§10.7's dry run plays every candidate).
+            // R29: the scorer's top three for the state as the Discover meets it. A function, so the
+            // ranking is not redone when the hook is rebuilt to resume "exile this" (§10.7's dry run
+            // plays every candidate).
             discover.query_fn = Some(Arc::new(move |at| {
                 let ids: Vec<String> = subsystems::top_three(
                     at.state,
@@ -53,9 +45,7 @@ fn zephyrs(radiant: bool) -> Script {
         })),
         resume: IndexMap::from([(
             PICKED,
-            // A Discover's pick arrives as a `mode` selection carrying a catalog id (§10.6).
             hook(move |ctx| {
-                // The prompt only ever offers three real ids, so this is the "no answer at all" case.
                 let Some(picked) = chosen_options(ctx).into_iter().next() else {
                     return vec![];
                 };
@@ -73,9 +63,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// BUILD M4-T4 row 97 (R29, #97, R1446). §10.7's dry run reads only what its player may read (R222). The pool
-// is the real catalog's, so a test that names cards reads Core's own top three, whose order the other sets
-// cannot move: Core comes first in the catalog order.
+// R29, R1446. §10.7's dry run reads only what its player may read (R222). The pool is the real
+// catalog's; Core's top three are stable as Core comes first in the catalog order.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -86,11 +75,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const ZEPHYRS: &str = "core-097";
-    /// #45 Deft Duelist, 4/3 Charge for 2: the one base face the scorer can read as "enables lethal".
     const CHARGER: &str = "core-045";
-    /// #11 Tempo Timmy, 3/3: board damage that is already pointed at the hero.
     const BOARD: &str = "core-011";
-    /// #19 Midrange Menace, a second hand card, so no play empties the hand (R82).
+    /// #19: a second hand card, so no play empties the hand (R82).
     const MENACE_FILLER: &str = "core-019";
 
     use crate::js;
@@ -116,8 +103,7 @@ mod tests {
         js(&scored.priority)
     }
 
-    /// The state #97 resolves in: the same game with #97 gone from hand and its cost paid, and no
-    /// prompt open yet, so the scorer's dry run plays (`dry_run_base`), as it does for the Discover.
+    /// The state #97 resolves in: #97 gone from hand, cost paid, no prompt open, so the scorer's dry run plays.
     fn resolving(setup: &Value) -> GameState {
         let mut options = setup.clone();
         if let Some(hand) = options["p1"]["hand"].as_array_mut() {
@@ -128,7 +114,6 @@ mod tests {
         s.state().clone()
     }
 
-    /// The first three Core cards of a ranking: Core's own top three.
     fn core_top_three(ranked: &[subsystems::Scored]) -> Vec<String> {
         ranked
             .iter()
@@ -198,16 +183,13 @@ mod tests {
             a.play(ZEPHYRS, json!({}));
             b.play(ZEPHYRS, json!({}));
 
-            // The scorer takes no rng at all, so only the order the three are OFFERED in can differ.
             assert_eq!(sorted(&a.prompt_modes()), sorted(&b.prompt_modes()));
         }
 
         #[test]
         fn s10_7_lethal_available_max_a_lethal_enabling_card_ranks_first_when_lethal_exists() {
             crate::register_all();
-            // p1's 3/3 can already swing at the hero for 3; #45 adds 4 with Charge on its summon turn, and
-            // costs 2 of the 3 mana p1 has once #97's 1 is paid, so 3 + 4 ≥ p2's 7 health is lethal
-            // available this turn.
+            // p1's 3/3 swings for 3; #45 adds 4 with Charge, so 3 + 4 ≥ p2's 7 health is lethal this turn.
             let setup = json!({
                 "seed": "zephyrs-lethal",
                 "p1": { "hand": [ZEPHYRS], "field": [BOARD] },
@@ -218,8 +200,7 @@ mod tests {
 
             let ranked = subsystems::rank(s.state(), P1, &options(None));
             assert_eq!(ranked.first().map(priority_of), Some(json!("lethal")));
-            // Core's own top card is #45, read as lethal (R1446 lets cards of the other sets that are
-            // lethal too rank beside it).
+            // Core's top card is #45 as lethal (R1446 lets other sets' lethal cards rank beside it).
             assert_eq!(core_top_three(&ranked).first().map(String::as_str), Some(CHARGER));
             let charger = ranked.iter().find(|scored| scored.def.id == CHARGER);
             assert_eq!(charger.map(priority_of), Some(json!("lethal")));
@@ -253,7 +234,6 @@ mod tests {
             s.expect_in_zone(ZEPHYRS, "exile");
             assert!(!s.pile(P1, "graveyard").iter().any(|card| card.def_id == ZEPHYRS));
             assert!(s.events().iter().any(|event| js(event)["type"] == "exiled"));
-            // R55: an exile is one of Ceaseless Void's four game counters.
             assert!(s.state().counters.exiled >= 1);
         }
 
@@ -316,20 +296,17 @@ mod tests {
         }
     }
 
-    // §10.7's priorities for cards whose claim lives in their text.
 
-    /// Core cards that heal their own hero: #5, #24, #47, #53, #56 (Lifesteal), #74 and #95; #19 and #93
-    /// are allowed too, so a scorer that reads "heals" more loosely still passes.
+    /// Core cards that heal their own hero (#19 and #93 allowed too, for a looser scorer).
     const HEALERS: &[&str] = &[
         "core-005", "core-024", "core-047", "core-053", "core-056", "core-074", "core-095", "core-019", "core-093",
     ];
 
-    /// Core cards that remove a whole enemy board by text: #17, #43, #88 and #100; #87, #16 and #55 are
-    /// allowed too (Lava Golem's Tribute 3 may take enemy units, R101, so it is paid with the 7/7s).
+    /// Core cards that remove a whole enemy board by text (#87, #16, #55 allowed too; Lava Golem's
+    /// Tribute 3 may take enemy units, R101, so it is paid with the 7/7s).
     const CLEARERS: &[&str] = &["core-017", "core-043", "core-088", "core-100", "core-087", "core-016", "core-055"];
 
-    /// Core cards that, from the 3 mana p1 has left after #97, deal 3 or more to the enemy hero this
-    /// turn: #24, #35, #44, #45 (Charge), #68 and #74.
+    /// Core cards that deal 3 or more to the enemy hero from the 3 mana left after #97.
     const LETHAL_AT_3: &[&str] = &["core-024", "core-035", "core-044", "core-045", "core-068", "core-074"];
 
     fn outside(offered: &[String], allowed: &[&str]) -> Vec<String> {
@@ -340,8 +317,7 @@ mod tests {
             .collect()
     }
 
-    /// Plays #97 in `setup` and checks what it offers: the top three of the state it resolves in, each
-    /// ranked at one of `priorities` (§10.7), whichever set it is from (R1446).
+    /// Plays #97 and checks its offer: the top three, each ranked at one of `priorities` (§10.7, R1446).
     fn offers_rank_at(setup: &Value, priorities: &[&str]) {
         let top = subsystems::top_three(&resolving(setup), P1, &options(None));
         for scored in &top {
@@ -356,7 +332,6 @@ mod tests {
         let mut s = scenario(setup.clone());
         s.play(ZEPHYRS, json!({}));
         assert_eq!(sorted(&s.prompt_modes()), sorted(&top));
-        // R29: three different cards.
         let distinct: IndexSet<&String> = top.iter().collect();
         assert_eq!(distinct.len(), OFFERED as usize);
     }
@@ -367,8 +342,7 @@ mod tests {
         #[test]
         fn s10_7_hero_below_10_and_card_heals_high_at_5_health_the_three_best_core_cards_heal() {
             crate::register_all();
-            // Nothing is lethal (p2 is at 30 with no board on either side) and there is no enemy board to
-            // clear, so the heal criterion is the highest one that applies.
+            // Nothing is lethal and no enemy board, so the heal criterion is the highest that applies.
             let setup = json!({
                 "seed": "r5-zephyrs-heal",
                 "p1": { "hand": [ZEPHYRS, MENACE_FILLER], "health": 5 },
@@ -382,8 +356,7 @@ mod tests {
         #[test]
         fn s10_7_can_clear_the_enemy_board_high_facing_three_7_7s_the_three_best_core_cards_clear_the_board() {
             crate::register_all();
-            // Three #25 7/7s (Armor 7): no unit in Core answers one alone. p1 holds 5 mana, so the (4)
-            // clearers are affordable once #97's 1 is paid.
+            // Three #25 7/7s (Armor 7): no Core unit answers one alone; the (4) clearers are affordable.
             let setup = json!({
                 "seed": "r5-zephyrs-clear",
                 "p1": { "hand": [ZEPHYRS, MENACE_FILLER], "mana": 5 },
@@ -395,9 +368,8 @@ mod tests {
             offers_rank_at(&setup, &["lethal", "clear"]);
         }
 
-        /// R2511001: a Legacy card is its own card, so #97's offer is the ranking's top three as it
-        /// stands, a Core card and its Legacy card both when both rank there: facing three 7/7s, Core
-        /// #43 Big Felinor and TG #51 Legacy: Big Felinor score alike and neither passes the other over.
+        /// R2511001: a Legacy card is its own card, so the offer is the ranking's top three as it
+        /// stands: Core #43 and TG #51 Legacy score alike and neither passes the other over.
         #[test]
         fn r2511001_the_offer_is_the_ranking_s_top_three_a_core_card_and_its_legacy_card_both() {
             crate::register_all();
@@ -431,8 +403,7 @@ mod tests {
         #[test]
         fn s10_7_lethal_available_max_with_the_enemy_hero_at_3_the_three_best_core_cards_deal_the_last_3() {
             crate::register_all();
-            // p1 has 3 mana once Zephrys' 1 is paid and p2 has no board, so any card that puts 3 damage on
-            // the enemy hero this turn is lethal: a burn spell as much as a Charge unit.
+            // p1 has 3 mana and p2 no board, so any card putting 3 damage on the hero is lethal.
             let setup = json!({
                 "seed": "r5-zephyrs-lethal",
                 "p1": { "hand": [ZEPHYRS, MENACE_FILLER] },
@@ -445,12 +416,9 @@ mod tests {
         }
     }
 
-    /// #8 Mr. Vanilla: a plain body that keeps each side's turn from auto-ending (R82).
     const VANILLA: &str = "core-008";
     const LIBRARY: [&str; 6] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
-    /// #25 4-mana 7/7 with Armor 7: no Core unit's printed attack answers it.
     const SEVEN_SEVEN: &str = "core-025";
-    /// #1 Big D-fender, a 0/8: a friendly body that never attacks, so nothing on it is lethal.
     const D_FENDER: &str = "core-001";
 
     fn must_have<T>(value: Option<T>, what: &str) -> T {
@@ -461,7 +429,6 @@ mod tests {
         sorted(&g.prompt_modes())
     }
 
-    /// §10.7's ranking for the active player now, the one #97's Discover reads (R29).
     fn scored_on(g: &Scenario, def_id: &str) -> subsystems::Scored {
         must_have(
             subsystems::rank(g.state(), P1, &options(None))
@@ -477,9 +444,8 @@ mod tests {
         #[test]
         fn r222_the_cards_n97_offers_do_not_depend_on_which_face_down_trap_the_opponent_holds_s9_1_s10_8_r33() {
             crate::register_all();
-            // Two games p1 cannot tell apart: p2's one face-down trap is a My Pawn in one, a Sheepish in
-            // the other. Played on the real state, the Sheepish turns Big Felinor and Speciesist into Sheep
-            // before their Cries: the offers name the trap.
+            // Two games p1 cannot tell apart: p2's trap is a My Pawn in one, a Sheepish in the other.
+            // Played on the real state, the Sheepish turns the Cries' targets into Sheep: the offers name the trap.
             let offers_with = |trap: &str| -> Vec<String> {
                 let mut g = scenario(json!({
                     "seed": "zephyrs-hidden-trap",
@@ -501,8 +467,8 @@ mod tests {
         #[test]
         fn r222_the_cards_n97_offers_do_not_depend_on_the_order_of_the_viewer_s_own_library_s3_s9_1() {
             crate::register_all();
-            // p1 at 5 health makes a heal the priority, and #5 Stockpile draws 2: with two #27 Jelly Beans
-            // on top the dry run's draw casts them, p1 loses 10 and the offers say what is on top.
+            // p1 at 5 health makes a heal the priority; two #27 Jelly Beans on top make the dry run's
+            // draw cast them and p1 lose 10.
             let offers_with = |library: &[&str]| -> Vec<String> {
                 let mut g = scenario(json!({
                     "seed": "zephyrs-library-order",
@@ -525,9 +491,8 @@ mod tests {
         #[test]
         fn s10_7_a_charge_unit_s_swing_is_read_through_the_viewer_s_auras_both_ways_s10_4_layer_5() {
             crate::register_all();
-            // #45 Deft Duelist, a printed 4/3 with Charge, swings for 5 under p1's #14 Jlockeed's Weapons
-            // and for 2 under p1's own #65.1 Spikey Pillow. The scorer reads the printed 4 both times, and
-            // the Duelist has no text for the dry run to play.
+            // #45's printed 4/3 swings for 5 under #14 Jlockeed's Weapons and 2 under #65.1 Spikey Pillow;
+            // the scorer reads the printed 4 both times.
             let under_weapons = scenario(json!({
                 "seed": "zephyrs-weapons",
                 "p1": { "hand": [ZEPHYRS, VANILLA], "backrow": ["core-014"], "library": LIBRARY },
@@ -549,9 +514,8 @@ mod tests {
         #[test]
         fn s10_7_the_dry_run_reaches_the_lone_enemy_unit_however_many_permanents_the_viewer_has() {
             crate::register_all();
-            // #34 Collateral Damage exiles one target permanent, and p2 has one unit: it clears p2's board.
-            // With nine permanents of p1's own ahead of it among the targets, the dry run's eight plays
-            // never aim at p2's unit.
+            // #34 exiles one permanent; with nine of p1's own ahead among the targets, the dry run's
+            // eight plays never aim at p2's unit.
             let g = scenario(json!({
                 "seed": "zephyrs-crowded",
                 "p1": {
@@ -569,8 +533,7 @@ mod tests {
         #[test]
         fn s10_7_the_dry_run_sees_a_radiant_n55_lava_golem_clear_the_enemy_board_by_tributing_the_enemy_s_units_s8_n55_r101() {
             crate::register_all();
-            // Lava Golem "can use opposing Units as Tributes": paid with p2's three 7/7s the Radiant face
-            // leaves p2 no board.
+            // Lava Golem paid with p2's three 7/7s: the Radiant face leaves p2 no board.
             let g = scenario(json!({
                 "seed": "zephyrs-golem",
                 "p1": { "hand": [ZEPHYRS, VANILLA], "field": [D_FENDER, D_FENDER, D_FENDER], "library": LIBRARY },
@@ -610,7 +573,6 @@ mod tests {
                 .collect();
             expected.sort();
             assert_eq!(pool, expected);
-            // R387: #97 leaves out only its own id, so C+ #27 Zephrys Zealotism is a candidate.
             assert!(pool.contains(&"classicplus-027".to_string()));
             assert!(!pool.contains(&ZEPHYRS.to_string()));
             for set in SHIPPED_SETS {
@@ -624,7 +586,6 @@ mod tests {
         #[test]
         fn r1446_every_candidate_scores_on_both_faces_without_a_panic() {
             crate::register_all();
-            // Every set the catalog orders, shipped or previewed: the dry run plays each of them.
             let _preview = preview_every_set();
             let plain = json!({
                 "seed": "zephyrs-every-candidate",

@@ -1,17 +1,17 @@
 //! C #64 Malzahar's Recycler (SPEC §8.6 row 64; §10.3, §6.1, §2.4; R58, R87, R384, R385, R682, R767000).
-//! The Activate (once a turn) pays its discard as its cost: 2 random cards, so a hand of fewer than 2 cannot activate it; the ability does nothing more. "Whenever you discard cards" answers your own `discarded` events, one draw each, once the discarding effect has finished (queued triggers), so an effect that discards 2 draws 2; whoever's effect made you discard counts, the opponent's own discards never. A Brittle crumble (§6.1, R385) is not a discard.
-//! Radiant: each answer draws the deck as its size stands then (R58), so the first takes it all and the rest find it empty, no fatigue (R87); most of it burns at the hand cap (§2.4), which is the card.
-//! `script_v0_3_7b` keeps the end-of-turn discard for the replays of v0.3.7b and before (R767000).
+//! The Activate pays its discard as its cost: 2 random cards, so a hand of fewer than 2 cannot activate it. "Whenever you discard" answers your own `discarded` events, one draw each, once the discarding effect has finished (queued triggers); the opponent's own discards never count. A Brittle crumble (§6.1, R385) is no discard.
+//! Radiant draws the deck as its size stands then (R58): the first answer takes it all, the rest find it empty, no fatigue (R87); most burns at the hand cap (§2.4).
+//! `script_v0_3_7b` keeps the end-of-turn discard for replays of v0.3.7b and before (R767000).
 
 use jackioh_engine::effects::{discard_random, draw};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-064";
 
-/// "Discard 2 random cards." — random (R682).
+/// Random (R682).
 const DISCARDS: i32 = 2;
 
-/// The discard is the ability's cost, paid as it is activated (R384); the `recycle` answer draws.
+/// The discard is the ability's cost, paid as it is activated (R384).
 fn discard_two() -> ActivationDecl {
     ActivationDecl {
         id: "discard".to_string(),
@@ -29,7 +29,7 @@ fn discard_two() -> ActivationDecl {
     }
 }
 
-/// R767000: "End of turn: Discard 2 random cards.", as v0.3.7b and every version before it printed it.
+/// R767000: the end-of-turn discard, as v0.3.7b and before printed it.
 fn end_of_turn(_ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![discard_random(json_as(json!({ "count": DISCARDS })))]
 }
@@ -49,7 +49,7 @@ fn draw_one(_ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![draw(json_as(json!({ "count": 1 })))]
 }
 
-/// "Draw your deck": the deck's size as the draw starts (R58).
+/// The deck's size as the draw starts (R58).
 fn draw_deck(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let count = zone_count(&*ctx.state, ctx.controller, OffFieldZone::Library);
     vec![draw(json_as(json!({ "count": count })))]
@@ -71,7 +71,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts v0.3.7b and before ran, which discarded at the end of their controller's turn.
+/// R767000: the scripts v0.3.7b and before ran.
 pub fn script_v0_3_7b() -> CardScripts {
     let base = Script {
         end_of_turn: Some(hook(end_of_turn)),
@@ -88,8 +88,8 @@ pub fn script_v0_3_7b() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Every discard of yours is shown: C #15 Nose Hunter, C #26 Rapid Draw, C #37 Last Hurrah, C #8 Pickle
-// played against you, Core #80 Zao Gao, Core #21 Hinder and C #89 Paul Allen's Ghost's targeting cost.
+// Every discard of yours is shown: C #15, #26, #37, C #8 played against you, Core #80, #21 and C #89's
+// targeting cost.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
@@ -342,8 +342,8 @@ mod tests {
                     s.play(LAST_HURRAH, json!({}));
                     assert_eq!(s.hand(P1).len(), 4);
                     s.end_turn();
-                    // After `turnEnded`, Last Hurrah discards its 4, the whole hand of four, and each discard is
-                    // answered from the deck it emptied: four fatigue draws (R62).
+                    // After `turnEnded`, Last Hurrah discards its 4, the whole hand, each answered from the
+                    // emptied deck: four fatigue draws (R62).
                     let events = s.last_events();
                     let after = &events[find_index(events, "turnEnded")..];
                     let before_next_turn = &after[..find_index(after, "turnStarted")];
@@ -398,7 +398,7 @@ mod tests {
                     },
                 }));
                 s.activate(RECYCLER, json!({}));
-                // R682: the Recycler's two discards are random, so no prompt opens — and the two draws set off the tax.
+                // R682: the two discards are random, so no prompt opens; the two draws set off the tax.
                 assert!(s.events().iter().map(js).any(|event| event["type"] == "trapFired"));
                 let pending = js(&s.state().pending);
                 assert_eq!(pending["playerId"], "p1");
@@ -492,7 +492,7 @@ mod tests {
                     "library": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA],
                 }));
                 s.activate(RECYCLER, json!({}));
-                // R682: no prompt — and the whole two-card hand goes, so both discards are certain.
+                // R682: no prompt; the whole two-card hand goes, so both discards are certain.
                 assert!(s.state().pending.is_none());
                 assert_eq!(discarded_by(s.last_events(), P1).len(), 2);
                 assert_eq!(drawn_by(s.last_events(), P1).len(), 5);

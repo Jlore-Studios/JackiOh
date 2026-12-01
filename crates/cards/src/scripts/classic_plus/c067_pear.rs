@@ -1,21 +1,13 @@
-//! C+ #67 Pear (SPEC §8.7 row 67). (2) Spell, Fruit, Rare.
-//!   Base:    "Summon {units|random (1) Cost Common Unit|random (1) Cost Common Units}."
-//!   Radiant: "Summon {units|random Radiant (1) Cost Common Unit|random Radiant (1) Cost Common Units}."
-//!   Engine:  "Non-token Units printed at (1) Cost (R65) with rarity Common, every set (R380); repeats
-//!            allowed (R60); summoned, so no Cry (R1), placed per R64; a full board takes fewer.
-//!            Tunes: units 2 ↑."
-//!
-//! Each Unit is its own `summonRandom`: one pick of the pool per summon (R60's repeats), placed in the
-//! leftmost open, unlocked, unreserved zone (R64), and no pick at all when no zone is open (R129), so a
-//! nearly full board takes one and a full one none. The pool's cost is R65's out-of-play cost, which is
-//! what `cost` in a catalog query reads (an X-cost card reads 0, never 1).
+//! C+ #67 Pear (SPEC §8.7 row 67, R65, R380, R60, R1, R64, R129).
+//! Each Unit is its own `summonRandom`: one pool pick per summon (R60), placed in the leftmost open, unlocked,
+//! unreserved zone (R64), no pick when no zone is open (R129); summoned, so no Cry (R1). The pool (non-token
+//! Common, every set, R380) costs R65's out-of-play cost, which a catalog query's `cost` reads (X-cost reads 0).
 
 use jackioh_engine::effects::summon_random;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-067";
 
-/// §8.7: the printed cost of the Units it summons.
 const UNIT_COST: i32 = 1;
 
 fn pear(radiant: bool) -> Script {
@@ -43,7 +35,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #67 Pear — SPEC §8.7 row 67, BUILD M9 Classic+ row C+ 67.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,8 +45,8 @@ mod tests {
     const PEAR: &str = "classicplus-067";
     const FILLER: &str = "core-005";
     const MENACE: &str = "core-019";
-    const ME_AND_MR_TOKEN: &str = "core-015"; // Me and Mr Token: "Cry: Summon a Rush Token."
-    const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, set face down to fill the backrow
+    const ME_AND_MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const TRAP: &str = "core-085"; // Unlicensed Experimentation: set face down to fill the backrow
 
     use crate::js;
 
@@ -75,8 +66,7 @@ mod tests {
             card["radiant"] = json!(true);
         }
         let field: Vec<Value> = (0..field.unwrap_or(0)).map(|_| json!(MENACE)).collect();
-        // R2248000: a Flying Unit of the pool stands in the backrow when the unit row is full, so a
-        // full board fills the backrow too.
+        // R2248000: a Flying Unit of the pool stands in the backrow when the unit row is full.
         let backrow: Vec<Value> = if field.len() == UNIT_ZONES as usize {
             vec![json!({ "def": TRAP, "faceUp": false }); BACKROW_ZONES as usize]
         } else {
@@ -178,8 +168,8 @@ mod tests {
             assert!(checked);
         }
 
-        /// R3563000: the Units of one play are different cards while the pool lasts (R60's repeats no longer
-        /// stand for a card an effect generates), though each is its own `summonRandom`: they share the run's tally.
+        /// R3563000: one play's Units are different cards while the pool lasts (R60's repeats no longer stand),
+        /// though each is its own `summonRandom`: they share the run's tally.
         #[test]
         fn r3563000_no_seed_summons_the_same_unit_twice_while_the_pool_lasts() {
             crate::register_all();

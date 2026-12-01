@@ -1,41 +1,39 @@
-//! #74 Adaptive UI (SPEC §8.3, R353, R348, §8, §7): the token is a Ghoul Token.
-//! X is a PLAY choice, not a prompt (R81, §10.6), handed to the hook as `ctx.x`; R65 makes an X-cost card
-//! cost exactly X, and R348 (`MIN_CHOSEN_X`) keeps X = 0 out of the hook. Clauses resolve in §8's order: a
-//! draw into a full hand burns (R4) before the board grows. "Heal your hero X" is `{ of: "selfHero" }`,
-//! not the target (R19's license is #47's); §3 gives a hero no maximum. The token is summoned on its base
-//! face on both faces (R349 would double the 3X); R64 places it in the leftmost empty unit zone.
-//! `script_v0_1_0d` keeps the X/X Rush Token for those versions' replays (R767000, R4382001).
+//! #74 Adaptive UI (SPEC §8.3, R353, R348, §8, §7).
+//! X is a PLAY choice (R81, §10.6), `ctx.x`; R65 makes it the cost, R348 (`MIN_CHOSEN_X`) keeps 0 out of
+//! the hook. §8's order: a draw into a full hand burns (R4) before the board grows. "Heal your hero X" is
+//! `{ of: "selfHero" }`, not the target (R19 is #47's; §3: no hero maximum). The token is summoned on its
+//! base face on both faces (R349 would double the 3X), into R64's leftmost zone. `script_v0_1_0d` keeps
+//! the X/X Rush Token for those replays (R767000, R4382001).
 
 use jackioh_engine::effects::{damage, draw, heal, summon};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-074";
 
-/// §7, R353: the token is the catalog's Ghoul Token, named by id.
+/// §7, R353: the catalog's Ghoul Token.
 const GHOUL_TOKEN: &str = "core-t-ghoul";
 
-/// R4382001: the token through v0.1.0d, before the Ghoul Token existed.
+/// R4382001: the token through v0.1.0d.
 const RUSH_TOKEN: &str = "core-t-rush";
 
-/// §8 Conventions: any unit or hero on either side, so a hero is always legal; R90 fizzles it
-/// rather than refusing the play if it somehow has no answer.
+/// §8 Conventions: any unit or hero, so a hero is always legal; R90 fizzles it if there is no answer.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// §10.9: the only read is the declared X; the clamp keeps any clause from going backwards.
+/// §10.9: the only read is the declared X; the clamp stops any clause going backwards.
 fn chosen_x(ctx: &EffectContext<'_>) -> i32 {
     ctx.x.max(0)
 }
 
-/// The multipliers are the declared `damage`, `heal`, `draw` and `ghoul` (R386), tuned on the Radiant
-/// face alone: the base face's bare X is always 1X (R749). `token` is the X/X Unit it summons.
+/// Multipliers are the declared `damage`, `heal`, `draw`, `ghoul` (R386); the base face's bare X is 1X
+/// (R749). `token` is the X/X Unit it summons.
 fn adaptive_ui(token: &'static str) -> Script {
     Script {
         targets: targets(),
         cry: Some(hook(move |ctx| {
             let x = chosen_x(ctx);
-            // R348 keeps a play from choosing X = 0; a run with none makes nothing, and no 0/0 token.
+// R348: no X = 0 run, so no 0/0 token.
             if x == 0 {
                 return vec![];
             }
@@ -60,14 +58,14 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000, R4382001: through v0.1.0d the card summoned an X/X Rush Token; `KEPT_SCRIPTS` keeps it.
+/// R767000, R4382001: `KEPT_SCRIPTS` keeps the X/X Rush Token version (through v0.1.0d).
 pub fn script_v0_1_0d() -> CardScripts {
     let base = adaptive_ui(RUSH_TOKEN);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// #74 — R348. Each hero starts below HERO_HEALTH so the heal shows as a number.
+// #74: each hero starts below HERO_HEALTH so the heal shows.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -87,7 +85,7 @@ mod tests {
 
     use crate::js;
 
-    /// The X values `legal_actions` offers for p1's Adaptive UI, in order (R348).
+/// The X values `legal_actions` offers p1's Adaptive UI (R348).
     fn offered_x(s: &Scenario) -> Vec<i64> {
         let card = s.card("core-074").id.clone();
         let xs: IndexSet<i64> = legal_actions(s.state(), P1)
@@ -135,7 +133,6 @@ mod tests {
             let token = token.expect("a Ghoul Token in lane 1");
             s.expect_stats(&token, json!({ "attack": 2, "health": 2, "maxHealth": 2 }));
             assert_eq!(js(&s.stats(&token).keywords), json!([{ "kind": "Pierce" }]));
-            // R65: an X-cost card being played costs exactly X.
             s.expect_mana(P1, 2);
             s.expect_events(json!(["cardPlayed", "damage", "healed", "drawn", "drawn", "summoned"]));
         }
@@ -153,7 +150,6 @@ mod tests {
 
             s.expect_stats(&shredder, json!({ "health": 6, "maxHealth": 8 }))
                 .expect_health(P1, 22)
-                // "Heal your hero X" is never the chosen target's hero.
                 .expect_health(P2, 30);
         }
 
@@ -236,8 +232,7 @@ mod tests {
             assert_eq!(token.as_ref().map(|card| card.def_id.as_str()), Some("core-t-ghoul"));
             let token = token.expect("a Ghoul Token in lane 1");
             s.expect_stats(&token, json!({ "attack": 6, "health": 6, "maxHealth": 6 }));
-            // The token is summoned by an effect, so it is not itself Radiant (§5.2, R74): the 3X is the
-            // card's multiplier, and R349's fallback does not double it again.
+            // Summoned by an effect, so not Radiant (§5.2, R74): 3X is the multiplier; R349 does not double it.
             assert!(!token.radiant);
             s.expect_mana(P1, 2)
                 .expect_events(json!(["cardPlayed", "damage", "healed", "drawn", "summoned"]));
@@ -291,11 +286,10 @@ mod tests {
                 "p2": { "backrow": ["core-084"], "hand": ["core-005"], "health": 30 },
             }));
             s.play("core-074", json!({ "x": 1, "targets": pick::hero("p2") }));
-            // 2X = 2 to the hero, Armor 2 takes it all.
             s.expect_health(P2, 30);
             let ghoul = s.unit(P1, 1).expect("a Ghoul Token in lane 1");
             assert_eq!(js(&s.stats(&ghoul).keywords), json!([{ "kind": "Pierce" }]));
-            // Back to p1's next turn, where the Ghoul is no longer summoning sick (§4.1).
+            // p1's next turn: the Ghoul is no longer summoning sick (§4.1).
             s.end_turn().end_turn();
             s.attack(&ghoul, "hero");
             s.expect_health(P2, 27);
@@ -304,7 +298,7 @@ mod tests {
 
     #[test]
     fn r386_each_radiant_multiplier_moves_one_step_and_the_base_face_has_none_to_move() {
-        // Radiant at X = 1: 2, 3, 2, 3/3; one Upgrade of each makes 3, 4, 3, 4/4; one Degrade 1, 2, 1, 2/2.
+        // Radiant at X = 1: 2, 3, 2, 3/3; one Upgrade makes 3, 4, 3, 4/4; one Degrade 1, 2, 1, 2/2.
         for (upgrade, damage, healed, drawn, ghoul) in [(true, 3, 4, 3, 4), (false, 1, 2, 1, 2)] {
             let mut s = setup(json!({
                 "seed": "core-074-tuned",
@@ -336,9 +330,8 @@ mod tests {
         }
     }
 
-    /// R767000, R4382001: v0.1.0d folds under the kept script (X/X Rush Token; no Ghoul Token then). Its
-    /// definition declared no number, so the multipliers read the build's (R4382000): 2/2 at X = 2, 3/3
-    /// Radiant at X = 1.
+    /// R767000, R4382001: v0.1.0d folds under the kept script. It declared no number, so the multipliers
+    /// read the build's (R4382000): 2/2 at X = 2, 3/3 Radiant at X = 1.
     #[test]
     fn r4382001_a_game_on_v0_1_0d_summons_an_x_x_rush_token() {
         use super::{GHOUL_TOKEN, ID, RUSH_TOKEN};

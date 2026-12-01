@@ -1,9 +1,5 @@
-//! C+ #60 Doctors Orders (SPEC §8.7 row 60). (2) Field Spell, Rare.
-//!   Base:    "Activate: Add {apples|All Purpose Apple|All Purpose Apples} to your hand." — 1
-//!            (balance patch 1: the Cry and the start-of-turn trigger became one Activate)
-//!   Radiant: "Activate: Add {apples|Radiant All Purpose Apple|…} to your hand."
-//!   Engine:  "A Field Spell (R421). The Apple is C+ #59, named, so no pool; the hand cap burns it
-//!            (§2.4). No Fruit tag. Tunes: apples 1 ↑."
+//! C+ #60 Doctors Orders (SPEC §8.7 row 60, R421, §2.4).
+//! A Field Spell (R421); the Apple is named, so no pool; the hand cap burns it (§2.4).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -41,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #60 Doctors Orders — SPEC §8.7 row 60, BUILD M9 Classic+ row C+ 60.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -53,8 +48,7 @@ mod tests {
 
     use crate::scenario;
 
-    /// The Apples that reached a hand in the last step (a draw reports `addedToHand` too), as
-    /// `(instanceId, defId)`.
+    /// The Apples that reached a hand in the last step, as `(instanceId, defId)`.
     fn added(s: &Scenario, player: PlayerId) -> Vec<(String, String)> {
         s.last_events()
             .iter()

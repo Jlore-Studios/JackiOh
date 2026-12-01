@@ -1,25 +1,17 @@
-//! C+ #52 Jlockeed's Permanent Defense Contract (SPEC §8.7 row 52). (2) Spell, Jlockeed, Epic.
-//!   Base:    "For the rest of the game: At the start of your turn, add {cards|random Jlockeed card|…}
-//!            to your hand." — cards 1
-//!   Radiant: "… add {cards|random Radiant Jlockeed card|…} to your hand. Each costs ({discount}) less."
-//!            — cards 1, discount 1
-//!   Engine:  "A player effect for the rest of the game (§10.1): a `never`-expiry player modifier on the
-//!            caster that acts at their start of turn, among the start-of-turn triggers (R62). The pool
-//!            is the non-token `Jlockeed` cards of every set that ships (R380) but this one (R387),
-//!            `query::jlockeed_cards` (spec/CARDS.md lists them, #3804)."
-//!
-//! `forRestOfGame` (B5 E28, R458) re-enters `delayed` at each of the caster's turn starts with no `self`
-//! (R127), so the numbers are read through `param` as the Spell resolves and carried in the entry's
-//! data (R594); the pool leaves this card out by the def id the re-entry carries. The price lands only on
-//! a card that reached the hand (§2.4, R4). The badge is the face as the catalog the game runs under
-//! prints it (`def_of`), so a replay of an older version badges it in that version's words (R767000).
+//! C+ #52 Jlockeed's Permanent Defense Contract (SPEC §8.7 row 52, §10.1, §2.4).
+//! A `never`-expiry player modifier on the caster acting at their start of turn (R62). `forRestOfGame` (B5
+//! E28, R458) re-enters `delayed` at each turn start with no `self` (R127), so the numbers are read through
+//! `param` as the Spell resolves and carried in the entry's data (R594). The pool is the non-token Jlockeed
+//! cards of every shipped set (R380) but this one, left out by the def id the entry carries (R387),
+//! `query::jlockeed_cards`. The price lands only on a card that reached the hand (§2.4, R4). The badge is the
+//! face as the running catalog prints it (`def_of`), so a replay badges in that version's words (R767000).
 
 use jackioh_engine::effects::{add_random_from_catalog, for_rest_of_game};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-052";
 
-/// §10.6's data is JSON: a number carried in the entry, or the printed value when it is missing.
+/// §10.6's data is JSON: a number carried in the entry, or the printed value when missing.
 fn carried(ctx: &EffectContext<'_>, key: &str) -> i32 {
     match ctx.data.get(key).and_then(Value::as_i64) {
         Some(value) => value as i32,
@@ -61,18 +53,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #52 Jlockeed's Permanent Defense Contract — SPEC §8.7 row 52, BUILD M9 Classic+ row C+ 52 (R97).
+// C+ #52 Jlockeed's Permanent Defense Contract (SPEC §8.7 row 52, R97).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     const CONTRACT: &str = "classicplus-052";
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
+    const NETHER: &str = "core-088"; // Twisting Nether
     const FILLER: &str = "core-005";
-    /// The non-token Jlockeed cards of every set but this one, sorted: Core #13, #14, C #4, C+ #48, #51,
-    /// Meditative #87 and #97 (§8.8), Meditative+ #4 (§8.9, #1187), Stinkyscape #124 to #130 (#1884),
-    /// Stinkyscape+ #21 and #26 (#3573), Training Grounds #45 and #48 (#2204) and Felinors vs Humans #17
-    /// and #80 (#5222).
+    /// The non-token Jlockeed cards of every set but this one, sorted (§8.8, §8.9).
     const POOL: [&str; 21] = [
         "classic-004",
         "classicplus-048",
@@ -126,7 +115,6 @@ mod tests {
         }
     }
 
-    /// The instance id an `addedToHand` or `burned` event names.
     fn instance_of(event: &GameEvent) -> String {
         match event {
             GameEvent::AddedToHand { instance_id, .. } | GameEvent::Burned { instance_id, .. } => instance_id.clone(),
@@ -134,7 +122,6 @@ mod tests {
         }
     }
 
-    /// The Jlockeed cards p1's turn start added in the last step (before the turn's draw).
     fn delivered(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()
             .iter()

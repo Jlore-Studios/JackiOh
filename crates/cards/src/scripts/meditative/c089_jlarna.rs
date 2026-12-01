@@ -1,22 +1,8 @@
-//! M #89 Jlarna (SPEC §8.8 row 89). (3) Field Spell, Rare ((4) until issue #3951).
-//!
-//! Base:    "Aura: Credit line {credit}: spend up to {credit} mana you don't have. Repay it as
-//!          Overload over your next {instalments|turn|turns}.\nEnd of turn: Tribute this if
-//!          you didn't use it this turn."
-//! Radiant: the Aura line alone.
-//! Engine:  "The Aura, a credit line paid in 4 (MD-E13, rewritten): while Jlarna acts on its
-//!          controller's field, any mana they spend may go past what they have (R1223) — current mana
-//!          first, the shortfall borrowed, never owing more than 4 at once; one turn's debt is split
-//!          into 4 instalments as evenly as possible, larger first; one falls due at each of the next
-//!          four refreshes, taken off what the refresh gives (R1224); a short refresh forgives the
-//!          rest; the debt outlives Jlarna; several Jlarnas share one line. The base face is Tributed
-//!          at the end of a turn its controller borrowed nothing on — the turn it is played included
-//!          (R1225). Tunes: credit 4 ↑; instalments 4 ↑."
-//!
-//! The Aura is the engine's credit line (`creditLine`, `creditInstalments`), read through the
-//! declared numbers (R386); the lapsing face carries `creditLapses`. The end-of-turn Tribute is the
-//! card's own hook, the way #54 Money Machine and #60 Eschews read theirs: a Sacrifice of itself
-//! when the turn's log records no borrowing.
+//! M #89 Jlarna (SPEC §8.8 row 89, R386, R1223, R1224, R1225).
+//! The Aura is the engine's credit line (`creditLine`, `creditInstalments`; spend past what you hold,
+//! R1223; instalments off each refresh, R1224), read through the declared numbers (R386); the lapsing
+//! face carries `creditLapses`. The end-of-turn Tribute is the card's own hook, as #54 and #60 read
+//! theirs: a Sacrifice of itself when the turn's log records no borrowing (R1225).
 
 use jackioh_engine::prelude::*;
 
@@ -74,7 +60,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #89 Jlarna — SPEC §8.8 row 89, BUILD M10 row M 89.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -128,7 +113,6 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
                 }));
                 s.play(ID, json!({ "zone": 1 }));
-                // Jlarna cost 3 of 3 ((4) until issue #3951); a (1) vanilla borrows 1 of the line.
                 s.play(VANILLA, json!({ "zone": 1 }));
                 assert_eq!(s.state().players.p1.turn_log.mana_borrowed, Some(1));
                 s.end_turn();
@@ -142,7 +126,6 @@ mod tests {
                     "p1": { "hand": [{ "def": ID }, FILLER], "library": [FILLER, FILLER], "mana": 2 },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
                 }));
-                // (3) with 2 mana and no line yet: refused, and the listing hides it.
                 s.expect_refused(|s| s.play(ID, json!({ "zone": 1 })));
                 let id = s.card(ID).id.clone();
                 assert!(
@@ -166,8 +149,8 @@ mod tests {
             #[test]
             fn r1225_no_check_on_the_opponents_turn() {
                 let mut s = fielded("jlarna-foe", false);
-                // Borrow on p1's turn, so its end of turn keeps Jlarna; p2's end of turn is no
-                // check either, and Jlarna is still standing on p1's next turn.
+                // Borrow on p1's turn, so its end of turn keeps Jlarna; p2's is no check, and Jlarna
+                // still stands on p1's next turn.
                 s.play(VANILLA, json!({ "zone": 1 }));
                 s.end_turn();
                 s.expect_in_zone(ID, "field");
@@ -187,7 +170,6 @@ mod tests {
                 assert_eq!(credit_available(s.state(), P1), 0);
                 s.end_turn();
                 s.expect_in_zone(ID, "field");
-                // ...nothing more can be borrowed while the full 4 is owed...
                 assert_eq!(spendable_mana(s.state(), P1), s.state().players.p1.mana.current);
                 s.end_turn();
                 // ...and the instalment p1's refresh takes frees 1 of the limit again. Unused, the
@@ -206,7 +188,6 @@ mod tests {
                 }
                 assert_eq!(s.state().players.p1.mana.current, 0);
                 assert_eq!(owed_mana_of(s.state(), P1), 4);
-                // Hit Job (3) would owe 7: refused.
                 s.expect_refused(|s| s.play(FILLER, json!({})));
             }
 
@@ -257,12 +238,10 @@ mod tests {
                 }
                 s.end_turn();
                 s.end_turn();
-                // p1 borrows nothing this turn: Jlarna is Tributed at its end.
                 s.end_turn();
                 s.expect_in_zone(ID, "graveyard");
                 assert_eq!(owed_mana_of(s.state(), P1), 3);
                 s.end_turn();
-                // With no lender left, the next refresh still takes its instalment.
                 let mana = s.state().players.p1.mana;
                 assert_eq!(mana.current, mana.max - 1);
                 assert_eq!(owed_mana_of(s.state(), P1), 2);
@@ -318,7 +297,6 @@ mod tests {
                 s.end_turn();
                 s.expect_in_zone(ID, "field");
                 s.end_turn();
-                // Its credit line still lends: p1's next turn, with no mana left, borrows 1.
                 s.state_mut().players.p1.mana.current = 0;
                 s.play(VANILLA, json!({ "zone": 1 }));
                 assert_eq!(s.state().players.p1.owed_instalments, Some(vec![1]));

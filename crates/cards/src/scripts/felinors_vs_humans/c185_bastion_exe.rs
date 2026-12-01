@@ -1,28 +1,13 @@
-//! SPEC §8.14 FvH #185 Plagiarized: Bastion.exe, a frozen copy of IA #227 Bastion.exe (R2195003, FV4), a card
-//! of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Bastion.exe`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #227: none. The IA file's notes, as they stood:
-//!
-//! IA #227 Bastion.exe (SPEC §8.13 row 227), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Taunt, Armor 5. Aura: Your hero is immune to damage."
-//!   Radiant: "Taunt, Armor 10. Aura: Your hero is immune to damage."
-//!
-//! Taunt and Armor are catalog data. The aura is a hero guard with a cap of 0: every damage
-//! instance on its controller's hero is capped to nothing while it stands (R4594007). Fatigue goes
-//! through `deal_damage`, so the cap stops it; lose-health and Set health are not damage and land.
-//! The guard follows control: a stolen Bastion guards its new controller's hero.
-//!
-//! Engine: `heroGuard` (R4594007). Built by C10 (#4594).
+//! SPEC §8.14 FvH #185 Plagiarized: Bastion.exe, a frozen copy of IA #227 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! The aura is a hero guard with a cap of 0 (`heroGuard`, R4594007): every damage instance on its
+//! controller's hero is capped to nothing. Fatigue goes through `deal_damage`, so the cap stops it;
+//! lose-health and Set health are not damage and land. A stolen Bastion guards its new controller's hero.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-185";
 
-/// The guard's cap: no damage instance on its controller's hero gets through.
 const IMMUNE_CAP: i32 = 0;
 
 fn bastion() -> Script {
@@ -41,8 +26,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #185 Plagiarized: Bastion.exe — SPEC §8.14 row 185; IA #227's tests (SPEC §8.13 row 227, R4594007), on
-// this card.
+// IA #227's tests (R4594007), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

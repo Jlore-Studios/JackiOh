@@ -1,13 +1,7 @@
-//! IA #234 Degenerate Output (SPEC §8.13 row 234), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Transform every enemy Unit into a random Unit whose Cost is ({step}) lower." (1)
-//!   Radiant: "Transform every enemy Unit into a random Unit whose Cost is ({step}) lower." (2)
-//!
-//! Each enemy Unit a Spell may reach is transformed, in lane order, into a random Unit costing its
-//! printed cost minus the declared `step` — drawn from the shipped sets' Units (R380) — keeping
-//! its face (R4577006). Below (0) is no pool, so the Unit stays (R61, R129, R4594012).
-//!
-//! Engine: `transformRandom` (R4594012). Built by C10 (#4594).
+//! IA #234 Degenerate Output (SPEC §8.13 row 234, R4577000, R380, R4577006, R61, R129, R4594012).
+//! Each enemy Unit a Spell may reach is transformed, in lane order, into a random Unit at its
+//! printed cost minus `step`, from the shipped sets' Units (R380), keeping its face (R4577006).
+//! Below (0) is no pool, so the Unit stays (R61, R129, R4594012).
 
 use jackioh_engine::prelude::*;
 
@@ -23,7 +17,6 @@ fn degenerate() -> Script {
                 .into_iter()
                 .filter(|card| !spell_cannot_reach(&*ctx.state, source.as_ref(), card))
                 .filter_map(|card| {
-                    // The played card's printed cost minus the step; below (0) is no pool.
                     let printed = query_cost(def_of(Some(&*ctx.state), &card.def_id));
                     let cost = printed - step;
                     if cost < 0 {

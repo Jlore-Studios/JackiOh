@@ -1,11 +1,10 @@
 //! C #50 Voidwalker (SPEC §8.6 row 50; §6.2 Replacement; R11, R135, R398, R4207000).
 //! The aura is a replacement at "would go to a graveyard" while Voidwalker is on the field, whatever
-//! sends the card there; the Cry exiles each card on its own (R135). The Radiant face judges by owner,
-//! read once a card from the field or a play is the card of the player whose graveyard it is headed
-//! for (R2618000), so a stolen Unit dying on your side is yours and not exiled. Its own card reaches
-//! the graveyard when it dies: its aura left with it (R398). Unit tokens still cease to exist (R11). A
-//! card dying under the aura has still died: Death fires, Reborn returns it from exile, `destroyed`
-//! reports it (R4207000); any other move fires nothing.
+//! sends the card there; the Cry exiles each card on its own (R135). The Radiant face judges by owner
+//! (R2618000): a stolen Unit dying on your side is yours, not exiled. Its own card reaches the
+//! graveyard: its aura left with it (R398). Unit tokens still cease to exist (R11). A card dying under
+//! the aura has still died: Death fires, Reborn returns it from exile, `destroyed` reports it
+//! (R4207000); any other move fires nothing.
 
 use jackioh_engine::effects::exile_matching;
 use jackioh_engine::prelude::*;
@@ -51,7 +50,6 @@ pub fn script() -> CardScripts {
 }
 
 // R11, R398, R4207000: the aura takes a death, a discard, a resolved Spell, a fired trap and a burn.
-// Radiant judges by owner: a stolen Unit of theirs dying on your side is exiled.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -89,8 +87,8 @@ mod tests {
         want.iter().all(|id| have.iter().any(|card| card == id))
     }
 
-    /// R4207000: the base stats each Shrinking Felinor on `player`'s unit row was summoned with, lane 1
-    /// up (`None` for a printed one), so a fired Death shows as the next, smaller one.
+    /// R4207000: the base stats each Shrinking Felinor on `player`'s row was summoned with, lane 1 up
+    /// (`None` for a printed one), so a fired Death shows as the next, smaller one.
     fn felinors(s: &Scenario, player: PlayerId) -> Vec<Option<(i32, i32)>> {
         (1..=5)
             .filter_map(|lane| s.unit(player, lane))
@@ -232,7 +230,7 @@ mod tests {
                         .count()
                 };
                 s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": defender.id }] }));
-                // It died: its Radiant Death summoned a base copy, and Reborn took it back out of exile.
+                // Its Radiant Death summoned a base copy, and Reborn took it back out of exile.
                 assert_eq!(s.unit(P2, 1).map(|unit| unit.id), Some(defender.id.clone()));
                 s.expect_in_zone(&defender, "field");
                 assert_eq!(copies(&s), 1);
@@ -400,7 +398,7 @@ mod tests {
                 s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
                 s.expect_in_zone(&vanilla, "graveyard");
                 assert!(s.pile(P2, "exile").is_empty());
-                // The Vanilla dies before Hit Job lands (§4.5's check comes before §10.5 step 7, R59).
+                // The Vanilla dies before Hit Job lands (§4.5's check precedes §10.5 step 7, R59).
                 assert_eq!(def_ids(&s.pile(P1, "graveyard")), vec![MIND_CONTROL, VANILLA, HIT_JOB]);
                 assert_eq!(s.card(&vanilla).owner, P1);
             }
@@ -416,7 +414,7 @@ mod tests {
                 s.play(MIND_CONTROL, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
                 assert_eq!(s.card(&vanilla).controller, P2);
                 s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
-                // It was headed for p2's graveyard as p2's card, so the aura exiles it, into p2's exile.
+                // Headed for p2's graveyard as p2's card, so the aura exiles it into p2's exile.
                 s.expect_in_zone(&vanilla, "exile");
                 let mut exiled = def_ids(&s.pile(P2, "exile"));
                 exiled.sort();

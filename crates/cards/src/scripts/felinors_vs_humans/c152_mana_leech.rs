@@ -1,30 +1,18 @@
-//! SPEC §8.14 FvH #152 Plagiarized: Mana Leech, a copy of IA #135 Mana Leech (R2195003, FV4), a card of the
-//! Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Mana Leech`, tagged Plagiarized only, and a token it makes stays the IA token. Its changes
-//! from IA #135: it costs (3), from (2); and since issue #5382 (R5382002) the crystals it steals come to its
-//! controller empty, `steal_some_empty_mana_crystals`: their max mana grows and their mana this turn does not
-//! (through v0.7.0 they came filled, `script_before_5382`, R767000). The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #135 Mana Leech ((2) Unit, Rare, 2/4 → 4/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Steal one of your opponent's mana crystals."
-//!   Radiant: "Cry: Steal two of your opponent's mana crystals."
-//!
-//! `stealSomeManaCrystals` (R4590002): N crystals counted from the capped maximum — the victim's
-//! own first, then crystals they had stolen — held past the cap by the thief.
+//! SPEC §8.14 FvH #152 Plagiarized: Mana Leech (R2195003, R4577000, R5382002, R767000, R4590002).
+//! A copy of IA #135 as of the set's founding (FV4), not a re-export. Changes: it costs (3), from (2); and the
+//! crystals it steals come to its controller empty (`steal_some_empty_mana_crystals`, R5382002): max mana grows,
+//! mana this turn does not. `stealSomeManaCrystals` (R4590002): N crystals counted from the capped maximum, the
+//! victim's own first, then ones they had stolen, held past the cap by the thief.
 
 use jackioh_engine::effects::{steal_some_empty_mana_crystals, steal_some_mana_crystals};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-152";
 
-/// "Steal one" (base) or "two" (Radiant) of the opponent's mana crystals.
 const CRYSTALS: i32 = 1;
 const RADIANT_CRYSTALS: i32 = 2;
 
-/// One face: `crystals` stolen, `empty` since issue #5382 (R5382002), filled through v0.7.0.
+/// One face: `crystals` stolen, `empty` (R5382002) or filled (through v0.7.0).
 fn leech(crystals: i32, empty: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -42,8 +30,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, whose stolen crystals came filled (issue #5382). `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: the scripts through v0.7.0, whose stolen crystals came filled. `KEPT_SCRIPTS` folds those replays.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: leech(CRYSTALS, false),
@@ -51,8 +38,7 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// FvH #152 Plagiarized: Mana Leech — SPEC §8.14 row 152; IA #135's tests (SPEC §8.13 row 135, R4590002), on
-// this card.
+// FvH #152 — SPEC §8.14 row 152; IA #135's tests (SPEC §8.13 row 135, R4590002), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -76,7 +62,7 @@ mod tests {
     }
 
     /// R5382002: the thief's max mana grows by the crystals stolen, its mana this turn only by what the play
-    /// spent; through v0.7.0 (`script_before_5382`) the crystals came filled.
+    /// spent (`script_before_5382` filled them).
     #[test]
     fn r5382002_the_stolen_crystals_come_empty() {
         for (radiant, stolen) in [(false, 1), (true, 2)] {
@@ -89,7 +75,7 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for v0.7.0 and before filled the stolen crystals.
+    /// R767000: the kept script (v0.7.0 and before) filled the stolen crystals.
     #[test]
     fn r767000_the_kept_script_fills_the_stolen_crystals() {
         crate::under_kept(ID, super::script_before_5382(), || {

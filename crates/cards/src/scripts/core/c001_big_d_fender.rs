@@ -1,12 +1,12 @@
 //! SPEC §8.1 #1 Big D-fender.
-//! An aura keyed on `position == DEF` (§10.4 layer 5); the Radiant face changes only its number (§8). 0
-//! attack, so R7 stops it attacking. Armor sums across sources: the aura's on top of Defense Position's (§4.1).
+//! An aura on `position == DEF` (§10.4 layer 5); armor sums with Defense Position's (§4.1). 0 attack, so
+//! R7 stops it attacking (§8).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-001";
 
-/// Read off the instance on every read, never stored; n is the declared `armor` (R386).
+/// Read off the instance on every read, never stored (R386).
 fn defense_armor_aura() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
         let n = param(&args, "armor");
@@ -32,12 +32,12 @@ pub fn script() -> CardScripts {
         aura: Some(defense_armor_aura()),
         ..Script::default()
     };
-    // The same aura: the Radiant face declares its own `armor`.
+    // Same script: the Radiant face declares its own `armor`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Armor shows only in damage (§4.4 step 2): #25 (Armor 7) attacks #19 (Taunt, §4.2 step 3).
+// Armor shows only in damage (§4.4 step 2): #25 attacks #19 (Taunt, §4.2 step 3).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -118,7 +118,6 @@ mod tests {
                     crate::degrade_number(&mut s, "core-001", "armor")
                 };
                 assert_eq!(moved, armor);
-                // 7 attack − (1 Defense Position + `armor`).
                 s.attack("core-025", "core-019").expect_stats("core-019", json!({ "health": health }));
             }
         }

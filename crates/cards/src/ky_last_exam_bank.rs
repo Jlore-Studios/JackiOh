@@ -1,18 +1,15 @@
 //! Stinkyscape #4.2 KY's Last Exam's bank of impossible problems (SPEC §8.10 row S 4.2, R420, R465,
-//! R1870002). Card data shipped with catalog; changing a problem is a patch.
-//! "Solve an impossible problem": four open options; match RNG draws the answer and letters order (R465).
+//! R1870002). Changing a problem is a patch. Four options; the match RNG draws the answer and the
+//! letters' order (R465).
 
-/// How many options each problem offers.
 pub const KY_LAST_EXAM_OPTIONS: usize = 4;
 
-/// One impossible problem: its id, its statement and its four different options.
 pub struct ImpossibleProblem {
     pub id: &'static str,
     pub statement: &'static str,
     pub options: [&'static str; KY_LAST_EXAM_OPTIONS],
 }
 
-/// The bank, in the order a draw reads it.
 pub const KY_LAST_EXAM_BANK: &[ImpossibleProblem] = &[
     ImpossibleProblem {
         id: "x1",

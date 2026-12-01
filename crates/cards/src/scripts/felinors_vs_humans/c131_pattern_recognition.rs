@@ -1,16 +1,5 @@
-//! SPEC §8.14 FvH #131 Plagiarized: Pattern Recognition, a frozen copy of IA #184 Pattern Recognition
-//! (R2195003, FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Pattern Recognition`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #184: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #184 Pattern Recognition ((1) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Look at the top three cards of your opponent's deck. Add a copy of one to your hand and exile another."
-//!   Radiant: "Look at the top three cards of your opponent's deck. Add copies of two to your hand and exile another."
-//!
-//! Built by C8 (#4592). R4592000, R4592004.
+//! SPEC §8.14 FvH #131 Plagiarized: Pattern Recognition (R2195003, R4577000, R4592000, R4592004).
+//! A copy of IA #184 as of the set's founding (FV4), not a re-export; no change.
 
 use jackioh_engine::effects::{
     ChoosePickArgs, ExileArgs, PileSpec, PileZone, add_to_hand, choose_pick, exile,
@@ -19,8 +8,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-131";
 
-/// The card's name, which its prompts lead with (FV4: `Plagiarized: <IA name>`; IA #184's read
-/// "Pattern Recognition: …").
+/// FV4: `Plagiarized: <IA name>`, which its prompts lead with.
 const NAME: &str = "Plagiarized: Pattern Recognition";
 
 const STEP_COPY: &str = "pattern-copy";
@@ -105,7 +93,7 @@ fn pattern_recognition(radiant: bool) -> Script {
                     effects.push(add_to_hand(json_as(json!({ "copyOf": id }))));
                 }
 
-                // If 3 were available, exile the remaining one without prompting
+                // With 3 available, exile the remaining one unprompted
                 let top3: Vec<String> = zone_cards(&*ctx.state, opp, OffFieldZone::Library)
                     .iter()
                     .take(3)
@@ -150,8 +138,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #131 Plagiarized: Pattern Recognition — SPEC §8.14 row 131; IA #184's tests (SPEC §8.13 row 184), on
-// this card.
+// FvH #131 — SPEC §8.14 row 131; IA #184's tests (SPEC §8.13 row 184), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -191,7 +178,6 @@ mod tests {
             let pick1 = first_option(&s); // pick CARD_A
             s.answer(json!(pick1));
 
-            // Second prompt to exile another
             assert!(s.state().pending.is_some());
             let options: Vec<String> = s.state().pending.as_ref().unwrap().options.iter().map(|o| match &o.selection {
                 Selection::Instance { instance_id } => instance_id.clone(),
@@ -212,7 +198,6 @@ mod tests {
             assert!(s.state().pending.is_some());
             let pick1 = first_option(&s);
             s.answer(json!(pick1));
-            // Second prompt should not open
             assert!(s.state().pending.is_none());
             assert_eq!(s.hand(P1).len(), 2);
             assert_eq!(s.state().players[P2].exile.len(), 0);
