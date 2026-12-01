@@ -22756,6 +22756,8 @@
       }
     },
     "5612": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-01T08:40:53Z",
@@ -22769,8 +22771,11 @@
         "trail": "ld.rs crates/cards/tests/cross/mod.rs | head; ls crates/cards/tests/\", \"description\": \"See how cards and shared crates r\u2026\n- Bash: {\"command\": \"grep -n 'card-text.yaml\\\\|voice' crates/cards/tests/cross/flavour.rs crates/cards/tests/cross/chinese.rs crates/cards/tests/cross/mod.rs | head -10; grep -rn 'voice-text.json\\\\|card-audi\u2026\n- Bash: {\"command\": \"grep -rln 'names::' crates/tools/tests/ crates/tools/src/ | head -5; grep -n 'card-audio' crates/tools/src/names.rs | head -5\", \"description\": \"Check names.rs usage in tests\"}\n- Bash: {\"command\": \"grep -n '\\\"names\\\"' -A6 crates/tools/src/main.rs | head -12; grep -n 'check' crates/tools/src/names.rs | head -5\", \"description\": \"Check names subcommand options\"}\n- Bash: {\"command\": \"cargo jackioh names --check 2>&1 | tail -3; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"description\": \"Run names check\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd apps/web/src/audio && node -e 'const z=require(\\\"zlib\\\"),fs=require(\\\"fs\\\");let t=0;for(const f of [\\\"card-audio.json5\\\",\\\"voice-text.json\\\",\\\"voice-manifest.json\\\"]){const n=z.gzipSy\u2026\n- Bash: {\"command\": \"node -e 'const m=require(\\\"./apps/web/src/audio/voice-manifest.json\\\");const e=m.entries??m.files??m;let n=0,b=0;for(const v of Object.values(e)){if(v&&typeof v.bytes===\\\"number\\\"){n++;b\u2026\n- Bash: {\"command\": \"echo \\\"- build 1: eslint, typecheck, catalog, patches, names --check ok; classify (head = a dangling commit of the tree) says App, --claims exit 0, no fragment. Running the harness's web\u2026\n- Bash: {\"command\": \"cat > /tmp/s5198/table-md.mjs <<'EOF'\\nimport fs from \\\"node:fs\\\";\\nconst cat = JSON.parse(fs.readFileSync(\\\"crates/cards/catalog.json\\\", \\\"utf8\\\"));\\nconst arr = Array.isArray(cat) ? ca\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold=\\\"Build pass 1 (opus, 2026-12-01): starting. Nothing built yet; the plan above is the work.\\\"\\nnew=\\\"\\\"\\\"Build pass 1 (opus, 2\u2026\n- Bash: {\"command\": \"sed -n '/\\\"stinkyscapeplus-055\\\"/,/^ },/p;/\\\"stinkyscapeplus-072\\\"/,/^ },/p;/\\\"stinkyscapeplus-090\\\"/,/^ },/p' apps/web/src/audio/card-audio.json5; sed -n '/^stinkyscapeplus-072:/,/^ zh:\u2026\n- Bash: {\"command\": \"sleep 240; tail -c 1500 /tmp/claude-1001/-home-runner-work--temp-work-item-5198/2a7f687e-fb3b-4de8-b3de-729d3bbdf9e9/tasks/b0lk7rx8u.output\", \"description\": \"Wait and check background we\u2026\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -c 1500 /tmp/claude-1001/-home-runner-work--temp-work-item-5198/2a7f687e-fb3b-4de8-b3de-729d3bbdf9e9/tasks/b0lk7rx8u.output. To wait for a conditi\u2026\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-5198/2a7f687e-fb3b-4de8-b3de-729d3bbdf9e9/tasks/b0lk7rx8u.output\"}\n- said: I'll wait for the background run to finish before writing the report.\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5198/2a7f687e-fb3b-4de8-b3de-729d3bbdf9e9/tasks/b0lk7rx8u.output ]; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5198/2a7f687e-fb3b-4de8-b3de-729d3bbdf9e9/tasks/b0lk7rx8u.output; ps aux | grep -c '[v]itest'\", \"description\": \"Check web test prog\u2026\n- Bash: {\"command\": \"until ! pgrep -f 'vitest run --project web --changed HEAD' >/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5198/2a7f687e-fb3b-4de8-b3de-729d3bbdf9e9\u2026\n- Bash: {\"command\": \"pkill -f 'until ! pgrep' ; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5198/2a7f687e-fb3b-4de8-b3de-729d3bbdf9e9/tasks/b0lk7rx8u.output | tail -5; timeout 600 pnpm exec vitest\u2026\n- tool error: Exit code 144\n- Bash: {\"command\": \"timeout 600 pnpm exec vitest list --filesOnly --project web --changed HEAD --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>/dev/nul\u2026\n- Bash: {\"command\": \"grep -rlE 'card-audio|voice-text|CENSUS_|soundTables' apps/web/src --include=*.test.ts --include=*.test.tsx | grep -v '^apps/web/src/audio/' | head -20\", \"description\": \"Find non-audio t\u2026\n- Bash: {\"command\": \"timeout 1500 pnpm exec vitest run --project web apps/web/src/cards/inspect/CardDetail.test.tsx apps/web/src/cards/fullscreen.test.tsx apps/web/src/emotes apps/web/src/duos/DuosBoard.test\u2026\n- Bash: {\"command\": \"echo \\\"- build 1: the harness-style --changed run selects 426 files (constants.ts is imported widely); my first try at it hit my own 900 s timeout (exit 143), not a test failure. Running\u2026\n- Bash: {\"command\": \"until grep -qE '^exit [0-9]+' /tmp/claude-1001/-home-runner-work--temp-work-item-5198/2a7f687e-fb3b-4de8-b3de-729d3bbdf9e9/tasks/bmea0tfsm.output 2>/dev/null; do sleep 10; done; cat /tmp\u2026\n- Bash: {\"command\": \"tail -5 /tmp/s5198/table.md; grep -c '^| [0-9]' /tmp/s5198/table.md\", \"description\": \"Check generated table tail\"}\n- Bash: {\"command\": \"until grep -qE '^exit [0-9]+' /tmp/claude-1001/-home-runner-work--temp-work-item-5198/2a7f687e-fb3b-4de8-b3de-729d3bbdf9e9/tasks/bmea0tfsm.output 2>/dev/null; do sleep 10; done; cat /tmp\u2026\n- Bash: {\"command\": \"timeout 500 pnpm exec vitest run --project web apps/web/src/fx/cards/classicplus.test.ts 2>&1 | grep -E 'Test Files|Tests |FAIL' | head -5; git status --short; ls apps/web/src/wasm/pkg >\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -1; cargo fmt --check && echo fmt-ok\", \"description\": \"Re-run spec check and fmt check\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold=\\\"- Left: the report (table at /tmp/s5198/table.md, regenerate with /tmp/s5198/table-md.mjs if lost).\\\"\\nnew=\\\"- Also green: t\u2026\n- Bash: {\"command\": \"cat /tmp/s5198/table.md\", \"description\": \"Print the deliverable table\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: more card sounds for Stinkyscape+ #1\u2013#90: trigger lines and effects\"} --> ## Summary The 99 entries from `stinkyscapeplus-001` to `-090`, with their 9 tokens, now have 329 new sounds, 124 of them voice lines. Each sound is on a hook the card's current s\u2026"
       },
       "issue": 5198,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T10:30:39Z",
         "from_run": "46609173164",
         "gates": [
           {
@@ -22862,7 +22867,11 @@
         "source": "build",
         "until": "2026-12-01T10:59:28Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-01T10:29:28Z",
+      "run_id": "pending:8e5bd124-1796121001",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22881,6 +22890,9 @@
         "provider": "claude-3",
         "run": "46609173164"
       },
+      "started_at": "2026-12-01T10:30:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22894,9 +22906,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T10:20:05Z",
+    "at": "2026-12-01T10:30:39Z",
     "url": "",
-    "what": "suggestions (tests) on claude-7"
+    "what": "review #5612 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-01T10:16:42Z",
