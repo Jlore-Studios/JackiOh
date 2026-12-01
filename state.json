@@ -24055,6 +24055,8 @@
       "verdict_rounds": 0
     },
     "5635": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T18:44:22Z",
@@ -24068,8 +24070,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a daily game already lost on time no longer counts toward the 20-game cap\"} -->\n- ## What changed\n- A player at the 20-game daily cap with one game already lost on time was refused `daily_full` for up to an hour, until the sweep or the daily list settled it. Now the cap check settles first:\n- - [games.rs](/home/agent-muse/actions-runner/_work/_temp/work/item-5634/crates/server/src/daily/games.rs) \u2014 new `settle_overdue` helper (the settle loop extracted from `running_after_settling`, using R3727000's `load` + `settle` path; a per-game failure is logged as `daily.settle_failed` and the ga\u2026\n- - [invites.rs](/home/agent-muse/actions-runner/_work/_temp/work/item-5634/crates/server/src/daily/invites.rs) \u2014 `has_room` counts as before; only when the count reaches `DAILY_MAX_ACTIVE_GAMES` does it call `settle_overdue` and count again. Callers below the cap pay nothing extra. `has_room_locked`\u2026\n- - [daily.rs](/home/agent-muse/actions-runner/_work/_temp/work/item-5634/crates/server/tests/api/daily.rs) \u2014 new `r3727004_a_game_lost_on_time_no_longer_counts_toward_the_daily_cap`, looping challenge / accept / waiting seek / pairing seek at 20 games with one past its deadline: each answers 201, th\u2026\n- - [9.13-daily-games.md](/home/agent-muse/actions-runner/_work/_temp/work/item-5634/spec/09-architecture/9.13-daily-games.md) \u2014 one clause in \"Many games at once\". No new ruling: R3727000 and R3727004 already decide this.\n- ## How it was tested\n- - `cargo test -p jackioh-server --test server r3727004` \u2014 3 passed (new test plus both existing `r3727004_` tests, unchanged).\n- - `cargo test -p jackioh-server --test server daily` \u2014 84 passed, 0 failed.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean. `cargo fmt --check` \u2014 clean. `cargo jackioh spec check` \u2014 ok (2984 rulings, 7095 proofs).\n- - The new test fails on base `71ea7416` (verified in a throwaway worktree, since removed): `left: 409, right: 201` with `daily_full`, failing at the first 201 assert as the plan predicts.\n- ## Decisions\n- - `has_room`'s signature changed from `app: &App` to `app: &Arc<App>` (departure from the plan's \"keep signature\"): `load`/`settle` require `&Arc<App>`, so the plan as written could not compile. All three call sites already pass `&Arc<App>`, so they are byte-identical.\n- - Rejected per the issue: filtering overdue games out of the SQL count (starts a new game while the finished one is unsettled and its opponent untold; duplicates the deadline rule in both stores). A settle that fails is logged and the game still counts, so the request is refused `daily_full`, never\u2026\n- Reviewer, look twice at: the `running_after_settling` rewrite (recount via `daily_games_of(profile, 0)` returns running games only, matching the old skip-settled count, with per-game errors now logged instead of propagated \u2014 the sweep's semantics, as the plan intends).\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5634 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5634/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5634,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T19:27:59Z",
         "from_run": "46718258673",
         "gates": [
           {
@@ -24128,8 +24133,15 @@
         "source": "build",
         "until": "2026-12-01T19:54:23Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T19:24:23Z",
+      "run_id": "pending:3eea469b-1796153233",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T19:27:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -24143,9 +24155,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T19:03:45Z",
+    "at": "2026-12-01T19:27:59Z",
     "url": "",
-    "what": "revise #5596 on claude-3"
+    "what": "review #5635 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T19:10:49Z",
