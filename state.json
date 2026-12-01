@@ -21715,6 +21715,14 @@
         "sha": "95040103a3f3f205859a4444684e235481ae8aae",
         "tiers": {}
       }
+    },
+    "5597": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-01T05:10:05Z",
+      "issue": 5199,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
