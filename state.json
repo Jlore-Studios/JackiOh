@@ -24312,7 +24312,16 @@
       "feedback_since": "2026-12-01T18:17:47Z",
       "issue": 5632,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b7454d3c30b47ddff9041a4d9eb8b86baa9e757c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
