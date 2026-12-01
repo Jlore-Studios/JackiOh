@@ -16105,6 +16105,13 @@
     "5369": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46741448283",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-01T21:10:48Z",
+        "until": "2026-12-01T21:40:48Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
