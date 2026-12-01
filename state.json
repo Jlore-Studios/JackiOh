@@ -22264,19 +22264,25 @@
     "what": "plan #5560 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-01T08:25:34Z",
+    "at": "2026-12-01T08:36:16Z",
     "notes": [
-      "#5315 needs a plan",
-      "#5197 is held for `claude-3` until 02:30 (it refused a call)",
-      "#5198 is held for `claude-3` until 02:30 (it refused a call)",
-      "#5200 is held for `claude-3` until 02:30 (it refused a call)",
-      "#5201 is held for `claude-3` until 02:30 (it refused a call)",
-      "delivered plan #5604 on muse (run 46605303943): planned",
-      "delivered review #5595 on muse (run 46586125159): approved",
-      "started build #5604 on muse (run 46607284968)",
-      "started plan #5315 on claude-4 (run 46607396756)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 129h 01m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5197 held for `claude-3` until 02:30 (it refused a call); #5198 held for `claude-3` until 02:30 (it refused a call); #5200 held for `claude-3` until 02:30 (it refused a call); #5201 held for `claude-3` until 02:30 (it refused a call)",
-      "pruned 2 plan file(s) older than 7 days"
+      "#5560 needs a plan",
+      "#5197: `claude-3` can start again, so its hold is lifted",
+      "#5198: `claude-3` can start again, so its hold is lifted",
+      "#5200: `claude-3` can start again, so its hold is lifted",
+      "#5201: `claude-3` can start again, so its hold is lifted",
+      "#5600: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
+      "#5598: green and waiting for a person to merge it, so `claude-4` gives up its claim on it",
+      "delivered review #5602 on muse (run 46597144546): approved",
+      "delivered review #5590 on claude-1 (run 46565470160): interrupted",
+      "started review #5590 on claude-1 (run 46608943255)",
+      "started build #5197 on claude-3 (run 46609055395)",
+      "started build #5198 on claude-3 (run 46609173164)",
+      "started plan #5200 on claude-1 (run 46609292743)",
+      "started build #5201 on claude-6 (run 46609417458)",
+      "started plan #5560 on claude-6 (run 46609533013)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22982,7 +22988,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T08:25:34Z",
+  "loop_tick": "2026-12-01T08:36:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
