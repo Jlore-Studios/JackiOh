@@ -22416,7 +22416,11 @@
       "issue": 5193,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-8",
+      "merge_owner_gave_up": {
+        "at": "2026-12-01T16:16:45Z",
+        "provider": "claude-8",
+        "sha": "d474292aeb928e3a182c7a18e2ccae0b7d6966c9"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-01T09:00:09Z",
