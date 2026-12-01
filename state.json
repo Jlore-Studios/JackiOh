@@ -13328,7 +13328,7 @@
       "waiting_comment": 7303008310
     },
     "5201": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "forced": false,
@@ -13341,32 +13341,24 @@
         "reason": "planned on opus",
         "trail": "uide/10.11-audio.md do\u2026\n- Bash: {\"command\": \"sed -n 40,160p crates/tools/tests/export_card_text.rs\", \"description\": \"Read the voice struct of the export test\"}\n- Bash: {\"command\": \"sed -n 240,258p crates/tools/tests/export_card_text.rs; grep -n \\\"held\\\\|HELD\\\\|infiniteassault\\\\|shipped\\\" apps/web/scripts/gen-voice.mjs | head -20\", \"description\": \"Read the export te\u2026\n- Bash: {\"command\": \"cat > /tmp/plan5201/design.py <<'EOF'\\nimport json\\nc = json.load(open('crates/cards/catalog.json'))\\nids = list(c.keys()); a = ids.index('infiniteassault-121'); b = ids.index('infinitea\u2026\n- Bash: {\"command\": \"node -e '\\nconst JSON5=require(\\\"./node_modules/.pnpm/node_modules/json5\\\");\\n' 2>/dev/null; python3 -I - <<'EOF'\\nimport re\\nsrc=open('apps/web/src/audio/card-audio.json5').read()\\nstar\u2026\n- tool error: Exit code 1 Traceback (most recent call last): File \"<stdin>\", line 3, in <module> ValueError: substring not found\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\nsrc=open('/home/runner/work/_temp/work/item-5201/apps/web/src/audio/card-audio.json5').read()\\nstart=src.index('\\\"infiniteassault-121\\\"'); end=src.index(\u2026\n- Bash: {\"command\": \"grep -n -B2 -A3 \\\"startOfTurn\\\\|trigger:\\\" crates/cards/card-text.yaml | head -40; grep -n \\\"^ [a-zA-Z]*: \\\\[\\\" crates/cards/card-text.yaml | head -5\", \"description\": \"Find existing list\u2026\n- Bash: {\"command\": \"grep -n \\\"export function withVoiceText\\\" -A45 apps/web/src/audio/soundTables.ts | head -70\", \"description\": \"Read how card lines join their voices\"}\n- Bash: {\"command\": \"node -e 'const v=require(\\\"./apps/web/src/audio/voice-text.json\\\").cards;const b=require(\\\"./apps/web/src/audio/census-baseline.json\\\");const norm=(s)=>s.toLowerCase().replace(/[^a-z ]/g\u2026\n- Bash: {\"command\": \"node -e 'const v=require(\\\"./apps/web/src/audio/voice-text.json\\\").cards,b=require(\\\"./apps/web/src/audio/census-baseline.json\\\"),norm=(s)=>s.toLowerCase().replace(/[^a-z ]/g,\\\"\\\").repla\u2026\n- Bash: {\"command\": \"sed -n 456,481p apps/web/src/audio/voice-lines.test.ts\", \"description\": \"Read the B33 line-count tests\"}\n- Bash: {\"command\": \"grep -n \\\"infiniteassault\\\\|R4577000\\\\|HELD\\\\|held\\\\|unshipped\\\\|EXPECTED_FILE_COUNT =\\\" apps/web/src/audio/voice-assets.test.ts apps/web/src/audio/gen-voice.test.ts apps/web/src/audio/c\u2026\n- Bash: {\"command\": \"sed -n 150,190p apps/web/src/audio/voice-assets.test.ts\", \"description\": \"Read how expected voice keys are computed\"}\n- Bash: {\"command\": \"grep -rn -i \\\"census\\\" apps/web/README.md docs/ADDING_CARDS.md spec/10-engine-guide/10.11-audio.md crates/cards/README.md 2>/dev/null | cut -c1-300\", \"description\": \"Find docs that descr\u2026\n- Bash: {\"command\": \"sed -n 1478,1500p apps/web/README.md | cut -c1-400\", \"description\": \"Read the web README's sound census paragraph\"}\n- Bash: {\"command\": \"grep -rn \\\"proof\\\\|core-037\\\\|core-093\\\" apps/web/src/audio/*.test.ts | grep -v \\\"^.*://\\\" | cut -c1-200 | head -20\", \"description\": \"Look for tests that pin which cards carry new hooks\"}\n- Bash: {\"command\": \"grep -rn -i \\\"no card carries\\\\|none yet\\\\|carries one yet\\\\|not yet\\\" apps/web/src/audio/*.test.ts apps/web/src/fx/hooks.test.ts | cut -c1-220 | head\", \"description\": \"Check for tests a\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport gzip, random, json, re\\nsrc = open('apps/web/src/audio/card-audio.json5').read()\\nvt = json.load(open('apps/web/src/audio/voice-text.json'))\\nwords = \\\"packe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5201/crates/cards/src/scripts/infinite_assault && for f in c181_plagiarism_bot.rs c218_thousand_faces.rs c223_loopback_who_returns.rs c198_growth_spu\u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"^R5201\\\" ; grep -rn \\\"R5201\\\" spec apps/web/src crates --include=*.md --include=*.ts --include=*.rs -l 2>/dev/null | head; git log --oneline -1 origin/main 2>\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\\\\"test\\\\|\\\\\\\"pretest\\\" apps/web/package.json; ls apps/web/src/wasm/pkg 2>/dev/null | head -3\", \"description\": \"Check the web test scripts and whether WASM is built\"}\n- Bash: {\"command\": \"timeout 300 pnpm exec vitest run --project web apps/web/src/audio/sound-space.test.ts 2>&1 | tail -15\", \"description\": \"Run the census test on main without the WASM build\", \"timeout\": 32\u2026\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-5201/.bot-plan.md <<'EOF'\\n\\n## Design (simulated in /tmp/plan5201/design.py): 468 sounds (R5201000 count; 361 under the old one-per-list count),\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5201/.bot-plan.md\", \"content\": \"**Goal.** Every entry from `infiniteassault-121` to `infiniteassault-240` (125 entries, the 5 tokens included) gets ne\u2026\n- Bash: {\"command\": \"wc -w /home/runner/work/_temp/work/item-5201/.bot-plan.md; wc -c /home/runner/work/_temp/work/item-5201/.bot-plan.md\", \"description\": \"Count the plan's words and characters\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nrep=[\\n(\\\"**Goal.** Every entry of `infiniteassault-121`\\u2026`infiniteassault-240` (125, tokens included) gets new sounds on th\u2026\n- Bash: {\"command\": \"head -c 1200 .bot-plan.md\", \"description\": \"Show the start of the draft plan\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5201/.bot-plan.md\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/home/runner/work/_temp/work/item-5201/.bot-plan.md'\\ns=open(p).read()\\nrep=[\\n(\\\"**Goal.** Every entry from `infiniteassault-121` to `infiniteassault-240` (125 \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/home/runner/work/_temp/work/item-5201/.bot-plan.md'\\ns=open(p).read()\\nrep=[\\n(\\\"- [ ] The harness's checks pass: rustfmt, catalog, patches, rulings, clippy, ca\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5201/.bot-plan.md\"}\n- said: **Goal.** Every entry from `infiniteassault-121` to `infiniteassault-240` (125, the 5 tokens included) gets new sounds on the hooks its script really has, at its tier (#5187). The effects come from #5190's verb rows, with no new recipe or bank entry. New lines are four words at most, in the card's \u2026"
       },
-      "hold": {
-        "ends": "2026-12-01T08:33:25Z",
-        "lifted": "2026-12-01T08:36:57Z",
-        "owner": "claude-3",
-        "since": "2026-12-01T06:33:25Z",
-        "until": "2026-12-01T08:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-01T04:59:44Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-01T08:42:28Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-01T05:26:24Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-11-27T21:34:25Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46579734769",
+      "run_id": "pending:417822dc-1796114515",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T04:59:44Z",
+      "started_at": "2026-12-01T08:42:28Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 7303010440
@@ -22255,9 +22247,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T08:41:41Z",
+    "at": "2026-12-01T08:42:28Z",
     "url": "",
-    "what": "plan #5200 on claude-1"
+    "what": "build #5201 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-01T08:25:34Z",
