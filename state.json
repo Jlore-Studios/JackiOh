@@ -30340,10 +30340,6 @@
       "refused_until": "2026-11-13T11:30:00Z",
       "spent": [
         {
-          "at": "2026-11-20T09:53:45Z",
-          "minutes": 4.1
-        },
-        {
           "at": "2026-11-20T11:55:55Z",
           "minutes": 2.0
         },
@@ -31138,16 +31134,13 @@
         {
           "at": "2026-12-01T06:23:16Z",
           "minutes": 2.1
+        },
+        {
+          "at": "2026-12-01T06:33:57Z",
+          "minutes": 1.5
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-18T04:11:14Z",
-          "cache": 685772,
-          "cost": 0.7233,
-          "input": 20,
-          "output": 5156
-        },
         {
           "at": "2026-11-18T05:37:19Z",
           "cache": 129827,
@@ -32540,14 +32533,21 @@
           "cost": 1.2905,
           "input": 44,
           "output": 10672
+        },
+        {
+          "at": "2026-12-01T06:33:57Z",
+          "cache": 492067,
+          "cost": 0.6497,
+          "input": 18,
+          "output": 8293
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-01T07:10:00Z",
-          "utilization": 0.47
+          "utilization": 0.48
         },
-        "observed_at": "2026-12-01T06:23:16Z",
+        "observed_at": "2026-12-01T06:33:57Z",
         "status": "allowed"
       }
     },
@@ -46800,7 +46800,9 @@
       "2026-12-01T05:14:34Z,claude-8,stream,call,46579575838,91,2026-12-01T05:50:00Z,,,allowed_warning,100,,",
       "2026-12-01T05:19:04Z,claude-8,stream,call,46579575838,92,2026-12-01T05:50:00Z,,,allowed_warning,100,,",
       "2026-12-01T05:19:19Z,claude-8,stream,call,46579575838,93,2026-12-01T05:50:00Z,,,allowed_warning,100,,",
-      "2026-12-01T05:31:05Z,claude-8,stream,call,46579575838,94,2026-12-01T05:50:00Z,,,allowed_warning,100,,"
+      "2026-12-01T05:31:05Z,claude-8,stream,call,46579575838,94,2026-12-01T05:50:00Z,,,allowed_warning,100,,",
+      "2026-12-01T06:30:41Z,claude-4,ping,before,46590428142,47,2026-12-01T07:10:00Z,,,allowed,100,,",
+      "2026-12-01T06:31:28Z,claude-4,stream,call,46590428142,48,2026-12-01T07:10:00Z,,,allowed,100,,"
     ],
     "runs": [
       "2026-12-01T06:10:29Z,46587909058,muse,muse-spark-1.3-contributor,plan,5573,medium,planned,,3.3,0,0,0,,10,10,18,18,547.4,,none,,1",
