@@ -12963,15 +12963,8 @@
       "taken_asks": []
     },
     "5192": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46574533878",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-01T04:55:16Z",
-        "until": "2026-12-01T05:25:16Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -12983,10 +12976,9 @@
         "reason": "planned on opus",
         "trail": "d the book swap trigger definition\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192/crates/cards/src/scripts/classic; sed -n 1,25p c088_siphon_squad.rs | cut -c1-220; sed -n 1,20p c065_ace_in_the_hole.rs | cut -c1-200\", \"descrip\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; python3 -I -c '\\nimport json\\nc=json.load(open(\\\"crates/cards/catalog.json\\\"))\\nfor k in [\\\"classic-047\\\",\\\"classic-067\\\",\\\"classic-048\\\",\\\"cla\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; ls spec/rulings | grep -c .; ls spec/rulings | grep R5192; cat spec/pending/5189.md | head -20; grep -n 'Adding a ruling' -A30 spec/README.md |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; git log --format='%h %s' -- spec/rulings/R5188000.md spec/rulings/R5188001.md | head; git show --stat 4a7dad681f | grep -E 'spec/|audio' | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; git show 4a7dad681f -- spec/rulings/R2783000.md | tail -6 | cut -c1-600\", \"description\": \"See how an amended ruling note was edited\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; grep -rn -i 'census' docs/ADDING_CARDS.md apps/web/README.md crates/tools/README.md spec/10-engine-guide/10.11-audio.md 2>/dev/null | cut -c1-3\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; sed -n 1480,1500p apps/web/README.md | cut -c1-700\", \"description\": \"Read the web README's sound-space lines\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; grep -rln 'card-audio\\\\|card-text' crates/tools/src | head; grep -rn 'card-audio\\\\|card-text.yaml\\\\|voice-text' crates/tools/src/classify*.rs c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; ls crates/tools/src | grep -i classif; grep -n 'apps/web\\\\|Presentation\\\\|presentation\\\\|kind' crates/tools/src/classify.rs 2>/dev/null | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; git show --stat 93301fbc02 | grep -iE 'patch|pending|fragment' | head; git show --stat 6190f42276 | grep -iE 'patches/' | head; ls patches 2>/d\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192/apps/web/src/audio; python3 -I -c '\\nimport json,re,collections\\nv=json.load(open(\\\"voice-text.json\\\"))\\nprint(list(v.keys())[:5]); cards=v.get(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192/apps/web/src/audio; sed -n 456,481p voice-lines.test.ts\", \"description\": \"Read the per-kind line count tests\"}\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-5192/.bot-plan.md <<'EOF'\\n\\n## Decision taken (planner)\\n- R5192000: census soundUnits counts each effect of a hook's list (fx:<hook>, fx:<hook>\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; sed -n 1032,1052p crates/cards/card-text.yaml; grep -n '^classic-033:' -A8 crates/cards/card-text.yaml | head -9\", \"description\": \"View classic\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; sed -n 243,258p crates/tools/tests/export_card_text.rs\", \"description\": \"Read the export test's write behaviour\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; grep -n -i 'final message\\\\|pr body\\\\|pull request.s description\\\\|description of the pull' bot/README.md | head -8\", \"description\": \"Check how\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; grep -n -i 'report' bot/README.md | grep -i 'pull request\\\\|PR ' | head -8\", \"description\": \"Find where builder reports go\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; grep -n -i \\\"builder's\\\\|the build's\\\" bot/README.md | head -12\", \"description\": \"Find builder output handling in bot README\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5192/.bot-plan.md\", \"content\": \"## Goal\\n\\nEvery card from `classic-001` to `classic-t-glitch` (91 entries, catalog order) gets new sounds on the hook\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; wc -w -c .bot-plan.md; python3 -I -c '\\nimport re\\nt=open(\\\".bot-plan.md\\\").read()\\nrows=re.findall(r\\\"^\\\\| (\\\\d{3}|t-glitch) \\\\| (\\\\w) \\\\| .* \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; python3 -I -c '\\nimport re,json,collections\\nt=open(\\\".bot-plan.md\\\").read()\\nrows=re.findall(r\\\"^\\\\| (\\\\d{3}|t-glitch) \\\\| ([CRELMT]) \\\\| (.*?\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; grep -n '| 001 |' .bot-plan.md | cat -A | cut -c1-120\", \"description\": \"Inspect a table row's raw format\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; python3 -I -c '\\nimport re,json\\nt=open(\\\".bot-plan.md\\\").read()\\nrows=re.findall(r\\\"^\\\\s*\\\\| (\\\\d{3}|t-glitch) \\\\| ([CRELMT]) \\\\| (.*?) \\\\| (\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; python3 -I -c '\\nimport re,json\\nt=open(\\\".bot-plan.md\\\").read()\\nb=json.load(open(\\\"apps/web/src/audio/census-baseline.json\\\"))\\nrows=re.finda\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; awk '/^## /{if(s)print s, n; s=$0; n=0; next} {n+=NF} END{print s, n}' .bot-plan.md\", \"description\": \"Count words per plan section\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5192/.bot-plan.md\", \"content\": \"## Goal\\n\\nEach card from `classic-001` to `classic-t-glitch` (91 entries, catalog order) gets new sounds on hooks its\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; wc -w -c .bot-plan.md; awk '/^## /{if(s)print s, n; s=$0; n=0; next} {n+=NF} END{print s, n}' .bot-plan.md; python3 -I -c '\\nimport re\\nt=open(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5192; python3 -I -c '\\nimport re\\nt=open(\\\".bot-plan.md\\\").read()\\nprint(len([w for w in t.split() if re.search(r\\\"[A-Za-z0-9]\\\",w)]))'\", \"descriptio\u2026\n- said: ## Goal Each card from `classic-001` to `classic-t-glitch` (91 entries, catalog order) gets new sounds on hooks its script really has, from the bank only: triggered-hook effects, `hurt` and `hit`, cast sequences and four-word lines (unique across cards). Every card meets its rarity's census floor a\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-01T04:16:17Z",
       "owner_why": "it plans it",
@@ -12999,9 +12991,9 @@
       "provider": "claude-6",
       "queued_at": "2026-11-27T21:29:22Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46574533878",
+      "run_id": "pending:1abbd9ba-1796100996",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T04:16:17Z",
+      "started_at": "2026-12-01T04:57:01Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -21465,9 +21457,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T04:44:42Z",
+    "at": "2026-12-01T04:57:01Z",
     "url": "",
-    "what": "build #5195 on claude-8"
+    "what": "build #5192 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-01T04:41:51Z",
