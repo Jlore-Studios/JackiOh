@@ -21227,13 +21227,10 @@
     "what": "build #5591 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T03:48:45Z",
+    "at": "2026-12-01T03:58:30Z",
     "notes": [
-      "delivered plan #5591 on muse (run 46570476533): planned",
-      "delivered build #5569 on muse (run 46562576115): built",
-      "started review #5592 on muse (run 46571575468)",
-      "started build #5591 on muse (run 46571647976)",
-      "nothing more to start: nothing is queued"
+      "delivered review #5583 on claude-8 (run 46566498342): approved",
+      "delivered review #5587 on claude-4 (run 46558848555): blocked"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21939,7 +21936,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T03:48:45Z",
+  "loop_tick": "2026-12-01T03:58:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
