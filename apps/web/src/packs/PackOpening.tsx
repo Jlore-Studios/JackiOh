@@ -72,8 +72,10 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import {
   GRANT_TAKEOVER_SHORT_MS,
+  PACK_CHARGE_SCALE,
+  PACK_CHARGE_SHAKE_PX,
+  PACK_CHARGE_TICK_MS,
   PACK_FLIP_MS,
-  PACK_HOLD_MS,
   PACK_MYTHIC_SWEEP_MS,
   PACK_SLOT_LIFT_MS,
   PACK_SLOT_LIFT_PX,
@@ -82,10 +84,14 @@ import {
   PACK_TEAR_MS,
   bestRarity,
   bestRaysCues,
+  chargeCues,
+  chargeMomentFor,
+  holdMsFor,
   holdsToFlip,
   legendaryFlareCues,
   packName,
   packTestid,
+  playChargeRiser,
   playPackHum,
   playStinger,
   playTearFinish,
@@ -189,9 +195,11 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const [skipped, setSkipped] = useState(false);
   const [flipped, setFlipped] = useState<ReadonlySet<number>>(new Set());
   const [holding, setHolding] = useState<number | null>(null);
+  // R5573000: a running hold's charge, 0 to 1 over the rarity's hold, null when no hold runs.
+  const [charge, setCharge] = useState<number | null>(null);
   const spendOut = useSpendOut();
 
-  const holdTimer = useRef<number | null>(null);
+  const chargeTimer = useRef<number | null>(null);
   const finishTimer = useRef<number | null>(null);
   const drag = useRef<TearDrag | null>(null);
   const feedbackStep = useRef(0);
@@ -322,7 +330,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
 
   useEffect(
     () => () => {
-      if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
+      if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
       if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
     },
     [],
@@ -388,26 +396,56 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     if (slot === undefined) return;
     setFlipped((before) => new Set(before).add(index));
     playStinger(slot.rarity);
+    // R5573000: the flip lands heavier than the tear's spend point.
+    sharedHaptics().moment("packFlipHeavy");
     // R3349000: a duplicate's roll reveals the card wearing its new level, by the level's own rarity.
     const item = revealOf(slot);
     if (item !== null) setReveals([item]);
     director.current?.play(revealCues(slot.rarity, packTestid.slot(index), intensity));
   };
 
+  // R5573000: letting go early settles silently over the sheet's `--motion-fast` and leaves
+  // the card face down; the short riser grain decays on its own, so no sound is stopped.
   const cancelHold = (): void => {
-    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
-    holdTimer.current = null;
+    if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
+    chargeTimer.current = null;
     setHolding(null);
+    setCharge(null);
   };
 
+  // R5573000: holding an Epic-or-better card builds its charge 0 to 1 over the rarity's hold, then
+  // flips it through the unchanged `reveal`. Reveal all, a keyboard press, reduced motion and
+  // `bigMoments` off skip the hold and the charge together and flip at once.
   const startHold = (index: number): void => {
+    const slot = slots[index];
+    const holdMs = slot === undefined ? null : holdMsFor(slot.rarity);
+    if (slot === undefined || holdMs === null || reduced || skipped || bigMoments === "off") {
+      if (slot !== undefined) reveal(index);
+      return;
+    }
     cancelHold();
     setHolding(index);
-    holdTimer.current = window.setTimeout(() => {
-      holdTimer.current = null;
-      setHolding(null);
-      reveal(index);
-    }, PACK_HOLD_MS);
+    setCharge(0);
+    const moment = chargeMomentFor(slot.rarity);
+    if (moment !== null) sharedHaptics().moment(moment);
+    if (fxOn) director.current?.play(chargeCues(slot.rarity, packTestid.slot(index), intensity));
+    // The completion lives in the same interval that reports the charge, so the 0-to-1 ramp and the
+    // flip can never drift apart; each tick is one bounded riser grain, past the retrigger window.
+    let elapsed = 0;
+    playChargeRiser(0);
+    chargeTimer.current = window.setInterval(() => {
+      elapsed += PACK_CHARGE_TICK_MS;
+      const progress = Math.min(1, elapsed / holdMs);
+      setCharge(progress);
+      playChargeRiser(progress);
+      if (progress >= 1) {
+        if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
+        chargeTimer.current = null;
+        setHolding(null);
+        setCharge(null);
+        reveal(index);
+      }
+    }, PACK_CHARGE_TICK_MS);
   };
 
   const skipAll = (): void => {
@@ -512,8 +550,10 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const title = t("Opening {pack}", { pack: packName(pack) });
   const style = {
     "--pack-tear-ms": `${String(PACK_TEAR_MS)}ms`,
-    "--pack-hold-ms": PACK_HOLD_MS,
     "--pack-flip-ms": PACK_FLIP_MS,
+    // R5573000: the held card's shake size and growth at full charge.
+    "--pack-charge-shake-px": PACK_CHARGE_SHAKE_PX,
+    "--pack-charge-scale": PACK_CHARGE_SCALE,
     // R5569000: the sealed backs' answer-gated rarity glow, lift and Mythic sweep.
     "--slot-glow-strength": intensity,
     "--pack-slot-lift-px": PACK_SLOT_LIFT_PX,
@@ -609,6 +649,9 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
                 data-cosmetic-rarity={cosmetic?.cosmeticRarity}
                 data-revealed={shown ? "true" : "false"}
                 data-holding={holding === index ? "true" : undefined}
+                // R5573000: the hold's charge, 0 to 1, which the sheet's shake and glow read.
+                data-charge={holding === index && charge !== null ? charge.toFixed(2) : undefined}
+                style={{ "--charge": holding === index && charge !== null ? charge : 0 } as CSSProperties}
                 data-flare={slot.rarity === "Legendary" && tearComplete && !shown ? "true" : undefined}
               >
                 {shown ? (
