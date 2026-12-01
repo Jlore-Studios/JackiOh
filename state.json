@@ -46027,24 +46027,16 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5613": {
-        "at": "2026-12-01T10:39:24Z",
-        "why": "Confirmed: the filter that turned the daily run red in #5543 is still copied word for word at deckbuilder-touch-drag.cy.tsx:22, lobby-screen.cy.tsx:29 and play-screen.cy.tsx:30; each copy leaves out the RULE_MADE_DEF_IDS check that poolFrom makes (loadout.ts:38), component specs run on a pull request only on an `e2e: all` dispatch (ci.yml:1292), and #5546 fixed one spec without the check that CLAU"
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-11-30T10:01:36Z",
-      "2026-11-30T10:01:36Z",
-      "2026-11-30T10:10:21Z",
-      "2026-11-30T10:10:21Z",
       "2026-11-30T15:06:05Z",
       "2026-11-30T20:10:19Z",
       "2026-11-30T20:19:51Z",
       "2026-11-30T20:19:51Z",
       "2026-12-01T01:34:43Z",
       "2026-12-01T03:41:28Z",
-      "2026-12-01T08:12:13Z"
+      "2026-12-01T08:12:13Z",
+      "2026-12-01T10:39:26Z"
     ],
     "decided": [
       {
