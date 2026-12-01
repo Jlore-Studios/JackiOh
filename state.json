@@ -22776,15 +22776,8 @@
       }
     },
     "5613": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46629625847",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T10:52:46Z",
-        "until": "2026-12-01T11:22:46Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T10:52:37Z",
         "difficulty": "medium",
@@ -22803,10 +22796,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "`e2e/support/config.ts`, `e2e/scripts/check-fixtures.mjs`, anything under `crates/`, `spec/`, `.github/`, `.harness/`, `.squishy/` or `bot/`. Spec \u00a79.4 (L3) and rulings R251\u2026\n- ## Steps\n- 1. In `eslint.config.js`, append a block after the last one, copying its shape (comment, `files`, `rules`):\n- - `files: [\"e2e/cypress/**/*.{ts,tsx}\"]`.\n- - `rules: { \"no-restricted-syntax\": [\"error\", { selector: \"CallExpression[callee.property.name='includes'][arguments.0.value='Token']\", message: \"No copied deckable filter in a spec: read the pool's poolFrom (apps/web/src/game/deckbuilder/loadout.ts) instead (#5543).\" }] }`.\n- - Above it a comment naming `poolFrom`, R251, R5497000, R1420, #5543, and that `e2e/support/` and `e2e/scripts/check-fixtures.mjs` keep their documented filters. No other block matching these files sets `no-restricted-syntax` (the blocks at lines 50 and 78 set only `react-hooks/*` and `regexp/*`), \u2026\n- 2. Run `pnpm exec eslint e2e` now, before fixing the specs. It must report exactly three errors: `deckbuilder-touch-drag.cy.tsx:22`, `lobby-screen.cy.tsx:29`, `play-screen.cy.tsx:30`. If it reports more or fewer, stop: the selector is wrong.\n- 3. In `e2e/cypress/component/deckbuilder-touch-drag.cy.tsx`, copy the `deckbuilder-layout.cy.tsx:48-52` pattern exactly:\n- - Replace line 10 (`import { setShips } from \"../../../apps/web/src/wire/catalog.ts\";`) with `import { poolFrom } from \"../../../apps/web/src/game/deckbuilder/loadout.ts\";`.\n- - Replace line 22 with the comment naming R251, R5497000, R1420 and #5543, then `const POOL_IDS: ReadonlySet<string> = new Set(poolFrom({ version: CATALOG_VERSION, cards: CATALOG }, null));` and `const DECKABLE = Object.values(CATALOG).filter((def) => POOL_IDS.has(def.id));`. `CATALOG_VERSION` is a\u2026\n- 4. In `e2e/cypress/component/lobby-screen.cy.tsx`, do the same: replace the line-18 `setShips` import with the `poolFrom` import from the same relative path, and replace line 29 with the `POOL_IDS`/`DECKABLE` pair, its comment adding that catalog order keeps the `DECKABLE.slice(0, DECK_SIZE)` fixtu\u2026\n- 5. In `e2e/cypress/component/play-screen.cy.tsx`, do the same: replace the line-12 `setShips` import, replace line 30, keeping the existing \"Validator L3's deckable cards\" wording and adding the `poolFrom`/rule cites plus the catalog-order note. `CATALOG_VERSION` (line 5) and `DECK_SIZE` (line 6) s\u2026\n- 6. In `e2e/support/playthrough.ts`, add `import { RULE_MADE_DEF_IDS } from \"../../apps/web/src/wire/engineConfig.ts\";` at the top, mirroring `e2e/support/config.ts:3`'s relative import of `DECK_SIZE` from the same file. In `deckableOf`, append `&& !RULE_MADE_DEF_IDS.includes(def.id)` to the filter \u2026\n- 7. Run the proof in this order: `pnpm exec eslint apps/web apps/edge apps/admin e2e` (clean), `pnpm --dir e2e typecheck`, `pnpm --dir e2e typecheck:component`, `cargo jackioh spec check` (comments cite R-ids, so the ruling-code cross-check must still pass).\n- 8. Prove the fixture decks did not move: the Dormant Starship sits at catalog position 690, outside the first `DECK_SIZE` slice, so catalog order guarantees identical ids \u2014 still verify with a throwaway probe in `/tmp` (never a committed file): a Node script reading `crates/cards/catalog.json` that\u2026\n- ## Tests\n- - The new ESLint block is the regression check (CLAUDE.md rule 15): it fails on the base copies (step 2 shows exactly the three lines) and passes on the branch. No new test file; component specs run only on the daily super run and `e2e: all` dispatches.\n- - `apps/web/src/game/deckbuilder/loadout.test.ts` already covers `poolFrom` (R5497000 in its `proven_in`); touch nothing there.\n- - Commands: `pnpm exec eslint apps/web apps/edge apps/admin e2e`; `pnpm --dir e2e typecheck`; `pnpm --dir e2e typecheck:component`; `cargo jackioh spec check`; the `/tmp` deck-id probe; the three-spec component run above.\n- ## Done when\n- - [ ] The three component specs build `DECKABLE` from `poolFrom` in catalog order and hold no copy of its filter; no `setShips` import remains in them.\n- - [ ] `lobby-screen` and `play-screen` deal the same deck ids as before the change (first `DECK_SIZE` deckable ids, byte-identical per the probe).\n- - [ ] `deckableOf` leaves out every id in `RULE_MADE_DEF_IDS`, imported, not restated, and keeps its own set filter with the R1420 comment.\n- - [ ] On the base files the new lint reports exactly the three spec lines; on the branch the full eslint command passes.\n- - [ ] Both e2e typechecks and `cargo jackioh spec check` pass.\n- - [ ] No `eslint-disable` added; `eslint-suppressions.json` unchanged.\n- - [ ] The three specs pass in a local component run, or the pull request says plainly the daily run will be their first run.\n- ## Risks\n- - Component specs do not run on a pull request, so a broken spec surfaces only in the daily run. Mitigation: the local three-spec component run in step 8, or an honest pull-request note naming the daily run as first coverage.\n- - `poolFrom` sorts by index while the specs keep catalog order; if those ever differed, decks and screenshots would shift. Mitigation: filter `Object.values(CATALOG)` against the `poolFrom` id set (the `deckbuilder-layout` pattern), never use `poolFrom`'s order directly \u2014 the probe in step 8 double\u2026\n- - A too-wide lint selector could flag `check-fixtures.mjs` or support files. Mitigation: `files` is `e2e/cypress/**/*.{ts,tsx}` only, and step 2 proves exactly three hits on the base tree.\n- ## Open questions\n- None. Everything the builder needs is named above; no person-only decision, secret, or dashboard setting is involved.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5613 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5613/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T10:44:39Z",
       "owner_why": "it plans it",
@@ -22819,9 +22811,9 @@
       "provider": "muse",
       "queued_at": "2026-12-01T10:39:30Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46629625847",
+      "run_id": "pending:649196d5-1796122633",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T10:44:39Z",
+      "started_at": "2026-12-01T10:57:48Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23245,9 +23237,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T10:57:00Z",
+    "at": "2026-12-01T10:57:48Z",
     "url": "",
-    "what": "review #5618 on claude-1"
+    "what": "build #5613 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T10:38:20Z",
