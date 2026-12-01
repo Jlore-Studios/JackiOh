@@ -22732,7 +22732,11 @@
       "issue": 5198,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-3",
+      "merge_owner_gave_up": {
+        "at": "2026-12-01T11:07:16Z",
+        "provider": "claude-3",
+        "sha": "7962cc26ce93eda7bb692fe4cc7c6f62dae6150d"
+      },
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-01T10:29:28Z",
