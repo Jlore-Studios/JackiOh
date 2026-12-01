@@ -23920,15 +23920,8 @@
       "taken_asks": []
     },
     "5633": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46710288250",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T18:12:03Z",
-        "until": "2026-12-01T18:42:03Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T18:11:53Z",
         "difficulty": "medium",
@@ -23947,10 +23940,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- 3. **`engine.ts`**: add `import { SCOPE_CLOSE_FADE_S }` (extend the existing import list).\n- - Add `type ScopeRec = { id: number; closed: boolean; cues: Set<GainNode> };`, `let nextScopeId = 1;`, `const scopes = new Set<ScopeRec>();`.\n- - Add `scope: ScopeRec | null` to `VoiceLine` and to `WaitingVoice` (replay it through `onTablesLoaded` into `queueOrPlayVoice`).\n- - Add `fadeS: number` to `VoiceChannel`; set it to `VOICE_FADE_S` in `begin()`; make `startFile`'s `stop` closure use `ch.fadeS` (`setTargetAtTime(0, t, ch.fadeS / 3)`, `source.stop(Math.max(startAt, t) + ch.fadeS)`). Copy the existing closure exactly, swapping only the constant.\n- - Add trailing optional `scope: ScopeRec | null = null` to `playSfx`, `queueOrPlayVoice`, `startEffect` (hence `playEffect`). Existing callers compile unchanged and stay unscoped. In `playSfx` after `const cue = ctx.createGain();` add `if (scope !== null) scope.cues.add(cue);`, and in its `later(..\u2026\n- - Add `closeScope(rec)`: return if `rec.closed`; set closed, remove from `scopes`. If `channel?.line.scope === rec`, set `channel.fadeS = SCOPE_CLOSE_FADE_S` then `cut(channel)`. Drop the scope's queued lines (`setOutcome \"dropped\"`, filter `waiting` and `waitingForTables`). Then ramp every cue in \u2026\n- - Add `scope()`: create the rec, add to `scopes`, return closures over it \u2014 `playSfx/playVoice/playEffect` forwarding with the rec (return `false` once closed), `state: () => state()`, `close` wrapping `closeScope` in try/catch.\n- - In `dispose()`, right after `disposed = true;`, close every open scope in try/catch before the timer clearing.\n- 4. **`boardScope.ts`** (new, no JSX): `BoardScopeContext = createContext<AudioScope | null>(null)` and `useBoardScope()` returning `useContext(BoardScopeContext)`.\n- 5. **`useGameAudio.ts`**: change return type to `AudioScope | null`. Before `directorRef`, add `scopeRef = useRef<AudioScope | null>(null); if (scopeRef.current === null && !silent) scopeRef.current = getAudioEngine().scope();` Add a stable forwarder `sinkRef` (built once) delegating all three `Sou\u2026\n- 6. **`useTurnClockAlarm.ts`**: `const scope = useBoardScope(); const sink = scope ?? getAudioEngine();` and call `stepClockAlarm(sink, ...)` with `sink` added to the effect deps. No `clockAlarm.ts` change (`AudioScope` satisfies `Pick<AudioEngine, \"state\" | \"playSfx\">`, and `{ alarm: true }` passes\u2026\n- 7. **`Game.tsx`**: `const boardScope = useGameAudio(runner, view, silent, musicKey);` Wrap the returned root in `<BoardScopeContext.Provider value={boardScope}>`. Add an effect subscribing to `emotes?.session`: seed a `Map<PlayerId, number>` with current visible keys (never sound pre-existing shows\u2026\n- 8. **Routes**: in `routes/match.tsx`, `routes/dev/hotseat.tsx`, `practice/emotes.ts`, change `useEmotes({ ... engine: getAudioEngine(), ... })` to `engine: null` with comment `// Sound comes from the board's audio scope (Game); null shows silently.`\n- 9. **Ruling**: write `spec/rulings/R5633000.md` (front matter `id: R5633000`, `cards: \"\u00a710.11, \u00a79.9, R203, R204, R631, R669, R1351, R3332002, R4606000, issue #5633\"`, `proven_in` listing the four test files; copy `R4606000.md`'s front-matter shape). Body: Hearthstone leaves silencing; presentation \u2026\n- 10. **Tests**: engine file \u2014 `R5633000` file line + speech line stop on `close()`, waiting and `delayMs`-booked lines never start (`dropped`), `speaking()` false; unscoped line plays on after another scope closes; scope-booked delayed effect cue gains reach 0 and disconnect while an unscoped effect\u2026\n- ## Tests\n- - `pnpm --dir apps/web test src/audio/engine.test.ts` (three new `it(\"R5633000 \u2026\")`).\n- - `pnpm --dir apps/web test src/audio/wiring.test.tsx` (two new `it(\"R5633000 \u2026\")`).\n- - `pnpm --dir apps/web test src/audio/clockAlarm.test.ts` (one new `it(\"R5633000 \u2026\")`).\n- - `pnpm --dir apps/web test src/routes/practice.test.tsx` only if step 10 adds the New-game test there.\n- - `pnpm --dir apps/web typecheck` (the mapped `FakeAudioEngine` type forces the `fakeAudio.ts` update).\n- - `cargo jackioh spec check` (ruling note vs tests vs cites).\n- ## Done when\n- - [ ] Scope-booked speaking/waiting/delayed voice stops or never starts on close; `speaking()` false; unscoped preview/menu lines untouched.\n- - [ ] Scope-booked delayed effect cue silenced and disconnected; unscoped effect untouched.\n- - [ ] Unmounting a Game mid-line stops it and drops the queue; silent unmount stops nothing; clock beat and board emote line cut on unmount; New game mid-line mounts without `data-speaking`.\n- - [ ] Each new test is named `it(\"R5633000 \u2026\")` and its file is in the note's `proven_in`.\n- - [ ] The web test files touched, typecheck, and spec check pass (name a failing check; never weaken one).\n- ## Risks\n- - A cut without a fade clicks: both fades use `SCOPE_CLOSE_FADE_S` with a `/3` time constant, copied from `cut()`/`fadeEffect`.\n- - Cue bookkeeping cost: one set insert plus one delete per cue; a scope holds at most `SFX_MAX_VOICES` sounding cues.\n- - A replay jump or portal flip cuts the departed step's line while the card intro already stops there; keeping it across the remount (the `R4606000` music hand-back) is the ruling's recorded rejected alternative.\n- - Dev StrictMode remounts churn the scope (close + recreate); production mounts open exactly one.\n- - Pickup lines, Board/drag/sand/corner/UI ticks, previews, and sideline emotes stay unscoped by proposal; a pick-up line can briefly outlive its board.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5633 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5633/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T18:03:20Z",
       "owner_why": "it plans it",
@@ -23963,9 +23955,9 @@
       "provider": "muse",
       "queued_at": "2026-12-01T17:55:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46710288250",
+      "run_id": "pending:2438fbe2-1796149083",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T18:03:20Z",
+      "started_at": "2026-12-01T18:18:43Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23984,9 +23976,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T18:17:47Z",
+    "at": "2026-12-01T18:18:43Z",
     "url": "",
-    "what": "build #5632 on muse"
+    "what": "build #5633 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T17:52:50Z",
