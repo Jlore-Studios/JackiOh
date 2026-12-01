@@ -3324,6 +3324,8 @@
   "Swipe or tap to open": "滑动或点按以打开",
   "Hold to reveal card {n}": "按住以翻开第 {n} 张卡",
   "Reveal card {n}": "翻开第 {n} 张卡",
+  "Hold to reveal {rarity} card {n}": "按住以翻开{rarity}第 {n} 张卡",
+  "Reveal {rarity} card {n}": "翻开{rarity}第 {n} 张卡",
   "Reveal all": "全部翻开",
   "Next pack ({left} left)": "下一包（还剩 {left} 包）",
   "New cosmetic: {name}": "新外观：{name}",

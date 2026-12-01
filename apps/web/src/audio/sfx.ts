@@ -47,6 +47,8 @@ export const SFX_IDS: readonly SfxId[] = [
   "vaultHiss", "safeChirp", "stoneChime", "magiChord", "lectureRumble", "pressStamp", "corvetteRoar", "popGasp",
   "geigerHum", "wireRatchet", "beamWhine", "rattleSteam", "breechBoom", "flakWind", "crunchJackpot", "choirHulls",
   "hornEcho", "jetSnap", "whiteRing", "hullDrills", "klaxonSputter", "moltenSnarl", "shutterPurr", "venomDrip",
+  // R5569000
+  "packHum",
   // #5190
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ];
@@ -5073,6 +5075,21 @@ const revealGlint: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
+// R5569000: a sealed Legendary or Mythic back's low rising hum under the pointer, one bounded swell per
+// hover session: a low sawtooth gliding up through a lowpass, held briefly, then gone.
+const packHum: SfxRecipe = (ctx, out, at) => {
+  const len = 0.7;
+  const k = kit(ctx, out, at, len);
+  const body = biquad(k, "lowpass", 300, 6);
+  glide(k, body.frequency, 1200, 0.6);
+  chain(body, out);
+  const hum = oscillator(k, "sawtooth", 65, 0);
+  glide(k, hum.frequency, 260, 0.6);
+  chain(hum, heldEnvelope(k, 0, 0.15, 0.22, 0.5, 0.24, 0.65), body);
+  run(k, hum, 0, 0.65);
+  return len;
+};
+
 export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   draw: { recipe: draw, durationMs: 180, gain: 1 },
   play: { recipe: play, durationMs: 260, gain: 0.82 },
@@ -5298,6 +5315,8 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   shatter: { recipe: shatter, durationMs: 600, gain: 0.65 },
   morph: { recipe: morph, durationMs: 700, gain: 0.6 },
   revealGlint: { recipe: revealGlint, durationMs: 800, gain: 0.6 },
+  // R5569000: one bounded hum swell per hover session, quiet beside the stingers.
+  packHum: { recipe: packHum, durationMs: 700, gain: 0.2 },
 };
 
 /** R655: runs `id`'s recipe shifted by `pitch` (a frequency ratio, 1 as written); returns the unshifted length in seconds. */

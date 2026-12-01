@@ -74,6 +74,9 @@ import {
   GRANT_TAKEOVER_SHORT_MS,
   PACK_FLIP_MS,
   PACK_HOLD_MS,
+  PACK_MYTHIC_SWEEP_MS,
+  PACK_SLOT_LIFT_MS,
+  PACK_SLOT_LIFT_PX,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
@@ -83,6 +86,7 @@ import {
   legendaryFlareCues,
   packName,
   packTestid,
+  playPackHum,
   playStinger,
   playTearFinish,
   playTearGrain,
@@ -198,6 +202,8 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   // R5572000: whether this opening's best-rarity rays have played; reset per answer so every pack
   // of an Open-all batch gets its own.
   const rayed = useRef(false);
+  // R5569000: the sealed back the pointer or focus is humming on; one bounded swell per hover session.
+  const humming = useRef<number | null>(null);
   const director = useRef<FxDirector | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const domRef = useRef<HTMLDivElement | null>(null);
@@ -505,6 +511,11 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     "--pack-tear-ms": `${String(PACK_TEAR_MS)}ms`,
     "--pack-hold-ms": PACK_HOLD_MS,
     "--pack-flip-ms": PACK_FLIP_MS,
+    // R5569000: the sealed backs' answer-gated rarity glow, lift and Mythic sweep.
+    "--slot-glow-strength": intensity,
+    "--pack-slot-lift-px": PACK_SLOT_LIFT_PX,
+    "--pack-slot-lift-ms": `${String(PACK_SLOT_LIFT_MS)}ms`,
+    "--pack-mythic-sweep-ms": `${String(PACK_MYTHIC_SWEEP_MS)}ms`,
   } as CSSProperties;
 
   return createPortal(
@@ -575,6 +586,12 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
           {opened.slots.map((slot, index) => {
             const hold = holdsToFlip(slot.rarity);
             const shown = shows(index);
+            // R5569000: only a sealed Legendary or Mythic back hums, and only with the effects on
+            // (never under reduced motion or at intensity off).
+            const hums = fxOn && (slot.rarity === "Legendary" || slot.rarity === "Mythic");
+            const humEnd = (): void => {
+              if (humming.current === index) humming.current = null;
+            };
             // R1827000, R1833000: a dropped cosmetic shows its look in the card's place: a portrait's
             // art, a playmat's or backdrop's mini board, a card back, a per-card one on its card.
             const cosmetic = slot.grant.kind === "cosmetic" ? slot.grant : null;
@@ -619,7 +636,14 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
                     type="button"
                     className="pack-slot__back"
                     data-testid={packTestid.flip(index)}
-                    aria-label={hold ? t("Hold to reveal card {n}", { n: index + 1 }) : t("Reveal card {n}", { n: index + 1 })}
+                    // R5569000: the sealed back glows its rolled rarity, Common none; every tell reads
+                    // the server's answer and nothing renders before it arrives.
+                    data-glow={slot.rarity === "Common" ? undefined : slot.rarity}
+                    aria-label={
+                      hold
+                        ? t("Hold to reveal {rarity} card {n}", { rarity: t(slot.rarity), n: index + 1 })
+                        : t("Reveal {rarity} card {n}", { rarity: t(slot.rarity), n: index + 1 })
+                    }
                     onClick={(event) => {
                       // A hold turns the card; a keyboard press (a click with no pointer) cannot hold, so it turns it too.
                       if (hold && event.detail !== 0) return;
@@ -627,8 +651,37 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
                     }}
                     onPointerDown={hold ? () => { startHold(index); } : undefined}
                     onPointerUp={hold ? cancelHold : undefined}
-                    onPointerLeave={hold ? cancelHold : undefined}
+                    onPointerLeave={
+                      hold || hums
+                        ? () => {
+                            cancelHold();
+                            humEnd();
+                          }
+                        : undefined
+                    }
                     onPointerCancel={hold ? cancelHold : undefined}
+                    // R5569000: only a sealed Legendary or Mythic back hums, one bounded swell per
+                    // hover session, and only with the effects on; the one-shot cue ends itself, and
+                    // leaving only frees a re-entry to replay.
+                    onPointerEnter={
+                      hums
+                        ? () => {
+                            if (humming.current === index) return;
+                            humming.current = index;
+                            playPackHum(slot.rarity);
+                          }
+                        : undefined
+                    }
+                    onFocus={
+                      hums
+                        ? () => {
+                            if (humming.current === index) return;
+                            humming.current = index;
+                            playPackHum(slot.rarity);
+                          }
+                        : undefined
+                    }
+                    onBlur={hums ? humEnd : undefined}
                   >
                     <CardBack />
                   </button>

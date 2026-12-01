@@ -64,6 +64,8 @@ const UNION_ORDER: SfxId[] = [
   "vaultHiss", "safeChirp", "stoneChime", "magiChord", "lectureRumble", "pressStamp", "corvetteRoar", "popGasp",
   "geigerHum", "wireRatchet", "beamWhine", "rattleSteam", "breechBoom", "flakWind", "crunchJackpot", "choirHulls",
   "hornEcho", "jetSnap", "whiteRing", "hullDrills", "klaxonSputter", "moltenSnarl", "shutterPurr", "venomDrip",
+  // R5569000: a sealed Legendary or Mythic back's hum.
+  "packHum",
   // #5190: the spell verbs' recipes.
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ];
@@ -287,6 +289,8 @@ const DURATION_MS: Record<SfxId, number> = {
   moltenSnarl: 1500,
   shutterPurr: 1400,
   venomDrip: 1400,
+  // R5569000.
+  packHum: 700,
   elementWindUp: 600,
   elementBolt: 700,
   elementTail: 900,
@@ -451,6 +455,19 @@ describe("B14 the SFX table", () => {
       expect(spec.gain, id).toBeGreaterThan(0);
       expect(spec.gain, id).toBeLessThanOrEqual(1);
     }
+  });
+
+  it("R5569000 packHum is one bounded low rising swell", () => {
+    const run = runRecipe("packHum {}", SFX.packHum.recipe, SFX.packHum.durationMs, {});
+    expect(run.threw).toBeNull();
+    expect(run.returned).toBe(0.7);
+    expect(run.audio.violations).toEqual([]);
+    const hum = run.made.find((node) => node.kind === "oscillator" && node.type === "sawtooth");
+    expect(hum).toBeDefined();
+    const glides = hum
+      ?.param("frequency")
+      .events.filter((event) => event.method === "exponentialRampToValueAtTime" && event.value === 260);
+    expect(glides).toHaveLength(1);
   });
 
   it("gives Big and GIGA impacts different escalating low-end recipes", () => {

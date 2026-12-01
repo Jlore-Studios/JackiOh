@@ -34,6 +34,19 @@ export const PACK_FLIP_MS = 350;
 export const PACK_RAYS_MS = 1200;
 /** R5572000: how long the torn seam's Mythic light takes to breathe in and out. */
 export const PACK_TEARGLOW_SWEEP_MS = 1600;
+/** R5569000: how far a sealed Epic-or-better back lifts under the pointer or focus. */
+export const PACK_SLOT_LIFT_PX = 4;
+/** R5569000: how long a sealed back's lift takes. */
+export const PACK_SLOT_LIFT_MS = 150;
+/** R5569000: how far a sealed back's rim glow reaches, by its rolled rarity. */
+export const PACK_SLOT_GLOW_RARE_PX = 8;
+export const PACK_SLOT_GLOW_EPIC_PX = 12;
+export const PACK_SLOT_GLOW_LEGENDARY_PX = 16;
+export const PACK_SLOT_GLOW_MYTHIC_PX = 20;
+/** R5569000: how long a sealed Mythic back's prismatic edge takes to sweep. */
+export const PACK_MYTHIC_SWEEP_MS = 2400;
+/** R5569000: the cue a sealed Legendary or Mythic back hums under the pointer. */
+export const PACK_HUM_SFX = "packHum" as const;
 /** How far, in degrees, a pack object leans toward the pointer at the edge of its face. */
 export const PACK_TILT_DEG = 8;
 /** The pack object's name for the cosmetic pack; a card pack is a shipped set's name or `GLOBAL_PACK_NAME`. */
@@ -188,6 +201,16 @@ export function playStinger(rarity: PrintedRarity): void {
       audio.playSfx("entrance", { mythic: true });
       return;
   }
+}
+
+/**
+ * R5569000: a sealed Legendary or Mythic back's hum under the pointer or focus, one bounded swell per
+ * hover session; any other rarity plays nothing. The engine's `playSfx` is one-shot with no stop
+ * handle, so the caller's hover session bounds it: it ends when the pointer or focus leaves.
+ */
+export function playPackHum(rarity: PrintedRarity): void {
+  if (rarity !== "Legendary" && rarity !== "Mythic") return;
+  getAudioEngine().playSfx(PACK_HUM_SFX);
 }
 
 /** R5568000: one procedural parchment grain at a normalized point along the tracked tear. */
