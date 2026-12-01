@@ -1,9 +1,7 @@
-//! Flexible, Evasive and Frenzy (issue #3543, R3543000–R3543003): a Flexible Unit plays into
-//! either row and is a normal Unit in the backrow, Flying has Flexible innately and shows Flying
-//! alone, a Flexible Field Spell keeps to its backrow with or without stats since Flexible is a
-//! Unit's keyword (R3828000, over R3543001) while a Flexible Unit played there is a played Unit,
-//! Evasive bars every attack and implies Can't Defend, and Frenzy's kill frees one more attack.
-//! Proved on the fixtures of `fixtures/flexible_evasive_frenzy.rs`, with no card yet.
+//! Flexible, Evasive and Frenzy (#3543, R3543000–R3543003), on `fixtures/flexible_evasive_frenzy.rs`:
+//! Flexible plays into either row, a normal Unit in the backrow, and Flying implies it; a Flexible Field
+//! Spell stays in its backrow (R3828000, over R3543001); Evasive bars every attack and implies Can't Defend;
+//! Frenzy's kill frees one more attack.
 
 use jackioh_engine::effects::{TuneDirection, tune_once};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -12,8 +10,7 @@ use jackioh_engine::testkit::*;
 use super::fixtures::flexible_evasive_frenzy::*;
 use super::fixtures::harness::{events_of_type, live, run_effect, run_on_sink as run};
 
-/// p1's main phase with `p1` and `p2` as given, plain cards to draw, and no turn that ends by
-/// itself, so each test ends every turn it means to.
+/// p1's main phase, `p1` and `p2` as given, plain draws; no turn ends by itself, so each test ends its own.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_fef_fixtures();
     let mut p1 = p1;
@@ -41,7 +38,7 @@ fn play_zones(s: &Scenario, id: &str) -> Vec<ZoneChoice> {
         .collect()
 }
 
-/// Whether `legal_actions` offers `attacker` an attack on `target_id` for `player`.
+/// Whether `legal_actions` offers `player`'s `attacker` an attack on `target_id`.
 fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bool {
     legal_actions(s.state(), player).iter().any(|action| {
         matches!(
@@ -52,7 +49,7 @@ fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bo
     })
 }
 
-/// Declare `attacker`'s attack on the unit `target`, answering the refusal's text or `None`.
+/// Declare `attacker`'s attack on the unit `target`; the refusal's text, or `None`.
 fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String> {
     let attacker = live(state, attacker);
     let target = AttackTarget::Unit {
@@ -66,7 +63,7 @@ fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String
     .0
 }
 
-/// `force_attack` on the unit `target`, with both read live.
+/// `force_attack` on the unit `target`, both read live.
 fn force(state: &mut GameState, attacker: &str, target: &str) -> Vec<GameEvent> {
     let attacker = live(state, attacker);
     let target = AttackTarget::Unit {
@@ -75,7 +72,7 @@ fn force(state: &mut GameState, attacker: &str, target: &str) -> Vec<GameEvent> 
     run(state, |sink| force_attack(sink, &attacker, &target)).1
 }
 
-/// The keyword kinds the card has now, its tuning included.
+/// The card's keyword kinds, tuning included.
 fn kinds_of(s: &Scenario, id: &str) -> Vec<KeywordKind> {
     card_keywords(s.state(), s.card(id))
         .iter()
@@ -83,7 +80,7 @@ fn kinds_of(s: &Scenario, id: &str) -> Vec<KeywordKind> {
         .collect()
 }
 
-/// One Buff or Nerf on `id`, drawn from the match rng at the state's cursor.
+/// One Buff or Nerf on `id` from the match rng.
 fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) {
     let card = s.card(id).clone();
     let state = s.state_mut();
@@ -168,14 +165,13 @@ mod r3543000_flexible {
             .backrow(P1, 2)
             .map(|unit| unit.id)
             .expect("no flexer in backrow lane 2");
-        // It attacks: the 3/4 kills the 1/1 and lives with 1 damage.
+        // The 3/4 kills the 1/1 and lives with 1 damage.
         let prey = s.unit(P2, 1).expect("no prey in lane 1").id;
         s.attack(flexer.as_str(), prey.as_str());
         assert!(s.unit(P2, 1).is_none(), "the frail died");
         assert_eq!(damage_on(s.state(), &flexer), 1);
         s.end_turn();
         s.end_turn();
-        // Next turn it attacks the hero.
         s.attack(flexer.as_str(), "hero");
         s.expect_health(P2, HERO_HEALTH - 3);
         // A grunt with no Flying may attack it there.
@@ -187,7 +183,7 @@ mod r3543000_flexible {
         );
         s.attack(hunter.as_str(), flexer.as_str());
         assert_eq!(damage_on(s.state(), &flexer), 2);
-        // And it switches to Defense as a normal Unit does.
+        // It switches to Defense like a normal Unit.
         s.end_turn();
         s.switch_position(flexer.as_str());
         assert_eq!(
@@ -286,7 +282,7 @@ mod r3543000_flexible {
             .collect();
         assert!(kinds.contains(&KeywordKind::Flying), "{kinds:?}");
         assert!(!kinds.contains(&KeywordKind::Flexible), "{kinds:?}");
-        // And a grunt still may not attack it there.
+        // A grunt still may not attack it there.
         let hunter = s.unit(P2, 1).expect("no hunter in lane 1").id;
         let refused = declare(s.state_mut(), &hunter, &id);
         assert!(
@@ -329,7 +325,7 @@ mod r3543001_r3828000_flexible_field_spells {
     fn r3543001_r3828000_a_flexible_field_spell_with_stats_keeps_to_its_backrow() {
         let mut s = board("r3828000-field", json!({ "hand": [FLEX_FIELD] }), json!({}));
         let id = s.card(FLEX_FIELD).id.clone();
-        // R3828000, over R3543001: Flexible is a Unit's keyword, so its stats win it no unit zone.
+        // R3828000, over R3543001: Flexible is a Unit's keyword; stats win no unit zone.
         let zones = play_zones(&s, &id);
         for lane in 1..=5 {
             assert!(
@@ -349,7 +345,7 @@ mod r3543001_r3828000_flexible_field_spells {
             |s| s.play(FLEX_FIELD, json!({ "zone": 1, "row": "units" })),
             "goes in the backrow row",
         );
-        // With no zone named it takes its own row, the backrow.
+        // Named no zone, it takes its own row, the backrow.
         s.play(FLEX_FIELD, json!({}));
         let played = s.card(id.as_str()).clone();
         assert!(
@@ -381,7 +377,7 @@ mod r3543001_r3828000_flexible_field_spells {
             0,
             "no Unit play"
         );
-        // Its text keeps working from the backrow: the end of its controller's turn hits the enemy hero.
+        // It works from the backrow: its controller's end of turn hits the enemy hero.
         s.end_turn();
         s.expect_health(P2, HERO_HEALTH - 1);
     }
@@ -428,7 +424,7 @@ mod r3828000_flexible_is_a_unit_keyword {
             CardType::Unit,
             "a Unit in the backrow"
         );
-        // The opponent's arrival reader (Foreshadow's, Ripple's) answers it once, as the play resolves.
+        // The opponent's arrival reader (Foreshadow's, Ripple's) answers once, on resolving.
         let arrivals: Vec<String> = s
             .last_events()
             .iter()
@@ -439,14 +435,13 @@ mod r3828000_flexible_is_a_unit_keyword {
             vec![id.clone()],
             "the backrow play is an enemy Unit's arrival"
         );
-        // Its own side's reader never does.
         assert!(
             s.last_events()
                 .iter()
                 .all(|event| enemy_unit_arrival(s.state(), P1, event).is_none()),
             "no arrival for its controller"
         );
-        // And it is counted as a Unit play.
+        // Counted as a Unit play.
         let by_type = s
             .state()
             .players
@@ -487,7 +482,7 @@ mod r3543002_evasive {
             "a forced attack on it does not happen"
         );
         assert_eq!(damage_on(s.state(), &evader), 0, "it takes nothing");
-        // A Spell's damage still reaches it: Evasive is no immunity.
+        // A Spell's damage still hits it: Evasive is no immunity.
         run_effect(
             s.state_mut(),
             effects::damage(json_as(
@@ -537,7 +532,7 @@ mod r3543002_evasive {
             Some(Position::Atk),
             "the check switches it back"
         );
-        // The view lists Evasive alone, never an added Can't Defend.
+        // The view lists Evasive alone, no added Can't Defend.
         let kinds: Vec<KeywordKind> = card_keywords(s.state(), s.card(id.as_str()))
             .iter()
             .map(Keyword::kind)
@@ -620,7 +615,7 @@ mod r3543003_frenzy {
             s.card(frenzied.as_str()).exertion.attacked,
             "no kill frees nothing"
         );
-        // A hit on the hero is no kill either.
+        // A hero hit is no kill either.
         let mut hero = board(
             "r3543003-hero",
             json!({ "field": [field_unit(FRENZIED, 1)] }),
@@ -632,7 +627,7 @@ mod r3543003_frenzy {
             hero.card(striker.as_str()).exertion.attacked,
             "a hero hit frees nothing"
         );
-        // Cleave's kill of a neighbour is not the attacked Unit's death.
+        // Cleave's neighbour kill is not the attacked Unit's death.
         let mut cleave = board(
             "r3543003-cleave",
             json!({ "field": [field_unit(FRENZIED_CLEAVER, 1)] }),
@@ -651,7 +646,7 @@ mod r3543003_frenzy {
 
     #[test]
     fn r3543003_a_forced_attack_s_kill_counts_and_a_dead_attacker_gets_nothing() {
-        // A forced attack's kill counts: Frenzy answers forced attacks too.
+        // A forced attack's kill counts too.
         let mut s = board(
             "r3543003-forced",
             json!({ "field": [field_unit(FRENZIED, 1)] }),
@@ -665,7 +660,7 @@ mod r3543003_frenzy {
             !s.card(frenzied.as_str()).exertion.attacked,
             "the forced kill frees another attack"
         );
-        // An attacker that died with its target gets nothing.
+        // An attacker dying with its target gets nothing.
         let mut last = board(
             "r3543003-mutual",
             json!({ "field": [field_unit(FRENZIED, 1)] }),

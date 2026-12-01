@@ -497,6 +497,20 @@ describe("filtering (B31)", () => {
     expect(poolOrder()).toEqual(DEFAULT_ORDER);
   });
 
+  it("R5528000 Clear filters turns an excluded chip off and brings its cards back", () => {
+    mount();
+    const chip = screen.getByTestId(filterTagId("Human"));
+    fireEvent.click(chip);
+    fireEvent.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "mixed");
+    expect(poolOrder()).toEqual(DEFAULT_ORDER.filter((id) => id !== "x-01" && id !== "x-07"));
+
+    fireEvent.click(screen.getByTestId(DB_FILTER_CLEAR));
+    expect(chip).toHaveAttribute("aria-pressed", "false");
+    expect(poolOrder()).toEqual(DEFAULT_ORDER);
+    expectCount(DEFAULT_ORDER.length);
+  });
+
   it("B31 db-filters holds the search, the owned checkbox, the sort, the clear button and the count", () => {
     mount();
     const filters = screen.getByTestId(DB_FILTERS);

@@ -1,7 +1,5 @@
-// The weapon kit (issue #1841, Stinkyscape's phase 0), each primitive through a fixture script:
-// R1841000's Activate with an extra turn cooldown (`extraTurnCooldown`), R1841001's damage that deals
-// half to heroes (`halfToHeroes`), R1841002's Equip straight into this Unit from a pick (`equip_picks`),
-// R1841003's Float lowering Tribute by 1, and R2268000's view of the proto's Tribute (issue #2268).
+// Stinkyscape's weapon kit on fixture scripts: R1841000 (`extraTurnCooldown`), R1841001 (`halfToHeroes`),
+// R1841002 (`equip_picks`), R1841003 (a Float lowers Tribute by 1), R2268000 (the proto's Tribute in view).
 
 use jackioh_engine::effects::EQUIP_PICK_STEP;
 use jackioh_engine::play_choices::{legal_tribute_sets, tribute_cost_of};
@@ -17,8 +15,7 @@ use crate::rules::fixtures::weapon_kit::{
     SHIELD, STATUE, WALL, register_weapon_kit_fixtures,
 };
 
-/// `p1`'s turn 9, its main phase; each side's setup as given, with plain cards to draw, and no turn
-/// that ends by itself (R345), so each test ends every turn it means to.
+/// p1's turn 9, main phase, plain cards to draw; no turn ends by itself (R345).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_weapon_kit_fixtures();
     let mut p1 = p1;
@@ -127,7 +124,7 @@ mod r1841000_extra_turn_cooldown {
 
         pass_to(&mut s, P1, 1);
         let card = s.card(beam.as_str()).clone();
-        // One action per target: the enemy hero and the enemy units (p2 has none).
+        // One action per target; p2 has no units.
         assert_eq!(activate_actions_for(s.state(), P1, &card).len(), 1);
         let views = activation_views_for(s.state(), P1, &card).expect("p1 sees the beam's ability");
         assert!(views[0].usable);

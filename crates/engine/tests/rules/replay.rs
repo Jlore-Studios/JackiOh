@@ -1,7 +1,6 @@
-// M1's replay gate, over games this suite generates from its own script-less fixture catalog.
-// BUILD M5-T3's replay — the log a BROWSER recorded, folded with the real catalog and the card
-// scripts — cannot live here: it needs `jackioh-cards`, and the dependency runs the other way
-// (cards -> engine). It is in `crates/tools/src/replay.rs`.
+// M1's replay gate, over games from this suite's script-less fixture catalog. BUILD M5-T3's replay (a
+// BROWSER's log, the real catalog and scripts) needs `jackioh-cards`, which depends on the engine: it is in
+// `crates/tools/src/replay.rs`.
 
 use jackioh_engine::testkit::*;
 
@@ -15,7 +14,7 @@ fn seeds() -> Vec<String> {
 mod replay_m1_gate {
     use super::*;
 
-    // R389: the 60-turn cap doubles the length of a game that reaches it, which most random ones do.
+    // R389: the 60-turn cap doubles a capped game's length; most random ones hit it.
     #[test]
     fn folds_100_recorded_games_to_the_same_state_hash() {
         for seed in seeds() {

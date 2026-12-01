@@ -1,6 +1,6 @@
-//! Brittle X's verbs (docs/classic-sets.md B3.3 rule 4; R385, R440, R441): "Give Brittle N" sets the
-//! count and starts it now, "gain +N Brittle" adds to it, on a named card anywhere or over a card scope,
-//! and what each reports to whom; "lower Brittle by N" takes from it and crumbles at 0 (R1861001).
+//! Brittle X's verbs (B3.3 rule 4; R385, R440, R441): "Give Brittle N" sets and starts the count, "gain +N
+//! Brittle" adds, on a named card or scope, each reporting to whom; "lower Brittle by N" lowers it, crumbling
+//! at 0 (R1861001).
 
 use jackioh_engine::effects::{gain_brittle, give_brittle, lower_brittle};
 use jackioh_engine::testkit::*;
@@ -17,7 +17,7 @@ fn game() -> GameState {
     state
 }
 
-/// The effect applied for p1 (or `hook`'s controller) over `state`, rng cursor written back; its events.
+/// The effect applied for p1 (or `hook`'s controller), rng cursor written back; its events.
 fn run(
     state: &mut GameState,
     effect: Effect,
@@ -178,7 +178,7 @@ mod b3_3_rule_4_give_and_gain_r385 {
             as_json(&view_for(&state, PlayerId::P1).events),
             json!([{ "type": "counterChanged", "instanceId": held.id, "counter": "brittle", "value": 2 }])
         );
-        // The other player may not read the card, so neither its id nor its count (R385).
+        // The other player reads neither its id nor its count (R385).
         assert_eq!(
             as_json(&view_for(&state, PlayerId::P2).events),
             json!([{ "type": "counterChanged", "instanceId": HIDDEN_ID, "counter": "brittle", "value": -1 }])
@@ -244,7 +244,7 @@ mod b3_3_rule_4_give_and_gain_r385 {
             ),
             Vec::<GameEvent>::new()
         );
-        // Nothing can reach the detached card: it is in no zone of the state.
+        // The detached card is in no zone: nothing reaches it.
         assert!(find_instance(&state, &held.id).is_none());
         assert_eq!(held.brittle, None);
     }
@@ -253,7 +253,7 @@ mod b3_3_rule_4_give_and_gain_r385 {
 mod r1861001_lower_brittle {
     use super::*;
 
-    /// The state check, as the settle runs it after an effect (§4.5).
+    /// The state check, as the settle runs it (§4.5).
     fn check(state: &mut GameState) -> Vec<GameEvent> {
         let mut events = Vec::new();
         let mut rng = Rng::new(&state.seed, state.rng_cursor);

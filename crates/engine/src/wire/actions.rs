@@ -1,6 +1,4 @@
-//! The action union (SPEC §10.2). Every action carries playerId and a client nonce, deduped by the reducer.
-//!
-//! Port of `packages/shared/src/actions.ts` (part 1's type freeze, SURFACE §6.4).
+//! The action union (SPEC §10.2); each carries playerId and a nonce the reducer dedupes (SURFACE §6.4).
 
 use serde::{Deserialize, Serialize};
 
@@ -9,7 +7,7 @@ use crate::wire::craft::CraftRecipe;
 use crate::wire::emotes::EmoteId;
 use crate::wire::string_union;
 
-/// Where a permanent is being played (§3.2: the player picks the zone).
+/// Where a permanent is played (§3.2: the player's pick).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -20,14 +18,13 @@ use crate::wire::string_union;
 pub struct ZoneChoice {
     pub row: Row,
     pub lane: i32,
-    /// R5238002: whose side the zone is on; absent is the playing player's own. Another side is accepted
-    /// only for a card that plays on either side (`StaticFlags.plays_on_either_side`).
+    /// R5238002: the zone's side, absent the player's own; another only for a card playable on either side.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub player: Option<PlayerId>,
 }
 
-/// One selection inside a play: an instance, a hero, or a zone (R81).
+/// One selection in a play: an instance, a hero or a zone (R81).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -50,16 +47,15 @@ pub enum Selection {
     Mode {
         option: String,
     },
-    /// ME-CRAFT (Meditative #17, R880): the recipe a `craft` prompt's answer carries.
+    /// ME-CRAFT (Meditative #17, R880): a `craft` prompt's answer.
     Craft {
         recipe: CraftRecipe,
     },
     None,
 }
 
-/// B5 E11, E19: Plague Counters paying part of the price of a play from the graveyard (Classic #74
-/// Corpse Plantation): `from` is the card they come off, `tokens` how many — each pays (1).
-/// (TS: the `play` action's inline `plague` object; `graveyardPlay.PlagueSpend`.)
+/// B5 E11, E19: Plague Counters paying part of a graveyard play (Classic #74): `tokens` off the card `from`,
+/// each paying (1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -72,11 +68,8 @@ pub struct PlagueSpend {
     pub tokens: i32,
 }
 
-/// R783004, R1040, R1044: how a card played face-down as a Trap reveals. A Cloaked card is set
-/// `cloaked`: it has no timing, and reveals only when its controller activates its Reveal (R783006).
-/// The three timings — the end of the turn it was set in, the start of its controller's next turn,
-/// the end of their next turn — were ME-ALTPLAY's, the face-down play Knowledge Breaker and Paranoia
-/// granted until patch v0.3.7; nothing offers one now, and they stay so old records still read.
+/// R783004, R1040, R1044: how a face-down Trap play reveals; `cloaked` only by its controller's Reveal
+/// (R783006). ME-ALTPLAY's three timings, offered nowhere, stay so old records read.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -91,7 +84,7 @@ pub enum RevealAt {
     Cloaked,
 }
 
-/// R923001: where the practice sandbox puts a card it spawns (`SandboxOp::Spawn`).
+/// R923001: where `SandboxOp::Spawn` puts its card.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -100,20 +93,18 @@ pub enum RevealAt {
 )]
 #[serde(tag = "zone", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SpawnZone {
-    /// Into the hand, as a card added to it (§2.4: a full hand burns it).
+    /// Into the hand (§2.4: a full hand burns it).
     Hand,
-    /// Onto the field in that lane: the unit row for a Unit, the backrow for a Trap, a Field Spell or
-    /// a Field Trap (a Trap face-down), as a summon puts it there. The zone must be open.
+    /// Onto that open zone, as a summon puts it (a Trap face-down).
     Field { row: Row, lane: i32 },
     /// Into the graveyard.
     Graveyard,
-    /// On top of the library, the next card drawn.
+    /// On top of the library.
     LibraryTop,
 }
 
-/// R923000: one practice-sandbox tool (issue #923). Legal only in a game created as a sandbox
-/// (`CreateGameOptions.sandbox`), never offered by `legalActions`, so no policy takes one, and refused
-/// by the server's match actor.
+/// R923000: one practice-sandbox tool, only in a sandbox game (`CreateGameOptions.sandbox`); never offered by
+/// `legalActions`, refused by the server's match actor.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -122,19 +113,18 @@ pub enum SpawnZone {
 )]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SandboxOp {
-    /// R923001: a fresh card of `def_id`, base or Radiant, for `player`, placed where `to` says. Placed,
-    /// not played: no Cry, no play counted, no cost paid.
+    /// R923001: a fresh `def_id` card for `player` where `to` says: no Cry, no play counted, no cost.
     Spawn {
         player: PlayerId,
         def_id: String,
-        /// The Radiant form. Only ever `Some(true)`.
+        /// Only `Some(true)`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         radiant: Option<bool>,
         to: SpawnZone,
     },
-    /// R923002: a hero's health (1 to `SANDBOX_HERO_HEALTH_MAX`) and Armor (0 to `SANDBOX_ARMOR_MAX`);
-    /// an absent one stays as it is.
+    /// R923002: a hero's health (1 to `SANDBOX_HERO_HEALTH_MAX`) and Armor (0 to `SANDBOX_ARMOR_MAX`); absent
+    /// stays.
     SetHero {
         player: PlayerId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -144,7 +134,7 @@ pub enum SandboxOp {
         #[cfg_attr(feature = "ts", ts(optional))]
         armor: Option<i32>,
     },
-    /// R923002: a player's current and maximum mana (0 to `SANDBOX_MANA_MAX`); an absent one stays.
+    /// R923002: a player's `current` and `max` mana (0 to `SANDBOX_MANA_MAX`); absent stays.
     SetMana {
         player: PlayerId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -154,17 +144,16 @@ pub enum SandboxOp {
         #[cfg_attr(feature = "ts", ts(optional))]
         max: Option<i32>,
     },
-    /// R923002: `count` draws for `player` (1 to `SANDBOX_DRAW_MAX`), each one a draw by §2.4.
+    /// R923002: `count` §2.4 draws for `player` (1 to `SANDBOX_DRAW_MAX`).
     Draw { player: PlayerId, count: i32 },
-    /// R923003: destroy a card on the field, as a destroy effect does (its Death runs).
+    /// R923003: destroy a field card as an effect does (its Death runs).
     Destroy { instance_id: String },
-    /// R923003: take a card out of play: it is exiled from wherever it is, its Death not run.
+    /// R923003: exile a card from anywhere, its Death not run.
     Remove { instance_id: String },
 }
 
 impl RevealAt {
-    /// Every timing, in the order a turn meets them (none offered since patch v0.3.7). `Cloaked` is no
-    /// timing and is not one of them.
+    /// Every timing, in turn order; `Cloaked` is not one.
     pub const ALL: [RevealAt; 3] = [
         RevealAt::EndOfThisTurn,
         RevealAt::StartOfNextTurn,
@@ -194,12 +183,12 @@ pub enum ActionBody {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         embiggen: Option<bool>,
-        /// R1086: play this Equip card onto one of its controller's Units (ME-EQUIP). A log
-        /// recorded before the rename spells it `magnetic`, which reads as it (R781000).
+        /// R1086: play this Equip card onto one of its controller's Units (ME-EQUIP); old logs' `magnetic`
+        /// (R781000).
         #[serde(default, alias = "magnetic", skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         equip: Option<bool>,
-        /// Units sacrificed to pay a Tribute cost (§6.3).
+        /// Units paying a Tribute cost (§6.3).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         tributes: Option<Vec<String>>,
@@ -209,13 +198,11 @@ pub enum ActionBody {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         modes: Option<Vec<String>>,
-        /// B5 E11, E19: Plague Counters paying part of the price of a play from the graveyard (Classic #74
-        /// Corpse Plantation): `from` is the card they come off, `tokens` how many — each pays (1).
+        /// B5 E11, E19: Plague Counters paying part of the play (Classic #74).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         plague: Option<PlagueSpend>,
-        /// R783004, R1040, R1044: play the card face-down into the backrow as a Trap by its Cloaked
-        /// (`cloaked`, the one way offered since patch v0.3.7). Absent, the card is played as it is
+        /// R783004, R1040, R1044: play the card face-down into the backrow as a Trap (Cloaked); absent, as
         /// printed.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
@@ -228,9 +215,8 @@ pub enum ActionBody {
     SwitchPosition {
         instance_id: String,
     },
-    /// B3.2, R384: use a card's Activate ability. `ability` names it when the card has several; the
-    /// targets and modes it declares travel here as a play's do (R81), and `tributes` pays a Tribute its
-    /// cost names (Classic #21 Turtinator).
+    /// B3.2, R384: use a card's Activate ability (`ability` names one of several); targets and modes travel
+    /// as a play's (R81), `tributes` pays its Tribute cost.
     Activate {
         instance_id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -246,7 +232,7 @@ pub enum ActionBody {
         #[cfg_attr(feature = "ts", ts(optional))]
         tributes: Option<Vec<String>>,
     },
-    /// R43, R384: Heroic Power's activation, kept as an alias of `activate` so old logs replay.
+    /// R43, R384: Heroic Power's activation, an `activate` alias so old logs replay.
     ActivatePower {
         instance_id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -261,36 +247,33 @@ pub enum ActionBody {
     AnswerDraw {
         accept: bool,
     },
-    /// MD-D29, R1127: an emote as a move — legal only while a card hears it (`query::emotes_heard`),
-    /// so other games never list it and `reduce` refuses it there.
+    /// MD-D29, R1127: an emote as a move, legal only while a card hears it (`query::emotes_heard`).
     Emote {
         emote: EmoteId,
     },
     Concede,
     EndTurn,
-    /// R1838000: Trade a Tradable card from the sender's hand: it goes into their deck at a random
-    /// position and they draw a card, at `TRADE_COST`, within their Trades this turn (`trade.rs`).
+    /// R1838000: shuffle a Tradable card from hand into the deck at random and draw, at `TRADE_COST`, within
+    /// the turn's Trades.
     Trade {
         instance_id: String,
     },
-    /// R1853003: buy one copy of the Marketplace lot at index `offer` of the lots offered to the sender
-    /// (R2250002, `marketplace::offered_to`), for Credits and no mana, in their own main phase
-    /// (`marketplace.rs`).
+    /// R1853003: buy the sender's Marketplace lot `offer` (R2250002) for Credits, no mana, in their main
+    /// phase.
     MarketBuy {
         offer: i32,
     },
-    /// R1853003, R4410000: refused since issue #4410 (`marketplace::NOTHING_SELLS`): nothing sells at the
-    /// Marketplace. Kept so an older client's or log's action reads.
+    /// R1853003, R4410000: refused (`marketplace::NOTHING_SELLS`); kept so older clients' and logs' actions
+    /// read.
     MarketSell {
         instance_id: String,
     },
-    /// R345: the sender's own preference for R82's automatic turn end. A setting, not a move: it is
-    /// accepted from either seat at any moment of a live game, changes nothing on the board, and is
-    /// never offered by `legalActions`, so no policy ever sends it.
+    /// R345: the sender's setting for R82's automatic turn end, from either seat at any moment, never offered
+    /// by `legalActions`.
     SetAutoEndTurn {
         enabled: bool,
     },
-    /// R923000: a practice-sandbox tool, from either seat on either turn, in a sandbox game only.
+    /// R923000: a sandbox tool, either seat, either turn.
     Sandbox {
         op: SandboxOp,
     },
@@ -356,8 +339,7 @@ impl ActionBody {
     }
 }
 
-/// `ActionBody & { playerId: PlayerId; nonce: string }`: the body's fields flattened beside the
-/// sender and the nonce, as TS writes it.
+/// `ActionBody & { playerId; nonce }`, flattened as TS writes it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -387,7 +369,7 @@ impl Action {
     }
 }
 
-/// An action without its nonce, which the caller or the server adds (`ActionBody & { playerId }`).
+/// `ActionBody & { playerId }`: an action without its nonce.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -417,18 +399,17 @@ pub const NON_ACTIVE_ACTION_TYPES: &[ActionType] = &[
     ActionType::Answer,
     ActionType::Concede,
     ActionType::AnswerDraw,
-    // MD-D29, R1127: either seat may emote while a card hears it.
+    // MD-D29, R1127: while a card hears emotes.
     ActionType::Emote,
     ActionType::SetAutoEndTurn,
-    // R923000: the sandbox's tools arrange the board on either turn (`sandbox.rs` refuses them outside a
-    // sandbox game).
+    // R923000: on either turn.
     ActionType::Sandbox,
     ActionType::DisconnectExpired,
     ActionType::Timeout,
     ActionType::CeilingReached,
 ];
 
-/// The actions that may be sent while a prompt is open (BUILD M1-T3).
+/// Actions sendable while a prompt is open (BUILD M1-T3).
 pub const PROMPT_OPEN_ACTION_TYPES: &[ActionType] = &[
     ActionType::Answer,
     ActionType::Mulligan,
@@ -477,7 +458,7 @@ mod tests {
         assert_eq!(serde_json::from_value::<Action>(json).unwrap(), action);
         let end: Action = serde_json::from_str(r#"{"type":"endTurn","playerId":"p2","nonce":"x"}"#).unwrap();
         assert_eq!(end.action_type(), ActionType::EndTurn);
-        // MD-D29, R1127: the emote action rides the wire as `{"type":"emote","emote":…}`.
+        // MD-D29, R1127: the wire form is `{"type":"emote","emote":…}`.
         let emote: Action =
             serde_json::from_str(r#"{"type":"emote","emote":"greetings","playerId":"p1","nonce":"e"}"#)
                 .unwrap();

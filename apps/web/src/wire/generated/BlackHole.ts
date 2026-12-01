@@ -2,16 +2,14 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R3554000 (S+ #77 Black Hole): the open hole — its lane, what it has swallowed, and whose
- * permanents it pulls (`None`: each player at the start of their own turn; `Some(p)`: only `p`).
+ * R3554000 (S+ #77 Black Hole): the open hole; `pulls`: `None` each player, `Some(p)` only `p`.
  */
 export type BlackHole = { lane: number, swallowed?: number, pulls?: PlayerId, 
 /**
- * R3561000: the permanents it closes after, as its card resolved with them; `None`:
- * `BLACK_HOLE_CAPACITY`.
+ * R3561000: capacity fixed as its card resolved; `None`: `BLACK_HOLE_CAPACITY`.
  */
 capacity?: number, 
 /**
- * R4440050: it pulls at the end of each pulled player's turn, not the start. Only ever `Some(true)`.
+ * R4440050: pulls at turn end. Only ever `Some(true)`.
  */
 atEnd?: boolean, };

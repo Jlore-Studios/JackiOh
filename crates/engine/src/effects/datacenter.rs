@@ -1,6 +1,4 @@
-//! The AI generated cards' verbs (SPEC §8.7 rows T-AI-4 and T-AI-6): a draw that repeats while the card
-//! it brought is cheap (T-AI-4 Chain of Thought), and a sweep of Field Spells that hits the heroes once
-//! per Field Spell it dooms (T-AI-6 Datacenter Fire).
+//! The AI generated cards' verbs (SPEC §8.7 T-AI-4, T-AI-6).
 
 use serde::{Deserialize, Serialize};
 
@@ -19,7 +17,7 @@ use crate::state::{CardInstance, GameState};
 use crate::wire::{CardType, KeywordKind, PLAYER_IDS, PlayerId, Row, ZoneName, opponent_of};
 use crate::zones::{card_at, lying_on_unit_zones_of, slots_of};
 
-// T-AI-4 Chain of Thought
+// T-AI-4
 
 /// `drawWhileCheap`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -32,9 +30,8 @@ pub struct DrawWhileCheapArgs {
     pub player: Option<PlayerId>,
 }
 
-/// T-AI-4: each round one §2.4 draw, "it" the card THAT draw put in hand (R596), priced as it arrives
-/// (R65). A cast on draw (R58), a burn, a fatigue or limited draw and the game's end (R216) end the
-/// chain; a cast that asks (R158) parks its own remainder (R113).
+/// T-AI-4: §2.4 draws while "it" (R596), priced on arrival (R65), is cheap; a cast on draw (R58), burn,
+/// fatigue, a limited draw or game end (R216) stops, an asking cast (R158) parks the rest (R113).
 pub fn draw_while_cheap(args: DrawWhileCheapArgs) -> Effect {
     Effect::new("drawWhileCheap", move |ctx| {
         let player = args.player.unwrap_or(ctx.controller);
@@ -61,9 +58,9 @@ pub fn draw_while_cheap(args: DrawWhileCheapArgs) -> Effect {
     })
 }
 
-// T-AI-6 Datacenter Fire
+// T-AI-6
 
-/// Whose Field Spells a sweep takes, relative to the card running it.
+/// Whose Field Spells a sweep takes.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -72,7 +69,7 @@ pub enum FieldSpellSide {
     Enemy,
 }
 
-/// The card a doomed count runs for (a Spell's effects pass a Spell-immune card by).
+/// Who a doomed count runs for (Spell immunity).
 #[derive(Clone, Copy)]
 pub struct SweepReader<'a> {
     pub state: &'a GameState,
@@ -83,7 +80,7 @@ pub struct SweepReader<'a> {
 }
 
 impl<'a> SweepReader<'a> {
-    /// The reader a running effect is.
+    /// From a running effect.
     pub fn of_context(ctx: &'a EffectContext<'_>) -> SweepReader<'a> {
         SweepReader {
             state: &*ctx.sink.state,
@@ -94,7 +91,7 @@ impl<'a> SweepReader<'a> {
         }
     }
 
-    /// The reader a card's `preview` or `conditionMet` is (R280, R195).
+    /// From a card's `preview` or `conditionMet` (R280, R195).
     pub fn of_condition(ctx: ConditionContext<'a>) -> SweepReader<'a> {
         SweepReader {
             state: ctx.state,
@@ -106,8 +103,7 @@ impl<'a> SweepReader<'a> {
     }
 }
 
-/// E35 (`restrictions.effectIsFromSpell`, off a sweep reader): whether the running list is a Spell's;
-/// once its card has gone, by the script it names (`defId`) on the face it recorded.
+/// E35 (`restrictions.effectIsFromSpell`) for a reader; a gone card by its recorded face.
 fn reader_is_spell(reader: &SweepReader<'_>) -> bool {
     if let Some(own) = reader.self_ {
         return is_spell_source(reader.state, Some(own));
@@ -120,16 +116,14 @@ fn reader_is_spell(reader: &SweepReader<'_>) -> bool {
     face.type_.unwrap_or(def.type_) == CardType::Spell
 }
 
-/// E35 (`restrictions.unaffectedBy`, off a sweep reader).
+/// E35 (`restrictions.unaffectedBy`) for a reader.
 fn reader_unaffected_by(reader: &SweepReader<'_>, card: &CardInstance) -> bool {
     card.zone.z() == ZoneName::Field && reader_is_spell(reader) && immune_to_spells(reader.state, card)
 }
 
-/// T-AI-6: the Field Spells "destroy all (enemy) Field Spells" would destroy now: each backrow zone's
-/// acting card (an Ivory Tower beneath its Unit counts, R418; a dormant one does not, §3.2), except
-/// Indestructible (R46) or unaffected (B5 E35). An animated one in a unit zone is a Unit (R383, R588); one
-/// lying on a unit zone is a backrow card, read after the backrow zones (R4665000). A pure read, so
-/// `preview` (R280) and resolution agree.
+/// T-AI-6: what "destroy all (enemy) Field Spells" destroys now: each backrow zone's acting card (Ivory Tower
+/// under its Unit too, R418; not dormant, §3.2), bar Indestructible (R46) or unaffected (B5 E35); an animated
+/// one is a Unit (R383, R588); one lying on a unit zone comes last (R4665000). Pure (R280).
 pub fn field_spells_doomed(reader: SweepReader<'_>, side: FieldSpellSide) -> Vec<CardInstance> {
     let sides: Vec<PlayerId> = if side == FieldSpellSide::Enemy {
         vec![opponent_of(reader.controller)]
@@ -138,7 +132,7 @@ pub fn field_spells_doomed(reader: SweepReader<'_>, side: FieldSpellSide) -> Vec
     };
     let mut out: Vec<CardInstance> = Vec::new();
     for player in sides {
-        // R4665000: a Field Spell lying on a unit zone is one the sweep destroys (after the backrow lanes).
+        // R4665000: then one lying on a unit zone.
         let backrow = slots_of(player, Row::Backrow)
             .into_iter()
             .filter_map(|slot| card_at(reader.state, slot));
@@ -166,9 +160,8 @@ pub struct DestroyFieldSpellsAndHitArgs {
     pub damage_per: i32,
 }
 
-/// T-AI-6 Datacenter Fire: every Field Spell of the sides is marked destroyed (§6.3; §4.5's check
-/// collects them, R59); the count doomed as the sweep lands (as C+ #12.6's is, R408) sets one §4.4
-/// instance per hero of `damagePer` times it (so Spell Damage applies once), in R68's order.
+/// T-AI-6: destroy every Field Spell of the sides (§6.3, §4.5's check, R59); the count doomed (as C+ #12.6's,
+/// R408) times `damagePer` hits each hero once (§4.4, Spell Damage once), in R68's order.
 pub fn destroy_field_spells_and_hit(args: DestroyFieldSpellsAndHitArgs) -> Effect {
     Effect::new("destroyFieldSpellsAndHit", move |ctx| {
         let doomed = field_spells_doomed(SweepReader::of_context(ctx), args.side).len() as i32;

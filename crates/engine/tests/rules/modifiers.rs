@@ -1,10 +1,10 @@
-//! Player modifiers and delayed effects (BUILD M3-T5, SPEC §2.2, §10.1, R48, R62, R68): each
-//! `ModifierExpiry` at its boundary; delayed effects at their R62 point in creation order, K-Pop
-//! Fanatic's steal after its unit has died (§8 #50, R76), a continuation whose instance is gone (R127),
-//! and Efficiency Dividend's mana as `mana.next_turn_mod`, not a delayed effect (§8 #24).
+//! Player modifiers and delayed effects (BUILD M3-T5, SPEC §2.2, §10.1, R48, R62, R68): each `ModifierExpiry`
+//! at its boundary; delayed effects at their R62 point in creation order, K-Pop Fanatic's steal after its
+//! unit died (§8 #50, R76), a continuation with its instance gone (R127), and Efficiency Dividend's
+//! `mana.next_turn_mod` (§8 #24).
 //!
-//! The expiry boundaries call `expire_modifiers` directly, so one state carries a whole test; `reduce`
-//! clones, so tests that need a real turn boundary re-find their cards in the state that comes back.
+//! Expiry tests call `expire_modifiers` directly on one state; `reduce` clones, so tests across a real turn
+//! re-find their cards in the returned state.
 //!
 //! Surface contract: docs/v0.3.0/SURFACE.md §7.2 (delayed steps are the script's `delayed` hook).
 
@@ -20,8 +20,7 @@ use crate::rules::fixtures::harness::{
     spread, types_of,
 };
 
-// Local defs. Indices start above 1300 so they never collide with a fixture catalog or another test
-// file's local defs.
+// Local defs, indexed above 1300 to miss every fixture catalog and other file's defs.
 
 fn def(index: u32, overrides: Value) -> CardDef {
     json_as(spread(
@@ -40,9 +39,8 @@ fn def(index: u32, overrides: Value) -> CardDef {
     ))
 }
 
-/// A body whose delayed hook deals `data.amount` to the enemy hero. Two delayed effects on one
-/// instance then differ only in their captured data, so the order of their `damage` events is the
-/// order they resolved in (R68).
+/// Deals `data.amount` to the enemy hero, so two delayed effects on one instance differ only in data and
+/// their `damage` events show resolve order (R68).
 fn delayed_bolt() -> CardDef {
     def(
         1301,
@@ -55,7 +53,7 @@ fn delayed_bolt() -> CardDef {
     )
 }
 
-/// §8 #50 K-Pop Fanatic, 1/1 → 2/2 Divine Shield: the delayed steal is its delayed hook.
+/// §8 #50 K-Pop Fanatic, 1/1 → 2/2 Divine Shield: the steal is its delayed hook.
 fn kpop_fanatic() -> CardDef {
     def(
         1302,
@@ -75,7 +73,7 @@ fn kpop_fanatic() -> CardDef {
     )
 }
 
-/// An end-of-turn trigger whose event (`drawn`) is nothing a delayed effect here also emits.
+/// An end-of-turn trigger whose event (`drawn`) no delayed effect here emits.
 fn end_of_turn_drawer() -> CardDef {
     def(
         1303,
@@ -89,7 +87,7 @@ fn end_of_turn_drawer() -> CardDef {
     )
 }
 
-/// A printed 5 for R48: a costMod brings it down to 4, which is where Curvature reads it.
+/// A printed 5 for R48: a costMod brings it to 4, where Curvature reads it.
 fn cost_five() -> CardDef {
     def(
         1304,
@@ -127,8 +125,8 @@ fn mod_defs() -> Vec<CardDef> {
 }
 
 thread_local! {
-    /// Every `ctx.self` `delayed_bolt`'s continuation has been re-entered with, as an instance id or
-    /// `None`: R127's missing self is only observable from inside the script. One per test thread.
+    /// Each `ctx.self` `delayed_bolt`'s continuation re-entered with: R127's missing self shows only inside
+    /// the script. Per test thread.
     static SELF_AT_RESUME: Cell<Vec<Option<String>>> = const { Cell::new(Vec::new()) };
 }
 
@@ -205,7 +203,7 @@ fn end_turns(state: &GameState, count: usize) -> GameState {
     next
 }
 
-/// Past the mulligans, in p1's main phase of turn 1, with the local defs folded in.
+/// p1's main phase of turn 1 past the mulligans, with the local defs.
 fn playing(seed: &str) -> GameState {
     let fresh = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -254,12 +252,12 @@ fn mod_of(state: &GameState, id: &str) -> PlayerModifier {
         .unwrap_or_else(|| panic!("no modifier {id} on p1"))
 }
 
-/// One card in hand, as a value rather than a possibly-absent index.
+/// One card in hand, as a value, not an index.
 fn one(cards: Vec<CardInstance>) -> CardInstance {
     cards.into_iter().next().expect("expected a card")
 }
 
-/// The serializable continuation a delayed effect carries (§10.1, §10.6).
+/// A delayed effect's serializable continuation (§10.1, §10.6).
 fn resume(def_id: &str, instance_id: &str, data: Value) -> Resume {
     Resume {
         def_id: def_id.to_string(),
@@ -359,7 +357,7 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
         assert_eq!(cost(sink.state, &four), 3);
         assert!(modifier_is_live(sink.state, &modifier));
 
-        // A stamp naming another turn is not this turn's business: cleanup leaves it alone.
+        // A stamp naming another turn: cleanup leaves it alone.
         let later = add_modifier(
             &mut sink,
             P1,
@@ -387,7 +385,7 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
         let mut state = playing("curvature-timing");
         let four = one(in_hand(&mut state, &indestructible.id, P1, 1));
 
-        // #77 Professor Curvature's Cry: "during your next turn, cards whose cost is 4 cost 1 less".
+        // #77 Curvature's Cry: "during your next turn, cards whose cost is 4 cost 1 less".
         let from_turn = state.turn;
         let modifier = add_modifier(
             &mut sink_for(&mut state),
@@ -399,7 +397,7 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
             curvature(),
         );
 
-        // Inert on the turn it was made: the card still costs its printed 4 (R48).
+        // Inert on the turn it was made: still the printed 4 (R48).
         assert_eq!(state.turn, 1);
         assert!(!modifier_is_live(&state, &modifier));
         assert_eq!(cost(&state, &four), 4);
@@ -430,9 +428,8 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
         assert_eq!(state.active, P2);
         assert_eq!(state.turn, 2);
 
-        // #77 says "during your next turn" (§8 #77, R48; BUILD M3-T5: "applies only on the next turn"): turn 2
-        // is p2's, so the modifier owes nothing there. Observable through §10.8's `viewFor`, which shows p1
-        // their hand's costs while the opponent plays.
+        // "During your next turn" (§8 #77, R48; BUILD M3-T5): turn 2 is p2's. Seen through §10.8's `viewFor`,
+        // which shows p1 their hand's costs on the opponent's turn.
         assert!(!modifier_is_live(&state, &mod_of(&state, &modifier.id)));
         assert_eq!(cost(&state, &hand_card(&state, &four.id)), 4);
     }
@@ -441,7 +438,7 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
     fn r48_r363_professor_curvature_reads_the_cost_as_it_currently_stands_not_the_printed_one() {
         let mut state = playing("curvature-current");
         let turn = state.turn;
-        // `fromTurn` one turn back, so the modifier is already live (R48 is the test above).
+        // `fromTurn` one turn back: already live (R48 is above).
         add_modifier(
             &mut sink_for(&mut state),
             P1,
@@ -452,7 +449,7 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
             curvature(),
         );
 
-        // A printed 4 is discounted, and so is a printed 5 that a costMod has brought down to 4.
+        // A printed 4 is discounted, as is a printed 5 a costMod made 4.
         let four = one(in_hand(&mut state, &indestructible.id, P1, 1));
         let five_modded = one(in_hand(&mut state, &cost_five().id, P1, 1));
         let five_plain = one(in_hand(&mut state, &cost_five().id, P1, 1));
@@ -464,22 +461,22 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
         };
         assert_eq!(cost(&state, &four), 3);
         assert_eq!(cost(&state, &five_modded), 3);
-        // R363: a printed 5 standing at 5 is 4 or more, so it is discounted too; a printed 3 is not.
+        // R363: a printed 5 at 5 is 4 or more, so discounted too; a printed 3 is not.
         assert_eq!(cost(&state, &five_plain), 4);
         assert_eq!(cost(&state, &three), 3);
 
-        // R65's order: other discounts first, then Curvature against the result.
+        // R65's order: other discounts first, then Curvature on the result.
         add_modifier(
             &mut sink_for(&mut state),
             P1,
             ModifierExpiry::ThisTurn { turn },
             discount(1),
         );
-        // 4 − 1 = 3, no longer 4: Curvature stops applying, and the card still pays 3.
+        // 4 − 1 = 3, no longer 4: Curvature stops applying; it pays 3.
         assert_eq!(cost(&state, &four), 3);
-        // 5 − 1 = 4: Curvature still applies, now to a 4.
+        // 5 − 1 = 4: Curvature still applies.
         assert_eq!(cost(&state, &five_plain), 3);
-        // 5 − 1 (costMod) − 1 = 3: past 4 in the other direction, so Curvature is out again.
+        // 5 − 1 (costMod) − 1 = 3: past 4 the other way, so Curvature is out.
         assert_eq!(cost(&state, &five_modded), 3);
         assert_eq!(cost(&state, &three), 2);
     }
@@ -500,16 +497,16 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
             curvature(),
         );
 
-        // The cleanup of the turn it was made keeps it: its own turn has not happened yet (R48).
+        // Its own turn's cleanup keeps it (R48).
         expire_modifiers(&mut sink, P1);
         assert_eq!(mod_ids(sink.state), vec![modifier.id.clone()]);
 
-        // The opponent's cleanup never ends a modifier keyed to p1's turn.
+        // The opponent's cleanup never ends a modifier keyed to p1.
         sink.state.turn += 1;
         expire_modifiers(&mut sink, P2);
         assert_eq!(mod_ids(sink.state), vec![modifier.id.clone()]);
 
-        // p1's next turn: live during it, and gone at its cleanup.
+        // p1's next turn: live during it, gone at its cleanup.
         sink.state.turn += 1;
         assert!(modifier_is_live(sink.state, &mod_of(sink.state, &modifier.id)));
         expire_modifiers(&mut sink, P1);
@@ -531,8 +528,7 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
             },
         );
 
-        // §2.2 cleanup expires "this turn" effects; R30's pending Echo is not turn-scoped, so no
-        // number of cleanups on either side reaches it.
+        // §2.2 cleanup expires "this turn" effects; R30's pending Echo is not turn-scoped.
         expire_modifiers(&mut sink, P1);
         sink.state.turn += 2;
         expire_modifiers(&mut sink, P1);
@@ -548,7 +544,7 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
             &json!({ "modifierId": echo.id, "added": false })
         ));
 
-        // Consuming it twice is not a second event: nothing was there to remove.
+        // Consuming it twice is no second event.
         remove_modifier(&mut sink, P1, &echo.id);
         assert_eq!(removals(sink.events), 1);
     }
@@ -575,11 +571,11 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
         assert_eq!(cost(sink.state, &first), 1);
         assert_eq!(cost(sink.state, &unit), 3);
 
-        // Consumed on use, so the Spell after it pays full: the next Spell *only*.
+        // Consumed on use: the next Spell *only*.
         remove_modifier(&mut sink, P1, &applied.id);
         assert_eq!(cost(sink.state, &second), 2);
 
-        // Unused, it expires at cleanup instead (§2.2 names it there by name).
+        // Unused, it expires at cleanup (§2.2 names it there).
         add_modifier(&mut sink, P1, ModifierExpiry::ThisTurn { turn }, spell_discount());
         assert_eq!(cost(sink.state, &second), 1);
         expire_modifiers(&mut sink, P1);
@@ -640,7 +636,7 @@ mod delayed_effects_10_1_r62_r68 {
             None,
         );
 
-        // R68 is "the order they were created", not the order the array happens to hold them in.
+        // R68 is creation order, not array order.
         assert!(start_a.seq < start_d.seq);
         sink.state.delayed.reverse();
 
@@ -702,7 +698,7 @@ mod delayed_effects_10_1_r62_r68 {
         assert_eq!(state.turn, 3);
         assert_eq!(state.active, P1);
 
-        // Creation order, whatever order `state.delayed` held them in (R68).
+        // Creation order, whatever order `state.delayed` held (R68).
         assert_eq!(amounts(&to_p1.events), vec![1, 4]);
         assert_eq!(state.players.p2.hero.health, 25);
 
@@ -712,7 +708,7 @@ mod delayed_effects_10_1_r62_r68 {
         assert!(index_of(&types, GameEventType::TurnStarted) < first_damage);
         assert!(index_of(&types, GameEventType::Drawn) > last_index_of(&types, GameEventType::Damage));
 
-        // Each one resolves once: the queue is drained, not re-read.
+        // Each resolves once: the queue is drained.
         assert!(state.delayed.is_empty());
     }
 
@@ -757,10 +753,9 @@ mod delayed_effects_10_1_r62_r68 {
         assert_eq!(amounts(&ended.events), vec![2, 5]);
         assert_eq!(ended.state.players.p2.hero.health, 23);
 
-        // R62: "end-of-turn triggers → the end-of-turn trap window → end-of-turn delayed effects →
-        // cleanup". `turnEnded` comes *before* the trap window (a trap there reads it: #18 Bread and Butter's
-        // `event.unspentMana`), so the window's boundary is read off `turnEnded` and cleanup's off
-        // `turnStarted`.
+        // R62: "end-of-turn triggers → the end-of-turn trap window → end-of-turn delayed effects → cleanup".
+        // `turnEnded` precedes the window (#18 Bread and Butter's trap reads `event.unspentMana`), so the
+        // window is read off `turnEnded`, cleanup off `turnStarted`.
         let types = types_of(&ended.events);
         let first_damage = index_of(&types, GameEventType::Damage);
         assert!(index_of(&types, GameEventType::Drawn) < first_damage);
@@ -781,7 +776,7 @@ mod delayed_effects_10_1_r62_r68 {
         let prize = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
 
         {
-            // The Cry's half: a delayed effect keyed to the chosen instance, due at p1's next turn start.
+            // The Cry's half: a delayed effect on the chosen instance, due at p1's next turn.
             let mut sink = sink_for(&mut state);
             schedule_delayed(
                 &mut sink,
@@ -792,7 +787,7 @@ mod delayed_effects_10_1_r62_r68 {
                 None,
             );
 
-            // K-Pop Fanatic dies well before its own effect is due.
+            // K-Pop Fanatic dies well before its effect is due.
             find_instance_mut(sink.state, &kpop.id)
                 .expect("K-Pop Fanatic")
                 .damage = 5;
@@ -808,7 +803,7 @@ mod delayed_effects_10_1_r62_r68 {
             );
         }
 
-        // R76: it fires at p1's next start of turn all the same.
+        // R76: it fires at p1's next start of turn anyway.
         state = end_turns(&state, 2);
         assert_eq!(state.turn, 3);
         let stolen = state.players.p1.units[0].as_ref().and_then(|pile| pile.first());
@@ -838,15 +833,14 @@ mod delayed_effects_10_1_r62_r68 {
             apply_effects(&[next_turn_mana(json_as(json!({ "amount": 2 })))], &mut ctx);
         }
 
-        // The shape: a number on the player's mana. Nothing was queued and no modifier was created.
+        // A number on the mana: nothing queued, no modifier.
         assert_eq!(state.players.p1.mana.next_turn_mod, 2);
         assert!(state.delayed.is_empty());
         assert!(due_delayed(&state, Phase::Start, P1).is_empty());
         assert!(due_delayed(&state, Phase::End, P1).is_empty());
         assert!(state.players.p1.mods.is_empty());
 
-        // §2.3: the refresh reads it once into that turn's current mana (temporary: max stays min(turns, 4))
-        // and clears it.
+        // §2.3: the refresh reads it once into current mana (max stays min(turns, 4)) and clears it.
         state = end_turns(&state, 2);
         assert_eq!(state.players.p1.turns_started, 2);
         assert!(matches_object(
@@ -854,7 +848,7 @@ mod delayed_effects_10_1_r62_r68 {
             &json!({ "max": 2, "current": 4, "nextTurnMod": 0 })
         ));
 
-        // And it is one-shot: the turn after is the ordinary refresh again.
+        // One-shot: the turn after is the ordinary refresh.
         state = end_turns(&state, 2);
         assert_eq!(state.players.p1.turns_started, 3);
         assert!(matches_object(
@@ -877,16 +871,16 @@ mod delayed_effects_10_1_r62_r68 {
         );
         SELF_AT_RESUME.with(|cell| cell.set(Vec::new()));
 
-        // The missing instance must not error: `end_turns` panics on any error `reduce` returns.
+        // It must not error: `end_turns` panics on any `reduce` error.
         state = end_turns(&state, 2);
         assert_eq!(state.turn, 3);
 
-        // R127: the continuation names its script by stored def id, so it re-enters all the same; dropping it
-        // would silently lose a sequence, which R113 forbids. The 3 comes from `resume.data`.
+        // R127: the continuation names its script by stored def id, so it re-enters; dropping it would lose a
+        // sequence (R113). The 3 is `resume.data`'s.
         assert_eq!(state.players.p2.hero.health, 27);
         assert_eq!(self_at_resume(), vec![None]);
 
-        // Resolved once and dropped: R127 makes it fire, not fire twice.
+        // Resolved once and dropped (R127).
         assert!(state.delayed.is_empty());
     }
 }

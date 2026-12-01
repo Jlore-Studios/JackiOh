@@ -1,7 +1,6 @@
-//! A Tribute can pay for its own zone (docs/classic-sets.md B4.5; SPEC §3.2, R391): with its row full,
-//! a Tribute card may be played into a zone its own Tribute empties — a pile of exactly one tributed
-//! unit, without Reborn, not Locked — and `legal_actions` pairs each zone with the paying sets that
-//! leave it open, while the play's check reads the same pair (R90, R101, R210).
+//! A Tribute can pay for its own zone (docs/classic-sets.md B4.5; SPEC §3.2, R391): on a full row, into a
+//! zone its Tribute empties (a one-unit pile, no Reborn, not Locked). `legal_actions` pairs zones with the
+//! sets that leave them open; the play's check reads the pair (R90, R101, R210).
 
 use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog, summon};
 use jackioh_engine::testkit::*;
@@ -27,11 +26,11 @@ fn unit_def(name: &str, index: i32) -> CardDef {
     }))
 }
 
-/// Its Death summons a Rush Token: a card R210's held zone must keep out.
+/// Its Death summons a Rush Token, kept out by R210's held zone.
 fn summoner() -> CardDef {
     unit_def("summoner", 4611)
 }
-/// Its Death Discovers, so the play pauses at step 2 with its zone held.
+/// Its Death Discovers: the play pauses at step 2, zone held.
 fn asker() -> CardDef {
     unit_def("asker", 4612)
 }
@@ -89,7 +88,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Five units in p1's row, lane by lane (a different def per lane where asked).
+/// Five units in p1's row, defs as asked.
 fn fill_row(state: &mut GameState, defs: &[(i32, String)]) -> Vec<CardInstance> {
     (1..=5)
         .map(|lane| {
@@ -107,12 +106,12 @@ fn fill_row(state: &mut GameState, defs: &[(i32, String)]) -> Vec<CardInstance> 
         .collect()
 }
 
-/// The first item, failing on none.
+/// The first item.
 fn only<T: Clone>(items: &[T]) -> T {
     items.first().cloned().expect("expected at least one item")
 }
 
-/// A play as its JSON, so a test reads its `zone` and `tributes`.
+/// A play as JSON: its `zone` and `tributes`.
 fn play_json(play: &impl serde::Serialize) -> Value {
     serde_json::to_value(play).expect("a play serializes")
 }
@@ -128,7 +127,7 @@ fn plays(state: &GameState, card: &CardInstance) -> Vec<Value> {
         .collect()
 }
 
-/// `why_choices_refused` for p1's play of `card` into units lane `lane`, paying `tributes`.
+/// `why_choices_refused` for p1's `card` into units `lane`, paying `tributes`.
 fn refused_at(state: &GameState, card: &CardInstance, lane: i32, tributes: &[&str]) -> Option<String> {
     let play: PlayAction = json_as(json!({
         "type": "play",
@@ -162,7 +161,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
         let card = only(&in_hand(&mut state, &titan().id, PlayerId::P1, 1));
 
         let offered = plays(&state, &card);
-        // Tribute 1 on a full row: one play per lane, paying with that lane's unit.
+        // Tribute 1, full row: one play per lane, paid with its unit.
         assert_eq!(
             offered
                 .iter()
@@ -173,7 +172,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
                 .map(|(at, unit)| json!([at + 1, [unit.id]]))
                 .collect::<Vec<_>>()
         );
-        // The check reads the pair: lane 2 with lane 3's unit does not empty lane 2.
+        // The check reads the pair: lane 3's unit does not empty lane 2.
         assert!(says(&refused_at(&state, &card, 2, &[&row[2].id]), "not open"));
 
         let before = state.players.p2.hero.health;
@@ -185,7 +184,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
         let after = result.state;
         assert_eq!(top_id(&after, 1), Some(card.id.clone()));
         assert!(after.players.p1.graveyard.iter().any(|unit| unit.id == row[1].id));
-        // Its Cry fired; the zone step 2 held is released.
+        // Its Cry fired; the held zone is released.
         assert_eq!(after.players.p2.hero.health, before - 1);
         assert!(!is_reserved(&after, slot(PlayerId::P1, Row::Units, 2)));
     }
@@ -273,8 +272,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
             .collect();
         let card = only(&in_hand(&mut state, &titan_two().id, PlayerId::P1, 1));
         let offered = plays(&state, &card);
-        // Six sets of two out of four; lane 5 is open for all six, and each full lane for the three
-        // sets that hold its unit.
+        // Six two-of-four sets: lane 5 open for all, each full lane for the three holding its unit.
         assert_eq!(
             offered
                 .iter()
@@ -321,7 +319,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
         );
         assert_eq!(result.error, None);
         assert_eq!(top_id(&result.state, 2), Some(card.id.clone()));
-        // The Death's summon found no other open zone and fizzled (R64).
+        // The Death's summon found no open zone: fizzled (R64).
         let summoned: Vec<Value> = events_of_type(&result.events, GameEventType::Summoned)
             .into_iter()
             .map(|event| serde_json::to_value(event).expect("an event serializes")["defId"].clone())
@@ -395,7 +393,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
             .error,
             "no free backrow zone"
         ));
-        // With a backrow zone open it is played as ever, paying its Tribute.
+        // A backrow zone open, it plays as ever, paying its Tribute.
         state.players.p1.backrow[4] = None;
         assert_eq!(lanes(&plays(&state, &card)), vec![json!(5)]);
     }

@@ -1,7 +1,6 @@
-//! Test-only cards for the Meditative+ batch "outside data and the autopilot" (issue #1183,
-//! docs/meditative-plus-set.md MP5): the two-pick fuse (R1183001), the autopilot (R1183002,
-//! R1183003) and the code-block Discover (R1183005), each trimmed to the one property its name
-//! promises (the real cards are M+ #2, #18 and #25). Ids `od-…` from 11830.
+//! Cards for Meditative+ MP5 (#1183, docs/meditative-plus-set.md), each cut to one property: the two-pick
+//! fuse (R1183001, M+ #2), the autopilot (R1183002, R1183003, M+ #18), the code-block Discover (R1183005,
+//! M+ #25). Ids `od-…` from 11830.
 
 #![expect(
     non_upper_case_globals,
@@ -18,7 +17,7 @@ use jackioh_engine::testkit::*;
 
 use super::harness::{both, setup_catalog};
 
-/// The vanilla units the fuse and code fixtures name (`super::catalog::vanilla_catalog`'s).
+/// The fuse and code fixtures' vanilla units.
 pub const FIRST_UNIT: &str = "fx-1";
 pub const SECOND_UNIT: &str = "fx-2";
 
@@ -44,33 +43,32 @@ fn spell(name: &str, index: i32, cost: i32, extra: Value) -> CardDef {
     json_as(card)
 }
 
-/// M+ #18's last clause as a fixture: "the AI plays the rest of your turn" (R1183002).
+/// M+ #18's last clause: "the AI plays the rest of your turn" (R1183002).
 pub static offload: LazyLock<CardDef> = LazyLock::new(|| spell("offload", 11830, 1, json!({})));
 
-/// The same, cast on draw (§2.4), as M+ #18 is.
+/// Cast on draw (§2.4), like M+ #18.
 pub static offload_on_draw: LazyLock<CardDef> =
     LazyLock::new(|| spell("offload-on-draw", 11831, 1, json!({})));
 
-/// Adds another of itself to its caster's hand: a turn that never runs out of plays, for
-/// `AUTOPILOT_MAX_ACTIONS` (R1183003).
+/// Adds another of itself to hand: the turn never runs out of plays (`AUTOPILOT_MAX_ACTIONS`, R1183003).
 pub static refill: LazyLock<CardDef> = LazyLock::new(|| spell("refill", 11832, 0, json!({})));
 
-/// Asks its caster for a target, any Unit or hero, and deals it 3 (R1183003's answers).
+/// 3 to a Unit or hero its caster picks (R1183003).
 pub static zap: LazyLock<CardDef> = LazyLock::new(|| spell("zap", 11833, 1, json!({})));
 
-/// Asks the opponent (`choose_mode`'s `by: enemy`): the autopilot's turn waits on them (R1183002).
+/// Asks the opponent (`choose_mode`'s `by: enemy`): the autopilot waits (R1183002).
 pub static ask_enemy: LazyLock<CardDef> = LazyLock::new(|| spell("ask-enemy", 11834, 1, json!({})));
 
-/// A two-pick fuse of the two vanilla units, distinct, at (2) (R1183001).
+/// Fuses the two vanilla units, distinct, at (2) (R1183001).
 pub static fuse_two: LazyLock<CardDef> = LazyLock::new(|| spell("fuse-two", 11835, 0, json!({})));
 
-/// A two-pick fuse whose pools hold one card alone, distinct: the second pick has none (R1183001).
+/// Distinct two-pick fuse over one card: the second pick has none (R1183001).
 pub static fuse_same: LazyLock<CardDef> = LazyLock::new(|| spell("fuse-same", 11836, 0, json!({})));
 
-/// A code Discover over the catalog, the pick added Radiant (R1183005).
+/// Code Discover over the catalog, the pick Radiant (R1183005).
 pub static code_seer: LazyLock<CardDef> = LazyLock::new(|| spell("code-seer", 11837, 1, json!({})));
 
-/// The resume step the target and the code fixtures re-enter.
+/// `zap`'s and `code_seer`'s resume step.
 const PICKED: &str = "picked";
 
 pub static OUTSIDE_DATA_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::new(|| {

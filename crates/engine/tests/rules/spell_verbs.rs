@@ -1,8 +1,7 @@
-// Issue #1848: Stinkyscape's spell verbs, each an engine primitive proved on the fixture scripts of
-// `fixtures/spell_verbs.rs`. R1848000 a Freeze that never thaws; R1848001 a Spell's Trample onto
-// adjacent Units (and the hero); R1848002 Poisonous for a Spell and "your next Spell this turn";
-// R1848003 copies with a fixed X; R1848004 lose or gain N mana next turn; R1848005 the melee;
-// R1848006 Inflation; and R1868000 (#1868) an X card's declared target read at the play's X.
+// Issue #1848: Stinkyscape's spell verbs on `fixtures/spell_verbs.rs`'s scripts: R1848000 a Freeze that never
+// thaws; R1848001 Spell Trample onto neighbours and hero; R1848002 Spell Poisonous, also "your next Spell";
+// R1848003 fixed-X copies; R1848004 ±N mana next turn; R1848005 the melee; R1848006 Inflation; R1868000
+// (#1868) an X card's target read at its X.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -10,8 +9,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::{armored, big_body, indestructible, pacifist, plain, shielded};
 use crate::rules::fixtures::spell_verbs::register_spell_verb_fixtures;
 
-/// `active`'s turn 9, its main phase; both sides hold `hand`s, the given fields, and plain cards to
-/// draw, so no turn ends by itself (§2.5).
+/// `active`'s turn 9, main phase; both hold `hand`s, fields and plain draws, so no turn auto-ends (§2.5).
 fn board(
     active: &str,
     seed: &str,
@@ -39,7 +37,7 @@ fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
     s.state().players[player].hero.health
 }
 
-/// The `(target, amount)` of every `damage` event of the last step, in order.
+/// Last step's `damage` events as `(target, amount)`, in order.
 fn hits(s: &Scenario) -> Vec<(String, i32)> {
     s.last_events()
         .iter()
@@ -83,7 +81,7 @@ mod r1848000_freeze_forever_never_thaws {
             .collect()
     }
 
-    /// Whether `viewer`'s view shows the unit at `owner`'s `lane` Frozen forever.
+    /// Whether `viewer` sees the unit at `owner`'s `lane` Frozen forever.
     fn shown_forever(s: &Scenario, viewer: PlayerId, owner: PlayerId, lane: i32) -> Option<bool> {
         let view = s.view(viewer);
         let side = if owner == viewer {
@@ -117,7 +115,7 @@ mod r1848000_freeze_forever_never_thaws {
         assert_eq!(shown_forever(&s, P1, P2, 1), Some(true));
         assert_eq!(shown_forever(&s, P2, P2, 1), Some(true));
 
-        // Six turns on, through three of its controller's cleanups, it has not thawed.
+        // Six turns and three cleanups on, still Frozen.
         for _ in 0..6 {
             s.end_turn();
             assert_eq!(
@@ -195,7 +193,7 @@ mod r1848001_a_spells_trample_carries_its_excess_onto_the_adjacent_units {
     use super::*;
     use crate::rules::fixtures::spell_verbs::{adept, meteor, warded};
 
-    /// P1 holds a Meteor (`radiant` or not) facing P2's `field`; nothing else on the board.
+    /// P1 holds a Meteor (`radiant` or not) facing P2's `field`.
     fn meteor_board(seed: &str, radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         board(
             "p1",
@@ -282,8 +280,7 @@ mod r1848001_a_spells_trample_carries_its_excess_onto_the_adjacent_units {
         let seed = probe.state().seed.clone();
         let big_first = cursor_where(&seed, |cursor| first_hit(cursor)[1].0 == big);
         let right_first = cursor_where(&seed, |cursor| first_hit(cursor)[1].0 == right);
-        // 12 past the target: the 5/10 takes 10 and the 3/3 the 2 left, or the 3/3 takes 3 and the
-        // 5/10 the 9 left.
+        // 12 past the target: the 5/10 takes 10 and the 3/3 the 2 left, or the 3/3 takes 3 and the 5/10 9.
         assert_eq!(first_hit(big_first)[1..], [(big.clone(), 10), (right.clone(), 2)]);
         assert_eq!(first_hit(right_first)[1..], [(right, 3), (big, 9)]);
     }
@@ -325,7 +322,7 @@ mod r1848001_a_spells_trample_carries_its_excess_onto_the_adjacent_units {
 
     #[test]
     fn r1848001_a_neighbour_that_takes_the_hit_whole_stops_it_and_one_immune_to_spells_is_passed_by() {
-        // Divine Shield: the neighbour's shield takes the 17, and nothing reaches the hero.
+        // Divine Shield: the neighbour's shield takes all 17; the hero none.
         let mut s = meteor_board(
             "r1848001-shield",
             true,
@@ -340,8 +337,7 @@ mod r1848001_a_spells_trample_carries_its_excess_onto_the_adjacent_units {
         assert_eq!(hits(&s), vec![(target, 3)]);
         assert_eq!(hero_health(&s, P2), HERO_HEALTH);
 
-        // Immune to Spells: the warded neighbour is not there for the Spell, so the other one, alone, is
-        // drawn for nothing and takes the excess.
+        // Immune to Spells: the warded neighbour is skipped; the other takes the excess.
         let mut s = meteor_board(
             "r1848001-warded",
             false,
@@ -362,8 +358,8 @@ mod r1848001_a_spells_trample_carries_its_excess_onto_the_adjacent_units {
 
     #[test]
     fn r4453000_a_dormant_neighbour_is_passed_by_and_the_excess_goes_on() {
-        // A Dormant card acts not (§6.1 Dormant, R1839000): it is no neighbour, so the excess skips it
-        // whichever way a draw would have gone, rather than stopping on a card `land` refuses.
+        // Dormant acts not (§6.1 Dormant, R1839000): no neighbour, so the excess skips it, never stopping on
+        // a card `land` refuses.
         let dormant_board = |seed: &str, radiant: bool| {
             let mut s = meteor_board(seed, radiant, json!([]), three_plains());
             let sleeper = id_at(&s, P2, 1);
@@ -388,7 +384,7 @@ mod r1848001_a_spells_trample_carries_its_excess_onto_the_adjacent_units {
 
     #[test]
     fn r1848001_the_excess_is_what_armor_left_past_the_health_and_indestructible_sends_none() {
-        // Armor 7 takes 7 of the 15; the 7/7 counts 7 of the 8 left, and its neighbour takes the 1.
+        // Armor takes 7 of the 15; the 7/7 counts 7 of the 8, its neighbour takes 1.
         let mut s = meteor_board(
             "r1848001-armor",
             false,
@@ -424,7 +420,7 @@ mod r1848001_a_spells_trample_carries_its_excess_onto_the_adjacent_units {
         );
         let target = id_at(&s, P2, 5);
         s.play(meteor.id.as_str(), pick::targets(pick::id(&target)));
-        // 20 + 2 = 22; the 3/3 counts 3 and the hero takes the 19 left, not 21.
+        // 20 + 2 = 22; the 3/3 counts 3, the hero takes 19, not 21.
         assert_eq!(hero_health(&s, P2), HERO_HEALTH - 19);
     }
 }
@@ -457,7 +453,7 @@ mod r1848002_a_spell_with_poisonous_destroys_a_unit_it_damages {
         let (big, shield) = (id_at(&s, P2, 1), id_at(&s, P2, 2));
         s.play(cloud.id.as_str(), json!({}));
         s.expect_in_zone(big.as_str(), "graveyard");
-        // Divine Shield took the hit, so nothing was dealt and nothing destroys it (§4.4 step 7).
+        // Divine Shield took it, so nothing destroys it (§4.4 step 7).
         s.expect_in_zone(shield.as_str(), "field");
         assert_eq!(hero_health(&s, P2), HERO_HEALTH - 1);
         assert_eq!(labels(&s, P1, P1), vec![LABEL.to_string()]);
@@ -497,7 +493,7 @@ mod r1848002_a_spell_with_poisonous_destroys_a_unit_it_damages {
         )));
         s.expect_in_zone(first.as_str(), "graveyard");
         assert!(labels(&s, P1, P1).is_empty(), "the Spell spent it");
-        // R78: the keyword went with the resolution.
+        // R78: the keyword left with the resolution.
         assert!(s.card(&pings[0]).granted_keywords.is_empty());
 
         s.play(pings[1].as_str(), pick::targets(pick::id(&second)));
@@ -613,7 +609,7 @@ mod r1848003_an_x_card_whose_x_is_set_is_played_for_that_x {
         let made = nonos(&s);
         let (two, three) = (made[1].id.clone(), made[2].id.clone());
         s.expect_refused_with(|s| s.play(two.as_str(), json!({ "x": 1 })), "X is set at 2");
-        // A modifier is no price for an X card (R65): the set X is still the price.
+        // A modifier is no X card's price (R65).
         let turn = s.state().turn;
         s.state_mut().players[P1].mods.push(json_as(json!({
             "id": "m-r1848003",
@@ -630,7 +626,7 @@ mod r1848003_an_x_card_whose_x_is_set_is_played_for_that_x {
             event,
             GameEvent::CardPlayed { instance_id, x: Some(3), .. } if *instance_id == three
         )));
-        // R766: the set X is a price, and the graveyard takes it off.
+        // R766: the set X is a price the graveyard takes off.
         s.expect_in_zone(three.as_str(), "graveyard");
         assert_eq!(s.card(&three).fixed_x, None);
     }
@@ -668,8 +664,7 @@ mod r1848004_lose_or_gain_n_mana_next_turn_is_the_next_refreshs_rider {
             .map(|modifier| modifier.label.clone())
     }
 
-    /// P1's mana as their next turn begins. Each board leaves a (0) Spell in P1's hand, so a turn with
-    /// nothing else to do is not ended for them (R82).
+    /// P1's mana at their next turn. A (0) Spell stays in P1's hand so an idle turn is not ended (R82).
     fn next_refresh(s: &mut Scenario) -> i32 {
         s.end_turn();
         s.end_turn();
@@ -808,7 +803,7 @@ mod r1848005_the_melee_makes_forced_attacks_between_random_pairs_until_one_unit_
 
     #[test]
     fn r1848005_only_a_unit_with_a_target_it_may_attack_is_drawn_to_attack() {
-        // Can't be attacked: the 1/1 is never a target, so it is the only attacker, and it falls.
+        // Can't be attacked: never a target, the 1/1 alone attacks, and falls.
         let mut s = melee_board(
             "r1848005-untouchable",
             json!([{ "def": plain.id, "lane": 1 }]),
@@ -819,8 +814,8 @@ mod r1848005_the_melee_makes_forced_attacks_between_random_pairs_until_one_unit_
         assert_eq!(forced(s.last_events()), vec![(aloof.clone(), fighter)]);
         s.expect_in_zone(aloof.as_str(), "graveyard");
 
-        // Can't attack bars a declared attack (§4.2 step 1), which a forced one waives (R53): the
-        // 1/1 attacks the 3/3 as readily as it is attacked.
+        // Can't attack bars a declared attack (§4.2 step 1), not a forced one (R53): the 1/1 attacks the 3/3
+        // as it is attacked.
         let mut s = melee_board(
             "r1848005-pacifist",
             json!([{ "def": plain.id, "lane": 1 }]),
@@ -829,7 +824,7 @@ mod r1848005_the_melee_makes_forced_attacks_between_random_pairs_until_one_unit_
         s.play(wild_system.id.as_str(), json!({}));
         assert_eq!(forced(s.last_events()).len(), 1);
 
-        // Flying: the 3/3 may not attack it in Attack Position, so the flyer attacks and falls.
+        // Flying: unattackable by the 3/3 in Attack Position, the flyer attacks and falls.
         let mut s = melee_board(
             "r1848005-flyer",
             json!([{ "def": plain.id, "lane": 1 }]),
@@ -898,7 +893,7 @@ mod r1848006_inflation_rolls_each_card_of_a_hand_and_a_deck_and_raises_its_price
     use crate::rules::fixtures::spell_verbs::{hyperinflation, nono, sanctions, stable, stimmy};
     use jackioh_engine::prelude::{inflation_chance_of, next_inflation_chance, next_inflation_chance_by};
 
-    /// The `costMod` of every card of `player`'s hand and library, in order, a Stimmycheck left out.
+    /// `costMod`s of `player`'s hand and library, in order, but a Stimmycheck.
     fn mods(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let side = &s.state().players[player];
         side.hand
@@ -909,8 +904,8 @@ mod r1848006_inflation_rolls_each_card_of_a_hand_and_a_deck_and_raises_its_price
             .collect()
     }
 
-    /// What a roll at `chance` adds to each of `count` cards from `cursor`, `lucky` extra draws each,
-    /// kept as `own` says (a miss on the roller's own cards, a hit on the opponent's).
+    /// A roll at `chance` on `count` cards from `cursor`, `lucky` extra draws each, kept per `own` (a miss on
+    /// own cards, a hit on the opponent's).
     fn expected(seed: &str, cursor: u32, count: usize, chance: i32, lucky: i32, own: bool) -> Vec<i32> {
         let mut rng = Rng::new(seed, cursor);
         (0..count)
@@ -950,13 +945,13 @@ mod r1848006_inflation_rolls_each_card_of_a_hand_and_a_deck_and_raises_its_price
         let before = s.state().rng_cursor;
         let events_before = s.events().len();
         s.play(stimmy.id.as_str(), json!({}));
-        // Three cards in hand and four in the deck roll; the copy the Stimmycheck adds comes after.
+        // Three hand and four deck cards roll; the Stimmycheck's copy after.
         assert_eq!(s.state().rng_cursor, before + 7);
         assert_eq!(
             mods(&s, P1),
             expected(&seed, before, 7, INFLATION_CHANCE, 0, true)
         );
-        // R440: nobody reads both a hand and a deck, so nothing announces the rolls.
+        // R440: nobody sees both hand and deck, so no roll is announced.
         assert!(
             !s.events()[events_before..]
                 .iter()
@@ -964,8 +959,8 @@ mod r1848006_inflation_rolls_each_card_of_a_hand_and_a_deck_and_raises_its_price
         );
     }
 
-    /// R3142000: the step a copy's chance grows by is 5, and was 10 through v0.5.11r, whose kept script reads
-    /// `INFLATION_CHANCE_STEP_V0_5_11O` through `next_inflation_chance_by`.
+    /// R3142000: a copy's chance step is 5 (10 through v0.5.11r: `INFLATION_CHANCE_STEP_V0_5_11O`,
+    /// `next_inflation_chance_by`).
     #[test]
     fn r3142000_the_step_is_5_and_through_v0_5_11o_it_was_10() {
         assert_eq!(INFLATION_CHANCE_STEP, 5);
@@ -1096,7 +1091,7 @@ mod r1868000_an_x_cards_declared_target_reads_the_x_of_its_play {
     use super::*;
     use crate::rules::fixtures::spell_verbs::{nono_x, riser, stable};
 
-    /// Each play of `id` that `legal_actions` lists, as its X and the ids it targets.
+    /// `legal_actions`' plays of `id`: X and target ids.
     fn play_xs_and_targets(s: &Scenario, id: &str) -> Vec<(Option<i32>, Vec<String>)> {
         plays_in(s.state(), P1, id)
             .iter()
@@ -1149,7 +1144,7 @@ mod r1868000_an_x_cards_declared_target_reads_the_x_of_its_play {
         let s = plain_and_big("r1868000-legal");
         let (three, five) = (id_at(&s, P2, 1), id_at(&s, P2, 2));
         let plays = play_xs_and_targets(&s, &s.card(nono_x.id.as_str()).id);
-        // A 3-Attack Unit is below 4 × 1; a 5-Attack one is not, and is below 4 × 2 and up.
+        // A 3-Attack Unit is below 4 × 1; a 5-Attack one is below 4 × 2 and up.
         assert_eq!(targets_at(&plays, Some(1)), vec![three.clone()]);
         for x in 2..=4 {
             assert_eq!(
@@ -1178,7 +1173,7 @@ mod r1868000_an_x_cards_declared_target_reads_the_x_of_its_play {
     fn r1868000_an_x_with_no_unit_below_its_limit_is_not_offered_and_is_refused() {
         let mut s = nono_board("r1868000-needed", json!([{ "def": big_body.id, "lane": 1 }]));
         let plays = play_xs_and_targets(&s, &s.card(nono_x.id.as_str()).id);
-        // R703: the pick is needed, so an X whose limit no Unit is below is no play.
+        // R703: the pick is needed: an X no Unit is below is no play.
         assert!(plays.iter().all(|(x, _)| *x != Some(1)), "{plays:?}");
         assert_eq!(targets_at(&plays, Some(2)), vec![id_at(&s, P2, 1)]);
         s.expect_refused_with(
@@ -1201,7 +1196,7 @@ mod r1868000_an_x_cards_declared_target_reads_the_x_of_its_play {
         let mut s = nono_board("r1868000-raised", json!([{ "def": riser.id, "lane": 1 }]));
         let risen = id_at(&s, P2, 1);
         s.play(nono_x.id.as_str(), json!({ "x": 1, "targets": pick::id(&risen) }));
-        // §10.5 step 4: its play raised it to 5 Attack before the Spell resolved, and the pick stands.
+        // §10.5 step 4: its play made it 5 Attack before resolution; the pick stands.
         assert!(s.last_events().iter().any(|event| matches!(
             event,
             GameEvent::Buffed { instance_id, attack: 2, .. } if *instance_id == risen
@@ -1210,13 +1205,13 @@ mod r1868000_an_x_cards_declared_target_reads_the_x_of_its_play {
     }
 }
 
-// Issue #4508: I21's fuzz found S #150 Call to Chaos's "Allure every enemy Unit" marking a Unit Immune to
-// Spells: the Allure walk passed only a Dormant card by (R4453000).
+// Issue #4508: I21 caught S #150 Call to Chaos's "Allure every enemy Unit" marking a Unit Immune to Spells;
+// the walk skipped only Dormant (R4453000).
 mod r4453000_a_spells_allure_passes_a_unit_immune_to_spells_by {
     use super::*;
     use jackioh_engine::effects::allure_enemy_units;
 
-    /// `allure_enemy_units` applied as `source`'s, p1's, and the ids it marked.
+    /// `allure_enemy_units` as `source`'s (p1's): the ids marked.
     fn allured_by(s: &mut Scenario, source: &CardInstance) -> Vec<String> {
         let mut events: Vec<GameEvent> = Vec::new();
         let state = s.state_mut();
@@ -1272,14 +1267,13 @@ mod r4453000_a_spells_allure_passes_a_unit_immune_to_spells_by {
     }
 }
 
-// Issue #5117: the daily fuzz's handicapped seed 9498 played a Spell holding S+ #121 Toxopid's Cry (a
-// fusion), and its crush destroyed an enemy S+ #111 Mace, Immune to Spells, which I21 caught.
+// Issue #5117: on handicapped fuzz seed 9498 a Spell holding S+ #121 Toxopid's Cry crushed an enemy S+ #111
+// Mace, Immune to Spells (I21).
 mod r5117000_a_spells_crush_passes_a_unit_immune_to_spells_by {
     use super::*;
     use jackioh_engine::effects::{CrushArgs, PlayerSpec, crush};
 
-    /// `crush` of the enemy's unit zone in `lane`, applied as `source`'s, p1's, and whether it marked
-    /// the Unit standing there.
+    /// `crush` of the enemy unit in `lane` as `source`'s (p1's): whether it marked it.
     fn crushes(s: &mut Scenario, source: &CardInstance, lane: i32) -> bool {
         let id = id_at(s, P2, lane);
         let mut events: Vec<GameEvent> = Vec::new();

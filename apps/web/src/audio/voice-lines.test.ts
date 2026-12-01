@@ -161,10 +161,9 @@ function usedEffects(): Set<string> {
  * Classic #5 Tesla (#5192) names the lightning ones.
  */
 const UNUSED_VERB_EFFECTS: readonly string[] = [
-  "frostWind", "frostRelease", "frostTail",
-  "arcaneWind", "arcaneTail",
+  "frostWind", "frostTail",
   "poisonWind", "poisonTail",
-  "holyWind", "holyRelease", "holyTail", "physicalTail",
+  "holyWind", "holyRelease", "holyTail",
   "lockRelease",
 ];
 

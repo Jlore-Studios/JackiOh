@@ -70,6 +70,10 @@ const EXPECTED_IDS = [
   "vaultHiss", "safeChirp", "stoneChime", "magiChord", "lectureRumble", "pressStamp", "corvetteRoar", "popGasp",
   "geigerHum", "wireRatchet", "beamWhine", "rattleSteam", "breechBoom", "flakWind", "crunchJackpot", "choirHulls",
   "hornEcho", "jetSnap", "whiteRing", "hullDrills", "klaxonSputter", "moltenSnarl", "shutterPurr", "venomDrip",
+  // R5569000: a sealed Legendary or Mythic back's hum.
+  "packHum",
+  // R5573000: a held pack card's charge grain.
+  "packCharge",
   // #5190: the spell verbs' recipes.
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ] as const;
@@ -293,6 +297,10 @@ const DURATION_MS: Readonly<Record<(typeof EXPECTED_IDS)[number], number>> = {
   moltenSnarl: 1500,
   shutterPurr: 1400,
   venomDrip: 1400,
+  // R5569000.
+  packHum: 700,
+  // R5573000.
+  packCharge: 150,
   elementWindUp: 600,
   elementBolt: 700,
   elementTail: 900,

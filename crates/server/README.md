@@ -553,7 +553,7 @@ Each signed-in tab holds one socket at `/ws/social` (`social::live`, R3214000), 
 what changed instead of the tab polling `GET /api/social` every `SOCIAL_POLL_MS` and an open conversation every
 `CHAT_POLL_MS`; the tab polls only while it is down, and older tabs poll as before. It signs in as `/ws/match`
 does (the subprotocol, R1379000; one request against the account's budget, 4429 past it, R2478000; §9.4's gate,
-4403), with every refusal one `error forbidden` frame and a close. It is sent seven frames, each only what its own
+4403), with every refusal one `error forbidden` frame and a close. It is sent eight frames, each only what its own
 account may read:
 
 - `social {incoming, outgoing, unread, dailyWaiting, notificationsUnread}`: exactly what that account's `GET
@@ -570,6 +570,8 @@ account may read:
   feed keeps a `lobbyInvite` row of it too;
 - `lobbyInviteGone {code}`: a lobby whose invite the account holds closed or started (R5476000), so the tab
   drops the invite's toast, bell and inbox row;
+- `notificationGone {kind, subject}`: a `friendRequest` or `dailyChallenge` its sender canceled (R5535000), or a `replayShared` its sharer took back (R5604000), so
+  the tab drops a held toast of that kind and subject; a `social` frame follows it;
 - `notification {notification}`: a row of its notification feed, as `GET /api/notifications` lists it, as it is
   written (R4039000), with a `social` frame after it.
 
@@ -582,8 +584,10 @@ blocker, and to the blocked with a `social` to both only when the block ended a 
 challenge between them, so a blocked stranger is told nothing) and an unblock (`friends` to the blocker); a feed
 row written (`notification` and `social` to its recipient) and a read of the feed marked (`social` to the reader);
 a lobby closed or its game started (`lobbyInviteGone` and a new-count `social` to every invited friend who is
-not a member, R5476000). An account with no social socket costs no read; a read that fails is logged as
-`social.live.read_failed` and dropped.
+not a member, R5476000); a friend request or a daily challenge its sender canceled (`notificationGone` and then
+a new-count `social` to its recipient, R5535000), and a replay share its sharer took back (the same two frames,
+R5604000). An account with no social socket costs no read; a read that
+fails is logged as `social.live.read_failed` and dropped.
 
 The socket takes one frame, `{type: "hello"}`, answered with a `social` frame at most once a
 `WATCH_HELLO_INTERVAL_MS`, so the tab's wake probe (R1441) hears a live socket; anything else is answered
@@ -954,7 +958,9 @@ friend request, entering a lobby and a friend's read of a shared replay each mar
 their own commit (`notifications::mark_subject`, which pushes the owner's social frame when it changed a row and
 logs a failure as `notifications.mark_failed` without failing the act). The sender's own `dailyEnded` row is
 written already read (`Notice::read`) but still listed. `Tx::notifications_unread` leaves out a `lobbyInvite`
-whose lobby is gone, started or expired, the same test the page reads by, in one statement. Migration 0093 adds
+whose lobby is gone, started or expired, the same test the page reads by, and (R5535000) a `friendRequest` whose
+request is gone and a `dailyChallenge` no longer open or lapsed, all in one statement; those rows stay listed,
+unread. Migration 0093 adds
 `public.notifications`, the server's alone (RLS on, no policy, no grant), and `tests/sql/57_notifications.sql`
 checks it.
 A push goes to each of the account's subscriptions (`daily::webpush`: RFC 8291's aes128gcm and RFC 8292's

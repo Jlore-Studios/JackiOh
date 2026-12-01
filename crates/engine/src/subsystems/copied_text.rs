@@ -1,17 +1,14 @@
 //! Copy the last Spell's text (docs/classic-sets.md B5 E14; Classic #57 Echo; SPEC §8.6 row 57, R399,
-//! R545–R547): a card whose running face sets `staticFlags.copiesLastSpell` HAS the text of
-//! `state.lastSpell`, the record every Spell play and cast writes at §10.5 step 4 (never a countered
-//! play, B5 E1, nor a copier, whose `recordsPlayAs` names what it copied, so two copiers never loop, E4).
+//! R545–R547): a face setting `staticFlags.copiesLastSpell` HAS the text of `state.lastSpell`, written at
+//! §10.5 step 4 by every Spell play and cast but a countered one (B5 E1) or a copier's (it records what it
+//! copied, `recordsPlayAs`, so copiers never loop, E4).
 //!
-//! In a hand or a deck the copy follows the record live. As the card is played (§10.5 step 1) or cast
-//! it is fixed, held in its memory from the resolving zone on (R546), so its declarations (R81), Echo
-//! repeats and prompt continuations keep that face until R215's reset as it lands. Declarations, target
-//! checks, `preview` (R280) and `conditionMet` (R195) read `text_face_of`; the view shows it (R243).
-//! With no Spell played yet a copier has no text, unless it names a fallback (`staticFlags.copyFallback`,
-//! R3048000: Echo's is The Coin), which it then has and records. X (R545): the copier pays its own price
-//! and a copied X-cost text chooses X (B5 E12). Text answering
-//! from a pile the card has landed in (§5.1's return, #23, #24, #31) is not had (R547). Everything else
-//! (name, Cost, type, tags, "this") is the copier's own; a fused card is never a copier (R77).
+//! The copy follows the record live in hand or deck and is fixed once played (§10.5 step 1) or cast (R546),
+//! so declarations (R81), Echo repeats and prompts keep it until R215's reset. Readers use `text_face_of`
+//! (R280, R195); the view shows it (R243). With no Spell yet a copier has no text but its fallback
+//! (R3048000). X (R545): the copier pays its own price; a copied X-cost text chooses X (B5 E12). Text
+//! answering from a pile the card landed in (§5.1, #23, #24, #31) is not had (R547). Name, Cost, type, tags
+//! and "this" stay the copier's; a fused card never copies (R77).
 
 use serde_json::{Value, json};
 
@@ -20,13 +17,11 @@ use crate::scripts::ScriptRef;
 use crate::state::{CardInstance, GameState, PlayRecord};
 use crate::wire::CardCost;
 
-/// Where a copier being played keeps the copy it resolves (R546): its memory, written as it enters
-/// the resolving zone, reset by R215 as it leaves. `null` is "fixed to nothing" (no Spell had been
-/// played as the play began), which is not the same as absent.
+/// R546: a copier's fixed copy, from the resolving zone until R215's reset. `null` ("fixed to nothing")
+/// differs from absent.
 pub const COPIED_TEXT_KEY: &str = "__copiedText";
 
-/// An unfused card's flags on the face it wears, none for a Vanilla: `copies_text` has no state in
-/// hand and a fused id never reaches it, so the registry alone answers.
+/// None for a Vanilla; `copies_text` has no state in hand and a fused id never reaches it.
 fn registry_flags_of(card: &CardInstance) -> StaticFlags {
     if card.vanilla {
         return StaticFlags::default();
@@ -39,14 +34,12 @@ fn registry_flags_of(card: &CardInstance) -> StaticFlags {
         .unwrap_or_default()
 }
 
-/// The running face's script (§5.2), none for a Vanilla (§6.3, R115); `scripts::script_of` composes a
-/// fused card's scripts on lookup (SURFACE §6.6).
+/// None for a Vanilla (§5.2, §6.3, R115); `scripts::script_of` composes a fused card's (SURFACE §6.6).
 fn face_script_of(state: &GameState, card: &CardInstance) -> ScriptRef {
     crate::scripts::script_of(state, card)
 }
 
-/// A copier's flags: those of the face it wears, none for a card whose running face does not copy the
-/// last Spell's text (`staticFlags.copiesLastSpell`), a fused card never one (R77).
+/// None for a non-copier; a fused card is never one (R77).
 fn copier_flags_of(card: &CardInstance) -> Option<StaticFlags> {
     if crate::catalog::fused_id_parts(None, &card.def_id).is_some() {
         return None;
@@ -54,13 +47,12 @@ fn copier_flags_of(card: &CardInstance) -> Option<StaticFlags> {
     Some(registry_flags_of(card)).filter(|flags| flags.copies_last_spell == Some(true))
 }
 
-/// Whether this card's running face copies the last Spell's text (`staticFlags.copiesLastSpell`).
+/// Whether this card's running face sets `staticFlags.copiesLastSpell`.
 pub fn copies_text(card: &CardInstance) -> bool {
     copier_flags_of(card).is_some()
 }
 
-/// `null` stays "fixed to nothing" (`Some(None)`), a record with a string `defId` is the copy
-/// (`Some(Some(…))`), and anything else is as good as absent (`None`).
+/// `null` is `Some(None)`, a record with a string `defId` the copy, anything else `None`.
 fn record_from(raw: &Value) -> Option<Option<PlayRecord>> {
     if raw.is_null() {
         return Some(None);
@@ -73,16 +65,13 @@ fn record_from(raw: &Value) -> Option<Option<PlayRecord>> {
     }))
 }
 
-/// The copy fixed on a copier being played, `Some(None)` for one fixed to nothing, `None` for none.
 fn fixed_copy_of(card: &CardInstance) -> Option<Option<PlayRecord>> {
     let raw = card.memory.get(COPIED_TEXT_KEY)?;
     record_from(raw)
 }
 
-/// R399, R546, R3048000: the Spell whose text this card has now — the copy fixed on it while it is
-/// played, else the last Spell either player played, else the Spell the card names for when none has
-/// been (`staticFlags.copyFallback`, Echo's The Coin, on its base face) — or null: not a copier, or
-/// nothing to copy.
+/// R399, R546, R3048000: the copy fixed while played, else the last Spell, else the base face's
+/// `staticFlags.copyFallback`; null for none.
 pub fn copied_text_of(state: &GameState, card: &CardInstance) -> Option<PlayRecord> {
     let flags = copier_flags_of(card)?;
     if let Some(fixed) = fixed_copy_of(card) {
@@ -103,8 +92,7 @@ pub fn copied_text_of(state: &GameState, card: &CardInstance) -> Option<PlayReco
         })
 }
 
-/// R546: fix the copy a copier resolves as its play or cast moves it into the resolving zone: `record`
-/// when the play fixed it earlier (§10.5 step 1; `Some(None)` fixed to nothing), else the last Spell now.
+/// R546: `record` if fixed at play (§10.5 step 1), else the last Spell now.
 pub fn fix_copied_text(state: &mut GameState, card_id: &str, record: Option<Option<PlayRecord>>) {
     let Some(card) = crate::state::find_instance(state, card_id) else {
         return;
@@ -125,9 +113,8 @@ pub fn fix_copied_text(state: &mut GameState, card_id: &str, record: Option<Opti
     }
 }
 
-/// R399, R546: the card as its text runs — for a copier with a copy, its own instance under the copied
-/// definition and face, which every reader of a declaration, a target check, a `preview` or a
-/// `conditionMet` is handed; every other card is itself. A read: the copier's instance is not changed.
+/// R399, R546: a copier with a copy as its own instance under the copied definition and face, as every
+/// declaration, target check, `preview` and `conditionMet` reads it; else itself.
 pub fn text_face_of(state: &GameState, card: &CardInstance) -> CardInstance {
     match copied_text_of(state, card) {
         None => card.clone(),
@@ -139,7 +126,7 @@ pub fn text_face_of(state: &GameState, card: &CardInstance) -> CardInstance {
     }
 }
 
-/// The script a card's text runs now: the copied face's for a copier with a copy, its own otherwise.
+/// The copied face's script, if any, else its own.
 pub fn running_script_of(state: &GameState, card: &CardInstance) -> ScriptRef {
     match copied_text_of(state, card) {
         None => face_script_of(state, card),
@@ -147,9 +134,8 @@ pub fn running_script_of(state: &GameState, card: &CardInstance) -> ScriptRef {
     }
 }
 
-/// R546: the Echo X the copied face prints, which adds to the copier's own Echo (0 for any other card).
-/// R802: a copied face that computes its Echo X prints the larger of that and its fixed one, computed
-/// on the copier's instance under the copied face, as every reader of the copied text is handed it.
+/// R546: the copied face's Echo X, added to the copier's own. R802: a larger computed Echo X wins, computed
+/// on the copier under the copied face.
 pub fn copied_echo(state: &GameState, card: &CardInstance) -> i32 {
     if copied_text_of(state, card).is_none() {
         return 0;
@@ -171,7 +157,7 @@ pub fn copied_echo(state: &GameState, card: &CardInstance) -> i32 {
     echo.max(computed).max(0)
 }
 
-/// R547: whether the copied face casts on draw (§2.4), for a copier being drawn.
+/// R547: whether the copied face casts on draw (§2.4).
 pub fn copied_casts_on_draw(state: &GameState, card: &CardInstance) -> bool {
     if copied_text_of(state, card).is_none() {
         return false;
@@ -183,8 +169,8 @@ pub fn copied_casts_on_draw(state: &GameState, card: &CardInstance) -> bool {
         == Some(true)
 }
 
-/// R545: whether a play of this copier chooses an X for the text it copies — an X-cost Spell's whose X
-/// no `cost` hook fixes (§2.3, R43). The copier itself is never an X-cost card: it pays its own price.
+/// R545: whether a play chooses X for an X-cost copied Spell no `cost` hook fixes (§2.3, R43); the copier
+/// pays its own price.
 pub fn copied_chooses_x(state: &GameState, card: &CardInstance) -> bool {
     let Some(copy) = copied_text_of(state, card) else {
         return false;

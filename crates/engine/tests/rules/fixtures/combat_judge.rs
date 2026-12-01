@@ -1,6 +1,5 @@
-//! Fixtures for the Meditative batch 18 engine tests (R1120–R1127), one per behavior its systems add,
-//! each echoing the §8 card its doc names on both faces alike, so `{ radiant: true }` never silently
-//! changes what the fixture means.
+//! Meditative batch 18's test fixtures (R1120–R1127): each a §8 card, alike on both faces so
+//! `{ radiant: true }` never silently changes its meaning.
 
 #![expect(
     non_upper_case_globals,
@@ -14,7 +13,7 @@ use jackioh_engine::testkit::*;
 use super::catalog::vanilla_deck;
 use super::harness::{both, setup_catalog};
 
-/// A Core Common card with empty faces, `overrides` over it.
+/// An empty Core Common, `overrides` over it.
 fn def(overrides: Value) -> CardDef {
     let mut literal = json!({
         "set": "Core",
@@ -33,7 +32,7 @@ fn def(overrides: Value) -> CardDef {
     json_as(literal)
 }
 
-/// Meditative #52's modifier: +2 while any attacker strikes any Unit (R1120).
+/// Meditative #52: +2 while any attacker strikes any Unit (R1120).
 pub static herald: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-herald",
@@ -45,7 +44,7 @@ pub static herald: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// Meditative #52's Radiant face: its controller's attackers get +2 and Poisonous (R1120).
+/// Meditative #52, Radiant: its side's attackers get +2 and Poisonous (R1120).
 pub static herald_poison: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-herald-poison",
@@ -70,7 +69,7 @@ pub static banisher: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// Meditative #72's Radiant face: a 4/2 with Cleave that exiles on damage (R1124).
+/// Meditative #72, Radiant: a 4/2 Cleave that exiles on damage (R1124).
 pub static banisher_cleave: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-banisher-cleave",
@@ -83,7 +82,7 @@ pub static banisher_cleave: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// Meditative #71's base face: judges plays (R1125).
+/// Meditative #71, base: judges plays (R1125).
 pub static judge: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-judge",
@@ -96,7 +95,7 @@ pub static judge: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// Meditative #71's Radiant face: judges plays and hears emotes (R1125, R1127).
+/// Meditative #71, Radiant: judges plays and hears emotes (R1125, R1127).
 pub static judge_emote: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-judge-emote",
@@ -109,7 +108,7 @@ pub static judge_emote: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A Trap with no text, so a face-down play keeps its judgement under R227 (R1125).
+/// A textless Trap: face-down, it keeps its judgement (R227, R1125).
 pub static snare: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-snare",
@@ -121,7 +120,7 @@ pub static snare: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A 1/1 (Radiant 2/2) both players can afford to play, so the judge has candidates (R1125).
+/// A 1/1 (Radiant 2/2) both can afford, so the judge has candidates (R1125).
 pub static cheap: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-cheap",
@@ -133,7 +132,7 @@ pub static cheap: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A 5/5 for 6 (Radiant 10/10): better stats, a worse rate, so the judge prefers the cheap body (R1125).
+/// A 5/5 for 6 (Radiant 10/10): more stats, worse rate, so the judge prefers `cheap` (R1125).
 pub static dear: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-dear",
@@ -146,7 +145,7 @@ pub static dear: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// The scripts of `COMBAT_JUDGE_DEFS`, by def id.
+/// These fixtures' scripts, by def id.
 pub static COMBAT_JUDGE_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::new(|| {
     vec![
         (
@@ -221,7 +220,7 @@ pub static COMBAT_JUDGE_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
     ]
 });
 
-/// The fixture catalog with these cards, registered on top of the shared one.
+/// The shared fixture catalog plus these cards.
 pub fn register_combat_judge_fixtures() -> CardDefs {
     setup_catalog();
     let mut defs: CardDefs = registered_catalog().clone();
@@ -245,7 +244,7 @@ pub fn register_combat_judge_fixtures() -> CardDefs {
     defs
 }
 
-/// A game in setup with these fixtures registered; decks default to the vanilla fixture decks.
+/// A setup-phase game with these fixtures; decks default to vanilla.
 pub fn combat_judge_game(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> GameState {
     register_combat_judge_fixtures();
     create_game(&CreateGameOptions {

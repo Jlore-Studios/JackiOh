@@ -3,7 +3,6 @@ import type { PrintedRarity } from "./PrintedRarity";
 import type { ResourcePrice } from "./ResourcePrice";
 
 /**
- * R1840000–R1840002: what makes a card a Resource (`CardDef.resource`): the rarity the roll reads,
- * and each face's prices.
+ * R1840000–R1840002: `CardDef.resource`, the roll's rarity and each face's prices.
  */
 export type ResourceDef = { rarity: PrintedRarity, base: ResourcePrice, radiant: ResourcePrice, };

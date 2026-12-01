@@ -9,14 +9,10 @@ import type { Tag } from "./Tag";
  */
 export type GameLog = { playedByTag: { [key in Tag]?: number }, 
 /**
- * R4593000 (Infinite Assault #195 Power Law): this player's plays of each single-player set's cards
- * this game, counted as `played_by_tag` is; written only for such a card, so a game without one
- * serializes as before.
+ * R4593000 (Infinite Assault #195): plays of each single-player set's cards, counted as `played_by_tag`.
  */
 playedBySet?: { [key in SetName]?: number }, lastFaceUpPlay?: FaceUpRecord, 
 /**
- * R982: the element of the player's last face-up play (Meditative #40 Feng Shui), written in
- * every game since the Meditative set shipped (v0.3.5; before it, only while the set was
- * previewed, D14).
+ * R982: the element of the last face-up play (Meditative #40), written since v0.3.5 (D14).
  */
 lastElement?: CardElement, };

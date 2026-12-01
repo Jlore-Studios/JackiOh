@@ -1,10 +1,8 @@
-//! The prompt kinds (docs/classic-sets.md B5 E17, E18): `number`, `answer`, `cell`,
-//! `reward`, `pick`, a `mode` prompt the other player holds, and the other player's hand as a prompt's
-//! options. For each one this file proves what the brief asks of a prompt: what `prompt_answers` lists,
-//! what `why_answer_refused` refuses, what `viewFor` shows the chooser and — R97, R177 — that the other
-//! seat learns only that a prompt is open and whose it is; that a timeout answers it with R79's AI
-//! policy; that a paused state survives a JSON round trip and answers exactly as the
-//! original does; and that a game through it replays from its log (§9.2, §9.3).
+//! The prompt kinds (docs/classic-sets.md B5 E17, E18): `number`, `answer`, `cell`, `reward`, `pick`, a
+//! `mode` prompt the other player holds, and the other player's hand as options. Each proves
+//! `prompt_answers`, `why_answer_refused`, the chooser's `viewFor`, that the other seat learns only that a
+//! prompt is open and whose (R97, R177), R79's timeout policy, a paused state's JSON round trip, and a replay
+//! from its log (§9.2, §9.3).
 
 use jackioh_engine::effects::{ANSWER_OPTION_IDS, choose_from_hand};
 use jackioh_engine::testkit::*;
@@ -47,7 +45,7 @@ fn sorted(mut values: Vec<String>) -> Vec<String> {
     values
 }
 
-/// The selection an `answer` action carries.
+/// An `answer` action's selection.
 fn selection_of(action: &ActionBody) -> Vec<Selection> {
     match action {
         ActionBody::Answer { selection, .. } => selection.clone(),
@@ -66,16 +64,15 @@ fn refusal(pending: &PendingChoice, player: PlayerId, selection: Vec<Selection>)
         .map(|why| why.to_string())
 }
 
-/// `answer_keys` over keys held as owned strings.
+/// `answer_keys` over owned keys.
 fn answer_all(state: &mut GameState, keys: &[String]) {
     let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
     answer_keys(state, &keys);
 }
 
-/// R81, R97: the other seat's view of a prompt: that it is open, whose and, for a card picker whose
-/// count hides nothing, how many cards it offers (`count`, R2739000) — the whole of `pending`, so no
-/// option, caption, cost or budget travels — and `promptOpened` events of the holder's that name the
-/// player and nothing more: not the prompt's kind, nor its id.
+/// R81, R97: the other seat sees a prompt open, whose and, for a card picker whose count hides nothing, its
+/// card count (`count`, R2739000), all of `pending` (no option, caption, cost or budget), and `promptOpened`
+/// naming the player only.
 fn expect_only_that_it_is_open(state: &GameState, viewer: PlayerId, holder: PlayerId, count: Option<usize>) {
     let view = view_for(state, viewer);
     let mut expected = json!({ "forYou": false, "pendingFor": holder });
@@ -119,7 +116,7 @@ fn at0(pending: &PendingChoice) -> Selection {
     pending.options.first().expect("a first option").selection.clone()
 }
 
-/// The top card of a unit pile, if there is one.
+/// A unit pile's top card, if any.
 fn top_id(pile: &Option<Pile>) -> Option<String> {
     pile.as_ref()
         .and_then(|pile| pile.first())
@@ -178,7 +175,7 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
                 .collect::<Vec<_>>()
         );
 
-        // "You draw" is the asking card's controller's draw, though the other player answered.
+        // "You draw" is the asking card's controller's, though the other player answered.
         assert_eq!(answer_keys(&mut state, &["mode:draw"]).error, None);
         assert_eq!(state.players.p1.hand.len(), 1);
         assert_eq!(state.players.p2.hand.len(), 2);
@@ -188,7 +185,7 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
         assert_eq!(state.players.p2.library.len(), 2);
         assert_eq!(state.players.p2.exile.len(), 1);
 
-        // "They discard": their own hand pick, held by them, continued as the Pickle's controller.
+        // "They discard": their own hand pick, continued as the Pickle's controller.
         open_as(&state, PromptKind::Mode, P2);
         answer_keys(&mut state, &["mode:discard"]);
         let pick = open_as(&state, PromptKind::Hand, P2);
@@ -259,7 +256,7 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
         );
         assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P2));
         assert_eq!(state.active, P1);
-        // The active player's clock cannot answer the other player's prompt.
+        // The active player's clock cannot answer the other's prompt.
         let held = state.pending.as_ref().expect("the second choice").id.clone();
         state = act(&state, input(json!({ "type": "timeout", "playerId": "p1" })));
         assert_eq!(
@@ -324,7 +321,7 @@ mod e18_the_number_kind {
                 .map(|n| vec![n.to_string()])
                 .collect::<Vec<_>>()
         );
-        // The reducer refuses a number the list does not hold.
+        // A number off the list is refused.
         let refused =
             input(json!({ "type": "play", "playerId": "p1", "instanceId": card.id, "modes": ["11"] }))
                 .with_nonce("pk-glitch-11");
@@ -377,7 +374,7 @@ mod r465_e18_the_answer_kind_classic_plus_42 {
         cast_now(&mut state, &quiz().id, P1, false);
         let pending = open_as(&state, PromptKind::Answer, P1);
         assert_eq!(pending.prompt, QUIZ.statement);
-        // Four options under letters, in an order the match rng shuffled; the labels are the answers.
+        // Four lettered options, in match-rng order; the labels are the answers.
         assert_eq!(
             keys(&pending.options),
             four_letters()
@@ -397,7 +394,7 @@ mod r465_e18_the_answer_kind_classic_plus_42 {
             .expect("the right option");
         assert_eq!(right.key, format!("mode:{key}"));
 
-        // The view is the same whichever option is right: nothing in it tells them apart.
+        // The view is the same whichever option is right.
         let mut twin = round_trip(&state);
         let other = four_letters()
             .into_iter()
@@ -451,7 +448,7 @@ mod r465_e18_the_answer_kind_classic_plus_42 {
                 state.players.p1.hand.iter().any(|card| card.def_id == prize().id),
                 right
             );
-            // The heal after the question ran after the answer (R113), right or wrong.
+            // The heal after the question ran after the answer (R113), either way.
             assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
             assert_eq!(hash_state(&copy), hash_state(&state));
         }
@@ -474,7 +471,7 @@ mod r465_e18_the_answer_kind_classic_plus_42 {
                 .filter(|action| matches!(action, ActionBody::Answer { .. }))
                 .collect();
             assert_eq!(answers.len(), 4);
-            // R79: the policy draws uniformly over the answers, from the match rng at its stored cursor.
+            // R79: a uniform draw over the answers, from the match rng at its cursor.
             let drawn = &answers[Rng::new(&state.seed, state.rng_cursor).int(answers.len() as i32) as usize];
             let chosen = selection_of(drawn).first().cloned();
             state = act(&state, input(json!({ "type": "timeout", "playerId": "p1" })));
@@ -528,7 +525,7 @@ mod e18_the_cell_kind_classic_plus_62 {
         cast_now(&mut state, &papaya().id, P1, false);
         let first = open_as(&state, PromptKind::Cell, P1);
         assert_eq!(first.options.len(), 20);
-        // The chooser's side from the hero outward — backrow, units — then the other side's units, backrow.
+        // The chooser's side from the hero out (backrow, units), then the other's units, backrow.
         assert_eq!(
             keys(&first.options[0..2]),
             ["zone:p1:backrow:1", "zone:p1:backrow:2"]
@@ -553,7 +550,7 @@ mod e18_the_cell_kind_classic_plus_62 {
 
         answer_keys(&mut state, &["zone:p2:units:2"]);
         let second = open_as(&state, PromptKind::Cell, P1);
-        // Lane 2 is used: 16 cells of the four other lanes, and "done".
+        // Lane 2 used: 16 cells of the other four lanes, and "done".
         assert_eq!(second.options.len(), 17);
         assert!(!second.options.iter().any(|option| option.key.ends_with(":2")));
         assert_eq!(
@@ -591,7 +588,7 @@ mod e18_the_cell_kind_classic_plus_62 {
         cast_now(&mut state, &papaya().id, P1, false);
         let first = state.pending.as_ref().expect("the first cell").id.clone();
         state = act(&state, input(json!({ "type": "timeout", "playerId": "p1" })));
-        // The turn clock answers every prompt the answers open in turn, then ends the turn (R79).
+        // The turn clock answers each prompt the answers open, then ends the turn (R79).
         assert!(state.pending.is_none());
         assert_eq!(state.active, P2);
         assert!(first.starts_with('q'));
@@ -674,7 +671,7 @@ mod e18_the_reward_kind_classic_90 {
         let mut copy = round_trip(&state);
         answer_keys(&mut copy, &["mode:A"]);
         assert_eq!(copy.players.p1.hero.health, HERO_HEALTH + 6);
-        // The non-active player's clock answers it (R79), and the turn stays p2's.
+        // The non-active player's clock answers it (R79); the turn stays p2's.
         state = act(&state, input(json!({ "type": "timeout", "playerId": "p1" })));
         assert!(state.pending.is_none());
         assert_eq!(state.active, P2);
@@ -683,8 +680,8 @@ mod e18_the_reward_kind_classic_90 {
         assert!(healed != hit);
     }
 
-    /// R79 (#3514): the active player's turn clock stops once the turn it ends has passed, so the reward
-    /// In Too Deep asks of p1 when p2 draws at the start of the next turn stays open, on its own clock.
+    /// R79 (#3514): the active clock stops once its turn passes, so In Too Deep's reward, asked by p2's
+    /// start-of-turn draw, stays open on its own clock.
     #[test]
     fn r79_e18_the_turn_clock_stops_once_its_turn_has_passed_leaving_the_next_turns_prompt_open() {
         let mut state = board("quest-clock");
@@ -697,7 +694,7 @@ mod e18_the_reward_kind_classic_90 {
         state = act(&state, input(json!({ "type": "timeout", "playerId": "p1" })));
         assert_eq!(state.turn, turn + 1);
         assert_eq!(state.active, P2);
-        // p2's start-of-turn draw asked it, so p2's turn waits in its Start phase (§2.2) on p1's answer.
+        // p2's start-of-turn draw asked it: p2's turn waits in Start (§2.2).
         assert_eq!(state.phase, Phase::Start);
         open_as(&state, PromptKind::Reward, P1);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH);
@@ -729,7 +726,7 @@ mod e18_the_reward_kind_classic_90 {
             )
             .state;
         }
-        // p2's start-of-turn draw completed the quest: p1's reward prompt, on p2's turn.
+        // p2's start-of-turn draw completed the quest: p1's prompt on p2's turn.
         let pending = open_as(&state, PromptKind::Reward, P1);
         assert_eq!(state.active, P2);
         state = act_logged(
@@ -775,7 +772,7 @@ mod e18_the_pick_kind_an_up_to_pile_pick_classic_44 {
             vec![Some(1), Some(1), Some(0)]
         );
         assert_eq!(shown.budget, None);
-        // Every set of up to two, each once: 1 + 3 + 3.
+        // Every set of up to two, once each: 1 + 3 + 3.
         let answers = prompt_answers(&pending);
         let distinct: IndexSet<String> = answers
             .iter()
@@ -825,7 +822,7 @@ mod e18_the_pick_kind_an_up_to_pile_pick_classic_44 {
         grave_card(&mut state, P1, &glitch().id, None);
         cast_now(&mut state, &back_from_gy().id, P1, false);
         let pending = open_as(&state, PromptKind::Pick, P1);
-        // Units only (the filter), each with its cost; the budget travels in the view.
+        // Units only (the filter), with costs; the budget is in the view.
         assert_eq!(
             pending
                 .options
@@ -854,7 +851,7 @@ mod e18_the_pick_kind_an_up_to_pile_pick_classic_44 {
             assert!(spent <= BACK_BUDGET);
             assert_eq!(refusal(&pending, P1, selection_of(answer)), None);
         }
-        // 1+4 and 2+3 are the fullest sets that fit; the empty set is an answer too ("up to").
+        // 1+4 and 2+3 are the fullest fitting sets; empty answers too ("up to").
         assert!(
             answers
                 .iter()
@@ -901,7 +898,7 @@ mod e18_the_pick_kind_an_up_to_pile_pick_classic_44 {
         for card in &cards {
             assert!(reached.contains(&card.id));
         }
-        // Each set is listed once, its picks in offered order (R221).
+        // Each set once, picks in offered order (R221).
         let distinct: IndexSet<String> = answers
             .iter()
             .map(|answer| serde_json::to_string(&selection_of(answer)).expect("a selection"))
@@ -917,7 +914,7 @@ mod e18_the_pick_kind_an_up_to_pile_pick_classic_44 {
         let decks = game.decks;
         let mut log = game.log;
         let mut state = game.state;
-        // The mill puts three of p1's Units in the graveyard; Back from the GY brings two of them back.
+        // The mill puts three of p1's Units in the graveyard; Back from the GY returns two.
         let milling = hand_card(&state, P1, &mill_card).id.clone();
         state = act_logged(
             &state,
@@ -982,7 +979,7 @@ mod e18_a_pick_across_zones_classic_78s_radiant {
             P1,
             &[plain_id.as_str(), prize_id.as_str(), glitch_id.as_str()],
         );
-        // Library order is the reverse of creation order: the options must not follow it.
+        // Library order reverses creation order: the options must not follow it.
         state.players.p1.library = deck.iter().rev().cloned().collect();
         cast_now(&mut state, &cross_pick().id, P1, false);
         let pending = open_as(&state, PromptKind::Pick, P1);
@@ -1066,7 +1063,7 @@ mod e17_the_other_players_hand_as_a_prompt_classic_11 {
                 .collect::<Vec<_>>()
         );
         assert_eq!(shown[2].radiant, Some(true));
-        // The hand itself is still a count in the chooser's view: the prompt is the only window.
+        // The chooser sees the hand as a count: the prompt is the only window.
         assert_eq!(view_for(&state, P1).opponent.hand, HandView::Count { count: 3 });
         expect_only_that_it_is_open(&state, P2, P1, None);
         assert!(
@@ -1076,7 +1073,7 @@ mod e17_the_other_players_hand_as_a_prompt_classic_11 {
         );
 
         let answered = answer_keys(&mut state, &[format!("instance:{}", hand[1].id).as_str()]);
-        // The view's events are the actions `reduce` applied (§9.3); this answer went in directly.
+        // The view's events are `reduce`'s applied actions (§9.3); this answer bypassed it.
         state.applied.push(AppliedAction {
             nonce: "mind-melt-answer".to_string(),
             events: answered.events.clone(),
@@ -1144,7 +1141,7 @@ mod r81_r97_a_prompt_a_hidden_card_opens_in_each_seats_events {
     use super::*;
     use crate::rules::fixtures::prompts::{deck_asker, spark};
 
-    /// The newest event of this type in `viewer`'s view, as JSON.
+    /// `viewer`'s newest event of this type, as JSON.
     fn newest(state: &GameState, viewer: PlayerId, type_: GameEventType) -> Value {
         events_of_type(&view_for(state, viewer).events, type_)
             .last()
@@ -1155,8 +1152,7 @@ mod r81_r97_a_prompt_a_hidden_card_opens_in_each_seats_events {
     #[test]
     fn r81_r97_the_holder_reads_its_prompts_kind_and_id_and_the_other_seat_only_whose_it_is() {
         let mut state = board("hidden-asker");
-        // A library card is nobody's to read (R97); its deck trigger asks its controller as p1's Spell
-        // resolves.
+        // A library card is nobody's to read (R97); its deck trigger asks as p1's Spell resolves.
         let asker = new_instance(&mut state, &deck_asker().id, P1, Zone::Library { player: P1 });
         state.players.p1.library = vec![asker];
         let card = in_hand(&mut state, &spark().id, P1, 1).remove(0);

@@ -24,30 +24,22 @@ import type { Zone } from "./Zone";
 
 export type CardInstance = { id: string, defId: string, owner: PlayerId, controller: PlayerId, radiant: boolean, zone: Zone, position?: Position, summonedTurn?: number, damage: number, buffs: AttackHealth, grantedKeywords: Array<Keyword>, vanilla: boolean, costMod: number, costOverride?: number, x?: number, embiggened?: boolean, 
 /**
- * R1181003 (Meditative+ #23 Enormous Elderberry's "its Embiggened version costs (0)"): the price of
- * the Embiggened version alone, in place of its printed dearer price and of `costOverride` for it,
- * before every modifier (R65); the normal version keeps its price. A price, so R766 takes it off.
- * Since #4350 only games of v0.6.8d and before carry it (R4350000).
+ * R1181003 (Meditative+ #23): the Embiggened version's own price, before modifiers (R65); R766 takes it
+ * off. Only v0.6.8d and older games carry it (R4350000).
  */
 embiggenCostOverride?: number, 
 /**
- * R4350000 (Meditative+ #23 Enormous Elderberry's "Their Embiggened version costs no extra mana"):
- * no Embiggen premium. The Embiggened version (under a Garden, the dearer choice) costs the normal
- * price plus a premium of 0 (`mana::dearer_premium`, R5109000), so the two prices are equal.
- * Price-like, so R766 takes it off.
+ * R4350000 (Meditative+ #23): no Embiggen premium (`mana::dearer_premium`, R5109000); price-like, so
+ * R766 takes it off.
  */
 noEmbiggenPremium?: boolean, counters: Counters, memory: Record<string, unknown>, 
 /**
- * §4.1: `attacked` and `switched` spend the turn's exertion. R636: `attacks` counts the attacks
- * declared this turn once there is a second one (absent, it is 1 when `attacked` and 0 otherwise)
- * against `combat.attacksPerTurn`, two with Windfury.
+ * §4.1, R636: the turn's exertion (see `Exertion`).
  */
 exertion: Exertion, statsOverride?: AttackHealth, 
 /**
- * §7: the Bread Token's radiant face prints "Armor X", where X is the same unspent-mana X its
- * stats use — so it cannot be a printed number any more than its X/X can. Set beside
- * `statsOverride` by whoever summons it, and substituted into the printed `Armor` keyword by
- * `faceOf`. Inert until the token is radiant, because only the radiant face prints Armor.
+ * §7: the radiant Bread Token's "Armor X", X as in its X/X, set beside `statsOverride` and substituted
+ * by `faceOf`.
  */
 armorOverride?: number, returnToHandAtEndOfTurn?: boolean, 
 /**
@@ -59,9 +51,8 @@ tauntSuppressedTurn?: number,
  */
 turnBuff?: TurnBuff, 
 /**
- * R5237001: "+N Attack and <keywords> for N turns" (`effects::turn_buff::grant_for_turns`), each
- * held until its caster has started its turns; read in the layers beside `turn_buff`, cleared by
- * R78's reset. Absent on every other card (D14).
+ * R5237001: "+N Attack and <keywords> for N turns" (`effects::turn_buff::grant_for_turns`); R78's reset
+ * clears it (D14).
  */
 timedBuffs?: Array<TimedBuff>, 
 /**
@@ -69,14 +60,12 @@ timedBuffs?: Array<TimedBuff>,
  */
 faceUp?: boolean, 
 /**
- * R638: a backrow Trap or Field Trap both players may read while it stays armed — revealed, not
- * face-up, so it still fires. Cleared by R78's reset with the card leaving the field.
+ * R638: a backrow Trap both players may read while armed (revealed, not face-up); R78's reset clears it.
  */
 revealed?: boolean, 
 /**
- * Instance id of the source whose damage instance was lethal — the hit that took this unit from
- * above 0 health to 0 or less, or a Poisonous hit — for "destroys a unit" (R42, R89). Unset while
- * no hit has killed it (`damage.creditKiller`).
+ * The source whose hit was lethal (or Poisonous), for "destroys a unit" (R42, R89;
+ * `damage.creditKiller`).
  */
 lastDamagedBy?: string, 
 /**
@@ -88,15 +77,13 @@ divineShieldSpent?: boolean,
  */
 markedDestroyed?: boolean, 
 /**
- * MD-D31, R1124: damaged by a card that exiles on damage; the next state check exiles it ahead
- * of deaths (§4.4 step 7, §4.5 step 1). No Death, no Reborn, no `destroyed`. Only ever
- * `Some(true)`.
+ * MD-D31, R1124: damaged by an exile-on-damage card; the next state check exiles it before deaths (§4.4
+ * step 7, §4.5 step 1), with no Death or Reborn.
  */
 markedExiled?: true, 
 /**
- * R4205000: marked destroyed by a steal that had no room for it (§6.3 Steal). Nothing keeps it on the
- * field: Indestructible drops no mark (R46), no "would die" replacement is offered it; a
- * destroy-to-exile aura still exiles it (R1849002). Only ever `Some(true)`; R78's reset clears it.
+ * R4205000: destroyed by a steal with no room (§6.3 Steal); neither Indestructible (R46) nor a "would
+ * die" replacement saves it, a destroy-to-exile aura exiles it (R1849002). R78's reset clears it.
  */
 unpreventableDestroy?: true, 
 /**
@@ -104,40 +91,30 @@ unpreventableDestroy?: true,
  */
 rebornSpent?: boolean, 
 /**
- * R311: what this card's owner was shown of it as it went into their library — its definition and
- * its face — written by `own_library::show_to_owner` where a card goes in openly and read by
- * `view_for` for the owner's library list (R310) and by nothing else. Absent on a library card its
- * owner was never shown (R312). A change made to the card inside the library, where nobody sees
- * it, leaves this record as it was.
+ * R311: what the owner was shown of this card going into their library (`own_library::show_to_owner`),
+ * read by `view_for`'s library list (R310) and nothing else; absent if never shown (R312). A change made
+ * to the card inside the library, where nobody sees it, leaves this record as it was (§9.1).
  */
 knownAs?: KnownAs, 
 /**
- * B3.4, R386: what Degrade, Upgrade and KY's Constant have changed on this card (`tuning.rs`). Kept
- * in every zone and through leaving the field; a copy keeps it, a Transform makes a card without
- * it, a Fuse sums it (R57, R102).
+ * B3.4, R386: Degrade, Upgrade and KY's Constant's changes (`tuning.rs`), kept in every zone; a copy
+ * keeps it, a Transform drops it, a Fuse sums it (R57, R102).
  */
 tuning?: Tuning, 
 /**
- * B3.3, R385, R638: the card's Brittle count and the turn it started, which the first tick waits two
- * player-turns behind (`brittle.rs`). Kept in every zone but ticking on the field only: a card in a
- * hand or a deck holds its count, and `since` is set again as the card enters the field from one. A
- * copy never inherits it (R57), and a count that has crumbled its card (0) is spent and goes with
- * R78's reset (R441). `printed` marks a count its printed Brittle started as the card entered the
- * field, which a Vanilla switches off while a given one stays (B3.3 rule 5).
+ * B3.3, R385, R638: the Brittle count and start turn, first tick two player-turns behind (`brittle.rs`);
+ * ticks on the field only, `since` reset on entering. No copy inherits it (R57); spent, it goes with
+ * R78's reset (R441). `printed`: a Vanilla switches it off (B3.3 rule 5).
  */
 brittle?: BrittleCounter, 
 /**
- * R5236000, R5236004: the Durability the card's uses have spent on this stay on the field
- * (`subsystems::activate::spend_durability`), one counter for all its Activates. Absent until the
- * first use, so a game no Durability card is used in stores and hashes as before (D14); R78's reset
- * clears it, so a card back from leaving the field has its whole Durability again. Refresh never
- * touches it (R5236003).
+ * R5236000, R5236004: the Durability spent this stay (`subsystems::activate::spend_durability`), one
+ * counter for all Activates; R78's reset clears it, Refresh never does (R5236003) (D14).
  */
 durabilitySpent?: number, 
 /**
- * R2179001: what is left of the card's Temporary X once its first end of turn in a hand has
- * counted it down (`temporary.rs`); before that the keyword's own number is the count. Kept in
- * every zone like Brittle's count, though it counts only in a hand; a copy never inherits it (R57).
+ * R2179001: Temporary X's count after its first end of turn in hand (`temporary.rs`); kept in every
+ * zone, never by a copy (R57).
  */
 temporary?: number, 
 /**
@@ -145,111 +122,81 @@ temporary?: number,
  */
 enchantments?: Array<Enchantment>, 
 /**
- * B5 E35: this unit has gone Berserk (Classic+ #19.2 sends Classic+ #19.5 there) — a status an
- * effect sets (`effects::statuses::go_berserk`), never text, so a Vanilla keeps it; R78's reset
- * takes it off with the card leaving the field. Its own card makes the forced attacks it owes.
- * Only ever `Some(true)`.
+ * B5 E35: Berserk (`effects::statuses::go_berserk`, Classic+ #19.2), a status a Vanilla keeps and R78's
+ * reset clears; its card makes the forced attacks.
  */
 berserk?: true, 
 /**
- * R1174000: this Unit is Frozen (`effects::statuses::freeze`), so it can neither declare an attack
- * nor switch its own position (`combat::has_exertion_in`). The number is its thaw, stamped as the
- * freeze lands (`freeze::thaw_turn`): it thaws at the cleanup of its controller's first turn
- * numbered this or later. A status, never text: R78's reset takes it off with the card leaving
- * the field, and a Vanilla removes it. Absent on every other card, so a game nothing freezes in
- * serializes and hashes as before (D14).
+ * R1174000: Frozen (`effects::statuses::freeze`): no attack or position switch. Thaws at the cleanup of
+ * its controller's first turn numbered this or later (`freeze::thaw_turn`); R78's reset and a Vanilla
+ * remove it (D14).
  */
 frozen?: number, 
 /**
- * R1839000: the card is Dormant (`slumber.rs`): it entered the field printing it
- * (`StaticFlags.slumber`) and has not awakened. A status, never text: it goes with R78's reset as
- * the card leaves the field, and an awakening takes it off. Absent on every other card, so a game
- * with no Dormant card serializes and hashes as before (D14).
+ * R1839000: Dormant (`slumber.rs`, `StaticFlags.slumber`), not yet awakened; R78's reset or an awakening
+ * clears it (D14).
  */
 slumber?: Slumber, 
 /**
- * R3039000: the card has awakened (`slumber::awaken_card`: its countdown, its Activate, an Awaken,
- * a Starship's launch), so it never enters Dormant again (`slumber::start_slumber_on_field`). Kept
- * in every zone and through R78's and R766's resets, like `flashback_spent`; a copy or a Transform
- * is a new card without it, and so is a fresh Dormant Starship. Only ever `Some(true)`; absent on
- * every other card, so a game where nothing awakens serializes and hashes as before (D14).
+ * R3039000: awakened (`slumber::awaken_card`), so never Dormant again; kept through every zone and R78's
+ * and R766's resets like `flashback_spent`, never by a copy, Transform or fresh Dormant Starship (D14).
  */
 awakened?: true, 
 /**
- * R1852000, R1852005: the card is a Starship — the Dormant Starship, whose hull text
- * (`StaticFlags.starshipHull`) started this as it entered the field — and this is its memory: the
- * pieces fused into it and, once it has launched, its name. A status, never text: R78's reset takes
- * it off with the card leaving the field. Absent on every other card (D14).
+ * R1852000, R1852005: the Starship's memory, started by its hull text (`StaticFlags.starshipHull`) on
+ * entering the field; R78's reset clears it (D14).
  */
 starship?: StarshipMemory, 
 /**
- * R429: how many times this card has been played, the play under way included — counted at §10.5
- * step 4 (casts too, R70; a countered play never reaches it) for a card whose script asks
- * (`StaticFlags.countsPlays`, #31 KY's Math Equation) and absent on every other card. Kept in every
- * zone and through leaving the field, like `costMod` (R78's reset leaves it alone); a copy or a
- * Transform is a new card with a count of its own (R57).
+ * R429: this card's plays, this one included, counted at §10.5 step 4 (casts too, R70) if its script
+ * asks (`StaticFlags.countsPlays`, #31); kept like `costMod` through R78's reset, restarted by a copy
+ * (R57).
  */
 timesPlayed?: number, 
 /**
- * R783013 (upheld by R3039001): the card has used its Flashback, played from its graveyard by it,
- * so it has no Flashback any more, printed or given (`layers`). Kept in every zone and through
- * R78's and R766's resets, so the card is never offered from a graveyard by it again; a copy or a
- * Transform is a new card without it. Only ever `Some(true)`.
+ * R783013 (upheld by R3039001): Flashback used, so it has none any more (`layers`); kept through every
+ * zone and R78's and R766's resets, never by a copy or Transform.
  */
 flashbackSpent?: true, 
 /**
- * ME-CN, R1300: the card is shown in Chinese (`effects::translate`). One rule reads it: a card
- * in Chinese is CN (`query::tags_of`, R1176000). Kept in every zone and through R78's and R766's
- * resets; a copy keeps it, a Transform's new card is without it. Only ever `Some(true)`.
+ * ME-CN, R1300: shown in Chinese (`effects::translate`), so CN (`query::tags_of`, R1176000); kept
+ * through every zone and R78's and R766's resets and by a copy, not a Transform.
  */
 chinese?: true, 
 /**
- * MD-B6, R943 (ME-CREATED): the instance was minted after the decks were built — by an
- * effect or a rule during the game, never a dealt deck card. Public wherever the viewer may
- * read the card. Kept in every zone and through R78's and R766's resets; a card that keeps
- * its instance keeps it. Only ever `Some(true)`.
+ * MD-B6, R943 (ME-CREATED): minted in-game, not dealt. Public only wherever the viewer may read the
+ * card; kept through every zone and R78's and R766's resets.
  */
 created?: true, 
 /**
- * R783004, R1040, R1044: the card was played face-down into the backrow as a Trap by its Cloaked
- * (printed, or lent by an aura such as Knowledge Breaker's or Paranoia's) and has not finished
- * revealing. Its controller's alone to read while it is face-down (R33, R1046); R78's reset takes
- * it off with the card leaving the field (R1045). Absent on every other card.
+ * R783004, R1040, R1044: set face-down as a Trap by its Cloaked and not yet revealed; its controller's
+ * alone to read meanwhile (R33, R1046); R78's reset clears it (R1045).
  */
 setAs?: SetAs, 
 /**
- * MD-B15, R923: tags an effect gave the card (`effects::grant_tag`, Meditative #35). Part of
- * the card for every instance-level tag read (`query::tags_of`); catalog pools never see it.
- * Kept in every zone and through R78's and R766's resets; an instance copy keeps it, a Fuse
- * unites it, a Transform drops it.
+ * MD-B15, R923: tags an effect gave (`effects::grant_tag`, Meditative #35), for instance-level tag reads
+ * (`query::tags_of`). Kept through every zone and R78's and R766's resets; copies keep, Fuses unite,
+ * Transforms drop them.
  */
 grantedTags?: Array<Tag>, 
 /**
- * ME-GRANT (MD-D13): the Death abilities other cards granted this card, in the order granted.
- * R78's reset takes them off with the card leaving the field; an instance copy keeps them, a
- * Fuse unites them, a Transform drops them — as `granted_tags` above.
+ * ME-GRANT (MD-D13): Death abilities granted this card, in order; R78's reset clears them, otherwise as
+ * `granted_tags`.
  */
 grants?: Array<Grant>, 
 /**
- * R1848003 (Stinkyscape #102 Book of Nono-Words, "their prices are set at 1, 2, 3, 4"): the X an
- * X-cost card is set at, so its player chooses none: it is played for this X, which is its price
- * (R65: exactly X, no modifier reaching it) and what its text reads. A price, so it rides a hand,
- * a library and a bounce as `costOverride` does and R766 takes it off a card reaching a graveyard
- * or an exile pile; a copy is a new card without it (R57). Absent on every other card.
+ * R1848003 (Stinkyscape #102): the X an X-cost card is set at, its exact price (R65); a price, riding
+ * hand, library and bounce like `costOverride` until R766; no copy has it (R57).
  */
 fixedX?: number, 
 /**
- * R1845000: Nerfs no seat may read, the owner's included, waiting to land at §10.5 step 3 of the
- * card's next play or cast (R1845001). Kept in every zone; a copy or a Transform is a new card
- * without them (R57). Absent on every other card, so a game nothing hides a Nerf in serializes
- * and hashes as before (D3).
+ * R1845000: hidden Nerfs landing at §10.5 step 3 of its next play or cast (R1845001); kept in every
+ * zone, not by a copy or Transform (R57) (D3).
  */
 hiddenNerfs?: number, 
 /**
- * R5238001: a secret grant's disguise (`effects::secret_grant`): keywords the seat that does not
- * control the card is shown on it besides its own, on the true target and each decoy alike, so that
- * seat cannot tell which holds the keyword. Taken off by R78's reset as the card leaves the field.
- * Absent on every other card.
+ * R5238001: a secret grant's disguise (`effects::secret_grant`): keywords the other seat sees on the
+ * target and each decoy alike, so it cannot tell which holds it; R78's reset clears it.
  */
 shownToOpponent?: Array<Keyword>, 
 /**
@@ -261,25 +208,21 @@ evolved?: true,
  */
 entersEvolved?: true, 
 /**
- * R3546000: fills four zones; stamped as it enters the field, or as a Fuse that keeps it makes it GIGA
- * (R5359000); fixed there otherwise; taken off by R78's reset.
+ * R3546000: GIGA, filling four zones; stamped on entering or by a keeping Fuse (R5359000); R78's reset
+ * clears it.
  */
 giga?: true, 
 /**
- * R3548001: the Woozy counter stamped on this card as it arrived, if one was up. Taken off by
- * R78's reset with the card leaving the field; only its owner's view reads it. Stored under the
- * keyword's old name, so a game filed before the rename hashes as it was filed (R5181000).
+ * R3548001: the Woozy counter stamped as it arrived, for its owner's view; R78's reset clears it. Stored
+ * under the old name, so a game filed before the rename hashes as it was filed (R5181000).
  */
 tipsy?: WoozyStamp, 
 /**
- * R3554003: the half of a slashed board this card was cast on (a Spell in the resolving zone)
- * or stands on. Taken off by R78's reset with the card leaving the field. Absent on every other
- * card, so a game nothing slashes serializes and hashes as before (D14).
+ * R3554003: the half of a slashed board it was cast or stands on; R78's reset clears it (D14).
  */
 half?: Half, 
 /**
- * R3554007: the shared damage chain this Unit is in (S+ #7 Churnwalker). Taken off by R78's
- * reset with the card leaving the field. Absent on every other card (D14).
+ * R3554007: the shared damage chain this Unit is in (S+ #7); R78's reset clears it (D14).
  */
 sharedChain?: number, 
 /**
@@ -287,17 +230,14 @@ sharedChain?: number,
  */
 splitChain?: number, 
 /**
- * R4592002: the player whose deck this card started in (before any steal, swap or keeper).
- * Kept in every zone and through resets; a copy is a new card without it.
+ * R4592002: the player whose deck it started in, kept through every zone and reset; not by a copy.
  */
 startedIn?: PlayerId, 
 /**
- * R4591000: this Unit's Attack is set to `attack` while the game's turn is `turn`
- * (`effects::firewall::attack_set_this_turn`), read after every other Attack layer.
+ * R4591000: a set Attack this turn (`effects::firewall::attack_set_this_turn`), read after every layer.
  */
 attackThisTurn?: TurnAttack, 
 /**
- * R4591001: this Unit can't attack or be attacked until its caster's next turn begins
- * (`effects::firewall::is_contained`).
+ * R4591001: contained until its caster's next turn (`effects::firewall::is_contained`).
  */
 contained?: ContainedUntil, };

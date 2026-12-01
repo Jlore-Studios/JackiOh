@@ -23,6 +23,11 @@ use std::sync::{LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
+use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
+use jackioh_engine::prelude::{
+    CardScope, CardType, CardZone, EffectContext, GrantKeywordArgs, Keyword, ScopeSide, Script,
+    SetCostModArgs, Tag, TargetSpec, grant_keyword, hook, is_simple, is_starship_piece, param, tags_of,
+};
 use jackioh_engine::{CardDef, CardDefs, CardLists, CardScripts, ShippedCatalog, WinRateTable};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -135,8 +140,8 @@ use crate::{CATALOG, REGISTRY, catalog_json};
 /// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
 /// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
 /// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000), #5382 (R5382001 to
-/// R5382014), #5414 (R5414000), #5431 (R4594005), #5475 (R5475000) and #5482 (R5482000 to
-/// R5482007).
+/// R5382014), #5414 (R5414000), #5431 (R4594005), #5475 (R5475000), #5482 (R5482000 to
+/// R5482007) and #5559 (R5559000).
 /// A card patch before them kept none, and a game it alters is refused by its final hash.
 /// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
 /// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
@@ -2000,6 +2005,20 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:felinors-vs-humans-balance-changes-ii",
         crate::scripts::stinkyscape::c059_repeater_v5::script_before_5482,
     ),
+    // #5559 (R5559000): Kethspiracy before it read the Simple complexity level (the 10-line
+    // `is_simple` rule, R5239009), and xxFreshJack before its BUSTED pool asked the Busted level
+    // too (the tier-only pool, R3538005); each kept until the fragment that ships its change does
+    // (R4779000).
+    (
+        crate::scripts::felinors_vs_humans::c114_kethspiracy::ID,
+        "fragment:kethspiracy-reads-the-simple-complexity-level",
+        kethspiracy_before_simple_level,
+    ),
+    (
+        c109_xxfreshjack::ID,
+        "fragment:xxfreshjack-reads-the-busted-complexity-level",
+        c109_xxfreshjack::script_v0_6_6h,
+    ),
 ];
 
 /// R767000, R5236006: Core #79 Twinspell's scripts before its base face printed Durability 1 (#5222),
@@ -2008,6 +2027,70 @@ fn twinspell_before_durability() -> CardScripts {
     CardScripts {
         base: c079_twinspell::twinspell(false, false),
         radiant: c079_twinspell::twinspell(true, false),
+    }
+}
+
+/// R767000, R5239009, R5559000: FvH #114 Kethspiracy's script before issue #5559 read "simple" as
+/// `is_simple`, at most `SIMPLE_CODE_LINES` (10) code lines. A frozen copy of its `kethspiracy` as it
+/// stood, built here rather than in its file so that its script's code lines stay as they were, as
+/// Twinspell's above: 50 lines keep it Involved, while the copy would move it across the 60-line
+/// level and every complexity reader's pool with it (R5558000).
+pub(crate) fn kethspiracy_before_simple_level() -> CardScripts {
+    /// The tribes the text names, as the card's file states them.
+    const TRIBES: [Tag; 2] = [Tag::Human, Tag::Felinor];
+    /// R5261002: the card types a Starship Piece can be, as the card's file states them.
+    const PIECE_TYPES: [CardType; 4] = [
+        CardType::Unit,
+        CardType::FieldSpell,
+        CardType::Trap,
+        CardType::FieldTrap,
+    ];
+
+    fn simple_tribesmen_before(ctx: &EffectContext<'_>) -> Vec<String> {
+        let scope = CardScope {
+            side: Some(ScopeSide::SelfSide),
+            zones: vec![CardZone::Field, CardZone::Hand, CardZone::Library],
+            types: Some(PIECE_TYPES.to_vec()),
+            ..CardScope::default()
+        };
+        cards_in_card_scope(ctx, &scope, None)
+            .into_iter()
+            .filter(|scoped| scoped.matches)
+            .map(|scoped| scoped.card)
+            .filter(|card| tags_of(ctx.state, card).iter().any(|tag| TRIBES.contains(tag)))
+            .filter(|card| is_simple(&card.def_id) && !is_starship_piece(ctx.state, card))
+            .map(|card| card.id)
+            .collect()
+    }
+
+    fn before(discounted: bool) -> Script {
+        Script {
+            cry: Some(hook(move |ctx| {
+                let discount = if discounted { param(&*ctx, "discount") } else { 0 };
+                let mut effects = Vec::new();
+                for id in simple_tribesmen_before(ctx) {
+                    let target = TargetSpec::Instance { instance_id: id };
+                    effects.push(grant_keyword(GrantKeywordArgs {
+                        target: target.clone(),
+                        keyword: Keyword::StarshipPiece,
+                    }));
+                    if discounted {
+                        effects.push(set_cost_mod(SetCostModArgs {
+                            target: Some(target),
+                            amount: -discount,
+                            ..SetCostModArgs::default()
+                        }));
+                    }
+                }
+                effects
+            })),
+            ..Script::default()
+        }
+    }
+
+    CardScripts {
+        base: before(false),
+        radiant: before(true),
     }
 }
 

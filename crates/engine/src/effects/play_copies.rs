@@ -1,6 +1,4 @@
-//! R4592000: add copies of played cards to hand (Infinite Assault, Scraper).
-//!
-//! Adds copies of cards a player played face-up this game to the running card's controller's hand.
+//! R4592000 (IA, Scraper): copies of cards a player played face-up this game, to the controller's hand.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;

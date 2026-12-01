@@ -1,12 +1,12 @@
-//! The Stinkyscape set's two Call to Chaos tables (`subsystems/call_to_chaos_stinky.rs` and
-//! `call_to_chaos_scape.rs`, R1882001–R1882009) name cards by index (B2.2): these stand at those indices
-//! with no text, so an entry is proved on what it summons or adds; S #150's and #151's tests do the rest.
+//! The Stinkyscape Call to Chaos tables (`subsystems/call_to_chaos_stinky.rs`, `call_to_chaos_scape.rs`,
+//! R1882001–R1882009) name cards by index (B2.2), so textless stand-ins there prove each entry by what it
+//! summons or adds; S #150's and #151's tests do the rest.
 
 use jackioh_engine::testkit::*;
 
 use super::harness::{new_game, set_library, setup_catalog};
 
-/// `id`, a Stinkyscape card at `index` with no text: a Unit when `stats` are given.
+/// `id`, a textless Stinkyscape card at `index`; a Unit given `stats`.
 fn card(
     id: &str,
     index: &str,
@@ -56,16 +56,16 @@ pub const DANDY_LAD: &str = "sx-dandy-lad";
 pub const ARCTIC_CITADEL: &str = "sx-arctic-citadel";
 /// Stinky entry 9: S #150.1 Stinkyscape Golem.
 pub const GOLEM: &str = "sx-golem";
-/// Scape entries 2 and 6: the two drones, at their T- indices (§7).
+/// Scape entries 2 and 6: the drones, at their T- indices (§7).
 pub const CORVETTE: &str = "sx-corvette";
 pub const INTERCEPTOR: &str = "sx-interceptor";
 /// Scape entry 3: the Drone Battleship's three layers.
 pub const MELTDOWN: &str = "sx-meltdown-layer";
 pub const PROPAGATION: &str = "sx-propagation-layer";
 pub const SHIELD: &str = "sx-shield-layer";
-/// Scape entry 5's pool: the set's Starship Pieces, two of them.
+/// Scape entry 5's pool: two Starship Pieces.
 pub const PIECES: [&str; 2] = ["sx-piece-a", "sx-piece-b"];
-/// Scape entry 8's pool: the set's Weapons, two of them.
+/// Scape entry 8's pool: two Weapons.
 pub const WEAPONS: [&str; 2] = ["sx-weapon-a", "sx-weapon-b"];
 
 fn defs() -> Vec<CardDef> {
@@ -97,8 +97,7 @@ fn defs() -> Vec<CardDef> {
     defs
 }
 
-/// A main phase on p1's turn 4, empty hands and library and these cards registered: where the two
-/// Stinkyscape tables' tests start.
+/// p1's turn-4 main phase, empty hands and library, these cards registered.
 pub fn stinkyscape_game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     register_chaos_stinkyscape();
@@ -111,7 +110,7 @@ pub fn stinkyscape_game(seed: &str) -> GameState {
     state
 }
 
-/// The harness's catalog and scripts, plus these cards.
+/// The harness's catalog and scripts plus these cards.
 pub fn register_chaos_stinkyscape() {
     setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

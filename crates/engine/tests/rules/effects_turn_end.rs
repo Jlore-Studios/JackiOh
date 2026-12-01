@@ -1,7 +1,7 @@
-//! Ending a turn from an effect (docs/classic-sets.md B5 E10, R456): `end_turn` and `end_turn_after_actions`,
-//! the "your turn ends" rider they leave, and the reducer ending the turn once due: after the rest of
-//! the effect list, the action and any prompt it opened. Classic+ #26 drawn at its controller's start
-//! of turn ends that turn before its main phase; "one more action" counts later main-phase actions.
+//! Ending a turn from an effect (docs/classic-sets.md B5 E10, R456): `end_turn`, `end_turn_after_actions`,
+//! their "your turn ends" rider, and a due turn ending after the effects, action and any prompt. Drawn at its
+//! controller's turn start, Classic+ #26 ends that turn before main; "one more action" counts later
+//! main-phase ones.
 
 use jackioh_engine::effects::{end_turn, end_turn_after_actions};
 use jackioh_engine::testkit::*;
@@ -26,7 +26,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past both mulligans, in p1's main phase on turn 1, with the note log in p2's backrow.
+/// p1's main phase, turn 1, mulligans done, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     for player in [PlayerId::P1, PlayerId::P2] {
@@ -46,7 +46,7 @@ fn playing(seed: &str) -> GameState {
         slot(PlayerId::P2, Row::Backrow, turn_fx::LOG_LANE),
         json!({}),
     );
-    // R345: nothing but the rule under test ends a turn behind the test's back (R82).
+    // R345: only the rule under test ends a turn (R82).
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
     state
@@ -108,7 +108,7 @@ fn turn_ends_json(state: &GameState, player: PlayerId) -> Value {
     json_of(turn_ends_of(state, player))
 }
 
-/// The context borrows the state, so the test's effects run inside `f`.
+/// Borrows the state: effects run inside `f`.
 fn with_ctx<R>(
     state: &mut GameState,
     self_: Option<&CardInstance>,
@@ -212,7 +212,7 @@ mod b5_e10_end_your_turn_r456 {
 
     #[test]
     fn r456_a_prompt_the_action_opened_is_answered_first_the_paused_game_survives_json_and_replays() {
-        // Quickdraw puts the card in p1's opening hand, so the whole game is actions and a replay folds it.
+        // Quickdraw opens p1's hand with it: an all-actions game a replay folds.
         let seed = "turn-end-replay";
         let decks: (Vec<String>, Vec<String>) = (
             std::iter::once(turn_fx::cut_asker().id)
@@ -267,7 +267,7 @@ mod b5_e10_end_your_turn_r456 {
             json!({ "type": "play", "instanceId": held.id, "playerId": "p1" }),
         );
 
-        // Asked, so the turn has not ended: the rider waits with no actions left.
+        // Asked, the turn goes on; the rider waits, no actions left.
         assert_eq!(
             state.pending.as_ref().map(|pending| pending.player_id),
             Some(PlayerId::P1)
@@ -305,7 +305,7 @@ mod b5_e10_end_your_turn_r456 {
             (end_turn(json_as(json!({}))).apply)(ctx);
             (end_turn_after_actions(json_as(json!({ "actions": 1 }))).apply)(ctx);
             assert!(ctx.state.players.p2.mods.is_empty());
-            // "enemy" is the active player's turn, which exists.
+            // "enemy": the active player's turn, which exists.
             (end_turn(json_as(json!({ "player": "enemy" }))).apply)(ctx);
         });
         assert!(matches_object(
@@ -463,7 +463,7 @@ mod b5_e10_one_more_action_then_your_turn_ends_r456 {
         assert!(events_of_type(&events, GameEventType::TurnCutShort).is_empty());
         assert_eq!(after.active, PlayerId::P2);
         assert!(turn_ends_mods(&after, PlayerId::P1).is_empty());
-        // p2's own actions are p2's: nothing of p1's rider reaches them.
+        // p1's rider never counts p2's actions.
         assert_eq!(
             play(&mut after, PlayerId::P2, &turn_fx::marker().id).state.active,
             PlayerId::P2
@@ -535,7 +535,7 @@ mod b5_e10_the_opponents_trap_ends_the_turn_r456_the_ai_card_rate_limit {
         assert!(
             index_of(&types, GameEventType::CardResolved) < index_of(&types, GameEventType::TurnCutShort)
         );
-        // The trap fired face-up into its graveyard: both players may read what cut the turn.
+        // Fired face-up to its graveyard: both read what cut the turn.
         for viewer in [PlayerId::P1, PlayerId::P2] {
             assert!(matches_object(
                 &first_cut_in(&view_for(&after, viewer).events),

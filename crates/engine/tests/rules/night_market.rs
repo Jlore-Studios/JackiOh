@@ -1,7 +1,6 @@
-//! ME-MARKET (Meditative #42 CN Flea Market, R1000–R1002) through `nm-market`, the fixture Spell
-//! running the card's own night market (`fixtures/night_market.rs`): the stall, the yuan prices,
-//! the `market` prompt and its deals, barter on the Radiant face, and a timeout that leaves. The card
-//! itself is proved again in `crates/cards`.
+//! ME-MARKET (Meditative #42 CN Flea Market, R1000–R1002) via `nm-market`, a fixture Spell running the card's
+//! market (`fixtures/night_market.rs`): stall, yuan prices, the `market` prompt, barter, and a timeout.
+//! `crates/cards` proves the card again.
 
 use jackioh_engine::subsystems::ai_policy::choose_action;
 use jackioh_engine::subsystems::night_market::{MARKET_STALL_KEY, yuan_price};
@@ -18,7 +17,7 @@ use crate::rules::fixtures::prompt_harness::{
 };
 use crate::rules::fixtures::prompts::register_prompt_fixtures;
 
-/// p1's main phase with the market cast (Radiant on `radiant`) and its prompt open.
+/// p1's main phase, the market cast (Radiant on `radiant`) and open.
 fn opened(seed: &str, radiant: bool) -> GameState {
     let mut state = board(seed);
     register_night_market_fixtures();
@@ -26,7 +25,7 @@ fn opened(seed: &str, radiant: bool) -> GameState {
     state
 }
 
-/// The open market's stall, read off its resume data.
+/// The open market's stall, off its resume data.
 fn stall_of(state: &GameState) -> Vec<String> {
     let pending = must(state.pending.as_ref(), "a market prompt");
     json_as(must(
@@ -44,7 +43,7 @@ fn keys_of(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// Answer the open prompt with a selection that need not be one of its options.
+/// Answer the open prompt with any selection.
 fn answer_with(state: &mut GameState, selection: Selection) -> AnswerResult {
     let pending = must(state.pending.clone(), "an open prompt");
     let mut events: Vec<GameEvent> = Vec::new();
@@ -70,7 +69,7 @@ fn answer_with(state: &mut GameState, selection: Selection) -> AnswerResult {
     AnswerResult { events, error }
 }
 
-/// The ids of a catalog pool, as the stall's shelves draw them.
+/// A catalog pool's ids, as the stall's shelves draw them.
 fn pool(query_json: Value) -> Vec<String> {
     query(&json_as(query_json))
         .into_iter()
@@ -181,7 +180,7 @@ fn r1000_a_buy_adds_the_base_face_card_and_reopens_with_the_yuan_left() {
     assert!(!rock.radiant, "a bought card arrives on its base face");
     let reopened = open_as(&state, PromptKind::Market, P1);
     assert_eq!(reopened.budget, Some(40));
-    // One Rock was sold: the second is still on the stall, alone.
+    // One Rock sold: one is left on the stall.
     assert_eq!(stall_of(&state).iter().filter(|id| *id == ROCK).count(), 1);
 }
 
@@ -280,8 +279,8 @@ fn r1000_paused_at_the_market_the_state_survives_json_and_answers_to_the_same_ga
     assert_eq!(hash_state(&second), hash_state(&state));
 }
 
-/// `replayable` with the market fixtures registered before the decks are built: Quickdraw puts
-/// `nm-market-qd` in the opening hand, and the fold rebuilds the very same state.
+/// `replayable` with the market fixtures registered before the decks: Quickdraw opens with `nm-market-qd` and
+/// the fold rebuilds the same state.
 fn replayable_with_market(seed: &str) -> Replayable {
     setup_catalog();
     register_prompt_fixtures();

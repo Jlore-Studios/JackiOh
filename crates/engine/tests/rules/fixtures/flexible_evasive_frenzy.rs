@@ -1,8 +1,5 @@
-//! Test-only cards for Flexible, Evasive and Frenzy (issue #3543, R3543000–R3543003): a Flexible
-//! Unit, a Flying Unit, plain Units to fight, a Flexible Field Spell with stats (whose end-of-turn
-//! text keeps running wherever it stands) and one without, Evasive Units (one with Taunt), and
-//! Frenzied Units (one with Cleave), so the engine never imports `crates/cards`. Ids are `fef-`
-//! from 35430, clear of every other fixture file's.
+//! Test-only cards for Flexible, Evasive and Frenzy (issue #3543, R3543000–R3543003), so the engine never
+//! imports `crates/cards`. Ids are `fef-` from 35430, clear of every other fixture file's.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -13,13 +10,13 @@ use super::harness::both;
 pub const FLEXER: &str = "fef-flexer";
 /// A (0) 2/3 Unit with Flying.
 pub const FLYER: &str = "fef-flyer";
-/// A (0) 3/3 Unit with no text.
+/// A (0) 3/3 vanilla Unit.
 pub const GRUNT: &str = "fef-grunt";
-/// A (0) 1/1 Unit with no text: what a 4-attack Unit kills.
+/// A (0) 1/1 vanilla Unit: what a 4-attack Unit kills.
 pub const FRAIL: &str = "fef-frail";
-/// A (0) 1/10 Unit with no text: what a 4-attack Unit does not kill.
+/// A (0) 1/10 vanilla Unit: what a 4-attack Unit does not kill.
 pub const WALL: &str = "fef-wall";
-/// A (0) 2/3 Field Spell with Flexible: its end of turn deals 1 to the enemy hero.
+/// A (0) 2/3 Field Spell with Flexible: its end of turn deals 1 to the enemy hero, wherever it stands.
 pub const FLEX_FIELD: &str = "fef-flex-field";
 /// A (0) Field Spell with Flexible and no stats.
 pub const BARE_FIELD: &str = "fef-bare-field";
@@ -149,7 +146,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// `harness::setup_catalog` with these cards and scripts on top.
 pub fn register_fef_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

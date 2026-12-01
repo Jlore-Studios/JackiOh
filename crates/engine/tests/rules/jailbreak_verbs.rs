@@ -1,7 +1,6 @@
-//! R4590000–R4590003: the Jailbreak verbs IA #134, #130/#142, #135 and #138 add to the engine.
-//!
-//! A revealed Unit's `revealed` hook, a count of mana crystals stolen, a control swap between two
-//! Units, and declared Spell targets drawn at random for one player only.
+//! R4590000–R4590003, the Jailbreak verbs of IA #134, #130/#142, #135 and #138: a revealed Unit's
+//! `revealed` hook, a count of stolen mana crystals, a two-Unit control swap, and declared Spell targets
+//! drawn at random for one player only.
 
 use jackioh_engine::alt_play::CLOAKED_REVEAL;
 use jackioh_engine::effects::{
@@ -18,7 +17,7 @@ use super::fixtures::keywords_783::{
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// The revealed-drawer's fresh id in `state`'s backrow lane, set face-down by its Cloaked.
+/// The revealed-drawer's fresh id in `state`'s backrow lane, set face-down by Cloaked.
 fn set_drawer(state: &GameState, id: &str) -> GameState {
     act(
         state,
@@ -106,7 +105,6 @@ fn random_targets_live(state: &GameState, player: PlayerId) -> usize {
         .count()
 }
 
-/// The ids of the field Units of both sides that carry damage.
 fn damaged(state: &GameState) -> Vec<String> {
     [P1, P2]
         .into_iter()
@@ -116,7 +114,6 @@ fn damaged(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// The ids of `player`'s field Units that carry damage.
 fn damaged_of(state: &GameState, player: PlayerId) -> Vec<String> {
     zones::units_on_field_of(state, player)
         .into_iter()
@@ -238,7 +235,7 @@ fn r4590001_a_unit_play_and_a_face_down_set_keep_their_targets() {
                 .all(|play| matches!(play, ActionBody::Play { targets: Some(_), .. })),
         "the Unit still lists each target: {sniper_plays:?}"
     );
-    // The Unit's chosen target is honored, and the modifier waits for a Spell.
+    // The Unit's chosen target is honored; the modifier waits for a Spell.
     let state = act(
         &state,
         json!({
@@ -319,7 +316,7 @@ fn r4590002_one_crystal_from_turn_six_leaves_three_and_returns_next_turn() {
         1,
         "the thief holds it"
     );
-    // The victim's own crystals come back one a turn.
+    // The victim's crystals come back one a turn.
     state.players[P2].turns_started = 7;
     assert_eq!(mana::mana_crystal_count(&state.players[P2]), 4);
 }

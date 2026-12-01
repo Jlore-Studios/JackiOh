@@ -3,6 +3,6 @@ import type { DuosActionBody } from "./DuosActionBody";
 import type { DuosSeat } from "./DuosSeat";
 
 /**
- * One action of a Duos log: who sent it, its nonce, and what it is.
+ * One Duos log action.
  */
 export type DuosAction = { seat: DuosSeat, nonce: string, body: DuosActionBody, };

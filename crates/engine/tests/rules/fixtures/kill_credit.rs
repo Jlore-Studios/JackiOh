@@ -1,6 +1,5 @@
-//! Fixture cards for a kill credited to another unit (R42, R412) and for `is_cast_on_draw` (R58),
-//! shaped like Classic+ #19.2 Jungle Loser, #19.5 Bot Loser and #26 Tommy Tempo, without `crates/cards`.
-//! Ids `kc-…`, indexed from 5800 so they collide with no other fixture file.
+//! Fixtures for a kill credited to another unit (R42, R412) and `is_cast_on_draw` (R58), after C+ #19.2
+//! Jungle Loser, #19.5 Bot Loser and #26 Tommy Tempo. Ids `kc-…` from 5800.
 
 #![expect(
     non_upper_case_globals,
@@ -31,11 +30,12 @@ fn unit(name: &str, index: i32, attack: i32, health: i32) -> CardDef {
     }))
 }
 
-/// Classic+ #19.5's shape: "After this destroys a Unit, it gains +5 Attack."
+/// C+ #19.5: "After this destroys a Unit, it gains +5 Attack."
 pub static bot: LazyLock<CardDef> = LazyLock::new(|| unit("bot", 5801, 5, 5));
-/// Classic+ #19.2's shape with no roll: at end of turn it attacks a random enemy Unit; base sends the bot across Berserk, Radiant credits it the kill.
+/// C+ #19.2, no roll: attacks a random enemy Unit at end of turn; base sends the bot across Berserk, Radiant
+/// credits the kill.
 pub static jungle: LazyLock<CardDef> = LazyLock::new(|| unit("jungle", 5802, 5, 5));
-/// Classic+ #26's shape: it casts itself on draw and remembers whether its Cry ran as that cast.
+/// C+ #26: casts itself on draw, noting if its Cry ran as that cast.
 pub static tempo: LazyLock<CardDef> = LazyLock::new(|| unit("tempo", 5803, 1, 1));
 
 fn across_from_bots(state: &GameState, controller: PlayerId) -> Vec<KillCredit> {
@@ -157,7 +157,7 @@ pub static KC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     ])
 });
 
-/// Adds these cards to the registered catalog and scripts (after the base fixture's setup).
+/// Adds these to the registered catalog and scripts, after base setup.
 pub fn register_kill_credit() {
     let mut defs: CardDefs = registered_catalog().clone();
     for card in [&*bot, &*jungle, &*tempo] {

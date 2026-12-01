@@ -75,7 +75,7 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "game/table.css": 35,
   "notfound/notfound.css": 2,
   "packs/pack-object.css": 6,
-  "packs/packs.css": 5,
+  "packs/packs.css": 4,
   "patches/patches.css": 8,
   "practice/practice.css": 40,
   "practice/sandbox.css": 2,

@@ -1,6 +1,4 @@
-//! Quest verbs (issue #1854, R1854000, R1854001, R1854004): the effects a staged quest's text and
-//! Stinkyscape #6 Tylannt write with. The line itself (stages, counts, completion at the state check,
-//! view) is `subsystems::quests`'; these only move it.
+//! Quest verbs (#1854, R1854000, R1854001, R1854004); the line itself is `subsystems::quests`'.
 
 use serde::{Deserialize, Serialize};
 
@@ -12,9 +10,8 @@ use crate::subsystems::quests::{
 };
 use crate::zones::{OffFieldZone, move_to_zone, report_graveyard_landing};
 
-/// R1854001: "Complete the current stage on all your Quests" (Stinkyscape #6 Tylannt): every Quest card
-/// acting on its controller's side completes what it has open (none while hearing back or done), each
-/// noticed at the next state check as any completion is.
+/// R1854001 (Stinkyscape #6 Tylannt): every Quest card on its controller's side completes its open stage,
+/// noticed at the next state check.
 pub fn complete_quests() -> Effect {
     Effect::new("completeQuests", move |ctx| {
         let player = ctx.controller;
@@ -22,19 +19,17 @@ pub fn complete_quests() -> Effect {
     })
 }
 
-/// R1854001: the running card completes its own current stage (a `byEffect` goal: Job Application's).
+/// R1854001: the running card completes its own current stage (a `byEffect` goal).
 pub fn complete_this_quest() -> Effect {
     Effect::new("completeThisQuest", complete_this_quest_now)
 }
 
-/// R1854000: the running card's staged line opens stage `stage` (1 for the first): its open quests
-/// close, and the stage opens afresh even when it was done before ("return to Stage 1").
+/// R1854000: the line opens stage `stage` (1-based) afresh, closing its open quests.
 pub fn open_stage(stage: u32) -> Effect {
     Effect::new("openStage", move |ctx| open_stage_now(ctx, stage))
 }
 
-/// R1854000: the running card's staged line opens its next stage (a reward's last effect); after the
-/// last, the line is done.
+/// R1854000: the line opens its next stage, or is done after the last.
 pub fn next_stage() -> Effect {
     Effect::new("nextStage", move |ctx| {
         let Some(card) = quest_card_of(ctx) else {
@@ -47,11 +42,9 @@ pub fn next_stage() -> Effect {
     })
 }
 
-/// R4331000: a Quest card's final reward was single-use, not an Aura, so the card is spent: the running
-/// card's line is over, and unless it still has a quest open or waiting, a stage to hear back with or a
-/// reward's aura held (`line_spent`), it goes to the graveyard. A final reward's last effect. It is
-/// `send_to_graveyard`'s plain move (R3044000), not a death: no Death trigger, and Indestructible does
-/// not hold it. A card that left the field since its run began is left where it is (R174).
+/// R4331000: a single-use final reward ends the line; once `line_spent`, the card goes to the graveyard by
+/// `send_to_graveyard`'s plain move (R3044000), not a death. A card that left the field since its run began
+/// stays put (R174).
 pub fn end_quest_line() -> Effect {
     Effect::new("endQuestLine", move |ctx| {
         let Some(card) = quest_card_of(ctx) else {
@@ -67,8 +60,7 @@ pub fn end_quest_line() -> Effect {
     })
 }
 
-/// `hear_back`'s arguments: the turns to wait, and the stage the line hears back with (the one after
-/// the stage it stands at when absent).
+/// `hear_back`'s arguments: turns to wait, and the stage heard back with (default the next).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -78,9 +70,8 @@ pub struct HearBackArgs {
     pub stage: Option<u32>,
 }
 
-/// R1854004: "Hear back in N turns" (Stinkyscape #112 Job Application): the running card's staged line
-/// waits, its next stage opening at the start of its controller's Nth turn from now, before that turn's
-/// start-of-turn triggers and draw (at once for N ≤ 0), the view showing the turns left.
+/// R1854004 (Stinkyscape #112 Job Application): the next stage opens at the start of its controller's Nth
+/// turn from now, before that turn's triggers and draw (at once for N ≤ 0).
 pub fn hear_back(args: HearBackArgs) -> Effect {
     Effect::new("hearBack", move |ctx| {
         let Some(card) = quest_card_of(ctx) else {

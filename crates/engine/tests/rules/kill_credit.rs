@@ -1,13 +1,11 @@
-//! A kill credited to another unit (R42, R412: `with_kill_credit`), as Classic+ #19.2 Jungle Loser
-//! credits Classic+ #19.5 Bot Loser; and whether a card is being cast on draw (`is_cast_on_draw`, R58),
-//! which Classic+ #26 Tommy Tempo's ability reads.
+//! A kill credited to another unit (R42, R412: `with_kill_credit`), as Classic+ #19.2 Jungle Loser credits
+//! Classic+ #19.5 Bot Loser; and `is_cast_on_draw` (R58), which Classic+ #26 Tommy Tempo reads.
 //!
-//! Pinned: with a credit in force, a lethal hit on a paired victim names the paired unit as R42's killer
-//! — in the `destroyed` event and for its kill triggers — while the striker stays the hit's source; the
-//! credit is gone once the watched effect is; a kill of an unpaired victim is the striker's own; without
-//! a transfer the striker keeps the kill and the follow-up runs for the pair whose victim died; a Death
-//! that asks during the watched attack loses nothing, and the paused game survives JSON and replays. A
-//! cast-on-draw card's Cry reads `is_cast_on_draw` true; the same card played from hand reads it false.
+//! Pinned: under a credit a lethal hit on a paired victim names the paired unit R42's killer (event and
+//! kill triggers), the striker staying the source; the credit ends with the watched effect; an unpaired
+//! kill, or one without a transfer, is the striker's, the follow-up running for the dead victim's pair; a
+//! Death asking mid-attack loses nothing, and the pause survives JSON and replay. A cast-on-draw Cry reads
+//! `is_cast_on_draw` true, from hand false.
 
 use jackioh_engine::testkit::*;
 
@@ -23,7 +21,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// The card is made Radiant before it is placed, as the harness's `put` does with `radiant: true`.
+/// Made Radiant first, like `put` with `radiant: true`.
 fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
     let mut card = state::new_instance(state, def_id, at.player, Zone::Hand { player: at.player });
     card.radiant = true;

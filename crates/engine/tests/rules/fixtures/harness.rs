@@ -1,13 +1,10 @@
-//! Small helpers shared by the engine tests: a registered fixture catalog, a sink and placement.
+//! Helpers shared by the engine tests. `setup_catalog` registers through the testkit's thread-local override,
+//! for the calling test's thread only (docs/v0.3.0/SURFACE.md §8); `put` returns an owned copy (change a card
+//! through `find_instance_mut`).
 //!
-//! The registries are the testkit's thread-local override, so `setup_catalog` registers for the
-//! calling test's thread only. Surface contract: docs/v0.3.0/SURFACE.md §8.
-//! `put` hands back an owned copy of the placed card; a test that changes it writes through
-//! `find_instance_mut`.
-//! The rules tests take these helpers from here rather than a copy (#1777, #1997, #2024, #2160, #2930;
-//! crates/tools/tests/acceptance.rs refuses a copy, a local `static NONCE`, a local struct of just
-//! `events` and `rng`, and a card lookup of its own under any name, by reference or by value, #3827,
-//! #5501); a file that calls one `run` or `playing` imports it under that name.
+//! The rules tests take these helpers from here: crates/tools/tests/acceptance.rs refuses a copy, a local
+//! `static NONCE`, a local struct of just `events` and `rng`, or a card lookup of their own (#3827, #5501). A
+//! file calling one `run` or `playing` imports it under that name.
 
 use std::borrow::Borrow;
 use std::cell::Cell;
@@ -19,7 +16,7 @@ use super::catalog::{vanilla_catalog, vanilla_deck};
 use super::combat::{COMBAT_SCRIPTS, combat_catalog};
 use super::scripts::{FIXTURE_SCRIPTS, fixture_catalog};
 
-/// The fixture catalog every engine test starts from, with its scripts.
+/// The fixture catalog and scripts every engine test starts from.
 pub fn setup_catalog() {
     register_catalog(combat_catalog(fixture_catalog(vanilla_catalog(2 * DECK_SIZE, 1))));
     let mut merged: IndexMap<String, CardScripts> = FIXTURE_SCRIPTS.clone();
@@ -37,17 +34,16 @@ pub fn new_game(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> GameSt
     })
 }
 
-/// A sink whose rng starts at the state's cursor, as reduce does. Its event list starts empty, and
-/// it and the rng are leaked, so the sink borrows only the state. A test that reads the events back
-/// takes a `Bench`.
+/// A sink with rng at the state's cursor, as reduce's; its events and rng are leaked, so it borrows only the
+/// state (to read events, take a `Bench`).
 pub fn sink_for(state: &mut GameState) -> EngineSink<'_> {
     let rng: &mut Rng = Box::leak(Box::new(Rng::new(&state.seed, state.rng_cursor)));
     let events: &mut Vec<GameEvent> = Box::leak(Box::default());
     EngineSink::new(state, events, rng)
 }
 
-/// A sink's events and rng (from the state's seed and cursor, as reduce starts one). The state stays the
-/// test's, lent with the bench to one engine call at a time, so the test reads both between calls.
+/// A sink's events and rng, seeded as reduce's; the state stays the test's, lent to one engine call at a time
+/// so the test reads both between calls.
 pub struct Bench {
     pub events: Vec<GameEvent>,
     pub rng: Rng,
@@ -74,16 +70,15 @@ pub fn slot(player: PlayerId, row: Row, lane: i32) -> ZoneSlot {
     ZoneSlot { player, row, lane }
 }
 
-/// A new instance of `def_id`, owned by the slot's player, placed straight into the slot.
-/// `options` is `json!({})` or `json!({ "radiant": true })`.
+/// A new `def_id` of the slot's player, placed in it; `options` is `json!({})` or `json!({ "radiant": true
+/// })`.
 pub fn put(state: &mut GameState, def_id: &str, at: ZoneSlot, options: Value) -> CardInstance {
     let player = at.player;
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
     if options.get("radiant").and_then(Value::as_bool) == Some(true) {
         card.radiant = true;
     }
-    // R1081000: a Flexible Unit (Flying has it innately, R3543000) put in a backrow zone stands
-    // there, as one played into it does.
+    // R1081000: a Flexible Unit (Flying has it, R3543000) put in the backrow stands, as if played.
     let stands = at.row == Row::Backrow && is_flexible(state, &card);
     let options = PlaceOnFieldOptions::default();
     let placed = if stands {
@@ -107,8 +102,8 @@ pub fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId, count: i32
         .collect()
 }
 
-/// The player's library, top first, as their own deck: each card known to its owner (R311) and
-/// dealt, so not Created (R943), as the testkit scenario's setup deals its piles.
+/// Sets the player's library, top first, as their own deck: known to them (R311), dealt, not Created (R943),
+/// like the testkit scenario's.
 pub fn set_library(
     state: &mut GameState,
     player: PlayerId,
@@ -143,7 +138,7 @@ pub fn ids_of<C: Borrow<CardInstance>>(cards: &[C]) -> Vec<String> {
     cards.iter().map(|card| card.borrow().id.clone()).collect()
 }
 
-/// The ids of the cards `cards` yields, owned or borrowed, in order (#2930).
+/// The ids of `cards`, owned or borrowed, in order (#2930).
 pub fn ids<C: Borrow<CardInstance>>(cards: impl IntoIterator<Item = C>) -> Vec<String> {
     cards.into_iter().map(|card| card.borrow().id.clone()).collect()
 }
@@ -163,7 +158,7 @@ pub fn both(script: Script) -> CardScripts {
     }
 }
 
-/// `extra`'s keys replace `base`'s (the cards crate's `merged`); anything but two objects keeps `base`.
+/// `extra`'s keys over `base`'s (the cards crate's `merged`); anything but two objects keeps `base`.
 pub fn spread(mut base: Value, extra: Value) -> Value {
     if let (Some(into), Value::Object(from)) = (base.as_object_mut(), extra) {
         for (key, value) in from {
@@ -174,13 +169,12 @@ pub fn spread(mut base: Value, extra: Value) -> Value {
 }
 
 thread_local! {
-    /// The rules tests' one nonce counter (#1997). libtest runs each test on a thread of its own, so a
-    /// test's nonces count `act-1`, `act-2`, … on every run.
+    /// The rules tests' one nonce counter: libtest gives each test a thread, so its nonces run `act-1`,
+    /// `act-2`, … every run.
     static NONCE: Cell<u32> = const { Cell::new(0) };
 }
 
-/// The calling test's next nonce: fresh within the test, so `reduce`'s dedupe (§9.3) never hands back
-/// an earlier action's result in place of this one.
+/// The calling test's next nonce, so `reduce`'s dedupe (§9.3) never replays an earlier result.
 pub fn next_nonce() -> String {
     NONCE.with(|count| {
         count.set(count.get() + 1);
@@ -188,8 +182,8 @@ pub fn next_nonce() -> String {
     })
 }
 
-/// `body` as an action with the next nonce. `body` is an `ActionInput` or its JSON literal, `playerId`
-/// included; a nonce it carries is replaced.
+/// `body` (an `ActionInput` or its JSON, `playerId` included) as an action with the next nonce, replacing any
+/// it carries.
 pub fn next_action(body: impl Serialize) -> Action {
     json_as::<ActionInput>(json_of(body)).with_nonce(next_nonce())
 }
@@ -212,7 +206,7 @@ pub fn act(state: &GameState, body: impl Serialize) -> GameState {
     act_ok(state, body).state
 }
 
-/// `act_ok`, the action appended to `log`, for a test that replays what it played (§9.2).
+/// `act_ok`, logging the action to `log` for a replaying test (§9.2).
 pub fn act_logged(state: &GameState, body: impl Serialize, log: &mut Vec<Action>) -> ReduceResult {
     let action = next_action(body);
     let result = accepted(&action, reduce(state, &action));
@@ -220,7 +214,7 @@ pub fn act_logged(state: &GameState, body: impl Serialize, log: &mut Vec<Action>
     result
 }
 
-/// `act` with the nonce given, so two copies of one state sent the same action stay equal, `applied` and all.
+/// `act` with a given nonce, so two copies of a state sent one action stay equal, `applied` and all.
 pub fn act_with_nonce(state: &GameState, body: impl Serialize, nonce: &str) -> GameState {
     let action = json_as::<ActionInput>(json_of(body)).with_nonce(nonce);
     accepted(&action, reduce(state, &action)).state
@@ -233,7 +227,7 @@ fn accepted(action: &Action, result: ReduceResult) -> ReduceResult {
     result
 }
 
-/// The card as it stands in `state` now, by its id or a copy of it.
+/// The card as it stands in `state`, by id or a copy.
 pub fn live(state: &GameState, card: impl Into<CardRef>) -> CardInstance {
     let id = ref_id(card.into());
     find_instance(state, &id)
@@ -241,7 +235,7 @@ pub fn live(state: &GameState, card: impl Into<CardRef>) -> CardInstance {
         .unwrap_or_else(|| panic!("no card {id} in the state"))
 }
 
-/// The card in `state` itself, by its id or a copy of it, to change in place.
+/// The card in `state`, by id or a copy, to change in place.
 pub fn live_mut(state: &mut GameState, card: impl Into<CardRef>) -> &mut CardInstance {
     let id = ref_id(card.into());
     find_instance_mut(state, &id).unwrap_or_else(|| panic!("no card {id} in the state"))
@@ -253,8 +247,7 @@ fn ref_id(card: CardRef) -> String {
     }
 }
 
-/// One effect applied straight through its `apply` as `controller`'s, with no card of its own and no
-/// settle, the rng's cursor written back; the events it emitted.
+/// One effect applied as `controller`'s, no card or settle, rng cursor written back; its events.
 pub fn run_effect(state: &mut GameState, effect: Effect, controller: PlayerId) -> Vec<GameEvent> {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -274,13 +267,12 @@ pub fn run_effect(state: &mut GameState, effect: Effect, controller: PlayerId) -
     events
 }
 
-/// `run_effect` as p1's: the effect applied for p1 on a sink over `state`, the rng cursor written
-/// back; its events.
+/// `run_effect` as p1's.
 pub fn run_as_p1(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     run_effect(state, effect, PlayerId::P1)
 }
 
-/// Hook options with `player` as the controller (#2930).
+/// Hook options with `player` controlling (#2930).
 pub fn by(player: PlayerId) -> HookOptions {
     HookOptions {
         controller: Some(player),
@@ -288,8 +280,7 @@ pub fn by(player: PlayerId) -> HookOptions {
     }
 }
 
-/// One effect applied straight through its `apply` under `options`, with no card of its own and no
-/// settle, the rng's cursor written back; the events it emitted.
+/// `run_effect` under `options`, not a controller.
 pub fn run_with_options(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameEvent> {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -302,7 +293,7 @@ pub fn run_with_options(state: &mut GameState, effect: Effect, options: HookOpti
     events
 }
 
-/// One effect on a sink over `state`, the rng cursor written back; its events.
+/// One effect on a sink over `state`, rng cursor written back; its events.
 pub fn run_with_targets(
     state: &mut GameState,
     effect: Effect,
@@ -329,7 +320,7 @@ pub fn run_with_targets(
     events
 }
 
-/// Apply one effect for p1 and settle, as a resolving card's would.
+/// One effect for p1, settled as a resolving card's.
 pub fn apply_now(state: &mut GameState, effect: Effect) {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
@@ -351,7 +342,7 @@ pub fn apply_now(state: &mut GameState, effect: Effect) {
     state.rng_cursor = rng.cursor();
 }
 
-/// Run `f` on a sink over `state` and hand back what it emitted.
+/// Runs `f` on a sink over `state`; what it emitted.
 pub fn run_on_sink<R>(
     state: &mut GameState,
     f: impl FnOnce(&mut EngineSink<'_>) -> R,
@@ -362,7 +353,7 @@ pub fn run_on_sink<R>(
     (out, events)
 }
 
-/// Past the mulligans, both hands kept, in the main phase of p1's first turn.
+/// Both hands kept, in p1's first main phase.
 pub fn past_the_mulligans(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     for player in [PlayerId::P1, PlayerId::P2] {
@@ -386,17 +377,15 @@ pub struct RandomGame {
     pub decks: (Vec<String>, Vec<String>),
 }
 
-/// A full game played by the random policy of §10.7: uniform over the legal actions, ending the
-/// turn when it is the only option or with AI_END_TURN_PROBABILITY. Concedes and draw offers are
-/// left out, so a game ends by hero death or the turn cap (M1 gate).
+/// A full §10.7 random-policy game: uniform over legal actions, ending the turn when it is the only one or at
+/// AI_END_TURN_PROBABILITY; hero death or the turn cap ends it, never a concede or draw (M1 gate).
 pub fn play_random_game(seed: &str, deck_pair: Option<(Vec<String>, Vec<String>)>) -> RandomGame {
     let decks = deck_pair.unwrap_or_else(|| (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21)));
     let state = begin_game(&new_game(seed, Some(decks.clone()))).state;
     play_random_game_from(state, seed, decks)
 }
 
-/// `play_random_game` from a game already begun, for a test that registered its own catalog:
-/// `new_game` registers the harness's, which would replace it.
+/// `play_random_game` from a begun game with its own catalog (`new_game` would register over it).
 pub fn play_random_game_from(
     mut state: GameState,
     seed: &str,
@@ -431,7 +420,7 @@ pub fn play_random_game_from(
         let end_turn = actions
             .iter()
             .find(|action| action.action_type() == ActionType::EndTurn);
-        // The chance is drawn only when something besides ending the turn exists and ending it is offered.
+        // Drawn only when ending the turn is offered beside other actions.
         let take_end = others.is_empty() || (end_turn.is_some() && policy.chance(AI_END_TURN_PROBABILITY));
         let chosen: ActionBody = if take_end {
             match end_turn {
@@ -459,13 +448,12 @@ pub fn json_of(value: impl serde::Serialize) -> serde_json::Value {
     serde_json::to_value(value).expect("serializes")
 }
 
-/// A value through JSON and back, as a paused state crosses a socket or a store (§10.1).
+/// Through JSON and back, as a paused state crosses a socket or store (§10.1).
 pub fn round_trip<T: serde::Serialize + serde::de::DeserializeOwned>(value: &T) -> T {
     serde_json::from_value(json_of(value)).expect("parses back")
 }
 
-/// Every key the expected object names matches, recursively; an array matches element for element
-/// and in length; anything else is equal.
+/// Every key `expected` names matches, recursively; arrays by element and length; the rest by equality.
 pub fn matches_object(actual: &serde_json::Value, expected: &serde_json::Value) -> bool {
     use serde_json::Value;
     match (actual, expected) {

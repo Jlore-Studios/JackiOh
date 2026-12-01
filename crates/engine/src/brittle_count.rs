@@ -1,29 +1,23 @@
-//! Brittle X's count on a card instance (docs/classic-sets.md B3.3, R385, R441, R638): the readers and
-//! the writes that need no sink. The count (`CardInstance.brittle`) is kept in every zone the card
-//! passes through, like `radiant` (R78), but only ticks on the field; a copy never inherits it (R57).
-//! The tick and the crumbling are `brittle.rs`'s. This module imports nothing heavier than the catalog,
-//! so `zones.rs` and `layers.rs` read it without pulling in the destroy machinery the tick needs.
+//! Brittle X's count on a card instance (docs/classic-sets.md B3.3, R385, R441, R638): readers and sink-free
+//! writes. Kept in every zone (R78), ticking only on the field, never copied (R57). Imports nothing heavier
+//! than the catalog, so `zones.rs` and `layers.rs` avoid the destroy machinery.
 
 use crate::faces::{card_type_of, running_face};
 use crate::state::{BrittleCounter, CardInstance, GameState, find_instance, find_instance_mut};
 use crate::tuning::{numbered_sum, tuned_count};
 use crate::wire::{CardType, KeywordKind, Row, Zone, ZoneName};
 
-/// B3.3 rule 1: the Brittle a card prints on its running face, as its tuning leaves it (a Degrade or
-/// Upgrade of the printed number before the count has started, B3.4), or `None` when it prints none.
-/// A Vanilla card prints nothing (§6.3).
+/// B3.3 rule 1: the Brittle a card's running face prints, as tuned (B3.4). None on a Vanilla (§6.3).
 pub fn printed_brittle_of(state: &GameState, card: &CardInstance) -> Option<i32> {
     if card.vanilla {
         return None;
     }
     let printed = numbered_sum(&running_face(state, card).keywords, KeywordKind::Brittle)?;
-    // The same step `tuning::tuned_keywords` prints the keyword with, so the layers and the count agree.
+    // As `tuning::tuned_keywords` tunes it, so the layers and the count agree.
     Some(tuned_count(card, KeywordKind::Brittle.as_str(), printed))
 }
 
-/// B3.3 rule 5: the count that is in force on the card now, or `None` for none. A count its printed
-/// Brittle started is the card's text, which a Vanilla switches off while it lasts; a count an effect
-/// gave stays, as §10.4 keeps every granted keyword.
+/// B3.3 rule 5: the count in force. A printed one is off under a Vanilla; a given one stays (§10.4).
 pub fn active_brittle_count(card: &CardInstance) -> Option<i32> {
     let brittle = card.brittle?;
     if brittle.printed == Some(true) && card.vanilla {
@@ -32,10 +26,9 @@ pub fn active_brittle_count(card: &CardInstance) -> Option<i32> {
     Some(brittle.count)
 }
 
-/// B3.3 rule 1, R638: "a printed Brittle starts when the card enters the field", called by every field
-/// arrival. A card that has a count keeps it; `from_off_field` restarts its turn cycle now, so its first
-/// tick waits a whole round. R687: a backrow Trap or Field Trap that enters face-down starts no count
-/// (Classic+ #74) until it reveals.
+/// B3.3 rule 1, R638: a printed Brittle starts on field arrival, unless the card has a count.
+/// `from_off_field` restarts its cycle, so its first tick waits a round. R687: none for a face-down Trap
+/// until it reveals.
 pub fn start_brittle_on_field(state: &GameState, card: &mut CardInstance, from_off_field: bool) {
     if let Some(brittle) = card.brittle {
         if from_off_field {
@@ -71,14 +64,9 @@ pub fn start_brittle_on_field(state: &GameState, card: &mut CardInstance, from_o
     });
 }
 
-/// R4817000: a face swapped where the card stands (Make Radiant, De-Radiant, §5.2) re-reads the Brittle
-/// its new running face prints; call it once the `radiant` flag is written. A count its printed Brittle
-/// started is the card's text, so it goes when the new face prints none (S #9 Ticketed made Radiant), in
-/// any zone; a Vanilla's switched-off count goes too, since the Vanilla ends as the card leaves the field
-/// (R78) and the count would then be this face's. On the field a card with no count starts the one its
-/// new face prints, as an arrival does (S #135.1 Sack made Radiant; R687's face-down trap excepted, a
-/// Vanilla printing none). A count that stays, given or printed on both faces, keeps its number and its
-/// cycle (B3.3 rule 5).
+/// R4817000: a face swapped in place (§5.2) re-reads its new face's Brittle, once `radiant` is written. A
+/// printed or Vanilla-off count (R78) goes when the new face prints none; on the field a countless card
+/// starts the new face's (R687 excepted). A kept count keeps its number and cycle (B3.3 rule 5).
 pub(crate) fn refit_brittle_to_face(state: &mut GameState, id: &str) {
     let Some(mut card) = find_instance(state, id).cloned() else {
         return;
@@ -94,8 +82,7 @@ pub(crate) fn refit_brittle_to_face(state: &mut GameState, id: &str) {
     }
 }
 
-/// B3.3 rule 4: "Give Brittle N" sets the count to N and starts it now, whatever the card had; the
-/// count is a given one from then on, so a Vanilla keeps it.
+/// B3.3 rule 4: "Give Brittle N" sets a given count to N, starting now.
 pub fn give_brittle_count(state: &GameState, card: &mut CardInstance, count: i32) {
     card.brittle = Some(BrittleCounter {
         count: count.max(0),
@@ -104,9 +91,8 @@ pub fn give_brittle_count(state: &GameState, card: &mut CardInstance, count: i32
     });
 }
 
-/// B3.3 rule 4: "gain +N Brittle" adds N to the count in force. A card with no count yet — a given one
-/// or one its printed Brittle started — starts one now at N more than it prints (R441), which a Vanilla
-/// then leaves alone as a given one.
+/// B3.3 rule 4: "gain +N Brittle" adds N to the count in force, else starts a given one at printed + N
+/// (R441).
 pub fn gain_brittle_count(state: &GameState, card: &mut CardInstance, amount: i32) {
     let add = amount;
     if let (Some(active), Some(brittle)) = (active_brittle_count(card), card.brittle) {
@@ -124,8 +110,7 @@ pub fn gain_brittle_count(state: &GameState, card: &mut CardInstance, amount: i3
     });
 }
 
-/// R441: a count that has crumbled its card is spent, so a crumbled card that comes back is not stuck at
-/// Brittle 0, crumbling at every tick (R78's reset keeps the count everywhere else).
+/// R441: a crumbled card's count is spent, so it does not return crumbling at 0 (R78).
 pub fn drop_spent_brittle(card: &mut CardInstance) {
     if card.brittle.is_some_and(|brittle| brittle.count <= 0) {
         card.brittle = None;

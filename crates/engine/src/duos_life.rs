@@ -1,18 +1,12 @@
-//! A Duos seat's life (#936 S3, B12–B18): its own HP, then its team's shared pool. Every write to a hero's
-//! health goes through here — `damage.rs`'s deal, heal, lose and set, and `effects/swap.rs`'s health swap —
-//! and so does §4.4 step 4a's lethal judge (B17, `effective_life`).
+//! A Duos seat's life (#936 S3, B12–B18): its own HP, then its team's shared pool. Every hero health write
+//! goes through here, as does §4.4 step 4a's lethal judge (B17).
 //!
-//! - B13: damage and life loss take Armor first (the pipeline's step 2), then own HP, then the pool. Own HP
-//!   that reaches 0 or less is spent for the game, the rest of the hit comes off the pool, and the hero's
-//!   `health` reads the pool from then on, so §4.5's hero death is the pool running out.
-//! - B14: while spent, damage and life loss come off the pool and healing goes to it, never above its cap;
-//!   while not spent, healing is uncapped. B15 is the wrapper's: `duos::reduce` copies each team's pool to
-//!   the team's seat in the other duel.
+//! - B13: damage takes Armor, then own HP, then the pool. Own HP at 0 or less is spent for the game, and
+//!   `health` reads the pool after, so §4.5's hero death is the pool running out.
+//! - B14: a spent hero's healing is capped at the pool's cap. B15 is `duos::reduce`'s.
 //!
-//! Without `PlayerState.duos` (every 1v1 game) each helper is plain 1v1 arithmetic (B3).
-//!
-//! R2201000: a seat whose handicap sets `heroFloor` never reads below it after any write here (set
-//! health and the swap included, past the pipeline's own stop), so no path takes a floored hero to 0.
+//! Without `PlayerState.duos` each helper is plain 1v1 arithmetic (B3). R2201000: a `heroFloor` seat never
+//! reads below it after any write here.
 
 use crate::state::{GameState, PlayerState};
 use crate::wire::PlayerId;
@@ -23,14 +17,12 @@ pub fn hero_loses(state: &mut GameState, player: PlayerId, amount: i32) {
     hold_floor(&mut state.players[player]);
 }
 
-/// A heal on `player`'s hero: what it healed (B14). Uncapped unless the hero is spent.
+/// A heal on `player`'s hero: what it healed (B14).
 pub fn hero_heals(state: &mut GameState, player: PlayerId, amount: i32) -> i32 {
     side_heals(&mut state.players[player], amount)
 }
 
-/// What a heal of `amount` on `player`'s hero would heal (B14), without healing it: all of it unless
-/// the hero is spent, when its team's pool takes no more than its cap allows. R1168003: My Pawn's
-/// projection reads it for a heal that lands before the hit (`subsystems::lethal::is_lethal`).
+/// What a heal of `amount` would heal (B14), capped once spent. R1168003: the lethal projection reads it.
 pub fn hero_heal_room(state: &GameState, player: PlayerId, amount: i32) -> i32 {
     healed_by(&state.players[player], amount)
 }
@@ -41,8 +33,8 @@ pub fn hero_set(state: &mut GameState, player: PlayerId, value: i32) {
     hold_floor(&mut state.players[player]);
 }
 
-/// What it would take to bring `player` to 0: health, plus the pool while own HP is not spent (once
-/// spent, `health` reads the pool). §4.4 step 4a and R44's projection judge a hit against this (B17).
+/// What would bring `player` to 0: health, plus the pool while not spent. §4.4 step 4a and R44 judge against
+/// it (B17).
 pub fn effective_life(state: &GameState, player: PlayerId) -> i32 {
     let side = &state.players[player];
     match side.duos {
@@ -51,8 +43,7 @@ pub fn effective_life(state: &GameState, player: PlayerId) -> i32 {
     }
 }
 
-/// R73's health swap (B18): the two heroes' health values change places — in a Duos duel their own
-/// HP, and only while neither hero is spent. Answers whether anything moved.
+/// R73's health swap (B18): own HP, only while neither hero is spent. Answers whether anything moved.
 pub fn heroes_swap_health(state: &mut GameState, one: PlayerId, other: PlayerId) -> bool {
     let spent = |side: &PlayerState| side.duos.is_some_and(|life| life.spent);
     if spent(&state.players[one]) || spent(&state.players[other]) {
@@ -66,7 +57,7 @@ pub fn heroes_swap_health(state: &mut GameState, one: PlayerId, other: PlayerId)
     true
 }
 
-/// R2201000: a floored hero reads its floor after any write that would take it lower.
+/// R2201000: a floored hero reads its floor after any lower write.
 fn hold_floor(side: &mut PlayerState) {
     if let Some(floor) = side.handicap.and_then(|h| h.hero_floor)
         && side.hero.health < floor
@@ -92,14 +83,14 @@ fn side_loses(side: &mut PlayerState, amount: i32) {
     if side.hero.health > 0 {
         return;
     }
-    // B13: own HP at 0 or less is spent for the game, and the rest of the hit comes off the pool.
+    // B13: own HP at 0 or less is spent; the rest of the hit comes off the pool.
     let overflow = -side.hero.health;
     life.spent = true;
     life.pool -= overflow;
     side.hero.health = life.pool;
 }
 
-/// B14: a spent hero heals its team's pool, never past the pool's cap; any other heals in full.
+/// B14: a spent hero heals its team's pool up to its cap; any other heals in full.
 fn healed_by(side: &PlayerState, amount: i32) -> i32 {
     match side.duos {
         Some(life) if life.spent => amount.min(life.pool_cap - life.pool).max(0),
@@ -125,15 +116,14 @@ fn side_set(side: &mut PlayerState, value: i32) {
         return;
     };
     if life.spent {
-        // While spent the hero's health is the pool, so setting it sets the pool, within its cap; a
-        // value of 0 or less empties it (B16 then ends the game).
+        // While spent the health is the pool, set within its cap; 0 or less ends the game (B16).
         life.pool = value.min(life.pool_cap);
         side.hero.health = life.pool;
         return;
     }
     side.hero.health = value;
     if value <= 0 {
-        // B13: own HP set to 0 or less is spent, and what it went below 0 by comes off the pool.
+        // B13: own HP set to 0 or less is spent, and the overshoot comes off the pool.
         life.spent = true;
         life.pool += value;
         side.hero.health = life.pool;

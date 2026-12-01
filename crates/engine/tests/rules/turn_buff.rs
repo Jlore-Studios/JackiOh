@@ -1,6 +1,6 @@
-//! R4587000: "+N Attack and <keywords> this turn" (`buffThisTurn`): it holds through the turn
-//! given and stacks within it, is gone at the next turn, is cleared by R78's reset, is kept by a
-//! copy (R57), and loses its Attack — but keeps its keywords — to a Vanilla (R781003).
+//! R4587000: "+N Attack and <keywords> this turn" (`buffThisTurn`) holds and stacks through its turn, is gone
+//! the next, is cleared by R78's reset, kept by a copy (R57), and loses its Attack, not its keywords, to a
+//! Vanilla (R781003).
 
 use jackioh_engine::effects::transform::vanilla;
 use jackioh_engine::effects::turn_buff::{buff_this_turn, turn_buff_of};
@@ -11,8 +11,7 @@ use crate::rules::fixtures::instance_data::instance_main_phase;
 
 const UNIT: &str = "stand-in (1) 2/2";
 
-/// Apply `buffThisTurn` with this attack and these keywords to the unit, as its controller.
-/// Keywords are written as their kinds: `Rush` here is `{ "kind": "Rush" }`.
+/// Applies `buffThisTurn` to the unit as its controller; keywords are kinds (`Rush` is `{ "kind": "Rush" }`).
 fn buff(state: &mut GameState, bench: &mut Bench, id: &str, attack: i32, keywords: Vec<Value>) {
     let target = json!({ "of": "instance", "instanceId": id });
     bench.run(state, |sink| {
@@ -48,7 +47,7 @@ fn r4587000_it_holds_this_turn_and_is_gone_at_the_next() {
     state.turn += 1;
     assert_eq!(attack_of(&state, &unit.id), 2);
     assert!(!has_rush(&state, &unit.id));
-    // The stale record stays on the card until something clears it (R78).
+    // The stale record stays until something clears it (R78).
     assert!(live(&state, &unit.id).turn_buff.is_some());
 }
 
@@ -65,7 +64,7 @@ fn r4587000_two_in_one_turn_add_up_and_an_older_one_is_replaced() {
         Some(1)
     );
 
-    // An older record, made on a past turn, is replaced rather than added to.
+    // A past turn's record is replaced, not added to.
     state.turn += 1;
     buff(&mut state, &mut bench, &unit.id, 3, rush());
     assert_eq!(attack_of(&state, &unit.id), 5);

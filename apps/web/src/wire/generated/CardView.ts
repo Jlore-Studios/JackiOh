@@ -14,26 +14,19 @@ import type { WoozyBlur } from "./WoozyBlur";
 
 export type CardView = { instanceId: string, defId: string, radiant: boolean, 
 /**
- * ME-CN, R1301: the card is shown in Chinese (`CardInstance.chinese`). Only on a card the viewer
- * may read, so never on the sentinel, a face-down card someone else controls or an opponent's hand.
- * Only ever `Some(true)`.
+ * ME-CN, R1301: shown in Chinese; only on a card the viewer may read, never `false`.
  */
 chinese?: true, 
 /**
- * MD-B6, R943: the card was minted after the decks were built (`CardInstance.created`). Only on
- * a card the viewer may read, as `chinese` is. Only ever `Some(true)`.
+ * MD-B6, R943: minted after deckbuilding; only on a card the viewer may read, never `false`.
  */
 created?: true, 
 /**
- * R1956001: on the viewer's own Created card, the catalog id of the card that generated it
- * (`GameState.generators`), whose foil, finish and border the client dresses it in. Never on
- * another player's card.
+ * R1956001: on the viewer's own Created card, the catalog id of the generator it is dressed as.
  */
 createdBy?: string, 
 /**
- * R3536005: the card has evolved, or is marked to enter the field evolved
- * (`CardInstance.evolved`, `.enters_evolved`). Only on a card the viewer may read, as `created`
- * is. Only ever `Some(true)`.
+ * R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
  */
 evolved?: true, 
 /**
@@ -41,165 +34,126 @@ evolved?: true,
  */
 cost: number, 
 /**
- * #492, R81, §10.8: an "A embiggen B" card in the viewer's own hand, what a play of it at its
- * embiggen price costs now, every cost change applied: the price §10.5 step 1 reads for a play
- * with `embiggen: true` (`play_choices::embiggen_play_cost`), where `cost` is its normal price.
- * Absent on every other card, and never on the opponent's cards.
+ * R81, §10.8: on an "A embiggen B" card in the viewer's own hand, its embiggen price now (§10.5 step 1);
+ * `cost` is the normal one.
  */
 embiggenCost?: number, 
 /**
- * #2268, R2268000, §10.8: a card in the viewer's own hand whose play asks a Tribute (§6.3
- * "Tribute X"), how many Tributes a play of it asks now (`play_choices::tribute_cost_of`): the
- * printed X as a Nerf or a Buff left it (R386), less what its owner's Floats took (R1841003),
- * never what the units that could pay it are worth. Absent at 0, on every other card, and never
- * on the opponent's cards.
+ * R2268000, §10.8: on the viewer's own hand card asking a Tribute (§6.3 "Tribute X"), the X it asks now:
+ * printed, Nerfed or Buffed (R386), less its owner's Floats (R1841003). Absent at 0.
  */
 tribute?: number, 
 /**
- * R243: a Unit card's stats in its owner's hand, as they stand: its printed face (the radiant one
- * when it is Radiant, a fused card's summed one) plus the permanent buffs it has gained there
- * (§10.4 layers 1, 3 and 4 — #89 Corpse Eater feeds in hand). Set on the viewer's own hand cards
- * only; a unit on the field reads its layers off `UnitView`.
+ * R243: the viewer's own Unit hand card's stats: its printed face (radiant or fused) plus permanent
+ * buffs gained in hand (§10.4 layers 1, 3 and 4).
  */
 attack?: number, health?: number, 
 /**
- * R243, R43, R151: the power a #98 Heroic Power in its owner's hand rolled as it arrived, by name.
- * Its X is the card's cost, which does not name it: four of the eight powers cost the same.
+ * R243, R43, R151: the power a #98 in hand rolled, by name, as four of its eight powers share a cost.
  */
 power?: string, 
 /**
- * R2247000: the word a card in its owner's hand shows in place of its text, which it holds in its
- * memory (`effects::CARD_LABEL_KEY`): Anomaly Found!'s board code, "FO". Set on the viewer's own
- * hand cards only. Absent otherwise.
+ * R2247000: the word ("FO") the viewer's own hand card shows for its text, from its memory
+ * (`effects::CARD_LABEL_KEY`).
  */
 label?: string, 
 /**
- * R195, §10.8: Hearthstone's yellow glow. Present, and `true`, only on the viewer's own card
- * whose printed condition holds now. Absent otherwise: never `false`, never on the opponent's
- * cards. `UnitView` and the public `BackrowView` inherit it.
+ * R195, §10.8: the yellow glow, only on the viewer's own card whose printed condition holds now; never
+ * `false`.
  */
 conditionActive?: true, 
 /**
- * R667, §10.8: Classic #87 Plague Chalice's warning. Present, and `true`, only on the viewer's own
- * hand card that a card on the field the viewer may read would counter at every price it could be
- * played at now. Absent otherwise: never `false`, never on the opponent's cards.
+ * R667, §10.8: Classic #87's warning, only on the viewer's own hand card a readable field card would
+ * counter at every price it could be played at now; never `false`.
  */
 counteredOnPlay?: true, 
 /**
- * R1844001, §10.8: the Pareto hint (Stinkyscape #147 IN33DH3). Present, and `true`, only on the
- * viewer's own hand card that the judge would call optimal to play now while the viewer is shown
- * the hint (`pareto::pareto_hint_ids`). Absent otherwise: never `false`, never on the opponent's
- * cards.
+ * R1844001, §10.8: the Pareto hint (Stinkyscape #147), only on the viewer's own hand card the judge
+ * calls optimal now while the hint shows; never `false`.
  */
 paretoOptimal?: true, 
 /**
- * R979000, §10.8: why the viewer's own hand card cannot be played now
- * (`play_choices::why_hand_card_unplayable`), as `UnitView.attack_reason` (R849000) is for an
- * attack; R1571000: and why a card in the viewer's own graveyard that a permission admits
- * (`play_choices::why_graveyard_card_unplayable`) cannot be played now. Set only on those
- * cards while they may act (their turn, the main phase, no prompt open) and
- * `legal_actions` lists no play of the card. Absent otherwise, never
- * `false` or empty, so a view with no unplayable card is byte for byte what it was.
+ * R979000, §10.8: why the viewer's own hand card (R1571000: or a graveyard card a permission admits)
+ * cannot be played now, like `UnitView.attack_reason` (R849000). Only while they may act and
+ * `legal_actions` lists no play of it; never empty, so other views are unchanged.
  */
 playReason?: string, 
 /**
- * R1838000, §10.8: why the viewer's own Tradable hand card cannot be Traded now
- * (`trade::why_trade_refused`), as `play_reason` is for a play. Set only on those cards while the
- * viewer may act (their turn, the main phase, no prompt open) and `legal_actions` lists no `trade`
- * of the card. Absent otherwise, never empty, so a view with no Tradable card is what it was.
+ * R1838000, §10.8: why the viewer's own Tradable hand card cannot be Traded now, like `play_reason`;
+ * only while they may act and `legal_actions` lists no `trade` of it. Never empty.
  */
 tradeReason?: string, 
 /**
- * R2574000, §10.8: whether this hand card of the viewer's is Tradable (`trade::is_tradable`),
- * whether by its printed face, a granted keyword or an aura over its controller's hand.
- * Present, and `true`, only on the viewer's own hand card in a live game; absent otherwise,
- * never `false`, never on the opponent's cards or post-game hands.
+ * R2574000, §10.8: the viewer's own hand card is Tradable (by face, granted keyword or aura); only in a
+ * live game, never `false`.
  */
 tradable?: true, 
 /**
- * #992, R90, §10.8: `legalActions` lists plays of this card in the viewer's own hand and R90's bound
- * dropped some of the choice combinations they are built from, so the list is a slice whose first
- * plays offer every pick. Present, and `true`, only then; absent otherwise, never `false`, never on
- * the opponent's cards.
+ * R90, §10.8: R90's bound dropped choice combinations from this own hand card's plays in `legalActions`,
+ * whose first plays still offer every pick. Never `false`.
  */
 choicesTruncated?: true, 
 /**
- * R280, §10.8: what the card's formula comes to now, one entry per labeled number its script's
- * `preview` hook returns — the label the formula as the running face prints it, the value what it
- * would come to if the card resolved now. Only on a card view the viewer may read: its own hand, a
- * unit on top of its pile, a face-up backrow card, a face-down one for its controller. Absent when
- * the hook returns nothing or the card has none.
+ * R280, §10.8: the card's formula values now, one per labeled number its `preview` hook returns. Only on
+ * a card the viewer may read.
  */
 preview?: Array<PreviewValue>, 
 /**
- * B2.7: the type the card has now, set only where it differs from its definition's — a face with
- * its own type (Classic+ #22 Blood Moon's Radiant face is a Field Trap).
+ * B2.7: the card's type now, only where it differs from its definition's.
  */
 type?: CardType, 
 /**
- * MD-B15, R923: the card's tags, set only where they differ from its definition's — a granted
- * tag is part of the card, as CN is of a card in Chinese (R1176000), and the view says so.
+ * MD-B15, R923: the card's tags if not its definition's, granted ones included (R1176000).
  */
 tags?: Array<Tag>, 
 /**
- * B3.3, R385: the card's Brittle count, where the viewer may read the card and it has one.
+ * B3.3, R385: the card's Brittle count, if it has one and the viewer may read it.
  */
 brittle?: number, 
 /**
- * R980: the card's element (Meditative #40 Feng Shui), where the viewer may read the card and a
- * Feng Shui acts.
+ * R980: the card's element (Meditative #40), if the viewer may read it and a Feng Shui acts.
  */
 element?: CardElement, 
 /**
- * B3.4, R386: the card's declared numbers as they stand now (its face's `params`, moved by
- * Degrade, Upgrade and KY's Constant), by key, which the client fills into the face's `{key}`s.
+ * B3.4, R386: the card's declared numbers now, by key, for the face's `{key}`s.
  */
 params?: { [key in string]: number }, 
 /**
- * B3.4, R386: what Degrade and Upgrade have changed on the card, where the viewer may read it.
+ * B3.4, R386: what Degrade and Upgrade changed on the card, if the viewer may read it.
  */
 tuning?: Tuning, 
 /**
- * B5 E39: the enchantments riding the card (Classic+ #14's return, #40's cast on draw).
+ * B5 E39: the enchantments riding the card.
  */
 enchantments?: Array<Enchantment>, 
 /**
- * B5 E38, R243: a card in the viewer's own hand, its keywords as it will carry them onto the field
- * — printed as Degrade and Upgrade left them, and those it was granted in the hand or the deck —
- * set only where they differ from its face's printed keywords. A unit on the field reads its
- * keywords off `UnitView`.
+ * B5 E38, R243: the keywords the viewer's own hand card will carry onto the field, where not its face's
+ * printed ones.
  */
 keywords?: Array<Keyword>, 
 /**
- * R437: the marks on the card — an effect aimed at it and waiting (K-Pop Fanatic's steal). Both views.
+ * R437: the marks on the card (an effect aimed at it, waiting), on both views.
  */
 marks?: Array<CardMark>, 
 /**
- * B3.2, R384: the card's Activate abilities, on its controller's own view of it on the field.
+ * B3.2, R384: the card's Activate abilities, on its controller's view of it on the field.
  */
 activations?: Array<ActivationView>, 
 /**
- * B5 E33, R404: Classic #90 In Too Deep's open quests with their progress and the rewards on offer,
- * and the auras its quest line holds — on every view of the card on the field (a face-up Field Spell).
+ * B5 E33, R404: Classic #90's quests, progress, rewards and held auras, on every field view of it.
  */
 quest?: QuestView, 
 /**
- * B5 E14, R399, R243: the Spell whose text a copier (Classic #57 Echo) has now, on the face it was
- * played on, with that definition's declared numbers as they read on this card (`params`, R386) —
- * on its owner's view of it in hand, and on both views while it resolves (its play is public). The
- * card keeps its own name, cost and type; absent when it copies nothing.
+ * B5 E14, R399, R243: the Spell whose text a copier has now, its numbers as read here (R386), on its
+ * owner's view in hand and both views while it resolves; the card keeps its own name, cost and type.
  */
 copies?: CopiedTextView, 
 /**
- * R1848003: the X an X-cost card is set at (`CardInstance.fixed_x`), which is its price (`cost`)
- * and the X it is played for, so the face prints the number where it would print X. Only on a
- * card the viewer may read; absent on every other card.
+ * R1848003: the X an X-cost card is set at (its price and the X it is played for), printed for X. Only
+ * on a card the viewer may read.
  */
 fixedX?: number, 
 /**
- * R3548001: what of this card the owner's Woozy stamp blurs on their view alone, or nothing.
- * Never on the opponent's view of it.
- * Sent as `tipsyBlur`, the keyword's old name, so the view is what it was before the rename
- * (R5181000).
+ * R3548001: what the owner's Woozy stamp blurs, on their view alone; sent under the old name (R5181000).
  */
 tipsyBlur?: WoozyBlur, };

@@ -1,7 +1,6 @@
-//! Faces that change more than text (docs/classic-sets.md B2.7, B5 E40): a face with its own type
-//! (Classic+ #22 Blood Moon's Radiant face is a Field Trap) and X in the stats (Classic+ #69 Buff
-//! Billy's "[3X/3X]"). Every rule that asks what an instance *is* reads the running face's type;
-//! a definition read on its own (a pool, a catalog filter) reads the definition's type.
+//! Faces changing more than text (docs/classic-sets.md B2.7, B5 E40): own type (Classic+ #22 Blood Moon's
+//! Radiant face is a Field Trap), X stats (Classic+ #69 Buff Billy's "[3X/3X]"). What an instance *is* reads
+//! the running face's type; a bare definition (a pool, a catalog filter), the definition's.
 
 use jackioh_engine::effects::{cards_in_card_scope, summon};
 use jackioh_engine::testkit::*;
@@ -170,7 +169,7 @@ mod b2_7_a_face_with_its_own_type {
                 .and_then(|card| card.type_),
             Some(CardType::FieldTrap)
         );
-        // The other player reads the face-down cards as zones only (R351).
+        // The opponent sees face-down cards as zones (R351).
         let opponent = view_for(&state, P2).opponent.backrow;
         assert_eq!(
             json_of(opponent[0..2].to_vec()),
@@ -231,7 +230,7 @@ mod b2_7_x_in_the_stats_buff_billy {
             panic!("expected Billy on the field");
         };
         assert_eq!(unit.x, Some(2));
-        // 6/6 from the X, and two Upgrades from its Cry on top.
+        // 6/6 from the X, two Upgrades by its Cry.
         let tuning_keys = match &unit.tuning {
             None => 0,
             Some(tuning) => json_of(tuning).as_object().map_or(0, |keys| keys.len()),

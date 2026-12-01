@@ -1,7 +1,7 @@
-//! R1487000: a face-down card's lasting text sleeps until it is revealed or face-up (SPEC §3.2,
-//! §10.4 layer 5, §10.8; R33, R686, R1149000), so the other seat sees what a textless Trap would
-//! leave. A text fused onto a face-down Trap (C+ #31, R77, R102) sleeps with it; a kept script whose
-//! text worked face-down still does (R767000). Fixtures: `fd-` defs indexed from 14871 (BUILD §0).
+//! R1487000: face-down lasting text sleeps until revealed or face-up (SPEC §3.2, §10.4 layer 5, §10.8; R33,
+//! R686, R1149000): the other seat sees what a textless Trap leaves. Fused onto a face-down Trap (R77, R102;
+//! C+ #31), text sleeps too; a kept script working face-down still works (R767000). Fixtures `fd-`, from
+//! 14871 (BUILD §0).
 
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::*;
@@ -12,14 +12,13 @@ use crate::rules::fixtures::harness::{both, in_hand, new_game, put, slot};
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// The Attack the aura fixture takes off each enemy Unit.
+/// The aura fixture's Attack drop on each enemy Unit.
 const AURA_DROP: i32 = 2;
-/// The draws a turn the limit fixture leaves every player.
+/// The limit fixture's draws a turn, per player.
 const LIMIT: i32 = 1;
-/// The damage the firing fixture deals the enemy hero.
+/// The firing fixture's damage to the enemy hero.
 const FIRE_DAMAGE: i32 = 2;
-/// The statics fixture's numbers: its Tribute worth, the discards targeting it costs, its Plague
-/// multiplier and the Echo it gives a revealed Spell.
+/// The statics fixture's Tribute worth, discards to target it, Plague multiplier and revealed-Spell Echo.
 const WORTH: i32 = 2;
 const DISCARDS: i32 = 1;
 const PLAGUE_TIMES: i32 = 2;
@@ -43,7 +42,7 @@ fn def(name: &str, index: u32) -> CardDef {
     }))
 }
 
-/// #84 Going Long's lasting text: Armor for its controller's hero.
+/// #84 Going Long's text: Armor for its controller's hero.
 fn armor() -> CardDef {
     def("armor", 14871)
 }
@@ -55,27 +54,27 @@ fn aura() -> CardDef {
 fn limit() -> CardDef {
     def("limit", 14873)
 }
-/// #75 Infinite Reserves: a Rush Token card in place of fatigue.
+/// #75 Infinite Reserves: a Rush Token card instead of fatigue.
 fn reserves() -> CardDef {
     def("reserves", 14874)
 }
-/// A Trap with no text, what the other seat should see in each one's place.
+/// A textless Trap: what the other seat should see.
 fn blank() -> CardDef {
     def("blank", 14875)
 }
-/// A Trap that fires once a played card has resolved (R17).
+/// A Trap firing once a played card resolved (R17).
 fn firing() -> CardDef {
     def("firing", 14876)
 }
-/// The aura on a kept script that works face-down, as C #88's v0.3.7b did (R767000).
+/// The aura as a kept script working face-down, like C #88's v0.3.7b (R767000).
 fn kept() -> CardDef {
     def("kept", 14877)
 }
 fn body() -> CardDef {
     unit_def(14878, json!({ "attack": 4, "health": 4 }))
 }
-/// Other lasting texts a reader takes off the board: a carrier (R446), a Tribute worth (§3.2), a
-/// targeting cost (Classic #89), a Plague multiplier (Classic #27, R471) and a reveal Echo (R1045).
+/// More lasting texts read off the board: a carrier (R446), Tribute worth (§3.2), a targeting cost
+/// (Classic #89), Plague multiplier (Classic #27, R471), reveal Echo (R1045).
 fn statics() -> CardDef {
     def("statics", 14879)
 }
@@ -190,7 +189,7 @@ fn game(seed: &str) -> GameState {
         registry.insert(id, script);
     }
     register_scripts(registry);
-    // Past setup, where no draw is counted and so no draw limit binds.
+    // Past setup, where no draw counts toward the limit.
     state.turn = 2;
     state.phase = Phase::Main;
     state
@@ -203,7 +202,7 @@ enum Face {
     Up,
 }
 
-/// The Trap set at p1's backrow 1, as `face` says, and p2's 4/4 at units 1.
+/// The Trap at p1's backrow 1 set per `face`, p2's 4/4 at units 1.
 fn board(seed: &str, trap: &str, face: Face) -> (GameState, CardInstance) {
     let mut state = game(seed);
     let card = put(&mut state, trap, slot(P1, Row::Backrow, 1), json!({}));
@@ -218,7 +217,7 @@ fn board(seed: &str, trap: &str, face: Face) -> (GameState, CardInstance) {
     (state, card)
 }
 
-/// What p2 is shown: p1's hero Armor and the Attack and Health of p2's own Units.
+/// What p2 sees: p1's hero Armor, its own Units' Attack and Health.
 fn shown_to_p2(state: &GameState) -> (i32, Vec<(i32, i32)>) {
     let view = view_for(state, P2);
     let units = view
@@ -238,7 +237,7 @@ fn draw_from_empty(state: &mut GameState) -> DrawOutcome {
     draw_one(&mut EngineSink::new(state, &mut events, &mut rng), P1, None)
 }
 
-/// How many cards reach p2's hand when p2 draws two.
+/// Cards reaching p2's hand from two draws.
 fn two_draws(state: &mut GameState) -> usize {
     let before = state.players[P2].hand.len();
     let mut events = Vec::new();
@@ -247,7 +246,7 @@ fn two_draws(state: &mut GameState) -> usize {
     state.players[P2].hand.len() - before
 }
 
-/// §10.5 step 7's event for a played permanent (R61), built by hand.
+/// §10.5 step 7's event for a played permanent (R61), by hand.
 fn resolved(instance: &CardInstance) -> GameEvent {
     GameEvent::CardResolved {
         player: instance.controller,
@@ -327,7 +326,7 @@ mod r1487000_a_face_down_cards_lasting_text_sleeps_until_it_is_revealed_or_face_
             },
         );
 
-        // R77: the Trap keeps its id and takes the Armor text, which sleeps while it is face-down.
+        // R77: the Trap keeps its id; the Armor text sleeps while face-down.
         assert_eq!(fused.map(|card| card.id), Some(trap.id.clone()));
         let live = find_instance(&state, &trap.id).expect("the fused trap is set");
         assert!(lasting_text_dormant(&state, live));
@@ -339,7 +338,7 @@ mod r1487000_a_face_down_cards_lasting_text_sleeps_until_it_is_revealed_or_face_
             .revealed = Some(true);
         assert_eq!(hero_armor_of(&shown, P2), HERO_ARMOR.base.normal);
 
-        // Its trigger is live face-down: it fires as a Trap and is spent.
+        // Its trigger works face-down: fired, spent.
         let event = resolved(&played);
         let watching: Vec<String> = traps_watching(&state, &event)
             .iter()

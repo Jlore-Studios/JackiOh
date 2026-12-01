@@ -5,8 +5,13 @@
 //!   Radiant: "Give every simple Human and Felinor card on your field, in your hand and in your deck
 //!            Starship Piece. They cost ({discount}) less." (2)
 //!
-//! "Simple" is `is_simple` (R5239009): a script of at most `SIMPLE_CODE_LINES` (10) code lines, R1846000's
-//! count, never the catalog's `loc`; a fused or crafted card is not simple. Every card of its caster's on
+//! "Simple" is the Simple complexity level (R5558000, R5559000): a script of at most
+//! `SIMPLE_LEVEL_CODE_LINES` (20) code lines, R1846000's count, never the catalog's `loc`; a fused
+//! or crafted card has no level and is never simple. Through issue #5559 the 10-line
+//! `is_simple` rule (R5239009) stood, kept for older folds (`history::kethspiracy_before_simple_level`,
+//! R767000: kept there, not in this file, so this script's code lines stay as they were, as
+//! Twinspell's are).
+//! Every card of its caster's on
 //! the field, in the hand and in the deck whose tags now (`tags_of`) hold Human or Felinor, that is simple
 //! and not a Starship Piece already, and that is a permanent card (a Unit, Field Spell, Trap or Field
 //! Trap; a Spell, which never dies on the field, is passed by) (R5261002): `grant_keyword` Starship Piece,
@@ -40,7 +45,10 @@ fn simple_tribesmen(ctx: &EffectContext<'_>) -> Vec<String> {
         .filter(|scoped| scoped.matches)
         .map(|scoped| scoped.card)
         .filter(|card| tags_of(ctx.state, card).iter().any(|tag| TRIBES.contains(tag)))
-        .filter(|card| is_simple(&card.def_id) && !is_starship_piece(ctx.state, card))
+        .filter(|card| {
+            complexity_of(&card.def_id) == Some(Complexity::Simple)
+                && !is_starship_piece(ctx.state, card)
+        })
         .map(|card| card.id)
         .collect()
 }
@@ -77,7 +85,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #114 Kethspiracy — SPEC §8.14 row 114 (R5261002, R5239009).
+// FvH #114 Kethspiracy — SPEC §8.14 row 114 (R5261002, R5239009, R5559000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -96,13 +104,14 @@ mod tests {
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell, no tribe
     const PLAIN: &str = "stand-in (1) 2/2"; // no tribe
 
-    /// R1846000's counts this test reads in place of the compiled ones: the tribesmen simple but K-Pop
-    /// Fanatic, and the plain cards simple too, so only their missing tribe keeps them out.
+    /// R1846000's counts this test reads in place of the compiled ones: the tribesmen of the Simple
+    /// level but K-Pop Fanatic, and the plain cards Simple too, so only their missing tribe keeps
+    /// them out.
     fn code_lines() {
         register_code_lines(vec![
             (VANILLA, 7),
-            (POINTMASTER, SIMPLE_CODE_LINES),
-            (FANATIC, SIMPLE_CODE_LINES + 1),
+            (POINTMASTER, SIMPLE_LEVEL_CODE_LINES),
+            (FANATIC, SIMPLE_LEVEL_CODE_LINES + 1),
             (FELINORS, 5),
             (STOCKPILE, 5),
             (PLAIN, 3),
@@ -189,12 +198,76 @@ mod tests {
         }
 
         #[test]
-        fn r5239009_a_card_past_simple_code_lines_is_not_simple() {
+        fn r5559000_a_card_past_20_code_lines_is_not_simple() {
             let s = board(false);
             for card in nonempty(p1_cards(&s, "hand", FANATIC), "K-Pop Fanatic in hand") {
-                assert!(!is_simple(&card.def_id));
+                assert_eq!(complexity_of(&card.def_id), Some(Complexity::Standard));
                 assert!(!is_piece(&s, &card));
             }
+        }
+
+        #[test]
+        fn r5559000_a_fused_card_never_gains_it() {
+            let mut s = scenario(json!({
+                "seed": "kethspiracy-fused",
+                "p1": {
+                    "hand": [{ "def": ID }, KEEPER],
+                    "field": [
+                        { "def": VANILLA, "lane": 1 },
+                        { "def": VANILLA, "lane": 2 },
+                        { "def": VANILLA, "lane": 3 },
+                    ],
+                    "library": crate::filler(4),
+                },
+                "p2": { "hand": [KEEPER], "library": crate::filler(4) },
+            }));
+            let into = s.unit(P1, 1).expect("a Vanilla to fuse onto");
+            let ingredient = s.unit(P1, 2).expect("a Vanilla to fuse in");
+            let mut rng = Rng::new(&s.state().seed.clone(), s.state().rng_cursor);
+            let mut events: Vec<GameEvent> = Vec::new();
+            let fused = {
+                let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
+                let args = json!({ "ingredients": [ingredient], "target": into });
+                subsystems::fuse::fuse(&mut sink, json_as(args))
+            }
+            .expect("the two Vanillas fuse");
+            code_lines();
+            assert_eq!(complexity_of(&fused.def_id), None, "a fused card has no level");
+            assert!(
+                tags_of(s.state(), &fused).contains(&Tag::Human),
+                "the fused card keeps the Human tag union: only the missing level keeps it out"
+            );
+            s.play(ID, json!({}));
+            assert!(!is_piece(&s, &fused), "the fused Human gains no Starship Piece");
+            let plain = s.unit(P1, 3).expect("the unfused Vanilla");
+            assert!(is_piece(&s, &plain), "a plain Vanilla still does");
+        }
+
+        #[test]
+        fn r5559000_the_script_kept_for_v0_7_x_reads_the_10_line_simple_list() {
+            crate::under_kept(ID, crate::history::kethspiracy_before_simple_level(), || {
+                let mut s = scenario(json!({
+                    "seed": "kethspiracy-kept",
+                    "p1": {
+                        "hand": [{ "def": ID }, POINTMASTER, FANATIC, KEEPER],
+                        "field": [{ "def": VANILLA, "lane": 1 }],
+                        "library": crate::filler(4),
+                    },
+                    "p2": { "hand": [KEEPER], "library": crate::filler(4) },
+                }));
+                register_code_lines(vec![
+                    (VANILLA, 7),
+                    (POINTMASTER, SIMPLE_CODE_LINES),
+                    (FANATIC, SIMPLE_CODE_LINES + 1),
+                ]);
+                s.play(ID, json!({}));
+                for card in nonempty(p1_cards(&s, "hand", POINTMASTER), "Pointmaster in hand") {
+                    assert!(is_piece(&s, &card), "10 lines is still simple under the kept script");
+                }
+                for card in nonempty(p1_cards(&s, "hand", FANATIC), "K-Pop Fanatic in hand") {
+                    assert!(!is_piece(&s, &card), "11 lines is not");
+                }
+            });
         }
     }
 

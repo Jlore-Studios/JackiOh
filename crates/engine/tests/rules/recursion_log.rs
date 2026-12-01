@@ -1,5 +1,5 @@
-//! R4589000–R4589001: the recursion log (`recursion_log.rs`), proved on fixture scripts
-//! (`fixtures::trigger_multipliers`), with `infiniteassault-097` in a library to turn the log on.
+//! R4589000–R4589001: the recursion log on `fixtures::trigger_multipliers` scripts;
+//! `infiniteassault-097` in a library turns it on.
 
 use jackioh_engine::recursion_log::{
     deaths_since_last_turn, deaths_this_game, deaths_this_turn, played_this_game,
@@ -9,8 +9,8 @@ use jackioh_engine::testkit::*;
 
 use super::fixtures::trigger_multipliers::{BOLT, DIER, PAWN, register};
 
-/// A board for p1, with a vanilla unit and a stocked library on each side so no turn auto-ends
-/// (§2.5) and no draw fatigues; `p1` and `p2` add their own entries.
+/// p1's board: a vanilla unit and stocked library a side, so no turn auto-ends (§2.5) or draw
+/// fatigues; `p1` and `p2` add entries.
 fn game(p1: Value, p2: Value) -> Scenario {
     register();
     let mut sides = json!({
@@ -69,13 +69,13 @@ fn r4589000_plays_and_unit_deaths_are_logged() {
         "the Unit that died under p1 is logged"
     );
     assert!(!log.deaths[0].radiant, "it died on its base face");
-    // The first write opens both sides' logs at once.
+    // The first write opens both logs.
     let other = s.state().players[P2]
         .recursion
         .clone()
         .expect("p2's log opens too");
     assert!(other.played.is_empty() && other.deaths.is_empty());
-    // The reads agree with the log.
+    // The reads match the log.
     assert_eq!(played_this_game(s.state(), P1).len(), 1);
     assert_eq!(deaths_this_game(s.state(), P1).len(), 1);
     assert_eq!(deaths_this_turn(s.state(), P1).len(), 1);
@@ -127,13 +127,13 @@ fn r4589001_since_last_turn_reads_this_turn_and_the_one_before() {
     s.end_turn();
     let theirs = s.unit(P2, 1).expect("p2's dier");
     s.play(BOLT, json!({ "targets": [instance(&theirs)] }));
-    // On p2's turn: p1's death is the turn before, p2's is this turn.
+    // p2's turn: p1's death was last turn, p2's this turn.
     assert!(deaths_this_turn(s.state(), P1).is_empty());
     assert_eq!(deaths_since_last_turn(s.state(), P1).len(), 1);
     assert_eq!(deaths_this_turn(s.state(), P2).len(), 1);
     assert_eq!(deaths_since_last_turn(s.state(), P2).len(), 1);
     s.end_turn();
-    // A turn later p1's death is older than "since your last turn"; p2's is the turn before.
+    // A turn on, p1's death predates "since your last turn"; p2's was last turn.
     assert!(deaths_this_turn(s.state(), P1).is_empty());
     assert!(deaths_since_last_turn(s.state(), P1).is_empty());
     assert!(deaths_this_turn(s.state(), P2).is_empty());

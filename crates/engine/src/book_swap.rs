@@ -1,8 +1,5 @@
-//! Classic #55 Book of Wildfire's swap (SPEC §8.6 row 55, R671): "Becomes a different Book at the end
-//! of your turn." One hand trigger, printed by Wildfire's own script and granted to every Book it
-//! becomes by the `swapsBook` enchantment it leaves on them (B5 E39), so the swap goes on turn after
-//! turn while the card stays in its owner's hand. The registry reads the grant (`triggers::holder_of`):
-//! a hand card that carries the enchantment answers this trigger as if its text printed it.
+//! Classic #55 Book of Wildfire's swap (SPEC §8.6 row 55, R671): a hand trigger Wildfire prints and grants,
+//! by its `swapsBook` enchantment (B5 E39), to every Book it becomes, so the swap repeats while in hand.
 
 use serde_json::json;
 
@@ -14,9 +11,8 @@ use crate::wire::{GameEvent, GameEventType, ZoneName};
 
 pub const BOOK_SWAP_TRIGGER_ID: &str = "book-swap";
 
-/// At the end of its controller's turn (that turn's `turnEnded`, which hand triggers answer once the
-/// end-of-turn triggers have run), the card in hand becomes a different Book. A swapped Book names the
-/// card that started the swap from its enchantment; Wildfire itself is that card.
+/// At its controller's turn end, the card in hand becomes a different Book, its enchantment naming the swap's
+/// originator.
 pub fn book_swap_trigger() -> TriggerDef {
     TriggerDef::new(BOOK_SWAP_TRIGGER_ID, &[GameEventType::TurnEnded], run_book_swap)
 }
@@ -40,7 +36,7 @@ fn run_book_swap(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> 
     ))]
 }
 
-/// R671: the hand triggers a card's enchantments grant it — the swap, once, unless its text prints it.
+/// R671: the hand triggers a card's enchantments grant it, the swap once unless printed.
 pub fn granted_hand_triggers(card: &CardInstance, printed: &[TriggerDef]) -> Vec<TriggerDef> {
     if book_swap_source_of(card).is_none() {
         return printed.to_vec();

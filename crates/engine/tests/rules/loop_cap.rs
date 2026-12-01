@@ -1,13 +1,11 @@
-//! The loop cap (SPEC §10.3, R3925000): no interaction emits more than `RESOLUTION_EVENT_CAP` events before
-//! its resolution loop stops; the rest is dropped, `loopCapped` says so, the dead are collected with their
-//! text off, and the game goes on.
+//! The loop cap (SPEC §10.3, R3925000): an interaction's resolution loop stops at `RESOLUTION_EVENT_CAP`
+//! events, drops the rest and says `loopCapped`; the dead are collected text off, and the game goes on.
 //!
-//! Fixtures (`lc-`, from 9250): a Unit whose Death summons another of itself at 0/0 (statecheck.rs's
-//! `endless`), one more that also hits the enemy hero as it dies, a Cry that starts either loop, a Unit
-//! whose end of turn hits the enemy hero, and a pinger: "Whenever the enemy hero takes damage, deal 1 to
-//! it", which stops at the enemy hero's health of 1, holds at each `stops` health and asks a question at
-//! each `asks` health (its answer pings on). A chain's event total is read off small runs of it (`Tally`),
-//! so no test hard-codes an event count.
+//! Fixtures (`lc-`, from 9250): statecheck.rs's `endless` (Death: summon itself at 0/0), `endless-hit`
+//! (also hits the enemy hero), a Cry for each, `dusk` (its end of turn hits the enemy hero), and the
+//! pinger: "Whenever the enemy hero takes damage, deal 1 to it", stopping at health 1, holding at each
+//! `stops` and asking at each `asks` health (its answer pings on). `Tally` reads a chain's event count
+//! off small runs, so no test hard-codes one.
 
 use jackioh_engine::effects::{choose_mode, damage, gain_hero_armor, summon};
 use jackioh_engine::loop_cap;
@@ -37,12 +35,12 @@ fn def(name: &str, type_: &str, index: u32, attack: i32, health: i32) -> CardDef
     }))
 }
 
-/// Death: summon another of itself at 0/0, which dies at the next check: §4.5 step 5 for ever.
+/// Death: summon itself at 0/0, dying at the next check: §4.5 step 5 for ever.
 fn endless() -> CardDef {
     def("endless", "Unit", 9250, 1, 1)
 }
 
-/// `endless`, whose Death first deals 1 damage to the enemy hero.
+/// `endless`, its Death first hitting the enemy hero.
 fn endless_hit() -> CardDef {
     def("endless-hit", "Unit", 9251, 1, 1)
 }
@@ -57,22 +55,22 @@ fn spark_hit() -> CardDef {
     def("spark-hit", "Unit", 9253, 1, 1)
 }
 
-/// Whenever the enemy hero takes damage, deal 1 to it (see the header).
+/// The pinger (see the header).
 fn pinger() -> CardDef {
     def("pinger", "Unit", 9254, 1, 5)
 }
 
-/// Cry: deal 1 damage to the enemy hero, which starts the pinger's chain.
+/// Cry: deal 1 to the enemy hero, starting the pinger's chain.
 fn kick() -> CardDef {
     def("kick", "Spell", 9255, 0, 0)
 }
 
-/// `kick`, after 1 Armor for its own hero: one event more, a report nothing answers.
+/// `kick` after 1 Armor for its own hero: one unanswered event more.
 fn kick_pad() -> CardDef {
     def("kick-pad", "Spell", 9256, 0, 0)
 }
 
-/// At the end of your turn, deal 1 damage to the enemy hero, which starts the pinger's chain there.
+/// `dusk`: at the end of your turn, deal 1 to the enemy hero.
 fn dusk() -> CardDef {
     def("dusk", "Unit", 9257, 1, 5)
 }
@@ -91,7 +89,7 @@ fn summon_dead(def_id: String) -> Effect {
 /// The pinger's answer goes on pinging.
 const GO_ON: &str = "go-on";
 
-/// Registers the fixtures, the pinger holding at each of `stops` and asking at each of `asks`.
+/// Registers the fixtures with the pinger's `stops` and `asks`.
 fn register(stops: Vec<i32>, asks: Vec<i32>) {
     let mut catalog = registered_catalog().clone();
     for card in [
@@ -190,8 +188,8 @@ fn register(stops: Vec<i32>, asks: Vec<i32>) {
     register_scripts(scripts);
 }
 
-/// p1's main phase on turn 3, a vanilla unit on p2's side so no turn ends by itself (§2.5), p1's hero at
-/// 30 and p2's at `enemy_health`.
+/// p1's main phase on turn 3, heroes at 30 and `enemy_health`, a vanilla unit on p2's side so no turn
+/// ends by itself (§2.5).
 fn board(seed: &str, stops: Vec<i32>, asks: Vec<i32>, enemy_health: i32) -> GameState {
     let mut state = new_game(seed, None);
     register(stops, asks);
@@ -204,14 +202,13 @@ fn board(seed: &str, stops: Vec<i32>, asks: Vec<i32>, enemy_health: i32) -> Game
     state
 }
 
-/// `board` with the pinger on p1's side.
 fn chain_board(seed: &str, stops: Vec<i32>, asks: Vec<i32>, enemy_health: i32) -> GameState {
     let mut state = board(seed, stops, asks, enemy_health);
     put(&mut state, &pinger().id, slot(P1, Row::Units, 1), json!({}));
     state
 }
 
-/// `chain_board` with `dusk` beside the pinger, so p1's End turn starts the chain.
+/// `chain_board` plus `dusk`, so p1's End turn starts the chain.
 fn dusk_board(seed: &str, asks: Vec<i32>, enemy_health: i32) -> GameState {
     let mut state = chain_board(seed, vec![], asks, enemy_health);
     put(&mut state, &dusk().id, slot(P1, Row::Units, 2), json!({}));
@@ -233,7 +230,7 @@ fn capped_events(events: &[GameEvent]) -> Vec<GameEvent> {
         .collect()
 }
 
-/// Where the one `loopCapped` stands, asserting there is exactly one and that it names `player`.
+/// Where the lone `loopCapped`, naming `player`, stands.
 fn the_cap(events: &[GameEvent], player: PlayerId) -> usize {
     assert_eq!(
         capped_events(events),
@@ -246,7 +243,7 @@ fn the_cap(events: &[GameEvent], player: PlayerId) -> usize {
         .unwrap_or_default()
 }
 
-/// Nothing is left owed or waiting once a capped interaction returns.
+/// Nothing is owed or waiting once a capped interaction returns.
 fn settled(state: &GameState) {
     assert!(state.trigger_queue.is_empty(), "the trigger queue is dropped");
     assert!(state.dispatch.is_empty(), "no event is left to offer");
@@ -255,7 +252,6 @@ fn settled(state: &GameState) {
     assert!(state.reserved.is_empty(), "no zone is held for a Reborn return");
 }
 
-/// No unit at 0 health or less stands.
 fn no_dead_standing(state: &GameState) {
     for player in [P1, P2] {
         for unit in units_on_field_of(state, player) {
@@ -268,7 +264,7 @@ fn no_dead_standing(state: &GameState) {
     }
 }
 
-/// After the cap, nothing of card text speaks: no hook marker, no summon, no trap.
+/// After the cap no card text speaks: no hook marker, summon or trap.
 fn text_off_after(events: &[GameEvent], from: usize) {
     for event in &events[from..] {
         assert!(
@@ -281,7 +277,7 @@ fn text_off_after(events: &[GameEvent], from: usize) {
     }
 }
 
-/// The next action is legal: the game goes on.
+/// The next action is legal.
 fn goes_on(state: &GameState) {
     assert!(state.result.is_none());
     let ended = act_ok(state, json!({ "type": "endTurn", "playerId": "p1" }));
@@ -302,7 +298,7 @@ fn r3925000_a_self_recursive_death_loop_stops_at_the_cap() {
     text_off_after(&played.events, at);
     settled(&played.state);
     no_dead_standing(&played.state);
-    // The last body summoned before the cap is collected without its Death, into p1's graveyard.
+    // The last body summoned before the cap goes to p1's graveyard without its Death.
     let last_destroyed = played.events[at..].iter().find_map(|event| match event {
         GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
         _ => None,
@@ -320,12 +316,10 @@ fn r3925000_a_self_recursive_death_loop_stops_at_the_cap() {
     goes_on(&played.state);
 }
 
-/// #3888's loop: in a Radiant world (S+ #156, R3569000) every core-003 Right-house defender is Radiant, so
-/// each of its deaths summons another, and p1's Radiant S #24 Warp Disruptor II sends both of p1's Units at
-/// each arrival, the Reborn return among them, which R2197004's terminator does not reach. It plays on the
-/// Disruptor's text through v0.6.3, which answered every arrival: R3800004's once-a-turn answer ends the
-/// loop on the shipped text since, and a replay of a game recorded before it folds under the old one
-/// (R767000), where only the loop cap ends it.
+/// #3888's loop: in a Radiant world (S+ #156, R3569000) each Radiant core-003 Right-house defender's death
+/// summons another, and p1's Radiant S #24 Warp Disruptor II sends both p1's Units at each arrival, past
+/// R2197004's terminator. R3800004 ends it on today's text; a replay from before v0.6.3 folds under the
+/// old text (R767000), where only the cap ends it.
 #[test]
 fn r3925000_the_radiant_world_right_house_defender_and_warp_disruptor_loop_stops_at_the_cap() {
     const DISRUPTOR: &str = "stinkyscape-024";
@@ -375,7 +369,7 @@ fn r3925000_the_radiant_world_right_house_defender_and_warp_disruptor_loop_stops
     text_off_after(&events, at);
     settled(s.state());
     no_dead_standing(s.state());
-    // Every card the capped check destroyed went to its owner's graveyard, none came back.
+    // Every card the capped check destroyed went to its owner's graveyard for good.
     for event in &events[at..] {
         if let GameEvent::Destroyed {
             instance_id, owner, ..
@@ -406,7 +400,7 @@ fn r3925000_a_chain_of_one_event_fewer_than_the_cap_resolves_in_full() {
     assert!(capped_events(&played.events).is_empty());
     assert_eq!(played.state.players.p2.hero.health, 1, "the chain ran to its end");
 
-    // Two links more, and the same chain is capped: its count reached the cap.
+    // Two links more and the same chain is capped.
     let mut state = chain_board("r3925000-cap-plus-one", vec![], vec![], health + 1);
     let card = in_hand(&mut state, &tally.kick_of(padded), P1, 1).remove(0);
     let played = play(&state, &card);
@@ -420,7 +414,7 @@ fn r3925000_a_chain_of_one_event_fewer_than_the_cap_resolves_in_full() {
 #[test]
 fn r3925000_the_count_starts_over_after_each_action() {
     let tally = Tally::measure("r3925000-tally-actions");
-    // Two kicks, each a chain of about 0.6 of the cap: together past it, each under it.
+    // Two kicks of about 0.6 of the cap each: together past it.
     let links = tally.links_for(RESOLUTION_EVENT_CAP * 3 / 5);
     let stop = links + 2;
     let mut state = chain_board("r3925000-actions", vec![stop], vec![], stop + links + 1);
@@ -441,7 +435,7 @@ fn r3925000_the_count_starts_over_after_each_action() {
 fn r3925000_the_count_starts_over_after_each_answer() {
     let tally = Tally::measure("r3925000-tally-answer");
     let links = tally.links_for(RESOLUTION_EVENT_CAP * 3 / 5);
-    // The chain asks once it has run `links`, and the answer runs `links` more.
+    // It asks after `links`; the answer runs `links` more.
     let ask = links + 2;
     let mut state = chain_board("r3925000-answer", vec![], vec![ask], ask + links + 1);
     let card = in_hand(&mut state, &kick().id, P1, 1).remove(0);
@@ -462,7 +456,7 @@ fn r3925000_the_count_starts_over_after_each_answer() {
 fn r3925000_a_timeout_counts_each_answer_it_gives() {
     let tally = Tally::measure("r3925000-tally-timeout");
     let links = tally.links_for(RESOLUTION_EVENT_CAP * 3 / 5);
-    // Three chains, the first two ending in a question: the timeout answers both (R79), then ends p1's turn.
+    // Three chains, two ending in a question: the timeout answers both (R79), then ends p1's turn.
     let second_ask = links + 2;
     let first_ask = second_ask + links + 1;
     let mut state = chain_board(
@@ -486,7 +480,7 @@ fn r3925000_a_timeout_counts_each_answer_it_gives() {
 
 #[test]
 fn r3925000_a_hero_killed_in_the_capped_resolution_still_ends_the_game() {
-    // The hits the loop lands before the cap, with the hero out of reach.
+    // The hits before the cap, the hero out of reach.
     let mut state = board("r3925000-hero", vec![], vec![], 100_000);
     let card = in_hand(&mut state, &spark_hit().id, P1, 1).remove(0);
     let reached = play(&state, &card);
@@ -499,7 +493,7 @@ fn r3925000_a_hero_killed_in_the_capped_resolution_still_ends_the_game() {
         .count();
     assert_eq!(hits_before as i32, hits, "no hit lands after the cap");
 
-    // The same loop with the hero at exactly that much: its last hit is the one before the cap.
+    // At exactly that health its last hit is the one before the cap.
     let mut state = board("r3925000-hero", vec![], vec![], hits);
     let card = in_hand(&mut state, &spark_hit().id, P1, 1).remove(0);
     let ended = play(&state, &card);
@@ -517,7 +511,7 @@ fn r3925000_a_hero_killed_in_the_capped_resolution_still_ends_the_game() {
     assert_eq!(over, ended.events.len() - 1, "gameOver is the last event (R216)");
 }
 
-/// p1's turn 3 ended once, after the cap at `at`, and p2's turn 4 started after it.
+/// p1's turn 3 ended once, after the cap at `at`, then p2's turn 4 started.
 fn turn_passed_after(result: &ReduceResult, at: usize) {
     let ended: Vec<usize> = (0..result.events.len())
         .filter(|&i| matches!(result.events[i], GameEvent::TurnEnded { .. }))
@@ -547,12 +541,12 @@ fn turn_passed_after(result: &ReduceResult, at: usize) {
     assert_eq!(result.state.phase, Phase::Main);
 }
 
-/// R3925000: a turn's end the cap stops mid-way is owed engine work, so it still drains with the text
-/// off: `turnEnded` once, after the cap, then p2's turn, whether the chain runs inside End turn or in the
-/// answer to a prompt that parked the rest of the turn's end (#4550, docs/implicit-states.md §2 E11).
+/// R3925000: a turn's end the cap stops is owed work, so it drains with text off (`turnEnded` once, then
+/// p2's turn), in End turn or in the answer to a prompt that parked it (#4550,
+/// docs/implicit-states.md §2 E11).
 #[test]
 fn r3925000_a_turn_end_capped_mid_way_still_ends_the_turn() {
-    // Inline: `dusk`'s end-of-turn hit starts the chain inside End turn, which reaches the cap.
+    // Inline: `dusk` starts the chain inside End turn.
     let state = dusk_board("r3925000-turn-end", vec![], 100_000);
     let ended = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
     let at = the_cap(&ended.events, P1);
@@ -562,8 +556,7 @@ fn r3925000_a_turn_end_capped_mid_way_still_ends_the_turn() {
     no_dead_standing(&ended.state);
     turn_passed_after(&ended, at);
 
-    // Paused: the chain asks at its first link, so End turn parks the rest of the turn's end; the answer
-    // is the next interaction, and its chain reaches the cap.
+    // Paused: the chain asks at its first link, parking the turn's end; the answer's chain reaches the cap.
     let state = dusk_board("r3925000-turn-end-asked", vec![100_000], 100_001);
     let asked = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
     assert!(capped_events(&asked.events).is_empty());
@@ -595,7 +588,7 @@ fn r3925000_halted_trips_at_the_cap_and_not_before() {
     let mut bench = Bench::new(&state);
     bench.events = vec![GameEvent::DrawLimited { player: P1 }; RESOLUTION_EVENT_CAP - 1];
     assert!(!bench.run(&mut state, |sink| loop_cap::halted(sink, 0)));
-    // A loop that goes round as often as the cap trips it too, though it emits nothing.
+    // A loop going round as often as the cap trips it too, emitting nothing.
     assert!(!bench.run(&mut state, |sink| loop_cap::halted(
         sink,
         RESOLUTION_EVENT_CAP - 1
@@ -610,7 +603,7 @@ fn r3925000_halted_trips_at_the_cap_and_not_before() {
     let mut state = board("r3925000-halted-passes", vec![], vec![], 30);
     let mut bench = Bench::new(&state);
     assert!(bench.run(&mut state, |sink| loop_cap::halted(sink, RESOLUTION_EVENT_CAP)));
-    // An ended game (as an open prompt, `work::paused`) is never a trip, whatever the count.
+    // An ended game (like an open prompt, `work::paused`) never trips, whatever the count.
     let mut state = board("r3925000-halted-paused", vec![], vec![], 30);
     state.result = Some(GameResult {
         winner: Winner::P1,
@@ -621,8 +614,7 @@ fn r3925000_halted_trips_at_the_cap_and_not_before() {
     assert!(!bench.run(&mut state, |sink| loop_cap::halted(sink, 0)));
 }
 
-/// A chain's events, read off two short runs: `base` for the kick with no link, `per_link` for each
-/// link, `pad` for the padded kick's one more.
+/// A chain's events from two short runs: `base` (a kick, no link), `per_link`, `pad` (a padded kick's extra).
 struct Tally {
     base: usize,
     per_link: usize,
@@ -640,7 +632,7 @@ impl Tally {
         played.events.len()
     }
 
-    /// The kick at health 2 leaves the enemy hero at 1 with no link; each point of health more is a link.
+    /// At health 2 the kick leaves the hero at 1 with no link; each point more adds one.
     fn measure(seed: &str) -> Tally {
         let base = Tally::run(seed, 2, false);
         let longer = Tally::run(seed, 12, false);
@@ -658,7 +650,7 @@ impl Tally {
         ((events - self.base) / self.per_link) as i32
     }
 
-    /// The enemy hero's health for a chain exactly `events` long, and whether the kick is padded.
+    /// The enemy hero's health for a chain exactly `events` long, and whether to pad the kick.
     fn health_for(&self, events: usize) -> (i32, bool) {
         for padded in [false, true] {
             let start = self.base + if padded { self.pad } else { 0 };

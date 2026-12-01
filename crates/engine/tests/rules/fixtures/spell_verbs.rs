@@ -1,6 +1,5 @@
-//! Test-only cards for Stinkyscape's spell verbs (issue #1848, R1848000–R1848006): each is the shape of
-//! the set card that will use a verb. Ids `sv-…` from 18480 (#1868's from 18680), so they collide with
-//! no other fixture file's.
+//! Test-only cards for Stinkyscape's (S) spell verbs (#1848, R1848000–R1848006), each shaped like the
+//! set card that will use it. Ids `sv-…` from 18480 (#1868's from 18680), clear of other fixture files.
 
 #![expect(
     non_upper_case_globals,
@@ -10,7 +9,7 @@
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
-// The verbs as a card script names them, through the prelude (CLAUDE.md rule 5).
+// The verbs as a script names them (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{
     INFLATION_CHANCE, freeze, give_next_spell_keyword, inflate, inflation_chance_of, melee,
     next_inflation_chance, target_check, unit_view, x_of,
@@ -60,21 +59,21 @@ fn unit(index: u32, name: &str, attack: i32, health: i32, keywords: Value) -> Ca
 
 // R1848000: Freeze forever
 
-/// Stinkyscape #2 Absolute Zero: "Freeze a Unit forever."
+/// S #2 Absolute Zero: "Freeze a Unit forever."
 pub static absolute_zero: LazyLock<CardDef> =
     LazyLock::new(|| spell(18480, "absolute-zero", json!(2), json!([]), json!([])));
 
 // R1848001: a Spell's Trample onto adjacent Units
 
-/// Stinkyscape #3 Meteor: "Deal 15 damage to a Unit. Tramples onto adjacent Units"; Radiant
-/// "Deal 20 damage to a Unit. Tramples onto adjacent Units and the enemy hero".
+/// S #3 Meteor: "Deal 15 damage to a Unit. Tramples onto adjacent Units"; Radiant: 20, onto the enemy
+/// hero too.
 pub static meteor: LazyLock<CardDef> =
     LazyLock::new(|| spell(18481, "meteor", json!(3), json!([]), json!([])));
 
 // R1848002: Poisonous for a Spell
 
-/// Stinkyscape #13 Asphyxiants Cloud: "Poisonous. Your next Spell this turn has Poisonous.
-/// Deal 1 damage to all enemies."
+/// S #13 Asphyxiants Cloud: "Poisonous. Your next Spell this turn has Poisonous. Deal 1 damage to
+/// all enemies."
 pub static cloud: LazyLock<CardDef> = LazyLock::new(|| {
     spell(
         18482,
@@ -89,19 +88,18 @@ pub static ping: LazyLock<CardDef> = LazyLock::new(|| spell(18483, "ping", json!
 
 // R1848003: copies with a fixed X
 
-/// Stinkyscape #99 No-No Words' shape on a number a test reads: "(X) Deal X damage to the enemy hero."
+/// S #99 No-No Words' shape: "(X) Deal X damage to the enemy hero."
 pub static nono: LazyLock<CardDef> = LazyLock::new(|| spell(18484, "nono", json!("X"), json!([]), json!([])));
-/// Stinkyscape #102 Book of Nono-Words: "Add 4 copies of No-No Words to your hand, their prices
-/// are set at 1, 2, 3, 4."
+/// S #102 Book of Nono-Words: "Add 4 copies of No-No Words to your hand, prices set at 1, 2, 3, 4."
 pub static nono_book: LazyLock<CardDef> =
     LazyLock::new(|| spell(18485, "nono-book", json!(1), json!([]), json!([])));
-/// "Add a Ping to your hand, its X set at 2": a set X on a card that has no X.
+/// "Add a Ping to your hand, its X set at 2": a card with no X.
 pub static not_x_book: LazyLock<CardDef> =
     LazyLock::new(|| spell(18486, "not-x-book", json!(0), json!([]), json!([])));
 
 // R1848004: lose or gain N mana next turn
 
-/// Stinkyscape #117 Core System's mana half: "Lose 2 mana next turn."
+/// S #117 Core System's mana half: "Lose 2 mana next turn."
 pub static core_system: LazyLock<CardDef> =
     LazyLock::new(|| spell(18487, "core-system", json!(0), json!([]), json!([])));
 /// "Lose 5 mana next turn", more than a refresh gives.
@@ -110,29 +108,28 @@ pub static blackout: LazyLock<CardDef> =
 
 // R1848005: the melee
 
-/// Stinkyscape #120 Wild System: "All units attack each other until only one survives (max 20
-/// attacks). Gain 1 mana next turn."
+/// S #120 Wild System: "All units attack each other until only one survives (max 20 attacks). Gain
+/// 1 mana next turn."
 pub static wild_system: LazyLock<CardDef> =
     LazyLock::new(|| spell(18489, "wild-system", json!(0), json!([]), json!([])));
-/// A 1/1 whose Death asks its controller something, so a melee has to wait for the answer.
+/// A 1/1 whose Death asks a question, so a melee waits.
 pub static asker: LazyLock<CardDef> = LazyLock::new(|| unit(18490, "asker", 1, 1, json!([])));
-/// A 2/2 with Flying: only a Unit with Flying or Ranged may attack it while it is in Attack Position.
+/// A 2/2 Flying: in Attack Position only Flying or Ranged attack it.
 pub static flyer: LazyLock<CardDef> =
     LazyLock::new(|| unit(18491, "flyer", 2, 2, json!([{ "kind": "Flying" }])));
-/// A 2/4 with Immune to Spells (§6.1).
+/// A 2/4, Immune to Spells (§6.1).
 pub static warded: LazyLock<CardDef> =
     LazyLock::new(|| unit(18492, "warded", 2, 4, json!([{ "kind": "Immune to Spells" }])));
-/// A 1/1 that can't be attacked (§6.1, a static flag), so a melee never draws it as a target.
+/// A 1/1 that can't be attacked (§6.1, a static flag): no melee target.
 pub static untouchable: LazyLock<CardDef> = LazyLock::new(|| unit(18498, "untouchable", 1, 1, json!([])));
-/// A 1/1 with Spell Damage +2 (§4.4 step 0), so a test can see a Meteor raised once.
+/// A 1/1 with Spell Damage +2 (§4.4 step 0): a Meteor raised once.
 pub static adept: LazyLock<CardDef> =
     LazyLock::new(|| unit(18497, "adept", 1, 1, json!([{ "kind": "Spell Damage", "n": 2 }])));
 
 // R1848006: Inflation
 
-/// Stinkyscape #153 Stimmycheck: "Inflation (15%). Add a Stimmycheck to your hand with +10%
-/// chance at Inflation"; its Radiant face prints Lucky 1. The copy is added at once rather than at the
-/// end of the turn, so a test reads the chance it carries.
+/// S #153 Stimmycheck: "Inflation (15%). Add a Stimmycheck to your hand with +10% chance at Inflation";
+/// Radiant prints Lucky 1. The copy comes at once, not at end of turn, to read its chance.
 pub static stimmy: LazyLock<CardDef> = LazyLock::new(|| {
     spell(
         18493,
@@ -142,13 +139,13 @@ pub static stimmy: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Lucky", "n": 1 }]),
     )
 });
-/// Inflation at 100%, so every card it can reach costs (1) more and no roll is made.
+/// Inflation at 100%: every card it reaches costs (1) more, no roll.
 pub static hyperinflation: LazyLock<CardDef> =
     LazyLock::new(|| spell(18494, "hyperinflation", json!(0), json!([]), json!([])));
-/// Inflation at 0%, which does nothing.
+/// Inflation at 0%: nothing.
 pub static stable: LazyLock<CardDef> =
     LazyLock::new(|| spell(18495, "stable", json!(0), json!([]), json!([])));
-/// Inflation on the opponent's hand and deck (15%); its Radiant face prints Lucky 1.
+/// Inflation (15%) on the opponent's hand and deck; Radiant prints Lucky 1.
 pub static sanctions: LazyLock<CardDef> = LazyLock::new(|| {
     spell(
         18496,
@@ -161,7 +158,7 @@ pub static sanctions: LazyLock<CardDef> = LazyLock::new(|| {
 
 // R1868000: a declared target that reads the play's X
 
-/// Stinkyscape #99 No-No Words: "(X) Destroy a Unit with less than 4X Attack", pick needed (R703).
+/// S #99 No-No Words: "(X) Destroy a Unit with less than 4X Attack", pick needed (R703).
 pub static nono_x: LazyLock<CardDef> =
     LazyLock::new(|| spell(18680, "nono-x", json!("X"), json!([]), json!([])));
 /// A 3/3 gaining +2 Attack whenever the other player plays a card (§10.5 step 4, before it resolves).
@@ -181,7 +178,7 @@ fn next_turn_mana(amount: i32) -> Effect {
     effects::next_turn_mana(json_as(json!({ "amount": amount })))
 }
 
-/// R1868000: a needed pick of one Unit, either side, whose Attack is below 4 × the play's X.
+/// R1868000: a needed pick of one Unit, either side, Attack below 4 × the play's X.
 fn below_four_x() -> Vec<TargetDecl> {
     let mut decl = TargetDecl::target(1, 1, json!({ "of": ["unit"], "check": "belowFourX" }));
     decl.required = Some(true);

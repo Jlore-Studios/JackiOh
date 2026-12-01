@@ -1,5 +1,4 @@
-//! Copy a Unit's text (R1850000; Stinkyscape #20 Tnack Trav): the running card has the text of the
-//! Unit `target` names from now on, while it stays on the field (`subsystems::unit_text`).
+//! Copy a Unit's text (R1850000; Stinkyscape #20) while the copier stays on the field.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -10,8 +9,7 @@ use crate::state::{find_instance, find_instance_mut};
 use crate::subsystems::unit_text::{UNIT_TEXT_KEY, text_def_of};
 use crate::wire::{CardType, GameEvent};
 
-/// `copyUnitText`'s argument: the Unit whose text is copied (the first chosen one by default), and
-/// `radiant: true` to copy its Radiant text whatever face it wears.
+/// `copyUnitText`'s argument: the Unit (default first chosen); `radiant` copies its Radiant text.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -22,14 +20,10 @@ pub struct CopyUnitTextArgs {
     pub radiant: Option<bool>,
 }
 
-/// R1850000: the running card copies the text of a Unit on the field — the text that Unit runs now
-/// (a copier's copy, a fused card's fused text), on the face it wears or, with `radiant`, its Radiant
-/// face: keywords, aura, triggers, Death, abilities and declared numbers; its name, cost, type, tags
-/// and stats stay. Reported by an in-place `transformed`. Nothing happens when the running card is off
-/// the field or Immutable (§6.1, R23), or the target is no Unit on the field, is the running card, or
-/// is Vanilla, with no text to copy (§6.3). A copied text whose Aura draws its keywords
-/// (`Script::combat_keywords_follow`) draws the copier's own as it lands: what its number asks beyond
-/// any list the copier holds this stay (R4839000).
+/// R1850000: the running card copies the text a field Unit runs now, on its face or (`radiant`) its Radiant
+/// face; name, cost, type, tags and stats stay. Reported as an in-place `transformed`. Nothing if the copier
+/// is off the field or Immutable (§6.1, R23), or the target is no field Unit, the copier, or Vanilla (§6.3).
+/// A copied keyword-drawing Aura draws the copier's own (R4839000).
 pub fn copy_unit_text(args: CopyUnitTextArgs) -> Effect {
     Effect::new("copyUnitText", move |ctx| {
         let Some(copier) = ctx
@@ -62,7 +56,7 @@ pub fn copy_unit_text(args: CopyUnitTextArgs) -> Effect {
         if let Some(live) = find_instance_mut(ctx.state, &copier.id) {
             live.memory.insert(UNIT_TEXT_KEY.to_string(), record);
         }
-        // R4839000: a copied Aura that draws its keywords draws the copier's own as the text lands.
+        // R4839000: draw the copier's own keywords.
         crate::effects::buff::top_up_to_number(ctx, &copier.id);
         ctx.events.push(GameEvent::Transformed {
             instance_id: copier.id.clone(),

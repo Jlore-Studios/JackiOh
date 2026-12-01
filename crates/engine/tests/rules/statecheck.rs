@@ -1,7 +1,6 @@
-//! The state check of SPEC §4.5 (BUILD M2-T5): collect the dying, check the heroes, fire Death
-//! triggers in R68 order, return Reborn units to their reserved zones, repeat until stable.
-//! The fixture defs and scripts this file needs live here, registered on top of the shared
-//! fixture catalog, so no shared fixture has to grow for them (CLAUDE.md, BUILD §0).
+//! SPEC §4.5's state check (BUILD M2-T5): collect the dying, check heroes, fire Deaths in R68 order, return
+//! Reborn units to reserved zones, repeat until stable. Fixtures live here, over the shared catalog
+//! (CLAUDE.md, BUILD §0).
 
 use jackioh_engine::effects::health::set_stats_all;
 use jackioh_engine::testkit::*;
@@ -23,9 +22,9 @@ fn instance_ids(events: &[GameEvent], kind: GameEventType) -> Vec<String> {
         .collect()
 }
 
-// Fixture effects: the three verbs these tests need.
+// Fixture effects.
 
-/// One effect, one hit per unit on the board: the Big Felinor / Jlockeed Shredder case (R59).
+/// One effect hitting every unit: the Big Felinor / Jlockeed Shredder case (R59).
 fn smite_every_unit(amount: i32) -> Effect {
     Effect::new("statecheck:smiteEveryUnit", move |ctx| {
         for player in PLAYER_IDS {
@@ -46,7 +45,7 @@ fn smite_every_unit(amount: i32) -> Effect {
     })
 }
 
-/// Summon per R64: the leftmost empty, unlocked, unreserved unit zone, or nothing.
+/// Summon per R64 into the leftmost empty, unlocked, unreserved unit zone, if any.
 fn summon_first_free(def_id: String) -> Effect {
     Effect::new("statecheck:summonFirstFree", move |ctx| {
         let controller = ctx.controller;
@@ -73,7 +72,7 @@ fn summon_first_free(def_id: String) -> Effect {
     })
 }
 
-/// Lock (§3.2) this controller's unit lane 1, which is where the R688 test parks its Reborn unit.
+/// Lock (§3.2) own unit lane 1, where the R688 test parks its Reborn unit.
 fn lock_own_first_lane() -> Effect {
     Effect::new("statecheck:lockLane1", |ctx| {
         let zone = ZoneRef {
@@ -124,23 +123,23 @@ fn spell_def_of(name: &str, index: u32) -> CardDef {
     }))
 }
 
-/// A 1/1 whose Death trigger pings the enemy hero, so the `damage` events give the firing order.
+/// A 1/1 whose Death pings the enemy hero: `damage` events show firing order.
 fn pinger() -> CardDef {
     unit_def_of("pinger", 901, 1, 1, json!([]))
 }
-/// Reborn plus a Death trigger that summons: one card for R8, R64 and R47's zone logic.
+/// Reborn and a summoning Death: R8, R64 and R47's zone logic in one card.
 fn reborn_summoner() -> CardDef {
     unit_def_of("reborn-summoner", 902, 2, 2, json!([{ "kind": "Reborn" }]))
 }
-/// Reborn with a Cry, which §4.5 step 4 says must not fire on the way back.
+/// Reborn with a Cry that must not fire on return (§4.5 step 4).
 fn reborn_crier() -> CardDef {
     unit_def_of("reborn-crier", 903, 2, 2, json!([{ "kind": "Reborn" }]))
 }
-/// Reborn with no hooks at all, for the Locked-zone return (R688).
+/// Hookless Reborn, for the Locked-zone return (R688).
 fn reborn_plain() -> CardDef {
     unit_def_of("reborn-plain", 904, 2, 2, json!([{ "kind": "Reborn" }]))
 }
-/// Its Death trigger Locks its controller's lane 1 while the state check is still running.
+/// Its Death Locks its controller's lane 1 mid-check.
 fn locker() -> CardDef {
     unit_def_of("locker", 905, 1, 1, json!([]))
 }
@@ -154,7 +153,7 @@ fn warded_taunter() -> CardDef {
         json!([{ "kind": "Indestructible" }, { "kind": "Taunt" }]),
     )
 }
-/// Indestructible with a Death trigger, so R69 can show Death firing on a max-health death.
+/// Indestructible with a Death, for R69's max-health death.
 fn warded_pinger() -> CardDef {
     unit_def_of(
         "indestructible-pinger",
@@ -164,15 +163,15 @@ fn warded_pinger() -> CardDef {
         json!([{ "kind": "Indestructible" }]),
     )
 }
-/// #46 Suppressive Aura, trimmed: enemy units get -4 max health (§10.4 layer 5).
+/// #46 Suppressive Aura, trimmed: enemy units -4 max health (§10.4 layer 5).
 fn suppressor() -> CardDef {
     unit_def_of("suppressor", 908, 1, 5, json!([]))
 }
-/// What a Death trigger summons; a plain unit, so R11's token test stays about the token.
+/// A Death's summon, plain so R11's token test stays about the token.
 fn spawn() -> CardDef {
     unit_def_of("spawn", 909, 1, 1, json!([]))
 }
-/// #12 Big Felinor, trimmed: one effect, nine damage to every unit on the board.
+/// #12 Big Felinor, trimmed: one effect, 9 damage to every unit.
 fn mass_smite() -> CardDef {
     spell_def_of("mass-smite", 910)
 }
@@ -184,7 +183,7 @@ fn field_spell() -> CardDef {
         ..spell_def_of("field-spell", 911)
     }
 }
-/// #98: an Indestructible Field Spell, which R46 says simply stays when marked.
+/// #98: an Indestructible Field Spell, which stays when marked (R46).
 fn warded_field_spell() -> CardDef {
     let face: CardFace = json_as(json!({
         "keywords": [{ "kind": "Indestructible" }],
@@ -197,11 +196,11 @@ fn warded_field_spell() -> CardDef {
         ..spell_def_of("warded-field-spell", 912)
     }
 }
-/// #22 Carnivorous Cube, trimmed: its Death trigger reads what it remembered while on the field.
+/// #22 Carnivorous Cube, trimmed: its Death reads its field memory.
 fn rememberer() -> CardDef {
     unit_def_of("rememberer", 913, 2, 2, json!([]))
 }
-/// A unit that replaces itself on death, so the state check can never come to rest (§4.5 step 5).
+/// Replaces itself on death, so the check never rests (§4.5 step 5).
 fn endless() -> CardDef {
     unit_def_of("endless", 914, 1, 1, json!([]))
 }
@@ -292,7 +291,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
                 ..Script::default()
             }),
         ),
-        // R78: the Death hook reads the meal this card remembered before it left the field.
+        // R78: the Death hook reads the meal remembered on the field.
         (
             rememberer().id,
             both(Script {
@@ -314,7 +313,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-/// A fresh game whose catalog and script registry also carry this file's fixtures.
+/// A fresh game whose catalog and registry hold this file's fixtures.
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -330,7 +329,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Enough damage to put a unit at 0 health, read through the layers (§10.4).
+/// Damage to put a unit at 0 health, read through the layers (§10.4).
 fn lethal_damage(state: &mut GameState, id: &str) {
     let unit = find_instance(state, id).unwrap_or_else(|| panic!("no instance {id}"));
     let max_health = unit_view(state, unit).max_health;
@@ -355,7 +354,7 @@ mod the_state_check_m2_t5 {
     #[test]
     fn r68_one_effect_kills_six_units_in_one_check_and_fires_six_death_triggers_active_side_first_then_lane_order()
      {
-        // Placed out of lane order on purpose: R68 orders by lane, not by creation.
+        // Out of lane order on purpose: R68 orders by lane, not creation.
         let placements = [
             (PlayerId::P1, 3),
             (PlayerId::P1, 1),
@@ -408,7 +407,7 @@ mod the_state_check_m2_t5 {
                 HookName::Cry,
                 HookOptions::default(),
             );
-            // §4.5: the whole effect lands first; nothing has died yet.
+            // §4.5: the whole effect lands first; nothing died yet.
             assert_eq!(events_of_type(&sink.events, GameEventType::Destroyed).len(), 0);
 
             state_check(&mut sink.sink(&mut state));
@@ -441,12 +440,12 @@ mod the_state_check_m2_t5 {
         state_check(&mut sink.sink(&mut state));
         let events = sink.events;
 
-        // Its own Death trigger summoned while lane 1 was reserved, so the spawn took lane 2 (R64).
+        // Its Death summoned while lane 1 was reserved: the spawn took lane 2 (R64).
         assert_eq!(
             card_at(&state, slot(PlayerId::P1, Row::Units, 2)).map(|c| c.def_id.clone()),
             Some(spawn().id)
         );
-        // And the unit itself came back to its own zone at 1 health without Reborn.
+        // And the unit returned to its zone at 1 health, without Reborn.
         assert_eq!(
             card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.id.clone()),
             Some(reborner.id.clone())
@@ -462,14 +461,14 @@ mod the_state_check_m2_t5 {
         assert_eq!(live(&state, &reborner.id).reborn_spent, Some(true));
         assert_eq!(state.reserved.len(), 0);
         assert_eq!(state.players.p1.graveyard.len(), 0);
-        // A Reborn unit only passes through the graveyard, so it reports no stay there (§4.5 step 4).
+        // A Reborn unit passes through the graveyard: no stay reported (§4.5 step 4).
         assert_eq!(events_of_type(&events, GameEventType::EnteredGraveyard).len(), 0);
         assert_eq!(
             instance_ids(&events, GameEventType::Destroyed),
             vec![reborner.id.clone()]
         );
 
-        // R8: the second death fires Death again, and this time the unit stays dead.
+        // R8: the second death fires Death again, and the unit stays dead.
         live_mut(&mut state, &reborner.id).damage += 1;
         let mut again = Bench::new(&state);
         state_check(&mut again.sink(&mut state));
@@ -480,7 +479,7 @@ mod the_state_check_m2_t5 {
             vec![reborner.id.clone()]
         );
         assert_eq!(state.counters.destroyed, 2);
-        // Nothing reserved the zone this time, so the second spawn took the leftmost free lane 1.
+        // Nothing reserved the zone: the second spawn took free lane 1.
         assert_eq!(
             card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.def_id.clone()),
             Some(spawn().id)
@@ -516,8 +515,8 @@ mod the_state_check_m2_t5 {
         state_check(&mut sink.sink(&mut state));
         let events = sink.events;
 
-        // The locker's Death trigger fired after the Reborn unit was collected, so the zone it had
-        // reserved is Locked by the time step 4 puts it back — and the body stands there anyway.
+        // The locker's Death fired after the Reborn unit's collection, Locking its reserved zone before step
+        // 4 returns it; it stands there anyway.
         assert!(is_locked(&state, slot(PlayerId::P1, Row::Units, 1)));
         assert_eq!(
             card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.id.clone()),
@@ -542,7 +541,7 @@ mod the_state_check_m2_t5 {
             json!({}),
         );
         live_mut(&mut state, &warded.id).position = Some(Position::Def);
-        // R347: its printed Taunt, and Defense Position's, give way to its Indestructible.
+        // R347: its printed and Defense Position's Taunt yield to Indestructible.
         assert!(!unit_has(&state, &live(&state, &warded.id), KeywordKind::Taunt));
 
         live_mut(&mut state, &warded.id).marked_destroyed = Some(true);
@@ -569,8 +568,7 @@ mod the_state_check_m2_t5 {
         assert_eq!(state.counters.destroyed, 0);
         assert_eq!(state.players.p1.graveyard.len(), 0);
 
-        // R347 before and after: an Indestructible unit has no Taunt on any turn, so nothing is lost
-        // and no `keywordGranted … lost` is reported (R46).
+        // R347 throughout: an Indestructible unit never has Taunt, so no `keywordGranted … lost` (R46).
         assert!(events_of_type(&events, GameEventType::KeywordGranted).is_empty());
         state.turn = 4;
         assert!(!unit_has(&state, &live(&state, &warded.id), KeywordKind::Taunt));
@@ -588,8 +586,8 @@ mod the_state_check_m2_t5 {
             slot(PlayerId::P1, Row::Units, 1),
             json!({}),
         );
-        // A -4 max health debuff taken before it became Indestructible: an Indestructible Unit is
-        // Immutable (R4353000), so no other card's debuff or aura reaches it now (R5113000).
+        // A -4 max health debuff from before Indestructible: Indestructible is Immutable (R4353000), so no
+        // other debuff or aura reaches it now (R5113000).
         live_mut(&mut state, &dying.id).buffs.health = -4;
         let survivor = put(
             &mut state,
@@ -597,7 +595,7 @@ mod the_state_check_m2_t5 {
             slot(PlayerId::P2, Row::Units, 1),
             json!({}),
         );
-        // Damage taken before it became Indestructible: health is negative, max health is not.
+        // Damage from before Indestructible: health negative, max health not.
         live_mut(&mut state, &survivor.id).damage = 10;
 
         assert_eq!(unit_view(&state, &live(&state, &dying.id)).max_health, 0);
@@ -615,7 +613,7 @@ mod the_state_check_m2_t5 {
         );
         assert_eq!(state.counters.destroyed, 1);
         assert_eq!(ids(&state.players.p1.graveyard), vec![dying.id.clone()]);
-        // No destroy effect was involved, so Death fires like any other death.
+        // No destroy effect, so Death fires as for any death.
         assert_eq!(hero_pings(&events), vec![Some(dying.id.clone())]);
         let targets: Vec<String> = events_of_type(&events, GameEventType::Damage)
             .iter()
@@ -699,10 +697,10 @@ mod the_state_check_m2_t5 {
             .position(|kind| *kind == GameEventType::Destroyed)
             .map_or(-1, |index| index as i64);
 
-        // Both hits of the one effect land before anything is collected.
+        // Both hits of the effect land before any collection.
         assert_eq!(hits.len(), 2);
         assert!(first_destroyed > hits.iter().copied().max().unwrap_or(i64::MIN));
-        // And both Death triggers fire after the collection, not between the hits.
+        // And both Deaths fire after the collection, not between hits.
         let pings: Vec<i64> = result
             .events
             .iter()
@@ -767,7 +765,7 @@ mod the_state_check_m2_t5 {
             AttackHealth { attack: 0, health: 0 }
         );
         assert_eq!(live(&state, &crier.id).position, Some(Position::Atk));
-        // The Cry would have hit the enemy hero for 5; a Reborn return never fires it (R1, §4.5).
+        // The Cry would hit the enemy hero for 5; Reborn never fires it (R1, §4.5).
         assert_eq!(state.players.p2.hero.health, enemy_hero);
         assert_eq!(events_of_type(&events, GameEventType::Damage).len(), 0);
         assert_eq!(
@@ -974,7 +972,7 @@ mod the_state_check_m2_t5 {
         state_check(&mut sink.sink(&mut state));
         let events = sink.events;
 
-        // R78 wipes the instance's memory on the way out, so the hook must read the snapshot.
+        // R78 wipes the instance's memory on leaving: the hook reads the snapshot.
         assert!(live(&state, &eater.id).memory.is_empty());
         assert_eq!(ids(&state.players.p1.graveyard), vec![eater.id.clone()]);
         let summoned: Vec<String> = events_of_type(&events, GameEventType::Summoned)
@@ -1080,7 +1078,7 @@ mod what_a_death_reports_r89_m3 {
                     "defId": spawn().id,
                     "owner": "p2",
                     "controller": "p2",
-                    // R89: the stats the layers computed at the moment it died, not the printed 1/1.
+                    // R89: the layers' stats at death, not the printed 1/1.
                     "attack": 4,
                     "maxHealth": 5,
                     "killerId": killer.id,
@@ -1088,7 +1086,7 @@ mod what_a_death_reports_r89_m3 {
             ])
         );
 
-        // R78 has wiped the instance by now, which is why the event has to carry it.
+        // R78 has wiped the instance, so the event must carry it.
         assert_eq!(
             live(&state, &victim.id).buffs,
             AttackHealth { attack: 0, health: 0 }
@@ -1106,7 +1104,7 @@ mod what_a_death_reports_r89_m3 {
             slot(PlayerId::P1, Row::Units, 1),
             json!({}),
         );
-        // destroyed by an effect, not by a unit's damage
+        // destroyed by an effect, not unit damage
         live_mut(&mut state, &victim.id).marked_destroyed = Some(true);
 
         let mut sink = Bench::new(&state);
@@ -1139,9 +1137,8 @@ mod the_pass_cap_s4_5_step_5 {
         let mut state = game("never-settles");
         state.active = PlayerId::P1;
 
-        // A unit whose Death summons another of the same kind, each arriving already dead: §4.5 step 5
-        // would repeat for ever, so the loop cap is what stops it (R3925000), well before the pass cap
-        // that stays behind it as an assertion (STATE_CHECK_PASS_CAP).
+        // A unit whose Death summons another, each arriving dead: §4.5 step 5 would loop forever, so the loop
+        // cap stops it (R3925000), well before the pass cap asserted behind it (STATE_CHECK_PASS_CAP).
         let mut catalog = registered_catalog().clone();
         catalog.insert(endless().id, endless());
         register_catalog(catalog);
@@ -1181,7 +1178,7 @@ mod the_pass_cap_s4_5_step_5 {
             .collect();
         assert_eq!(capped, vec![&GameEvent::LoopCapped { player: PlayerId::P1 }]);
         assert!(sink.events.len() >= RESOLUTION_EVENT_CAP);
-        // The capped check collected the last body without its Death: no unit at 0/0 stands.
+        // The capped check collected the last body without its Death: no 0/0 stands.
         assert!(
             units_on_field_of(&state, PlayerId::P1)
                 .iter()

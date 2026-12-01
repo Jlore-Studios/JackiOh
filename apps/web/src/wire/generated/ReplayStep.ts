@@ -6,7 +6,7 @@ import type { PlayerView } from "./PlayerView";
  */
 export type ReplayStep = { 
 /**
- * The step's index: 0 after `begin_game`, k after the k-th accepted action.
+ * 0 after `begin_game`, k after the k-th accepted action.
  */
 step: number, 
 /**

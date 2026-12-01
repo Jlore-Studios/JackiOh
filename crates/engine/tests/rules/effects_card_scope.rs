@@ -1,7 +1,6 @@
-//! Card scopes (docs/classic-sets.md B3.3, B3.4, B5 E38, E39): the cards a verb reaches on the field,
-//! in hands and in decks, in R242's order — public cards, then the owner's hidden ones, then the
-//! decks' — with its filters, and every card of a hidden pile kept for a verb that must cue the whole
-//! pile (R440); and who may read a card where it sits (R97, R177).
+//! Card scopes (B3.3, B3.4, B5 E38, E39): the cards a verb reaches on the field, in hands and decks, in
+//! R242's order (public, the owner's hidden, decks), with filters; a hidden pile kept whole for a verb cueing
+//! it (R440); who may read a card where it sits (R97, R177).
 
 use jackioh_engine::effects::{
     CardScope, CardScopeOptions, buff_all_units, cards_in_card_scope, readers_of, switch_all_positions,
@@ -156,7 +155,7 @@ mod card_scopes_r242_r440 {
             (matching, whole)
         });
         assert_eq!(matching, vec![spell.clone()]);
-        // The public field unit is left out; the face-down trap and the hand unit are kept, unmatched.
+        // The public field unit is out; the face-down trap and hand unit are kept, unmatched.
         assert_eq!(
             whole,
             vec![(trap.id.clone(), false), (unit, false), (spell, true)]
@@ -276,7 +275,7 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
             .push(Keyword::ImmuneToSpells);
     }
 
-    /// A Spell resolving for P1, the source of every walk below that is a Spell's.
+    /// A Spell resolving for P1, the source of every walk below.
     fn spell(state: &mut GameState) -> CardInstance {
         new_instance(state, &echo_bolt.id, P1, Zone::Resolving { player: P1 })
     }
@@ -338,8 +337,7 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
 
     #[test]
     fn r4453000_a_hidden_card_stays_in_a_whole_pile_walk() {
-        // R440: the check marks a card unmatched rather than dropping it, so a face-down card the Spell
-        // may not affect is still cued with its pile.
+        // R440: a face-down card the Spell may not affect is unmatched, not dropped: cued with its pile.
         let mut state = game(P1);
         let warded = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
         let trap = put(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1), json!({}));
@@ -394,7 +392,7 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
         let body = put(&mut state, &plain.id, slot(P1, Row::Units, 3), json!({}));
         buff_both(&mut state, body);
         assert_eq!(buffs_of(&state, &warded), (-2, -2), "a Unit's reaches it");
-        // `is_spell_source` is a type test, so a Field Trap stands in for every source that is no Spell.
+        // `is_spell_source` is a type test: a Field Trap stands in for every non-Spell source.
         let field = put(&mut state, &tesla.id, slot(P1, Row::Backrow, 2), json!({}));
         find_instance_mut(&mut state, &field.id)
             .expect("the field trap")

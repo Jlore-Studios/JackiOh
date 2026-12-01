@@ -1,15 +1,10 @@
-//! Writes `apps/web/src/wire/engineConfig.ts`, the engine constants the web client imports as
-//! `@jackioh/engine/config` (docs/v0.3.0/SURFACE.md §5.1): the values and types that a file under
-//! `apps/web/src` imports from it (SURFACE's twelve, plus `LIBRARY_CAP`, which a web test
-//! imports, R768's two replay constants, R1382's `TRIBAL_TAGS`, Duos co-op's six, #936 S1, R1563006's
-//! sequence clock, #1843's vote tally, R2652001's coin faces, the sets that ship (`SHIPPED_SETS`, read
-//! from the set table, R3114000), and others), generated from
-//! `crates/engine/src/config.rs` so the client never restates a rules number (CLAUDE.md rule 9).
-//! `cargo test -p jackioh-engine --test export_config` writes it; the file is committed, and CI runs
-//! this test and fails on a diff, as it does for the ts-rs types under `wire/generated/` (V20).
-//! Each constant is one line, `export const NAME<: type> = <JSON value>;`, sorted by name. The type
-//! annotation, from the generated ts-rs files, keeps the client's code typechecking against the shapes
-//! it expects (`DIFFICULTIES` is `readonly Difficulty[]`, not `string[]`).
+//! Writes `apps/web/src/wire/engineConfig.ts`, the engine constants the web imports as
+//! `@jackioh/engine/config` (docs/v0.3.0/SURFACE.md §5.1): SURFACE's twelve, `LIBRARY_CAP`, R768, R1382's
+//! `TRIBAL_TAGS`, Duos co-op's six, #936 S1, R1563006, #1843, R2652001, `SHIPPED_SETS` (R3114000) and others,
+//! generated from `crates/engine/src/config.rs` so the client never restates a rules number (CLAUDE.md rule
+//! 9). CI fails on a diff, as for `wire/generated/` (V20).
+//! Each constant is one line, `export const NAME<: type> = <JSON value>;`, sorted by name; the ts-rs type
+//! annotation keeps the client typechecking (`DIFFICULTIES` is `readonly Difficulty[]`).
 #![expect(
     clippy::disallowed_methods,
     reason = "a generator, not the rules: it writes the client's constants file, as build.rs writes the registry"
@@ -124,8 +119,7 @@ fn engine_config_ts() -> String {
         constant("DUOS_POOL_HEALTH_HARD", None, &DUOS_POOL_HEALTH_HARD),
         // R1705003: the deck size a game made before #1705 holds to, which a saved draft may still have.
         constant("EARLIER_DECK_SIZE", None, &EARLIER_DECK_SIZE),
-        // R1341, R643: the emote hand's size and voice lines and the rate limit, which the web's
-        // emote menu and gate read.
+        // R1341, R643: the emote hand's size, voice lines and rate limit, read by the web's emote menu.
         constant("EMOTE_COOLDOWN_MS", None, &EMOTE_COOLDOWN_MS),
         constant("EMOTE_HAND_SIZE", None, &EMOTE_HAND_SIZE),
         constant("EMOTE_HAND_VOICE", None, &EMOTE_HAND_VOICE),
@@ -146,14 +140,12 @@ fn engine_config_ts() -> String {
         ),
         constant("MAX_COPIES", None, &MAX_COPIES),
         constant("MAX_MANA", None, &MAX_MANA),
-        // R2739000: the most options a `mode`, `reward` or `answer` prompt has and is still drawn as
-        // cards, which the client's card picker reads.
+        // R2739000: the most options a `mode`, `reward` or `answer` prompt has and is still drawn as cards.
         constant("PROMPT_CARD_OPTION_LIMIT", None, &PROMPT_CARD_OPTION_LIMIT),
         constant("RANDOM_ATTACK_TARGET", None, RANDOM_ATTACK_TARGET),
         constant("REPLAY_CHECKPOINT_EVERY", None, &REPLAY_CHECKPOINT_EVERY),
         constant("REPLAY_PAGE_STEPS", None, &REPLAY_PAGE_STEPS),
-        // R2652001: the faces a reported coin shows for heads and tails, which the roll panel and the
-        // log read.
+        // R2652001: the faces a reported coin shows for heads and tails, read by the roll panel and the log.
         constant("ROLL_HEADS", None, &ROLL_HEADS),
         constant("ROLL_TAILS", None, &ROLL_TAILS),
         // R674, R1857001, R5497000: the cards only a rule makes, which the deck builder's pool leaves out.
@@ -164,16 +156,14 @@ fn engine_config_ts() -> String {
         constant("SANDBOX_DRAW_MAX", None, &SANDBOX_DRAW_MAX),
         constant("SANDBOX_HERO_HEALTH_MAX", None, &SANDBOX_HERO_HEALTH_MAX),
         constant("SANDBOX_MANA_MAX", None, &SANDBOX_MANA_MAX),
-        // R1420, R3114000: the sets that ship, in catalog order, which the client reads rather than
-        // restating the set table. Never empty (Core ships), and typed so, so `SHIPPED_SETS[0]` is a
-        // `SetName`, never `undefined`.
+        // R1420, R3114000: the sets that ship, in catalog order; never empty (Core ships), so
+        // `SHIPPED_SETS[0]` is a `SetName`.
         constant(
             "SHIPPED_SETS",
             Some("readonly [SetName, ...SetName[]]"),
             &SHIPPED_SETS,
         ),
-        // R1852004, R3333000: the names a Starship launches under, each of which its art gives a hull
-        // design of its own; a web test holds the designs to them.
+        // R1852004, R3333000: the names a Starship launches under, each given a hull design by its art.
         constant(
             "STARSHIP_NAMES",
             Some("readonly (readonly [string, Tag | null])[]"),

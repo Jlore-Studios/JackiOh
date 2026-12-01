@@ -1,7 +1,6 @@
-//! ME-EMOTE (docs/meditative-set.md M5, MD-D29): emotes as engine actions (R1127).
-//!
-//! An emote is an `Emote` action with an `emoted` event, legal for either seat on either turn only while
-//! the other seat controls an acting card that hears it: never with a prompt or a mulligan open.
+//! ME-EMOTE (docs/meditative-set.md M5, MD-D29): emotes as engine actions (R1127): `Emote` and its `emoted`
+//! event, legal for either seat on any turn while the other controls an acting card hearing it, never with a
+//! prompt or mulligan open.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -20,7 +19,7 @@ fn emote_action(player: PlayerId, nonce: &str) -> Action {
     )
 }
 
-/// P1's main phase with no judge yet.
+/// P1's main phase, no judge yet.
 fn main_phase(seed: &str) -> GameState {
     let mut state = combat_judge_game(seed, None);
     state.turn = 4;
@@ -29,7 +28,7 @@ fn main_phase(seed: &str) -> GameState {
     state
 }
 
-/// P1's main phase with the hearing judge on `judge_side`'s backrow, so the other seat is heard.
+/// P1's main phase, the judge on `judge_side`'s backrow hearing the other seat.
 fn heard_against(seed: &str, judge_side: PlayerId) -> GameState {
     let mut state = main_phase(seed);
     put(
@@ -53,10 +52,10 @@ fn listed(state: &GameState, player: PlayerId) -> Vec<EmoteId> {
 
 #[test]
 fn r1127_legal_either_seat_only_while_heard() {
-    // Each seat in turn is the judge's opponent: P2 off its turn, P1 on its own.
+    // Each seat faces the judge in turn: P2 off-turn, P1 on.
     for (judge_side, emoter) in [(P1, P2), (P2, P1)] {
         let mut state = heard_against("r1127-heard", judge_side);
-        // No automatic turn end can follow the emote here.
+        // No auto turn end after the emote.
         state.players[P1].auto_end_turn = Some(false);
         assert_eq!(
             listed(&state, emoter),
@@ -73,7 +72,7 @@ fn r1127_legal_either_seat_only_while_heard() {
             }]
         );
 
-        // The judge's own controller is not its opponent: its emotes stay R643's relay.
+        // The judge's controller is not its opponent: its emotes stay R643's relay.
         assert!(
             listed(&state, judge_side).is_empty(),
             "seat {judge_side} lists no emote to its own judge"
@@ -86,7 +85,7 @@ fn r1127_legal_either_seat_only_while_heard() {
 
 #[test]
 fn r1127_refused_unheard_in_prompt_or_mulligan() {
-    // Unheard: refused, and no seat lists one.
+    // Unheard: refused, listed by no seat.
     let state = main_phase("r1127-unheard");
     for player in [P1, P2] {
         assert!(
@@ -98,8 +97,7 @@ fn r1127_refused_unheard_in_prompt_or_mulligan() {
         assert!(out.events.is_empty());
     }
 
-    // Heard, but a prompt is open: refused, unlisted, as every action but the prompt's own answer
-    // and the game's ending ones is (BUILD M1-T3).
+    // Heard, a prompt open: refused and unlisted, like all but its answer and the endings (BUILD M1-T3).
     let mut state = heard_against("r1127-prompt", P1);
     state.pending = Some(json_as(json!({
         "id": "q1",
@@ -118,7 +116,7 @@ fn r1127_refused_unheard_in_prompt_or_mulligan() {
     let out = jackioh_engine::reduce::reduce(&state, &emote_action(P2, "n1"));
     assert_eq!(out.error.as_deref(), Some("a prompt is open: answer it first"));
 
-    // Heard, but the mulligans are open: refused, unlisted, the same way.
+    // Heard, mulligans open: refused and unlisted too.
     let mut state = heard_against("r1127-mulligan", P1);
     state.phase = Phase::Mulligan;
     let seat = json!({
@@ -148,12 +146,12 @@ fn r1127_refused_unheard_in_prompt_or_mulligan() {
 
 #[test]
 fn r1127_policy_never_emotes_auto_end_ignores() {
-    // Legal, yet the random policy never picks the emote.
+    // Legal, yet never the random policy's pick.
     assert!(
         jackioh_engine::subsystems::ai_policy::AI_SKIPPED_ACTIONS.contains(&ActionType::Emote),
         "the random policy skips emotes"
     );
-    // An auto-end due is not held up by the emote: it resolves and the turn still ends by itself.
+    // No hold on a due auto-end.
     let mut state = heard_against("r1127-policy", P2);
     state.players[P1].hand.clear();
     state.players[P1].mana.current = 0;
@@ -173,13 +171,13 @@ fn r1127_policy_never_emotes_auto_end_ignores() {
 
 #[test]
 fn r1127_view_emotes_heard_only_true() {
-    // P1's judge hears P2: P2's view says so, P1's says nothing.
+    // P1's judge hears P2: P2's view says so, P1's nothing.
     let state = heard_against("r1127-view", P1);
     let view = serde_json::to_value(view_for(&state, P2)).expect("serializes");
     assert_eq!(view["emotesHeard"], serde_json::json!(true));
     let view = serde_json::to_value(view_for(&state, P1)).expect("serializes");
     assert!(view.get("emotesHeard").is_none());
-    // No judge: neither view carries the field.
+    // No judge: neither view has the field.
     let state = main_phase("r1127-view-off");
     for player in [P1, P2] {
         let view = serde_json::to_value(view_for(&state, player)).expect("serializes");

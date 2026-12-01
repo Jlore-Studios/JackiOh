@@ -1,5 +1,5 @@
-//! Playing cards from the graveyard (docs/classic-sets.md B5 E11; R454): the permissions, §10.5
-//! taking the card out of the graveyard, R65's prices and the Plague Counter payment.
+//! Playing from the graveyard (docs/classic-sets.md B5 E11; R454): permissions, §10.5 taking the card out,
+//! R65's prices and Plague Counter payment.
 
 use jackioh_engine::mana::effective_cost;
 use jackioh_engine::modifiers::add_modifier;
@@ -32,12 +32,12 @@ fn view_events_of(state: &GameState, viewer: PlayerId, kind: GameEventType) -> V
     events_json(&view_for(state, viewer).events, kind)
 }
 
-/// A refusal's text (`""` when the action was not refused, which no pattern matches).
+/// A refusal's text (`""` if none, which no pattern matches).
 fn refusal(result: &ReduceResult) -> String {
     result.error.clone().unwrap_or_default()
 }
 
-/// The refusal `no card .* in <player>'s hand`: the one pattern here that is not a literal.
+/// The refusal `no card .* in <player>'s hand`, the only non-literal pattern.
 fn no_card_in_hand(text: &str, player: &str) -> bool {
     let head = "no card ";
     let tail = format!(" in {player}'s hand");
@@ -160,7 +160,7 @@ mod r454_e11_play_from_the_graveyard {
             "p1"
         ));
 
-        // p2's own Second Wind would let p2 — on p2's turn, not p1's.
+        // p2's own Second Wind would serve p2, on p2's turn only.
         put(
             &mut state,
             &second_wind().id,
@@ -182,7 +182,7 @@ mod r454_e11_play_from_the_graveyard {
         );
         let spell = in_graveyard(&mut state, &three_spell().id, PlayerId::P1);
         state.players.p1.mana.current = 2;
-        // (3) is more than 2 mana: not offered.
+        // (3) is over 2 mana: not offered.
         assert_eq!(plays_json(&state, &spell.id, PlayerId::P1), Vec::<Value>::new());
 
         add_modifier_to(
@@ -209,7 +209,7 @@ mod r454_e11_play_from_the_graveyard {
                 .any(|modifier| matches!(modifier.kind, ModifierKind::CostDiscount { .. }))
         );
 
-        // An aura's surcharge prices it too (Classic #77's shape: Spells cost (1) more).
+        // An aura's surcharge prices it (Classic #77: Spells cost (1) more).
         let mut taxed = pb_playing("r454-aura");
         put(
             &mut taxed,
@@ -287,7 +287,7 @@ mod r454_e11_play_from_the_graveyard {
         );
         assert_eq!(plays_json(&state, &one.id, PlayerId::P1).len(), 1);
 
-        // A discount that takes the (1) Spell to (0) takes it below the floor: the price as it would be paid.
+        // A discount to (0) is under the floor: the price as paid.
         let turn = state.turn;
         add_modifier_to(
             &mut state,
@@ -317,7 +317,7 @@ mod r454_e11_play_from_the_graveyard {
         state.players.p1.mana.current = 1;
 
         assert_eq!(plays_json(&state, &spell.id, PlayerId::P1), Vec::<Value>::new());
-        // 1 token + 1 mana, or 2 tokens; never mana alone under this permission.
+        // 1 token + 1 mana, or 2 tokens; never mana alone.
         let payments: Vec<Value> = plays_json(&state, &body.id, PlayerId::P1)
             .into_iter()
             .filter(|play| play["zone"]["lane"] == json!(1))
@@ -365,7 +365,7 @@ mod r454_e11_play_from_the_graveyard {
         );
         assert_eq!(result.error, None);
         let after = &result.state;
-        // The price was the whole (2): one token and one mana.
+        // The whole (2): one token, one mana.
         assert_eq!(
             only(&events_json(&result.events, GameEventType::CardPlayed))["costPaid"],
             json!(2)
@@ -465,8 +465,8 @@ mod r454_e11_play_from_the_graveyard {
         let theirs = view_for(&result.state, PlayerId::P2);
         let zone = serde_json::to_value(&theirs.opponent.backrow[3]).expect("a backrow view serializes");
         assert!(matches_object(&zone, &json!({ "faceDown": true })));
-        // The raw event names the card and the id it had; p2's copy is the face-down redaction (R97,
-        // R227) with the pile it came from, which the public graveyard already showed.
+        // The raw event names the card and id; p2's copy is the face-down redaction (R97, R227) with its
+        // public source pile.
         assert_eq!(
             only(&events_json(&result.events, GameEventType::CardPlayed))["formerId"],
             json!(trap.id)
@@ -496,8 +496,7 @@ mod r454_e11_play_from_the_graveyard {
             Default::default(),
         );
         let titan_card = in_graveyard(&mut state, &titan().id, PlayerId::P1);
-        // A body whose Death exiles its owner's graveyard: the Tribute paid at step 2 takes the Titan
-        // out of the graveyard before step 4 can.
+        // A body whose Death exiles its graveyard: the step-2 Tribute takes the Titan out before step 4 can.
         let exiler = put(
             &mut state,
             "fx-1",
@@ -597,8 +596,7 @@ mod r454_e11_play_from_the_graveyard {
         let pending = paused.pending.as_ref();
         assert_eq!(pending.map(|open| open.kind), Some(PromptKind::Discover));
         assert_eq!(pending.map(|open| open.player_id), Some(PlayerId::P1));
-        // The other seat sees a prompt is open, never its options (§10.8), and how many it offers
-        // (R2739000).
+        // The other seat sees an open prompt and its option count (R2739000), not the options (§10.8).
         assert_eq!(
             serde_json::to_value(&view_for(&paused, PlayerId::P2).pending)
                 .expect("a pending view serializes"),

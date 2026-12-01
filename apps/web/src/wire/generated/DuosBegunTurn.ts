@@ -2,6 +2,6 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * A turn a duel has begun that no round has taken yet (R1168001): its number and whose it is.
+ * A begun turn no round took (R1168001): number and owner.
  */
 export type DuosBegunTurn = { turn: number, player: PlayerId, };

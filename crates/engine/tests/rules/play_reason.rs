@@ -1,13 +1,11 @@
-//! R979000 (issue #979): a card in the viewer's own hand that cannot be played says why
-//! (`CardView.play_reason`, §10.8), as a unit that cannot attack says why (`UnitView.attackReason`,
-//! R849000). The view carries the first refusal in a fixed order — ban, price, zone, Tribute,
-//! choices — in the engine's own words, each read off the function `legal_actions` and §10.5 step 1
-//! already call. The client reads the field and works nothing out (CLAUDE.md rule 7).
+//! R979000 (issue #979): an unplayable card in the viewer's own hand says why (`CardView.play_reason`,
+//! §10.8), as a unit that cannot attack does (`UnitView.attackReason`, R849000): the first refusal in a fixed
+//! order (ban, price, zone, Tribute, choices), in the engine's words, read off what `legal_actions` and §10.5
+//! step 1 call. The client works nothing out (CLAUDE.md rule 7).
 //!
-//! Fixtures are prefixed `pr-` and indexed from 4700 so they cannot collide (BUILD §0). The ban,
-//! price, zone and Tribute cases reuse the play pipeline B fixtures (docs/classic-sets.md B5);
-//! the required-target case needs its own declaration (`required`, R703). R2975000 (issue #2975)
-//! ends the order with the choices' own costs, served by `pr-pair` (4701) and pipeline A's Ghost.
+//! Fixtures are `pr-`, from 4700 (BUILD §0); the ban, price, zone and Tribute cases reuse pipeline B's
+//! (docs/classic-sets.md B5), the required-target case has its own (`required`, R703). R2975000 (issue #2975)
+//! ends the order with the choices' own costs: `pr-pair` (4701) and pipeline A's Ghost.
 
 use jackioh_engine::testkit::*;
 
@@ -94,8 +92,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     )])
 }
 
-/// Past the mulligans, in p1's main phase at 4 mana, with pipeline B and this file's fixtures
-/// registered.
+/// Past the mulligans, p1's main phase at 4 mana, pipeline B's and this file's fixtures registered.
 fn playing(seed: &str) -> GameState {
     let state = pb_playing(seed);
     let mut catalog = registered_catalog().clone();
@@ -225,7 +222,7 @@ mod r979000_an_unplayable_hand_card_says_why {
 
     #[test]
     fn r979000_the_first_refusal_in_the_order_is_said() {
-        // A banned card the purse cannot meet either says the ban, not its price.
+        // A banned card the purse cannot meet says the ban, not its price.
         let mut state = playing("r979000-order-ban");
         put(
             &mut state,
@@ -274,7 +271,7 @@ mod r979000_an_unplayable_hand_card_says_why {
         let three = hand_card(&mut state, &three_spell().id, PlayerId::P1);
         let cantrip = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
 
-        // A playable card says nothing, though the ban stops its neighbour.
+        // A playable card says nothing beside a banned neighbour.
         assert!(!has_no_plays(&state, PlayerId::P1, &cantrip.id));
         assert_eq!(reason_of(&state, PlayerId::P1, &cantrip.id), None);
         assert_eq!(
@@ -282,7 +279,7 @@ mod r979000_an_unplayable_hand_card_says_why {
             Some("you can't play (3)+ Cost cards now".to_string())
         );
 
-        // The opponent's hand is a count, with nothing on it (R97).
+        // The opponent's hand is a bare count (R97).
         assert_eq!(
             view_for(&state, PlayerId::P1).opponent.hand,
             HandView::Count {
@@ -290,11 +287,11 @@ mod r979000_an_unplayable_hand_card_says_why {
             }
         );
 
-        // The viewer's own hand on the other player's turn says nothing.
+        // Its own hand on the other player's turn says nothing.
         state.active = PlayerId::P2;
         assert_eq!(reason_of(&state, PlayerId::P1, &three.id), None);
 
-        // Post-game hands, revealed to both seats (R434), say nothing either.
+        // Post-game hands, revealed to both (R434), say nothing either.
         state.active = PlayerId::P1;
         state.result = Some(GameResult {
             winner: Winner::P1,
@@ -314,8 +311,8 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
     use super::*;
     use crate::rules::fixtures::play_pipeline_a::{PA, register_play_a};
 
-    /// p1 holds `def_id` and `others` cards beside it; `ghosts` enemy Ghosts (Classic #89's fixture,
-    /// 2 discards to target, R450) are the only units.
+    /// p1 holds `def_id` and `others` beside it; the only units are `ghosts` enemy Ghosts (Classic #89's, 2
+    /// discards to target, R450).
     fn ghosts_and(
         seed: &str,
         def_id: &str,
@@ -372,7 +369,7 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
 
     #[test]
     fn r979000_r2975000_one_ghost_too_few_cards_pay_for_is_no_legal_target() {
-        // R450: the Ghost is no legal target at all, so step 1 refuses the missing target, not the cost.
+        // R450: the Ghost is no legal target: step 1 refuses the missing target, not the cost.
         let (state, zap, _) = ghosts_and("r2975000-one", &needed().id, 1, 1);
         assert!(has_no_plays(&state, PlayerId::P1, &zap.id));
         assert_eq!(
@@ -397,7 +394,7 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
             play_reason_violations(&state, PlayerId::P1, &view, &legal),
             Vec::<String>::new()
         );
-        // `hidden` runs I13 beside I6 (a hand-built state may trip I6 on its own, so filter).
+        // `hidden` runs I13 beside I6 (a hand-built state may trip I6, so filter).
         let i13: Vec<String> = create_invariant_monitor(&state)
             .hidden(&state)
             .into_iter()

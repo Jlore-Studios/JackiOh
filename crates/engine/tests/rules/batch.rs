@@ -1,15 +1,14 @@
-// The Infinite Assault's Batch verbs (issue #4588), each through a fixture script
-// (`fixtures/batch.rs`) before a card uses it: "your Units have +N Attack" and "your Units have
-// <keyword>" this turn (R4588000), doubling a Unit's stats (R4588005) and a copy of the cheapest or
-// the highest-Attack Unit (R4588001).
+// The Infinite Assault's Batch verbs (#4588) via `fixtures/batch.rs`: "your Units have +N Attack" and "your
+// Units have <keyword>" this turn (R4588000), doubling a Unit's stats (R4588005), copying the cheapest or
+// highest-Attack Unit (R4588001).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::batch::*;
 
-/// `p1`'s turn, its main phase, each side's setup as given, with plain cards to draw, and no turn
-/// that ends by itself (R345), so each test ends every turn it means to.
+/// `p1`'s main phase, each side as given, plain cards to draw, no turn ending itself (R345): tests end their
+/// own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_batch();
     let mut p1 = p1;
@@ -52,12 +51,12 @@ mod r4588000_units_have_attack_and_keyword_this_turn {
         s.play(RALLY, json!({}));
         s.expect_stats(first.as_str(), json!({ "attack": 4 }));
         assert!(has_rush(&s, &first));
-        // A Unit that arrives later has them too.
+        // A later arrival has them too.
         s.play(UNIT, json!({ "zone": 2 }));
         let second = id_at(&s, P1, 2);
         s.expect_stats(second.as_str(), json!({ "attack": 4 }));
         assert!(has_rush(&s, &second));
-        // After the turn both are gone, and the modifier with them.
+        // After the turn both are gone, the modifier too.
         s.end_turn();
         s.expect_stats(first.as_str(), json!({ "attack": 2 }));
         assert!(!has_rush(&s, &first));
@@ -152,7 +151,7 @@ mod r4588001_cheapest_and_mightiest {
         assert_eq!(copies_of(&mighty, CHEAP), 1, "the cheapest is not");
     }
 
-    /// Which of the two tied Units the copy is made of, by def id.
+    /// The def id the copy is made of, of the two tied Units.
     fn copied_def(seed: &str) -> String {
         let mut s = board(
             seed,

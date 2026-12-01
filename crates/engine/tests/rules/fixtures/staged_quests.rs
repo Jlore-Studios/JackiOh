@@ -1,8 +1,5 @@
-//! Test-only cards for Stinkyscape's staged Quests (issue #1854, R1854000–R1854004): each is the shape
-//! of the set card that will use a primitive, written with the engine's own verbs through the prelude,
-//! so the engine never imports `crates/cards` for these.
-//!
-//! Ids are prefixed `sq-` and indexed from 18540, so they collide with no other fixture file's.
+//! Test-only cards for Stinkyscape's staged Quests (issue #1854, R1854000–R1854004) in set cards' shapes,
+//! through the prelude so the engine never imports `crates/cards`. Ids are `sq-`, indexed from 18540.
 
 #![expect(
     non_upper_case_globals,
@@ -12,7 +9,7 @@
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
-// The verbs as a card script names them, through the prelude (CLAUDE.md rule 5).
+// As a card script names them (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{
     ActivationDecl, ActivationUses, HearBackArgs, QuestGoal, QuestStage, QuestStageGoal, QuestStageReward,
     complete_quests, complete_this_quest, end_quest_line, hear_back, next_stage, open_stage,
@@ -54,11 +51,11 @@ fn spell(index: u32, name: &str, cost: i32) -> CardDef {
 
 // The quest cards
 
-/// Stinkyscape #7 The Greatest Heist's shape: three stages, each one goal and one reward.
+/// Stinkyscape #7 The Greatest Heist's shape: three stages, one goal and reward each.
 pub static heist: LazyLock<CardDef> =
     LazyLock::new(|| def(18540, "heist", "Field Spell", 1, json!(["Quest"]), None));
 
-/// The Greatest Heist's three stages, as S09 will write them (its rewards here are stand-ins).
+/// Its stages as S09 will write them, rewards stand-ins.
 pub static HEIST_STAGES: LazyLock<Vec<QuestStage>> = LazyLock::new(|| {
     json_as(json!([
         {
@@ -99,16 +96,16 @@ fn heist_script() -> Script {
     }
 }
 
-/// Stinkyscape #112 Job Application's shape: a resume sent in by its Activate, a wait to hear back,
-/// an Interview that draws one of three goals, and an Offer claimed or sent back to stage 1.
+/// Stinkyscape #112 Job Application's shape: send a resume, hear back, an Interview of one of three
+/// goals, and an Offer claimed or sent back to stage 1.
 pub static application: LazyLock<CardDef> =
     LazyLock::new(|| def(18541, "application", "Field Spell", 1, json!(["Quest"]), None));
 
-/// The turns a sent resume hears back in (the set's card evaluates the resume, S10).
+/// The turns a resume hears back in (S10's card evaluates it).
 pub const HEAR_BACK_TURNS: i32 = 2;
-/// The cost the fixture remembers for its resume, as S10's card will read it off the card sent in.
+/// The resume's cost, as S10's card will read it off the card sent in.
 pub const RESUME_COST: i32 = 2;
-/// Where the fixture remembers its resume's cost (`remember`), which the Interview's first goal reads.
+/// Where `remember` keeps it, for the Interview's first goal.
 pub const RESUME_KEY: &str = "resumeCost";
 pub const PROVE: &str = "prove";
 pub const BEHAVIORAL: &str = "behavioral";
@@ -144,12 +141,11 @@ pub static APPLICATION_STAGES: LazyLock<Vec<QuestStage>> = LazyLock::new(|| {
     ]))
 });
 
-/// The Activate abilities Job Application's fixture keeps: "Send in a resume" (stage 1), "Claim the
-/// offer" (stage 3) and "Apply again" (back to stage 1).
+/// Job Application's Activates: send (stage 1), claim (stage 3), reapply (back to stage 1).
 pub const SEND: &str = "send";
 pub const CLAIM: &str = "claim";
 pub const REAPPLY: &str = "reapply";
-/// A test's shortcut, no card's text: "Activate: open the Interview now".
+/// A test shortcut, no card's text: open the Interview now.
 pub const INTERVIEW: &str = "interview";
 
 fn ability(id: &str, run: Hook) -> ActivationDecl {
@@ -200,12 +196,11 @@ fn application_script() -> Script {
     }
 }
 
-/// A staged quest without the Quest tag: "complete the current stage on all your Quests" passes it by.
+/// A staged quest with no Quest tag, skipped by completing "all your Quests".
 pub static untagged_stages: LazyLock<CardDef> =
     LazyLock::new(|| def(18542, "untagged-stages", "Field Spell", 1, json!([]), None));
 
-/// The quest fixtures' tree (`quests::tree`, In Too Deep's shape) with the Quest tag In Too Deep has
-/// (R1837000), so Tylannt's completion reaches a tree's line too.
+/// `quests::tree` with In Too Deep's Quest tag (R1837000), for Tylannt to reach.
 pub static quest_tree: LazyLock<CardDef> = LazyLock::new(|| {
     let mut card = super::quests::tree();
     card.id = "sq-quest-tree".to_string();
@@ -214,8 +209,7 @@ pub static quest_tree: LazyLock<CardDef> = LazyLock::new(|| {
     card
 });
 
-/// A staged quest whose first reward hears back in 0 turns: "Stage 1: Activate (hear back in 0 turns).
-/// Stage 2: Activate."
+/// "Stage 1: Activate (hear back in 0 turns). Stage 2: Activate."
 pub static instant: LazyLock<CardDef> =
     LazyLock::new(|| def(18560, "instant", "Field Spell", 1, json!(["Quest"]), None));
 
@@ -245,10 +239,10 @@ fn instant_script() -> Script {
 
 // One staged quest per new goal
 
-/// A goal kind's name, as `QuestGoal`'s `kind` writes it.
+/// A goal kind, as `QuestGoal`'s `kind` writes it.
 pub type GoalKind = &'static str;
 
-/// Each new goal (R1854002, and `byEffect`, R1854001) with the numbers its card asks for.
+/// Each new goal (R1854002, and `byEffect`, R1854001) with its numbers.
 pub static GOALS: LazyLock<IndexMap<GoalKind, QuestGoal>> = LazyLock::new(|| {
     let goals: [(GoalKind, Value); 7] = [
         (
@@ -277,10 +271,10 @@ pub static GOALS: LazyLock<IndexMap<GoalKind, QuestGoal>> = LazyLock::new(|| {
         .collect()
 });
 
-/// The id of the one goal each goal card's one stage has.
+/// Each goal card's one goal's id.
 pub const ONLY_GOAL: &str = "goal";
 
-/// One Field Spell per new goal, tagged Quest: one stage, that goal, a reward that does nothing.
+/// A Quest Field Spell per new goal: one stage, that goal, a no-op reward.
 pub static GOAL_CARDS: LazyLock<IndexMap<GoalKind, CardDef>> = LazyLock::new(|| {
     GOALS
         .keys()
@@ -318,17 +312,17 @@ fn goal_stages(kind: GoalKind) -> Vec<QuestStage> {
 
 // Ending a line (R4331000)
 
-/// A one-stage quest, completed by an effect, whose reward gains 1 mana and ends the line: single-use.
+/// Single-use: one stage an effect completes, its reward 1 mana and the line's end.
 pub static spent: LazyLock<CardDef> =
     LazyLock::new(|| def(18569, "spent", "Field Spell", 1, json!(["Quest"]), None));
-/// The same, whose reward is an Aura (`hold_quest_aura`) before it ends the line.
+/// The same, its reward an Aura (`hold_quest_aura`) first.
 pub static lasting: LazyLock<CardDef> =
     LazyLock::new(|| def(18570, "lasting", "Field Spell", 1, json!(["Quest"]), None));
-/// Two stages, the first's reward opening the second and then ending the line: the line is not over.
+/// Two stages, the first's reward opening the second, then ending the line: not over.
 pub static unfinished: LazyLock<CardDef> =
     LazyLock::new(|| def(18571, "unfinished", "Field Spell", 1, json!(["Quest"]), None));
 
-/// The ending fixtures' mana reward, and the aura `lasting` holds.
+/// The ending mana reward, and `lasting`'s aura.
 pub const SPENT_MANA: i32 = 1;
 pub const LASTING_AURA: &str = "lasting";
 
@@ -378,8 +372,7 @@ pub static tylannt: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Tylannt's Radiant Cry, on a Spell: "Summon The Greatest Heist. Complete the current stage on all
-/// your Quests."
+/// Tylannt's Radiant Cry, on a Spell: it summons The Greatest Heist first.
 pub static radiant_tylannt: LazyLock<CardDef> = LazyLock::new(|| spell(18545, "radiant-tylannt", 0));
 
 // The goals' drivers
@@ -399,16 +392,16 @@ pub static smite: LazyLock<CardDef> = LazyLock::new(|| spell(18550, "smite", 0))
 pub static thief: LazyLock<CardDef> = LazyLock::new(|| spell(18551, "thief", 0));
 /// "Steal a random card from your opponent's hand" (`stolen`).
 pub static pickpocket: LazyLock<CardDef> = LazyLock::new(|| spell(18552, "pickpocket", 0));
-/// "Your opponent takes a random card from your hand" — a card the opponent receives.
+/// "Your opponent takes a random card from your hand".
 pub static charity: LazyLock<CardDef> = LazyLock::new(|| spell(18553, "charity", 0));
-/// "Deal 12 damage", and "Deal 11 damage", to a target.
+/// "Deal 12 damage" / "Deal 11 damage" to a target.
 pub static big_hit: LazyLock<CardDef> = LazyLock::new(|| spell(18554, "big-hit", 0));
 pub static near_hit: LazyLock<CardDef> = LazyLock::new(|| spell(18555, "near-hit", 0));
-/// "Bounce a permanent in a backrow" (either side), so a quest card leaves the field (R78).
+/// "Bounce a permanent in a backrow" (either side): a quest leaves the field (R78).
 pub static recall: LazyLock<CardDef> = LazyLock::new(|| spell(18568, "recall", 0));
 /// "Steal your enemy's mana crystals", on a Spell (R1854003).
 pub static heist_spell: LazyLock<CardDef> = LazyLock::new(|| spell(18556, "heist-spell", 0));
-/// Spells of no text at costs 0, 1 and 2, for "different costs".
+/// No-text Spells at costs 0, 1 and 2, for "different costs".
 pub static cost_zero: LazyLock<CardDef> = LazyLock::new(|| spell(18557, "cost-zero", 0));
 pub static cost_one: LazyLock<CardDef> = LazyLock::new(|| spell(18558, "cost-one", 1));
 pub static cost_two: LazyLock<CardDef> = LazyLock::new(|| spell(18559, "cost-two", 2));

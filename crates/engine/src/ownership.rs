@@ -1,15 +1,12 @@
-//! A card changing owner (docs/classic-sets.md B5 E2, E16): the second exception to "a card always
-//! goes to its owner's piles" (§3.2), beside R73's library swap. A card taken off the stack, out of a
-//! hand or out of a deck moves to the thief's hand and its owner becomes the thief, so its later piles,
-//! hand cap and burns are the thief's (§2.4). Two ways in, one `change_owner`: `take_into_hand` (E2's
-//! countered Spell, E16, Classic+ #12.3, and a Unit off the field, R1185003, M+ #24 Bob) and
-//! `draw_from_library_of` (Classic #58), §2.4's draw for the thief once the card has left the library.
+//! A card changing owner (docs/classic-sets.md B5 E2, E16): beside R73's library swap, the second exception
+//! to "a card goes to its owner's piles" (§3.2). A card taken off the stack, a hand or a deck becomes the
+//! thief's, with their hand, piles, cap and burns (§2.4), via `change_owner` from `take_into_hand` (E2's
+//! countered Spell, E16, Classic+ #12.3, a field Unit, R1185003, M+ #24 Bob) or `draw_from_library_of`
+//! (Classic #58, §2.4).
 //!
-//! Hidden information (R466): `stolen` names the card to whoever could read it where it was taken from
-//! and where it is now (`view_for::redact_event`), so the victim of a deck steal never learns which
-//! card left; and since the victim's own library list (R310) would give it away, the rest of that
-//! library turns unknown to its owner (R312's `hide_from_owner`): less than they could piece together,
-//! never more. Every write lands on the instance of the card's id in the state.
+//! Hidden information (R466): `stolen` names the card only to who could read it before and after
+//! (`view_for::redact_event`); a deck steal turns the rest of the library unknown to its owner, or their list
+//! (R310) would tell (R312's `hide_from_owner`).
 
 use serde::{Deserialize, Serialize};
 
@@ -21,7 +18,7 @@ use crate::state::{CardInstance, GameState, find_instance_mut};
 use crate::wire::{GameEvent, PLAYER_IDS, PlayerId, Zone, ZoneName};
 use crate::zones::live_or;
 
-/// The zone a `stolen` event names: every zone name but "gone".
+/// Every zone name but "gone".
 type StolenFrom = ZoneName;
 
 fn stolen_from(instance: &CardInstance) -> Option<StolenFrom> {
@@ -29,15 +26,14 @@ fn stolen_from(instance: &CardInstance) -> Option<StolenFrom> {
     if zone == ZoneName::Gone { None } else { Some(zone) }
 }
 
-/// E2, E16: `card` becomes `thief`'s, owner and controller, and `stolen` says so; the caller moves it.
-/// R311's record of what the old owner was shown goes; R466: a card taken out of the other player's
-/// library leaves the rest of it unknown to them. False, changing nothing, for a card that is gone.
+/// E2, E16: `card` becomes `thief`'s, with `stolen`; the caller moves it. R311's record goes; R466: a library
+/// steal hides the rest. False if gone.
 pub fn change_owner(sink: &mut EngineSink<'_>, card: &CardInstance, thief: PlayerId) -> bool {
     let card = live_or(sink.state, card);
     let Some(zone) = stolen_from(&card) else {
         return false;
     };
-    // R466: who could read the card where it lies, judged before anything about it changes.
+    // R466: judged before anything changes.
     let readable_from = readers_where_it_lies(sink.state, &card);
     let from = card.owner;
     let kept = crate::recursion_log::kept(sink.state);
@@ -60,16 +56,15 @@ pub fn change_owner(sink: &mut EngineSink<'_>, card: &CardInstance, thief: Playe
         zone,
         readable_from: Some(readable_from),
     });
-    // R1854002: a card taken from the other player is a steal for the thief's quests.
+    // R1854002: a steal for the thief's quests.
     if from != thief {
         crate::subsystems::quests::note_steal(sink, thief);
     }
     true
 }
 
-/// R466: the players who can read a card where it lies (§9.1, §10.8): a hand is its holder's, a library
-/// nobody's, a face-down backrow card its controller's (R33), and a face-up card, a graveyard, an exile
-/// pile and the resolving zone everyone's (a play is public, R98).
+/// R466: readers where a card lies (§9.1, §10.8): a hand its holder, a library nobody, face-down backrow its
+/// controller (R33), public places everyone (R98).
 pub(crate) fn readers_where_it_lies(state: &GameState, card: &CardInstance) -> Vec<PlayerId> {
     match card.zone {
         Zone::Hand { player } => vec![player],
@@ -79,8 +74,8 @@ pub(crate) fn readers_where_it_lies(state: &GameState, card: &CardInstance) -> V
     }
 }
 
-/// Where a card taken into a hand went: the hand, its new owner's graveyard from a full hand (§2.4, R4),
-/// or nowhere, a unit token taken off the field having ceased to exist (R11, R1185003).
+/// Hand, its new owner's graveyard from a full hand (§2.4, R4), or nowhere: a ceased unit token (R11,
+/// R1185003).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TakenTo {
     #[serde(rename = "hand")]
@@ -91,12 +86,8 @@ pub enum TakenTo {
     Vanished,
 }
 
-/// E2, E16: move `card` to `thief`'s hand as the thief's own card: `stolen` first, then the hand's
-/// `addedToHand` or `burned` (§2.4). Where it went, or `None` for a card that has ceased to exist.
-///
-/// R1185003: a card on the field leaves it as a Bounce takes it (R747, the thief's hand for the
-/// controller's): R78's reset, the pile beneath resuming (R13), the thief's hand cap. A unit token
-/// ceases to exist instead (R11).
+/// E2, E16: `stolen`, then `addedToHand` or `burned` (§2.4); `None` if it ceased. R1185003: off the field as
+/// a Bounce (R747): R78's reset, the pile beneath resuming (R13); a unit token ceases (R11).
 pub fn take_into_hand(sink: &mut EngineSink<'_>, card: &CardInstance, thief: PlayerId) -> Option<TakenTo> {
     if !change_owner(sink, card, thief) {
         return None;
@@ -111,30 +102,27 @@ pub fn take_into_hand(sink: &mut EngineSink<'_>, card: &CardInstance, thief: Pla
         );
         return Some(TakenTo::Vanished);
     }
-    // `draw::add_to_hand` burns a card entering a full hand (§2.4, R4), and its outcome names where
-    // it went.
+    // §2.4, R4: burns into a full hand.
     Some(match crate::draw::add_to_hand(sink, &mut card) {
         crate::draw::AddToHandOutcome::Hand => TakenTo::Hand,
         crate::draw::AddToHandOutcome::Burned => TakenTo::Burned,
     })
 }
 
-/// Which end of a library a draw from it takes: `library[0]` is the top (`effects/library.rs`).
+/// Which end a library draw takes (`library[0]` is the top, `effects/library.rs`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum LibraryEnd {
     #[serde(rename = "top")]
     Top,
-    /// TS's default (`end = "bottom"`).
     #[default]
     #[serde(rename = "bottom")]
     Bottom,
 }
 
-/// E16, E2: one draw of `drawer`'s from `from`'s library, its bottom card by default (Classic #58
-/// Common Resources): the card becomes the drawer's (`change_owner`), then §2.4's draw finishes it
-/// (`draw::complete_draw`: the draw counter, `drawn`, R58's cast on draw, R4's hand cap). An empty
-/// library gives nothing and deals no fatigue to anybody: `None`.
+/// E16, E2: `drawer` draws from `from`'s library, bottom by default (Classic #58 Common Resources):
+/// `change_owner`, then §2.4's `draw::complete_draw` (R58's cast on draw, R4's hand cap). Empty: `None`, no
+/// fatigue.
 pub fn draw_from_library_of(
     sink: &mut EngineSink<'_>,
     drawer: PlayerId,
@@ -145,7 +133,7 @@ pub fn draw_from_library_of(
     if library.is_empty() {
         return None;
     }
-    // B5 E3, R457: it is the drawer's draw, so the drawer's draw limit stops it before any card moves.
+    // B5 E3, R457: the drawer's draw limit stops it first.
     if crate::draw::draw_blocked(sink, drawer) {
         return Some(DrawOutcome::Limited);
     }
@@ -158,8 +146,8 @@ pub fn draw_from_library_of(
     if crate::draw::draw_blocked(sink, drawer) {
         return Some(DrawOutcome::Limited);
     }
-    // The owner changes while the card still lies where it was taken from, so `stolen` names that pile;
-    // then it leaves the library, as `draw::draw_one` takes its card, before §2.4 finishes the draw.
+    // Owner first, so `stolen` names the library; then it leaves as `draw::draw_one` does, before §2.4
+    // finishes.
     change_owner(sink, &card, drawer);
     let library = &mut sink.state.players[from].library;
     let index = library.iter().position(|held| held.id == card.id)?;

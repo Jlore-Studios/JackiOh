@@ -107,7 +107,7 @@ const UNTOKENED_MOTION: Record<string, number> = {
   "game/deckbuilder/workshop.css": 2,
   "game/table.css": 27,
   "packs/pack-object.css": 9,
-  "packs/packs.css": 4,
+  "packs/packs.css": 2,
   "practice/practice.css": 42,
   "rank/rankCrest.css": 2,
   "routes/game-banner.css": 6,

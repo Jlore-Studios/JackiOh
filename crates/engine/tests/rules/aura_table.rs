@@ -1,7 +1,6 @@
-//! #892: `layers::AuraTable` asks each aura source's hook once a sweep, and a unit read through it is the
-//! unit `layers::unit_view` reads alone (§10.4 layer 5): the same sources in the same order (each side's
-//! acting units by lane, its carried Units, then its backrow by lane), Vanilla (§6.1, §6.3), Stack (§3.2,
-//! R13) and carried Units (R446) included. `legal_actions` and `view_for` each build one table.
+//! `layers::AuraTable` asks each aura source's hook once a sweep, reading a unit as `layers::unit_view` alone
+//! does (§10.4 layer 5): sources in order (acting units by lane, carried Units, backrow by lane), Vanilla
+//! (§6.1, §6.3), Stack (§3.2, R13), carried Units (R446). Built by `legal_actions` and `view_for`.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
@@ -13,7 +12,7 @@ use crate::rules::fixtures::combat::{big_dfender, plain, spikey_pillow, stacker,
 use crate::rules::fixtures::field::{FIELD_DEFS, FIELD_SCRIPTS, tower};
 use crate::rules::fixtures::harness::setup_catalog;
 
-// Local Field Spells, indexed from 9501 so they collide with no other file's catalog (BUILD §0).
+// Local Field Spells from 9501, clear of every catalog (BUILD §0).
 
 fn def(id: &str, index: u32) -> CardDef {
     json_as(json!({
@@ -35,7 +34,7 @@ const COUNTED: &str = "at-counted";
 const SET_TWO: &str = "at-set-two";
 const SET_FIVE: &str = "at-set-five";
 
-/// An aura giving every card on the field `mod_`, its hook counting each call in `calls`.
+/// Gives every field card `mod_`, counting hook calls.
 fn field_aura(mod_: StatMod, calls: Option<Arc<AtomicUsize>>) -> CardScripts {
     let script = Script {
         aura: Some(aura_hook(move |_args| {
@@ -55,7 +54,7 @@ fn field_aura(mod_: StatMod, calls: Option<Arc<AtomicUsize>>) -> CardScripts {
     }
 }
 
-/// p1's and p2's sides over the fixture catalog, the field fixtures and this file's three auras.
+/// Both sides over the fixtures and this file's auras.
 fn board(seed: &str, calls: &Arc<AtomicUsize>, p1: Value, p2: Value) -> Scenario {
     setup_catalog();
     let mut catalog = registered_catalog().clone();
@@ -128,9 +127,9 @@ fn a_table_reads_every_unit_as_a_single_read_does_across_sources_dormant_carried
         }),
         json!({ "field": [spikey_pillow.id, plain.id] }),
     );
-    // R446: the hand's plain body goes onto the Tower, a carried Unit that is a source and a target.
+    // R446: the plain body onto the Tower, a carried Unit: source and target.
     s.play(plain.id.as_str(), json!({ "zone": 2, "row": "backrow" }));
-    // §6.1, §6.3: the second counted aura is Vanilla'd, so it projects nothing.
+    // §6.1, §6.3: the second counted aura is Vanilla'd: no projection.
     let vanilla = s.backrow(P1, 3).expect("the second counted aura").id;
     s.card_mut(vanilla.as_str()).vanilla = true;
 
@@ -219,7 +218,7 @@ fn the_last_set_attack_in_aura_order_holds_through_a_table() {
     );
     let state = s.state();
     let table = AuraTable::new(state);
-    // p2's backrow lane 2 comes last in aura order: a reordered side or lane would leave a set-two holding.
+    // p2's backrow lane 2 is last in aura order: a reordered side or lane leaves set two holding.
     for player in [P1, P2] {
         let card = s.unit_at(player, 1);
         assert_eq!(
@@ -254,7 +253,7 @@ fn each_aura_hook_runs_once_per_table_legal_actions_and_view_for() {
     let state = s.state();
     let wall = s.unit_at(P2, 2).id;
 
-    // One counted source acts (the other is Vanilla'd), so each sweep below asks one hook.
+    // One counted source acts (the other Vanilla'd): one hook a sweep.
     calls.store(0, SeqCst);
     let table = AuraTable::new(state);
     assert_eq!(calls.load(SeqCst), 1, "building a table");

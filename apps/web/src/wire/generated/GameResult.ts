@@ -3,7 +3,6 @@ import type { GameOverReason } from "./GameOverReason";
 import type { Winner } from "./Winner";
 
 /**
- * `{ winner: PlayerId | "draw"; reason: GameOverReason }`: how a game ended (`GameState.result`,
- * `PlayerView.result`).
+ * How a game ended: its winner and reason.
  */
 export type GameResult = { winner: Winner, reason: GameOverReason, };

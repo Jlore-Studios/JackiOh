@@ -1,7 +1,6 @@
-//! Pick N different entries of a list (`do_random_entries`): N different entries (R60) drawn from
-//! the match rng as the effect resolves, resolved in the list's order and named to both players
-//! before they resolve (R436); N at or above the list's length does every entry with no rng draw.
-//! Meditative #49.1 YileGPT Prime (MD-C23, R1023) is its user.
+//! Pick N different entries of a list (`do_random_entries`, R60), drawn from the match rng on resolving,
+//! done in list order and named to both players first (R436); N >= the list's length does every entry
+//! with no draw. User: Meditative #49.1 YileGPT Prime (MD-C23, R1023).
 
 use jackioh_engine::effects::{DoRandomEntriesArgs, RandomEntry, do_random_entries};
 use jackioh_engine::testkit::PlayerId::P1;
@@ -19,7 +18,7 @@ fn five() -> Vec<RandomEntry> {
         .collect()
 }
 
-/// The labels the roll announced, in order.
+/// The roll's announced labels, in order.
 fn announced(events: &[GameEvent]) -> Vec<String> {
     events
         .iter()
@@ -31,7 +30,7 @@ fn announced(events: &[GameEvent]) -> Vec<String> {
         .collect()
 }
 
-/// The picked indices behind the `entry-<n>` notes, in note order.
+/// The picked indices behind the `entry-<n>` notes, in order.
 fn picked(state: &GameState) -> Vec<usize> {
     notes(state)
         .iter()
@@ -59,7 +58,7 @@ mod pick_n {
             assert!(sink.rng.cursor() > before);
             let got = picked(sink.state);
             assert_eq!(got.len(), 2);
-            // Different entries (R60), resolved in the list's order whatever order they drew in.
+            // Different (R60), in list order whatever the draw order.
             let mut sorted = got.clone();
             sorted.sort();
             sorted.dedup();
@@ -67,7 +66,7 @@ mod pick_n {
             assert_eq!(got, sorted);
             seen.push(got);
         }
-        // The draw varies: more than one pair comes up over 16 seeds.
+        // The draw varies across the 16 seeds.
         seen.sort();
         seen.dedup();
         assert!(seen.len() > 1, "{seen:?}");
@@ -84,7 +83,7 @@ mod pick_n {
             })],
             &mut make_context(&mut sink, None, by(P1)),
         );
-        // One announcement, naming the picked entries' printed clauses in the order they resolve.
+        // One announcement: the picks' printed clauses in resolve order.
         let rolls: Vec<Vec<String>> = sink
             .events
             .iter()
@@ -123,8 +122,8 @@ mod pick_n {
         }
     }
 
-    /// A sequence a test made, resumed through the seams handler below (R113): the same roll,
-    /// rebuilt, re-entered where the pause left it — the memo picks again, never the rng.
+    /// A test's sequence, resumed by the seams handler below (R113): the roll is rebuilt and re-entered
+    /// where it paused, the memo picking, never the rng.
     const ROLL_HOOK: &str = "testRoll";
 
     fn roll_entries() -> Vec<RandomEntry> {
@@ -181,12 +180,12 @@ mod pick_n {
             let mut ctx = make_context(&mut sink, None, by(P1));
             run_resumable_list(&mut ctx, &roll_plan(P1), vec![roll_effect()], None)
         };
-        // The second entry asked with the third still left: the walk parked behind the prompt.
+        // entry-1 asked with entry-2 left: parked behind the prompt.
         assert_eq!(status, ListStatus::Parked);
         assert_eq!(notes(&state), vec!["entry-0", "entry-1"]);
         assert!(state.pending.is_some());
         let resumed = answer(&round_trip(&state)).state;
-        // The same picks after the JSON round trip: entry-2 still resolves, nothing re-rolled.
+        // Same picks after the JSON round trip: entry-2 resolves, nothing re-rolled.
         assert_eq!(notes(&resumed), vec!["entry-0", "entry-1", "entry-2"]);
         assert!(resumed.work.is_empty());
         unregister_work_handler(ROLL_HOOK);

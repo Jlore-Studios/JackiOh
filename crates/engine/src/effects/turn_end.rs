@@ -1,15 +1,11 @@
-//! Ending a turn from an effect (docs/classic-sets.md B5 E10, R456): Classic+ #26 Tommy Tempo's "End
-//! your turn" and its Radiant "You may take one more action. Then your turn ends", and the AI card Rate
-//! Limit's "After it resolves, their turn ends".
+//! Ending a turn from an effect (B5 E10, R456): Classic+ #26 Tommy Tempo (and its Radiant's one more action)
+//! and the AI card Rate Limit.
 //!
-//! Neither verb ends anything by itself. Each puts a "your turn ends" rider on the player whose turn it
-//! is (`modifiers::cut_turn_short`, a `turnEnds` modifier that lasts this turn), and `reduce.rs` ends the
-//! turn once it is due: the rest of the effect list resolves, then everything the action set off (the
-//! §10.3 loop), and only then does the turn end, as if its player had pressed End turn — every
-//! end-of-turn step runs (§2.2, R62), after `turnCutShort`. "One more action" counts that player's
-//! main-phase actions (a play, an attack, a position switch, an activation) and ends the turn once the
-//! last one has resolved; ending the turn themselves uses it up. On the other player's turn there is no
-//! turn of that player's to end, and nothing happens.
+//! Neither ends anything itself: each puts a `turnEnds` rider on the active player
+//! (`modifiers::cut_turn_short`), and `reduce.rs` ends the turn once the effect list and the §10.3 loop
+//! resolve, as if End turn were pressed: every end-of-turn step runs (§2.2, R62), after `turnCutShort`. "One
+//! more action" counts main-phase actions and ends after the last resolves; ending the turn uses it up. On
+//! the other player's turn nothing happens.
 
 use serde::{Deserialize, Serialize};
 
@@ -18,7 +14,7 @@ use crate::script::Effect;
 
 use super::targets::{PlayerSpec, player_of};
 
-/// `endTurn`'s argument (TS default `{}`).
+/// `endTurn`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -27,9 +23,8 @@ pub struct EndTurnArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// B5 E10, R456: `player`'s turn ends as soon as what is resolving now has resolved. "self" (the
-/// default) is the controller's own turn (Tommy Tempo); "enemy" is the opponent's, whose play set a
-/// trap off (Rate Limit: the play that set it off resolves first).
+/// B5 E10, R456: `player`'s turn ends once what is resolving has resolved: "self" (default, Tommy Tempo) or
+/// "enemy" (Rate Limit: the triggering play resolves first).
 pub fn end_turn(args: EndTurnArgs) -> Effect {
     Effect::new("endTurn", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -38,7 +33,7 @@ pub fn end_turn(args: EndTurnArgs) -> Effect {
     })
 }
 
-/// `endTurnAfterActions`'s argument (TS default `{}`).
+/// `endTurnAfterActions`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -49,9 +44,8 @@ pub struct EndTurnAfterActionsArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// B5 E10, R456: `player` may take `actions` more main-phase actions (default 1), then their turn ends
-/// — once the last of them has resolved, prompts included. With a rider already on the turn, the
-/// sooner end holds.
+/// B5 E10, R456: `player` takes `actions` more main-phase actions (default 1), then the turn ends after the
+/// last resolves, prompts included. An earlier rider's sooner end holds.
 pub fn end_turn_after_actions(args: EndTurnAfterActionsArgs) -> Effect {
     Effect::new("endTurnAfterActions", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

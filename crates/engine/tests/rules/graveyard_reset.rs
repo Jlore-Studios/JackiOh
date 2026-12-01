@@ -1,11 +1,8 @@
-//! R766 (issue #473): a card that reaches a graveyard or an exile pile is its printed card again: R78
-//! and R215 reset it there, and its `costMod` and `costOverride` go with the rest, so it costs its printed
-//! cost (R65) wherever it is read or played from there. Its Radiant face, tuning, Brittle and times-played
-//! counts and enchantments stay, and a fused card stays fused at its fused definition's cost. A price given
-//! on its way to a hand, or kept going from the field to a hand (R78), is untouched.
-//!
-//! The engine half, on fixture cards. The loop issue #473 found, C+ #54 Book of Books' (0) Book of Stats
-//! replayed for free under C #90 In Too Deep's reward L, is proved on the real cards in
+//! R766 (#473): a card reaching a graveyard or exile pile is its printed card again: R78 and R215 reset it,
+//! `costMod` and `costOverride` too, so it costs its printed cost (R65) there. Its Radiant face, tuning,
+//! Brittle and times-played counts and enchantments stay; a fused card keeps its fused cost. A price given on
+//! the way to a hand, or kept from field to hand (R78), stands. #473's loop (C+ #54's (0) Book of Stats
+//! replayed free under C #90's reward L) is proved on the real cards in
 //! `crates/cards/src/scripts/classic/c090_in_too_deep.rs`.
 
 use jackioh_engine::effects::{
@@ -23,7 +20,7 @@ use crate::rules::fixtures::play_pipeline_b::{
 
 const P1: PlayerId = PlayerId::P1;
 
-/// A vanilla (1) Unit of the fixture catalog (`fixtures/catalog.rs`), and a second one to fuse it with.
+/// A vanilla (1) Unit of `fixtures/catalog.rs`, and a second to fuse with.
 const VANILLA_A: &str = "fx-1";
 const VANILLA_B: &str = "fx-2";
 
@@ -31,12 +28,12 @@ fn edit(state: &mut GameState, id: &str, change: impl FnOnce(&mut CardInstance))
     change(find_instance_mut(state, id).unwrap_or_else(|| panic!("instance {id} in the state")));
 }
 
-/// R65: what the card costs now, wherever it is.
+/// R65: the card's cost now, wherever it is.
 fn price(state: &GameState, id: &str) -> i32 {
     effective_cost(state, &live(state, id), Default::default())
 }
 
-/// Apply one effect the way p1's script would, aimed at `target` when there is one.
+/// Apply one effect as p1's script would, at `target` if any.
 fn run(state: &mut GameState, effect: Effect, target: Option<&str>) {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -95,7 +92,7 @@ fn r766_a_card_discarded_with_a_discount_or_a_set_price_reaches_the_graveyard_at
         assert_eq!(price(&state, id), 3);
     }
 
-    // Back to the hand (reward C, a Reminisce): the printed card, at its printed (3).
+    // Back to hand (reward C, a Reminisce): the printed card at (3).
     run(
         &mut state,
         return_random_from_graveyard(ReturnRandomFromGraveyardArgs {
@@ -113,8 +110,8 @@ fn r766_a_card_discarded_with_a_discount_or_a_set_price_reaches_the_graveyard_at
 #[test]
 fn r766_a_card_given_0_in_hand_and_discarded_is_played_from_the_graveyard_at_its_printed_cost_so_it_cannot_loop_for_free()
  {
-    // Issue #473's loop on fixtures: a (1) Spell priced (0) in a hand, as C+ #54 prices a Book of Stats,
-    // in a graveyard its player may play from (C #28 Second Wind's base face, C #90's reward L).
+    // #473's loop on fixtures: a (1) Spell priced (0) in hand, as C+ #54 prices a Book of Stats, in a
+    // graveyard its player may play from (C #28's base face, C #90's reward L).
     let mut state = pb_playing("r766-loop");
     put(
         &mut state,
@@ -131,7 +128,7 @@ fn r766_a_card_given_0_in_hand_and_discarded_is_played_from_the_graveyard_at_its
     assert_eq!(price(&state, &book.id), 1);
     assert_eq!(plays_in(&state, P1, &book.id).len(), 1);
 
-    // Each play from the graveyard pays the printed (1), and the card lands back there at (1) again.
+    // Each graveyard play pays the printed (1); the card lands back at (1).
     let mana = state.players.p1.mana.current;
     let played = act_result(
         &state,
@@ -152,7 +149,7 @@ fn r766_a_card_given_0_in_hand_and_discarded_is_played_from_the_graveyard_at_its
     assert_eq!(live(&state, &book.id).zone, Zone::Graveyard { player: P1 });
     assert_eq!(price(&state, &book.id), 1);
 
-    // With no mana left it is not offered, where a (0) kept from the hand would have looped for ever.
+    // Out of mana it is not offered; a (0) kept from the hand would loop for ever.
     state.players.p1.mana.current = 0;
     assert!(plays_in(&state, P1, &book.id).is_empty());
 }
@@ -189,7 +186,7 @@ fn r766_a_buffed_unit_reaches_the_graveyard_unbuffed_at_its_printed_cost_and_a_b
     assert_eq!(price_of(&dead), (0, None));
     assert_eq!(price(&state, &dying.id), 2);
 
-    // A bounce is no graveyard: R78 resets the unit and keeps its price in the hand.
+    // A bounce is no graveyard: R78 resets the unit, keeping its price in hand.
     run(&mut state, bounce(json_as(chosen())), Some(&bounced.id));
     let home = live(&state, &bounced.id);
     assert_eq!(home.zone, Zone::Hand { player: P1 });
@@ -213,7 +210,7 @@ fn r766_r77_a_fused_card_reaching_the_graveyard_stays_fused_and_costs_its_fused_
         )
         .expect("Craft a Card's fusion")
     };
-    // R77: a fresh hand card at (0), its fused definition's cost min(1 + 1, 4) = (2) underneath.
+    // R77: a fresh hand card at (0) over its fused cost min(1 + 1, 4) = (2).
     assert_eq!(crafted.cost_override, Some(0));
     assert_eq!(price(&state, &crafted.id), 0);
     edit(&mut state, &crafted.id, |card| {
@@ -277,7 +274,7 @@ fn r766_a_radiant_card_keeps_its_face_its_tuning_its_counts_and_its_enchantments
 fn r766_a_card_that_goes_from_a_graveyard_to_an_exile_pile_arrives_at_its_printed_cost_too() {
     let mut state = pb_playing("r766-grave-to-exile");
     let card = in_graveyard(&mut state, &three_spell().id, P1);
-    // A price the card was given where it lies (no card gives one there yet; the rule reads any zone).
+    // A price given where it lies (no card does yet; the rule reads any zone).
     edit(&mut state, &card.id, |lying| lying.cost_mod = -3);
     assert_eq!(price(&state, &card.id), 0);
 

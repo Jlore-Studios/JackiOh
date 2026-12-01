@@ -1,11 +1,11 @@
-//! #492, R81: the view's `embiggenCost` is what a play at the card's embiggen price then charges.
+//! #492, R81: the view's `embiggenCost` is what a play at the embiggen price then charges.
 //!
-//! An "A embiggen B" card in the viewer's own hand carries `cost` and `embiggenCost` as they stand,
-//! read by the function the play is priced by, so the client never works a price out (CLAUDE.md rule 7).
-//! The cards crate proves the real Embiggen cards (`crates/cards/tests/cross/embiggen_choices.rs`).
+//! An "A embiggen B" card in the viewer's hand carries `cost` and `embiggenCost` from the play's pricing
+//! function, so the client never prices (CLAUDE.md rule 7); `crates/cards/tests/cross/embiggen_choices.rs`
+//! proves the real cards.
 //!
-//! R5109000: the Embiggened price is the normal version's finished price plus the Embiggen premium
-//! (B − A), so every rung of R65 and R455 moves both prices alike, and `embiggenCost` with them.
+//! R5109000: the Embiggened price is the normal finished price plus the premium (B − A): every rung of R65
+//! and R455 moves both.
 
 use jackioh_engine::modifiers::add_modifier;
 use jackioh_engine::testkit::*;
@@ -17,14 +17,13 @@ use crate::rules::fixtures::play_pipeline_b::{embiggen_field, only, pb_playing};
 const BASE: i32 = 2;
 const EMBIGGEN: i32 = 4;
 
-/// What changes the card's price in a case: its `cost_override`, its `cost_mod` and p1's player
-/// modifiers.
+/// A case's price changes: `cost_override`, `cost_mod` and p1's player modifiers.
 struct Prices {
     name: &'static str,
     cost_override: Option<i32>,
     cost_mod: i32,
     mods: Vec<ModifierKind>,
-    /// What the normal and the embiggen price then come to (§10.5 step 1, R65, R363, R455).
+    /// The normal and embiggen prices (§10.5 step 1, R65, R363, R455).
     normal: i32,
     embiggened: i32,
 }
@@ -74,9 +73,8 @@ fn cases() -> Vec<Prices> {
             embiggened: EMBIGGEN - 1,
         },
         Prices {
-            // R363: Professor Curvature's shape reads the price the other steps left, and R5109000: the
-            // Embiggened price is the normal one plus the premium, so a (4)+ discount the normal price of
-            // 2 does not reach leaves the Embiggened price at 2 + 2 as well.
+            // R363: Professor Curvature's shape reads the price the other steps left; by R5109000 a (4)+
+            // discount missing the normal 2 leaves the Embiggened price at 2 + 2.
             name: "a (4)+ Cost discount (R363)",
             cost_override: None,
             cost_mod: 0,
@@ -103,7 +101,7 @@ fn cases() -> Vec<Prices> {
     ]
 }
 
-/// p1's main phase, the fixture in hand on the face asked for, the case's price changes, `mana` to spend.
+/// p1's main phase, the fixture in hand on the asked face with the case's prices, and `mana`.
 fn holding(prices: &Prices, radiant: bool, mana: i32) -> (GameState, String) {
     let mut state = pb_playing("embiggen-cost");
     let card = only(&in_hand(&mut state, &embiggen_field().id, PlayerId::P1, 1));
@@ -152,7 +150,7 @@ fn play(state: &GameState, id: &str, embiggen: bool) -> ReduceResult {
     )
 }
 
-/// What an accepted play charged: its `cardPlayed`'s `costPaid`, and the mana it took.
+/// An accepted play's charge: its `cardPlayed`'s `costPaid`, and the mana it took.
 fn charged(before: &GameState, result: &ReduceResult) -> (i32, i32) {
     assert_eq!(result.error, None, "the play is accepted");
     let paid = result
@@ -180,8 +178,7 @@ fn offered(state: &GameState, id: &str) -> Vec<Option<bool>> {
     flags
 }
 
-/// R5109000's drift cases, each a rung that read the two printed prices apart before #5109: the
-/// Embiggened price is now always the normal one plus the premium, EMBIGGEN − BASE.
+/// R5109000's drift cases: each rung's Embiggened price is the normal plus EMBIGGEN − BASE.
 fn r5109000_cases() -> Vec<Prices> {
     const PREMIUM: i32 = EMBIGGEN - BASE;
     let set_to = |price: i32| ModifierKind::CostRule {
@@ -241,8 +238,7 @@ fn r5109000_cases() -> Vec<Prices> {
     ]
 }
 
-/// The view shows `prices`' normal and Embiggened prices on both faces, both are offered, and each play
-/// charges exactly its price.
+/// On both faces the view shows `prices`' two, both offered, each play charging its own.
 fn view_offers_and_charges(prices: &Prices) {
     for radiant in [false, true] {
         let what = format!("{} (radiant {radiant})", prices.name);
@@ -258,7 +254,7 @@ fn view_offers_and_charges(prices: &Prices) {
             "{what}: the view's embiggenCost"
         );
 
-        // The embiggened play is offered at that price, and charges exactly it.
+        // The embiggened play is offered and charged at that price.
         assert_eq!(
             offered(&state, &id),
             vec![Some(false), Some(true)],
@@ -270,7 +266,7 @@ fn view_offers_and_charges(prices: &Prices) {
             (prices.embiggened, prices.embiggened),
             "{what}: an embiggen: true play charges embiggenCost"
         );
-        // And the normal play charges the view's cost.
+        // The normal play charges the view's cost.
         let small = charged(&state, &play(&state, &id, false));
         assert_eq!(
             small,
@@ -324,14 +320,14 @@ fn r81_embiggen_cost_rides_only_the_viewers_own_hand_cards_with_an_embiggen_pric
         Some(None),
         "a one-price card carries no embiggenCost"
     );
-    // p2's view lists p1's hand as a count: no card of it, and no price, reaches p2.
+    // p2 sees p1's hand as a count: no card or price.
     assert!(matches!(
         view_for(&state, PlayerId::P2).opponent.hand,
         HandView::Count { .. }
     ));
     assert_eq!(shown(&state, PlayerId::P2, &id), None);
 
-    // R434: once the game is over p2 reads p1's hand in full, and still no embiggenCost on it.
+    // R434: at game over p2 reads p1's hand in full, still without embiggenCost.
     let over = act(&state, json!({ "type": "concede", "playerId": "p2" }));
     assert!(over.result.is_some());
     let revealed = shown(&over, PlayerId::P2, &id).expect("the hand is revealed at the end");
@@ -339,7 +335,7 @@ fn r81_embiggen_cost_rides_only_the_viewers_own_hand_cards_with_an_embiggen_pric
         revealed.embiggen_cost, None,
         "the opponent's revealed card carries no embiggenCost"
     );
-    // Played onto the field at its embiggen price, the card's field view carries none either.
+    // Played embiggened, its field view carries none either.
     let after = act(
         &state,
         json!({ "type": "play", "instanceId": id, "zone": { "row": "backrow", "lane": 1 }, "embiggen": true, "playerId": "p1" }),

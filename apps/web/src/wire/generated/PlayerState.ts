@@ -29,8 +29,8 @@ resolving: Array<CardInstance>, units: Array<Array<CardInstance> | null>, backro
  */
 turnsStarted: number, 
 /**
- * R1223: the instalment due at each of this player's coming refreshes, the next one first,
- * with trailing zeros trimmed; `None` when empty, so a game without credit hashes as before.
+ * R1223: instalments due at each coming refresh, next first, trailing zeros trimmed; `None` when empty,
+ * so a game without credit hashes as before.
  */
 owedInstalments?: Array<number>, 
 /**
@@ -38,208 +38,164 @@ owedInstalments?: Array<number>,
  */
 aiTurn: boolean, 
 /**
- * R180: this seat's handicap. Absent means HUMAN_HANDICAP, and createGame never stores one equal
- * to it, so a game without handicaps hashes exactly as it did before this field existed.
+ * R180: this seat's handicap, never HUMAN_HANDICAP, so games without handicaps hash as before.
  */
 handicap?: Handicap, 
 /**
- * R4595000: the sets this seat's deck was dealt from, public, as the setup named them
- * (`CreateGameOptions.deckSets`). Determinization samples the seat's unseen cards from these sets'
- * non-token cards. Absent, the seat names none and samples as before, so no other game's hash moves.
+ * R4595000: the public sets this seat was dealt from, which determinization samples its unseen cards
+ * from. Absent, it names none and samples as before, so no other game's hash moves.
  */
 deckSets?: Array<SetName>, 
 /**
- * R345: `false` once this player has turned R82's automatic turn end off (`setAutoEndTurn`).
- * Absent means on, and turning it back on deletes the field, so a game in which nobody touched
- * the setting hashes exactly as it did before this field existed. Only ever `Some(false)`.
+ * R345: `Some(false)` once R82's automatic turn end is off (`setAutoEndTurn`); turning it on deletes it,
+ * so a game in which nobody touched the setting hashes as before.
  */
 autoEndTurn?: false, 
 /**
- * B5 E21: the dormant cards beneath each backrow zone's top card, top first, by lane (index lane −
- * 1). The top stays in `backrow` and is the one card that acts there (§3.2, R13); these are face-down
- * and not on the field for effects (`zones::is_buried`). Absent while no backrow zone holds a pile, so a
- * game that never builds one hashes as it did before the field existed.
+ * B5 E21: the dormant cards beneath each backrow top, top first, by lane (index lane − 1); only the top,
+ * in `backrow`, acts (§3.2, R13), these being face-down and buried (`zones::is_buried`). Absent while no
+ * zone holds a pile, so a game that never builds one hashes as before.
  */
 backrowPiles?: Array<Array<CardInstance>>, 
 /**
- * B5 E21, R446: the Unit a carrier in each backrow zone holds, by lane — a Unit played on top of a
- * backrow card whose static flag lets one (Classic+ #33 Ivory Tower). It stands in that backrow
- * zone (its `zone.row` is "backrow"), is a Unit for every rule (`zones::active_units_of`), and can
- * neither attack nor be attacked (`zones::is_carried`). Absent while nothing is carried.
+ * B5 E21, R446: the Unit a backrow carrier holds, by lane (Classic+ #33): a Unit for every rule
+ * (`zones::active_units_of`) that can neither attack nor be attacked (`zones::is_carried`).
  */
 carried?: Array<CardInstance | null>, 
 /**
- * B5 E4, R451: what this player's plays leave for the rest of the game, never reset
- * (`play_counts.rs`): `playedByTag`, their plays by tag (Classic+ #64's Fruit, AI Scaling Law's AI),
- * casts included (R70) and countered plays never; `lastFaceUpPlay`, the last face-up card they
- * played (AI Autocomplete). Absent until their first play, so a game without one hashes as it did
- * before this field existed.
+ * B5 E4, R451: this player's lifetime play records (`play_counts.rs`): `playedByTag` (Classic+ #64, …),
+ * casts included (R70), countered never; `lastFaceUpPlay` (AI Autocomplete). Absent until the first
+ * play, so a game without one hashes as before.
  */
 gameLog?: GameLog, 
 /**
- * R4589000: what this player's plays and deaths leave for the Recursion cards to read back
- * (`recursion_log.rs`): every face-up play this game and every Unit that died under them.
- * Absent until the game holds an Infinite Assault card (or, R5237013, a Plagiarized one), so a game
- * without one hashes as it did before this field existed (D14).
+ * R4589000: this player's face-up plays and Units that died under them, for Recursion
+ * (`recursion_log.rs`); only with an Infinite Assault (or, R5237013, Plagiarized) card in the game
+ * (D14).
  */
 recursion?: RecursionLog, 
 /**
- * B5 E3, E4, R457: how many draws this player has made on turn `turn`, whoever's turn it is — a
- * fatigue draw included, a draw a limit stopped not. A count kept for an earlier turn reads as 0,
- * so it resets where the turn log does without anything clearing it (`draw::draws_this_turn`).
+ * B5 E3, E4, R457: this player's draws on turn `turn`, fatigue included, stopped ones not; an earlier
+ * turn's count reads as 0, so nothing clears it (`draw::draws_this_turn`).
  */
 draws?: DrawCount, 
 /**
- * R1838000: how many Trades this player has made on turn `turn`, kept as `draws` is: a count kept
- * for an earlier turn reads as 0 (`trade::trades_this_turn`). Absent until their first Trade, so a
- * game nobody trades in hashes as it did before this field existed (D14).
+ * R1838000: this player's Trades on turn `turn`, kept as `draws` (`trade::trades_this_turn`) (D14).
  */
 trades?: DrawCount, 
 /**
- * R1838000: the Trades this player may make each turn, once an effect has set a figure of their
- * own; absent means `TRADES_PER_TURN` (`trade::trades_per_turn_of`), so a game that never sets
- * one hashes as it did before this field existed (D14).
+ * R1838000: this player's Trades per turn once set; absent, `TRADES_PER_TURN`
+ * (`trade::trades_per_turn_of`) (D14).
  */
 tradesPerTurn?: number, 
 /**
- * R2176001: how many Calls to Chaos this player has cast on turn `turn` by S #150's death watch
- * (R1882004), kept as `draws` is: a count kept for an earlier turn reads as 0
- * (`call_to_chaos_stinky::death_watch_casts_this_turn`). Absent until the watch first casts, so a
- * game without one hashes as it did before this field existed (D14).
+ * R2176001: S #150's death-watch casts on turn `turn` (R1882004), kept as `draws`
+ * (`call_to_chaos_stinky::death_watch_casts_this_turn`) (D14).
  */
 deathWatchCasts?: DrawCount, 
 /**
- * R3570004: how many launches S+ #142's launch watch (entry 8) has answered for this player on turn
- * `turn`, kept as `death_watch_casts` is: a count kept for an earlier turn reads as 0
- * (`call_to_chaos_mindustrial_swarm::launch_watch_answers_this_turn`). Absent until the watch first
- * answers, so a game without one hashes as it did before this field existed (D14).
+ * R3570004: S+ #142's launch-watch answers on turn `turn`, kept as `death_watch_casts`
+ * (`call_to_chaos_mindustrial_swarm::launch_watch_answers_this_turn`) (D14).
  */
 launchWatchCasts?: DrawCount, 
 /**
- * R1143: this player's hand size for the rest of the game, once an effect has set one (Meditative
- * #79 Touched by KY), the latest setting winning; every rule that reads the hand cap reads it
- * (`query::hand_cap_of`). Absent means `HAND_CAP`, so a game that never sets one hashes as it did
- * before this field existed (D14).
+ * R1143: this player's hand size once an effect set one (Meditative #79), the latest winning
+ * (`query::hand_cap_of`); absent, `HAND_CAP` (D14).
  */
 handCap?: number, 
 /**
- * ME-JADE, R961: this player's Jade Counter, public, which only rises (`effects::jade`). Absent until
- * it first rises, so a game without a Jade hashes as it did before this field existed (D14).
+ * ME-JADE, R961: this player's public Jade Counter, which only rises (`effects::jade`) (D14).
  */
 jade?: number, 
 /**
- * R844 (Meditative #18, #19): the `turns_started` index through which this player's refresh
- * gives 0 mana. Absent while no loss covers a future refresh, so a game that never loses one
- * hashes as it did before this field existed.
+ * R844 (Meditative #18, #19): the `turns_started` index through which this player's refreshes give 0
+ * mana. Absent while no loss covers a future refresh, so a game that never loses one hashes as before.
  */
 lostRefreshThrough?: number, 
 /**
- * R1854003: the mana crystals effects have moved on this player's count (§2.3's "turns you have
- * started", inside the cap): negative once theirs were stolen, positive once they stole some under
- * the steal of v0.6.9c and before (`mana::max_mana_for`; R4331001 counts a steal's gain apart).
- * Absent (never 0 stored) while none moved, so a game without a steal hashes as it did before this
- * field existed (D3).
+ * R1854003: crystals effects moved on this player's count (§2.3, inside the cap): negative once stolen
+ * from, positive for a v0.6.9c-or-older steal (`mana::max_mana_for`; R4331001 counts later gains apart).
+ * Never 0 stored (D3).
  */
 manaCrystals?: number, 
 /**
- * R4331001: the mana crystals this player stole (`mana::move_mana_crystals`), counted on top of
- * the cap rather than inside it, so a steal can take them past it; a steal from this player takes
- * them too. Absent (never 0 stored) while none were stolen, so a game without a steal hashes as it
- * did before this field existed (D3).
+ * R4331001: crystals this player stole (`mana::move_mana_crystals`), on top of the cap so a steal can
+ * pass it; a steal from them takes these too. Never 0 stored (D3).
  */
 stolenManaCrystals?: number, 
 /**
- * R5237003 (FvH #18 Villa-D Moneybags): how far effects have raised this player's mana cap for the
- * rest of the game (`effects::mana::raise_mana_cap`), added to the seat's `Handicap.mana_cap`
- * wherever the cap is read (`mana::mana_cap_of`). Absent (never 0 stored) while none has, so a game
- * without one hashes as it did before this field existed (D14).
+ * R5237003 (FvH #18): this game's raises to this player's mana cap (`effects::mana::raise_mana_cap`),
+ * added to `Handicap.mana_cap` (`mana::mana_cap_of`). Never 0 stored (D14).
  */
 manaCapBonus?: number, 
 /**
- * R5237002 (FvH #16.2 Travertine Golem): the mana this player left unspent at the end of their last
- * turn (their last Float, R1563000), set at their cleanup beside `turnLog.unspentAtEnd` and never
- * reset, so it holds through their next turn (`query::float_last_turn`). Absent before their first
- * turn ends, and in a game holding no Felinors vs Humans card (`recursion_log::fvh_kept`), so no
- * other game's hash moves (D14).
+ * R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
+ * cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game
+ * (`recursion_log::fvh_kept`) (D14).
  */
 lastFloat?: number, 
 /**
- * R846 (Meditative #19.1): extra turns owed to this player, taken when their turn ends by
- * starting their turn again. Absent (never 0 stored) while none is owed, so a game without one
- * hashes as it did before this field existed.
+ * R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored,
+ * so a game without one hashes as before.
  */
 extraTurns?: number, 
 /**
- * R847 (Meditative #19.1): once-a-game Temporal Rift flag — set when a Rift grants this player
- * an extra turn, so a later Rift grants none. Only ever `Some(true)`.
+ * R847 (Meditative #19.1): a Rift has granted this player an extra turn, so no later one does.
  */
 riftExtraTurn?: true, 
 /**
- * R850 (Meditative #8, #20): set when an effect wins the game for this player outright
- * (`win_game`). Only ever `Some(true)`.
+ * R850 (Meditative #8, #20): an effect won the game for this player outright (`win_game`).
  */
 wonByEffect?: true, 
 /**
- * #936 S3, B12: this seat's Duos life. Present only in a duel a `DuosState` holds, so a 1v1 state
- * hashes as before this field existed (B3). Every write to `hero.health` goes through
- * `duos_life.rs`, which reads it.
+ * #936 S3, B12: this seat's Duos life, only in a `DuosState` duel (B3); every `hero.health` write reads
+ * it via `duos_life.rs`.
  */
 duos?: DuosLife, 
 /**
- * R1183002: the autopilot plays the rest of this player's turn. Absent but in that turn, so a
- * game without Meditative+ #18 hashes as before this field existed (D9).
+ * R1183002: the autopilot plays the rest of this player's turn; absent outside that turn (D9).
  */
 autopilot?: Autopilot, 
 /**
- * R1844001: the turn this player is shown the Pareto hint for (the `pareto_hint` verb); absent
- * otherwise, so a game without it hashes as before this field existed.
+ * R1844001: the turn this player sees the Pareto hint for (the `pareto_hint` verb); absent otherwise, so
+ * a game without it hashes as before.
  */
 paretoHint?: number, 
 /**
- * R1180006: the answer chain under way (R1180005) — the card last named to answer one of this
- * player's Spells and how many answers led to it. Absent but while one is, so a game without an
- * answering card hashes as before this field existed (D9).
+ * R1180006: the answer chain under way against this player's Spells (R1180005) (D9).
  */
 answerChain?: AnswerChain, 
 /**
- * R1840005: this player's Credits, public, gained by playing or discarding Resources (R2250001) and
- * by selling cards, and spent at the Marketplace (`resources::add_market_credits`). Named apart
- * from Jlarna's credit line (R1223).
- * Absent until first gained, so a game without Credits hashes as it did before this field existed.
+ * R1840005: this player's public Credits, from playing or discarding Resources (R2250001) and selling
+ * cards, spent at the Marketplace (`resources::add_market_credits`); not the credit line (R1223). Absent
+ * until first gained, so a game without Credits hashes as before.
  */
 marketCredits?: number, 
 /**
- * R1843000 (Stinkyscape #18's Brains): the votes cast this turn to remove this player from the
- * game (`effects::vote_out`). Absent until a first vote, so a game without one hashes as before
- * this field existed (D3).
+ * R1843000 (Stinkyscape #18): this turn's votes to remove this player (`effects::vote_out`) (D3).
  */
 votes?: VoteTally, 
 /**
- * R1843002 (Stinkyscape #148.1 Edge of the Universe): set when this player flees
- * (`effects::flee`), with what it leaves the other player; the state check's game-end point ends
- * the game on it. Absent otherwise, so a game without one hashes as before this field existed
- * (D3).
+ * R1843002 (Stinkyscape #148.1): this player fled (`effects::flee`), leaving this to the other; the
+ * game-end check ends the game on it (D3).
  */
 fled?: FleeOpponent, 
 /**
- * R1847000: this player's starscape map, public. Absent until their first travel, so a game
- * without one hashes as before this field existed (D14).
+ * R1847000: this player's public starscape map; absent until their first travel (D14).
  */
 starscape?: StarscapeMap, 
 /**
- * R1855003 (Stinkyscape #166 and #167, the Scanning Probes): how many of this player's Anomaly
- * scans have missed (`effects::scan_for_anomaly`), each adding to their later scans' chances.
- * Absent until the first miss, so a game without one hashes as before this field existed (D3).
+ * R1855003 (Stinkyscape #166, #167): missed Anomaly scans (`effects::scan_for_anomaly`), each raising
+ * later chances (D3).
  */
 anomalyMisses?: number, 
 /**
- * R3536004: how many of this player's cards evolved this game (`evolution::begin`). Absent
- * until the first, so a game without one hashes as before this field existed (D3).
+ * R3536004: this player's cards evolved this game (`evolution::begin`) (D3).
  */
 evolutions?: number, 
 /**
- * R3540000: the Burn on this player's hero (`afflictions::afflict`), ticking once at the end of the
- * turn (R4154000). Absent at none, so a game without one hashes as before this field existed (D3).
+ * R3540000: the Burn on this player's hero (`afflictions::afflict`), ticking once at turn end (R4154000)
+ * (D3).
  */
 heroBurn?: number, 
 /**
@@ -247,13 +203,12 @@ heroBurn?: number,
  */
 heroToxic?: number, 
 /**
- * R3548000: this player's Woozy counter, public on both seats. Absent at none, so a game
- * without one hashes as it did before this field existed. Stored under the keyword's old name,
- * so a game filed before the rename hashes as it was filed (R5181000).
+ * R3548000: this player's public Woozy counter, stored under the old name, so a game filed before the
+ * rename hashes as it was filed (R5181000).
  */
 tipsy?: WoozyCounter, 
 /**
- * R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121). Absent until
- * the first, so a game without one hashes as before.
+ * R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first,
+ * so a game without one hashes as before.
  */
 onceAGame?: Array<string>, };

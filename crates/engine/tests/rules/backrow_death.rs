@@ -1,8 +1,7 @@
-//! §4.5 step 3's Death for a backrow card (docs/classic-sets.md A5, Classic+ #61 Bauble Bubble, Classic+
-//! #12.8 Frostspatula destroyed in the backrow): a Field Spell, Trap or Field Trap that prints Death
-//! fires it when it goes from its backrow zone to a graveyard — destroyed or sacrificed, as a Unit's
-//! does — in R68's order beside the units of its side, and never on a bounce or an exile (§6.2), though one
-//! that dies into exile fires it (R4207000).
+//! §4.5 step 3's Death for a backrow card (docs/classic-sets.md A5; Classic+ #61, #12.8): a Field Spell, Trap
+//! or Field Trap printing Death fires it on going from its backrow zone to a graveyard, destroyed or
+//! sacrificed, in R68's order beside its side's units; not on a bounce or exile (§6.2), though dying into
+//! exile fires it (R4207000).
 
 use serde::Serialize;
 
@@ -15,7 +14,7 @@ use crate::rules::fixtures::damage_combat::{
 };
 use crate::rules::fixtures::harness::{by, events_of_type, in_hand, input, live_mut, put, sink_for, slot};
 
-/// Each event's `instanceId`, read off the events' JSON.
+/// Each event's `instanceId`, off its JSON.
 fn instance_ids(events: impl Serialize) -> Vec<String> {
     let json = serde_json::to_value(events).expect("events serialize");
     json.as_array()
@@ -192,7 +191,7 @@ mod section_4_5_step_3_death_for_a_collected_backrow_card {
         live_mut(&mut walled, &gone.id).marked_destroyed = Some(true);
         let mut void_sink = sink_for(&mut walled);
         state_check(&mut void_sink);
-        // R4207000 (superseding R461): it died, so its Death fires, and the aura only sends it to exile.
+        // R4207000 (superseding R461): it died, so its Death fires; the aura only sends it to exile.
         assert_eq!(notes(void_sink.state), vec!["bauble:death"]);
         let exiled: Vec<&str> = void_sink
             .state
@@ -208,7 +207,7 @@ mod section_4_5_step_3_death_for_a_collected_backrow_card {
             vec![gone.id.clone()]
         );
 
-        // A Sacrifice beside the Voidwalker is a death too, and the aura exiles it the same way.
+        // A Sacrifice beside the Voidwalker is a death too, exiled alike.
         let mut offered = playing("dc-backrow-void-sacrifice");
         put(
             &mut offered,

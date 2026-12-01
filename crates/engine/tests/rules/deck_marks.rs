@@ -1,10 +1,9 @@
-//! R2702000: a deck's marks, cards of a seat's list dealt on their Radiant face or Buffed at setup, as
-//! a dungeon run's deck arrives with its upgraded cards (issue #2702, part A of #2701). Setup, not an
-//! action: a fold, a summary and a Glitch reset deal the same marks, and a game made without any
-//! stores nothing and hashes as before.
+//! R2702000: a deck's marks, cards of a seat's list dealt Radiant or Buffed at setup, as a dungeon run's deck
+//! arrives upgraded. Setup, not an action: a fold, a summary and a Glitch reset deal the same marks; a game
+//! without any stores nothing and hashes as before.
 //!
-//! Fixtures: the vanilla decks `fx-1`… and `fx-21`…, Units whose every Buff row is open. `create_game`
-//! panics on a bad mark, caught by `refusal`; `validate_setup` answers `Result`.
+//! Fixtures: the vanilla decks `fx-1`… and `fx-21`…, Units with every Buff row open. `create_game` panics on
+//! a bad mark (caught by `refusal`); `validate_setup` answers `Result`.
 
 use jackioh_engine::effects::{TuneDirection, tune_once};
 use jackioh_engine::resolve::{HookOptions, make_context};
@@ -53,13 +52,13 @@ fn on_p2(list: Vec<DeckMark>) -> Marks {
     }
 }
 
-/// Every card `player` holds in hand and library.
+/// Every card in `player`'s hand and library.
 fn hand_and_library(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     side.hand.iter().chain(side.library.iter()).collect()
 }
 
-/// What a panic said, or `None` when `run` returned.
+/// A panic's message, or `None` when `run` returned.
 fn refusal(run: impl FnOnce()) -> Option<String> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)) {
         Ok(()) => None,
@@ -73,7 +72,7 @@ fn refusal(run: impl FnOnce()) -> Option<String> {
     }
 }
 
-/// Why setup refuses `opts`, from `validate_setup` and from `create_game`'s panic, which must agree.
+/// Why setup refuses `opts`, per `validate_setup` and `create_game`'s panic, which must agree.
 fn refused(opts: &CreateGameOptions) -> String {
     let checked = validate_setup(opts, registered_catalog(), SetupKind::New)
         .expect_err("validate_setup refuses the marks")
@@ -110,8 +109,7 @@ fn play_from(seed: &str, created: &GameState) -> (GameState, Vec<Action>) {
 
 #[test]
 fn r2702000_b1_a_radiant_mark_deals_that_card_radiant_in_the_library() {
-    // B1: the marked card is in the library on its Radiant face from setup on, and its owner's list
-    // records that face (R311). A Radiant mark draws nothing from the rng.
+    // B1: the marked card is Radiant in the library from setup, as its list says (R311); no rng drawn.
     let marks = on_p1(vec![mark(3, true, 0)]);
     let state = create_game(&options("dm-b1", Some(marks.clone())));
     let card = &state.players.p1.library[3];
@@ -139,8 +137,7 @@ fn r2702000_b1_a_radiant_mark_deals_that_card_radiant_in_the_library() {
 
 #[test]
 fn r2702000_b1_marked_cards_stay_radiant_once_drawn_into_the_hand() {
-    // B1: every card of p1's list marked Radiant, so whatever the shuffle deals is a marked card: the
-    // opening hand holds them on their Radiant face, and none of p2's unmarked cards is Radiant.
+    // B1: all of p1's list marked Radiant: p1's opening hand is all Radiant, none of p2's unmarked cards.
     let marks = on_p1(
         (0..DECK_SIZE as usize)
             .map(|index| mark(index, true, 0))
@@ -163,8 +160,7 @@ fn r2702000_b1_marked_cards_stay_radiant_once_drawn_into_the_hand() {
 
 #[test]
 fn r2702000_b2_upgrades_are_that_many_buffs_drawn_from_the_games_rng() {
-    // B2: `upgrades: 3` is three Buffs of the marked card at setup, each drawn from the game's rng as a
-    // Buff in play draws it: the same card three `tune_once` Upgrades of the unmarked deal make.
+    // B2: `upgrades: 3` is three setup Buffs off the game's rng: the card three `tune_once` Upgrades make.
     let opts = options("dm-b2", Some(on_p1(vec![mark(0, false, 3)])));
     let marked = create_game(&opts);
 
@@ -204,8 +200,7 @@ fn r2702000_b2_upgrades_are_that_many_buffs_drawn_from_the_games_rng() {
 
 #[test]
 fn r2702000_b2_a_marked_game_folds_and_summarizes_to_the_game_played() {
-    // B2: a marked game played to its end folds from the same setup and log to the same hash; folded
-    // without its marks it is another game, and its summary is the game played.
+    // B2: a marked game folds to its hash, without its marks to another; its summary is the game played.
     let seed = "dm-b2-fold";
     let marks = PerPlayerOpt {
         p1: Some(vec![mark(2, true, 2)]),
@@ -241,8 +236,7 @@ fn r2702000_b2_a_marked_game_folds_and_summarizes_to_the_game_played() {
 
 #[test]
 fn r2702000_a_glitch_reset_deals_the_marked_cards_again() {
-    // R676: the opening record keeps the marks, so a Glitch reset deals the marked card again, on its
-    // Radiant face and with the same Buffs, drawn again from the fresh deal's start.
+    // R676: from the opening record, a Glitch reset deals the marked card again, Radiant with the same Buffs.
     let marks = on_p1(vec![mark(4, true, 3)]);
     let created = create_game(&options("dm-glitch", Some(marks.clone())));
     let mut state = begin_game(&created).state;
@@ -272,8 +266,7 @@ fn r2702000_a_glitch_reset_deals_the_marked_cards_again() {
 
 #[test]
 fn r2702000_b3_no_marks_store_nothing_and_hash_as_before() {
-    // B3: no marks, an empty record of them and a seat with an empty list all deal the game made
-    // without the field: nothing stored, nothing drawn, the same hash before and after the deal.
+    // B3: no marks, an empty record or an empty seat list: nothing stored or drawn, the unmarked game's hash.
     let games: Vec<GameState> = [None, Some(PerPlayerOpt::default()), Some(on_p1(vec![]))]
         .into_iter()
         .map(|marks| create_game(&options("dm-b3", marks)))
@@ -292,7 +285,7 @@ fn r2702000_b3_no_marks_store_nothing_and_hash_as_before() {
 
 #[test]
 fn r2702000_b4_a_mark_past_its_seats_deck_refuses_create_game_with_a_reason() {
-    // B4: index DECK_SIZE is one past the last card of p2's list, so setup refuses it and says why.
+    // B4: index DECK_SIZE is one past p2's list's last card: setup refuses it, saying why.
     let opts = options("dm-b4", Some(on_p2(vec![mark(DECK_SIZE as usize, false, 1)])));
     let reason = refused(&opts);
     assert!(

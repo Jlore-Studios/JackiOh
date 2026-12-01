@@ -1,10 +1,7 @@
-//! Issue #3888: where a Buff or a Nerf is live (R3888000, SPEC §6.3's table). A change is drawn only
-//! where it can still change what the card does, from the zone it is in or one it reaches in the
-//! normal course: `tune_live.rs` holds the table, and every menu row reads it. R3888001: a declared
-//! number's `read` mark says when it is read.
-//!
-//! This file's own `fx-` defs are indexed from 38880 (BUILD §0); Cloaked set and reveal follow
-//! `balance_2727.rs`.
+//! #3888: where a Buff or Nerf is live (R3888000, SPEC §6.3's table): only where it can still change what
+//! the card does, from its zone or one it reaches in the normal course; every menu row reads `tune_live.rs`'s
+//! table. R3888001: a declared number's `read` mark says when it is read. `fx-` defs from 38880
+//! (BUILD §0); Cloaked set and reveal follow `balance_2727.rs`.
 
 use jackioh_engine::effects::{
     TuneDirection, TuneItem, TuneOffer, TuneRow, TuneZone, applicable_changes, menu_offers, tune_zone_of,
@@ -22,8 +19,7 @@ const UPGRADE: TuneDirection = TuneDirection::Upgrade;
 /// How many seeds a "never" claim is tried over.
 const SEEDS: u32 = 20;
 
-/// A fixture card: its type, cost, printed keywords and text, and one declared number `n` (2, more is
-/// better) with the `read` mark and `readOn` given.
+/// A fixture card declaring `n` (2, more is better) with the `read` and `readOn` given.
 fn def(index: i32, type_: &str, keywords: Value, read: Option<&str>, read_on: Option<&str>) -> CardDef {
     let mut param = json!({ "key": "n", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1 });
     if let Some(read) = read {
@@ -77,7 +73,6 @@ fn hand_or_deck_unit() -> CardDef {
 fn graveyard_unit() -> CardDef {
     def(38886, "Unit", json!([]), Some("graveyard"), None)
 }
-/// A Unit with Rush and Charge.
 fn rusher() -> CardDef {
     def(
         38887,
@@ -87,7 +82,7 @@ fn rusher() -> CardDef {
         None,
     )
 }
-/// A Unit with Rush and Reborn: its Reborn body comes back summoning sick (R83).
+/// Rush and Reborn: its Reborn body comes back summoning sick (R83).
 fn reborn_rusher() -> CardDef {
     def(
         38888,
@@ -97,26 +92,25 @@ fn reborn_rusher() -> CardDef {
         None,
     )
 }
-/// A Unit with nothing printed but its number.
 fn plain() -> CardDef {
     def(38889, "Unit", json!([]), None, None)
 }
-/// A Field Spell with Echo 1 (a static flag).
+/// Echo 1, a static flag.
 fn echo_field() -> CardDef {
     def(38890, "Field Spell", json!([]), None, None)
 }
-/// A Spell with Echo 1, and one with Echo 1 and Flashback.
+/// Echo 1, and Echo 1 with Flashback.
 fn echo_spell() -> CardDef {
     def(38891, "Spell", json!([]), None, None)
 }
 fn echo_flashback_spell() -> CardDef {
     def(38892, "Spell", json!([{ "kind": "Flashback" }]), None, None)
 }
-/// A Unit with Cloaked, its number read only by its Cry.
+/// Cloaked, its number read only by its Cry.
 fn cloaked_cry() -> CardDef {
     def(38893, "Unit", json!([{ "kind": "Cloaked" }]), Some("cry"), None)
 }
-/// A 0/1 Unit with Tribute 1 and nothing else a Nerf could move once it is played.
+/// A 0/1 Tribute 1, with nothing else a Nerf could move once played.
 fn tributer() -> CardDef {
     let mut card: CardDef = def(38894, "Unit", json!([]), None, None);
     card.params = None;
@@ -127,23 +121,20 @@ fn tributer() -> CardDef {
     }
     card
 }
-/// A Trap with nothing printed but its number.
 fn trap() -> CardDef {
     def(38895, "Trap", json!([]), None, None)
 }
-/// A Unit with Crater.
 fn crater_unit() -> CardDef {
     def(38896, "Unit", json!([{ "kind": "Crater" }]), None, None)
 }
-/// A Unit whose number only its base face's Cry reads, its Radiant face's lasting text reading it too.
+/// Its number read by its base face's Cry and its Radiant face's lasting text.
 fn base_cry_unit() -> CardDef {
     def(38897, "Unit", json!([]), Some("cry"), Some("base"))
 }
-/// A Unit that casts itself on draw.
+/// Casts itself on draw.
 fn tempo_unit() -> CardDef {
     def(38898, "Unit", json!([]), None, None)
 }
-/// A Unit with Flashback.
 fn flashback_unit() -> CardDef {
     def(38899, "Unit", json!([{ "kind": "Flashback" }]), None, None)
 }
@@ -152,7 +143,7 @@ fn token() -> CardDef {
     token_def("tune-live", Vec::<Tag>::new())
 }
 
-/// p1's main phase on turn 3 with 4 mana a side, this file's cards registered.
+/// p1's main phase on turn 3, 4 mana a side, this file's cards registered.
 fn playing(seed: &str) -> GameState {
     let state = board(seed);
     let flags = |flags: StaticFlags| {
@@ -225,19 +216,17 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Where a test puts a card.
 #[derive(Clone, Copy, Debug)]
 enum At {
     Deck,
     Hand,
     Graveyard,
     Exile,
-    /// Face-up in p1's unit row (or backrow, for a card that is no Unit) at this lane, entered on an
-    /// earlier turn.
+    /// Face-up in p1's unit row (backrow if no Unit) at this lane, since an earlier turn.
     Field(i32),
 }
 
-/// A fresh p1 instance of `def` placed where `at` says.
+/// A fresh p1 instance of `def` placed at `at`.
 fn place(state: &mut GameState, def: &CardDef, at: At) -> CardInstance {
     let pile = |state: &mut GameState, zone: Zone| {
         let card = new_instance(state, &def.id, P1, zone.clone());
@@ -314,7 +303,7 @@ fn r3888000_a_cast_on_draw_number_is_drawn_in_the_deck_only_on_a_unit_and_wherev
         "being cast by its draw"
     );
 
-    // A Spell's is its resolution, run wherever it is cast.
+    // A Spell's is its resolution, wherever cast.
     let spell = cast_on_draw_spell();
     let deck = place(&mut state, &spell, At::Deck);
     let hand = place(&mut state, &spell, At::Hand);
@@ -359,7 +348,7 @@ fn r3888000_an_awaken_number_is_drawn_until_the_card_has_awoken() {
     assert!(number(&offers(&state, &hand.id, UPGRADE)));
     assert!(number(&offers(&state, &dormant.id, UPGRADE)));
     assert!(!number(&offers(&state, &awake.id, UPGRADE)));
-    // R3039000: an awakened card never sleeps again, so its awakening is spent in every zone.
+    // R3039000: an awakened card never sleeps again.
     edit(&mut state, &hand.id, |card| card.awakened = Some(true));
     assert!(!number(&offers(&state, &hand.id, UPGRADE)));
 }
@@ -371,7 +360,7 @@ fn r3888000_an_evolve_number_is_drawn_on_the_field_until_it_evolves() {
     let graveyard = place(&mut state, &evolve_unit(), At::Graveyard);
     let exile = place(&mut state, &evolve_unit(), At::Exile);
     assert!(number(&offers(&state, &field.id, UPGRADE)));
-    // An Evolve reaches a graveyard card where it lies (`evolution::evolve_now`).
+    // An Evolve reaches a graveyard card (`evolution::evolve_now`).
     assert!(number(&offers(&state, &graveyard.id, UPGRADE)));
     assert!(!number(&offers(&state, &exile.id, UPGRADE)));
     // R3536000: a card evolves once.
@@ -411,7 +400,7 @@ fn r3888000_rush_and_charge_are_drawn_on_the_field_only_the_turn_the_unit_entere
     let mut state = playing("r3888000-rush");
     let fast = place(&mut state, &rusher(), At::Field(1));
     let slow = place(&mut state, &plain(), At::Field(2));
-    // On an earlier turn: neither comes off, and a Buff never gives Rush.
+    // An earlier turn: neither comes off, and a Buff never gives Rush.
     let nerfs = offers(&state, &fast.id, DEGRADE);
     assert!(!item(&nerfs, TuneItem::Remove(KeywordKind::Rush)));
     assert!(!item(&nerfs, TuneItem::Remove(KeywordKind::Charge)));
@@ -421,7 +410,7 @@ fn r3888000_rush_and_charge_are_drawn_on_the_field_only_the_turn_the_unit_entere
         item(&buffs, TuneItem::Add(KeywordKind::Taunt)),
         "the rest of R21's pool lasts"
     );
-    // The turn it entered, summoning sick: both are live.
+    // The turn it entered, sick: both live.
     let turn = state.turn;
     for id in [&fast.id, &slow.id] {
         edit(&mut state, id, |card| card.summoned_turn = Some(turn));
@@ -433,7 +422,7 @@ fn r3888000_rush_and_charge_are_drawn_on_the_field_only_the_turn_the_unit_entere
         &offers(&state, &slow.id, UPGRADE),
         TuneItem::Add(KeywordKind::Rush)
     ));
-    // R83: a Unit whose Reborn would bring it back sick keeps its Rush live.
+    // R83: a Reborn that would bring it back sick keeps its Rush live.
     let reborn = place(&mut state, &reborn_rusher(), At::Field(3));
     assert!(item(
         &offers(&state, &reborn.id, DEGRADE),
@@ -458,11 +447,11 @@ fn r3888000_echo_is_not_drawn_on_the_field() {
         Some(TuneZone::Field)
     );
     assert!(item(&offers(&state, &hand.id, UPGRADE), echo.clone()));
-    // Echo 1 is at its floor for a Nerf (`TUNED_FLOOR`), so the Buff reads it.
+    // Echo 1 is at a Nerf's floor (`TUNED_FLOOR`), so the Buff reads it.
     assert!(item(&played_offers(&state, &hand.id, UPGRADE), echo.clone()));
     assert!(!item(&offers(&state, &field.id, UPGRADE), echo.clone()));
     assert!(!item(&offers(&state, &field.id, DEGRADE), echo.clone()));
-    // A Spell's Echo in a graveyard counts only while a play may take it from there.
+    // A graveyard Spell's Echo counts only while a play may take it from there.
     let spent = place(&mut state, &echo_spell(), At::Graveyard);
     let again = place(&mut state, &echo_flashback_spell(), At::Graveyard);
     assert!(!item(&offers(&state, &spent.id, UPGRADE), echo.clone()));
@@ -492,9 +481,8 @@ fn r3888000_a_hidden_nerf_never_draws_a_paid_tribute() {
     let tribute = TuneItem::X("Tribute".to_string());
     let mut state = playing("r3888000-tribute-menu");
     let held = place(&mut state, &tributer(), At::Hand);
-    // In a hand a Nerf may raise the Tribute still to pay; as it is played, step 2 has paid it, and
-    // the price with it. Crater, still to act as the card arrives at step 4, is what is left, and
-    // R5236011's Fragile, which lasts.
+    // In a hand a Nerf may raise the Tribute; once played, step 2 has paid it and the price, leaving Crater
+    // (still to act at step 4) and R5236011's lasting Fragile.
     let in_hand = offers(&state, &held.id, DEGRADE);
     assert!(item(&in_hand, tribute.clone()));
     assert!(row(&in_hand, TuneRow::Cost));
@@ -566,7 +554,7 @@ fn r3888000_a_face_down_cloaked_cards_cry_numbers_are_drawn_and_its_cost_is_not(
         let set = offers(&state, &card.id, direction);
         assert!(number(&set), "its Cry runs as it reveals (§6.3 Cloaked)");
         assert!(!row(&set, TuneRow::Cost), "its price is paid");
-        // A set card is read as the card it is (R783005): a Unit's stats and R21's pool.
+        // A set card reads as what it is (R783005): a Unit's stats and R21's pool.
         assert!(row(&set, TuneRow::Stats));
     }
     assert!(item(
@@ -591,7 +579,7 @@ fn r3888000_a_face_down_cloaked_cards_cry_numbers_are_drawn_and_its_cost_is_not(
 fn r3888000_in_a_graveyard_only_what_a_play_from_there_reads_is_drawn_and_in_exile_nothing() {
     let mut state = playing("r3888000-piles");
     let lying = place(&mut state, &plain(), At::Graveyard);
-    // No play takes it from there: only Flashback, which would let one, is live.
+    // No play takes it from there: only Flashback, which would, is live.
     assert_eq!(
         offers(&state, &lying.id, UPGRADE),
         vec![TuneOffer {
@@ -603,7 +591,7 @@ fn r3888000_in_a_graveyard_only_what_a_play_from_there_reads_is_drawn_and_in_exi
         applicable_changes(&state, &live(&state, lying.id.as_str()), DEGRADE),
         Vec::<TuneRow>::new()
     );
-    // A card Flashback lets a play take is read as that play will read it, its price aside (R766).
+    // A card Flashback lets a play take reads as that play will, price aside (R766).
     let again = place(&mut state, &flashback_unit(), At::Graveyard);
     for direction in [UPGRADE, DEGRADE] {
         let rows = applicable_changes(&state, &live(&state, again.id.as_str()), direction);
@@ -611,7 +599,7 @@ fn r3888000_in_a_graveyard_only_what_a_play_from_there_reads_is_drawn_and_in_exi
         assert!(rows.contains(&TuneRow::Number), "{direction:?}");
         assert!(!rows.contains(&TuneRow::Cost), "{direction:?}");
     }
-    // In an exile pile nothing it carries is read again.
+    // In exile nothing it carries is read again.
     for def in [plain(), flashback_unit()] {
         let exiled = place(&mut state, &def, At::Exile);
         for direction in [UPGRADE, DEGRADE] {
@@ -637,8 +625,7 @@ fn r3888000_a_unit_token_is_never_given_flashback() {
 
 #[test]
 fn r3888000_a_card_that_casts_on_draw_keeps_its_cost_row_in_its_deck_as_it_can_reach_a_hand_uncast() {
-    // Past R58's cap, or with no unit zone open (R459), its draw adds it to the hand uncast, where it
-    // is played at its price.
+    // Past R58's cap, or with no unit zone open (R459), its draw adds it to hand uncast, at its price.
     let mut state = playing("r3888000-tempo-cost");
     let deck = place(&mut state, &tempo_unit(), At::Deck);
     assert!(row(&offers(&state, &deck.id, DEGRADE), TuneRow::Cost));

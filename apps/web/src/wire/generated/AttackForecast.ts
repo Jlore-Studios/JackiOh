@@ -3,14 +3,9 @@ import type { SplashHit } from "./SplashHit";
 import type { TrampleOverflow } from "./TrampleOverflow";
 
 /**
- * What one attack a seat may declare would do, as the board shows it (R3100000). `dealt` is the damage
- * the blow does to its target after Divine Shield, Armor and the other stops of §4.4; `taken` is what
- * the target's strike back does to the attacker (§4.3); `kills` says the blow destroys its target (ends
- * the game, for a hero); `survives` says the attacker outlasts the exchange; and `pops` says the blow
- * breaks a Divine Shield. A unit's size is its Attack plus its Health, the measure the tutorial's coach
- * ranks its picks by; a hero target's is 0. R4290000: `splash` is each other unit a Cleave attack
- * strikes (§4.4 step 10) and `overflow` the Trample excess an attack on a unit sends on to its hero
- * (step 9), each left off the wire when there is none.
+ * One attack a seat may declare, as the board shows it (R3100000): `dealt` after §4.4's stops, `taken` the
+ * strike back (§4.3), `kills`, `survives`, `pops` a Divine Shield. A unit's size is Attack plus Health.
+ * R4290000: `splash` per Cleave (§4.4 step 10), `overflow` Trample (step 9).
  */
 export type AttackForecast = { 
 /**
@@ -22,6 +17,6 @@ attackerId: string, targetId: string, dealt: number, taken: number, kills: boole
  */
 splash?: Array<SplashHit>, 
 /**
- * R4290000: what the attack's Trample excess deals the target's hero, every hit's added up.
+ * R4290000: the attack's Trample excess on the target's hero, every hit's added up.
  */
 overflow?: TrampleOverflow, };

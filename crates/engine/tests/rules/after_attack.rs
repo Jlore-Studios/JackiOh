@@ -1,10 +1,8 @@
-//! "After this attacks" (`Script.afterAttack`): the attacker's hook, run once the state check that closes
-//! each of its combats has run — a declared attack's (§4.2 step 5) and a forced one's (R53) — and only
-//! for an attacker still on the field on the stay it attacked from: one that died there runs nothing
-//! (R2285001); never for an attack called off before it fought (R44). Classic+ #73.1 Classic Golem is
-//! its user. "Whenever this attacks" (`afterAttackEvenIfGone`) runs the same hook at the same point for
-//! an attacker that died or left too, as the snapshot it fought with, once (R2396000): Core #32 Prem
-//! Panther (R426).
+//! "After this attacks" (`Script.afterAttack`): the attacker's hook, after each combat's closing state check,
+//! declared (§4.2 step 5) or forced (R53), only for an attacker still on the stay it attacked from
+//! (R2285001); never for an attack called off (R44). Classic+ #73.1. "Whenever this attacks"
+//! (`afterAttackEvenIfGone`) also runs for one that died or left, as the snapshot it fought with (R2396000):
+//! Core #32 (R426).
 
 use jackioh_engine::effects::forced_attacks_on;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -205,7 +203,7 @@ mod script_after_attack {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": victim.id, "playerId": "p1"
         })));
-        // The turncoat's Death took the attacker; it survived on the stay it attacked from, and p1 attacked.
+        // The turncoat's Death took the attacker, which survived on its stay; p1 attacked.
         assert!(
             game.state()
                 .players
@@ -263,7 +261,7 @@ mod script_after_attack {
         assert_eq!(notes(&paused), vec!["death:ask"]);
         assert_eq!(owed_work(&paused, Some(AFTER_ATTACK_WORK)).len(), 1);
         let resumed = answer(&round_trip(&paused)).state;
-        // The Death finishes, then the hook — with the kill the check made, and its attacker alive.
+        // The Death finishes, then the hook, with the check's kill and its attacker alive.
         assert_eq!(
             notes(&resumed),
             vec![
@@ -415,8 +413,7 @@ mod r2396000_whenever_this_attacks {
         game.play(input(json!({
             "type": "attack", "attackerId": fused.id, "targetId": blocker.id, "playerId": "p1"
         })));
-        // The fused card died: its "Whenever" part ran, as the snapshot it fought with, and its
-        // "After" part did nothing.
+        // The fused card died: its "Whenever" part ran as the snapshot, its "After" part did nothing.
         assert!(
             game.state()
                 .players

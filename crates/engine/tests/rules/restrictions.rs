@@ -1,7 +1,7 @@
-// B5 E35 unit restrictions and statuses (SPEC §4.2, §6.1; docs/classic-sets.md B5 E35): can't be
-// attacked, attacked only from its own lane, can't attack or be attacked, Immune to Spells' "doesn't
-// affect it" half, a keyword that holds only while a condition does, and the forced attacks on a
-// random enemy and on the unit's own hero — which skip §4.2 steps 1 to 3 (R53) but obey these.
+// Unit restrictions (docs/classic-sets.md B5 E35; SPEC §4.2, §6.1): unattackable, attackable from its
+// lane only, can't attack or be attacked, Immune to Spells' "doesn't affect it" half, conditional
+// keywords, and forced attacks on a random enemy or own hero, which skip §4.2 steps 1 to 3 (R53) but
+// obey these.
 
 use jackioh_engine::effects::{
     damage, damage_all, destroy, forced_attack_own_hero, forced_attack_random, forced_attacks_on, plague,
@@ -25,7 +25,7 @@ fn hero_of(player: PlayerId) -> AttackTarget {
     AttackTarget::Hero { player }
 }
 
-/// A 1/1 whose Death asks its controller something, so a run of forced attacks pauses between two.
+/// A 1/1 whose Death asks, pausing a run of forced attacks between two.
 fn asker() -> CardDef {
     json_as(json!({
         "id": "dc-asker",
@@ -144,7 +144,7 @@ mod e35_attack_restrictions_section_4_2_step_2 {
             })),
         );
         assert_eq!(refused.error.as_deref(), Some("that unit cannot be attacked"));
-        // A forced attack on it does not happen, in silence.
+        // A forced attack on it silently fails.
         let mut b = Bench::new(&state);
         apply(
             &mut b,
@@ -167,7 +167,7 @@ mod e35_attack_restrictions_section_4_2_step_2 {
             ))],
         );
         assert_eq!(live(&state, &jet).damage, 1);
-        // A Taunt it gains binds nobody, since nobody may attack it.
+        // A gained Taunt binds nobody: nobody may attack it.
         live_mut(&mut state, &jet).granted_keywords = vec![Keyword::Taunt];
         assert!(can_attack(
             &state,
@@ -201,7 +201,7 @@ mod e35_attack_restrictions_section_4_2_step_2 {
             refusal(why_cannot_attack(&state, &far, &unit_of(&top))),
             Some("only a unit in its lane may attack that unit".to_string())
         );
-        // The Taunt it prints binds only the lane-3 attacker, which must attack it.
+        // Its printed Taunt binds only the lane-3 attacker.
         assert!(can_attack(&state, &far, &hero_of(PlayerId::P2)));
         assert!(!can_attack(&state, &near, &hero_of(PlayerId::P2)));
         assert!(can_attack(&state, &near, &unit_of(&top)));
@@ -247,7 +247,7 @@ mod e35_attack_restrictions_section_4_2_step_2 {
             target_ids(&attack_targets(&state, &attacker)),
             vec![other.id.clone(), "p1".to_string()]
         );
-        // No attack bar is registered (docs/v0.3.0/SURFACE.md §6.6): both targets stay.
+        // No attack bar registered (docs/v0.3.0/SURFACE.md §6.6): both stay.
         assert_eq!(attack_targets(&state, &attacker).len(), 2);
     }
 }
@@ -388,7 +388,7 @@ mod e35_a_keyword_that_holds_only_while_a_condition_does {
             ))],
         );
         assert!(keywords(&state, &bull).contains(&KeywordKind::FirstStrike));
-        // It strikes first: the 2/2 it attacks dies before hitting back.
+        // First strike: the 2/2 dies before hitting back.
         let victim = put(
             &mut state,
             &grunt.id,
@@ -449,7 +449,7 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
                 json_as(json!(among)),
             ))
         };
-        // Not the unattackable fighter, not the lane-3 Top Loser from lane 1; Taunt and sickness waived.
+        // Not the unattackable fighter or lane 3's Top Loser from lane 1; Taunt and sickness waived.
         assert_eq!(ids(&state, "enemyUnits"), vec![open.id.clone()]);
         assert_eq!(ids(&state, "enemies"), vec![open.id.clone(), "p2".to_string()]);
         let turn = state.turn;
@@ -475,7 +475,7 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
             ]
         );
         assert_eq!(live(&state, &top).damage, 0);
-        // With nothing it may attack, nothing happens.
+        // Nothing to attack: nothing happens.
         let mut lonely = playing("dc-random-none");
         let striker = put(
             &mut lonely,
@@ -512,7 +512,7 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
             slot(PlayerId::P1, Row::Units, 1),
             Default::default(),
         );
-        // The first draw picks the asker: it stands where the match rng's first pick lands.
+        // The asker sits where the first draw picks.
         let first_pick = Rng::new(&state.seed, state.rng_cursor).int(2);
         let asker_card = put(
             &mut state,
@@ -551,7 +551,7 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
             notes(&resumed),
             vec!["asker:death".to_string(), "asker:answered".to_string()]
         );
-        // The second attack went to the one enemy Unit left.
+        // Attack 2 hit the last enemy Unit.
         assert_eq!(
             find_instance(&resumed, &plain.id).map(|c| c.zone.z()),
             Some(ZoneName::Graveyard)
@@ -591,7 +591,7 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
             2,
             None,
         );
-        // The first strike back killed it, so there is no second attack.
+        // The first strike back killed it: no second attack.
         let targets: Vec<Value> = events_json(&b.events, GameEventType::AttackDeclared)
             .into_iter()
             .map(|event| event["targetId"].clone())
@@ -631,7 +631,7 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
                 json!({ "type": "attackDeclared", "attackerId": attacker.id, "targetId": "hero-p1", "forced": true })
             ]
         );
-        // A unit that cannot attack does not.
+        // One that can't attack doesn't.
         let stone = put(
             &mut state,
             &statue.id,

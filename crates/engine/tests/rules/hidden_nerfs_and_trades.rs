@@ -1,7 +1,7 @@
-// Stinkyscape M11 (issue #1845): the engine primitives of #123 Gokugains and #77 Yuma, each through a
-// fixture script (`fixtures/hidden_trades.rs`): R1845000's hidden Nerfs (`degrade_secretly`), which no
-// seat reads, R1845001's landing of them as the card is played, sparing its cost, and R1845002's trade
-// offer (`trade_offer`), whose two prompts every answerer answers as it answers any other.
+// Stinkyscape M11 (#1845): the engine primitives of #123 and #77, each through a fixture script
+// (`fixtures/hidden_trades.rs`): R1845000's hidden Nerfs (`degrade_secretly`), read by no seat; R1845001's
+// landing of them on play, sparing its cost; and R1845002's trade offer (`trade_offer`), whose two prompts
+// every answerer answers as any other.
 
 use jackioh_engine::effects::{
     TRADE_OFFER_HOOK, TRADE_OFFER_LABEL, TRADE_OFFER_LUCKY_KEY, TuneDirection, TuneRow, applicable_changes,
@@ -16,8 +16,8 @@ use crate::rules::fixtures::hidden_trades::{
     DUD, HEAVY_NERFS, LUCKY_TRADER, SECRET_NERFS, SNEAK, STOIC, TRADER, register_hidden_trade_fixtures,
 };
 
-/// `p1`'s turn 9, its main phase (or `active`'s); each side's setup as given, with plain cards to
-/// draw and to hold so no turn ends by itself (§2.5).
+/// `p1`'s (or `active`'s) turn 9 main phase; each side as given, with plain cards to draw and hold so no turn
+/// ends by itself (§2.5).
 fn board_on(seed: &str, active: PlayerId, p1: Value, p2: Value) -> Scenario {
     register_hidden_trade_fixtures();
     let mut p1 = p1;
@@ -106,8 +106,8 @@ fn hidden_nerfs(s: &Scenario, id: &str) -> Option<i32> {
     s.card(id).hidden_nerfs
 }
 
-/// p1 plays the trader into lane 2 (a plain stands in lane 1, so p1's turn never ends by itself) and
-/// ends the turn: the offer comes due at p2's turn start.
+/// p1 plays the trader into lane 2 (lane 1's plain keeps p1's turn open) and ends the turn: the offer comes
+/// due at p2's turn start.
 fn offer_and_pass(s: &mut Scenario) {
     s.play(TRADER.id.as_str(), json!({ "zone": 2 }));
     s.end_turn();
@@ -447,7 +447,7 @@ mod r1845002_a_trade_offer {
         assert!(stolen(s.events()).is_empty());
         assert!(s.hand(P1).is_empty());
 
-        // The opponent's is empty as their turn starts, before its draw.
+        // The opponent's is empty at their turn start, before its draw.
         let mut s = board(
             "r1845002-empty-taker",
             json!({ "hand": [TRADER.id, plain.id], "field": [plain.id] }),
@@ -608,8 +608,8 @@ mod r1877001_a_lucky_trade_offer {
         jackioh_engine::mana::effective_cost(s.state(), s.card(id), Default::default())
     }
 
-    /// The offer `trader` makes on `seed`: p1 gives its plain card, and the opponent's Discover opens
-    /// over six cards of costs 0 to 3. Returns the cheapest option's cost and the rng cursor after.
+    /// `trader`'s offer on `seed`: p1 gives its plain card; the opponent's Discover opens over six cards
+    /// costing 0 to 3. Returns the cheapest option's cost and the rng cursor after.
     fn discover_after(trader: &str, seed: &str) -> (i32, u32, Scenario) {
         let mut s = board(
             seed,
@@ -666,7 +666,7 @@ mod r1877001_a_lucky_trade_offer {
             let seed = format!("r1877001-{n}");
             let (plain_min, plain_cursor, _) = discover_after(&TRADER.id, &seed);
             let (lucky_min, lucky_cursor, _) = discover_after(&LUCKY_TRADER.id, &seed);
-            // The same first draw, then one more: the kept set is never worse for the offerer.
+            // Same first draw, then one more: the kept set is never worse for the offerer.
             assert!(lucky_min >= plain_min, "{seed}: {lucky_min} against {plain_min}");
             assert!(lucky_cursor > plain_cursor, "{seed}: Lucky draws again");
             if lucky_min > plain_min {

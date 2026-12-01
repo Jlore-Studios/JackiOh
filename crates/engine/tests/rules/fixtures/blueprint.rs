@@ -1,4 +1,4 @@
-//! Test-only cards for the Blueprint systems (MB26, R1280–R1284): ids `bp-`, indexed from 7100 up.
+//! Blueprint test-only cards (MB26, R1280–R1284): ids `bp-`, from 7100.
 
 use std::sync::LazyLock;
 

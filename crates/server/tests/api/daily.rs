@@ -3692,10 +3692,11 @@ mod r4233000_read_on_open {
         assert_eq!(social_unread(&app, &ada).await, json!(1));
     }
 
-    /// #4291 (F13): a challenge its sender cancels, or one that lapses unanswered, is no act of its
-    /// friend's, so its row keeps counting (unspecified: R4233000 names only the friend's answers).
+    /// #4291 (F13), R5535000: a challenge its sender cancels, one an unfriending closes (R3727007)
+    /// and one that lapses unanswered each stop counting, though their rows stay listed unread (no
+    /// act of the friend's marks them).
     #[tokio::test]
-    async fn r4233000_a_challenge_cancelled_or_lapsed_unanswered_keeps_its_row_unread() {
+    async fn r5535000_a_challenge_cancelled_unfriended_or_lapsed_stops_counting_and_stays_listed() {
         let (app, ada, bo) = two_friends().await;
         read_all(&app, &ada).await;
         read_all(&app, &bo).await;
@@ -3709,7 +3710,9 @@ mod r4233000_read_on_open {
                 body["id"].as_str().expect("a challenge id").to_string()
             }
         };
+        // Its challenger cancels it.
         let cancelled = challenge(3).await;
+        assert_eq!(social_unread(&app, &bo).await, json!(1));
         let (status, body) = api(
             &app,
             "DELETE",
@@ -3719,22 +3722,46 @@ mod r4233000_read_on_open {
         )
         .await;
         assert_eq!(status, 204, "{body}");
+        assert_eq!(social_unread(&app, &bo).await, json!(0));
+
+        // An unfriending closes it, and befriending again does not bring it back.
+        let unfriended = challenge(3).await;
+        assert_eq!(social_unread(&app, &bo).await, json!(1));
+        let (status, body) = api(
+            &app,
+            "DELETE",
+            &format!("/api/friends/{}", bo.id),
+            &ada.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        assert_eq!(social_unread(&app, &bo).await, json!(0));
+        befriend(&app, &ada, &bo).await;
+        assert_eq!(social_unread(&app, &bo).await, json!(0));
+
+        // It lapses unanswered.
         let lapsed = challenge(7).await;
+        assert_eq!(social_unread(&app, &bo).await, json!(1));
         app.daily
             .set_offset(jackioh_server::config::DAILY_CHALLENGE_TTL_DAYS * MS_PER_DAY + 1);
         let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
         assert_eq!(status, 200, "{swept}");
         assert_eq!(swept["expired"], 1, "{swept}");
+        assert_eq!(social_unread(&app, &bo).await, json!(0));
 
         let rows = of_kind(&app, &bo, "dailyChallenge").await;
         assert_eq!(
             rows.iter()
                 .map(|row| (row["subject"].clone(), row["read"].clone()))
                 .collect::<Vec<_>>(),
-            vec![(json!(lapsed), json!(false)), (json!(cancelled), json!(false))],
+            vec![
+                (json!(lapsed), json!(false)),
+                (json!(unfriended), json!(false)),
+                (json!(cancelled), json!(false)),
+            ],
             "{rows:?}"
         );
-        assert_eq!(social_unread(&app, &bo).await, json!(2));
     }
 
     #[tokio::test]

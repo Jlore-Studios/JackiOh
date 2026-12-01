@@ -1,8 +1,6 @@
-//! Enchantments that ride a card (docs/classic-sets.md B5 E39): the verb that puts one on (Classic+ #40
-//! Appropriations' Books; #14 Forever&'s `returnAfterResolve`, which the play pipeline stamps).
-//!
-//! An enchantment is kept in every zone and never reset (R78), read where its rule acts by the module
-//! that owns that rule. No event reports one: a viewer reads them off `CardView.enchantments`.
+//! Enchantments that ride a card (docs/classic-sets.md B5 E39; Classic+ #40, #14's `returnAfterResolve`).
+//! Kept in every zone, never reset (R78), read by the module owning its rule; no event (see
+//! `CardView.enchantments`).
 
 use serde::{Deserialize, Serialize};
 
@@ -28,7 +26,7 @@ pub struct EnchantArgs {
     pub enchantment: Enchantment,
 }
 
-/// B5 E39: put `enchantment` on one named card (a spec or an id a script captured), or on a scope's cards.
+/// B5 E39: put `enchantment` on one named card or on a scope's cards.
 pub fn enchant(args: EnchantArgs) -> Effect {
     Effect::new("enchant", move |ctx| {
         let mut cards: Vec<CardInstance> = Vec::new();
@@ -38,7 +36,7 @@ pub fn enchant(args: EnchantArgs) -> Effect {
                 .map(|entry| entry.card)
                 .collect();
         } else if let Some(instance_id) = &args.instance_id {
-            // R174: a card named by id is aimed at the stay it had when the run began.
+            // R174: an id names the stay it had when the run began.
             cards = instance_on_its_stay(ctx, instance_id).into_iter().collect();
         } else if let Some(target) = &args.target {
             cards = match resolve_target(ctx, target) {
@@ -47,7 +45,7 @@ pub fn enchant(args: EnchantArgs) -> Effect {
             };
         }
         for card in cards {
-            // A card that has ceased to exist (R11, R86) is in no pile to carry anything.
+            // A card that ceased to exist (R11, R86) carries nothing.
             if card.zone.z() == ZoneName::Gone {
                 continue;
             }

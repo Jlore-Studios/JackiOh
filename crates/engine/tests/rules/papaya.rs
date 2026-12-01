@@ -1,10 +1,9 @@
 //! Classic+ #62 KY's Papaya's curve targeting (SPEC §8.7 row 62, R422, R831003; docs/classic-sets.md B5
-//! E32), through the fixture Spell: the grid, the curve in exact rationals, the Discover of each cell
-//! (`PAPAYA_OFFERS` random cells of the unused lanes, then "done"), the public `curveDrawn`, the Radiant
-//! face's enemy rows, what the other seat sees (R97, R177), a random cast (R452), and a pause that
-//! survives JSON and a game that replays (§9.2, §9.3). Most of it runs the rules through v0.4.0f
-//! (`curve`); `curve_now` proves today's: four Discovers of `PAPAYA_BASE_OFFERS` cells on the base face
-//! and `PAPAYA_OFFERS` on the Radiant, no "done", and the curve's cards destroyed (R1704000).
+//! E32) through the fixture Spell: the grid, exact rational curves, each cell's Discover (`PAPAYA_OFFERS`
+//! random cells of unused lanes, then "done"), the public `curveDrawn`, the Radiant enemy rows, the other
+//! seat's view (R97, R177), a random cast (R452), and a pause surviving JSON and replay (§9.2, §9.3). Most
+//! runs the rules through v0.4.0f (`curve`); `curve_now` proves today's: four Discovers of
+//! `PAPAYA_BASE_OFFERS` cells (Radiant `PAPAYA_OFFERS`), no "done", the curve's cards destroyed (R1704000).
 
 use jackioh_engine::effects::cast_new;
 use jackioh_engine::subsystems::papaya::{
@@ -44,7 +43,7 @@ fn cells(points: Vec<PapayaPoint>) -> Vec<(i32, i32)> {
     points.iter().map(|point| (point.x, point.y)).collect()
 }
 
-/// The option key of a grid cell (R831003: `mode:x,y`, from the caster's seat).
+/// A grid cell's option key (R831003: `mode:x,y`, from the caster's seat).
 fn key(x: i32, y: i32) -> String {
     format!("mode:{x},{y}")
 }
@@ -53,7 +52,7 @@ fn done() -> String {
     format!("mode:{PAPAYA_DONE}")
 }
 
-/// The cells the open Discover offers, in option order ("done" left out).
+/// The open Discover's cells in option order, "done" left out.
 fn offered(state: &GameState) -> Vec<(i32, i32)> {
     must(state.pending.as_ref(), "a Discover")
         .options
@@ -67,8 +66,7 @@ fn offered(state: &GameState) -> Vec<(i32, i32)> {
         .collect()
 }
 
-/// R831003: answer the open Discover with the cell (x, y). Its offer is the match rng's, so a test that
-/// means a particular curve puts the cell in the offer first, in place of the first cell offered.
+/// R831003: answer the open Discover with (x, y), put in place of the rng's first offered cell.
 fn pick(state: &mut GameState, x: i32, y: i32) -> AnswerResult {
     let wanted = key(x, y);
     let pending = must(state.pending.as_mut(), "a Discover");
@@ -86,7 +84,7 @@ fn pick(state: &mut GameState, x: i32, y: i32) -> AnswerResult {
     answer_keys(state, &[&wanted])
 }
 
-/// Cast the curve for p1 and pick these cells, then "done" when fewer than four were given.
+/// Cast the curve for p1 and pick these cells, then "done" if fewer than four.
 fn draw_curve(state: &mut GameState, points: &[(i32, i32)], radiant: bool) -> Vec<GameEvent> {
     cast_now(state, &curve().id, P1, radiant);
     let mut events: Vec<GameEvent> = Vec::new();
@@ -111,7 +109,7 @@ fn exiled_ids(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// A card on every one of the 20 cells: units on both unit rows, Field Spells on both backrows.
+/// A card on all 20 cells: units on unit rows, Field Spells on backrows.
 fn full_board(state: &mut GameState) -> Vec<Vec<CardInstance>> {
     [P1, P2]
         .into_iter()
@@ -182,7 +180,7 @@ mod r422_the_grid_from_the_casters_seat {
             json_of(zone_of_point(P1, &pt(4, 3))),
             json!({ "player": "p2", "row": "backrow", "lane": 5 })
         );
-        // The other seat's grid is its own: its backrow is its row 0.
+        // The other seat's grid is its own: its backrow is row 0.
         assert_eq!(
             json_of(zone_of_point(P2, &pt(0, 0))),
             json!({ "player": "p2", "row": "backrow", "lane": 1 })
@@ -256,7 +254,7 @@ mod r422_the_curve_in_exact_rationals {
         let arch = pts(&[(0, 0), (1, 1), (3, 0)]);
         let at = curve_at(&arch, 2);
         assert_eq!((at.num, at.den), (1, 1));
-        // y = −x²/2 + 3x/2: at lane 5 it is −2, off the grid.
+        // y = −x²/2 + 3x/2: −2 at lane 5, off the grid.
         let at = curve_at(&arch, 4);
         assert_eq!((at.num, at.den), (-2, 1));
         assert_eq!(cells(cells_on_curve(&arch)), vec![(0, 0), (1, 1), (2, 1), (3, 0)]);
@@ -265,7 +263,7 @@ mod r422_the_curve_in_exact_rationals {
     #[test]
     fn r422_four_cells_fix_a_cubic_which_may_hit_a_cell_of_the_fifth_lane() {
         let cubic = pts(&[(0, 0), (1, 2), (2, 1), (3, 0)]);
-        // y = x³/2 − 3x² + 9x/2, which is 2 at x = 4.
+        // y = x³/2 − 3x² + 9x/2: 2 at x = 4.
         let at = curve_at(&cubic, 4);
         assert_eq!((at.num, at.den), (2, 1));
         assert_eq!(
@@ -375,7 +373,7 @@ mod r831003_each_cell_is_discovered_among_3_random_cells {
             pick(&mut state, x, y);
         }
         assert!(state.pending.is_none());
-        // The fifth lane's cell (4, 2) is the enemy's unit in lane 5.
+        // Cell (4, 2) is the enemy's lane-5 unit.
         assert!(exiled_ids(&state).contains(&enemy[4].id));
         assert_eq!(exiled_ids(&state).len(), 5);
     }
@@ -471,7 +469,7 @@ mod r422_every_card_on_the_curve_is_exiled {
         let mut state = game("papaya-line");
         let board = full_board(&mut state);
         let (own, enemy) = (&board[0], &board[1]);
-        // y = x/2: (0, 0) your backrow lane 1, (2, 1) your units lane 3, (4, 2) their units lane 5.
+        // y = x/2, as above.
         draw_curve(&mut state, &[(0, 0), (2, 1)], false);
         assert_eq!(
             sorted(exiled_ids(&state)),
@@ -563,7 +561,7 @@ mod r422_every_card_on_the_curve_is_exiled {
         let mut state = game("papaya-radiant");
         let board = full_board(&mut state);
         let (own, enemy) = (&board[0], &board[1]);
-        // y = x: (0, 0) and (1, 1) are yours, (2, 2) and (3, 3) the enemy's.
+        // y = x: (0, 0) and (1, 1) yours, (2, 2) and (3, 3) the enemy's.
         draw_curve(&mut state, &[(0, 0), (1, 1)], true);
         assert_eq!(
             sorted(exiled_ids(&state)),
@@ -627,7 +625,7 @@ mod r452_r113_9_3_random_casts_pauses_and_replays {
             assert!(state.pending.is_none());
             assert!(events_of_type(&events, GameEventType::PromptOpened).is_empty());
             let exiled = events_json(&events, GameEventType::Exiled);
-            // A full board: the curve passes through at least the cell it was drawn through.
+            // A full board: the curve hits at least the cell drawn through.
             assert!(!exiled.is_empty());
             assert!(exiled.len() <= PAPAYA_LANES as usize);
             // A curve is a function of the lane: never two cards of one lane.
@@ -716,7 +714,7 @@ mod r452_r113_9_3_random_casts_pauses_and_replays {
             &state,
             json!({ "type": "play", "playerId": "p1", "instanceId": papaya.id }),
         );
-        // The first cell each Discover offers, twice, then "done": answers the log replays as they are.
+        // Each Discover's first cell, twice, then "done": the log's answers replay as they are.
         for last in [false, false, true] {
             let pending = must(state.pending.as_ref(), "a Discover");
             let choice = pending.id.clone();
@@ -763,7 +761,7 @@ mod r1704000_four_discovers_then_the_destroys {
             let board = full_board(&mut state);
             let (own, enemy) = (&board[0], &board[1]);
             cast_now(&mut state, &curve_now().id, P1, radiant);
-            // y = 3: the enemy's whole backrow, picked a lane at a time, four Discovers in all.
+            // y = 3: the enemy's whole backrow, a lane at a time, four Discovers.
             for x in 0..PAPAYA_MAX_CELLS {
                 let pending = open_as(&state, PromptKind::Mode, P1);
                 assert_eq!(pending.options.len(), offers as usize);

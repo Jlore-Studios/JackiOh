@@ -1,8 +1,7 @@
-//! C+ #73 Call to Chaos (Classic+ Edition) (SPEC §8.7 row 73, R28, R87, R380, R382, R387, R423, R436): its
-//! table of ten effects, which Core #95's subsystem (`call_to_chaos.rs`) rolls, announces and resolves,
-//! so one rule serves both editions (the Radiant's three in list order, R423). Every entry is built when
-//! it resolves (`lazy_part`), as Core's are: a recursion rolled before it resolves its whole chain first,
-//! changing what each later entry reads (R87), and a pause inside one parks the rest of it (R113).
+//! C+ #73 Call to Chaos (SPEC §8.7 row 73, R28, R87, R380, R382, R387, R423, R436): its ten effects for Core
+//! #95's `call_to_chaos.rs` (the Radiant's three in list order, R423), each built as it resolves
+//! (`lazy_part`), since a recursion's chain changes what later entries read (R87) and a pause parks the rest
+//! (R113).
 
 use std::sync::Arc;
 
@@ -18,11 +17,11 @@ use crate::state::CardInstance;
 use crate::subsystems::call_to_chaos::{CHAOS_TAG, ChaosEffectDef, cast_random_call_to_chaos};
 use crate::wire::{CardDef, SetName};
 
-/// §7: the Classic Golem (C+ #73.1), by its index in its set (B2.2).
+/// §7: by its index (B2.2).
 const GOLEM_SET: SetName = SetName::ClassicPlus;
 const GOLEM_INDEX: &str = "73.1";
 
-/// `callToChaosPlus:<name>`, the kind of an entry's part (an effect's kind is a static name).
+/// An effect's kind is a static name.
 fn entry_kind(name: &str) -> &'static str {
     match name {
         "fruits" => "callToChaosPlus:fruits",
@@ -38,7 +37,7 @@ fn entry_kind(name: &str) -> &'static str {
     }
 }
 
-/// One entry, built as it resolves (`lazy_part`), kept by name across a pause like Core's (R87).
+/// Kept by name across a pause like Core's (R87).
 fn entry(
     name: &'static str,
     build: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static,
@@ -49,7 +48,7 @@ fn entry(
     })
 }
 
-/// Entries 1, 2 and 4: N independent picks of a pool (R60), each a fresh hand card that costs (0); a full hand burns it (§2.4).
+/// Entries 1, 2 and 4: independent picks (R60) at (0); a full hand burns (§2.4).
 fn add_free(name: &'static str, pool: Value, count: i32) -> Effect {
     entry(name, move |_ctx| {
         vec![crate::effects::add_to_hand::add_random_from_catalog(json_as(
@@ -62,10 +61,8 @@ fn add_free(name: &'static str, pool: Value, count: i32) -> Effect {
     })
 }
 
-/// Entry 9: "replace your deck with random Call to Chaos cards, which cost (0)": each deck card is
-/// Replaced (§6.3, R35) where it lies by its own pick (R60) of the "Call to Chaos" pool (both editions,
-/// this one included: R387, R28), unseen by its owner (R311), at (0) until it reaches a graveyard or an
-/// exile pile (R78, R766). An empty deck draws nothing (R129).
+/// Entry 9: each deck card Replaced in place (§6.3, R35) by its own pick (R60) of either edition (R387, R28),
+/// unseen (R311), at (0) until a graveyard or exile pile (R78, R766); an empty deck draws nothing (R129).
 pub fn replace_deck_with_call_to_chaos() -> Effect {
     entry("replace", |ctx| {
         let deck: Vec<CardInstance> = ctx.sink.state.players[ctx.controller].library.clone();
@@ -84,8 +81,7 @@ pub fn replace_deck_with_call_to_chaos() -> Effect {
                     else {
                         return;
                     };
-                    // R673: into a deck.
-                    // R3563000: the pick draws through the run's tally, unique while it holds.
+                    // R673: into a deck. R3563000: through the run's tally.
                     let picked = crate::catalog::pick_generated_unique(
                         inner.sink.rng,
                         &pool,
@@ -110,18 +106,17 @@ pub fn replace_deck_with_call_to_chaos() -> Effect {
     })
 }
 
-/// 1. The Fruit pool holds the five Grapes too (R382).
+/// 1. The Fruit pool holds the Grapes (R382).
 fn build_fruits() -> Effect {
     add_free("fruits", json!({ "tags": ["Fruit"] }), CHAOS_PLUS_FRUITS)
 }
 
-/// 2. Non-token Books of every set (R380).
+/// 2. Books of every set (R380).
 fn build_books() -> Effect {
     add_free("books", json!({ "tags": ["Book"] }), CHAOS_PLUS_BOOKS)
 }
 
-/// 3. Every enemy permanent on the field — the top of each pile, face-down cards included — is marked
-///    together (R59); Indestructible ones stay (R46).
+/// 3. Enemy permanents, pile tops and face-down ones, marked together (R59); Indestructible ones stay (R46).
 fn build_destroy() -> Effect {
     entry("destroy", |_ctx| {
         vec![crate::effects::destroy::destroy_all(json_as(
@@ -130,13 +125,12 @@ fn build_destroy() -> Effect {
     })
 }
 
-/// 4. Non-token cards of the Classic set only (the text names it, R380).
+/// 4. The Classic set only (R380).
 fn build_classic() -> Effect {
     add_free("classic", json!({ "set": "Classic" }), CHAOS_PLUS_CLASSIC_CARDS)
 }
 
-/// 5. Two separate Upgrades of each card in your hand and your deck (R386), the deck's unseen by its
-///    owner until the card leaves it (R311).
+/// 5. Your hand and deck (R386), the deck's unseen by its owner until it leaves (R311).
 fn build_upgrade() -> Effect {
     entry("upgrade", |_ctx| {
         vec![crate::effects::tune::upgrade(json_as(json!({
@@ -146,8 +140,8 @@ fn build_upgrade() -> Effect {
     })
 }
 
-/// 6. E23: a random non-token card of every set but this one (R387) fused into each deck card, which
-///    is the kept instance, keeps its type and keeps its cost (R470); Immutable ones are skipped (R23).
+/// 6. E23: a card of every other set (R387) fused into each deck card, which keeps instance, type and cost
+///    (R470); Immutable ones skipped (R23).
 fn build_fuse() -> Effect {
     entry("fuse", |_ctx| {
         vec![crate::effects::fuse::fuse_random_into(json_as(
@@ -156,8 +150,7 @@ fn build_fuse() -> Effect {
     })
 }
 
-/// 7. Three separate Degrades of each card on the opponent's field and in their hand, hidden in
-///    their hand (R177, R242).
+/// 7. Hidden in their hand (R177, R242).
 fn build_degrade() -> Effect {
     entry("degrade", |_ctx| {
         vec![crate::effects::tune::degrade(json_as(json!({
@@ -167,7 +160,7 @@ fn build_degrade() -> Effect {
     })
 }
 
-/// 8. The Classic Golem token, placed per R64.
+/// 8. Per R64.
 fn build_golem() -> Effect {
     entry("golem", |_ctx| {
         let def_id = crate::catalog::def_id_by_index(GOLEM_SET, GOLEM_INDEX);
@@ -180,8 +173,7 @@ fn build_golem() -> Effect {
     })
 }
 
-/// §8.7 row 73's ten entries, in the order the card prints them. Each `label` is the clause as the card
-/// prints it (R432's cost words, R373's "deck"), which `chaosRolled` names to both players (R436).
+/// §8.7 row 73's entries in print order; `chaosRolled` names each `label` to both players (R432, R373, R436).
 pub const CHAOS_PLUS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fruits",
@@ -228,7 +220,7 @@ pub const CHAOS_PLUS_EFFECTS: &[ChaosEffectDef] = &[
         label: "Replace your deck with random Call to Chaos cards, which cost (0)",
         build: replace_deck_with_call_to_chaos,
     },
-    // 10. Core's recursion, the chain counting casts of either edition (R28, R87).
+    // 10. Core's recursion over either edition's casts (R28, R87).
     ChaosEffectDef {
         name: "recast",
         label: "Cast a random Call to Chaos",

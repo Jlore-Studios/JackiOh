@@ -61,6 +61,10 @@ export type SfxId =
   | "vaultHiss" | "safeChirp" | "stoneChime" | "magiChord" | "lectureRumble" | "pressStamp" | "corvetteRoar" | "popGasp"
   | "geigerHum" | "wireRatchet" | "beamWhine" | "rattleSteam" | "breechBoom" | "flakWind" | "crunchJackpot" | "choirHulls"
   | "hornEcho" | "jetSnap" | "whiteRing" | "hullDrills" | "klaxonSputter" | "moltenSnarl" | "shutterPurr" | "venomDrip"
+  // R5569000: a sealed Legendary or Mythic pack back's low rising hum under the pointer.
+  | "packHum"
+  // R5573000: a held pack card's rising riser grain, its pitch following the hold's progress.
+  | "packCharge"
   // #5190: the spell verbs' recipes (card-audio.json5's verb table).
   | "elementWindUp" | "elementBolt" | "elementTail" | "windUp" | "sparkleTail" | "hush" | "shatter" | "morph" | "revealGlint";
 

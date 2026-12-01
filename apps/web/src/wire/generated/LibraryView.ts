@@ -2,11 +2,8 @@
 import type { LibraryEntryView } from "./LibraryEntryView";
 
 /**
- * R310–R312: the viewer's own library as a list without order. `cards` holds what the viewer was
- * shown of each card as it went in, one entry per definition and face, sorted by printed cost, then
- * name, then id, base face first (R310): an order that depends on the cards alone, never on where
- * they lie. `unknown` counts the cards the viewer was never shown (R312: a library Pocket Chaos
- * swapped in, Transmogulate's picks), which a client draws as backs. The two add up to
- * `libraryCount`.
+ * R310–R312: the viewer's own library, unordered: `cards` what they were shown of each card going in, one
+ * entry per definition and face, sorted by cost, name, id, base face first (R310), never by position;
+ * `unknown` the cards never shown (R312), drawn as backs. Together they make `libraryCount`.
  */
 export type LibraryView = { cards: Array<LibraryEntryView>, unknown: number, };

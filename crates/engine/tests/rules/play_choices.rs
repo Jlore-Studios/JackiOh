@@ -1,13 +1,10 @@
-//! The refusals a play's choices go through, and the channel they travel in (SPEC §10.5 step 1,
-//! §10.6, R81, R90): a card dormant under a Stack, the opponent's hand, and the counts a declaration
-//! asks for.
+//! A play's choices: their refusals (a card dormant under a Stack, the opponent's hand, a declaration's
+//! counts) and their channel (SPEC §10.5 step 1, §10.6, R81, R90).
 //!
-//! It also holds R81's core, a statement about *where* a choice lives: Zone, X, embiggen, Tribute and
-//! the targets and modes a card's script declares travel in the `play` action, which `legalActions`
-//! enumerates, and never pause resolution. Every choice made during resolution (Discover, chained
-//! steps, Echo repeats, casts, triggers, mulligan) opens a `PendingChoice`. Tribute has its own tests.
-//!
-//! Fixtures are prefixed `pc-` and indexed above 1450 so they cannot collide (BUILD §0).
+//! R81's core is *where* a choice lives: Zone, X, embiggen, Tribute and a script's declared targets and modes
+//! ride the `play` action `legalActions` enumerates and never pause resolution; a choice made while resolving
+//! (Discover, chained steps, Echo, casts, triggers, mulligan) opens a `PendingChoice`. Tribute has its own
+//! tests. Fixtures are `pc-`, indexed above 1450 (BUILD §0).
 
 use std::collections::BTreeSet;
 
@@ -45,34 +42,34 @@ fn unit(name: &str, index: i32, extra: Value) -> CardDef {
     def(name, "Unit", index, faces)
 }
 
-/// One unit pick on your own side: what a Stack pile offers is the whole question (R13, R90).
+/// One own-side unit pick, to test what a Stack pile offers (R13, R90).
 fn unit_hitter() -> CardDef {
     def("unit-hitter", "Spell", 1451, json!({}))
 }
-/// #26's shape: one card out of a hand. §9.1 decides whose hand that may be.
+/// #26's shape: one card out of a hand; §9.1 decides whose.
 fn hand_picker() -> CardDef {
     def("hand-picker", "Spell", 1452, json!({}))
 }
-/// "Choose 1 or 2 units": the plain min-and-max counts of one declaration (R90).
+/// "Choose 1 or 2 units": one declaration's plain min and max (R90).
 fn one_to_two() -> CardDef {
     def("one-to-two", "Spell", 1453, json!({}))
 }
-/// A card that declares nothing at all, so it may be handed nothing (R90).
+/// Declares nothing, so may be handed nothing (R90).
 fn declares_nothing() -> CardDef {
     def("declares-nothing", "Spell", 1454, json!({}))
 }
-/// #2 Glowy Jelly Bean plus Silly Silas: a hand pick and a direction, both play choices (R81).
+/// #2 Glowy Jelly Bean plus Silly Silas: a hand pick and a direction (R81).
 fn traveller() -> CardDef {
     unit("traveller", 1455, json!({}))
 }
-/// A Cry that Discovers, so the choice is made during resolution and becomes a prompt (R81).
+/// A Discovering Cry: chosen during resolution, so a prompt (R81).
 fn discoverer() -> CardDef {
     def("discoverer", "Spell", 1456, json!({}))
 }
 fn candidate() -> CardDef {
     def("candidate", "Spell", 1457, json!({}))
 }
-/// #63 Plastic Surgery's shape: one unit on either side, which the play needs (R703).
+/// #63 Plastic Surgery's shape: a unit on either side, needed by the play (R703).
 fn needed_pick() -> CardDef {
     def("needed-pick", "Spell", 1458, json!({}))
 }
@@ -90,7 +87,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// Records the selections and modes a play delivered, so "it traveled" is observable.
+/// Records the selections and modes a play delivered.
 fn record_choices() -> Effect {
     Effect::new("pc:record", |ctx| {
         let Some(self_id) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
@@ -206,7 +203,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
 
 // Harness
 
-/// Past the mulligans, in p1's main phase, with this file's fixtures registered and 4 mana.
+/// Past the mulligans, p1's main phase, this file's fixtures, 4 mana.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep = hand_ids(&state, PlayerId::P1);
@@ -330,7 +327,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             slot(PlayerId::P1, Row::Units, 2),
             json!({}),
         );
-        // Move the Stack card onto the occupied lane, which turns it into a pile (§3.2).
+        // Move the Stack card onto the occupied lane: a pile (§3.2).
         assert!(zones::place_on_field(
             &mut state,
             &mut top,
@@ -345,7 +342,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
 
         let card = hand_card(&mut state, &unit_hitter().id, PlayerId::P1);
         let decl = first_decl(&state, &card);
-        // R13: a dormant card is not "on the field" for effects, so it is never offered.
+        // R13: a dormant card is not "on the field" for effects, so never offered.
         assert_eq!(
             selection_ids(&play_choices::legal_selections_for(
                 &state,
@@ -362,7 +359,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
                 .collect();
         assert_eq!(combos, vec![vec![top.id.clone()]]);
 
-        // Naming it anyway is refused rather than silently retargeted: a client may not reach it.
+        // Named anyway, it is refused, not retargeted.
         assert!(refused_with(
             play_choices::why_choices_refused(
                 &state,
@@ -400,7 +397,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         let card = hand_card(&mut state, &hand_picker().id, PlayerId::P1);
         let decl = first_decl(&state, &card);
 
-        // §9.1: a hand pick only ever offers the chooser's own hand, and never the card leaving it.
+        // §9.1: only the chooser's own hand, never the card leaving it.
         let offered = selection_ids(&play_choices::legal_selections_for(
             &state,
             PlayerId::P1,
@@ -487,14 +484,14 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
                 .unwrap_or_default()
                 .contains("at most 2 targets")
         );
-        // Within one declaration the same card twice is not two picks (R90).
+        // The same card twice in one declaration is not two picks (R90).
         assert!(
             play(&[on_instance(&a.id), on_instance(&a.id)])
                 .unwrap_or_default()
                 .contains("same target twice")
         );
 
-        // The enumeration offers exactly the answers the validator accepts: 3 singles and 3 pairs.
+        // Exactly what the validator accepts: 3 singles and 3 pairs.
         let combos = play_choices::play_choice_combinations(&state, PlayerId::P1, &card, None);
         let picked: Vec<Vec<String>> = combos
             .iter()
@@ -596,7 +593,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         let spare = hand_card(&mut state, &candidate().id, PlayerId::P1);
         let card = hand_card(&mut state, &traveller().id, PlayerId::P1);
 
-        // Both declarations are the card's own, so `legalActions` has to enumerate them (R81).
+        // Both declarations are the card's, so `legalActions` enumerates them (R81).
         let target_kinds: Vec<PromptKind> = play_choices::declared_targets(&state, &card)
             .iter()
             .map(|decl| decl.kind)
@@ -631,7 +628,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             else {
                 continue;
             };
-            // A unit takes a zone, so zone, targets and modes ride in the one action (R81).
+            // A unit takes a zone: all three ride in one action (R81).
             assert!(zone.is_some());
             assert!(targets.is_some());
             assert!(modes.is_some());
@@ -659,7 +656,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             }),
         );
         assert_eq!(played.error, None);
-        // The script saw both answers, and resolution never paused for either (R81).
+        // The script saw both answers; resolution never paused (R81).
         let resolved = top_of(&played.state, PlayerId::P1, 0);
         assert_eq!(
             resolved
@@ -681,7 +678,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         let mut state = playing("resolution-choice");
         let card = hand_card(&mut state, &discoverer().id, PlayerId::P1);
 
-        // The card declares nothing, so nothing travels in the play …
+        // It declares nothing, so nothing travels in the play …
         assert_eq!(
             play_choices::declared_targets(&state, &card),
             Vec::<TargetDecl>::new()
@@ -697,7 +694,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             None
         )));
 
-        // … and its Discover, made while the card resolves, becomes the one open prompt of §10.1.
+        // … and its Discover, made while resolving, is §10.1's one open prompt.
         let played = act_result(
             &state,
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
@@ -710,7 +707,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         assert!(played.events.iter().any(|event| {
             serde_json::to_value(event).expect("an event serializes")["type"] == "promptOpened"
         }));
-        // And a prompt is never something a `play` action could have answered up front.
+        // No `play` action could have answered it up front.
         let key = only(pending.options.clone()).key;
         assert!(refused_with(
             play_choices::why_choices_refused(
@@ -740,9 +737,9 @@ mod r703_a_pick_the_play_needs {
         let needed = hand_card(&mut state, &needed_pick().id, PlayerId::P1);
         let plain_pick = hand_card(&mut state, &one_to_two().id, PlayerId::P1);
 
-        // R90: the plain declaration is still offered on an empty board, and fizzles.
+        // R90: the plain declaration is offered on an empty board, and fizzles.
         assert!(offers(&state, &plain_pick));
-        // R703: the needed one is not offered, and naming it anyway is refused with the state untouched.
+        // R703: the needed one is not offered; named anyway, refused, the state untouched.
         assert!(play_choices::play_choice_combinations(&state, PlayerId::P1, &needed, None).is_empty());
         assert!(!offers(&state, &needed));
         assert!(refused_with(
@@ -765,7 +762,7 @@ mod r703_a_pick_the_play_needs {
         );
         assert_eq!(refused.state, state);
 
-        // A unit on either side satisfies it: offered once per unit, and the play goes through.
+        // A unit on either side satisfies it: offered per unit, and it plays.
         let foe = put(
             &mut state,
             &plain.id,
@@ -787,12 +784,12 @@ mod r703_a_pick_the_play_needs {
         );
     }
 
-    /// R70: a cast is never refused, so a needed pick the board cannot satisfy fizzles.
+    /// R70.
     #[test]
     fn r703_r70_a_cast_is_never_refused_cast_with_no_unit_on_the_board_the_needed_pick_fizzles() {
         let mut state = playing("r657-cast");
         let card = hand_card(&mut state, &needed_pick().id, PlayerId::P1);
-        // The rng from the state's cursor; nothing writes the cursor back.
+        // The rng from the state's cursor; nothing writes it back.
         let mut events: Vec<GameEvent> = Vec::new();
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         {

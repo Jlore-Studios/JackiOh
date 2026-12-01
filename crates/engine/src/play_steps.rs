@@ -1,18 +1,12 @@
-//! SPEC §10.5 "Playing a card": the eight steps as a table of named steps (`PLAY_STEPS`) that `drive` runs
-//! over one JSON record, a `PlayRun` (BUILD M3-T2/T3, R81, R90). A step that leaves a prompt open owes the
-//! rest to `state.work` as a `Resume` naming the step plus that record (§9.3), so nothing is held across a
-//! prompt in a local or a closure (the bug `work.rs` exists to prevent). Echo (R30, §6.1) is step 6
-//! re-running step 5 one repeat at a time off `state.echoQueue`, with fresh prompts (a card that keeps its
-//! targets, R3048002, asks none). Steps 3, 5 and 6 keep their own cursor in the record, so a pause
-//! resumes where it stopped.
+//! §10.5's eight steps (`PLAY_STEPS`), driven over one JSON `PlayRun` (BUILD M3-T2/T3, R81, R90); a step
+//! leaving a prompt open owes the rest to `state.work` (§9.3). Echo (R30, §6.1) is step 6 re-running step 5
+//! per repeat, with fresh prompts (none if it keeps its targets, R3048002).
 //!
-//! The announce (B5 E1, R448), between 3 and 4, is a window for Counters (§10.3); step 1 is the targeting
-//! point (B5 E5, E9, R450), step 3 may replace the card (R449), step 4 counts it (R451).
+//! The announce (B5 E1, R448) between 3 and 4 is a Counter window (§10.3); step 1 is the targeting point (B5
+//! E5, E9, R450), step 3 may replace the card (R449), step 4 counts it (R451).
 //!
-//! Not here: legal choices (`play_choices.rs`, R90), costs (`mana.rs`, R65), card text (the script,
-//! CLAUDE.md rule 5), R43's powers (`subsystems/hero_power.rs`). Callers name the entry points
-//! (SURFACE §6.6): `work.rs`'s `"play"` arm `run_owed_play`, `resolve::cast_card`
-//! `cast_through_pipeline`, `prompts.rs`'s `"play"` answerer `answer_play_prompt`.
+//! Not here: choices (`play_choices.rs`, R90), costs (`mana.rs`, R65), card text (CLAUDE.md rule 5), R43's
+//! powers. Entry points: SURFACE §6.6.
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -85,12 +79,11 @@ use crate::zones::{
     reserve_zone,
 };
 
-/// The play action; re-exported from `play_choices.rs` so the crate root's globs see one type.
+/// Re-exported so the crate root's globs see one type.
 pub use crate::play_choices::PlayAction;
 
-// Private copies of small helpers other modules own (fullsend rule 5)
+// Private copies of others' helpers (fullsend rule 5)
 
-/// The card as it stands now, by id: a copy for calls that take the card beside a `&mut` state.
 fn snapshot(state: &GameState, instance_id: &str) -> Option<CardInstance> {
     find_instance(state, instance_id).cloned()
 }
@@ -109,7 +102,6 @@ fn set_half(state: &mut GameState, instance_id: &str, value: Half) {
     }
 }
 
-/// Leading whitespace, an optional sign, then the longest run of digits; `None` when there is none.
 fn parse_int(text: &str) -> Option<i32> {
     let trimmed = text.trim_start();
     let (negative, rest) = match trimmed.as_bytes().first() {
@@ -128,15 +120,14 @@ fn parse_int(text: &str) -> Option<i32> {
 
 // The steps and the run record
 
-/// The eight steps of §10.5, in the order that section lists them, and E1's announce between 3 and 4.
+/// §10.5's eight steps, with E1's announce between 3 and 4.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum PlayStepName {
     Validate,
     Pay,
     GiftedHook,
-    // R70, R452: a cast's choices, once step 3 settled their face (R214), so the announce (E1) names them.
-    // A play made its choices at step 1, and this step does nothing for it.
+    // R70, R452: a cast's choices for the announce (E1), after step 3 settles their face (R214).
     CastChoices,
     Announce,
     Place,
@@ -185,7 +176,7 @@ fn step_index(step: PlayStepName) -> usize {
         .unwrap_or(PLAY_STEPS.len())
 }
 
-/// The named parts of step 5, so a pause inside one continues at the next, never at the top.
+/// Step 5's parts, so a pause resumes at the next.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum ResolvePart {
@@ -194,38 +185,38 @@ pub enum ResolvePart {
     Script,
 }
 
-/// The named parts of step 5, in order.
+/// Step 5's parts, in order.
 pub const RESOLVE_PARTS: &[ResolvePart] = &[
     ResolvePart::Quickstriker,
     ResolvePart::ComboDraw,
     ResolvePart::Script,
 ];
 
-/// `resume.hook` for an owed play pipeline: the sequence name `work.rs` documents (`"play"`).
+/// `resume.hook` of an owed play pipeline.
 pub const PLAY_WORK_KIND: &str = "play";
 
-/// Where the run record sits inside `resume.data`, so the rest of `data` stays the card's own.
+/// The run record's key in `resume.data`.
 pub(crate) const RUN_KEY: &str = "__play";
 
-/// `PlayRun.awaiting`: which bucket the answer to a prompt this pipeline opened fills.
+/// Which bucket an answer to this pipeline's prompt fills.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum Awaiting {
     EchoTarget,
     EchoMode,
     CastX,
-    /// R3554004: a Spell's caster is choosing which half of a slashed board to cast on.
+    /// R3554004: choosing a slashed board's half.
     Half,
 }
 
-/// `PlayRun.source`: E11, R454 — the card is played from its player's graveyard.
+/// E11, R454: a play from its player's graveyard.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum PlaySource {
     Graveyard,
 }
 
-/// `PlayRun.repeat`: an Echo repeat's or a cast's choices being asked, and the answers so far.
+/// An Echo repeat's or cast's choices, answers so far.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RepeatRecord {
@@ -248,8 +239,7 @@ where
     T::deserialize(deserializer).map(Some)
 }
 
-/// A play part-way through its steps. All JSON, as it sits in an owed `WorkItem`'s `resume.data` or a
-/// prompt's `resume`, so a paused play survives a JSON round trip and a replay resumes it (§9.3, §10.1).
+/// A play part-way through its steps, all JSON, so a pause survives a round trip and replay (§9.3, §10.1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayRun {
@@ -257,13 +247,13 @@ pub struct PlayRun {
     #[serde(default)]
     pub def_id: String,
     pub player: PlayerId,
-    /// The mana actually paid, which `cardPlayed` reports and Gifted Program reads (§8 #64).
+    /// The mana paid (`cardPlayed`, §8 #64).
     #[serde(default)]
     pub cost_paid: i32,
-    /// Where a permanent goes; null for a Spell, which resolves instead (§10.5 step 4).
+    /// Where a permanent goes; null for a Spell (§10.5 step 4).
     #[serde(default)]
     pub zone: Option<ZoneSlot>,
-    /// R3546003: the other three zones a GIGA play holds with its anchor (R210), released at step 4.
+    /// R3546003: a GIGA play's other zones, held with its anchor (R210).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub giga_zones: Option<Vec<ZoneSlot>>,
     #[serde(default)]
@@ -272,158 +262,132 @@ pub struct PlayRun {
     pub modes: Vec<String>,
     #[serde(default)]
     pub tributes: Vec<String>,
-    /// B5 E5, R450, R682: the targeting cost step 1 checked, owed whatever an interception did (Classic
-    /// #33); step 2 pays it at random, never recomputed off the redirected picks.
+    /// B5 E5, R450, R682: step 1's targeting cost, paid at step 2 whatever an interception did (Classic #33).
     #[serde(default)]
     pub targeting_owed: i32,
-    /// Index into `PLAY_STEPS` of the step to run next.
+    /// Index into `PLAY_STEPS` of the next step.
     pub at: usize,
     /// Step 3's cursor: how many `onPlayHook` holders have run.
     #[serde(default)]
     pub hook_at: usize,
-    /// Step 3's holders, by id, in R68's order as the step began. The cursor indexes this list, never a
-    /// fresh read of the board, which a hook's answer can reshape (R113).
+    /// Step 3's holders in R68's order, so a hook reshaping the board moves no cursor (R113).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hook_ids: Option<Vec<String>>,
     /// Step 5's cursor into `RESOLVE_PARTS`.
     #[serde(default)]
     pub resolve_at: usize,
-    /// Step 6: whether this play has worked out how many repeats it owes yet.
+    /// Step 6: whether the repeat count is worked out yet.
     #[serde(default)]
     pub echo_queued: bool,
-    /// Step 6: the repeat being re-resolved and its fresh answers; `partAt` its cursor into
-    /// `RESOLVE_PARTS` (#78's Combo draw can pause it), `exitsFrom` the stays its picks were made on, so
-    /// a target its Combo draw killed is gone, Reborn body or not (R174, R81, R83).
+    /// Step 6's repeat: answers, `partAt` (#78's Combo draw can pause it), `exitsFrom` (R174, R81, R83).
     #[serde(default)]
     pub repeat: Option<RepeatRecord>,
-    /// Set while a prompt this pipeline opened is waiting; says which bucket the answer fills.
+    /// The open prompt's bucket.
     #[serde(default)]
     pub awaiting: Option<Awaiting>,
-    /// R70, R81: a cast's own choices are in (asked into `repeat` before the card is placed, R90).
+    /// R70, R81: a cast's own choices are in (R90).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_chosen: Option<bool>,
-    /// R70: a cast, entered at step 3 for 0, placed by R64, leaving the resolution loop to its caster.
+    /// R70: a cast, entered at step 3 for 0, placed by R64.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast: Option<bool>,
-    /// The face the card was played with, set at step 4 for `cardResolved` (R34, R57).
+    /// The face played with, set at step 4 for `cardResolved` (R34, R57).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R214: whether Gifted Program makes this play Radiant, as step 1 read it; step 3 applies this, not
-    /// the board a Death at step 2 can change (#22). A cast (no step 1, R70) reads the board.
+    /// R214: Gifted Program's verdict, read at step 1 (past a step-2 Death, #22) or a cast's at 3 (R70).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gifted: Option<bool>,
-    /// R983: Meditative #40 Feng Shui's judgements of this play, fixed at step 1 as `gifted` is and
-    /// applied at step 3 (a cast or a replaced card reads the board there instead).
+    /// R983: Feng Shui's verdicts (Meditative #40), fixed at step 1 like `gifted`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feng_shui: Option<Vec<FengShuiVerdict>>,
-    /// Step 4 placed the card; it is re-entered at its resolution loop, which a trap's question can
-    /// pause (§10.3, R17).
+    /// Step 4 placed the card; re-entered at its loop (§10.3, R17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placed: Option<bool>,
-    /// R90, R102: how many of `targets` each declaration took when step 1 read the play, which a fused
-    /// card's Cry splits its ingredients' choices by (`play_choices::DECLARATION_SLICES_KEY`).
+    /// R90, R102: each declaration's `targets` count (`play_choices::DECLARATION_SLICES_KEY`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_slices: Option<Vec<usize>>,
-    /// R174: the field's departures when the choices were checked (step 1, or once a caster made them,
-    /// R70), so a declared target taken off the field since is gone for step 5, even through Reborn.
+    /// R174: departures at the choices' check (step 1, or a caster's, R70).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exits_from: Option<u32>,
-    /// R174: the field's departures when step 3 read its holders (`hookIds`), whose stays it runs.
+    /// R174: departures at step 3's `hookIds`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hooks_from: Option<u32>,
-    /// R174: the field's departures once step 4 placed the card. The play follows that stay alone: a
-    /// Reborn body in its zone (R83) is not the card played, has no Cry (R1, R118) and is not in play
-    /// for step 7 (R61).
+    /// R174: departures at step 4; a Reborn body (R83) has no Cry (R1, R118), not in play at step 7 (R61).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placed_from: Option<u32>,
-    /// R119: every card acting on the field as the play (or cast, R70) began, with the departures then
-    /// (`standingFrom`). One arriving after (a Death at step 2, R210; a Cry's recruit, #98, or summon,
-    /// #95; Reborn) or dormant under a Stack pile then (§3.2, R153) answers none of the play's events,
-    /// the granted Combo (#38) included (`arrivedDuring`).
+    /// R119: the field as the play (or cast, R70) began; a later arrival (step-2 Death, R210; recruit #98;
+    /// summon #95; Reborn) or one dormant under a Stack (§3.2, R153) answers none of its events (#38 too).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standing: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standing_from: Option<u32>,
-    /// R119: the player's modifiers as the play began: a granted Combo modifier the play installed
-    /// answers neither it nor its own Echo repeat (§10.5 step 6).
+    /// R119: modifiers as the play began; one it installs answers neither it nor its Echo (§10.5 step 6).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mods_before: Option<Vec<String>>,
-    /// R360: step 2's Tribute took an opponent's unit (#55), read as paid, before they died. Step 4
-    /// reads it against the placed face, as only #55's base face summons itself for the opponent.
+    /// R360: step 2's Tribute took an opponent's unit (#55), read at step 4.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enemy_tributed: Option<bool>,
-    /// R226, §10.5 step 4, §10.1: the card left its hand (or, for a cast, its resolving zone, R70)
-    /// before step 4 could move it, so it is not played; what steps 2 and 3 did stands.
+    /// R226, §10.5 step 4, §10.1: the card left its hand (a cast, its resolving zone, R70) first: not played.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lost: Option<bool>,
     // play pipeline B (E11, E12; R452–R454)
-    /// E11, R454: played from its player's graveyard under a permission (`graveyard_play.rs`).
+    /// E11, R454: from the graveyard under a permission (`graveyard_play.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<PlaySource>,
-    /// E11, R454: the Plague Counters paying part of the price (`costPaid` is the whole price).
+    /// E11, R454: the Plague Counters' part of `costPaid`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plague: Option<PlagueSpend>,
-    /// R783013: a play by the card's own Flashback, which step 4 spends (`take_from_play_source`).
+    /// R783013: a play by the card's own Flashback, spent at step 4.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flashback: Option<bool>,
-    /// E12, R452: a random cast — every choice its caster would make is made at random.
+    /// E12, R452: a random cast.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub random: Option<bool>,
     /// E12, E39, R452: its target picks narrow to enemies when one is legal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_enemies: Option<bool>,
-    /// R1850004: a cast whose target picks are its caster's own side alone.
+    /// R1850004: a cast targeting its caster's side alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friends_only: Option<bool>,
-    /// E12, R453: a cast Field Spell, Trap or Field Trap that found no zone: counted as played (R70,
-    /// R138), nothing resolves, and step 7 puts it in the graveyard.
+    /// E12, R453: a cast Field Spell or (Field) Trap found no zone: played (R70, R138), resolving nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fizzled: Option<bool>,
-    /// The player's mana before step 2 pays (or as a cast began): the Cry's `ctx.manaBeforePlay` (#22).
+    /// Mana before step 2 paid: `ctx.manaBeforePlay` (#22).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mana_before: Option<i32>,
-    /// R453: the X its caster chose for a cast X card (the `number` prompt's answer), until it is set.
+    /// R453: a cast X card's chosen X, until set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_x: Option<i32>,
-    /// R3554004: the half of a slashed board this Spell is cast on (the `mode` prompt's answer),
-    /// until it is stamped on the card. Absent on an unslashed board (D14).
+    /// R3554004: the half this Spell is cast on, until stamped (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub half: Option<Half>,
-    /// R5482004: the half a Spell cast on both halves of a slashed board (its caster's
-    /// `GameState.both_halves` mark) runs on once its run on the first is done, until it does. Absent
-    /// otherwise (D14).
+    /// R5482004: a both-halves cast's (`GameState.both_halves`) second half, still to run (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other_half: Option<Half>,
     // play pipeline A (E1, E5, Devil's Pact)
-    /// B5 E1, R448: the announce has gone out and the card waits in the resolving zone; the step is
-    /// re-entered at its window, which a response's question can pause.
+    /// B5 E1, R448: announced; the card waits in the resolving zone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub announced: Option<bool>,
-    /// R448: a Counter canceled the play in its announce window: nothing after it happens but step 8.
+    /// R448: a Counter canceled the play; only step 8 follows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub countered: Option<bool>,
-    /// R449: step 3 replaced the card (#23); the new one chooses as a cast does (R70), placed by R64.
+    /// R449: step 3 replaced the card (#23); the new one chooses as a cast (R70), placed by R64.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaced: Option<bool>,
-    /// R58: the id a cast-on-draw card was drawn under; its held `drawn` is released once the cast has
-    /// resolved (`draw_complete.rs`).
+    /// R58: a cast-on-draw card's draw id, its `drawn` hold released once resolved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drawn_as: Option<String>,
-    /// R3920001: a cast from the deck (`deck_cast.rs`), a cast and no play as a cast on draw is.
+    /// R3920001: a deck cast (`deck_cast.rs`), as a cast on draw.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_deck: Option<bool>,
-    /// R5237005: where in its player's hand the card was as the announce took it out (`HandPlace`), for
-    /// step 4's `cardPlayed.fromHand`. Absent for any play not from a hand (a cast, a graveyard play), and
-    /// in a game holding no Felinors vs Humans card (`recursion_log::fvh_kept`, D14).
+    /// R5237005: `cardPlayed.fromHand`; only with a Felinors vs Humans card (`recursion_log::fvh_kept`, D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_hand: Option<crate::wire::HandPlace>,
-    /// R1086: the host an Equip play fuses into at step 7 (ME-EQUIP), read at step 1 (D14).
-    /// R4834000: cleared at step 4 when the card is handed to the opponent.
+    /// R1086: an Equip play's host (ME-EQUIP), read at step 1 (D14); R4834000: cleared if handed over.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub equip_host: Option<String>,
     // B5 E14 (Classic #57 Echo; R399, R546)
-    /// The Spell text a copier's play resolves, fixed at step 1 (null: nothing had been played) and
-    /// written on the card at the announce (`fix_copied_text`). `None` absent, `Some(None)` null.
+    /// A copier's Spell text, fixed at step 1 (null: none yet), written at the announce (`fix_copied_text`).
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -431,29 +395,26 @@ pub struct PlayRun {
     )]
     pub copied: Option<Option<PlayRecord>>,
     // Meditative (ME-TRIG)
-    /// R822, R823: the Cry's extra runs owed under a Cry multiplier (Meditative #10), read at step 5's
-    /// first run. Absent with none owed (docs/meditative-set.md D14).
+    /// R822, R823: extra Cry runs (Meditative #10), absent with none (docs/meditative-set.md D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extra_cries: Option<u32>,
-    /// MD-B22, R946: an aimed cast's first pick, taken when legal (Meditative #98's Book of Buff).
+    /// MD-B22, R946: an aimed cast's first pick, taken when legal (Meditative #98).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aim_at: Option<String>,
     // Meditative+ (issue #1180)
-    /// R1180004 (Meditative+ #6 Bloodbloom): the health this play pays instead of mana, fixed at step 1
-    /// and lost at step 2. Absent where no health price reaches (D9).
+    /// R1180004 (Meditative+ #6 Bloodbloom): the health paid instead of mana, lost at step 2 (D9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub health_price: Option<i32>,
-    /// R1180004: the Echo the health price gives the Spell it prices, queued with its own at step 4.
+    /// R1180004: the health price's Echo, queued at step 4.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub health_echo: Option<i32>,
     // Meditative+ (issue #1181)
-    /// R1181002 (Meditative+ #22 Mountaintop Garden): a Garden reached this play at step 1, so step 3
-    /// plays its Embiggened version. Absent otherwise, and for a cast (R545) or a replaced card.
+    /// R1181002 (Meditative+ #22): a Garden embiggens it at step 3; never a cast (R545) or replacement.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garden: Option<bool>,
 }
 
-/// A run with every cursor at rest and every optional field absent.
+/// Every cursor at rest, every option absent.
 fn blank_run(instance_id: String, def_id: String, player: PlayerId) -> PlayRun {
     PlayRun {
         instance_id,
@@ -538,12 +499,12 @@ fn resume_for(run: &PlayRun, at: usize) -> Resume {
     }
 }
 
-/// True when this continuation is an owed play pipeline rather than a card's own step.
+/// Whether this continuation is an owed play pipeline.
 pub fn is_play_resume(resume: &Resume) -> bool {
     resume.hook == PLAY_WORK_KIND
 }
 
-/// The run record a continuation carries, or null when it is not one of ours.
+/// The run record a continuation carries, if ours.
 pub fn run_of(resume: &Resume) -> Option<PlayRun> {
     let raw = resume.data.get(RUN_KEY)?;
     if !raw.is_object() {
@@ -571,8 +532,7 @@ enum PlayFrom {
     Graveyard,
 }
 
-/// E11, R454: the player's hand (a Resource among its cards, R2250000), or their own graveyard where a
-/// permission may let them play it (`graveyard_play.rs`); `None` when the card is in neither.
+/// E11, R454: the hand (Resources too, R2250000) or, by permission, the graveyard (`graveyard_play.rs`).
 fn play_source_of(
     state: &GameState,
     player: PlayerId,
@@ -596,17 +556,16 @@ pub fn is_permanent(state: &GameState, card: &CardInstance) -> bool {
     card_type_of(state, card) != CardType::Spell
 }
 
-/// R119: the board and the player's modifiers as a play or a cast begins, which it answers against.
+/// R119: what a play answers against.
 struct PlayBegins {
     standing: Vec<String>,
     standing_from: u32,
     mods_before: Vec<String>,
 }
 
-/// §10.5 step 1. The choice checks are `play_choices.rs`'s (R90), asked once; left here are the cost
-/// (`mana.rs`) and the default zone (R64's leftmost free one). X and embiggen are stamped on the
-/// instance before the cost is read, where R65 looks for them; `reduce` throws its clone away on a
-/// refusal, so a refused play leaves nothing behind (§9.3).
+/// §10.5 step 1: cost (`mana.rs`) and default zone (R64); choices are `play_choices.rs`'s (R90). X and
+/// embiggen are stamped on the live instance before the cost is read (R65); a refusal leaves nothing only
+/// because `reduce` throws its clone away (§9.3).
 pub fn validate_play(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
@@ -618,32 +577,26 @@ pub fn validate_play(
             action.instance_id, player
         )));
     };
-    // R2533000: a seat that plays only the tutorial's cards plays, sets and casts no other card.
+    // R2533000: a tutorial-only seat plays, sets and casts no other card.
     if crate::state::barred_from_play(sink.state, player, &card) {
         return Err(EngineError::new(format!(
             "{player} plays only Training Grounds cards that are not Legendary or Mythic (R2533000), and {} is not one",
             card.def_id
         )));
     }
-    // R454: Plague Counters pay only for a play from the graveyard a permission lets them pay for.
+    // R454: Plague Counters pay only for a permitted graveyard play.
     if from != PlayFrom::Graveyard && action.plague.is_some() {
         return Err(EngineError::new(
             "only a play from your graveyard can spend Plague Counters",
         ));
     }
 
-    // R1200: while a Mayor acts the action carries no targets, so draw each at random before anything
-    // is paid; the targeting point, costs and Joro's replacements meet the drawn target
-    // (MD-E9). A face-down play (ME-ALTPLAY, R1044) declares nothing, so draws nothing. R4590001:
-    // a Spell played under a random-targets modifier or a Jailbreaker's aura draws the same way.
+    // R1200: under a Mayor, or for a Spell a random-targets modifier or Jailbreaker (R4590001), targets are
+    // drawn before payment (MD-E9); a face-down play (ME-ALTPLAY, R1044) draws none.
     let mut owned = action.clone();
-    // R348: the play's own numbers are checked before any script can read them. R1200's draw
-    // below runs the declarations' named checks against the X-stamped face, so an unbounded X
-    // would reach them (S #99's check multiplies by it). A Plague spend travels on no face the
-    // draw reads, so its check stays below.
+    // R348: checked before R1200's draw reads the X-stamped face (S #99 multiplies by X); Plague's below.
     crate::play_choices::refuse_x(sink.state, player, &card, owned.x)?;
-    // R1181002: a face-down play's embiggen is read off the card stamped set, which no Garden
-    // reaches (`why_face_down_refused`), so only a face-up play's is read off the card in hand here.
+    // R1181002: a face-up play's embiggen (a face-down one's is the stamped card's, `why_face_down_refused`).
     if owned.face_down.is_none() {
         crate::play_choices::refuse_embiggen(sink.state, &card, owned.embiggen)?;
     }
@@ -671,15 +624,13 @@ pub fn validate_play(
         def_of(Some(&*sink.state), &card.def_id).cost,
         CardCost::Embiggen { .. }
     );
-    // R1563004: a card of one price that took Mountaintop Garden's Radiant price carries the choice to
-    // §10.5 step 3, which takes it off again (`garden_step`).
+    // R1563004: a one-price card on Garden's Radiant price carries it to §10.5 step 3 (`garden_step`).
     let garden_radiant =
         action.embiggen == Some(true) && crate::mana::garden_offers_radiant(sink.state, &card);
-    // R783004, R783005: stamp the face-down form before the price is read. Radiant Paranoia's Echo is
-    // read as the Spell reveals (R1045), so none is stamped.
+    // R783004, R783005: face-down form before the price; Radiant Paranoia's Echo is read on reveal (R1045).
     let face_down_stamp: Option<(RevealAt, i32, Option<i32>)> =
         action.face_down.map(|reveal| (reveal, sink.state.turn, None));
-    // R1848003: an X-cost card whose X is set is played for that X, which the play names (`cardPlayed`).
+    // R1848003: an X-cost card with X set plays for that X.
     let fixed_x = card.fixed_x.filter(|_| is_x_cost(sink.state, &card));
     if let Some(stamped) = find_instance_mut(sink.state, &card.id) {
         if chooses {
@@ -704,27 +655,24 @@ pub fn validate_play(
     let card = live_or(sink.state, &card);
     let state: &GameState = sink.state;
 
-    // R65, R454, R455: the price of this play, the player's prices included wherever the card lies.
+    // R65, R454, R455: the price, the player's rules included.
     let cost = play_cost(state, &card);
     why_play_banned(state, player, &card, cost)?;
     if from == PlayFrom::Graveyard {
         why_graveyard_play_refused(state, player, &card, cost, action.plague.as_ref())?;
-    // R1223: the refusal reads the one affordability function, as `legal_actions` does.
+    // R1223: refused by the one affordability function, as `legal_actions` is.
     } else {
-        // R979000: `credit::why_unaffordable`'s sentence, so the reducer and the view refuse alike.
+        // R979000: so reducer and view refuse alike.
         crate::credit::why_unaffordable(state, &card, cost)?;
     }
 
-    // Step 1 accepted the zone; a play that named none takes the leftmost free one — or, on a full
-    // row, the leftmost one its own Tribute empties (R391). R4665000: a card that stacks on its
-    // target takes none of its own.
+    // Unnamed: the leftmost free zone, or one its own Tribute empties (R391); none for R4665000's stackers.
     let tributes: Vec<String> = action.tributes.clone().unwrap_or_default();
     let mut zone: Option<ZoneSlot> = None;
     if is_permanent(state, &card) && crate::play_choices::needs_zone(state, &card) {
         zone = match &action.zone {
             None => default_zone_for(state, player, &card, &tributes),
-            // R5238002: on the side the zone names (step 1 accepted another side only for a card that
-            // plays on either side), where the placement gives that side control (`zones::place_on_field`).
+            // R5238002: the placement giving the zone's side control (`zones::place_on_field`).
             Some(named) => Some(ZoneSlot {
                 player: named.player.unwrap_or(player),
                 row: named.row,
@@ -738,34 +686,32 @@ pub fn validate_play(
 
     let modes: Vec<String> = action.modes.clone().unwrap_or_default();
     let declared: Vec<Selection> = action.targets.clone().unwrap_or_default();
-    // R221, R90: each declaration's picks are a set, taken in the order it offers them, so a listing
-    // `legalActions` never offers resolves as the offered one does. The face is step 5's (R214).
+    // R221, R90: each declaration's picks in offered order, whatever the listing; step 5's face (R214).
     let face = resolving_face(state, player, &card, cost);
     let targets = in_declared_order(state, player, &face, &declared, &modes, None);
 
     let mut run = blank_run(card.id.clone(), card.def_id.clone(), player);
     run.cost_paid = cost;
-    // R1180004: a health price pays `multiple` times this cost in health, with the Echo it gives.
+    // R1180004: `multiple` times this cost in health, plus its Echo.
     if let Some((multiple, echo)) = crate::mana::health_price_rule(state, &card) {
         run.health_price = Some(multiple.saturating_mul(cost.max(0)));
         run.health_echo = echo.filter(|echo| *echo > 0);
     }
     run.zone = zone;
-    // R1086: an Equip play's host, off the function the listing and the refusal read.
+    // R1086: an Equip play's host.
     if action.equip == Some(true) {
         run.equip_host = zone.and_then(|slot| equip_host_at(state, player, &slot, &tributes));
     }
-    // B5 E5, R450, R682: read off the picks as checked, before an interception moves any.
+    // B5 E5, R450, R682: before an interception moves any pick.
     run.targeting_owed = targeting_discards_required(state, player, &face, &targets, &modes, None);
     run.targets = targets;
     run.modes = modes;
     run.tributes = tributes;
     run.at = 1;
     run.gifted = Some(play_made_radiant(state, player, &card, cost));
-    // R1181002: whether a Garden plays the card Embiggened, fixed here as `gifted` is (R214); R1563004:
-    // or a card of one price took its Radiant price, whose stamp step 3 takes off.
+    // R1181002: a Garden's embiggen, fixed like `gifted` (R214); R1563004: or a one-price Radiant price.
     run.garden = (crate::mana::garden_reaches(state, &card) || garden_radiant).then_some(true);
-    // R983: the Feng Shui verdicts, fixed here as `gifted` is (R214).
+    // R983: Feng Shui's verdicts, fixed like `gifted` (R214).
     let fixed = crate::subsystems::feng_shui::verdicts(state, player, &card);
     run.feng_shui = (!fixed.is_empty()).then_some(fixed);
     run.target_slices = slices_for(state, player, &card, cost, &run.targets, &run.modes);
@@ -775,14 +721,13 @@ pub fn validate_play(
     run.standing_from = Some(begins.standing_from);
     run.mods_before = Some(begins.mods_before);
     run.mana_before = Some(state.players[player].mana.current);
-    // B5 E14, R546: a copier's copy is fixed as its play is checked, the choices with it.
+    // B5 E14, R546: a copier's copy is fixed with the check, and its choices.
     if copies_text(&card) {
         run.copied = Some(copied_text_of(state, &card));
     }
     if from == PlayFrom::Graveyard {
         run.source = Some(PlaySource::Graveyard);
-        // R783013: a play only the card's own Flashback allows spends it, read now: a Tribute at step 2
-        // may take the permission that allowed it off the field.
+        // R783013: a Flashback-only play spends it; read now, as a step-2 Tribute may end the permission.
         if crate::graveyard_play::spends_flashback(state, player, &card, cost, action.plague.as_ref()) {
             run.flashback = Some(true);
         }
@@ -796,7 +741,7 @@ pub fn validate_play(
     Ok(run)
 }
 
-/// R119: the board and the player's modifiers as a play or a cast begins, which it answers against.
+/// R119: the board and modifiers as a play or cast begins.
 fn play_begins(state: &GameState, player: PlayerId) -> PlayBegins {
     PlayBegins {
         standing: field_card_ids(state),
@@ -809,8 +754,7 @@ fn play_begins(state: &GameState, player: PlayerId) -> PlayBegins {
     }
 }
 
-/// R90, R102: the split step 1 checked, kept for a fused card, whose Cry hands each ingredient its
-/// slice (`subsystems/fuse.rs`); the face is step 5's (R214). `None` for any other card.
+/// R90, R102: step 1's split for a fused Cry (`subsystems/fuse.rs`); step 5's face (R214).
 fn slices_for(
     state: &GameState,
     player: PlayerId,
@@ -828,9 +772,7 @@ fn slices_for(
 
 // Step 2 — pay (§10.5 step 2)
 
-/// §6.3 Tribute: sacrifice the units this play named, as given: step 1 judged them (#55, Sheep). The
-/// set dies together, its Death hooks in R68's order whatever the listing (`sacrifice_together`), so
-/// every listing `reduce` accepts is the one play `legalActions` offers.
+/// §6.3 Tribute: judged at step 1 (#55, Sheep), the units die together, hooks in R68's order.
 fn pay_tributes(sink: &mut EngineSink<'_>, run: &PlayRun) {
     if run.tributes.is_empty() {
         return;
@@ -845,7 +787,7 @@ fn pay_tributes(sink: &mut EngineSink<'_>, run: &PlayRun) {
     sacrifice_together(sink, &units);
 }
 
-/// R360: whether the Tribute this play pays takes a unit the opponent controls, read before it dies.
+/// R360: whether the Tribute takes an opponent's unit, read before it dies.
 fn tributes_an_enemy(state: &GameState, run: &PlayRun) -> bool {
     run.tributes.iter().any(|id| {
         find_instance(state, id)
@@ -853,15 +795,11 @@ fn tributes_an_enemy(state: &GameState, run: &PlayRun) -> bool {
     })
 }
 
-/// Where a played card that is summoned for the opponent lands, if it is. R3837000: one that always
-/// is (§8 #52's base face) takes the opponent's leftmost open unit zone (R64); with none it stays where
-/// named (R3837001). R360: #55's base face, when its Tribute took an opposing unit, takes the
-/// opponent's zone in the named lane if open, else their leftmost open unit zone (R15); with none it
-/// stays where named. A GIGA Golem needs all four zones open there (R4990000). A Flying Golem named
-/// into the backrow goes to the unit row (R1081000).
+/// Summoned for the opponent: #52's base face (§8) to their leftmost unit zone (R3837000, R64), else stays
+/// (R3837001); #55's, tributing theirs, their named lane, else leftmost (R360, R15); GIGA needs four zones
+/// (R4990000), Flying the unit row (R1081000).
 fn handed_over_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Option<ZoneSlot> {
-    // R4265000: a Cloaked play is set face-down in its player's own backrow, its text inert (§6.1
-    // Cloaked), so no hand-over moves it, and its reveal animates it on its controller's side.
+    // R4265000: a Cloaked play is set in its own backrow, inert (§6.1 Cloaked), its reveal on its side.
     if card.set_as.is_some() {
         return None;
     }
@@ -879,8 +817,7 @@ fn handed_over_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Op
         row: Row::Units,
         lane: zone.lane,
     };
-    // R4990000: a Golem that enters GIGA takes the named lane only where all four of its zones are open,
-    // else the opponent's leftmost such anchor, as a cast GIGA does; with none it stays where named (R360).
+    // R4990000: a GIGA Golem: the named lane with four open zones, else the leftmost such, else stays (R360).
     if crate::giga::enters_giga(state, card) {
         return if crate::giga::fits(same_lane, |slot| is_open(state, slot)) {
             Some(same_lane)
@@ -895,8 +832,7 @@ fn handed_over_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Op
     }
 }
 
-/// §10.5 step 2: "consume the next-spell discount if used". An X-cost card ignores discounts and so
-/// spends none (R65); Professor Curvature's is a next-turn modifier, not a one-shot (R48).
+/// §10.5 step 2's next-spell discounts; none for X-cost (R65), and Professor Curvature's is next-turn (R48).
 fn consume_used_discounts(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance) {
     let card = live_or(sink.state, card);
     if is_x_cost(sink.state, &card) {
@@ -913,9 +849,8 @@ fn consume_used_discounts(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardI
         else {
             continue;
         };
-        // §2.2's Lunar Eclipse discount is "consumed on use" AND expired at cleanup, which no expiry
-        // says alone (`used` survives cleanup, keeping #79's `echoNextSpell` alive, R30). So it keeps
-        // the "this turn" expiry and `oncePerTurn` consumes it on the first matching play (§8 row 35).
+        // §2.2's Lunar Eclipse discount is spent on use AND expires at cleanup, no one expiry (`used`
+        // survives cleanup for #79's `echoNextSpell`, R30): `oncePerTurn` spends it (§8 row 35).
         if modifier.expiry != ModifierExpiry::Used && *once_per_turn != Some(true) {
             continue;
         }
@@ -931,8 +866,7 @@ fn consume_used_discounts(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardI
     }
 }
 
-/// R1180004: a play the health price paid for spends it — every `HealthPrice` its player holds, since
-/// a newer one replaces an older (`effects::price_next_spell_in_health`).
+/// R1180004: a health-priced play spends every `HealthPrice`.
 fn spend_health_prices(sink: &mut EngineSink<'_>, player: PlayerId) {
     let ids: Vec<String> = sink.state.players[player]
         .mods
@@ -945,8 +879,7 @@ fn spend_health_prices(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// §6.2 Echo, R30: what this play's resolution owes, queued once — the card's Echo and R30's grant
-/// (`queue_echo_repeats`), and R1180004's, the Echo a health price gave the Spell it priced.
+/// §6.2 Echo, R30: queued once: the card's, R30's grant (`queue_echo_repeats`), R1180004's health price's.
 fn queue_play_echo(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance) {
     queue_echo_repeats(sink, card, run.player);
     if let Some(echo) = run.health_echo {
@@ -958,12 +891,10 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let Some(card) = snapshot(sink.state, &run.instance_id) else {
         return;
     };
-    // R455: the "until used" price rules this play met, read before a Tribute changes the board.
+    // R455: "until used" price rules, read before a Tribute changes the board.
     let spent_rules = cost_rules_spent_by(sink.state, &card);
 
-    // R454: Plague Counters pay their part of the price, and the mana the rest.
-    // R1223: the rest may be borrowed past current mana, up to the credit limit, and counts as spent.
-    // R1180004: a play the health price reaches takes no mana; it loses health instead, below.
+    // R454: Plague Counters then mana, R1223 borrowing to the credit limit; R1180004: health-priced, none.
     let due = if run.health_price.is_some() {
         0
     } else {
@@ -973,7 +904,7 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let borrowed = crate::credit::pay_mana(sink.state, run.player, due);
     let changed = mana_event(run.player, &sink.state.players[run.player]);
     sink.events.push(changed);
-    // MD-D26: the mana actually taken, which answers `manaSpent` while something hears it.
+    // MD-D26: for `manaSpent`.
     let taken = before - sink.state.players[run.player].mana.current + borrowed;
     push_mana_spent(sink, run.player, taken, ManaSpentFor::Play);
     if let Some(plague) = run.plague.clone()
@@ -981,26 +912,22 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     {
         spend_plague_tokens(sink, &holder, plague.tokens);
     }
-    // R1180004, R18: the health price is lost, not dealt (no Armor, no cap, no hit answered); a hero
-    // at 0 loses at the next state check. A (0) Spell loses nothing and still spends the price.
+    // R1180004, R18: lost, not dealt (no Armor, cap or hit); a hero at 0 loses at the next check.
     if let Some(lost) = run.health_price {
         crate::damage::lose_health(sink, run.player, lost);
         spend_health_prices(sink, run.player);
     }
-    // B5 E5, R450, R682: a targeting cost is paid with the price (Classic #89): random hand cards,
-    // never the card played or a hand card it picks, step 1's count whatever the interception did.
+    // B5 E5, R450, R682: random hand cards, never the card or its picks, step 1's count (Classic #89).
     if run.targeting_owed > 0 {
         let keep = play_uses(&card, &run.targets);
         pay_targeting_discards(sink, run.player, run.targeting_owed, &keep);
     }
-    // R210: the zone step 1 accepted is the play's until step 4. A tributed unit's Death (#22's
-    // copies, #86's steals) lands cards by R64 and R15 in that row, so the zone is held like a Reborn
-    // zone (R64) and the played card is never left with none.
+    // R210: held to step 4 like a Reborn zone (R64): a tributed Death (#22, #86) lands cards by R64 and R15.
     if let Some(zone) = run.zone
         && !run.tributes.is_empty()
     {
         reserve_zone(sink.state, zone);
-        // R3546003: a GIGA play holds its other three zones with its anchor (R210).
+        // R3546003: a GIGA's other three (R210).
         if crate::giga::enters_giga(sink.state, &card)
             && let Some(span) = crate::giga::spanned_slots(zone)
         {
@@ -1023,19 +950,18 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
 
 // Step 3 — the Gifted Program hook (§10.5 step 3)
 
-/// §10.5 step 3: #64 Gifted Program, a static flag read first (R213; step 1 needs the face, R214),
-/// then every `onPlayHook` in R68's order, before the card moves. The cursor advances before each
-/// hook, so one that opens a prompt never makes a hook run twice.
+/// §10.5 step 3: #64 Gifted Program first (R213; step 1 needs the face, R214), then each `onPlayHook` in
+/// R68's order, the cursor advancing first so a prompt reruns none.
 fn gifted_hook_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
-    // R213: #64's own rule, which step 1 read too (R214), so the two agree. Once, before the hooks.
+    // R213: once, before the hooks; step 1 reads it too (R214).
     if run.hook_ids.is_none() {
-        // R449: a replacement comes first, so what step 3 makes Radiant is the card that is played.
+        // R449: replace first, so the card played is made Radiant.
         replace_played_card(sink, run);
-        // R983: Feng Shui judges the card that is played, before it is made Radiant.
+        // R983: Feng Shui judges it before Radiant.
         feng_shui_step(sink, run);
         gifted_program_step(sink, run);
         garden_step(sink, run);
-        // R1845001: the card played takes its hidden Nerfs, after a replacement and with its face set.
+        // R1845001: hidden Nerfs, after replacement, face set.
         crate::effects::hidden_nerfs::land_hidden_nerfs(sink, &run.instance_id);
         run.hook_ids = Some(
             trigger_holders_with_hook(sink.state, HookName::OnPlayHook, None)
@@ -1048,9 +974,7 @@ fn gifted_hook_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let ids = run.hook_ids.clone().unwrap_or_default();
     for at in run.hook_at..ids.len() {
         run.hook_at = at + 1;
-        // Each holder is read again as its turn comes: one an earlier hook moved has nothing to run
-        // (R153, R174), and one that left the field since the step began is not the holder it was,
-        // even back through Reborn (R83).
+        // Re-read: one an earlier hook moved runs nothing (R153, R174), nor one gone, Reborn or not (R83).
         let Some((holder_card, holder_controller)) =
             holder_with_on_play_hook(sink.state, ids.get(at).map(String::as_str), run.hooks_from)
                 .map(|holder| (holder.card.clone(), holder.controller))
@@ -1081,8 +1005,7 @@ fn gifted_hook_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     }
 }
 
-/// The `onPlayHook` holder a card is right now, or null when its zone no longer registers one, or
-/// when it has left the field since `from` — the stay step 3 began with has ended (R174).
+/// The card's `onPlayHook` holder, or `None` if none or it left since `from` (R174).
 fn holder_with_on_play_hook(state: &GameState, id: Option<&str>, from: Option<u32>) -> Option<TriggerHolder> {
     let card = find_instance(state, id?)?;
     if !matches!(card.zone, Zone::Field { .. }) {
@@ -1101,9 +1024,8 @@ fn holder_with_on_play_hook(state: &GameState, id: Option<&str>, from: Option<u3
     }
 }
 
-/// R983, Meditative #40 Feng Shui: judge the card played, after a replacement (R449) and before it is
-/// made Radiant; a cast or a replaced card is judged off the board now (R70), stored for step 7. A
-/// punished play takes Brittle as `effects/brittle.rs` gives it: on a copy, written back.
+/// R983, Meditative #40 Feng Shui: judged after R449's replacement, before Radiant (a cast off the board,
+/// R70); a punished play takes Brittle (`effects/brittle.rs`).
 fn feng_shui_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let Some(card) = snapshot(sink.state, &run.instance_id) else {
         return;
@@ -1143,12 +1065,10 @@ fn feng_shui_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     });
 }
 
-/// §8 #64 Gifted Program, a static flag (`play_choices::gifted_makes_radiant`, R213) so step 1 knows
-/// the face before it checks the choices (R214). Setting it is §6.3's Make Radiant: the card's stats
-/// and text swap on the next read (§5.2, R74).
+/// §8 #64 Gifted Program: a static flag (`play_choices::gifted_makes_radiant`, R213; step 1 needs the face,
+/// R214); §6.3's Make Radiant swaps stats and text on the next read (§5.2, R74).
 fn gifted_program_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
-    // R2179002: a cast on draw is no card played: not the first (the first is still to come), and it
-    // spends no "next card you play".
+    // R2179002: a cast on draw is no card played.
     if cast_on_draw(run) {
         return;
     }
@@ -1159,8 +1079,7 @@ fn gifted_program_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         Some(gifted) => gifted,
         None => play_made_radiant(sink.state, run.player, &card, run.cost_paid),
     };
-    // R831005: Prestige's "the next card you play" is spent by this play, Radiant already or not, as
-    // `stamp_next_spell` spends Forever&'s.
+    // R831005: spends Prestige's "next card you play", Radiant or not, as `stamp_next_spell` does Forever&'s.
     let mods = sink.state.players[run.player].mods.clone();
     for modifier in &mods {
         if matches!(modifier.kind, ModifierKind::RadiantNextPlay) && modifier_is_live(sink.state, modifier) {
@@ -1170,9 +1089,7 @@ fn gifted_program_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if !gifted {
         return;
     }
-    // R177: reported whether or not the card was Radiant already: the other seat sees redacted events
-    // (R97, R33), so a cue only on a change would leak a trap's face. That Gifted Program applies is
-    // public anyway.
+    // R177: reported even if already Radiant, or redacted events (R97, R33) would leak a trap's face.
     let event = {
         let Some(made) = find_instance_mut(sink.state, &card.id) else {
             return;
@@ -1187,9 +1104,8 @@ fn gifted_program_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     sink.events.push(event);
 }
 
-/// Classic #23 Devil's Pact, R449: each live `replacePlays` modifier, in creation order, replaces the
-/// card by a new instance in the resolving zone, which chooses as a cast does (R70). The old card
-/// ceases to exist where it was (R35, R454), its price paid; one already the named card stays.
+/// Classic #23 Devil's Pact, R449: each live `replacePlays` modifier, in creation order, swaps the card for a
+/// new one in the resolving zone that chooses as a cast (R70); the old ceases, paid (R35, R454).
 fn replace_played_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let mods = sink.state.players[run.player].mods.clone();
     for modifier in &mods {
@@ -1205,8 +1121,7 @@ fn replace_played_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         if old.def_id == *def_id && old.radiant == *radiant {
             continue;
         }
-        // R226: a card already taken out of the hand (or the resolving zone) is not played at all. R454: a
-        // play from the graveyard is a play as from hand, so its card is replaced there.
+        // R226: one out of hand (or resolving zone) is not played; R454: a graveyard one is replaced there.
         let zone = old.zone.clone();
         if run.source == Some(PlaySource::Graveyard) {
             if !in_own_graveyard(sink.state, run.player, &old) {
@@ -1223,7 +1138,7 @@ fn replace_played_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
                 _ => return,
             }
         }
-        // R177: a card replaced in a hand was never the other player's to read.
+        // R177: one replaced in a hand was never public.
         let hidden_from: Vec<PlayerId> = match zone {
             Zone::Hand { player } => vec![opponent_of(player)],
             _ => Vec::new(),
@@ -1256,22 +1171,21 @@ fn replace_played_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         run.targets = Vec::new();
         run.modes = Vec::new();
         run.replaced = Some(true);
-        // R454: the new card waits in the resolving zone, taken from no graveyard.
+        // R454: from the resolving zone now.
         run.source = None;
         run.target_slices = None;
         run.cast_chosen = None;
-        // R214: whether step 3 makes it Radiant is read for the card that is played, off the board now.
+        // R214: Radiance read for the new card.
         run.gifted = None;
-        // R983: and so are the Feng Shui verdicts.
+        // R983: likewise Feng Shui.
         run.feng_shui = None;
-        // R1181002: a Garden reached the card that was paid for, not this one, which no step 1 checked.
+        // R1181002: the Garden reached the old card.
         run.garden = None;
     }
 }
 
-/// R1181002: a play a Garden reached at step 1 is stamped Embiggened before the hooks and the
-/// announce read it; a card already gone is not played (R226). R1563004: a card of one price has no
-/// Embiggened version, so the stamp carrying its Radiant price comes off (`gifted` made it Radiant).
+/// R1181002: step 1's Garden stamps Embiggened before the hooks and announce; a card gone is not played
+/// (R226). R1563004: a one-price card's Radiant-price stamp comes off (`gifted` made it Radiant).
 fn garden_step(sink: &mut EngineSink<'_>, run: &PlayRun) {
     if run.garden != Some(true) {
         return;
@@ -1291,7 +1205,7 @@ fn garden_step(sink: &mut EngineSink<'_>, run: &PlayRun) {
 
 // The announce (B5 E1, R448): between §10.5 steps 3 and 4
 
-/// B5 E1: how an announce names what the play declared — a card by its id, a hero as `hero-<player>`.
+/// B5 E1: a card by id, a hero as `hero-<player>`.
 fn announced_targets(targets: &[Selection]) -> Vec<String> {
     targets
         .iter()
@@ -1303,8 +1217,7 @@ fn announced_targets(targets: &[Selection]) -> Vec<String> {
         .collect()
 }
 
-/// The zone the announce names: the one step 1 accepted for a play, and for a cast or a replacement
-/// the one R64 would give it now (step 4 reads it again, as the window may have changed the row).
+/// The announced zone: step 1's, or R64's now for a cast or replacement (step 4 rereads it).
 fn announced_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Option<ZoneSlot> {
     if run.cast != Some(true) && run.replaced != Some(true) {
         return run.zone;
@@ -1324,8 +1237,7 @@ fn announced_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Opti
     )
 }
 
-/// R4665000: the zone a card that stacks on its target lands in: that of the permanent its first
-/// declared target names, while that permanent still tops its zone on the field (§3.2).
+/// R4665000: a stacker's zone: its first target's while that tops it (§3.2).
 fn stack_target_zone(state: &GameState, run: &PlayRun) -> Option<ZoneSlot> {
     let target = standing_targets(run)
         .into_iter()
@@ -1340,9 +1252,8 @@ fn stack_target_zone(state: &GameState, run: &PlayRun) -> Option<ZoneSlot> {
         .then_some(slot)
 }
 
-/// R448: the card leaves its hand (or graveyard, R454) for the resolving zone (a cast's waits there
-/// already) and `cardAnnounced` goes out, showing what `cardPlayed` would (a face-down card only its
-/// zone, `view_for`). False when the card is no longer where the play takes it from (R226).
+/// R448: to the resolving zone from hand (or graveyard, R454), `cardAnnounced` out as `cardPlayed` would be
+/// (face-down: zone only, `view_for`); false if it left (R226).
 fn announce_play(sink: &mut EngineSink<'_>, run: &PlayRun) -> bool {
     let Some(mut card) = snapshot(sink.state, &run.instance_id) else {
         return false;
@@ -1352,13 +1263,13 @@ fn announce_play(sink: &mut EngineSink<'_>, run: &PlayRun) -> bool {
             return false;
         }
     } else {
-        // E11, R454: from the hand, or from the graveyard for a play under a permission.
+        // E11, R454: hand, or permitted graveyard.
         if !take_from_play_source(sink.state, run, &mut card) {
             return false;
         }
         card.zone = Zone::Resolving { player: run.player };
         sink.state.players[run.player].resolving.push(card.clone());
-        // B5 E14, R546: the copy step 1 checked the choices against is the one the card resolves.
+        // B5 E14, R546: the copy step 1 checked against.
         if let Some(copied) = &run.copied {
             fix_copied_text(sink.state, &card.id, Some(copied.clone()));
             card = live_or(sink.state, &card);
@@ -1391,7 +1302,7 @@ fn announce_play(sink: &mut EngineSink<'_>, run: &PlayRun) -> bool {
     true
 }
 
-/// Whether a queue entry is a trigger answering this card's announce (not an owed trap dispatch).
+/// Whether a queued trigger answers this announce (not an owed trap dispatch).
 fn answers_announce(entry: &QueuedTrigger, instance_id: &str) -> bool {
     if entry.hook == OWED_TO_TRAPS {
         return false;
@@ -1402,14 +1313,12 @@ fn answers_announce(entry: &QueuedTrigger, instance_id: &str) -> bool {
     )
 }
 
-/// B5 E1, R448: the announce window. Traps fire first as responses (`dispatch_pending`); then each
-/// other trigger the announce woke, in queue order (R68), each followed by the state check (R59).
-/// Triggers on anything else wait for the step-4 loop, or a cast's caster's (R70, R117). A Counter
-/// cancels the play: later triggers find no card (`is_announce_live`), traps are not offered it
-/// (`traps::standing_event`). Stops at a prompt, the rest owed in state.
+/// B5 E1, R448: traps respond (`dispatch_pending`), then the other triggers it woke in order (R68), each
+/// checked (R59); others wait (R70, R117). A Counter leaves them no card (`is_announce_live`,
+/// `traps::standing_event`).
 fn run_announce_window(sink: &mut EngineSink<'_>, run: &PlayRun) {
     for pass in 0..SETTLE_PASS_CAP {
-        // R3925000: at the loop cap the window closes with nothing more offered.
+        // R3925000: the loop cap closes the window.
         if crate::loop_cap::halted(sink, pass) {
             crate::loop_cap::offer_nothing(sink);
             return;
@@ -1442,9 +1351,8 @@ fn run_announce_window(sink: &mut EngineSink<'_>, run: &PlayRun) {
     panic!("the announce window did not close in {SETTLE_PASS_CAP} passes (§10.3)");
 }
 
-/// B5 E1, R448: a cast's (or replacement's, R449) choices come first, so the announce names them (R70,
-/// R90). A paused window is re-entered (`PlayRun.announced`) after the check owed (R59). Then a
-/// countered play stops, and one whose card left the resolving zone is lost (R226).
+/// B5 E1, R448: a cast's (or R449 replacement's) choices first (R70, R90); a paused window re-enters
+/// (`PlayRun.announced`) after the owed check (R59); then a countered play stops, a card gone is lost (R226).
 fn announce_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if run.announced != Some(true) {
         if (run.cast == Some(true) || run.replaced == Some(true))
@@ -1452,8 +1360,7 @@ fn announce_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         {
             return;
         }
-        // R5237005: a play from a hand notes the card's place there before the announce takes it out,
-        // only in a game holding a Felinors vs Humans card (`fvh_kept`), so no other game's hash moves.
+        // R5237005: noted only with a Felinors vs Humans card (`fvh_kept`), so other games hash as before.
         if run.cast != Some(true)
             && run.replaced != Some(true)
             && run.source.is_none()
@@ -1490,7 +1397,7 @@ fn announce_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
 
 // Step 4 — move the card and announce the play (§10.5 step 4)
 
-/// R1870000: the win a card carries (`effects::WIN_ON_PLAY_KEY`), moved to its player's won flag.
+/// R1870000: a card's carried win (`effects::WIN_ON_PLAY_KEY`) to its player's won flag.
 fn claim_win_on_play(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &str) {
     let Some(card) = find_instance_mut(sink.state, instance_id) else {
         return;
@@ -1501,23 +1408,20 @@ fn claim_win_on_play(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &
     sink.state.players[player].won_by_effect = Some(true);
 }
 
-/// R2179002: whether this run is §2.4's cast on draw (`PlayRun.drawn_as`) or R3920001's cast from the deck
-/// (`PlayRun.from_deck`): a cast and no play, counted and answered as none.
+/// R2179002: §2.4's cast on draw (`PlayRun.drawn_as`) or R3920001's deck cast (`PlayRun.from_deck`): no play.
 pub(crate) fn cast_on_draw(run: &PlayRun) -> bool {
     run.drawn_as.is_some() || run.from_deck == Some(true)
 }
 
 fn played_events(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance, former_id: Option<String>) {
-    // R119: what arrived on the field during the play (a Death at step 2) does not answer it, which the
-    // step-4 pair names, as step 7's does.
+    // R119: what arrived during the play (a step-2 Death) doesn't answer it, here as at step 7.
     let arrived = arrived_during(sink.state, run);
     let arrivals = if arrived.is_empty() {
         None
     } else {
         Some(arrived.clone())
     };
-    // R174, R212: the stays the play was announced on, so a response the loop hands the pair later —
-    // behind the traps that answer what step 2 did — judges the played card from here.
+    // R174, R212: the announce's stays, for a response handed the pair later.
     let exits_from = exit_mark(sink.state);
     sink.events.push(GameEvent::CardPlayed {
         player: run.player,
@@ -1526,25 +1430,24 @@ fn played_events(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance, 
         cost_paid: run.cost_paid,
         x: card.x,
         embiggened: card.embiggened,
-        // R4672000: the declared choices for the game record, already one per declaration in the card's
-        // order (`play_choices::refuse_modes`, R81); `None` for a play with none.
+        // R4672000: one entry per declaration (`play_choices::refuse_modes`, R81).
         modes: (!run.modes.is_empty()).then(|| run.modes.clone()),
         former_id: former_id.clone(),
-        // R454: a play from the graveyard says so (public), for a client to animate it from there.
+        // R454: public, for the client's animation.
         from: run.source.map(|PlaySource::Graveyard| PlayedFrom::Graveyard),
         arrived_during: arrivals.clone(),
         exits_from: Some(exits_from),
         on_draw: cast_on_draw(run).then_some(true),
-        // R5237005: the card's place in its player's hand as it left it, for a play from a hand.
+        // R5237005: the hand place.
         from_hand: run.from_hand,
     });
-    // R2250001: a Resource played pays its player its Credits; a cast is no play of theirs.
+    // R2250001: a Resource pays its Credits; not on a cast.
     if run.cast != Some(true) {
         crate::resources::pay_resource_credits(sink, run.player, card);
     }
     if let Some(zone) = run.zone {
         sink.events.push(GameEvent::Summoned {
-            // The side it lands on, which is the player's own unless R360 summoned it for the opponent.
+            // The player's, unless R360 hands it over.
             player: zone.player,
             instance_id: card.id.clone(),
             def_id: card.def_id.clone(),
@@ -1560,16 +1463,13 @@ fn played_events(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance, 
     }
 }
 
-/// §10.5 step 4: the card moves, `cardPlayed` goes out, the play is counted (R55). It ends in the
-/// resolution loop so Sheepish resolves before step 5's Cry (R17); the loop holds the check (§4.5,
-/// `SettleOptions.holdCheck`), so a card arriving at 0 health is not collected before its Cry (R118).
+/// §10.5 step 4: move, `cardPlayed`, count (R55); the loop resolves Sheepish before the Cry (R17), holding
+/// the check (§4.5, `SettleOptions.holdCheck`) so a 0-health card reaches its Cry (R118).
 fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
-    // Re-entered after a pause: the answer resolved what asked, so §4.5's check is due before anything
-    // else moves (R59), and a unit it killed dies before step 5's Cry counts the board (R118, R113).
+    // On re-entry the owed check comes first (§4.5, R59), before the Cry counts the board (R118, R113).
     let resumed = run.placed == Some(true);
     if !resumed {
-        // R70, R90: a cast made its choices before step 4 (`cast_choices_step`), so a cast Unit is never
-        // its own Cry's option. A run owed from before that step existed makes them here.
+        // R70, R90: casts choose at `cast_choices_step`; a run owed from before that step chooses here.
         if run.cast == Some(true) && !cast_choices_made(sink, run, PlayStepName::CastChoices) {
             return;
         }
@@ -1578,9 +1478,8 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
             run.lost = Some(true);
         }
     }
-    // R17's step-4 window, holding §4.5's check (R118). A trap that asks pauses with events still owed
-    // (`triggers::OWED_TO_TRAPS`) and resolves fully first (§10.3), so the answer comes back to this
-    // loop, not step 5: a Sheepish behind it still makes the unit a Sheep before its Cry.
+    // R17's step-4 window, holding §4.5's check (R118); an asking trap pauses with events owed
+    // (`triggers::OWED_TO_TRAPS`), resolves first (§10.3) and returns here: Sheepish precedes the Cry.
     if run.cast != Some(true) {
         settle(
             sink,
@@ -1590,9 +1489,8 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         );
         return;
     }
-    // R70: a cast's step 4 is a window too, but inside its caster's loop (§2.4's draw, #95), so only
-    // traps fire here (`dispatch_pending`) and the rest waits for that loop (R117). Re-entered after a
-    // trap's question, the check owed comes first (R59).
+    // R70: a cast's step 4 is a window in its caster's loop (§2.4's draw, #95): only traps fire
+    // (`dispatch_pending`), the rest wait (R117); after a trap's question the owed check first (R59).
     if resumed {
         state_check(sink);
         if paused(sink) {
@@ -1602,9 +1500,8 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     dispatch_pending(sink);
 }
 
-/// Every card acting on the field, both sides: each Stack pile's top and the backrow. A card dormant
-/// under a pile is not on the field for effects and registers nothing (§3.2, R13, R153), so one that
-/// resumes while a play resolves arrives for R119 as a Reborn body does.
+/// Every card acting on the field: Stack pile tops and the backrow; one dormant under a pile is off it (§3.2,
+/// R13, R153), arriving for R119 like a Reborn body if it resumes mid-play.
 fn field_card_ids(state: &GameState) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for player in PLAYER_IDS {
@@ -1617,7 +1514,7 @@ fn field_card_ids(state: &GameState) -> Vec<String> {
         for card in side.backrow.iter().flatten() {
             out.push(card.id.clone());
         }
-        // R446: a Unit a carrier holds acts on the field too.
+        // R446: carried Units too.
         for card in side.carried.iter().flatten().flatten() {
             out.push(card.id.clone());
         }
@@ -1625,9 +1522,7 @@ fn field_card_ids(state: &GameState) -> Vec<String> {
     out
 }
 
-/// R119: the permanents on the field now that were not there as the play began, or left and stand
-/// there again (a Reborn body, R83), either side. The played card is its own case
-/// (`traps::is_own_arrival`, #33's own check).
+/// R119: permanents new since the play began (Reborn too, R83); the played card: `traps::is_own_arrival`.
 fn arrived_during(state: &GameState, run: &PlayRun) -> Vec<String> {
     let Some(standing) = run.standing.as_ref() else {
         return Vec::new();
@@ -1645,11 +1540,11 @@ fn arrived_during(state: &GameState, run: &PlayRun) -> Vec<String> {
 
 /// Step 4's placement and announcement, once; false when the card is gone (`PlayRun.lost`).
 fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
-    // R210: step 2 held the named zone for this play; it is released here, whatever happens next.
+    // R210: step 2's held zone is released.
     if let Some(zone) = run.zone {
         release_zone(sink.state, zone);
     }
-    // R3546003: a GIGA play's other three zones go with it.
+    // R3546003: and a GIGA's other three.
     if let Some(zones) = run.giga_zones.take() {
         for slot in zones {
             release_zone(sink.state, slot);
@@ -1659,15 +1554,14 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
         return false;
     };
 
-    // R448, R70, R226: the card waits in the resolving zone from its announce. One that left it stays
-    // where it went (§10.1), unplayed: pulling it out of exile would undo a move §6.3 makes final. Not
-    // `move_to_zone`: that resets the instance (R78), and a play does not.
+    // R448, R70, R226: a card gone from the resolving zone stays where it went (§10.1), unplayed: pulling it
+    // back would undo a final §6.3 move. `move_to_zone` would reset it (R78).
     if !matches!(card.zone, Zone::Resolving { .. }) {
         return false;
     }
     remove_from_any_zone(sink.state, &mut card);
     if run.cast == Some(true) || run.replaced == Some(true) {
-        // R70, R449: a permanent takes the leftmost empty, unlocked zone of its row (R64).
+        // R70, R449: its row's leftmost empty, unlocked zone (R64).
         let type_ = card_type_of(sink.state, &card);
         run.zone = if type_ == CardType::Spell {
             None
@@ -1677,7 +1571,7 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             } else {
                 Row::Backrow
             };
-            // R3546000: a cast or replaced GIGA takes the leftmost fit, not the leftmost zone.
+            // R3546000: a GIGA takes the leftmost fit.
             if crate::giga::enters_giga(sink.state, &card) {
                 crate::giga::first_anchor(run.player, row, |slot| is_open(sink.state, slot))
             } else {
@@ -1685,32 +1579,26 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             }
         };
     } else {
-        // R360: #55's base face, paid for with an opposing unit, is summoned for the opponent: still
-        // this player's play and card (§3.2), in the opponent's zone and control (`place_on_field`).
-        // R4834000: the hand-over cancels an Equip play: the card never stands on its host, so it
-        // lands as a plain arrival and step 7 fuses nothing (`fuse_equip`).
+        // R360: #55's base face, paid with their unit, lands in their zone and control (`place_on_field`),
+        // still this player's play (§3.2); R4834000: an Equip play then fuses nothing (`fuse_equip`).
         if let Some(theirs) = handed_over_zone(sink.state, run, &card) {
             run.zone = Some(theirs);
             run.equip_host = None;
         }
-        // R4665000: a card that stacks on its target (S #9 Ticketed) takes the zone of the permanent
-        // the play named, either side's; with none left it lands in its graveyard, as R138's does.
+        // R4665000: a stacker (S #9) takes its target's zone, either side's, else goes to graveyard (R138).
         if crate::play_choices::stacks_on_target(sink.state, &card) {
             run.zone = stack_target_zone(sink.state, run);
         }
     }
 
-    // R227: a Trap or Field Trap set face-down takes a fresh id before anything names it on the field,
-    // so no player can link the face-down card to an id they saw while it was public (R177). The run
-    // follows the card, and the events that place it carry the id it had (`formerId`).
+    // R227: a set (Field) Trap gets a fresh id unlinkable to its public one (R177); events name `formerId`.
     let mut former_id: Option<String> = None;
     if let Some(zone) = run.zone
         && lands_face_down(sink.state, &card, zone.row)
     {
         former_id = Some(fresh_face_down_id(sink.state, &mut card));
         run.instance_id = card.id.clone();
-        // MD-D28, R1125: the judgement names the play as the action named it; it follows the card to
-        // its fresh id, so the trigger reads it off the play's `cardResolved`.
+        // MD-D28, R1125: the judgement follows the fresh id.
         if sink
             .state
             .play_judgement
@@ -1722,9 +1610,8 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
         }
     }
 
-    // §3.2/§6.2 Stack: a Stack card's placement builds the pile (R13); others need the zone empty. R210
-    // keeps the zone the play's, so a refusal is a broken invariant; then step 7 lands the card in its
-    // graveyard as R138 does a permanent with no zone, never in no pile (§10.1).
+    // §3.2/§6.2 Stack: a Stack card builds the pile (R13); others need the zone empty, which R210 keeps, so a
+    // refusal is a broken invariant, the card graveyarded at step 7 as R138's (§10.1).
     let base = if run.cast != Some(true) {
         run.zone
             .as_ref()
@@ -1739,24 +1626,21 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             .map(|n| crate::params::declared_or(sink.state, b, "buffs", n))
     });
 
-    // R1852007: whether the play lands on a Dormant Starship, read before it lands.
+    // R1852007: a Dormant Starship under it, read first.
     let onto_starship = run
         .zone
         .and_then(|zone| card_at(sink.state, zone))
         .is_some_and(crate::starship::exiles_stacked_play);
     let placed = match run.zone {
         Some(zone) => {
-            // R1086: an Equip play lands on top of its host, as a Stack card lands on its pile, and
-            // R4665000's on top of its target.
+            // R1086: an Equip play stacks atop its host, R4665000's atop its target.
             let stack = plays_on_stack(sink.state, &card)
                 || base.is_some()
                 || run.equip_host.is_some()
                 || crate::play_choices::stacks_on_target(sink.state, &card);
             let options = PlaceOnFieldOptions { stack: Some(stack) };
             if zone.row == Row::Backrow {
-                // R1081000: a Unit played into the backrow was vetted as a Flexible Unit (Flying has
-                // it innately, R3543000) in hand (`play_choices::flies`) or carried, so it stands
-                // whatever its keywords read now.
+                // R1081000: vetted Flexible (R3543000) in hand or carried (`play_choices::flies`), it stands.
                 place_standing_on_field(sink.state, &mut card, zone, options)
             } else {
                 place_on_field(sink.state, &mut card, zone, options)
@@ -1780,65 +1664,60 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
         sink.state.players[run.player].resolving.push(card.clone());
     }
     let card = live_or(sink.state, &card);
-    // R453: a cast Field Spell, Trap or Field Trap with no zone fizzles; a cast permanent on the field
-    // has no landing for "then exile it" to change (Classic #56's rider is a Spell's).
+    // R453: a zoneless cast (Field) Spell or Trap fizzles; a cast permanent drops Classic #56's Spell rider.
     if run.cast == Some(true) {
         settle_cast_placement(sink.state, run, &card);
     }
 
-    // R119: a run owed from before the marks were kept reads the board the play was announced on.
+    // R119: a run owed from before the marks reads the announce's board.
     if run.standing.is_none() {
         run.standing = Some(field_card_ids(sink.state));
         run.standing_from = Some(exit_mark(sink.state));
     }
 
-    // R2179002: a cast on draw is a cast and no play, so none of a play's counts and records takes it.
+    // R2179002: a cast on draw counts as no play.
     if !cast_on_draw(run) {
         {
             let in_the_end = sink.state.phase == Phase::End;
             let side = &mut sink.state.players[run.player];
-            // R3800003: the first play the end of turn makes marks how many came before the end began,
-            // so a game with none in its end hashes as it did (R767000).
+            // R3800003: the end's first play notes the plays before it (unset otherwise: hash kept, R767000).
             if in_the_end && side.turn_log.played_before_end.is_none() {
                 side.turn_log.played_before_end = i32::try_from(side.turn_log.played_ids.len()).ok();
             }
             side.turn_log.played_ids.push(card.id.clone());
             side.turn_log.cards_played += 1;
-            // R213: what this play paid, which the next play's Gifted Program check counts (R56, R70).
+            // R213: what was paid, for the next Gifted Program check (R56, R70).
             let mut costs = side.turn_log.costs_paid.clone().unwrap_or_default();
             costs.push(run.cost_paid);
             side.turn_log.costs_paid = Some(costs);
         }
         sink.state.counters.played += 1;
-        // R429: a card that counts its own plays counts this one here, with every other count of it.
+        // R429: its own play count.
         crate::times_played::count_play(sink.state, &card);
     }
     let card = live_or(sink.state, &card);
-    // R673: a play of a "… in the System" card, by either player, raises the match's Glitch odds.
+    // R673: a "… in the System" card by either player raises the Glitch odds.
     if run.cast != Some(true) {
         count_system_play(sink.state, &card);
     }
     run.radiant = Some(card.radiant);
-    // B5 E4, R451: the per-turn types, the per-game tags and the "last" records.
+    // B5 E4, R451: per-turn types, per-game tags, "last" records.
     if !cast_on_draw(run) {
         record_play(sink.state, run.player, &card);
     }
-    // R3548001: the stamp a Woozy counter now up lays on the played card, read off the state before
-    // its own Woozy counts: the card arrives at the level already there, then raises it.
+    // R3548001: the live Woozy stamp, read before its own Woozy counts.
     if let Some(stamp) = crate::woozy::stamp_for(sink.state, run.player)
         && let Some(live) = crate::state::find_instance_mut(sink.state, &card.id)
     {
         live.woozy = Some(stamp);
     }
-    // R3548000: playing a card with Woozy X raises its controller's counter.
+    // R3548000: its Woozy X raises the counter.
     crate::woozy::add_on_play(sink, run.player, &card);
 
     played_events(sink, run, &card, former_id);
-    // R1870000: a card carrying the win wins as it is played, a cast too (R70); the closing state
-    // check holds the flag, a hero at 0 losing first (R850).
+    // R1870000: a card carrying the win wins as played, cast too (R70), after a hero at 0 loses (R850).
     claim_win_on_play(sink, run.player, &card.id);
-    // R1852007: a Stack card played onto a Dormant Starship is counted, then exiled before it resolves
-    // (its Cry lost, R17); the Starship tops its zone again, still Dormant.
+    // R1852007: a Stack card onto a Dormant Starship counts, then is exiled unresolved (Cry lost, R17).
     if placed && onto_starship {
         if let Some(on_top) = find_instance(sink.state, &card.id).cloned() {
             crate::zones::exile_to_pile(sink, on_top);
@@ -1846,7 +1725,7 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
         run.echo_queued = true;
         return true;
     }
-    // R783010: a Crater Unit Locks the zone it was played into, before its Cry.
+    // R783010: a Crater Unit Locks its zone before its Cry.
     crate::crater::lock_on_arrival(sink, &card.id);
     if placed
         && let Some(times) = landing_buffs
@@ -1869,30 +1748,26 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             &mut ctx,
         );
     }
-    // B3.1 rule 4 (R383): an Animated Field Spell, or an "Animated on your turn" card on its controller's
-    // turn, animates as it enters the field.
+    // B3.1 rule 4 (R383): Animated Field Spells, and "Animated on your turn" on its turn, animate on entry.
     animate_on_entry(sink, &card);
-    // §6.2 Echo, R30: the Spell gains its Echo as it is played, so the grant is taken here, not at
-    // step 6 after its text ran (a Spell moving Twinspell away, #87's swap, would take nothing). The
-    // repeats still resolve at step 6.
+    // §6.2 Echo, R30: granted as played, not at step 6 after the text (#87's Twinspell swap would take none).
     run.echo_queued = true;
     let card = live_or(sink.state, &card);
     queue_play_echo(sink, run, &card);
-    // E39 (Classic+ #14): "the next Spell you play gains …" is gained as it is played, as Echo is (R178).
+    // E39 (Classic+ #14): "the next Spell you play gains …" as played, like Echo (R178).
     let card = live_or(sink.state, &card);
     stamp_next_spell(sink, &card, run.player);
-    // R1848002: "your next Spell this turn has Poisonous" is had as it is played, as Forever&'s is.
+    // R1848002: so is Poisonous for the next Spell.
     let card = live_or(sink.state, &card);
     give_next_spell_keywords(sink, &card, run.player);
-    // R4590001: a Spell played with its targets drawn at random spends one of those modifiers.
+    // R4590001: random-drawn targets spend one modifier.
     let card = live_or(sink.state, &card);
     spend_random_targets_next_spell(sink, &card, run.player, run.cast == Some(true));
     true
 }
 
-/// R4590001 (IA #130 Prompt Injection): spend one live `RandomTargetsNextSpell` for the Spell played
-/// face-up, whose declared targets were drawn at random. A cast takes none (R70), a face-down set
-/// leaves it waiting (R783005), and a countered play spends none (R90).
+/// R4590001 (IA #130 Prompt Injection): spend one `RandomTargetsNextSpell` for a face-up Spell's random-drawn
+/// targets; not a cast (R70), face-down set (R783005) or countered play (R90).
 fn spend_random_targets_next_spell(
     sink: &mut EngineSink<'_>,
     card: &CardInstance,
@@ -1918,18 +1793,16 @@ fn spend_random_targets_next_spell(
     }
 }
 
-/// E11, R454, §10.5 step 4: take the played card out of its hand or graveyard (E1's announce too);
-/// false, nothing moved, when it is gone (R226). The removal's change is made on `card`, the
-/// caller's copy it goes on to place.
+/// E11, R454, §10.5 step 4: take `card` from hand or graveyard (E1's announce too); false if gone (R226).
 pub fn take_from_play_source(state: &mut GameState, run: &PlayRun, card: &mut CardInstance) -> bool {
     if run.source == Some(PlaySource::Graveyard) {
         if !in_own_graveyard(state, run.player, card) {
             return false;
         }
         remove_from_any_zone(state, card);
-        // R155: leaving the graveyard spends the landing §5.1's return belongs to (§10.5 step 7).
+        // R155: spends §5.1's return landing (§10.5 step 7).
         card.return_to_hand_at_end_of_turn = None;
-        // R783013: a play by its Flashback spends it as the card leaves the graveyard.
+        // R783013: the Flashback is spent here.
         if run.flashback == Some(true) {
             card.flashback_spent = Some(true);
         }
@@ -1940,12 +1813,12 @@ pub fn take_from_play_source(state: &mut GameState, run: &PlayRun, card: &mut Ca
         return false;
     };
     side.hand.remove(at);
-    // R1140: a card played out of a hand has ended its stay there.
+    // R1140: its hand stay ends.
     crate::zones::forget_hand_watch(state, &card.id);
     true
 }
 
-/// R453: a cast permanent's placement settled — fizzled when it found no zone, the Spell rider dropped.
+/// R453: a cast permanent fizzles with no zone and drops the Spell rider.
 fn settle_cast_placement(state: &mut GameState, run: &mut PlayRun, card: &CardInstance) {
     if run.zone.is_some() {
         if let Some(placed) = find_instance_mut(state, &card.id) {
@@ -1959,8 +1832,8 @@ fn settle_cast_placement(state: &mut GameState, run: &mut PlayRun, card: &CardIn
     }
 }
 
-/// E39, R455 (Classic+ #14 Forever&): each live `enchantNextSpell` modifier gives its enchantment to
-/// the Spell played and is spent; a cast takes it (R70), a countered play leaves it waiting.
+/// E39, R455 (Classic+ #14): each `enchantNextSpell` enchants and is spent; casts too (R70), not countered
+/// plays.
 fn stamp_next_spell(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId) {
     if card_type_of(sink.state, card) != CardType::Spell {
         return;
@@ -1982,9 +1855,8 @@ fn stamp_next_spell(sink: &mut EngineSink<'_>, card: &CardInstance, player: Play
     }
 }
 
-/// R1848002 (Stinkyscape #13): each live `keywordNextSpell` modifier grants its keyword to the Spell
-/// played face-up and is spent (§4.4 step 7, R346); R78's reset as it lands ends it. A cast takes it
-/// (R70); a face-down Spell (a Trap till it resolves, R783005) or a countered play leaves it waiting.
+/// R1848002 (Stinkyscape #13): each `keywordNextSpell` grants its keyword to the face-up Spell, spent (§4.4
+/// step 7, R346; R78's reset ends it); casts take it (R70), face-down (R783005) or countered plays don't.
 fn give_next_spell_keywords(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId) {
     if card_type_of(sink.state, card) != CardType::Spell || card.set_as.is_some() {
         return;
@@ -2020,8 +1892,7 @@ fn give_next_spell_keywords(sink: &mut EngineSink<'_>, card: &CardInstance, play
 
 // Step 5 — resolve the card (§10.5 step 5)
 
-/// The card as step 4 left it, or `None` when it is no longer there to resolve (transformed,
-/// countered, ceased to exist, R11): the Cry is lost (R17).
+/// The card as step 4 left it, else `None`: transformed, countered or ceased (R11), its Cry lost (R17).
 fn still_resolving(state: &GameState, run: &PlayRun) -> Option<CardInstance> {
     let card = find_instance(state, &run.instance_id)?;
     if card.def_id != run.def_id {
@@ -2030,8 +1901,7 @@ fn still_resolving(state: &GameState, run: &PlayRun) -> Option<CardInstance> {
     match card.zone {
         Zone::Resolving { .. } => Some(card.clone()),
         Zone::Field { .. } => {
-            // R174, R118: the stay step 4 put it on. One it left since is gone for the play; a Reborn
-            // body in its zone is a new arrival whose "Cry does not fire" (§4.5 step 4, R1).
+            // R174, R118: step 4's stay; a Reborn body's "Cry does not fire" (§4.5 step 4, R1).
             if run
                 .placed_from
                 .is_some_and(|from| left_field_after(state, from, &card.id))
@@ -2045,15 +1915,14 @@ fn still_resolving(state: &GameState, run: &PlayRun) -> Option<CardInstance> {
     }
 }
 
-/// #38 Quickstriker's grants from this player's side: one multiple of X per grant, its granter's face's
-/// (`QUICKSTRIKER_COMBO_MULTIPLE`, R281; a fused card carries both texts, R102). Never the played card
-/// nor one that arrived during the play (`arrived_during`, R119), nor a face-down card (R1487000). A
-/// carried Unit grants as any permanent does (R446, R1824000).
+/// #38 Quickstriker's grants on this side, X times its face's multiple each (`QUICKSTRIKER_COMBO_MULTIPLE`,
+/// R281; fused: both, R102); not from the played card, an arrival (R119) or face-down (R1487000); carried
+/// Units too (R446, R1824000).
 fn quickstriker_grants(state: &GameState, run: &PlayRun, played: &CardInstance) -> Vec<i32> {
     let arrived: IndexSet<String> = arrived_during(state, run).into_iter().collect();
     let mut multiples: Vec<i32> = Vec::new();
     for held in crate::zones::acting_on(state, run.player, crate::zones::StandingAt::ItsLane) {
-        // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+        // R1487000: face-down text sleeps until revealed.
         if held.id == played.id || arrived.contains(&held.id) || crate::preview::lasting_text_off(state, held)
         {
             continue;
@@ -2071,9 +1940,8 @@ fn quickstriker_grants(state: &GameState, run: &PlayRun, played: &CardInstance) 
     multiples
 }
 
-/// #38 Quickstriker's granted Combo, read off the field now, not off a `cardPlayed` trigger: a cast's
-/// events wait for its caster's loop (R70). R281: each grant is ONE damage instance of X times its
-/// multiple (§4.4), in board order; a `quickstrikerDamage` modifier is one more grant of X.
+/// #38 Quickstriker's Combo off the field, as a cast's events wait for its caster (R70). R281: each grant is
+/// ONE damage instance of X times its multiple (§4.4), board order; `quickstrikerDamage` adds a grant of X.
 fn quickstriker_combo(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance) {
     let amount = played_earlier(sink.state, run.player, &run.instance_id);
     if amount <= 0 {
@@ -2106,9 +1974,8 @@ fn quickstriker_combo(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInsta
     }
 }
 
-/// #78 /fullsend's granted "Combo: draw 1" (a Combo with no X is Combo 1, §6.2). The riders are one
-/// `draw` of their total ("draw N" is N draws, §2.4, R58), so a pause owes the rest to the answer
-/// (R113) and a cast that ends the game ends the rest (R216).
+/// #78 /fullsend's "Combo: draw 1" (Combo 1, §6.2): one `draw` of the total ("draw N", §2.4, R58), so a pause
+/// owes the rest (R113) and a game's end stops it (R216).
 fn combo_draw_step(sink: &mut EngineSink<'_>, run: &PlayRun) {
     if played_earlier(sink.state, run.player, &run.instance_id) < 1 {
         return;
@@ -2127,17 +1994,15 @@ fn combo_draw_step(sink: &mut EngineSink<'_>, run: &PlayRun) {
     }
 }
 
-/// R119: whether a modifier was in place as the play began (`PlayRun.modsBefore`); one the play
-/// installed (met again by its own Echo repeat) does not answer it.
+/// R119: whether a modifier predates the play (`PlayRun.modsBefore`).
 fn in_place_before(run: &PlayRun, id: &str) -> bool {
     run.mods_before
         .as_ref()
         .is_none_or(|before| before.iter().any(|known| known == id))
 }
 
-/// R174: the targets step 5 hands the script. Step 1 checks targets and Tribute apart (R90), so a
-/// unit may be both (#55 crafted onto #68); step 2 sacrificed it, so its slot fizzles (§8
-/// Conventions), Reborn body or not. The slot is kept as `none` so later declarations read their own.
+/// R174: the script's targets. Step 1 checks targets and Tribute apart (R90), so a unit may be both (#55 onto
+/// #68): sacrificed, its slot fizzles (§8 Conventions) as `none`, later declarations reading their own.
 fn standing_targets(run: &PlayRun) -> Vec<Selection> {
     if run.tributes.is_empty() {
         return run.targets.clone();
@@ -2151,8 +2016,7 @@ fn standing_targets(run: &PlayRun) -> Vec<Selection> {
         .collect()
 }
 
-/// What the card's Cry is handed in its data: a fused card's declaration slices (R90, R102), and the
-/// player's mana as the play began (`EffectContext.mana_before_play`, Classic #22).
+/// The Cry's data: fused slices (R90, R102), `EffectContext.mana_before_play` (Classic #22).
 fn cry_data(run: &PlayRun) -> IndexMap<String, Value> {
     let mut data: IndexMap<String, Value> = IndexMap::new();
     if let Some(slices) = &run.target_slices {
@@ -2164,17 +2028,16 @@ fn cry_data(run: &PlayRun) -> IndexMap<String, Value> {
     data
 }
 
-/// §10.5 step 5: the two granted Combos (Quickstriker, /fullsend's draw), then the card's own script.
-/// A card's own Combo check is in its script (`query::played_earlier`).
+/// §10.5 step 5: the granted Combos (Quickstriker, /fullsend), then the script (`query::played_earlier`).
 fn resolve_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if run.cast == Some(true) && !cast_choices_made(sink, run, PlayStepName::Resolve) {
         return;
     }
-    // R453: a cast that found no zone for its Field Spell or Trap resolves nothing.
+    // R453: a zoneless cast resolves nothing.
     if run.fizzled == Some(true) {
         return;
     }
-    // R3554004: a Spell on a slashed board is cast on one half, chosen here.
+    // R3554004: a slashed board's half.
     if !cast_half_chosen(sink, run) {
         return;
     }
@@ -2187,17 +2050,14 @@ fn resolve_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         match part {
             ResolvePart::Quickstriker => quickstriker_combo(sink, run, &card),
             ResolvePart::ComboDraw => combo_draw_step(sink, run),
-            // R783004, R3806000: a card played face-down as a Trap runs no Cry at its play, its text
-            // dormant; only a Spell set under Paranoia resolves its text now, and stays set.
+            // R783004, R3806000: a face-down Trap play runs no Cry; a Paranoia Spell resolves, staying set.
             ResolvePart::Script if card.set_as.is_some() => crate::alt_play::resolve_at_set(sink, &card),
-            // R5239006: a permanent whose text plays its Flashback without its Cry runs none on a play
-            // that spent its Flashback (R783013); a Spell's resolution is no Cry (R822) and still runs.
+            // R5239006: a "without its Cry" Flashback play (R783013) runs no Cry; a Spell's isn't one (R822).
             ResolvePart::Script if flashback_skips_cry(sink.state, run, &card) => {}
             ResolvePart::Script => {
-                // B5 E14, R399: a copier resolves the copied Spell's script, itself as "this".
+                // B5 E14, R399: a copier runs the copied script as "this".
                 let face = text_face_of(sink.state, &card);
-                // R822, R823: a permanent's Cry runs again under its player's Cry multiplier, read now; a
-                // Spell's resolution is no Cry, though it runs from the same hook.
+                // R822, R823: a permanent's Cry reruns under a Cry multiplier; a Spell's is no Cry.
                 if is_permanent(sink.state, &card)
                     && crate::scripts::script_of(sink.state, &face).cry.is_some()
                 {
@@ -2221,9 +2081,7 @@ fn resolve_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     resolve_other_half(sink, run);
 }
 
-/// R5482004: a Spell cast on both halves of a slashed board runs again on the other half once its run on
-/// the first is done, with the play's choices and after a state check, as an extra Cry runs
-/// (`resolve_extra_cries`). A Spell no longer resolving runs nothing more.
+/// R5482004: a both-halves Spell reruns on the other half after a check (`resolve_extra_cries`).
 fn resolve_other_half(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let Some(half) = run.other_half else {
         return;
@@ -2241,18 +2099,17 @@ fn resolve_other_half(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     run_script_cry(sink, run, &face);
 }
 
-/// R5239006: whether step 5 runs no Cry for this play: it spent the card's Flashback (`PlayRun.flashback`,
-/// fixed at step 1) and the permanent's running face says "Flashback (without its Cry)"
-/// (`StaticFlags.flashback_without_cry`). A Spell's resolution is no Cry (R822), so a Spell still resolves.
+/// R5239006: a Flashback play (`PlayRun.flashback`) of a permanent saying "Flashback (without its Cry)"
+/// (`StaticFlags.flashback_without_cry`) skips the Cry; a Spell is no Cry (R822).
 fn flashback_skips_cry(state: &GameState, run: &PlayRun, card: &CardInstance) -> bool {
     run.flashback == Some(true)
         && is_permanent(state, card)
         && crate::scripts::flags_of(state, card).flashback_without_cry == Some(true)
 }
 
-/// Step 5's run of the card's own Cry or spell script, with the play's choices.
+/// Step 5's script, with the play's choices.
 fn run_script_cry(sink: &mut EngineSink<'_>, run: &PlayRun, face: &CardInstance) {
-    // R1180005: a Spell's declared targets, or a cast's choices, are what it targets as it resolves.
+    // R1180005: a Spell's declared or cast-chosen targets.
     crate::targeted::note_spell_targets(sink.state, &run.instance_id, &run.targets);
     run_hook_resumable(
         sink,
@@ -2263,20 +2120,16 @@ fn run_script_cry(sink: &mut EngineSink<'_>, run: &PlayRun, face: &CardInstance)
             targets: Some(cry_targets(sink, run)),
             modes: Some(run.modes.clone()),
             data: Some(cry_data(run)),
-            // R174: the choices are aimed at the stays step 1 checked them on (a cast's, once made).
+            // R174: step 1's stays (or the cast's).
             exits_from: run.exits_from,
         },
     );
 }
 
-/// R5382016: the play's standing targets less every pick off the field that something put into a
-/// graveyard or an exile pile after the play was announced: a trap answering the play (§10.5 step 4),
-/// as Felinors vs Humans #129's discard took Stinkyscape+ #23 GIGA-ify's hand pick, leaves the Cry
-/// nothing to give it, as R3806001 has it for a pick the run's own earlier effect put away. A pick on
-/// the field that left it is R174's already, and one chosen where it lay is untouched; no cost of the
-/// play's own puts a pick away (a targeting discard keeps the picks, R450; a Tribute's slot is
-/// `standing_targets`'). A play resumed in a later action, whose announcement this action's events no
-/// longer hold, keeps its picks as before.
+/// R5382016: standing targets minus off-field picks graveyarded or exiled since the announce, as by a trap
+/// (§10.5 step 4; Felinors vs Humans #129 on Stinkyscape+ #23), like R3806001 for the run's own effect. Field
+/// picks are R174's; the play's own costs move none (R450; Tributes: `standing_targets`). Resumed in a later
+/// action, it keeps its picks.
 fn cry_targets(sink: &EngineSink<'_>, run: &PlayRun) -> Vec<Selection> {
     let mut targets = standing_targets(run);
     let Some(announced) = sink.events.iter().position(|event| {
@@ -2310,9 +2163,8 @@ fn cry_targets(sink: &EngineSink<'_>, run: &PlayRun) -> Vec<Selection> {
     targets
 }
 
-/// R822, R823: a permanent's extra Cry runs on the play's choices (R174), each closed by the check
-/// (R59), until the card leaves its stay (R118). A prompt parks the play here behind that run's tail
-/// (`extra_cries`, R113, R117). An Echo repeat (step 6) is a new resolution, never multiplied.
+/// R822, R823: extra Cries on the play's choices (R174), each checked (R59), while the card stays (R118); a
+/// prompt parks the play behind the tail (`extra_cries`, R113, R117). Echo repeats aren't multiplied.
 fn resolve_extra_cries(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     while let Some(left) = run.extra_cries {
         state_check(sink);
@@ -2332,9 +2184,8 @@ fn resolve_extra_cries(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     }
 }
 
-/// R70, R81: the caster picks a cast's targets and modes as prompts, as an Echo repeat does (§10.6),
-/// for the face step 3 settled (R214), before the card is placed (R90), so a cast Unit is never its
-/// own Cry's target. Choices its caller named are kept. False while a prompt waits.
+/// R70, R81: a cast's targets and modes by prompt, as an Echo repeat (§10.6), for step 3's face (R214),
+/// before placing (R90), so a cast Unit is never its own Cry's target; named ones kept; false while waiting.
 fn cast_choices_made(sink: &mut EngineSink<'_>, run: &mut PlayRun, step: PlayStepName) -> bool {
     if run.cast_chosen == Some(true) {
         return true;
@@ -2342,7 +2193,7 @@ fn cast_choices_made(sink: &mut EngineSink<'_>, run: &mut PlayRun, step: PlaySte
     let Some(card) = still_resolving(sink.state, run) else {
         return true;
     };
-    // R453: an X card's X first, so its targets and modes are asked of the card as it will resolve.
+    // R453: X first, so the rest are asked of the resolving card.
     if !cast_x_chosen(sink, run, &card, step) {
         return false;
     }
@@ -2368,9 +2219,9 @@ fn cast_choices_made(sink: &mut EngineSink<'_>, run: &mut PlayRun, step: PlaySte
     };
     run.targets = chosen.targets;
     run.modes = chosen.modes;
-    // R174: the cast's choices were made against the board as its caster answered.
+    // R174: the board as answered.
     run.exits_from = Some(exit_mark(sink.state));
-    // A fused card's Cry splits the choices by its ingredients' declarations (R90, R102).
+    // A fused Cry splits choices by ingredient (R90, R102).
     let card = live_or(sink.state, &card);
     if let Some(slices) = slices_for(
         sink.state,
@@ -2385,9 +2236,8 @@ fn cast_choices_made(sink: &mut EngineSink<'_>, run: &mut PlayRun, step: PlaySte
     true
 }
 
-/// R453: a cast X card's X, the caster's first choice (R70, R81), a `number` prompt from MIN_CHOSEN_X
-/// (R348) to their mana, stored on the instance for the script and R396 (a random cast's is set in
-/// `cast_through_pipeline`). False while the prompt waits.
+/// R453: a cast X card's X, asked first (R70, R81): a `number` from MIN_CHOSEN_X (R348) to their mana, stored
+/// for the script and R396 (random casts: `cast_through_pipeline`); false while waiting.
 fn cast_x_chosen(
     sink: &mut EngineSink<'_>,
     run: &mut PlayRun,
@@ -2397,7 +2247,7 @@ fn cast_x_chosen(
     if !chooses_x(sink.state, card) || card.x.is_some() {
         return true;
     }
-    // R5482005: from the card's least X, `MIN_CHOSEN_X` unless its X can be 0.
+    // R5482005: from the card's least X.
     let least = crate::play_choices::least_x(sink.state, card);
     let most = least.max(sink.state.players[run.player].mana.current.min(MANA_CEILING));
     if let Some(cast_x) = run.cast_x {
@@ -2426,23 +2276,20 @@ fn cast_x_chosen(
     true
 }
 
-/// R3554004: the half of a slashed board a Spell is cast on, the caster's choice at resolution
-/// (`cast_x_chosen` for X): the run's answer first, then the half of an on-field `Instance` among
-/// its targets, then both halves for a caster a Radiant slash marked (R5482004), then a random cast's
-/// draw — else a `mode` prompt. False while the prompt waits.
+/// R3554004: a Spell's half, chosen at resolution: the run's answer, an on-field target's half, both for a
+/// caster a Radiant slash marked (R5482004), a random cast's draw, else a `mode` prompt; false while waiting.
 fn cast_half_chosen(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     if sink.state.slashed_lane.is_none() {
         return true;
     }
-    // R3561001: a Spell's half is settled as its resolution begins, so a board its own Cry slashes
-    // (S+ #78's Radiant face, which comes back here after its lane pick) asks none.
+    // R3561001: settled as resolution begins, so its own Cry's slash (S+ #78) asks none.
     if run.resolve_at > 0 {
         return true;
     }
     let Some(card) = still_resolving(sink.state, run) else {
         return true;
     };
-    // A permanent lands on its zone's half, and a stamped card keeps it.
+    // A permanent takes its zone's half; a stamped card keeps it.
     if is_permanent(sink.state, &card) || card.half.is_some() {
         return true;
     }
@@ -2450,7 +2297,7 @@ fn cast_half_chosen(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
         set_half(sink.state, &card.id, half);
         return true;
     }
-    // A targeted Spell takes its target's half, unasked.
+    // A targeted Spell takes its target's half.
     for selection in run.targets.clone() {
         let Selection::Instance { instance_id } = selection else {
             continue;
@@ -2463,8 +2310,7 @@ fn cast_half_chosen(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             return true;
         }
     }
-    // R5482004: a caster a Radiant slash marked casts on both halves, unasked: the Left now, the Right once
-    // its run there is done (`resolve_other_half`).
+    // R5482004: both halves: Left now, Right after (`resolve_other_half`).
     if crate::geometry::casts_on_both_halves(sink.state, run.player) {
         set_half(sink.state, &card.id, Half::Left);
         run.other_half = Some(Half::Right);
@@ -2529,9 +2375,8 @@ fn label_of(selection: &Selection, chooser: PlayerId) -> String {
     }
 }
 
-/// R81: play choices travel in the `play` action once, so a repeat asks again (§10.6), each prompt
-/// carrying the run to `answer_play_prompt`; a card that keeps its targets asks none of them (R3048002).
-/// True once all are answered; one the board cannot satisfy is skipped and fizzles (R90, §8's conventions).
+/// R81: choices come once in the `play` action, so a repeat asks again (§10.6; none if it keeps its targets,
+/// R3048002); true once answered, unsatisfiable ones fizzling (R90, §8's conventions).
 fn ask_repeat_choices(
     sink: &mut EngineSink<'_>,
     run: &mut PlayRun,
@@ -2541,21 +2386,21 @@ fn ask_repeat_choices(
     if run.repeat.is_none() {
         return false;
     }
-    // B5 E14, R399: a copier asks for the choices its copied text declares.
+    // B5 E14, R399: a copier asks its copied text's.
     let card = text_face_of(sink.state, played);
-    // A declaration for some modes only (`forModes`, #24) waits on its mode, so modes are asked first.
+    // A `forModes` declaration (#24) waits on its mode: modes first.
     if targets_follow_modes(&declared_targets(sink.state, &card)) {
         return ask_repeat_modes(sink, run, &card, step) && ask_repeat_targets(sink, run, &card, step);
     }
     ask_repeat_targets(sink, run, &card, step) && ask_repeat_modes(sink, run, &card, step)
 }
 
-/// What a prompt the pipeline opens calls itself: an Echo repeat's picks, or a cast's (R70).
+/// A pipeline prompt's label: Echo repeat or cast (R70).
 fn ask_label(step: PlayStepName, name: &str, run: Option<&PlayRun>) -> String {
     if step == PlayStepName::Echo {
         return format!("Echo: {name}");
     }
-    // R449: a replacement is played, not cast, and asks its choices as a cast does.
+    // R449: a replacement asks as a cast does.
     let replacement = run.is_some_and(|run| run.cast != Some(true) && run.replaced == Some(true));
     if replacement {
         format!("Play: {name}")
@@ -2564,8 +2409,7 @@ fn ask_label(step: PlayStepName, name: &str, run: Option<&PlayRun>) -> String {
     }
 }
 
-/// R70, R452: a cast's own choices, once step 3 settled their face (R214) and before the card moves
-/// (R90), so E1's announce names them. A play made its choices at step 1.
+/// R70, R452: a cast's own choices, after step 3's face (R214), before it moves (R90), for E1's announce.
 fn cast_choices_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if run.cast != Some(true) {
         return;
@@ -2573,8 +2417,7 @@ fn cast_choices_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     cast_choices_made(sink, run, PlayStepName::CastChoices);
 }
 
-/// A declaration's options for an Echo repeat's or a cast's pick (R81, R70), narrowed to enemies when
-/// the run targets enemies and one is legal (R452), or to friends for a beneficial aim (R656).
+/// Repeat or cast options (R81, R70): enemies when so aimed and legal (R452), friends if beneficial (R656).
 fn cast_target_options(
     state: &GameState,
     run: &PlayRun,
@@ -2582,8 +2425,7 @@ fn cast_target_options(
     decl: &TargetDecl,
 ) -> Vec<Selection> {
     let options = legal_selections_for(state, run.player, card, decl);
-    // R1850004: a cast for its caster's own side picks its targets there alone, or passes the
-    // declaration; a pick from a hand, a pile or a zone is no target and stays as it is.
+    // R1850004: friends-only targets its own side or passes; hand, pile and zone picks are no target.
     if run.friends_only == Some(true) && decl.kind == PromptKind::Target {
         return crate::random_cast::friends_only(state, run.player, &options, |selection: &Selection| {
             selection.clone()
@@ -2612,10 +2454,8 @@ fn cast_target_options(
     }
 }
 
-/// R3048002: the picks of an Echo repeat that keeps its first resolution's (`Script.echo_keeps_targets`),
-/// for one declaration: those of `first` the declaration still offers (`options`) whose card has not
-/// left the field since the choices were made (R174: a Reborn body is a new arrival, R83). None left
-/// is a repeat with nothing to hit, which fizzles (R76, R90).
+/// R3048002: an Echo repeat's kept picks (`Script.echo_keeps_targets`): those still offered and not off the
+/// field since (R174; Reborn is new, R83); none left fizzles (R76, R90).
 fn kept_picks(
     state: &GameState,
     run: &PlayRun,
@@ -2633,8 +2473,7 @@ fn kept_picks(
         .collect()
 }
 
-/// The repeat's target declarations, each offered in turn; false while one is waiting (R81). A card
-/// that keeps its targets (R3048002) asks none: each Echo repeat takes the first resolution's picks.
+/// The repeat's target declarations in turn; false while one waits (R81); none if kept (R3048002).
 fn ask_repeat_targets(
     sink: &mut EngineSink<'_>,
     run: &mut PlayRun,
@@ -2649,7 +2488,7 @@ fn ask_repeat_targets(
         .unwrap_or_default();
     let targets = active_target_decls(&declared_targets(sink.state, card), &chosen_modes);
     let start = run.repeat.as_ref().map_or(0, |repeat| repeat.decl_at);
-    // R3048002: a copier keeps what the Spell it copied says (`card` is the text it runs).
+    // R3048002: per the copied Spell (`card` is the text it runs).
     let keeps = step == PlayStepName::Echo && crate::scripts::script_of(sink.state, card).echo_keeps_targets;
     let first_picks = if keeps {
         selections_per_declaration(sink.state, run.player, card, &targets, &run.targets)
@@ -2673,8 +2512,7 @@ fn ask_repeat_targets(
         if options.is_empty() {
             continue;
         }
-        // MD-B22, R946: an aimed cast takes the named legal pick for its first declaration — R1180005:
-        // a hero named by its prompt key as much as a card by its id.
+        // MD-B22, R946: an aimed cast's named legal pick first; R1180005: heroes by prompt key, cards by id.
         if at == 0
             && run.cast == Some(true)
             && let Some(aimed) = run.aim_at.clone()
@@ -2687,7 +2525,7 @@ fn ask_repeat_targets(
             }
             continue;
         }
-        // R1200: while a Mayor acts a `target` repeat is drawn at random, and nobody is asked.
+        // R1200: a Mayor draws `target` repeats at random.
         if decl.kind == PromptKind::Target && crate::random_targets::targets_random(sink.state) {
             let picks = crate::random_targets::draw_picks(
                 sink.state,
@@ -2698,7 +2536,7 @@ fn ask_repeat_targets(
                 decl.max,
                 crate::targeting::target_aim(decl),
             );
-            // I22 (#4540): the fuzz monitor holds this draw to the targeting rules (`testkit::seams`).
+            // I22 (#4540): the fuzz monitor checks this draw (`testkit::seams`).
             #[cfg(feature = "testkit")]
             crate::testkit::seams::record_target_draw(
                 sink.state,
@@ -2712,7 +2550,7 @@ fn ask_repeat_targets(
             }
             continue;
         }
-        // R452: a random cast makes this pick itself, at random, and asks nobody.
+        // R452: a random cast picks at random.
         if run.random == Some(true) || random_cast_of(sink.state, run.player).is_some() {
             let picks = random_picks(sink.rng, &options, decl.min, decl.max);
             // I22 (#4540): a `target` pick only; a Tribute or a hand pick is no targeting.
@@ -2766,9 +2604,7 @@ fn ask_repeat_targets(
     true
 }
 
-/// R81: a play step's prompt over fixed `mode` options, each its own key and label, the run awaiting
-/// `awaiting` and resumed at `step`. True while it waits; when nobody can be asked, false, awaiting
-/// nothing.
+/// R81: a fixed-`mode` prompt resumed at `step`; true while it waits, false when nobody can be asked.
 fn ask_mode_options(
     sink: &mut EngineSink<'_>,
     run: &mut PlayRun,
@@ -2812,7 +2648,7 @@ fn ask_mode_options(
     false
 }
 
-/// The repeat's mode declarations, each offered in turn; false while one is waiting (R81).
+/// The repeat's mode declarations in turn; false while one waits (R81).
 fn ask_repeat_modes(
     sink: &mut EngineSink<'_>,
     run: &mut PlayRun,
@@ -2826,8 +2662,7 @@ fn ask_repeat_modes(
         if let Some(repeat) = run.repeat.as_mut() {
             repeat.mode_at = at + 1;
         }
-        // R831008: only the options the card's check allows now; with none the declaration is
-        // skipped, as one the board cannot satisfy is (R90).
+        // R831008: options the card's check allows now; none skips it (R90).
         let allowed: Vec<String> = decl
             .options
             .iter()
@@ -2837,7 +2672,7 @@ fn ask_repeat_modes(
         if allowed.is_empty() {
             continue;
         }
-        // R452: a random cast makes this choice itself, at random.
+        // R452: a random cast chooses at random.
         if run.random == Some(true) || random_cast_of(sink.state, run.player).is_some() {
             let option = sink.rng.pick(&allowed).cloned();
             if let Some(option) = option
@@ -2855,9 +2690,8 @@ fn ask_repeat_modes(
     true
 }
 
-/// §10.5 step 6: `state.echoQueue`'s repeats, one at a time (§6.1), resumed from the queue and the
-/// record. Then §4.5's check (R59), so step 7's `cardResolved` (#60, #85) meets a board without the
-/// units the card killed; here, not in step 7, as a Death hook that asks pauses this re-entrant step.
+/// §10.5 step 6: `state.echoQueue`'s repeats one at a time (§6.1), then §4.5's check (R59) so step 7's
+/// `cardResolved` (#60, #85) sees kills settled; here, as an asking Death hook pauses this step.
 fn echo_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     resolve_echo_repeats(sink, run);
     if paused(sink) {
@@ -2873,7 +2707,7 @@ fn resolve_echo_repeats(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         return;
     };
     if !run.echo_queued {
-        // Once per resolution: `queue_echo_repeats` consumes R30's grant (`echo.rs`).
+        // Once per resolution: `queue_echo_repeats` spends R30's grant (`echo.rs`).
         run.echo_queued = true;
         queue_play_echo(sink, run, &opening);
     }
@@ -2888,9 +2722,7 @@ fn resolve_echo_repeats(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
             if echo_repeats_owed(sink.state, &run.instance_id) <= 0 {
                 return;
             }
-            // §4.5: the state check runs after every whole script (R59), so the last resolution's deaths
-            // and a hero at 0 settle before the repeat asks anything. A Death hook that asks pauses the
-            // repeats here; they wait in state.
+            // §4.5: checked after each script (R59), before the repeat asks; an asking Death hook waits here.
             state_check(sink);
             if paused(sink) {
                 return;
@@ -2915,14 +2747,13 @@ fn resolve_echo_repeats(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     }
 }
 
-/// One Echo repeat: step 5 again, whole, its place kept in `RESOLVE_PARTS` so a paused Combo draw
-/// resumes at the next part; the record goes as the script starts, its tail parked by
-/// `run_hook_resumable` (R113). False when a prompt (or the game's end) stopped it.
+/// One Echo repeat: step 5 again, keeping its `RESOLVE_PARTS` place for a paused Combo draw; the tail parked
+/// by `run_hook_resumable` (R113). False when a prompt or the game's end stopped it.
 fn resolve_repeat(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     let Some(repeat) = run.repeat.as_mut() else {
         return true;
     };
-    // R174: the stays the repeat's fresh picks were made on, taken once, as its answers are all in.
+    // R174: the fresh picks' stays, once answered.
     if repeat.exits_from.is_none() {
         repeat.exits_from = Some(exit_mark(sink.state));
     }
@@ -2939,9 +2770,9 @@ fn resolve_repeat(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             ResolvePart::ComboDraw => combo_draw_step(sink, run),
             ResolvePart::Script => {
                 let repeat = run.repeat.take().unwrap_or_default();
-                // R1180005: an Echo repeat's fresh picks are targeted too.
+                // R1180005: fresh picks are targeted too.
                 crate::targeted::note_spell_targets(sink.state, &run.instance_id, &repeat.targets);
-                // B5 E14, R399: an Echo repeat of a copier runs its copied text again.
+                // B5 E14, R399: a copier repeats its copied text.
                 let face = text_face_of(sink.state, &card);
                 let data = run.mana_before.map(|mana| {
                     let mut data: IndexMap<String, Value> = IndexMap::new();
@@ -2972,20 +2803,17 @@ fn resolve_repeat(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
 
 // Step 7 — where a Spell lands (§10.5 step 7)
 
-/// §10.5 step 7 (`echo.rs`'s, as a cast lands the same way, R70): the card lands and `cardResolved`
-/// goes out after every Echo repeat (R17). R155: §5.1's return flag is written after the landing, as
-/// "reached the graveyard" is a condition (a no-op for a permanent or a self-exiled Spell, #39).
-/// R429, R766: so is the climb a price-keeping return (#31) carries, which the landing wiped.
+/// §10.5 step 7 (`echo.rs`'s; a cast alike, R70): landing, then `cardResolved` after every repeat (R17);
+/// R155's return flag (§5.1, #39) and R429, R766's climb (#31) are written after landing.
 fn finish_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
-    // E39, R410, R455 (Classic+ #14 Forever&): a Spell with the return comes back once it has landed.
+    // E39, R410, R455 (Classic+ #14 Forever&): the return, after landing.
     let resolving = find_instance(sink.state, &run.instance_id)
         .filter(|card| matches!(card.zone, Zone::Resolving { .. }));
     let landing = resolving.is_some();
-    // R429, R766 (issue #572): the climb its own returns gave it, read before the landing wipes it
-    // (R78); a discount or surcharge it was played at stays behind with the rest of its `costMod`.
+    // R429, R766: the climb, read before landing wipes it (R78); a played-at price stays in `costMod`.
     let played_at = resolving.map_or(0, crate::query::return_price_of);
     let arrived = arrived_during(sink.state, run);
-    // R1180005: the enemies the Spell targeted, taken off it before the landing resets it (R78).
+    // R1180005: its targeted enemies, taken before R78's reset.
     let targeted = crate::targeted::take_spell_targets(sink.state, &run.instance_id);
     land_after_resolution(
         sink,
@@ -2993,11 +2821,10 @@ fn finish_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
             instance_id: run.instance_id.clone(),
             def_id: run.def_id.clone(),
             player: run.player,
-            // Step 4's `cardPlayed` number: the mana step 2 charged, with R65's X and embiggen prices;
-            // a cast carries 0 (R70).
+            // Step 4's `cardPlayed` number: step 2's mana with R65's X and embiggen; 0 for a cast (R70).
             cost_paid: run.cost_paid,
             radiant: run.radiant.unwrap_or(false),
-            // R174, R61: whether the card is still in play is asked of the stay step 4 put it on.
+            // R174, R61: in play per step 4's stay.
             placed_from: run.placed_from,
             arrived_during: Some(arrived),
             targeted,
@@ -3009,8 +2836,7 @@ fn finish_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     }
     flag_return_to_hand_at_end_of_turn(sink.state, &run.instance_id);
     note_return_price(sink.state, &run.instance_id, played_at);
-    // R983: a punished play's hit, once it has resolved (`cardResolved` is out) — from the judge
-    // wherever it is now, through §4.4 on the playing player's hero.
+    // R983: a punished play's hit after `cardResolved`, from the judge, via §4.4 on the player's hero.
     for verdict in run.feng_shui.clone().unwrap_or_default() {
         if verdict.outcome != FengShuiOutcome::Negative {
             continue;
@@ -3035,19 +2861,18 @@ fn finish_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         #[cfg(feature = "testkit")]
         crate::testkit::seams::close_source_span(sink, run_from, judge.as_ref());
     }
-    // R1086: an Equip card fuses into its host once the play has resolved, not as a trigger.
+    // R1086: Equip fuses once resolved, no trigger.
     fuse_equip(sink, run);
 }
 
-/// R1086 (ME-EQUIP): fuse the Equip card on top into its host, which keeps its zone, damage,
-/// exertion and arrival turn; the Equip card ceases to exist with no Death. If either left the field
-/// first, or step 4 handed the card to the opponent (R4834000), nothing fuses.
+/// R1086 (ME-EQUIP): the top Equip card fuses into its host (zone, damage, exertion, arrival turn kept),
+/// ceasing without Death; not if either left or step 4 handed it over (R4834000).
 fn fuse_equip(sink: &mut EngineSink<'_>, run: &PlayRun) {
     let Some(host_id) = run.equip_host.clone() else {
         return;
     };
     let top_id = run.instance_id.clone();
-    // R174: each judged from its stay: the host from step 1's, the top card from step 4's.
+    // R174: host per step 1's stay, top card per step 4's.
     if run
         .exits_from
         .is_some_and(|from| left_field_after(sink.state, from, &host_id))
@@ -3079,9 +2904,7 @@ fn fuse_equip(sink: &mut EngineSink<'_>, run: &PlayRun) {
     );
 }
 
-/// E39, R410, R455: a resolved Spell with a `returnAfterResolve` enchantment, just landed, goes back
-/// to hand from the graveyard or exile it went to, the hand cap burning it as always (§2.4). A
-/// countered or discarded Spell never gets here; a fizzled cast resolved nothing.
+/// E39, R410, R455: a resolved `returnAfterResolve` Spell returns to hand, subject to the cap (§2.4).
 fn return_after_resolving(sink: &mut EngineSink<'_>, run: &PlayRun) {
     if run.fizzled == Some(true) {
         return;
@@ -3107,22 +2930,21 @@ type StepRun = fn(&mut EngineSink<'_>, &mut PlayRun);
 struct Step {
     name: PlayStepName,
     run: StepRun,
-    /// A step that is re-entered at itself, because it holds its own place in state.
+    /// Re-entered at itself, holding its place in state.
     repeats: bool,
 }
 
-/// Step 1 runs before the table is driven (`validate_play`), so its entry does nothing.
+/// Step 1 runs first (`validate_play`).
 fn validate_step(_sink: &mut EngineSink<'_>, _run: &mut PlayRun) {}
 
-/// §10.5 step 8. A cast settles nothing of its own: it runs inside another effect, whose loop
-/// takes its events, and §2.4's chain runs the state check a cast on draw is owed (R59).
+/// §10.5 step 8; not for a cast: its effect's loop, or §2.4's chain for a cast on draw, settles (R59).
 fn settle_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if run.cast != Some(true) {
         settle(sink, SettleOptions::default());
     }
 }
 
-/// Steps 2 to 8 of §10.5; step 1 runs before any of them and cannot pause.
+/// §10.5 steps 2 to 8; step 1 runs first and cannot pause.
 const STEP_TABLE: &[Step] = &[
     Step {
         name: PlayStepName::Validate,
@@ -3176,23 +2998,21 @@ const STEP_TABLE: &[Step] = &[
     },
 ];
 
-/// Run the steps from `run.at` on, and stop the moment one leaves a prompt open. The rest is owed to
-/// `state.work` only when a step pauses, never before (R117): step 4's nested `settle` drains it, so a
-/// pipeline parked in advance would run its own steps 5 to 8 twice (R1: a Cry fires once). That is also
-/// R113's order: `work.rs` parks at `state.workCursor`, so a Cry's parked tail resumes before steps 6 to
-/// 8. True when the pipeline is finished with (a game that ended under it included).
+/// Run steps from `run.at` until a prompt opens, only then owing the rest (R117): step 4's nested `settle`
+/// drains `state.work`, so a pipeline parked in advance would run steps 5 to 8 twice (R1); R113: a Cry's
+/// tail (`state.workCursor`) resumes before step 6. True when finished.
 fn drive(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
-    // R452: a random or enemy-targeting cast is in force each time its steps are driven.
+    // R452: a random or enemy-targeting cast holds while its steps run.
     let mode = cast_mode_of(run);
     let finished = with_cast_mode(sink, mode, |sink| drive_steps(sink, run));
-    // R58: a cast-on-draw cast has resolved, so the draw that cast it is complete.
+    // R58: a resolved cast on draw completes its draw.
     if finished && let Some(drawn_as) = &run.drawn_as {
         release_draw(sink.state, drawn_as);
     }
     finished
 }
 
-/// R452: the mode a run's steps run under, or null for a play and an ordinary cast.
+/// R452: a run's cast mode; `None` otherwise.
 fn cast_mode_of(run: &PlayRun) -> Option<CastMode> {
     if run.cast != Some(true)
         || (run.random != Some(true) && run.target_enemies != Some(true) && run.friends_only != Some(true))
@@ -3209,14 +3029,12 @@ fn cast_mode_of(run: &PlayRun) -> Option<CastMode> {
     })
 }
 
-/// `drive`'s loop over the steps from `run.at`; true when the pipeline is finished with.
+/// `drive`'s loop from `run.at`; true when finished.
 fn drive_steps(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     for (at, step) in STEP_TABLE.iter().enumerate().skip(run.at) {
-        // Where a pause would pick up: a `repeats` step is re-entered at itself, its cursor read from the
-        // record as the pause is parked, after the step moved it.
+        // Resume point: a `repeats` step at itself (cursor in the record), others at the next.
         let next = if step.repeats { at } else { at + 1 };
-        // A lost card is not played (R226), and a countered play (R448) has nothing after its announce:
-        // only step 8 settles what was done.
+        // Lost (R226) or countered (R448): only step 8 runs.
         if (run.lost == Some(true) || run.countered == Some(true)) && step.name != PlayStepName::Settle {
             continue;
         }
@@ -3226,8 +3044,7 @@ fn drive_steps(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             return true;
         }
         if sink.state.pending.is_some() {
-            // Nothing to owe after the last step, nor for a prompt this pipeline opened: its `resume`
-            // already carries the record (§10.5 step 6's fresh picks), so a work item would copy it.
+            // Nothing owed at the end or for our own prompt (its `resume` holds the record, §10.5 step 6).
             if run.awaiting.is_none() && next < STEP_TABLE.len() {
                 push_work(sink, resume_for(run, next), Some(run.player));
             }
@@ -3238,10 +3055,10 @@ fn drive_steps(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     true
 }
 
-/// File an answered selection in the bucket the pause was waiting on (§10.5 step 6).
+/// File an answered selection in the awaited bucket (§10.5 step 6).
 fn file_selection(run: &mut PlayRun, selection: &[Selection]) {
     let awaiting = run.awaiting.take();
-    // R3554004: the half a Spell's caster chose, filed for `cast_half_chosen` to stamp.
+    // R3554004: for `cast_half_chosen` to stamp.
     if awaiting == Some(Awaiting::Half) {
         run.half = selection.iter().find_map(|pick| match pick {
             Selection::Mode { option } => Half::from_option(option),
@@ -3250,7 +3067,7 @@ fn file_selection(run: &mut PlayRun, selection: &[Selection]) {
         return;
     }
     if awaiting == Some(Awaiting::CastX) {
-        // R453: the X a cast's caster chose, applied to the card as the step goes on (`cast_x_chosen`).
+        // R453: the caster's X (`cast_x_chosen`).
         let picked = selection.iter().find_map(|pick| match pick {
             Selection::Mode { option } => Some(option),
             _ => None,
@@ -3276,7 +3093,7 @@ fn file_selection(run: &mut PlayRun, selection: &[Selection]) {
     }
 }
 
-/// The selection an answered prompt brought back, wherever the continuation carries it (§10.6).
+/// An answered prompt's selection, wherever the continuation carries it (§10.6).
 fn selection_in(data: &IndexMap<String, Value>) -> Option<Vec<Selection>> {
     if let Some(parked) = paused_of(data)
         && !parked.targets.is_empty()
@@ -3293,16 +3110,13 @@ fn selection_in(data: &IndexMap<String, Value>) -> Option<Vec<Selection>> {
     None
 }
 
-/// `work.rs`'s handler for the `"play"` sequence: the owed pipeline, continued where it stopped. An
-/// answer to a prompt the pipeline opened itself does not come back this way: it goes to
-/// `answer_play_prompt`, which `prompts::answer_prompt` hands it to (R122).
+/// `work.rs`'s `"play"` handler; its own prompts' answers go to `answer_play_prompt` instead (R122).
 pub fn run_owed_play(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(mut run) = run_of(&item.resume) else {
         return;
     };
 
-    // One continuation per play: whichever of them runs first drops the others, so a play that is
-    // both owed and named by an answered prompt does not run its tail twice.
+    // One continuation per play: the first drops the rest, so an owed and answered play runs its tail once.
     let item_id = item.id.clone();
     let instance_id = run.instance_id.clone();
     drop_work(sink.state, |other: &WorkItem| {
@@ -3317,16 +3131,12 @@ pub fn run_owed_play(sink: &mut EngineSink<'_>, item: &WorkItem) {
     drive(sink, &mut run);
 }
 
-/// R70: a cast is a play, "free … with cost paid 0", so it runs this pipeline from step 3 (the effect
-/// chose the card; step 2 pays nothing); the rest is a play's, the Echo gained at step 4 (R178)
-/// included. A step that asks parks the rest as an ordinary `"play"` item as it pauses (R113, R117).
-/// Called by `resolve::cast_card`.
+/// R70: a cast is a play, "free … with cost paid 0", run from step 3, Echo gained at step 4 (R178); an asking
+/// step parks the rest as a `"play"` item (R113, R117). Called by `resolve::cast_card`.
 pub fn cast_through_pipeline(sink: &mut EngineSink<'_>, instance: &CardInstance, options: CastOptions) {
-    // A cast card may be in no pile yet (drawn, §2.4, or made, #95) and the pipeline finds it by id,
-    // so it waits in the resolving zone from the start (§10.5 step 4, R98).
+    // In no pile yet (drawn, §2.4; made, #95), a cast waits in the resolving zone (§10.5 step 4, R98).
     let player = instance.controller;
-    // R2533000: an effect that casts a card out of a seat's hand casts none that seat may not play;
-    // the card stays where it is and the cast does nothing.
+    // R2533000: a seat casts from its hand only what it may play.
     if let Some(Zone::Hand { player: holder }) =
         find_instance(sink.state, &instance.id).map(|held| held.zone.clone())
         && crate::state::barred_from_play(sink.state, holder, instance)
@@ -3337,33 +3147,31 @@ pub fn cast_through_pipeline(sink: &mut EngineSink<'_>, instance: &CardInstance,
     let from_graveyard =
         find_instance(sink.state, &card.id).is_some_and(|held| matches!(held.zone, Zone::Graveyard { .. }));
     remove_from_any_zone(sink.state, &mut card);
-    // R155: a card that leaves the graveyard has spent the landing §5.1's end-of-turn return belongs to.
+    // R155: spends §5.1's end-of-turn return.
     if from_graveyard {
         card.return_to_hand_at_end_of_turn = None;
     }
     card.zone = Zone::Resolving { player };
     sink.state.players[player].resolving.push(card.clone());
-    // B5 E14, R546: a copier cast resolves the Spell that is last as the cast begins.
+    // B5 E14, R546: a copier cast fixes the last Spell as it begins.
     fix_copied_text(sink.state, &card.id, None);
     let mut card = live_or(sink.state, &card);
 
-    // R452: a cast made while a random cast of its caster's resolves is random too, and counts in that
-    // cast's chain; a card that targets enemies (E39's enchantment) is cast so, whoever casts it.
+    // R452: random inside its caster's random cast (counted there); E39's enemy aim holds for anyone.
     let random = options.random == Some(true) || random_cast_of(sink.state, player).is_some();
     let target_enemies =
         options.target_enemies == Some(true) || has_enchantment(&card, EnchantmentKind::TargetEnemies);
     if random {
         count_chain_cast(sink.state, player);
     }
-    // R452, R453: a random cast's X is the caster's current mana, at least MIN_CHOSEN_X (R348); any
-    // other cast's caster chooses it as the cast's first choice (`cast_x_chosen`).
+    // R452, R453: a random cast's X is its caster's mana, at least MIN_CHOSEN_X (R348); else `cast_x_chosen`.
     if random && chooses_x(sink.state, &card) && card.x.is_none() {
         let least = crate::play_choices::least_x(sink.state, &card);
         let x = least.max(sink.state.players[player].mana.current.min(MANA_CEILING));
         set_x(sink.state, &card.id, x);
         card.x = Some(x);
     }
-    // R453: "then exile it" (Classic #56, `afterward`'s one value): step 7 exiles it (R178's mark).
+    // R453: "then exile it" (Classic #56, `afterward`): step 7 exiles it (R178's mark).
     if options.afterward.is_some()
         && let Some(resolving) = find_instance_mut(sink.state, &card.id)
     {
@@ -3412,15 +3220,14 @@ pub fn cast_through_pipeline(sink: &mut EngineSink<'_>, instance: &CardInstance,
     // MD-B22, R946: an aimed cast names its first pick.
     run.aim_at = options.aim_at.clone();
     run.mana_before = Some(sink.state.players[player].mana.current);
-    // A cast starts past the pay step, so it owes no targeting cost.
+    // Past step 2: no targeting cost.
     run.targeting_owed = 0;
     drive(sink, &mut run);
 }
 
 // Entry points
 
-/// §10.5, all eight steps: validate the play, then run steps 2 to 8, pausing wherever a prompt
-/// opens. Returns the refusal, or `Ok` once the play has run (or has owed itself the rest).
+/// §10.5: validate, then steps 2 to 8, pausing at any prompt; the refusal, or `Ok` once run or owed.
 pub fn run_play_steps(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
@@ -3432,10 +3239,8 @@ pub fn run_play_steps(
     Ok(())
 }
 
-/// B5 E5, E9, R450: the targeting point of a play's declared targets, at §10.5 step 1. An interceptor
-/// in the targeted player's hand (Classic #33) takes the first `target` pick naming one of their
-/// units when it is itself a legal pick (a `by: "spell"` one only for a Spell, R651). The picks'
-/// costs, checked at step 1, are paid at step 2 whatever it did.
+/// B5 E5, E9, R450: step 1's targeting point (§10.5): an interceptor in the targeted player's hand (Classic
+/// #33) takes the first legal `target` pick on their unit (`by: "spell"`: Spells only, R651).
 fn intercept_declared_targets(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if run.targets.is_empty() {
         return;
@@ -3447,7 +3252,7 @@ fn intercept_declared_targets(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let face = resolving_face(sink.state, run.player, &card, run.cost_paid);
     let decls: Vec<Option<TargetDecl>> =
         targeting_decls_of(sink.state, run.player, &face, &run.targets, &run.modes, None);
-    // R651: a `by: "spell"` interceptor (Classic #33 Joro) answers only a Spell's declared target.
+    // R651: a `by: "spell"` interceptor (Classic #33 Joro) answers only a Spell.
     let source = card_type_of(sink.state, &card);
     let player = run.player;
     // `accepts` is handed the state, since the sink holds its borrow.
@@ -3469,9 +3274,7 @@ fn intercept_declared_targets(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     );
 }
 
-/// Answer a prompt this pipeline opened (§10.5 step 6's picks, a cast's choices) and drive on. Its
-/// hook is the `"play"` sequence, which no script holds, so `prompts.rs`'s answerer hands it here and
-/// no caller drops the rest of the play (R122, R113). Returns the refusal, or `Ok`.
+/// Answer this pipeline's prompt (§10.5 step 6's picks, a cast's choices) and drive on (R122, R113).
 pub fn answer_play_prompt(sink: &mut EngineSink<'_>, answer: &AnswerInput) -> Result<(), EngineError> {
     let Some(pending) = sink.state.pending.clone() else {
         return Err(EngineError::new("no prompt is open"));
@@ -3480,11 +3283,10 @@ pub fn answer_play_prompt(sink: &mut EngineSink<'_>, answer: &AnswerInput) -> Re
     let Some(mut run) = run_of(&pending.resume) else {
         return Err(EngineError::new("that prompt is not a play's own"));
     };
-    // B5 E5, E9, R450: the targeting point of an Echo repeat's or a cast's fresh pick — refused when it
-    // costs more discards than the chooser holds, else its random discards first, then an interception.
+    // B5 E5, E9, R450: the pick's targeting point: refusal, random discards, then interception.
     let targeted = take_answer(sink, &pending, answer)?;
 
-    // The answered prompt is this run's, so any tail owed for it earlier would repeat this step.
+    // This run's prompt: a tail owed earlier would repeat this step.
     let instance_id = run.instance_id.clone();
     drop_work(sink.state, |item: &WorkItem| {
         is_play_resume(&item.resume)
@@ -3494,14 +3296,12 @@ pub fn answer_play_prompt(sink: &mut EngineSink<'_>, answer: &AnswerInput) -> Re
     Ok(())
 }
 
-/// File an answered pick and drive the play on, finishing what the prompt interrupted (R113, R122).
+/// File the pick and drive on, finishing what the prompt interrupted (R113, R122).
 fn continue_play_answer(sink: &mut EngineSink<'_>, run: &mut PlayRun, picks: &[Selection]) {
     file_selection(run, picks);
-    // R113: taking the paused step up again resets the cursor, as `prompts::answer_prompt` does.
+    // R113: resuming resets the cursor, as `prompts::answer_prompt` does.
     begin_work_cascade(sink);
     drive(sink, run);
-    // R122: the answering action finishes what the prompt interrupted (a cast's draw chain, §2.4)
-    // before the resolution loop moves, as `prompts::answer_prompt` does, or traps would answer the
-    // cast's events before the draw repeated into the card beneath.
+    // R122: drain the interrupted chain (§2.4) first, as `prompts::answer_prompt` does, before traps answer.
     drain_work(sink);
 }

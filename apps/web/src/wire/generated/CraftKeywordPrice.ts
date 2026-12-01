@@ -2,8 +2,7 @@
 import type { KeywordKind } from "./KeywordKind";
 
 /**
- * One row of the keyword price table: `points`, or `per_n × N` for Armor. `spell` marks the
- * keywords a Spell may take (Lifesteal, Pierce); a Field Spell or Trap takes none (R883).
- * Serialize only: the table lives in `config.rs`, and nothing reads it back from JSON.
+ * A keyword price row: `points`, or `per_n × N` for Armor; `spell` marks those a Spell may take (R883).
+ * Serialize only: the table is in `config.rs`.
  */
 export type CraftKeywordPrice = { kind: KeywordKind, points: number, perN: number, spell: boolean, };

@@ -1,6 +1,5 @@
-//! R1714000 (issue #1714): the concealed copy a dry run plays on (R222) and the autopilot's tries
-//! play on (R1183003) keeps no record its viewer may not read, so two states that differ only in what
-//! the viewer may not read give the same copy and the same scores.
+//! R1714000: the concealed copy dry runs (R222) and autopilot tries (R1183003) play on holds nothing its
+//! viewer may not read; states differing only there give one copy and score.
 
 use jackioh_engine::effects::{answered_correctly, choose_answer, damage, guess_secret};
 use jackioh_engine::subsystems::autopilot;
@@ -18,7 +17,7 @@ use crate::rules::fixtures::outside_data::register_outside_data;
 const SNARE: &str = "cc-snare";
 const OTHER_SNARE: &str = "cc-other-snare";
 const QUIZ: &str = "cc-quiz";
-/// A vanilla Unit: what both seats' hands and libraries are dealt.
+/// A vanilla Unit in both seats' hands and libraries.
 const FILLER: &str = "fx-10";
 const OWN_BOARD: &str = "fx-3";
 const ANSWERED: &str = "answered";
@@ -76,7 +75,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// p2's face-down `trap` in lane 1 with two Plague Counters, the board recorded in the history (R419).
+/// p2's face-down `trap` in lane 1 with two Plague Counters, the board in history (R419).
 fn board(trap: &str) -> GameState {
     register();
     let s = scenario(json!({
@@ -100,7 +99,7 @@ fn entry(def_id: &str) -> LastBoardEntry {
     }
 }
 
-/// Every record a viewer may not read, written into `state` (p2's unrevealed secret holds `choice`).
+/// Writes every record a viewer may not read into `state` (p2's secret holds `choice`).
 fn hide_records(state: &mut GameState, deck: &str, their_board: &str, choice: SecretChoice) {
     state.opening = Some(OpeningRecord {
         decks: (vec![deck.to_string()], vec![deck.to_string()]),
@@ -183,13 +182,13 @@ mod r1714000_a_dry_runs_concealed_copy {
         assert_eq!(hidden.return_to_hand_at_end_of_turn, None);
         assert_eq!(hidden.counters, Counters::default());
 
-        // R471: a face-down card's Plague Counters are public wherever it sits, so its stand-in keeps them.
+        // R471: a face-down card's Plague Counters are public: its stand-in keeps them.
         let trap = copy.players[P2].backrow[0]
             .as_ref()
             .expect("the trap is in lane 1");
         assert_eq!(trap.def_id, HIDDEN_TRAP_DEF_ID);
         assert_eq!(trap.counters.plague, Some(2));
-        // R419: Rollback's snapshot of the field shows the same stand-in.
+        // R419: Rollback's field snapshot shows the same stand-in.
         let snapshot = copy.board_history.as_ref().and_then(|history| history.last());
         let held = snapshot.expect("the history holds a snapshot").sides[P2].backrow[0]
             .as_ref()
@@ -202,7 +201,7 @@ mod r1714000_a_dry_runs_concealed_copy {
             .expect("the snapshot holds the trap");
         assert_eq!(real.def_id, SNARE);
 
-        // The other seat reads its own secret and its own last board, and not p1's.
+        // The other seat reads its own secret and board.
         let theirs = concealed_copy(&state, P2);
         assert_eq!(choice_of(&theirs, "secret-theirs"), Some(SecretChoice::Attack));
         assert_eq!(choice_of(&theirs, "secret-mine"), None);
@@ -280,13 +279,13 @@ mod r1714000_a_dry_runs_concealed_copy {
         assert_eq!(held.resume.step, real.resume.step);
         assert_eq!(held.resume.hook, real.resume.hook);
 
-        // No answer is judged right on the copy, so none outranks the first listed.
+        // No answer is judged right on the copy: none outranks the first.
         let first = legal_actions(&state, P1)
             .into_iter()
             .find(|action| action.action_type() == ActionType::Answer)
             .expect("an answer is listed");
         assert_eq!(autopilot::choose(&state, P1), Some(first.clone()));
-        // Nor does the key the real state holds move the choice.
+        // Nor does the real key move the choice.
         let mut other = state.clone();
         other
             .pending

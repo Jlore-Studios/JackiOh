@@ -72,17 +72,31 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import {
   GRANT_TAKEOVER_SHORT_MS,
+  PACK_CHARGE_SCALE,
+  PACK_CHARGE_SHAKE_PX,
+  PACK_CHARGE_TICK_MS,
   PACK_FLIP_MS,
-  PACK_HOLD_MS,
+  PACK_HAUL_STAGGER_MS,
+  PACK_MYTHIC_SWEEP_MS,
+  PACK_SLOT_LIFT_MS,
+  PACK_SLOT_LIFT_PX,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
+  RARITY_ORDER,
   bestRarity,
   bestRaysCues,
+  chargeCues,
+  chargeMomentFor,
+  haulEntries,
+  haulTally,
+  holdMsFor,
   holdsToFlip,
   legendaryFlareCues,
   packName,
   packTestid,
+  playChargeRiser,
+  playPackHum,
   playStinger,
   playTearFinish,
   playTearGrain,
@@ -117,6 +131,15 @@ function revealOf(slot: OpenedPackResponse["slots"][number]): GrantItem | null {
     rarity: grant.cosmeticRarity,
     below: grant.below,
   };
+}
+
+/**
+ * R5570000: the face a slot's look draws in: a per-card cosmetic's look in the card's place, else the
+ * card itself. Shared by the slots grid and the haul, so both show the same face.
+ */
+function lookOf(slot: OpenedPackResponse["slots"][number]): string | null {
+  const cosmetic = slot.grant.kind === "cosmetic" ? slot.grant : null;
+  return cosmetic !== null && hasLook(cosmetic.cosmeticId, slot.cardId) ? cosmetic.cosmeticId : null;
 }
 
 function PackSlotFace({ slot, look }: { slot: OpenedPackResponse["slots"][number]; look: string | null }): ReactElement {
@@ -163,12 +186,17 @@ export type PackSceneProps = {
   error: string | null;
   /** The packs still to open after this one in the batch. */
   left: number;
+  /**
+   * R5570000: every opening of the batch the server answered, in pack order; empty for a single-pack
+   * open, which never shows a haul. The haul counts and orders these and nothing else.
+   */
+  batch: OpenedPackResponse[];
   onTear: () => void;
   onNext: () => void;
   onClose: () => void;
 };
 
-export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onClose }: PackSceneProps): ReactElement {
+export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNext, onClose }: PackSceneProps): ReactElement {
   const [fx] = useFxSettings();
   const panelReduces = useSetting("reduceMotion");
   const reduced = panelReduces || reducedMotionNow(fx);
@@ -185,9 +213,14 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const [skipped, setSkipped] = useState(false);
   const [flipped, setFlipped] = useState<ReadonlySet<number>>(new Set());
   const [holding, setHolding] = useState<number | null>(null);
+  // R5573000: a running hold's charge, 0 to 1 over the rarity's hold, null when no hold runs.
+  const [charge, setCharge] = useState<number | null>(null);
+  // R5570000: the pack Skip to haul was pressed on; comparing by identity leaves haul mode on a
+  // newly shown pack with no effect.
+  const [haulFor, setHaulFor] = useState<OpenedPackResponse | null>(null);
   const spendOut = useSpendOut();
 
-  const holdTimer = useRef<number | null>(null);
+  const chargeTimer = useRef<number | null>(null);
   const finishTimer = useRef<number | null>(null);
   const drag = useRef<TearDrag | null>(null);
   const feedbackStep = useRef(0);
@@ -198,6 +231,8 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   // R5572000: whether this opening's best-rarity rays have played; reset per answer so every pack
   // of an Open-all batch gets its own.
   const rayed = useRef(false);
+  // R5569000: the sealed back the pointer or focus is humming on; one bounded swell per hover session.
+  const humming = useRef<number | null>(null);
   const director = useRef<FxDirector | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const domRef = useRef<HTMLDivElement | null>(null);
@@ -316,7 +351,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
 
   useEffect(
     () => () => {
-      if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
+      if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
       if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
     },
     [],
@@ -325,6 +360,13 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const slots = opened?.slots ?? [];
   const shows = (index: number): boolean => reduced || skipped || flipped.has(index);
   const all = opened !== null && slots.every((_, index) => shows(index));
+  // R5570000: the haul an Open all ends on. A single-pack open (`batch` of at most one) never shows
+  // one: Skip to haul, or the last pack of a batch once every slot shows, with no request and no effect.
+  const isBatch = batch.length > 1;
+  const haulable = isBatch && opened !== null;
+  const haul = (haulFor !== null && haulFor === opened) || (isBatch && left === 0 && all);
+  const entries = haul ? haulEntries(batch) : [];
+  const tally = haul ? haulTally(batch) : null;
   // R3349000: a Mythic card pull tears the pack open into its takeover, with its own art, closing to
   // the slots grid on tap; reduced motion keeps today's instant all-revealed path, and Reveal all skips it.
   // R2785000: `bigMoments` off skips the takeover for the grid, short holds it briefly like GrantReveal's.
@@ -334,8 +376,16 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const mythicDef = mythicSlot === undefined ? undefined : CATALOG[mythicSlot.cardId];
   const tearComplete = tearPhase === "waiting";
   const showTakeover =
-    mythicSlot !== undefined && mythicDef !== undefined && tearComplete && !reduced && !skipped && takeover && bigMoments !== "off";
-  const showSlots = opened !== null && (reduced || skipped || tearComplete) && !showTakeover;
+    mythicSlot !== undefined &&
+    mythicDef !== undefined &&
+    tearComplete &&
+    !reduced &&
+    !skipped &&
+    takeover &&
+    bigMoments !== "off" &&
+    !haul;
+  // R5570000: the haul replaces the slots grid, the takeover and the pack actions.
+  const showSlots = opened !== null && (reduced || skipped || tearComplete) && !showTakeover && !haul;
 
   // R2785000: a short Big moment holds the Mythic takeover briefly, then moves on to the grid; a tap moves on at once.
   useEffect(() => {
@@ -382,26 +432,58 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     if (slot === undefined) return;
     setFlipped((before) => new Set(before).add(index));
     playStinger(slot.rarity);
+    // R5573000: the flip lands heavier than the tear's spend point.
+    sharedHaptics().moment("packFlipHeavy");
     // R3349000: a duplicate's roll reveals the card wearing its new level, by the level's own rarity.
     const item = revealOf(slot);
     if (item !== null) setReveals([item]);
     director.current?.play(revealCues(slot.rarity, packTestid.slot(index), intensity));
   };
 
+  // R5573000: letting go early settles silently over the sheet's `--motion-fast` and leaves
+  // the card face down; the short riser grain decays on its own, so no sound is stopped.
   const cancelHold = (): void => {
-    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
-    holdTimer.current = null;
+    if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
+    chargeTimer.current = null;
     setHolding(null);
+    setCharge(null);
   };
 
+  // R5573000: holding an Epic-or-better card builds its charge 0 to 1 over the rarity's hold, then
+  // flips it through the unchanged `reveal`. Reveal all, a keyboard press, reduced motion and
+  // `bigMoments` off skip the hold and the charge together and flip at once.
   const startHold = (index: number): void => {
+    const slot = slots[index];
+    const holdMs = slot === undefined ? null : holdMsFor(slot.rarity);
+    if (slot === undefined || holdMs === null || reduced || skipped || bigMoments === "off") {
+      if (slot !== undefined) reveal(index);
+      return;
+    }
     cancelHold();
     setHolding(index);
-    holdTimer.current = window.setTimeout(() => {
-      holdTimer.current = null;
-      setHolding(null);
-      reveal(index);
-    }, PACK_HOLD_MS);
+    setCharge(0);
+    const moment = chargeMomentFor(slot.rarity);
+    if (moment !== null) sharedHaptics().moment(moment);
+    // The completion lives in the same interval that reports the charge, so the 0-to-1 ramp and the
+    // flip can never drift apart; each tick is one bounded riser grain, past the retrigger window.
+    // R5573000: one short charge projectile per tick, owned by this interval, so letting go early
+    // stops emission with it (no `director.clear()`: that would also kill the ambient rays).
+    let elapsed = 0;
+    playChargeRiser(0);
+    chargeTimer.current = window.setInterval(() => {
+      elapsed += PACK_CHARGE_TICK_MS;
+      const progress = Math.min(1, elapsed / holdMs);
+      setCharge(progress);
+      playChargeRiser(progress);
+      if (fxOn) director.current?.play(chargeCues(slot.rarity, packTestid.slot(index), intensity));
+      if (progress >= 1) {
+        if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
+        chargeTimer.current = null;
+        setHolding(null);
+        setCharge(null);
+        reveal(index);
+      }
+    }, PACK_CHARGE_TICK_MS);
   };
 
   const skipAll = (): void => {
@@ -409,6 +491,12 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     if (error !== null) resetTear();
     setSkipped(true);
     if (opened === null) onTear();
+  };
+
+  // R5570000: Skip to haul shows the batch's haul at once. It calls nothing else, so it sends no request.
+  const goHaul = (): void => {
+    cancelHold();
+    setHaulFor(opened);
   };
 
   const releasePackPointer = (event: PointerEvent<HTMLButtonElement>): void => {
@@ -506,8 +594,17 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const title = t("Opening {pack}", { pack: packName(pack) });
   const style = {
     "--pack-tear-ms": `${String(PACK_TEAR_MS)}ms`,
-    "--pack-hold-ms": PACK_HOLD_MS,
     "--pack-flip-ms": PACK_FLIP_MS,
+    // R5573000: the held card's shake size and growth at full charge.
+    "--pack-charge-shake-px": PACK_CHARGE_SHAKE_PX,
+    "--pack-charge-scale": PACK_CHARGE_SCALE,
+    // R5569000: the sealed backs' answer-gated rarity glow, lift and Mythic sweep.
+    "--slot-glow-strength": intensity,
+    "--pack-slot-lift-px": PACK_SLOT_LIFT_PX,
+    "--pack-slot-lift-ms": `${String(PACK_SLOT_LIFT_MS)}ms`,
+    "--pack-mythic-sweep-ms": `${String(PACK_MYTHIC_SWEEP_MS)}ms`,
+    // R5570000: the haul faces' deal-in stagger.
+    "--pack-haul-stagger-ms": `${String(PACK_HAUL_STAGGER_MS)}ms`,
   } as CSSProperties;
 
   return createPortal(
@@ -526,7 +623,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     >
       <h2 className="pack-scene__title">{title}</h2>
 
-      {showSlots || showTakeover ? null : (
+      {showSlots || showTakeover || haul ? null : (
         <button
           type="button"
           className="pack-hit"
@@ -578,10 +675,16 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
           {opened.slots.map((slot, index) => {
             const hold = holdsToFlip(slot.rarity);
             const shown = shows(index);
+            // R5569000: only a sealed Legendary or Mythic back hums, and only with the effects on
+            // (never under reduced motion or at intensity off).
+            const hums = fxOn && (slot.rarity === "Legendary" || slot.rarity === "Mythic");
+            const humEnd = (): void => {
+              if (humming.current === index) humming.current = null;
+            };
             // R1827000, R1833000: a dropped cosmetic shows its look in the card's place: a portrait's
             // art, a playmat's or backdrop's mini board, a card back, a per-card one on its card.
             const cosmetic = slot.grant.kind === "cosmetic" ? slot.grant : null;
-            const look = cosmetic !== null && hasLook(cosmetic.cosmeticId, slot.cardId) ? cosmetic.cosmeticId : null;
+            const look = lookOf(slot);
             return (
               <div
                 key={index}
@@ -592,6 +695,9 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
                 data-cosmetic-rarity={cosmetic?.cosmeticRarity}
                 data-revealed={shown ? "true" : "false"}
                 data-holding={holding === index ? "true" : undefined}
+                // R5573000: the hold's charge, 0 to 1, which the sheet's shake and glow read.
+                data-charge={holding === index && charge !== null ? charge.toFixed(2) : undefined}
+                style={{ "--charge": holding === index && charge !== null ? charge : 0 } as CSSProperties}
                 data-flare={slot.rarity === "Legendary" && tearComplete && !shown ? "true" : undefined}
               >
                 {shown ? (
@@ -622,7 +728,14 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
                     type="button"
                     className="pack-slot__back"
                     data-testid={packTestid.flip(index)}
-                    aria-label={hold ? t("Hold to reveal card {n}", { n: index + 1 }) : t("Reveal card {n}", { n: index + 1 })}
+                    // R5569000: the sealed back glows its rolled rarity, Common none; every tell reads
+                    // the server's answer and nothing renders before it arrives.
+                    data-glow={slot.rarity === "Common" ? undefined : slot.rarity}
+                    aria-label={
+                      hold
+                        ? t("Hold to reveal {rarity} card {n}", { rarity: t(slot.rarity), n: index + 1 })
+                        : t("Reveal {rarity} card {n}", { rarity: t(slot.rarity), n: index + 1 })
+                    }
                     onClick={(event) => {
                       // A hold turns the card; a keyboard press (a click with no pointer) cannot hold, so it turns it too.
                       if (hold && event.detail !== 0) return;
@@ -630,8 +743,37 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
                     }}
                     onPointerDown={hold ? () => { startHold(index); } : undefined}
                     onPointerUp={hold ? cancelHold : undefined}
-                    onPointerLeave={hold ? cancelHold : undefined}
+                    onPointerLeave={
+                      hold || hums
+                        ? () => {
+                            cancelHold();
+                            humEnd();
+                          }
+                        : undefined
+                    }
                     onPointerCancel={hold ? cancelHold : undefined}
+                    // R5569000: only a sealed Legendary or Mythic back hums, one bounded swell per
+                    // hover session, and only with the effects on; the one-shot cue ends itself, and
+                    // leaving only frees a re-entry to replay.
+                    onPointerEnter={
+                      hums
+                        ? () => {
+                            if (humming.current === index) return;
+                            humming.current = index;
+                            playPackHum(slot.rarity);
+                          }
+                        : undefined
+                    }
+                    onFocus={
+                      hums
+                        ? () => {
+                            if (humming.current === index) return;
+                            humming.current = index;
+                            playPackHum(slot.rarity);
+                          }
+                        : undefined
+                    }
+                    onBlur={hums ? humEnd : undefined}
                   >
                     <CardBack />
                   </button>
@@ -639,6 +781,49 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
               </div>
             );
           })}
+        </div>
+      ) : null}
+
+      {/* R5570000: the haul an Open all ends on: every slot of every opening in the batch, rarest
+          first and in pack order within a rarity, the best pull enlarged at the front, with the tally
+          counted from the openings in hand. It makes no request; a haul card opens its detail as a
+          revealed slot does. */}
+      {haul && opened !== null && tally !== null ? (
+        <div className="pack-haul" data-testid={packTestid.haul}>
+          {entries.map((entry, position) => (
+            <div
+              key={`${String(entry.openingIndex)}-${String(entry.slotIndex)}`}
+              className="pack-haul__face"
+              data-testid={packTestid.haulSlot(position)}
+              data-rarity={entry.slot.rarity}
+              data-grant={entry.slot.grant.kind}
+              data-best-pull={position === 0 ? "true" : undefined}
+              style={{ "--haul-index": position } as CSSProperties}
+            >
+              <PackSlotFace slot={entry.slot} look={lookOf(entry.slot)} />
+            </div>
+          ))}
+          <p className="pack-haul__tally" data-testid={packTestid.haulTally}>
+            {RARITY_ORDER.map((rarity, index) => (
+              <span key={rarity}>
+                {index === 0 ? null : " · "}
+                {t(rarity)} {tally.rarities[rarity]}
+              </span>
+            ))}
+            <span>
+              {" · "}
+              {t("New cards: {count}", { count: tally.newCards })}
+            </span>
+            <span>
+              {" · "}
+              {t("New cosmetics: {count}", { count: tally.newCosmetics })}
+            </span>
+          </p>
+          {entries[0] === undefined ? null : (
+            <p className="pack-slot__outcome">
+              {slotOutcome(entries[0].slot, batch[entries[0].openingIndex]?.bars.slotPoints[entries[0].slotIndex] ?? 0)}
+            </p>
+          )}
         </div>
       ) : null}
 
@@ -657,17 +842,27 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
         />
       ) : null}
 
+      {/* R5570000: the haul replaces the pack actions; the ✕ stays the only control on it. */}
       <div className="pack-actions">
-        {all ? null : (
-          <button type="button" data-testid={packTestid.skipAll} disabled={busy || (spendOut && opened === null)} onClick={skipAll}>
-            {t("Reveal all")}
-          </button>
+        {haul ? null : (
+          <>
+            {all ? null : (
+              <button type="button" data-testid={packTestid.skipAll} disabled={busy || (spendOut && opened === null)} onClick={skipAll}>
+                {t("Reveal all")}
+              </button>
+            )}
+            {haulable ? (
+              <button type="button" data-testid={packTestid.skipHaul} disabled={busy || spendOut} onClick={goHaul}>
+                {t("Skip to haul")}
+              </button>
+            ) : null}
+            {all && left > 0 ? (
+              <button type="button" data-testid={packTestid.next} disabled={spendOut} onClick={onNext}>
+                {t("Next pack ({left} left)", { left })}
+              </button>
+            ) : null}
+          </>
         )}
-        {all && left > 0 ? (
-          <button type="button" data-testid={packTestid.next} disabled={spendOut} onClick={onNext}>
-            {t("Next pack ({left} left)", { left })}
-          </button>
-        ) : null}
       </div>
 
       {fxOn ? (
@@ -733,6 +928,9 @@ export default function PackOpening({
   const spent = useRef(false);
   // R3212000: the openings an Open all answered that the scene has not shown yet, in order.
   const queued = useRef<OpenedPackResponse[]>([]);
+  // R5570000: every opening of the batch the server answered, in pack order; the haul counts and
+  // orders these. It lives here so Next pack's remount of the scene keeps it.
+  const [batch, setBatch] = useState<OpenedPackResponse[]>([]);
   const spendOut = useSpendOut();
 
   useEffect(() => {
@@ -779,6 +977,7 @@ export default function PackOpening({
 
   const start = (pack: string, count: number): void => {
     queued.current = [];
+    setBatch([]);
     begin({ pack, left: count - 1, all: count > 1 });
     setRound((before) => before + 1);
   };
@@ -804,6 +1003,7 @@ export default function PackOpening({
           const last = rest.at(-1) ?? first;
           if (first === undefined || last === undefined) return;
           queued.current = rest;
+          setBatch([first, ...rest]);
           // R3349000: every granted level marks its card "new" until the Collection views it; an account
           // cosmetic's slot card earned nothing, so its entry names no card.
           markNewLevels(
@@ -844,6 +1044,7 @@ export default function PackOpening({
   const close = (): void => {
     if (busy) return;
     queued.current = [];
+    setBatch([]);
     begin(null);
     if (spent.current) {
       spent.current = false;
@@ -889,6 +1090,7 @@ export default function PackOpening({
           busy={busy}
           error={openError}
           left={left}
+          batch={batch}
           onTear={tear}
           onNext={next}
           onClose={close}

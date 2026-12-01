@@ -1,7 +1,6 @@
-//! Fuse and Craft a Card: SPEC §6.3's Fuse row as R77 spells it out (with R65's cost cap, in
-//! `spec/rulings/R0077.md`), one test per clause in the ruling's order. Fixtures are local (`fu-` ids from
-//! 1501, clear of other test files'); an ingredient's radiant stats are deliberately *not* double its
-//! base, so the two-face clause is observable rather than a coincidence of doubling.
+//! Fuse and Craft a Card: SPEC §6.3's Fuse row by R77 (R0077.md, with R65's cost cap), a test per clause in
+//! order. Fixtures are local (`fu-` from 1501); radiant stats are deliberately *not* double the base, so the
+//! two-face clause shows.
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::effects::damage;
@@ -43,7 +42,7 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(card)
 }
 
-/// Half of every fusion below: its radiant face is neither double its base nor the same keywords.
+/// Half of every fusion; its radiant face neither doubles the base nor keeps its keywords.
 fn ingredient_a() -> CardDef {
     def(
         "ingredient-a",
@@ -79,7 +78,7 @@ fn ingredient_b() -> CardDef {
     )
 }
 
-/// A 4-cost body, so one fusion's printed costs sum past FUSE_COST_CAP.
+/// 4-cost: one fusion's printed costs pass FUSE_COST_CAP.
 fn pricey() -> CardDef {
     def(
         "pricey",
@@ -93,7 +92,7 @@ fn pricey() -> CardDef {
     )
 }
 
-/// R65: an X-cost card's printed cost is the X on the instance.
+/// R65: an X card's printed cost is its instance's X.
 fn x_unit() -> CardDef {
     def(
         "x-unit",
@@ -107,7 +106,7 @@ fn x_unit() -> CardDef {
     )
 }
 
-/// R65: an embiggen card's printed cost is the price it was played for.
+/// R65: an embiggen card's printed cost is its played price.
 fn embiggen_unit() -> CardDef {
     def(
         "embiggen-unit",
@@ -121,7 +120,7 @@ fn embiggen_unit() -> CardDef {
     )
 }
 
-/// A Field Spell ingredient, so "its type is the target's" has a type to override.
+/// A Field Spell, so "its type is the target's" overrides a type.
 fn fieldy() -> CardDef {
     def("fieldy", 1506, "Field Spell", json!({ "cost": 1 }))
 }
@@ -136,7 +135,7 @@ fn spell_c() -> CardDef {
     def("spell-c", 1509, "Spell", json!({}))
 }
 
-/// Two traps whose conditions are different events, and one Field Trap (§5.1).
+/// Traps on two different events, and a Field Trap (§5.1).
 fn trap_played() -> CardDef {
     def("trap-played", 1510, "Trap", json!({ "cost": 1 }))
 }
@@ -147,8 +146,8 @@ fn field_trap_played() -> CardDef {
     def("field-trap-played", 1512, "Field Trap", json!({ "cost": 1 }))
 }
 
-/// R1177000: two tokens with the token flag, rarity and tag, as every catalog token has (§7); the first
-/// is a Felinor too, so the tag union's other tags stay observable.
+/// R1177000: tokens with the token flag, rarity and tag (§7); the first is a Felinor too, so the tag
+/// union's other tags show.
 fn token_unit() -> CardDef {
     def(
         "token-unit",
@@ -197,7 +196,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// Deal `amount` to the enemy hero, the one visible thing a concatenated script list can do.
+/// `amount` to the enemy hero: a concatenated list's visible act.
 fn hit(amount: i32) -> Option<Hook> {
     Some(hook(move |_ctx| {
         vec![damage(json_as(
@@ -219,7 +218,7 @@ fn trap(id: &str, on: GameEventType, amount: i32) -> CardScripts {
 
 fn scripts() -> Vec<(String, CardScripts)> {
     vec![
-        // Base Cries hit 1 and 2, Deaths 3 and 4, radiant ×10: the fused pair reads off the hero's health.
+        // Base Cries hit 1 and 2, Deaths 3 and 4, radiant ×10: the hero's health reads the pair.
         (
             ingredient_a().id,
             CardScripts {
@@ -262,7 +261,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-/// A game whose catalog and script registry also carry this file's fixtures (BUILD §0).
+/// A game with this file's fixtures too (BUILD §0).
 fn game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -356,7 +355,7 @@ mod fuse_the_transient_definition_r77_m3_t7 {
             "a fusion",
         );
 
-        // Not a catalog id: it lives in the state, where `defOf` finds it first (§10.1).
+        // No catalog id: it lives in the state, where `defOf` looks first (§10.1).
         assert_ne!(result.def_id, ingredient_a().id);
         assert_eq!(sorted_keys(&state.transient_defs), vec![result.def_id.clone()]);
         assert_eq!(
@@ -368,7 +367,7 @@ mod fuse_the_transient_definition_r77_m3_t7 {
             json_of(&state.transient_defs[&result.def_id])
         );
 
-        // A second fusion is its own definition, so the first one is never edited (§10.1).
+        // A second fusion is its own definition: the first is never edited (§10.1).
         let other = put(&mut state, &ingredient_a().id, slot(P1, Row::Units, 3), json!({}));
         let other_food = put(&mut state, &ingredient_b().id, slot(P1, Row::Units, 4), json!({}));
         let second = must(
@@ -400,11 +399,11 @@ mod fuse_the_transient_definition_r77_m3_t7 {
         );
         let fused = def_of(Some(&state), &result.def_id).clone();
 
-        // Each face is built from that face of every ingredient, never from the base forms twice.
+        // Each face fuses that face of every ingredient.
         assert_eq!((fused.base.attack, fused.base.health), (Some(3), Some(4)));
         assert_eq!((fused.radiant.attack, fused.radiant.health), (Some(8), Some(11)));
 
-        // And the layers read them (§10.4 layer 1): the running face is the instance's.
+        // Read by the layers (§10.4 layer 1), on the instance's running face.
         assert!(!result.radiant);
         assert_eq!(stats(&state, &live(&state, &result.id)), (3, 4));
         live_mut(&mut state, &result.id).radiant = true;
@@ -505,7 +504,7 @@ mod fuse_the_transient_definition_r77_m3_t7 {
         );
         assert!(result.radiant);
 
-        // The running face is the radiant one (§5.2), and it is the radiant texts that were fused.
+        // The running face is the radiant one (§5.2), whose texts fused.
         let card = live(&state, &result.id);
         run_hook(
             &mut sink.sink(&mut state),
@@ -651,7 +650,7 @@ mod fuse_the_transient_definition_r77_m3_t7 {
             json!("Field Trap")
         );
 
-        // Two plain Traps share their type and stay one (§5.1).
+        // Two plain Traps share a type and stay one (§5.1).
         let mut two = game("fuse-type-two-traps");
         let first = first_in_hand(&mut two, &trap_played().id, "a Trap");
         let second = first_in_hand(&mut two, &trap_attack().id, "another Trap");
@@ -669,7 +668,7 @@ mod fuse_the_transient_definition_r77_m3_t7 {
     }
 }
 
-// The kept instance, and the ingredients that cease to exist.
+// The kept instance; the ingredients cease to exist.
 
 mod fuse_the_instance_the_result_keeps_r77_m3_t7 {
     use super::*;
@@ -768,7 +767,7 @@ mod fuse_the_instance_the_result_keeps_r77_m3_t7 {
             keyword_kinds(&result.granted_keywords),
             vec!["Charge", "Lifesteal", "Taunt"]
         );
-        // Layer 4 sits on top of the fused printed stats (§10.4): 3/4 printed plus +4/+1.
+        // Layer 4 tops the fused printed stats (§10.4): 3/4 plus +4/+1.
         assert_eq!(stats(&state, &live(&state, &result.id)), (7, 5));
     }
 
@@ -801,8 +800,8 @@ mod fuse_the_instance_the_result_keeps_r77_m3_t7 {
             "a fusion",
         );
 
-        // §7, R175: the token's X/X is its printed face, so the fusion sums it (7/7 + 1/1) into the
-        // fused definition, and the override leaves the instance rather than hiding that sum.
+        // §7, R175: the token's X/X is printed, so the fusion sums it (7/7 + 1/1) and the override leaves the
+        // instance, not hiding that sum.
         assert!(result.stats_override.is_none());
         let fused_def = state.transient_defs.get(&result.def_id);
         assert!(matches_object(
@@ -823,7 +822,7 @@ mod fuse_the_instance_the_result_keeps_r77_m3_t7 {
         assert_eq!(result.owner, P1);
         assert_eq!(result.controller, P1);
 
-        // Layer 1 reads the fused face; Vanilla still clears its printed keywords, the granted ones stay.
+        // Layer 1 reads the fused face; Vanilla clears printed keywords, not granted.
         let view = unit_view(&state, &live(&state, &result.id));
         assert_eq!((view.attack, view.max_health), (8, 8));
         assert!(view.keywords.is_empty());
@@ -848,19 +847,19 @@ mod fuse_the_instance_the_result_keeps_r77_m3_t7 {
         let events = sink.events;
         assert_eq!(result.id, target.id);
 
-        // Off the field and in no pile at all: `{ z: "gone" }` (§10.1, R86).
+        // Off the field, in no pile: `{ z: "gone" }` (§10.1, R86).
         assert!(card_at(&state, slot(P1, Row::Units, 2)).is_none());
         assert!(find_instance(&state, &food.id).is_none());
         assert!(state.players.p1.graveyard.is_empty());
         assert!(state.players.p1.exile.is_empty());
 
-        // Not a death nor a destruction: no events, no counter, no Death script.
+        // No death or destruction: no events, counter or Death script.
         assert!(events_of_type(&events, GameEventType::Destroyed).is_empty());
         assert!(events_of_type(&events, GameEventType::EnteredGraveyard).is_empty());
         assert_eq!(state.counters.destroyed, before);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
 
-        // What it does emit is one `fused` event naming every ingredient and the result (§10.3).
+        // One `fused` event naming every ingredient and the result (§10.3).
         assert_eq!(
             json_of(events_of_type(&events, GameEventType::Fused)),
             json!([{
@@ -875,7 +874,7 @@ mod fuse_the_instance_the_result_keeps_r77_m3_t7 {
     #[test]
     fn r77_radiant_unlicensed_experimentation_fuses_onto_each_matching_permanent_separately_one_fusion_at_a_time()
      {
-        // #85r's loop is the card's (M4); the engine gives each fusion its own definition and kept instance.
+        // #85r's loop is the card's (M4); the engine gives each fusion its own definition and instance.
         let mut state = game("fuse-one-at-a-time");
         let mut sink = Bench::new(&state);
         let first = put(&mut state, &ingredient_a().id, slot(P1, Row::Units, 1), json!({}));
@@ -893,7 +892,7 @@ mod fuse_the_instance_the_result_keeps_r77_m3_t7 {
         assert_eq!(one.id, first.id);
         assert!(find_instance(&state, &played.id).is_none());
 
-        // A second call, with a fresh copy, leaves the first fusion's card and definition alone.
+        // A second call, with a fresh copy, leaves the first fusion alone.
         let again = put(&mut state, &ingredient_b().id, slot(P2, Row::Units, 2), json!({}));
         let two = must(
             fuse_in(
@@ -945,11 +944,11 @@ mod fuse_traps_and_craft_a_card_r77_m3_t7 {
             .collect();
         on.sort();
         assert_eq!(on, vec!["attackDeclared", "cardPlayed"]);
-        // Two conditions, so two distinct trigger ids survive the fusion.
+        // Two conditions, two trigger ids.
         let ids: IndexSet<String> = triggers.iter().map(|trigger| trigger.id.clone()).collect();
         assert_eq!(ids.len(), 2);
 
-        // Only the script whose condition was met runs: the `cardPlayed` half hits for 1, not for 3.
+        // Only the met condition's script runs: `cardPlayed`'s half hits 1, not 3.
         fire_traps_for(&mut sink.sink(&mut state), &played_by_p2());
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 1);
     }
@@ -991,7 +990,7 @@ mod fuse_traps_and_craft_a_card_r77_m3_t7 {
             vec![plain_result.id.clone()]
         );
 
-        // A Field Trap target keeps the type, so the fused trap stays and can fire again (§5.1).
+        // A Field Trap target keeps its type: the fused trap stays (§5.1).
         let mut stays = game("fuse-field-trap-stays");
         let mut stays_sink = Bench::new(&stays);
         let field_target = put(
@@ -1062,7 +1061,7 @@ mod fuse_traps_and_craft_a_card_r77_m3_t7 {
         assert!(find_instance(&state, &a.id).is_none());
         assert!(find_instance(&state, &b.id).is_none());
 
-        // Three cards craft the same way, and the cost is still min(sum, cap).
+        // Three cards craft alike, at min(sum, cap).
         let mut three = game("fuse-craft-three");
         let x = first_in_hand(&mut three, &spell_a().id, &format!("{} in hand", spell_a().id));
         let y = first_in_hand(&mut three, &spell_b().id, &format!("{} in hand", spell_b().id));
@@ -1087,7 +1086,7 @@ mod fuse_traps_and_craft_a_card_r77_m3_t7 {
             vec![crafted.id.clone()]
         );
 
-        // Fewer than two cards is not a fusion, and neither is one with nowhere to put the result.
+        // Under two cards, or with nowhere for the result, is no fusion.
         let mut lone = game("fuse-craft-one");
         let only = first_in_hand(&mut lone, &spell_a().id, "a Spell");
         let pair = first_in_hand(&mut lone, &spell_b().id, "another Spell");
@@ -1106,7 +1105,7 @@ mod r1177000_a_fused_card_wears_the_token_tag_only_when_it_is_a_token {
         tags
     }
 
-    /// The three signals a definition carries, which agree on every card (§5, §7).
+    /// A definition's three signals, agreeing on every card (§5, §7).
     fn signals(def: &CardDef) -> (bool, bool, bool) {
         (
             def.token,
@@ -1131,8 +1130,8 @@ mod r1177000_a_fused_card_wears_the_token_tag_only_when_it_is_a_token {
         );
         let fused = def_of(Some(&state), &result.def_id).clone();
 
-        // R102: not every ingredient was a token, so the fusion is a real card, the rarest
-        // ingredient's rarity; R1177000: the Token tag goes with it, every other tag stays united.
+        // R102: not all ingredients were tokens, so the fusion is a real card of the rarest's rarity;
+        // R1177000: the Token tag goes, the other tags unite.
         assert!(!fused.token);
         assert_eq!(fused.rarity, Rarity::Rare);
         assert_eq!(tags_of(&fused), vec!["Felinor", "Human"]);

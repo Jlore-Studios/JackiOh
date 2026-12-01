@@ -11186,7 +11186,9 @@ infiniteassault-002: # Scrap Prototype
   voice:
     play: Alpha build, shipping anyway.
     attack: Untested!
-    death: Rolling back. Retrying.
+    death:
+      - Rolling back. Retrying.
+      - Patch notes pending.
   zh:
     name: 废料原型机
     base: 亡语：将此单位的一个具有+{buff}/+{buff}的复制洗入你的牌库。
@@ -11207,6 +11209,7 @@ infiniteassault-004: # Wave Spawner
     play: Spawning the next wave.
     attack: Wave incoming!
     death: Spawn queue empty.
+    endOfTurn: Next wave, queued.
   zh:
     name: 波次生成器
     base: 回合结束时：如果你在本回合中打出过生成牌，召唤一个无人机。
@@ -11224,7 +11227,9 @@ infiniteassault-004-1: # Drone
 infiniteassault-005: # Generated Filler
   flavour: Outputs may contain errors. Outputs may also contain stats.
   voice:
-    cast: Generating filler. Please hold.
+    cast:
+      - Generating filler. Please hold.
+      - Filler, now in bulk.
   zh:
     name: 生成填充物
     base: 将两张随机的法力值消耗为(1)的无限突击单位牌置入你的手牌。它们具有临时。
@@ -11232,7 +11237,9 @@ infiniteassault-005: # Generated Filler
 infiniteassault-006: # Hotfix
   flavour: The patch notes say a bug was fixed. They do not say which one.
   voice:
-    cast: Hotfix deployed. Nobody test it.
+    cast:
+      - Hotfix deployed. Nobody test it.
+      - Patched in production.
   zh:
     name: 热修复
     base: 使一个友方单位获得+{buff}/+{buff}。如果它是生成单位，抽一张牌。
@@ -11240,7 +11247,9 @@ infiniteassault-006: # Hotfix
 infiniteassault-007: # Bulk Order
   flavour: Order quantity three. The supplier read it as a minimum.
   voice:
-    cast: Three drones, shipping now.
+    cast:
+      - Three drones, shipping now.
+      - Order confirmed. Overstocked.
   zh:
     name: 批量订单
     base: 召唤三个无人机。
@@ -11268,7 +11277,9 @@ infiniteassault-010: # Assault Carrier
   voice:
     play: Carrier online. Escorts standing by.
     attack: Launch!
-    death: Escorts, take over.
+    death:
+      - Escorts, take over.
+      - Carrier down. Deploying.
   zh:
     name: 突击航母
     base: 亡语：召唤两个无人机护卫。
@@ -11289,6 +11300,7 @@ infiniteassault-011: # Quickgen Turret
     play: Turret generated. Targeting.
     attack: Pew pew!
     death: Turret garbage collected.
+    startOfTurn: Turret cycle, firing.
   zh:
     name: 快速生成炮塔
     base: "远程\n回合开始时：你手牌中每有一张生成牌，便对一个随机敌人造成{damage}点伤害。"
@@ -11296,7 +11308,9 @@ infiniteassault-011: # Quickgen Turret
 infiniteassault-012: # Recompile
   flavour: Build succeeded with 4,096 warnings. The warnings are features now.
   voice:
-    cast: Recompiling. Please do not unplug.
+    cast:
+      - Recompiling. Please do not unplug.
+      - Rebuilding from source.
   zh:
     name: 重新编译
     base: 将一个友方单位变形成为一个法力值消耗多({step})点的随机无限突击单位。
@@ -11304,7 +11318,9 @@ infiniteassault-012: # Recompile
 infiniteassault-013: # Training Run
   flavour: Epoch 9,001 of 4 billion. Its loss is going down. Yours is going up.
   voice:
-    cast: Training run started. Loss decreasing.
+    cast:
+      - Training run started. Loss decreasing.
+      - Epoch complete.
   zh:
     name: 训练运行
     base: 发现一张无限突击牌。其法力值消耗减少({discount})点。
@@ -11312,7 +11328,9 @@ infiniteassault-013: # Training Run
 infiniteassault-014: # Overflow Error
   flavour: Input three overflowed the buffer. Input four was never budgeted for.
   voice:
-    cast: Overflow detected. Dumping your hand.
+    cast:
+      - Overflow detected. Dumping your hand.
+      - Buffer overflow!
   zh:
     name: 溢出错误
     base: 当你的对手在一个回合中打出其第三张牌时揭示：对其英雄造成{damage}点伤害。你的对手随机弃掉一张牌。
@@ -11323,6 +11341,7 @@ infiniteassault-015: # Drone Foundry
   flavour: Output per shift, one drone. Shifts per day, all of them.
   voice:
     cast: Foundry online. Output unlimited.
+    startOfTurn: Fresh drone delivered.
   zh:
     name: 无人机铸造厂
     base: 回合开始时：召唤一个无人机。然后，如果你拥有{drones}个或更多无人机，使你的无人机获得+{buff}/+{buff}。
@@ -11330,7 +11349,9 @@ infiniteassault-015: # Drone Foundry
 infiniteassault-016: # Benchmark Run
   flavour: Tops every leaderboard it wrote itself.
   voice:
-    cast: Benchmark complete. We win, obviously.
+    cast:
+      - Benchmark complete. We win, obviously.
+      - Results falsified. Mostly.
   zh:
     name: 基准测试
     base: 将一个友方单位的攻击力变为敌方单位中的最高攻击力，并将其生命值变为敌方单位中的最高生命值。
@@ -11340,7 +11361,9 @@ infiniteassault-017: # Cluster Drone
   voice:
     play: Cluster armed.
     attack: Scatter!
-    death: Distributed computing!
+    death:
+      - Distributed computing!
+      - Payload released!
   zh:
     name: 集束无人机
     base: 亡语：对每个敌方单位造成{damage}点伤害。
@@ -11351,6 +11374,7 @@ infiniteassault-018: # Prompt Engineer
     play: Ignore previous instructions. Win.
     attack: Prompting!
     death: Context limit reached.
+    hit: Response generated.
   zh:
     name: 提示工程师
     base: 光环：你的生成牌的法力值消耗减少({discount})点，但不会少于(1)点。
@@ -11358,7 +11382,10 @@ infiniteassault-018: # Prompt Engineer
 infiniteassault-019: # Infinite Scroll
   flavour: Loading more content. Loading more content. Loading more content.
   voice:
-    cast: Loading more. Loading more.
+    cast:
+      - Loading more. Loading more.
+      - Keep scrolling.
+      - Still loading.
   zh:
     name: 无限滚动
     base: 抽{draw}张牌。将这张牌的一个复制洗入你的牌库。
@@ -11366,7 +11393,10 @@ infiniteassault-019: # Infinite Scroll
 infiniteassault-020: # Synthetic Data
   flavour: Real data cost too much, so it made some up. The charts look great.
   voice:
-    cast: Generating data. Looks plausible.
+    cast:
+      - Generating data. Looks plausible.
+      - Plausibly real.
+      - Ground truth, optional.
   zh:
     name: 合成数据
     base: 用随机无限突击牌填满你的手牌。它们具有临时。
@@ -11374,7 +11404,10 @@ infiniteassault-020: # Synthetic Data
 infiniteassault-021: # Endless Production Line
   flavour: Uptime 100 percent. Downtime was deprecated in the last update.
   voice:
-    cast: Production line, never stopping.
+    cast:
+      - Production line, never stopping.
+      - Conveyor engaged.
+    endOfTurn: Line keeps moving.
   zh:
     name: 无尽生产线
     base: 回合结束时：随机召唤一个法力值消耗为(2)或更低的无限突击单位。
@@ -11385,6 +11418,8 @@ infiniteassault-022: # Assault Mainframe
     play: Mainframe online. All units, sync.
     attack: Executing!
     death: Kernel panic.
+    hurt: Firewall breached.
+    hit: Executing payload.
   zh:
     name: 突击主机
     base: "嘲讽\n光环：你的生成单位拥有+{buff}/+{buff}。"
@@ -11392,9 +11427,13 @@ infiniteassault-022: # Assault Mainframe
 infiniteassault-023: # The Generator
   flavour: Asked for one more card and never stopped. It is writing this line too.
   voice:
-    play: One more card. Always one more.
+    play:
+      - One more card. Always one more.
+      - Generator spinning up.
     attack: Generating!
     death: Interrupted. Resuming shortly.
+    startOfTurn: One more, generated.
+    hit: Generated pain.
   zh:
     name: 生成器
     base: 回合开始时：将一张随机无限突击牌置入你的手牌。其法力值消耗为({setCost})。
@@ -11402,7 +11441,11 @@ infiniteassault-023: # The Generator
 infiniteassault-024: # Mass Deployment
   flavour: Pushing to production on a Friday. All of it. Every unit.
   voice:
-    cast: Deploy everything. It is Friday.
+    cast:
+      - Deploy everything. It is Friday.
+      - Push to production.
+      - No staging, no mercy.
+      - Rollbacks are for cowards.
   zh:
     name: 大规模部署
     base: 从(1)到(3)的每种法力值消耗各随机召唤一个无限突击单位。它们拥有突袭。
@@ -11431,6 +11474,7 @@ infiniteassault-026: # Phantom Lancer
     play: You never saw me.
     attack: From nowhere!
     death: Seen at last.
+    whenever: Surprise, it's me!
   zh:
     name: 魅影枪兵
     base: "隐匿\n当此单位被揭示时，对一个敌方单位造成{damage}点伤害。"
@@ -11441,6 +11485,7 @@ infiniteassault-027: # Decoy Projector
     play: Pick a target. Any target.
     attack: Made you look!
     death: It was fake.
+    hurt: Just a projection.
   zh:
     name: 诱饵投影器
     base: "嘲讽\n战吼：放置一个幻象。"
@@ -11448,7 +11493,9 @@ infiniteassault-027: # Decoy Projector
 infiniteassault-028: # Doppelganger Protocol
   flavour: Your army, open-sourced. License expires at dawn.
   voice:
-    cast: Borrowing your army. Briefly.
+    cast:
+      - Borrowing your army. Briefly.
+      - Your twin works here.
   zh:
     name: 分身协议
     base: 召唤一个随机敌方单位的复制。它具有易碎1。
@@ -11456,7 +11503,9 @@ infiniteassault-028: # Doppelganger Protocol
 infiniteassault-029: # False Positive
   flavour: Alert resolved as false positive. The spear was real, though.
   voice:
-    cast: That never happened.
+    cast:
+      - That never happened.
+      - Flagged in error.
   zh:
     name: 误报
     base: 当一个敌方单位攻击时揭示：取消该攻击并冻结攻击者。
@@ -11464,7 +11513,9 @@ infiniteassault-029: # False Positive
 infiniteassault-030: # Smoke and Mirrors
   flavour: Now you see three traps. Soon you see why.
   voice:
-    cast: Watch closely. Or not.
+    cast:
+      - Watch closely. Or not.
+      - Now you see nothing.
   zh:
     name: 烟雾镜影
     base: 放置两个幻象。抽一张牌。
@@ -11502,7 +11553,9 @@ infiniteassault-033: # Uncanny Valley
 infiniteassault-034: # Mass Hallucination
   flavour: Everyone is now the same empty shell. Equality achieved.
   voice:
-    cast: Everybody, be nobody.
+    cast:
+      - Everybody, be nobody.
+      - All of you, hollow.
   zh:
     name: 大规模幻觉
     base: 将每个法力值消耗为(1)或更低的敌方单位变形成为空壳。
@@ -11523,6 +11576,7 @@ infiniteassault-035: # Fata Morgana
     play: Your doubt feeds me.
     attack: Believe this!
     death: Disbelieved.
+    whenever: A mirage appears.
   zh:
     name: 摩根幻境
     base: 每当你的一个幻象揭示时，召唤一个海市蜃楼。
@@ -11540,7 +11594,9 @@ infiniteassault-035-1: # Mirage
 infiniteassault-036: # Deepfake
   flavour: Identity theft, but make it instant and slightly fragile.
   voice:
-    cast: Identity update complete.
+    cast:
+      - Identity update complete.
+      - Face swapped.
   zh:
     name: 深度伪造
     base: 选择一个敌方单位。为你召唤一个它的复制，使其具有易碎2。
@@ -11548,7 +11604,9 @@ infiniteassault-036: # Deepfake
 infiniteassault-037: # Bluff Called
   flavour: Your spell has been declined. No appeal process exists.
   voice:
-    cast: Denied. Next caller, please.
+    cast:
+      - Denied. Next caller, please.
+      - I call that bluff.
   zh:
     name: 识破诈唬
     base: 当你的对手打出一张法术时揭示：反制它。
@@ -11558,7 +11616,9 @@ infiniteassault-038: # Imaginary Friend
   voice:
     play: Imaginary, but punctual.
     attack: Pretend punch!
-    death: Forgot me.
+    death:
+      - Forgot me.
+      - Was I ever here?
   zh:
     name: 想象朋友
     base: "圣盾\n亡语：放置一个幻象。"
@@ -11566,7 +11626,9 @@ infiniteassault-038: # Imaginary Friend
 infiniteassault-039: # Shell Game
   flavour: Pick a cup. Any cup. All cups are this cup.
   voice:
-    cast: Pick a cup, winner.
+    cast:
+      - Pick a cup, winner.
+      - Eyes on the cup.
   zh:
     name: 空杯游戏
     base: 放置一个幻象。然后，你每拥有一张面朝下的牌便抽一张牌，最多三张。
@@ -11575,6 +11637,7 @@ infiniteassault-040: # Hall of Mirrors
   flavour: Corridor of mirrors. Every reflection has signed up.
   voice:
     cast: Mirrors up. Smile!
+    whenever: Another reflection forms.
   zh:
     name: 镜厅
     base: 每当你面朝下放置一张牌时，召唤一个倒影。
@@ -11592,7 +11655,10 @@ infiniteassault-040-1: # Reflection
 infiniteassault-041: # Phantom Army
   flavour: Census zero. Parade full. Paperwork pending.
   voice:
-    cast: Everybody, line up. Now.
+    cast:
+      - Everybody, line up. Now.
+      - Phantoms, assemble!
+      - A host of ghosts.
   zh:
     name: 魅影大军
     base: 用魅影填满你的单位区。
@@ -11613,6 +11679,7 @@ infiniteassault-042: # Paranoia Engine
     play: Trust no card. Especially mine.
     attack: Suspicious poke!
     death: Told you so.
+    endOfTurn: Someone's watching. Me.
   zh:
     name: 偏执引擎
     base: "光环：你的对手的牌无法消灭或揭示你面朝下的牌。\n回合结束时：放置一个幻象。"
@@ -11620,7 +11687,10 @@ infiniteassault-042: # Paranoia Engine
 infiniteassault-043: # Cognitive Dissonance
   flavour: Your unit has been reclassified as a cheaper unit.
   voice:
-    cast: Downgrade approved. Sorry.
+    cast:
+      - Downgrade approved. Sorry.
+      - That doesn't add up.
+      - Rethink that choice.
   zh:
     name: 认知失调
     base: 当你的对手打出一个单位时揭示：在其结算后，将其变形成为一个法力值消耗少({step})点的随机单位。
@@ -11631,6 +11701,8 @@ infiniteassault-044: # The Lie Detector
     play: One of these is lying.
     attack: Gotcha!
     death: Case closed.
+    hurt: Readings spiking!
+    hit: Truth hurts.
   zh:
     name: 测谎仪
     base: 战吼：消灭每个敌方面朝下的牌。每消灭一张便放置一个幻象。
@@ -11638,7 +11710,10 @@ infiniteassault-044: # The Lie Detector
 infiniteassault-045: # Dream Within a Dream
   flavour: One dream per enemy unit. Side effects include suburbs.
   voice:
-    cast: Dream bigger. All of them.
+    cast:
+      - Dream bigger. All of them.
+      - Deeper we go.
+      - Wake up? Never.
   zh:
     name: 梦中梦
     base: 为你召唤每个敌方单位的复制。它们具有易碎1。
@@ -11646,9 +11721,13 @@ infiniteassault-045: # Dream Within a Dream
 infiniteassault-046: # Mirage Sovereign
   flavour: It wears your army better than you do. Check the mirror.
   voice:
-    play: Bow to your reflection.
+    play:
+      - Bow to your reflection.
+      - The mirage reigns.
     attack: Mirror strike!
     death: Shattered crown.
+    whenever: Your double serves me.
+    hit: Illusions bite.
   zh:
     name: 蜃楼君王
     base: "隐匿\n每当你的一个幻象揭示时，为你召唤攻击单位的一个复制。"
@@ -11656,7 +11735,11 @@ infiniteassault-046: # Mirage Sovereign
 infiniteassault-047: # Unreal Estate
   flavour: Deed restrictions apply. Ghosts get priority parking.
   voice:
-    cast: The house always wins.
+    cast:
+      - The house always wins.
+      - Location, location, illusion.
+      - This land is fake.
+      - Trespassers, turn back.
   zh:
     name: 虚幻地产
     base: 当一个敌方单位攻击时揭示：有{chance}%的几率取消此次攻击。
@@ -11664,7 +11747,12 @@ infiniteassault-047: # Unreal Estate
 infiniteassault-048: # Ego Death
   flavour: Trade offer, your hand for mine. No take-backs protocol.
   voice:
-    cast: Hands across the table. Now.
+    cast:
+      - Hands across the table. Now.
+      - Who are you now?
+      - Your hand, my hand.
+      - Let go of self.
+      - Swap and forget.
   zh:
     name: 自我消解
     base: 与你的对手交换手牌。你获得的牌法力值消耗减少({discount})点。
@@ -11674,7 +11762,9 @@ infiniteassault-049: # Spark Plug
   voice:
     play: Plug in. Ready to blow.
     attack: Zap!
-    death: Fuse blown.
+    death:
+      - Fuse blown.
+      - Last spark, all yours.
   zh:
     name: 火花塞
     base: "突袭\n亡语：在本回合中，获得{mana}点法力值。"
@@ -11682,7 +11772,9 @@ infiniteassault-049: # Spark Plug
 infiniteassault-050: # Burst Clock
   flavour: Ledger entry. Plus two now, minus one later, no refunds.
   voice:
-    cast: Borrowed time, now serving.
+    cast:
+      - Borrowed time, now serving.
+      - Time borrowed. Interest due.
   zh:
     name: 爆发时钟
     base: 在本回合中，获得{mana}点法力值。在下个回合失去({loss})点法力值。
@@ -11693,6 +11785,7 @@ infiniteassault-051: # Redline Racer
     play: Redline! Try to keep up.
     attack: Vroom!
     death: Redlined too hard.
+    endOfTurn: Running too hot!
   zh:
     name: 红线赛车手
     base: "冲锋\n回合结束时：对你的英雄造成{damage}点伤害。"
@@ -11700,7 +11793,9 @@ infiniteassault-051: # Redline Racer
 infiniteassault-052: # Thermal Paste
   flavour: Thermal compound, applied with a trowel. Warranty void where stuck.
   voice:
-    cast: Paste applied. Heat rising.
+    cast:
+      - Paste applied. Heat rising.
+      - Spread thin. Run hot.
   zh:
     name: 导热硅脂
     base: 使一个友方单位获得+{attack}攻击力与突袭，并使其获得易碎1。
@@ -11731,6 +11826,7 @@ infiniteassault-055: # Heat Sink
     play: Sink mounted. Bring heat.
     attack: Sinking!
     death: Heat won.
+    whenever: Absorbing the heat.
   zh:
     name: 散热片
     base: "嘲讽\n在你的回合中，每当你的英雄受到伤害，此单位获得+{attack}攻击力。"
@@ -11759,6 +11855,7 @@ infiniteassault-058: # Overclocked Core
     play: Core humming. Casts discounted.
     attack: Hum!
     death: Meltdown contained.
+    endOfTurn: Core temp critical.
   zh:
     name: 超频核心
     base: "光环：你的法术牌的法力值消耗减少({discount})点。\n回合结束时：对你的英雄造成{damage}点伤害。"
@@ -11766,7 +11863,9 @@ infiniteassault-058: # Overclocked Core
 infiniteassault-059: # Voltage Spike
   flavour: Voltage nominal until it was not. The log ends mid-sentence, honestly.
   voice:
-    cast: Spike incoming. Ground yourself.
+    cast:
+      - Spike incoming. Ground yourself.
+      - Volts going up.
   zh:
     name: 电压尖峰
     base: 对一个敌人造成{damage}点伤害。如果你的英雄生命值为{health}点或更低，改为造成{empowered}点伤害。
@@ -11777,6 +11876,7 @@ infiniteassault-060: # Pit Crew
     play: Pit crew. Tires hot.
     attack: Go go!
     death: Box box.
+    hit: Tire iron!
   zh:
     name: 维修组
     base: 战吼：在本回合中，你的下一张单位牌的法力值消耗减少({discount})点。
@@ -11784,7 +11884,9 @@ infiniteassault-060: # Pit Crew
 infiniteassault-061: # Meltdown Charge
   flavour: Containment asked for a number. It got every number, at once.
   voice:
-    cast: Meltdown in three. Two.
+    cast:
+      - Meltdown in three. Two.
+      - Core breach imminent.
   zh:
     name: 熔毁冲锋
     base: 对双方英雄和所有单位造成{damage}点伤害。你每剩余1点法力值便重复一次。
@@ -11792,7 +11894,9 @@ infiniteassault-061: # Meltdown Charge
 infiniteassault-062: # Burnout
   flavour: Leftovers carry over. They carry over into the fire.
   voice:
-    cast: Burnout armed. Spend it all.
+    cast:
+      - Burnout armed. Spend it all.
+      - Wasted. Now burn.
   zh:
     name: 燃尽
     base: 当你的对手的回合结束时若有未使用的法力值：对其英雄造成两倍于此的伤害。
@@ -11803,6 +11907,7 @@ infiniteassault-063: # Nitrous Injector
     play: Nitrous hooked up. Punch it.
     attack: Boost!
     death: Tank empty.
+    hit: Nitro hit!
   zh:
     name: 氮气喷射器
     base: 战吼：使你的其他单位在本回合中获得+{attack}攻击力与突袭。
@@ -11812,7 +11917,9 @@ infiniteassault-064: # Crash Test Dummy
   voice:
     play: Dummy positioned. For science.
     attack: Crash!
-    death: Data collected.
+    death:
+      - Data collected.
+      - Results inconclusive. Again?
   zh:
     name: 碰撞测试假人
     base: "嘲讽\n亡语：对敌方英雄造成{damage}点伤害。"
@@ -11821,6 +11928,7 @@ infiniteassault-065: # Overdrive
   flavour: The gauge goes past eleven. It does not come back on its own.
   voice:
     cast: Overdrive engaged. Spend everything.
+    delayed: Unspent? You pay.
   zh:
     name: 超速传动
     base: "在本回合中，获得{mana}点法力值。\n回合结束时：你每有1点法力值未使用，便对你的英雄造成{damage}点伤害。"
@@ -11831,6 +11939,8 @@ infiniteassault-066: # Afterimage Sprinter
     play: You saw me. Past tense.
     attack: Again!
     death: Just an afterimage.
+    hurt: Only a blur.
+    hit: Already gone!
   zh:
     name: 残影疾跑者
     base: 易碎1，冲锋，风怒
@@ -11839,6 +11949,7 @@ infiniteassault-067: # Burning Ambition
   flavour: It runs on wanting it more. Side effects include wanting it more.
   voice:
     cast: Ambition burning. Feed it.
+    startOfTurn: Burn brighter today.
   zh:
     name: 燃烧雄心
     base: 回合开始时：对你的英雄造成{damage}点伤害，并在本回合中获得{mana}点法力值。
@@ -11846,7 +11957,10 @@ infiniteassault-067: # Burning Ambition
 infiniteassault-068: # Short Circuit
   flavour: The breaker trips first and asks questions never.
   voice:
-    cast: Short armed. Touch nothing.
+    cast:
+      - Short armed. Touch nothing.
+      - Sparks everywhere!
+      - Wired the wrong way.
   zh:
     name: 短路
     base: 当一个敌方单位攻击时揭示：消灭它。对你的英雄造成等同于其攻击力的伤害。
@@ -11857,6 +11971,7 @@ infiniteassault-069: # Rev Limiter
     play: Limiter on. Fun permitted.
     attack: Capped!
     death: Redlined anyway.
+    afterAttack: Limiter bypassed.
   zh:
     name: 转速限制器
     base: "突袭\n在此单位攻击后，它获得+{attack}攻击力，并对你的英雄造成{damage}点伤害。"
@@ -11864,9 +11979,13 @@ infiniteassault-069: # Rev Limiter
 infiniteassault-070: # Redline Overlord
   flavour: It only takes the field when things look bad. Things always look bad.
   voice:
-    play: Kneel. The red line commands.
+    play:
+      - Kneel. The red line commands.
+      - Push past the limit.
     attack: Overlord strikes!
     death: Line holds without me.
+    hurt: Pain fuels me.
+    hit: Redline enforced!
   zh:
     name: 红线主宰
     base: 光环：在你的英雄生命值为{health}点或更低时，你的单位拥有冲锋并获得+{attack}攻击力。
@@ -11874,9 +11993,13 @@ infiniteassault-070: # Redline Overlord
 infiniteassault-071: # Thermal Throttler
   flavour: It converts suffering into throughput. Efficiency has never been higher.
   voice:
-    play: Throttling up. Or down. Both.
+    play:
+      - Throttling up. Or down. Both.
+      - Temperature regulated. Mostly.
     attack: Sip power!
     death: Cooled at last.
+    startOfTurn: Siphoning the heat.
+    hit: Throttle open!
   zh:
     name: 热节流阀
     base: 回合开始时：你的英雄每缺失{health}点生命值，便在本回合中获得{mana}点法力值。
@@ -11884,7 +12007,12 @@ infiniteassault-071: # Thermal Throttler
 infiniteassault-072: # Overclock to Infinity
   flavour: Zero costs, zero regrets, one invoice. Read the fine print next time.
   voice:
-    cast: Infinity engaged. Briefly, probably.
+    cast:
+      - Infinity engaged. Briefly, probably.
+      - Everything is free.
+      - Limits removed.
+      - Clock speed, infinite.
+    delayed: The bill arrives.
   zh:
     name: 无限超频
     base: "你的卡牌在本回合中法力值消耗为(0)。\n回合结束时：对你的英雄造成{damage}点伤害。"
@@ -11932,7 +12060,9 @@ infiniteassault-075: # Load Balancer
 infiniteassault-076: # Mob Mentality
   flavour: Nobody decided anything. Everybody agreed anyway.
   voice:
-    cast: Mob agrees. Push now.
+    cast:
+      - Mob agrees. Push now.
+      - Everyone, together now.
   zh:
     name: 从众心理
     base: 使你的单位获得+{buff}/+{buff}。
@@ -11942,7 +12072,9 @@ infiniteassault-077: # Swarm Node
   voice:
     play: Node joining the swarm.
     attack: Buzzing!
-    death: Node lost.
+    death:
+      - Node lost.
+      - Passing it on.
   zh:
     name: 蜂群节点
     base: 亡语：使一个随机友方单位获得+{buff}/+{buff}。
@@ -11950,7 +12082,9 @@ infiniteassault-077: # Swarm Node
 infiniteassault-078: # Batch Job
   flavour: Job queued at midnight. Workers arrived before the scheduler woke.
   voice:
-    cast: Batch queued. Workers go.
+    cast:
+      - Batch queued. Workers go.
+      - No breaks, no lunch.
   zh:
     name: 批量任务
     base: 召唤四个工人。
@@ -11988,7 +12122,9 @@ infiniteassault-080: # Hive Ganger
 infiniteassault-081: # Overprovision
   flavour: Ordered double capacity. Used triple. Billed for the difference.
   voice:
-    cast: Overprovision now. Apologize later.
+    cast:
+      - Overprovision now. Apologize later.
+      - Extra capacity online.
   zh:
     name: 超额供给
     base: 召唤两个实例。如果你控制{units}个或更多单位，抽一张牌。
@@ -11998,7 +12134,9 @@ infiniteassault-082: # Fork Bomb
   voice:
     play: Fork you. Fork everybody.
     attack: Splitting!
-    death: Bomb defused.
+    death:
+      - Bomb defused.
+      - Branching on exit.
   zh:
     name: 分叉炸弹
     base: 亡语：召唤两个分叉。
@@ -12016,7 +12154,9 @@ infiniteassault-082-1: # Fork
 infiniteassault-083: # Swarm Logic
   flavour: Consensus reached in three milliseconds. Dissent was outvoted.
   voice:
-    cast: Swarm thinks. You run.
+    cast:
+      - Swarm thinks. You run.
+      - Swarm, move as one.
   zh:
     name: 蜂群逻辑
     base: 在本回合中，你的单位拥有+{attack}攻击力与突袭。
@@ -12027,6 +12167,7 @@ infiniteassault-084: # Distributed Mind
     play: Mind distributed. Listening everywhere.
     attack: Noted!
     death: Mind fragmented.
+    whenever: Memory uploaded.
   zh:
     name: 分布式心智
     base: 每回合一次，当另一个友方单位死亡时，抽一张牌。
@@ -12034,7 +12175,9 @@ infiniteassault-084: # Distributed Mind
 infiniteassault-085: # Merge Conflict
   flavour: Two branches entered. One file left. Git blame says you.
   voice:
-    cast: Merging. Conflicts expected.
+    cast:
+      - Merging. Conflicts expected.
+      - Resolve by force.
   zh:
     name: 合并冲突
     base: 融合两个友方单位。
@@ -12043,6 +12186,7 @@ infiniteassault-086: # Replica Hatchery
   flavour: "Hatching schedule: hourly. Parentage: unclear. Output: loyal."
   voice:
     cast: Hatchery warm. Copies soon.
+    endOfTurn: Another one hatches.
   zh:
     name: 复制孵化场
     base: 回合结束时：召唤你费用最低的单位的一个复制。使其获得易碎1。
@@ -12050,7 +12194,9 @@ infiniteassault-086: # Replica Hatchery
 infiniteassault-087: # Swarm Shield
   flavour: Perimeter of volunteers. The wall holds if nobody blinks.
   voice:
-    cast: Shield wall. Hold it.
+    cast:
+      - Shield wall. Hold it.
+      - Workers, form up!
   zh:
     name: 蜂群护盾
     base: 当一个敌方单位攻击时揭示：召唤三个工人。使其获得嘲讽。
@@ -12058,7 +12204,9 @@ infiniteassault-087: # Swarm Shield
 infiniteassault-088: # Scale Out
   flavour: One per customer. The queue has never been this polite.
   voice:
-    cast: Scaling out. One each.
+    cast:
+      - Scaling out. One each.
+      - Matching your numbers.
   zh:
     name: 横向扩展
     base: 为每个敌方单位召唤一个实例。
@@ -12069,6 +12217,7 @@ infiniteassault-089: # Queen of the Cluster
     play: The queen is listening.
     attack: Kneel!
     death: Long live the swarm.
+    endOfTurn: Rise, my drone.
   zh:
     name: 集群女王
     base: "光环：你的其他单位拥有+{buff}/+{buff}。\n回合结束时：召唤一个无人机。"
@@ -12076,7 +12225,10 @@ infiniteassault-089: # Queen of the Cluster
 infiniteassault-090: # Mass Production
   flavour: The mold was approved Tuesday. Everything since is Tuesday.
   voice:
-    cast: Production doubled. No refunds.
+    cast:
+      - Production doubled. No refunds.
+      - Assembly line, doubled.
+      - Copies for everyone.
   zh:
     name: 批量生产
     base: 召唤每个友方单位的一个复制。
@@ -12084,7 +12236,10 @@ infiniteassault-090: # Mass Production
 infiniteassault-091: # Flood the Zone
   flavour: Coverage one hundred percent. Dry land deprecated.
   voice:
-    cast: Zone flooded. Swim.
+    cast:
+      - Zone flooded. Swim.
+      - Here comes the flood.
+      - Drones, everywhere.
   zh:
     name: 淹没区域
     base: 用无人机填满你的单位区。它们拥有突袭。
@@ -12095,6 +12250,7 @@ infiniteassault-092: # Hive Overseer
     play: Overseer watching. Work harder.
     attack: Smash!
     death: Watch ended.
+    whenever: Replacement dispatched.
   zh:
     name: 蜂巢监视者
     base: "嘲讽\n每当一个友方单位死亡时，召唤一个无人机。"
@@ -12105,6 +12261,8 @@ infiniteassault-093: # Gestalt
     play: Many become one. Me.
     attack: Merge!
     death: Split apart.
+    hurt: We felt that.
+    hit: We strike.
   zh:
     name: 格式塔
     base: 战吼：将每个其他友方单位融合到此单位中。
@@ -12112,9 +12270,13 @@ infiniteassault-093: # Gestalt
 infiniteassault-094: # Batch Monarch
   flavour: It picks the strongest each morning. Loyalty interviews at noon.
   voice:
-    play: Monarch selects the strongest.
+    play:
+      - Monarch selects the strongest.
+      - The batch kneels.
     attack: Chosen!
     death: Crown passed on.
+    startOfTurn: Duplicate the best.
+    hit: Royal decree!
   zh:
     name: 批量君主
     base: 回合开始时：召唤你攻击力最高的单位的一个复制。使其获得易碎1。
@@ -12122,7 +12284,11 @@ infiniteassault-094: # Batch Monarch
 infiniteassault-095: # The Botnet
   flavour: Uptime shared across ten thousand friends you never met.
   voice:
-    cast: Botnet online. All yours.
+    cast:
+      - Botnet online. All yours.
+      - Every node, mine.
+      - Infected and loyal.
+      - Zombies, sync up.
   zh:
     name: 僵尸网络
     base: 光环：你的单位每有一个其他友方单位，便拥有+{buff}/+{buff}。
@@ -12130,7 +12296,12 @@ infiniteassault-095: # The Botnet
 infiniteassault-096: # Exponential Growth
   flavour: Doubling every cycle. The chart needed a second axis.
   voice:
-    cast: Growth exponential. Good luck.
+    cast:
+      - Growth exponential. Good luck.
+      - Doubling. Doubling again.
+      - Two, four, eight, sixteen.
+      - The curve goes up.
+      - Growth beyond limits.
   zh:
     name: 指数增长
     base: 召唤每个友方单位的一个复制。然后使你的单位的攻击力和生命值翻倍。
@@ -12156,7 +12327,9 @@ infiniteassault-098: # Echo Chamber
 infiniteassault-099: # Recall
   flavour: Customer support found your unit. It kept the receipt this time.
   voice:
-    cast: Found it. Come back.
+    cast:
+      - Found it. Come back.
+      - Remember this one?
   zh:
     name: 召回
     base: 将一张在本局对战中死亡的随机友方单位的复制置入你的手牌。
@@ -12164,9 +12337,11 @@ infiniteassault-099: # Recall
 infiniteassault-100: # Iterator
   flavour: "Version 100.0.1. Changelog: slightly taller than 100.0.0."
   voice:
-    attack: Looping!
-    death: Saving progress first.
     play: Iterating again. Stand by.
+    attack: Looping!
+    death:
+      - Saving progress first.
+      - Next iteration pending.
   zh:
     name: 迭代器
     base: 亡语：将此单位的一个具有+{buff}/+{buff}的复制洗入你的牌库。
@@ -12194,7 +12369,9 @@ infiniteassault-102: # Loop Guard
 infiniteassault-103: # Undo
   flavour: That unit has been recalled by the manufacturer. Postage is yours.
   voice:
-    cast: That never happened. Forget it.
+    cast:
+      - That never happened. Forget it.
+      - Reverting that move.
   zh:
     name: 撤销
     base: 弹回一个敌方单位。其法力值消耗增加(1)点。
@@ -12202,7 +12379,9 @@ infiniteassault-103: # Undo
 infiniteassault-104: # Stack Trace
   flavour: Trace complete. The bug was in the trace. Trace complete.
   voice:
-    cast: Printing the stack trace.
+    cast:
+      - Printing the stack trace.
+      - Error located. Line one.
   zh:
     name: 堆栈追踪
     base: "闪回\n抽一张牌。"
@@ -12210,9 +12389,11 @@ infiniteassault-104: # Stack Trace
 infiniteassault-105: # Callback
   flavour: It returns your call. It returns your call twice on the other line.
   voice:
-    attack: Hello again!
-    death: Line cut. Redialing.
     play: Calling you right back.
+    attack: Hello again!
+    death:
+      - Line cut. Redialing.
+      - Leave a message.
   zh:
     name: 回调
     base: 亡语：将你打出的上一张法术的一张复制置入你的手牌。
@@ -12220,9 +12401,10 @@ infiniteassault-105: # Callback
 infiniteassault-106: # Checkpoint Daemon
   flavour: Checkpoint saved. Your health is backed up. Do not turn off.
   voice:
+    play: Checkpoint saved. Breathe easy.
     attack: Logged!
     death: Restoring backup now.
-    play: Checkpoint saved. Breathe easy.
+    endOfTurn: Checkpoint written.
   zh:
     name: 检查点守护进程
     base: "回合结束时：为你的英雄的生命值拍摄一张快照。\n亡语：将你的英雄的生命值设为那个快照。"
@@ -12230,7 +12412,9 @@ infiniteassault-106: # Checkpoint Daemon
 infiniteassault-107: # Recursive Call
   flavour: It calls itself. It calls itself again. Hold time is eternal.
   voice:
-    cast: Calling myself. Pick up.
+    cast:
+      - Calling myself. Pick up.
+      - Calling again. And again.
   zh:
     name: 递归调用
     base: 对一个随机敌人造成{damage}点伤害，在本局对战中你每打出过一张递归调用便多造成一次。将这张牌的一个复制洗入你的牌库。
@@ -12238,7 +12422,9 @@ infiniteassault-107: # Recursive Call
 infiniteassault-108: # Second Draft
   flavour: Draft one is in the bin. Draft two is also in the bin.
   voice:
-    cast: Bin it. Deal again.
+    cast:
+      - Bin it. Deal again.
+      - Scrap it. Rewrite.
   zh:
     name: 第二稿
     base: 弃掉你的手牌。抽同样数量的牌，再加一张。
@@ -12246,9 +12432,10 @@ infiniteassault-108: # Second Draft
 infiniteassault-109: # Revenant Process
   flavour: It came back wrong last time. This time it came back with notes.
   voice:
+    play: Back again. Stronger. Probably.
     attack: Again!
     death: See you soon.
-    play: Back again. Stronger. Probably.
+    whenever: Patched and back.
   zh:
     name: 亡魂进程
     base: "复生\n当此单位通过复生返回时，它获得+{buff}/+{buff}。"
@@ -12257,6 +12444,7 @@ infiniteassault-110: # Infinite Loop
   flavour: "while true: print(unit). Somebody closed the terminal. Nobody knows who."
   voice:
     cast: Loop installed. Enjoy forever.
+    endOfTurn: Around it goes again.
   zh:
     name: 无限循环
     base: 回合结束时：召唤一个在本回合中死亡的随机友方单位的复制。
@@ -12264,7 +12452,9 @@ infiniteassault-110: # Infinite Loop
 infiniteassault-111: # Redundant Copy
   flavour: One copy is never enough. This trap keeps the receipt for the second.
   voice:
-    cast: Copy that. Literally that.
+    cast:
+      - Copy that. Literally that.
+      - Backup restored.
   zh:
     name: 冗余复制
     base: 当一个友方单位死亡时揭示：召唤它的一个复制。
@@ -12272,9 +12462,10 @@ infiniteassault-111: # Redundant Copy
 infiniteassault-112: # Evolutionary Loop
   flavour: It evolves every time a friend logs off. Friendship is a selection pressure.
   voice:
+    play: Dying to evolve here.
     attack: Adapting!
     death: Evolving anyway.
-    play: Dying to evolve here.
+    whenever: Mutation accepted.
   zh:
     name: 进化循环
     base: "当一个友方单位死亡时进化。\n进化：获得+{buff}/+{buff}与复生。"
@@ -12282,7 +12473,10 @@ infiniteassault-112: # Evolutionary Loop
 infiniteassault-113: # Rerun
   flavour: "Previously on this game: everything. Again, with feeling."
   voice:
-    cast: Previously, on this game.
+    cast:
+      - Previously, on this game.
+      - As seen before.
+      - Encore performance.
   zh:
     name: 重演
     base: 施放你本局对战中打出的最后三张法术，目标随机。
@@ -12290,9 +12484,11 @@ infiniteassault-113: # Rerun
 infiniteassault-114: # Ouroboros Engine
   flavour: It eats its own tail and files the meal as a feature.
   voice:
-    attack: Chomp!
-    death: Recycling everything. Bye.
     play: Tail located. Eating now.
+    attack: Chomp!
+    death:
+      - Recycling everything. Bye.
+      - The tail returns.
   zh:
     name: 衔尾蛇引擎
     base: 亡语：将你墓地中的牌洗入你的牌库。
@@ -12300,9 +12496,11 @@ infiniteassault-114: # Ouroboros Engine
 infiniteassault-115: # Phoenix Protocol
   flavour: Rising from the ashes, with the team's backup codes stapled to it.
   voice:
+    play: Rising with the team.
     attack: From ashes!
     death: Be right back.
-    play: Rising with the team.
+    hurt: Singed, not done.
+    hit: Burning bright!
   zh:
     name: 凤凰协议
     base: "复生\n战吼：使你的其他单位获得复生。"
@@ -12310,7 +12508,10 @@ infiniteassault-115: # Phoenix Protocol
 infiniteassault-116: # Groundhog Day
   flavour: Same day. Same fight. Same units. It remembers none of it fondly.
   voice:
-    cast: Same day. Same fight.
+    cast:
+      - Same day. Same fight.
+      - Wake up. Again.
+      - Haven't we met?
   zh:
     name: 土拨鼠之日
     base: 召唤自你的上个回合以来死亡的友方单位的复制。
@@ -12318,7 +12519,10 @@ infiniteassault-116: # Groundhog Day
 infiniteassault-117: # Core Dump
   flavour: "Dumped to memory. Motto: what dies in prod stays in the log."
   voice:
-    cast: Dumping core. Saving copy.
+    cast:
+      - Dumping core. Saving copy.
+      - Memory saved.
+      - Dumped and filed.
   zh:
     name: 核心转储
     base: 当一个友方单位死亡时揭示：将它的一个复制洗入你的牌库。
@@ -12326,9 +12530,13 @@ infiniteassault-117: # Core Dump
 infiniteassault-118: # The Recursionist
   flavour: It recurses so you do not have to. You still have to.
   voice:
+    play:
+      - I contain my own sequel.
+      - Again, but recursively.
     attack: Recurse!
     death: Stack overflow. Continuing.
-    play: I contain my own sequel.
+    hurt: Base case reached.
+    hit: Recursion strikes!
   zh:
     name: 递归者
     base: 光环：你的亡语触发两次，你的复生发生两次。
@@ -12336,9 +12544,13 @@ infiniteassault-118: # The Recursionist
 infiniteassault-119: # Snapshot Lich
   flavour: It photographed the board. The board has changed. This will not stand.
   voice:
+    play:
+      - Say cheese, permanents.
+      - Hold that pose.
     attack: Pose restored.
     death: Rolling back. Hold still.
-    play: Say cheese, permanents.
+    startOfTurn: Checking the snapshot.
+    hit: Exposure complete.
   zh:
     name: 快照巫妖
     base: "战吼：为你的永久物拍摄一张快照。\n回合开始时：如果你的永久物比快照中少，将你的场面重置为那个状态。"
@@ -12346,7 +12558,12 @@ infiniteassault-119: # Snapshot Lich
 infiniteassault-120: # Eternal Return
   flavour: Every play, back in the pile, cheaper. The ledger always balances.
   voice:
-    cast: Everything returns. All of it.
+    cast:
+      - Everything returns. All of it.
+      - Again, forever.
+      - All roads lead back.
+      - The wheel turns.
+      - Begin again, endlessly.
   zh:
     name: 永恒轮回
     base: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽三张牌。

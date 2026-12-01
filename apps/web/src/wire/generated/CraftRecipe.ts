@@ -5,13 +5,12 @@ import type { CraftHat } from "./CraftHat";
 import type { CraftKeyword } from "./CraftKeyword";
 
 /**
- * What a `craft` prompt's answer carries (`Selection::Craft`): the card to make, within the
- * prompt's point and lines-of-code budgets (R880).
+ * A `craft` answer (`Selection::Craft`): the card, within the prompt's point and lines-of-code budgets
+ * (R880).
  */
 export type CraftRecipe = { cost: number, type: CardType, adjective: string, noun: string, attack: number, health: number, keywords: Array<CraftKeyword>, echo: number, hats: Array<CraftHat>, 
 /**
- * R1182000: the potion frame the recipe is crafted in. Absent on every recipe of Meditative
- * #17's crafter and Scratch Pad's, so their JSON, their digest and the id it names are what
- * they were before the field existed (R882, D9).
+ * R1182000: the recipe's potion frame; absent on #17's and Scratch Pad's, so their JSON, digest and id
+ * are unchanged (R882, D9).
  */
 frame?: CraftFrame, };

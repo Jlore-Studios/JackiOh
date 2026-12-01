@@ -1,9 +1,6 @@
-//! Projected attack damage and the lethal check of R44 (BUILD M3-T7): a plain hit, hero Armor, the
-//! Anti-oneshot cap in both forms, Trample excess from an attack on a unit, a non-lethal hit, and
-//! the rule that a projection is a projection: SPEC §4.2 step 4, §4.3 and the §4.4 pipeline.
+//! Projected attack damage and R44's lethal check (BUILD M3-T7; SPEC §4.2 step 4, §4.3, the §4.4 pipeline).
 //!
-//! A card is re-read from the state before each call (`live`) and written through
-//! `find_instance_mut` (`edit`).
+//! `live` re-reads a card before each call; `edit` writes through `find_instance_mut`.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -22,7 +19,7 @@ use crate::rules::fixtures::combat_reactions::{POOL, POOL_SIZE, register_e6_fixt
 use crate::rules::fixtures::harness::{act_ok, live, new_game, put, slot};
 use crate::rules::fixtures::scripts::anti_oneshot;
 
-/// p1's main phase on turn 4, so nothing placed with `put` is summoning sick (§4.1).
+/// p1's main phase, turn 4, so nothing `put` is summoning sick (§4.1).
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     state.turn = 4;
@@ -41,7 +38,6 @@ fn on_hero() -> AttackTarget {
     AttackTarget::Hero { player: P2 }
 }
 
-/// Writes through to the card in `state`.
 fn edit(state: &mut GameState, card: &CardInstance, change: impl FnOnce(&mut CardInstance)) {
     change(find_instance_mut(state, &card.id).unwrap_or_else(|| panic!("no card {}", card.id)));
 }
@@ -71,7 +67,7 @@ mod r44_lethal_projection_m3_t7 {
         assert_eq!(defending_hero(&on_hero()), P2);
         assert_eq!(projected(&state, &attacker, &on_hero()), 5);
 
-        // §4.5 step 2 ends the game at 0 or less, so R44's "≥ health" is exactly that hit.
+        // §4.5 step 2 ends the game at 0 or less, so R44's "≥ health" is that hit.
         assert!(!lethal(&state, &attacker, &on_hero()));
         state.players.p2.hero.health = 6;
         assert!(!lethal(&state, &attacker, &on_hero()));
@@ -94,15 +90,13 @@ mod r44_lethal_projection_m3_t7 {
         state.players.p2.hero.health = 5;
         assert!(lethal(&state, &attacker, &on_hero()));
 
-        // Through a unit's Armor too: at 12 attack against a 7/7 with Armor 7, all 12 land on the unit,
-        // 5 of them past its health trample on, and the hero's Armor 3 takes none of that either.
+        // Unit Armor too: 12 into a 7/7 with Armor 7 lands all 12, trampling 5 through the hero's Armor 3.
         edit(&mut state, &attacker, |card| card.buffs.attack = 7);
         let wall = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({}));
         assert_eq!(unit_view(&state, &live(&state, &wall)).armor, 7);
         let on_wall = unit_now(&state, &wall);
         assert_eq!(projected(&state, &attacker, &on_wall), 5);
-        // Without Pierce the wall's Armor leaves 5 of the 12, which its 7 health holds, and the hero's
-        // Armor 3 takes 3 off a direct swing.
+        // Without Pierce the wall's Armor leaves 5, held by its 7 health; a hero swing loses 3 to Armor.
         edit(&mut state, &attacker, |card| {
             card.granted_keywords = vec![Keyword::Trample]
         });
@@ -122,7 +116,7 @@ mod r44_lethal_projection_m3_t7 {
         state.players.p2.hero.health = 3;
         assert!(lethal(&state, &attacker, &on_hero()));
 
-        // Armor above the attack leaves nothing at all, so a hero on 1 is safe.
+        // Armor above the attack leaves nothing: a hero on 1 is safe.
         state.players.p2.hero.armor = 5;
         state.players.p2.hero.health = 1;
         assert_eq!(projected(&state, &attacker, &on_hero()), 0);
@@ -152,7 +146,7 @@ mod r44_lethal_projection_m3_t7 {
         state.players.p2.hero.health = ANTI_ONESHOT_CAP.base;
         assert!(lethal(&state, &attacker, &on_hero()));
 
-        // Radiant Anti-oneshot Armor clamps to 3, so the same 10 attack needs a hero on 3.
+        // Radiant Anti-oneshot Armor clamps to 3: the same 10 needs a hero on 3.
         let mut radiant = board("cap-radiant");
         let bigger = put(
             &mut radiant,
@@ -173,7 +167,7 @@ mod r44_lethal_projection_m3_t7 {
         radiant.players.p2.hero.health = 3;
         assert!(lethal(&radiant, &bigger, &on_hero()));
 
-        // Armor is step 2 and the cap step 3: a hit already under the cap still pays Armor.
+        // Armor (step 2) precedes the cap (step 3): a hit under the cap pays Armor.
         radiant.players.p2.hero.armor = 8;
         assert_eq!(projected(&radiant, &bigger, &on_hero()), 2);
     }
@@ -184,7 +178,7 @@ mod r44_lethal_projection_m3_t7 {
         let attacker = put(&mut state, &trampler.id, slot(P1, Row::Units, 1), json!({})); // 6/4 Trample
         let blocker = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({})); // 3/3
 
-        // 6 into a 3-health unit: 3 lands on the unit, 3 goes on to its controller's hero.
+        // 6 into a 3-health unit: 3 on it, 3 on to its hero.
         assert_eq!(defending_hero(&unit_now(&state, &blocker)), P2);
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &blocker)), 3);
         state.players.p2.hero.health = 4;
@@ -192,7 +186,7 @@ mod r44_lethal_projection_m3_t7 {
         state.players.p2.hero.health = 3;
         assert!(lethal(&state, &attacker, &unit_now(&state, &blocker)));
 
-        // The excess is an ordinary hero instance, so hero Armor and the cap still apply to it.
+        // The excess is a plain hero hit: hero Armor and the cap apply.
         state.players.p2.hero.armor = 1;
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &blocker)), 2);
         state.players.p2.hero.armor = 0;
@@ -237,17 +231,17 @@ mod r44_lethal_projection_m3_t7 {
         let immortal = put(&mut state, &indestructible.id, slot(P2, Row::Units, 3), json!({})); // 4/4 Indestructible
         state.players.p2.hero.health = 1;
 
-        // Step 1: Divine Shield negates the whole hit, so nothing tramples through.
+        // Step 1: Divine Shield negates the whole hit; nothing tramples.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &shield)), 0);
-        // Step 2: Armor 7 leaves 0 of a 6, so there is no excess either.
+        // Step 2: Armor 7 leaves 0 of a 6: no excess.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &armor)), 0);
-        // Step 4: an Indestructible unit takes nothing at all.
+        // Step 4: an Indestructible unit takes nothing.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &immortal)), 0);
         for target in [&shield, &armor, &immortal] {
             assert!(!lethal(&state, &attacker, &unit_now(&state, target)));
         }
 
-        // A spent Divine Shield is gone (§6.1), so the excess flows again.
+        // A spent Divine Shield is gone (§6.1): the excess flows again.
         edit(&mut state, &shield, |card| card.divine_shield_spent = Some(true));
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &shield)), 4);
         assert!(lethal(&state, &attacker, &unit_now(&state, &shield)));
@@ -285,8 +279,7 @@ mod r44_lethal_projection_m3_t7 {
     }
 }
 
-/// `board` with the E6 fixtures (`e6-pool`'s damage pool) and the Burn and Toxic ones registered on
-/// top, after `new_game` has registered the engine's own.
+/// `board` with the E6 and the Burn and Toxic fixtures.
 fn pool_board(seed: &str) -> GameState {
     let state = board(seed);
     register_e6_fixtures();
@@ -294,7 +287,7 @@ fn pool_board(seed: &str) -> GameState {
     state
 }
 
-/// A damage pool of `POOL_SIZE` in `player`'s backrow, face up and unspent.
+/// A full `POOL_SIZE` damage pool in `player`'s backrow.
 fn put_pool(state: &mut GameState, player: PlayerId) -> CardInstance {
     let pool = put(state, POOL, slot(player, Row::Backrow, 1), json!({}));
     assert_eq!(damage_pool_left(state, &live(state, &pool)), Some(POOL_SIZE));
@@ -316,7 +309,7 @@ mod r4032000_lethal_after_conversion_and_the_pool {
         put_pool(&mut state, P2);
         state.players.p2.hero.health = 4;
 
-        // §4.4 step 3b: 6 less the pool's 5 leaves 1, short of 4, and the projection spends nothing.
+        // §4.4 step 3b: 6 less the pool's 5 leaves 1, short of 4; projecting spends nothing.
         let before = serde_json::to_string(&state).expect("serializes");
         assert_eq!(projected(&state, &attacker, &on_hero()), 1);
         assert!(!lethal(&state, &attacker, &on_hero()));
@@ -327,7 +320,7 @@ mod r4032000_lethal_after_conversion_and_the_pool {
         state.players.p2.hero.health = 1;
         assert!(lethal(&state, &attacker, &on_hero()));
 
-        // Armor first ("after Armor", R3550004): 6 less 2 is 4, which the pool soaks whole.
+        // Armor first ("after Armor", R3550004): the pool soaks the 4 left whole.
         state.players.p2.hero.armor = 2;
         assert_eq!(projected(&state, &attacker, &on_hero()), 0);
         assert!(!lethal(&state, &attacker, &on_hero()));
@@ -340,16 +333,16 @@ mod r4032000_lethal_after_conversion_and_the_pool {
         let blocker = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({})); // 3/3
         put_pool(&mut state, P2);
 
-        // The pool soaks 5 of the 6, so the 1 left stops on the 3-health unit.
+        // The pool soaks 5 of 6; the 1 left stops on the 3-health unit.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &blocker)), 0);
-        // 11 less 5 is 6 into the unit, 3 past its health; the pool is spent, so all 3 land.
+        // 11 less 5 is 6, 3 past the unit's health; pool spent, all 3 land.
         edit(&mut state, &attacker, |card| card.buffs.attack = 5);
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &blocker)), 3);
         let after = act_ok(&state, attack_of(&attacker, &blocker.id));
         assert_eq!(after.state.players.p2.hero.health, HERO_HEALTH - 3);
 
-        // Cleave (§4.4 step 10): the blow's 8 leaves 3 for a 3-health unit after the pool, no excess;
-        // each neighbour's 8, the pool spent, tramples 5 on to the hero.
+        // Cleave (§4.4 step 10): the blow's 8 less the pool leaves 3 for a 3-health unit, no excess; each
+        // neighbour's 8, pool spent, tramples 5.
         let mut cleaving = pool_board("r4032000-cleave");
         let cleaver_unit = put(&mut cleaving, &cleaver.id, slot(P1, Row::Units, 2), json!({})); // 3/8 Cleave
         edit(&mut cleaving, &cleaver_unit, |card| {
@@ -387,10 +380,10 @@ mod r4032000_lethal_after_conversion_and_the_pool {
         let frail = put(&mut state, FRAIL, slot(P2, Row::Units, 1), json!({})); // 2/2
         let control = put(&mut state, &big_body.id, slot(P1, Row::Units, 2), json!({})); // 5/10
         state.players.p2.hero.health = 2;
-        // A 4 into a 2-health unit would trample 2, but a converted hit has no excess.
+        // A 4 into a 2-health unit would trample 2; converted, no excess.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &frail)), 0);
         assert!(!lethal(&state, &attacker, &unit_now(&state, &frail)));
-        // The same hero falls to a blow that is damage.
+        // The same hero falls to a damage blow.
         assert!(lethal(&state, &control, &on_hero()));
 
         let after = act_ok(&state, attack_of(&attacker, "hero-p2"));
@@ -412,17 +405,17 @@ mod r4032000_lethal_after_conversion_and_the_pool {
             instance: live(&state, card),
         };
 
-        // A converted hit deals nothing, so the pool is whole for the next.
+        // A converted hit deals nothing, leaving the pool whole.
         let mut pools = ProjectedPools::default();
         assert_eq!(project_hit(&state, Some(&volcanic), &hero, 4, &mut pools), 0);
         assert_eq!(project_hit(&state, Some(&body), &hero, 9, &mut pools), 4);
 
-        // Step 4 read first: an Indestructible unit takes nothing and spends no pool.
+        // Step 4 first: an Indestructible unit takes nothing, spends no pool.
         let mut pools = ProjectedPools::default();
         assert_eq!(project_hit(&state, Some(&body), &unit(&stone), 9, &mut pools), 0);
         assert_eq!(project_hit(&state, Some(&body), &hero, 9, &mut pools), 4);
 
-        // A unit's hit spends its side's pool, which the hero's hit then finds 3 short.
+        // A unit's hit spends its side's pool: the hero's hit falls 3 short.
         let mut pools = ProjectedPools::default();
         assert_eq!(project_hit(&state, Some(&body), &unit(&wall), 3, &mut pools), 0);
         assert_eq!(project_hit(&state, Some(&body), &hero, 9, &mut pools), 7);
@@ -443,18 +436,18 @@ mod r4032000_lethal_after_conversion_and_the_pool {
         let attacker = put(&mut state, &trampler.id, slot(P1, Row::Units, 1), json!({})); // 6/4 Trample
         let striker = put(&mut state, &first_striker.id, slot(P2, Row::Units, 1), json!({})); // 4/4
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &striker)), 0);
-        // ...unless the attacker's own pool soaks it: then 6 into 4 health tramples 2.
+        // ...unless the attacker's pool soaks it: 6 into 4 health then tramples 2.
         put_pool(&mut state, P1);
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &striker)), 2);
         let after = act_ok(&state, attack_of(&attacker, &striker.id));
         assert_eq!(after.state.players.p2.hero.health, HERO_HEALTH - 2);
 
-        // A Lifesteal strike back the attacker's pool soaks heals nothing (§4.4 step 8).
+        // The attacker's pool soaks a Lifesteal strike back, which heals nothing (§4.4 step 8).
         let mut state = pool_board("r4032000-lifesteal");
         let attacker = put(&mut state, &trampler.id, slot(P1, Row::Units, 1), json!({})); // 6/4 Trample
         let leech = put(&mut state, &lifestealer.id, slot(P2, Row::Units, 1), json!({})); // 3/3
         state.players.p2.hero.health = 3;
-        // 3 tramples through, and the 3 struck back heals it all.
+        // 3 tramples through; the 3 struck back heals it all.
         assert!(!lethal(&state, &attacker, &unit_now(&state, &leech)));
         put_pool(&mut state, P1);
         assert!(lethal(&state, &attacker, &unit_now(&state, &leech)));
@@ -466,8 +459,8 @@ mod r4032000_lethal_after_conversion_and_the_pool {
 mod r4156000_a_first_strike_sweeper_projects_its_plain_strike_back {
     use super::*;
 
-    /// R4156000, §4.3 step 1: a First Strike sweeper that is attacked strikes first with its plain attack,
-    /// so R44's projection lets an attacker that survives it land its blow and trample on.
+    /// R4156000, §4.3 step 1: a First Strike sweeper strikes first with its plain attack; R44 lets a
+    /// surviving attacker land and trample.
     #[test]
     fn r4156000_a_trampler_into_a_first_strike_sweeper_still_tramples_to_lethal() {
         let mut state = board("r4156000-trample");
@@ -478,8 +471,8 @@ mod r4156000_a_first_strike_sweeper_projects_its_plain_strike_back {
             card.damage = 18;
             card.granted_keywords.push(Keyword::FirstStrike);
         });
-        // 2 first leaves the trampler standing (weighted, 10 would have destroyed it first): its 6 meets
-        // the Fuse's 2 health left and the other 4 trample through.
+        // 2 first leaves the trampler standing (weighted, 10 would kill it); its 6 meets the Fuse's 2 health
+        // left, 4 trampling.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &fuse)), 4);
         state.players.p2.hero.health = 4;
         assert!(lethal(&state, &attacker, &unit_now(&state, &fuse)));
@@ -489,8 +482,8 @@ mod r4156000_a_first_strike_sweeper_projects_its_plain_strike_back {
 mod r4823000_a_first_strike_exiler_fells_its_attacker_first {
     use super::*;
 
-    /// R4823000, §4.3 step 1: a First Strike defender whose damage exiles marks the attacker with any hit
-    /// of 1 or more, so the attacker lands nothing and its Trample reaches no hero.
+    /// R4823000, §4.3 step 1: a First Strike defender whose damage exiles marks the attacker on any hit: it
+    /// lands and tramples nothing.
     #[test]
     fn r4823000_a_trampler_a_first_strike_banisher_exiles_first_tramples_nothing() {
         let mut state = board("r4823000-trample");
@@ -498,14 +491,14 @@ mod r4823000_a_first_strike_exiler_fells_its_attacker_first {
         let attacker = put(&mut state, &trampler.id, slot(P1, Row::Units, 1), json!({})); // 6/4 Trample
         let exiler = put(&mut state, &banisher.id, slot(P2, Row::Units, 1), json!({})); // 2/2
         state.players.p2.hero.health = 4;
-        // Struck back at the same time, the trampler's 6 lands on 2 health and 4 trample through.
+        // Struck back at once, the trampler's 6 meets 2 health, trampling 4.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &exiler)), 4);
         assert!(lethal(&state, &attacker, &unit_now(&state, &exiler)));
 
         edit(&mut state, &exiler, |card| {
             card.granted_keywords.push(Keyword::FirstStrike)
         });
-        // The banisher's 2 comes first: short of 4 health, but it exiles the trampler all the same.
+        // The banisher's 2 comes first: short of 4 health, it still exiles the trampler.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &exiler)), 0);
         assert!(!lethal(&state, &attacker, &unit_now(&state, &exiler)));
         let after = act_ok(&state, attack_of(&attacker, &exiler.id));
@@ -513,8 +506,8 @@ mod r4823000_a_first_strike_exiler_fells_its_attacker_first {
         assert!(after.state.result.is_none());
     }
 
-    /// R4823000: a First Strike hit a Divine Shield takes whole deals nothing and so exiles nothing; the
-    /// attacker lands its blow and tramples on.
+    /// R4823000: a First Strike hit that a Divine Shield takes whole exiles nothing; the attacker lands and
+    /// tramples.
     #[test]
     fn r4823000_a_first_strike_banisher_s_hit_a_divine_shield_takes_exiles_nothing_so_the_trample_counts() {
         let mut state = board("r4823000-shield");
@@ -536,7 +529,7 @@ mod r4823000_a_first_strike_exiler_fells_its_attacker_first {
     }
 
     /// R4823000, sides swapped: a First Strike attacker whose damage exiles marks the Lifesteal defender
-    /// with its blow, so no strike back comes and nothing heals the hero its Cleave tramples.
+    /// before it strikes back.
     #[test]
     fn r4823000_a_first_strike_banisher_attacker_exiles_a_lifesteal_defender_before_it_heals() {
         let mut state = board("r4823000-lifesteal");
@@ -558,10 +551,10 @@ mod r4823000_a_first_strike_exiler_fells_its_attacker_first {
             json!({ "radiant": true }),
         ); // 6/6 Lifesteal
         put(&mut state, &plain.id, slot(P2, Row::Units, 3), json!({})); // 3/3
-        // The blow's 4 leaves the 6-health leech no excess; the Cleave hit's 4 tramples 1 past the 3/3.
+        // The blow's 4 leaves the 6-health leech no excess; the Cleave's 4 tramples 1 past the 3/3.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &leech)), 1);
         state.players.p2.hero.health = 1;
-        // The leech is marked for exile before it strikes back, so its 6 never heals the hero.
+        // Marked for exile first, the leech never heals.
         assert!(lethal(&state, &attacker, &unit_now(&state, &leech)));
 
         state.players.p2.hero.health = 5;

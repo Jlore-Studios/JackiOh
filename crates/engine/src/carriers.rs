@@ -1,11 +1,8 @@
-//! A backrow card that carries a Unit (docs/classic-sets.md B5 E21, Classic+ #33 Ivory Tower; R446).
+//! A backrow card that carries a Unit (docs/classic-sets.md B5 E21, Classic+ #33; R446).
 //!
-//! The Unit stands in the carrier's backrow zone (`PlayerState.carried`) as a Unit for every rule
-//! (`zones::active_units_of`) but can neither attack nor be attacked (`combat.rs`); the carrier still
-//! acts beneath it, and backrow effects find the carrier, never the Unit (`zones::card_at`). The zone
-//! takes nothing more meanwhile (`zones::accepts_stack_card`). When the zone stops carrying (the
-//! carrier left, or a Vanilla took its text), the Unit steps down into a unit zone without leaving the
-//! field, or is destroyed for want of one; §4.5's check runs this first in every pass (`state_check`).
+//! The Unit counts as one (`zones::active_units_of`) but neither attacks nor is attacked; backrow effects
+//! find the carrier (`zones::card_at`). Once uncarried, the Unit steps down into a unit zone or is destroyed
+//! for want of one, first in every §4.5 pass.
 
 use serde_json::Value;
 
@@ -14,15 +11,12 @@ use crate::state::find_instance_mut;
 use crate::wire::{GameEvent, PLAYER_IDS, Row};
 use crate::zones::{ZoneSlot, first_entry_zone, is_open, slots_of, step_into_unit_zone};
 
-/// R446: set in a stranded Unit's memory when it was destroyed for want of a unit zone and survived it
-/// (Indestructible, R46), so it is destroyed once and not again at every check while it waits for one.
-/// Memory, so R78 clears it when the card leaves the field.
+/// R446: a stranded Unit that survived its destroy (R46), so it is destroyed once; R78 clears it.
 const STRANDED_KEY: &str = "__stranded";
 
-/// R446: every Unit whose backrow zone no longer carries it steps down into its side's unit zone in the
-/// same lane when open, else R64's leftmost open one: a move, not leaving the field, so no Cry, no R78
-/// reset and no summoning sickness, reported as `animated` with `carried`. With none open it is
-/// destroyed (§6.3 Destroy, no killer); an Indestructible one waits where it is for a zone to open.
+/// R446: each uncarried Unit steps down into its lane's unit zone, else R64's leftmost open one: a move (no
+/// Cry, no R78 reset), reported as `animated` with `carried`. With none open it is destroyed (§6.3 Destroy);
+/// an Indestructible one waits.
 pub fn settle_carried(sink: &mut FieldSink<'_>) {
     for player in PLAYER_IDS {
         if sink.state.players[player].carried.is_none() {
@@ -56,7 +50,7 @@ pub fn settle_carried(sink: &mut FieldSink<'_>) {
                         .memory
                         .insert(STRANDED_KEY.to_string(), Value::Bool(true));
                     stranded.marked_destroyed = Some(true);
-                    // R42: a destroy names no killer, and clears an older hit's credit as it marks.
+                    // R42: a destroy names no killer and clears an older hit's credit.
                     stranded.last_damaged_by = None;
                 }
                 continue;

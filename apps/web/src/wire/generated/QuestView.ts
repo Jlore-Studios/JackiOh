@@ -4,9 +4,7 @@ import type { QuestOpenView } from "./QuestOpenView";
 import type { QuestStageView } from "./QuestStageView";
 
 /**
- * B5 E33, R404, §10.8: a quest line as the board shows it. Each open quest carries its text, its
- * progress against its goal ("1/2") and the rewards it offers; `auras` are the rewards held while the
- * card stays on the field (In Too Deep's L and M). R1854000: a staged quest's line adds its stages,
- * in order; absent on a tree's line.
+ * B5 E33, R404, §10.8: a quest line on the board: each open quest's text, progress ("1/2") and rewards, and
+ * `auras` held while the card stays. R1854000: a staged line adds its stages.
  */
 export type QuestView = { open: Array<QuestOpenView>, auras: Array<QuestItemView>, stages?: Array<QuestStageView>, };

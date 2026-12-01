@@ -1,9 +1,6 @@
-//! §4.5's check at a point of an effect list, then the rest on a stay that begins after it —
-//! `after_state_check`, the verb Classic #43 Plague Nuke needs ("Destroy all Units. … Then summon …
-//! each of those Units … from its owner's graveyard"). SPEC §4.5; R59, R78, R113, R174.
-//!
-//! Fixtures are this file's own: defs are prefixed `ac-` and indexed from 5300, so they cannot collide
-//! with another test file's catalog (BUILD §0).
+//! §4.5's check at a point of an effect list, the rest on a stay after it: `after_state_check`, the verb
+//! Classic #43 Plague Nuke needs (destroy all Units, then summon each from its owner's graveyard).
+//! SPEC §4.5; R59, R78, R113, R174. Defs are `ac-`, indexed from 5300 so they cannot collide (BUILD §0).
 
 use jackioh_engine::effects::{
     ForEachCardArgs, after_state_check, destroy_all, for_each_card, gain_mana, summon,
@@ -17,11 +14,11 @@ use crate::rules::fixtures::harness::{act_result, both, events_of_type, in_hand,
 const LOG_CARD: &str = "ac-log";
 const ASKER: &str = "ac-asker";
 const QUIET: &str = "ac-quiet";
-/// Destroy all Units, then — after the check — note what the graveyards hold and gain 1 mana.
+/// Destroy all Units, then, after the check, note the graveyards and gain 1 mana.
 const SWEEP: &str = "ac-sweep";
-/// Destroy all Units, then — after the check — summon every Unit card in p2's graveyard for p1.
+/// Destroy all Units, then, after the check, summon p2's graveyard Units for p1.
 const SWEEP_AND_TAKE: &str = "ac-sweep-take";
-/// The control: the same summon in the same list with no check between, aimed at the ids read first.
+/// The control: the same summon with no check between, aimed at the ids read first.
 const SWEEP_NO_CHECK: &str = "ac-sweep-no-check";
 
 fn def(name: &str, type_: &str, index: u32) -> CardDef {
@@ -127,7 +124,7 @@ fn ask_controller() -> Effect {
     })
 }
 
-/// The ids of `player`'s graveyard cards that are this file's Units.
+/// `player`'s graveyard cards that are this file's Units.
 fn unit_cards_in(ctx: &EffectContext, player: PlayerId) -> Vec<String> {
     zone_cards(ctx.state, player, OffFieldZone::Graveyard)
         .into_iter()

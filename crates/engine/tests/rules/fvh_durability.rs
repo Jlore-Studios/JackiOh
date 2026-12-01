@@ -1,11 +1,6 @@
-//! E1 #5236's Durability X (docs/felinors-vs-humans-set.md FV2 "Durability X", FV3 E1; R5236000 to
-//! R5236006): one counter per card shared by its Activates, what spends it and what never does, the
-//! refusal and the view at 0, a Field Spell's plain move to its graveyard, Refresh and a countered
-//! Activate, the reset on leaving the field, Buff and Nerf, and Core #79 Twinspell's base face.
-//!
-//! Proved on this file's own fixtures (`fvh-dur-` ids, indexed from 5236100) through the testkit's
-//! `scenario()`, and on the real Twinspell (`jackioh_cards::register_all`). Durability is printed on a
-//! fixture's faces as `Keyword::Durability { n }`, never given, so no test leans on how a given one counts.
+//! E1 #5236's Durability X (docs/felinors-vs-humans-set.md FV2 "Durability X", FV3 E1; R5236000 to R5236006),
+//! on `fvh-dur-` fixtures (from 5236100) and the real Twinspell (`jackioh_cards::register_all`). Durability
+//! is printed (`Keyword::Durability { n }`), never given, so no test leans on how a given one counts.
 
 use jackioh_engine::effects::{
     ActivationOfArgs, TuneDirection, bounce, damage, gain_mana, refresh_activates, run_activation, tune_once,
@@ -19,11 +14,11 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{apply_now, both, by, live, run_on_sink, setup_catalog};
 
-/// A (0) 1/5 Unit with no text: libraries and hands, so no turn ends by itself.
+/// A (0) 1/5 vanilla for libraries and hands: no turn ends itself.
 const PLAIN: &str = "fvh-dur-plain";
-/// A Unit, Durability 3, with two Activates, "left" and "right", each once a turn: gain 1 mana.
+/// A Unit, Durability 3, with once-a-turn Activates "left" and "right": gain 1 mana.
 const SHARED: &str = "fvh-dur-shared";
-/// A Unit, Durability 2, "Activate ♾️: gain 1 mana": only its Durability can refuse it.
+/// A Unit, Durability 2, "Activate ♾️: gain 1 mana": only Durability can refuse it.
 const MANY: &str = "fvh-dur-many";
 /// A Unit, Durability 3, "Activate 2: gain 1 mana".
 const PAIR: &str = "fvh-dur-pair";
@@ -41,7 +36,7 @@ const WARDED: &str = "fvh-dur-warded";
 const LASTING: &str = "fvh-dur-lasting";
 /// A Cloaked Unit, Durability 2, "Activate: gain 1 mana".
 const CLOAKED: &str = "fvh-dur-cloaked";
-/// A Field Trap that counters every enemy Activate (R3550005's Radiant shape).
+/// A Field Trap countering every enemy Activate (R3550005's Radiant shape).
 const COUNTER: &str = "fvh-dur-counter";
 
 const SHARED_DURABILITY: i32 = 3;
@@ -53,28 +48,28 @@ const SINGLE_DURABILITY: i32 = 1;
 const FIELD_DURABILITY: i32 = 1;
 const LASTING_DURABILITY: i32 = 2;
 const CLOAKED_DURABILITY: i32 = 2;
-/// The Durability the Starship test prints on the Dormant Starship's own definition.
+/// The Durability the Starship test prints on the Dormant Starship.
 const SHIP_DURABILITY: i32 = 2;
 
 const UNIT_ATTACK: i32 = 1;
 const UNIT_HEALTH: i32 = 5;
-/// What each fixture Activate gains.
+/// Each fixture Activate's gain.
 const GAIN: i32 = 1;
-/// What a fixture Field Spell's Death would deal the enemy hero, were it run.
+/// A fixture Field Spell's Death damage, were it run.
 const DEATH_HIT: i32 = 5;
-/// The id of every once-a-turn and unlimited fixture ability.
+/// Every once-a-turn and unlimited fixture ability's id.
 const GAIN_ABILITY: &str = "gain";
 const LEFT: &str = "left";
 const RIGHT: &str = "right";
-/// The engine's own ability of a card set by its Cloaked (R783006).
+/// The engine's ability of a card Cloaked sets (R783006).
 const REVEAL: &str = "reveal";
 /// The backrow lane a Cloaked card is set in.
 const SET_LANE: i32 = 2;
-/// FV2's refusal at 0, "No Durability left", matched without its first word's case.
+/// FV2's refusal at 0, "No Durability left", matched case-blind on its first word.
 const NO_DURABILITY: &str = "Durability left";
-/// How many rng cursors a Buff or a Nerf is drawn at (`after_one`).
+/// How many rng cursors `after_one` draws a Buff or Nerf at.
 const SAMPLES: u32 = 60;
-/// How many Nerfs in a row the floor test applies.
+/// Nerfs in a row the floor test applies.
 const NERFS_IN_A_ROW: usize = 40;
 
 // Fixtures
@@ -223,7 +218,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     all
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with this file's cards and scripts on top.
+/// The fixture catalog (`harness::setup_catalog`) plus this file's cards and scripts.
 fn register() {
     setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -236,8 +231,7 @@ fn register() {
     register_scripts(merged);
 }
 
-/// p1's turn 9, its main phase; each side's setup as given, plain cards to draw and to hold, and no
-/// turn that ends by itself (R345).
+/// p1's turn 9 main phase; setups as given, plain cards to draw and hold, no self-ending turn (R345).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register();
     let mut p1 = p1;
@@ -285,7 +279,7 @@ fn backrow_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
         .id
 }
 
-/// Why its controller may not use the card's ability now (`why_cannot_activate_ability`), or `None`.
+/// Why its controller may not use the ability now, or `None`.
 fn refusal(s: &Scenario, card: &str, ability: Option<&str>) -> Option<String> {
     let player = s.card(card).controller;
     why_cannot_activate_ability(s.state(), player, card, ability)
@@ -293,13 +287,13 @@ fn refusal(s: &Scenario, card: &str, ability: Option<&str>) -> Option<String> {
         .map(|error| error.message)
 }
 
-/// The card's abilities as its controller's view shows them.
+/// The card's abilities in its controller's view.
 fn views(s: &Scenario, card: &str) -> Vec<ActivationView> {
     let live_card = s.card(card);
     activation_views_for(s.state(), live_card.controller, live_card).unwrap_or_default()
 }
 
-/// The `counterChanged` events of the Durability counter on `card` among `events`.
+/// `events`' `counterChanged` events of `card`'s Durability counter.
 fn durability_counts(events: &[GameEvent], card: &str) -> usize {
     events
         .iter()
@@ -327,7 +321,7 @@ fn run_of(card: &str, spend: bool) -> Effect {
     })
 }
 
-/// One Nerf or Buff applied to `card` for p1, as R386's draw makes it, the rng cursor written back.
+/// One Nerf or Buff on `card` for p1 as R386 draws it, cursor written back.
 fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) {
     let target = live(state, card);
     let mut events: Vec<GameEvent> = Vec::new();
@@ -340,8 +334,7 @@ fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) {
     state.rng_cursor = rng.cursor();
 }
 
-/// The card's Durability left after one Nerf or Buff drawn at each of `SAMPLES` rng cursors, each from
-/// the scenario's state as it stands.
+/// `card`'s Durability after one Nerf or Buff at each of `SAMPLES` cursors from the current state.
 fn after_one(s: &Scenario, card: &str, direction: TuneDirection) -> Vec<Option<i32>> {
     (0..SAMPLES)
         .map(|cursor| {
@@ -368,7 +361,7 @@ mod r5236000_one_counter_spent_by_each_use {
             1,
             "the use is reported on the Durability counter"
         );
-        // The other Activate spends the same counter, not one of its own.
+        // The other Activate spends the same counter.
         s.activate(id.as_str(), json!({ "ability": RIGHT }));
         assert_eq!(left(&s, &id), Some(SHARED_DURABILITY - 2));
         let shown: Vec<Option<i32>> = views(&s, &id).iter().map(|view| view.durability_left).collect();
@@ -386,7 +379,7 @@ mod r5236000_one_counter_spent_by_each_use {
         let before = mana(&s, P1);
         apply_now(s.state_mut(), run_of(&id, true));
         assert_eq!(mana(&s, P1), before + GAIN, "the ability ran");
-        // R2521003 spends every use it has this turn; its Durability takes exactly 1.
+        // R2521003 spends every use this turn; Durability takes 1.
         assert_eq!(left(&s, &id), Some(PAIR_DURABILITY - 1));
     }
 
@@ -409,7 +402,7 @@ mod r5236000_one_counter_spent_by_each_use {
             held.as_str(),
             json!({ "zone": SET_LANE, "row": "backrow", "faceDown": "cloaked" }),
         );
-        // R227: a card set face-down takes a fresh id, so the set card is found where it was set.
+        // R227: a set card takes a fresh id; find it where it was set.
         let id = must(s.backrow(P1, SET_LANE), "the set Cloaked card").id;
         s.activate(id.as_str(), json!({ "ability": REVEAL }));
         assert_eq!(
@@ -450,8 +443,7 @@ mod r5236000_one_counter_spent_by_each_use {
         use crate::rules::fixtures::combat::plain;
         use crate::rules::fixtures::starship::{bolt, booster, hull, register_starship_fixtures};
 
-        /// p1's booster killed by a bolt, so p1 holds a Dormant Starship whose definition prints
-        /// Durability `SHIP_DURABILITY`.
+        /// A bolt kills p1's booster: p1 holds a Dormant Starship printing `SHIP_DURABILITY`.
         fn built_ship() -> (Scenario, CardInstance) {
             register_starship_fixtures();
             let mut catalog: CardDefs = registered_catalog().clone();
@@ -762,14 +754,14 @@ mod r5236006_core_79_twinspell {
     use super::*;
 
     const TWINSPELL: &str = "core-079";
-    /// The Coin (§7): "Gain 1 mana this turn.", so each resolution of it is a mana.
+    /// The Coin (§7): "Gain 1 mana this turn.", a mana per resolution.
     const COIN: &str = "core-t-coin";
     /// Mr. Vanilla, a (1) Unit.
     const VANILLA: &str = "core-008";
     const P2_HAND: &str = "core-005";
     const P2_FIELD: &str = "core-019";
     const TWINSPELL_COST: i32 = 1;
-    /// Twinspell's base face's Durability (FV0: "an exact Durability 1").
+    /// Twinspell's base Durability (FV0: "an exact Durability 1").
     const TWINSPELL_DURABILITY: i32 = 1;
 
     fn real_twinspell() -> CardDef {
@@ -791,7 +783,7 @@ mod r5236006_core_79_twinspell {
             .collect()
     }
 
-    /// The real cards: p1 holds Twinspell (Radiant or not), The Coin and a Vanilla at `MAX_MANA`.
+    /// Real cards: p1 holds Twinspell (Radiant or not), The Coin and a Vanilla at `MAX_MANA`.
     fn with_coin(seed: &str, radiant: bool) -> Scenario {
         jackioh_cards::register_all();
         let library = json!([VANILLA, VANILLA, VANILLA, VANILLA]);
@@ -823,7 +815,7 @@ mod r5236006_core_79_twinspell {
         s.play(TWINSPELL, json!({}));
         assert_eq!(left(&s, TWINSPELL), Some(TWINSPELL_DURABILITY));
         s.play(COIN, json!({}));
-        // One resolution of The Coin: no Echo was granted.
+        // One Coin resolution: no Echo granted.
         s.expect_mana(P1, MAX_MANA - TWINSPELL_COST + 1);
         s.expect_in_zone(TWINSPELL, "field");
     }
@@ -837,7 +829,7 @@ mod r5236006_core_79_twinspell {
         s.expect_in_zone(&twin, "graveyard");
         assert!(!destroyed(s.last_events(), &twin.id), "no death");
         assert_eq!(s.state().counters.destroyed, 0);
-        // The next Spell resolves one more time: two Coins' worth of mana.
+        // The next Spell resolves twice: two Coins' mana.
         s.play(COIN, json!({}));
         s.expect_mana(P1, MAX_MANA - TWINSPELL_COST + 2);
     }

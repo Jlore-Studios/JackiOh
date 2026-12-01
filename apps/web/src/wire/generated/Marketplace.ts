@@ -3,18 +3,15 @@ import type { MarketOffer } from "./MarketOffer";
 import type { ResourceQuote } from "./ResourceQuote";
 
 /**
- * R1853000–R1853005, R2250002: Stinkyscape's Marketplace (`marketplace.rs`), one for both players:
- * each player's offers, rolled at the start of their turn, the lots effects added, and the quotes the
- * Resources and the cards that sell from the hand fetch this turn.
+ * R1853000–R1853005, R2250002: the shared Marketplace (`marketplace.rs`): offers rolled each turn start,
+ * lots effects added, and this turn's quotes.
  */
 export type Marketplace = { 
 /**
- * The lots on offer, by their index: each player's rolled offers and the lots effects added, in
- * the order they were made.
+ * The lots on offer by index, rolled and added, in the order made.
  */
 offers: Array<MarketOffer>, 
 /**
- * R1853002: what each of the catalog's Resources sells for this turn. Absent while the catalog
- * holds none.
+ * R1853002: what each catalog Resource sells for this turn; absent while the catalog holds none.
  */
 quotes?: Array<ResourceQuote>, };

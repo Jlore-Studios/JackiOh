@@ -1,8 +1,6 @@
-// The verbs and riders Stinkyscape+ S24 (issue #3570) added for Call to Chaos (Mindustrial-Swarm
-// Edition), each through a fixture script before a card uses it: the Evolved rider (R3570001), the GIGA
-// rider (R3570002), a summon that grants keywords as the card lands (R3570006), "summon or cast" (R3570003)
-// and the launch watch with its caps (R3570004). The cards' own tests play them in the real scripts;
-// these pin the verbs themselves, so the engine never imports `crates/cards`. Ids are `s24-`.
+// Stinkyscape+ S24's riders and verbs for Call to Chaos (Mindustrial-Swarm Edition, issue #3570) on fixture
+// scripts, so the engine never imports `crates/cards`: Evolved (R3570001), GIGA (R3570002), keywords granted
+// on landing (R3570006), "summon or cast" (R3570003) and the capped launch watch (R3570004). Ids `s24-`.
 
 use jackioh_engine::config::{CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN, CHAOS_MS_LAUNCH_WATCH_CAP};
 use jackioh_engine::effects;
@@ -17,8 +15,8 @@ use jackioh_engine::work::script_step_for;
 
 use crate::rules::fixtures::harness::{apply_now, run_effect, run_on_sink, setup_catalog};
 
-/// A Unit whose text prints an Evolve hook (it grants itself Flying), a Unit that prints none, a vanilla
-/// Spell, a Unit whose Cry adds the marker card to its controller's hand, and that marker.
+/// An Evolve-hooked Unit (granting itself Flying), a plain Unit, a vanilla Spell, a Unit whose Cry hands over
+/// the marker, and the marker.
 const EVOLVER: &str = "s24-evolver";
 const PLAIN: &str = "s24-plain";
 const SPELL: &str = "s24-spell";
@@ -96,7 +94,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// A pool of exactly these definitions (`defId`, "a pool a script names card by card").
+/// A pool of just these (`defId`, "a pool a script names card by card").
 fn pool(ids: &[&str]) -> Value {
     json!({ "defId": ids })
 }
@@ -148,7 +146,7 @@ mod r3570001_the_evolved_rider {
                 "entersEvolved": true,
             }))),
         );
-        // The pick is one of the two: an Evolve-hooked card lands evolved and its Evolve text runs.
+        // Either pick: an Evolve-hooked card lands evolved, its Evolve run.
         let landed = s.unit_at(P1, 1);
         if landed.def_id == EVOLVER {
             assert_eq!(landed.evolved, Some(true));
@@ -159,7 +157,7 @@ mod r3570001_the_evolved_rider {
         } else {
             assert_eq!(landed.evolved, None, "a card with no Evolve text stays as it is");
         }
-        // Forcing the Evolve-hooked one: the pool names it alone.
+        // Only the Evolve-hooked one in the pool.
         let mut s = board("s24-evolve-only", json!({}), json!({}));
         apply_now(
             s.state_mut(),
@@ -174,7 +172,7 @@ mod r3570001_the_evolved_rider {
             has_keyword(&s.stats(&landed).keywords, KeywordKind::Flying),
             "its Evolve text ran"
         );
-        // And with no rider the same card lands plain.
+        // With no rider it lands plain.
         let mut s = board("s24-evolve-none", json!({}), json!({}));
         apply_now(
             s.state_mut(),
@@ -203,7 +201,7 @@ mod r3570002_the_giga_rider {
             Some(true),
             "it prints no GIGA, the summon makes it so"
         );
-        // Lane 2 is covered by it (R3546000): the next plain summon lands in lane 3.
+        // It covers lane 2 (R3546000): the next plain summon lands in lane 3.
         apply_now(
             s.state_mut(),
             effects::summon_random(json_as(json!({ "query": pool(&[PLAIN]) }))),
@@ -224,11 +222,11 @@ mod r3570002_the_giga_rider {
             s.state_mut(),
             effects::summon_random_with(json_as(json!({ "query": pool(&[PLAIN]), "giga": true }))),
         );
-        // Lanes 1 and 3 and 5 are open, but no two neighbours are: nothing is summoned and (R129) no draw is made.
+        // Lanes 1, 3 and 5 are open, none neighbouring: no summon, no draw (R129).
         assert_eq!(s.state().rng_cursor, cursor);
         let units = (1..=5).filter(|lane| s.unit(P1, *lane).is_some()).count();
         assert_eq!(units, 2);
-        // The same board takes a plain summon, so the pool was not the reason.
+        // A plain summon fits there, so the pool was not why.
         apply_now(
             s.state_mut(),
             effects::summon_random(json_as(json!({ "query": pool(&[PLAIN]) }))),
@@ -252,7 +250,7 @@ mod r3570006_the_keywords_rider {
         );
         let landed = s.unit_at(P1, 1);
         assert!(has_keyword(&s.stats(&landed).keywords, KeywordKind::CantAttack));
-        // The next one, with no rider, takes none.
+        // The next, with no rider, takes none.
         apply_now(
             s.state_mut(),
             effects::summon_random(json_as(json!({ "query": pool(&[PLAIN]) }))),
@@ -270,7 +268,7 @@ mod r3570003_summon_or_cast {
     #[test]
     fn r3570003_summon_or_cast_casts_the_spell_and_summons_the_unit_without_its_cry() {
         let mut s = board("s24-summon-or-cast", json!({}), json!({}));
-        // One run, so its tally of unique draws (R3563000) holds both picks.
+        // One run, its unique-draw tally (R3563000) holding both picks.
         let both = Effect::new("s24:both", |ctx| {
             for _ in 0..2 {
                 let one = effects::summon_or_cast_one_random(json_as(pool(&[SPELL, CRY_UNIT])));
@@ -278,7 +276,7 @@ mod r3570003_summon_or_cast {
             }
         });
         let events = with_unique_draws(true, || run_effect(s.state_mut(), both, P1));
-        // Two unique picks of two cards: one each.
+        // Two unique picks of two: one each.
         let summoned: Vec<&GameEvent> = events
             .iter()
             .filter(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == CRY_UNIT))
@@ -290,9 +288,9 @@ mod r3570003_summon_or_cast {
         assert_eq!(summoned.len(), 1, "the Unit is summoned");
         assert_eq!(played.len(), 1, "the Spell is cast");
         assert_eq!(s.unit_at(P1, 1).def_id, CRY_UNIT);
-        // R1: a summon fires no Cry, so the marker its Cry adds is nowhere.
+        // R1: a summon fires no Cry: no marker.
         assert!(s.hand(P1).iter().all(|card| card.def_id != MARKER));
-        // The cast Spell ends in its owner's graveyard (§10.5), a summoned Unit never was a play.
+        // The cast Spell ends in its owner's graveyard (§10.5); the summoned Unit was no play.
         assert!(
             s.state()
                 .players
@@ -350,7 +348,7 @@ mod r3570004_the_launch_watch {
         (found.build)()
     }
 
-    /// An entry resolved for `player` as a played card of theirs would resolve it.
+    /// An entry resolved for `player` as their played card would.
     fn run(state: &mut GameState, effect: Effect, player: PlayerId) -> Vec<GameEvent> {
         let me = new_instance(&mut *state, SPELL, player, Zone::Resolving { player });
         let mut events: Vec<GameEvent> = Vec::new();
@@ -386,17 +384,17 @@ mod r3570004_the_launch_watch {
         let mut s = board("s24-watch", json!({}), json!({}));
         run(s.state_mut(), entry("launchWatch"), P1);
         assert_eq!(launch_watches_held(s.state(), P1), 1);
-        // The opponent's launch is not the holder's: nothing is queued.
+        // The opponent's launch queues nothing.
         let queued = run_on_sink(s.state_mut(), |sink| dispatch_event(sink, &launched(P2))).0;
         assert!(queued.is_empty(), "{queued:?}");
-        // Its holder's own launch queues one answer, run as the holder, naming the ship.
+        // The holder's launch queues one answer, run as them, naming the ship.
         let queued = run_on_sink(s.state_mut(), |sink| dispatch_event(sink, &launched(P1))).0;
         assert_eq!(queued.len(), 1);
         assert_eq!(queued[0].hook, LAUNCH_WATCH);
         assert_eq!(queued[0].resume.hook, CHAOS_MS_LAUNCH_WATCH_HOOK);
         assert_eq!(queued[0].resume.data.get("watcher"), Some(&json!("p1")));
         assert_eq!(queued[0].resume.data.get("instanceId"), Some(&json!("s24-ship")));
-        // The opponent holding one answers theirs alone.
+        // An opponent's one answers only theirs.
         run(s.state_mut(), entry("launchWatch"), P2);
         let queued = run_on_sink(s.state_mut(), |sink| dispatch_event(sink, &launched(P2))).0;
         assert_eq!(queued.len(), 1);
@@ -419,7 +417,7 @@ mod r3570004_the_launch_watch {
         );
         assert_eq!(launch_watches_held(s.state(), P1), CHAOS_MS_LAUNCH_WATCH_CAP);
         assert_eq!(launch_watches_held(s.state(), P2), 0);
-        // Each is badged with the clause as the card prints it (R169).
+        // Each badged with the clause as printed (R169).
         let labels: Vec<String> = s
             .view(P2)
             .opponent
@@ -465,7 +463,7 @@ mod r3570004_the_launch_watch {
             step(&mut ctx).len()
         };
         for answered in 1..=CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN {
-            // A base Call to Chaos cast, then the Weapon summon: two effects an answer.
+            // A base cast, then the Weapon summon: two effects per answer.
             assert_eq!(answer(state), 2);
             assert_eq!(launch_watch_answers_this_turn(state, P1), answered);
         }

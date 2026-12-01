@@ -4,14 +4,14 @@ import type { PilotFilter } from "./PilotFilter";
 import type { SourceFilter } from "./SourceFilter";
 
 /**
- * Any combination of match type, patch and pilot, over live data, development data or both.
+ * A match type, patch and pilot, over live data, development data or both.
  */
 export type CardStatsFilter = { source: SourceFilter, 
 /**
- * One match type, or null for every mode.
+ * One mode, or null for all.
  */
 mode: GameMode | null, 
 /**
- * One patch, or null for every patch.
+ * One patch, or null for all.
  */
 patch: string | null, pilot: PilotFilter, };

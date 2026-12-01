@@ -1,7 +1,6 @@
-//! Enchantments that ride a card (docs/classic-sets.md B5 E39): lasting instructions stored on the
-//! instance and kept in every zone, which R78's reset leaves alone. Each is read where its rule acts:
-//! `returnAfterResolve` by the play pipeline's step 7 and by the cost calculation (its floor, E15),
-//! `castOnDraw` by the draw (§2.4), `targetEnemies` by a random cast's target picks (E12).
+//! Enchantments riding a card (B5 E39): lasting instructions on the instance, kept in every zone and past
+//! R78's reset. Readers: `returnAfterResolve` (play step 7, the cost floor E15), `castOnDraw` (the draw,
+//! §2.4), `targetEnemies` (a random cast's targets, E12).
 
 use std::borrow::Borrow;
 
@@ -10,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::state::CardInstance;
 use crate::wire::Enchantment;
 
-/// `Enchantment["kind"]`: the four kinds, as the wire writes them.
+/// `Enchantment["kind"]` as the wire writes it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum EnchantmentKind {
     #[serde(rename = "returnAfterResolve")]
@@ -42,16 +41,14 @@ pub fn has_enchantment(instance: &CardInstance, kind: EnchantmentKind) -> bool {
         .any(|entry| enchantment_kind(entry) == kind)
 }
 
-/// Two enchantments are one when every field agrees (SURFACE §4.4.3: the derived `PartialEq`), so a
-/// card is never given the same one twice.
+/// Equal when every field agrees (SURFACE §4.4.3), so none is given twice.
 fn same_enchantment(a: &Enchantment, b: &Enchantment) -> bool {
     a == b
 }
 
-/// B5 E39: put an enchantment on a card. It rides the card through every zone and R78's reset never
-/// takes it (`zones::reset_instance`); one the card already carries is not added twice, while two of a
-/// kind that differ (two floors) are both kept for their reader to combine. Returns whether the card
-/// gained it (Classic+ #14 Forever&'s "the next Spell you play gains …").
+/// B5 E39: put an enchantment on a card, through every zone (R78's reset keeps it, `zones::reset_instance`).
+/// A duplicate is not added; two differing of a kind (two floors) both stay for their reader. Returns whether
+/// it was gained (Classic+ #14 Forever&).
 pub fn add_enchantment(instance: &mut CardInstance, enchantment: &Enchantment) -> bool {
     let held: Vec<Enchantment> = instance.enchantments.clone().unwrap_or_default();
     if held.iter().any(|entry| same_enchantment(entry, enchantment)) {
@@ -63,8 +60,7 @@ pub fn add_enchantment(instance: &mut CardInstance, enchantment: &Enchantment) -
     true
 }
 
-/// R443: what a copy or a Fuse carries — every enchantment of the cards it is made from, once each, in
-/// their order. `None` when none carries any, so the card stores nothing.
+/// R443: a copy's or Fuse's enchantments: its sources', once each, in order; `None` when none.
 pub fn united_enchantments<I>(instances: I) -> Option<Vec<Enchantment>>
 where
     I: IntoIterator,

@@ -7,22 +7,22 @@ import type { DuosTeamRules } from "./DuosTeamRules";
 import type { PerTeam } from "./PerTeam";
 
 /**
- * `duos_create`'s options: the setup a fold needs again, as `CreateGameOptions` is a 1v1 game's.
+ * `duos_create`'s options, which a fold needs again.
  */
 export type DuosCreateOptions = { seed: string, decks: DuosDecks, 
 /**
- * As `CreateGameOptions.catalog`: the catalog both duels deal from, the registered one when absent.
+ * As `CreateGameOptions.catalog`, for both duels.
  */
 catalog?: { [key in string]: CardDef }, 
 /**
- * Each team's rules; absent, both teams play DUOS_HUMAN_TEAM.
+ * Each team's rules; absent, DUOS_HUMAN_TEAM for both.
  */
 teams?: PerTeam<DuosTeamRules>, 
 /**
- * §9.9's per-seat handicaps (R180); absent, every seat plays HUMAN_HANDICAP.
+ * §9.9's per-seat handicaps (R180); absent, HUMAN_HANDICAP for all.
  */
 handicaps?: DuosHandicaps, 
 /**
- * As `CreateGameOptions.dealt` (R433): the seats whose deck was dealt rather than built.
+ * As `CreateGameOptions.dealt` (R433): seats dealt a deck.
  */
 dealt?: Array<DuosSeat>, };

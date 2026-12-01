@@ -1,14 +1,9 @@
-//! Fuse as a verb (SPEC §6.3 Fuse, R77, R102; §8.4 #85, §8.5 #99).
+//! Fuse as a verb (SPEC §6.3 Fuse, R77, R102; §8.4 #85, §8.5 #99): R77 itself is `subsystems::fuse`'s alone.
+//! This wrapper exists as scripts may not mutate state (CLAUDE.md rule 5) and Discovers hand over ids, not
+//! instances.
 //!
-//! The subsystem (`subsystems::fuse`) is R77 in full, and none of it may be repeated here: a second
-//! implementation is a second set of rules. This file exists only because `fuse` takes an `EngineSink`
-//! and mutates state, which a card script may not do (CLAUDE.md rule 5), and because
-//! `FuseArgs.ingredients` takes instances while a Discover hands over catalog ids. The `fused` event,
-//! `state.transientDefs` and the script registration stay the subsystem's.
-//!
-//! An ingredient that was never a card (§8.5 #99) only contributes its definition, so it is an instance
-//! in no pile, `{ z: "gone" }`, the subsystem's own "ceased to exist" (R11, R86): no zone event fires,
-//! `find_instance` cannot reach it and no view lists it, so it is invisible as #99 requires.
+//! A never-a-card ingredient (§8.5 #99) is an instance in no pile, `{ z: "gone" }` (R11, R86): no event,
+//! unreachable, in no view, as #99 requires.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -26,8 +21,7 @@ use crate::zones::{
     StandingAt, ZoneSlot, acting_on, beneath_at, cease_to_exist, first_entry_zone_where, is_buried,
 };
 
-/// R77 and R86: an ingredient that is only a definition, made in `{ z: "gone" }` (where the subsystem
-/// moves a consumed one): in no pile, so no zone event fires and nothing can target or return it.
+/// R77 and R86: a definition-only ingredient in `{ z: "gone" }`: no event, untargetable.
 fn phantom_ingredient(ctx: &mut EffectContext<'_>, def_id: &str, owner: Option<PlayerSpec>) -> CardInstance {
     let player = match owner {
         None => ctx.controller,
@@ -56,68 +50,56 @@ pub struct FuseCardsArgs {
     /// Ingredients that already exist as cards: #85's played permanent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance_ids: Option<Vec<String>>,
-    /// R77's kept instance: the on-field ingredient the result becomes. #99 never passes one.
+    /// R77's kept instance: the field ingredient the result becomes (never #99's).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_instance_id: Option<String>,
-    /// Several kept instances, one fusion each in the order given (#85 radiant's "onto every such
-    /// permanent"). `targetInstanceId` is the one-target spelling of the same thing.
+    /// Several kept instances, one fusion each in order (#85 radiant).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_instance_ids: Option<Vec<String>>,
-    /// #85 base is "a random permanent of yours of that type", so the draw is one `ctx.rng.pick` over
-    /// the candidates INSIDE apply — never at construction time, or the draw escapes the reducer
-    /// (§9.3, §10.7). Default "all", which is also the only behavior a single target can have.
+    /// #85 base's random target is one `ctx.rng.pick` INSIDE apply, or the draw escapes the reducer (§9.3,
+    /// §10.7). Default "all".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pick: Option<FuseCardsPick>,
-    /// R77's Craft a Card path: whose hand the fresh `costOverride` 0 result goes to.
+    /// R77's Craft a Card path: whose hand gets the `costOverride` 0 result.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_hand: Option<PlayerSpec>,
-    /// R352: the hand card's price, `"free"` (#99, the default) or R77's `"fused"` cost (#98's Stitching).
+    /// R352: the hand card's price, `"free"` (#99, default) or R77's `"fused"` cost (#98).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hand_price: Option<HandPrice>,
-    /// R352: the hand card is made Radiant (#98's radiant Stitching).
+    /// R352: the hand card is made Radiant (#98 radiant).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R470: the kept instance is this card in a hand or a library, which stays where it is (Classic+
-    /// #31 Fusion Lab's pick, Classic #78 Radiant's). `targetInstanceId` is the field's spelling.
+    /// R470: a kept card in a hand or library, staying put (Classic+ #31, Classic #78 Radiant).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub into_instance_id: Option<String>,
-    /// R469: every ingredient but the kept card goes in on its Radiant face — "a Radiant copy of it is
-    /// fused into this" (Classic+ #74 Radiant), "fuse 3 random Radiant AI generated cards" (#43 Radiant).
+    /// R469: every ingredient but the kept card goes in Radiant (Classic+ #74 Radiant, #43 Radiant).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant_ingredients: Option<bool>,
-    /// R470: the kept card keeps the cost it had ("its cost doesn't change").
+    /// R470: the kept card keeps its cost ("its cost doesn't change").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keep_cost: Option<bool>,
-    /// ME-FUSE-RANDOM (Meditative #47 饕餮, MD-C20): instead of named ingredients, fuse one card
-    /// drawn uniformly from this scope into the kept target — an enemy permanent on the field (tops
-    /// of piles, both rows, face-down cards included, never Immutable) or a card of the opponent's
-    /// library. A library ingredient goes in as a fresh phantom (its definition only), and the
-    /// library card ceases to exist, so its id never reaches a view.
+    /// ME-FUSE-RANDOM (Meditative #47, MD-C20): fuse one uniform pick of this scope instead: an enemy field
+    /// permanent (never Immutable) or an opponent's library card, which goes in as a phantom and ceases to
+    /// exist unseen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub random_ingredient: Option<crate::effects::card_scope::CardScope>,
-    /// R5382001 (Stinkyscape #114 Arctic Citadel's "Fuse 5 random cards in your exile into this"): only
-    /// this many of the ingredients that resolve go in, drawn at random inside `apply` and kept in the
-    /// order given; every one of them, with no draw, when they are this many or fewer.
+    /// R5382001 (Stinkyscape #114): only this many resolved ingredients go in, drawn inside `apply`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ingredient_count: Option<i32>,
 }
 
-/// §6.3 Fuse per R77, wrapped. Cards that already exist (`instanceIds`, #85) go in before definitions
-/// that never were cards (`defIds`, #99), a convention since no Core card passes both; each group keeps
-/// the caller's order, the order the fused name, text and scripts are concatenated in.
+/// §6.3 Fuse per R77, wrapped. Cards (`instanceIds`, #85) go in before definitions (`defIds`, #99), each
+/// group in the caller's order, which orders the fused name, text and scripts.
 ///
-/// One fusion per target, looped in here (R77, §8.4 #85 radiant): after the first fusion the played
-/// card is in no pile, so one `fuseCards` per target would leave every later one below
-/// `FUSE_MIN_INGREDIENTS`. So the ingredients are resolved ONCE and reused, as an ingredient only ever
-/// contributes its definition. R86's dropping of gone ids is for pools, not for ids named outright.
+/// Ingredients are resolved ONCE and reused across targets (R77, §8.4 #85 radiant): after the first fusion
+/// the played card is in no pile. R86's dropping of gone ids is for pools only.
 ///
-/// It fizzles silently and the card still resolves (§6.3): an unresolved `instanceIds` entry drops out,
-/// and the subsystem changes nothing for fewer than `FUSE_MIN_INGREDIENTS`, a target off the field or
-/// Immutable (R23), or a call that names neither a target nor a hand. A Dormant card, named as an
-/// ingredient or a target, is passed by as a Transform passes it by (§6.1 Dormant, R1839000, R4454003).
+/// It fizzles silently (§6.3): an unresolved `instanceIds` entry drops out; under `FUSE_MIN_INGREDIENTS`, a
+/// target off the field or Immutable (R23), or no target nor hand, nothing changes. Dormant cards are passed
+/// by, as by a Transform (§6.1 Dormant, R1839000, R4454003).
 pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
     Effect::new("fuseCards", move |ctx| {
-        // ME-FUSE-RANDOM alone: its ingredient is drawn inside `apply` from the match rng.
+        // ME-FUSE-RANDOM: its ingredient is drawn inside `apply` by the match rng.
         if let Some(scope) = &args.random_ingredient {
             fuse_random_ingredient(ctx, &args, scope);
             return;
@@ -135,7 +117,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
             let phantom = phantom_ingredient(ctx, def_id, args.to_hand);
             ingredients.push(phantom);
         }
-        // R5382001: a count draws which of them go in, from the match rng inside `apply` (§10.7).
+        // R5382001: a count draws which go in, by the match rng inside `apply` (§10.7).
         if let Some(count) = args.ingredient_count {
             let keep = usize::try_from(count).unwrap_or(0);
             if ingredients.len() > keep {
@@ -174,7 +156,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
         } else {
             (None, None)
         };
-        // R469, R470: which ingredients go in Radiant, and whether the kept card keeps its cost.
+        // R469, R470: Radiant ingredients, and whether the kept card keeps its cost.
         let radiant_ingredients: Option<Vec<String>> = if args.radiant_ingredients == Some(true) {
             Some(ingredients.iter().map(|card| card.id.clone()).collect())
         } else {
@@ -186,7 +168,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
             None
         };
 
-        // R470: a kept card in a hand or a library, which stays where it is.
+        // R470: a kept card in a hand or library stays put.
         if let Some(into_id) = &args.into_instance_id {
             let Some(into) = find_instance(ctx.sink.state, into_id).cloned() else {
                 return;
@@ -204,7 +186,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
             return;
         }
 
-        // #99's path: no kept instance at all, so one fusion into a hand.
+        // #99's path: no kept instance, one fusion into a hand.
         if target_ids.is_empty() {
             fuse(
                 ctx,
@@ -221,7 +203,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
             return;
         }
 
-        // Nothing left to fuse onto: the trap fired and did nothing (R61), taking no rng draw.
+        // Nothing to fuse onto: the trap did nothing (R61), drawing no rng.
         if targets.is_empty() {
             return;
         }
@@ -232,7 +214,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
             targets
         };
 
-        // R77: each target is its own fusion, in order, each with its own transient definition.
+        // R77: each target its own fusion, in order, with its own transient definition.
         for target in chosen {
             fuse(
                 ctx,
@@ -253,8 +235,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
 
 // The Fuse variants (docs/classic-sets.md B5 E23; R77, R102, R468–R470).
 
-/// B4.1, R387: a random pool never offers the card generating from it — nor, for a fused card, any of
-/// its ingredients (`catalog.selfDefIds`).
+/// B4.1, R387: a pool never offers its generating card or a fused card's ingredients (`catalog.selfDefIds`).
 fn pool_for(ctx: &EffectContext<'_>, asked: Option<&CatalogQueryArgs>) -> Vec<&'static CardDef> {
     let own = ctx
         .self_
@@ -265,10 +246,8 @@ fn pool_for(ctx: &EffectContext<'_>, asked: Option<&CatalogQueryArgs>) -> Vec<&'
     query(&excluding_def_id(Some(&*ctx.sink.state), &asked, own.as_deref()))
 }
 
-/// ME-FUSE-RANDOM (Meditative #47, MD-C20): fuse one card drawn uniformly from `scope` into the
-/// live `targetInstanceId`. The pool leaves out the kept card and every Immutable card (being eaten
-/// changes its text, R23); an Immutable kept card or an empty pool fuses and draws nothing. A library
-/// ingredient is a phantom, as `randomIngredient` says.
+/// ME-FUSE-RANDOM (Meditative #47, MD-C20): one uniform pick of `scope` into `targetInstanceId`, never the
+/// kept card or an Immutable one (R23); none if the kept card is Immutable.
 fn fuse_random_ingredient(
     ctx: &mut EffectContext<'_>,
     args: &FuseCardsArgs,
@@ -283,7 +262,7 @@ fn fuse_random_ingredient(
     if !keepable(ctx.sink.state, &kept) {
         return;
     }
-    // A card the scope reaches that has left meanwhile is no ingredient.
+    // A card that left meanwhile is no ingredient.
     let pool: Vec<CardInstance> = crate::effects::card_scope::cards_in_card_scope(ctx, scope, None)
         .into_iter()
         .map(|entry| entry.card)
@@ -300,8 +279,7 @@ fn fuse_random_ingredient(
     let Some(picked) = ctx.sink.rng.pick(&pool).cloned() else {
         return;
     };
-    // A library ingredient's phantom carries its radiant flag, tuning and enchantments; a field
-    // ingredient goes in as the card standing there.
+    // A library pick's phantom keeps radiant flag, tuning and enchantments.
     let ingredient = match picked.zone {
         Zone::Library { player } => {
             let mut phantom = new_instance(
@@ -336,8 +314,7 @@ fn fuse_random_ingredient(
     );
 }
 
-/// R23, R470: a card a Fuse may keep — on the field and acting (R77's target), or in a hand or a
-/// library (`into`) — and not Immutable.
+/// R23, R470: a Fuse may keep a card acting on the field (R77) or in a hand or library, not Immutable.
 fn keepable(state: &GameState, card: &CardInstance) -> bool {
     let zone = card.zone.z();
     let refused = if zone == ZoneName::Field {
@@ -360,7 +337,7 @@ pub enum FuseIntoPile {
     Library,
 }
 
-/// Where a random ingredient is fused: one named card, or every card of a hand or a library.
+/// Where a random ingredient goes: one named card, or each card of a hand or library.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -375,7 +352,7 @@ pub enum FuseInto {
     },
 }
 
-/// The kept cards `into` names, read once as the effect applies, in pile order (a library top down).
+/// The kept cards `into` names, read once, in pile order (library top down).
 fn kept_cards(ctx: &EffectContext<'_>, into: &FuseInto) -> Vec<CardInstance> {
     match into {
         FuseInto::Target { target } => instance_of(ctx, target).into_iter().collect(),
@@ -401,29 +378,23 @@ pub struct FuseRandomIntoArgs {
     pub radiant: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keep_cost: Option<bool>,
-    /// R3558003: fuse this many random picks into the kept card at once, as one fusion (a Smoothie
-    /// filled with two Fruits). Default 1.
+    /// R3558003: fuse this many picks at once, as one fusion (two Fruits in a Smoothie). Default 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<i32>,
-    /// R3558003: the pool leaves out every card already a fusion, judged by its definition
-    /// (`subsystems::fuse::fused_ingredients`) — a filled Smoothie is never filled again. With `asText`,
-    /// a card that already runs a text it gained this way is left alone too (R4440006).
+    /// R3558003: the pool skips existing fusions (`fused_ingredients`), and with `asText` gained texts
+    /// (R4440006).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unfused_only: Option<bool>,
-    /// R4440006 (a Smoothie since issue #4440): the picks are not fused into the kept card. Their fusion is
-    /// minted as a definition of its own (`subsystems::fuse::mint_text_def`) and the kept card runs its
-    /// text (R1850000's record, `subsystems::unit_text`), keeping its own instance, name, cost, type,
-    /// tags, rarity and art: it is no fusion, and a play of it is no play of the picks.
+    /// R4440006: the picks' fusion is minted (`subsystems::fuse::mint_text_def`) and the kept card runs its
+    /// text (R1850000, `subsystems::unit_text`), staying itself: no fusion, its play no play of the picks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_text: Option<bool>,
 }
 
-/// E23 (Classic+ #31 Fusion Lab, #73): for each kept card, the one `into.target` names or every card
-/// of `into.pile` read once (a library top down), one random card of the pool (§5.1, never the running
-/// card or its ingredients, B4.1) is fused into it per R77, each its own fusion and draw (R102). The
-/// kept card keeps its zone, its type and by default its cost (R470); a Radiant pick goes in on its
-/// Radiant face (R469); no kept card or an empty pool draws nothing (R129). A hand or library card's
-/// `fused` event is hidden as the card is (§10.8).
+/// E23 (Classic+ #31, #73): fuse one random pool card (§5.1; not the running card or its ingredients, B4.1)
+/// into each kept card per R77, each its own fusion and draw (R102), keeping zone, type and by default cost
+/// (R470); Radiant picks go in Radiant (R469); no draw if nothing (R129). A hidden card's `fused` is hidden
+/// (§10.8).
 pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
     Effect::new("fuseRandomInto", move |ctx| {
         let kept = kept_cards(ctx, &args.into);
@@ -434,19 +405,17 @@ pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
         if pool.is_empty() {
             return;
         }
-        // R3558003: `count` picks go in as one fusion's ingredients, each drawn in turn (R102).
+        // R3558003: `count` picks as one fusion, each drawn in turn (R102).
         let count = args.count.unwrap_or(1).max(1) as usize;
         for card in kept {
-            // A card an earlier fusion of this list has taken off its pile is no longer one to fuse into,
-            // and one the Fuse would refuse (R23, R470) draws nothing for it (R129).
+            // Skip a card an earlier fusion took; one the Fuse refuses (R23, R470) draws nothing (R129).
             let Some(card) = find_instance(ctx.sink.state, &card.id).cloned() else {
                 continue;
             };
             if !keepable(ctx.sink.state, &card) {
                 continue;
             }
-            // R3558003: with `unfusedOnly`, a card already a fusion is left alone — a filled
-            // Smoothie is never filled again.
+            // R3558003: with `unfusedOnly`, an existing fusion is skipped (no Smoothie filled twice).
             if args.unfused_only == Some(true)
                 && (crate::subsystems::fuse::fused_ingredients(ctx.sink.state, &card.def_id).is_some()
                     || (args.as_text == Some(true)
@@ -456,8 +425,7 @@ pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
             }
             let mut ingredients: Vec<CardInstance> = Vec::with_capacity(count);
             for _ in 0..count {
-                // R3563000: the pick draws through the run's tally, unique while
-                // `UNIQUE_RANDOM_DRAWS` holds.
+                // R3563000: drawn through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
                 let Some(picked) = pick_unique(ctx.sink.rng, &pool, &mut ctx.draw_tally) else {
                     return;
                 };
@@ -503,11 +471,9 @@ pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
     })
 }
 
-/// R4440006: `card` runs the text of `ingredients` fused, each on its Radiant face with `radiant`
-/// (R469), through R1850000's record on its own memory, which R215's reset ends as it lands from a play
-/// (or R78's as it leaves the field). No event reports it: the card stays where it is as it was, and its
-/// owner's view shows the text it runs (`CardView.copies`). Nothing happens when the fusion would not be
-/// made (`mint_text_def`).
+/// R4440006: `card` runs the fused text (Radiant with `radiant`, R469) by R1850000's record, ended by R215's
+/// reset on landing from a play or R78's on leaving the field. No event; its owner's view shows it
+/// (`CardView.copies`).
 fn gain_fused_text(
     ctx: &mut EffectContext<'_>,
     card: &CardInstance,
@@ -529,15 +495,15 @@ fn gain_fused_text(
 
 // The weapon kit: Equip from a pick (#1841, R1841002; SPEC §6.1 Equip).
 
-/// `equipPicks`' `pick`: how each card is picked.
+/// `equipPicks`' `pick`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum EquipPick {
-    /// A Discover of `options` cards of the pool ("choose between 2" is 2).
+    /// A Discover of `options` pool cards ("choose between 2" is 2).
     #[default]
     Discover,
-    /// One random card of the pool, with no prompt.
+    /// One random pool card, no prompt.
     Random,
 }
 
@@ -546,7 +512,7 @@ pub enum EquipPick {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct EquipPicksArgs {
-    /// The pool (§5.1 through `catalog.query`, never the running card, B4.1).
+    /// The pool (§5.1 via `catalog.query`, never the running card, B4.1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub query: Option<CatalogQueryArgs>,
     /// Default `discover`.
@@ -558,8 +524,7 @@ pub struct EquipPicksArgs {
     /// How many picks, each its own fusion. Default 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub times: Option<i32>,
-    /// R4285003: how many times a Discover's one pick is fused in, each its own fusion ("Discover a Rare
-    /// Weapon and Equip it into this, twice", S #83 Halo). Default 1.
+    /// R4285003: times a Discover's pick is fused in, each its own fusion (S #83). Default 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copies: Option<i32>,
     /// Every pick goes in on its Radiant face (R469).
@@ -568,25 +533,21 @@ pub struct EquipPicksArgs {
     /// A Discover's prompt text, `EQUIP_PICK_PROMPT` by default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
-    /// R5239005 (FvH #112 Jilliax Deluxe): which of the pool a Discover pick offers, its
-    /// `DiscoverFromCatalogArgs.order`; a random pick ignores it. Default `random`.
+    /// R5239005 (FvH #112): a Discover's `DiscoverFromCatalogArgs.order`. Default `random`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<DiscoverOrder>,
 }
 
-/// R1841002: the step an Equip pick's Discover resumes at, the engine's own whatever card asked
-/// (`work::script_step_for`).
+/// R1841002: the engine's step an Equip pick's Discover resumes at (`work::script_step_for`).
 pub const EQUIP_PICK_STEP: &str = "@equipPick";
-/// Where the Discover's resume data carries the `EquipPicksArgs` the answer goes on with.
+/// Resume-data key of the `EquipPicksArgs` the answer continues with.
 const EQUIP_PICKS_KEY: &str = "equipPicks";
-/// The Discover's prompt when the card names none.
+/// The Discover's default prompt.
 const EQUIP_PICK_PROMPT: &str = "Discover a card to Equip";
 
-/// R1841002 (SPEC §6.1 Equip): Equip straight into this Unit from a pick, a Discover or a random card
-/// of the pool, `times` times, never through a hand. Each pick is a fresh copy fused in as an Equip play
-/// fuses its card (R77, R1086), at R77's cost; it is no play, so its Cry never runs and nothing counting
-/// plays sees it. Each pick is its own fusion (R102); nothing is offered, drawn or fused when the unit
-/// can take no pick (`equip_pool`) or the pool is empty (R129).
+/// R1841002 (SPEC §6.1 Equip): Equip into this Unit from a Discover or random pick, `times` times: a fresh
+/// copy fused as an Equip play fuses (R77, R1086) at R77's cost, but no play (no Cry). Each its own fusion
+/// (R102); none if the unit can't take one (`equip_pool`) or the pool is empty (R129).
 pub fn equip_picks(args: EquipPicksArgs) -> Effect {
     Effect::new("equipPicks", move |ctx| {
         let times = args.times.unwrap_or(1);
@@ -631,7 +592,7 @@ pub fn equip_picks(args: EquipPicksArgs) -> Effect {
                         EQUIP_PICKS_KEY.to_string(),
                         serde_json::to_value(&args).unwrap_or_default(),
                     )])),
-                    // R5239005: each pick's offer in the order the card names.
+                    // R5239005: each offer in the card's order.
                     order: args.order,
                     ..DiscoverFromCatalogArgs::default()
                 });
@@ -641,10 +602,8 @@ pub fn equip_picks(args: EquipPicksArgs) -> Effect {
     })
 }
 
-/// R1841002: the pool of the next pick, or `None` when the unit can take none — it is off the field
-/// or not on the stay the run began on (R174), buried, or Immutable (R23). B4.1, R387: the pool leaves
-/// out the unit as it stands now, its own card and every card an earlier pick fused into it, so the
-/// picks are different cards.
+/// R1841002: the next pick's pool; `None` if the unit is off its stay (R174), buried or Immutable (R23).
+/// B4.1, R387: excludes the unit, its card and earlier picks.
 fn equip_pool(ctx: &EffectContext<'_>, args: &EquipPicksArgs) -> Option<CatalogQueryArgs> {
     let host = self_on_its_stay(ctx)?;
     if host.zone.z() != ZoneName::Field || !keepable(ctx.sink.state, &host) {
@@ -657,9 +616,7 @@ fn equip_pool(ctx: &EffectContext<'_>, args: &EquipPicksArgs) -> Option<CatalogQ
     ))
 }
 
-/// R1841002: the answer to an Equip pick's Discover. The picked card is fused into the unit that
-/// asked, on its Radiant face when the pick was Radiant, `copies` times (R4285003), and with picks left
-/// the next Discover opens.
+/// R1841002: an Equip pick's answer, fused `copies` times (R4285003), then the next Discover if any.
 pub fn equip_pick_step() -> Hook {
     hook(|ctx| {
         let Some(pick) = chosen_options(ctx).into_iter().next() else {
@@ -675,7 +632,7 @@ pub fn equip_pick_step() -> Hook {
         else {
             return Vec::new();
         };
-        // R4285003: the one pick fused in `copies` times, each its own fusion (R102).
+        // R4285003: `copies` fusions of the one pick (R102).
         let mut out: Vec<Effect> = (0..args.copies.unwrap_or(1).max(1))
             .map(|_| {
                 fuse_cards(FuseCardsArgs {
@@ -702,7 +659,7 @@ pub fn equip_pick_step() -> Hook {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FuseGeneratedArgs {
-    /// How many picks; `untilCost` ignores it, so it may be left out there (R3558004).
+    /// How many picks; `untilCost` ignores it (R3558004).
     #[serde(default)]
     pub count: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -713,37 +670,28 @@ pub struct FuseGeneratedArgs {
     pub to_hand: Option<PlayerSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hand_price: Option<HandPrice>,
-    /// MD-D14: one pick from each named pool, in order (Meditative #59 fuses a random Book and a
-    /// random AI card). Set: `count` and `query` are ignored; an empty pool fuses nothing (R142).
+    /// MD-D14: one pick per pool, in order (Meditative #59); an empty one fuses nothing (R142).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pools: Option<Vec<CatalogQueryArgs>>,
-    /// R1183001 (Meditative+ #2 NA Tech): every pick leaves out the definitions picked before it, so
-    /// the ingredients are different cards. A pool that only an earlier pick filled is then empty,
-    /// and nothing is fused (R142).
+    /// R1183001 (Meditative+ #2): picks differ by definition; an emptied pool fuses nothing (R142).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distinct: Option<bool>,
-    /// R1183001: the fused hand card costs this (a `costOverride`, NA Tech's "It costs (2)" through
-    /// v0.6.6h), in place of `handPrice`. A card a full hand burns keeps no price, as R77's free one does
-    /// not.
+    /// R1183001: the hand card's `costOverride`, replacing `handPrice`; a burned card keeps none (R77).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_override: Option<i32>,
-    /// R3558004: ignore `count` and `pools` and fuse until the picks' printed costs reach this —
-    /// at least `FUSE_MIN_INGREDIENTS` picks, at most `FUSED_CARDS_CAP`, an empty pool fusing
-    /// nothing (Dingleberry Droat's "until you make one that costs at least (5)").
+    /// R3558004: fuse until printed costs reach this (`FUSE_MIN_INGREDIENTS` to `FUSED_CARDS_CAP` picks).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until_cost: Option<i32>,
 }
 
-/// E23 (Classic+ #43 AI Slop): `count` independent picks from the pool (they may repeat, R60, unless
-/// `UNIQUE_RANDOM_DRAWS` holds, R3563000; never the running card or its ingredients, B4.1), fused per R77 with no target: the shared type, else the
-/// first pick's (R102), a Token when every pick is one; the result a fresh hand card at `handPrice`
-/// (default `"free"`, R352) that a full hand burns (R4). A Radiant pick goes in on its Radiant face
-/// (R469). Fewer than two picks or an empty pool draws nothing (R77, R129).
+/// E23 (Classic+ #43): `count` pool picks (repeats allowed, R60, unless `UNIQUE_RANDOM_DRAWS`, R3563000;
+/// B4.1), fused per R77 untargeted: shared type, else the first's (R102), a Token if all are; a fresh hand
+/// card at `handPrice` (default `"free"`, R352) a full hand burns (R4). Radiant picks go in Radiant (R469).
+/// Under two picks draws nothing (R77, R129).
 pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
     Effect::new("fuseGenerated", move |ctx| {
-        // R3558004: with `untilCost`, fuse until the picks' printed costs reach it — the uncapped
-        // sum of each pick's `printed_cost`, so a scripted cost (R55) counts as it stands. `count`
-        // and `pools` are ignored; an empty pool fuses nothing (R142).
+        // R3558004: until the picks' `printed_cost` sum (scripted, R55) reaches it; an empty pool fuses
+        // nothing (R142).
         let picked_ids: Vec<String> = if let Some(until_cost) = args.until_cost {
             let pool = pool_for(ctx, args.query.as_ref());
             if pool.is_empty() {
@@ -753,7 +701,7 @@ pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
             let mut picked_ids: Vec<String> = Vec::new();
             let mut sum = 0;
             while picked_ids.len() < crate::config::FUSED_CARDS_CAP {
-                // R3563000: each pick draws through the run's tally, unique while it holds.
+                // R3563000: drawn through the run's tally.
                 let Some(picked) = pick_unique(ctx.sink.rng, &pool, &mut ctx.draw_tally) else {
                     return;
                 };
@@ -765,17 +713,16 @@ pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
                 }
             }
             picked_ids
-        // MD-D14: with named pools, one `pool_for` pick from each pool, in order — and if any pool
-        // is empty, fuse nothing (R142).
+        // MD-D14: one `pool_for` pick per named pool, in order; any empty pool fuses nothing (R142).
         } else if let Some(pools) = &args.pools {
             let mut picked_ids: Vec<String> = Vec::with_capacity(pools.len());
             for pool in pools {
                 let mut pool = pool_for(ctx, Some(pool));
-                // R1183001: a distinct pick passes over the definitions already picked.
+                // R1183001: a distinct pick skips definitions already picked.
                 if args.distinct == Some(true) {
                     pool.retain(|def| !picked_ids.contains(&def.id));
                 }
-                // R3563000: each pick draws through the run's tally, unique while it holds.
+                // R3563000: drawn through the run's tally.
                 let Some(picked) = pick_unique(ctx.sink.rng, &pool, &mut ctx.draw_tally) else {
                     return;
                 };
@@ -793,7 +740,7 @@ pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
             }
             let mut picked_ids: Vec<String> = Vec::with_capacity(count as usize);
             for _ in 0..count {
-                // R3563000: each pick draws through the run's tally, unique while it holds.
+                // R3563000: drawn through the run's tally.
                 let Some(picked) = pick_unique(ctx.sink.rng, &pool, &mut ctx.draw_tally) else {
                     return;
                 };
@@ -816,7 +763,7 @@ pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
         } else {
             None
         };
-        // R1183001: a set price replaces `handPrice`, laid on the card once it stands in the hand.
+        // R1183001: a set price replaces `handPrice`, laid on once in hand.
         let hand_price = if args.cost_override.is_some() {
             HandPrice::Fused
         } else {
@@ -846,22 +793,18 @@ pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FuseBoardIntoArgs {
-    /// The fresh card every Unit fuses into: it is the kept card, so its name leads the fusion's.
+    /// The fresh card every Unit fuses into: kept, so its name leads.
     pub def_id: String,
-    /// The fresh card is summoned on its Radiant face (S+ Supernova's Radiant face).
+    /// Summoned Radiant (S+ Supernova's Radiant face).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
 }
 
-/// R3569002 (S+ Supernova): "Fuse all Units in the board into an Alnilam". Every Unit on the board,
-/// both sides, that the effect reaches is taken out, as an ingredient of a fusion ceases to exist
-/// (R77, R86: no Death, nothing destroyed), a fresh `defId` is summoned on the caster's side, and it
-/// is the card the ingredients fuse into. A Dormant Unit, an Immutable one, and one the casting Spell
-/// may not affect (Immune to Spells) stay on the board (R1839000, R781001, E35). With no Unit to fuse the
-/// card is summoned alone, and with no room for it, once the Units that stood on the caster's side
-/// are out, nothing changes at all. The subsystem's `fuse` makes the fusion (R77), so the kept card is
-/// kept whatever it is immune to. On a slashed board the room is a unit zone on the half the Spell
-/// resolves on (R4318001), so no ingredient leaves unless the card lands.
+/// R3569002 (S+ Supernova): "Fuse all Units in the board into an Alnilam": each reachable Unit, both sides,
+/// leaves as an ingredient (R77, R86: no Death) of a fresh `defId` summoned for the caster; Dormant,
+/// Immutable and Spell-immune ones stay (R1839000, R781001, E35). No Units: summoned alone; no room even
+/// then: nothing. `fuse` keeps the kept card whatever its immunities (R77). Slashed, the room is on the
+/// Spell's half (R4318001).
 pub fn fuse_board_into(args: FuseBoardIntoArgs) -> Effect {
     Effect::new("fuseBoardInto", move |ctx| {
         let caster = ctx.controller;
@@ -878,9 +821,8 @@ pub fn fuse_board_into(args: FuseBoardIntoArgs) -> Effect {
                 .collect();
             ingredients.extend(units);
         }
-        // Room: a unit zone for the new card, free now or freed by a Unit of the caster's that goes, on
-        // the half `summon_fresh` lands it on (R4318001, R3554003): the same `allow` its entry zone reads,
-        // and as that zone never the hole's lane (R3554000).
+        // A free or freeable zone on `summon_fresh`'s half (R4318001, R3554003), off the hole's lane
+        // (R3554000).
         let half = super::summon::summoner_half(ctx);
         let allow = |lane: i32| crate::geometry::lane_in_half(ctx.state, lane, half);
         let frees_a_zone = ingredients.iter().any(|card| match card.zone {
@@ -918,7 +860,7 @@ pub fn fuse_board_into(args: FuseBoardIntoArgs) -> Effect {
         }
         let mut fused = vec![kept.clone()];
         fused.extend(ingredients);
-        // R4353003: the card just summoned takes the board in though it is an Indestructible Unit.
+        // R4353003: the new card takes the board in though Indestructible.
         fuse(
             ctx,
             FuseArgs {

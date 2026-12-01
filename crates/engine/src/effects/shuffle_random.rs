@@ -1,7 +1,6 @@
-//! Shuffle random catalog cards into a library (§6.3 Shuffle into, §5.1; Classic+ #40 Appropriations'
-//! Education, E39): `count` independent picks (repeats allowed, R60; never the running card, R387),
-//! each made Radiant and enchanted as asked before it goes in, so the enchantment rides it from the
-//! start. R80's cap turns the rest away, as `shuffle_into` does; an empty pool draws nothing (R129).
+//! Shuffle random catalog cards into a library (§6.3, §5.1; Classic+ #40, E39): `count` picks (repeats
+//! allowed, R60; not the running card, R387), each made Radiant and enchanted first; R80 caps; an empty pool
+//! draws nothing (R129).
 
 use serde::{Deserialize, Serialize};
 
@@ -38,8 +37,8 @@ pub fn shuffle_random_from_catalog(args: ShuffleRandomFromCatalogArgs) -> Effect
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let mut at = 0;
         while at < args.count && !pool.is_empty() {
-            // R673: a card generated into a deck may be Glitch (`catalog::GlitchOdds` is the state).
-            // R3563000: the pick draws through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
+            // R673: may be Glitch. R3563000: through the run's tally, unique while `UNIQUE_RANDOM_DRAWS`
+            // holds.
             let Some(def_id) =
                 pick_generated_unique(ctx.sink.rng, &pool, Some(&*ctx.sink.state), &mut ctx.draw_tally)
                     .map(|def| def.id.clone())

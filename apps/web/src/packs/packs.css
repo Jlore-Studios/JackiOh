@@ -1,7 +1,8 @@
 /* The pack-opening scene's look (#1308). `PackScene` draws a sealed pack (a PackObject, #1663), then
    five cards face down that turn over one at a time. Every @keyframes moves only transform and opacity
    (PackObject.test.tsx holds this sheet and pack-object.css to that), each taking its duration from
-   the constants in packs.ts through `--pack-tear-ms`, `--pack-hold-ms` and `--pack-flip-ms`. z-index
+   the constants in packs.ts through `--pack-tear-ms` and `--pack-flip-ms`, and a hold's shake and glow
+   reading the slot's `--charge` (R5573000). z-index
    39 sits with the showcase, above the effects layer's 38 outside the scene; inside it the scene's
    own `.pack-fx` rides on top. */
 
@@ -122,7 +123,8 @@
 
 /* ------------------------------------------------------------------------------ the cards --- */
 
-.pack-slots {
+.pack-slots,
+.pack-haul {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -131,29 +133,11 @@
 }
 
 .pack-slot {
-  --slot-glow: var(--rarity-common);
-
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
   width: clamp(7rem, 17vw, 11rem);
-}
-
-.pack-slot[data-rarity="Rare"] {
-  --slot-glow: var(--rarity-rare);
-}
-
-.pack-slot[data-rarity="Epic"] {
-  --slot-glow: var(--rarity-epic);
-}
-
-.pack-slot[data-rarity="Legendary"] {
-  --slot-glow: var(--rarity-legendary);
-}
-
-.pack-slot[data-rarity="Mythic"] {
-  --slot-glow: var(--rarity-mythic);
 }
 
 .pack-slot__back,
@@ -169,9 +153,65 @@
   border: 0;
   border-radius: var(--radius-card);
   background: transparent;
-  box-shadow: 0 0 1rem var(--slot-glow);
+  /* R5569000: a Common back carries no glow; each sealed rarity below glows its own. */
+  box-shadow: none;
   cursor: var(--cursor-glove-point, pointer);
   touch-action: manipulation;
+  transition: transform var(--pack-slot-lift-ms) var(--ease-out);
+}
+
+/* R5569000: every face-down back glows its rolled rarity. The blur is a literal px (PACK_SLOT_GLOW_*_PX
+   in packs.ts): the surfaces check reads a glow only as `0 0 <px> <color>`, so a var-fed blur would
+   count as a shadow of its own. The strength follows the fx intensity, off leaving no glow. */
+.pack-slot__back[data-glow="Rare"] {
+  --slot-glow: var(--rarity-rare);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--slot-glow) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+}
+
+.pack-slot__back[data-glow="Epic"] {
+  --slot-glow: var(--rarity-epic);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--slot-glow) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+}
+
+.pack-slot__back[data-glow="Legendary"] {
+  --slot-glow: var(--rarity-legendary);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--slot-glow) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+}
+
+.pack-slot__back[data-glow="Mythic"] {
+  --slot-glow: var(--rarity-mythic);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--slot-glow) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+}
+
+/* R5569000: the Mythic edge is prismatic, breathing over PACK_MYTHIC_SWEEP_MS by opacity alone. */
+.pack-slot__back[data-glow="Mythic"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 20px color-mix(in srgb, color-mix(in srgb, var(--rarity-mythic) 50%, var(--rarity-epic)) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+  animation: pack-mythic-sheen var(--pack-mythic-sweep-ms) var(--ease-in-out) infinite alternate;
+}
+
+@keyframes pack-mythic-sheen {
+  from {
+    opacity: 0.45;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* R5569000: a sealed Epic or better back lifts under the pointer or focus; Rare and Common stay put. */
+.pack-slot__back[data-glow="Epic"]:hover,
+.pack-slot__back[data-glow="Epic"]:focus-visible,
+.pack-slot__back[data-glow="Legendary"]:hover,
+.pack-slot__back[data-glow="Legendary"]:focus-visible,
+.pack-slot__back[data-glow="Mythic"]:hover,
+.pack-slot__back[data-glow="Mythic"]:focus-visible {
+  transform: translateY(calc(var(--pack-slot-lift-px) * -1px));
 }
 
 .pack-slot__face .cf {
@@ -210,8 +250,29 @@
   opacity: 0.85;
 }
 
+/* R5573000: a running hold shakes its card harder and brightens its sealed glow as the charge
+   climbs 0 to 1, read from the slot's `--charge`. The shake oscillates on `--motion-fast` via
+   `alternate`; its size follows the charge, so letting go settles back over the transform
+   transition below. */
 .pack-slot[data-holding="true"] .pack-slot__back {
-  animation: pack-hold calc(var(--pack-hold-ms) * 1ms) ease-in both;
+  animation: pack-charge var(--motion-fast) var(--ease-in-out) infinite alternate;
+}
+
+/* R5573000: the sealed glow's brightening layer: the back's own shadow, inherited so it stays the
+   rolled rarity's, ramped in by the charge and settled out over `--motion-fast` on cancel. */
+.pack-slot__back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inherit;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.pack-slot[data-holding="true"] .pack-slot__back::before {
+  opacity: var(--charge, 0);
 }
 
 .pack-slot[data-revealed="true"] .pack-slot__face {
@@ -222,6 +283,44 @@
   margin: 0;
   font-size: 0.85rem;
   text-align: center;
+}
+
+/* ------------------------------------------------------------------------------- the haul --- */
+
+/* R5570000: the haul an Open all ends on. Its faces reuse the slots grid's look; the best pull
+   renders enlarged at the front, and each face deals in over `--pack-haul-stagger-ms` (packs.ts)
+   under full motion only — the reduce kill-switch below stills it with everything else. */
+
+.pack-haul__face {
+  width: clamp(5rem, 13vw, 8rem);
+}
+
+.pack-haul__face[data-best-pull="true"] {
+  width: clamp(8rem, 20vw, 12rem);
+}
+
+.pack-scene[data-motion="full"] .pack-haul__face {
+  animation: pack-haul-deal var(--pack-haul-stagger-ms) var(--ease-out) both;
+  animation-delay: calc(var(--pack-haul-stagger-ms) * var(--haul-index, 0));
+}
+
+.pack-haul__tally {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes pack-haul-deal {
+  from {
+    transform: translateY(8px) scale(0.96);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }
 
 /* ------------------------------------------------------------------------------- the panel --- */
@@ -272,6 +371,12 @@
     overflow-wrap: anywhere;
   }
 
+  /* R5570000: the haul centers like the grid, its faces sizing themselves in viewport terms. */
+  .pack-scene .pack-haul {
+    width: 100%;
+    max-width: 26rem;
+  }
+
   .pack-scene .pack-actions {
     position: sticky;
     bottom: 0;
@@ -289,13 +394,13 @@
 
 /* ---------------------------------------------------------------------------------- motion --- */
 
-@keyframes pack-hold {
+@keyframes pack-charge {
   from {
-    transform: scale(1);
+    transform: scale(calc(1 + var(--charge, 0) * var(--pack-charge-scale))) translateX(calc(var(--charge, 0) * var(--pack-charge-shake-px) * -1px));
   }
 
   to {
-    transform: scale(1.08);
+    transform: scale(calc(1 + var(--charge, 0) * var(--pack-charge-scale))) translateX(calc(var(--charge, 0) * var(--pack-charge-shake-px) * 1px));
   }
 }
 

@@ -1,7 +1,6 @@
-//! Flicker (docs/classic-sets.md B5 E22, R444): the card leaves the field and re-enters the same zone at
-//! once — R78's reset, summoning sick, no Cry, no Death — and counts as summoned. A unit token comes back
-//! (R444, as R175 brings one back through Reborn); a Trap re-enters face-down (R33, R227); an animated card
-//! stays a Unit in its zone. Fixtures: `fixtures/field.rs`.
+//! Flicker (B5 E22, R444): the card leaves the field and re-enters its zone at once (R78's reset, summoning
+//! sick, no Cry, no Death), counted as summoned. A unit token comes back (R444, as R175's Reborn); a Trap
+//! re-enters face-down (R33, R227); an animated card stays a Unit there.
 
 use jackioh_engine::effects::flicker::{flicker, flicker_card};
 use jackioh_engine::effects::health::set_stats_all;
@@ -114,7 +113,7 @@ mod b5_e22_flicker {
                 attacks: None
             }
         );
-        // It left the field (R174: what was aimed at its stay is gone), and it counts as summoned.
+        // It left the field (R174: what aimed at its stay is gone) and counts as summoned.
         assert!(left_field_after(&state, mark, &unit.id));
         assert_eq!(
             event_types(&sink.events),
@@ -288,7 +287,7 @@ mod b5_e22_flicker {
             )),
             PlayerId::P1,
         );
-        // Offer the flicker's events to the traps, as the resolution loop does.
+        // Offer the flicker's events to the traps, as the loop does.
         settle(&mut sink.sink(&mut state), Default::default());
         assert_eq!(
             pluck(
@@ -428,7 +427,7 @@ mod b5_e22_flicker {
         let old_id = trap.id.clone();
         let mut sink = Bench::new(&state);
         flicker_by_id(&mut sink, &mut state, &trap.id);
-        // The trap re-entered under a fresh id, so it is read from its zone.
+        // Re-entered under a fresh id: read it from its zone.
         let trap = card_at(&state, slot(PlayerId::P2, Row::Backrow, 2))
             .cloned()
             .expect("the trap is back in its zone");

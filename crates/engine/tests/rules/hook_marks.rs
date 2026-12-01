@@ -1,11 +1,9 @@
-//! R2783000: the `hookResolving` marker each first run of a card's Cry, Death, start-of-turn and
-//! end-of-turn hook, Whenever trigger and Activate emits just before its effects (§10.3), a hook that
-//! fizzles included, and who reads it (§10.8): a seat that could not read the card where it stood as the
-//! hook began never sees it, and a marker takes no room in R168's floor.
+//! R2783000: the `hookResolving` marker before the effects (§10.3) of a card hook's first run (Cry, Death,
+//! turn start or end, Whenever, Activate; fizzles too), and who reads it (§10.8): only a seat that could read
+//! the card as the hook began. It takes no room in R168's floor.
 //!
-//! R5189000: the hooks it marks beyond those: an `onPlayHook`, an attack's hooks and the ally hooks, a
-//! start-of-game clause, a "When this enters your hand" clause and a delayed effect at its R62 point,
-//! each marked as R2783000's are, whose markers take no room in the loop cap's count either.
+//! R5189000: the rest it marks as R2783000's (`onPlayHook`, attack and ally hooks, start-of-game,
+//! enters-hand, a delayed effect at its R62 point), whose markers take no room in the loop cap's count.
 
 use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::hook_marks::{mark_cardless_hook, mark_hook};
@@ -55,7 +53,7 @@ fn unit(name: &str, index: u32) -> CardDef {
     )
 }
 
-/// A Cry that hits the enemy hero for 1, so the marker can be placed before it.
+/// A Cry hitting the enemy hero for 1, after its marker.
 fn crier() -> CardDef {
     unit("crier", 27830)
 }
@@ -63,31 +61,31 @@ fn crier() -> CardDef {
 fn fizzler() -> CardDef {
     unit("fizzler", 27831)
 }
-/// A Cry that asks its controller first and hits the enemy hero once answered (§10.6, R113).
+/// A Cry asking first, then hitting the enemy hero (§10.6, R113).
 fn asker() -> CardDef {
     unit("asker", 27832)
 }
-/// A Death that hits the enemy hero for 1.
+/// A Death hitting the enemy hero for 1.
 fn rattle() -> CardDef {
     unit("rattle", 27833)
 }
-/// A start-of-turn hook on its own turn and on the opponent's (§6.2).
+/// A start-of-turn hook on either seat's turn (§6.2).
 fn dawn() -> CardDef {
     unit("dawn", 27834)
 }
-/// An end-of-turn hook that hits the enemy hero for 1.
+/// An end-of-turn hook hitting the enemy hero for 1.
 fn dusk() -> CardDef {
     unit("dusk", 27835)
 }
-/// A Whenever trigger answering a summon with a hit on the enemy hero.
+/// A Whenever hitting the enemy hero on a summon.
 fn watcher() -> CardDef {
     def("watcher", 27836, "Field Spell", json!({}))
 }
-/// A Whenever trigger whose condition declines (R99).
+/// A Whenever whose condition declines (R99).
 fn picky() -> CardDef {
     def("picky", 27837, "Field Spell", json!({}))
 }
-/// A Trap answering the same summon, which `trapFired` marks and no `hookResolving` does (R2734000).
+/// A Trap answering the summon: `trapFired` marks it, not `hookResolving` (R2734000).
 fn snap() -> CardDef {
     def("snap", 27838, "Trap", json!({}))
 }
@@ -103,18 +101,15 @@ fn hidden() -> CardDef {
 fn body() -> CardDef {
     unit("body", 27841)
 }
-/// An end-of-turn hook whose list is empty, on a public card: its queue entry is numbered (R68), and
-/// it does nothing else that takes a number.
+/// An empty end-of-turn hook on a public card: only its queue entry is numbered (R68).
 fn quiet() -> CardDef {
     unit("quiet", 27842)
 }
-/// R3182000: a Cry that returns a random card from its controller's graveyard to hand. Triggered out of
-/// a graveyard (R467), where "this" finds nothing, the one card there is itself.
+/// R3182000: a Cry returning a random card from its graveyard to hand: run there (R467), itself.
 fn recaller() -> CardDef {
     unit("recaller", 27843)
 }
-/// R3182000: a Unit token whose Activate tributes it for its cost: it ceases to exist (R11), so the
-/// ability resolves with no card anywhere.
+/// R3182000: a Unit token whose Activate's cost tributes it (R11): the ability resolves with no card.
 fn spent() -> CardDef {
     def(
         "spent",
@@ -448,7 +443,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
 
 // Harness.
 
-/// Past the mulligans, in p1's main phase, with this file's fixtures registered.
+/// p1's main phase past the mulligans, with this file's fixtures.
 fn playing(seed: &str) -> GameState {
     let state = new_game(&format!("hook-marks-{seed}"), None);
     let mut catalog = registered_catalog().clone();
@@ -489,7 +484,7 @@ fn play_unit(state: &GameState, id: &str, lane: i32) -> ReduceResult {
     )
 }
 
-/// Each marker as `(sourceId, defId, controller, hook)`, in order.
+/// The markers as `(sourceId, defId, controller, hook)`.
 fn markers(events: &[GameEvent]) -> Vec<(String, String, PlayerId, HookKind)> {
     events
         .iter()
@@ -506,7 +501,7 @@ fn markers(events: &[GameEvent]) -> Vec<(String, String, PlayerId, HookKind)> {
         .collect()
 }
 
-/// Where the marker of `source_id` stands in `events`.
+/// Index of `source_id`'s marker in `events`.
 fn marker_at(events: &[GameEvent], source_id: &str) -> usize {
     events
         .iter()
@@ -514,7 +509,7 @@ fn marker_at(events: &[GameEvent], source_id: &str) -> usize {
         .unwrap_or_else(|| panic!("no marker of {source_id}"))
 }
 
-/// Where the first hit `source_id` dealt stands in `events`.
+/// Index of `source_id`'s first hit in `events`.
 fn hit_at(events: &[GameEvent], source_id: &str) -> usize {
     events
         .iter()
@@ -569,7 +564,7 @@ fn names_anywhere(events: &[Value], needle: &str) -> bool {
     events.iter().any(|event| event.to_string().contains(needle))
 }
 
-/// A marker on a card nobody hides, as `mark_hook` writes one.
+/// A public card's marker, as `mark_hook` writes it.
 fn public_marker(source_id: &str, def_id: &str) -> GameEvent {
     GameEvent::HookResolving {
         source_id: source_id.into(),
@@ -580,7 +575,7 @@ fn public_marker(source_id: &str, def_id: &str) -> GameEvent {
     }
 }
 
-// The hooks that are marked.
+// The marked hooks.
 
 #[test]
 fn r2783000_a_played_units_cry_is_marked_once_before_its_effects() {
@@ -600,7 +595,7 @@ fn r2783000_a_played_units_cry_is_marked_once_before_its_effects() {
     assert!(played_at < at);
     assert!(at < hit_at(&played.events, &card.id));
     assert_eq!(played.state.players.p2.hero.health, HERO_HEALTH - 1);
-    // Nothing answers it: the play's queue numbers are the ones a marker-less play takes.
+    // Unanswered: the queue numbers are a marker-less play's.
     assert_eq!(
         json_of(&played.events[at]),
         json!({ "type": "hookResolving", "sourceId": card.id, "defId": crier().id, "controller": "p1", "hook": "cry" })
@@ -639,7 +634,7 @@ fn r2783000_a_cry_paused_by_its_prompt_is_marked_once() {
             player_id: P1,
         },
     );
-    // The answered step is the same run continued: no second marker.
+    // The answer continues the run: no second marker.
     assert!(markers(&answered.events).is_empty());
     assert_eq!(answered.state.players.p2.hero.health, HERO_HEALTH - 1);
 }
@@ -674,7 +669,7 @@ fn r2783000_start_and_end_of_turn_hooks_are_marked() {
     let late = put(&mut state, &dusk().id, slot(P1, Row::Units, 2), json!({}));
 
     let ended = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
-    // p1's end of turn, then p2's start of turn, where the opponent's start-of-turn hook answers.
+    // p1's end of turn, then p2's start, where `dawn` answers.
     assert_eq!(
         markers(&ended.events),
         vec![
@@ -756,14 +751,14 @@ fn r2783000_a_face_down_traps_hook_reaches_its_controller_alone() {
         GameEvent::HookResolving { hidden_from: Some(hidden), .. } if *hidden == vec![P2]
     ));
 
-    // Its controller reads it, without the engine's `hiddenFrom`.
+    // Its controller reads it, minus the engine's `hiddenFrom`.
     assert_eq!(
         view_markers(&ended.state, P1),
         vec![
             json!({ "type": "hookResolving", "sourceId": trap.id, "defId": hidden().id, "controller": "p1", "hook": "endOfTurn" })
         ]
     );
-    // The other seat never learns that a hidden card's hook answered, nor which card it was.
+    // The other seat learns neither that the hook ran nor whose.
     let theirs = view_events(&ended.state, P2);
     assert!(view_markers(&ended.state, P2).is_empty());
     assert!(!names_anywhere(&theirs, &trap.id));
@@ -790,19 +785,18 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
             "playerId": "p1",
         }),
     );
-    // Set by its Cloaked, its text is inert (R1040): the Cry the play pipeline runs as it is set is
-    // no hook of its resolving, so it marks nothing, for either seat.
+    // Set by its Cloaked, its text is inert (R1040): no marker for either seat.
     assert_eq!(markers(&played.events), vec![]);
     let mut state = played.state;
     let set = state.players.p1.backrow[1].clone().expect("the set card");
     let (_, events) = run_on_sink(&mut state, |sink| mark_hook(sink, &set, P1, HookKind::Activate));
     assert_eq!(events, vec![]);
-    // Revealed (R783006), its text resolves: its Cry is marked as it runs, the card public by then.
+    // Revealed (R783006), its Cry is marked as it runs, public by then.
     let revealed = act_ok(
         &state,
         json!({ "type": "activate", "instanceId": set.id, "ability": "reveal", "playerId": "p1" }),
     );
-    // It asks for its Cry's target first; the run the answer starts is the Cry's, and is marked.
+    // It asks for a target first; the answer runs the Cry, marked.
     assert_eq!(markers(&revealed.events), vec![]);
     let pending = revealed
         .state
@@ -832,7 +826,7 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
     );
     assert_eq!(view_markers(&answered.state, P2).len(), 1);
 
-    // A hook of a Cloaked card where the other seat cannot read it, in its controller's hand.
+    // A Cloaked card's hook in hand, unreadable to the other seat.
     let held = new_instance(&mut state, &cloaked_unit().id, P1, Zone::Hand { player: P1 });
     state.players.p1.hand.push(held.clone());
     let (_, events) = run_on_sink(&mut state, |sink| mark_hook(sink, &held, P1, HookKind::Whenever));
@@ -845,7 +839,7 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
         events,
     });
 
-    // Its controller reads it; the other seat reads neither marker nor card.
+    // Its controller reads it; the other seat neither marker nor card.
     assert_eq!(
         view_markers(&state, P1),
         vec![
@@ -862,7 +856,7 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
 #[test]
 fn r2783000_a_marker_names_its_card_as_the_card_itself_is() {
     let mut state = playing("named");
-    // The card's hook was public as it ran; the card is in p1's hand now.
+    // Public as the hook ran; in p1's hand now.
     let card = in_hand(&mut state, &crier().id, P1);
     state.applied.push(AppliedAction {
         nonce: "hook-marks-named".into(),
@@ -886,8 +880,7 @@ fn r2783000_a_marker_names_its_card_as_the_card_itself_is() {
 fn r2783000_a_marker_brings_no_match_made_definition_into_the_view() {
     let mut state = playing("defs");
     let card = put(&mut state, &crier().id, slot(P1, Row::Units, 1), json!({}));
-    // A definition made during the match (R243) that the board no longer names: the card's own, as it
-    // stood when the hook began, before the hook fused something into it.
+    // A match-made definition (R243) no card now names: the card's when the hook began, before a fusion.
     let made = "t-9:hm-crier";
     let mut def = crier();
     def.id = made.to_string();
@@ -944,7 +937,7 @@ fn r2783000_markers_take_no_room_in_the_views_window() {
             .collect();
         assert_eq!(with, view_events(&bare, viewer));
         assert_eq!(with.len(), VIEW_EVENT_LIMIT);
-        // The markers between the events it holds travel with them.
+        // The markers between its events travel with them.
         assert_eq!(view_markers(&state, viewer).len(), VIEW_EVENT_LIMIT);
     }
 }
@@ -1007,7 +1000,7 @@ fn r4395001_golden_texts_leave_out_a_destroyed_events_animated() {
     assert_eq!(view_texts(&state), view_texts(&bare));
 }
 
-/// R4423000: a `destroyed` of `card` saying it died as `died_as`, as the last action's one event.
+/// R4423000: the last action, only a `destroyed` of `card` that died as `died_as`.
 fn died_as_applied(state: &mut GameState, card: &CardInstance, died_as: Option<CardType>) {
     state.applied.push(AppliedAction {
         nonce: "died-as".into(),
@@ -1054,7 +1047,7 @@ fn r4423000_golden_texts_leave_out_a_destroyed_events_died_as() {
     let mut bare = state.clone();
     died_as_applied(&mut state, &shown, Some(CardType::FieldTrap));
     died_as_applied(&mut bare, &shown, None);
-    // The premise: both seats read the card, so the view itself keeps the field.
+    // Premise: both seats read the card, so the view keeps the field.
     for player in [P1, P2] {
         assert_eq!(seen_destroyed(&state, player)["diedAs"], "Field Trap");
     }
@@ -1080,13 +1073,13 @@ fn r2783000_a_round_tripped_state_replays_its_markers_and_they_take_no_number() 
     );
     assert_eq!(live.events, replayed.events);
     assert_eq!(hash_state(&live.state), hash_state(&replayed.state));
-    // The hook's queue entry takes its number, and its marker none (R68's one counter).
+    // The entry takes a number, its marker none (R68's one counter).
     assert_eq!(live.state.next_seq, bare.next_seq + 1);
 }
 
-// R3182000: a hook that runs with no card as its `self` still names the card it belongs to.
+// R3182000: a hook run with no `self` still names its card.
 
-/// `trigger_cry` on `card` for p1, as Rewind's list runs it (R467), its events kept as one action.
+/// `trigger_cry` on `card` for p1, as Rewind's list runs it (R467), its events one action.
 fn trigger_cry_for_p1(state: &mut GameState, card: &CardInstance) -> Vec<GameEvent> {
     let ((), events) = run_on_sink(state, |sink| {
         {
@@ -1116,7 +1109,7 @@ fn r3182000_a_graveyard_crys_marker_names_its_card_and_is_hidden_once_the_cry_re
     state.players.p1.graveyard.push(card.clone());
 
     let events = trigger_cry_for_p1(&mut state, &card);
-    // Out of the graveyard "this" finds nothing (R467), yet the marker is the card's, not `""`.
+    // From the graveyard "this" finds nothing (R467), yet the marker is the card's, not `""`.
     assert_eq!(
         markers(&events),
         vec![(card.id.clone(), recaller().id, P1, HookKind::Cry)]
@@ -1124,8 +1117,7 @@ fn r3182000_a_graveyard_crys_marker_names_its_card_and_is_hidden_once_the_cry_re
     let back = find_instance(&state, &card.id).expect("the card is still in the game");
     assert_eq!(back.zone.z(), ZoneName::Hand);
 
-    // Its owner reads it; the other seat reads that a hook began, never whose (R97), as the card's
-    // `addedToHand` hides it.
+    // Its owner reads it; the other seat that a hook began, not whose (R97): `addedToHand` hides it.
     assert_eq!(
         view_markers(&state, P1),
         vec![
@@ -1150,14 +1142,14 @@ fn r3182000_an_activate_whose_cost_took_its_card_out_of_the_game_still_names_tha
         &state,
         json!({ "type": "activate", "instanceId": token.id, "ability": "spend", "playerId": "p1" }),
     );
-    // The token ceased to exist as its cost tributed it (R11): the ability resolves with no card.
+    // Its cost tributed the token away (R11).
     assert!(find_instance(&used.state, &token.id).is_none());
     assert_eq!(used.state.players.p2.hero.health, HERO_HEALTH - 1);
     assert_eq!(
         markers(&used.events),
         vec![(token.id.clone(), spent().id, P1, HookKind::Activate)]
     );
-    // Its every event was public, so both seats read it, as they read its `destroyed`.
+    // All public: both seats read it, as its `destroyed`.
     for viewer in [P1, P2] {
         assert_eq!(
             view_markers(&used.state, viewer),

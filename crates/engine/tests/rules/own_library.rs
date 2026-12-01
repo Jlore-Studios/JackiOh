@@ -1,8 +1,7 @@
-//! SPEC §10.8, R310–R312: a player's own library as `viewFor` gives it to them — which cards are
-//! left, never in what order, and only what they were shown going in.
+//! SPEC §10.8, R310–R312: a player's own library as `viewFor` gives it: the cards left, never their order,
+//! known only as shown going in.
 //!
-//! The engine owns the rule, so these tests drive it with the fixture catalog and the effect verbs
-//! the real cards use; the cards that bring it about (#33, #42, #83, #87, #90) prove it again in
+//! Driven with fixtures and the real cards' verbs; the cards (#33, #42, #83, #87, #90) prove it again in
 //! `crates/cards`.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -13,7 +12,7 @@ use jackioh_engine::effects::{radiant_chance, set_radiant, shuffle_into, swap_li
 use crate::rules::fixtures::catalog::{spell_def, unit_def, vanilla_deck};
 use crate::rules::fixtures::harness::{ids_of, new_game, run_effect, set_library};
 
-// Three cards that sort by cost, then name, then id, whatever order they lie in (R310).
+// Three cards sorting by cost, name, then id, in any order (R310).
 fn cheap() -> CardDef {
     unit_def(
         801,
@@ -26,11 +25,11 @@ fn alpha() -> CardDef {
 fn beta() -> CardDef {
     unit_def(803, json!({ "id": "lib-beta", "name": "Beta", "cost": 2 }))
 }
-/// Same name and cost as `beta`: the id breaks the tie.
+/// `beta`'s name and cost: the id breaks the tie.
 fn beta_twin() -> CardDef {
     unit_def(804, json!({ "id": "lib-beta-2", "name": "Beta", "cost": 2 }))
 }
-/// An X card sorts at 0 and an embiggen card at its base price (R65).
+/// An X card sorts at 0, an embiggen card at its base price (R65).
 fn x_spell() -> CardDef {
     spell_def(805, json!({ "id": "lib-x", "name": "X Marks", "cost": "X" }))
 }
@@ -40,7 +39,7 @@ fn big_spell() -> CardDef {
         json!({ "id": "lib-embiggen", "name": "Embiggen", "cost": { "base": 3, "embiggen": 5 } }),
     )
 }
-/// What the opponent's Super-Virus Injection names (#90): a card shuffled in by a play both saw.
+/// Super-Virus Injection's card (#90): shuffled in by a play both saw.
 fn virus() -> CardDef {
     spell_def(
         807,
@@ -100,8 +99,7 @@ fn entry(def_id: &str, radiant: bool, count: i32) -> LibraryEntryView {
     }
 }
 
-/// An entry of cards an effect minted into the library: Created (R943), unlike the dealt cards
-/// `set_library` lays down.
+/// Cards an effect minted into the library: Created (R943), unlike `set_library`'s dealt cards.
 fn created_entry(def_id: &str, radiant: bool, count: i32) -> LibraryEntryView {
     LibraryEntryView {
         created: Some(true),
@@ -139,8 +137,8 @@ mod r310_the_viewer_s_own_library_without_its_order {
             view.you.own_library,
             Some(LibraryView {
                 cards: vec![
-                    // Printed cost first (R65: X is 0, embiggen its base price), then name, then id: the X
-                    // card costs 0 like "Zed the Cheap" and goes first by name.
+                    // Printed cost (R65: X is 0, embiggen its base), name, then id: the X card costs 0 like
+                    // "Zed the Cheap" and wins on name.
                     entry(&x_spell().id, false, 1),
                     entry(&cheap().id, false, 1),
                     entry(&alpha().id, false, 1),
@@ -153,7 +151,7 @@ mod r310_the_viewer_s_own_library_without_its_order {
         );
         assert_eq!(total(&list_of(&state, P1)), view.you.library_count);
 
-        // The opponent's library is a count and nothing else (§9.1, §10.8).
+        // The opponent's library is a count only (§9.1, §10.8).
         assert!(view.opponent.own_library.is_none());
         let opponent = serde_json::to_value(&view.opponent).expect("serializes");
         assert!(
@@ -184,7 +182,7 @@ mod r310_the_viewer_s_own_library_without_its_order {
         ];
         let mut a = game("own-library-order");
         set_library(&mut a, P1, &deck);
-        // One card of each pair Radiant, so the face is part of the key and not only the id.
+        // One of each pair Radiant, so the face is part of the key.
         {
             let first_beta = a
                 .players
@@ -200,7 +198,7 @@ mod r310_the_viewer_s_own_library_without_its_order {
             });
         }
 
-        // The same cards, the same instances, in every other order the test tries.
+        // The same instances, in every other order tried.
         fn reversed(cards: &[CardInstance]) -> Vec<CardInstance> {
             let mut reversed = cards.to_vec();
             reversed.reverse();
@@ -243,12 +241,12 @@ mod r310_the_viewer_s_own_library_without_its_order {
             .map(|entry| entry.radiant)
             .collect();
         assert_eq!(betas, vec![false, true]);
-        // No instance id of the viewer's own library reaches the viewer (§9.1): a list, not the pile.
+        // No instance id of the own library reaches the viewer (§9.1).
         let serialized = to_json(&view);
         for id in ids_of(&a.players.p1.library) {
             assert!(!serialized.contains(&format!("\"{id}\"")));
         }
-        // An entry is three fields and no more: nothing a position, a live cost or a roll could ride on.
+        // Three fields: nothing a position, live cost or roll could ride on.
         for entry in &cards {
             let json = serde_json::to_value(entry).expect("serializes");
             let mut keys: Vec<String> = json.as_object().expect("an object").keys().cloned().collect();
@@ -265,7 +263,7 @@ mod r311_what_the_owner_was_shown_going_in {
     fn r311_knows_the_starting_deck_and_a_mulligan_s_returns_through_setup() {
         let decks: (Vec<String>, Vec<String>) = (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21));
         let mut state = begin_game(&new_game("own-library-setup", Some(decks.clone()))).state;
-        // Before either mulligan: the deck minus the opening hand, every card known.
+        // Before either mulligan: the deck less the opening hand, all known.
         for viewer in [P1, P2] {
             let list = list_of(&state, viewer);
             let hand: Vec<String> = state.players[viewer]
@@ -282,7 +280,7 @@ mod r311_what_the_owner_was_shown_going_in {
             assert_eq!(listed, expected);
         }
 
-        // Both seats send their whole opening hand back: the returns are known too.
+        // Both seats return their whole hand: the returns are known too.
         for player in [P1, P2] {
             let prompt = mulligan_prompt_for(&state, player);
             assert!(prompt.is_some());
@@ -321,7 +319,7 @@ mod r311_what_the_owner_was_shown_going_in {
     fn r311_lists_a_card_the_opponent_shuffled_in_by_an_open_play_with_the_face_it_went_in_with() {
         let mut state = game("own-library-shuffle");
         set_library(&mut state, P1, &[alpha().id, beta().id]);
-        // p2 resolves #90's effect: a Radiant virus into p1's library (the Radiant face of the Injection).
+        // p2 resolves #90: a Radiant virus into p1's library.
         let events = run_effect(
             &mut state,
             shuffle_into(json_as(
@@ -348,7 +346,7 @@ mod r311_what_the_owner_was_shown_going_in {
                 unknown: 0,
             }
         );
-        // The shuffle's own event still names nothing, to either seat, and keeps the slot hidden (R97).
+        // The shuffle's event names nothing and keeps the slot hidden (R97).
         for viewer in [P1, P2] {
             let events = view_for(&state, viewer).events;
             let shuffled: Vec<&GameEvent> = events
@@ -361,7 +359,7 @@ mod r311_what_the_owner_was_shown_going_in {
                     .all(|event| matches!(event, GameEvent::ShuffledIn { def_id, .. } if def_id == "hidden"))
             );
         }
-        // And p2, who played it, still reads p1's library as a count.
+        // p2, who played it, still reads p1's library as a count.
         assert!(view_for(&state, P2).opponent.own_library.is_none());
     }
 
@@ -376,7 +374,7 @@ mod r311_what_the_owner_was_shown_going_in {
         };
         let before = list_of(&state, P1);
 
-        // #28's pick and #42's roll, as the verbs the cards use.
+        // #28's pick and #42's roll, as the cards' verbs.
         run_effect(
             &mut state,
             set_radiant(json_as(json!({ "instanceId": first.id }))),
@@ -389,7 +387,7 @@ mod r311_what_the_owner_was_shown_going_in {
         );
         assert!(state.players.p1.library.iter().all(|card| card.radiant));
 
-        // The list is what p1 was shown, so it has not moved.
+        // The list is what p1 was shown, so unchanged.
         assert_eq!(list_of(&state, P1), before);
         assert!(before.cards.iter().all(|entry| !entry.radiant));
     }
@@ -419,7 +417,7 @@ mod r312_cards_the_owner_was_never_shown {
                 unknown: 3
             }
         );
-        // p1 learns nothing of what p2 held, and p2 nothing of p1's old library.
+        // p1 learns nothing of p2's cards, nor p2 of p1's old library.
         let mine = to_json(&view_for(&state, P1));
         assert!(!mine.contains(&format!("\"{}\"", legendary().id)));
         assert!(!mine.contains(&format!("\"{}\"", virus().id)));
@@ -428,7 +426,7 @@ mod r312_cards_the_owner_was_never_shown {
             assert!(!theirs.contains(&format!("\"{id}\"")));
         }
 
-        // A card that goes in openly afterwards is known again; the swapped ones stay unknown.
+        // A card put in openly afterwards is known; the swapped ones stay unknown.
         run_effect(
             &mut state,
             shuffle_into(json_as(json!({ "defId": alpha().id, "count": 1 }))),
@@ -441,7 +439,7 @@ mod r312_cards_the_owner_was_never_shown {
                 unknown: 2
             }
         );
-        // Swapped back, a library is not known again: what its first owner was shown went with it.
+        // Swapped back, it is not known again: what was shown went with it.
         run_effect(&mut state, swap_library(), P1);
         assert_eq!(
             list_of(&state, P1),
@@ -504,13 +502,12 @@ mod r312_cards_the_owner_was_never_shown {
     }
 }
 
-/// R1106 (MD-D10, Meditative #54 Money Machine): a card shuffled in `unseen` is no card its owner
-/// was shown going in, so the list counts it as unknown (R312), and the shuffle names it to nobody.
+/// R1106 (MD-D10, Meditative #54 Money Machine): a card shuffled in `unseen` counts as unknown (R312), and
+/// the shuffle names it to nobody.
 mod r1106_a_card_shuffled_in_unseen_is_unknown_to_its_owner {
     use super::*;
 
-    /// The list's named entries as `(def id, radiant, count)` and its unknown count: what the owner
-    /// is told of each card, whatever else marks the entry.
+    /// The named entries as `(def id, radiant, count)` and the unknown count: what the owner is told.
     fn told(list: &LibraryView) -> (Vec<(String, bool, i32)>, i32) {
         let named = list
             .cards
@@ -542,7 +539,7 @@ mod r1106_a_card_shuffled_in_unseen_is_unknown_to_its_owner {
             told(&list_of(&state, P1)),
             (vec![(alpha().id, false, 1), (beta().id, false, 1)], 1)
         );
-        // It is in the library all the same, on the face it was given, and no seat reads it.
+        // It is in the library on its given face, and no seat reads it.
         assert!(
             state
                 .players
@@ -555,7 +552,7 @@ mod r1106_a_card_shuffled_in_unseen_is_unknown_to_its_owner {
             assert!(!to_json(&view_for(&state, viewer)).contains(&format!("\"{}\"", virus().id)));
         }
 
-        // An open shuffle-in beside it is listed as ever (R311).
+        // An open shuffle-in beside it is listed (R311).
         run_effect(
             &mut state,
             shuffle_into(json_as(json!({ "defId": virus().id, "count": 1 }))),

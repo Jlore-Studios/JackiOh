@@ -2,8 +2,7 @@
 import type { Selection } from "./Selection";
 
 /**
- * R1180005 (Meditative+ #17 Dogpile): the card in a player's hand or deck that answers a resolved
- * Spell of theirs that targeted an enemy (`by`), and the enemy it is cast at (`at`), as §10.5 step 7
- * named them (`targeted.rs`). Engine bookkeeping on `cardResolved`: a view never forwards it.
+ * R1180005 (Meditative+ #17): the hand or deck card (`by`) answering its player's resolved enemy-targeting
+ * Spell, and that enemy (`at`) (§10.5 step 7); on `cardResolved`, never forwarded.
  */
 export type SpellAnswer = { by: string, at: Selection, };

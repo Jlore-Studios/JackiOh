@@ -1,7 +1,6 @@
-// R2521000 (issue #2521): a dead Starship Piece fuses its base version into its owner's Dormant
-// Starship (`starship::piece_copy`): a fresh card of the piece it was printed as (for a fusion, its
-// last ingredient, a fused one walked the same way), on its Radiant face if it was Radiant, without its
-// tuning. The Starship's memory and `starshipFused` name it. Proved on `fixtures/starship.rs`.
+// R2521000 (issue #2521): a dead Starship Piece fuses its base version into its owner's Dormant Starship
+// (`starship::piece_copy`): a fresh card of its printed piece (a fusion's last ingredient, walked likewise),
+// Radiant if it was, untuned. The memory and `starshipFused` name it. On `fixtures/starship.rs`.
 
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
@@ -9,8 +8,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::starship::*;
 
-/// p1's turn, its main phase, with the given hand and field; both libraries hold plain cards to draw,
-/// so no turn ends by itself (§2.5).
+/// p1's main phase, the given hand and field; plain draws, so no turn auto-ends (§2.5).
 fn board(p1_hand: Value, p1_field: Value) -> Scenario {
     register_starship_fixtures();
     let library = json!([plain.id, plain.id, plain.id, plain.id, plain.id, plain.id]);
@@ -96,10 +94,10 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         bolt_at(&mut s, &host);
         assert_eq!(s.card(&host).zone.z(), ZoneName::Graveyard);
         let ship = ship_of(&s);
-        // The memory and the event name the booster, not the fusion.
+        // Memory and event name the booster, not the fusion.
         assert_eq!(starship_pieces_of(&ship), vec![record(&booster.id, false)]);
         assert_eq!(fused_def_of(&s, &host), booster.id);
-        // The Starship gains the booster's 2/3 alone: none of the clamp's stats, nor its Equip.
+        // The Starship gains the booster's 2/3 alone: no clamp stats or Equip.
         s.expect_stats(ship.id.as_str(), json!({ "attack": 2, "health": 3 }));
         assert!(!keywords_of(&s, &ship.id).contains(&KeywordKind::Equip));
         assert!(!ingredients_of(&s, &ship.def_id).contains(&clamp.id));
@@ -114,7 +112,7 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         );
         let host = id_at(&s, 1);
         equip_onto_lane_1(&mut s, plate.id.as_str());
-        // Both print Starship Piece; the booster, kept, is walked first.
+        // Both print Starship Piece; the kept booster is walked first.
         let fused = s.card(&host).def_id.clone();
         assert_eq!(
             ingredients_of(&s, &fused),
@@ -139,7 +137,7 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         equip_onto_lane_1(&mut s, clamp.id.as_str());
         let second = s.card(&host).def_id.clone();
         assert_ne!(first, second);
-        // The second fusion's last ingredient is the first fusion, whose last is the booster.
+        // The second fusion's last ingredient is the first, whose last is the booster.
         assert_eq!(ingredients_of(&s, &second), vec![clamp.id.clone(), first.clone()]);
         s.expect_stats(host.as_str(), json!({ "attack": 4, "health": 5 }));
         bolt_at(&mut s, &host);
@@ -158,7 +156,7 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         assert_eq!(id_at(&s, 1), host, "the lender is the kept card");
         assert!(keywords_of(&s, &host).contains(&KeywordKind::StarshipPiece));
         bolt_at(&mut s, &host);
-        // The kept card is the fusion's last ingredient, so the lender fuses, never the plate on it.
+        // The kept lender is the last ingredient: it fuses, never its plate.
         let ship = ship_of(&s);
         assert_eq!(starship_pieces_of(&ship), vec![record(&lender.id, false)]);
         assert_eq!(fused_def_of(&s, &host), lender.id);
@@ -173,7 +171,7 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         equip_onto_lane_1(&mut s, clamp.id.as_str());
         assert!(keywords_of(&s, &host).contains(&KeywordKind::StarshipPiece));
         bolt_at(&mut s, &host);
-        // Neither the lender nor the clamp prints it: the base is still the kept card, the lender.
+        // Neither prints it: the base is still the kept lender.
         let ship = ship_of(&s);
         assert_eq!(starship_pieces_of(&ship), vec![record(&lender.id, false)]);
         assert_eq!(fused_def_of(&s, &host), lender.id);
@@ -191,7 +189,7 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         let ship = ship_of(&s);
         assert_eq!(starship_pieces_of(&ship), vec![record(&booster.id, true)]);
         assert_eq!(fused_def_of(&s, &piece), booster.id);
-        // The booster's Radiant 4/6, undamaged: the copy is fresh.
+        // The booster's Radiant 4/6, undamaged: a fresh copy.
         s.expect_stats(ship.id.as_str(), json!({ "attack": 4, "health": 6 }));
     }
 
@@ -208,7 +206,7 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         bolt_at(&mut s, &piece);
         let ship = ship_of(&s);
         assert_eq!(starship_pieces_of(&ship), vec![record(&booster.id, false)]);
-        // The Upgrade was the dead card's: the Starship holds the booster's printed 2/3 and no tuning.
+        // The Upgrade was the dead card's: the Starship holds the printed 2/3, untuned.
         s.expect_stats(ship.id.as_str(), json!({ "attack": 2, "health": 3 }));
         assert_eq!(s.card(&ship.id).tuning, None);
     }

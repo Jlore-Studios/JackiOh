@@ -1,6 +1,5 @@
-//! Destroy and Sacrifice (SPEC §6.3, §4.5, R11, R12, R46, R78, R2618000, BUILD M3-T1).
-//! The fixture defs and scripts these tests need are registered here, on top of the shared fixture
-//! catalog, so no shared fixture has to grow for them (CLAUDE.md, BUILD §0).
+//! Destroy and Sacrifice (SPEC §6.3, §4.5, R11, R12, R46, R78, R2618000, BUILD M3-T1). Fixture defs
+//! register here over the shared catalog (CLAUDE.md, BUILD §0).
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::effects::destroy::{destroy, sacrifice};
@@ -36,12 +35,12 @@ fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
     json_as(def)
 }
 
-/// A 2/2 whose Death trigger pings the enemy hero, so "counts as a death" is observable.
+/// A 2/2 whose Death pings the enemy hero, so "counts as a death" shows.
 fn dier() -> CardDef {
     unit_def_of("dier", 751, json!({}))
 }
 
-/// Indestructible with a Death trigger: Sacrifice bypasses the ward, so the ping still lands.
+/// Indestructible with a Death: Sacrifice bypasses the ward, so the ping lands.
 fn warded_dier() -> CardDef {
     unit_def_of(
         "warded-dier",
@@ -53,12 +52,12 @@ fn warded_dier() -> CardDef {
     )
 }
 
-/// #22-style: its Death hook reads what it remembered while on the field (R78).
+/// #22-style: its Death reads what it remembered on the field (R78).
 fn rememberer() -> CardDef {
     unit_def_of("rememberer", 753, json!({}))
 }
 
-/// §4.5 step 1: a backrow card is collected only when an effect marked it destroyed.
+/// §4.5 step 1: a backrow card is collected only once marked destroyed.
 fn field_spell() -> CardDef {
     unit_def_of(
         "field-spell",
@@ -140,8 +139,8 @@ struct RunOptions {
     self_: Option<CardInstance>,
 }
 
-/// `effect` run on the bench's sink, so one test can run an effect and then the state check
-/// (`check`) on the same events. The state is lent to each call, so the test reads it in between.
+/// `effect` run on the bench's sink, so an effect and then `check` share events; the state is lent to
+/// each call, readable in between.
 fn apply(
     runner: &mut Bench,
     state: &mut GameState,
@@ -248,7 +247,7 @@ mod destroy_m3_t1 {
         );
     }
 
-    /// R59: both marked cards die in the same state check.
+    /// R59.
     #[test]
     fn r59_two_cards_marked_by_one_effect_die_in_the_same_state_check() {
         let mut state = default_game();
@@ -364,7 +363,7 @@ mod destroy_m3_t1 {
         );
         check(&mut run, &mut state);
 
-        // It died on p1's side, so it lands in p1's graveyard as p1's own card, and both events say so.
+        // It died on p1's side: p1's graveyard, as p1's own, both events saying so.
         assert_eq!(
             ids(&state.players[PlayerId::P1].graveyard),
             vec![theirs.id.clone()]
@@ -589,7 +588,7 @@ mod sacrifice_m3_t1 {
         );
 
         assert_eq!(state.players[PlayerId::P2].hero.health, HERO_HEALTH - 7);
-        // R78: the instance itself is wiped on the way out, so the hook read a snapshot.
+        // R78: the instance is wiped on the way out; the hook read a snapshot.
         assert_eq!(live(&state, &victim.id).memory, IndexMap::<String, Value>::new());
     }
 
@@ -730,7 +729,7 @@ mod sacrifice_m3_t1 {
     }
 }
 
-// R2618000: where a card its owner does not hold lands, past a death.
+// R2618000: where a card its owner does not hold lands after death.
 
 mod r2618000_landings {
     use super::*;
@@ -745,7 +744,7 @@ mod r2618000_landings {
             PlayerId::P2,
             Zone::Resolving { player: PlayerId::P1 },
         );
-        // p1 casts it, as a cast of a card that exists makes its caster its controller (R453).
+        // p1 casts it: a cast of an existing card makes its caster controller (R453).
         card.controller = PlayerId::P1;
         state.players[PlayerId::P1].resolving.push(card.clone());
 

@@ -1,13 +1,8 @@
-//! Classic+ #62 KY's Papaya's curve targeting (SPEC §8.7 row 62, R422; docs/classic-sets.md B5 E32).
-//!
-//! The grid is the board's 20 cells from the caster's seat: x the lane less one (§3.1), y 0 to 3 from
-//! the caster's backrow out. The curve is the Lagrange polynomial through 1 to `PAPAYA_MAX_CELLS` cells
-//! in different lanes, in exact rationals so "y = p(x) exactly" is an integer test (R422).
-//!
-//! Cells are Discovered one `mode` prompt at a time (R831003) from random cells of the unused lanes, so
-//! `legal_actions`, the fuzz suite and the AI reach every answer while the player's control stays
-//! limited; options are cells, never cards (R177). The curve's pile tops are destroyed (R1704000),
-//! face-down cards too, a dormant card beneath resuming (§3.2, R13); the Radiant face only the enemy's.
+//! Classic+ #62 KY's Papaya (SPEC §8.7 row 62, R422; docs/classic-sets.md B5 E32): a Lagrange curve in exact
+//! rationals (R422) through 1 to `PAPAYA_MAX_CELLS` cells of different lanes (§3.1), each a `mode` Discover
+//! (R831003) of random unused-lane cells, keeping every answer reachable yet control limited; options are
+//! cells, not cards (R177). Pile tops on it are destroyed (R1704000), a dormant card beneath resuming (§3.2,
+//! R13); Radiant, only the enemy's.
 
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
@@ -23,7 +18,7 @@ use crate::state::GameState;
 use crate::wire::{GameEvent, PlayerId, Row, ZoneRef, opponent_of};
 use crate::zones::{ZoneSlot, zone_contents};
 
-/// R422: a cell of the grid from the caster's seat.
+/// R422: a grid cell from the caster's seat.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub struct PapayaPoint {
@@ -31,7 +26,7 @@ pub struct PapayaPoint {
     pub y: i32,
 }
 
-/// R422: the lanes the curve is read at (§3.1: both rows have as many).
+/// R422: lanes read (§3.1).
 pub const PAPAYA_LANES: i32 = UNIT_ZONES;
 
 struct GridRow {
@@ -39,8 +34,7 @@ struct GridRow {
     row: Row,
 }
 
-/// R422: each row number, from the caster's hero outward. (Immutable data: SURFACE §3 bans only
-/// mutable statics.)
+/// R422: rows outward (immutable; SURFACE §3).
 static GRID_ROWS: [GridRow; 4] = [
     GridRow {
         enemy: false,
@@ -69,7 +63,7 @@ fn grid_row(y: i32) -> Option<&'static GridRow> {
     usize::try_from(y).ok().and_then(|at| GRID_ROWS.get(at))
 }
 
-/// R422: the zone a cell is, from `caster`'s seat. Panics on a point off the grid.
+/// R422: a cell's zone for `caster`; panics off the grid.
 pub fn zone_of_point(caster: PlayerId, point: &PapayaPoint) -> ZoneSlot {
     let grid = match grid_row(point.y) {
         Some(grid) if is_cell(point) => grid,
@@ -82,7 +76,7 @@ pub fn zone_of_point(caster: PlayerId, point: &PapayaPoint) -> ZoneSlot {
     }
 }
 
-/// R422: the cell a zone is, from `caster`'s seat.
+/// R422: a zone's cell for `caster`.
 pub fn point_of_zone(caster: PlayerId, zone: &ZoneRef) -> PapayaPoint {
     let enemy = zone.player != caster;
     let y = GRID_ROWS
@@ -92,7 +86,7 @@ pub fn point_of_zone(caster: PlayerId, zone: &ZoneRef) -> PapayaPoint {
     PapayaPoint { x: zone.lane - 1, y }
 }
 
-/// A reduced fraction: integer numerator over a positive integer denominator.
+/// A reduced fraction (denominator positive).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Rational {
     pub num: i64,
@@ -114,7 +108,7 @@ fn rational(num: i64, den: i64) -> Rational {
     }
 }
 
-/// R422: the curve through the cells, read at x exactly; panics on cells that make no curve.
+/// R422: the curve at x; panics on no curve.
 pub fn curve_at(points: &[PapayaPoint], x: i32) -> Rational {
     let lanes: IndexSet<i32> = points.iter().map(|point| point.x).collect();
     if points.is_empty()
@@ -144,7 +138,7 @@ pub fn curve_at(points: &[PapayaPoint], x: i32) -> Rational {
     sum
 }
 
-/// R422: every cell on the curve, one per lane at most, in lane order.
+/// R422: the curve's cells, by lane.
 pub fn cells_on_curve(points: &[PapayaPoint]) -> Vec<PapayaPoint> {
     (0..PAPAYA_LANES)
         .map(|x| (x, curve_at(points, x)))
@@ -156,7 +150,7 @@ pub fn cells_on_curve(points: &[PapayaPoint]) -> Vec<PapayaPoint> {
         .collect()
 }
 
-/// R422: the ids of the tops of the piles on the curve.
+/// R422: the pile tops on the curve.
 pub fn cards_on_curve(
     state: &GameState,
     controller: PlayerId,
@@ -179,14 +173,14 @@ pub fn cards_on_curve(
         .collect()
 }
 
-/// R422: the resume step each cell prompt's answer re-enters.
+/// R422: each cell prompt's resume step.
 pub const PAPAYA_STEP: &str = "papayaCell";
-/// R113: where the cells picked so far ride the resume data.
+/// R113: the picked cells' key.
 pub const PAPAYA_POINTS_KEY: &str = "papayaPoints";
-/// R831003: the option that ends the picks (through v0.4.0f, R1704000).
+/// R831003: ends the picks (through v0.4.0f, R1704000).
 pub const PAPAYA_DONE: &str = "done";
 
-/// R1704000: the rules a Papaya's curve runs under.
+/// R1704000: a curve's rules.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PapayaRules {
     pub base_offers: i32,
@@ -194,27 +188,26 @@ pub struct PapayaRules {
     pub destroys: bool,
 }
 
-/// R1704000: four Discovers, each of `PAPAYA_BASE_OFFERS` cells on the base face, then the destroys.
+/// R1704000: four Discovers of `PAPAYA_BASE_OFFERS` on the base face, then destroys.
 pub const PAPAYA_RULES: PapayaRules = PapayaRules {
     base_offers: PAPAYA_BASE_OFFERS,
     done: false,
     destroys: true,
 };
 
-/// R831003, R767000: the curve through v0.4.0f: 1 to 4 Discovers of `PAPAYA_OFFERS` cells on both
-/// faces, then the exiles (openly, once in exile, R97; tokens ceasing to exist, R11).
+/// R831003, R767000: through v0.4.0f: 1 to 4 Discovers of `PAPAYA_OFFERS`, then exiles (R97, R11).
 pub const PAPAYA_RULES_V0_4_0F: PapayaRules = PapayaRules {
     base_offers: PAPAYA_OFFERS,
     done: true,
     destroys: false,
 };
 
-/// R831003: the option a cell is, `"x,y"`.
+/// R831003: a cell's option, `"x,y"`.
 fn cell_option(point: &PapayaPoint) -> String {
     format!("{},{}", point.x, point.y)
 }
 
-/// R831003: the cell an option names.
+/// R831003: an option's cell.
 fn option_cell(option: &str) -> Option<PapayaPoint> {
     let (x, y) = option.split_once(',')?;
     let point = PapayaPoint {
@@ -224,7 +217,7 @@ fn option_cell(option: &str) -> Option<PapayaPoint> {
     is_cell(&point).then_some(point)
 }
 
-/// R831003: a cell as the prompt names it, from the caster's seat.
+/// R831003: a cell's label for the caster.
 fn cell_label(point: &PapayaPoint) -> String {
     let side = match point.y {
         0 => "your backrow",
@@ -235,8 +228,7 @@ fn cell_label(point: &PapayaPoint) -> String {
     format!("Lane {}, {side}", point.x + 1)
 }
 
-/// R831003, R1704000: the Discover of the next cell, drawn as the prompt opens, then "done" once a cell
-/// is picked where the rules allow it.
+/// R831003, R1704000: the next cell's Discover, with "done" once allowed.
 fn ask_cell(points: Vec<PapayaPoint>, rules: PapayaRules) -> Effect {
     Effect::new("papayaCell", move |ctx| {
         let offers = if ctx.radiant {
@@ -284,19 +276,18 @@ fn ask_cell(points: Vec<PapayaPoint>, rules: PapayaRules) -> Effect {
     })
 }
 
-/// R422, R1704000: the card's on-resolve hook under `rules` — the first cell prompt.
+/// R422, R1704000: the on-resolve hook: the first cell prompt.
 pub fn papaya_begin_with(rules: PapayaRules) -> Vec<Effect> {
     vec![ask_cell(Vec::new(), rules)]
 }
 
-/// The cells a resume carried, read back defensively.
+/// The carried cells, defensively.
 fn held_points(data: Option<&Value>) -> Vec<PapayaPoint> {
     data.and_then(|value| serde_json::from_value::<Vec<PapayaPoint>>(value.clone()).ok())
         .unwrap_or_default()
 }
 
-/// R422, R831003, R1704000: an answer under `rules`: the next Discover while cells are being added, else
-/// the curve.
+/// R422, R831003, R1704000: the next Discover, else the curve.
 pub fn papaya_answered_with(rules: PapayaRules, ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let held = held_points(ctx.data.get(PAPAYA_POINTS_KEY));
     let used: Vec<i32> = held.iter().map(|point| point.x).collect();

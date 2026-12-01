@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { PLAY_TIERS_ASCENDING, type PlayType } from "../game/damageFeel.ts";
 import { CHAOS_REVEAL_MAX, EFFECT_PITCH_JITTER, IMPACT_AMOUNT_CAP } from "./constants.ts";
 import { SFX, SFX_ELEMENTS, SFX_IDS, SFX_TIMBRES, noiseBuffer, renderSfx, type SfxRecipe, type SfxSpec } from "./sfx.ts";
+import { PACK_CHARGE_GRAIN_MS } from "../packs/packs.ts";
 import { FakeAudio, FakeNode, type FakeParam, type ParamEvent } from "./test/fakeAudio.ts";
 import type { SfxId, SfxParams } from "./types.ts";
 import { CARD_AUDIO } from "./soundTables.ts";
@@ -64,6 +65,10 @@ const UNION_ORDER: SfxId[] = [
   "vaultHiss", "safeChirp", "stoneChime", "magiChord", "lectureRumble", "pressStamp", "corvetteRoar", "popGasp",
   "geigerHum", "wireRatchet", "beamWhine", "rattleSteam", "breechBoom", "flakWind", "crunchJackpot", "choirHulls",
   "hornEcho", "jetSnap", "whiteRing", "hullDrills", "klaxonSputter", "moltenSnarl", "shutterPurr", "venomDrip",
+  // R5569000: a sealed Legendary or Mythic back's hum.
+  "packHum",
+  // R5573000: a held pack card's charge grain.
+  "packCharge",
   // #5190: the spell verbs' recipes.
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ];
@@ -287,6 +292,10 @@ const DURATION_MS: Record<SfxId, number> = {
   moltenSnarl: 1500,
   shutterPurr: 1400,
   venomDrip: 1400,
+  // R5569000.
+  packHum: 700,
+  // R5573000: packs.ts's PACK_CHARGE_GRAIN_MS, held equal below.
+  packCharge: 150,
   elementWindUp: 600,
   elementBolt: 700,
   elementTail: 900,
@@ -451,6 +460,43 @@ describe("B14 the SFX table", () => {
       expect(spec.gain, id).toBeGreaterThan(0);
       expect(spec.gain, id).toBeLessThanOrEqual(1);
     }
+  });
+
+  it("R5569000 packHum is one bounded low rising swell", () => {
+    const run = runRecipe("packHum {}", SFX.packHum.recipe, SFX.packHum.durationMs, {});
+    expect(run.threw).toBeNull();
+    expect(run.returned).toBe(0.7);
+    expect(run.audio.violations).toEqual([]);
+    const hum = run.made.find((node) => node.kind === "oscillator" && node.type === "sawtooth");
+    expect(hum).toBeDefined();
+    const glides = hum
+      ?.param("frequency")
+      .events.filter((event) => event.method === "exponentialRampToValueAtTime" && event.value === 260);
+    expect(glides).toHaveLength(1);
+  });
+
+  it("R5573000 packCharge is a short bounded riser reading variation as pitch", () => {
+    expect(SFX.packCharge.durationMs).toBe(PACK_CHARGE_GRAIN_MS);
+    const startFreqOf = (run: Run): number | undefined =>
+      run.made
+        .find((node) => node.kind === "oscillator" && node.type === "sawtooth")
+        ?.param("frequency")
+        .events.find((event) => event.method === "setValueAtTime")?.value;
+    const endFreqOf = (run: Run): number | undefined =>
+      run.made
+        .find((node) => node.kind === "oscillator" && node.type === "sawtooth")
+        ?.param("frequency")
+        .events.find((event) => event.method === "exponentialRampToValueAtTime")?.value;
+    const low = runRecipe("packCharge 0", SFX.packCharge.recipe, SFX.packCharge.durationMs, { variation: 0 });
+    const high = runRecipe("packCharge 1", SFX.packCharge.recipe, SFX.packCharge.durationMs, { variation: 1 });
+    for (const run of [low, high]) {
+      expect(run.threw).toBeNull();
+      expect(run.returned).toBe(0.15);
+      expect(run.audio.violations).toEqual([]);
+      expect(endFreqOf(run) ?? 0).toBeGreaterThan(startFreqOf(run) ?? 0);
+    }
+    expect(startFreqOf(high) ?? 0).toBeGreaterThan(startFreqOf(low) ?? 0);
+    expect(endFreqOf(high) ?? 0).toBeGreaterThan(endFreqOf(low) ?? 0);
   });
 
   it("gives Big and GIGA impacts different escalating low-end recipes", () => {

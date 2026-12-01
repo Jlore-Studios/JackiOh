@@ -1,5 +1,5 @@
-//! `shuffleInto` at the bottom of the library (ME-DECK-BOTTOM): a fresh card put last with no
-//! rng draw, refused by a full library (R80). Meditative #49 YileGPT (R80, R310) is its user.
+//! `shuffleInto` to the library's bottom (ME-DECK-BOTTOM): a fresh card last, no rng draw, refused by a full
+//! library (R80); Meditative #49 YileGPT's (R80, R310).
 
 use jackioh_engine::config::LIBRARY_CAP;
 use jackioh_engine::effects::shuffle_into;
@@ -45,7 +45,7 @@ mod r80_the_named_end_of_the_library {
         let last = sink.state.players.p1.library.last().expect("a last card");
         assert_eq!(last.def_id, grunt.id);
         assert_eq!(sink.rng.cursor(), cursor);
-        // Its owner's own list shows it (R310).
+        // Its owner's list shows it (R310).
         assert_eq!(
             last.known_as.as_ref().map(|known| known.def_id.as_str()),
             Some(grunt.id.as_str())
@@ -68,7 +68,7 @@ mod r80_the_named_end_of_the_library {
             })))],
             &mut make_context(&mut sink, None, by(P1)),
         );
-        // Nothing created, nothing moved: still at the cap, and the refusal is reported.
+        // At the cap: nothing made or moved, the refusal reported.
         assert_eq!(sink.state.players.p1.library.len(), LIBRARY_CAP as usize);
         assert!(
             sink.events
@@ -78,7 +78,7 @@ mod r80_the_named_end_of_the_library {
     }
 }
 
-// R4577002: `shuffleInto`'s `buff` and `costMod` ride on each fresh card, and only on it.
+// R4577002: `shuffleInto`'s `buff` and `costMod` ride each fresh card alone.
 mod r4577002_the_riders_of_a_fresh_card {
     use super::*;
 

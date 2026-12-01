@@ -1,5 +1,5 @@
-//! Plague Counters, extended (docs/classic-sets.md B5 E19, R471, R689): "Place N Plague Counters" is N
-//! placements all on the one permanent a single prompt names; "Place N on X" is one placement.
+//! Plague Counters (B5 E19, R471, R689): "Place N" is N placements on one permanent a single prompt names;
+//! "Place N on X" is one.
 
 use std::collections::BTreeSet;
 
@@ -50,7 +50,7 @@ fn run(sink: &mut EngineSink, effect: Effect, self_: Option<&CardInstance>, targ
     (effect.apply)(&mut ctx);
 }
 
-/// The Plague Counter changes in `events`: `{ id, value, placed? }`.
+/// Plague Counter changes in `events`: `{ id, value, placed? }`.
 fn placements(events: &[GameEvent]) -> Vec<Value> {
     events
         .iter()
@@ -142,7 +142,7 @@ fn thaw(state: &GameState) -> GameState {
     serde_json::from_value(serde_json::to_value(state).expect("a state serializes")).expect("a state parses")
 }
 
-/// A sink over `state`, the rng at the state's cursor; the cursor is never written back.
+/// A sink over `state`, rng from its cursor, never written back.
 macro_rules! sink_for {
     ($sink:ident, $state:expr) => {
         let mut rng = Rng::new(&$state.seed, $state.rng_cursor);
@@ -171,7 +171,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         let first = run.state.pending.clone();
         assert_eq!(first.as_ref().map(|p| p.player_id), Some(PlayerId::P1));
         assert_eq!(first.as_ref().map(|p| p.kind), Some(PromptKind::Target));
-        // R68's order, the placer's side first: p1's unit, then p2's unit, then p2's face-down trap.
+        // R68: placer's side first: p1's unit, p2's unit, p2's face-down trap.
         assert_eq!(
             first.map(|p| p
                 .options
@@ -180,11 +180,11 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
                 .collect::<Vec<_>>()),
             Some(vec![pick(&mine), pick(&theirs), pick(&trap)])
         );
-        // The rest of the Cry waits for the placements (R113).
+        // The Cry's rest waits (R113).
         assert_eq!(hero_health(&run.state, PlayerId::P2), enemy_before);
 
         run = answer(&run, pick(&trap), None);
-        // `reduce` works on a copy, so the card is read back out of the state the answer returned.
+        // `reduce` works on a copy: read the card from the answer's state.
         let trap_now = run.state.players.p2.backrow[2].clone().expect("the trap");
         assert_eq!(plague_on(&trap_now), 2);
         assert!(run.state.pending.is_none());
@@ -212,7 +212,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         let mut run = frozen(&start);
         run = advance(&run, play(&book));
 
-        // Paused on the one prompt, the Spell's damage parked behind it (R113).
+        // One prompt, the Spell's damage parked behind it (R113).
         let paused = run.state.clone();
         let round = thaw(&paused);
         assert_eq!(round, paused);
@@ -309,7 +309,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
                 "key": format!("instance:{}", trap.id),
                 "label": HIDDEN_OPTION_LABEL,
                 "instanceId": trap.id,
-                // R821000: its zone is public, so the option names it too.
+                // R821000: its zone is public, so the option names it.
                 "player": "p2",
                 "row": "backrow",
                 "lane": 3,
@@ -318,8 +318,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         assert!(!mine.to_string().contains(&quiet_trap.id));
 
         run = answer(&run, pick(&trap), None);
-        // The event names the trap to its controller and hides it from the placer (R97); the count on the
-        // card's back is public to both (R471).
+        // Only the trap's controller sees its name (R97); its count is public (R471).
         let placer_events: Vec<Value> = view_json(&run.state, PlayerId::P1)["events"]
             .as_array()
             .map(|events| {
@@ -379,7 +378,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
                 .cloned()
                 .unwrap_or(Value::Null)
         };
-        // The back's place is on the board for both players; its identity is not.
+        // Both see the back's place, not its identity.
         let hidden = option_of(&trap.id);
         assert_eq!(hidden["player"], json!("p2"));
         assert_eq!(hidden["row"], json!("backrow"));
@@ -412,7 +411,7 @@ mod e19_a_placement_prompt_held_by_the_player_who_is_not_taking_the_turn {
             ..
         } = board("plague-off-turn");
         {
-            // p2's card places on p1's turn: the prompt is p2's, and p1 cannot answer it.
+            // p2's card places on p1's turn: the prompt is p2's alone.
             sink_for!(sink, start.state);
             let mut ctx = make_context(
                 &mut sink,
@@ -515,7 +514,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
             ]
         );
 
-        // A Vanilla slime carries no text, so nothing multiplies (§6.3 Vanilla).
+        // A Vanilla slime has no text: nothing multiplies (§6.3 Vanilla).
         find_instance_mut(&mut *sink.state, &base.id)
             .expect("the slime")
             .vanilla = true;
@@ -567,8 +566,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
         run = advance(&run, play_on(&spell, &worm));
         assert_eq!(hero_health(&run.state, PlayerId::P2), before - 1);
 
-        // Two placements on it: one answer (R689); all three triggers still wait for the whole effect and
-        // the Spell (R59, R68), so the health lands where two answers put it.
+        // Two placements, one answer (R689); triggers wait for the effect and Spell (R59, R68).
         run = advance(&run, play(&book));
         run = answer(&run, pick(&worm), None);
         assert!(run.state.pending.is_none());
@@ -621,7 +619,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
         } = board("plague-off-field");
         let state = &mut start.state;
         let in_hand = hand_card(state, &body.id, PlayerId::P1);
-        // A Stack card played on p1's lane 1, so `mine` lies dormant under it.
+        // A Stack card on p1's lane 1: `mine` lies dormant under it.
         let mut top = new_instance(
             state,
             &big_body.id,
@@ -854,7 +852,7 @@ mod e19_stats_per_token_auras_and_self_layers {
 
         run = advance(&run, play(&book));
         run = answer(&run, pick(&frail), None);
-        // Both placements landed before any state check, so the 1/1 is gone only now that the effect ended.
+        // Both land before any state check: the 1/1 goes once the effect ends.
         assert!(run.state.pending.is_none());
         assert!(run.state.players.p2.units[3].is_none());
         assert_eq!(

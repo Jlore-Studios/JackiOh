@@ -1,7 +1,7 @@
 //! R17's second trap moment, step 7's `cardResolved` (SPEC §10.3, §10.5 step 7; R17, R61, R100, R119).
 //!
-//! The events are built by hand: the step-7 emission lands separately, and the trap side is tested
-//! against the declared event. Fixtures are this file's own: `tr-` defs indexed from 2300 (BUILD §0).
+//! Events are hand-built: step 7's emission lands apart, and the trap side is tested against the declared
+//! event. `tr-` fixtures from index 2300 (BUILD §0).
 
 use jackioh_engine::testkit::*;
 
@@ -33,19 +33,19 @@ fn def(name: &str, index: u32, type_: &str, extra: Value) -> CardDef {
     json_as(literal)
 }
 
-/// A Trap that answers the moment a played card has resolved (R17).
+/// Answers once a played card has resolved (R17).
 fn after_trap() -> CardDef {
     def("after", 2301, "Trap", json!({}))
 }
-/// The same moment, but only for a card still in play — R61's `permanent` flag.
+/// The same, only for a card still in play: R61's `permanent` flag.
 fn permanent_trap() -> CardDef {
     def("permanent", 2302, "Trap", json!({}))
 }
-/// A Trap on step 4's pair, for the other half of R119's arrival window.
+/// On step 4's pair: the other half of R119's arrival window.
 fn arrival_trap() -> CardDef {
     def("arrival", 2303, "Trap", json!({}))
 }
-/// The played card the hand-built events name, so they are about something real.
+/// The played card the hand-built events name.
 fn body() -> CardDef {
     def(
         "body",
@@ -99,7 +99,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
                     TriggerDef::new("tr-permanent", &[GameEventType::CardResolved], |_ctx, _event| {
                         vec![enemy_hero_damage(3)]
                     })
-                    // R61: "only for played permanents", which is exactly what the event's flag reports.
+                    // R61: "only for played permanents", exactly the event's flag.
                     .with_when(|_ctx, event| {
                         matches!(event, GameEvent::CardResolved { permanent: true, .. })
                     }),
@@ -161,8 +161,8 @@ fn game(seed: &str) -> GameState {
     ready
 }
 
-/// §10.5 step 7's event. `costPaid` repeats what step 2 charged (0 for a cast, R70), carried on the
-/// event rather than looked up (R89). Nothing here turns on the amount, so it defaults to 0.
+/// §10.5 step 7's event; `costPaid` repeats step 2's charge (0 for a cast, R70), carried, not looked up
+/// (R89). Unread here, so 0.
 fn resolved(instance: &CardInstance, permanent: bool) -> GameEvent {
     resolved_for(instance, permanent, 0)
 }
@@ -182,7 +182,7 @@ fn resolved_for(instance: &CardInstance, permanent: bool, cost_paid: i32) -> Gam
     }
 }
 
-/// The traps here are p2's, so `enemyHero` is p1's: what a trap firing is read off.
+/// The traps are p2's, so a firing shows on p1's hero.
 fn enemy_health(state: &GameState) -> i32 {
     state.players.p1.hero.health
 }
@@ -228,7 +228,7 @@ mod the_card_resolved_trap_moment_s10_5_step_7_r17_r61_r100_r119 {
         sink.events.push(resolved(&played, true));
         settle(&mut sink.sink(&mut state), SettleOptions::default());
 
-        // §10.3: the trap fired immediately, to completion, and was consumed (§5.1).
+        // §10.3: fired at once, to completion, and consumed (§5.1).
         assert_eq!(trap_fired_ids(&sink.events), vec![trap.id.clone()]);
         assert_eq!(enemy_health(&state), before - 2);
         assert!(card_at(&state, slot(PlayerId::P2, Row::Backrow, 1)).is_none());
@@ -252,8 +252,8 @@ mod the_card_resolved_trap_moment_s10_5_step_7_r17_r61_r100_r119 {
         );
         let before = enemy_health(&state);
 
-        // A card that has left play reports `permanent: false`: the trap declines and stays armed
-        // (R99: a condition that must leave the trap armed belongs in `when`).
+        // Left play: `permanent: false`, so the trap declines and stays armed (R99: such a condition belongs
+        // in `when`).
         let mut spent = Bench::new(&state);
         assert_eq!(
             fire_traps_for(&mut spent.sink(&mut state), &resolved(&played, false)).fired,
@@ -335,8 +335,7 @@ mod the_card_resolved_trap_moment_s10_5_step_7_r17_r61_r100_r119 {
         );
         let before = enemy_health(&state);
 
-        // Step 7: a trap played this turn is on the field when its own `cardResolved` is dispatched,
-        // so only R119 keeps it from answering its own arrival.
+        // Step 7: a trap played this turn is on the field at its own `cardResolved`; R119 alone stops it.
         let mut own = Bench::new(&state);
         assert!(traps_watching(&state, &resolved(&after, true)).is_empty());
         assert_eq!(
@@ -344,7 +343,7 @@ mod the_card_resolved_trap_moment_s10_5_step_7_r17_r61_r100_r119 {
             Vec::<String>::new()
         );
 
-        // Step 4's half: a trap does not answer the `cardPlayed` that named it.
+        // Step 4's half: no answer to the `cardPlayed` that named it.
         let play = GameEvent::CardPlayed {
             player: PlayerId::P2,
             instance_id: arrival.id.clone(),
@@ -381,7 +380,7 @@ mod the_card_resolved_trap_moment_s10_5_step_7_r17_r61_r100_r119 {
             Some(true)
         );
 
-        // The very next play is answered: R119 excludes this play, not the trap (§8 #33's wording).
+        // The next play is answered: R119 excludes this play, not the trap (§8 #33's wording).
         let played = put(
             &mut state,
             &body().id,
@@ -397,7 +396,7 @@ mod the_card_resolved_trap_moment_s10_5_step_7_r17_r61_r100_r119 {
     }
 }
 
-/// R174, R212: step 4's `summoned`, as the later dispatches of a play meet it.
+/// R174, R212: step 4's `summoned`, as a play's later dispatches meet it.
 fn summoned(instance: &CardInstance) -> GameEvent {
     json_as(json!({
         "type": "summoned",
@@ -445,8 +444,8 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
             Some(event.clone())
         );
 
-        // An earlier trap of the same dispatch destroys it: the next trap meets no play (#41 Sheepish
-        // rewrites no bounced unit, R17).
+        // An earlier trap of the dispatch destroys it: the next meets no play (#41 Sheepish rewrites no
+        // bounced unit, R17).
         destroy(&mut state, &played);
         let mut after = Bench::new(&state);
         assert_eq!(standing_event(&after.sink(&mut state), &event, mark), None);
@@ -469,8 +468,8 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
             Some(true)
         );
 
-        // Destroyed since the dispatch began (#60's tokens kill it), and gone before it began: either
-        // way the play is out of play for the trap that meets it (#85 fuses nothing out of a graveyard).
+        // Destroyed mid-dispatch (#60's tokens) or gone before it: out of play either way (#85 fuses
+        // nothing from a graveyard).
         destroy(&mut state, &played);
         let gone_before = exit_mark(&state);
         for mark in [began, gone_before] {
@@ -541,8 +540,7 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
         let before = enemy_health(&state);
         let mark = exit_mark(&state);
 
-        // §5.1: a trap the answer returned to its owner's hand, or one an earlier trap turned face-up
-        // (spent), is no trap set on the field.
+        // §5.1: a trap the answer sent to hand, or one turned face-up (spent), is no set trap.
         for owed in [&in_hand, &face_up] {
             let mut bench = Bench::new(&state);
             let run = resume_event_to_traps(
@@ -554,7 +552,7 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
             );
             assert_eq!(run.fired, Vec::<String>::new(), "{}", owed.id);
         }
-        // R119: nor does one answer the event of its own arrival.
+        // R119: nor does one answer its own arrival.
         let mut own = Bench::new(&state);
         let run = resume_event_to_traps(
             &mut own.sink(&mut state),
@@ -637,7 +635,7 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
         );
         let (p1_before, p2_before) = (state.players.p1.hero.health, state.players.p2.hero.health);
 
-        // The events owed behind this one say the trap changed hands after it happened: it was p1's then.
+        // The owed events say the trap was p1's then.
         let later = |_: &EngineSink<'_>| LaterMoves {
             moved: IndexSet::new(),
             controller_before: [(trap.id.clone(), PlayerId::P1)].into_iter().collect(),
@@ -651,7 +649,7 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
                 .into_iter()
                 .collect::<TrapControllers>()
         );
-        // As p1's, its enemy hero is p2's.
+        // As p1's, it hits p2's hero.
         assert_eq!(state.players.p2.hero.health, p2_before - 2);
         assert_eq!(state.players.p1.hero.health, p1_before);
     }

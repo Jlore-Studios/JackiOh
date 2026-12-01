@@ -1,13 +1,9 @@
-//! Cast, from anywhere (SPEC §6.3's Cast row, docs/classic-sets.md B5 E12; R70, R452, R453), and the
-//! price rules a card installs on a player (B5 E15, E39; R455).
+//! Cast, from anywhere (SPEC §6.3's Cast row, docs/classic-sets.md B5 E12; R70, R452, R453), and a player's
+//! price rules (B5 E15, E39; R455).
 //!
-//! A cast is §10.5's pipeline entered at step 3 (`resolve.castCard`): free, counted as a play (R70),
-//! announced like one (E1), its Cry or spell script fired, its choices its caster's — or, for a random
-//! cast, the rng's (R452). These verbs only choose the card and how it is cast.
-//!
-//! A cast verb that would begin a cast past RANDOM_CAST_CHAIN_CAP inside a random cast's chain resolves
-//! into nothing (R452), as R28's Call to Chaos cap does. An argument that may be a function of the
-//! context is an enum, one variant per form; a struct holding a function derives `Clone` only.
+//! A cast enters §10.5 at step 3 (`resolve.castCard`): free, a play (R70), choices its caster's or the rng's
+//! (R452). Past RANDOM_CAST_CHAIN_CAP in a random cast's chain it is nothing (R452), like R28's cap.
+//! Context-function arguments are enums; a struct holding a function derives `Clone` only.
 
 use std::sync::Arc;
 
@@ -27,7 +23,7 @@ use crate::subsystems::call_to_chaos::{CHAOS_CHAIN_KEY, CHAOS_TAG, chaos_chain_o
 use crate::subsystems::perfect_hand::{RankPerfectHandOptions, rank_perfect_hand};
 use crate::wire::{CardType, Enchantment, PlayerId, Zone, ZoneName};
 
-/// How a cast verb casts (`resolve.CastOptions`, without the choices R70 leaves to the caster).
+/// How a cast verb casts (`resolve.CastOptions` minus R70's choices).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -35,29 +31,24 @@ pub struct CastHow {
     /// R452: every choice at random.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub random: Option<bool>,
-    /// R452, R656: target picks aim by declaration ("Each aims at enemies when it harms and at your side when it helps").
+    /// R452, R656: picks aim by declaration (harm at enemies, help at home).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_enemies: Option<bool>,
-    /// MD-B22, R946: an aimed cast takes a named legal pick for its first target declaration
-    /// (Meditative #98's Book of Buff): a card by its instance id, or any pick by its prompt key
-    /// (`prompts::option_key`, "hero:p2"), R1180005.
+    /// MD-B22, R946: the first declaration's named pick (Meditative #98): an id or a prompt key, R1180005.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aim_at: Option<String>,
-    /// R1180005 (Meditative+ #17 Dogpile, "cast this at it"): an aimed cast that casts nothing unless its
-    /// aim is a legal pick of the card's first target declaration as the cast begins, rather than asking
-    /// its caster for another.
+    /// R1180005 (Meditative+ #17): cast nothing unless the aim is a legal first pick as the cast begins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aim_only: Option<bool>,
-    /// R453: a resolved Spell goes to exile instead of its graveyard ("Cast them, then exile them").
+    /// R453: a resolved Spell goes to exile, not its graveyard.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub afterward: Option<CastAfterward>,
-    /// R1850004 (Stinkyscape #139 Wormhole, "cast it beneficially for yourself"): every target pick
-    /// is the caster's own hero or a card they control on the field; a declaration with none is passed.
+    /// R1850004 (Stinkyscape #139): only the caster's hero or field cards; none passes the declaration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friends_only: Option<bool>,
 }
 
-/// The piles a card that exists may be cast from: never the field, where it already is.
+/// Piles an existing card casts from: never the field.
 const CASTABLE_ZONES: &[ZoneName] = &[
     ZoneName::Hand,
     ZoneName::Library,
@@ -92,7 +83,7 @@ fn options_of(how: &CastHow) -> CastOptions {
     }
 }
 
-/// `cast`'s argument: `{ target? } & CastHow`.
+/// `cast`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -103,9 +94,7 @@ pub struct CastArgs {
     pub how: CastHow,
 }
 
-/// E12, R453: cast a card that exists (default: the first chosen one), from whatever pile it lies in, by
-/// the running card's controller, who makes its choices (R70); its owner does not change, so it lands
-/// in its owner's piles afterwards.
+/// E12, R453: cast an existing card (default first chosen) for the controller (R70); its owner keeps it.
 pub fn cast(args: CastArgs) -> Effect {
     Effect::new("cast", move |ctx| {
         let spec = args.target.clone().unwrap_or(TargetSpec::Chosen { index: None });
@@ -119,7 +108,7 @@ pub fn cast(args: CastArgs) -> Effect {
             return;
         }
         let controller = ctx.controller;
-        // R1180005: an aim the card cannot legally take casts nothing.
+        // R1180005: an illegal aim casts nothing.
         if args.how.aim_only == Some(true)
             && !aim_is_legal(ctx.sink.state, controller, &card, args.how.aim_at.as_deref())
         {
@@ -134,8 +123,7 @@ pub fn cast(args: CastArgs) -> Effect {
     })
 }
 
-/// R1180005: whether `aimed` names a legal pick of the first target declaration `card` makes as
-/// `caster` casts it now (its face's, a copier's copied text's; R81, R90).
+/// R1180005: is `aimed` a legal first pick for `caster` now (R81, R90).
 fn aim_is_legal(
     state: &crate::state::GameState,
     caster: PlayerId,
@@ -156,7 +144,7 @@ fn aim_is_legal(
         .any(|option| crate::targeted::aims_at_pick(option, aimed))
 }
 
-/// What `castEach` reads its set from: the ids of the cards, read once as the list reaches the clause.
+/// `castEach`'s set: card ids, read once.
 pub type CastEachCards = Arc<dyn Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync>;
 
 /// `castEach`'s argument.
@@ -166,9 +154,8 @@ pub struct CastEachArgs {
     pub how: CastHow,
 }
 
-/// E12, R453: `cast` each card of a set read once, as the list reaches it (`forEachCard`, R113), one
-/// after another: for Classic #56 Radiant a Spell a cast puts in the graveyard is not one of them. A
-/// card that has left its pile by its turn (an earlier cast exiled it) is passed over.
+/// E12, R453: `cast` each card of a set read once (`forEachCard`, R113), passing one gone by its turn
+/// (Classic #56).
 pub fn cast_each(args: CastEachArgs) -> Effect {
     let how = args.how.clone();
     for_each_card(ForEachCardArgs {
@@ -184,7 +171,7 @@ pub fn cast_each(args: CastEachArgs) -> Effect {
     })
 }
 
-/// What `castNew` casts: a definition, and the face to cast it with.
+/// What `castNew` casts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -194,9 +181,7 @@ pub struct CastDef {
     pub radiant: Option<bool>,
 }
 
-/// `castNew`'s `def`: a definition id, a `CastDef`, or a read of the context as the effect applies
-/// (#7's remembered Spell), where `None` casts nothing (TS `string | CastDef | ((ctx) => string |
-/// CastDef | null)`). A card's `json!` literal reads as `Id` or `Def`; `Read` is set in Rust.
+/// `castNew`'s `def`: an id, a `CastDef`, or a Rust-only context read (#7), `None` casting nothing.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -207,7 +192,7 @@ pub enum CastNewDef {
     Read(CastDefReader),
 }
 
-/// `CastNewDef::Read`'s function: the definition to cast, read when the effect resolves.
+/// `CastNewDef::Read`'s function.
 pub type CastDefReader = Arc<dyn Fn(&mut EffectContext<'_>) -> Option<CastDef> + Send + Sync>;
 
 impl From<&str> for CastNewDef {
@@ -228,7 +213,7 @@ impl From<CastDef> for CastNewDef {
     }
 }
 
-/// `castNew`'s argument: `{ def; radiant? } & CastHow`.
+/// `castNew`'s argument.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -240,9 +225,8 @@ pub struct CastNewArgs {
     pub how: CastHow,
 }
 
-/// E12, R453: cast a new card of a named definition (Classic #47 casts #34), made, owned and cast by the
-/// running card's controller and landing in their graveyard after (R87). `radiant` is the face when
-/// `def` does not say (Classic+ #37's copy "by definition and face").
+/// E12, R453: cast a new card (Classic #47) for the running card's controller, into their graveyard (R87);
+/// `radiant` is the face if `def` gives none.
 pub fn cast_new(args: CastNewArgs) -> Effect {
     Effect::new("castNew", move |ctx| {
         let named: Option<CastDef> = match &args.def {
@@ -267,8 +251,7 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
             Zone::Resolving { player: controller },
         );
         card.radiant = def.radiant.or(args.radiant).unwrap_or(false);
-        // R1180005, R1875006: an aim the new card cannot legally take casts nothing (Stinkyscape #138's
-        // casts at Units a cast before them may have destroyed).
+        // R1180005, R1875006: an illegal aim casts nothing (Stinkyscape #138).
         if args.how.aim_only == Some(true)
             && !aim_is_legal(ctx.sink.state, controller, &card, args.how.aim_at.as_deref())
         {
@@ -280,9 +263,8 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
     })
 }
 
-/// R3558008: cast a new card `times` times (Shadiris's "Cast Shadiris Visions twice"): one
-/// `castNew` effect per cast, so each cast asks its own targets and resolves before the next
-/// begins (R113). No new prompt kind: each effect pauses the list on its own (R113).
+/// R3558008: `times` `castNew` effects (Shadiris), each asking and resolving before the next (R113), pausing
+/// on its own (R113).
 pub fn cast_new_times(args: CastNewArgs, times: i32) -> Vec<Effect> {
     (0..times.max(0)).map(|_| cast_new(args.clone())).collect()
 }
@@ -296,10 +278,9 @@ pub struct HelpfulCastArgs {
     pub radiant: Option<bool>,
 }
 
-/// R1844002 (Stinkyscape #147.2 Wardrum Blob): "do something helpful": `castNew` of the perfect pool's
-/// top card, ranked for the caster as C+ #27's hand is (`rank_perfect_hand`, the running card's ids left
-/// out, R387), by its Radiant faces with `radiant`. Outside the caster's main phase the ranking reads
-/// printed data alone, as §10.7's always does there.
+/// R1844002 (Stinkyscape #147.2): `castNew` of the perfect pool's top card for the caster
+/// (`rank_perfect_hand`, own ids out, R387), Radiant with `radiant`; off its main phase, printed data only
+/// (§10.7).
 pub fn helpful_cast(args: HelpfulCastArgs) -> Effect {
     let radiant = args.radiant == Some(true);
     cast_new(CastNewArgs {
@@ -326,20 +307,20 @@ pub fn helpful_cast(args: HelpfulCastArgs) -> Effect {
     })
 }
 
-/// One random cast of `castRandom`: its own card, drawn as it applies.
+/// One random cast, drawn as it applies.
 fn cast_one_random(asked: CatalogQueryArgs, radiant: bool, how: CastHow) -> Effect {
     Effect::new("castRandom:one", move |ctx| {
         if !may_cast_now(ctx.sink.state, ctx.controller) {
             return;
         }
-        // B4.1, R387: never the casting card's own definition, named by its id.
+        // B4.1, R387: never the caster's own definition.
         let own = ctx
             .self_
             .as_ref()
             .map(|card| card.def_id.clone())
             .or_else(|| ctx.def_id.clone());
         let pool = query(&excluding_def_id(Some(&*ctx.sink.state), &asked, own.as_deref()));
-        // R3563000: the pick draws through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
+        // R3563000: via the run's unique-draw tally.
         let Some(def) = pick_generated_unique(&mut *ctx.sink.rng, &pool, None, &mut ctx.draw_tally) else {
             return;
         };
@@ -349,11 +330,9 @@ fn cast_one_random(asked: CatalogQueryArgs, radiant: bool, how: CastHow) -> Effe
     })
 }
 
-/// R3570003: one random pick of a pool, each Spell cast as `castRandom`'s are (R452) and each permanent
-/// summoned with no Cry (R1) — S+ #142 entry 4's "Summon or cast 3 random Jlockeed cards", whose pool
-/// holds Units. The pick is `cast_one_random`'s (`may_cast_now`, never the casting card's own definition,
-/// R387, the run's unique-draw tally, R3563000), made before the type is known; a permanent that finds no
-/// zone lands nowhere (R64), the draw spent as a summon of a random pool's pick spends it.
+/// R3570003 (S+ #142 entry 4): a random pick, a Spell cast as `castRandom`'s (R452), a permanent summoned
+/// without Cry (R1); picked as `cast_one_random` (R387, R3563000), a permanent finding no zone lands nowhere
+/// (R64).
 pub fn summon_or_cast_one_random(asked: CatalogQueryArgs) -> Effect {
     Effect::new("summonOrCastRandom:one", move |ctx| {
         if !may_cast_now(ctx.sink.state, ctx.controller) {
@@ -382,8 +361,7 @@ pub fn summon_or_cast_one_random(asked: CatalogQueryArgs) -> Effect {
     })
 }
 
-/// A random pick's card, made and cast by the running card's controller as a random cast (R452): a real
-/// generated card (R60) in their resolving zone that §10.5 sends to the graveyard.
+/// A random pick cast for the controller (R452), a real generated card (R60) §10.5 graveyards.
 fn cast_generated(ctx: &mut EffectContext<'_>, def_id: &str, chaos: bool, radiant: bool, how: &CastHow) {
     let controller = ctx.controller;
     let mut card = new_instance(
@@ -394,8 +372,7 @@ fn cast_generated(ctx: &mut EffectContext<'_>, def_id: &str, chaos: bool, radian
     );
     card.radiant = radiant;
     crate::generators::record_generator(ctx, &card);
-    // R28: a Call to Chaos a random cast makes is a cast of the chain (Classic+ #47 Jogg's Box), one
-    // deeper than the card casting it, so it counts against CALL_TO_CHAOS_CHAIN_CAP.
+    // R28: one level deeper in the chain (Classic+ #47), counting against CALL_TO_CHAOS_CHAIN_CAP.
     if chaos {
         let depth = chaos_chain_of(ctx.self_.as_ref()) + 1;
         card.memory.insert(CHAOS_CHAIN_KEY.to_string(), json!(depth));
@@ -407,9 +384,7 @@ fn cast_generated(ctx: &mut EffectContext<'_>, def_id: &str, chaos: bool, radian
     cast_card(&mut sink_of(ctx), &card, options);
 }
 
-/// `castRandom`'s `query`: a fixed query, or one read off the context as the part is built (set in
-/// Rust; a `json!` literal reads as `Fixed`). The fixed query is boxed: it is far larger than the
-/// reader beside it.
+/// `castRandom`'s `query`: fixed (boxed: far larger) or a Rust-only context read.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -425,8 +400,7 @@ impl From<CatalogQueryArgs> for CastRandomQuery {
     }
 }
 
-/// `castRandom`'s `count`: a number, or one read off the context as the part is built (set in Rust;
-/// a `json!` number reads as `Fixed`).
+/// `castRandom`'s `count`: fixed, or a Rust-only context read.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -442,7 +416,7 @@ impl From<i32> for CastRandomCount {
     }
 }
 
-/// `castRandom`'s argument: `{ query; count?; radiant? } & Omit<CastHow, "random">`.
+/// `castRandom`'s argument.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -458,16 +432,14 @@ pub struct CastRandomArgs {
     pub afterward: Option<CastAfterward>,
 }
 
-/// E12, R452: cast `count` random cards from a pool (§5.1's `query`: no tokens unless it asks, never the
-/// casting card's own definition), each a random cast with its X the caster's current mana (R453),
-/// owned by the caster (R87). The casts are parts of the list read once (Classic+ #47, #38.1), so one a
-/// prompt pauses is followed by the rest when it is answered.
+/// E12, R452: cast `count` random cards of §5.1's `query` (no tokens unless asked, never its own definition),
+/// X its caster's mana (R453), owned by the caster (R87); a list read once (Classic+ #47), so a paused one
+/// resumes.
 pub fn cast_random(args: CastRandomArgs) -> Effect {
     cast_random_with(args, None)
 }
 
-/// R1862004: `castRandom` with every cast aimed (`CastHow.aimAt`, R946): each takes `aim_at` for its
-/// first target declaration where it is legal, else picks at random (Stinkyscape #141, #143).
+/// R1862004: each cast aimed at `aim_at` where legal, else random (R946; Stinkyscape #141).
 pub fn cast_random_at(args: CastRandomArgs, aim_at: String) -> Effect {
     cast_random_with(args, Some(aim_at))
 }
@@ -509,9 +481,7 @@ fn cast_random_with(args: CastRandomArgs, aim_at: Option<String>) -> Effect {
 
 // Price rules on a player (E15, E39, R455)
 
-/// How long a price rule lasts: until the play it prices is made ("your next …"), this turn, through the
-/// named player's next turn (R48: "during their next turn", AI Alignment Tax), or for the rest of the
-/// game.
+/// How long a price rule lasts: to its play, this turn, the named player's next turn (R48), or the game.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -547,9 +517,8 @@ pub struct AddCostRuleArgs {
     pub lasts: CostRuleSpan,
 }
 
-/// E15, R455: a price rule on a player's cards (Classic #2's "Your next Trap or Field Spell costs (2)
-/// less", AI Alignment Tax's "Your opponent's cards cost (1) more during their next turn"). A rule until
-/// used is spent by the play whose price it changed (never by a cast, R70).
+/// E15, R455: a price rule on a player's cards (Classic #2); one until used goes with its play, not a cast
+/// (R70).
 pub fn add_cost_rule(args: AddCostRuleArgs) -> Effect {
     Effect::new("addCostRule", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -575,8 +544,7 @@ pub struct EnchantNextSpellArgs {
     pub enchantment: Enchantment,
 }
 
-/// E39, R455 (Classic+ #14 Forever&): "The next Spell you play gains …" — the enchantment is given to
-/// that Spell as it is played (§10.5 step 4), and the rider is spent then. It waits across turns.
+/// E39, R455 (Classic+ #14): the next Spell played gets the enchantment (§10.5 step 4), whenever it comes.
 pub fn enchant_next_spell(args: EnchantNextSpellArgs) -> Effect {
     Effect::new("enchantNextSpell", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

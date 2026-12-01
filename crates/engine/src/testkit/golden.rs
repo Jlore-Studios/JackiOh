@@ -1,11 +1,6 @@
-//! The golden replay (SURFACE §13.3), its pure half: the canonical texts, one recorded game's replay
-//! to its first `Mismatch` and the hotseat fixture's fold. `cargo jackioh golden check --file` replays a
-//! `golden record` file with it, on this build or another (`classify`), and the engine's
-//! `tests/golden.rs` folds the hotseat fixture with it. No committed traces now (#1641, #2578).
-//!
-//! A mismatch carries the Rust side's canonical text (`text`) and never writes it: the engine's
-//! `clippy.toml` bans file I/O here, so each caller writes it to `target/golden-diff/` under
-//! `Mismatch::diff_file` and sets `diff` to where it went, which `report` prints.
+//! The golden replay (SURFACE §13.3), its pure half: canonical texts, a recorded game's replay to its first
+//! `Mismatch`, and the hotseat fold. File I/O is banned here, so callers write a mismatch's `text` under
+//! `Mismatch::diff_file`.
 
 use serde_json::{Value, json};
 
@@ -21,21 +16,14 @@ pub const FORMAT_VERSION: u32 = 1;
 /// The recorded hotseat game, as `e2e/support/tasks/replay.ts` writes it: `{ seed, decks, log }`.
 pub const HOTSEAT: &str = include_str!("../../tests/golden/01-hotseat-full-game.json");
 
-/// The final state hash of the recorded hotseat game (SURFACE §5.2). Practice saves on players' devices and
-/// e2e specs 01, 13 and 22 rely on it holding.
+/// The recorded hotseat game's final state hash (SURFACE §5.2), which Practice saves and e2e specs 01, 13 and
+/// 22 rely on. Refresh it ONLY with the recording, on a deliberate rules change (`pnpm test:e2e` re-records
+/// spec 01; copy it over the fixture, paste the hash `tests/golden.rs` reports): editing the number alone
+/// makes the check a rubber stamp. Without Cypress, run spec 01's policy on the engine.
 ///
-/// Refresh it ONLY together with the recording, and only when the rules deliberately changed: run
-/// `pnpm test:e2e` (spec 01 re-records `e2e/artifacts/01-hotseat-full-game.json`), copy that file over
-/// `crates/engine/tests/golden/`'s fixture, and paste the hash the engine's `tests/golden.rs` reports.
-/// Editing the number on its own turns the check into a rubber stamp.
-///
-/// A change to what the state RECORDS about the same game leaves the log as it is and moves the hash alone:
-/// R42, R174, R177, R213, R223, R265, R311, R419, R426, R448, R451 and R457 (§6.2; B5 E4), R943's Created
-/// mark and R982's last element (R1420), and #1837's tags (R1837000). A change to the game itself re-records
-/// the log (R244, R275, R276, R360–R366; #2179's Core #81 Radiant Saintess, #2368's mulligan, R2368000; #3136's
-/// Can't Defend on Core #3, which took away the switch to Defense that kept a turn from ending by itself, and
-/// Core #20's 6 attack, which left the last hit one short); where Cypress cannot be fetched, run spec 01's policy
-/// against the engine, first on the base build.
+/// Moved alone by what the state records: R42, R174, R177, R213, R223, R265, R311, R419, R426, R448, R451,
+/// R457 (§6.2; B5 E4), R943, R982 (R1420), R1837000. Re-recorded for game changes: R244, R275, R276,
+/// R360–R366, R2368000.
 pub const HOTSEAT_HASH: &str = "512357ea";
 
 /// A game's first divergence from its trace.
@@ -43,14 +31,13 @@ pub struct Mismatch {
     pub seed: String,
     /// `begin`, the 0-based step index, or `end`.
     pub step: String,
-    /// `s`, `v-p1`, `v-p2`, `e`, `l`, `refused` (reduce refused the recorded action), `end`, or
-    /// `line` (the line itself is not a trace).
+    /// `s`, `v-p1`, `v-p2`, `e`, `l`, `refused`, `end`, or `line` (not a trace).
     pub which: &'static str,
     pub expected: String,
     pub actual: String,
-    /// The recorded action, as JSON, for a step.
+    /// The recorded action as JSON, for a step.
     pub action: Option<String>,
-    /// The Rust side's canonical text, when there is one to write.
+    /// The Rust side's canonical text, if any.
     pub text: Option<String>,
     /// Where the caller wrote `text`.
     pub diff: Option<String>,
@@ -92,13 +79,12 @@ impl Mismatch {
     }
 }
 
-/// The trailing number of a seed `jackioh-fuzz-<k>` or `jackioh-fuzz-handicap-<k>`.
+/// A `jackioh-fuzz-<k>` or `jackioh-fuzz-handicap-<k>` seed's `k`.
 pub fn seed_number(seed: &str) -> Option<u32> {
     seed.rsplit('-').next().and_then(|tail| tail.parse::<u32>().ok())
 }
 
-/// §5.2 step 1: the state's canonical text as `hash_state` hashes it, without `applied`, `opening`,
-/// `generators` and `makers`.
+/// §5.2 step 1: the state's canonical text as `hash_state` hashes it.
 pub fn hashed_state_text(state: &GameState) -> String {
     let mut value = serde_json::to_value(state).expect("a GameState serializes");
     if let Some(object) = value.as_object_mut() {
@@ -110,18 +96,11 @@ pub fn hashed_state_text(state: &GameState) -> String {
     canonical(&value)
 }
 
-/// The canonical text of both seats' views, p1 first, without a Created card's `createdBy`
-/// (R1956001), a prompt's asking card (`sourceDefId`, `sourceRadiant`, R2646000), the `hookResolving`
-/// markers (R2783000), the `armorGained` reports (R3857000), a pool's `damageNullified` (R5045000) and
-/// an Armor's `armorWorn` (R5183000), an event's `via` (R2783001), a
-/// `destroyed`'s `animated` (R4395001), the other seat's count of a card picker's options (`optionCount`, R2739000), the card an ability is
-/// printed on (`printedOn`, R3291000), the zones of
-/// the viewer's hidden targets (`hiddenTargets`, R3777001, read off `legal_actions`, which `legal_text`
-/// records) or a unit's switch refusal (`switchReason`, R3821000, read off the state `legal_actions`
-/// reads): each dresses the view and plays no part in the game, as `hash_state`
-/// leaves its `generators` out, so a trace recorded before it was sent replays as it did, and one
-/// recorded on this build replays on the build before it. Nor a `destroyed`'s `diedAs` (R4423000): the
-/// rules read it, but what it changes in play the state text shows.
+/// Both seats' views' canonical text, p1 first, without presentation, so traces replay across adjacent
+/// builds: `createdBy` (R1956001), `sourceDefId`/`sourceRadiant` (R2646000), `hookResolving` (R2783000),
+/// `armorGained` (R3857000), `damageNullified` (R5045000), `armorWorn` (R5183000), `via` (R2783001),
+/// `animated` (R4395001), `optionCount` (R2739000), `printedOn` (R3291000), `hiddenTargets` (R3777001),
+/// `switchReason` (R3821000), and `diedAs` (R4423000), whose effect the state text shows.
 pub fn view_texts(state: &GameState) -> [String; 2] {
     [PlayerId::P1, PlayerId::P2].map(|player| {
         let mut value = serde_json::to_value(view_for(state, player)).expect("a PlayerView serializes");
@@ -142,8 +121,7 @@ pub fn view_texts(state: &GameState) -> [String; 2] {
     })
 }
 
-/// R2783000, R3857000, R5045000, R5183000: whether an event's JSON is one the golden texts leave out:
-/// a `hookResolving` marker, an `armorGained` report, a pool's `damageNullified` or an `armorWorn`.
+/// R2783000, R3857000, R5045000, R5183000: an event the golden texts leave out.
 fn is_marker(event: &Value) -> bool {
     matches!(
         event["type"].as_str(),
@@ -151,8 +129,7 @@ fn is_marker(event: &Value) -> bool {
     )
 }
 
-/// R4395001: `value` with the `animated` of every `destroyed` event in it taken out, at any depth
-/// (a card view's own `animated` stays).
+/// R4395001: strips `destroyed` events' `animated`, at any depth.
 fn strip_destroyed_animated(value: &mut Value) {
     match value {
         Value::Object(object) => {
@@ -172,7 +149,7 @@ fn strip_destroyed_animated(value: &mut Value) {
     }
 }
 
-/// `value` with `key` taken out of every object in it, at any depth.
+/// Strips `key` from every object, at any depth.
 fn strip_key(value: &mut Value, key: &str) {
     match value {
         Value::Object(object) => {
@@ -190,14 +167,8 @@ fn strip_key(value: &mut Value, key: &str) {
     }
 }
 
-/// The canonical text of a step's events, without the `creator` an `addedToHand`, a `shuffledIn` or
-/// a `transformed` names (R2089000): the game record's bookkeeping, which no rule reads and no view
-/// forwards, as `view_texts` leaves out `createdBy`, so a trace recorded before it replays as it did.
-/// Nor the `hookResolving` markers (R2783000), the `armorGained` reports (R3857000), a pool's
-/// `damageNullified` (R5045000) and an `armorWorn` (R5183000) or an event's
-/// `via` (R2783001) and a `destroyed`'s `animated` (R4395001), which are presentation only, so a trace recorded on this build replays on the
-/// build before it too (R1956001's way). Nor a `destroyed`'s `diedAs` (R4423000): the rules read it, but
-/// what it changes in play the state text shows.
+/// A step's events' canonical text, without `creator` (R2089000) or what `view_texts` leaves out (R2783000,
+/// R3857000, R5045000, R5183000, R2783001, R4395001; R1956001's way; R4423000).
 pub fn events_text(events: &[GameEvent]) -> String {
     let mut value = serde_json::to_value(events).expect("GameEvents serialize");
     if let Value::Array(items) = &mut value {
@@ -207,8 +178,7 @@ pub fn events_text(events: &[GameEvent]) -> String {
                 event.remove("creator");
                 // R4672000: the game record's, as `creator` is.
                 event.remove("modes");
-                // R4707000: a roll's places in its table and the faces a die's card checks for, the
-                // game record's too (only `chaosRolled` and `rolled` carry them).
+                // R4707000: a roll's table places and a die's faces, the game record's too.
                 event.remove("indices");
                 event.remove("tableSize");
                 event.remove("hit");
@@ -221,8 +191,8 @@ pub fn events_text(events: &[GameEvent]) -> String {
     canonical(&value)
 }
 
-/// §13.2's `l`: the actor's legal actions as a set — each action's canonical text, distinct, sorted
-/// by UTF-16 code unit (JS's default `sort`), joined by "\n".
+/// §13.2's `l`: the actor's distinct legal actions' texts, sorted by UTF-16 code unit (JS's `sort`), joined
+/// by "\n".
 pub fn legal_text(state: &GameState, actor: PlayerId) -> String {
     let mut lines: Vec<String> = legal_actions(state, actor)
         .iter()
@@ -233,7 +203,7 @@ pub fn legal_text(state: &GameState, actor: PlayerId) -> String {
     lines.join("\n")
 }
 
-/// The recorded hash at `key` (a string), or a description of what is there instead.
+/// The recorded hash at `key`, or what is there instead.
 fn recorded(snapshot: &Value, key: &str) -> String {
     snapshot[key]
         .as_str()
@@ -241,7 +211,7 @@ fn recorded(snapshot: &Value, key: &str) -> String {
         .unwrap_or_else(|| format!("<no `{key}` in the line>"))
 }
 
-/// Checks `s`, `v` and `e` of one snapshot (`begin`, or the state a step left with its events).
+/// Checks one snapshot's `s`, `v` and `e`.
 fn check_snapshot(
     seed: &str,
     step: &str,
@@ -289,10 +259,8 @@ fn check_snapshot(
     Ok(())
 }
 
-/// Replays one parsed line of a recorded traces file (what `golden record` writes, §13.3):
-/// `create_recorded_game(args)`, `begin_game`, check `begin`; then per step check `l` for the actor,
-/// apply `a` with `reduce`, check `s`, `v` and `e`; last, the ending and length must be `end`. `Ok`
-/// carries the number of steps replayed.
+/// Replays one parsed `golden record` line (§13.3): `begin`, then per step `l`, `a`, `s`, `v`, `e`, then
+/// `end`. `Ok` carries the steps replayed.
 pub fn replay_game(seed: &str, game: &Value) -> Result<usize, Box<Mismatch>> {
     let fail = |step: &str, which: &'static str, expected: String, actual: String| {
         Box::new(Mismatch {
@@ -354,7 +322,7 @@ pub fn replay_game(seed: &str, game: &Value) -> Result<usize, Box<Mismatch>> {
             }
         };
 
-        // `l` for the actor, on the state the action is chosen in.
+        // `l` on the state the action is chosen in.
         let text = legal_text(&state, action.player_id);
         let hash = fnv1a32_utf16(&text);
         let expected = recorded(step, "l");
@@ -394,8 +362,7 @@ pub fn replay_game(seed: &str, game: &Value) -> Result<usize, Box<Mismatch>> {
     Ok(steps.len())
 }
 
-/// `HOTSEAT` folds with no refusal to `HOTSEAT_HASH`. `Ok` carries the hash, `Err` what went wrong.
-/// The caller registers the cards first.
+/// `HOTSEAT` folds with no refusal to `HOTSEAT_HASH`. Register the cards first.
 pub fn check_hotseat() -> Result<String, String> {
     let input: FoldArgs = serde_json::from_str(HOTSEAT)
         .map_err(|error| format!("the hotseat fixture is not a fold's input: {error}"))?;

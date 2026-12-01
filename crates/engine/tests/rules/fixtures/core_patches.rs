@@ -1,6 +1,5 @@
-//! Fixtures for the engine half of the Core patches and cosmetics: R429's play count (`timesPlayed`),
-//! the kept price of a return (R766, issue #557) and R437's mark. Prefixed `cp-` and indexed from 4400,
-//! so they collide with no other file's.
+//! Engine fixtures for Core patches and cosmetics: R429's play count (`timesPlayed`), a return's kept price
+//! (R766, #557) and R437's mark. Ids `cp-` from 4400, clear of other files'.
 
 #![expect(
     non_upper_case_globals,
@@ -14,8 +13,8 @@ use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// A Core Common at cost 1, a 1/1 when it is a Unit (unless `extra` names `attack` or `health`),
-/// both faces alike, every other key of `extra` over it.
+/// A cost-1 Core Common, faces alike: a Unit is 1/1 unless `extra` sets `attack` or `health`, its other
+/// keys over the def.
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut rest = if extra.is_object() { extra } else { json!({}) };
     let attack = rest
@@ -54,20 +53,19 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(base)
 }
 
-/// A Spell that asks the engine to count its plays (R429).
+/// A Spell whose plays the engine counts (R429).
 pub static counted: LazyLock<CardDef> = LazyLock::new(|| def("counted", 4401, "Spell", json!({})));
 /// A Spell that does not.
 pub static uncounted: LazyLock<CardDef> = LazyLock::new(|| def("uncounted", 4402, "Spell", json!({})));
-/// A Unit whose Cry marks an enemy permanent for a hit at the start of its controller's next turn (R437).
+/// A Unit whose Cry marks an enemy permanent for a hit at its controller's next turn (R437).
 pub static marker: LazyLock<CardDef> = LazyLock::new(|| def("marker", 4403, "Unit", json!({ "health": 3 })));
-/// A Trap that watches nothing: a face-down card to mark (R33).
+/// A blank Trap: a face-down card to mark (R33).
 pub static quiet_trap: LazyLock<CardDef> = LazyLock::new(|| def("quiet-trap", 4404, "Trap", json!({})));
-/// R429, R766: a Spell with an end-of-turn return whose return keeps the climb it was played at
-/// (`StaticFlags.returnKeepsPrice`, #31 KY's Math Equation's shape). Its return itself does nothing, so
-/// the card stays in its graveyard and the note's lifetime can be read there.
+/// R429, R766: a Spell whose end-of-turn return keeps its played climb (`StaticFlags.returnKeepsPrice`, #31
+/// KY's Math Equation's shape). Its return is empty, so the note's lifetime reads in the graveyard.
 pub static priced_return: LazyLock<CardDef> =
     LazyLock::new(|| def("priced-return", 4405, "Spell", json!({})));
-/// The same return without the flag (#23 Reoccurring Dream's shape).
+/// That return without the flag (#23 Reoccurring Dream's shape).
 pub static plain_return: LazyLock<CardDef> = LazyLock::new(|| def("plain-return", 4406, "Spell", json!({})));
 
 pub static CORE_PATCH_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
@@ -88,7 +86,7 @@ pub fn core_patch_catalog() -> CardDefs {
         .collect()
 }
 
-/// R437: the mark the marker's delayed hit puts on its target.
+/// R437: the mark `marker`'s delayed hit leaves.
 pub const TEST_MARK: MarkSpec = MarkSpec {
     mark: "hit",
     color: "green",

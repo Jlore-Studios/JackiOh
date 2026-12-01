@@ -1,6 +1,5 @@
-//! `reduce` (M1-T3): refusals leave the state untouched, the non-active player's actions, the open
-//! mulligans (R265), nonce dedupe, the game's end, bad plays, and every action `legal_actions` lists
-//! applying cleanly.
+//! `reduce` (M1-T3): refusals leave the state untouched, the non-active player's actions, open mulligans
+//! (R265), nonce dedupe, the game's end, bad plays, and every listed action applying cleanly.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -106,7 +105,7 @@ mod reduce_m1_t3 {
             "the mulligan is open",
         );
 
-        // Either seat answers its own first; a second answer from the same seat is refused.
+        // Either seat answers its own first; a second from the same seat is refused.
         let p2_first = reduce(
             &state,
             &Action::new(ActionBody::Mulligan { keep: vec![] }, P2, next_nonce()),
@@ -150,7 +149,7 @@ mod reduce_m1_t3 {
         let first = reduce(&state, &Action::new(ActionBody::EndTurn, P1, id.clone()));
         assert_eq!(first.error, None);
 
-        // A concede under the nonce of an applied End turn answers that End turn, whoever sends it.
+        // A concede under an applied End turn's nonce answers that End turn, whoever sends it.
         for player in [P1, P2] {
             let second = reduce(
                 &first.state,
@@ -261,7 +260,7 @@ mod reduce_m1_t3 {
                 assert!(!actions.is_empty());
                 states += 1;
 
-                // Every listed action must apply cleanly from this state, concedes and offers included.
+                // Every listed action applies cleanly, concedes and offers included.
                 for listed in &actions {
                     let probe = reduce(&state, &Action::new(listed.clone(), player, next_nonce()));
                     assert!(
@@ -273,7 +272,7 @@ mod reduce_m1_t3 {
                     probes += 1;
                 }
 
-                // Walk on with something that does not end the game.
+                // Walk on with an action that does not end the game.
                 let walkable: Vec<&ActionBody> = actions
                     .iter()
                     .filter(|listed| {
@@ -299,7 +298,7 @@ mod reduce_m1_t3 {
     #[test]
     fn r211_offers_only_concede_to_a_player_with_nothing_to_answer() {
         let begun = begin_game(&new_game("prompt-actions", None)).state;
-        // R265: both seats owe a mulligan at once, so both are offered theirs and concede.
+        // R265: both seats owe a mulligan, so both are offered theirs and concede.
         for player in [P1, P2] {
             let legal = legal_actions(&begun, player);
             assert!(
@@ -315,7 +314,7 @@ mod reduce_m1_t3 {
                 1usize << begun.players[player].hand.len()
             );
         }
-        // Once p1 has answered, p1 has nothing left to answer and is offered concede alone.
+        // Once p1 has answered, it is offered concede alone.
         let state = reduce(
             &begun,
             &Action::new(ActionBody::Mulligan { keep: vec![] }, P1, "r211-m"),
@@ -327,7 +326,7 @@ mod reduce_m1_t3 {
                 .iter()
                 .all(|a| matches!(a.action_type(), ActionType::Mulligan | ActionType::Concede))
         );
-        // And `reduce` agrees: a concede is accepted from the seat that owes nothing.
+        // `reduce` agrees, accepting a concede from the seat owing nothing.
         assert_eq!(
             reduce(&state, &Action::new(ActionBody::Concede, P1, "r211-concede")).error,
             None

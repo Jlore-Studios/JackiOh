@@ -1,7 +1,7 @@
-// The verbs Stinkyscape's Terminus cards are written with (issue #1870), each through a fixture script
-// (`fixtures/terminus.rs`) before a card uses it: a win a card carries (R1870000), an exile that takes
-// a Stack pile whole (R1870001), the Echo a resolving card gives itself up to its cap (R1870002), "your
-// Units have <keyword>" through the next turn (R1870004) and a keyword a card keeps for good (R1870007).
+// The verbs of Stinkyscape's Terminus cards (#1870), each via a fixture script (`fixtures/terminus.rs`): a
+// win a card carries (R1870000), an exile taking a Stack pile whole (R1870001), a resolving card's self-Echo
+// up to its cap (R1870002), "your Units have <keyword>" through the next turn (R1870004) and a keyword kept
+// for good (R1870007).
 
 use jackioh_engine::config::SELF_ECHO_GAIN_CAP;
 use jackioh_engine::effects::WIN_ON_PLAY_KEY;
@@ -11,8 +11,8 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::terminus::*;
 
-/// `p1`'s turn 9, its main phase, each side's setup as given, with plain cards to draw, and no turn
-/// that ends by itself (R345), so each test ends every turn it means to.
+/// `p1`'s turn 9 main phase, setups as given, plain draws, no self-ending turn (R345): each test ends its own
+/// turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_terminus();
     let mut p1 = p1;

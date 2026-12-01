@@ -1,10 +1,7 @@
-//! R800: the discard guard (`Script.discard_guard`, Meditative #1 Disruptive Disruptor's Aura, "You
-//! can't be forced to discard cards during your opponent's turn").
-//!
-//! While it is not the guarded player's turn, every discard an effect makes from their hand moves no
-//! card, draws no random number (R129) and is reported by one public `discardPrevented`; a discard
-//! paid as a price never asks. The fixture is registered here, prefixed `dg-` and indexed 720, so no
-//! shared fixture grows for it (BUILD §0).
+//! R800: the discard guard (`Script.discard_guard`, Meditative #1 Disruptive Disruptor's Aura). Off the
+//! guarded player's turn, an effect's discard from their hand moves no card, draws no random number (R129)
+//! and is reported by one public `discardPrevented`; a discard paid as a price never asks. Fixture `dg-`,
+//! index 720, registered here (BUILD §0).
 
 use jackioh_engine::draw::discard_guarded;
 use jackioh_engine::effects::{
@@ -18,7 +15,7 @@ use super::fixtures::catalog::spell_def;
 use super::fixtures::combat::plain;
 use super::fixtures::harness::{ids, in_hand, new_game, put, run_effect, slot};
 
-/// A Field Spell whose Aura guards its controller (Meditative #1's, without the Radiant Cry).
+/// A Field Spell whose Aura guards its controller (Meditative #1's, no Radiant Cry).
 fn guard() -> CardDef {
     spell_def(
         720,
@@ -50,7 +47,7 @@ fn game() -> GameState {
     state
 }
 
-/// One engine call on a sink over the state, its rng from the state's cursor, and the events it made.
+/// One engine call on a sink over the state, rng from its cursor; its events.
 fn on_sink(state: &mut GameState, call: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -71,7 +68,7 @@ fn guarded_backrow(state: &mut GameState, player: PlayerId, lane: i32) -> CardIn
     )
 }
 
-/// How many cards the events say were discarded, and whether a guard reported anything.
+/// The events' discard count, and whether a guard reported anything.
 fn discards(events: &[GameEvent]) -> (usize, bool) {
     let count = |kind: GameEventType| events.iter().filter(|event| event.event_type() == kind).count();
     (
@@ -154,7 +151,7 @@ fn r800_a_random_discard_asking_more_than_the_hand_reports_what_it_could_have_ta
         }]
     );
 
-    // An empty hand loses nothing either way, so nothing is reported.
+    // An empty hand loses nothing: nothing reported.
     state.players.p1.hand.clear();
     let empty = run_effect(
         &mut state,

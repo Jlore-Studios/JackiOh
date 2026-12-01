@@ -1,5 +1,4 @@
-//! Temporary (SPEC §6.1, R637): a card that is discarded from its owner's hand at the end of their turn.
-//! The card keyword, not temporary mana (§2.3).
+//! Temporary (SPEC §6.1, R637): discarded from hand at its owner's end of turn; not temporary mana (§2.3).
 
 use jackioh_engine::testkit::*;
 
@@ -17,7 +16,7 @@ fn field_of(events: &[GameEvent], kind: GameEventType, field: &str) -> Value {
     )
 }
 
-/// Past the mulligans, in the main phase of turn 1.
+/// Past the mulligans, turn 1's main phase.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep = ids(&state.players.p1.hand);
@@ -54,7 +53,7 @@ mod r637_temporary {
         assert!(graveyard.contains(&second.id));
         assert!(ids(&after.players.p1.hand).contains(&kept.id));
         assert_eq!(after.players.p1.hand.len(), hand_before - 2);
-        // A discard (§6.3): one `discarded` event each, in hand order, so "whenever you discard" sees them.
+        // A discard (§6.3): one `discarded` each, in hand order, for "whenever you discard".
         assert_eq!(
             field_of(&events, GameEventType::Discarded, "instanceId"),
             json!([first.id, second.id])
@@ -151,8 +150,7 @@ mod r637_temporary {
     }
 }
 
-/// R2179001: Temporary X counts down at each end of its owner's turn in their hand, and the card is
-/// discarded at 0; a plain Temporary is Temporary 1.
+/// R2179001: Temporary X counts down at each of its owner's ends of turn, discarding at 0; plain is X = 1.
 mod r2179001_temporary_x {
     use super::*;
 
@@ -188,7 +186,7 @@ mod r2179001_temporary_x {
             vec![Keyword::Temporary { n: Some(1) }]
         );
 
-        // The opponent's end of turn counts nothing down.
+        // The opponent's end of turn counts nothing.
         let after_theirs = act(&after_mine, json!({ "type": "endTurn", "playerId": "p2" }));
         assert!(ids(&after_theirs.players.p1.hand).contains(&card.id));
         assert_eq!(live(&after_theirs, &card.id).temporary, Some(1));
@@ -223,7 +221,7 @@ mod r2179001_temporary_x {
         assert_eq!(keyword_key(&Keyword::Temporary { n: Some(2) }), "Temporary 2");
         assert_eq!(temporary_number(&[Keyword::TEMPORARY]), Some(1));
 
-        // Printed plain, it goes at its owner's first end of turn and stores no count.
+        // Plain: gone at its owner's first end of turn, no count stored.
         let mut state = playing("temporary-1");
         let card = in_hand(&mut state, &temporary_body.id, PlayerId::P1, 1)[0].clone();
         let after = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));

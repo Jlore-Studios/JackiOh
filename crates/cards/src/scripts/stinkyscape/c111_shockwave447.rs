@@ -11,9 +11,11 @@
 //! face draws only the rest, a lower number takes the newest off and the number back returns them
 //! (R3778000). The Aura reads them back (`conditionalKeywords`), so a Vanilla takes them.
 //! Cry (R1): C+ #65.5's `replace_hand_with_random` for each player, its controller's first: each hand is
-//! moved to its owner's graveyard (no discard) and as many random cards of `{ complicated: true }`
-//! (R1846000) added, repeats allowed (R60), never this card (R387); an empty hand gets none (R129). The
-//! pool is the sets that ship, as no `everySet` is asked (R1846001). The Radiant face makes its
+//! moved to its owner's graveyard (no discard) and as many random cards of
+//! `{ complexity: ["Complicated", "Busted"] }` (R5558000, R5559000: the alias `complicated: true`
+//! draws as R1846000 drew) added, repeats allowed (R60), never this card (R387); an empty hand gets
+//! none (R129). The pool is the sets that ship, as no `everySet` is asked (R1846001). The Radiant
+//! face makes its
 //! controller's new cards Radiant, the opponent's not. The count is the declared `keywords` (R386).
 
 use jackioh_engine::effects::{
@@ -63,13 +65,13 @@ fn shockwave(radiant: bool, top_up: bool, on: &[GameEventType]) -> Script {
             read_hook(|args| drawn_combat_keywords(args.self_, None))
         }),
         cry: Some(hook(move |_ctx| {
-            let mut yours = json!({ "query": { "complicated": true } });
+            let mut yours = json!({ "query": { "complexity": ["Complicated", "Busted"] } });
             if radiant {
                 yours["radiant"] = json!(true);
             }
             vec![
                 replace_hand_with_random(json_as(yours)),
-                replace_hand_with_random(json_as(json!({ "query": { "complicated": true }, "player": "enemy" }))),
+                replace_hand_with_random(json_as(json!({ "query": { "complexity": ["Complicated", "Busted"] }, "player": "enemy" }))),
             ]
         })),
         ..Script::default()
@@ -336,6 +338,25 @@ mod tests {
         let (s, _, _) = played(false, "shockwave-empty", 0);
         assert!(s.hand(P2).is_empty());
         assert_eq!(s.hand(P1).len(), 2);
+    }
+
+    /// R5558000: `complicated: true` is the alias of `complexity: ["Complicated", "Busted"]`, so
+    /// the respelled Cry draws the same pool. No ruling number: no behavior change.
+    #[test]
+    fn complexity_filter_draws_the_complicated_pool() {
+        crate::register_all();
+        let mut aliased: Vec<&str> = query(&json_as(json!({ "complicated": true })))
+            .iter()
+            .map(|def| def.id.as_str())
+            .collect();
+        let mut named: Vec<&str> = query(&json_as(json!({ "complexity": ["Complicated", "Busted"] })))
+            .iter()
+            .map(|def| def.id.as_str())
+            .collect();
+        aliased.sort_unstable();
+        named.sort_unstable();
+        assert!(!aliased.is_empty(), "the complicated pool is non-empty");
+        assert_eq!(named, aliased, "the respelled query draws the same pool");
     }
 
     #[test]

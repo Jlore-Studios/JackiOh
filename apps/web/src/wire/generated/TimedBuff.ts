@@ -3,8 +3,7 @@ import type { Keyword } from "./Keyword";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R5237001 (FvH #7 Whimsy!, #8 Joy!): "+N Attack and <keywords> for a turn / for two turns": holds while
- * `player` (the caster) has started fewer than `until_turns_started` turns (`PlayerState.turns_started`),
- * so it ends as the caster's `turns`-th turn from the grant starts (layers.rs, beside `TurnBuff`).
+ * R5237001 (FvH #7, #8): "+N Attack and <keywords>" for one or two turns, held while `player` has started
+ * fewer than `until_turns_started` turns.
  */
 export type TimedBuff = { player: PlayerId, untilTurnsStarted: number, attack: number, keywords?: Array<Keyword>, };

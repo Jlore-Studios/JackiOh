@@ -1,12 +1,9 @@
-//! The seed search (#848): a test that needs a random roll to land one way finds the seed or the rng
-//! cursor at run time, instead of pinning one that every card or keyword joining a pool moves. Both
-//! searches are deterministic, so a test replays the same position every run; each is bounded by
-//! `SEED_SEARCH_BOUND` and panics naming what it searched when nothing matches.
+//! The seed search (#848): find at run time the seed or rng cursor where a roll lands as a test needs, rather
+//! than pin one. Deterministic, bounded by `SEED_SEARCH_BOUND`; panics when nothing matches.
 
 use crate::config::SEED_SEARCH_BOUND;
 
-/// The first seed `<prefix>-0`, `<prefix>-1`, … that `accept` takes: `accept` builds the position from
-/// the seed and reads where the roll landed, and the test then builds it on the seed it got.
+/// The first seed `<prefix>-0`, `<prefix>-1`, … that `accept` takes.
 pub fn seed_where(prefix: &str, accept: impl Fn(&str) -> bool) -> String {
     (0..SEED_SEARCH_BOUND)
         .map(|i| format!("{prefix}-{i}"))
@@ -19,8 +16,7 @@ pub fn seed_where(prefix: &str, accept: impl Fn(&str) -> bool) -> String {
         })
 }
 
-/// The first rng cursor below `SEED_SEARCH_BOUND` that `accept` takes, for a test that sets
-/// `state.rng_cursor` so a seed's next roll is the one it needs.
+/// The first rng cursor below `SEED_SEARCH_BOUND` that `accept` takes.
 pub fn cursor_where(seed: &str, accept: impl Fn(u32) -> bool) -> u32 {
     let bound = u32::try_from(SEED_SEARCH_BOUND).unwrap_or(u32::MAX);
     (0..bound).find(|cursor| accept(*cursor)).unwrap_or_else(|| {

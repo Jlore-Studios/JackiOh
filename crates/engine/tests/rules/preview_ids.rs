@@ -1,10 +1,10 @@
-//! R280's preview may count a set of cards (`PreviewValue.ids`): Classic+ #44 Simplicity Audit's and
-//! #45 Complexity Audit's Radiant "highlight targets" are the permanents the card would exile now
-//! (SPEC §8.7 rows 44 and 45). `previewOf` copies the ids beside the label and the value, as it copies
-//! `display` (R372), so the view holds its own array and never a reference into the hook's answer.
+//! R280's preview may count a set of cards (`PreviewValue.ids`): Classic+ #44 Simplicity Audit's and #45
+//! Complexity Audit's Radiant "highlight targets" are the permanents it would exile now (SPEC §8.7 rows 44
+//! and 45). `previewOf` copies the ids beside label and value, as it copies `display` (R372): the view owns
+//! its array.
 //!
-//! The definitions are test-only, on top of the fixture catalog. The registries are the testkit's
-//! per-thread override (SURFACE §8) and each test runs on its own thread, so nothing is restored.
+//! Test-only defs over the fixtures, in the testkit's per-thread registries (SURFACE §8): nothing is
+//! restored.
 
 use std::cell::Cell;
 
@@ -30,7 +30,7 @@ fn marker() -> CardDef {
 }
 
 thread_local! {
-    /// The ids the hook answers with, held so a test can mutate them after the view is built.
+    /// The hook's answer ids, held so a test can mutate them after the view is built.
     static ANSWERED: Cell<Vec<String>> = const { Cell::new(Vec::new()) };
 }
 
@@ -118,8 +118,7 @@ mod r280_a_preview_value_may_carry_the_set_of_cards_it_counts {
             .into_iter()
             .next()
             .expect("the marker in hand");
-        // R1447: the ids a view carries are cards its viewer reads, so the hook names two of the
-        // viewer's own hand cards.
+        // R1447: a view's ids are cards its viewer reads, so the hook names two of the viewer's hand cards.
         let counted = in_hand(&mut state, &marker().id, P1, 2);
         set_answered(&[&counted[0].id, &counted[1].id]);
 
