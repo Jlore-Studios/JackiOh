@@ -23070,6 +23070,7 @@
     "5616": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-01T11:08:30Z",
         "difficulty": "medium",
