@@ -21694,13 +21694,13 @@
     "what": "spot-check #5592 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-01T06:13:05Z",
+    "at": "2026-12-01T06:22:26Z",
     "notes": [
-      "delivered plan #5573 on muse (run 46587909058): planned",
-      "started build #5573 on muse (run 46589018867)",
-      "started review #5594 on claude-4 (run 46589113219)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 131h 14m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered review #5594 on claude-4 (run 46589113219): reviewed",
+      "delivered build #5196 on claude-8 (run 46579575838): built",
+      "started review #5596 on claude-8 (run 46590340098)",
+      "started review #5592 on claude-4 (run 46590428142)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 131h 04m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22406,7 +22406,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T06:13:05Z",
+  "loop_tick": "2026-12-01T06:22:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
