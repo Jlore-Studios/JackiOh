@@ -18769,11 +18769,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-4",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T20:29:30Z",
-        "provider": "claude-3",
-        "sha": "2f0b68952867688bf99a3c3db5e045ba7e95d89d"
+        "at": "2026-12-01T22:04:28Z",
+        "provider": "claude-4",
+        "sha": "72c6f563418d56519a0be1ba275e44acef151a99"
       },
       "pending_request": false,
       "provider": "claude-4",
