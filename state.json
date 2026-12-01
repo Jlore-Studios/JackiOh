@@ -22360,9 +22360,14 @@
     "what": "build #5315 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-01T08:50:22Z",
+    "at": "2026-12-01T08:58:18Z",
     "notes": [
-      "delivered review #5601 on claude-7 (run 46594870520): approved"
+      "delivered plan #5315 on claude-4 (run 46607396756): planned",
+      "delivered build #5193 on claude-8 (run 46593588332): built",
+      "started review #5606 on claude-8 (run 46612397583)",
+      "started build #5315 on claude-4 (run 46612519894)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23068,7 +23073,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T08:50:22Z",
+  "loop_tick": "2026-12-01T08:58:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
