@@ -15,8 +15,8 @@ pub use crate::catalog::{
     past_ids_of, pick_generated, pick_generated_unique, pick_unique, query, query_cost,
     register_past_versions, registered_catalog, roll_grape, roll_weighted, self_def_ids, split_past_id,
 };
-// R5239002, R5239009: a pool's hook filter, and whether a card is simple.
-pub use crate::catalog::{HookFilter, is_simple};
+// R5239002, R5239009: a pool's hook filter, and whether a card is simple. R5558000: its complexity level.
+pub use crate::catalog::{Complexity, HookFilter, complexity_of, is_simple};
 pub use crate::combat::*;
 pub use crate::config::*;
 pub use crate::cost_rules::*;

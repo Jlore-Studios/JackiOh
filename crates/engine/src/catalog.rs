@@ -236,15 +236,38 @@ pub struct ShippedCatalog {
     scripts: IndexMap<String, CardScripts, IdHash>,
     /// R1266000: this version's win-rate table.
     win_rates: crate::win_rates::WinRateTable,
-    /// R2173000: this version's lists, if any.
+    /// R2173000: this version's lists, if any; its folds read them. R5558000: its level lists too.
     card_lists: Option<CardLists>,
 }
 
-/// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted.
+/// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
+/// file kept them, its Involved, Standard and simple (R5239009) cards; Simple is every card in none of the
+/// four.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CardLists {
     pub busted: Vec<&'static str>,
     pub complicated: Vec<&'static str>,
+    /// R5558000: the Involved cards; none when the version's file kept none.
+    pub involved: Option<Vec<&'static str>>,
+    /// R5558000: the Standard cards; likewise.
+    pub standard: Option<Vec<&'static str>>,
+    /// R5558000: the simple cards (`is_simple`, R5239009); likewise.
+    pub simple: Option<Vec<&'static str>>,
+}
+
+impl CardLists {
+    /// R2173000, R5558000: these lists, each sorted by id, so the engine finds an id by binary search.
+    pub fn sorted(mut self) -> CardLists {
+        self.busted.sort_unstable();
+        self.complicated.sort_unstable();
+        for list in [&mut self.involved, &mut self.standard, &mut self.simple]
+            .into_iter()
+            .flatten()
+        {
+            list.sort_unstable();
+        }
+        self
+    }
 }
 
 impl ShippedCatalog {
@@ -282,12 +305,10 @@ impl ShippedCatalog {
         &self.win_rates
     }
 
-    /// R2173000: with `lists`, sorted for binary search.
-    pub fn with_card_lists(self, mut lists: CardLists) -> ShippedCatalog {
-        lists.busted.sort_unstable();
-        lists.complicated.sort_unstable();
+    /// R2173000: with `lists` (R5558000: level lists too), sorted for binary search.
+    pub fn with_card_lists(self, lists: CardLists) -> ShippedCatalog {
         ShippedCatalog {
-            card_lists: Some(lists),
+            card_lists: Some(lists.sorted()),
             ..self
         }
     }
@@ -340,6 +361,8 @@ pub struct PastVersions {
     pub kept: fn(past_id: &str) -> Option<&'static CardScripts>,
     /// The winrate row for `card` at or before `version`: `(wins, games)`.
     pub record: fn(card: &str, version: &str) -> Option<(i32, i32)>,
+    /// R5558000, R2173000: `version`'s kept lists, sorted, without building its catalog.
+    pub lists: fn(version: &str) -> Option<&'static CardLists>,
 }
 
 static PAST_VERSIONS: OnceLock<PastVersions> = OnceLock::new();
@@ -414,6 +437,18 @@ pub(crate) fn past_record(card: &str, version: &str) -> Option<(i32, i32)> {
     PAST_VERSIONS
         .get()
         .and_then(|versions| (versions.record)(card, version))
+}
+
+/// R5558000: the card lists `version` kept, for a past id's level: a test's shipped catalog's while one is
+/// set (as `shipped_catalog` reads), else the provider's, which never builds the version's catalog.
+fn kept_lists(version: &str) -> Option<&'static CardLists> {
+    if let Some(catalogs) = shipped_override() {
+        return catalogs
+            .iter()
+            .find(|catalog| catalog.version == version)
+            .and_then(ShippedCatalog::card_lists);
+    }
+    PAST_VERSIONS.get().and_then(|versions| (versions.lists)(version))
 }
 
 /// R767000: the testkit's thread-local shipped catalogs, if set.
@@ -564,13 +599,19 @@ pub struct CatalogQueryArgs {
     /// R1221: `true` asks for Tribute-cost cards only, `false` forbids them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute: Option<bool>,
-    /// R1846000: `true` asks for BUSTED cards only (`is_busted`), `false` forbids them.
+    /// R1846000: `true` asks for BUSTED cards only (`is_busted`), `false` forbids them. R5558000: `true`
+    /// is `complexity: "Busted"`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub busted: Option<bool>,
-    /// R1846000: likewise for complicated cards (`is_complicated`).
+    /// R1846000: likewise for complicated cards (`is_complicated`). R5558000: `true` is
+    /// `complexity: ["Complicated", "Busted"]`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub complicated: Option<bool>,
-    /// R1846001: `true` widens a set-less pool to every set (R380, R1420).
+    /// R5558000: only cards whose level (`complexity_of`) is one of these; a card with none (fused,
+    /// crafted, unlisted) never matches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub complexity: Option<OneOrMany<Complexity>>,
+    /// R1846001: `true` widens a set-less pool to every set (R380, R1420), single-player ones too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub every_set: Option<bool>,
     /// R1859005: `true` asks for `dealsDamage` cards only (R1748001), `false` forbids them.
@@ -648,6 +689,19 @@ string_union! {
     pub enum PastPool {
         Also = "also",
         Only = "only",
+    }
+}
+
+string_union! {
+    /// R5558000: a card's complexity level by R1846000's code lines (`complexity_of`), simplest first, each
+    /// up to its `*_CODE_LINES` bound, a card on a bound on the lower level. Not `CardTier`, the win-rate
+    /// tier (R3538001).
+    pub enum Complexity {
+        Simple = "Simple",
+        Standard = "Standard",
+        Involved = "Involved",
+        Complicated = "Complicated",
+        Busted = "Busted",
     }
 }
 
@@ -867,6 +921,7 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
     {
         return false;
     }
+    // R5558000: `busted` and `complicated` alias levels of `complexity_of`; `false` forbids them.
     if let Some(wanted) = args.busted
         && is_busted(&def.id) != wanted
     {
@@ -876,6 +931,15 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
         && is_complicated(&def.id) != wanted
     {
         return false;
+    }
+    // R5558000: a card with no level never matches.
+    if !as_list(&args.complexity).is_empty() {
+        let Some(level) = complexity_of(&def.id) else {
+            return false;
+        };
+        if !as_list(&args.complexity).contains(&level) {
+            return false;
+        }
     }
     if let Some(wanted) = args.deals_damage
         && (def.deals_damage == Some(true)) != wanted
@@ -1378,18 +1442,82 @@ pub fn code_lines_of(def_id: &str) -> Option<usize> {
         .map(|at| lines[at].1)
 }
 
-/// R1846000: whether the script is over `BUSTED_CODE_LINES`.
+/// R1846000: whether the script is over `BUSTED_CODE_LINES`; R5558000's Busted level.
 pub fn is_busted(def_id: &str) -> bool {
-    card_metrics().busted.binary_search(&def_id).is_ok()
+    complexity_of(def_id) == Some(Complexity::Busted)
 }
 
-/// R1846000: whether the script is over `COMPLICATED_CODE_LINES`.
+/// R1846000: whether the script is over `COMPLICATED_CODE_LINES`; R5558000's Complicated or Busted.
 pub fn is_complicated(def_id: &str) -> bool {
-    card_metrics().complicated.binary_search(&def_id).is_ok()
+    matches!(
+        complexity_of(def_id),
+        Some(Complexity::Complicated | Complexity::Busted)
+    )
+}
+
+/// R5558000: the level of `lines` code lines; a script on a bound is on the lower level.
+pub fn complexity_of_lines(lines: usize) -> Complexity {
+    use crate::config::{
+        BUSTED_CODE_LINES, COMPLICATED_CODE_LINES, SIMPLE_LEVEL_CODE_LINES, STANDARD_LEVEL_CODE_LINES,
+    };
+    if lines <= SIMPLE_LEVEL_CODE_LINES {
+        Complexity::Simple
+    } else if lines <= STANDARD_LEVEL_CODE_LINES {
+        Complexity::Standard
+    } else if lines <= COMPLICATED_CODE_LINES {
+        Complexity::Involved
+    } else if lines <= BUSTED_CODE_LINES {
+        Complexity::Complicated
+    } else {
+        Complexity::Busted
+    }
+}
+
+/// R5558000: the level `lists` give `def_id`. Lists holding only the BUSTED and complicated two (a version
+/// before the levels) say only that a card in neither is at most Involved, so `fallback` is capped there;
+/// with no `fallback` (a fused or crafted id) there is none.
+fn level_in(lists: &CardLists, def_id: &str, fallback: Option<Complexity>) -> Option<Complexity> {
+    let holds = |list: &[&str]| list.binary_search(&def_id).is_ok();
+    if holds(&lists.busted) {
+        return Some(Complexity::Busted);
+    }
+    if holds(&lists.complicated) {
+        return Some(Complexity::Complicated);
+    }
+    match (&lists.involved, &lists.standard) {
+        (Some(involved), _) if holds(involved) => Some(Complexity::Involved),
+        (_, Some(standard)) if holds(standard) => Some(Complexity::Standard),
+        (Some(_), Some(_)) => fallback.map(|_| Complexity::Simple),
+        _ => fallback.map(|level| level.min(Complexity::Involved)),
+    }
+}
+
+/// R5558000: a definition's level by R1846000's code lines; `None` where `code_lines_of` is. Under a fold
+/// (R2173000), the kept lists' level; a past id (R3538002), its version's kept level, else its card's now.
+pub fn complexity_of(def_id: &str) -> Option<Complexity> {
+    if let Some((card, version)) = split_past_id(def_id) {
+        let current = complexity_of(card);
+        return match kept_lists(version) {
+            Some(lists) => level_in(lists, card, current),
+            None => current,
+        };
+    }
+    let built = code_lines_of(def_id).map(complexity_of_lines);
+    match folding().and_then(ShippedCatalog::card_lists) {
+        Some(lists) => level_in(lists, def_id, built),
+        None => built,
+    }
 }
 
 /// R5239009 (FvH #114): whether the script is at most `SIMPLE_CODE_LINES` (R1846000); unlisted is not.
+/// R5558000: under a fold whose version kept its simple list, that list's.
 pub fn is_simple(def_id: &str) -> bool {
+    if let Some(simple) = folding()
+        .and_then(ShippedCatalog::card_lists)
+        .and_then(|lists| lists.simple.as_ref())
+    {
+        return simple.binary_search(&def_id).is_ok();
+    }
     code_lines_of(def_id).is_some_and(|lines| lines <= crate::config::SIMPLE_CODE_LINES)
 }
 
@@ -1447,6 +1575,7 @@ mod tests {
                 .with_card_lists(CardLists {
                     busted: vec!["z-card", CARD],
                     complicated: vec![CARD],
+                    ..CardLists::default()
                 })
         })
     }
@@ -1470,6 +1599,7 @@ mod tests {
             def: |_| None,
             kept: |past_id| (past_id == format!("{CARD}@v1")).then(kept),
             record: |card, _| (card == CARD).then_some((600, 1000)),
+            lists: |_| None,
         });
     }
 
@@ -1489,6 +1619,7 @@ mod tests {
             Some(&CardLists {
                 busted: vec![CARD, "z-card"],
                 complicated: vec![CARD],
+                ..CardLists::default()
             })
         );
     }

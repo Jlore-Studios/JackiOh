@@ -1,6 +1,7 @@
 //! R1846000, R1846001 (Stinkyscape's card metrics): the BUSTED and complicated pools `crates/cards/build.rs`
-//! compiles from script code lines, and Stinkyscape #109's `everySet`, on fixtures (the engine takes no
-//! crates/cards); the real lists: `crates/cards/tests/cross/card_metrics.rs`.
+//! compiles from script code lines, and Stinkyscape #109's `everySet`. R5558000: the complexity levels, the
+//! `complexity` filter and its two aliases. Fixtures only (the engine takes no crates/cards); the real lists:
+//! `crates/cards/tests/cross/card_metrics.rs`.
 
 use jackioh_engine::testkit::*;
 
@@ -213,6 +214,7 @@ mod r2173000_a_fold_reads_its_versions_own_lists {
         let kept = CardLists {
             busted: vec!["core-005"],
             complicated: vec!["core-005", "core-004"],
+            ..CardLists::default()
         };
         register_shipped(vec![
             ShippedCatalog::new("v-lists", defs(), IndexMap::new()).with_card_lists(kept),
@@ -236,6 +238,249 @@ mod r2173000_a_fold_reads_its_versions_own_lists {
             assert_eq!(pool(json!({ "busted": true })), vec!["core-001"]);
         });
         assert_eq!(pool(json!({ "busted": true })), vec!["core-001"]);
+        clear_overrides();
+    }
+}
+
+/// R5558000: the levels (bounds 20, 40, 60, 100), the `complexity` filter and its two aliases, a past
+/// id's level and a fold's lists.
+mod r5558000_complexity_levels {
+    use super::*;
+
+    /// Core cards on each side of every bound, named by their code lines, and one the metrics do not list.
+    const BOUNDS: [usize; 8] = [20, 21, 40, 41, 60, 61, 100, 101];
+
+    fn id(lines: usize) -> String {
+        format!("core-{lines:03}")
+    }
+
+    fn level_defs() -> CardDefs {
+        BOUNDS
+            .iter()
+            .map(|lines| card(&id(*lines), "Core", &lines.to_string(), false))
+            .chain([card("core-999", "Core", "999", false)])
+            .map(|def| (def.id.clone(), def))
+            .collect()
+    }
+
+    fn levels_setup() {
+        register_catalog(level_defs());
+        let ids: Vec<(String, usize)> = BOUNDS.iter().map(|lines| (id(*lines), *lines)).collect();
+        register_code_lines(ids.iter().map(|(id, lines)| (id.as_str(), *lines)).collect());
+    }
+
+    fn ids_at(lines: &[usize]) -> Vec<String> {
+        lines.iter().map(|lines| id(*lines)).collect()
+    }
+
+    #[test]
+    fn r5558000_each_boundary_is_on_its_level() {
+        levels_setup();
+        assert_eq!((SIMPLE_LEVEL_CODE_LINES, STANDARD_LEVEL_CODE_LINES), (20, 40));
+        assert_eq!(
+            Complexity::ALL,
+            [
+                Complexity::Simple,
+                Complexity::Standard,
+                Complexity::Involved,
+                Complexity::Complicated,
+                Complexity::Busted
+            ]
+        );
+        assert!(Complexity::Simple < Complexity::Standard && Complexity::Complicated < Complexity::Busted);
+        let expected = [
+            (20, Complexity::Simple),
+            (21, Complexity::Standard),
+            (40, Complexity::Standard),
+            (41, Complexity::Involved),
+            (60, Complexity::Involved),
+            (61, Complexity::Complicated),
+            (100, Complexity::Complicated),
+            (101, Complexity::Busted),
+        ];
+        for (lines, level) in expected {
+            assert_eq!(complexity_of(&id(lines)), Some(level), "{lines} code lines");
+            assert_eq!(complexity_of_lines(lines), level, "{lines} code lines");
+        }
+        assert_eq!(complexity_of_lines(0), Complexity::Simple);
+        assert_eq!(complexity_of("core-999"), None, "the metrics do not list it");
+        clear_overrides();
+    }
+
+    #[test]
+    fn r5558000_the_filter_draws_exactly_its_levels() {
+        levels_setup();
+        assert_eq!(pool(json!({ "complexity": "Standard" })), ids_at(&[21, 40]));
+        assert_eq!(
+            pool(json!({ "complexity": ["Simple", "Busted"] })),
+            ids_at(&[20, 101])
+        );
+        assert_eq!(pool(json!({ "complexity": ["Involved"] })), ids_at(&[41, 60]));
+        assert_eq!(
+            pool(json!({ "complexity": ["Simple", "Standard", "Involved", "Complicated", "Busted"] })),
+            ids_at(&BOUNDS),
+            "a card with no level is in no level's pool"
+        );
+        assert_eq!(pool(json!({})).len(), BOUNDS.len() + 1);
+        // An empty list asks for nothing, as `tier`'s does.
+        assert_eq!(pool(json!({ "complexity": [] })).len(), BOUNDS.len() + 1);
+        clear_overrides();
+    }
+
+    #[test]
+    fn r5558000_busted_and_complicated_draw_the_pools_they_drew() {
+        setup();
+        // `r1846000_the_query_draws_the_busted_and_complicated_pools_from_the_sets_that_ship`'s pools.
+        let pools = [
+            (
+                json!({ "busted": true }),
+                json!({ "complexity": "Busted" }),
+                vec!["core-001"],
+            ),
+            (
+                json!({ "busted": true, "withTokens": true }),
+                json!({ "complexity": "Busted", "withTokens": true }),
+                vec!["core-001", "core-005-1"],
+            ),
+            (
+                json!({ "complicated": true }),
+                json!({ "complexity": ["Complicated", "Busted"] }),
+                vec!["core-001", "core-002", "core-003"],
+            ),
+            (
+                json!({ "busted": false }),
+                json!({ "complexity": ["Simple", "Standard", "Involved", "Complicated"] }),
+                vec!["core-002", "core-003", "core-004", "core-005"],
+            ),
+            (
+                json!({ "complicated": false }),
+                json!({ "complexity": ["Simple", "Standard", "Involved"] }),
+                vec!["core-004", "core-005"],
+            ),
+            (
+                json!({ "busted": true, "set": "Boss" }),
+                json!({ "complexity": "Busted", "set": "Boss" }),
+                vec!["boss-001"],
+            ),
+        ];
+        for (alias, levels, drawn) in pools {
+            assert_eq!(pool(alias.clone()), drawn, "{alias}");
+            assert_eq!(pool(levels.clone()), drawn, "{levels}");
+        }
+        clear_overrides();
+    }
+
+    #[test]
+    fn r5558000_a_fused_or_crafted_card_has_no_level() {
+        levels_setup();
+        let crafted = format!("{CRAFT_ID_PREFIX}core-101");
+        for no_script in ["t-1:core-101+core-061", crafted.as_str()] {
+            assert_eq!(complexity_of(no_script), None, "{no_script}");
+            assert!(!is_busted(no_script) && !is_complicated(no_script), "{no_script}");
+        }
+        clear_overrides();
+    }
+
+    /// A past version of the card `lines` names, at `version`.
+    fn past(lines: usize, version: &str) -> CardDef {
+        let mut def = card(&id(lines), "Core", &lines.to_string(), false);
+        def.id = format!("{}{PAST_ID_MARK}{version}", id(lines));
+        def
+    }
+
+    #[test]
+    fn r5558000_a_past_id_takes_its_versions_level_else_its_cards() {
+        levels_setup();
+        register_past_defs(vec![
+            past(21, "v-levels"),
+            past(101, "v-levels"),
+            past(61, "v-old"),
+            past(101, "v-old"),
+            past(41, "v-none"),
+        ]);
+        // v-levels kept every level's list: core-021 was BUSTED there and core-101 Standard. v-old kept
+        // the two lists alone, holding neither card, so its cards were at most Involved. v-none kept none.
+        register_shipped(vec![
+            ShippedCatalog::new("v-levels", level_defs(), IndexMap::new()).with_card_lists(CardLists {
+                busted: vec!["core-021"],
+                complicated: vec!["core-021"],
+                involved: Some(Vec::new()),
+                standard: Some(vec!["core-101"]),
+                simple: Some(Vec::new()),
+            }),
+            ShippedCatalog::new("v-old", level_defs(), IndexMap::new()).with_card_lists(CardLists::default()),
+        ]);
+        let expected = [
+            ("core-021@v-levels", Complexity::Busted),
+            ("core-101@v-levels", Complexity::Standard),
+            ("core-061@v-old", Complexity::Involved),
+            ("core-101@v-old", Complexity::Involved),
+            ("core-041@v-none", Complexity::Involved),
+        ];
+        for (past_id, level) in expected {
+            assert_eq!(complexity_of(past_id), Some(level), "{past_id}");
+        }
+        assert!(is_busted("core-021@v-levels") && !is_busted("core-101@v-levels"));
+        // Either spelling draws the BUSTED past versions.
+        for query in [
+            json!({ "complexity": "Busted", "past": "also" }),
+            json!({ "busted": true, "past": "also" }),
+        ] {
+            assert_eq!(
+                pool(query.clone()),
+                vec!["core-021@v-levels", "core-101"],
+                "{query}"
+            );
+        }
+        assert_eq!(
+            pool(json!({ "complexity": "Involved", "past": "only" })),
+            vec!["core-041@v-none", "core-061@v-old", "core-101@v-old"]
+        );
+        clear_overrides();
+    }
+
+    #[test]
+    fn r5558000_a_fold_reads_its_versions_simple_and_level_lists() {
+        setup();
+        // The version kept core-004 simple and core-005 Standard: the build counts 60 and 3 lines.
+        register_shipped(vec![
+            ShippedCatalog::new("v-simple", defs(), IndexMap::new()).with_card_lists(CardLists {
+                busted: vec!["core-001"],
+                complicated: vec!["core-001", "core-002", "core-003"],
+                involved: Some(Vec::new()),
+                standard: Some(vec!["core-005"]),
+                simple: Some(vec!["core-004"]),
+            }),
+            ShippedCatalog::new("v-two", defs(), IndexMap::new()).with_card_lists(CardLists {
+                busted: vec!["core-001"],
+                complicated: vec!["core-001", "core-002", "core-003"],
+                ..CardLists::default()
+            }),
+        ]);
+        let with_simple = shipped_catalog("v-simple").expect("registered");
+        let with_two = shipped_catalog("v-two").expect("registered");
+        with_shipped(Some(with_simple), || {
+            assert!(is_simple("core-004") && !is_simple("core-005"));
+            assert_eq!(complexity_of("core-005"), Some(Complexity::Standard));
+            assert_eq!(
+                complexity_of("core-004"),
+                Some(Complexity::Simple),
+                "in no list: Simple"
+            );
+            assert_eq!(complexity_of("core-001"), Some(Complexity::Busted));
+            assert_eq!(pool(json!({ "complexity": "Standard" })), vec!["core-005"]);
+        });
+        // Outside the fold, the build's count: core-004 has 60 lines, core-005 three.
+        assert!(!is_simple("core-004") && is_simple("core-005"));
+        assert_eq!(complexity_of("core-004"), Some(Complexity::Involved));
+        assert_eq!(complexity_of("core-005"), Some(Complexity::Simple));
+        // A fold under lists that kept no simple list reads the build's count, and its levels below
+        // Complicated are the build's, at most Involved.
+        with_shipped(Some(with_two), || {
+            assert!(is_simple("core-005") && !is_simple("core-004"));
+            assert_eq!(complexity_of("core-004"), Some(Complexity::Involved));
+            assert_eq!(complexity_of("core-005"), Some(Complexity::Simple));
+        });
         clear_overrides();
     }
 }

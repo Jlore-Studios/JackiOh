@@ -2232,7 +2232,10 @@ pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
             older.len()
         ));
     }
-    for folded in snapshots(&paths.dir)?.take(older.len()) {
+    let simple_from = versions
+        .iter()
+        .position(|version| version == card_lists::SIMPLE_LISTS_FROM);
+    for (at, folded) in snapshots(&paths.dir)?.take(older.len()).enumerate() {
         let (version, snapshot) = folded?;
         let version = version.as_str();
         let snapshot: jackioh_engine::CardDefs = serde_json::from_str(&snapshot_text(&snapshot))
@@ -2253,9 +2256,30 @@ pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
                 lists.as_ref(),
                 shipped.card_lists(),
             ));
+            problems.extend(simple_list_problem(
+                version,
+                lists.as_ref(),
+                simple_from.is_some_and(|from| at >= from),
+            ));
         }
     }
     Ok(problems)
+}
+
+/// R5558000: a version from `SIMPLE_LISTS_FROM` on (`from_reached`) whose kept lists lack the simple
+/// list its folds read (R5239009): `patches backfill-simple` gives it the one its scripts made. A version
+/// that kept no lists has none to lack.
+fn simple_list_problem(
+    version: &str,
+    lists: Option<&card_lists::CardLists>,
+    from_reached: bool,
+) -> Option<String> {
+    (from_reached && lists.is_some_and(|lists| lists.simple.is_none())).then(|| {
+        format!(
+            "{version}: its patches/card_metrics file keeps no simple list, which its folds read from {} on: run `cargo jackioh patches backfill-simple` (R5558000)",
+            card_lists::SIMPLE_LISTS_FROM
+        )
+    })
 }
 
 /// R4779000: every `KEPT_SCRIPTS` key of `rows`, `(ID, key)`, that names no shipped version of
@@ -2320,13 +2344,17 @@ fn carried_lists_problem(
     shipped: Option<&card_lists::CardLists>,
     carried: Option<&jackioh_engine::CardLists>,
 ) -> Option<String> {
+    let owned = |list: &[&str]| -> Vec<String> { list.iter().map(|id| (*id).to_string()).collect() };
     let carried = carried.map(|lists| card_lists::CardLists {
-        busted: lists.busted.iter().map(|id| (*id).to_string()).collect(),
-        complicated: lists.complicated.iter().map(|id| (*id).to_string()).collect(),
+        busted: owned(&lists.busted),
+        complicated: owned(&lists.complicated),
+        involved: lists.involved.as_deref().map(owned),
+        standard: lists.standard.as_deref().map(owned),
+        simple: lists.simple.as_deref().map(owned),
     });
     (shipped != carried.as_ref()).then(|| {
         format!(
-            "{version}: its BUSTED and complicated lists are carried unlike patches/card_metrics/{version}.json (none when there is no file): rebuild jackioh (R2173000)"
+            "{version}: its card lists (BUSTED, complicated and, where kept, its levels' and simple cards', R5558000) are carried unlike patches/card_metrics/{version}.json (none when there is no file): rebuild jackioh (R2173000)"
         )
     })
 }
@@ -3015,6 +3043,95 @@ pub fn cut_patch(repo_root: &Path, production: Option<&str>) -> anyhow::Result<C
     Ok(CutResult::Cut { version, includes })
 }
 
+/// R5558000: `patches backfill-simple`: gives every version from `from` on whose kept lists lack the
+/// simple list (R5239009) the one its own scripts made, counted with the counter the build uses and
+/// `SIMPLE_CODE_LINES` (the working tree's where that commit states none) at the commit its ship read:
+/// the one the commit that added its delta names (`read_commit`), else that commit itself. A commit
+/// whose scripts do not make the version's kept BUSTED and complicated lists is no proof of what it
+/// shipped, so the backfill stops before writing anything.
+/// Every version's lists are read before any is written, each version from `from` on is written again
+/// (R5268001: kept once while it does not change), and the versions given a list are returned, oldest
+/// first; a second run gives none and writes nothing.
+pub(crate) fn backfill_simple(repo_root: &Path, from: &str) -> anyhow::Result<Vec<String>> {
+    let paths = patch_paths(repo_root);
+    let versions: Vec<String> = read_patches(&paths.patches_json)?
+        .into_iter()
+        .map(|patch| patch.version)
+        .collect();
+    let first = versions
+        .iter()
+        .position(|version| version == from)
+        .with_context(|| format!("{from} is not in patches.json"))?;
+    let mut kept = Vec::with_capacity(versions.len());
+    for version in &versions {
+        kept.push(card_lists::read_lists(&card_lists::lists_path(
+            version, &paths.dir,
+        )?)?);
+    }
+    let mut given = Vec::new();
+    for (version, lists) in versions.iter().zip(kept.iter_mut()).skip(first) {
+        let Some(lists) = lists else {
+            continue;
+        };
+        if lists.simple.is_some() {
+            continue;
+        }
+        let delta = format!("{PATCHES_REL}/{}/{version}.json", patches_io::DELTAS_DIR);
+        let log = git(
+            repo_root,
+            &["log", "--format=%H", "--diff-filter=A", "--", &delta],
+            &[],
+        )?;
+        let Some(added) = log.lines().map(str::trim).rfind(|line| !line.is_empty()) else {
+            bail!("{version}: no commit added {delta}, so nothing shows the scripts it shipped with");
+        };
+        let message = git(repo_root, &["log", "-1", "--format=%B", added], &[])?;
+        let commit = read_commit(&message).unwrap_or(added);
+        let catalog = classify::show(repo_root, commit, classify::CATALOG_PATH)
+            .with_context(|| format!("{version}: {commit} has no {}", classify::CATALOG_PATH))?;
+        let catalog: Catalog =
+            serde_json::from_str(&catalog).with_context(|| format!("{version}: {commit}'s catalog"))?;
+        let scripts = card_lists::at_rev(repo_root, commit, &catalog)
+            .with_context(|| format!("{version}: {commit}'s card scripts"))?;
+        let made = scripts.lists();
+        if made.busted != lists.busted || made.complicated != lists.complicated {
+            bail!(
+                "{version}: the scripts at {commit}, the commit its ship read, do not make its kept BUSTED and complicated lists, so they cannot show its simple cards; nothing was written"
+            );
+        }
+        let at_most = match scripts.simple_at_most {
+            Some(at_most) => at_most,
+            None => card_lists::working_simple_at_most(repo_root)?,
+        };
+        lists.simple = Some(scripts.at_most(at_most));
+        given.push(version.clone());
+    }
+    if given.is_empty() {
+        return Ok(given);
+    }
+    let folder = paths.dir.join(card_lists::LISTS_DIR);
+    for (at, version) in versions.iter().enumerate().skip(first) {
+        let Some(lists) = &kept[at] else {
+            continue;
+        };
+        let previous = at.checked_sub(1).map(|before| versions[before].as_str());
+        let text = js::stringify_records(lists, crate::format_json::CARD_LISTS_DEPTH);
+        write_table(version, previous, &folder, &text)?;
+    }
+    patches_io::encode_tables(&folder, &versions)?;
+    Ok(given)
+}
+
+/// R5558000: the commit a ship's or a cut's commit read its scripts at, as `patches-ship.yml` names it
+/// in the commit's message ("… on main at <sha> …"): the tree it counted the lists from, which the
+/// squash merge that commits it may have moved past. `None` when the message names none.
+fn read_commit(message: &str) -> Option<&str> {
+    const MARK: &str = "on main at ";
+    let at = message.find(MARK)? + MARK.len();
+    let sha = message.get(at..at + 40)?;
+    sha.chars().all(|c| c.is_ascii_hexdigit()).then_some(sha)
+}
+
 /// `/^\d{4}-\d{2}-\d{2}$/`.
 fn is_iso_date(text: &str) -> bool {
     let bytes = text.as_bytes();
@@ -3179,6 +3296,19 @@ fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
         }
         return Ok(());
     }
+    if command == Some("backfill-simple") {
+        let given = backfill_simple(repo_root, card_lists::SIMPLE_LISTS_FROM)?;
+        if given.is_empty() {
+            println!(
+                "patches backfill-simple: every version from {} keeps its simple list, nothing changed",
+                card_lists::SIMPLE_LISTS_FROM
+            );
+        }
+        for version in &given {
+            println!("patches backfill-simple: {version} keeps its simple list (R5558000)");
+        }
+        return Ok(());
+    }
     if command == Some("cut") {
         let production = match &argv[1..] {
             [] => None,
@@ -3195,7 +3325,7 @@ fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
     }
     if command.is_none() {
         bail!(
-            "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] | patches check | patches ship | patches cut [--production <ref>] | patches encode"
+            "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] | patches check | patches ship | patches cut [--production <ref>] | patches encode | patches backfill-simple"
         );
     }
     let args = parse_fragment_args(argv)?;
@@ -3227,7 +3357,7 @@ fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
 /// them, so `check`, `ship` and the fragment form share one positional list.
 #[derive(clap::Args)]
 pub struct Args {
-    /// `"<title>" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule]`, or `check`, or `ship`, or `cut [--production <ref>]` (R3944000).
+    /// `"<title>" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule]`, or `check`, or `ship`, or `cut [--production <ref>]` (R3944000), or `backfill-simple` (R5558000).
     #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "ARGS")]
     pub argv: Vec<String>,
 }
@@ -3847,7 +3977,10 @@ mod tests {
             use crate::classify::Tier;
             use crate::patches::js;
             use crate::patches::tests::TempDir;
-            use crate::patches::{FragmentArgs, ShipResult, check_patches, ship_patches, write_fragment};
+            use crate::patches::{
+                FragmentArgs, ShipResult, backfill_simple, check_patches, read_commit, ship_patches,
+                simple_list_problem, write_fragment,
+            };
 
             const IDENT: &[(&str, &str)] = &[
                 ("GIT_AUTHOR_NAME", "night bot"),
@@ -5585,6 +5718,7 @@ mod tests {
                     crate::card_lists::CardLists {
                         busted: strings(&["aaa"]),
                         complicated: strings(&["aaa", "bbb"]),
+                        ..crate::card_lists::CardLists::default()
                     }
                 );
                 let shipped = read_shipped(&dir.join("shipped.json")).unwrap();
@@ -5597,6 +5731,197 @@ mod tests {
                     text
                 );
                 assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+            }
+
+            // R5558000: a tree that states the level and simple bounds ships them all.
+            #[test]
+            fn r5558000_ships_each_level_and_the_simple_list_where_the_tree_states_their_bounds() {
+                use crate::card_lists::tests::script;
+                let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
+                let temp = shipped_repo("jackioh-ship-levels-", &base);
+                let root = temp.path();
+                let dir = root.join("crates/cards/patches");
+                write_files(
+                    root,
+                    &[
+                        ("crates/engine/src/config.rs", LEVELS_CONFIG.to_string()),
+                        ("crates/cards/src/scripts/core/aaa.rs", script("aaa", 45, true)),
+                        ("crates/cards/src/scripts/core/bbb.rs", script("bbb", 8, false)),
+                        (
+                            "crates/cards/catalog.json",
+                            json(&base_with(&base, vec![card("aaa", 2)])),
+                        ),
+                    ],
+                );
+                write_fragment(root, &fragment_args("t", "s", "n", None)).unwrap();
+                commit_at(root, "fragment t", "2026-10-01T12:00:00+00:00");
+                let shipped_names = ship_patches(root).unwrap().shipped;
+                let kept = crate::card_lists::read_lists(
+                    &crate::card_lists::lists_path(&shipped_names[0], &dir).unwrap(),
+                )
+                .unwrap()
+                .expect("aaa reads the lists");
+                assert_eq!(
+                    kept,
+                    crate::card_lists::CardLists {
+                        busted: Vec::new(),
+                        complicated: Vec::new(),
+                        involved: Some(strings(&["aaa"])),
+                        standard: Some(Vec::new()),
+                        simple: Some(strings(&["bbb"])),
+                    }
+                );
+                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+            }
+
+            /// R5558000: the bounds a tree states once the levels are in.
+            const LEVELS_CONFIG: &str = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\npub const SIMPLE_LEVEL_CODE_LINES: usize = 20;\npub const STANDARD_LEVEL_CODE_LINES: usize = 40;\n";
+
+            // R5558000: `patches backfill-simple` counts a version's simple cards at the commit its ship
+            // read, as the ship's commit message names it, not at that commit itself (a merge the squash
+            // took in may have moved a script) nor in the working tree; a second run writes nothing, and a
+            // commit whose scripts do not make the kept BUSTED and complicated lists stops it unwritten.
+            #[test]
+            fn r5558000_backfill_simple_counts_each_version_from_its_ship_commit() {
+                use crate::card_lists::tests::script;
+                let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
+                let temp = shipped_repo("jackioh-backfill-simple-", &base);
+                let root = temp.path();
+                let dir = root.join("crates/cards/patches");
+                let two = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\n";
+                write_files(
+                    root,
+                    &[
+                        ("crates/engine/src/config.rs", two.to_string()),
+                        ("crates/cards/src/scripts/core/aaa.rs", script("aaa", 120, false)),
+                        ("crates/cards/src/scripts/core/bbb.rs", script("bbb", 70, false)),
+                        ("crates/cards/src/scripts/core/rrr.rs", script("rrr", 8, true)),
+                        (
+                            "crates/cards/catalog.json",
+                            json(&base_with(&base, vec![card("aaa", 2), card("rrr", 3)])),
+                        ),
+                    ],
+                );
+                write_fragment(root, &fragment_args("t", "s", "n", None)).unwrap();
+                let read_at = commit_at(root, "fragment t", "2026-10-01T12:00:00+00:00");
+                let shipped_names = ship_patches(root).unwrap().shipped;
+                let version = shipped_names[0].clone();
+                let lists_path = crate::card_lists::lists_path(&version, &dir).unwrap();
+                let lists_of = || crate::card_lists::read_lists(&lists_path).unwrap().expect("kept");
+                assert_eq!(
+                    lists_of().simple,
+                    None,
+                    "the ship's tree states no SIMPLE_CODE_LINES"
+                );
+                // The squash that commits the ship takes in a merge that moves rrr past 10 lines.
+                write_files(
+                    root,
+                    &[("crates/cards/src/scripts/core/rrr.rs", script("rrr", 12, true))],
+                );
+                commit_at(
+                    root,
+                    &format!(
+                        "patches ship: {version}\n\nPromotes the pending fragments on main at {read_at} (R646)."
+                    ),
+                    "2026-10-02T12:00:00+00:00",
+                );
+                // Later: the simple cards' bound arrives, and bbb's script shrinks to 9 lines.
+                write_files(
+                    root,
+                    &[
+                        (
+                            "crates/engine/src/config.rs",
+                            format!("{two}pub const SIMPLE_CODE_LINES: usize = 10;\n"),
+                        ),
+                        ("crates/cards/src/scripts/core/bbb.rs", script("bbb", 9, false)),
+                    ],
+                );
+                commit_at(root, "a refactor", "2026-10-03T12:00:00+00:00");
+
+                assert_eq!(backfill_simple(root, &version).unwrap(), vec![version.clone()]);
+                let kept = lists_of();
+                assert_eq!(
+                    kept.simple,
+                    Some(strings(&["rrr"])),
+                    "the ship's read tree, the working bound"
+                );
+                assert_eq!(
+                    (kept.busted, kept.complicated),
+                    (strings(&["aaa"]), strings(&["aaa", "bbb"]))
+                );
+                let text = read(&lists_path);
+                assert_eq!(
+                    crate::json_layout::layout(&text, crate::format_json::CARD_LISTS_DEPTH),
+                    text
+                );
+                assert_eq!(backfill_simple(root, &version).unwrap(), Vec::<String>::new());
+                assert_eq!(read(&lists_path), text, "a second run writes nothing");
+                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                // The shipped blob is the two lists alone (R646).
+                let shipped = read_shipped(&dir.join("shipped.json")).unwrap();
+                let blob = shipped
+                    .iter()
+                    .find(|entry| entry.version == version)
+                    .and_then(|entry| entry.card_metrics_blob.clone())
+                    .expect("a blob");
+                assert_eq!(
+                    git_blob_hash(&crate::card_lists::shipped_form(&text).unwrap()),
+                    blob
+                );
+
+                // A kept list the read tree does not make is no proof: nothing is written.
+                let forged = js::stringify_records(
+                    &crate::card_lists::CardLists {
+                        busted: strings(&["bbb"]),
+                        complicated: strings(&["aaa", "bbb"]),
+                        ..crate::card_lists::CardLists::default()
+                    },
+                    crate::format_json::CARD_LISTS_DEPTH,
+                );
+                fs::write(&lists_path, &forged).unwrap();
+                let error = backfill_simple(root, &version).unwrap_err().to_string();
+                assert!(
+                    error.contains("do not make its kept BUSTED and complicated lists"),
+                    "{error}"
+                );
+                assert_eq!(read(&lists_path), forged);
+                assert!(
+                    backfill_simple(root, "v9.9.9").is_err(),
+                    "a version patches.json lacks"
+                );
+            }
+
+            // R5558000: a version from v0.7.0 on whose lists keep no simple list fails `patches check`; one
+            // before it, one that kept no lists and one that keeps it do not.
+            #[test]
+            fn r5558000_a_version_from_v0_7_0_without_simple_fails_check() {
+                let two = crate::card_lists::CardLists {
+                    busted: strings(&["aaa"]),
+                    complicated: strings(&["aaa"]),
+                    ..crate::card_lists::CardLists::default()
+                };
+                let problem = simple_list_problem("v0.7.0b", Some(&two), true).expect("a problem");
+                assert!(
+                    problem.contains("cargo jackioh patches backfill-simple"),
+                    "{problem}"
+                );
+                assert!(problem.contains("R5558000"), "{problem}");
+                assert_eq!(simple_list_problem("v0.6.9", Some(&two), false), None);
+                assert_eq!(simple_list_problem("v0.7.0b", None, true), None);
+                let with = crate::card_lists::CardLists {
+                    simple: Some(Vec::new()),
+                    ..two
+                };
+                assert_eq!(simple_list_problem("v0.7.0b", Some(&with), true), None);
+                assert_eq!(crate::card_lists::SIMPLE_LISTS_FROM, "v0.7.0");
+                assert_eq!(
+                    read_commit(
+                        "x\n\nPromotes the pending fragments on main at 7698e81401347e7c8705adc6e69e0b5c46fdfd94 (R646)"
+                    ),
+                    Some("7698e81401347e7c8705adc6e69e0b5c46fdfd94")
+                );
+                assert_eq!(read_commit("patches ship: v1"), None);
+                assert_eq!(read_commit("on main at 7698e81"), None, "a short sha is none");
             }
 
             #[test]
@@ -6290,14 +6615,20 @@ mod tests {
                         None => assert!(!table.exists(), "win_rates/{}.json", entry.version),
                     }
                     // R2173000: and its BUSTED and complicated lists', on a version that kept them.
+                    // R5558000: a file `patches backfill-simple` gave its simple list keeps the blob of
+                    // the two lists alone, as it shipped.
                     let lists = crate::card_lists::lists_path(&entry.version, &patches_dir()).unwrap();
                     match &entry.card_metrics_blob {
-                        Some(blob) => assert!(
-                            crate::patches::patches_io::table_blobs(&fs::read_to_string(&lists).unwrap())
-                                .contains(blob),
-                            "card_metrics/{}.json",
-                            entry.version
-                        ),
+                        Some(blob) => {
+                            let text = fs::read_to_string(&lists).unwrap();
+                            let shipped = crate::card_lists::shipped_form(&text).unwrap();
+                            assert!(
+                                crate::patches::patches_io::table_blobs(&text).contains(blob)
+                                    || crate::patches::patches_io::table_blobs(&shipped).contains(blob),
+                                "card_metrics/{}.json",
+                                entry.version
+                            );
+                        }
                         None => assert!(!lists.exists(), "card_metrics/{}.json", entry.version),
                     }
                     // R3882000: and its win rates of record's, on a version that shipped them.

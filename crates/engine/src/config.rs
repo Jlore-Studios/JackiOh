@@ -95,6 +95,14 @@ pub const BUSTED_CODE_LINES: usize = 100;
 /// R1846000: complicated past this many code lines (S #111); `crates/cards/build.rs` reads this line.
 pub const COMPLICATED_CODE_LINES: usize = 60;
 
+/// R5558000: a Simple card's most script code lines (`catalog::Complexity`), counted as
+/// `COMPLICATED_CODE_LINES` counts them. `crates/tools/src/card_lists.rs` reads this line.
+pub const SIMPLE_LEVEL_CODE_LINES: usize = 20;
+
+/// R5558000: a Standard card's most code lines. Involved runs to `COMPLICATED_CODE_LINES`, Complicated to
+/// `BUSTED_CODE_LINES`, and Busted is over it.
+pub const STANDARD_LEVEL_CODE_LINES: usize = 40;
+
 /// R5239009 (FvH #114): a card is simple at or under this many code lines (`catalog::is_simple`).
 pub const SIMPLE_CODE_LINES: usize = 10;
 

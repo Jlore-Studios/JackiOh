@@ -1,7 +1,5 @@
-// The verb Stinkyscape+ S14 (issue #3565) added, through a fixture script before a card uses it: an
-// effect that adds a card to a hand may set its Tribute X (R3565000, Stinkyscape+ #129's "it has no
-// Tribute condition", #138's "they have Tribute 1"). The cards' own tests play it in the real
-// scripts; these pin the verb itself. Ids are `s14-`.
+// R3565000 (Stinkyscape+ S14, #129, #138): an effect that adds a card to a hand may set its Tribute X, on a
+// fixture script; the cards' own tests play the real scripts. Ids are `s14-`.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::P1;

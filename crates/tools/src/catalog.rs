@@ -1761,6 +1761,8 @@ pub enum CatalogCommand {
         /// The card's `.rs` script file.
         path: PathBuf,
     },
+    /// R5558000: each set's cards by complexity level (Simple, Standard, Involved, Complicated, Busted).
+    Levels,
 }
 
 /// `cargo jackioh catalog-version [path/to/patches.json]` (SURFACE §12).
@@ -1778,7 +1780,37 @@ pub fn run(args: Args) -> anyhow::Result<()> {
             println!("{}", count_loc(&source));
             Ok(())
         }
+        CatalogCommand::Levels => {
+            jackioh_cards::register_all();
+            println!("catalog levels: each set's cards by complexity level (R5558000)");
+            for (set, counts) in level_census(&jackioh_cards::CATALOG) {
+                let counted: Vec<String> = jackioh_engine::Complexity::ALL
+                    .iter()
+                    .zip(counts)
+                    .map(|(level, count)| format!("{count} {level}"))
+                    .collect();
+                println!("  {set}: {}", counted.join(", "));
+            }
+            Ok(())
+        }
     }
+}
+
+/// R5558000: each set's cards (tokens left out), in the catalog's order of sets, counted by complexity
+/// level (`complexity_of`), in `Complexity::ALL`'s order. A card with no level is in none.
+fn level_census(catalog: &jackioh_engine::CardDefs) -> Vec<(String, [usize; 5])> {
+    let mut census: IndexMap<String, [usize; 5]> = IndexMap::new();
+    for def in catalog.values().filter(|def| !def.is_token()) {
+        let counts = census.entry(def.set.as_str().to_string()).or_default();
+        if let Some(level) = jackioh_engine::complexity_of(&def.id) {
+            let at = jackioh_engine::Complexity::ALL
+                .iter()
+                .position(|listed| *listed == level)
+                .unwrap_or_default();
+            counts[at] += 1;
+        }
+    }
+    census.into_iter().collect()
 }
 
 fn run_check() -> anyhow::Result<()> {
@@ -1875,6 +1907,35 @@ mod tests {
     use jackioh_cards::census::SetCensus;
 
     use super::*;
+
+    /// R5558000: the census counts every card but a token once, on its level, and its Busted cards are
+    /// the build's BUSTED list's.
+    #[test]
+    fn r5558000_the_level_census_counts_every_card_once() {
+        jackioh_cards::register_all();
+        let catalog = &jackioh_cards::CATALOG;
+        let census = level_census(catalog);
+        assert!(!census.is_empty());
+        for (set, counts) in &census {
+            let cards = catalog
+                .values()
+                .filter(|def| !def.is_token() && def.set.as_str() == set)
+                .count();
+            assert_eq!(counts.iter().sum::<usize>(), cards, "{set}");
+        }
+        let busted = jackioh_cards::BUSTED
+            .iter()
+            .filter(|id| !catalog[**id].is_token())
+            .count();
+        assert_eq!(census.iter().map(|(_, counts)| counts[4]).sum::<usize>(), busted);
+        let simple = jackioh_cards::CODE_LINES
+            .iter()
+            .filter(|(id, lines)| {
+                !catalog[*id].is_token() && *lines <= jackioh_engine::SIMPLE_LEVEL_CODE_LINES
+            })
+            .count();
+        assert_eq!(census.iter().map(|(_, counts)| counts[0]).sum::<usize>(), simple);
+    }
 
     fn shipped_catalog() -> Object {
         match js::parse(jackioh_cards::catalog_json()).expect("crates/cards/catalog.json") {

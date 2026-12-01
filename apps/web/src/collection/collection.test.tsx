@@ -429,6 +429,69 @@ describe("R3734000 the Cards tab: search, filters, sorts and ownership over one 
       restore();
     }
   });
+
+  it("R3734000 excluding a cost chip in the sheet counts it on the Filters button", () => {
+    const restore = stubTabletNarrow(true);
+    try {
+      mount();
+      fireEvent.click(screen.getByTestId(T.filtersOpen));
+      const sheet = screen.getByTestId(T.filtersSheet);
+      const bucket = costBucket(SAMPLE[0]?.cost ?? 0);
+      const chip = within(sheet).getByTestId(filterCostId(bucket));
+      fireEvent.click(chip);
+      fireEvent.click(chip);
+      expect(chip).toHaveAttribute("aria-pressed", "mixed");
+      fireEvent.click(screen.getByTestId(dialogTestid.close));
+      expect(screen.queryByTestId(T.filtersSheet)).toBeNull();
+      expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
+      narrows((def) => costBucket(def.cost) !== bucket);
+    } finally {
+      restore();
+    }
+  });
+
+  it("R3734000 a cost chip cycles include, exclude, off on the Filters button", () => {
+    const restore = stubTabletNarrow(true);
+    try {
+      mount();
+      fireEvent.click(screen.getByTestId(T.filtersOpen));
+      const sheet = screen.getByTestId(T.filtersSheet);
+      const bucket = costBucket(SAMPLE[0]?.cost ?? 0);
+      const chip = within(sheet).getByTestId(filterCostId(bucket));
+      fireEvent.click(chip);
+      expect(chip).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
+      fireEvent.click(chip);
+      expect(chip).toHaveAttribute("aria-pressed", "mixed");
+      expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
+      fireEvent.click(chip);
+      expect(chip).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByTestId(T.filtersOpen).textContent).toBe("Filters");
+      expect(shown()).toEqual(expected(() => true));
+    } finally {
+      restore();
+    }
+  });
+
+  it("R3734000 Clear filters turns the Filters button off after an excluded cost chip", () => {
+    const restore = stubTabletNarrow(true);
+    try {
+      mount();
+      fireEvent.click(screen.getByTestId(T.filtersOpen));
+      const sheet = screen.getByTestId(T.filtersSheet);
+      const bucket = costBucket(SAMPLE[0]?.cost ?? 0);
+      const chip = within(sheet).getByTestId(filterCostId(bucket));
+      fireEvent.click(chip);
+      fireEvent.click(chip);
+      fireEvent.click(screen.getByTestId(dialogTestid.close));
+      expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
+      fireEvent.click(screen.getByTestId(DB_FILTER_CLEAR));
+      expect(screen.getByTestId(T.filtersOpen).textContent).toBe("Filters");
+      expect(shown()).toEqual(expected(() => true));
+    } finally {
+      restore();
+    }
+  });
 });
 
 describe("R3734000 ownedIds and deckModes", () => {

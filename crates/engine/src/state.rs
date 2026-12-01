@@ -444,8 +444,8 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub chinese: Option<bool>,
-    /// MD-B6, R943 (ME-CREATED): minted in-game, not dealt; public, kept through every zone and R78's and
-    /// R766's resets.
+    /// MD-B6, R943 (ME-CREATED): minted in-game, not dealt. Public only wherever the viewer may read the
+    /// card; kept through every zone and R78's and R766's resets.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub created: Option<bool>,

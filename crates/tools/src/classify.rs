@@ -41,6 +41,7 @@ use serde_json::Value;
 
 use crate::card_lists::{self, CardLists, Scripts};
 use crate::catalog::{code_lines, code_lines_with_uses};
+use crate::comments::ts_without_comments;
 use crate::golden::{record_seeds, text_at};
 use crate::patches::patches_io::{Catalog, ChangeKind, diff_catalogs};
 use crate::patches::{git, repo_root};
@@ -327,9 +328,11 @@ fn area(path: &str) -> Area {
 
 /// Whether a file's code changed, all white space removed (so a reflow is no change): for a card
 /// script the lines `catalog loc` counts, so its `use` lines are no code (R1365000); for any other
-/// Rust or TypeScript file the same lines with its `use` declarations kept, since moving an import
+/// Rust file the same lines with its `use` declarations kept, since moving an import
 /// can change which code runs (R2050000), and each `#[cfg(test)]` item left out with what follows it
-/// read (R5302000); for a stylesheet its rules with its `/* */` comments taken out, since those
+/// read (R5302000); for a TypeScript file its lines with TypeScript comments taken out, block
+/// comments unnested and strings, templates and regular expressions read as such (R5586000);
+/// for a stylesheet its rules with its `/* */` comments taken out, since those
 /// draw nothing, and each run of white space outside strings collapsed to one space, so a reflow
 /// is no change but a space that selects or prints differently still is (R5313000); any other file
 /// byte for byte. In TypeScript a comma just
@@ -345,20 +348,27 @@ pub(crate) fn code_changed(path: &str, before: Option<&str>, after: Option<&str>
         };
         return code(before) != code(after);
     }
+    let typescript = path.ends_with(".ts") || path.ends_with(".tsx");
+    if typescript {
+        // R5586000: strip TypeScript comments the way TypeScript reads them, so an edit below a
+        // JSDoc holding `/*`, or after a `//` inside a string or a template, still counts.
+        let code = |text: Option<&str>| {
+            text.map(|text| {
+                let joined: String = ts_without_comments(text).concat().split_whitespace().collect();
+                without_trailing_commas(&joined)
+            })
+        };
+        return code(before) != code(after);
+    }
     let lines: fn(&str) -> Vec<String> = if area(path) == Area::Script {
         code_lines
     } else {
         code_lines_with_uses
     };
-    let typescript = path.ends_with(".ts") || path.ends_with(".tsx");
     let code = |text: Option<&str>| {
         text.map(|text| {
             let joined: String = lines(text).concat().split_whitespace().collect();
-            if typescript {
-                without_trailing_commas(&joined)
-            } else {
-                joined
-            }
+            joined
         })
     };
     if path.ends_with(".rs") || typescript {
@@ -565,10 +575,10 @@ impl Side {
     }
 
     /// R2173001: this side's BUSTED and complicated lists, of the cards that can join a pool.
+    /// R5558000: and its level and simple lists, where its `config.rs` states their bounds.
     fn pooled_lists(&self) -> CardLists {
         let mut lists = self.scripts.lists();
-        lists.busted.retain(|id| self.pooled(id));
-        lists.complicated.retain(|id| self.pooled(id));
+        lists.retain(|id| self.pooled(id));
         lists
     }
 
@@ -673,14 +683,15 @@ pub(crate) fn read_diff(before: &Side, after: &Side, files: &[FileChange]) -> Di
     }
     // R2173001: while a card that reads the BUSTED or complicated lists ships on both sides, a change
     // that moves a card across a threshold (a script edit, a card added or removed, a threshold
-    // moved) plays every such reader differently: its pool is not what it was.
+    // moved) plays every such reader differently: its pool is not what it was. R5558000: a level's
+    // line (20, 40) and the simple cards' (10) too, wherever both sides state the line.
     let readers: Vec<&String> = after
         .scripts
         .readers
         .iter()
         .filter(|id| after.ships(id) && before.ships(id) && before.scripts.readers.contains(*id))
         .collect();
-    if !readers.is_empty() && before.pooled_lists() != after.pooled_lists() {
+    if !readers.is_empty() && after.pooled_lists().moved_from(&before.pooled_lists()) {
         diff.play.extend(readers.into_iter().map(|id| family(id)));
     }
     diff.wording.retain(|family| !diff.play.contains(family));
@@ -1959,11 +1970,67 @@ mod tests {
 
     /// R2173001: a side whose catalog holds `ids`, its scripts counted from `scripts`.
     fn side_with_scripts(ids: &[(&str, &str)], sets: &[SetName], scripts: &[String]) -> Side {
-        let mut side = side(ids.iter().map(|(id, set)| card(id, set, 1, "x")).collect(), sets);
         let config =
             "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\n";
+        side_with_config(ids, sets, scripts, config)
+    }
+
+    /// R5558000: a side as `side_with_scripts` makes it, its bounds read off `config`.
+    fn side_with_config(ids: &[(&str, &str)], sets: &[SetName], scripts: &[String], config: &str) -> Side {
+        let mut side = side(ids.iter().map(|(id, set)| card(id, set, 1, "x")).collect(), sets);
         side.scripts = Scripts::read(scripts, &side.catalog, config).expect("the scripts");
         side
+    }
+
+    /// R5558000: the bounds a tree states once the levels are in: the simple cards' 10, the levels' 20
+    /// and 40, and R1846000's 60 and 100.
+    const LEVELS_CONFIG: &str = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\npub const SIMPLE_LEVEL_CODE_LINES: usize = 20;\npub const STANDARD_LEVEL_CODE_LINES: usize = 40;\n";
+
+    /// R5558000: while a reader ships on both sides, an edit that moves a card across a level's line (20,
+    /// 40) or the simple cards' (10) plays the readers differently, as one across 60 or 100 does; an edit
+    /// within a level moves none, and a line only one side states is not compared, so the change that
+    /// brings the levels in moves no reader.
+    #[test]
+    fn r5558000_an_edit_across_a_level_line_plays_the_readers_differently() {
+        use crate::card_lists::tests::script;
+        let ids = [("core-001", "Core"), ("stinkyscape-109", "Stinkyscape")];
+        let shipping = [SetName::Core, SetName::Stinkyscape];
+        let reader = script("stinkyscape-109", 30, true);
+        let with = |lines: usize, config: &str| {
+            side_with_config(
+                &ids,
+                &shipping,
+                &[script("core-001", lines, false), reader.clone()],
+                config,
+            )
+        };
+        let edit = |before: &Side, after: &Side| {
+            let files = [file(
+                "crates/cards/src/scripts/core/c001_x.rs",
+                &script("core-001", 1, false),
+                &script("core-001", 2, false),
+            )];
+            read_diff(before, after, &files)
+        };
+        let readers = BTreeSet::from(["stinkyscape-109".to_string()]);
+        for (from, to) in [(20, 21), (21, 20), (40, 41), (10, 11), (60, 61), (100, 101)] {
+            let diff = edit(&with(from, LEVELS_CONFIG), &with(to, LEVELS_CONFIG));
+            assert_eq!(diff.play, readers, "{from} to {to} lines");
+        }
+        for (from, to) in [(21, 39), (11, 20), (41, 60)] {
+            let diff = edit(&with(from, LEVELS_CONFIG), &with(to, LEVELS_CONFIG));
+            assert!(diff.play.is_empty(), "{from} to {to} lines: {diff:?}");
+        }
+        // The base states no level: its lists keep none, so only the lines both sides state compare.
+        let old_config = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\n";
+        let diff = edit(&with(30, old_config), &with(30, LEVELS_CONFIG));
+        assert!(diff.play.is_empty(), "the levels coming in: {diff:?}");
+        let diff = edit(&with(20, old_config), &with(21, LEVELS_CONFIG));
+        assert!(diff.play.is_empty(), "a line the base lacks: {diff:?}");
+        let diff = edit(&with(10, old_config), &with(11, LEVELS_CONFIG));
+        assert_eq!(diff.play, readers, "the simple cards' line, which both state");
+        let classification = classify(&edit(&with(20, LEVELS_CONFIG), &with(21, LEVELS_CONFIG)), None);
+        assert!(classification.cards.contains(&"stinkyscape-109".to_string()));
     }
 
     #[test]
@@ -2638,6 +2705,88 @@ mod tests {
         ));
         assert_eq!(without_trailing_commas("f(a,);[b,];{c,}"), "f(a);[b];{c}");
         assert_eq!(without_trailing_commas("f(a,b)"), "f(a,b)");
+    }
+
+    // R5586000: a block comment holding an opener ends where it closes, so an edit to the code
+    // below it is a change; rewording only the comment still is none.
+    #[test]
+    fn r5586000_a_block_comment_holding_an_opener_ends_where_it_closes() {
+        let path = "apps/web/src/x.ts";
+        let before = "/** Reads `fixtures/decks/*.json`. */\nexport const A = 1;\n";
+        let after = before.replace("A = 1", "A = 2");
+        assert!(code_changed(path, Some(before), Some(&after)));
+        assert!(!code_changed(
+            path,
+            Some(before),
+            Some("/** Reads `fixtures/decks/*.json` twice. */\nexport const A = 1;\n")
+        ));
+    }
+
+    // R5586000: a `//` or `/*` inside a single-quoted string or a template literal is code, so an
+    // edit after one on the same line is a change.
+    #[test]
+    fn r5586000_a_url_in_a_single_quoted_string_or_template_is_code() {
+        let path = "apps/web/src/x.ts";
+        assert!(code_changed(
+            path,
+            Some("const u = 'https://a.example/x';\n"),
+            Some("const u = 'https://a.example/y';\n")
+        ));
+        assert!(code_changed(
+            path,
+            Some("const t = `https://b.example/${id}`;\n"),
+            Some("const t = `https://b.example/v2/${id}`;\n")
+        ));
+    }
+
+    // R5586000: a `"` inside a regex literal opens no string, so a comment-only edit below one is
+    // no change, while an edit to the code below it still is.
+    #[test]
+    fn r5586000_a_comment_only_edit_below_a_regex_holding_a_quote_is_no_code() {
+        let path = "apps/web/src/x.ts";
+        let before = "const r = /\"/;\n// note\n";
+        assert!(!code_changed(
+            path,
+            Some(before),
+            Some("const r = /\"/;\n// a longer note\n")
+        ));
+        assert!(code_changed(
+            path,
+            Some(before),
+            Some("const r = /\"/;\n// note\nexport const A = 2;\n")
+        ));
+    }
+
+    // R5586000: the `apps/web/src/wasm/index.ts` shape — a template literal holding a glob, then an
+    // exported constant whose value changes — reads as code changed.
+    #[test]
+    fn r5586000_a_change_below_a_template_holding_a_glob_is_code() {
+        let path = "apps/web/src/x.ts";
+        let before = "const t = `prefix /assets/*.wasm-*.br suffix`;\nexport const BOOT = \"low\";\n";
+        let after = before.replace("\"low\"", "\"high\"");
+        assert!(code_changed(path, Some(before), Some(&after)));
+    }
+
+    // R5586000: Rust files and card scripts read exactly as before — a nested block comment still
+    // nests, and a `use`-only change in a card script is still no code.
+    #[test]
+    fn r5586000_rust_and_card_script_readings_are_unchanged() {
+        let rust = "/* outer /* inner */ still comment */\npub fn go() {}\n";
+        assert!(!code_changed(
+            "crates/engine/src/combat.rs",
+            Some(rust),
+            Some("/* outer /* inner, reworded */ still comment */\npub fn go() {}\n")
+        ));
+        let script = "use jackioh_engine::prelude::*;\n\npub fn script() {}\n";
+        let moved = script.replace(
+            "use jackioh_engine::prelude::*;",
+            "use jackioh_engine::prelude::{CardScripts, *};",
+        );
+        assert!(!code_changed(
+            "crates/cards/src/scripts/core/c001.rs",
+            Some(script),
+            Some(&moved)
+        ));
     }
 
     // R2050000: outside a card script a `use` line is code, so a moved import is checked.

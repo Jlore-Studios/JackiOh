@@ -51,6 +51,30 @@
   display: none;
 }
 
+/* R5572000: once the server has answered, the backdrop takes the pack's best rarity's tint and
+   keeps it while the cards are dealt; before the answer the scene carries no data-best and stays
+   neutral. Static backgrounds, so reduced motion keeps them with no animation. The text tokens are
+   untouched, so the scene's text keeps its contrast on every tint (11.4:1 or better on --text). */
+.pack-scene[data-best="Common"] {
+  background: color-mix(in srgb, var(--rarity-common) 14%, var(--pal-wood-950));
+}
+
+.pack-scene[data-best="Rare"] {
+  background: color-mix(in srgb, var(--rarity-rare) 14%, var(--pal-wood-950));
+}
+
+.pack-scene[data-best="Epic"] {
+  background: color-mix(in srgb, var(--rarity-epic) 14%, var(--pal-wood-950));
+}
+
+.pack-scene[data-best="Legendary"] {
+  background: color-mix(in srgb, var(--rarity-legendary) 14%, var(--pal-wood-950));
+}
+
+.pack-scene[data-best="Mythic"] {
+  background: color-mix(in srgb, var(--rarity-mythic) 14%, var(--pal-wood-950));
+}
+
 /* R3221000: the scene's ✕ (Dialog.tsx's DialogClose, at the top right) steps down under the pinned HUD,
    which spans a phone's width, once the server has answered. */
 .pack-scene[data-hud] > .dialog__close {
