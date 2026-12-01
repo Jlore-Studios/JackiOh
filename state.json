@@ -21425,13 +21425,13 @@
     "what": "build #5591 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T03:40:36Z",
+    "at": "2026-12-01T03:48:45Z",
     "notes": [
-      "delivered suggest on claude-1 (run 46567560481): suggested",
-      "started plan #5591 on muse (run 46570476533)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "#5591: typed it Task"
+      "delivered plan #5591 on muse (run 46570476533): planned",
+      "delivered build #5569 on muse (run 46562576115): built",
+      "started review #5592 on muse (run 46571575468)",
+      "started build #5591 on muse (run 46571647976)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22137,7 +22137,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T03:40:36Z",
+  "loop_tick": "2026-12-01T03:48:45Z",
   "machine_disk": {
     "issue": null,
     "reading": {
