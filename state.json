@@ -15138,7 +15138,8 @@
       "started_at": "2026-12-01T09:36:31Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 7307767583
     },
     "5316": {
       "failures": 0,
