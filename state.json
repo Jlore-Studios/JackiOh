@@ -23804,15 +23804,11 @@
     "what": "review #5622 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-01T15:44:14Z",
+    "at": "2026-12-01T16:02:53Z",
     "notes": [
-      "delivered plan #5627 on muse (run 46681136319): planned",
-      "delivered plan #5626 on muse (run 46680931126): planned",
-      "delivered build #5315 on claude-3 (run 46660549316): built",
-      "delivered review #5606 on claude-8 (run 46635470992): approved",
-      "started review #5628 on claude-3 (run 46684317449)",
-      "started build #5626 on muse (run 46684596592)",
-      "started build #5627 on muse (run 46684870267)",
+      "#5599: green and waiting for a person to merge it, so `claude-4` gives up its claim on it",
+      "delivered revise #5622 on claude-6 (run 46660380265): built",
+      "started review #5622 on claude-6 (run 46687363675)",
       "nothing more to start: nothing is queued",
       "pruned 2 plan file(s) older than 7 days"
     ],
@@ -24520,7 +24516,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T15:44:14Z",
+  "loop_tick": "2026-12-01T16:02:53Z",
   "machine_disk": {
     "issue": null,
     "reading": {
