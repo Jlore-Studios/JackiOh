@@ -19776,6 +19776,7 @@
       "run_id": "46735903368",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "spot_check_n": 740,
       "started_at": "2026-12-01T20:16:45Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -43126,9 +43127,33 @@
         "title": "Patch: each pack of an Open all counts its set's progress from where the pack before it left it, and Reveal all slams a NEW stamp only for a new card still face down",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c85354b3beab0bac650a12d5d92c237b77a816a1",
+        "issue": 5561,
+        "merged_at": "2026-12-01T22:01:55Z",
+        "n": 740,
+        "pr": 5637,
+        "queued_at": "2026-12-01T22:01:55Z",
+        "sha": "990c476a35511a44b74349e2a213edcffdda3c17",
+        "status": "queued",
+        "title": "Patch (part 4 of 4): show each card's complexity level",
+        "tries": 0
       }
     ],
-    "count": 739
+    "count": 740
   },
   "statistics": {
     "at": "2026-12-01T22:00:15Z"
