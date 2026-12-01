@@ -21301,13 +21301,13 @@
     "what": "plan #5591 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T03:32:19Z",
+    "at": "2026-12-01T03:40:36Z",
     "notes": [
-      "#5555: `claude-3` can start again, so its hold is lifted",
-      "#5535: `claude-3` can start again, so its hold is lifted",
-      "started review #5555 on claude-3 (run 46569413552)",
-      "started build #5535 on claude-3 (run 46569490851)",
-      "nothing more to start: nothing is queued"
+      "delivered suggest on claude-1 (run 46567560481): suggested",
+      "started plan #5591 on muse (run 46570476533)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days",
+      "#5591: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22013,7 +22013,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T03:32:19Z",
+  "loop_tick": "2026-12-01T03:40:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
