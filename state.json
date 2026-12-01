@@ -46648,6 +46648,10 @@
       "5626": {
         "at": "2026-12-01T15:32:02Z",
         "why": "Confirmed on main: an Open all stores the collection snapshot once, when the batch's answer lands (PackOpening.tsx:1097), and the later packs come off the queue without updating it (:1063-1066), so packProgress (:443, packs.ts:241-268) starts each later pack's line from the count before the batch; after pack 1 reads 40 \u2192 43, pack 2 drops back to 40, which contradicts R3212000's 'each pack on what "
+      },
+      "5627": {
+        "at": "2026-12-01T15:32:05Z",
+        "why": "Confirmed on main: Skip to haul only sets haulFor (PackOpening.tsx:529-532), and the bars play only when `all` is true (:900), which a skip never makes it (:387-388), so the haul's bars HUD sits at the shown pack's before (OpeningBars.tsx:59-66) and the card tokens, cosmetic tokens and cosmetic packs the skipped packs paid are never revealed; also `haulable` needs an opening in hand (:392), and Ne"
       }
     },
     "auto_approved": [
