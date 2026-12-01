@@ -22621,7 +22621,11 @@
       "issue": 5197,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-3",
+      "merge_owner_gave_up": {
+        "at": "2026-12-01T10:39:02Z",
+        "provider": "claude-3",
+        "sha": "06955b2898749ed1c3bdca6c15614e563979b667"
+      },
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-01T10:08:38Z",
