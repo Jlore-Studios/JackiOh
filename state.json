@@ -20092,7 +20092,16 @@
       "feedback_since": "2026-12-01T21:12:06Z",
       "issue": 5369,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "3ebdb750e01d3284745613d4326fe36be9615ea7",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
