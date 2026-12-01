@@ -46526,6 +46526,9 @@
       "2026-12-01T04:36:58Z,claude-3,stream,call,46569413552,57,2026-12-01T08:30:00Z,,,allowed,,,",
       "2026-12-01T04:46:58Z,claude-3,stream,call,46569413552,71,2026-12-01T08:30:00Z,,,allowed,,,",
       "2026-12-01T04:48:43Z,claude-3,stream,call,46569413552,72,2026-12-01T08:30:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-01T05:36:37Z,46569413552,claude-3,opus,review,5555,hard,interrupted,refusal,34.4,150,47765,7039743,10.4214,3,72,,,554.2,claude-3,fresh,,2"
     ]
   },
   "version": 1
