@@ -156,6 +156,7 @@ describe("the sound tables' room (R5188001)", () => {
       ["classicplus-034", "whenever", "its condition is read in run"],
       ["classicplus-037", "endOfTurn", "it casts only after a non-Unit you played that turn"],
       ["classicplus-037", "whenever", "its condition is read in run"],
+      ["classicplus-073-1", "whenAttacks", "it transforms only a Unit it attacks"],
     ];
     const now = soundsNow();
     const sounding = silent.flatMap(([id, hook, why]) =>

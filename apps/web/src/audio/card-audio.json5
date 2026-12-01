@@ -1502,7 +1502,6 @@
       death: { voice: "sapi-giant", effect: "crumble" },
       hurt: { effect: "physicalTail" },
       hit: { effect: "physicalRelease" },
-      whenAttacks: { effect: "morphRelease" },
     },
     "classicplus-074": { // Twice Forward One Step Backwards
       cast: { voice: "sapi-trickster", effect: ["snapWind", "twiceForwardSound", "ringTail"] },
