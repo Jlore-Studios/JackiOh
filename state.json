@@ -20352,7 +20352,7 @@
       "started_at": "2026-12-01T02:38:13Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "5570": {
       "failures": 0,
