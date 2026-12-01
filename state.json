@@ -21324,18 +21324,13 @@
     "what": "plan #5199 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-01T04:14:18Z",
+    "at": "2026-12-01T04:26:43Z",
     "notes": [
-      "started plan #5191 on claude-7 (run 46574453364)",
-      "started plan #5192 on claude-6 (run 46574533878)",
-      "started plan #5193 on claude-7 (run 46574609574)",
-      "started plan #5194 on claude-4 (run 46574691899)",
-      "started plan #5195 on claude-8 (run 46574773253)",
-      "started plan #5196 on claude-8 (run 46574850516)",
-      "started plan #5197 on claude-3 (run 46574928009)",
-      "started plan #5198 on claude-3 (run 46575013546)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 133h 10m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 2 plan file(s) older than 7 days"
+      "delivered suggest on claude-1 (run 46573505020): suggested",
+      "delivered build #5559 on muse (run 46560307436): infra (its model job left no upload)",
+      "started plan #5199 on claude-1 (run 46576059247)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-01T05:17:58Z; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 133h 01m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22041,7 +22036,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T04:14:18Z",
+  "loop_tick": "2026-12-01T04:26:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
