@@ -21905,14 +21905,6 @@
       "failures": 0,
       "feedback_since": "2026-12-01T04:57:01Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-01T14:13:21Z",
-        "lifted": "2026-12-01T13:02:47Z",
-        "owner": "claude-4",
-        "since": "2026-12-01T12:13:21Z",
-        "until": "2026-12-01T13:00:00Z",
-        "why": "5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "issue": 5192,
       "kind": "revise",
@@ -21932,7 +21924,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-01T11:37:45Z",
       "round_tier": "",
-      "run_id": "46642285249",
+      "run_id": "pending:89e1669e-1796130128",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -21953,7 +21945,7 @@
         "run": "46579419204"
       },
       "source": "conflict",
-      "started_at": "2026-12-01T12:02:46Z",
+      "started_at": "2026-12-01T13:02:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -23537,9 +23529,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T12:52:22Z",
+    "at": "2026-12-01T13:02:59Z",
     "url": "",
-    "what": "build #5571 on muse"
+    "what": "revise #5599 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-01T12:48:20Z",
