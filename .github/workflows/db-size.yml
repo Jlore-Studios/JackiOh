@@ -18,12 +18,28 @@
 # (Supabase -> Connect -> Session pooler), not the direct `db.<ref>.supabase.co`, which is IPv6
 # only. A project whose secret is unset is said so and skipped, green; a connection that fails fails
 # its run, so a broken check is seen rather than silent.
+#
+# Dispatched with `report` on, each job also writes what holds the room to its summary and its log,
+# for the statistics and telemetry overhaul (#5360): the 20 biggest tables, the statistics' and
+# telemetry tables by name with their share of the database, card_totals by column, the telemetry
+# tables' age spread and the heaviest statements. These are the before figures #5362 asked for, and
+# the after figures #5370 needs. Every query runs in a read-only transaction under a time limit. A
+# query the connection may not run (pg_stat_statements needs its extension and a grant) says so, and
+# the rest still run. A table under row-level security reads as empty through a role no policy lets
+# in (production's read-only role, for card_totals and match_actions, on 2026-11-30), so the sections
+# that read rows print the rows they see beside the planner's estimate. Supabase's SQL editor reads
+# them whole. The repository is public, so the report holds sizes and counts only.
 name: db size
 
 on:
   schedule:
     - cron: "41 5,17 * * *"
   workflow_dispatch:
+    inputs:
+      report:
+        description: "Also report each database's biggest tables and the statistics' and telemetry tables' sizes (#5362)"
+        type: boolean
+        default: false
 
 env:
   # The disk the plan includes for each project, in Supabase's MB (1024 x 1024 bytes): Pro's 8 GB.
@@ -42,7 +58,7 @@ jobs:
   check:
     name: warn when ${{ matrix.site }}'s database nears its plan's cap
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10 # the size check takes under a minute; a report's scans can take a few more
     strategy:
       fail-fast: false
       matrix:
@@ -107,3 +123,94 @@ jobs:
             "_Posted by \`.github/workflows/db-size.yml\`._")
           url=$(gh issue create --repo "$REPO" --title "$TITLE" --label human --body "$body")
           echo "opened $url"
+
+      - name: report what holds the room (dispatched with report on)
+        if: inputs.report
+        env:
+          SITE: ${{ matrix.site }}
+          SECRET: ${{ matrix.secret }}
+          DATABASE_URL: ${{ secrets[matrix.secret] }}
+          # Each query's limit, so a report never holds a busy database for long.
+          STATEMENT_TIMEOUT: 90s
+        run: |
+          set -euo pipefail
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::$SECRET is not set, so $SITE's tables are not reported"
+            exit 0
+          fi
+          command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          # One section a query (its SQL on stdin), in a read-only transaction under STATEMENT_TIMEOUT.
+          # psql's errors go to the log alone, not the summary.
+          fence="\`\`\`"
+          section() {
+            local query
+            query=$(cat)
+            printf '\n### %s: %s\n\n%s\n' "$SITE" "$1" "$fence"
+            psql "$DATABASE_URL" -X -q -P pager=off -v ON_ERROR_STOP=1 -c "begin read only" \
+              -c "set local statement_timeout = '$STATEMENT_TIMEOUT'" \
+              -c "set local search_path = public, extensions" -c "$query" -c "rollback" \
+              || echo "(not readable through $SECRET; the job's log says why)"
+            printf '%s\n' "$fence"
+          }
+          {
+          section "the database" <<'SQL'
+          select pg_size_pretty(pg_database_size(current_database())) as this_database,
+                 (select pg_size_pretty(sum(pg_database_size(datname))) from pg_database
+                   where has_database_privilege(datname, 'CONNECT')) as every_database_it_may_connect_to
+          SQL
+          section "the 20 biggest tables" <<'SQL'
+          select s.schemaname || '.' || s.relname as "table",
+                 pg_size_pretty(pg_total_relation_size(s.relid)) as total,
+                 round(100.0 * pg_total_relation_size(s.relid) / pg_database_size(current_database()), 1) as "% of db",
+                 pg_size_pretty(pg_relation_size(s.relid)) as heap,
+                 pg_size_pretty(pg_total_relation_size(s.relid) - pg_relation_size(s.relid) - pg_indexes_size(s.relid)) as toast,
+                 pg_size_pretty(pg_indexes_size(s.relid)) as indexes,
+                 s.n_live_tup as live_rows_est, s.n_dead_tup as dead_rows_est,
+                 s.last_autovacuum::timestamp(0) as last_autovacuum
+            from pg_stat_user_tables s
+           order by pg_total_relation_size(s.relid) desc
+           limit 20
+          SQL
+          section "the statistics' and telemetry tables (#5368, #5371, #5372)" <<'SQL'
+          with named(name) as (values ('public.match_actions'), ('public.duos_match_actions'),
+                 ('public.action_timings'), ('public.emote_events'), ('public.match_signals'),
+                 ('public.card_totals'), ('public.card_tallies'), ('public.game_records')),
+               sized as (select n.name, coalesce(pg_total_relation_size(to_regclass(n.name)), 0) as bytes,
+                                s.n_live_tup as live_rows_est
+                           from named n left join pg_stat_user_tables s on s.relid = to_regclass(n.name)),
+               db as (select pg_database_size(current_database()) as bytes)
+          select name as "table", pg_size_pretty(sized.bytes) as total,
+                 round(100.0 * sized.bytes / db.bytes, 2) as "% of db", live_rows_est
+            from sized, db
+          union all
+          select 'action_timings + emote_events + match_signals', pg_size_pretty(sum(sized.bytes)),
+                 round(100.0 * sum(sized.bytes) / min(db.bytes), 2), sum(live_rows_est)
+            from sized, db
+           where name in ('public.action_timings', 'public.emote_events', 'public.match_signals')
+          SQL
+          section "card_totals by column (TOAST-compressed sizes, of the rows visible)" <<'SQL'
+          select count(*) as rows_visible,
+                 (select n_live_tup from pg_stat_user_tables where relid = 'public.card_totals'::regclass) as live_rows_est,
+                 count(distinct patch) as versions,
+                 pg_size_pretty(sum(pg_column_size(turns))) as turns,
+                 pg_size_pretty(sum(pg_column_size(co))) as co
+            from public.card_totals
+          SQL
+          section "card_totals' co-played cards per row" <<'SQL'
+          select percentile_disc(array[0.5, 0.9, 0.99]) within group (order by n) as p50_p90_p99, max(n) as most
+            from (select (select count(*) from jsonb_object_keys(co)) as n from public.card_totals) per_row
+          SQL
+          section "the telemetry tables' age spread" <<'SQL'
+          select 'match_actions' as "table", count(*) as rows_visible,
+                 (select n_live_tup from pg_stat_user_tables where relid = 'public.match_actions'::regclass) as live_rows_est,
+                 min(at)::timestamp(0) as oldest, max(at)::timestamp(0) as newest
+            from public.match_actions
+          SQL
+          section "the heaviest statements since the last reset" <<'SQL'
+          select left(regexp_replace(query, '\s+', ' ', 'g'), 120) as query, calls,
+                 shared_blks_read, shared_blks_dirtied, round(total_exec_time) as total_ms
+            from pg_stat_statements
+           order by shared_blks_read + shared_blks_dirtied desc
+           limit 15
+          SQL
+          } | tee -a "$GITHUB_STEP_SUMMARY"

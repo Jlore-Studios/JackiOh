@@ -56,6 +56,7 @@ import {
   DB_EMPTY,
   DB_FILTER_CLEAR,
   DB_FILTER_OWNED,
+  DB_FILTER_TOGGLE,
   DB_FILTERS,
   DB_RESULT_COUNT,
   DB_SEARCH,
@@ -521,6 +522,20 @@ describe("filtering (B31)", () => {
     fireEvent.click(screen.getByTestId(filterTagId("Human")));
     fireEvent.click(screen.getByTestId(filterRarityId("Rare")));
     expect(poolOrder()).toEqual(["x-07"]);
+  });
+
+  it("R5528000 the deck builder's Filters toggle leaves the cost chips out of its count", () => {
+    mount();
+    const toggle = screen.getByTestId(DB_FILTER_TOGGLE);
+    expect(toggle.textContent).toBe("Filters");
+    fireEvent.click(screen.getByTestId(filterCostId("3")));
+    expect(screen.getByTestId(filterCostId("3"))).toHaveAttribute("aria-pressed", "true");
+    expect(toggle.textContent).toBe("Filters");
+    expect(toggle).toHaveAttribute("data-active", "false");
+    fireEvent.click(screen.getByTestId(filterCostId("3")));
+    expect(screen.getByTestId(filterCostId("3"))).toHaveAttribute("aria-pressed", "mixed");
+    expect(toggle.textContent).toBe("Filters");
+    expect(toggle).toHaveAttribute("data-active", "false");
   });
 
   it("B31 a filter nothing passes empties the pool, shows db-empty and counts 0", () => {

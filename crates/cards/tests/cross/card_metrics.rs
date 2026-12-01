@@ -14,13 +14,14 @@ use jackioh_cards::code_lines::{
 };
 use jackioh_cards::query::{CardQuery, query};
 use jackioh_cards::{
-    BUSTED, CATALOG, CODE_LINES, COMPLICATED, EXTRA_TURN_CARDS, TEXT_REWRITERS, carried_versions,
-    register_all, shipped_catalog,
+    BUSTED, CATALOG, CODE_LINES, COMPLICATED, EXTRA_TURN_CARDS, TEXT_REWRITERS, card_lists_at,
+    carried_versions, register_all, shipped_catalog, shipped_versions,
 };
 use jackioh_engine::catalog::set_is_open;
 use jackioh_engine::{
-    BUSTED_CODE_LINES, COMPLICATED_CODE_LINES, CardDef, GLITCH_DEF_ID, SINGLE_PLAYER_SETS, card_metrics,
-    code_lines_of, is_busted, is_complicated, is_extra_turn_card, with_shipped,
+    BUSTED_CODE_LINES, COMPLICATED_CODE_LINES, CardDef, Complexity, GLITCH_DEF_ID, SIMPLE_CODE_LINES,
+    SINGLE_PLAYER_SETS, card_metrics, code_lines_of, complexity_of, complexity_of_lines, is_busted,
+    is_complicated, is_extra_turn_card, is_simple, with_shipped,
 };
 
 fn ids_of_defs<'a>(defs: impl IntoIterator<Item = &'a CardDef>) -> Vec<String> {
@@ -220,6 +221,117 @@ fn r1846003_r2173000_a_fold_under_a_carried_version_reads_its_own_lists_or_the_b
             expected,
             "{version}: its own lists, else the build's"
         );
+    }
+}
+
+/// R5558000: every carried version from v0.7.0 (the first holding FvH #114 Kethspiracy) keeps its simple
+/// list, and its folds' `is_simple` answers that list, not the build's count; a version before it reads
+/// the build's count, as before. `card_lists_at`, which a past id reads its level off, is each version's
+/// catalog's own lists, without building it.
+#[test]
+fn r5558000_every_version_from_v0_7_0_keeps_a_simple_list_its_folds_read() {
+    register_all();
+    let order = shipped_versions();
+    let from = order
+        .iter()
+        .position(|version| *version == "v0.7.0")
+        .expect("v0.7.0 shipped");
+    let mut from_on = 0;
+    for version in carried_versions() {
+        let shipped = shipped_catalog(version).expect("a carried version's catalog");
+        assert_eq!(card_lists_at(version), shipped.card_lists(), "{version}");
+        let at = order
+            .iter()
+            .position(|listed| *listed == version)
+            .expect("in order");
+        let simple = shipped.card_lists().and_then(|lists| lists.simple.as_ref());
+        if at < from {
+            assert!(simple.is_none(), "{version}: no simple list before v0.7.0");
+            continue;
+        }
+        from_on += 1;
+        let simple = simple.unwrap_or_else(|| panic!("{version}: its simple list"));
+        assert!(shipped.defs().contains_key("felinorsvshumans-114"), "{version}");
+        with_shipped(Some(shipped), || {
+            for id in shipped.defs().keys() {
+                assert_eq!(
+                    is_simple(id),
+                    simple.binary_search(&id.as_str()).is_ok(),
+                    "{version}: {id}"
+                );
+            }
+        });
+        // Each listed card is a catalog entry the version's lists keep out of the complicated ones.
+        let complicated = &shipped.card_lists().expect("its lists").complicated;
+        for id in simple {
+            assert!(CATALOG.contains_key(*id), "{version}: {id}");
+            assert!(!complicated.contains(id), "{version}: {id}");
+        }
+        assert!(
+            simple.windows(2).all(|pair| pair[0] < pair[1]),
+            "{version}: sorted"
+        );
+    }
+    // The build's own count is the rule the lists were counted by.
+    assert_eq!(SIMPLE_CODE_LINES, 10);
+    assert!(from_on > 0, "the build carries a version from v0.7.0");
+}
+
+/// R5558000: `busted` and `complicated` are the Busted level and the Complicated and Busted ones, so
+/// under every carried version that kept its lists each answers exactly that version's list, and outside
+/// any fold the build's; each level outside a fold is its count's.
+#[test]
+fn r5558000_the_aliases_answer_each_versions_kept_lists_exactly() {
+    register_all();
+    for (id, lines) in CODE_LINES {
+        assert_eq!(is_busted(id), BUSTED.contains(id), "{id}");
+        assert_eq!(is_complicated(id), COMPLICATED.contains(id), "{id}");
+        assert_eq!(complexity_of(id), Some(complexity_of_lines(*lines)), "{id}");
+    }
+    for version in carried_versions() {
+        let shipped = shipped_catalog(version).expect("a carried version's catalog");
+        let Some(lists) = shipped.card_lists() else {
+            continue;
+        };
+        with_shipped(Some(shipped), || {
+            for id in shipped.defs().keys() {
+                let id = id.as_str();
+                assert_eq!(is_busted(id), lists.busted.contains(&id), "{version}: {id}");
+                assert_eq!(
+                    is_complicated(id),
+                    lists.complicated.contains(&id),
+                    "{version}: {id}"
+                );
+                if !lists.complicated.contains(&id) {
+                    assert!(
+                        complexity_of(id).is_some_and(|level| level <= Complexity::Involved),
+                        "{version}: {id}"
+                    );
+                }
+            }
+        });
+    }
+}
+
+/// R5558000: a script reads the levels or the simple cards once its code spells a query's `complexity`
+/// (in JSON or as a Rust field) or the engine's `complexity_of` or `is_simple`; a mention in a comment or
+/// its tests is no read.
+#[test]
+fn r5558000_a_script_reads_the_levels_once_its_code_spells_one() {
+    for read in [
+        r#"json!({ "complexity": "Busted" })"#,
+        "CatalogQueryArgs { complexity: None, ..Default::default() }",
+        r#"complexity_of("x")"#,
+        r#"is_simple("x")"#,
+    ] {
+        let source = format!(
+            "pub fn script() -> CardScripts {{\n    let _ = {read};\n    CardScripts::default()\n}}\n"
+        );
+        assert!(reads_card_lists(&source), "{read}");
+        let commented = format!(
+            "// {read}\npub fn script() -> CardScripts {{\n    CardScripts::default()\n}}\n#[cfg(test)]\nmod tests {{\n    fn reads() {{ let _ = {read}; }}\n}}\n"
+        );
+        assert!(!reads_card_lists(&commented), "{read} in a comment and its tests");
     }
 }
 

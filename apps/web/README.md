@@ -940,10 +940,14 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC ยง14.3, ย
                         nothing more sent, R3212000), its token bars
                         pinned at the top from the answer and played once every card shows
                         (economy/OpeningBars.tsx, R1953000); the pity counters and the odds are on
-                        /purchases, not here (R1665000); the scene: a tear or swipe, the best rarity tinting the
-                        glow, cards turned one at a time (Epic and above on a hold), what each became, a
-                        stinger and fx per rarity, skip-all, batch opening, Reduce motion showing the results
-                        at once, and a new cosmetic's Equip (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
+                        /purchases, not here (R1665000); the scene: its top crimp tracks the pointer and commits
+                        the one spend only at its tear threshold, using shared SFX and haptics, then finishes
+                        independently and shivers open for a late answer while an early release or refusal
+                        reseals it; click, Enter and Space keep the canned tear, and Reduce motion keeps the
+                        answer-gated instant path (R5568000); the best rarity tints the glow only from the
+                        answer, cards turn one at a time (Epic and above on a hold), and the scene keeps its
+                        stinger and fx per rarity, skip-all, batch opening and a new cosmetic's Equip
+                        (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `packs.css` the look)
 shop/                   #1309: spending what the economy pays, on /shop (R1580000) beside the opening
                         (`Shop.tsx`, `TokenPicker.tsx`, `CosmeticPacks.tsx`, imported by

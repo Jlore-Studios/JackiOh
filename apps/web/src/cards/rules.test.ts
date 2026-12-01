@@ -88,6 +88,8 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     // R1846000: card metrics; the Stinkyscape cards that name them bring their terms.
     "BUSTED",
     "Complicated",
+    // R5558000: the ladder the two are the top of, which no card prints yet.
+    "Complexity levels",
     // R1849000, R1849005: Stinkyscape's.
     "Immune to Spell Damage",
     "Gauntlet lanes",
