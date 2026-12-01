@@ -16103,15 +16103,8 @@
       "taken_asks": []
     },
     "5369": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46741448283",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-01T21:10:48Z",
-        "until": "2026-12-01T21:40:48Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -16123,10 +16116,9 @@
         "reason": "planned on sonnet",
         "trail": "= 1; s += f\\\" and {pr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -rn \\\"drills\\\" crates/server/src --include=*.rs | grep -v \\\"^crates/server/src/db/pg.rs\\\" | cut -c1-220 | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; sed -n 1200,1245p crates/server/src/api/stats.rs; sed -n 2660,2690p crates/server/src/api/stats.rs; grep -n \\\"totals_in(\\\\|totals_for(\\\\|fn tot\u2026\n- Bash: {\"command\": \"cat > /tmp/seed2.sql <<'EOF'\\ntruncate public.game_records;\\ninsert into public.game_records (id, source, mode, patch, record, folded, recorded_at)\\nselect id, s, m, patch,\\n case when n\u2026\n- Bash: {\"command\": \"cat > /tmp/gen_old.py <<'EOF'\\nimport itertools\\ndef where(prefix, listed):\\n s = f\\\"where {prefix}source = any($1::text[]) and ($2::text is null or {prefix}mode = $2::text) and ($3::tex\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -rn \\\"mutants\\\" .github/workflows/*.yml | head; sed -n 1,40p scripts/mutants.sh | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -n \\\"truncate\\\" crates/server/tests/store/contract.rs | head -20; grep -n \\\"both_stores!\\\\|macro_rules\\\" crates/server/tests/store/contrac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; sed -n 85,130p crates/server/tests/store/contract.rs; sed -n 215,275p crates/server/tests/store/contract.rs; sed -n 355,385p crates/server/test\u2026\n- Bash: {\"command\": \"cat > /tmp/seed3.sql <<'EOF'\\ntruncate public.decklist_totals;\\ninsert into public.decklist_totals (patch, list, deck, games, wins, first_record, first_seat)\\nselect 'v'||p, 'list-'||n, \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -n \\\"primary key\\\\|R5174000\\\" spec/09-architecture/9.11-card-statistics.md | cut -c1-120; sed -n 6p spec/09-architecture/9.11-card-statist\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; sed -n 6p spec/09-architecture/9.11-card-statistics.md | fold -w 220; git show 6159fc8290 -- spec/09-architecture/9.11-card-statistics.md | gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -n \\\"workspace.lints\\\" -A30 Cargo.toml | head -50; cat crates/server/clippy.toml 2>/dev/null | head -30; ls clippy.toml 2>/dev/null\"}\n- tool error: Exit code 2 16:[workspace.lints.clippy] 17-allow_attributes = \"deny\" 18-allow_attributes_without_reason = \"deny\" 19- 20-[workspace.dependencies] 21-# Path dependencies (SURFACE \u00a72, crate edges). 22-j\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -rn \\\"raw_sql(\\\" crates/server/tests/store/*.rs | grep -v \\\"execute\\\" | head -5; grep -rn \\\"PG_SERIAL\\\" crates/server/tests/store/contract\u2026\n- Bash: {\"command\": \"ls ~/.cargo/registry 2>/dev/null | head; ls ~/.cargo/registry/cache/*/ 2>/dev/null | grep -c crate; ls ~/.cargo/registry/cache/*/ 2>/dev/null | grep \\\"^sqlx-0\\\\|^sqlx-postgres\\\" ; docker\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/scratch/src && cd /tmp/scratch && cat > Cargo.toml <<'EOF'\\n[package]\\nname = \\\"scratch\\\"\\nversion = \\\"0.1.0\\\"\\nedition = \\\"2021\\\"\\n\\n[dependencies]\\nsqlx = { version = \\\"0\u2026\n- said: While that compiles, I'll write the draft file with what I've found so far.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5369/.bot-plan.md\", \"content\": \"# Draft plan for #5369 (planner's working notes; final message is the plan)\\n\\n## Findings (verified by running postgr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -rn \\\"card_tallies_load_sql\\\\|is null or\\\\|\\\\$4::text\\\" crates/server/tests crates/server/src --include=*.rs | grep -v \\\"^crates/server/sr\u2026\n- Bash: {\"command\": \"cat /tmp/scratch/build.log | head -20\"}\n- Bash: {\"command\": \"cd /tmp/scratch && timeout 300 cargo build 2>&1 | tail -8\"}\n- Bash: {\"command\": \"cd /tmp/scratch && timeout 60 cargo run -q -- postgres://postgres:postgres@172.17.0.2:5432/jackioh 2>&1 | cut -c1-700 | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -n \\\"MIGRATIONS\\\" crates/server/src/db/migrate.rs | head -5; grep -n \\\"MIGRATIONS\\\" crates/server/tests/store/*.rs | head -5; sed -n 1,40p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -ln \\\"purge_expired_rows\\\" crates/server/migrations/*.sql; sed -n 1825,1865p crates/server/src/db/pg.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; sed -n 650,668p crates/server/README.md | cut -c1-260; grep -n \\\"tests/db/run.sh\\\\|store::\\\\|the Postgres store contract\\\\|db job\\\" crates/serv\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; sed -n 1655,1700p crates/server/README.md | cut -c1-300\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; sed -n 1,60p .github/ci/rust-test.toml | cut -c1-200\"}\n- bash: {\"command\": \"cd /tmp/scratch && cat > src/main.rs <<'EOF'\\nuse sqlx::{AssertSqlSafe, Row};\\nuse sqlx::postgres::PgRow;\\n\\nasync fn stats_rows(\\n pool: &sqlx::PgPool,\\n sql: String,\\n sources: &[Strin\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /tmp/scratch && cat > src/main.rs <<'EOF'\\nuse sqlx::{AssertSqlSafe, Row};\\nuse sqlx::postgres::PgRow;\\n\\nasync fn stats_rows(\\n pool: &sqlx::PgPool,\\n sql: String,\\n sources: &[Strin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5369; grep -n \\\"fn stats_rows\\\\|StatsFilters\\\\|fn game_totals_load_sql\\\\|fn record_totals_load_sql\\\\|STATS_DECKLISTS_SQL\\\\|GAME_RECORDS_FOLD\\\" -r cra\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5369/.bot-plan.md\", \"old_string\": \"## Status\\nWriting final plan next. Scratch crate at /tmp/scratch verifies raw_sql + json dec\u2026\n- said: ## Goal Each statistics read in `crates/server/src/db/pg.rs` that filters with `($n::text is null or \u2026)` builds its `where` from the filters it was given, one statement per shape. This covers `game_records_list`, `record_totals`, `game_totals`, and the card totals' union over `card_tallies` with `c\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-01T20:46:23Z",
       "owner_why": "it plans it",
@@ -16139,9 +16131,9 @@
       "provider": "claude-3",
       "queued_at": "2026-11-28T22:11:35Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46741448283",
+      "run_id": "pending:adf7ac0e-1796159489",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T20:46:23Z",
+      "started_at": "2026-12-01T21:12:06Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -24349,9 +24341,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T20:55:02Z",
+    "at": "2026-12-01T21:12:06Z",
     "url": "",
-    "what": "plan #5419 on claude-3"
+    "what": "build #5369 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-01T21:02:05Z",
