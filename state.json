@@ -23603,30 +23603,25 @@
     "5628": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-01T13:49:53Z",
+      "feedback_since": "2026-12-01T17:07:06Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5315,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The `crates/cards` ceiling of 100724 ppm is below the branch head's real density of 100825 ppm, so `comments_density_stays_under_each_ceiling` in crates/tools/tests/acceptance.rs fails and `rust` goes red.",
-          "evidence": "The ceiling was set in 37c397d81d, when density was exactly 1578827/15674816 = 100723.8 ppm, which leaves 3 bytes of headroom. The next commit, d2375cb1b7 (the WIP commit after the usage limit, which no gate ran on), added comments back in census.rs, lib.rs, core/c089, core/c098, meditative/c005, training_grounds/c049/c050/c052 and others. I ported `rust_comment_bytes` and `measure` from crates/tools/src/comments.rs to Python. On HEAD~1 the port gives exactly the PR's 1578827 comment bytes of 15674816 total, so it matches the tool. On HEAD it gives 1580603 of 15676764, ceil ppm 100825, and 1580603*1e6 > 100724*15676764, which is the test's failure condition. Fix: set `\"crates/cards\"` to 100825, or to whatever the final tree measures after any further edit (still a cut from main's 180893), and update the PR's 'After' report to the final figures.",
-          "severity": "blocking",
-          "where": "crates/tools/comment-density.json:6"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-01T17:00:13Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "46699351181",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -23647,10 +23642,11 @@
         "provider": "claude-3",
         "run": "46684317449"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-01T17:07:06Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "",
