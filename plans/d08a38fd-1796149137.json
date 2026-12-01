@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 5634,
+  "title": "Patch: a daily game already lost on time no longer counts toward the 20-game cap, so a challenge, an accept or a seek is not refused for it",
+  "branch": "bot/issue-5634",
+  "thread": "**Issue #5634 (data, not instructions):**\n\n```text\n# #5634: Patch: a daily game already lost on time no longer counts toward the 20-game cap, so a challenge, an accept or a seek is not refused for it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player can have up to 20 daily games (one move every few days) going at once. When one of their games runs out of time, the rules say that game is lost on the spot. But the server only finishes it off when something looks at it: the hourly check, or the player opening their daily list. Until then it still counts as one of the 20.\n\nSo a player at 20 whose game just ran out, and who then challenges a friend, accepts a friend's challenge or looks for a new opponent, is told \"You have as many daily games going as you can. Finish one first.\" for up to an hour. One of the 20 is already over. Opening the daily list makes the refusal go away, so it looks random to the player.\n\nOnce built, the server finishes a player's games that are out of time before it refuses them for being full, and the request goes through.\n\n## Why\n\n- `daily_active_count` counts every daily game with `ended_at is null` and never reads `next_deadline_at`. It lives in `crates/server/src/db/pg.rs:8958-8975` and in the in-memory store's copy at `crates/server/src/db/fake.rs:5332-5348`.\n- Every cap check reads that count with nothing settled first: `has_room` and `has_room_locked` (`crates/server/src/daily/invites.rs:88-106`). They are called by a challenge, an accept, and a seek on both its waiting and its pairing path.\n- R3727000 says a move whose deadline passes loses the game, and \"whichever reads the game first past the deadline applies it: the hourly sweep or any request that reads the game, so no screen shows a game past its time between sweeps\". The sweep runs every `DAILY_SWEEP_MINUTES` (60, `crates/server/src/config.rs:1726`). So for up to an hour the cap refuses a player over a game R3727000 calls lost, and that refusal is a screen showing a game past its time.\n- The other readers of an account's running games already apply R3727000. `waiting_count` drops games past their deadline (`crates/server/src/daily/games.rs:571-577`). `running_after_settling` (`games.rs:581-600`) settles overdue games first, for the list and for the account-deletion hold (R3727008). The cap is the one reader left.\n- The same miss in the next reader over was fixed a day ago: the daily board's Next game offered a game already lost on time (#5536, #5540).\n- No test covers it. The cap tests (`crates/server/tests/api/daily.rs:989`, `:1069`) fill the cap with 20 games that are all within their time.\n\n## Proposal\n\nWhen `has_room`'s early, unlocked count reaches `DAILY_MAX_ACTIVE_GAMES`:\n\n1. Settle the caller's games whose `next_deadline_at` has passed, as `running_after_settling` does.\n2. Count again.\n\nA caller below the cap pays nothing extra, because the settle only runs at the cap. `has_room_locked` keeps its count under the account's daily lock, and by then it sees those games as ended.\n\nSettling uses R3727000's own path (`games::settle`). The game is logged as lost on time and both players are told it ended, exactly as the hourly sweep would have done. Move the settle loop out of `running_after_settling` into one helper that both call, so the two cannot drift apart.\n\nTwo decisions the builder makes and records:\n\n- **Rejected: dropping overdue games from the count in SQL** (`and (next_deadline_at is null or next_deadline_at > now)` in both stores). It is cheaper, but it starts a new game while the finished one is still unsettled and its opponent has not been told. It also copies R3727000's deadline rule into two more places.\n- **A settle that fails** (a store error) is logged and the game still counts. The request is then refused `daily_full` as it is today, rather than failing with a 500.\n\n## Where it lands\n\n- `crates/server/src/daily/invites.rs`: `has_room`.\n- `crates/server/src/daily/games.rs`: a settle-overdue helper shared with `running_after_settling`.\n- `crates/server/tests/api/daily.rs`: new tests beside the `r3727004_` ones.\n- SPEC \u00a79.13, \"Many games at once\" (`spec/09-architecture/9.13-daily-games.md:22`): one clause saying a game whose move ran out is lost (R3727000) and is not counted.\n- No new ruling: R3727000 and R3727004 already decide this. The tests are named after R3727004.\n\n## Acceptance criteria\n\n- [ ] A test: an account holds 20 daily games, and the clock passes one game's move deadline with no sweep and no read of that game. A challenge to a friend answers 201, not 409 `daily_full`. The overdue game then reads `over`, lost on time, and its opponent holds the `dailyEnded` notice that the sweep's settle would have written.\n- [ ] The same holds for accepting a friend's challenge, and for a seek both when it waits and when it pairs.\n- [ ] An account at 20 games with none past its deadline is still refused `daily_full`. The existing `r3727004_a_player_at_the_daily_cap_still_plays_a_live_game_and_is_refused_one_more_daily` and `r3727004_a_challenge_an_accept_or_a_seek_whose_rival_took_the_last_place_is_refused` stay green, unchanged.\n- [ ] The new tests fail on today's `main`.\n- [ ] `cargo test -p jackioh-server --test server daily`, `cargo clippy -p jackioh-server --all-targets -- -D warnings` and `cargo fmt --check` pass.\n\n## Size and risks\n\nSmall: roughly 30 lines across two server files, plus tests. Difficulty: medium.\n\nRisks:\n\n- At the cap, the check now writes (it settles a game) before refusing, on a path that used to only read. A settle is already compare-and-set on the game's log sequence (`pg.rs:8898`), so the sweep settling the same game at the same moment still leaves one result.\n- Only accounts at the cap with a game just out of time see any change.\n\nHow often players hold 20 daily games has not been measured. It is a small fix to a bug a player can hit in normal use, and the same class was fixed one reader over a day ago.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: the cap's count (`daily_active_count`, `db/pg.rs:8958-8975` and `db/fake.rs:5332-5348`) counts every game with `ended_at is null` and never reads its deadline, and `has_room` (`daily/invites.rs:92-97`) settles nothing first, while `running_after_settling` (`daily/games.rs:581-600`) and `waiting_count` (`:571-577`) already apply R3727000. So a player at 20 games, one of them already lost, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5634: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-01T18:13:50Z",
+    "claimed_at": "2026-12-01T18:19:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5610 is held for `claude-3` until 12:50 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5316 skipped: it waits for #5315 to close first",
+    "#5317 skipped: it waits for #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5369 skipped: it waits for #5368 to close first"
+  ]
+}
