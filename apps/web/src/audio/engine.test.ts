@@ -15,6 +15,7 @@ import {
   MUSIC_DUCK_SFX,
   PICKUP_MIN_GAP_MS,
   QUIET_SFX_GAIN,
+  SCOPE_CLOSE_FADE_S,
   SFX_MAX_VOICES,
   SFX_RETRIGGER_MS,
   VOICE_DECODED_MAX,
@@ -2368,5 +2369,115 @@ describe("R3346000 a play's impact on the effects bus", () => {
       expect(r.engine.playPickup("core-004")).toBe(false);
       expect(r.engine.log()).toEqual([]);
     });
+  });
+});
+
+// R5633000: a board's scope — a board that leaves cuts what it started
+describe("R5633000 a board's scope cuts what it started", () => {
+  it("R5633000 a scope's speaking file line fades out when it closes, and its speech line is cancelled", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+
+    const board = r.engine.scope();
+    expect(board.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(r.engine.speaking()).toBe(true);
+    expect(lastVoice(r)?.outcome).toBe("file");
+    const started = voiceSources(audio, bus.voice);
+    expect(started).toHaveLength(1);
+    // The trim gain between the source and the voice bus.
+    const trims = audio.nodes.slice(before).filter((n) => n.kind === "gain" && n.connections.includes(bus.voice));
+    expect(trims.length).toBeGreaterThan(0);
+
+    board.close();
+    expect(r.engine.speaking()).toBe(false);
+    expect(must(trims[0], "the line's trim gain").param("gain").targets().at(-1)).toMatchObject({
+      value: 0,
+      timeConstant: SCOPE_CLOSE_FADE_S / 3,
+    });
+    await elapse(r, 2_000);
+    expect(r.engine.speaking()).toBe(false);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file"]);
+
+    // The speech fallback: a line with no file holds the channel until the port ends it.
+    const speechBoard = r.engine.scope();
+    expect(speechBoard.playVoice("core-005", "cast", 0)).toBe(true);
+    await elapse(r, 10);
+    expect(r.speech.spoken).toHaveLength(1);
+    expect(r.engine.speaking()).toBe(true);
+    speechBoard.close();
+    expect(r.speech.cancel).toHaveBeenCalled();
+    expect(r.engine.speaking()).toBe(false);
+    await elapse(r, VOICE_SPEECH_MAX_MS);
+    expect(r.speech.spoken).toHaveLength(1);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a scope's waiting and delayed lines never start; an unscoped line plays on", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+
+    // Unscoped, as the Collection's voice preview plays: straight to the engine.
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(r.engine.speaking()).toBe(true);
+
+    const board = r.engine.scope();
+    expect(board.playVoice("core-008", "play", 0)).toBe(true);
+    expect(board.playVoice("core-008", "death", 500)).toBe(true);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "pending", "pending"]);
+
+    board.close();
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "dropped", "dropped"]);
+    expect(r.engine.speaking()).toBe(true);
+    await elapse(r, 500);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "dropped", "dropped"]);
+    expect(voiceSources(audio, bus.voice)).toHaveLength(1);
+    expect(audio.violations).toEqual([]);
+
+    // A line booked with a delay on a free channel never starts once its scope closes.
+    const r2 = rig();
+    const audio2 = unlocked(r2);
+    const bus2 = buses(audio2);
+    const board2 = r2.engine.scope();
+    expect(board2.playVoice("core-004", "play", 500)).toBe(true);
+    expect(r2.engine.speaking()).toBe(true);
+    board2.close();
+    expect(r2.engine.speaking()).toBe(false);
+    await elapse(r2, 1_000);
+    expect(voiceSources(audio2, bus2.voice)).toHaveLength(0);
+    expect(voiceEntries(r2).map((e) => e.outcome)).toEqual(["dropped"]);
+    expect(audio2.violations).toEqual([]);
+  });
+
+  it("R5633000 a scope's booked effect cue is silenced on close; an unscoped effect is not", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+
+    const board = r.engine.scope();
+    // Booked ahead, as a set piece's bed is (director.ts): built on the context clock at once.
+    expect(board.playSfx("impact", { amount: 4 }, 500)).toBe(true);
+    expect(r.engine.playSfx("draw")).toBe(true);
+    const cues = audio.nodes.slice(before).filter((n) => n.kind === "gain" && n.connections.includes(bus.sfx));
+    expect(cues).toHaveLength(2);
+    const [scoped, plain] = cues as [FakeNode, FakeNode];
+
+    board.close();
+    expect(must(scoped, "the scope's cue").param("gain").targets().at(-1)).toMatchObject({
+      value: 0,
+      timeConstant: SCOPE_CLOSE_FADE_S / 3,
+    });
+    expect(
+      must(plain, "the unscoped cue").param("gain").targets().filter((t) => t.value === 0),
+      "the unscoped cue is never ramped to silence",
+    ).toEqual([]);
+    await elapse(r, 1_000);
+    expect(must(scoped, "the scope's cue").disconnects).toBeGreaterThan(0);
+    expect(audio.violations).toEqual([]);
   });
 });
