@@ -4738,8 +4738,104 @@ pub async fn game_record_batch_fold(
     }))
 }
 
+/// SPEC §11 R5369000: which of the statistics' filters a read was given. A read of the statistics' tables
+/// builds its `where` from these alone, a statement per shape, and never as `$n is null or …`: sqlx prepares
+/// its statements, and once Postgres keeps a generic plan for one it cannot seek the primary key for a patch
+/// that is only known at run time, so a read of one patch scans the table.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StatsFilters {
+    /// A mode is named: `mode = $n`.
+    pub mode: bool,
+    /// One patch is named: `patch = $n`.
+    pub patch: bool,
+    /// A list of patches is named (R5174000): `patch = any($n)`.
+    pub patches: bool,
+}
+
+impl StatsFilters {
+    /// Every shape a read takes: the four of mode and patch and, with `listed`, the four again with a list of
+    /// patches.
+    pub fn shapes(listed: bool) -> Vec<StatsFilters> {
+        let mut shapes = Vec::new();
+        for patches in [false, true] {
+            if patches && !listed {
+                continue;
+            }
+            for patch in [false, true] {
+                for mode in [false, true] {
+                    shapes.push(StatsFilters { mode, patch, patches });
+                }
+            }
+        }
+        shapes
+    }
+
+    /// The `where` of a read over a table's `source`, `mode` and `patch` columns, each under `prefix` (an alias
+    /// and its dot, or nothing). `$1` is always the sources; each filter given adds one condition, bound next
+    /// in this order: the mode, the patch, the list of patches.
+    pub fn where_clause(self, prefix: &str) -> String {
+        let mut clause = format!("where {prefix}source = any($1::text[])");
+        let mut next = 2;
+        if self.mode {
+            clause.push_str(&format!(" and {prefix}mode = ${next}::text"));
+            next += 1;
+        }
+        if self.patch {
+            clause.push_str(&format!(" and {prefix}patch = ${next}::text"));
+            next += 1;
+        }
+        if self.patches {
+            clause.push_str(&format!(" and {prefix}patch = any(${next}::text[])"));
+        }
+        clause
+    }
+}
+
+/// R5369000: a statement over the statistics' tables built by one of the `…_sql` functions, run with the
+/// sources, then the mode and the patch each only if the statement names it (`StatsFilters::where_clause`).
+async fn stats_rows(
+    t: &mut PgTx<'_>,
+    sql: String,
+    sources: &[String],
+    mode: Option<&str>,
+    patch: Option<&str>,
+) -> Result<Vec<PgRow>, StoreError> {
+    let mut read = sqlx::query(AssertSqlSafe(sql)).bind(sources);
+    if let Some(mode) = mode {
+        read = read.bind(mode);
+    }
+    if let Some(patch) = patch {
+        read = read.bind(patch);
+    }
+    read.fetch_all(&mut **t).await.map_err(db_error)
+}
+
+/// R5369000: `record_totals`' read of the records a filter keeps.
+pub fn record_totals_load_sql(filters: StatsFilters) -> String {
+    format!(
+        "select patch, source, mode, p1_pilot, p2_pilot, records from public.record_totals {}",
+        filters.where_clause("")
+    )
+}
+
+/// R5369000: `game_totals`' read of the games a filter keeps.
+pub fn game_totals_load_sql(filters: StatsFilters) -> String {
+    format!(
+        "select patch, source, mode, p1_pilot, p2_pilot, total from public.game_totals {}",
+        filters.where_clause("")
+    )
+}
+
+/// R5369000: `game_records`' read of the details a filter keeps, in id order.
+pub fn game_records_list_sql(filters: StatsFilters) -> String {
+    format!(
+        "select record from public.game_records {} and record is not null order by id collate \"C\"",
+        filters.where_clause("")
+    )
+}
+
 /// The filter on the indexed columns; each row whose detail is still held (R1044001) read back
-/// through `parse_game_record`.
+/// through `parse_game_record`. R5369000: its `where` names only the mode and patch the query gave.
 pub async fn game_records_list(
     t: &mut PgTx<'_>,
     query: &GameRecordQuery,
@@ -4750,20 +4846,19 @@ pub async fn game_records_list(
         .collect::<Result<Vec<String>, StoreError>>()?;
     let mode = query.mode.as_ref().map(literal).transpose()?;
     run_as(t, None).await?;
-    let rows = sqlx::query(
-        "select record from public.game_records
-          where source = any($1::text[])
-            and ($2::text is null or mode = $2::text)
-            and ($3::text is null or patch = $3::text)
-            and record is not null
-          order by id collate \"C\"",
+    let filters = StatsFilters {
+        mode: mode.is_some(),
+        patch: query.patch.is_some(),
+        patches: false,
+    };
+    let rows = stats_rows(
+        t,
+        game_records_list_sql(filters),
+        &sources,
+        mode.as_deref(),
+        query.patch.as_deref(),
     )
-    .bind(sources)
-    .bind(mode)
-    .bind(query.patch.as_deref())
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    .await?;
     rows.iter()
         .map(|row| -> Result<GameRecord, StoreError> {
             let record: Value = get(row, "record")?;
@@ -4772,22 +4867,24 @@ pub async fn game_records_list(
         .collect()
 }
 
+/// R5369000 (R1044000): the fold's scan of the records not yet folded, which migration 0041's partial index
+/// `game_records_unfolded_idx` serves (the statistics' plan test, `tests/store/stats_plans.rs`).
+pub const GAME_RECORDS_FOLD_PENDING_SQL: &str = "select id, record from public.game_records
+          where not folded
+          order by id collate \"C\"
+          limit $1
+          for update skip locked";
+
 /// R1044000: `skip locked`, so two folds running at once take different records and none is folded
 /// twice. R1715000: a record whose detail does not read is marked folded with its detail emptied,
 /// so it never holds back the records behind it.
 pub async fn game_records_fold_pending(t: &mut PgTx<'_>, limit: usize) -> Result<FoldedRecords, StoreError> {
     run_as(t, None).await?;
-    let rows = sqlx::query(
-        "select id, record from public.game_records
-          where not folded
-          order by id collate \"C\"
-          limit $1
-          for update skip locked",
-    )
-    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let rows = sqlx::query(GAME_RECORDS_FOLD_PENDING_SQL)
+        .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
     let mut delta = StatsTotals::default();
     let mut ids: Vec<String> = Vec::with_capacity(rows.len());
     let mut unreadable: Vec<UnreadableGameRecord> = Vec::new();
@@ -5686,7 +5783,7 @@ const CARD_TALLIES_KEY_COLUMNS: usize = 5;
 
 /// SPEC §11 R5368000: the rows of the versions rolled up that a load reads beside `card_tallies`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Beside {
+pub enum Beside {
     /// `card_thin_tallies`: each rolled version's breakdowns under its own patch, for any other read: one
     /// that names its patches, or keeps every total under its own patch (`CardRows::All`).
     Thin,
@@ -5696,12 +5793,13 @@ enum Beside {
 }
 
 /// R5366000: a load's read of the card totals: `card_tallies`, its key columns and then `tally_columns`;
-/// with `drills`, `card_totals`' `turns` and `co` of the same key after them. `$1`..`$3` are the sources, the
-/// mode and the patch, and with `listed` (R5174000) `$4` the patches the read keeps. R5368000: and, in the
+/// with `drills`, `card_totals`' `turns` and `co` of the same key after them. `$1` is the sources, then each
+/// filter `filters` names binds in `StatsFilters::where_clause`'s order: the mode, the patch and (R5174000)
+/// the patches the read keeps (R5369000: a statement per shape, no `$n is null or …`). R5368000: and, in the
 /// same statement so the read sees one snapshot of both, the rolled-up rows `beside` names, under the same
 /// filters and in the same columns: `card_rollups`' own, or `card_thin_tallies`' breakdowns with every other
 /// tally empty (no sums, no map, no choices, no held turns) and no drills.
-fn card_tallies_load_sql(drills: bool, listed: bool, beside: Beside) -> String {
+pub fn card_tallies_load_sql(drills: bool, filters: StatsFilters, beside: Beside) -> String {
     let columns = tally_columns();
     let tallied: Vec<String> = columns.iter().map(|(name, _)| format!("t.{name}")).collect();
     let (alias, table) = match beside {
@@ -5732,21 +5830,6 @@ fn card_tallies_load_sql(drills: bool, listed: bool, beside: Beside) -> String {
     } else {
         ("", "", "")
     };
-    let filters = |alias: &str| {
-        let patches = if listed {
-            format!(
-                "
-            and {alias}.patch = any($4::text[])"
-            )
-        } else {
-            String::new()
-        };
-        format!(
-            "where {alias}.source = any($1::text[])
-            and ($2::text is null or {alias}.mode = $2::text)
-            and ($3::text is null or {alias}.patch = $3::text){patches}"
-        )
-    };
     format!(
         "select t.patch, t.source, t.mode, t.pilot, t.card, {tallied}{drill_columns}
            from public.card_tallies t{join}
@@ -5757,8 +5840,8 @@ fn card_tallies_load_sql(drills: bool, listed: bool, beside: Beside) -> String {
           {rolled_filters}",
         tallied = tallied.join(", "),
         rolled = rolled.join(", "),
-        own = filters("t"),
-        rolled_filters = filters(alias),
+        own = filters.where_clause("t."),
+        rolled_filters = filters.where_clause(&format!("{alias}.")),
     )
 }
 
@@ -5777,33 +5860,31 @@ pub async fn stats_totals_load(
     let mode = query.mode.as_ref().map(literal).transpose()?;
     run_as(t, None).await?;
     let mut totals = StatsTotals::default();
-    let rows = sqlx::query(
-        "select patch, source, mode, p1_pilot, p2_pilot, records from public.record_totals
-          where source = any($1::text[])
-            and ($2::text is null or mode = $2::text)
-            and ($3::text is null or patch = $3::text)",
+    // R5369000: each read's `where` names only the mode and patch the query gave.
+    let mut filters = StatsFilters {
+        mode: mode.is_some(),
+        patch: query.patch.is_some(),
+        patches: false,
+    };
+    let rows = stats_rows(
+        t,
+        record_totals_load_sql(filters),
+        &sources,
+        mode.as_deref(),
+        query.patch.as_deref(),
     )
-    .bind(&sources)
-    .bind(mode.as_deref())
-    .bind(query.patch.as_deref())
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    .await?;
     for row in &rows {
         totals.records.insert(records_key_of(row)?, get(row, "records")?);
     }
-    let rows = sqlx::query(
-        "select patch, source, mode, p1_pilot, p2_pilot, total from public.game_totals
-          where source = any($1::text[])
-            and ($2::text is null or mode = $2::text)
-            and ($3::text is null or patch = $3::text)",
+    let rows = stats_rows(
+        t,
+        game_totals_load_sql(filters),
+        &sources,
+        mode.as_deref(),
+        query.patch.as_deref(),
     )
-    .bind(&sources)
-    .bind(mode.as_deref())
-    .bind(query.patch.as_deref())
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    .await?;
     for row in &rows {
         totals
             .game_totals
@@ -5828,15 +5909,22 @@ pub async fn stats_totals_load(
     } else {
         Beside::Thin
     };
-    let sql = card_tallies_load_sql(query.drills, only.is_some(), beside);
-    let read = sqlx::query(AssertSqlSafe(sql))
-        .bind(&sources)
-        .bind(mode.as_deref())
-        .bind(query.patch.as_deref());
-    let read = match &only {
-        Some(patches) => read.bind(patches),
-        None => read,
-    };
+    filters.patches = only.is_some();
+    let mut read = sqlx::query(AssertSqlSafe(card_tallies_load_sql(
+        query.drills,
+        filters,
+        beside,
+    )))
+    .bind(&sources);
+    if let Some(mode) = mode.as_deref() {
+        read = read.bind(mode);
+    }
+    if let Some(patch) = query.patch.as_deref() {
+        read = read.bind(patch);
+    }
+    if let Some(patches) = &only {
+        read = read.bind(patches);
+    }
     let mut rows = read.fetch(&mut **t);
     while let Some(row) = next_row(&mut rows).await.map_err(db_error)? {
         let patch: String = get(&row, "patch")?;
@@ -6080,18 +6168,20 @@ where
     rows.try_next().await
 }
 
+/// R5369000 (R1044000): the read of `stats_decklists`, which `decklist_totals`' primary key serves a patch.
+pub const STATS_DECKLISTS_SQL: &str =
+    "select deck, games, wins, first_record, first_seat from public.decklist_totals
+          where patch = $1::text
+          order by first_record collate \"C\", first_seat";
+
 /// R1044000 (R1454, R750000): the patch's live Best-of-1 human decklists, first held first.
 pub async fn stats_decklists(t: &mut PgTx<'_>, patch: &str) -> Result<Vec<ListTotal>, StoreError> {
     run_as(t, None).await?;
-    let rows = sqlx::query(
-        "select deck, games, wins, first_record, first_seat from public.decklist_totals
-          where patch = $1::text
-          order by first_record collate \"C\", first_seat",
-    )
-    .bind(patch)
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let rows = sqlx::query(STATS_DECKLISTS_SQL)
+        .bind(patch)
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
     rows.iter().map(list_total_of).collect()
 }
 
@@ -9939,16 +10029,105 @@ mod tests {
             list[..list.find(" from ").expect("a from")].split(", ").count()
         };
         for drills in [false, true] {
-            for listed in [false, true] {
+            for filters in StatsFilters::shapes(true) {
                 for beside in [Beside::Thin, Beside::Rollups] {
-                    let sql = card_tallies_load_sql(drills, listed, beside).replace('\n', " ");
+                    let sql = card_tallies_load_sql(drills, filters, beside).replace('\n', " ");
                     let (own, rolled) = sql.split_once("union all").expect("two branches");
                     let width = CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + if drills { 2 } else { 0 };
                     assert_eq!(selected(own), width, "{sql}");
                     assert_eq!(selected(rolled), width, "{sql}");
-                    assert_eq!(sql.contains("$4::text[]"), listed, "{sql}");
+                    // each branch keeps the sources, and with a list of patches the list, in `any(…)`
+                    assert_eq!(
+                        sql.matches("= any($").count(),
+                        2 * (1 + usize::from(filters.patches)),
+                        "{sql}"
+                    );
                 }
             }
+        }
+    }
+
+    /// SPEC §11 R5369000: a statistics read's `where` names only the filters it was given, `$1` the sources and
+    /// then one parameter each, in the order the mode, the patch, the patches; and no statement over the
+    /// statistics' tables holds an `is null` catch-all.
+    #[test]
+    fn r5369000_a_statistics_read_names_only_the_filters_it_was_given() {
+        let source = "where source = any($1::text[])";
+        let shape = |mode, patch, patches| StatsFilters { mode, patch, patches };
+        let cases = [
+            (shape(false, false, false), ""),
+            (shape(true, false, false), " and mode = $2::text"),
+            (shape(false, true, false), " and patch = $2::text"),
+            (
+                shape(true, true, false),
+                " and mode = $2::text and patch = $3::text",
+            ),
+            (shape(false, false, true), " and patch = any($2::text[])"),
+            (
+                shape(true, false, true),
+                " and mode = $2::text and patch = any($3::text[])",
+            ),
+            (
+                shape(false, true, true),
+                " and patch = $2::text and patch = any($3::text[])",
+            ),
+            (
+                shape(true, true, true),
+                " and mode = $2::text and patch = $3::text and patch = any($4::text[])",
+            ),
+        ];
+        assert_eq!(StatsFilters::shapes(true).len(), cases.len());
+        assert_eq!(StatsFilters::shapes(false).len(), cases.len() / 2);
+        for (filters, appended) in cases {
+            assert!(StatsFilters::shapes(true).contains(&filters), "{filters:?}");
+            assert_eq!(
+                filters.where_clause(""),
+                format!("{source}{appended}"),
+                "{filters:?}"
+            );
+            let aliased = filters.where_clause("t.");
+            assert!(
+                aliased.starts_with("where t.source = any($1::text[])"),
+                "{aliased}"
+            );
+            assert_eq!(aliased.contains(" t.mode = "), filters.mode, "{aliased}");
+            assert_eq!(aliased.contains(" t.patch = $"), filters.patch, "{aliased}");
+            assert_eq!(aliased.contains(" t.patch = any("), filters.patches, "{aliased}");
+            assert!(
+                !aliased.contains(" mode =") && !aliased.contains(" patch ="),
+                "{aliased}"
+            );
+        }
+        for filters in StatsFilters::shapes(true) {
+            let given = usize::from(filters.mode) + usize::from(filters.patch) + usize::from(filters.patches);
+            let mut statements = vec![
+                record_totals_load_sql(filters),
+                game_totals_load_sql(filters),
+                game_records_list_sql(filters),
+            ];
+            for drills in [false, true] {
+                for beside in [Beside::Thin, Beside::Rollups] {
+                    statements.push(card_tallies_load_sql(drills, filters, beside));
+                }
+            }
+            for sql in statements {
+                assert!(!sql.to_lowercase().contains("is null"), "{sql}");
+                for k in 1..=1 + given {
+                    assert!(sql.contains(&format!("${k}::")), "${k} missing: {sql}");
+                }
+                assert!(
+                    !sql.contains(&format!("${}::", 2 + given)),
+                    "${} too many: {sql}",
+                    2 + given
+                );
+            }
+            let sql = card_tallies_load_sql(false, filters, Beside::Thin);
+            assert_eq!(sql.matches("where ").count(), 2, "one where a branch: {sql}");
+            assert_eq!(sql.matches(&filters.where_clause("t.")).count(), 1, "{sql}");
+            assert_eq!(sql.matches(&filters.where_clause("h.")).count(), 1, "{sql}");
+        }
+        for sql in [GAME_RECORDS_FOLD_PENDING_SQL, STATS_DECKLISTS_SQL] {
+            assert!(!sql.to_lowercase().contains("is null"), "{sql}");
         }
     }
 }
