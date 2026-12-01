@@ -22062,7 +22062,7 @@
       "waiting_comment": 7308024802
     },
     "5601": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -22084,7 +22084,7 @@
       "interruptions": 0,
       "issue": 5191,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner_gave_up": {
         "at": "2026-12-01T09:09:45Z",
         "provider": "claude-7",
@@ -22093,7 +22093,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-01T11:37:41Z",
-      "run_id": "46594870520",
+      "run_id": "pending:6497f8c3-1796125042",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -22114,7 +22114,7 @@
         "run": "46594870520"
       },
       "source": "conflict",
-      "started_at": "2026-12-01T07:00:21Z",
+      "started_at": "2026-12-01T11:38:33Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -23214,9 +23214,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T11:22:49Z",
+    "at": "2026-12-01T11:38:33Z",
     "url": "",
-    "what": "suggestions (rules) on claude-3"
+    "what": "revise #5601 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-01T11:29:27Z",
