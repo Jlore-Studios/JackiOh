@@ -14,6 +14,7 @@ import type { MusicPlayer } from "../audio/music.ts";
 import { useSoundTables } from "../audio/soundTablesLoader.ts";
 import { DialogClose } from "../game/Dialog.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { usePathname } from "../net/navigate.ts";
 import { useModalKeys } from "../together/modalKeys.ts";
 import { dioramaOf, dioramaSliceBackground } from "./art/dioramas/index.ts";
 import { ART_PLANES } from "./art/pictures.ts";
@@ -309,6 +310,15 @@ const hosts = new Set<string>();
 export function FullScreenArtHost(): ReactElement | null {
   const id = useId();
   const state = useFullScreenArt();
+  const path = usePathname();
+  const prevPath = useRef(path);
+  // R5617000: a move to another screen closes the view, as the path-keyed command menu beside it
+  // does (`main.tsx`): the ref guard keeps a view opened and left on the same screen as it is.
+  useEffect(() => {
+    if (prevPath.current === path) return;
+    prevPath.current = path;
+    closeFullScreenArt();
+  }, [path]);
   useEffect(() => {
     hosts.add(id);
     return () => {

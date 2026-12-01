@@ -16,7 +16,9 @@ import { loadSoundTables } from "../audio/soundTablesLoader.ts";
 import Card from "../game/Card.tsx";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { WearerProvider } from "../game/wearer.ts";
+import { navigate, paths } from "../net/navigate.ts";
 import { card as cardView, fusedDef, unit as unitView } from "../test/fixtures.ts";
+import { at } from "../test/stubServer.ts";
 import { CardDefsProvider } from "./refContext.tsx";
 import { LONG_PRESS_MS } from "./inspect/constants.ts";
 import { ART_PLANES, artPlaneBackground, type ArtPlane } from "./art/index.ts";
@@ -836,5 +838,29 @@ describe("#4714 the full-screen view's intro", () => {
       expect(music.stops()).toBe(2);
     });
     expect(music.intros).toEqual([intro]);
+  });
+});
+
+describe("R5617000 an open full-screen view and a screen move", () => {
+  it("R5617000 a tap-opened view closes on a move to another path, as the ✕ does, and stays on the same path", () => {
+    at(paths.collection);
+    render(
+      <>
+        <InspectSheet face={faceModel({ defId: "core-100", def: CATALOG["core-100"], radiant: false })} onClose={() => undefined} />
+        <FullScreenArtHost />
+      </>,
+    );
+    fireEvent.click(screen.getByTestId("fullscreen-art-open"));
+    expect(screen.getByTestId("fullscreen-art")).toBeInTheDocument();
+    // The same screen: `navigate` returns early and dispatches nothing, so the view stays.
+    act(() => {
+      navigate(paths.collection);
+    });
+    expect(screen.getByTestId("fullscreen-art")).toBeInTheDocument();
+    // Another path closes it, as the ✕ does.
+    act(() => {
+      navigate(paths.decks);
+    });
+    expect(screen.queryByTestId("fullscreen-art")).toBeNull();
   });
 });
