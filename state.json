@@ -13009,6 +13009,13 @@
     "5194": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46574691899",
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-12-01T04:54:23Z",
+        "until": "2026-12-01T05:24:23Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
