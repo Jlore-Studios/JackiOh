@@ -49290,7 +49290,8 @@
       "2026-12-01T19:33:56Z,claude-6,stream,call,46726851796,2,2026-12-02T00:30:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-01T19:24:26Z,46663702811,claude-1,opus,review,5590,hard,interrupted,time budget,256.2,230,62482,8426986,5.9575,4,12,,,2,claude-1,fresh,,6"
+      "2026-12-01T19:24:26Z,46663702811,claude-1,opus,review,5590,hard,interrupted,time budget,256.2,230,62482,8426986,5.9575,4,12,,,2,claude-1,fresh,,6",
+      "2026-12-01T19:34:19Z,46726851796,claude-6,opus,revise,5601,hard,built,,1.1,18,6028,793407,2.0538,0,2,,,6.5,claude-6,resumed,,1"
     ]
   },
   "version": 1
