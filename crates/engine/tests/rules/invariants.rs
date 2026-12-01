@@ -3193,6 +3193,103 @@ mod i19 {
         );
     }
 
+    /// R5575003 (issue #5575, Duos fuzz seed 1388): a piece docking into a Dormant hull that the fusion
+    /// grows GIGA bounces what the hull now covers, each bounced card landing in its hand (`addedToHand`)
+    /// or burning on a full one, before the hull's `starshipFused`: I19 passes those landings to find it,
+    /// and a landing of a card no growth bounced still hides the fuse's `starshipFused`.
+    #[test]
+    fn r5575003_a_hull_s_fuse_frees_it_past_its_growth_s_bounces_and_their_landings() {
+        let (before, hull) = dormant_board("r5575003-i19-hull");
+        let mut after = before.clone();
+        find_instance_mut(&mut after, &hull).expect("the hull").giga = Some(true);
+        let other = put(&mut after, "fx-2", slot(P1, Row::Units, 3), json!({})).id;
+        let docked: GameEvent = json_as(json!({
+            "type": "starshipFused",
+            "player": "p2",
+            "instanceId": hull,
+            "pieceId": "i19-piece",
+            "defId": "fx-3",
+            "pieces": 1,
+        }));
+        let landed = |kind: &str, id: &str| -> GameEvent {
+            match kind {
+                "addedToHand" => json_as(json!({
+                    "type": "addedToHand", "player": "p1", "instanceId": id, "defId": "fx-2",
+                })),
+                _ => json_as(json!({ "type": kind, "instanceId": id, "defId": "fx-2", "owner": "p1" })),
+            }
+        };
+        for landing in [
+            vec![landed("addedToHand", &other)],
+            vec![landed("burned", &other), landed("enteredGraveyard", &other)],
+        ] {
+            let grown: Vec<GameEvent> = [
+                fused_event("i19-piece", &hull, "fx-21"),
+                bounced_event(&other, "fx-2", "p1"),
+            ]
+            .into_iter()
+            .chain(landing)
+            .chain([docked.clone()])
+            .collect();
+            assert_eq!(i19(&before, &grown, &after), Vec::<String>::new());
+        }
+        // A card no growth bounced landing in a hand stands between the fuse and its `starshipFused`.
+        let stray = [
+            fused_event("i19-piece", &hull, "fx-21"),
+            bounced_event(&other, "fx-2", "p1"),
+            landed("addedToHand", "i19-drawn"),
+            docked,
+        ];
+        only(
+            &i19(&before, &stray, &after),
+            &hull,
+            &["I19 reached Dormant", "fused"],
+        );
+    }
+
+    /// R5575002 (issue #5575, fuzz seed 11151): an Equip's fuse into its host runs on the play itself,
+    /// which no span covers (FvH #11 Ban Hammer onto FvH #37 Old Grum), and when it grows the host GIGA,
+    /// I19 allows the bounce of a Dormant card it covers in the events after it, as in a list's; a span
+    /// that begins ends the window, and with no growth before it the bounce is still a reach.
+    #[test]
+    fn r5575002_a_giga_growth_no_span_covers_bounces_a_dormant_card_and_i19_allows_it() {
+        let (before, id) = dormant_board("r5575002-i19");
+        let mut after = before.clone();
+        let mut card = find_instance(&after, &id).expect("the Dormant card").clone();
+        move_to_zone(
+            &mut after,
+            &mut card,
+            OffFieldZone::Hand,
+            MoveToZoneOptions::default(),
+        );
+        let kept = grown_giga(&mut after, 1);
+        let grows = fused_event("i19-equip", &kept, "fx-1");
+        let bounce = bounced_event(&id, "fx-21", "p2");
+        let added: GameEvent = json_as(json!({
+            "type": "addedToHand",
+            "player": "p2",
+            "instanceId": "i19-other",
+            "defId": "fx-1",
+        }));
+        assert_eq!(
+            i19(&before, &[grows.clone(), added.clone(), bounce.clone()], &after),
+            Vec::<String>::new()
+        );
+        // A span between the growth and the bounce ends the growth's window.
+        only(
+            &i19(&before, &[grows.clone(), marker("fx-1"), bounce.clone()], &after),
+            &id,
+            &["I19 reached Dormant", "bounced", "in fx-1's run"],
+        );
+        // A fuse no span covers that grows nothing opens none.
+        find_instance_mut(&mut after, &kept).expect("the kept card").giga = None;
+        only(
+            &i19(&before, &[grows, bounce], &after),
+            &id,
+            &["I19 reached Dormant", "bounced", "in no card's run"],
+        );
+    }
+
     #[test]
     fn i19_the_countdown_awaken_and_a_dormant_card_s_own_launch_are_lawful() {
         let mut s = board(

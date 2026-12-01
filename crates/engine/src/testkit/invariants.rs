@@ -89,9 +89,11 @@
 //!      hull's `fused` then `starshipFused` (R1852000, R3539004), an exile in a `BOARD_SWEEPS` card's
 //!      effect list (R3539002, R3554002, R3567000), a `controlChanged` or `bounced` after a board
 //!      `swapped` or a `rotated` in the same list (R4454000), a board restore's after its `rolledBack` in
-//!      it (R4454002), a `bounced` after a `fused` in it that makes its kept card GIGA (R5359001), and a
-//!      `radiantSet` under Tears of the Kwzki Tree's world (R4454001). A card Dormant mid-step is judged
-//!      from the next; I14's branches and each Duos duel run it.
+//!      it (R4454002), a `bounced` after a `fused` in it that makes its kept card GIGA (R5359001, a hull's
+//!      `starshipFused` past its bounced cards' landings, R5575003), or in the stretch no span covers
+//!      after an Equip's such `fused` (R5575002), and a `radiantSet` under Tears of the Kwzki Tree's
+//!      world (R4454001). A card Dormant mid-step is judged from the next; I14's branches and each Duos
+//!      duel run it.
 //!   I20 stored damage is what its events say (§4.4, §10.3, R78; #4478): each field card's `damage` is 0 on
 //!      arrival (`summoned`, `cardPlayed`), plus each `damage` on it, less each `healed`, as I9 holds a hero's
 //!      health; re-anchored by the lawful silent writers (`transformed`, `numberChanged` "health", a
@@ -1151,13 +1153,34 @@ fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
 }
 
 /// I19 (R1852000, R5359001): the event after the `fused` at `at`, past the `bounced` of a GIGA growth it
-/// makes, where a hull's `starshipFused` follows.
+/// makes and each bounced card's landing (`bounce_landing`, R5575003), where a hull's `starshipFused`
+/// follows.
 fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Option<&'e GameEvent> {
     let grows = events.get(at).is_some_and(|event| grows_giga(after, event));
-    events
-        .iter()
-        .skip(at + 1)
-        .find(|event| !(grows && matches!(event, GameEvent::Bounced { .. })))
+    let mut bounced: IndexSet<&str> = IndexSet::new();
+    events.iter().skip(at + 1).find(|event| {
+        if !grows {
+            return true;
+        }
+        if let GameEvent::Bounced { instance_id, .. } = event {
+            bounced.insert(instance_id);
+            return false;
+        }
+        !bounce_landing(event).is_some_and(|id| bounced.contains(id))
+    })
+}
+
+/// I19 (R5575003): the card a bounce's own landing names, as `bounce_card` pushes it after the `bounced`:
+/// its `addedToHand`, or a full hand's `burned` and where the burned card then landed.
+fn bounce_landing(event: &GameEvent) -> Option<&str> {
+    match event {
+        GameEvent::AddedToHand { instance_id, .. }
+        | GameEvent::Burned { instance_id, .. }
+        | GameEvent::EnteredGraveyard { instance_id, .. }
+        | GameEvent::Exiled { instance_id, .. }
+        | GameEvent::ShuffledIn { instance_id, .. } => Some(instance_id),
+        _ => None,
+    }
 }
 
 /// I19: the Dormant field cards a step begins with, by instance id, and the card whose own Activate an
@@ -1309,7 +1332,8 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 ///   side and a `radiantSet` for Bogos Binted's Radiant face (R4454002, R4524001);
 /// - a `bounced` after a `fused` in the same list that makes its kept card GIGA (`grows_giga`): the
 ///   growth bounces what the card now covers (R5359001), and a hull's `starshipFused` follows the
-///   bounces;
+///   bounces and their cards' landings in hand (R5575003); a `fused` no span covers, an Equip's fuse into its host on the play itself (R1086), opens
+///   the same window over the events after it until a span begins (R5575002);
 /// - a `radiantSet` while Tears of the Kwzki Tree's world holds every card Radiant (`radiantWorld`,
 ///   R3569000, R4454001), which is no record change either.
 ///
@@ -1340,6 +1364,9 @@ fn slumber_reach_findings(
     // R4454000, R4454002, R5359001: the board move each card's list made so far, by its span's place in
     // the log (R5500000).
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
+    // R5575002: a growth no span covers (an Equip's fuse on the play itself), over the events after it until
+    // a span begins.
+    let mut unspanned_grow = false;
     // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
     let radiant_world = after.radiant_world == Some(true);
     for (at, event) in events.iter().enumerate() {
@@ -1349,6 +1376,7 @@ fn slumber_reach_findings(
         if let Some(span) = span.filter(|_| grows_giga(after, event)) {
             windows.insert(span, BoardMove::Grow);
         }
+        unspanned_grow = span.is_none() && (unspanned_grow || grows_giga(after, event));
         if let Some(moved) = board_move(event) {
             if let Some(span) = span {
                 windows.insert(span, moved);
@@ -1379,7 +1407,10 @@ fn slumber_reach_findings(
             SpanBy::Card(card) => Some(card),
             SpanBy::Game(_) => None,
         });
-        let window = span.and_then(|span| windows.get(&span)).copied();
+        let window = match span {
+            Some(span) => windows.get(&span).copied(),
+            None => unspanned_grow.then_some(BoardMove::Grow),
+        };
         let carries = matches!(
             window,
             Some(BoardMove::Carry | BoardMove::Restore | BoardMove::Grow)
