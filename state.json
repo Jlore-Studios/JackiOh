@@ -22520,9 +22520,11 @@
         "by": "`muse` (medium)",
         "sha": "9fc2da8df5a0ccac365af05e8f2dfc09af78a460"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T08:28:36Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-01T09:12:49Z",
         "family": "muse",
@@ -22532,6 +22534,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a replay share taken back, or ended by an unfriending or the log's purge, stops lighting the friend's bell, and the sharer's take-back drops the friend's toast\"} -->\n- ## What changed\n- Ruling R5604000 (amending R5535000 and R4233000): a `replayShared` row counts as unread only while its share is still held \u2014 the `replay_shares` row whose match, sharer and friend match the row's subject, actor and owner. A take-back, an unfriending's removal, or the retention purge's deletion of a\u2026\n- Files: `crates/server/src/notifications/store.rs` (pg `unread` clause + fake `subject_open` arm + docs), `db/store.rs`/`pg.rs`/`fake.rs` (`shares_remove` \u2192 `StoreResult<bool>`), `social/shares.rs` (`unshare_replay`), `social/live.rs` + `crates/server/README.md` (frame docs), `apps/web/src/together/\u2026\n- ## How you tested it\n- Observed results, all passing: `cargo test -p jackioh-server --test server r5604000` (4 passed), `--test server shares` (31 passed, incl. unchanged R4391000), `--test server actor::social_live` (31 passed), `--test server api::notifications` (6 passed), `--test server r5535000` (4 passed), `--test \u2026\n- ## Decisions the issue did not settle\n- - The two existing fixtures that planted share-less `replayShared` rows and asserted counts (`api/notifications.rs`'s `write()`, contract's `mark_read` test) were updated to hold their shares (uuid subjects for Postgres). Rejected: weakening their count assertions \u2014 the count change is the requeste\u2026\n- - F32's \"Does\" column names three tests (contract, API, actor) rather than all five proving tests, matching the file's convention of naming the row's direct tests.\n- ## For the reviewer\n- - The F11 over-drop (one seat's take-back clears the other seat's held toast) is the documented decision in the ruling, not a bug; count and listing stay correct.\n- - The contract suite's `postgres::` halves pass vacuously here (no `DATABASE_URL`/docker, per the harness's own skip); CI's db job is the real Postgres check. The pg clause is a point lookup on `replay_shares`' PK with no new binds, mirroring the fake arm exactly.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5604 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5604/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5604,
       "kind": "review",
       "live": "reviewing",
