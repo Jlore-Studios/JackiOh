@@ -20129,7 +20129,7 @@
       "started_at": "2026-12-01T00:46:12Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "5573": {
       "failures": 0,
