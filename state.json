@@ -22169,6 +22169,8 @@
       }
     },
     "5601": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-01T05:17:46Z",
@@ -22182,8 +22184,11 @@
         "trail": "emp-work-item-5191/3b94b6a2-0286-4b63-bf2f-c6731705cd04/tool-results/b4pftrowt.txt; grep -E '::error.*\u2026\n- Bash: {\"command\": \"sed -n 494,520p apps/web/src/audio/voice-assets.test.ts\", \"description\": \"Read B36 budget test\"}\n- Bash: {\"command\": \"node apps/web/scripts/gen-voice.mjs --check > /tmp/w/gv.txt 2>&1; echo \\\"exit $?\\\"; wc -l /tmp/w/gv.txt; grep -v 'missing from the manifest\\\\|missing file' /tmp/w/gv.txt | head -20; grep\u2026\n- Bash: {\"command\": \"grep -v '^core-' /tmp/w/gv.txt; head -3 /tmp/w/gv.txt; echo \\\"- $(date -u +%H:%M) src/audio: only voice-assets.test.ts red (23 tests, all on the 110 unrendered keys); gen-voice --check: \u2026\n- said: Now the other web tests the plan names, plus typecheck and lint.\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run --project web src/cards/inspect src/wording.test.ts src/fx src/game/runs.test.ts 2>&1 | grep -E 'Test Files|Tests |FAIL|::error' | cut -c1-300 | head \u2026\n- Bash: {\"command\": \"(pnpm --dir apps/web typecheck 2>&1 | tail -5) ; (pnpm exec eslint apps/web/src/audio 2>&1 | tail -10); cargo jackioh spec check 2>&1 | tail -5\", \"description\": \"Run typecheck, eslint an\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/audio/voice-assets.test.ts'\\ns=open(p).read()\\na=\\\"\\\"\\\" const assignment = committedCards[defId]?.[line.replace(/\\\\\\\\d+$/, \\\"\\\")];\\\"\\\"\\\"\\nb=\\\"\\\"\\\" cons\u2026\n- Bash: {\"command\": \"git rev-parse --verify origin/main 2>&1 | head -2; cargo jackioh classify --base origin/main --claims 2>&1 | tail -25\", \"description\": \"Run classify with claims against origin/main\", \"ti\u2026\n- Bash: {\"command\": \"grep -rln 'card-text.yaml' crates --include=*.rs | head -20\", \"description\": \"Find Rust code reading card-text.yaml\"}\n- Bash: {\"command\": \"grep -n 'card-text' crates/shared/build.rs crates/cards/src/lib.rs crates/tools/src/names.rs | head; grep -n 'voice' crates/shared/build.rs | head -5\", \"description\": \"Check how shared a\u2026\n- Bash: {\"command\": \"grep -n 'voice\\\\|deny_unknown' crates/cards/tests/cross/mod.rs crates/cards/tests/cross/flavour.rs crates/cards/tests/cross/chinese.rs | head -10; grep -n 'names' crates/tools/tests/*.rs\u2026\n- Bash: {\"command\": \"ls crates/cards/tests/; sed -n 1,30p crates/tools/src/names.rs | grep -n 'check\\\\|--' | head\", \"description\": \"List cards test binaries; names check mode\"}\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) typecheck, eslint, spec check green; classify says Internal (no fragment); running cards cross + flavour tests\\\" >> .bot-notes.md; timeout 1500 cargo test -p j\u2026\n- Bash: {\"command\": \"cat > /tmp/w/table.mjs <<'EOF'\\nimport fs from \\\"node:fs\\\";\\nimport { createRequire } from \\\"node:module\\\";\\nconst require = createRequire(process.cwd() + \\\"/apps/web/package.json\\\");\\nc\u2026\n- Bash: {\"command\": \"grep -E 'core-0(16|17|33|37|41|91|93|96|98|100)`|core-090-1|core-t-coin' /tmp/w/table.md\", \"description\": \"Spot-check table rows\"}\n- Bash: {\"command\": \"cd apps/web/src/audio; for f in card-audio.json5 voice-text.json voice-manifest.json; do printf \\\"%s \\\" $f; gzip -c $f | wc -c; done; echo \\\"cap $((18*8192))\\\"; python3 -c \\\"\\nimport jso\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5191; python3 -c \\\"\\nimport json,math;m=json.load(open('apps/web/src/audio/voice-manifest.json'))['files']\\ns=sum(math.ceil(v['bytes']/4096)*4096 for\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) cards cross tests green (1351); totals 359 sounds + 4 proof, 110 lines; running fmt/catalog/patches + harness web command\\\" >> .bot-notes.md; cargo fmt --check\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | grep -E 'Test Files|T\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nexec(open('/tmp/w/plan.py').read())\\nimport json\\ncat=json.load(open('crates/cards/catalog.json'))\\nfor cid,c in C.items():\\n for h,ls in c['ln'].items():\\n for l in l\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\nstate=\\\"\\\"\\\"## State\\n\\n- Run 2 (build, opus, 2026-12-01) built every plan step; the t\u2026\n- Bash: {\"command\": \"sleep 240; tail -c 1500 /tmp/claude-1001/-home-runner-work--temp-work-item-5191/3b94b6a2-0286-4b63-bf2f-c6731705cd04/tasks/b5ltaw1ie.output\", \"description\": \"Wait and check background we\u2026\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -c 1500 /tmp/claude-1001/-home-runner-work--temp-work-item-5191/3b94b6a2-0286-4b63-bf2f-c6731705cd04/tasks/b5ltaw1ie.output. To wait for a conditi\u2026\n- Bash: {\"command\": \"wc -c /tmp/claude-1001/-home-runner-work--temp-work-item-5191/3b94b6a2-0286-4b63-bf2f-c6731705cd04/tasks/b5ltaw1ie.output\", \"description\": \"Check background output size\"}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5191/3b94b6a2-0286-4b63-bf2f-c6731705cd04/tasks/b5ltaw1ie.output ]; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nt=open('/tmp/w/table.md').read()\\nfor cid,h in [(\\\"core-033\\\",\\\"activate\\\"),(\\\"core-037\\\",\\\"startOfTurn\\\"),(\\\"core-091\\\",\\\"whenever\\\"),(\\\"core-093\\\",\\\"endOfTurn\\\")]:\\n\u2026\n- Bash: {\"command\": \"grep 'proof effect' /tmp/w/table2.md | cut -c1-260\", \"description\": \"Show annotated rows\"}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5191/3b94b6a2-0286-4b63-bf2f-c6731705cd04/tasks/b5ltaw1ie.output ]; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work\u2026\n- Bash: {\"command\": \"git status --short; echo \\\"- $(date -u +%H:%M) harness web command green (426 files, 8617 tests); done\\\" >> .bot-notes.md\", \"description\": \"Show final changed files\"}\n- Read: {\"file_path\": \"/tmp/w/table2.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: more card sounds for the Core set: trigger lines and effects\"} --> All 111 Core entries (`core-001` to `core-t-ghoul`, the 11 tokens included) now have new sounds: **359 new sounds and 110 new lines**, within the 246\u2013381 budget and the 145-line cap. The\u2026"
       },
       "issue": 5191,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T07:00:21Z",
         "from_run": "46581907783",
         "gates": [
           {
@@ -22275,7 +22280,11 @@
         "source": "build",
         "until": "2026-12-01T07:29:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-01T06:59:12Z",
+      "run_id": "pending:aaf5fc14-1796108387",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22294,6 +22303,9 @@
         "provider": "claude-7",
         "run": "46581907783"
       },
+      "started_at": "2026-12-01T07:00:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22307,9 +22319,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T06:50:30Z",
+    "at": "2026-12-01T07:00:21Z",
     "url": "",
-    "what": "build #5193 on claude-8"
+    "what": "review #5601 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-01T06:46:40Z",
