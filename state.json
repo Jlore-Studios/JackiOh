@@ -21978,7 +21978,7 @@
       }
     },
     "5600": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -21997,18 +21997,10 @@
       "failures": 0,
       "feedback_since": "2026-12-01T04:44:42Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-01T12:19:52Z",
-        "lifted": "2026-12-01T11:20:09Z",
-        "owner": "claude-8",
-        "since": "2026-12-01T10:19:52Z",
-        "until": "2026-12-01T11:20:00Z",
-        "why": "5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%)"
-      },
       "interruptions": 0,
       "issue": 5195,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner_gave_up": {
         "at": "2026-12-01T08:37:10Z",
         "provider": "claude-8",
@@ -22017,7 +22009,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-01T10:19:22Z",
-      "run_id": "46593485686",
+      "run_id": "pending:c3570c75-1796124035",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -22038,16 +22030,9 @@
         "run": "46593485686"
       },
       "source": "conflict",
-      "started_at": "2026-12-01T06:49:45Z",
+      "started_at": "2026-12-01T11:21:10Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-01T10:19:22Z",
-        "until": "2026-12-01T10:49:22Z",
-        "why": "it waited 120 minutes for #5598, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -23234,9 +23219,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T11:20:21Z",
+    "at": "2026-12-01T11:21:10Z",
     "url": "",
-    "what": "review #5606 on claude-8"
+    "what": "revise #5600 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-01T11:06:25Z",
