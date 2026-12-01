@@ -22308,16 +22308,19 @@
     "what": "plan #5315 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-01T08:17:52Z",
+    "at": "2026-12-01T08:25:34Z",
     "notes": [
+      "#5315 needs a plan",
       "#5197 is held for `claude-3` until 02:30 (it refused a call)",
       "#5198 is held for `claude-3` until 02:30 (it refused a call)",
       "#5200 is held for `claude-3` until 02:30 (it refused a call)",
       "#5201 is held for `claude-3` until 02:30 (it refused a call)",
-      "#5603: approved and green, so its strikes are cleared",
-      "delivered review #5600 on claude-8 (run 46593485686): approved",
-      "#5555: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
-      "runner gate: started 1 of 1 waiting run(s) (run 46605920628 on main)"
+      "delivered plan #5604 on muse (run 46605303943): planned",
+      "delivered review #5595 on muse (run 46586125159): approved",
+      "started build #5604 on muse (run 46607284968)",
+      "started plan #5315 on claude-4 (run 46607396756)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 129h 01m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5197 held for `claude-3` until 02:30 (it refused a call); #5198 held for `claude-3` until 02:30 (it refused a call); #5200 held for `claude-3` until 02:30 (it refused a call); #5201 held for `claude-3` until 02:30 (it refused a call)",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23023,7 +23026,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T08:17:52Z",
+  "loop_tick": "2026-12-01T08:25:34Z",
   "machine_disk": {
     "issue": null,
     "reading": {
