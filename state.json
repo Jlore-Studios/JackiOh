@@ -22657,9 +22657,11 @@
         "by": "`muse` (medium)",
         "sha": "f56c67031e4b5e1bdf51bfa2230694de1773da80"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T09:52:39Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-01T10:19:34Z",
         "family": "muse",
@@ -22669,6 +22671,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix the pack charge shake and its early-release particles (#5608)\"} -->\n- ## What changed and why\n- Both spot-check findings on #5602's charge presentation (R5573000), fixed where they pointed, no revert:\n- - [Shake is a true oscillation](apps/web/src/packs/packs.css): the holding rule's `pack-charge` animation was one-way (`infinite`, default `normal`), sliding the back from \u22123\u00b7charge px to +3\u00b7charge px every 400 ms and snapping back. It is now `animation: pack-charge var(--motion-fast) var(--ease-in\u2026\n- - [Early release stops the particles](apps/web/src/packs/PackOpening.tsx): `startHold` played one full-hold projectile at pointerdown, which kept flying and burst on the sealed card up to 1200 ms after release. The `play(chargeCues(...))` call moved inside the charge interval, right after `playChar\u2026\n- - [Ruling note](spec/rulings/R5573000.md) now says one short inward projectile per charge tick while the hold runs; `proven_in` unchanged, no new ruling or pending file.\n- ## Tests\n- - Updated `R5573000 each charge tick draws one short inward projectile` (shape test, `flightMs: PACK_CHARGE_TICK_MS`); added `R5573000 letting go early plays no later charge cue` (holds 3 ticks, asserts every projectile is short, releases, advances a full hold plus rays, asserts no further director\u2026\n- - Fail-without-fix proven: with the three source files stashed, the two charge tests fail (2 failed); with the fix, `PackOpening.test.tsx` 97 passed and `PackObject.test.tsx` 13 passed.\n- - `cargo jackioh spec check`: ok (2975 rulings, 7070 proofs). `cargo fmt --check` clean, eslint clean on all four touched files, `apps/web/src/wire` untouched.\n- ## Decisions and reviewer notes\n- - The final tick still emits its charge cue before `reveal` runs \u2014 it is a charge tick, and its 60 ms micro-burst lands under the flip's own `revealCues` burst. Rejected alternative: suppressing the last tick's cue, which would complicate the interval for no visible gain.\n- - A \u226460 ms in-flight tick can land just after release; that is canvas-internal (no new cue is played, which is what the test pins), an order of magnitude below the reported 1200 ms late burst.\n- - `pnpm --dir apps/web typecheck` passes but needs `NODE_OPTIONS=--max-old-space-size=5120` on this 7 GB box \u2014 the default heap core-dumps even with nothing else running, so that OOM is environmental, not from this change (it adds one import and two small tests).\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5608 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5608/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5608,
       "kind": "review",
       "live": "reviewing",
