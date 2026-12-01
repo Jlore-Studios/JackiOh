@@ -23710,12 +23710,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-3",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "37c397d81df596d804653f9de08d17078dc86bf0",
-        "tiers": {}
+        "sha": "d2375cb1b7ba055e92e5035e59c16d953a2a21c7",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     }
   },
