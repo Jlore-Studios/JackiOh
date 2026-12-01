@@ -20347,6 +20347,7 @@
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 715,
       "started_at": "2026-11-30T23:19:10Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -43678,9 +43679,33 @@
         "title": "Patch: super run's report-only jobs failed",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "4b55ac890953ff2128b3fdaac748b09cb021e9d1",
+        "issue": 5568,
+        "merged_at": "2026-12-01T00:35:06Z",
+        "n": 715,
+        "pr": 5580,
+        "queued_at": "2026-12-01T00:35:06Z",
+        "sha": "fe371837e4f686e9fcf658ea7c5565e19fdf34f3",
+        "status": "queued",
+        "title": "Patch (part 1 of 6): the pack tears along the player's finger",
+        "tries": 0
       }
     ],
-    "count": 714
+    "count": 715
   },
   "statistics": {
     "at": "2026-12-01T00:34:54Z"
