@@ -16329,15 +16329,31 @@ mod r4039000_notifications {
     /// R4039000: marking read touches only its own account's unread rows, up to an id inclusive or all
     /// of them, and stamps each with its time once; a delete takes only its own account's rows.
     async fn r4039000_mark_read_touches_only_its_profile_up_to_an_id(harness: &StoreHarness) {
+        use jackioh_server::db::store::ReplayShare;
         let ana = active_profile(harness, None).await;
         let bo = active_profile(harness, None).await;
         let at = harness.now();
+        // R5604000: each row counts while its share is held, one match per row.
         let mut ids = Vec::new();
-        for n in 0..3 {
-            let row = q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), &format!("replay-{n}"), at), 100));
+        for _ in 0..3 {
+            let over = id();
+            q!(harness, t => t.shares_put(&ReplayShare {
+                match_id: over.clone(),
+                sharer: bo.id.clone(),
+                friend: ana.id.clone(),
+                created_at: at,
+            }));
+            let row = q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), &over, at), 100));
             ids.push(row.id);
         }
-        let bos = q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::ReplayShared, Some(&ana.id), "replay-b", at), 100));
+        let bos_match = id();
+        q!(harness, t => t.shares_put(&ReplayShare {
+            match_id: bos_match.clone(),
+            sharer: ana.id.clone(),
+            friend: bo.id.clone(),
+            created_at: at,
+        }));
+        let bos = q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::ReplayShared, Some(&ana.id), &bos_match, at), 100));
         assert_eq!(
             q!(harness, t => t.notifications_mark_read(&ana.id, Some(ids[1]), at + 5)),
             2,
@@ -16866,6 +16882,106 @@ mod r4039000_notifications {
         );
     }
 
+    /// R5604000: `notifications_unread` counts a `replayShared` only while its share is still
+    /// held, of that match by that sharer with that friend: a take-back, an unfriending's removal
+    /// and the purge of a logless match's share each stop it, while the other seat's row keeps
+    /// counting; a subject that names no share counts nowhere. Every row stays listed, unread.
+    async fn r5604000_unread_counts_a_share_only_while_it_is_held(harness: &StoreHarness) {
+        use jackioh_server::db::store::ReplayShare;
+        let ana = active_profile(harness, None).await;
+        let bo = active_profile(harness, None).await;
+        let cy = active_profile(harness, None).await;
+        let at = harness.now();
+        let over = id();
+        q!(harness, t => t.matches_create(&match_row(&over, &ana.id, &bo.id, harness, at)));
+        q!(harness, t => t.matches_append_actions(&[action_row(&over, 1, "p1", "n1", at)]));
+        // `logless` holds no action-log row, and no match row at all: the purge takes its share.
+        let logless = id();
+        let share = |match_id: &str, sharer: &str| ReplayShare {
+            match_id: match_id.to_string(),
+            sharer: sharer.to_string(),
+            friend: ana.id.clone(),
+            created_at: at,
+        };
+        q!(harness, t => t.shares_put(&share(&over, &bo.id)));
+        q!(harness, t => t.shares_put(&share(&logless, &bo.id)));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), &over, at), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), &logless, at), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), "not-a-share", at), 100));
+        // Cy's row names Bo's share with Ana, never a share with Cy.
+        q!(harness, t => t.notifications_add(&notice(&cy.id, NotificationKind::ReplayShared, Some(&bo.id), &over, at), 100));
+
+        // Both held shares count; the made-up subject and Cy's row do not.
+        assert_eq!(
+            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            2,
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.notifications_unread(&cy.id, at)),
+            0,
+            "{}",
+            harness.name
+        );
+        // The take-back stops its row; the logless one still counts.
+        q!(harness, t => t.shares_remove(&over, &bo.id, &ana.id));
+        assert_eq!(
+            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            1,
+            "{}",
+            harness.name
+        );
+        // The purge takes the logless share, leaving the held log's rows alone.
+        assert_eq!(q!(harness, t => t.shares_purge_orphaned()), 1, "{}", harness.name);
+        assert_eq!(
+            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            0,
+            "{}",
+            harness.name
+        );
+        // Held again, then removed between the two as an unfriending removes them: still 0.
+        q!(harness, t => t.shares_put(&share(&over, &bo.id)));
+        assert_eq!(
+            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            1,
+            "{}",
+            harness.name
+        );
+        q!(harness, t => t.shares_remove_between(&bo.id, &ana.id));
+        assert_eq!(
+            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            0,
+            "{}",
+            harness.name
+        );
+        // Both seats share the match with Ana: one seat's take-back leaves the count at 1.
+        q!(harness, t => t.shares_put(&share(&over, &bo.id)));
+        q!(harness, t => t.shares_put(&share(&over, &cy.id)));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&cy.id), &over, at), 100));
+        assert_eq!(
+            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            2,
+            "{}",
+            harness.name
+        );
+        q!(harness, t => t.shares_remove(&over, &bo.id, &ana.id));
+        assert_eq!(
+            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            1,
+            "{}",
+            harness.name
+        );
+        // Nothing was marked or deleted.
+        let anas = q!(harness, t => t.notifications_page(&ana.id, None, 10));
+        assert_eq!(anas.len(), 4, "{}: {anas:?}", harness.name);
+        assert!(
+            anas.iter().all(|row| row.read_at.is_none()),
+            "{}: {anas:?}",
+            harness.name
+        );
+    }
+
     both_stores!(
         r4039000_add_replaces_an_unread_row_and_keeps_the_newest,
         r4039000_page_reads_newest_first_before_an_id,
@@ -16877,5 +16993,6 @@ mod r4039000_notifications {
         r4348000_delete_between_removes_only_the_pairs_rows_either_way,
         r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby,
         r5535000_unread_counts_a_request_or_challenge_only_while_it_waits,
+        r5604000_unread_counts_a_share_only_while_it_is_held,
     );
 }
