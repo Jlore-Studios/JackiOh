@@ -20271,6 +20271,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5647": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -44465,6 +44468,13 @@
         "at": "2026-12-01T23:22:25Z",
         "number": 5646,
         "title": "Patch: the fuzz monitor checks each extra attack against what the attacker had when it declared the attack, recorded by the engine, instead of rebuilding it from the board the action left",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T23:23:15Z",
+        "number": 5647,
+        "title": "Patch: after a Glitch seat swap, the practice AI's answer to your emote shows on its own hero, and both emote mutes silence it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
