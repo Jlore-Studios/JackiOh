@@ -12,7 +12,14 @@ import { setMarkOf } from "../cards/setMark.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { shopPacks } from "../shop/shop.ts";
-import { COSMETIC_PACK, PACK_TEAR_MS, PACK_TILT_DEG } from "./packs.ts";
+import {
+  COSMETIC_PACK,
+  PACK_TEAR_MS,
+  PACK_TEAR_SHIVER_MS,
+  PACK_TEAR_SHIVER_PX,
+  PACK_TEAR_SPRING_MS,
+  PACK_TILT_DEG,
+} from "./packs.ts";
 import PackObject, { type PackObjectState } from "./PackObject.tsx";
 
 const ID = "object";
@@ -77,14 +84,29 @@ describe("#1663 the pack object", () => {
     const { rerender } = render(<PackObject pack="Core" size="scene" testid={ID} />);
     expect(object(), "idle by default").toHaveAttribute("data-state", "idle");
 
-    const states: PackObjectState[] = ["pressed", "tearing", "open"];
+    const states: PackObjectState[] = ["pressed", "tracking", "tearing", "waiting", "open"];
     for (const state of states) {
       rerender(<PackObject pack="Core" size="scene" state={state} testid={ID} />);
       expect(object()).toHaveAttribute("data-state", state);
     }
     expect(object().querySelectorAll(".pack-object__seal"), "a crimped seal at each end").toHaveLength(2);
-    expect(object().style.getPropertyValue("--pack-tear-ms")).toBe(String(PACK_TEAR_MS));
+    expect(object().style.getPropertyValue("--pack-tear-ms")).toBe(`${String(PACK_TEAR_MS)}ms`);
+    expect(object().style.getPropertyValue("--pack-tear-spring-ms")).toBe(`${String(PACK_TEAR_SPRING_MS)}ms`);
+    expect(object().style.getPropertyValue("--pack-shiver-ms")).toBe(`${String(PACK_TEAR_SHIVER_MS)}ms`);
+    expect(object().style.getPropertyValue("--pack-shiver-px")).toBe(String(PACK_TEAR_SHIVER_PX));
     expect(object().style.getPropertyValue("--pack-tilt-deg")).toBe(String(PACK_TILT_DEG));
+  });
+
+  it("tracked progress is exposed on the top tear strip and waiting shivers", () => {
+    const { rerender } = render(<PackObject pack="Core" size="scene" state="tracking" tearProgress={0.35} testid={ID} />);
+    expect(screen.getByTestId(`${ID}-tear`)).toHaveClass("pack-object__seal--top");
+    expect(object().style.getPropertyValue("--tear-progress")).toBe("0.35");
+
+    rerender(<PackObject pack="Core" size="scene" state="waiting" tearProgress={4} tearDurationMs={270} testid={ID} />);
+    expect(object()).toHaveAttribute("data-state", "waiting");
+    expect(object().style.getPropertyValue("--tear-progress"), "progress is normalized").toBe("1");
+    expect(object().style.getPropertyValue("--pack-tear-ms")).toBe("270ms");
+    expect(readSheet("pack-object.css")).toContain('.pack-object[data-state="waiting"] .pack-object__wrap');
   });
 
   it("the pointer moves the sheen and the tilt through two custom properties, and lets go on leaving", () => {
@@ -191,11 +213,11 @@ describe("#1663 the pack's stylesheets", () => {
     });
   }
 
-  it("the pack object's tear, swell and flash are among them, and the check would catch a shadow", () => {
+  it("the pack object's shiver, swell and flash are among them, and the check would catch a shadow", () => {
     expect([...keyframeProperties(readSheet("pack-object.css")).keys()].sort()).toEqual([
       "pack-object-flash",
+      "pack-object-shiver",
       "pack-object-swell",
-      "pack-object-tear",
     ]);
     const bad = keyframeProperties("@keyframes x { from { transform: none; box-shadow: none } to { opacity: 0 } }");
     expect(bad.get("x")).toEqual(["transform", "box-shadow", "opacity"]);

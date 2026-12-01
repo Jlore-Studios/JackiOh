@@ -12,7 +12,20 @@ import { playTier } from "../game/damageFeel.ts";
 import { readHapticsSettings } from "./settings.ts";
 
 export type HapticMoment =
-  | "drop" | "hit" | "turn" | "touch" | "pickup" | "tile" | "tileLegal" | "corner" | "cornerBig" | "cornerRare" | "playHeavy" | "playMassive";
+  | "drop"
+  | "hit"
+  | "turn"
+  | "touch"
+  | "pickup"
+  | "tile"
+  | "tileLegal"
+  | "corner"
+  | "cornerBig"
+  | "cornerRare"
+  | "playHeavy"
+  | "playMassive"
+  | "packTearTick"
+  | "packTearCommit";
 
 export const HAPTIC_PATTERNS: { readonly [K in HapticMoment]: readonly number[] } = {
   drop: [12],
@@ -30,6 +43,9 @@ export const HAPTIC_PATTERNS: { readonly [K in HapticMoment]: readonly number[] 
   // R3346000: a play that cost 6 to 8 thumps twice, one that cost 9 or more rolls on.
   playHeavy: [20, 30, 20],
   playMassive: [30, 40, 30, 40, 60],
+  // R5568000: a light grain while the top crimp tracks, then one firm spend point.
+  packTearTick: [4],
+  packTearCommit: [18],
 };
 
 export const HAPTIC_MIN_GAP_MS = 120;

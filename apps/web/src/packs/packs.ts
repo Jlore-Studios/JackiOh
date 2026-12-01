@@ -17,11 +17,19 @@ import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
 /** How long a torn pack takes to open before its cards show. */
 export const PACK_TEAR_MS = 900;
+/** The tracked fraction at which opening the pack is spent. */
+export const PACK_TEAR_COMMIT_FRACTION = 0.6;
+/** The progress interval that emits one tear sound and haptic tick. */
+export const PACK_TEAR_FEEDBACK_STEP = 0.1;
+/** How long a released, uncommitted tear takes to spring shut. */
+export const PACK_TEAR_SPRING_MS = 180;
+/** How often a fully torn pack shivers while its answer is pending. */
+export const PACK_TEAR_SHIVER_MS = 240;
+/** How far a fully torn pack shivers while its answer is pending. */
+export const PACK_TEAR_SHIVER_PX = 2;
 /** How long a card of Epic or above is held before it turns over. */
 export const PACK_HOLD_MS = 600;
 export const PACK_FLIP_MS = 350;
-/** How far a swipe across the sealed pack must travel to open it. */
-export const PACK_SWIPE_PX = 40;
 /** How long a Legendary's or Mythic's rays last. */
 export const PACK_RAYS_MS = 1200;
 /** How far, in degrees, a pack object leans toward the pointer at the edge of its face. */
@@ -90,6 +98,7 @@ export const packTestid = {
   fx: "pack-fx",
   pack: "pack",
   object: "pack-object",
+  tear: "pack-object-tear",
   bars: "pack-bars",
   slot: (index: number) => `pack-slot-${String(index)}`,
   flip: (index: number) => `pack-slot-${String(index)}-flip`,
@@ -176,6 +185,20 @@ export function playStinger(rarity: PrintedRarity): void {
     case "Mythic":
       audio.playSfx("entrance", { mythic: true });
       return;
+  }
+}
+
+/** R5568000: one procedural parchment grain at a normalized point along the tracked tear. */
+export function playTearGrain(progress: number, delayMs = 0): void {
+  getAudioEngine().playSfx("tapParchment", { variation: progress }, delayMs);
+}
+
+/** R5568000: the bounded grains left after a tear commits, ending with its visual completion. */
+export function playTearFinish(fromProgress: number): void {
+  const lastStep = Math.round(1 / PACK_TEAR_FEEDBACK_STEP);
+  for (let index = Math.floor((fromProgress + Number.EPSILON) / PACK_TEAR_FEEDBACK_STEP) + 1; index <= lastStep; index += 1) {
+    const progress = Math.min(1, index * PACK_TEAR_FEEDBACK_STEP);
+    playTearGrain(progress, (progress - fromProgress) * PACK_TEAR_MS);
   }
 }
 
