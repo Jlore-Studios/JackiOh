@@ -19755,15 +19755,8 @@
       "verdict_rounds": 2
     },
     "5559": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46557559887",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T02:16:53Z",
-        "until": "2026-12-01T02:46:53Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -19775,10 +19768,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "story.rs`: add `(c114_kethspiracy::ID, \"fragment:<keth-stem>\", c114_kethspiracy::script_before_simple_level)` and `(c109_xxfreshjack::ID, \"fragment:<jack-stem>\", c109_xxfreshjack::script_v0_6_6h)` (same function under two keys has precedent), the `felinors_vs_humans` import, and the #5559 com\u2026\n- 7. Spec: rewrite row 114 (\"Simple\" is the Simple complexity level, at most `SIMPLE_LEVEL_CODE_LINES` (20); the bound stays off the card; old 10-line script kept per R767000), row 109 (new query spelling; S tier of record plus Busted level; past versions judged by their own version on both counts; t\u2026\n- 8. Write `spec/rulings/R5559000.md` (R5559000 is the lowest free number in the issue's block): title naming both cards; `cards` covering \u00a75.1, \u00a76.1, \u00a78.10, R1846000, R3538001, R3538002, R3538005, R5239009, R5558000, FvH #114, S #109, S #111; `proven_in` the two card files. Body: the 20/21 boundary \u2026\n- 9. Run: `cargo fmt --check`; the three card test files; `cargo clippy -p jackioh-cards --all-targets -- -D warnings`; `cargo jackioh catalog check`, `patches check`, `spec check`; `cargo jackioh classify --base origin/main --claims` (must claim exactly the two families); `cargo jackioh carried --ca\u2026\n- 10. Do **not** retire `SIMPLE_CODE_LINES` or `is_simple`: the kept Kethspiracy script, the `fvh_discovery.rs` R5239009 tests (which assert the constant is 10), and the tools' `card_lists` threshold/`ship` lists still read them, so the task's retire clause does not trigger.\n- ## Tests\n- - `cargo test -p jackioh-cards c114_kethspiracy`: updated `code_lines` (20/21) drives the existing base/Radiant `gives_starship_piece` wrappers (20 gains, 21 does not, both faces). `r5559000_a_card_past_20_code_lines_is_not_simple` (renamed boundary test; safe: R5239009's `proven_in` points at `fvh\u2026\n- - `cargo test -p jackioh-cards c111_shockwave447`: all existing tests unchanged. New `complexity_filter_draws_the_complicated_pool` (no ruling number: no behavior change): with `register_all`, the sorted id sets of `query({ \"complicated\": true })` and `query({ \"complexity\": [\"Complicated\", \"Busted\"\u2026\n- - `cargo test -p jackioh-cards c109_xxfreshjack`: all existing `r3538005` tests stay as is. New tests use `core-008` (Mr Vanilla) with `register_code_lines`, `register_win_rates` (copy the `table()` helper shape from `c050_cn_tech.rs`; S-tier row e.g. `(\"\u2026\", 3565, 6383)`, A-tier `(\"\u2026\", 53, 100)`), \u2026\n- - `r5559000_an_s_tier_card_of_101_lines_casts_and_of_100_does_not` (with `register_past_defs(vec![])` isolating current-only: lines 101 \u2192 pool is exactly `[\"core-008\"]` and the Cry casts it free and non-Radiant; lines 100 \u2192 pool empty, nothing cast, no prompt).\n- - `r5559001_an_a_tier_card_of_101_lines_casts_nothing` (pool empty; nothing cast; Radiant opens no prompt).\n- - `r5559002_a_past_version_s_tier_and_busted_in_its_own_version_casts` (shipped lists `busted: [\"core-008\"]`, S row for `\"core-008@v9\"`, past def cloned from `card_def(\"core-008\")` with the past id; base casts it; Radiant offers exactly that one card and casts it Radiant).\n- - `r5559003_a_past_version_busted_today_but_not_in_its_own_list_does_not_cast` (shipped lists `complicated: [\"core-008\"]`, lines 124, S row; pool empty; base casts nothing and Radiant opens no prompt).\n- - `r5559004_with_the_real_catalog_the_pool_is_the_three_past_profe_yates` (no overrides; pool equals exactly `stinkyscapeplus-004@v0.6.5b`, `@v0.6.6h`, `@v0.6.7k`; `stinkyscapeplus-120@v0.6.5b` absent).\n- - `r5559005_base_casts_a_past_yates_and_radiant_offers_all_three` (2\u20133 seeds: each cast's `past_card_of` is Profe Yates; Discover options equal the three versions).\n- ## Done when\n- - [ ] Kethspiracy: 20-line Human gains the piece, 21-line does not, both faces; fused card never does.\n- - [ ] Shockwave447: existing tests pass unchanged; pool-equality test passes.\n- - [ ] xxFreshJack: all seven acceptance bullets hold (101/100 S-tier, A-tier exclusion, own-version Busted in/out, real-catalog non-empty past-only pool, empty pool casts nothing, Radiant offers only qualifying cards).\n- - [ ] v0.7.x Kethspiracy and each kept-era xxFreshJack replay fold to recorded hashes via `carried`.\n- - [ ] `classify --base origin/main --claims` claims exactly `felinorsvshumans-114` and `stinkyscape-109`.\n- - [ ] `cargo fmt --check`, `clippy -p jackioh-cards`, `catalog check`, `patches check`, `spec check` are green.\n- ## Risks\n- - Same-pool alias: Shockwave447's rewrite draws identically by construction (R5558000), but if `classify` flags `stinkyscape-111`, stop and investigate rather than claiming it.\n- - The kept Kethspiracy row is load-bearing: 10\u219220 moves real cards, so v0.7.x folds need the old script; `carried` proves it.\n- - Past-version judging needs no engine work, but the crafted-version tests depend on override precedence (`shipped_override` beats the provider; testkit win-rate table is read by exact id including `@version`); keep each override test hermetic and set overrides before building the board.\n- - Row S #111 still quotes `{ complicated: true }`: left as is since it remains a valid alias per R5558000; say so in the PR if challenged.\n- - Radiant Discover with an empty pool is expected to open no prompt (early return in `choose.rs`); the tests verify this empirically.\n- ## Open questions\n- - None blocking. Two judgment calls for reviewers: the \u00a76.1 Complexity-row sentence is updated although the task does not list it (otherwise it states something false), and row S #111 keeps the old alias spelling (still accurate). The designer-deferred fallback pool (\"else S tier and Complicated\", \u2026\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5559 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5559/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T01:58:51Z",
       "owner_why": "it plans it",
@@ -19791,9 +19783,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T19:56:08Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46557559887",
+      "run_id": "pending:121813c8-1796091588",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T01:58:51Z",
+      "started_at": "2026-12-01T02:20:18Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -20972,9 +20964,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T02:19:33Z",
+    "at": "2026-12-01T02:20:18Z",
     "url": "",
-    "what": "review #5588 on muse"
+    "what": "build #5559 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T02:05:52Z",
