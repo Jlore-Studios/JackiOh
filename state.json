@@ -21753,7 +21753,11 @@
       "issue": 5194,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-4",
+      "merge_owner_gave_up": {
+        "at": "2026-12-01T08:37:12Z",
+        "provider": "claude-4",
+        "sha": "bf558a21e7d8dfe85a415a2a16b427d40d3bbc19"
+      },
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-01T06:35:57Z",
