@@ -22528,17 +22528,17 @@
     "what": "plan #5608 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T09:08:50Z",
+    "at": "2026-12-01T09:22:21Z",
     "notes": [
-      "#5601: green and waiting for a person to merge it, so `claude-7` gives up its claim on it",
-      "delivered plan #5560 on claude-6 (run 46609533013): planned",
-      "delivered plan #5200 on claude-1 (run 46609292743): planned",
-      "started build #5200 on claude-1 (run 46614179377)",
-      "started build #5560 on claude-6 (run 46614327338)",
-      "started review #5602 on claude-4 (run 46614465631)",
-      "started plan #5570 on muse (run 46614613882)",
+      "delivered plan #5570 on muse (run 46614613882): planned",
+      "delivered review #5602 on claude-4 (run 46614465631): reviewed",
+      "delivered build #5604 on muse (run 46607284968): built",
+      "started review #5609 on muse (run 46616380469)",
+      "started build #5570 on muse (run 46616509966)",
+      "started plan #5608 on muse (run 46616639221)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
+      "pruned 4 plan file(s) older than 7 days",
+      "#5608: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23244,7 +23244,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T09:08:50Z",
+  "loop_tick": "2026-12-01T09:22:21Z",
   "machine_disk": {
     "issue": null,
     "reading": {
