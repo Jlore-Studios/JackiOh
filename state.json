@@ -22663,7 +22663,16 @@
       "feedback_since": "2026-12-01T09:52:39Z",
       "issue": 5608,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f56c67031e4b5e1bdf51bfa2230694de1773da80",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
