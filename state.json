@@ -48337,6 +48337,14 @@
         "title": "Patch: a daily game already lost on time no longer counts toward the 20-game cap, so a challenge, an accept or a seek is not refused for it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T20:12:49Z",
+        "number": 5636,
+        "reason": "The removal half checks out: the six bools have one value each in AI_SEARCH and AI_REPLY (config.rs:298, :324, :339, :343, :347, :1452), they are read straight off the constants (decide.rs:314, :539, :750; search.rs:290, :394; simulate.rs:955; lethal.rs:294, :488; candidates.rs:436), and #5100 set the precedent for this cleanup; but the scan that bans every bool field in AiSearch and AiReply would",
+        "title": "Patch: the AI's six one-value switches settle at on, as #5027's three did, and a scan keeps a new one out of AI_SEARCH and AI_REPLY",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -49246,6 +49254,13 @@
         "number": 5534,
         "reason": "The gap is real: the card-specific screens it cites read 0 to 6 decided deals (crates/ai/src/config.rs:1042-1090) and R5224002 shipped unscreened (:301). But the suggestion never mentions the forced-card tool that already exists: `cargo jackioh stats --force <id>` plus `stats compare` (R1284000; crates/ai/src/dev_run.rs:122, docs/issues-and-patches.md:440-447) already gives a paired win read acros",
         "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-01T20:12:49Z",
+        "number": 5636,
+        "reason": "The removal half checks out: the six bools have one value each in AI_SEARCH and AI_REPLY (config.rs:298, :324, :339, :343, :347, :1452), they are read straight off the constants (decide.rs:314, :539, :750; search.rs:290, :394; simulate.rs:955; lethal.rs:294, :488; candidates.rs:436), and #5100 set the precedent for this cleanup; but the scan that bans every bool field in AiSearch and AiReply would",
+        "title": "Patch: the AI's six one-value switches settle at on, as #5027's three did, and a scan keeps a new one out of AI_SEARCH and AI_REPLY",
         "why": "rejected by the judge"
       }
     ],
