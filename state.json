@@ -22331,20 +22331,16 @@
     "what": "plan #5604 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T08:11:05Z",
+    "at": "2026-12-01T08:17:52Z",
     "notes": [
       "#5197 is held for `claude-3` until 02:30 (it refused a call)",
       "#5198 is held for `claude-3` until 02:30 (it refused a call)",
       "#5200 is held for `claude-3` until 02:30 (it refused a call)",
       "#5201 is held for `claude-3` until 02:30 (it refused a call)",
-      "delivered suggest on claude-1 (run 46602618459): suggested",
-      "delivered review #5603 on muse (run 46600182796): approved",
-      "delivered review #5598 on claude-4 (run 46592054445): approved",
-      "started plan #5604 on muse (run 46605303943)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 129h 15m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5197 held for `claude-3` until 02:30 (it refused a call); #5198 held for `claude-3` until 02:30 (it refused a call); #5200 held for `claude-3` until 02:30 (it refused a call); #5201 held for `claude-3` until 02:30 (it refused a call)",
-      "pruned 2 plan file(s) older than 7 days",
-      "#5604: typed it Task",
-      "runner gate: started 1 of 1 waiting run(s) (run 46605077357 on bot/issue-5194)"
+      "#5603: approved and green, so its strikes are cleared",
+      "delivered review #5600 on claude-8 (run 46593485686): approved",
+      "#5555: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
+      "runner gate: started 1 of 1 waiting run(s) (run 46605920628 on main)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23050,7 +23046,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T08:11:05Z",
+  "loop_tick": "2026-12-01T08:17:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
