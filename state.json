@@ -19918,10 +19918,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [],
-        "sha": "9d7b84d48c9d0fe501f3cbc3d6471a0176bc8ea1",
+        "sha": "7547a0d2686665632a2fc0ccd4bd15ee61d52bb4",
         "tiers": {}
       },
       "waiting_comment": 7293019785
