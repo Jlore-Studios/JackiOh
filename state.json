@@ -21864,11 +21864,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-1",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T13:11:18Z",
+        "at": "2026-12-01T19:53:33Z",
         "provider": "claude-1",
-        "sha": "90f5aa4bad3100f74354d29d6bb1ed7570dad3a2"
+        "sha": "1532285af21314c0edf1814a4feba0df7deaf15f"
       },
       "pending_request": false,
       "provider": "claude-1",
