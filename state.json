@@ -21383,8 +21383,12 @@
     "what": "build #5559 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T05:35:20Z",
-    "notes": [],
+    "at": "2026-12-01T05:41:47Z",
+    "notes": [
+      "delivered review #5555 on claude-3 (run 46569413552): interrupted",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 131h 47m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -22089,7 +22093,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T05:35:20Z",
+  "loop_tick": "2026-12-01T05:41:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
