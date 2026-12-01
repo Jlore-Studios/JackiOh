@@ -19197,14 +19197,6 @@
         "reason": "the builder needs a person to decide something",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -60; git log --oneline -3; git diff --stat origin/main...HEAD | tail -3; git log --oneline -3 origin/main\"}\n- Bash: {\"command\": \"git log --oneline -5 origin/main -- apps/web/src/routes/almanac.test.tsx; git diff origin/main --stat -- apps/web/src/routes/ | tail -2\"}\n- Bash: {\"command\": \"sed -n 1,80p apps/web/src/routes/almanac.test.tsx; sed -n 280,340p apps/web/src/routes/almanac.test.tsx\"}\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg 2>/dev/null | head -3; cd apps/web && timeout 300 pnpm exec vitest run src/routes/almanac.test.tsx --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2717|\\u00d7|Test \u2026\n- tool error: Exit code 143 jackioh_wasm.d.ts jackioh_wasm.js jackioh_wasm_bg.wasm Terminated timeout 300 pnpm exec vitest run src/routes/almanac.test.tsx --reporter=verbose 2>&1 | grep -E \"\u2713|\u2717|\u00d7|Test Files|Durati\u2026\n- Bash: {\"command\": \"echo \\\"- run 9 (pass 2): re-timing almanac.test.tsx alone (log /tmp/alm.log) to see per-test durations.\\\" >> .bot-notes.md; nproc; timeout 590 pnpm exec vitest run --project web apps/web\u2026\n- Bash: {\"command\": \"grep -rn \\\"testTimeout\\\\|hookTimeout\\\" vitest.config.* apps/web/vite*.ts apps/web/vitest* 2>/dev/null | head; grep -n \\\"SLOW\\\" apps/web/src/routes/almanac.test.tsx | head\"}\n- Bash: {\"command\": \"sed -n 84,92p apps/web/src/routes/almanac.test.tsx; git log -3 --format='%h %s' origin/main -- apps/web/src/routes/almanac.test.tsx | head -3; git log -S\\\"SLOW_GRID = { timeout\\\" --forma\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Left: nothing.\\\",\\\"- Run 9 (pass 2): almanac.test.tsx alone on the branch, 4 cores: R5528000 22.9 s of the file's \u2026\n- said: <!-- bot: {\"status\": \"blocked\", \"problem\": \"This branch's code is done and its own checks are green, but the harness's `web tests` gate stays red on a test this branch never touched. That test is `R5528000 excluding the Book tag drops every Book card\u2026` in `apps/web/src/routes/almanac.test.tsx`, whi\u2026"
       },
-      "hold": {
-        "ends": "2026-12-01T04:46:17Z",
-        "lifted": "2026-12-01T03:32:42Z",
-        "owner": "claude-3",
-        "since": "2026-12-01T02:46:17Z",
-        "until": "2026-12-01T03:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -19223,7 +19215,7 @@
       "queued_at": "2026-12-01T02:44:20Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "46483343644",
+      "run_id": "pending:6101f10d-1796096025",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -19242,7 +19234,7 @@
         "provider": "claude-3",
         "run": "46483343644"
       },
-      "started_at": "2026-11-30T18:21:06Z",
+      "started_at": "2026-12-01T03:34:11Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -21276,9 +21268,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T03:33:31Z",
+    "at": "2026-12-01T03:34:11Z",
     "url": "",
-    "what": "review #5555 on claude-3"
+    "what": "build #5535 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-01T03:25:04Z",
