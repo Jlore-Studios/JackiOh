@@ -20615,9 +20615,15 @@
     "what": "plan #5572 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T00:26:20Z",
+    "at": "2026-12-01T00:32:49Z",
     "notes": [
-      "#5368 is held for `claude-4` until 18:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+      "#5368: `claude-4` can start again, so its hold is lifted",
+      "delivered review #5583 on claude-8 (run 46542204721): approved",
+      "started build #5368 on claude-4 (run 46546396437)",
+      "started review #5580 on claude-6 (run 46546484399)",
+      "started plan #5572 on muse (run 46546577493)",
+      "nothing more to start: nothing is queued",
+      "pruned 4 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21323,7 +21329,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T00:26:20Z",
+  "loop_tick": "2026-12-01T00:32:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
