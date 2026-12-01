@@ -23683,6 +23683,8 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-01T16:41:26Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "46696254066",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
