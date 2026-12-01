@@ -48840,7 +48840,8 @@
       "2026-12-01T16:43:48Z,claude-8,stream,call,46691862188,20,2026-12-01T21:30:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2026-12-01T16:26:40Z,46684317449,claude-3,opus,review,5628,hard,interrupted,refusal,30.2,4,3287,112343,9.6097,77,100,,,4,,fresh,,2"
+      "2026-12-01T16:26:40Z,46684317449,claude-3,opus,review,5628,hard,interrupted,refusal,30.2,4,3287,112343,9.6097,77,100,,,4,,fresh,,2",
+      "2026-12-01T16:43:48Z,46691862188,claude-8,opus,suggest,,,suggested,,10.9,240,60509,14492904,5.5926,1,20,,,,,none,,1"
     ]
   },
   "version": 1
