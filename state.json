@@ -23099,6 +23099,13 @@
     "5617": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T11:07:42Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "Otherwise-medium: none of the five hard lines holds \u2014 one client component plus a test and a ruling note, not engine rules, AI, cross-crate design, a migration, or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
