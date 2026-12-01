@@ -22185,8 +22185,11 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixes": 1,
+      "ci_fixes": 0,
       "ci_on_head": true,
+      "ci_reruns": {
+        "23907b776c4a4f3a9f35ae4d139169a7da18c7d6": 1
+      },
       "ci_run_id": 46723796994,
       "ci_sha": "23907b776c4a4f3a9f35ae4d139169a7da18c7d6",
       "cleared": {
