@@ -13207,7 +13207,7 @@ infiniteassault-215: # The Optimizer
     death:
       - Rolled back.
       - Suboptimal ending.
-    endOfTurn: Upgrading your hand.
+    endOfTurn: Optimizing your hand.
   zh:
     name: 优化器
     base: 回合结束时：将你手牌中的一张随机牌变形成为一张法力值消耗多({step})点的随机无限突击牌。
