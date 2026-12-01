@@ -23575,6 +23575,13 @@
     "5627": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T15:45:52Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "No engine, AI, cross-crate, migration, or 40-file change: a pure client helper plus scene wiring and one ruling note."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
