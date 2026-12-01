@@ -20570,6 +20570,9 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-01T00:03:54Z",
+      "requeued": {
+        "531ad078c11263fd739a09e98d35be4d669ce9d1": "fe371837e4f686e9fcf658ea7c5565e19fdf34f3"
+      },
       "run_id": "46542204721",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
