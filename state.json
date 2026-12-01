@@ -21901,7 +21901,11 @@
       "issue": 5195,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-8",
+      "merge_owner_gave_up": {
+        "at": "2026-12-01T08:37:10Z",
+        "provider": "claude-8",
+        "sha": "f69b006ef756ac373178db5ad517b899da08b933"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-01T06:48:37Z",
