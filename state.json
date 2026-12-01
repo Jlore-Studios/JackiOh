@@ -12963,7 +12963,7 @@
       "started_at": "2026-12-01T05:17:46Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "5192": {
       "action": "build",
