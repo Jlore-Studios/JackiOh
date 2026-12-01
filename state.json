@@ -44375,14 +44375,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5591": {
-        "at": "2026-12-01T03:41:26Z",
-        "why": "Confirmed on main: both faces of Ball Knower share one literal, \"Discover a Unit, one of them from the past\" (c113_ball_knower.rs:51), and both faces of Yile Prime share the DISCOVERS table (c074_1_yile_acceleration_supremist_prime.rs:29-32), though their Radiant catalog text says Radiant and Mindustrial Cross-over (c039:45-49) and ten other scripts name Radiant in their prompts; zh-CN.json has no"
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-11-30T02:23:05Z",
       "2026-11-30T04:05:15Z",
       "2026-11-30T04:18:57Z",
       "2026-11-30T04:18:57Z",
@@ -44394,7 +44388,8 @@
       "2026-11-30T20:10:19Z",
       "2026-11-30T20:19:51Z",
       "2026-11-30T20:19:51Z",
-      "2026-12-01T01:34:43Z"
+      "2026-12-01T01:34:43Z",
+      "2026-12-01T03:41:28Z"
     ],
     "decided": [
       {
