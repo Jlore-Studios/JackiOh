@@ -24347,14 +24347,8 @@
     "what": "plan #5419 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-01T20:53:18Z",
-    "notes": [
-      "#5419 needs a plan",
-      "#5628: approved and green, so its strikes are cleared",
-      "started plan #5419 on claude-3 (run 46743066521)",
-      "nothing more to start: nothing is queued",
-      "pruned 5 plan file(s) older than 7 days"
-    ],
+    "at": "2026-12-01T21:02:05Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -25059,7 +25053,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T20:53:18Z",
+  "loop_tick": "2026-12-01T21:02:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
