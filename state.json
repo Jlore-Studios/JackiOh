@@ -23965,6 +23965,13 @@
     "5634": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T18:42:46Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "Rule's hard-line test fails on every line: not engine rules, AI, cross-crate design, migration, or ~40 files \u2014 two server files plus tests and one spec clause."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
