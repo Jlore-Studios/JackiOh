@@ -20669,12 +20669,8 @@
     "what": "plan #5584 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T00:53:05Z",
-    "notes": [
-      "started revise #5583 on claude-8 (run 46549018508)",
-      "started plan #5584 on muse (run 46549102824)",
-      "nothing more to start: nothing is queued"
-    ],
+    "at": "2026-12-01T01:01:51Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -21379,7 +21375,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T00:53:05Z",
+  "loop_tick": "2026-12-01T01:01:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
