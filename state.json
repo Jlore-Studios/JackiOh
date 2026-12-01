@@ -22891,6 +22891,13 @@
     "5613": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T10:52:37Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "The rule's tests-only line decides it: five small test/lint-file edits, no engine, AI, migration, or cross-crate design, and the deck ids stay byte-identical."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
