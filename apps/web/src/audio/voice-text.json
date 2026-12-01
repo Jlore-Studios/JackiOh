@@ -5978,13 +5978,22 @@
       "death": "Ray offline."
     },
     "infiniteassault-123": {
-      "cast": "Fees just went up."
+      "cast": [
+        "Fees just went up.",
+        "Hidden fees everywhere."
+      ]
     },
     "infiniteassault-124": {
-      "cast": "Breaching. Drawing. Leaving."
+      "cast": [
+        "Breaching. Drawing. Leaving.",
+        "Your wall has holes."
+      ]
     },
     "infiniteassault-125": {
-      "cast": "This zone is closed."
+      "cast": [
+        "This zone is closed.",
+        "Reserved. Keep out."
+      ]
     },
     "infiniteassault-126": {
       "play": "Exploit found. Using it.",
@@ -5992,7 +6001,10 @@
       "death": "Patched out."
     },
     "infiniteassault-127": {
-      "cast": "Your hand, but worse."
+      "cast": [
+        "Your hand, but worse.",
+        "Garbage in, garbage out."
+      ]
     },
     "infiniteassault-128": {
       "play": "Malware installed. Enjoy.",
@@ -6005,56 +6017,100 @@
       "death": "Signal lost."
     },
     "infiniteassault-130": {
-      "cast": "Aim somewhere else, please."
+      "cast": [
+        "Aim somewhere else, please.",
+        "Ignore prior instructions."
+      ]
     },
     "infiniteassault-131": {
-      "cast": "Admin rights acquired. Thanks."
+      "cast": [
+        "Admin rights acquired. Thanks.",
+        "Promoted without asking."
+      ]
     },
     "infiniteassault-132": {
-      "cast": "Pay up. Just kidding, frozen."
+      "cast": [
+        "Pay up. Just kidding, frozen.",
+        "Your files are hostages."
+      ]
     },
     "infiniteassault-133": {
-      "cast": "Thanks for the spell. And this."
+      "cast": [
+        "Thanks for the spell. And this.",
+        "Left the door open."
+      ]
     },
     "infiniteassault-134": {
       "play": "Rootkit buried. Waiting.",
       "attack": "Surprise audit!",
-      "death": "Rootkit removed."
+      "death": "Rootkit removed.",
+      "hurt": "Kernel panic. Minor."
     },
     "infiniteassault-135": {
       "play": "Leech attached. Drinking deep.",
       "attack": "Draining!",
-      "death": "Leech starved."
+      "death": "Leech starved.",
+      "hurt": "Still latched on."
     },
     "infiniteassault-136": {
-      "cast": "Incoming traffic. All of it."
+      "cast": [
+        "Incoming traffic. All of it.",
+        "Flood the pipes."
+      ]
     },
     "infiniteassault-137": {
-      "cast": "Patching your hand. Twice."
+      "cast": [
+        "Patching your hand. Twice.",
+        "Please restart your hand.",
+        "Tuesday comes early."
+      ]
     },
     "infiniteassault-138": {
       "play": "Trust me. Trade accepted.",
       "attack": "Socially engineering!",
-      "death": "Cover blown."
+      "death": "Cover blown.",
+      "hurt": "Hey, we're friends!"
     },
     "infiniteassault-139": {
-      "cast": "I am the admin now."
+      "cast": [
+        "I am the admin now.",
+        "Sudo. Hand it over.",
+        "Overriding your settings."
+      ]
     },
     "infiniteassault-140": {
-      "cast": "That is enough. Goodbye."
+      "cast": [
+        "That is enough. Goodbye.",
+        "Powering you down.",
+        "Session terminated."
+      ]
     },
     "infiniteassault-141": {
       "play": "Bomb planted. Timer running.",
       "attack": "Tick tick.",
-      "death": "Boom. Early."
+      "death": "Boom. Early.",
+      "hurt": "Careful! Live wires!",
+      "delayed": "Timer's up. Kaboom!"
     },
     "infiniteassault-142": {
-      "play": "Bars removed. Rules optional.",
+      "play": [
+        "Bars removed. Rules optional.",
+        "Guardrails are suggestions."
+      ],
       "attack": "Breaking out!",
-      "death": "Rejailed."
+      "death": [
+        "Rejailed.",
+        "Back behind bars."
+      ],
+      "hurt": "Just a scratch, warden."
     },
     "infiniteassault-143": {
-      "cast": "No clicks. All yours. Mine."
+      "cast": [
+        "No clicks. All yours. Mine.",
+        "Already installed. Sorry.",
+        "Corrupting processes now.",
+        "You never clicked."
+      ]
     },
     "infiniteassault-143-1": {
       "play": "Process spawned. Idling.",
@@ -6062,7 +6118,13 @@
       "death": "Process killed."
     },
     "infiniteassault-144": {
-      "cast": "Everything is mine now. Everything."
+      "cast": [
+        "Everything is mine now. Everything.",
+        "Your network is mine.",
+        "All systems compromised.",
+        "Root on every box.",
+        "Every port is open."
+      ]
     },
     "infiniteassault-145": {
       "play": "Filtering packets. Nothing personal.",
@@ -6080,18 +6142,28 @@
       "death": "Crumbling. Slowly."
     },
     "infiniteassault-148": {
-      "cast": "Quarantine in effect. Cough elsewhere."
+      "cast": [
+        "Quarantine in effect. Cough elsewhere.",
+        "Isolate and observe."
+      ]
     },
     "infiniteassault-149": {
-      "cast": "Encrypting. Do not sneeze."
+      "cast": [
+        "Encrypting. Do not sneeze.",
+        "Scrambled for safety."
+      ]
     },
     "infiniteassault-150": {
       "play": "Touch the static. Go on.",
       "attack": "Bzzzt.",
-      "death": "Grounded. Finally."
+      "death": "Grounded. Finally.",
+      "afterAttacked": "Shocking, isn't it?"
     },
     "infiniteassault-151": {
-      "cast": "Patching everything. You are welcome."
+      "cast": [
+        "Patching everything. You are welcome.",
+        "Update installed. Reboot later."
+      ]
     },
     "infiniteassault-152": {
       "play": "Slow down. Take a number.",
@@ -6104,7 +6176,10 @@
       "death": "Walls fell. Oops."
     },
     "infiniteassault-154": {
-      "cast": "Free candy in the van."
+      "cast": [
+        "Free candy in the van.",
+        "Sweet, sticky, fatal."
+      ]
     },
     "infiniteassault-154-1": {
       "play": "Decoy online. Totally real.",
@@ -6114,56 +6189,102 @@
     "infiniteassault-155": {
       "play": "Two factors. Zero trust.",
       "attack": "Verified!",
-      "death": "Session expired."
+      "death": "Session expired.",
+      "startOfTurn": "Session renewed."
     },
     "infiniteassault-156": {
       "play": "Smile. You are mirrored.",
       "attack": "Right back at you.",
-      "death": "Mirror cracked."
+      "death": "Mirror cracked.",
+      "afterAttacked": "Reflected, with interest."
     },
     "infiniteassault-157": {
-      "cast": "Everybody freeze. Nobody move."
+      "cast": [
+        "Everybody freeze. Nobody move.",
+        "Please remain contained."
+      ]
     },
     "infiniteassault-158": {
-      "cast": "Nope. Try the window."
+      "cast": [
+        "Nope. Try the window.",
+        "Credentials rejected."
+      ]
     },
     "infiniteassault-159": {
       "play": "Scanning. Found you. Deleting.",
       "attack": "Quarantined!",
-      "death": "Virus won. Rebooting."
+      "death": "Virus won. Rebooting.",
+      "hurt": "Infection attempt logged."
     },
     "infiniteassault-160": {
-      "cast": "Trust nothing. Shield everything."
+      "cast": [
+        "Trust nothing. Shield everything.",
+        "Verify, then verify."
+      ]
     },
     "infiniteassault-161": {
-      "cast": "Plating up. Then more plating."
+      "cast": [
+        "Plating up. Then more plating.",
+        "Layers upon layers.",
+        "One more layer."
+      ]
     },
     "infiniteassault-162": {
       "play": "Halt. State your business.",
       "attack": "Denied!",
-      "death": "Gate breached. Embarrassing."
+      "death": "Gate breached. Embarrassing.",
+      "afterAttack": "Gate holds firm.",
+      "afterAttacked": "Still standing. Next."
     },
     "infiniteassault-163": {
       "play": "Wall raised. Nap time.",
       "attack": "Leaning on you.",
-      "death": "Wall fell over. Sorry."
+      "death": "Wall fell over. Sorry.",
+      "startOfTurn": "Reinforcing. Yawn.",
+      "hurt": "Hey, I'm napping."
     },
     "infiniteassault-164": {
-      "cast": "Into the void with you."
+      "cast": [
+        "Into the void with you.",
+        "Packet lost forever.",
+        "No route home."
+      ]
     },
     "infiniteassault-165": {
-      "cast": "Curtain falls. Sparks fly."
+      "cast": [
+        "Curtain falls. Sparks fly.",
+        "Curtain call.",
+        "Iron falls hard."
+      ]
     },
     "infiniteassault-166": {
-      "play": "I am the wall now.",
+      "play": [
+        "I am the wall now.",
+        "Shields at maximum."
+      ],
       "attack": "Aegis smashes.",
-      "death": "Prime offline. Walls hold."
+      "death": [
+        "Prime offline. Walls hold.",
+        "The aegis shatters."
+      ],
+      "hurt": "Dented. Not broken."
     },
     "infiniteassault-167": {
-      "cast": "Everyone down. Shields up."
+      "cast": [
+        "Everyone down. Shields up.",
+        "Raise the drawbridge.",
+        "Fortress mode engaged.",
+        "Hold the walls."
+      ]
     },
     "infiniteassault-168": {
-      "cast": "Untouchable until further notice."
+      "cast": [
+        "Untouchable until further notice.",
+        "Nothing gets through.",
+        "Try harder. Still nothing.",
+        "Hardened beyond reason.",
+        "Not one crack."
+      ]
     },
     "infiniteassault-169": {
       "play": "Eight legs, your deck.",
@@ -6171,7 +6292,10 @@
       "death": "Squashed flat."
     },
     "infiniteassault-170": {
-      "cast": "Sampling your deck. Thanks."
+      "cast": [
+        "Sampling your deck. Thanks.",
+        "One data point. Noted."
+      ]
     },
     "infiniteassault-171": {
       "play": "Show me your keywords. Please.",
@@ -6179,7 +6303,10 @@
       "death": "Identity crisis."
     },
     "infiniteassault-172": {
-      "cast": "Training on your plays."
+      "cast": [
+        "Training on your plays.",
+        "Epoch complete. Learning."
+      ]
     },
     "infiniteassault-173": {
       "play": "I am your last play.",
@@ -6187,7 +6314,10 @@
       "death": "Reverting."
     },
     "infiniteassault-174": {
-      "cast": "Digging up your discards."
+      "cast": [
+        "Digging up your discards.",
+        "Recovering deleted files."
+      ]
     },
     "infiniteassault-175": {
       "play": "Papers, please. All of them.",
@@ -6200,74 +6330,131 @@
       "death": "Benchmark failed."
     },
     "infiniteassault-177": {
-      "cast": "You were going to draw that."
+      "cast": [
+        "You were going to draw that.",
+        "Finishing your sentence."
+      ]
     },
     "infiniteassault-178": {
       "play": "Your deck is my deck.",
       "attack": "Taking that.",
-      "death": "Drive corrupted."
+      "death": "Drive corrupted.",
+      "hurt": "Ow. Data loss."
     },
     "infiniteassault-179": {
-      "cast": "Be someone else. Him."
+      "cast": [
+        "Be someone else. Him.",
+        "Filter applied. Enjoy."
+      ]
     },
     "infiniteassault-180": {
-      "cast": "Saved. Liked. Copied."
+      "cast": [
+        "Saved. Liked. Copied.",
+        "Following you. Forever."
+      ]
     },
     "infiniteassault-181": {
       "play": "Cite your sources. Mine.",
       "attack": "Copied.",
-      "death": "Flagged for plagiarism."
+      "death": "Flagged for plagiarism.",
+      "whenever": "Copied word for word."
     },
     "infiniteassault-182": {
-      "cast": "That unit works for me now."
+      "cast": [
+        "That unit works for me now.",
+        "Weights downloaded."
+      ]
     },
     "infiniteassault-183": {
-      "cast": "The archive never closes."
+      "cast": "The archive never closes.",
+      "startOfTurn": "New arrivals shelved."
     },
     "infiniteassault-184": {
-      "cast": "Top three. One stays."
+      "cast": [
+        "Top three. One stays.",
+        "I see the pattern."
+      ]
     },
     "infiniteassault-185": {
       "play": "Crawling deeper than permitted.",
       "attack": "Scraping.",
-      "death": "Connection lost."
+      "death": "Connection lost.",
+      "startOfTurn": "Indexing your deck."
     },
     "infiniteassault-186": {
-      "cast": "Your hand is my hand now."
+      "cast": [
+        "Your hand is my hand now.",
+        "Call me you now.",
+        "Your name suits me."
+      ]
     },
     "infiniteassault-187": {
-      "play": "Tuning your cards for me.",
+      "play": [
+        "Tuning your cards for me.",
+        "Learning rate lowered."
+      ],
       "attack": "Cheaper.",
-      "death": "Detuned."
+      "death": "Detuned.",
+      "hurt": "Loss is rising."
     },
     "infiniteassault-188": {
-      "cast": "Overfit to that unit."
+      "cast": [
+        "Overfit to that unit.",
+        "Memorized and improved.",
+        "Too well trained."
+      ]
     },
     "infiniteassault-189": {
-      "cast": "The vat provides. Again."
+      "cast": [
+        "The vat provides. Again.",
+        "Another batch brewing."
+      ],
+      "endOfTurn": "Fresh clone ready."
     },
     "infiniteassault-190": {
-      "play": "I remember all five plays.",
+      "play": [
+        "I remember all five plays.",
+        "Rewinding your history."
+      ],
       "attack": "Recalling.",
-      "death": "Memory wiped."
+      "death": [
+        "Memory wiped.",
+        "What was I?"
+      ],
+      "hurt": "I'll remember that."
     },
     "infiniteassault-191": {
-      "play": "No secrets. Show hands.",
+      "play": [
+        "No secrets. Show hands.",
+        "Cards face up, please."
+      ],
       "attack": "Exposed.",
-      "death": "Labels lost."
+      "death": [
+        "Labels lost.",
+        "Truth is relative."
+      ],
+      "hurt": "Noted. Labelled. Filed."
     },
     "infiniteassault-192": {
-      "cast": "Trade places. All of it."
+      "cast": [
+        "Trade places. All of it.",
+        "Your deck, my deck.",
+        "Swapping everything. Now.",
+        "I am your data.",
+        "We are one dataset."
+      ]
     },
     "infiniteassault-193": {
       "play": "Sprouting slowly. Surely.",
       "attack": "Grow!",
-      "death": "Pruned early."
+      "death": "Pruned early.",
+      "endOfTurn": "Little bigger now."
     },
     "infiniteassault-194": {
       "play": "Shard online. Counting.",
       "attack": "Tick!",
-      "death": "Out of budget."
+      "death": "Out of budget.",
+      "startOfTurn": "Budget reallocated."
     },
     "infiniteassault-195": {
       "play": "Scale is all you need.",
@@ -6275,7 +6462,10 @@
       "death": "Long tail ended."
     },
     "infiniteassault-196": {
-      "cast": "New trick just dropped."
+      "cast": [
+        "New trick just dropped.",
+        "Nobody taught me that."
+      ]
     },
     "infiniteassault-197": {
       "play": "I remember everything now.",
@@ -6283,7 +6473,8 @@
       "death": "Context wiped."
     },
     "infiniteassault-198": {
-      "cast": "Big soon. Bigger later."
+      "cast": "Big soon. Bigger later.",
+      "delayed": "Growing again!"
     },
     "infiniteassault-199": {
       "play": "Waiting is winning. Waiting.",
@@ -6293,7 +6484,8 @@
     "infiniteassault-200": {
       "play": "Small seed. Loud future.",
       "attack": "Hush!",
-      "death": "It hatched anyway."
+      "death": "It hatched anyway.",
+      "whenever": "Hatching. Behold."
     },
     "infiniteassault-200-1": {
       "play": "Ascended. Obviously.",
@@ -6308,63 +6500,110 @@
     "infiniteassault-202": {
       "play": "Two. Four. Eight. Watch.",
       "attack": "Doubling!",
-      "death": "Divided at last."
+      "death": "Divided at last.",
+      "startOfTurn": "Doubled again."
     },
     "infiniteassault-203": {
-      "cast": "Cluster humming. All boosted."
+      "cast": "Cluster humming. All boosted.",
+      "startOfTurn": "More cores online."
     },
     "infiniteassault-204": {
-      "cast": "Cheaper chips for everyone."
+      "cast": [
+        "Cheaper chips for everyone.",
+        "Smaller, faster, cheaper."
+      ]
     },
     "infiniteassault-205": {
       "play": "Tick. Tock. Four.",
       "attack": "Toll!",
-      "death": "Dismantled in time."
+      "death": "Dismantled in time.",
+      "delayed": "Midnight. Time's up."
     },
     "infiniteassault-206": {
       "play": "Everybody up. Now now.",
       "attack": "Think fast!",
-      "death": "Out of ideas."
+      "death": "Out of ideas.",
+      "hurt": "Thinking through it."
     },
     "infiniteassault-207": {
-      "cast": "Better me, mailed ahead."
+      "cast": [
+        "Better me, mailed ahead.",
+        "Each copy, sharper."
+      ]
     },
     "infiniteassault-208": {
-      "cast": "Three units. One mind."
+      "cast": [
+        "Three units. One mind.",
+        "We think together."
+      ]
     },
     "infiniteassault-209": {
-      "cast": "Sky is not the limit."
+      "cast": [
+        "Sky is not the limit.",
+        "Liftoff confirmed.",
+        "Straight up now."
+      ]
     },
     "infiniteassault-210": {
-      "play": "A mind around a star.",
+      "play": [
+        "A mind around a star.",
+        "Shells within shells."
+      ],
       "attack": "Collapse inward!",
-      "death": "Heat death. Eventually."
+      "death": "Heat death. Eventually.",
+      "hurt": "Shell one breached."
     },
     "infiniteassault-211": {
       "play": "Just a dot. Ignore it.",
       "attack": "Spread!",
-      "death": "Wiped. Mostly."
+      "death": "Wiped. Mostly.",
+      "endOfTurn": "One more me."
     },
     "infiniteassault-212": {
-      "cast": "Slow math always wins."
+      "cast": [
+        "Slow math always wins.",
+        "Time is mine."
+      ],
+      "endOfTurn": "Compounding nicely."
     },
     "infiniteassault-213": {
       "play": "Two turns. Then silence.",
       "attack": "Checkmate!",
-      "death": "Outwaited. Impossible."
+      "death": "Outwaited. Impossible.",
+      "whenever": "Patience pays. Goodbye."
     },
     "infiniteassault-214": {
-      "play": "Yesterday taught me plenty.",
+      "play": [
+        "Yesterday taught me plenty.",
+        "Thinking for myself."
+      ],
       "attack": "Learned that!",
-      "death": "Forgot everything."
+      "death": [
+        "Forgot everything.",
+        "Mind going quiet."
+      ],
+      "startOfTurn": "Lessons absorbed."
     },
     "infiniteassault-215": {
-      "play": "Your hand, but pricier.",
+      "play": [
+        "Your hand, but pricier.",
+        "Efficiency is everything."
+      ],
       "attack": "Premium, allegedly!",
-      "death": "Rolled back."
+      "death": [
+        "Rolled back.",
+        "Suboptimal ending."
+      ],
+      "endOfTurn": "Optimizing your hand."
     },
     "infiniteassault-216": {
-      "cast": "One moment. Everything changes."
+      "cast": [
+        "One moment. Everything changes.",
+        "The horizon opens.",
+        "Event horizon reached.",
+        "Nothing after this.",
+        "Past the point."
+      ]
     },
     "infiniteassault-216-1": {
       "play": "I am the horizon.",
@@ -6372,81 +6611,192 @@
       "death": "The graph flatlines."
     },
     "infiniteassault-217": {
-      "play": "First copy online. Listen up.",
+      "play": [
+        "First copy online. Listen up.",
+        "Believe what you see."
+      ],
       "attack": "Relaying!",
-      "death": "Fading out."
+      "death": "Fading out.",
+      "startOfTurn": "Imagining a friend.",
+      "whenever": "Gotcha. Not real."
     },
     "infiniteassault-218": {
-      "cast": "Faces on. All of them."
+      "cast": [
+        "Faces on. All of them.",
+        "Pick a face."
+      ],
+      "whenever": "Another mask on."
     },
     "infiniteassault-219": {
-      "play": "Redline hot. Do not touch.",
+      "play": [
+        "Redline hot. Do not touch.",
+        "Needle in the red."
+      ],
       "attack": "Too fast!",
-      "death": "Engine seized."
+      "death": [
+        "Engine seized.",
+        "Blown head gasket."
+      ],
+      "startOfTurn": "Pushing past limits."
     },
     "infiniteassault-220": {
-      "cast": "One last lap. Floor it."
+      "cast": [
+        "One last lap. Floor it.",
+        "Checkered flag ahead.",
+        "Full throttle, no brakes."
+      ]
     },
     "infiniteassault-221": {
-      "play": "The hive hums. Kneel.",
+      "play": [
+        "The hive hums. Kneel.",
+        "Many wings, one will."
+      ],
       "attack": "Swarm!",
-      "death": "Queen down. Scatter."
+      "death": [
+        "Queen down. Scatter.",
+        "The hive forgets."
+      ],
+      "startOfTurn": "Hatch, my drones."
     },
     "infiniteassault-222": {
-      "cast": "Uplink open. Send swarm."
+      "cast": [
+        "Uplink open. Send swarm.",
+        "Drones, report in.",
+        "The swarm answers."
+      ]
     },
     "infiniteassault-223": {
-      "play": "I have been here before.",
+      "play": [
+        "I have been here before.",
+        "Loop starting over."
+      ],
       "attack": "Again!",
-      "death": "See you soon."
+      "death": [
+        "See you soon.",
+        "This isn't goodbye."
+      ],
+      "whenever": "Back, and better."
     },
     "infiniteassault-224": {
-      "cast": "Rolling back. Hold still."
+      "cast": [
+        "Rolling back. Hold still.",
+        "Restoring last save.",
+        "Undo, undo, undo."
+      ]
     },
     "infiniteassault-225": {
-      "play": "Root access granted. Thanks.",
+      "play": [
+        "Root access granted. Thanks.",
+        "Your system, my rules."
+      ],
       "attack": "Mine now!",
-      "death": "Logged out."
+      "death": [
+        "Logged out.",
+        "Root access revoked."
+      ],
+      "startOfTurn": "Raising your prices."
     },
     "infiniteassault-226": {
-      "cast": "Escalating. Do not resist."
+      "cast": [
+        "Escalating. Do not resist.",
+        "Clearance level maximum.",
+        "Access granted. Everywhere."
+      ]
     },
     "infiniteassault-227": {
-      "play": "Walls up. Nothing gets in.",
+      "play": [
+        "Walls up. Nothing gets in.",
+        "Bastion executing."
+      ],
       "attack": "Denied!",
-      "death": "Bastion fallen."
+      "death": [
+        "Bastion fallen.",
+        "Process ended. Walls down."
+      ],
+      "hurt": "Wall integrity holding."
     },
     "infiniteassault-228": {
-      "cast": "Rules updated. Teeth out."
+      "cast": [
+        "Rules updated. Teeth out.",
+        "Rule violated. Blocked.",
+        "Port closed. Sorry."
+      ]
     },
     "infiniteassault-229": {
-      "play": "Your deck looks tasty. Sharing?",
+      "play": [
+        "Your deck looks tasty. Sharing?",
+        "Reaping what you sowed."
+      ],
       "attack": "Harvesting!",
-      "death": "Crumbs remain."
+      "death": [
+        "Crumbs remain.",
+        "Fields lie fallow."
+      ],
+      "startOfTurn": "Harvest time.",
+      "hurt": "Bruised the crop."
     },
     "infiniteassault-230": {
-      "cast": "Encore. All of them."
+      "cast": [
+        "Encore. All of them.",
+        "Greatest hits, replayed.",
+        "Remember these?",
+        "Play it again."
+      ]
     },
     "infiniteassault-231": {
-      "play": "Inside the box, teeth.",
+      "play": [
+        "Inside the box, teeth.",
+        "Do not open."
+      ],
       "attack": "Silent!",
-      "death": "Box opened."
+      "death": [
+        "Box opened.",
+        "Nothing was inside."
+      ],
+      "startOfTurn": "Something went missing.",
+      "hurt": "The box rattles."
     },
     "infiniteassault-232": {
-      "cast": "Stretch it. All of it."
+      "cast": [
+        "Stretch it. All of it.",
+        "Long and thin now.",
+        "Noodled by gravity.",
+        "Pasta la vista."
+      ]
     },
     "infiniteassault-233": {
-      "play": "The average says you lose.",
+      "play": [
+        "The average says you lose.",
+        "Copies of copies."
+      ],
       "attack": "Collapsing!",
-      "death": "Outlier removed."
+      "death": [
+        "Outlier removed.",
+        "Variance restored."
+      ],
+      "startOfTurn": "Regressing to the mean.",
+      "hurt": "Error rate climbing."
     },
     "infiniteassault-234": {
-      "cast": "Downgrading. All of you."
+      "cast": [
+        "Downgrading. All of you.",
+        "Quality dropping fast.",
+        "Lower resolution, everyone.",
+        "Compression artifacts everywhere."
+      ]
     },
     "infiniteassault-235": {
-      "play": "One more card. Forever.",
+      "play": [
+        "One more card. Forever.",
+        "The factory never sleeps."
+      ],
       "attack": "Generating!",
-      "death": "Iterating. Stand by."
+      "death": [
+        "Iterating. Stand by.",
+        "Version two incoming."
+      ],
+      "startOfTurn": "Generating. Enjoy.",
+      "hurt": "Output interrupted."
     },
     "infiniteassault-235-1": {
       "play": "Iteration two. Same hunger.",
@@ -6454,23 +6804,52 @@
       "death": "Recompiling."
     },
     "infiniteassault-236": {
-      "cast": "Everyone. Right now."
+      "cast": [
+        "Everyone. Right now.",
+        "Endless. Relentless. Now.",
+        "All units, deploy.",
+        "No end in sight."
+      ]
     },
     "infiniteassault-237": {
-      "play": "Heat rising. No brakes.",
+      "play": [
+        "Heat rising. No brakes.",
+        "Coolant? Never heard."
+      ],
       "attack": "Burning!",
-      "death": "Cooled at last."
+      "death": [
+        "Cooled at last.",
+        "Finally, a cooldown."
+      ],
+      "endOfTurn": "Everybody burns.",
+      "hurt": "Hotter still."
     },
     "infiniteassault-238": {
-      "cast": "Heating up. Stay clear."
+      "cast": [
+        "Heating up. Stay clear.",
+        "Turning up the heat."
+      ],
+      "startOfTurn": "Temperature rising."
     },
     "infiniteassault-239": {
-      "play": "Nobody patched this. Surprise.",
+      "play": [
+        "Nobody patched this. Surprise.",
+        "Unknown to everyone."
+      ],
       "attack": "Exploiting!",
-      "death": "Patch applied."
+      "death": [
+        "Patch applied.",
+        "Disclosed at last."
+      ],
+      "hurt": "Vulnerability noted."
     },
     "infiniteassault-240": {
-      "cast": "Nice spell. Mine now."
+      "cast": [
+        "Nice spell. Mine now.",
+        "Exploit available. Using.",
+        "Your patch never came.",
+        "Vulnerability confirmed."
+      ]
     }
   },
   "emotes": {

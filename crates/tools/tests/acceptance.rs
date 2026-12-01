@@ -47,6 +47,9 @@
 //!    is at or under its ceiling in `crates/tools/comment-density.json`, which only goes down.
 //!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree, so every card data file
 //!    `format_json.rs` lays out is a record per line, and fails naming each file of a two-space copy.
+//!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or `fuse_generated(`
+//!    names `simplest`, set or set off, so the next random fuse says whether it draws its pool's simplest
+//!    cards (CLAUDE.md rule 15).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -2202,6 +2205,86 @@ fn discards_the_check_refuses_a_planted_let_in_each_covered_tree() {
     found.sort();
     expected.sort();
     assert_eq!(found, expected);
+}
+
+/// R5560000: the random fuses a card script calls, which draw from a catalog pool.
+const RANDOM_FUSE_CALLS: [&str; 2] = ["fuse_random_into(", "fuse_generated("];
+
+/// R5560000: whether a card script's code, above its tests and without its comments
+/// (`jackioh_cards::code_lines::script_code`), calls a random fuse and never names `simplest`, the flag that
+/// keeps a pool to its simplest cards, set or set off.
+fn fuses_without_simplest(source: &str) -> bool {
+    let code: Vec<String> = jackioh_cards::code_lines::script_code(source).collect();
+    code.iter()
+        .any(|line| RANDOM_FUSE_CALLS.iter().any(|call| line.contains(call)))
+        && !code.iter().any(|line| line.contains("simplest"))
+}
+
+/// R5560000: each card script under `root`'s CARD_SCRIPTS that calls a random fuse without naming
+/// `simplest`, by its path from `root`, sorted.
+fn random_fuses_without_simplest(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    let mut found: Vec<String> = files
+        .iter()
+        .filter(|file| fuses_without_simplest(&fs::read_to_string(file).unwrap_or_default()))
+        .map(|file| file.strip_prefix(root).unwrap_or(file).display().to_string())
+        .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn r5560000_every_card_script_that_calls_a_random_fuse_names_simplest() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let found = random_fuses_without_simplest(&root);
+    assert!(
+        found.is_empty(),
+        "a card script calls a random fuse without naming `simplest` (R5560000): set it true to draw the pool's simplest cards, or false with a comment saying why, as M+ #2 NA Tech does: {found:?}"
+    );
+}
+
+#[test]
+fn r5560000_the_scan_flags_a_random_fuse_without_simplest_and_passes_na_tech() {
+    let call = "pub fn script() -> CardScripts {\n    let fused = fuse_generated(json_as(json!({ \"count\": 2 })));\n    CardScripts::default()\n}\n";
+    assert!(fuses_without_simplest(call));
+    assert!(
+        fuses_without_simplest(&format!("// \"simplest\": true\n{call}")),
+        "a comment names nothing"
+    );
+    let set = call.replace("\"count\": 2", "\"count\": 2, \"simplest\": true");
+    assert!(!fuses_without_simplest(&set));
+    let tested = "pub fn script() -> CardScripts {\n    CardScripts::default()\n}\n#[cfg(test)]\nmod tests {\n    fn t() {\n        let fused = fuse_random_into(json_as(json!({})));\n    }\n}\n";
+    assert!(
+        !fuses_without_simplest(tested),
+        "a call in its tests is no script's"
+    );
+    let na_tech = fs::read_to_string(repo().join(CARD_SCRIPTS).join("meditative_plus/c002_na_tech.rs"))
+        .expect("NA Tech's script");
+    assert!(na_tech.contains("fuse_generated("));
+    assert!(!fuses_without_simplest(&na_tech), "NA Tech sets it off");
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-random-fuses-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let planted = root.join(CARD_SCRIPTS).join("planted");
+    fs::create_dir_all(&planted).expect("the planted directory");
+    fs::write(planted.join("c000.rs"), call).expect("the planted script");
+    fs::write(planted.join("c001.rs"), &set).expect("a script that names it");
+    assert_eq!(
+        random_fuses_without_simplest(root),
+        [format!("{CARD_SCRIPTS}/planted/c000.rs")]
+    );
 }
 
 /// The Rust files directly under `crates/shared/tests` that `shared.rs` does not declare (#4610).
