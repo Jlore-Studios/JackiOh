@@ -22291,6 +22291,13 @@
     "5604": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T08:26:33Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "No hard line holds: single-server-behavior plus one client enum member following #5594, no migration, ~18 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
