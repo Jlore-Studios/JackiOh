@@ -60,9 +60,7 @@
       "play": "Meow. Meow again.",
       "attack": "Double pounce!",
       "death": "Both of us?",
-      "trigger": [
-        "Meet my twin!"
-      ]
+      "hurt": "Hiss! Fur everywhere!"
     },
     "core-013": {
       "play": "Shredder online. Paperwork offline.",
@@ -80,9 +78,7 @@
       "play": "Me and my buddy!",
       "attack": "Get 'em, buddy!",
       "death": "Tell Mister Token goodbye.",
-      "trigger": [
-        "Mister Token, you're up!"
-      ]
+      "hurt": "Ow! Buddy, help!"
     },
     "core-016": {
       "cast": "Nothing personal, pal."
@@ -94,8 +90,8 @@
       ]
     },
     "core-018": {
-      "cast": "Waste not, want toast.",
-      "trigger": [
+      "cast": [
+        "Waste not, want toast.",
         "Hot crust, coming up!"
       ]
     },
@@ -120,10 +116,8 @@
       "play": "Nom. Nom nom. Cube.",
       "attack": "Cube hungry!",
       "death": "Indigestion...",
-      "trigger": [
-        "Cube give back."
-      ],
-      "hurt": "Cube not food!"
+      "hurt": "Cube not food!",
+      "hit": "Cube chew you."
     },
     "core-023": {
       "cast": [
@@ -328,17 +322,15 @@
     },
     "core-058": {
       "cast": "Fresh tokens, farm to table!",
-      "trigger": [
-        "Up and at 'em!"
-      ]
+      "startOfTurn": "Up and at 'em!"
     },
     "core-059": {
       "cast": "Welcome in, whoever you are!",
       "activate": "A new face arrives."
     },
     "core-060": {
-      "cast": "Mmm, honey. Oh no. Bears.",
-      "trigger": [
+      "cast": [
+        "Mmm, honey. Oh no. Bears.",
         "Bear hugs for everyone!"
       ]
     },
@@ -346,13 +338,11 @@
       "play": "Peer review? Rejected.",
       "attack": "Your thesis is wrong.",
       "death": "My grant... expired.",
-      "trigger": [
-        "Results replicated. Barely."
-      ]
+      "hurt": "How utterly unscholarly."
     },
     "core-062": {
-      "cast": "Everyone's invited! Bring your friends!",
-      "trigger": [
+      "cast": [
+        "Everyone's invited! Bring your friends!",
         "Come in, kittens!"
       ]
     },
@@ -394,8 +384,8 @@
       "death": "Untwisted..."
     },
     "core-069": {
-      "cast": "Everybody grab a sword!",
-      "trigger": [
+      "cast": [
+        "Everybody grab a sword!",
         "Fall in, soldiers!"
       ]
     },
@@ -403,10 +393,7 @@
       "cast": "This is for everything."
     },
     "core-071": {
-      "cast": "Unpaid, but motivated!",
-      "trigger": [
-        "Coffee run, bestie!"
-      ]
+      "cast": "Unpaid, but motivated!"
     },
     "core-072": {
       "cast": [
@@ -421,8 +408,8 @@
       ]
     },
     "core-074": {
-      "cast": "Unleash the ultimate infestation!",
-      "trigger": [
+      "cast": [
+        "Unleash the ultimate infestation!",
         "Ghoul mode, engaged!"
       ]
     },
@@ -453,8 +440,8 @@
       "activate": "Once more, softly."
     },
     "core-080": {
-      "cast": "Zao gao! Oh no, oh no!",
-      "trigger": [
+      "cast": [
+        "Zao gao! Oh no, oh no!",
         "Rice cakes, assemble!"
       ]
     },
@@ -571,9 +558,7 @@
       "cast": [
         "Roll the dice! Pray nice!",
         "Pull the lever!",
-        "Big money, no whammies!"
-      ],
-      "trigger": [
+        "Big money, no whammies!",
         "Look who showed up!"
       ]
     },

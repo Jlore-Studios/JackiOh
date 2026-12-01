@@ -364,8 +364,7 @@
       play: { voice: "cat" },
       attack: { voice: "cat", effect: "catChirp" },
       death: { voice: "cat" },
-      trigger: { voice: "cat" },
-      hurt: { effect: "hiss" },
+      hurt: { voice: "cat", effect: "hiss" },
       hit: { effect: "physicalRelease" },
     },
     "core-013": { // Jlockeed Shredder-10
@@ -383,8 +382,7 @@
       play: { voice: "hero" },
       attack: { voice: "hero" },
       death: { voice: "hero" },
-      trigger: { voice: "hero" },
-      hurt: { effect: "sharpCrack" },
+      hurt: { voice: "hero", effect: "sharpCrack" },
       hit: { effect: "physicalRelease" },
     },
     "core-016": { // Hit Job
@@ -395,7 +393,6 @@
     },
     "core-018": { // Bread and Butter
       cast: { voice: "crone", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
-      trigger: { voice: "crone" },
     },
     "core-019": { // Midrange Menace
       play: { voice: "brute" },
@@ -419,9 +416,8 @@
       play: { voice: "brute" },
       attack: { voice: "brute", effect: "squelch" },
       death: { voice: "brute" },
-      trigger: { voice: "brute" },
       hurt: { voice: "brute", effect: "squelch" },
-      hit: { effect: "poisonRelease" },
+      hit: { voice: "brute", effect: "poisonRelease" },
     },
     "core-023": { // Reoccurring Dream
       cast: { voice: "whisper", effect: ["crystalHum", "sparkleTail"] },
@@ -598,8 +594,7 @@
     },
     "core-058": { // Rush Token Farm
       cast: { voice: "elder", effect: "summonRelease" },
-      trigger: { voice: "elder" },
-      startOfTurn: { effect: "surgeWind" },
+      startOfTurn: { voice: "elder", effect: "surgeWind" },
     },
     "core-059": { // Unbiased Immigration
       cast: { voice: "narrator", effect: ["drawRelease", "sparkleTail"] },
@@ -607,19 +602,16 @@
     },
     "core-060": { // Bear Honeypot
       cast: { voice: "goof", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
-      trigger: { voice: "goof" },
     },
     "core-061": { // Prejudiced Postdoc
       play: { voice: "snob" },
       attack: { voice: "snob" },
       death: { voice: "snob" },
-      trigger: { voice: "snob" },
-      hurt: { effect: "sharpCrack" },
+      hurt: { voice: "snob", effect: "sharpCrack" },
       hit: { effect: "physicalRelease" },
     },
     "core-062": { // Friend of Felinors
       cast: { voice: "crone", effect: "summonRelease" },
-      trigger: { voice: "crone" },
     },
     "core-063": { // Plastic Surgery
       cast: { voice: "posh", effect: "buffRelease" },
@@ -661,15 +653,13 @@
     },
     "core-069": { // Call to Arms
       cast: { voice: "hero", effect: "summonRelease" },
-      trigger: { voice: "hero" },
     },
     "core-070": { // Spiteful Stab
       cast: { voice: "whisper", effect: "physicalWind" },
       hit: { effect: "physicalRelease" },
     },
     "core-071": { // Intern Stimmy
-      cast: { voice: "zoomer", effect: ["summonRelease", "sparkleTail"] },
-      trigger: { voice: "zoomer" },
+      cast: { voice: "zoomer", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
     },
     "core-072": { // Reminisce
       cast: { voice: "storyteller", effect: ["drawRelease", "sparkleTail"] },
@@ -679,7 +669,6 @@
     },
     "core-074": { // Adaptive UI
       cast: { voice: "announcer", effect: "physicalWind" },
-      trigger: { voice: "announcer" },
       hit: { effect: "physicalRelease" },
     },
     "core-075": { // Infinite Reserves
@@ -705,7 +694,6 @@
     },
     "core-080": { // Zao Gao
       cast: { voice: "narrator", effect: ["summonRelease", "sparkleTail"] },
-      trigger: { voice: "narrator" },
     },
     "core-081": { // Radiant Saintess
       play: { voice: "diva" },
@@ -789,7 +777,6 @@
     },
     "core-095": { // Call to Chaos (Core Edition)
       cast: { voice: "announcer", effect: ["twistWind", "slotSpin", "ringTail"] },
-      trigger: { voice: "announcer" },
     },
     "core-095-1": { // Chaos Golem
       play: { voice: "brute-golem" },

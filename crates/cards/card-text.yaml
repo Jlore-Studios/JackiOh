@@ -146,8 +146,7 @@ core-012: # Duplicating Felinors
     play: Meow. Meow again.
     attack: Double pounce!
     death: Both of us?
-    trigger:
-      - Meet my twin!
+    hurt: Hiss! Fur everywhere!
   zh:
     name: 复制猫族
     base: 战吼：召唤一个此单位的复制。
@@ -179,8 +178,7 @@ core-015: # Me and Mr Token
     play: Me and my buddy!
     attack: Get 'em, buddy!
     death: Tell Mister Token goodbye.
-    trigger:
-      - Mister Token, you're up!
+    hurt: Ow! Buddy, help!
   zh:
     name: 我和衍生物先生
     base: 战吼：召唤一个突袭衍生物。
@@ -206,8 +204,8 @@ core-017: # Flood
 core-018: # Bread and Butter
   flavour: Waste not, want not, toast always.
   voice:
-    cast: Waste not, want toast.
-    trigger:
+    cast:
+      - Waste not, want toast.
       - Hot crust, coming up!
   zh:
     name: 黄油面包
@@ -253,9 +251,8 @@ core-022: # Carnivorous Cube
     play: Nom. Nom nom. Cube.
     attack: Cube hungry!
     death: Indigestion...
-    trigger:
-      - Cube give back.
     hurt: Cube not food!
+    hit: Cube chew you.
   zh:
     name: 食肉魔块
     base: "战吼：献祭你的另一个单位，并记住它。\n亡语：召唤{copies}个该单位的复制。"
@@ -638,8 +635,7 @@ core-058: # Rush Token Farm
   flavour: Locally grown, freshly sprinted.
   voice:
     cast: Fresh tokens, farm to table!
-    trigger:
-      - Up and at 'em!
+    startOfTurn: Up and at 'em!
   zh:
     name: 突袭衍生物农场
     base: 回合开始时：召唤一个突袭衍生物。
@@ -656,8 +652,8 @@ core-059: # Unbiased Immigration
 core-060: # Bear Honeypot
   flavour: Sweet bait, fuzzy teeth.
   voice:
-    cast: Mmm, honey. Oh no. Bears.
-    trigger:
+    cast:
+      - Mmm, honey. Oh no. Bears.
       - Bear hugs for everyone!
   zh:
     name: 诱熊蜜罐
@@ -669,8 +665,7 @@ core-061: # Prejudiced Postdoc
     play: Peer review? Rejected.
     attack: Your thesis is wrong.
     death: My grant... expired.
-    trigger:
-      - Results replicated. Barely.
+    hurt: How utterly unscholarly.
   zh:
     name: 偏见博士后
     base: 战吼：选择场上的一个人类单位。召唤一个该单位的白板化复制。
@@ -678,8 +673,8 @@ core-061: # Prejudiced Postdoc
 core-062: # Friend of Felinors
   flavour: Throw one party for the Felinors and the whole clan turns up. They all bring friends.
   voice:
-    cast: Everyone's invited! Bring your friends!
-    trigger:
+    cast:
+      - Everyone's invited! Bring your friends!
       - Come in, kittens!
   zh:
     name: 猫族之友
@@ -758,8 +753,8 @@ core-068: # Twisted Sorcerer
 core-069: # Call to Arms
   flavour: Small soldiers, big numbers, loud trumpets.
   voice:
-    cast: Everybody grab a sword!
-    trigger:
+    cast:
+      - Everybody grab a sword!
       - Fall in, soldiers!
   zh:
     name: 战斗号令
@@ -779,8 +774,6 @@ core-071: # Intern Stimmy
   flavour: Unpaid, overcaffeinated, and somehow always holding a clipboard.
   voice:
     cast: Unpaid, but motivated!
-    trigger:
-      - Coffee run, bestie!
   zh:
     name: 实习生斯蒂米
     base: 当任意回合结束，且你牌库中的牌比你对手牌库中的多时揭示：招募一个法力值消耗为({costLimit})或更低的单位。
@@ -808,8 +801,8 @@ core-073: # Anti-oneshot Armor
 core-074: # Adaptive UI
   flavour: The U stands for Ultimate. The I stands for Infestation. The X stands for however much you've got.
   voice:
-    cast: Unleash the ultimate infestation!
-    trigger:
+    cast:
+      - Unleash the ultimate infestation!
       - Ghoul mode, engaged!
   zh:
     name: 自适应界面
@@ -867,8 +860,8 @@ core-079: # Twinspell
 core-080: # Zao Gao
   flavour: A plate of rice cakes and a reckless idea.
   voice:
-    cast: Zao gao! Oh no, oh no!
-    trigger:
+    cast:
+      - Zao gao! Oh no, oh no!
       - Rice cakes, assemble!
   zh:
     name: 糟糕
@@ -1062,7 +1055,6 @@ core-095: # Call to Chaos (Core Edition)
       - Roll the dice! Pray nice!
       - Pull the lever!
       - Big money, no whammies!
-    trigger:
       - Look who showed up!
   zh:
     name: 混沌召唤（核心版）
