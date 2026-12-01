@@ -13216,15 +13216,8 @@
       "taken_asks": []
     },
     "5199": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46576059247",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-01T05:07:14Z",
-        "until": "2026-12-01T05:37:14Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -13236,10 +13229,9 @@
         "reason": "planned on opus",
         "trail": "c/audio/sound-space.test.ts\\\\|census.ts\\\" | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; sed -n 225,240p apps/web/src/audio/constants.test.ts\", \"description\": \"Read constants test for census values\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; grep -n \\\"trigger:\\\" apps/web/src/audio/card-audio.json5 | head -3; sed -n 3540,3552p crates/cards/card-text.yaml\", \"description\": \"See an exis\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; grep -n \\\"function wordCount\\\" -A6 apps/web/src/audio/voice-lines.test.ts; grep -n \\\"function bannedMatcher\\\" -A8 apps/web/src/audio/voice-line\u2026\n- said: Now let me check my drafted lines against the existing corpus and the line rules before writing them into the plan.\n- Bash: {\"command\": \"mkdir -p /tmp/plan5199 && cat > /tmp/plan5199/lines.json <<'EOF'\\n{\\\"092\\\":[\\\"Harder, shinier, smugger.\\\"],\\\"096\\\":[\\\"Doors wide open!\\\"],\\\"097\\\":[\\\"Application denied, darling.\\\"],\\\"101\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; node -e '\\nconst v=require(\\\"./apps/web/src/audio/voice-text.json\\\");const norm=s=>s.toLowerCase().replace(/[^a-z ]/g,\\\" \\\").replace(/\\\\s+/g,\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; grep -rn \\\"2423\\\\|2,423\\\\|toHaveLength(24\\\\|EXPECTED_FILE_COUNT =\\\" apps/web/src/audio/*.test.ts | head; grep -rn \\\"stinkyscapeplus-09[1-9]\\\\|s\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5199/.bot-plan.md\", \"content\": \"# Draft plan #5199 (planner notes; final plan is the last message)\\n\\n## Findings so far\\n- Parts 1-3 merged: #5188 (#\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; grep -n \\\"throw\\\\|problem\\\\|Error(\\\" apps/web/src/audio/voiceData.ts | head -30\", \"description\": \"Check voiceData validation errors\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; grep -n \\\"export function withVoiceText\\\" -A40 apps/web/src/audio/soundTables.ts | head -60\", \"description\": \"Read withVoiceText join\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; grep -n -i \\\"census\\\\|CENSUS_RANGES\\\\|recurring hook\\\\|5188\\\" docs/ADDING_CARDS.md apps/web/README.md | head -20\", \"description\": \"Find census \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; sed -n 1484,1494p apps/web/README.md | cut -c1-600\", \"description\": \"Read web README census paragraph\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; sed -n 240,258p crates/tools/tests/export_card_text.rs\", \"description\": \"Read export_card_text main test\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; grep -rln \\\"card-audio.json5\\\\|voice-text.json\\\" crates --include=*.rs | head; grep -rn \\\"sound-space\\\\|census.ts\\\\|src/audio\\\" scripts/ci-scop\u2026\n- Bash: {\"command\": \"cat > /tmp/plan5199/table.txt <<'EOF'\\n092|w:crystalHum\\\"Harder, shinier, smugger.\\\" h:crumble x:bladeSwish\\n096|c:drawRelease +cast\\\"Doors wide open!\\\"\\n097|c:drawRelease +cast\\\"Applica\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; node -e 'const n=s=>s.toLowerCase().replace(/[^a-z]+/g,\\\" \\\").trim(),all=o=>Object.entries(o.cards).flatMap(([id,e])=>Object.entries(e).flatMap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; node -e 'const n=s=>s.toLowerCase().replace(/[^a-z]+/g,\\\" \\\").trim(),count=o=>{const m=new Map();for(const e of Object.values(o.cards))for(cons\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; node -e '\\nconst fs=require(\\\"fs\\\");const c=require(\\\"./crates/cards/catalog.json\\\");\\nfor(const row of fs.readFileSync(\\\"/tmp/plan5199/table.t\u2026\n- Bash: {\"command\": \"wc -w -c /tmp/plan5199/table.txt\", \"description\": \"Measure the table's size\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; sed -n 1,20p apps/web/src/audio/sound-space.test.ts | head -3; grep -n \\\"^| 6 |\\\" docs/ADDING_CARDS.md | cut -c1-80\", \"description\": \"Confirm a\u2026\n- said: Survey is done and the per-card assignment checks out (106 rows, 328 sounds, 126 lines, every floor and ceiling met, every effect in the bank). Writing the final plan to the draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5199/.bot-plan.md\", \"content\": \"## Goal\\n\\nGive the 106 entries `stinkyscapeplus-091` \\u2026 `stinkyscapeplus-t-ai-07` (catalog order: #91\\u2013#166, \u2026\n- Bash: {\"command\": \"wc -w -c /home/runner/work/_temp/work/item-5199/.bot-plan.md\", \"description\": \"Measure plan length\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; python3 - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nrep=[\\n(\\\"\\\"\\\"Give the 106 entries `stinkyscapeplus-091` \\u2026 `stinkyscapeplus-t-ai-07\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; grep -n \\\"The assignment\\\" .bot-plan.md\", \"description\": \"Find the assignment intro line\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; python3 - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nrep=[\\n(\\\"\\\"\\\"Give the 106 entries `stinkyscapeplus-091` \\u2026 `stinkyscapeplus-t-ai-07\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5199/.bot-plan.md\", \"offset\": 158}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; python3 - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nrep=[\\n(\\\"\\\"\\\" - In the baseline test, the comment \\\"Today's tables add to the baseline \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5199/.bot-plan.md\", \"limit\": 30, \"offset\": 128}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5199; python3 - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\na=\\\"\\\"\\\" Sixteen stay (frostWind, frostTail, the three lightning, arcaneWind, shadowWind\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5199/.bot-plan.md\"}\n- said: ## Goal The 106 entries `stinkyscapeplus-091` \u2026 `stinkyscapeplus-t-ai-07` (catalog order) get 328 new sounds on hooks their scripts really have, 126 of them lines of four words at most (budget 250\u2013377, \u2264135 lines). Existing lines stay byte-identical. The range joins the census. Fourteen Spells soun\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-01T04:29:01Z",
       "owner_why": "it plans it",
@@ -13252,9 +13244,9 @@
       "provider": "claude-1",
       "queued_at": "2026-11-27T21:33:27Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46576059247",
+      "run_id": "pending:320620f1-1796101778",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T04:29:01Z",
+      "started_at": "2026-12-01T05:10:05Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -21583,9 +21575,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T05:09:24Z",
+    "at": "2026-12-01T05:10:05Z",
     "url": "",
-    "what": "review #5594 on claude-3"
+    "what": "build #5199 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-01T04:51:10Z",
