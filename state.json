@@ -18905,11 +18905,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-6",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T19:33:48Z",
+        "at": "2026-12-01T21:55:17Z",
         "provider": "claude-6",
-        "sha": "09f4504b13dcd1e78637e7baeb790a74ca79b522"
+        "sha": "f41e978cdecea9b3f98a47bded34479141ab6c81"
       },
       "pending_request": false,
       "provider": "claude-6",
