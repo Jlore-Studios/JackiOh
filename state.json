@@ -22731,16 +22731,25 @@
         ],
         "builder": "claude",
         "built_by": "claude-3",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/audio/sound-space.test.ts",
+            "apps/web/src/audio/voice-lines.test.ts"
+          ],
+          "from": "0e2000caf1c3b1e0e2d481aab7ae496a5c487b11",
+          "main": "71ea7416874577db8531f5378cd32506749f415f"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "46660181858",
+            "run": "46719989947",
             "tier": "strong"
           }
         ],
-        "sha": "0e2000caf1c3b1e0e2d481aab7ae496a5c487b11",
+        "sha": "2f0b68952867688bf99a3c3db5e045ba7e95d89d",
         "tiers": {
           "claude": "strong"
         }
