@@ -21358,8 +21358,14 @@
     "what": "build #5195 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-01T04:35:27Z",
-    "notes": [],
+    "at": "2026-12-01T04:41:51Z",
+    "notes": [
+      "delivered plan #5195 on claude-8 (run 46574773253): planned",
+      "delivered plan #5193 on claude-7 (run 46574609574): planned",
+      "started build #5195 on claude-8 (run 46577945713)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-01T05:17:58Z; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 132h 46m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -22064,7 +22070,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T04:35:27Z",
+  "loop_tick": "2026-12-01T04:41:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
