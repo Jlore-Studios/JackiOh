@@ -22059,17 +22059,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-6",
-            "run": "46592144630",
+            "provider": "claude-4",
+            "run": "46652309172",
             "tier": "strong"
           }
         ],
-        "sha": "19fdc85d831f4e97189abcc783fe58e39a8cdbfe",
+        "sha": "ea58d7108151e55ac4fe2f040d5084379c5fca25",
         "tiers": {
           "claude": "strong"
         }
