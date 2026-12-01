@@ -43799,16 +43799,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5586": {
-        "at": "2026-12-01T01:34:41Z",
-        "why": "Confirmed on main: `code_changed` (crates/tools/src/classify.rs:348-366) reads .ts/.tsx through Rust's `without_comments` (crates/cards/src/code_lines.rs:159-164 nests `/*`, :227 reads `'` as a char literal), and a probe of that function shows 485 of 909 lines of apps/web/src/wasm/index.ts read as comment from line 100 on, so changing `BOOT_MODULE_FETCH_PRIORITY`, static-pages.ts's `ROOT_OPEN` or "
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-11-30T00:06:54Z",
-      "2026-11-30T00:15:32Z",
-      "2026-11-30T00:23:50Z",
       "2026-11-30T02:23:05Z",
       "2026-11-30T04:05:15Z",
       "2026-11-30T04:18:57Z",
@@ -43820,7 +43812,8 @@
       "2026-11-30T15:06:05Z",
       "2026-11-30T20:10:19Z",
       "2026-11-30T20:19:51Z",
-      "2026-11-30T20:19:51Z"
+      "2026-11-30T20:19:51Z",
+      "2026-12-01T01:34:43Z"
     ],
     "decided": [
       {
