@@ -20247,6 +20247,8 @@
       }
     },
     "5645": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T20:45:33Z",
@@ -20260,8 +20262,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: opening a daily game's board clears the \\\"accepted your daily challenge\\\" notice of the challenge that started it, as it clears that game's move and end notices\"} -->\n- # What changed\n- Reading a daily game's board now also marks the challenger's accepted-answer row read, so the inbox bell drops its dot for a game the player is already in. A declined answer has no board to open and is still cleared only by the inbox.\n- - [store.rs](/home/agent-muse/actions-runner-3/_work/_temp/work/item-5638/crates/server/src/notifications/store.rs): new `Tx::notifications_mark_game` with `pg::mark_game` (one `UPDATE` over the owner's unread rows: `dailyMove`/`dailyEnded` by subject, `dailyAnswered` by `payload->>'matchId'`) and \u2026\n- - [games.rs](/home/agent-muse/actions-runner-3/_work/_temp/work/item-5638/crates/server/src/daily/games.rs): `game_json` and `expired_json` call it instead of `notifications_mark_subject`; failure logging and social-frame push behavior unchanged.\n- - Tests: F12 test renamed to `r5638000_opening_the_board_marks_the_accept_that_started_it`, now asserting the accept row is read, its subject stays the challenge id, and `notificationsUnread` is 0 across all three paths (board read, concede action, purged-log `expired` read); mark-failure hook stri\u2026\n- - Spec: new ruling [R5638000](/home/agent-muse/actions-runner-3/_work/_temp/work/item-5638/spec/rulings/R5638000.md) amending R4233000, `spec/pending/5638.md`, \u00a79.4/\u00a79.13 bullets, F12 row and #4291 paragraph in `docs/implicit-states.md`, and the `crates/server/README.md` feed paragraph. No migratio\u2026\n- # How it was tested\n- - `cargo test -p jackioh-server --test server_store r5638000` \u2014 2 passed (memory + postgres).\n- - `cargo test -p jackioh-server --test server api::daily::r4233000_read_on_open` \u2014 7 passed, including the renamed test and the mark-failure test.\n- - `cargo test -p jackioh-server --test server api::daily::` \u2014 68 passed; `--test server_store r4039000_notifications` \u2014 24 passed.\n- - `cargo jackioh spec check` \u2014 ok (2987 rulings, 7105 proofs); `cargo fmt --check` \u2014 clean after one `cargo fmt`; `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- # Decisions\n- - The method hardcodes the three kinds in SQL (no `kinds` parameter), so a `ReplayShared` row keyed on the same match id can never match \u2014 the contract test plants one to prove it. The only alternative the issue left open (a kinds parameter) was rejected as a wider surface for no caller.\n- - The declined-answer case is covered only by the contract test (payload without `matchId` never matches), since no board exists for it at the API level.\n- No departures from the plan. Reviewers may want to look twice at the `payload->>` predicate's interaction with the unread-count statement (unchanged) and at the pg/fake parity in the new contract test.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5638 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5638/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5638,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T22:43:05Z",
         "from_run": "46741293586",
         "gates": [
           {
@@ -20320,8 +20325,15 @@
         "source": "build",
         "until": "2026-12-01T23:11:04Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T22:41:04Z",
+      "run_id": "pending:1a7f22ed-1796164953",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T22:43:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -20335,9 +20347,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T22:42:15Z",
+    "at": "2026-12-01T22:43:05Z",
     "url": "",
-    "what": "review #5644 on claude-3"
+    "what": "review #5645 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T22:33:27Z",
