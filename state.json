@@ -21995,13 +21995,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
-        "sha": "b5596d5048c484edb7d243a4b6c52f25888eab1c",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "46594870520",
+            "tier": "strong"
+          }
+        ],
+        "sha": "826e011c02c3527533bffc4a8038e367a917bfe9",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "5602": {
