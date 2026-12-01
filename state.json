@@ -24328,19 +24328,15 @@
     "what": "plan #5369 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-01T20:28:46Z",
+    "at": "2026-12-01T20:42:44Z",
     "notes": [
-      "#5637: `rust (classify)` red in CI run 46735516290; its other early jobs have until 2026-12-01T20:29:59Z to report",
-      "#5610: green and waiting for a person to merge it, so `claude-3` gives up its claim on it",
-      "#5600: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
-      "delivered suggest on claude-3 (run 46733565112): suggested",
-      "delivered build #5633 on muse (run 46713245940): built",
-      "delivered review #5628 on claude-7 (run 46712707802): approved",
-      "started review #5639 on muse (run 46739098451)",
-      "started revise #5597 on claude-7 (run 46739258107)",
-      "started plan #5638 on muse (run 46739417897)",
+      "#5639: `web (typecheck, eslint)` red in CI run 46738650126; its other early jobs have until 2026-12-01T20:44:24Z to report",
+      "#5369 needs a plan",
+      "delivered plan #5638 on muse (run 46739417897): planned",
+      "started build #5638 on muse (run 46741293586)",
+      "started plan #5369 on claude-3 (run 46741448283)",
       "nothing more to start: nothing is queued",
-      "#5638: typed it Task"
+      "pruned 3 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -25046,7 +25042,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T20:28:46Z",
+  "loop_tick": "2026-12-01T20:42:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
