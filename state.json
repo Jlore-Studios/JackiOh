@@ -19783,13 +19783,14 @@
       "merge_owner": "muse",
       "merged": true,
       "pending_request": false,
-      "provider": "muse",
+      "provider": "claude-8",
       "queued_at": "2026-12-01T20:14:58Z",
-      "run_id": "46735903368",
-      "runs_on": "night-vm-muse",
+      "run_id": "pending:e57e7276-1796162758",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check": true,
       "spot_check_n": 740,
-      "started_at": "2026-12-01T20:16:45Z",
+      "started_at": "2026-12-01T22:06:30Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -20055,9 +20056,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T21:47:40Z",
+    "at": "2026-12-01T22:06:30Z",
     "url": "",
-    "what": "build #5316 on claude-6"
+    "what": "spot-check #5637 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-01T21:54:36Z",
@@ -43162,7 +43163,15 @@
         "n": 740,
         "pr": 5637,
         "queued_at": "2026-12-01T22:01:55Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:e57e7276-1796162758",
         "sha": "990c476a35511a44b74349e2a213edcffdda3c17",
+        "started_at": "2026-12-01T22:06:30Z",
         "status": "queued",
         "title": "Patch (part 4 of 4): show each card's complexity level",
         "tries": 0
