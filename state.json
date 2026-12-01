@@ -22418,15 +22418,8 @@
       }
     },
     "5608": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46616639221",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T09:51:29Z",
-        "until": "2026-12-01T10:21:29Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T09:51:20Z",
         "difficulty": "medium",
@@ -22445,10 +22438,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "y\": \"no hard-rule line holds: web-only CSS/component fix, no engine rules, AI, cross-crate design, migration, or 40 files\"} -->\n- ## Goal\n- Fix the two blocking spot-check findings on #5602's charge presentation (R5573000) without reverting it: make the `pack-charge` shake a true oscillation on a short token period, and make an early release stop the charge's particles by emitting them per tick from the hold's own interval, with regres\u2026\n- ## Files to touch\n- | File | New / change | What changes |\n- |---|---|---|\n- | `apps/web/src/packs/packs.css` | change | Holding rule (~line 256) animation shorthand and its comment (~lines 252-254) |\n- | `apps/web/src/packs/packs.ts` | change | `chargeCues` (line 325): full-hold projectile becomes a per-tick short projectile; doc comment |\n- | `apps/web/src/packs/PackOpening.tsx` | change | `startHold` (line 419): move the `play(chargeCues(...))` call (line 431) inside the charge interval |\n- | `apps/web/src/packs/PackOpening.test.tsx` | change | Update the `chargeCues` shape test; add a cancel-emits-nothing test |\n- | `apps/web/src/packs/PackObject.test.tsx` | change | Add a regression test pinning the shake's `alternate` short-period declaration |\n- | `spec/rulings/R5573000.md` | change | One sentence: projectile-per-tick instead of one projectile over the hold; `proven_in` unchanged |\n- Must not touch: `.github/`, `.harness/`, `.squishy/`, `bot/`, anything under `crates/`, `apps/web/src/wire/`, `motion.css`, `fx/director.ts`, `fx/canvasFx.ts`, audio or haptics code. Governing spec: \u00a714.3, \u00a714.4, R5573000. No new ruling and no `spec/pending/` file: this is a client presentation bug\u2026\n- ## Steps\n- 1. **`apps/web/src/packs/packs.css` \u2014 make the shake oscillate.** In the holding rule change `animation: pack-charge var(--motion-slow) var(--ease-in-out) infinite;` to `animation: pack-charge var(--motion-fast) var(--ease-in-out) infinite alternate;`. `--motion-fast` (150 ms, `motion.css:10`) is t\u2026\n- 2. **`apps/web/src/packs/packs.ts` \u2014 make `chargeCues` a per-tick cue.** Keep the signature `(rarity, testid, intensity)` and the `holdMsFor` null-guard returning `[]` for Common/Rare, the preset mapping (Epic `arcane`, Legendary `gold`, Mythic `prismatic`), `from`/`to`/`delayMs: 0`/`density: inten\u2026\n- 3. **`apps/web/src/packs/PackOpening.tsx` \u2014 emit from the interval.** Delete the one-shot `if (fxOn) director.current?.play(chargeCues(slot.rarity, packTestid.slot(index), intensity));` before the interval. Inside the `setInterval` callback, after `playChargeRiser(progress)`, add the same line guar\u2026\n- 4. **`spec/rulings/R5573000.md` \u2014 keep the note truthful.** Change the clause \"one inward `projectile` cue flies from the scene toward the slot over the hold\" to \"one short inward `projectile` cue per charge tick (`PACK_CHARGE_TICK_MS`) flies from the scene toward the slot while the hold runs, so l\u2026\n- 5. **Tests \u2014 update one, add two (see Tests).** Update the existing `chargeCues` shape test for the new `flightMs`; add the cancel-emits-nothing component test; add the CSS declaration test.\n- ## Tests\n- - `apps/web/src/packs/PackOpening.test.tsx`, update `it(\"R5573000 a running hold draws one inward projectile over its rarity's hold\")`: rename to `it(\"R5573000 each charge tick draws one short inward projectile\")`; keep every assertion, except expect `flightMs: PACK_CHARGE_TICK_MS` (already importe\u2026\n- - `apps/web/src/packs/PackOpening.test.tsx`, add `it(\"R5573000 letting go early plays no later charge cue\")`: render with the existing `torn()` helper (default fixture: slot 1 is Epic), `playSpy.mockClear()`, `fireEvent.pointerDown(screen.getByTestId(T.flip(1)))`, `advance(PACK_CHARGE_TICK_MS * 3)`\u2026\n- - `apps/web/src/packs/PackObject.test.tsx`, add `it(\"packs.css: the charge shake oscillates with alternate on a short period\")` in the stylesheets suite using the existing `readSheet`: `expect(readSheet(\"packs.css\")).toContain(\"animation: pack-charge var(--motion-fast) var(--ease-in-out) infinite a\u2026\n- - Commands: `pnpm --dir apps/web test src/packs/PackOpening.test.tsx`, then `pnpm --dir apps/web test src/packs/PackObject.test.tsx`, then `cargo jackioh spec check` (ruling prose touched and R5573000 cited in code comments).\n- ## Done when\n- - [ ] The holding rule oscillates (`infinite alternate`) on `--motion-fast` with transform-only keyframes.\n- - [ ] Early release emits no further director cue; at most one sub-60 ms canvas straggler settles on its own; a second press adds no parallel stream.\n- - [ ] The updated shape test and both new tests pass; the two web test files pass unmodified otherwise; `cargo jackioh spec check` is green.\n- - [ ] R5573000's note describes per-tick projectiles; no new ruling, no pending file, no weakened or skipped test.\n- ## Risks\n- - Per-tick arrivals replace one landing burst with small gathering sparkles during the hold. Mitigation: keep `density: intensity` so roughly one 60 ms projectile is in flight at a time, matching the old trail rate; the particle cap and shed scaling bound the total; the flip's own `revealCues` burs\u2026\n- - A \u226460 ms in-flight tick can land just after release. This is canvas-internal (no new cue is played, which is what the test pins) and an order of magnitude below the reported 1200 ms late burst.\n- - `director.clear()` was rejected as the cancel mechanism because it drops the pack's ambient Legendary/Mythic rays and flare, not just the charge.\n- - Reduced-motion path is untouched (`animation: none` still wins); no engine, server, or wire contract changes, so no replay/determinism impact.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5608 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5608/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T09:27:28Z",
       "owner_why": "it plans it",
@@ -22461,10 +22453,10 @@
       "provider": "muse",
       "queued_at": "2026-12-01T09:24:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46616639221",
+      "run_id": "pending:503e7d1c-1796118725",
       "runs_on": "night-vm-muse",
       "spot_check_of": 5602,
-      "started_at": "2026-12-01T09:27:28Z",
+      "started_at": "2026-12-01T09:52:39Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -22569,9 +22561,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T09:36:31Z",
+    "at": "2026-12-01T09:52:39Z",
     "url": "",
-    "what": "build #5315 on claude-8"
+    "what": "build #5608 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T09:43:12Z",
