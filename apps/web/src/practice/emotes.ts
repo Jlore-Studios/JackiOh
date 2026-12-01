@@ -177,6 +177,7 @@ export function usePracticeEmotes(
     engine: getAudioEngine(),
     globalMute: globalMuteEmotes,
     you: view?.viewer ?? config?.humanSeat ?? "p1",
+    match: config,
   });
   emotesRef.current = emotes;
 

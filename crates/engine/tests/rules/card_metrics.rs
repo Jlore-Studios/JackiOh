@@ -274,7 +274,7 @@ mod r5558000_complexity_levels {
         register_code_lines(ids.iter().map(|(id, lines)| (id.as_str(), *lines)).collect());
     }
 
-    fn ids(lines: &[usize]) -> Vec<String> {
+    fn ids_at(lines: &[usize]) -> Vec<String> {
         lines.iter().map(|lines| id(*lines)).collect()
     }
 
@@ -315,15 +315,15 @@ mod r5558000_complexity_levels {
     #[test]
     fn r5558000_the_filter_draws_exactly_its_levels() {
         levels_setup();
-        assert_eq!(pool(json!({ "complexity": "Standard" })), ids(&[21, 40]));
+        assert_eq!(pool(json!({ "complexity": "Standard" })), ids_at(&[21, 40]));
         assert_eq!(
             pool(json!({ "complexity": ["Simple", "Busted"] })),
-            ids(&[20, 101])
+            ids_at(&[20, 101])
         );
-        assert_eq!(pool(json!({ "complexity": ["Involved"] })), ids(&[41, 60]));
+        assert_eq!(pool(json!({ "complexity": ["Involved"] })), ids_at(&[41, 60]));
         assert_eq!(
             pool(json!({ "complexity": ["Simple", "Standard", "Involved", "Complicated", "Busted"] })),
-            ids(&BOUNDS),
+            ids_at(&BOUNDS),
             "a card with no level is in no level's pool"
         );
         assert_eq!(pool(json!({})).len(), BOUNDS.len() + 1);

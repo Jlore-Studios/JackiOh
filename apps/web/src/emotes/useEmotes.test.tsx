@@ -38,6 +38,7 @@ type Options = {
   engine?: SoundSink | null;
   globalMute?: boolean;
   you?: "p1" | "p2";
+  match?: unknown;
 };
 
 function hook(initial: Options = {}) {
@@ -341,5 +342,77 @@ describe("R643 one emote per player, expiring on its own span", () => {
     });
 
     expect(result.current.visible("p2")).toMatchObject({ emote: "thanks", text: "Thanks. Simple as that." });
+  });
+});
+
+describe("R643 one session per match", () => {
+  // Stable identities: an inline `match: {}` in `rerender` would be a new match every render.
+  const GAME_A = {};
+  const GAME_B = {};
+  const GAME_C = {};
+
+  it("R643 a new match starts unmuted and bubble-free on every seat", () => {
+    const { result, rerender } = hook({ match: GAME_A });
+
+    act(() => {
+      expect(result.current.receive("p1", "laugh")).toBe(true);
+      result.current.mute("p2");
+    });
+    expect(result.current.visible("p1")).not.toBeNull();
+    expect(result.current.muted("p2")).toBe(true);
+
+    // The same identity keeps the session: the mute and the standing bubble survive.
+    rerender({ match: GAME_A });
+    expect(result.current.muted("p2")).toBe(true);
+    expect(result.current.visible("p1")).not.toBeNull();
+
+    // A new match drops the mute and the standing bubble, on every seat.
+    rerender({ match: GAME_B });
+    expect(result.current.muted("p1")).toBe(false);
+    expect(result.current.muted("p2")).toBe(false);
+    expect(result.current.visible("p1")).toBeNull();
+    expect(result.current.visible("p2")).toBeNull();
+
+    // And muting works again in the new game.
+    act(() => {
+      result.current.mute("p2");
+      expect(result.current.receive("p2", "greetings")).toBe(false);
+    });
+    expect(result.current.muted("p2")).toBe(true);
+  });
+
+  it("R643 a new match re-applies the device mute, and dropping the setting frees the next game", () => {
+    const { result, rerender } = hook({ globalMute: true, you: "p1", match: GAME_A });
+    expect(result.current.muted("p2")).toBe(true);
+    expect(result.current.muted("p1")).toBe(false);
+    act(() => {
+      expect(result.current.receive("p2", "greetings")).toBe(false);
+    });
+
+    rerender({ globalMute: true, you: "p1", match: GAME_B });
+    expect(result.current.muted("p2")).toBe(true);
+    act(() => {
+      expect(result.current.receive("p2", "greetings")).toBe(false);
+    });
+
+    rerender({ globalMute: false, you: "p1", match: GAME_C });
+    expect(result.current.muted("p2")).toBe(false);
+    act(() => {
+      expect(result.current.receive("p2", "greetings")).toBe(true);
+    });
+    expect(result.current.visible("p2")).not.toBeNull();
+  });
+
+  it("R643 a new match resets the shared limiter", () => {
+    const { result, rerender } = hook({ match: GAME_A });
+
+    act(() => {
+      expect(result.current.send("p1", "greetings")).toBe(true);
+    });
+    expect(result.current.gate("p1").ok).toBe(false);
+
+    rerender({ match: GAME_B });
+
+    expect(result.current.gate("p1").ok).toBe(true);
   });
 });
