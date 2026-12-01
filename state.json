@@ -24169,11 +24169,13 @@
     "what": "suggestions (ai) on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-01T19:43:19Z",
+    "at": "2026-12-01T19:52:40Z",
     "notes": [
-      "delivered revise #5601 on claude-6 (run 46726851796): built",
-      "delivered revise #5600 on claude-8 (run 46712883554): approved",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
+      "#5598: green and waiting for a person to merge it, so `claude-4` gives up its claim on it",
+      "#5597: green and waiting for a person to merge it, so `claude-1` gives up its claim on it",
+      "started suggest on claude-7 (run 46731684101)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24879,7 +24881,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T19:43:19Z",
+  "loop_tick": "2026-12-01T19:52:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
