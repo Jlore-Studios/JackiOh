@@ -26,9 +26,13 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
 
 /**
  * R5188001: the cards each card part has given its sounds, one range of catalog ids per line, both
- * ends included. A part adds its own range as it lands; none has yet.
+ * ends included. A part adds its own range as it lands; Meditative+ and Training Grounds first.
  */
-const CENSUS_RANGES: readonly (readonly [string, string])[] = [];
+const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5195 (part 8 of #5187): Meditative+ and Training Grounds, tokens included.
+  ["meditativeplus-001", "meditativeplus-026"],
+  ["traininggrounds-001", "traininggrounds-060"],
+];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -114,7 +118,7 @@ describe("the sound tables' room (R5188001)", () => {
     expect(idsIn(["core-001", "core-003"], CATALOG_IDS)[0]).toBe("core-001");
   });
 
-  it("R5188001 soundUnits counts each line of a pool and a list of effects as one effect", () => {
+  it("R5188001 R5195000 soundUnits counts each line of a pool and each effect of a list", () => {
     expect(
       soundUnits({
         play: { voice: "v", lines: ["a", "b", "c"], effect: ["x", "y"] },
@@ -122,7 +126,23 @@ describe("the sound tables' room (R5188001)", () => {
         hurt: { voice: "v", text: "Ow." },
         hit: { effect: "z" },
       }),
-    ).toEqual(["fx:hit", "fx:play", "hurt", "play", "play2", "play3", "trigger1"]);
+    ).toEqual(["fx:hit", "fx:play", "fx:play2", "hurt", "play", "play2", "play3", "trigger1"]);
+  });
+
+  it("R5195000 the census counts each effect of a sequence, the first as the single effect it replaces", () => {
+    const sequence = { cast: { voice: "v", text: "Go.", effect: ["w", "r", "t"] } };
+    expect(soundUnits(sequence)).toEqual(["cast", "fx:cast", "fx:cast2", "fx:cast3"]);
+    const epic = (): Rarity => "Epic";
+    const common = (): Rarity => "Common";
+    // An Epic Spell whose only hook is its cast reaches its floor of four with a line and a three-effect sequence.
+    const pooled = { s: soundUnits({ cast: { voice: "v", lines: ["Old.", "New."], effect: ["w", "r", "t"] } }) };
+    expect(census(["s"], pooled, { s: ["cast"] }, epic)).toEqual([]);
+    // A cast that had one effect: the sequence replacing it adds its second and third, as a Common's two.
+    expect(census(["s"], { s: soundUnits(sequence) }, { s: ["cast", "fx:cast"] }, common)).toEqual([]);
+    const pair = soundUnits({ cast: { voice: "v", text: "Go.", effect: ["w", "r"] } });
+    expect(census(["s"], { s: pair }, { s: ["cast", "fx:cast"] }, common)).toEqual([
+      `s: 1 sounds added, below the Common floor of ${String(CENSUS_SOUND_FLOOR.Common)}`,
+    ]);
   });
 
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {
