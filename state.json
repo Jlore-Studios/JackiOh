@@ -24113,6 +24113,8 @@
     "5637": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "c85354b3beab0bac650a12d5d92c237b77a816a1",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T18:01:20Z",
