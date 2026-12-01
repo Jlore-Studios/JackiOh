@@ -23603,13 +23603,17 @@
     "what": "plan #5627 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T15:19:38Z",
+    "at": "2026-12-01T15:30:26Z",
     "notes": [
-      "#5615: its turn came (it waited 120 minutes for #5612, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway)",
-      "#5600: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
-      "started revise #5615 on claude-6 (run 46678441930)",
+      "delivered suggest on claude-7 (run 46676267092): suggested",
+      "delivered suggest on claude-7 (run 46676061465): suggested",
+      "delivered revise #5599 on claude-4 (run 46652309172): approved",
+      "started plan #5626 on muse (run 46680931126)",
+      "started plan #5627 on muse (run 46681136319)",
       "nothing more to start: nothing is queued",
-      "pruned 3 plan file(s) older than 7 days"
+      "pruned 3 plan file(s) older than 7 days",
+      "#5627: typed it Task",
+      "#5626: typed it Feature"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24315,7 +24319,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T15:19:38Z",
+  "loop_tick": "2026-12-01T15:30:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
