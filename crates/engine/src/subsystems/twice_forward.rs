@@ -1,14 +1,13 @@
-//! C+ #74 Twice Forward One Step Backwards (SPEC §8.7 row 74, R425): an Animated Field Trap that counts
-//! the opponent's plays from the moment it is set and, on every `plays`-th one, once that card has
-//! resolved, fuses a copy of it into itself (R831011, in place of R589's card itself) and gains Brittle.
+//! C+ #74 Twice Forward One Step Backwards (SPEC §8.7 row 74, R425): an Animated Field Trap; on every
+//! `plays`-th opponent's play since set, once it resolves, fuses a copy into itself (R831011, not R589's
+//! card) and gains Brittle.
 //!
-//! The count is the card's own (`memory.plays`, §10.1), surviving the Fuse that keeps this instance
-//! (R77; not a `remember` note, so `work::reroot_remembered` never re-roots it). The trap's predicate
-//! keeps it, with `&mut`: §10.3 offers a trap each event once (`traps::fire_trap`, R99), and only the
-//! predicate runs without firing the card face-up (R33). It counts plays (`cardPlayed`, §10.5 step 4),
-//! not resolutions, as a cast resolves before the play that cast it (R70).
-//! maxi-tail: a trap predicate that writes its card's own counter; a watch-without-firing trigger kind in
-//! traps.rs is the upgrade path if a second card ever needs one.
+//! The count (`memory.plays`, §10.1) survives the Fuse (R77; no `remember` note, so `work::reroot_remembered`
+//! skips it). The predicate keeps it via `&mut`: §10.3 offers a trap each event once (`traps::fire_trap`,
+//! R99) and only the predicate runs face-down (R33). Plays (`cardPlayed`, §10.5 step 4), as a cast resolves
+//! first (R70).
+//!
+//! maxi-tail: a predicate writing its own counter; upgrade: a watch-without-firing trigger kind in traps.rs.
 
 use std::sync::Arc;
 
@@ -25,23 +24,22 @@ use crate::script::{Effect, EffectContext, TriggerDef};
 use crate::state::{CardInstance, GameState, find_instance_mut};
 use crate::wire::{GameEvent, GameEventType, ZoneName};
 
-/// §10.1: where the card keeps the opponent's plays since it was set (R425).
+/// §10.1: plays counted (R425).
 pub const TWICE_FORWARD_PLAYS_KEY: &str = "plays";
-/// §10.1: the plays an even count named, still to resolve (a play's cast resolves before it, R70).
+/// §10.1: named plays yet to resolve (R70).
 const FUSE_ON_KEY: &str = "fuseOn";
 
-/// The declared numbers the text reads (`params`, R386): every N plays, and the Brittle each fuse gains.
+/// `params` (R386): every N plays, Brittle per fuse.
 const EVERY: &str = "plays";
 const GAIN: &str = "brittleGain";
 
-/// The fields of a `cardResolved` this module reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Resolved {
     instance_id: String,
     def_id: String,
 }
 
-/// R425: the opponent's plays counted on this card so far — 0 before its first.
+/// R425: plays counted so far.
 pub fn twice_forward_plays(card: &CardInstance) -> i32 {
     match card.memory.get(TWICE_FORWARD_PLAYS_KEY).and_then(Value::as_f64) {
         Some(value) if value.is_finite() && value > 0.0 => value.trunc() as i32,
@@ -49,7 +47,7 @@ pub fn twice_forward_plays(card: &CardInstance) -> i32 {
     }
 }
 
-/// The plays an even count named that have not resolved yet, read back defensively (JSON).
+/// Named plays unresolved.
 fn owed(card: &CardInstance) -> Vec<String> {
     match card.memory.get(FUSE_ON_KEY) {
         Some(Value::Array(items)) => items
@@ -60,7 +58,7 @@ fn owed(card: &CardInstance) -> Vec<String> {
     }
 }
 
-/// §10.5 step 7: an opponent's play or cast (R70) has resolved; a countered card never is (R448).
+/// §10.5 step 7: an opponent's play or cast resolved (R70); never a countered one (R448).
 fn opponents_play(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Resolved> {
     match event {
         GameEvent::CardResolved {
@@ -76,10 +74,8 @@ fn opponents_play(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Resolved
     }
 }
 
-/// R687: turn the card face-up and start the printed Brittle its face-down arrival never started, so no
-/// Brittle ever sits on an unrevealed card. A card an earlier trigger of the same firing has taken off the
-/// field (a fused ingredient's attack that killed it, an exile) has no face to turn up: R78 reset it as
-/// it left, so nothing is written to it there.
+/// R687: face-up, starting the printed Brittle its face-down arrival skipped; a card already gone was reset
+/// (R78).
 fn reveal_self(state: &mut GameState, self_id: &str) {
     let Some(live) = find_instance_mut(state, self_id) else {
         return;
@@ -89,7 +85,7 @@ fn reveal_self(state: &mut GameState, self_id: &str) {
     }
     live.face_up = Some(true);
     let mut card = live.clone();
-    // Started on a copy of the face-up card, the count is written back by id.
+    // The count goes back by id.
     start_brittle_on_field(state, &mut card, false);
     if let Some(live) = find_instance_mut(state, self_id) {
         live.brittle = card.brittle;
@@ -102,8 +98,7 @@ fn remember(state: &mut GameState, self_id: &str, key: &str, value: Value) {
     }
 }
 
-/// The trigger's `when`: count the opponent's play, or admit the resolution of a play an even count
-/// named (R425, R99), which always fires as a copy is fused (R831011).
+/// `when`: count a play, or admit a named one's resolution (R425, R99), always fusing (R831011).
 fn watch(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(self_) = ctx.live_self().cloned() else {
         return false;
@@ -115,7 +110,7 @@ fn watch(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     {
         let plays = twice_forward_plays(&self_) + 1;
         remember(ctx.sink.state, &self_.id, TWICE_FORWARD_PLAYS_KEY, json!(plays));
-        // A zero step fuses nothing (and `%` by zero would panic).
+        // A zero step fuses nothing (`%` by zero would panic).
         let every = param(ctx, EVERY);
         if every != 0 && plays % every == 0 {
             let mut fuse_on = owed(&self_);
@@ -136,7 +131,7 @@ fn watch(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     true
 }
 
-/// The trigger's `run`: reveal the card, then fuse a copy, gain Brittle and animate.
+/// `run`: reveal, fuse, Brittle, animate.
 fn fire(radiant_copy: bool, ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> {
     let Some(self_) = ctx.live_self().cloned() else {
         return Vec::new();
@@ -144,13 +139,12 @@ fn fire(radiant_copy: bool, ctx: &mut EffectContext<'_>, event: &GameEvent) -> V
     let Some(play) = opponents_play(ctx, event) else {
         return Vec::new();
     };
-    // R687: firing turned it face-up; its printed Brittle starts now, before the gain lands on it.
+    // R687: printed Brittle starts before the gain lands.
     reveal_self(ctx.sink.state, &self_.id);
     let gain = gain_brittle(json_as(json!({ "instanceId": self_.id, "n": param(ctx, GAIN) })));
-    // §6 Animated, R831011: the last step of its firing; a card already a Unit stays where it is.
+    // §6 Animated, R831011: last; a Unit stays put.
     let animated = animate(AnimateArgs::default());
-    // R831011, R4353001: a copy of the played card's definition, an Immutable card's too, since Immutable
-    // bars no Field Trap's aim any more; the card itself stays where it is.
+    // R831011, R4353001: Immutable no longer bars the aim.
     let fused = fuse_cards(json_as(json!({
         "defIds": [play.def_id],
         "targetInstanceId": self_.id,
@@ -159,15 +153,14 @@ fn fire(radiant_copy: bool, ctx: &mut EffectContext<'_>, event: &GameEvent) -> V
     vec![fused, gain, animated]
 }
 
-/// `twice_forward_trigger`'s argument, data a card may write as a JSON literal.
+/// The trigger's JSON argument.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct TwiceForwardArgs {
     pub radiant_copy: bool,
 }
 
-/// R425: the trigger both faces carry. `radiant_copy` is the Radiant face's "a Radiant copy of the
-/// last", where the base face fuses a plain copy (R831011).
+/// R425: both faces' trigger; `radiant_copy` fuses Radiant (R831011).
 pub fn twice_forward_trigger(args: TwiceForwardArgs) -> TriggerDef {
     let radiant_copy = args.radiant_copy;
     TriggerDef {

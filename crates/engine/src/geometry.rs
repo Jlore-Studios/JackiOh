@@ -1,8 +1,6 @@
-//! Board geometry: the Black Hole and the slashed board (Stinkyscape+, issue #3554,
-//! R3554000–R3554004). The Black Hole occupies the middle lane on both sides: anything standing
-//! there is exiled, and at the start of each player's turn (or, for a hole opened `at_end`, at the
-//! end of it, R4440050) their permanents step one lane toward it. The slashed board voids one lane and
-//! halves the rest, and a rule reaching across the slash stops there.
+//! Board geometry (Stinkyscape+, R3554000–R3554004): the Black Hole exiles what stands in the middle lane and
+//! pulls permanents toward it each turn start (end for `at_end`, R4440050); the slash voids one lane, halves
+//! the rest, and stops rules reaching across.
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +10,7 @@ use crate::state::{CardInstance, GameState, active_first};
 use crate::wire::{PLAYER_IDS, PlayerId, Row, Zone, ZoneRef};
 use crate::zones::ZoneSlot;
 
-/// R3554003 (S+ #78 Slashed Dream Cries in Red): which half of a slashed board a card is on.
+/// R3554003 (S+ #78 Slashed Dream Cries in Red): a board half.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -26,7 +24,7 @@ pub enum Half {
 }
 
 impl Half {
-    /// The half as a prompt option and as stored JSON alike.
+    /// As a prompt option and stored JSON.
     pub fn option(self) -> &'static str {
         match self {
             Half::Left => "left",
@@ -34,7 +32,7 @@ impl Half {
         }
     }
 
-    /// The half an option or stored value names, if any.
+    /// From an option, if any.
     pub fn from_option(option: &str) -> Option<Half> {
         match option {
             "left" => Some(Half::Left),
@@ -44,8 +42,7 @@ impl Half {
     }
 }
 
-/// R3554000 (S+ #77 Black Hole): the open hole — its lane, what it has swallowed, and whose
-/// permanents it pulls (`None`: each player at the start of their own turn; `Some(p)`: only `p`).
+/// R3554000 (S+ #77 Black Hole): the open hole; `pulls`: `None` each player, `Some(p)` only `p`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -61,19 +58,18 @@ pub struct BlackHole {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub pulls: Option<PlayerId>,
-    /// R3561000: the permanents it closes after, as its card resolved with them; `None`:
-    /// `BLACK_HOLE_CAPACITY`.
+    /// R3561000: capacity fixed as its card resolved; `None`: `BLACK_HOLE_CAPACITY`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub capacity: Option<i32>,
-    /// R4440050: it pulls at the end of each pulled player's turn, not the start. Only ever `Some(true)`.
+    /// R4440050: pulls at turn end. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub at_end: Option<bool>,
 }
 
 impl BlackHole {
-    /// What a fresh hole holds: nothing swallowed yet.
+    /// A fresh hole.
     pub fn new(lane: i32, pulls: Option<PlayerId>) -> BlackHole {
         BlackHole {
             lane,
@@ -84,23 +80,23 @@ impl BlackHole {
         }
     }
 
-    /// R4440050: whether it pulls at the end of a turn rather than the start.
+    /// R4440050: pulls at turn end.
     pub fn pulls_at_end(&self) -> bool {
         self.at_end == Some(true)
     }
 
-    /// How many permanents the hole has swallowed.
+    /// Permanents swallowed.
     pub fn swallowed_count(&self) -> i32 {
         self.swallowed.unwrap_or(0)
     }
 
-    /// R3561000: the permanents it closes after swallowing.
+    /// R3561000: its capacity.
     pub fn closes_at(&self) -> i32 {
         self.capacity.unwrap_or(BLACK_HOLE_CAPACITY)
     }
 }
 
-/// R3554007 (S+ #7 Churnwalker): which damage chain a stamp puts its Units in.
+/// R3554007 (S+ #7 Churnwalker): a stamp's damage chain.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -113,18 +109,18 @@ pub enum ChainKind {
     Split,
 }
 
-/// R3554000: whether `slot` is the open hole's lane. Reads an `Option` only (perf budget).
+/// R3554000: reads an `Option` only (perf budget).
 pub fn in_hole(state: &GameState, slot: ZoneSlot) -> bool {
     state.black_hole.is_some_and(|hole| slot.lane == hole.lane)
 }
 
-/// R3554002: whether `slot` is the void lane the slash left. Reads an `Option` only.
+/// R3554002: the slash's void lane. Reads an `Option` only.
 pub fn is_void(state: &GameState, slot: ZoneSlot) -> bool {
     state.slashed_lane.is_some_and(|lane| slot.lane == lane)
 }
 
-/// R5482004: whether a Radiant S+ #78 marked `player` (`GameState.both_halves`), so each Spell of theirs that
-/// a slashed board would cast on one half is cast on both. Reads an `Option` only.
+/// R5482004: a Radiant S+ #78 marked `player` (`GameState.both_halves`): their Spells cast on both halves.
+/// Reads an `Option` only.
 pub fn casts_on_both_halves(state: &GameState, player: PlayerId) -> bool {
     state
         .both_halves
@@ -132,8 +128,7 @@ pub fn casts_on_both_halves(state: &GameState, player: PlayerId) -> bool {
         .is_some_and(|marked| marked.contains(&player))
 }
 
-/// R3554003: which half of a slashed board `lane` is on: `None` on an unslashed board and on the
-/// slash lane itself, `Left` below the slash and `Right` above it.
+/// R3554003: `lane`'s half: `None` unslashed or on the slash lane, `Left` below, `Right` above.
 pub fn half_of_lane(state: &GameState, lane: i32) -> Option<Half> {
     let slash = state.slashed_lane?;
     if lane == slash {
@@ -145,8 +140,8 @@ pub fn half_of_lane(state: &GameState, lane: i32) -> Option<Half> {
     }
 }
 
-/// R3554003: which half `card` casts or reaches from: on the field, the half of its first lane (a
-/// GIGA's anchor lane); in the resolving zone, the half its cast chose; otherwise none.
+/// R3554003: `card`'s half: its first lane's on the field (a GIGA's anchor), its cast's choice while
+/// resolving.
 pub fn half_of_card(state: &GameState, card: &CardInstance) -> Option<Half> {
     match card.zone {
         Zone::Field { .. } => crate::giga::lanes_of(card)
@@ -158,7 +153,7 @@ pub fn half_of_card(state: &GameState, card: &CardInstance) -> Option<Half> {
     }
 }
 
-/// R3554003: whether `lane` is on `half`: any lane is on no half (`None`).
+/// R3554003: whether `lane` is on `half`; every lane is on `None`.
 pub fn lane_in_half(state: &GameState, lane: i32, half: Option<Half>) -> bool {
     match half {
         None => true,
@@ -166,9 +161,8 @@ pub fn lane_in_half(state: &GameState, lane: i32, half: Option<Half>) -> bool {
     }
 }
 
-/// R3554003: whether an effect of `source` reaches `target` across the slash: with no slash, for a
-/// target off the field, or from a source with no half, anything does; otherwise both halves must
-/// match. Reads `Option`s only.
+/// R3554003: across the slash only matching halves reach; anything does with no slash, an off-field target or
+/// a halfless source. Reads `Option`s only.
 pub fn reaches(state: &GameState, source: Option<&CardInstance>, target: &CardInstance) -> bool {
     if state.slashed_lane.is_none() {
         return true;
@@ -185,8 +179,7 @@ pub fn reaches(state: &GameState, source: Option<&CardInstance>, target: &CardIn
     half_of_card(state, target) == Some(from)
 }
 
-/// R3554007: the Units of both sides in the damage chain `id` of `kind`: each side's acting Units
-/// carrying that stamp. A Dormant card is in no chain until it awakens.
+/// R3554007: both sides' acting Units in chain `id` of `kind`; Dormant ones join on awakening.
 pub fn chain_members(state: &GameState, id: u32, kind: ChainKind) -> Vec<CardInstance> {
     PLAYER_IDS
         .iter()
@@ -200,8 +193,7 @@ pub fn chain_members(state: &GameState, id: u32, kind: ChainKind) -> Vec<CardIns
         .collect()
 }
 
-/// R3554000: exile a whole field zone's pile through the exile pile, as `move_::exile_board` does.
-/// True when something went.
+/// R3554000: as `move_::exile_board` does; true when something went.
 pub fn exile_zone(sink: &mut EngineSink<'_>, slot: ZoneSlot) -> bool {
     let contents = crate::zones::zone_contents(sink.state, slot);
     if contents.is_empty() {
@@ -217,9 +209,8 @@ pub fn exile_zone(sink: &mut EngineSink<'_>, slot: ZoneSlot) -> bool {
     true
 }
 
-/// R4524000: whether the hole passes the pile `top` heads by: a Dormant card in it, on top or beneath a
-/// Stack card (R1839003), keeps the whole pile where it is, since nothing reaches a Dormant card
-/// (R1839000) and a pile steps or goes whole.
+/// R4524000: a pile holding a Dormant card, on top or under a Stack card (R1839003), stays: nothing reaches
+/// it (R1839000) and a pile moves whole.
 fn passes_by(state: &GameState, top: &CardInstance) -> bool {
     crate::slumber::is_slumbering(top)
         || crate::zones::slot_of(state, top).is_some_and(|at| {
@@ -229,8 +220,7 @@ fn passes_by(state: &GameState, top: &CardInstance) -> bool {
         })
 }
 
-/// Count one swallowed permanent toward the hole's capacity, closing it at its `closes_at`.
-/// False once the hole is closed.
+/// Closes the hole at `closes_at`; false once closed.
 fn count_swallowed(state: &mut GameState) -> bool {
     let Some(mut hole) = state.black_hole else {
         return false;
@@ -245,9 +235,8 @@ fn count_swallowed(state: &mut GameState) -> bool {
     state.black_hole.is_some()
 }
 
-/// R3554000: exile everything standing in the open hole's lane — each side's Units row, then its
-/// backrow — a pile counting once, a pile holding a Dormant card passed by (R4524000), a GIGA met
-/// once, in `active_first` order. Closes the hole at its `closes_at`. True when it swallowed anything.
+/// R3554000: exile all in the hole's lane, Units row then backrow per side, `active_first`: a pile or GIGA
+/// once, a Dormant pile passed by (R4524000). True if it swallowed anything.
 pub fn swallow_standing(sink: &mut EngineSink<'_>) -> bool {
     if sink.state.black_hole.is_none() {
         return false;
@@ -265,7 +254,7 @@ pub fn swallow_standing(sink: &mut EngineSink<'_>) -> bool {
             let Some(top) = crate::giga::occupant_at(sink.state, slot).cloned() else {
                 continue;
             };
-            // The hole passes a pile holding a Dormant card by (R4524000), and meets a GIGA once.
+            // R4524000: Dormant piles stay; GIGAs once.
             if passes_by(sink.state, &top) || met.contains(&top.id) {
                 continue;
             }
@@ -284,7 +273,7 @@ pub fn swallow_standing(sink: &mut EngineSink<'_>) -> bool {
     swallowed_any
 }
 
-/// The lanes a pull walks, nearest the hole first: `hole - 1` down to 1, then `hole + 1` up to 5.
+/// Nearest the hole first: `hole - 1` down to 1, then `hole + 1` up to 5.
 fn pull_order(hole: i32) -> Vec<i32> {
     let mut lanes: Vec<i32> = (1..hole).rev().collect();
     lanes.extend((hole + 1)..=UNIT_ZONES);
@@ -311,27 +300,23 @@ fn place_contents(state: &mut GameState, cards: &[CardInstance], carried: Option
     }
 }
 
-/// R3554001: at the start of `player`'s turn the hole draws their permanents one lane toward it,
-/// unless it pulls at the end of turns (`pull_at_turn_end`).
+/// R3554001: at `player`'s turn start, unless the hole pulls at turn end (`pull_at_turn_end`).
 pub fn pull_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     if sink.state.black_hole.is_some_and(|hole| !hole.pulls_at_end()) {
         pull(sink, player);
     }
 }
 
-/// R4440050: at the end of `player`'s turn a hole opened `at_end` draws their permanents one lane
-/// toward it, as `pull_at_turn_start` does at the start for any other.
+/// R4440050: at `player`'s turn end, for an `at_end` hole.
 pub fn pull_at_turn_end(sink: &mut EngineSink<'_>, player: PlayerId) {
     if sink.state.black_hole.is_some_and(|hole| hole.pulls_at_end()) {
         pull(sink, player);
     }
 }
 
-/// R3554001: the hole draws `player`'s permanents one lane toward it, when it pulls theirs.
-/// Each row walks the lanes nearest the hole first; a card whose shifted lanes reach the hole is
-/// exiled and counted as in `swallow_standing`, one whose newly entered slots all take a move (or
-/// are covered by the card itself) steps whole, and any other stays. Nothing here runs the state
-/// check. Piles holding a Dormant card (R4524000) and covered zones are passed by.
+/// R3554001: pull `player`'s permanents one lane toward the hole, nearest first: one reaching it is exiled
+/// and counted as in `swallow_standing`; one whose new slots all take the move steps whole; others stay. No
+/// state check. Dormant piles (R4524000) and covered zones stay.
 fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
     if sink.state.result.is_some() {
         return;
@@ -354,7 +339,7 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
                 row,
                 lane: from,
             };
-            // A covered zone holds nothing of its own to pull.
+            // A covered zone holds nothing of its own.
             if crate::giga::covering(sink.state, slot).is_some()
                 && crate::zones::card_at(sink.state, slot).is_none()
             {
@@ -385,7 +370,7 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
                 }
                 continue;
             }
-            // The step's destination must take the move, save the slots the card covers itself.
+            // The destination must take it, bar slots the card covers.
             let to_slot = ZoneSlot {
                 player,
                 row: from_slot.row,
@@ -404,7 +389,6 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
             if !entry_ok {
                 continue;
             }
-            // Move the pile whole, as a rotation does.
             let contents = crate::zones::zone_contents(sink.state, from_slot);
             let carried = crate::zones::carried_at(sink.state, from_slot).map(|unit| unit.id.clone());
             if contents.is_empty() {
@@ -424,10 +408,8 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R3554005: the lattice cells on the line from `from` to `to`: with `g = gcd(|dx|, |dy|)` the
-/// cells `from + k·(dx/g, dy/g)` for `k` in `1..=g` — exactly the points papaya's curve would meet,
-/// and a vertical line works too. Rows read as one axis: p1's backrow 0, p1's Units 1, p2's Units 2,
-/// p2's backrow 3.
+/// R3554005: lattice cells from `from` to `to`: `from + k·(dx/g, dy/g)`, `k` in `1..=g`, `g = gcd(|dx|,
+/// |dy|)`: the points papaya's curve meets. Rows: p1 backrow 0, p1 Units 1, p2 Units 2, p2 backrow 3.
 pub fn line_cells(from: &ZoneRef, to: &ZoneRef) -> Vec<ZoneRef> {
     fn height(cell: &ZoneRef) -> i32 {
         match (cell.player, cell.row) {

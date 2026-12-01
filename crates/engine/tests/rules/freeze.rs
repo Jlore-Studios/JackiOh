@@ -1,7 +1,6 @@
-// R1174000 (#1174): a Frozen Unit (SPEC §6.1; the Freeze verb, §6.3) loses its next attack or switch and
-// thaws at the end of the turn it could have made one. `combat::has_exertion_in` is false for it, so
-// `legal_actions` and the reducer agree (BUILD M2-T1); the thaw is stamped as the freeze lands
-// (`freeze::thaw_turn`) and done at its controller's cleanup (`freeze::thaw_at_cleanup`).
+// R1174000 (#1174): a Frozen Unit (SPEC §6.1, §6.3) loses its next attack or switch, thawing at the end of
+// the turn it could have made one. `combat::has_exertion_in` is false for it, so `legal_actions` and the
+// reducer agree (BUILD M2-T1); `freeze::thaw_turn` stamps the thaw, `freeze::thaw_at_cleanup` does it.
 
 mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -15,7 +14,7 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
 
     const FROZEN: &str = "that Unit is Frozen";
 
-    /// `active`'s turn 9, its main phase, with plain cards to draw so no turn ends by itself (§2.5).
+    /// `active`'s turn 9 main phase; plain draws keep turns open (§2.5).
     fn board(active: &str, p1_hand: Value, p1_field: Value, p2_hand: Value, p2_field: Value) -> Scenario {
         register_freeze_fixtures();
         scenario(json!({
@@ -50,7 +49,7 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
         )
     }
 
-    /// The `marked` events of the last step that freeze (`true`) or thaw (`false`) `id`.
+    /// The last step's `marked` events freezing (`true`) or thawing (`false`) `id`.
     fn frost_marks(events: &[GameEvent], id: &str) -> Vec<bool> {
         events
             .iter()
@@ -69,7 +68,7 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
             .collect()
     }
 
-    /// The reducer refuses `body` with the Frozen reason and hands the state back unchanged.
+    /// The reducer refuses `body` as Frozen, state unchanged.
     fn refused_frozen(s: &Scenario, body: ActionBody, nonce: &str) {
         let before = hash_state(s.state());
         let player = s.state().active;
@@ -128,7 +127,7 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
             "fz-switch",
         );
 
-        // Both seats see it; its controller is told why it cannot attack, though it cannot act.
+        // Both seats see it; its controller sees why it cannot attack.
         let mine = s.view(P1).you.units[0].clone().expect("p1's unit");
         assert_eq!(
             (mine.frozen, mine.can_act, mine.attack_reason.as_deref()),
@@ -336,8 +335,8 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
         s.attack(unit.as_str(), "hero");
         s.play(chill.id.as_str(), pick::targets(pick::id(&unit)));
         assert_eq!(thaw_of(&s, &unit), Some(10));
-        // A fresh exertion leaves it an action, which a freeze landing now would thaw after this turn;
-        // the later thaw it has stands.
+        // A fresh exertion leaves an action that a freeze now would thaw after this turn; its later thaw
+        // stands.
         s.play(rally.id.as_str(), pick::targets(pick::id(&unit)));
         assert!(
             !offers_attack(&s, &unit),

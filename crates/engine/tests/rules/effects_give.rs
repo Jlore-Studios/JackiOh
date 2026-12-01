@@ -1,6 +1,6 @@
-//! Cards between the players' piles (docs/classic-sets.md B5 E16, E2's hand and deck half; Classic #9,
-//! #58, Classic+ #12.3): a card taken becomes the taker's, owner and controller. R466 is the hidden half,
-//! and a card taken out of a library turns the rest of that library unknown to its owner (R310).
+//! Cards between the players' piles (B5 E16, E2's hand and deck half; Classic #9, #58, Classic+ #12.3): a
+//! card taken becomes the taker's, owner and controller. R466 is the hidden half; a card taken from a library
+//! leaves the rest unknown to its owner (R310).
 
 use jackioh_engine::effects::{draw_from_opponent, give_from_hand, take_from_library};
 use jackioh_engine::testkit::*;
@@ -16,7 +16,7 @@ use crate::rules::fixtures::prompts::{
     cast_on_draw_marker, common_resources, fluffy_grip, glitch, grunt, income_tax, quickdraw_of,
 };
 
-/// Apply one effect for `controller` outside any card, and record its events as an applied action.
+/// One effect for `controller` outside any card, its events recorded as an applied action.
 fn run(state: &mut GameState, effect: Effect, controller: PlayerId) -> Vec<GameEvent> {
     let mut sink = Bench::new(state);
     {
@@ -111,7 +111,7 @@ mod e16_e2_a_card_out_of_the_other_player_s_deck_classic_plus_12_3 {
             vec![library[0].id.clone(), library[2].id.clone()]
         );
 
-        // `stolen`: the taker reads it; its old owner, who never saw their deck, reads only that a card left.
+        // `stolen`: the taker reads it; its old owner, who never saw their deck, only that a card left.
         assert_eq!(
             stolen_seen_by(&state, PlayerId::P1),
             vec![
@@ -143,7 +143,7 @@ mod e16_e2_a_card_out_of_the_other_player_s_deck_classic_plus_12_3 {
             Some(1)
         );
 
-        // Played later, it is public, and the old event reads for both (R97: judged by where it is now).
+        // Played later it is public: the old event reads for both (R97: judged by where it is now).
         let mut played = live(&state, &taken.id).clone();
         played.zone = Zone::Graveyard { player: PlayerId::P1 };
         state.players[PlayerId::P1].hand = vec![];
@@ -305,7 +305,7 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
             assert_eq!(live(&state, &card.id).owner, PlayerId::P1);
             assert_eq!(live(&state, &card.id).controller, PlayerId::P1);
         }
-        // A card out of a hand reads to the hand's holder, who held it, and to its new holder (R466).
+        // A card out of a hand reads to its old and new holder (R466).
         for viewer in [PlayerId::P1, PlayerId::P2] {
             assert_eq!(
                 event_instance_ids(&stolen_seen_by(&state, viewer)),
@@ -342,7 +342,7 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
     fn r1140_give_from_hand_by_ids_in_hand_order() {
         let mut state = board("give-ids");
         let theirs = in_hand(&mut state, &plain.id, PlayerId::P2, 3);
-        // Named out of hand order, and one id that is in no hand at all.
+        // Out of hand order, one id in no hand.
         run(
             &mut state,
             give_from_hand(json_as(json!({
@@ -376,7 +376,7 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
             assert!(ids(&mine).contains(&card.id));
             assert_eq!(card.owner, PlayerId::P2);
         }
-        // p1 held them: p1 reads the `stolen` events; p2 holds them now and reads them too.
+        // p1 held them, p2 holds them: both read the `stolen` events.
         assert!(
             event_instance_ids(&stolen_seen_by(&state, PlayerId::P1))
                 .iter()
@@ -507,7 +507,7 @@ mod e16_a_draw_from_the_other_player_s_deck_classic_58 {
         state.active = PlayerId::P2;
         state = act(&state, json!({ "type": "endTurn", "playerId": "p2" }));
         assert_eq!(state.active, PlayerId::P1);
-        // Their bottom card, and p1's own draw of the turn.
+        // Their bottom card, and p1's own turn draw.
         assert!(ids(&state.players[PlayerId::P1].hand).contains(&theirs[2].id));
         assert_eq!(state.players[PlayerId::P1].hand.len(), 2);
         assert_eq!(state.players[PlayerId::P2].library.len(), 2);
@@ -561,8 +561,7 @@ mod r466_a_card_taken_off_the_field {
             event_instance_ids(&stolen_seen_by(&state, PlayerId::P1)),
             vec![json!(face_up.id), json!(own_trap.id), json!(taken_trap.id)]
         );
-        // p2 saw the face-up unit and controlled its own face-down trap: it knows what it lost. The trap p1
-        // controlled face-down it never read, so it learns only that a card left.
+        // p2 knows the unit and its own trap it lost; of p1's face-down trap, only that a card left.
         assert_eq!(
             event_instance_ids(&stolen_seen_by(&state, PlayerId::P2)),
             vec![json!(face_up.id), json!(own_trap.id), json!(HIDDEN_ID)]
@@ -625,12 +624,12 @@ mod e2_e16_the_change_of_owner_itself {
                 vec![json!(resolving.id), json!(dead.id)]
             );
         }
-        // The event carries who could read the card where it was taken, and no view forwards it.
+        // The event carries who could read the card where it was taken; no view forwards it.
         for viewer in [PlayerId::P1, PlayerId::P2] {
             let events = serde_json::to_string(&view_for(&state, viewer).events).expect("events serialize");
             assert!(!events.contains("readableFrom"));
         }
-        // And the other way round: p2 takes the top of p1's deck, and the rest of it turns unknown to p1.
+        // Reversed: p2 takes p1's top card, the rest of p1's deck turning unknown to p1.
         set_library(&mut state, PlayerId::P1, &[plain.id.clone(), grunt().id]);
         let own = state.players[PlayerId::P1].library[0].clone();
         run(
@@ -650,7 +649,7 @@ mod e16_and_e3_a_draw_from_the_other_player_s_deck_is_the_drawer_s_draw_for_thei
     fn e3_a_draw_past_the_drawer_s_limit_takes_no_card_from_the_other_deck_draw_limited_and_nothing_moves() {
         let mut state = board("resources-limited");
         let library = set_library(&mut state, PlayerId::P2, &[grunt().id, plain.id.clone()]);
-        // A permanent of p2's that lets p1 draw 1 card each turn (B5 E3), and p1 has drawn once this turn.
+        // p2's permanent limits p1 to 1 draw a turn (B5 E3); p1 has drawn once.
         let limiter_id = "give-limiter";
         let mut catalog = registered_catalog().clone();
         catalog.insert(

@@ -1,5 +1,4 @@
-//! Test-only definitions and scripts for `subsystems::twice_forward` (C+ #74 Twice Forward One Step
-//! Backwards, R425), as the engine does not depend on `crates/cards`.
+//! Cards for `subsystems::twice_forward` (C+ #74, R425), as the engine does not depend on `crates/cards`.
 
 use std::sync::{Arc, LazyLock};
 
@@ -9,8 +8,8 @@ use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, unit_def};
 
-/// #74's stand-in: a (2) Animated 0/1 Field Trap printing Brittle 2 (Radiant 0/2, Brittle 4), every 2
-/// plays, +1 Brittle (R831011).
+/// #74's stand-in: a (2) Animated 0/1 Field Trap, Brittle 2 (Radiant 0/2, Brittle 4), +1 Brittle every 2
+/// plays (R831011).
 pub fn forward() -> CardDef {
     spell_def(
         960,
@@ -39,7 +38,7 @@ pub fn forward() -> CardDef {
     )
 }
 
-/// The opponent's plays: a Spell that stays in the graveyard, one that exiles itself, a Trap.
+/// The opponent's plays: a Spell left in the graveyard, a self-exiling one, a Trap.
 pub fn spell() -> CardDef {
     spell_def(961, json!({ "id": "fx-tf-spell", "name": "Fixture Plain Spell" }))
 }
@@ -58,7 +57,7 @@ pub fn trap() -> CardDef {
     )
 }
 
-/// A Unit whose end-of-turn line hits the enemy hero for 1, and one whose Cry hits it for 5.
+/// Units hitting the enemy hero for 1 at end of turn and for 5 with a Cry.
 pub fn turner() -> CardDef {
     unit_def(
         964,
@@ -73,7 +72,7 @@ pub fn crier() -> CardDef {
     )
 }
 
-/// A Spell whose resolution casts the plain Spell (R70): the cast is the later play, yet resolves first.
+/// A Spell casting the plain Spell (R70): the later play, yet resolving first.
 pub fn caster() -> CardDef {
     spell_def(
         966,
@@ -81,8 +80,8 @@ pub fn caster() -> CardDef {
     )
 }
 
-/// A twin of #74's stand-in whose first trigger exiles the card itself once it has counted 2 plays, so its
-/// fuse trigger runs after the card has left the field (R3693000).
+/// #74's stand-in exiling itself in its first trigger after 2 plays, so its fuse trigger runs off the
+/// field (R3693000).
 pub fn twin() -> CardDef {
     let mut def = forward();
     def.id = "fx-tf-twin".to_string();

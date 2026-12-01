@@ -1,6 +1,5 @@
-//! Damage routing (issue #3554, R3554005–R3554009): line damage, chain lightning, damage
-//! chains, Fuse's lane-weighted attack and summoning onto an occupied zone, proved on the fixtures
-//! of `fixtures/board_geometry.rs`, with no card yet.
+//! Damage routing (R3554005–R3554009): line damage, chain lightning, damage chains, Fuse's lane-weighted
+//! attack and summoning onto an occupied zone.
 
 use jackioh_engine::effects;
 use jackioh_engine::subsystems::ai_policy::policy_actions;
@@ -11,8 +10,7 @@ use jackioh_engine::view_for::view_for;
 use super::fixtures::board_geometry::*;
 use super::fixtures::harness::{live, run_effect, run_with_targets, slot};
 
-/// p1's main phase with `p1` and `p2` as given, plain cards to draw, and no turn that ends by
-/// itself, so each test ends every turn it means to.
+/// p1's main phase with `p1` and `p2` as given, cards to draw; each test ends its own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_geometry_fixtures();
     let mut p1 = p1;
@@ -37,19 +35,19 @@ fn backrow_card(def: &str, lane: i32) -> Value {
     json!({ "def": def, "lane": lane, "row": "backrow" })
 }
 
-/// The id of the unit at `player`'s lane.
+/// The unit's id at `player`'s lane.
 fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
     s.unit(player, lane)
         .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
         .id
 }
 
-/// The damage on the card `id` now.
+/// The damage on card `id` now.
 fn damage_on(state: &GameState, id: &str) -> i32 {
     find_instance(state, id).map_or(0, |card| card.damage)
 }
 
-/// The damage the `Damage` events dealt to `id`, in order.
+/// The `Damage` events' amounts to `id`, in order.
 fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
     events
         .iter()
@@ -62,7 +60,7 @@ fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
         .collect()
 }
 
-/// Where a card sits now, as "p2 units 5", for readable assertions.
+/// Where a card sits, as "p2 units 5".
 fn where_is(state: &GameState, id: &str) -> String {
     match find_instance(state, id).map(|found| &found.zone) {
         None => "gone".to_string(),
@@ -71,8 +69,7 @@ fn where_is(state: &GameState, id: &str) -> String {
     }
 }
 
-/// Answer the open tile Discover with the cell (x, y) from the caster's seat: the offer is the
-/// match rng's, so the wanted cell is put in the offer in place of the first cell offered.
+/// Answers the tile Discover with cell (x, y), caster's view: the offer is random, so it replaces the first.
 fn pick_tile(s: &mut Scenario, x: i32, y: i32) {
     let wanted = format!("{x},{y}");
     let state = s.state_mut();
@@ -107,7 +104,7 @@ mod r3554005_line_damage {
             }),
         );
         s.play(LANCER, json!({ "zone": 1 }));
-        // From lane 1 to the enemy backrow at lane 5: through lane 3, missing lane 2.
+        // Lane 1 to the enemy backrow at lane 5: through lane 3, missing lane 2.
         pick_tile(&mut s, 4, 3);
         let (armored, back) = (id_at(&s, P2, 3), s.backrow(P2, 5).expect("the backrow lancer").id);
         assert_eq!(damage_on(s.state(), &armored), 3, "Pierce went through Armor");
@@ -132,7 +129,7 @@ mod r3554005_line_damage {
             json!({ "field": [field_unit(BULWARK, 3), field_unit(PLAIN, 2)] }),
         );
         s.play(LANCER, json!({ "zone": 1 }));
-        // Straight ahead at the enemy Units at lane 3: only that cell is on the line.
+        // Straight at the enemy Units at lane 3: only that cell is on the line.
         pick_tile(&mut s, 2, 2);
         assert_eq!(damage_on(s.state(), &id_at(&s, P2, 3)), 3);
         assert_eq!(damage_on(s.state(), &id_at(&s, P2, 2)), 0);
@@ -144,7 +141,7 @@ mod r3554005_line_damage {
         s.play(LANCER, json!({ "zone": 1 }));
         let pending = s.state().pending.clone().expect("the tile Discover");
         assert_eq!(pending.options.len(), DISCOVER_OPTIONS as usize);
-        // Every option is a legal answer, and the AI policy answers the Discover too.
+        // Every option is legal; the AI policy answers it too.
         assert_eq!(
             legal_actions(s.state(), P1)
                 .into_iter()
@@ -176,7 +173,7 @@ mod r3554005_line_damage {
             }),
         );
         s.play(VELA, json!({ "zone": 1 }));
-        // At the enemy Units at lane 1: the line hits it, the Cleave its GIGA neighbour once.
+        // At enemy Units lane 1: the line hits it, the Cleave its GIGA neighbour once.
         pick_tile(&mut s, 0, 2);
         let (first, giga) = (id_at(&s, P2, 1), id_at(&s, P2, 2));
         assert_eq!(dealt_to(s.last_events(), &first), vec![3]);
@@ -211,7 +208,7 @@ mod r3554006_chain_lightning {
             }))),
             P1,
         );
-        // The lane-1, lane-3 and backrow neighbours all took 2; the far lane none.
+        // Lane-1, lane-3 and backrow neighbours took 2; the far lane none.
         for lane in [1, 2, 3] {
             assert_eq!(
                 damage_on(s.state(), &id_at(&s, P2, lane)),
@@ -278,7 +275,7 @@ mod r3554007_damage_chains {
         );
         chain(&mut s, "enemy", "shared");
         let (armored, plain) = (id_at(&s, P2, 1), id_at(&s, P2, 2));
-        // 5 past Armor 2 is 3 dealt — and 3 echoed.
+        // 5 past Armor 2 is 3 dealt, and 3 echoed.
         let events = hit(&mut s, &armored, 5);
         assert_eq!(dealt_to(&events, &armored), vec![3]);
         assert_eq!(dealt_to(&events, &plain), vec![3]);
@@ -321,7 +318,7 @@ mod r3554007_damage_chains {
         assert_eq!(damage_on(s.state(), &first), 3);
         assert_eq!(damage_on(s.state(), &second), 3);
         assert_eq!(damage_on(s.state(), &later), 0);
-        // Nor is a card that left and came back: bounced and replayed, it takes its hit whole.
+        // Nor a card that left and came back: bounced and replayed, it takes its hit whole.
         run_effect(
             s.state_mut(),
             effects::bounce(json_as(
@@ -357,8 +354,7 @@ mod r3554007_damage_chains {
             chain(&mut s, "enemy", kind);
             let ids = [id_at(&s, P2, 1), id_at(&s, P2, 2), id_at(&s, P2, 3)];
             spell_hit(&mut s, &ids[0], 6);
-            // Shared: the 6 echoes onto the other plain member. Split: the 6 is divided between the two
-            // plain members only.
+            // Shared: the 6 echoes onto the other plain member. Split: it is halved between the two.
             let each = if kind == "shared" { 6 } else { 3 };
             assert_eq!(damage_on(s.state(), &ids[0]), each, "{kind}");
             assert_eq!(damage_on(s.state(), &ids[2]), each, "{kind}");
@@ -367,7 +363,7 @@ mod r3554007_damage_chains {
                 0,
                 "{kind}: the immune member is passed by"
             );
-            // A hit from no Spell still reaches it: 6 echoed, or 6 among three.
+            // A non-Spell hit still reaches it: 6 echoed, or 6 among three.
             let mut s = board(&format!("r4599006-{kind}-plain"), p1.clone(), enemies.clone());
             chain(&mut s, "enemy", kind);
             let ids = [id_at(&s, P2, 1), id_at(&s, P2, 2), id_at(&s, P2, 3)];
@@ -415,7 +411,7 @@ mod r3554008_sweep {
 mod r4156000_an_attacked_sweeper_strikes_back_plain {
     use super::*;
 
-    /// The Fuse in p1's lane 3 and a Bulwark in each of p2's lanes 2 to 4, on p2's turn.
+    /// The Fuse in p1's lane 3, a Bulwark in p2's lanes 2 to 4, on p2's turn.
     fn attacked(seed: &str) -> Scenario {
         let mut s = board(
             seed,
@@ -438,7 +434,7 @@ mod r4156000_an_attacked_sweeper_strikes_back_plain {
         let fuse = id_at(&s, P1, 3);
         let (near_left, mid, near_right) = (id_at(&s, P2, 2), id_at(&s, P2, 3), id_at(&s, P2, 4));
         s.attack(mid.as_str(), fuse.as_str());
-        // Its weight would have made it 10.
+        // Weighted, it would be 10.
         assert_eq!(
             damage_on(s.state(), &mid),
             2,
@@ -463,7 +459,7 @@ mod r4156000_an_attacked_sweeper_strikes_back_plain {
         let fuse = id_at(&s, P1, 3);
         let (near_left, mid, near_right) = (id_at(&s, P2, 2), id_at(&s, P2, 3), id_at(&s, P2, 4));
         s.attack(near_left.as_str(), fuse.as_str());
-        // Its adjacent weight would have made it 6.
+        // Adjacent-weighted, it would be 6.
         assert_eq!(
             damage_on(s.state(), &near_left),
             2,
@@ -499,7 +495,7 @@ mod r3554009_occupied_summon {
             }))),
             P1,
         );
-        // The pile below was exiled, the Crater stands on its zone, andLocked it.
+        // The pile below was exiled; the Crater stands on its zone, Locked.
         assert_eq!(where_is(s.state(), &below), "exile");
         let crater = s.unit(P1, 2).expect("the crater").id.clone();
         assert_eq!(live(s.state(), &crater).def_id, CRATER);

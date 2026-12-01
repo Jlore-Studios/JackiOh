@@ -1,19 +1,13 @@
-//! The subsystems a card script leans on (BUILD M3-T7): the machinery of a card or of a rule too
-//! large for the effects library — Fuse (R77), the rotation rings (R14), the Zephyrs scorer
-//! (§10.7), the random AI policy (R44), Heroic Power (R43), Combo-Index (R27), Call to Chaos (R28),
-//! the lethal projection, Activate (B3.2, R384), last boards (R417), quests (B5 E33, R404), copied
-//! text (B5 E14, R399), and the later sets' (R416, R419, R420, R422, R423, R425, R880, R1000, R1184000,
-//! R1183002, R1847000).
-//!
-//! Laid out per SURFACE §1, each module re-exported whole, so `crate::subsystems::choose_action` is
-//! `ai_policy::choose_action` too (SURFACE §4.2). `glitch` (R673–R679) is declared but not globbed: the
-//! crate root re-exports the two functions the hosts read (`seat_played_by`, `seats_swapped`).
+//! Card-script machinery too big for the effects library (BUILD M3-T7): Fuse (R77), rings (R14), Zephyrs
+//! scorer (§10.7), AI policy (R44), Heroic Power (R43), Combo-Index (R27), Call to Chaos (R28), lethal,
+//! Activate (B3.2, R384), last boards (R417), quests (B5 E33, R404), copied text (B5 E14, R399), later sets'
+//! (R416, R419, R420, R422, R423, R425, R880, R1000, R1184000, R1183002, R1847000). All re-exported whole
+//! (SURFACE §1, SURFACE §4.2) but `glitch` (R673–R679).
 
 pub mod activate;
 pub mod ai_policy;
 pub mod audit;
-// R1183002, R1183003: declared, not globbed: `reduce` and the `autopilot` verb name its functions by
-// path (`subsystems::autopilot::choose`).
+// R1183002, R1183003: named by path (`subsystems::autopilot::choose`).
 pub mod autopilot;
 pub mod board_history;
 pub mod call_to_chaos;
@@ -78,8 +72,7 @@ pub use starscape::*;
 pub use twice_forward::*;
 pub use unit_text::*;
 
-// The modules' numbers live in `crate::config` (CLAUDE.md rule 9, SURFACE §6.4), re-exported here for
-// the cards (`subsystems::FUSE_MIN_INGREDIENTS`); a module here never redefines them.
+// `crate::config`'s numbers (SURFACE §6.4), for the cards.
 pub use crate::config::{
     AI_PLAYOUT_STEP_CAP, ARMOR_UP_ARMOR, BRAINSTORM_DISCOUNT, CHAOS_ADDED_CARDS, CHAOS_BACKROW_CARDS,
     CHAOS_COST_DISCOUNT, CHAOS_HEAL, CHAOS_MANA, CHAOS_RUSH_TOKENS, CHAOS_UNIT_COST, CHAOS_UNIT_COUNT,

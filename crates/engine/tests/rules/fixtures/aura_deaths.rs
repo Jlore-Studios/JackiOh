@@ -1,7 +1,6 @@
-//! The board of fuzz seed 6180's shape (R4318000, R4379000): an attack whose other hit, a Cleave
-//! neighbour's (§4.4 step 10) or a sweep's (R3554008), kills the Unit whose aura holds its target up, so
-//! the target falls a pass of the state check later (§4.5 step 1). The combat fixtures' cards, with the
-//! scripts these cases give them registered over the engine's own.
+//! Fuzz seed 6180's board shape (R4318000, R4379000): an attack's other hit, a Cleave neighbour's (§4.4
+//! step 10) or a sweep's (R3554008), kills the Unit whose aura holds its target up, so the target falls a
+//! state-check pass later (§4.5 step 1). Combat fixtures' cards, scripts over the engine's.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -9,8 +8,7 @@ use jackioh_engine::testkit::*;
 use super::combat::{big_body, charger};
 use super::harness::{both, new_game, put, slot};
 
-/// `script` registered for `def_id`, over the scripts already registered. After `new_game`, whose
-/// `setup_catalog` registers the engine's own afresh.
+/// Registers `script` for `def_id` after `new_game` (whose `setup_catalog` re-registers the engine's).
 pub fn register_script(def_id: &str, script: Script) {
     let mut scripts = registered_scripts().clone();
     scripts.insert(def_id.to_string(), both(script));
@@ -32,10 +30,9 @@ pub fn register_sweeper(def_id: &str) {
     );
 }
 
-/// p1's main phase on turn 4, `attacker_def` in p1's lane 1 facing a Big Body in p2's, 8 damage on it,
-/// and a Charger (3/3) in p2's lane `aura_lane` whose aura gives p2's other Units +2 Health: the Big Body
-/// stands at 5/12 with 4 left only while the Charger does. R345: p1's turn stays open after the attack.
-/// The ids of the attacker, the Big Body and the Charger.
+/// p1's turn-4 main phase: `attacker_def` in p1's lane 1 facing a Big Body with 8 damage, and a 3/3 Charger
+/// in p2's lane `aura_lane` giving p2's other Units +2 Health, so the 5/12 Big Body has 4 left only while the
+/// Charger lives. R345: p1's turn stays open after the attack. The three ids.
 pub fn aura_board(seed: &str, attacker_def: &str, aura_lane: i32) -> (GameState, String, String, String) {
     let mut state = new_game(seed, None);
     state.turn = 4;
@@ -73,8 +70,7 @@ pub fn aura_board(seed: &str, attacker_def: &str, aura_lane: i32) -> (GameState,
     (state, attacker.id, defender.id, aura.id)
 }
 
-/// A fresh p2 `def_id` stacked on top of the unit zone `at` (§3.2), whatever lies there now dormant
-/// beneath it (R1829000). Its id.
+/// A fresh p2 `def_id` stacked on zone `at` (§3.2) over whatever lies dormant there (R1829000); its id.
 pub fn stack_on(state: &mut GameState, def_id: &str, at: ZoneSlot) -> String {
     let mut top = new_instance(state, def_id, P2, Zone::Hand { player: P2 });
     assert!(

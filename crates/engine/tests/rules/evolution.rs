@@ -1,14 +1,12 @@
-//! Evolve and Evolves (issue #3536, R3536000–R3536005): the once-only Evolve text, the standing
-//! and trigger "Evolves when" conditions, the deck mark, the multiplier, the counter and the view,
-//! proved on the fixtures of `fixtures/evolution.rs` with no card yet.
+//! Evolve and Evolves (#3536, R3536000–R3536005): once-only Evolve text, standing and trigger "Evolves when"
+//! conditions, deck mark, multiplier, counter and view, on `fixtures/evolution.rs`.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::evolution::*;
 
-/// p1's turn 9, its main phase; each side's setup as given, with plain cards to draw, and no turn
-/// that ends by itself (R345), so each test ends every turn it means to.
+/// p1's turn 9 main phase; plain cards to draw, no self-ending turn (R345), each side's setup as given.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_evolution_fixtures();
     let mut p1 = p1;
@@ -62,7 +60,7 @@ mod r3536000_once {
         assert!(is_evolved(&s, &pinger));
         assert_eq!(evolutions(&s, P1), 1);
         assert_eq!(evolved_events(s.events()).len(), 1);
-        // A second evolve of the same permanent runs nothing and counts nothing.
+        // A second evolve of it does nothing.
         s.play(EVOLVER, pick::targets(pick::id(&pinger)));
         s.expect_health(P2, HERO_HEALTH - EV_PING);
         assert_eq!(evolutions(&s, P1), 1);
@@ -79,7 +77,7 @@ mod r3536000_once {
         let pinger = id_at(&s, P1, 1);
         s.play(EVOLVER, pick::targets(pick::id(&pinger)));
         assert!(is_evolved(&s, &pinger));
-        // R78's reset takes the mark off with the card leaving the field.
+        // R78's reset clears the mark as it leaves the field.
         s.play(BOUNCER, pick::targets(pick::id(&pinger)));
         assert!(!is_evolved(&s, &pinger));
         s.play(PINGER, json!({ "zone": 1 }));
@@ -131,7 +129,7 @@ mod r3536001_evolves_when {
 
     #[test]
     fn r3536001_a_hand_of_three_zero_cost_cards() {
-        // Two zero-cost cards plus a dear one hold nothing.
+        // Two zero-cost cards and a dear one: nothing.
         let mut s = board(
             "r3536001-zero-few",
             json!({ "hand": [PLAIN, PLAIN, DEAR], "field": [ZERO] }),
@@ -142,7 +140,7 @@ mod r3536001_evolves_when {
         assert!(!is_evolved(&s, &zero));
         assert_eq!(evolutions(&s, P1), 0);
         s.expect_health(P2, HERO_HEALTH);
-        // Three zero-cost cards evolve it at the settled check after it enters.
+        // Three zero-cost cards evolve it at the settled check.
         let mut s = board(
             "r3536001-zero",
             json!({ "hand": [ZERO, PLAIN, PLAIN, PLAIN] }),
@@ -176,7 +174,7 @@ mod r3536001_evolves_when {
 
     #[test]
     fn r3536001_below_half_health_but_not_a_lethal_hit() {
-        // Five off eight is below half: it evolves.
+        // Five off eight is below half: evolves.
         let mut s = board(
             "r3536001-half",
             json!({ "hand": [BOLT], "field": [HALF] }),
@@ -187,7 +185,7 @@ mod r3536001_evolves_when {
         assert!(is_evolved(&s, &half));
         assert_eq!(evolutions(&s, P1), 1);
         s.expect_health(P2, HERO_HEALTH - EV_PING);
-        // Two off eight is not below half: nothing evolves.
+        // Two off eight is not below half: no evolve.
         let mut s = board(
             "r3536001-half-whole",
             json!({ "field": [HALF] }),
@@ -200,7 +198,7 @@ mod r3536001_evolves_when {
         assert!(!is_evolved(&s, &half));
         assert_eq!(evolutions(&s, P1), 0);
         assert!(evolved_events(s.events()).is_empty());
-        // A lethal hit kills it instead: the dead card evolves nothing.
+        // A lethal hit kills it: a dead card evolves nothing.
         let mut s = board(
             "r3536001-half-lethal",
             json!({ "field": [HALF] }),
@@ -225,8 +223,7 @@ mod r3536001_evolves_when {
         let stacker = id_at(&s, P1, 1);
         assert!(is_evolved(&s, &stacker), "the setup's state check evolves it");
         assert_eq!(evolutions(&s, P1), 1);
-        // The setup's Evolved event stays in setup, which the log does not keep; the queued run
-        // still drains on the first step.
+        // The setup's Evolved event stays in the dropped setup; the queued run drains on the first step.
         assert!(evolved_events(s.events()).is_empty());
         s.switch_position(stacker.as_str());
         s.expect_health(P2, HERO_HEALTH - EV_PING);
@@ -333,7 +330,7 @@ mod r3536001_evolves_when {
         assert!(is_evolved(&s, &killer));
         assert_eq!(evolutions(&s, P1), 1);
         assert_eq!(evolved_events(s.events()).len(), 1);
-        // The combat was unit on unit, so the only hero damage is the Evolve text's.
+        // Unit-on-unit combat: the only hero damage is the Evolve text's.
         s.expect_health(P2, HERO_HEALTH - EV_PING);
     }
 
@@ -394,7 +391,7 @@ mod r3536001_evolves_when {
         assert!(is_evolved(&s, &ship));
         assert_eq!(evolutions(&s, P1), 1);
         assert_eq!(evolved_events(s.events()).len(), 1);
-        // The launched piece's own text hits too, then the Evolve text's ping.
+        // The launched piece's text hits, then the Evolve ping.
         s.expect_health(P2, HERO_HEALTH - ss::LAUNCHED_DAMAGE - EV_PING);
     }
 }
@@ -568,7 +565,7 @@ mod r3536005_view {
                 "{viewer:?} sees the Evolved event with its names on"
             );
         }
-        // A marked card shows the mark in its owner's hand.
+        // A marked card shows it in its owner's hand.
         s.play(BREEDER, json!({}));
         s.end_turn();
         s.end_turn();

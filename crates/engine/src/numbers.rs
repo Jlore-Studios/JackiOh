@@ -1,12 +1,8 @@
-//! "A number on a card" (docs/classic-sets.md B3.4, R386): the numbers Degrade, Upgrade and Classic+
-//! #41 KY's Constant read and move — the card's own cost (never an X), its attack and health (a Unit,
-//! or a card with stats, R2280000), a numbered keyword's value
-//! (Armor, Lucky, Spell Damage, Brittle, Echo, Activate, Tribute) and a declared number (`params.rs`).
-//! R2657006: KY's Constant also reads a Temporary card's count and the Plague Counters a card carries,
-//! which a Degrade and an Upgrade do not move. This module reads them; `effects/tune.rs` moves them.
-//!
-//! Every read is a pure function of the card as it stands, so a card script may ask it (KY's
-//! Constant's `targetChecks` over `numbers_on`) and `legal_actions`, `view_for` and the verb agree.
+//! "A number on a card" (docs/classic-sets.md B3.4, R386): what Degrade, Upgrade and Classic+ #41 KY's
+//! Constant move: own cost (never X), attack and health (R2280000), numbered keyword values, declared numbers
+//! (`params.rs`). R2657006: KY's Constant also reads Temporary counts and Plague Counters. Read here, moved
+//! by `effects/tune.rs`; every read is pure, so scripts (`targetChecks` over `numbers_on`), `legal_actions`
+//! and `view_for` agree.
 
 use serde::{Deserialize, Serialize};
 
@@ -16,7 +12,7 @@ use crate::script::{ActivationUses, Log2Utility, Script};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{AttackHealth, CardType, Keyword, KeywordKind, ParamBetter, PlayerId, Zone};
 
-/// B3.4 rule 3: the numbered keywords, by the tuning key each is read under (`tuning::tuned_count`).
+/// B3.4 rule 3: by tuning key (`tuning::tuned_count`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum NumberedKey {
@@ -28,14 +24,14 @@ pub enum NumberedKey {
     Echo,
     Activate,
     Tribute,
-    /// R5236005: a Durability X, more is better.
+    /// R5236005: Durability X, more is better.
     Durability,
-    /// R5236021: an Unlucky X, less is better, tuned from 0 on a card with a luck roll.
+    /// R5236021: Unlucky X, less is better, tuned from 0.
     Unlucky,
 }
 
 impl NumberedKey {
-    /// The literal, as the wire writes it and the tuning keys it.
+    /// The literal, as wire and tuning key.
     pub fn as_str(self) -> &'static str {
         match self {
             NumberedKey::Armor => "Armor",
@@ -51,7 +47,7 @@ impl NumberedKey {
     }
 }
 
-/// Which number on a card: its cost, attack or health, a numbered keyword, or a declared number.
+/// Which number on a card.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -65,15 +61,13 @@ pub enum NumberRef {
     Param {
         key: String,
     },
-    /// R2657006: a Temporary card's count (R2179001).
+    /// R2657006: Temporary count (R2179001).
     Temporary,
-    /// R2657006: the Plague Counters on the card (§6.3).
+    /// R2657006: Plague Counters (§6.3).
     Plague,
 }
 
-/// One number on a card as `numbers_on` lists it: `id` names it in a prompt's option and in a
-/// continuation's data (`number_ref_id`, `parse_number_ref`), `label` is what a client shows, `value` what
-/// it is now.
+/// A `numbers_on` entry: `id` for prompts and continuations (`number_ref_id`), `label` shown, `value` now.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -85,9 +79,8 @@ pub struct NumberOnCard {
     pub value: i32,
 }
 
-/// A numbered keyword on a card: its value now, which way is better for the card's controller, and
-/// the printed value its tuning steps from (`tuning::tuned_count`) — null for a Brittle count in force,
-/// which is a count on the instance and moves itself (B3.3 rule 5).
+/// Value, better direction, and the printed value tuning steps from (`tuning::tuned_count`); null for an
+/// in-force Brittle count (B3.3 rule 5).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NumberedKeyword {
@@ -97,9 +90,8 @@ pub struct NumberedKeyword {
     pub printed: Option<i32>,
 }
 
-/// The numbered keywords that print as `Keyword`s, more being better, in the order `numbers_on` lists
-/// them. R5236005: Durability's X is one of them. Unlucky, less being better and tuned from 0, is listed
-/// on its own (`unlucky_entry`).
+/// `Keyword`-printed numbers, more being better, in `numbers_on` order (R5236005: Durability's X); Unlucky
+/// apart (`unlucky_entry`).
 const PRINTED_NUMBERED: &[(NumberedKey, KeywordKind)] = &[
     (NumberedKey::Armor, KeywordKind::Armor),
     (NumberedKey::Lucky, KeywordKind::Lucky),
@@ -107,16 +99,13 @@ const PRINTED_NUMBERED: &[(NumberedKey, KeywordKind)] = &[
     (NumberedKey::Durability, KeywordKind::Durability),
 ];
 
-/// The field's unit row, or a backrow zone a Unit stands in (R1081000): where a card's stats are read
-/// through all five layers (§10.4).
+/// Stats read through all five layers (§10.4) here: the unit row, or a Unit's backrow zone (R1081000).
 fn in_unit_row(state: &GameState, card: &CardInstance) -> bool {
     crate::zones::in_units_row_or_standing(state, card)
 }
 
-/// R65, B3.4 rule 3: the card's own cost, `costOverride` or its printed cost (an Embiggened version's
-/// own, R1181003, the normal one with no Embiggen premium, R4350000) plus its `costMod`, with no player
-/// discount, since a Degrade changes the card and not a price for a play. `None` for an X-cost card,
-/// whose X is no cost a number may move.
+/// R65, B3.4 rule 3: `costOverride` or printed (an Embiggened version's own, R1181003, no premium, R4350000)
+/// plus `costMod`, no discount: a Degrade changes the card, not a price. `None` for X.
 pub fn own_cost(state: &GameState, card: &CardInstance) -> Option<i32> {
     if crate::mana::is_x_cost(state, card) {
         return None;
@@ -128,15 +117,13 @@ pub fn own_cost(state: &GameState, card: &CardInstance) -> Option<i32> {
     Some(base + card.cost_mod)
 }
 
-/// B3.4 rule 3: whether the card has stats a number may move — a Unit, or a card with stats
-/// (`layers::has_stat_line`, R2280000: its printed line, a fused one, a `statsOverride` or X stats).
+/// B3.4 rule 3: a Unit, or a card with stats (`layers::has_stat_line`, R2280000).
 pub fn has_stats(state: &GameState, card: &CardInstance) -> bool {
     crate::faces::card_type_of(state, card) == CardType::Unit || has_stat_line(state, card)
 }
 
-/// B3.4 rule 6: the card's attack and current health, through all five layers in the unit row (§10.4),
-/// elsewhere its face with buffs and tuning (§10.4 layers 1 to 4, R243) less any damage it kept (an
-/// Animated card back in its backrow, B3.1 rule 5). `None` for a card with no stats (`has_stats`).
+/// B3.4 rule 6: attack and current health: all five layers in the unit row (§10.4), else layers 1 to 4
+/// (§10.4, R243) less kept damage (an Animated card in its backrow, B3.1 rule 5).
 pub fn current_stats(state: &GameState, card: &CardInstance) -> Option<AttackHealth> {
     if !has_stats(state, card) {
         return None;
@@ -155,10 +142,8 @@ pub fn current_stats(state: &GameState, card: &CardInstance) -> Option<AttackHea
     })
 }
 
-/// B3.4 rule 3's numbered keywords on the card, with their values now: Armor, Lucky and Spell Damage
-/// its running face prints (and no Degrade removed); its Brittle (the count in force, else the printed
-/// one that has not started); and the Echo, Activate and Tribute its text declares. A Vanilla card
-/// prints and declares none of them (§6.3), though a Brittle count it was given stays (B3.3 rule 5).
+/// B3.4 rule 3: the running face's Armor, Lucky and Spell Damage; Brittle (in force, else printed); declared
+/// Echo, Activate and Tribute. A Vanilla has none (§6.3) but keeps a given Brittle count (B3.3 rule 5).
 pub fn numbered_keywords_on(state: &GameState, card: &CardInstance) -> Vec<NumberedKeyword> {
     let mut out: Vec<NumberedKeyword> = Vec::new();
     let add = |out: &mut Vec<NumberedKeyword>, key: NumberedKey, printed: i32, better: ParamBetter| {
@@ -235,10 +220,8 @@ pub fn numbered_keywords_on(state: &GameState, card: &CardInstance) -> Vec<Numbe
     out
 }
 
-/// R5236021: the card's Unlucky as the X row reads it: the printed Unlucky (no Degrade removed it) moved
-/// by its tuning steps from 0 (`tuning::unlucky_of`), listed while it prints one or while the card has a
-/// luck roll for it to act on (`catalog::is_luck_based`), so a Nerf may add Unlucky 1 there, raise it,
-/// and a Buff take it back down. Less is better.
+/// R5236021: printed Unlucky plus tuning steps from 0 (`tuning::unlucky_of`), listed while printed or the
+/// card rolls luck (`catalog::is_luck_based`), so a Nerf may add it.
 fn unlucky_entry(
     state: &GameState,
     card: &CardInstance,
@@ -262,8 +245,7 @@ fn unlucky_entry(
     })
 }
 
-/// B3.2 rule 9, B3.4: the printed N of the card's first numbered Activate ability ("Activate" is 1,
-/// "Activate N" is N), or `None` when it has none — Activate ♾️ has no number to move.
+/// B3.2 rule 9, B3.4: the first numbered Activate's printed N ("Activate" is 1; Activate ♾️ has none).
 fn activate_uses(script: &Script) -> Option<i32> {
     script.activations.iter().find_map(|ability| match ability.uses {
         ActivationUses::Count(uses) if uses > 0 => Some(uses),
@@ -271,7 +253,7 @@ fn activate_uses(script: &Script) -> Option<i32> {
     })
 }
 
-/// The string a `NumberRef` travels as: in a prompt's option and in a continuation's data.
+/// A `NumberRef` as a prompt option or continuation datum.
 pub fn number_ref_id(ref_: &NumberRef) -> String {
     match ref_ {
         NumberRef::Keyword { key } => format!("keyword:{}", key.as_str()),
@@ -296,7 +278,7 @@ const NUMBERED_KEYS: &[NumberedKey] = &[
     NumberedKey::Unlucky,
 ];
 
-/// The inverse of `number_ref_id`, or `None` for a string that names no number.
+/// The inverse of `number_ref_id`.
 pub fn parse_number_ref(id: &str) -> Option<NumberRef> {
     match id {
         "cost" => return Some(NumberRef::Cost),
@@ -322,7 +304,7 @@ pub fn parse_number_ref(id: &str) -> Option<NumberRef> {
     None
 }
 
-/// What the event that sets a number names it by (`numberChanged.key`): its stat, keyword or param key.
+/// `numberChanged.key`: the stat, keyword or param key.
 pub fn number_key(ref_: &NumberRef) -> String {
     match ref_ {
         NumberRef::Keyword { key } => key.as_str().to_string(),
@@ -335,11 +317,9 @@ pub fn number_key(ref_: &NumberRef) -> String {
     }
 }
 
-/// B3.4, Classic+ #41 KY's Constant: every number on the card now, in a fixed order — cost, attack,
-/// health, the numbered keywords, the declared numbers in reach (`params::param_in_reach`: the ones its
-/// face prints, R749, R1431, and its power's now, R1430), then R2657006's Temporary count and Plague
-/// Counters, each while the card has one. An Immutable card has none a change may reach (B3.4 rule 2),
-/// so it lists none.
+/// B3.4, Classic+ #41 KY's Constant: cost, attack, health, numbered keywords, declared numbers in reach
+/// (`params::param_in_reach`: R749, R1431, R1430), then R2657006's Temporary count and Plague Counters.
+/// Immutable: none (B3.4 rule 2).
 pub fn numbers_on(state: &GameState, card: &CardInstance) -> Vec<NumberOnCard> {
     let keywords = if in_unit_row(state, card) {
         unit_view(state, card).keywords
@@ -366,7 +346,7 @@ pub fn numbers_on(state: &GameState, card: &CardInstance) -> Vec<NumberOnCard> {
         add(&mut out, NumberRef::Health, "Health".to_string(), stats.health);
     }
     for entry in numbered_keywords_on(state, card) {
-        // R5236021: an Unlucky the card has none of is a number only a Nerf's X row may add, not one on it.
+        // R5236021: zero Unlucky is only for a Nerf's X row to add.
         if entry.key == NumberedKey::Unlucky && entry.value <= 0 {
             continue;
         }
@@ -378,12 +358,11 @@ pub fn numbers_on(state: &GameState, card: &CardInstance) -> Vec<NumberOnCard> {
         );
     }
     for param in crate::params::params_of(state, &card.def_id).iter() {
-        // R749, R1431: a number the face does not print is not on it; R1430: nor is the number of a
-        // power the card does not have now.
+        // R749, R1431: unprinted is not on it; R1430: nor is an absent power's.
         if !crate::params::param_in_reach(state, card, param) {
             continue;
         }
-        // The key as a word, never a raw `{key}` placeholder (a label is shown as it is).
+        // A word, never a raw `{key}` placeholder.
         let value = crate::params::param_value(state, Some(card), &param.key, Default::default());
         add(
             &mut out,
@@ -394,8 +373,7 @@ pub fn numbers_on(state: &GameState, card: &CardInstance) -> Vec<NumberOnCard> {
             value,
         );
     }
-    // R2657006: a Temporary card's count, as its keyword shows it (R2179001), and the Plague Counters
-    // it carries.
+    // R2657006: Temporary count (R2179001), Plague Counters.
     if let Some(count) = crate::temporary::temporary_number(&keywords) {
         add(&mut out, NumberRef::Temporary, "Temporary".to_string(), count);
     }
@@ -406,7 +384,7 @@ pub fn numbers_on(state: &GameState, card: &CardInstance) -> Vec<NumberOnCard> {
     out
 }
 
-/// The number a `NumberRef` names on the card now, or `None` when the card has no such number.
+/// `ref_`'s number now, if any.
 pub fn number_on(state: &GameState, card: &CardInstance, ref_: &NumberRef) -> Option<i32> {
     let id = number_ref_id(ref_);
     numbers_on(state, card)
@@ -417,8 +395,7 @@ pub fn number_on(state: &GameState, card: &CardInstance, ref_: &NumberRef) -> Op
 
 // R5237011, R5237012: FvH #92's "log 2 utility"
 
-/// R5237011: a number as "log 2 utility" counts it: its number of binary digits, ⌊log₂N⌋ + 1 (1 is 1,
-/// 2 and 3 are 2, 4 to 7 are 3, 9999 is 14); 0 and below unchanged.
+/// R5237011: "log 2 utility": bit length, ⌊log₂N⌋ + 1 (2 and 3 are 2, 9999 is 14); 0 and below unchanged.
 pub fn log2_utility(n: i32) -> i32 {
     if n <= 0 {
         return n;
@@ -427,9 +404,8 @@ pub fn log2_utility(n: i32) -> i32 {
     (u32::BITS - n.unsigned_abs().leading_zeros()) as i32
 }
 
-/// R5237011, R5237012: every "log 2 utility" acting now, with its controller: each aura source whose
-/// text carries the flag (`StaticFlags.log2_utility`), as the layers' auras are found (a face-down or
-/// Dormant card's sleeps, a Vanilla's is gone). Read by reference, as every unit read walks it.
+/// R5237011, R5237012: acting "log 2 utility" sources (`StaticFlags.log2_utility`) and controllers, found as
+/// the layers' auras. By reference: every unit read walks it.
 pub fn log2_utility_acting(state: &GameState) -> Vec<(PlayerId, Log2Utility)> {
     let mut acting: Vec<(PlayerId, Log2Utility)> = Vec::new();
     for source in crate::layers::aura_sources(state) {
@@ -447,9 +423,8 @@ pub fn log2_utility_acting(state: &GameState) -> Vec<(PlayerId, Log2Utility)> {
     acting
 }
 
-/// R5237011, R5237012: whether "log 2 utility" counts this card's Attack and max Health: a card on the
-/// field, under an `All` one, or a `Helpful` one of the other player's (the enemy's Attack and Health).
-/// Two never stack: the stats are counted once.
+/// R5237011, R5237012: counts this card's Attack and max Health: on the field, under `All` or the other
+/// player's `Helpful`. Never twice.
 pub fn log2_utility_reaches_stats(state: &GameState, card: &CardInstance) -> bool {
     if !matches!(card.zone, Zone::Field { .. }) {
         return false;
@@ -459,8 +434,7 @@ pub fn log2_utility_reaches_stats(state: &GameState, card: &CardInstance) -> boo
         .any(|(controller, mode)| mode == Log2Utility::All || controller != card.controller)
 }
 
-/// R5237011, R5237012: whether "log 2 utility" counts this card's own cost: under an `All` one, or a
-/// `Helpful` one of its own controller's (your costs). The caller leaves an X cost alone.
+/// R5237011, R5237012: counts its own cost: `All`, or its controller's `Helpful`. The caller skips X.
 pub fn log2_utility_reaches_cost(state: &GameState, card: &CardInstance) -> bool {
     log2_utility_acting(state)
         .into_iter()

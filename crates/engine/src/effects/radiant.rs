@@ -1,6 +1,5 @@
-//! Make Radiant (SPEC §6.3, §5.2, R74): set the instance's `radiant` flag, never a separate card id,
-//! so the face swaps on the next read; on the field damage and buffs stay and no Cry re-fires, as
-//! setting a flag is not an entry to the field (R22).
+//! Make Radiant (SPEC §6.3, §5.2, R74): a flag, so the face swaps on the next read; damage and buffs stay and
+//! no Cry fires, as it is not an entry (R22).
 
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
@@ -13,9 +12,8 @@ use crate::script::{Effect, EffectContext, EngineSink};
 use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{CardType, GameEvent, Keyword, KeywordKind, OneOrMany, PlayerId, Row, Zone, ZoneName};
 
-/// Which card becomes Radiant: the pick the play or a prompt carried (#26 Glowy Jelly Bean's hand
-/// pick, R81), `{ of: "self" }` for Radiant Saintess including itself (R22), or an instance id a
-/// script captured earlier. All plain data, so a card file stays pure (CLAUDE.md rule 5).
+/// Which card: a pick (#26 Glowy Jelly Bean, R81), `{ of: "self" }` (Radiant Saintess, R22) or a captured id;
+/// plain data keeps card files pure (CLAUDE.md rule 5).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -26,7 +24,7 @@ pub struct RadiantTarget {
     pub instance_id: Option<String>,
 }
 
-/// Where a random "becomes Radiant" looks: one zone, or the union of several (#28).
+/// Where a random "becomes Radiant" looks (#28).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -36,8 +34,7 @@ pub enum RadiantZone {
     Field,
 }
 
-/// R97, R177: whether some player may not read this card where it sits — a hand is its owner's alone
-/// and a library nobody's (§9.1), and a face-down trap is read by its controller only (R33, §10.8).
+/// R97, R177: hidden from someone: a hand (§9.1), a library or a face-down trap (R33, §10.8).
 fn hidden_from_someone(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
     match card.zone {
         Zone::Hand { .. } | Zone::Library { .. } => return true,
@@ -53,12 +50,11 @@ fn hidden_from_someone(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
     card_type == CardType::Trap || card_type == CardType::FieldTrap
 }
 
-/// §5.2, §6.3: a card already Radiant is untouched, but a hidden one is cued anyway: R97 keeps its
-/// redacted event in the other seat's stream, so cueing only changed cards would tell which of #29's
-/// hand or #26's pick was Radiant already, the face R177 hides (random picks take non-Radiant cards
-/// only, R60). `card` is a snapshot; the card is read again by its id and written there.
+/// §5.2, §6.3: a Radiant card is untouched, but a hidden one is cued anyway (R97), else the cues would tell
+/// which of #29's hand or #26's pick was already Radiant, which R177 hides (random picks skip Radiant, R60).
+/// `card` is a snapshot.
 pub(crate) fn make_radiant(ctx: &mut EffectContext<'_>, card: &CardInstance) -> bool {
-    // R3558001: a card made Radiant on its own keeps it: its lend is no longer a lend.
+    // R3558001: no longer a lend.
     crate::hand_order::forget_lend(ctx.state, &card.id);
     let card = crate::zones::live_or(ctx.state, card);
     if card.radiant {
@@ -71,14 +67,14 @@ pub(crate) fn make_radiant(ctx: &mut EffectContext<'_>, card: &CardInstance) -> 
         }
         return false;
     }
-    // R311: a library card's `knownAs` is left as it was: the change was made where nobody reads it.
+    // R311: a library card's `knownAs` stays.
     if let Some(live) = find_instance_mut(ctx.state, &card.id) {
         live.radiant = true;
     }
     gain_newly_printed(ctx, &card);
-    // R4817000: the Brittle the Radiant face prints, or none, from now on.
+    // R4817000: the face's Brittle.
     crate::brittle_count::refit_brittle_to_face(ctx.state, &card.id);
-    // R3778000: an Aura that follows its number draws what the Radiant face's asks beyond its list.
+    // R3778000: an Aura draws what the Radiant face asks beyond its list.
     crate::effects::buff::follow_combat_keywords(ctx, &card.id);
     ctx.events.push(GameEvent::RadiantSet {
         instance_id: card.id.clone(),
@@ -88,12 +84,10 @@ pub(crate) fn make_radiant(ctx: &mut EffectContext<'_>, card: &CardInstance) -> 
     true
 }
 
-/// §5.2: on the field "newly gained keywords apply at once", so a radiant face printing a Divine Shield
-/// (#20, #50, #89) or, R4817001, a Reborn (#25, #56, C+ #6, …) the base face lacks puts a spent one up
-/// again, as one granted again does (§10.4, `buff::grant_onto`). One printed on both faces is not newly
-/// gained, and stays spent.
+/// §5.2: "newly gained keywords apply at once": a Divine Shield (#20, #50, #89) or, R4817001, Reborn
+/// (#25, #56, C+ #6, …) only the radiant face prints comes up again (§10.4, `buff::grant_onto`).
 fn gain_newly_printed(ctx: &mut EffectContext<'_>, card: &CardInstance) {
-    // A Vanilla unit has no printed text on either face (§6.3), so its face prints neither.
+    // A Vanilla unit prints nothing (§6.3).
     if card.zone.z() != ZoneName::Field || card.vanilla {
         return;
     }
@@ -114,11 +108,9 @@ fn gain_newly_printed(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     }
 }
 
-/// §3.2 and R13: only the top of a Stack pile, or a Unit a carrier holds (R446, R1824000), is on the
-/// field, so only it can be picked.
+/// §3.2, R13: only a pile's top or a carried Unit (R446, R1824000) is on the field.
 fn field_cards_of(ctx: &EffectContext<'_>, player: PlayerId) -> Vec<CardInstance> {
-    // R1839000, R4322000: nor is a Dormant card, which no effect reaches; R4453000: nor, for a Spell, a
-    // Unit Immune to Spells.
+    // R1839000, R4322000: no Dormant card; R4453000: no Spell-immune Unit for a Spell.
     crate::plague::reachable_permanents_on_field(ctx.state, player)
         .into_iter()
         .filter(|card| card.controller == player)
@@ -127,8 +119,8 @@ fn field_cards_of(ctx: &EffectContext<'_>, player: PlayerId) -> Vec<CardInstance
         .collect()
 }
 
-/// Every card of the named zones, Radiant ones included, in hand order, library top down and lane
-/// order, so a draw over them depends only on (seed, cursor). A random pick narrows it (R60, R242).
+/// The zones' cards, Radiant included, in hand, library-top-down and lane order, so a draw hangs only on
+/// (seed, cursor); picks narrow it (R60, R242).
 fn pool_of(ctx: &EffectContext<'_>, player: PlayerId, zones: &[RadiantZone]) -> Vec<CardInstance> {
     let side = &ctx.state.players[player];
     let mut seen: IndexSet<String> = IndexSet::new();
@@ -150,7 +142,7 @@ fn pool_of(ctx: &EffectContext<'_>, player: PlayerId, zones: &[RadiantZone]) -> 
     pool
 }
 
-/// §6.3 Make Radiant: one named card, with no effect when it is already Radiant.
+/// §6.3 Make Radiant: one named card.
 pub fn set_radiant(args: RadiantTarget) -> Effect {
     Effect::new("setRadiant", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, args.instance_id.as_deref(), args.target.as_ref())
@@ -161,22 +153,19 @@ pub fn set_radiant(args: RadiantTarget) -> Effect {
     })
 }
 
-/// R3569000 (S+ Tears of the Kwzki Tree): "All cards for the rest of the game are Radiant": the flag
-/// `GameState.radiantWorld`, which `radiate_world` keeps true at every settled check, so a card made
-/// later turns Radiant as it lands, and a Radiant card never turns back but for De-Radiant.
+/// R3569000 (S+ Tears of the Kwzki Tree): sets `GameState.radiantWorld`, which `radiate_world` applies at
+/// every settled check.
 pub fn make_all_radiant() -> Effect {
     Effect::new("makeAllRadiant", |ctx| {
         ctx.state.radiant_world = Some(true);
     })
 }
 
-/// R3569000: the sweep of `make_all_radiant`'s flag, run at the settled state check (`state_check`):
-/// every card of both sides in every zone but the resolving and the gone turns Radiant, the active
-/// player's side first (R68). It draws nothing (R129). A public pile cues the cards it changes; a hand,
-/// a face-down trap or a library holding any card not yet Radiant cues all of its cards, so the cues
-/// count nothing a player may not read (R97, R177, R440). It returns whether any card turned Radiant, so
-/// the state check judges the board the sweep left (R3908000); a hidden pile's cue of a card already
-/// Radiant is no change.
+/// R3569000: `make_all_radiant`'s sweep at the settled `state_check`: every card in every zone but the
+/// resolving and the gone turns Radiant, active side first (R68), drawing nothing (R129). A hidden pile
+/// (hand, face-down trap, library) holding any non-Radiant card cues all its cards, so cues count nothing
+/// unreadable (R97, R177, R440). Returns whether any card turned (a cue alone is no change), so the check
+/// judges the board left (R3908000).
 pub(crate) fn radiate_world(sink: &mut EngineSink<'_>) -> bool {
     if sink.state.radiant_world != Some(true) {
         return false;
@@ -205,10 +194,9 @@ pub(crate) fn radiate_world(sink: &mut EngineSink<'_>) -> bool {
     changed
 }
 
-/// MD-D6 (§5.2's exception, Meditative #53 Prestige): De-Radiant is Make Radiant reversed, reported by
-/// `deradianted`. The layers read the flag, so the face swaps back while damage, buffs and tuning stay,
-/// keywords only the Radiant face printed are lost, triggers read the base text and no Cry fires, and a
-/// Brittle count follows the face (R4817000). A fused card returns to its fused base form (R77).
+/// MD-D6 (§5.2's exception, Meditative #53 Prestige): Make Radiant reversed (`deradianted`): damage, buffs
+/// and tuning stay, Radiant-only keywords go, no Cry, Brittle follows the face (R4817000); a fused card
+/// returns to its fused base (R77).
 pub fn clear_radiant(args: RadiantTarget) -> Effect {
     Effect::new("clearRadiant", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, args.instance_id.as_deref(), args.target.as_ref())
@@ -219,11 +207,11 @@ pub fn clear_radiant(args: RadiantTarget) -> Effect {
         if !card.radiant {
             return;
         }
-        // R311: as Make Radiant leaves it, a library card's `knownAs` is left as it was.
+        // R311, as Make Radiant.
         if let Some(live) = find_instance_mut(ctx.state, &card.id) {
             live.radiant = false;
         }
-        // R4817000: the base face's Brittle, as Make Radiant reads the Radiant one's.
+        // R4817000: the base face's Brittle.
         crate::brittle_count::refit_brittle_to_face(ctx.state, &card.id);
         ctx.events.push(GameEvent::Deradianted {
             instance_id: card.id.clone(),
@@ -233,7 +221,7 @@ pub fn clear_radiant(args: RadiantTarget) -> Effect {
     })
 }
 
-/// `setRadiantRandom`'s arguments: one zone or several, `count` (default 1), `player` (default "self").
+/// `setRadiantRandom`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -245,15 +233,14 @@ pub struct SetRadiantRandomArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// A random "becomes Radiant" (#23, #27, #28, #93 grade B): `count` different cards drawn uniformly
-/// from the non-Radiant cards of the named zones, all of them when fewer exist, and nothing at all
-/// when none are left (R60) — split by who may read each card when the zones mix them (R242).
+/// A random "becomes Radiant" (#23, #27, #28, #93 grade B): `count` different non-Radiant cards drawn
+/// uniformly, all when fewer (R60), split by who may read each (R242).
 pub fn set_radiant_random(args: SetRadiantRandomArgs) -> Effect {
     Effect::new("setRadiantRandom", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let zones: Vec<RadiantZone> = args.zones.as_slice().to_vec();
         let count = args.count.unwrap_or(1).max(0) as usize;
-        // The zones' cards in their own order, read before anything changes, split by who reads them.
+        // Read before any change.
         let every_card = pool_of(ctx, player, &zones);
         let mut groups: Vec<Vec<CardInstance>> = Vec::new();
         for reader in READERS {
@@ -265,7 +252,7 @@ pub fn set_radiant_random(args: SetRadiantRandomArgs) -> Effect {
             }
             groups.push(group);
         }
-        // R242: a public group's slots are its non-Radiant cards; a hidden card is one whatever its face.
+        // R242: a public group's slots are its non-Radiant cards; a hidden card is a slot whatever its face.
         let sizes: Vec<usize> = groups
             .iter()
             .enumerate()
@@ -285,7 +272,7 @@ pub fn set_radiant_random(args: SetRadiantRandomArgs) -> Effect {
             if quota == 0 {
                 continue;
             }
-            // R60 within the group: its non-Radiant cards, uniformly; R129: nothing drawn when none is left.
+            // R60 in the group; R129: none drawn when none left.
             let fresh: Vec<CardInstance> = cards.iter().filter(|card| !card.radiant).cloned().collect();
             let picks: Vec<CardInstance> = if fresh.is_empty() {
                 Vec::new()
@@ -295,14 +282,13 @@ pub fn set_radiant_random(args: SetRadiantRandomArgs) -> Effect {
             for card in &picks {
                 chosen.insert(card.id.clone());
             }
-            // R177: the picks the group could not make are cued on its Radiant cards, in its own order,
-            // so a hidden group's cues always number its share of the pick.
+            // R177: unmade picks are cued on its Radiant cards, so a hidden group's cues number its share.
             for card in cards.iter().filter(|held| held.radiant).take(quota - picks.len()) {
                 chosen.insert(card.id.clone());
             }
         }
-        // R242: the events go out group by group (`READERS`), not in the zones' order, where a pick's
-        // place beside a public pick would tell which zone, so which hidden card, it was.
+        // R242: events go group by group (`READERS`), lest a pick's place beside a public one tell which
+        // hidden card it was.
         for cards in &groups {
             for card in cards {
                 if chosen.contains(&card.id) {
@@ -313,8 +299,8 @@ pub fn set_radiant_random(args: SetRadiantRandomArgs) -> Effect {
     })
 }
 
-/// R242: who may read a pool card where it sits — everyone, only its side's player (their hand, their
-/// face-down trap: §9.1, R33), or nobody (a library, §3) — in the order the groups' events go out.
+/// R242: a pool card's readers: everyone, its side's player (hand, face-down trap: §9.1, R33) or nobody
+/// (library, §3), in event order.
 const READERS: [Readers; 3] = [Readers::Everyone, Readers::Owner, Readers::Nobody];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -335,10 +321,9 @@ fn readers_of(ctx: &EffectContext<'_>, card: &CardInstance) -> Readers {
     }
 }
 
-/// R242: how many of `count` picks each reader group takes — a uniform draw of `count` slots among all
-/// of them, a hidden card being a slot whatever its face, so the split hangs on the groups' sizes alone,
-/// never on a face a player may not read (§9.1). With every slot taken, or one group only, nothing is
-/// drawn (R129), which leaves a single group's pick exactly R60's.
+/// R242: each reader group's share of `count`: uniform slots among all, a hidden card a slot whatever its
+/// face, so the split hangs on sizes alone (§9.1). All slots taken or one group draws nothing (R129), leaving
+/// R60's pick.
 fn split_picks(rng: &mut Rng, sizes: &[usize], count: usize) -> Vec<usize> {
     let total: usize = sizes.iter().sum();
     let groups = sizes.iter().filter(|size| **size > 0).count();
@@ -357,7 +342,7 @@ fn split_picks(rng: &mut Rng, sizes: &[usize], count: usize) -> Vec<usize> {
     quotas
 }
 
-/// §6.1's Lucky X keeps "the best"; for a chance roll that is a success beating a failure (R32).
+/// §6.1's Lucky X keeps "the best": a success (R32).
 fn keep_success(a: bool, b: bool) -> bool {
     a || b
 }
@@ -367,37 +352,32 @@ fn keep_success(a: bool, b: bool) -> bool {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct RadiantChanceArgs {
-    /// Which zones are rolled. Singular to match the card files; `set_radiant_random` above spells the
-    /// same argument `zones`, and the inconsistency is reported rather than papered over by accepting
-    /// both names here.
+    /// Which zones are rolled; singular as the card files spell it (`set_radiant_random`'s `zones` differs,
+    /// reported).
     pub zone: OneOrMany<RadiantZone>,
-    /// The per-card probability, as `rng.chance` reads it: 0.3 for "30%".
+    /// Per-card probability: 0.3 for "30%".
     pub chance: f64,
-    /// §6.1 Lucky X: this many extra rolls per card, keeping the success.
+    /// §6.1 Lucky X: extra rolls per card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lucky: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
 }
 
-/// A per-card chance rather than a pick of N (#42 Selective Breeding: "each remaining library card has a 30%
-/// chance to become Radiant"): one independent roll per card in `pool_of`'s order (§10.7).
-///
-/// EVERY card is rolled, a Radiant one included (§8 #42 is not one of R60's picks): skipping them would
-/// make the number of draws hang on how many of a library nobody may read were Radiant, and a success
-/// is cued either way (R177, §9.1). The pool is read as this effect applies, so an earlier exile in the
-/// list is never rolled (§4.5, R59).
+/// A per-card chance (#42 Selective Breeding): one roll per card in `pool_of`'s order (§10.7). EVERY card is
+/// rolled, Radiant included (§8 #42 is not R60's pick), so the draw count never hangs on unreadable faces
+/// (R177, §9.1). Read as this applies, so an earlier exile is never rolled (§4.5, R59).
 pub fn radiant_chance(args: RadiantChanceArgs) -> Effect {
     Effect::new("radiantChance", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let zones: Vec<RadiantZone> = args.zone.as_slice().to_vec();
-        // R987: the controller's Luck rolls extra times beside the card's own Lucky.
+        // R987: the controller's Luck adds rolls.
         let luck = crate::query::luck_of(&*ctx.sink.state, ctx.controller);
-        // R5236020: the net luck, which an Unlucky may take below 0 (the worst roll kept).
+        // R5236020: net luck; below 0 keeps the worst roll.
         let lucky = args.lucky.unwrap_or(0) + luck;
         let chance = args.chance;
 
-        // The pool is a snapshot taken before any roll, so every card gets exactly its own rolls.
+        // A snapshot, so each card gets exactly its own rolls.
         for card in pool_of(ctx, player, &zones) {
             let hit = if lucky == 0 {
                 ctx.sink.rng.chance(chance)
