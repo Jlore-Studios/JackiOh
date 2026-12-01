@@ -43364,12 +43364,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5646": {
-        "at": "2026-12-01T23:22:20Z",
-        "why": "Confirmed: I2 reads a unit's allowance off the state the action left (crates/engine/src/testkit/invariants.rs:5077-5096), and the five cited commits (#3811, #3924, #3973, #4122, #5327, 2026-11-14 to 11-28) each loosened that guess after a lawful game turned a run red; the hole is real too, since aura_gives_windfury (:716-725) takes any Windfury aura on the board, whoever it reaches; the engine-rec"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-01T01:34:43Z",
       "2026-12-01T03:41:28Z",
@@ -43382,7 +43377,8 @@
       "2026-12-01T17:54:55Z",
       "2026-12-01T17:55:36Z",
       "2026-12-01T18:13:43Z",
-      "2026-12-01T20:30:12Z"
+      "2026-12-01T20:30:12Z",
+      "2026-12-01T23:22:22Z"
     ],
     "decided": [
       {
