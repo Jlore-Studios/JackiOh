@@ -955,8 +955,9 @@ nobody), `friendRequest`, `friendAccepted` (an accept and a mutual request), `lo
 row replaces its recipient's unread row of the same kind, actor and subject (`Tx::notifications_add`), each
 account keeps its newest `NOTIFICATIONS_KEEP`, and the sweep deletes rows older than `NOTIFICATIONS_KEEP_DAYS`
 (`notifications_purge`). R4233000 (issue #4233): a row counts as seen once its owner opens or answers what it is
-about. Reading a daily board (or acting there) marks that game's `dailyMove`/`dailyEnded` rows read inside the
-read's own transaction (`daily::games::game_json`, `expired_json`); accepting or declining a daily challenge or a
+about. Reading a daily board (or acting there) marks that game's `dailyMove`/`dailyEnded` rows read, and the
+accepted `dailyAnswered` row whose payload `matchId` is the game (R5638000), inside the
+read's own transaction (`Tx::notifications_mark_game`, in `daily::games::game_json` and `expired_json`); accepting or declining a daily challenge or a
 friend request, entering a lobby and a friend's read of a shared replay each mark that subject's row read after
 their own commit (`notifications::mark_subject`, which pushes the owner's social frame when it changed a row and
 logs a failure as `notifications.mark_failed` without failing the act). The sender's own `dailyEnded` row is
