@@ -642,7 +642,8 @@ rates keep one total per card and key. Only the play versions' table and the Hal
 older totals, so only they make the read that goes over every version's rows, and only when asked
 (R5174000). The snapshot every other figure reads, the win-rate snapshot each match starts with among them,
 names its patches (`CardRows::patches`) and reads their rows alone, through the primary key, since the
-gather lane files a version's worth of rows into both databases for every version main ships. `stats-import` writes and
+gather lane files a version's worth of rows into both databases for every version main ships. Each read of the
+totals builds its `where` from the filters it was given, a statement per shape (`StatsFilters`, R5369000). `stats-import` writes and
 folds `STATS_FOLD_BATCH_RECORDS` (500) records to a transaction. A record written before migration
 0041 is not folded until the retention loop folds it at boot or `stats-fold` does (R1044000). Once
 folded, a record's detail is emptied `GAME_RECORD_RAW_RETENTION_DAYS` (7) after it was written by the
@@ -1689,6 +1690,7 @@ transaction restores every table when it fails, claims are single-shot). `tests/
 runs every case against `Db::Fake` always and against `Db::Pg` when `DATABASE_URL` is set, which is
 what `tests/db/run.sh` sets, so a change to the store goes there. RLS and triggers are a property of
 real Postgres, so only the three Docker suites check them (CI's `db` job).
+`tests/store/stats_plans.rs` seeds the statistics' tables and holds each read's generic plan to its key (R5369000).
 
 `actor::perf` (#3429) plays random-policy matches at once through the actor on the in-memory store, on
 a runtime of `SERVER_PERF_WORKER_THREADS` workers. Daily, `perf_server_holds_its_budgets` holds the
