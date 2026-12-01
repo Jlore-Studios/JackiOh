@@ -371,9 +371,11 @@ export function PackScene({
     stung.current = true;
     playStinger(bestRarity(opened.slots));
     // R5571000: Reveal all and reduced motion deal every slot face-up at once, so one stamp sound
-    // covers every NEW card, exactly as the single sting does.
-    if (opened.slots.some((slot) => slot.grant.kind === "card")) playStamp();
-  }, [opened, reduced, skipped]);
+    // covers every NEW card, exactly as the single sting does. R5626000: only when a card slot is
+    // still face down; hand-flipped cards already played their own stamp in `reveal`, and reduced
+    // motion flips nothing so its one stamp stays.
+    if (opened.slots.some((slot, index) => slot.grant.kind === "card" && !flipped.has(index))) playStamp();
+  }, [opened, reduced, skipped, flipped]);
 
   useEffect(
     () => () => {
@@ -440,7 +442,16 @@ export function PackScene({
   // R5571000: the sets' progress from the collection snapshot, ticking up as each NEW card
   // flips; Reveal all and reduced motion deal every slot face-up at once, so every NEW card counts.
   const counted = skipped || reduced ? new Set(opened?.slots.keys() ?? []) : flipped;
-  const progress = opened === null ? [] : packProgress(collection, opened.slots, counted, pack);
+  // R5626000: the earlier packs of the batch left their `card` grants behind, so each pack's `before`
+  // counts them as owned. A reference miss (or no opening shown) passes none, keeping today's lines.
+  const shownIndex = opened === null ? -1 : batch.indexOf(opened);
+  const earlierCards =
+    shownIndex < 0
+      ? []
+      : batch
+          .slice(0, shownIndex)
+          .flatMap((opening) => opening.slots.flatMap((slot) => (slot.grant.kind === "card" ? [slot.cardId] : [])));
+  const progress = opened === null ? [] : packProgress(collection, opened.slots, counted, pack, earlierCards);
 
   // A new answer is a new opening with its own rays.
   useEffect(() => {
