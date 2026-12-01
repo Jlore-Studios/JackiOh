@@ -23182,6 +23182,18 @@
       "asks": [],
       "ci_fixed_head": "e019ce7c41b20c909977d177ad2cc7cc22d6c342",
       "ci_fixes": 1,
+      "cleared": {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse",
+          "tier": "medium"
+        },
+        "at": "2026-12-01T12:40:21Z",
+        "built_by": "muse",
+        "by": "`muse` (medium)",
+        "sha": "e019ce7c41b20c909977d177ad2cc7cc22d6c342"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T11:10:02Z",
@@ -23197,6 +23209,7 @@
       "issue": 5616,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "muse",
       "pending_request": false,
       "provider": "muse",
       "queued_at": "2026-12-01T11:49:00Z",
