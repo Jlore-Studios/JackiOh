@@ -5831,6 +5831,39 @@ mod i21 {
         );
     }
 
+    /// R5560001 (#5560): a Unit Immune to Spells through aura cards alone is free once every one has left the
+    /// field, though a grant makes it immune again by the step's end; while one stands, a reach is a finding.
+    #[test]
+    fn r5560001_once_every_aura_card_giving_a_unit_its_immunity_leaves_a_spell_s_later_reach_is_lawful() {
+        let mut state = playing("r5560001");
+        register_run_record_fixtures();
+        let shield = run_record::shield.id.as_str();
+        let shields: Vec<String> = [1, 2]
+            .map(|lane| put(&mut state, shield, slot(P2, Row::Backrow, lane), json!({})).id)
+            .to_vec();
+        let id = put(&mut state, PLAIN, slot(P2, Row::Units, 1), json!({})).id;
+        let mut after = state.clone();
+        for card in &shields {
+            after = moved(&after, card, OffFieldZone::Exile);
+        }
+        find_instance_mut(&mut after, &id)
+            .expect("the Unit")
+            .granted_keywords
+            .push(Keyword::ImmuneToSpells);
+        let gone = |card: &str| -> GameEvent {
+            json_as(json!({ "type": "exiled", "instanceId": card, "defId": shield, "owner": "p2" }))
+        };
+        let both_gone = [marker(SPELL), gone(&shields[0]), gone(&shields[1]), buffed(&id)];
+        assert_eq!(i21(&state, &both_gone, &after), Vec::<String>::new());
+        let one_gone = [marker(SPELL), gone(&shields[0]), buffed(&id)];
+        only(&i21(&state, &one_gone, &after), &id, &["I21", "buffed"]);
+        only(
+            &i21(&state, &[marker(SPELL), buffed(&id)], &after),
+            &id,
+            &["I21", "buffed"],
+        );
+    }
+
     // R5432000 (#5432): I21 reads the engine's run record, judging runs no marker opens, and a destroy a
     // Spell's list marks is the Spell's though the state check pushes it. Each `fixtures::run_record` card
     // gets past the engine's own immunity check.

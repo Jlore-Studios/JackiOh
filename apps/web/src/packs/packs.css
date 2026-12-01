@@ -133,6 +133,8 @@
 }
 
 .pack-slot {
+  /* R5571000: the NEW stamp positions against its slot. */
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -283,6 +285,46 @@
   margin: 0;
   font-size: 0.85rem;
   text-align: center;
+}
+
+/* R5571000: a new card's NEW stamp, slammed onto its flipped face over PACK_STAMP_MS
+   (the scene feeds `--pack-stamp-ms` and `--pack-stamp-from`), gold and tilted like an ink stamp.
+   The reduce kill-switch below stills it with everything else. */
+.pack-slot__stamp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-2xl);
+  color: color-mix(in srgb, var(--rarity-legendary) 80%, transparent);
+  text-align: center;
+  pointer-events: none;
+  animation: pack-stamp var(--pack-stamp-ms) var(--ease-out) both;
+}
+
+@keyframes pack-stamp {
+  from {
+    transform: rotate(-10deg) scale(var(--pack-stamp-from, 2.2));
+    opacity: 0;
+  }
+
+  to {
+    transform: rotate(-10deg) scale(1);
+    opacity: 1;
+  }
+}
+
+/* R5571000: the sets' progress under the slots, ticking up as each NEW card flips. */
+.pack-progress {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ------------------------------------------------------------------------------- the haul --- */

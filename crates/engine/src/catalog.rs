@@ -1509,6 +1509,17 @@ pub fn complexity_of(def_id: &str) -> Option<Complexity> {
     }
 }
 
+/// R5560000: `pool`'s lowest level holding `FUSE_SIMPLEST_MIN_POOL` cards, else its lowest.
+pub fn simplest_level(pool: &[&CardDef]) -> Option<Complexity> {
+    let levels: Vec<Complexity> = pool.iter().filter_map(|def| complexity_of(&def.id)).collect();
+    let holding = |level: &Complexity| levels.iter().filter(|held| *held == level).count();
+    Complexity::ALL
+        .iter()
+        .copied()
+        .find(|level| holding(level) >= crate::config::FUSE_SIMPLEST_MIN_POOL)
+        .or_else(|| levels.iter().min().copied())
+}
+
 /// R5239009 (FvH #114): whether the script is at most `SIMPLE_CODE_LINES` (R1846000); unlisted is not.
 /// R5558000: under a fold whose version kept its simple list, that list's.
 pub fn is_simple(def_id: &str) -> bool {
