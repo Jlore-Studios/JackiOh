@@ -12929,7 +12929,7 @@
       "started_at": "2026-12-01T21:12:06Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "5371": {
       "failures": 0,
