@@ -21672,11 +21672,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-1",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T06:57:41Z",
-        "provider": "claude-8",
-        "sha": "95040103a3f3f205859a4444684e235481ae8aae"
+        "at": "2026-12-01T14:03:42Z",
+        "provider": "claude-1",
+        "sha": "0bd4d54d69876e83225e14c7c9484bb1eab2321a"
       },
       "pending_request": false,
       "provider": "claude-1",
