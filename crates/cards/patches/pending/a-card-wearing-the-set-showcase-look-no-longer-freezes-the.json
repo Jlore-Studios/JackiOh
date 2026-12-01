@@ -1,0 +1,18 @@
+{
+  "title": "Patch: a card wearing the Set showcase look no longer freezes the practice AI or stops it waiting on the card it just played",
+  "sources": "issue #5616",
+  "notes": "Issue #5616: the Set showcase cosmetic no longer shares the card-showcase overlay's data-showcase page marker. The face wears data-set-look instead (CardFace.tsx, cards.css selectors, R2943001 corrected in place; look tests and the component spec updated, plus one practice-table regression test). Nothing plays differently and the catalog is unchanged. Claims --visual because the change touches apps/web/src/cards/ (R2529000), a micro of no family.",
+  "player": {
+    "title": "Set showcase cards no longer slow the practice AI",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "A card wearing the Set showcase look in hand no longer holds up the practice opponent.",
+      "The practice opponent still waits while the card it just played is shown, then carries on."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}
