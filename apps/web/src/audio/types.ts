@@ -65,6 +65,8 @@ export type SfxId =
   | "packHum"
   // R5573000: a held pack card's rising riser grain, its pitch following the hold's progress.
   | "packCharge"
+  // R5571000: a new card's stamp slam.
+  | "packStamp"
   // #5190: the spell verbs' recipes (card-audio.json5's verb table).
   | "elementWindUp" | "elementBolt" | "elementTail" | "windUp" | "sparkleTail" | "hush" | "shatter" | "morph" | "revealGlint";
 
