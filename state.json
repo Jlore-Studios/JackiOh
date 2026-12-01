@@ -18372,11 +18372,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-8",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T20:29:33Z",
+        "at": "2026-12-01T22:28:44Z",
         "provider": "claude-8",
-        "sha": "d4024b50e4854ec9b3c6e738048ff1f67ac2312d"
+        "sha": "f52b6b271cd1db9866db073de908041ade8020cb"
       },
       "pending_request": false,
       "provider": "claude-8",
