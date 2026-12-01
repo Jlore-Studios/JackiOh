@@ -176,11 +176,10 @@ function usedEffects(): Set<string> {
  * #5190, #5217: the spell verbs' bank effects that no card names yet (the card parts, #5187, will). Written
  * out here, never read off the verb table, so a card that names one fails "R655 takes an effect off
  * UNUSED_VERB_EFFECTS once a card names it" until the name is taken off, and the list only shrinks.
- * The lightning ones wait for a card whose name or text names lightning (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Spell verbs").
+ * Classic #5 Tesla (#5192) names the lightning ones.
  */
 const UNUSED_VERB_EFFECTS: readonly string[] = [
-  "lightningWind", "lightningRelease", "lightningTail",
-  "shadowWind", "shadowTail", "poisonWind", "poisonRelease", "poisonTail",
+  "poisonWind", "poisonTail",
   "holyTail",
 ];
 
@@ -563,6 +562,22 @@ describe("every voice line is short, plain flavour (B34)", () => {
       .filter(({ text }) => typeof text === "string" && wordCount(text) > VOICE_NEW_LINE_MAX_WORDS)
       .map(({ key, text }) => `${key}: ${wordCount(String(text))} words > ${VOICE_NEW_LINE_MAX_WORDS}`);
     expect(long, "lines added since the baseline over four words").toEqual([]);
+  });
+
+  it("#5192 lets no line added since census-baseline.json repeat another line word for word", () => {
+    // Two lines are the same words when they match with case, punctuation and spacing set aside.
+    const plain = (text: string): string => text.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
+    expect(plain("Ow, OW!  ow")).toBe("ow ow ow");
+    const baseline = baselineJson as Readonly<Record<string, readonly string[]>>;
+    const setOf = (defId: string): string => defId.split("-")[0] ?? defId;
+    const baselineSets = new Set(Object.keys(baseline).map(setOf));
+    const lines = allLines().filter((line): line is Line & { text: string } => typeof line.text === "string");
+    const added = lines.filter(({ defId, line }) => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line));
+    expect(added.length, "lines added since the baseline").toBeGreaterThan(0);
+    const repeats = added.flatMap((a) =>
+      lines.filter((b) => b.key !== a.key && plain(b.text) === plain(a.text)).map((b) => `${a.key} repeats ${b.key}: ${JSON.stringify(a.text)}`),
+    );
+    expect(repeats, "added lines that repeat another line word for word").toEqual([]);
   });
 
   it("B34 passes a corpus with fewer than 2% of its lines restating rules vocabulary, and no more", () => {
