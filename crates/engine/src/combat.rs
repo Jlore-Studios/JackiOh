@@ -1309,8 +1309,8 @@ pub fn declare_attack(
         Some(instance) => DamageTarget::Unit { instance },
     };
 
-    // Step 4's first sentence (R44). R636: only a repeat writes `attacks`. R1202: Windfast's substitute
-    // declares nothing.
+    // Step 4's first sentence (R44). R636: only a repeat writes `attacks`, so an ordinary exertion keeps its
+    // two-flag shape (serializes and hashes as before). R1202: Windfast's substitute declares nothing.
     if let Some(live) = find_instance_mut(sink.state, &attacker.id) {
         let attacks = live
             .exertion

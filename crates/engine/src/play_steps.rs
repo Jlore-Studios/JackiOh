@@ -564,7 +564,8 @@ struct PlayBegins {
 }
 
 /// §10.5 step 1: cost (`mana.rs`) and default zone (R64); choices are `play_choices.rs`'s (R90). X and
-/// embiggen are stamped before the cost is read (R65); a refusal leaves nothing (§9.3).
+/// embiggen are stamped on the live instance before the cost is read (R65); a refusal leaves nothing only
+/// because `reduce` throws its clone away (§9.3).
 pub fn validate_play(
     sink: &mut EngineSink<'_>,
     player: PlayerId,

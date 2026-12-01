@@ -10,7 +10,8 @@
 //!   - R2652000, R2783000: `withheld_rolls` drops hidden rolls and hook markers, which take no room in
 //!     R168's floor; R2783001's `via` goes with a hidden identity.
 //!   - R177: an option names a face-down card by id (and zone, R821000); its cost, buffs and Replace go
-//!     with its identity, as does `hiddenTargets` (R3777001).
+//!     with its identity. R3777001: `hiddenTargets` names a face-down card a listed action targets the
+//!     same way, by id and zone.
 //!   - R169: modifiers (§10.1 `mods`) travel on both seats as `{ id, label }`. R434: the opponent's hand
 //!     shows in full after the game. R437: a mark (#50) rides every view of its card, a back included.
 //!   - R195, R280, R667, #492, #992, R1844001, R2268000, R849000, R979000, R1571000, R3821000: hints ride

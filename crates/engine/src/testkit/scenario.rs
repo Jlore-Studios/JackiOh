@@ -27,9 +27,9 @@
 //! INSTANCES ARE SNAPSHOTS, stale after a step: methods re-resolve them by `id`, but read state with
 //! `s.card(inst)`, `s.unit(p, lane)` or `s.expect_stats(…)`.
 //!
-//! `end_turn()` passes to an opponent who really plays; a turn with nothing meaningful left auto-ends
-//! (`turnAutoEnded`, §2.5), so tests crossing turns give each side a card or unit. `start_turn()` keeps the
-//! turn.
+//! `end_turn()` is one `endTurn`: the opponent takes a real turn, so two calls bring yours back. A turn with
+//! nothing meaningful left auto-ends (`turnAutoEnded`, §2.5), so tests crossing turns give each side a card
+//! or unit. `start_turn()` keeps the turn.
 //!
 //! `expect_in_zone(card, "field")` counts unit zones and the backrow, buried cards included; `"gone"` is in
 //! no pile (§3.2 / R11). `expect_refused` and `expect_refused_with` pass on refusals alone (#1247),
