@@ -22662,11 +22662,11 @@
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "46623830873",
+            "run": "46660181858",
             "tier": "strong"
           }
         ],
-        "sha": "06955b2898749ed1c3bdca6c15614e563979b667",
+        "sha": "0e2000caf1c3b1e0e2d481aab7ae496a5c487b11",
         "tiers": {
           "claude": "strong"
         }
