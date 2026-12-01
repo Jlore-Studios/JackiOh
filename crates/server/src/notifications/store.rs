@@ -134,7 +134,8 @@ impl Tx<'_> {
     /// How many of `profile_id`'s rows are unread at `now`. R4233000: a `lobbyInvite` whose lobby
     /// is gone, started or expired counts nowhere, the same test `list` reads by. R5535000: nor does
     /// a `friendRequest` whose request is gone, nor a `dailyChallenge` no longer open or lapsed by
-    /// `now`; such rows stay listed, unread.
+    /// `now`. R5604000: nor does a `replayShared` whose share is no longer held; such rows stay
+    /// listed, unread.
     pub async fn notifications_unread(&mut self, profile_id: &str, now: i64) -> StoreResult<i64> {
         notifications_dispatch!(self, unread(profile_id, now))
     }
@@ -314,8 +315,9 @@ mod pg {
         // One statement (R3210000). R4233000, as `list` reads it: a `lobbyInvite` counts only while
         // its lobby is there, unstarted and unexpired. R5535000: a `friendRequest` only while its
         // request to the row's owner is there, and a `dailyChallenge` only while its challenge to
-        // the row's owner is open and unlapsed at `now`. The ids are compared as text, so a subject
-        // that is no uuid matches nothing and errors nothing.
+        // the row's owner is open and unlapsed at `now`. R5604000: a `replayShared` only while its
+        // share is still held, of that match by that sharer with that friend. The ids are compared
+        // as text, so a subject that is no uuid matches nothing and errors nothing.
         let row = sqlx::query(
             "select count(*)::bigint as n from public.notifications n
               left join public.lobbies l on l.code = n.subject and n.kind = 'lobbyInvite'
@@ -329,7 +331,11 @@ mod pg {
                 and (n.kind <> 'dailyChallenge'
                      or exists (select 1 from public.daily_invites d
                                  where d.to_profile = n.profile_id and d.id::text = n.subject
-                                   and d.state = 'open' and d.expires_at > $3::bigint))",
+                                   and d.state = 'open' and d.expires_at > $3::bigint))
+                and (n.kind <> 'replayShared'
+                     or exists (select 1 from public.replay_shares s
+                                 where s.friend = n.profile_id and s.match_id::text = n.subject
+                                   and s.sharer = n.actor_id))",
         )
         .bind(profile_id)
         .bind(now as f64)
@@ -536,10 +542,11 @@ mod fake {
             .count() as i64)
     }
 
-    /// R4233000, R5535000: whether an unread row counts. A `lobbyInvite` counts while its lobby is
-    /// there, unstarted and unexpired (the same test `list` reads by); a `friendRequest` while its
-    /// request to the row's owner is there; a `dailyChallenge` while its challenge to the row's owner
-    /// is open and unlapsed at `now`. Every other kind always counts.
+    /// R4233000, R5535000, R5604000: whether an unread row counts. A `lobbyInvite` counts while
+    /// its lobby is there, unstarted and unexpired (the same test `list` reads by); a `friendRequest`
+    /// while its request to the row's owner is there; a `dailyChallenge` while its challenge to the
+    /// row's owner is open and unlapsed at `now`; a `replayShared` while its share of that match by
+    /// that sharer with that friend is still held. Every other kind always counts.
     fn subject_open(tables: &FakeTables, row: &NotificationRow, now: i64) -> bool {
         let subject = row.subject.as_deref();
         match row.kind {
@@ -564,11 +571,17 @@ mod fake {
                         && invite.expires_at > now
                 })
             }),
+            NotificationKind::ReplayShared => subject.is_some_and(|subject| {
+                row.actor_id.as_deref().is_some_and(|actor| {
+                    tables.replay_shares.iter().any(|share| {
+                        share.match_id == subject && share.sharer == actor && share.friend == row.profile_id
+                    })
+                })
+            }),
             NotificationKind::DailyMove
             | NotificationKind::DailyEnded
             | NotificationKind::DailyAnswered
-            | NotificationKind::FriendAccepted
-            | NotificationKind::ReplayShared => true,
+            | NotificationKind::FriendAccepted => true,
         }
     }
 
