@@ -8541,12 +8541,12 @@ pub async fn shares_remove(
     match_id: &str,
     sharer: &str,
     friend: &str,
-) -> Result<(), StoreError> {
+) -> Result<bool, StoreError> {
     if !is_uuid(match_id) || !is_uuid(sharer) || !is_uuid(friend) {
-        return Ok(());
+        return Ok(false);
     }
     run_as(t, Some(sharer)).await?;
-    sqlx::query(
+    let done = sqlx::query(
         "delete from public.replay_shares
           where match_id = $1::uuid and sharer = $2::uuid and friend = $3::uuid",
     )
@@ -8556,7 +8556,7 @@ pub async fn shares_remove(
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
-    Ok(())
+    Ok(done.rows_affected() == 1)
 }
 
 pub async fn shares_remove_between(t: &mut PgTx<'_>, x: &str, y: &str) -> Result<i64, StoreError> {

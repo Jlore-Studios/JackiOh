@@ -318,13 +318,14 @@ export function bestRaysCues(best: PrintedRarity, testid: string): FxCue[] {
 }
 
 /**
- * R5573000: the inward particles a running hold draws toward its slot, one projectile from the scene
- * to the slot over the rarity's hold, in the reveal's own preset; Common and Rare never hold, so they
- * play no cue. The charge itself (shake, glow, riser, haptics) follows the same progress.
+ * R5573000: the inward particles a running hold draws toward its slot, one short inward projectile
+ * per charge tick (`PACK_CHARGE_TICK_MS`) from the scene to the slot while the hold runs, in the
+ * reveal's own preset; Common and Rare never hold, so they play no cue. The caller plays one per
+ * tick, so an early release stops emission with the interval; each tick's arrival micro-burst lands
+ * during the hold and the flip keeps its own `revealCues` burst.
  */
 export function chargeCues(rarity: PrintedRarity, testid: string, intensity: number): FxCue[] {
-  const holdMs = holdMsFor(rarity);
-  if (holdMs === null) return [];
+  if (holdMsFor(rarity) === null) return [];
   const preset = rarity === "Epic" ? "arcane" : rarity === "Legendary" ? "gold" : "prismatic";
   const cue: FxProjectileCue = {
     kind: "projectile",
@@ -332,7 +333,7 @@ export function chargeCues(rarity: PrintedRarity, testid: string, intensity: num
     from: tid(packTestid.scene),
     to: tid(testid),
     delayMs: 0,
-    flightMs: holdMs,
+    flightMs: PACK_CHARGE_TICK_MS,
     density: intensity,
   };
   return [cue];
