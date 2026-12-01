@@ -13165,7 +13165,7 @@
       "verdict_rounds": 1
     },
     "5197": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "forced": false,
@@ -13178,17 +13178,9 @@
         "reason": "planned on opus",
         "trail": "est.ts\", \"description\": \"Read starship sound test assertions\"}\n- Bash: {\"command\": \"sed -n 240,290p apps/web/src/audio/starshipSounds.test.ts | grep -n \\\"expect\\\" \", \"description\": \"Check groan test assertions\"}\n- Bash: {\"command\": \"grep -rnoE \\\"stinkyscape-(1[0-7][0-9](-[0-9])?|t-[a-z0-9-]+)\\\" apps/web/src --include=*.test.ts --include=*.test.tsx | awk -F: '{print $1\\\" \\\"$3}' | sort | uniq -c | sort -rn | head -40\"\u2026\n- Bash: {\"command\": \"ls apps/web/src/cards/inspect/ | grep -i \\\"voice\\\\|detail\\\"; grep -rn \\\"defId\\\\|stinkyscape\\\\|core-0\\\" apps/web/src/cards/inspect/VoicePreview.test.tsx 2>/dev/null | head\", \"description\"\u2026\n- Bash: {\"command\": \"sed -n 225,300p apps/web/src/wording.test.ts | grep -n \\\"it(\\\\|describe(\\\\|const .*=\\\\|//\\\" | head -30\", \"description\": \"Read wording test on voice lines\"}\n- Bash: {\"command\": \"sed -n 240,258p crates/tools/tests/export_card_text.rs\", \"description\": \"Read export test behavior\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn mark_hook\\\" -A40 crates/engine/src/hook_marks.rs | head -60\", \"description\": \"Read mark_hook implementation\"}\n- Bash: {\"command\": \"grep -n \\\"hookResolving\\\" -A12 apps/web/src/audio/cues.ts | head -40; grep -rn \\\"fn when_launched\\\" -A25 crates/cards/src/ | head -40\", \"description\": \"Check marker lookup and when_launc\u2026\n- Bash: {\"command\": \"grep -n \\\"MARKED_HOOKS\\\\[\\\" -B5 -A20 apps/web/src/audio/cues.ts | head -50; grep -rn \\\"when_launched\\\" crates/cards/src --include=*.rs -l | head -3\", \"description\": \"Read marker-to-hook \u2026\n- Bash: {\"command\": \"grep -n \\\"MARKED_HOOKS\\\" apps/web/src/audio/cues.ts; grep -n \\\"function hookResolvingCues\\\\|hookResolving: {\\\" -A25 apps/web/src/audio/cues.ts | head -45; grep -rn \\\"pub fn when_launched\u2026\n- Bash: {\"command\": \"grep -n \\\"fn launches_self\\\" -B8 -A15 crates/engine/src/starship.rs\", \"description\": \"Read launches_self helper\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn is_dormant\\\" -B6 -A12 crates/engine/src/alt_play.rs\", \"description\": \"Read is_dormant definition\"}\n- Bash: {\"command\": \"grep -n \\\"mark_hook\\\\|HookKind\\\" crates/engine/src/starship.rs | head; awk '/#\\\\[cfg\\\\(test\\\\)\\\\]/{exit} {print}' crates/cards/src/scripts/stinkyscape/t_dormant_starship.rs | head -30\", \u2026\n- Bash: {\"command\": \"grep -rn \\\"HookKind::Activate\\\\|mark_hook\\\\|mark_cardless_hook\\\" crates/engine/src/subsystems/activate.rs crates/engine/src/*.rs 2>/dev/null | grep -v \\\"^crates/engine/src/hook_marks.rs\\\u2026\n- Bash: {\"command\": \"sed -n 1095,1130p crates/engine/src/prompts.rs; sed -n 25,45p crates/engine/src/hook_marks.rs\", \"description\": \"Read prompts marking of hooks\"}\n- Bash: {\"command\": \"cd /tmp/plan5197 && python3 - <<'EOF'\\nimport re\\ns=open('alloc.py').read()\\ns=s.replace(\\\"'stinkyscape-106':[('whenever','buffRelease',1),('hurt','metalClank',0),\\\",\\\"'stinkyscape-106':\u2026\n- Bash: {\"command\": \"sed -n 2612,3036p apps/web/src/audio/card-audio.json5 | python3 -I -c \\\"\\nimport sys,re\\ncur=None\\nout={}\\nfor l in sys.stdin:\\n m=re.match(r'\\\\s+\\\\\\\"([^\\\\\\\"]+)\\\\\\\": \\\\{ // (.*)',l)\\n if\u2026\n- Bash: {\"command\": \"sed -n 537,560p apps/web/src/audio/voice-assets.test.ts; sed -n 504,518p apps/web/src/audio/voice-assets.test.ts\", \"description\": \"Read gen-voice check tests\"}\n- Bash: {\"command\": \"cat >> /tmp/plan5197/alloc.py <<'EOF'\\n\\nprint('----')\\nfor i in ids[a:e+1]:\\n parts=[]; L=0; U=0\\n for hook,fx,ln in A[i]:\\n if fx is None:\\n fxs=''\\n elif isinstance(fx,list):\\n fxs='[\u2026\n- Bash: {\"command\": \"cd /tmp/plan5197 && python3 - <<'EOF'\\ns=open('alloc.py').read()\\nfor n in ['169','170','171']:\\n s=s.replace(f\\\"'stinkyscape-{n}':[('death','manaRelease',0),('activate','rumble',1),('hu\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\\\\"S\\\\\\\"\\\\|\\\\\\\"S+\\\\\\\"\\\\|\\\\\\\"FvH\\\\\\\"\\\\|abbrev\\\\|SET_PREFIX\\\" crates/tools/src/spec_cards.rs | head -10; grep -rl \\\"S #1[0-7][0-9]\\\" spec/rulings | head -3 | xargs grep -m1 \\\"^c\u2026\n- Bash: {\"command\": \"for e in physicalRelease fireRelease shadowRelease arcaneRelease drawRelease summonRelease buffRelease manaRelease healRelease shatterRelease morphRelease shuffleRelease; do printf \\\"%s \u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## Decisions so far\\n- R5197000: census counts each effect of a list (fx:cast, fx:cast2, fx:cast3).\\n- Non-Unit cast: Token = release alone; Common+ = the \u2026\n- Bash: {\"command\": \"cat >> /tmp/plan5197/alloc.py <<'EOF'\\n\\nprint('====')\\nRN={'Token':'T','Common':'C','Rare':'R','Epic':'E','Legendary':'Leg','Mythic':'M'}\\nfor i in ids[a:e+1]:\\n parts=[]; L=0; U=0\\n fo\u2026\n- Bash: {\"command\": \"wc -c /tmp/plan5197/table.md; sed 's/ | /|/g; s/`//g' /tmp/plan5197/table.md | wc -c\", \"description\": \"Measure table size\"}\n- Bash: {\"command\": \"sed -n '2,200p' /tmp/plan5197/table.md\", \"description\": \"Print the generated table for editing\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5197/.bot-plan.md\", \"content\": \"## Goal\\n\\nEvery entry from `stinkyscape-101` to `stinkyscape-t-ai-10` (110 in catalog order) gets the new sounds its \u2026\n- Bash: {\"command\": \"grep -n \\\"fn paychecks\\\" -A15 crates/cards/src/scripts/stinkyscape/c112_job_application.rs | head -20; wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Verify Job Application sta\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/home/runner/work/_temp/work/item-5197/.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"- `node apps/web/scripts/gen-voice.mjs --check`: exactly 158 problems, \\\\\\\"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5197/.bot-plan.md\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/home/runner/work/_temp/work/item-5197/.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"and 22 such cards are in this range.\\\",\\\"and 27 such cards are in this rang\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5197/.bot-plan.md\", \"offset\": 1, \"limit\": 50}\n- said: ## Goal Every entry from `stinkyscape-101` to `stinkyscape-t-ai-10` gets the new sounds its tier asks for. That is 110 entries in catalog order, and each sound goes on a hook its script really runs: - effects come from #5190's verb table first; - new lines are short and in the card's own voice; - e\u2026"
       },
-      "hold": {
-        "ends": "2026-12-01T08:33:05Z",
-        "lifted": "2026-12-01T08:36:47Z",
-        "owner": "claude-3",
-        "since": "2026-12-01T06:33:05Z",
-        "until": "2026-12-01T08:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-01T04:19:36Z",
       "owner_why": "it plans it",
@@ -13201,9 +13193,9 @@
       "provider": "claude-3",
       "queued_at": "2026-11-27T21:31:43Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46574928009",
+      "run_id": "pending:c3a838e1-1796114377",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T04:19:36Z",
+      "started_at": "2026-12-01T08:40:08Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 7303003715
@@ -22278,9 +22270,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T08:39:24Z",
+    "at": "2026-12-01T08:40:08Z",
     "url": "",
-    "what": "review #5590 on claude-1"
+    "what": "build #5197 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-01T08:25:34Z",
