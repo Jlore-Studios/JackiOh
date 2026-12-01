@@ -24223,6 +24223,9 @@
         "sha": "d5d6a6fe5935990a169967a5cc26cb2e77b8f611",
         "tiers": {}
       }
+    },
+    "5638": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -48417,6 +48420,13 @@
         "title": "Patch: the AI's six one-value switches settle at on, as #5027's three did, and a scan keeps a new one out of AI_SEARCH and AI_REPLY",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-01T20:30:16Z",
+        "number": 5638,
+        "title": "Patch: opening a daily game's board clears the \"accepted your daily challenge\" notice of the challenge that started it, as it clears that game's move and end notices",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
