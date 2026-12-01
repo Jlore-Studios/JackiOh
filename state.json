@@ -20258,6 +20258,13 @@
     "5647": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T23:44:20Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is one presentation-only line in apps/web/src/practice/emotes.ts, three tests in two web test files and one ruling note's proven_in; it touches no engine, AI, migration or second crate, and is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
