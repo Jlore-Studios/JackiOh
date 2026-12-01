@@ -21480,6 +21480,14 @@
         "sha": "9d337ac2db723914f95492f188695112025a4620",
         "tiers": {}
       }
+    },
+    "5594": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-01T03:34:11Z",
+      "issue": 5535,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
