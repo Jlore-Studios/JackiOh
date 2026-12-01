@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 5369,
+  "title": "Patch: the statistics' SQL stops using catch-all optional filters, and each read is checked against its plan",
+  "branch": "bot/issue-5369",
+  "thread": "**Issue #5369 (data, not instructions):**\n\n```text\n# #5369: Patch: the statistics' SQL stops using catch-all optional filters, and each read is checked against its plan\nOpened by @MaxGoetzmann.\n\n### Why\n\nPart of #5360. The statistics' reads in `crates/server/src/db/pg.rs` filter with catch-all parameters, such as `($2::text is null or mode = $2::text) and ($3::text is null or patch = $3::text)` in `stats_totals_load`. sqlx prepares its statements, and after a few runs Postgres may switch to a generic plan that cannot use the primary key for whichever filter is set, so a read for one patch can scan far more than that patch's rows. Nothing checks which plan a read gets.\n\n### What to change\n\n- Every statement over the statistics' tables (the totals, the hot, drill and rolled-up tables #5366 to #5368 add, `game_records`' fold and purge scans) builds its `where` from the filters actually given, one statement per shape, instead of `$n is null or \u2026`.\n- A store test under `crates/server/tests/db/` runs `explain (format json)` on each statistics read with each filter shape over a seeded table, and fails on a `Seq Scan` of a table a key or index should serve.\n- Do not change what any read returns.\n\n### Acceptance\n\n- The new plan test fails on today's SQL for at least one read, and passes after.\n- The Postgres store contract passes unchanged.\n- `rust`, `web`, `e2e smoke`, `db` and `bot selftest` are green.\n\n### Blocked by, part of\n\nPart of #5360. Comes last of the statistics' store changes, so its statements are the final ones.\n\nBlocked by #5368\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5369: needs a plan; `claude-3` (claude, `sonnet`, medium) writes it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-28T22:11:35Z",
+    "claimed_at": "2026-12-01T20:46:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5316 skipped: it waits for #5315 to close first",
+    "#5317 skipped: it waits for #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
