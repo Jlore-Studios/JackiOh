@@ -576,6 +576,33 @@ pub(crate) async fn waiting_count(tx: &mut Tx<'_>, profile_id: &str, now: i64) -
         .count())
 }
 
+/// Every one of `profile_id`'s games past its deadline at `now`, settled (R3727000): the list's
+/// read, the cap's check and what holds an account from deletion (R3727004, R3727008) share it, so
+/// no screen shows a game past its time between sweeps. A game that fails to settle stays running
+/// and still counts; only the fetch failing fails the caller.
+pub(crate) async fn settle_overdue(app: &Arc<App>, profile_id: &str, now: i64) -> Result<(), ApiError> {
+    let mut tx = app.db.begin(Some(profile_id)).await?;
+    let rows = tx.daily_games_of(profile_id, 0).await?;
+    tx.commit().await?;
+    for row in &rows {
+        if !row.next_deadline_at.is_some_and(|at| at <= now) {
+            continue;
+        }
+        let id = row.match_id.clone();
+        let settled = async {
+            match load(app, &id).await? {
+                Some(loaded) => settle(app, loaded, now).await.map(|_| ()),
+                None => Ok(()),
+            }
+        }
+        .await;
+        if let Err(error) = settled {
+            tracing::warn!(event = "daily.settle_failed", matchId = %id, message = %error.message);
+        }
+    }
+    Ok(())
+}
+
 /// How many daily games `profile_id` plays at `now`, once every one of them past its deadline is
 /// settled (R3727000): the list's read, and what holds an account from deletion (R3727008).
 pub(crate) async fn running_after_settling(
@@ -583,20 +610,11 @@ pub(crate) async fn running_after_settling(
     profile_id: &str,
     now: i64,
 ) -> Result<usize, ApiError> {
+    settle_overdue(app, profile_id, now).await?;
     let mut tx = app.db.begin(Some(profile_id)).await?;
     let rows = tx.daily_games_of(profile_id, 0).await?;
     tx.commit().await?;
-    let mut running = 0;
-    for row in rows {
-        if row.next_deadline_at.is_some_and(|at| at <= now)
-            && let Some(loaded) = load(app, &row.match_id).await?
-            && settle(app, loaded, now).await?.over()
-        {
-            continue;
-        }
-        running += 1;
-    }
-    Ok(running)
+    Ok(rows.len())
 }
 
 /// R3855000: R3477000's forecast of `seat`'s attacks, under the game's catalog (R767000, R3727005), kept to

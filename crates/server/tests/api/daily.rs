@@ -1176,6 +1176,91 @@ async fn r3727004_a_challenge_an_accept_or_a_seek_whose_rival_took_the_last_plac
     }
 }
 
+/// R3727004: a game already lost on time counts no more toward the cap. At 20 games with one past
+/// its deadline, and no sweep and no read of it, a challenge, an accept, a waiting seek and a
+/// pairing seek each settle it first (R3727000) and go through, leaving it over, lost on time, with
+/// its opponent holding the `dailyEnded` notice the sweep would have written.
+#[tokio::test]
+async fn r3727004_a_game_lost_on_time_no_longer_counts_toward_the_daily_cap() {
+    use crate::support::store::feed;
+
+    let seek = json!({ "mode": "random", "perMoveDays": 1 });
+    for case in ["challenge", "accept", "seek", "pair"] {
+        let (app, ada, bo) = two_friends().await;
+        let cy = person(&app, 3, "Cy").await;
+        befriend(&app, &ada, &cy).await;
+        let overdue = daily_game(&app, &ada, &bo, 1).await;
+        for _ in 1..DAILY_MAX_ACTIVE_GAMES {
+            daily_game(&app, &ada, &bo, 14).await;
+        }
+        let mut challenge_id = String::new();
+        if case == "accept" {
+            let (status, body) = api(
+                &app,
+                "POST",
+                "/api/daily/challenges",
+                &cy.token,
+                random_challenge(&ada, 14),
+            )
+            .await;
+            assert_eq!(status, 201, "{case}: {body}");
+            challenge_id = body["id"].as_str().expect("a challenge id").to_string();
+        }
+        if case == "pair" {
+            let (status, body) = api(&app, "POST", "/api/daily/seeks", &cy.token, seek.clone()).await;
+            assert_eq!(status, 201, "{case}: {body}");
+        }
+        // Past the overdue game's move deadline, with no sweep and no read of it.
+        app.daily.set_offset(MS_PER_DAY);
+        let (status, body) = match case {
+            "challenge" => {
+                api(
+                    &app,
+                    "POST",
+                    "/api/daily/challenges",
+                    &ada.token,
+                    random_challenge(&cy, 14),
+                )
+                .await
+            }
+            "accept" => {
+                api(
+                    &app,
+                    "POST",
+                    &format!("/api/daily/challenges/{challenge_id}/accept"),
+                    &ada.token,
+                    json!({ "mode": "random" }),
+                )
+                .await
+            }
+            _ => api(&app, "POST", "/api/daily/seeks", &ada.token, seek.clone()).await,
+        };
+        assert_eq!(status, 201, "{case}: {body}");
+        match case {
+            "challenge" => assert!(body["id"].is_string(), "{case}: {body}"),
+            "seek" => assert!(body["seekId"].is_string(), "{case}: {body}"),
+            _ => assert!(body["matchId"].is_string(), "{case}: {body}"),
+        }
+        let game = read(&app, &bo, &overdue).await;
+        assert_eq!(game["over"], true, "{case}: {game}");
+        assert_eq!(game["lostOnTime"], true, "{case}: {game}");
+        let ended: Vec<Value> = feed(&app, &bo).await["notifications"]
+            .as_array()
+            .expect("a page of rows")
+            .iter()
+            .filter(|row| row["kind"] == "dailyEnded")
+            .cloned()
+            .collect();
+        assert_eq!(ended.len(), 1, "{case}: {ended:?}");
+        assert_eq!(ended[0]["subject"], json!(overdue), "{case}: {ended:?}");
+        assert_eq!(
+            ended[0]["payload"]["reason"],
+            json!("disconnect"),
+            "{case}: {ended:?}"
+        );
+    }
+}
+
 // Challenges
 
 #[tokio::test]

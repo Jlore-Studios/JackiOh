@@ -1488,7 +1488,8 @@ each committing what it rendered back to the branch, and a Linux job runs `--che
 `node apps/web/scripts/gen-voice.mjs --check` needs no synthesizer, runs on any OS and is what the
 asset test calls; `--catalog <file>` checks the lines against another catalog. A line must stay
 flavour text: `voice-lines.test.ts` enforces the word limits (four words for every line added since
-`census-baseline.json`, R5188001) and bans rules words. At runtime a file
+`census-baseline.json`, R5188001) and bans rules words, and no line added since then repeats another
+word for word (#5192). At runtime a file
 missing from the manifest falls back to the browser's `speechSynthesis`, with the voice's `web`
 pitch and rate. The sound tables load with the first sound, not with the page. Each voice line is
 fetched under its manifest hash (`/audio/voice/<key>.m4a?v=<hash>`), so Cloudflare caches it for a
