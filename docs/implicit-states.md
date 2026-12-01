@@ -577,7 +577,7 @@ recipient's unread row of the same kind, actor and subject; a `notification` fra
 mark (`mark_subject`: a board read or action, a challenge's accept or decline, a friend request's answer, a lobby's
 enter, a replay's read); the panel's opening (`POST /api/notifications/read` up to the newest row, R4039001); a
 page read (it deletes a closed lobby's invites); the cap (`NOTIFICATIONS_KEEP`) and the daily sweep's purge
-(`NOTIFICATIONS_KEEP_DAYS`); a block (R4348000: the rows between the two deleted); a push to the account's sockets; a reload. Its rows are F1 to F31 (F for feed),
+(`NOTIFICATIONS_KEEP_DAYS`); a block (R4348000: the rows between the two deleted); a push to the account's sockets; a reload. Its rows are F1 to F32 (F for feed),
 never `R<n>`; N is state 7's.
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
@@ -613,6 +613,7 @@ never `R<n>`; N is state 7's.
 | F29 | a `notification` frame for a read row | Unreachable: `notify` sends a frame only for a row written unread. **Representable when serialized**: the frame carries `read` | — | F2's tests |
 | F30 | a block between two accounts with rows between them | Reachable: Ana and Bob each befriend the other and unfriend (each keeps the other's `friendAccepted` row unread; a cancelled request's row counts nowhere, R5535000), Cy requests Ana, then Ana blocks Bob | Every row between the two goes, either way and read or not, no third party's row is touched, and each count drops and is pushed (R4348000; unblocking restores nothing) | `crates/server/tests/api/friends.rs::r4039000_friend_feed::r4348000_a_block_deletes_the_notifications_between_the_two_and_unblock_restores_nothing`, `crates/server/tests/store/contract.rs::r4039000_notifications::r4348000_delete_between_removes_only_the_pairs_rows_either_way`, `crates/server/tests/actor/social_live.rs::r4348000_block_push::r4348000_a_block_that_removes_only_notifications_pushes_both_the_new_count` (new; Ana's frame reads 2 then 1, Bob's 1 then 0) |
 | F31 | a share of a match with a friend that already holds it | Reachable: share, then share again (the first row read or not) | 204, with no row, no frame and no toast, so the friend's feed and count stay as they were (R4391000) | `crates/server/tests/api/shares.rs::r4391000_share_limits::r4391000_a_share_already_held_answers_204_and_tells_the_friend_nothing_again` |
+| F32 | a replay share taken back, ended by an unfriending, or purged with its log | Reachable: share, then unshare; share, then unfriend; share, then the retention purge takes the log | Counted nowhere, still listed unread; a take-back sends the friend `notificationGone`, then the count, while an unfriending and a purge send none (R5604000; was unspecified: the row kept counting) | `crates/server/tests/store/contract.rs::r4039000_notifications::r5604000_unread_counts_a_share_only_while_it_is_held`, `crates/server/tests/api/shares.rs::r5604000_take_back::r5604000_a_share_taken_back_stops_counting_and_stays_listed_until_reshared`, `crates/server/tests/actor/social_live.rs::r5604000_gone::r5604000_a_share_take_back_sends_notification_gone_then_the_new_count` |
 
 ## 12. The web's social socket
 
@@ -1313,7 +1314,7 @@ Each reads an older record; nothing is removed.
   V6's 1011, V12 (a sixth tab's 4403 waits for a renewed token), V16 (a renewal's replacement reads once more),
   V19 (a socket the browser cannot construct is retried on the backoff), C10′ (a periodic checkpoint whose put is
   in flight when `stop` lands is written, though `checkpoint`'s doc says `stop` writes none). F13 and F14 are
-  decided by R5535000 (#5535).
+  decided by R5535000 (#5535), and F32 by R5604000 (#5604).
 - **#4550's fix,** with a test that failed before it: T4 (a grace running out while the first mulligan timeout's
   row was in flight replaced the run, so the second seat's timeout was lost and the match waited in its mulligans:
   R268's "a `timeout` for each player who still owes a mulligan", R776000's retry). If it reads as a decision
