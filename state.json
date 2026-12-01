@@ -47017,7 +47017,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5634": {
+        "at": "2026-12-01T18:13:41Z",
+        "why": "Confirmed: the cap's count (`daily_active_count`, `db/pg.rs:8958-8975` and `db/fake.rs:5332-5348`) counts every game with `ended_at is null` and never reads its deadline, and `has_room` (`daily/invites.rs:92-97`) settles nothing first, while `running_after_settling` (`daily/games.rs:581-600`) and `waiting_count` (`:571-577`) already apply R3727000. So a player at 20 games, one of them already lost"
+      }
+    },
     "auto_approved": [
       "2026-11-30T20:10:19Z",
       "2026-11-30T20:19:51Z",
