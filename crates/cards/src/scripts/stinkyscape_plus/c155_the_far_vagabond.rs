@@ -1,16 +1,8 @@
-//! S+ #155 The Far Vagabond (SPEC §8.12 row S+ #155; §6.3 Summon Starships; R3539000, R3539001, R5382013):
-//! (4) Spell, Mythic.
-//!   Base:    "Summon a random Terminus Starship. It can be launched for (2)."
-//!   Radiant: "Summon a random Radiant Terminus Starship. It can be launched for (0)."
-//!
-//! Engine: one Terminus Starship summoned holding its fixed loadout (`summon_starships`, R3539001),
-//! priced for its launch by hand (R3539000): (2), or (0) on the Radiant face. Since issue #5382 (R5382013) the
-//! Radiant face's Starship is Radiant, the hull and every Starship Piece in its loadout (`summon_starships`'
-//! `radiant`), and the base face's price is (2); through v0.7.0 it was (3) and the Radiant face's Starship a
-//! plain one (`script_before_5382`, R767000). Issue #3951 cut the
-//! loadouts to 5 or 6 mana of Starship Pieces; `script_v0_6_4c` summons those of v0.6.4c and before
-//! (R767000). The two prices are the
-//! PRICE numbers `tests/cross/params.rs` r1748003 lists.
+//! S+ #155 The Far Vagabond (SPEC §8.12 row S+ #155; §6.3 Summon Starships; R3539000, R3539001, R5382013).
+//! One Terminus Starship summoned holding its fixed loadout (`summon_starships`, R3539001), priced for its
+//! launch by hand (R3539000); the Radiant face's Starship is Radiant, hull and Pieces (R5382013).
+//! `script_before_5382` keeps the (3) price and plain Radiant Starship, `script_v0_6_4c` the older loadouts
+//! (R767000). The prices are those `tests/cross/params.rs` r1748003 lists.
 
 use jackioh_engine::prelude::*;
 
@@ -18,14 +10,10 @@ use crate::scripts::stinkyscape_plus::c080_the_last_voyage as voyage;
 
 pub const ID: &str = "stinkyscapeplus-155";
 
-/// R3539000, R5382013: the price of its Starship's launch by hand, since issue #5382.
 const LAUNCH_PRICE: i32 = 2;
-/// R3539000: the price through v0.7.0.
 const LAUNCH_PRICE_BEFORE_5382: i32 = 3;
-/// R3539000: the Radiant face's Starship launches for nothing.
 const RADIANT_LAUNCH_PRICE: i32 = 0;
 
-/// One face: its launch `price`, its `blueprints`, and whether its Starship is `radiant` (R5382013).
 fn vagabond(price: i32, blueprints: fn() -> Vec<StarshipBlueprint>, radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -46,8 +34,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, a (3) launch and no Radiant Starship (issue #5382). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: replays through v0.7.0 (a (3) launch, no Radiant Starship); `KEPT_SCRIPTS` folds them under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: vagabond(LAUNCH_PRICE_BEFORE_5382, voyage::blueprints, false),
@@ -55,8 +42,7 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.4c, summoning the Terminus Starships' loadouts of then (issue
-/// #3951). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.4c (older loadouts); `KEPT_SCRIPTS` folds them under it.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: vagabond(LAUNCH_PRICE_BEFORE_5382, voyage::blueprints_v0_6_4c, false),
@@ -64,7 +50,6 @@ pub fn script_v0_6_4c() -> CardScripts {
     }
 }
 
-// S+ #155 The Far Vagabond — SPEC §8.12 row S+ #155 (R3539000, R3539001).
 #[cfg(test)]
 mod tests {
     use super::{ID, LAUNCH_PRICE, LAUNCH_PRICE_BEFORE_5382, RADIANT_LAUNCH_PRICE};

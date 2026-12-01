@@ -1,15 +1,9 @@
-//! S T-meltdown-layer Drone Battleship (Meltdown Layer) (SPEC §8.10 row T-meltdown-layer): (5) Unit,
-//! Token (printed Mythic), 12/12 → 24/24, a token of the Stinkyscape set.
-//!   Both faces: "Flying, Ranged, Charge, Windfury, First Strike, Brittle 3\nEnd of turn: This takes
-//!   {selfDamage} damage." — selfDamage 6 (Brittle 6 on the Radiant face)
-//! Engine: the bottom of the Drone Battleship's pile (S #36, R1842000): it acts once both layers above are
-//!   gone, and with Charge may attack at once, twice (Windfury, §6.1), First Strike; all catalog keywords,
-//!   with Flying and Ranged. It is no Starship (R3038002): no Starship tag, so it is never launched and no
-//!   piece fuses into it.
-//!   Brittle 3 (R385): its count starts as it is summoned (R638) and ticks only on a pile's top
-//!   (`brittle::ticked_cards`), so it waits while the layer is buried. End of turn (R62): one hit of
-//!   `selfDamage` on itself (§4.4), never its hero, its own hook, which a buried card does not run (R13). A
-//!   unit token: it ceases to exist off the field (R11).
+//! S T-meltdown-layer Drone Battleship (Meltdown Layer) (SPEC §8.10 row T-meltdown-layer; §4.4, §6.1; R1842000, R3038002, R385, R638, R62, R13, R11).
+//! Bottom of the Drone Battleship's pile (S #36, R1842000): acts once both layers above are gone; all keywords
+//! are catalog data. No Starship tag (R3038002), so never launched and nothing fuses into it. Brittle 3
+//! (R385) starts on summon (R638) and ticks only on a pile's top (`brittle::ticked_cards`). End of turn
+//! (R62): one `selfDamage` hit on itself (§4.4), its own hook, which a buried card does not run (R13).
+//! A unit token (R11).
 
 use jackioh_engine::prelude::*;
 
@@ -35,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-meltdown-layer — SPEC §8.10 row T-meltdown-layer, BUILD M12 row S T-meltdown-layer.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -145,9 +138,8 @@ mod tests {
         assert_eq!(s.card(id.as_str()).damage, 6);
     }
 
-    /// R3038002: no Starship. It prints Flying and Ranged where it printed the Starship keyword and
-    /// carries no Starship tag, so it offers no launch and takes no piece: a dying piece summons its
-    /// controller a Dormant Starship instead.
+    /// R3038002: no Starship. It prints Flying and Ranged and has no Starship tag, so it offers no launch
+    /// and takes no piece: a dying piece summons its controller a Dormant Starship instead.
     #[test]
     fn r3038002_it_has_flying_and_ranged_is_never_launched_and_takes_no_piece() {
         use jackioh_engine::prelude::{STARSHIP_LAUNCH_ABILITY, is_launched_starship, tags_of};

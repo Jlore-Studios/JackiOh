@@ -464,6 +464,7 @@ mod tests {
         #[test]
         fn r13_a_card_dormant_under_a_stack_is_not_on_your_board_only_the_top_of_the_pile_is_replaced() {
             crate::register_all();
+            // #92 (Stack) on top of #43 in lane 1; the Big Felinor is dormant.
             let mut s = scenario(json!({
                 "seed": "transmogulate-stack",
                 "p1": {

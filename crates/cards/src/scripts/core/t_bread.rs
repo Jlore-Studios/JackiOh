@@ -196,6 +196,7 @@ mod tests {
             #[test]
             fn s7_and_s4_5_with_no_override_a_bread_token_is_its_printed_0_0_so_it_dies_at_the_state_check() {
                 crate::register_all();
+                // The harness settles the board once after setup (§4.5), as play would.
                 let s = scenario(json!({ "seed": SEED, "p1": { "field": ["core-t-bread"] } }));
 
                 assert!(s.unit(P1, 1).is_none());

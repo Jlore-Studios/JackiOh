@@ -43,7 +43,7 @@ mod tests {
     const BREAD_TOKEN: &str = "core-t-bread";
     const FILING: &str = "meditative-009"; // Joint Filing
     const PEA: &str = "meditative-013"; // Gatling Pea
-    const SPARE: &str = "core-010"; // Rapid Replenish (R82)
+    const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
 
     /// A side with mana to play and a stocked library, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {

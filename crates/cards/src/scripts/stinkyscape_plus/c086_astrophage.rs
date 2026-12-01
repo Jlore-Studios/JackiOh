@@ -1,29 +1,19 @@
-//! SPEC §8.12 S+ #86 Astrophage (Unit, Swarm 0/1 → 0/2, cost 0, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Evolve: When your opponent plays a Unit.
-//!            Evolve: Place a Plague Counter on and steal a stat point from each Unit."
-//!   Radiant: "Evolve: When your opponent plays a Unit.
-//!            Evolve: Place a Plague Counter on and steal {unit} stat points from each Unit." (unit 3)
-//!
-//! "Evolve when your opponent plays a Unit" is the card's own `cardPlayed` trigger evolving itself
-//! (R3536001), once an opponent's Unit has been played (R3536000: once ever). The Evolve text reads the
-//! board as the hook runs: "each Unit" is every other Unit on both sides that a harmful walk reaches
-//! (`cards_in_scope_aimed`, `excludeSelf`, so a Dormant card is passed by, R1839000), the Unit just played
-//! among them. It places one Plague Counter on each (`place_plague_each`, R471), then steals the face's
-//! points from each (R3541000): per Unit, Attack while it has any, then Health, never taking the
-//! Health it needs to stay alive (the steal alone kills nothing), and Astrophage gains what was
+//! SPEC §8.12 S+ #86 Astrophage (R1420, R3535000).
+//! A `cardPlayed` trigger of its own evolving itself (R3536001) once an opponent's Unit has been played
+//! (R3536000). "Each Unit" is every other Unit on both sides a harmful walk reaches (`cards_in_scope_aimed`,
+//! `excludeSelf`; a Dormant card is passed by, R1839000), the Unit just played among them. It places one
+//! Plague Counter on each (`place_plague_each`, R471), then steals the face's points from each (R3541000):
+//! Attack while it has any, then Health, never the Health it needs to live; Astrophage gains what was
 //! taken, stat for stat, in one buff after the thefts. A Unit with nothing to give still gets its Counter.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-086";
 
-/// "steal a stat point": the base face's one point from each Unit (the Radiant face's is its declared `unit`).
 const BASE_POINTS: i32 = 1;
 
-/// "Place a Plague Counter": one on each Unit.
 const PLAGUE_COUNTERS: i32 = 1;
 
-/// "each Unit": every other Unit, on both sides.
 fn each_other_unit() -> BoardScope {
     json_as(json!({ "side": "any", "rows": ["units"], "excludeSelf": true }))
 }
@@ -35,7 +25,6 @@ fn stolen_from(view: &UnitView, points: i32) -> (i32, i32) {
     (attack, health)
 }
 
-/// "Evolve: Place a Plague Counter on and steal [N] stat point[s] from each Unit."
 fn drain_each_unit() -> Hook {
     hook(|ctx| {
         let points = if ctx.radiant {
@@ -73,7 +62,6 @@ fn drain_each_unit() -> Hook {
     })
 }
 
-/// R3536001: an event condition is the card's own trigger evolving itself.
 fn evolves_when_the_opponent_plays_a_unit() -> TriggerDef {
     TriggerDef::new(
         "evolveOnOpposingUnit",
@@ -102,12 +90,11 @@ pub fn script() -> CardScripts {
         triggers: vec![evolves_when_the_opponent_plays_a_unit()],
         ..Script::default()
     };
-    // One script: the face's points are `BASE_POINTS` or its declared `unit` (`ctx.radiant`).
+    // One script: the face's points are `BASE_POINTS` or its declared `unit`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #86 Astrophage — SPEC §8.12 row 86.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -122,7 +109,6 @@ mod tests {
     const FRAGILE: &str = "stand-in (1) 0/1";
     const SPELL: &str = "stand-in (0) Spell";
 
-    /// p1's Astrophage and `mine` on its side; p2's `theirs` on the field and `hand` in hand.
     fn board(radiant: bool, mine: Vec<Value>, theirs: Vec<Value>, hand: &[&str]) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
         field.extend(mine);

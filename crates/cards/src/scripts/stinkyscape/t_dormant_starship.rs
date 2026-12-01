@@ -1,21 +1,13 @@
 //! S T-dormant-starship Dormant Starship (SPEC §8.10 row T-dormant-starship; R349, R1839000, R1852000,
-//! R1852003–R1852007, R1857001, R1859013, R2521000, R3038000): (3) Unit, Starship, Legendary, 0/0, the
-//! set's one entry that is neither a numbered card nor a token, of the Stinkyscape set.
-//!
-//! Base and Radiant: "Flying, Ranged\nDormant until it launches. Your Starship Pieces that die fuse into
-//! this.\nActivate: Pay (4) to launch this." (R2249000: the rest is the Starship and Launch terms'.)
-//! Engine: it carries the Starship tag on both faces, which the layers read as Flying and Ranged, Dormant
-//! or launched (R3038000); the catalog prints the two as well, so every view of the card shows them.
-//! Its text is the engine's rules written out (R1859013), so its script is the hull alone:
-//! `StaticFlags { slumber, starshipHull }` on both faces, Dormant with no countdown (R1839000), its
-//! stats only what fuses into it (R77). The engine summons it when a piece dies (R1852000) and fuses
-//! into it the dead piece's base version (R2521000): the piece it was printed as, never a card fused
-//! into it, on its Radiant face if it was Radiant, with its printed numbers and none of its Buffs, Nerfs
-//! or Upgrades. The engine exiles a Stack card played onto it (R1852007) and gives it its one ability,
-//! the launch for `STARSHIP_LAUNCH_COST` (`starship::launch_decl`, R1852003, moved by R1852006): a name
-//! from `STARSHIP_NAMES` (R1852004), its fused Cries, then its fused When launched. No token, so it
-//! reaches a graveyard; in no pool and no deck (R1857001); its Radiant face is R349's fallback
-//! (`radiantFallback`). Declares no numbers: the price is the engine's constant.
+//! R1852003–R1852007, R1857001, R1859013, R2521000, R3038000, R2249000, R77).
+//! The Starship tag gives both faces Flying and Ranged, Dormant or launched (R3038000), and the catalog
+//! prints them too. The text is the engine's rules (R1859013), so the script is the hull alone:
+//! `StaticFlags { slumber, starshipHull }`, Dormant with no countdown (R1839000), stats only what fuses in
+//! (R77). The engine summons it when a piece dies (R1852000) and fuses in the piece's base version
+//! (R2521000): its printed face and numbers, none of its Buffs, Nerfs or Upgrades. It exiles a Stack card
+//! played onto it (R1852007) and gives it the launch for `STARSHIP_LAUNCH_COST` (`starship::launch_decl`,
+//! R1852003, R1852006): a name from `STARSHIP_NAMES` (R1852004), fused Cries, then fused When launched. Not
+//! a token, so it reaches a graveyard; in no pool or deck (R1857001); its Radiant face is R349's fallback.
 
 use jackioh_engine::prelude::*;
 
@@ -36,9 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-dormant-starship Dormant Starship — SPEC §8.10 row T-dormant-starship, BUILD M12 row S
-// T-dormant-starship (#2521; R1852000, R2521000, R1839000, R1852007, R1852004, R1852003, R1852006,
-// R1857001, R349).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -51,7 +40,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
-    // Issue #2521: Stratos (S #68) is no Starship Piece (B9), so a keywords-only piece stands in.
+    // Stratos (S #68) is no Starship Piece (B9), so a keywords-only piece stands in.
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
     const FLAK_V3: &str = "stinkyscape-053"; // Flak mk3: Weapon, Starship Piece; Radiant Lucky 1
     const OVERDRIVE: &str = "stinkyscape-101"; // Overdrive Module: Starship Piece, Brittle 2, Reborn
@@ -62,10 +51,10 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005";
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, set face down to fill a backrow
-    /// R2521000: what a test's Buff (an Upgrade's tuning, B3.4) adds to a piece's attack and health.
+    /// R2521000: what a test's Buff (B3.4) adds to a piece's attack and health.
     const BUFF: i32 = 2;
 
-    /// Every zone of a backrow taken by a face-down Trap, so a Starship finds none open (R2249000).
+    /// A backrow full of face-down Traps, so a Starship finds none open (R2249000).
     fn full_backrow() -> Value {
         json!(vec![json!({ "def": TRAP, "faceUp": false }); BACKROW_ZONES as usize])
     }
@@ -79,8 +68,7 @@ mod tests {
         .expect("the middle of the backrow shows the Starship")
     }
 
-    /// p1's Dormant Starship holding one AP Rounds, standing in the middle of the backrow (R2249000), a
-    /// Vanilla in unit lane 1.
+    /// p1's Dormant Starship holding one AP Rounds, mid-backrow (R2249000), a Vanilla in unit lane 1.
     fn one_piece(seed: &str, p1: Value, p2: Value) -> (Scenario, String) {
         let mut p1 = p1;
         let mut field = vec![json!({ "def": VANILLA, "lane": 1 })];
@@ -96,8 +84,7 @@ mod tests {
             .and_then(|memory| memory.name.clone())
     }
 
-    /// A piece's printed attack and health on one face, read off its definition (Flak mk3's Health is a
-    /// Weapon's, which patches move).
+    /// A piece's printed attack and health on one face (Flak mk3's Health is a Weapon's, which patches move).
     fn printed(def_id: &str, radiant: bool) -> (i32, i32) {
         let def = card_def(def_id);
         let face = if radiant { &def.radiant } else { &def.base };
@@ -112,7 +99,6 @@ mod tests {
         }
     }
 
-    /// The definitions a fused definition lists, in ingredient order (`CardDef.ingredients`).
     fn ingredient_ids(s: &Scenario, def_id: &str) -> Vec<String> {
         jackioh_engine::catalog::find_def(Some(s.state()), def_id)
             .and_then(|def| def.ingredients.clone())
@@ -122,7 +108,6 @@ mod tests {
             .collect()
     }
 
-    /// p1's main phase with a Hit Job and `hand` in hand and `field` on the field, mana to spare.
     fn hit_job_board(seed: &str, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!(HIT_JOB)];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
@@ -184,8 +169,7 @@ mod tests {
         launch_starship(&mut s, &ship);
         assert_eq!(s.state().players.p1.mana.current, mana - STARSHIP_LAUNCH_COST);
         assert!(is_launched_starship(s.card(ship.as_str())));
-        // R3038000, R3038001: launched it still carries the Starship tag, and so Flying and Ranged,
-        // and takes no Starship keyword.
+        // R3038000, R3038001: launched it still carries the Starship tag (so Flying, Ranged), no Starship keyword.
         assert!(tags_of(s.state(), s.card(ship.as_str())).contains(&Tag::Starship));
         let kinds: Vec<KeywordKind> = s
             .stats(ship.as_str())
@@ -234,10 +218,8 @@ mod tests {
             },
             "p2": { "hand": [FILLER], "library": crate::filler(4) },
         }));
-        // p1's Overdrive Module dies, and Reborn returns it to its zone before its copy fuses (§4.5
-        // step 4), so p1's rows are full again when the Starship is summoned. A piece dies on its
-        // controller's side and builds its controller's ship (R2618000), so only a body that comes
-        // back leaves that side full.
+        // Overdrive dies, and Reborn returns it before its copy fuses (§4.5 step 4), so p1's rows are full when
+        // the Starship is summoned. A piece builds its controller's ship (R2618000), so only a body that comes back leaves that side full.
         let piece = s.unit_at(P1, 5).id;
         let beneath = s.unit_at(P1, STARSHIP_FULL_ROW_LANE).id;
         s.play(HIT_JOB, json!({ "targets": pick::id(&piece) }));
@@ -320,7 +302,6 @@ mod tests {
         assert_eq!(launched_name(&s, &ship), None);
         launch_starship(&mut s, &ship);
         let name = launched_name(&s, &ship).expect("a name");
-        // An AP Rounds holds no tag, so the name is one that suits any ship.
         let untagged: Vec<&str> = STARSHIP_NAMES
             .iter()
             .filter(|(_, tag)| tag.is_none())
@@ -390,8 +371,7 @@ mod tests {
             json!({ "cost": 3 }),
             json!({ "withTokens": true }),
             json!({ "everySet": true }),
-            // R3038000: it prints Flying and Ranged and carries the Starship tag, and still no pool
-            // that names either keyword, or the tag, reaches it.
+            // R3038000: it prints Flying and Ranged and has the Starship tag; no pool naming either reaches it.
             json!({ "keywords": ["Flying"] }),
             json!({ "keywords": ["Ranged"] }),
             json!({ "keywords": ["Flying", "Ranged"], "withTokens": true }),
@@ -500,8 +480,7 @@ mod tests {
                 vec![record(AP_ROUNDS, radiant), record(FLAK_V3, radiant)],
                 "radiant {radiant}"
             );
-            // Each piece's printed stats on the face it fused on, summed, with the Radiant Flak mk3's
-            // Lucky 1.
+            // Each piece's printed stats on its fused face, summed, with the Radiant Flak mk3's Lucky 1.
             let stats = s.stats(ship.as_str());
             let (rounds, flak) = (printed(AP_ROUNDS, radiant), printed(FLAK_V3, radiant));
             let expected = (rounds.0 + flak.0, rounds.1 + flak.1);

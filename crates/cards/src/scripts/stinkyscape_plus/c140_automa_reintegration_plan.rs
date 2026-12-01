@@ -1,22 +1,12 @@
-//! SPEC §8.12 S+ #140 Automa Reintegration Plan (§5.1, §6.1 Starship Piece, §6.3 Discover; R65, R382, R387,
-//! R1420, R1878003, R3535000, R3549000, R3565001, R3565005): (1) Spell, Mindustrial, Common, a card of the held
-//! Stinkyscape+ set.
-//!   Base:    "Discover an Automa Unit, it gains Starship Piece."
-//!   Radiant: "Discover a Radiant Automa Unit, it gains Starship Piece."
-//!
-//! Engine: one Discover of three (§6.3) from the Stinkyscape+ Units carrying any of the six Automa tags
-//! (R3565001), tokens out (§5.1, R382), the pool naming its set so that it reaches them while the set is held
-//! (R1420); it never offers this card (R387), a Spell. The pick reaches its caster's hand (§2.4's cap burns
-//! it) given Starship Piece, kept onto the field (R1878003), as `addRandomFromCatalog`'s `keywords` rider
-//! gives it: a pool of the one card picked, since `addToHand` has no rider (R3549000, R3565005). It is Cross-
-//! over's Discover without Equip or a discount: a piece played as a Unit fuses into a Starship (R1852000). The
-//! Radiant face adds the pick Radiant.
+//! SPEC §8.12 S+ #140 Automa Reintegration Plan (§2.4, §5.1, §6.1, §6.3; R65, R382, R387, R1420, R1852000,
+//! R1878003, R3535000, R3549000, R3565001, R3565005).
+//! One Discover of three over the held set's non-token Automa Units (R3565001); the pick is a one-card pool,
+//! since `addToHand` has no `keywords` rider, so it carries Starship Piece kept onto the field (R1878003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-140";
 
-/// The resume step the Discover's answer comes back to (§10.6).
 const PICKED: &str = "picked";
 
 /// R3565001: "Automa" is any of the six Automa tags.
@@ -87,7 +77,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
     const FILLER: &str = "core-005";
 
-    /// Every non-token Automa Unit of the held set: Dagger to Corvus (S+ #110 to #127), Toxopid among them.
+    /// Every non-token Automa Unit of the held set, Toxopid among them.
     fn expected_pool() -> Vec<String> {
         let mut ids: Vec<String> = (110..=127).map(|n| format!("stinkyscapeplus-{n}")).collect();
         ids.sort();
@@ -104,7 +94,6 @@ mod tests {
         }))
     }
 
-    /// The definitions the open Discover offers, in option order.
     fn offered(s: &Scenario) -> Vec<String> {
         let pending = s.state().pending.as_ref().expect("the Discover is open");
         assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P1));
@@ -113,7 +102,6 @@ mod tests {
         offered
     }
 
-    /// The card the last step added to p1's hand, if one was.
     fn added(s: &Scenario) -> Option<CardInstance> {
         s.last_events().iter().find_map(|event| match event {
             GameEvent::AddedToHand { player: P1, instance_id, .. } => Some(s.card(instance_id).clone()),
@@ -121,7 +109,6 @@ mod tests {
         })
     }
 
-    /// Plays the Spell and answers the Discover with its `n`th option.
     fn pick(s: &mut Scenario, n: usize) -> String {
         s.play(ID, json!({}));
         let options = offered(s);
@@ -150,7 +137,6 @@ mod tests {
 
         #[test]
         fn r3565005_over_many_seeds_the_pool_is_the_held_sets_automa_units_never_this_one() {
-            // The scenario registers the catalog, which the pool reads.
             let _registered = reintegrating(false, "s140-pool", 0);
             let mut pool: Vec<String> =
                 crate::query::pool(ID, &automa_units()).iter().map(|def| def.id.clone()).collect();

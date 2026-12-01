@@ -1020,6 +1020,7 @@ mod tests {
         #[test]
         fn s4_4_step_1_divine_shield_negates_the_whole_first_hit_and_is_spent() {
             crate::register_all();
+            // Radiant #91 is 2/12: it survives 10-atk First Strike and strikes back into shield.
             let mut s = scenario(json!({
                 "p1": { "field": [GOLEM], "hand": [MENACE], "health": 15 },
                 "p2": { "field": [{ "def": FAUCI, "radiant": true }] },

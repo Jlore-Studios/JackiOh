@@ -226,6 +226,7 @@ mod tests {
         #[test]
         fn the_radiant_virus_runs_its_radiant_face_when_drawn_2_damage_then_3_radiant_copies_as_the_turn_ends() {
             crate::register_all();
+            // The virus sits on top of its owner's library, so the next draw casts it.
             let mut s = scenario(json!({
                 "seed": "core-090-radiant-face",
                 "p1": { "library": [{ "def": VIRUS, "radiant": true }, "core-005"], "hand": [] },

@@ -335,6 +335,7 @@ mod tests {
         #[test]
         fn r2179002_a_cast_on_draw_is_no_play_so_only_its_draw_makes_the_void_cheaper() {
             crate::register_all();
+            // #21 Hinder casts itself on the draw, which is no play (R2179002).
             let mut s = scenario(json!({
                 "seed": "void-cast",
                 // The Radiant face discards nothing (R431), so the cast asks no question.

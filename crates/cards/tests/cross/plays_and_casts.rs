@@ -1,13 +1,9 @@
 //! A play, and a cast, from §10.5 step 1 to step 8 (SPEC §2.3, §2.4, §4.5, §6.3 Sacrifice and
-//! Tribute, §10.5, R17, R34, R57, R59, R65, R70, R210); see https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md.
-//!  - R70: a cast is a play, so it runs §10.5's steps — Gifted Program's hook, Quickstriker's and
-//!    /fullsend's granted Combos, its Echo repeats — and a cast-on-draw cast is whole, and the state
-//!    check has run (§4.5, R59), before the draw repeats (§2.4).
-//!  - R17: Unstable Clone Machine fires after the card resolves, and copies the face that resolved
-//!    even when the card itself has ceased to exist (R34, R57).
-//!  - R65: X is a play-time choice, so an X-cost Spell back in hand costs 0 again.
-//!  - R210: the zone a play names is held while its Tribute is paid, and a tributed Reborn unit
-//!    comes back (§6.1, §6.3 "counts as a death").
+//! Tribute, §3.2, §9.3, §10.5, R17, R34, R57, R59, R65, R70, R210).
+//!  - R70: a cast is a play, so it runs §10.5's steps and is whole, state check included (§4.5, R59).
+//!  - R17: Unstable Clone Machine copies the face that resolved even when the card ceased to exist (R34, R57).
+//!  - R65: X is a play-time choice, so an X-cost Spell back in hand costs 0.
+//!  - R210: the zone a play names is held while its Tribute is paid; a tributed Reborn unit returns (§6.1).
 //!  - R217, R58, §10.3: a cast's draw continues its chain; the loop's cap bounds every trigger.
 //!  - R2067000: one action casts at most 60 cast-on-draw cards over all its chains.
 
@@ -30,9 +26,9 @@ const GIFTED: &str = "core-064";
 const ROCK: &str = "core-066";
 const FULLSEND: &str = "core-078";
 const TWINSPELL: &str = "core-079";
-const INFINITE_RESERVES: &str = "core-075"; // Infinite Reserves: an empty library gives a Rush Token card, not fatigue
-const GOING_LONG: &str = "core-084"; // Going Long: hero Armor 2, so Super-Virus's 1 damage is absorbed
-const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw: take 1 damage; shuffle 2 copies of this into your library
+const INFINITE_RESERVES: &str = "core-075"; // Infinite Reserves
+const GOING_LONG: &str = "core-084"; // Going Long
+const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
 const LIBRARY: &[&str] = &[
     VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA,
 ];
@@ -47,11 +43,9 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
     #[test]
     fn r70_a_cast_on_draw_spell_s_echo_repeat_resolves_before_the_draw_repeats_2_4_10_5_step_6() {
         register_all();
-        // p1 activates Twinspell, so the next Spell p1 plays this turn gains Echo +1 (R3044000), then plays
-        // #75 Infinite Reserves, a Field Spell, which leaves the grant waiting. Its Cry's draw takes #27
-        // Blood Ridden, which casts itself (R70: a cast Spell takes the grant). Its resolution and its Echo
-        // repeat (§10.5 step 6) find no card in p1's hand to make Radiant; only then does the draw repeat
-        // (§2.4).
+        // p1 activates Twinspell (R3044000), then plays #75, whose Cry's draw casts #27 Blood Ridden
+        // (R70: a cast takes the grant); its resolution and Echo repeat (§10.5 step 6) find no card
+        // to make Radiant; only then does the draw repeat (§2.4).
         let mut g = scenario(json!({
             "p1": {
                 "hand": [TWINSPELL, INFINITE_RESERVES],
@@ -65,7 +59,7 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
         g.activate(TWINSPELL, json!({}));
         g.play(INFINITE_RESERVES, json!({})); // its Cry's draw casts Blood Ridden
 
-        // Both resolutions ran: 7 health each (R18), and the grant was spent.
+        // Both resolutions ran: 7 health each (R18), the grant spent.
         g.expect_health(P1, 16);
         g.expect_in_zone(BLOOD_RIDDEN, "graveyard");
         let drawn_after: Vec<CardInstance> = g
@@ -93,9 +87,7 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
     fn r59_the_state_check_runs_after_each_cast_on_draw_cast_so_a_hero_at_0_ends_the_game_before_the_draw_repeats_4_5_2_4()
      {
         register_all();
-        // §4.5: the check runs after "one cast-on-draw cast". p1 is at 7 and the start-of-turn draw casts
-        // Blood Ridden Glowy Jelly Bean ("you lose 7 health"): p1's hero is at 0 when it resolves, so the
-        // game ends there and the draw never repeats.
+        // §4.5: the check runs after one cast-on-draw cast: p1 dies there and the draw never repeats.
         let mut g = scenario(json!({
             "active": "p2",
             "turn": 8,
@@ -116,9 +108,8 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
     #[test]
     fn r2179002_quickstriker_s_x_counts_no_cast_on_draw_so_a_chain_of_two_hinders_deals_nothing_8_38() {
         register_all();
-        // p1 has Quickstriker. The draw casts Hinder twice and then reaches Mr. Vanilla (§2.4, R58). §8 #38's
-        // X is "cards you played earlier this turn", and a cast on draw is no play (R2179002), so X is 0
-        // for both and p2's hero takes nothing.
+        // The draw casts Hinder twice, then reaches Mr. Vanilla (§2.4, R58). A cast on draw is no
+        // play (R2179002), so §8 #38's X is 0 for both.
         let mut g = scenario(json!({
             "active": "p2",
             "turn": 8,
@@ -137,9 +128,7 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
     fn r2179002_gifted_program_passes_a_cast_on_draw_card_by_and_makes_the_first_card_played_radiant_10_5_step_3()
      {
         register_all();
-        // Gifted Program: "The first card costing 1 or less you play each turn becomes Radiant as it is
-        // played" (§8 #64). p1's start-of-turn draw casts Hinder, which is no play (R2179002), so it stays
-        // base and the first card p1 plays after it is the one made Radiant.
+        // Gifted Program (§8 #64): Hinder cast on draw is no play (R2179002), so it stays base.
         let mut g = scenario(json!({
             "active": "p2",
             "turn": 8,
@@ -167,10 +156,8 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
     fn r70_r2179002_fullsend_s_granted_combo_draw_1_also_fires_for_a_cast_on_draw_card_that_is_no_play_10_5_step_5()
      {
         register_all();
-        // Mr. Vanilla's Combo draws Hinder, which casts itself; its granted Combo reads the 2 cards played
-        // earlier, so it draws a Reno, though the cast is no play itself (R2179002). The Cry's random discard
-        // (R682) resolves after that draw and eats it; the cast-on-draw draw then repeats (§2.4) and brings
-        // the one Reno left.
+        // Mr. Vanilla's Combo draws Hinder (a cast, no play, R2179002), so its granted Combo draws a
+        // Reno; the Cry's random discard (R682) eats it and the repeating draw (§2.4) brings the other.
         let mut g = scenario(json!({
             "p1": { "hand": [{ "def": FULLSEND, "radiant": true }, VANILLA], "library": [HINDER, RENO, RENO, RENO, RENO] },
             "p2": { "field": [{ "def": VANILLA, "lane": 1 }], "library": [RENO, RENO] },
@@ -189,12 +176,12 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
 mod r2179002_a_card_answering_a_play_passes_a_cast_on_draw_by {
     use super::*;
 
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: when your opponent plays a cheap card.
+    const HONEYPOT: &str = "core-060"; // Bear Honeypot
 
     #[test]
     fn r2179002_unstable_clone_machine_copies_no_card_cast_on_draw_and_copies_the_next_card_played() {
         register_all();
-        // The Hinder p1's start-of-turn draw casts is no play, so Clone Machine copies nothing of it.
+        // Hinder cast on draw is no play: Clone Machine copies nothing of it.
         let mut g = scenario(json!({
             "active": "p2",
             "turn": 8,
@@ -247,9 +234,8 @@ mod r17_unstable_clone_machine_copies_the_card_after_it_resolves {
     fn r17_unstable_clone_machine_shuffles_its_copies_in_after_the_played_spell_resolves_not_before_10_5_step_7()
      {
         register_all();
-        // p1 plays Stockpile ("Draw 2; heal your hero 2") with Unstable Clone Machine and an empty library.
-        // R17 and §10.5 step 7: the Clone Machine fires after the card resolves, so Stockpile's two draws
-        // find the library empty (fatigue 1 then 2, §2.4) and only then do the 3 copies go in.
+        // R17, §10.5 step 7: the Machine fires after the card resolves, so Stockpile's two draws find
+        // the library empty (fatigue 1, then 2, §2.4) and only then do the 3 copies go in.
         let mut g = scenario(json!({
             "p1": { "hand": [STOCKPILE], "backrow": [CLONE_MACHINE], "library": [] },
             "p2": { "field": [{ "def": VANILLA, "lane": 1 }], "library": [RENO] },
@@ -293,7 +279,6 @@ mod r17_unstable_clone_machine_copies_the_card_after_it_resolves {
             .cloned()
             .collect();
         assert_eq!(copies.len(), 3);
-        // "Copies of it": the card played was Radiant, so its copies are (R34, R57).
         assert_eq!(
             copies.iter().map(|card| card.radiant).collect::<Vec<_>>(),
             vec![true, true, true]
@@ -318,7 +303,6 @@ mod r65_x_is_chosen_for_one_play {
         );
         g.end_turn();
         g.expect_in_zone(&dividend.id, "hand");
-        // R65: "Outside play (library, hand, GY …) an X-cost card's [printed cost] is 0".
         assert_eq!(
             effective_cost(g.state(), g.card(&dividend.id), CostOptions::default()),
             0
@@ -344,12 +328,10 @@ mod r210_the_tribute_a_play_pays {
             "p2": { "hand": [VANILLA], "library": LIBRARY },
         }));
         let guard = g.card(RIGHT_HOUSE).clone();
-        // The turn of the play: with Can't Defend (issue #3136) the defender has no switch to Defense left
-        // to keep the turn going, so the Rock's cost may end it and the state's turn move on.
+        // Can't Defend leaves no Defense switch to keep the turn going, so the Rock's cost may end it.
         let turn = g.state().turn;
         g.play(ROCK, json!({ "zone": 2, "tributes": [guard.id] }));
 
-        // §6.3 Sacrifice "counts as a death"; §6.1 Reborn: "first death: return at 1 health".
         g.expect_in_zone(&guard.id, "field");
         assert_eq!(g.unit(P1, 1).map(|card| card.id.clone()), Some(guard.id.clone()));
         assert_eq!(g.card(&guard.id).reborn_spent, Some(true));
@@ -369,11 +351,9 @@ mod r210_the_tribute_a_play_pays {
         }));
         let guard = g.card(RIGHT_HOUSE).clone();
         let rock = g.card(ROCK).clone();
-        // Step 1 accepts lane 1; step 2's tribute fires the radiant Death, which summons a base Right-house
-        // defender per R64, and lane 1 is held for The Rock, so the summon takes lane 3.
+        // Step 2's tribute fires the radiant Death (R64); lane 1 is held for The Rock, so the summon takes lane 3.
         g.play(ROCK, json!({ "zone": 1, "tributes": [guard.id] }));
 
-        // §3.2 / §10.5 step 4: the played card is on the field where the player put it.
         g.expect_in_zone(&rock.id, "field");
         assert_eq!(g.unit(P1, 1).map(|card| card.id.clone()), Some(rock.id.clone()));
         let units: Vec<CardInstance> = g
@@ -399,8 +379,7 @@ mod r217_a_draw_a_cast_makes_continues_its_chain {
     #[test]
     fn r217_a_super_virus_cast_under_fullsend_s_combo_draw_is_one_chain_bounded_by_r58_s_cap_2_4_r70_9_3() {
         register_all();
-        // /fullsend gives every card p1 plays this turn "Combo: draw 1", and a cast is a play (R70), so
-        // each Super-Virus cast draws once more before its own script shuffles two copies back in.
+        // /fullsend makes every card p1 plays Combo: draw 1, a cast included (R70).
         let mut g = scenario(json!({
             "p1": {
                 "hand": [{ "def": FULLSEND, "radiant": true }, VANILLA],
@@ -412,7 +391,6 @@ mod r217_a_draw_a_cast_makes_continues_its_chain {
         }));
         g.play(FULLSEND, json!({}));
 
-        // §9.3: `reduce` never throws on a legal play; a refusal or a panic fails this test.
         g.play(VANILLA, json!({}));
         assert!(g.state().pending.is_none());
         let casts = g
@@ -426,8 +404,8 @@ mod r217_a_draw_a_cast_makes_continues_its_chain {
     }
 }
 
-const RECYCLER: &str = "classic-064"; // Malzahar's Recycler: "Whenever you discard cards, draw that many."
-const ALUNETH: &str = "meditative-080"; // Aluneth: M #80: "End of turn: Draw 3. They cost less." (M #7 Introspection drew at the end of turn until #3140.)
+const RECYCLER: &str = "classic-064"; // Malzahar's Recycler
+const ALUNETH: &str = "meditative-080"; // Aluneth
 
 mod r2067000_one_action_casts_at_most_cast_on_draw_action_cap_cards {
     use super::*;
@@ -435,11 +413,9 @@ mod r2067000_one_action_casts_at_most_cast_on_draw_action_cap_cards {
     #[test]
     fn r2067000_r2179002_an_end_turn_s_hinders_beside_both_players_recyclers_stop_at_the_actions_cap() {
         register_all();
-        // Fuzz seed 9688's loop of #33's Hinders and #64's draws (R217): a cast on draw is no play (#2179,
-        // R2179002), so one library runs dry first: p1's end of turn (M #80 Aluneth's draws, M #7 Introspection's
-        // until #3140 moved it to the start of the turn) casts its Hinders in chains of 20 (R58). The same action
-        // then starts p2's turn, whose draw sets off p2's Hinders and Recycler, and the cap counts either side's
-        // casts.
+        // Fuzz seed 9688: a cast on draw is no play (R2179002), so a library runs dry first; p1's end
+        // of turn casts Hinders in chains of 20 (R58, R217) and the same action starts p2's turn;
+        // the cap counts either side's casts.
         let mut s = scenario(json!({
             "p1": {
                 "hand": [VANILLA, VANILLA],
@@ -466,7 +442,6 @@ mod r2067000_one_action_casts_at_most_cast_on_draw_action_cap_cards {
         };
         assert_eq!(casts(P1) + casts(P2), CAST_ON_DRAW_ACTION_CAP);
         assert!(casts(P2) > 0, "the cap spans the turn the action ends");
-        // R2179002: #33 shuffled no copy in, so p1's library ran dry.
         assert!(
             !s.last_events()
                 .iter()
@@ -478,11 +453,11 @@ mod r2067000_one_action_casts_at_most_cast_on_draw_action_cap_cards {
     }
 }
 
-const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): a Spell
-const MENACE: &str = "core-019"; // Midrange Menace: a spare Unit, so the turn never auto-ends
+const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition)
+const MENACE: &str = "core-019"; // Midrange Menace
 
-/// #95's roll is the first rng draw of its play, so the cursor picks the effect. The seed is arbitrary,
-/// since `chaos_cursor_for` finds the cursor where the roll is the effect the test needs.
+/// #95's roll is the first rng draw of its play; `chaos_cursor_for` finds the cursor for the effect
+/// the test needs, so the seed is arbitrary.
 const CHAOS_SEED: &str = "chaos-card";
 fn chaos_cursor_for(effect: &str) -> u32 {
     cursor_where(CHAOS_SEED, |cursor| {
@@ -497,10 +472,9 @@ fn chaos_cursor_for(effect: &str) -> u32 {
 }
 
 mod r58_10_3_the_resolution_loop_runs_until_the_rules_say_it_is_done {
-    // A seeded random game filled p2's library with #90's Super-Viruses beside p1's #33, and p2's #95 threw
-    // out of `reduce`. "Draw your whole library" is one draw per card held (R58), each casting at most
-    // 20 Super-Viruses (R58, R217), every cast a play #33 answers (R70). R350 holds a virus's copies to the
-    // end of the turn: the play casts only what the library held, then fatigues to death.
+    // A random game filled p2's library with #90's Super-Viruses beside p1's #33, and p2's #95 threw
+    // out of `reduce`: "draw your whole library" is one draw per card (R58), each casting at most 20
+    // (R58, R217), every cast a play #33 answers (R70). R350 holds a virus's copies to the end of the turn.
     use super::*;
 
     #[test]
@@ -520,7 +494,6 @@ mod r58_10_3_the_resolution_loop_runs_until_the_rules_say_it_is_done {
 
         s.play(CHAOS, json!({}));
         assert!(s.state().pending.is_none());
-        // R58: 55 draws; the chains cast only viruses the library held, so at most 55, and never a copy.
         let casts = s
             .events()
             .iter()
@@ -533,8 +506,6 @@ mod r58_10_3_the_resolution_loop_runs_until_the_rules_say_it_is_done {
                 .iter()
                 .any(|event| matches!(event, GameEvent::ShuffledIn { .. }))
         );
-        // Each virus's 1 damage pierces Going Long's Armor 2, as §2.4's fatigue past an empty library
-        // would: p1's hero falls.
         assert_eq!(
             s.state().result,
             Some(GameResult {

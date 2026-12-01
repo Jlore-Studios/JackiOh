@@ -45,7 +45,7 @@ mod tests {
     const FLOOD: &str = "core-017"; // Flood
     const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SPARE: &str = "core-010"; // Rapid Replenish (R82)
+    const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
 
     /// A side with mana to play and a stocked library, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {

@@ -80,7 +80,7 @@ mod tests {
 
     const STOCKPILE: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SPARE: &str = "core-010"; // Rapid Replenish (R82)
+    const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
     const JELLY: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
     const SHEEPISH: &str = "core-041"; // Sheepish
     const SHEEP: &str = "core-t-sheep"; // Sheep Token

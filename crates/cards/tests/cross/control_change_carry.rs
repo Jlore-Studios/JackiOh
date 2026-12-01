@@ -1,11 +1,8 @@
-//! What a card's "you" follows once it changes sides (SPEC §6.2, §8 Conventions: "'Your' means the
-//! controller", R171, R384, R3044000). Found by the polish-4 edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md,
-//! lens L1).
-//!  - #79 Twinspell's "Activate: The next Spell you play this turn gains Echo +1" is its controller's to
-//!    use: stolen, it is the thief who activates it and whose next Spell echoes (until #3044 its grant was
-//!    a modifier the permanent installed, which moved with it, R30).
-//!  - §6.2: a start-of-turn hook fires on its controller's own turn start. One queued for that
-//!    controller does not fire for the player who took the card while the queue was running.
+//! What a card's "you" follows once it changes sides (SPEC §6.2, §8 Conventions, R171, R384, R3044000).
+//!  - #79 Twinspell's Activate is its controller's to use: stolen, the thief activates it and the thief's
+//!    next Spell echoes (the grant was once a modifier the permanent installed, which moved with it, R30).
+//!  - §6.2: a start-of-turn hook fires on its controller's own turn start, not for a player who took the
+//!    card while the queue was running.
 
 use jackioh_engine::testkit::*;
 
@@ -44,7 +41,6 @@ fn def_ids(cards: &[CardInstance]) -> Vec<String> {
     cards.iter().map(|card| card.def_id.clone()).collect()
 }
 
-/// R384, R3044000: a stolen Twinspell's Activate is its new controller's
 mod r3044000_a_stolen_twinspells_activate_is_its_new_controllers {
     use super::*;
 
@@ -63,8 +59,7 @@ mod r3044000_a_stolen_twinspells_activate_is_its_new_controllers {
         g.end_turn();
         assert_eq!(g.state().active, PlayerId::P1);
         g.end_turn();
-        // The steal fired at the start of p2's turn. Twinspell installs nothing standing on the field, so
-        // there was no modifier to carry: p2 activates it (R384), and the grant is p2's.
+        // Twinspell installs nothing on the field, so no modifier carried: p2 activates it (R384).
         assert_eq!(g.state().active, PlayerId::P2);
         assert_eq!(g.card(&twinspell).controller, PlayerId::P2);
         assert_eq!(echo_next_spell_mods(&g, PlayerId::P1), 0);
@@ -73,8 +68,7 @@ mod r3044000_a_stolen_twinspells_activate_is_its_new_controllers {
         assert_eq!(echo_next_spell_mods(&g, PlayerId::P1), 0);
         assert_eq!(echo_next_spell_mods(&g, PlayerId::P2), 1);
 
-        // Twinspell has gone to p2's graveyard, the side it was on, as p2's card (R2618000), and p2's
-        // Stockpile resolves twice (draw 2, twice).
+        // Twinspell is in p2's graveyard as p2's card (R2618000); p2's Stockpile resolves twice.
         g.expect_in_zone(&twinspell, "graveyard");
         let before = g.hand("p2").len();
         g.play(STOCKPILE, json!({}));
@@ -89,7 +83,6 @@ mod r3044000_a_stolen_twinspells_activate_is_its_new_controllers {
     }
 }
 
-/// §6.2: a start-of-turn hook belongs to its controller's turn
 mod s6_2_a_start_of_turn_hook_belongs_to_its_controllers_turn {
     use super::*;
 
@@ -110,8 +103,7 @@ mod s6_2_a_start_of_turn_hook_belongs_to_its_controllers_turn {
         let mrow = g.unit_at("p2", 1);
         let p2_hand = g.hand("p2").len();
 
-        // Moths compels Mrow, which dies to the strike back; its Death takes control of the unit that
-        // destroyed it (R361): Moths.
+        // Moths compels Mrow, which dies to the strike back; its Death takes the unit that destroyed it (R361): Moths.
         g.start_turn();
         g.expect_in_zone(&mrow, "graveyard");
         assert_eq!(g.card(&moths).controller, PlayerId::P2);

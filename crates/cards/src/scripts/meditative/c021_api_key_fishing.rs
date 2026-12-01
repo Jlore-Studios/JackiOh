@@ -123,6 +123,7 @@ mod tests {
         #[test]
         fn a_success_takes_their_whole_hand() {
             let mut s = scenario(json!({
+                // Passes the base 2%.
                 "seed": "probe-32",
                 "p1": { "hand": [FISHING, TIMMY], "field": [TIMMY] },
                 "p2": { "hand": [FILLER, VANILLA], "field": [TIMMY] },
@@ -139,6 +140,7 @@ mod tests {
         #[test]
         fn a_failure_takes_nothing() {
             let mut s = scenario(json!({
+                // Fails the base 2% and the paid 5%.
                 "seed": "probe-0",
                 "p1": { "hand": [FISHING, TIMMY], "field": [TIMMY] },
                 "p2": { "hand": [FILLER, VANILLA], "field": [TIMMY] },
@@ -153,6 +155,7 @@ mod tests {
         #[test]
         fn paid_1_uses_paid_chance() {
             crate::register_all();
+            // Fails the base 2%, passes the paid 5%: one roll, two prices.
             let mut s = scenario(json!({
                 "seed": "probe-5",
                 "p1": { "hand": [FISHING, TIMMY], "mana": 9, "field": [TIMMY] },

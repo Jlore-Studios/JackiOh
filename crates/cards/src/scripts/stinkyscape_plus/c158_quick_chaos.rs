@@ -1,25 +1,17 @@
-//! SPEC §8.12 S+ #158 Quick Chaos, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell, Rare.
-//!   Base:    "Cast on draw: Cast a random Spell with random targets. Discard {discards|random card|random cards}." — 1.
-//!   Radiant: "Cast on draw: Cast a random Radiant Spell with random targets."
-//!
-//! Cast on draw (§6.2, `StaticFlags.cast_on_draw`). `cast_random` draws one Spell from the collectible
-//! Spells of the shipped sets (tokens out, R380, R382, R1420), never this card (R387), and casts it free
-//! (R70) with every choice of the cast random, so nothing pauses for a prompt (R3557005). The Radiant
-//! face casts it Radiant. R4783025: the base face then discards `discards` random cards of its caster's
-//! own hand (R682), once the Spell has resolved; the number is the base face's alone (`tunedOn`, R1431).
-//!
-//! Issue #4783 (Stinkyscape+ Balance Changes VIII) gave the base face the discard; through v0.6.13h
-//! (`script_v0_6_13h`, R767000) it discarded nothing and declared no numbers.
+//! SPEC §8.12 S+ #158 Quick Chaos (§6.2, R1420, R3535000, R3557005, R4783025).
+//! Cast on draw (`StaticFlags.cast_on_draw`): `cast_random` draws one collectible Spell of the shipped sets
+//! (tokens out, R380, R382, R1420), never this card (R387), and casts it free (R70), every choice random
+//! (R3557005); the Radiant face casts it Radiant. R4783025: the base face then discards `discards` random cards
+//! of its own hand (R682) once the Spell resolved (`tunedOn`, R1431). `script_v0_6_13h` discards nothing and
+//! declares no numbers (R767000).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-158";
 
-/// "Cast a random Spell": one cast.
 const CASTS: i32 = 1;
 
-/// One face: the Spell, Radiant on the Radiant face, then, when `discards`, the declared discard.
 fn quick_chaos(radiant: bool, discards: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -51,7 +43,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: what it ran through v0.6.13h, before issue #4783: the base face discarded nothing.
+/// R767000: replays through v0.6.13h, where the base face discarded nothing.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: quick_chaos(false, false),
@@ -59,7 +51,6 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-// S+ #158 Quick Chaos — SPEC §8.12 row 158 (R3557005, R4783025).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -69,7 +60,6 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
-    /// How many seeds the discard is watched over.
     const SEEDS: usize = 12;
 
     fn drawn(seed: &str, radiant: bool) -> Scenario {
@@ -82,7 +72,6 @@ mod tests {
         s
     }
 
-    /// The Spells cast during the draw, by definition.
     fn casts(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
@@ -92,7 +81,6 @@ mod tests {
             .collect()
     }
 
-    /// The cards of p1's discarded so far, in order.
     fn discards(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
@@ -107,9 +95,8 @@ mod tests {
             .collect()
     }
 
-    /// The draw of `seed` with Quick Chaos of `radiant`'s face on top, run on today's script and on the
-    /// one kept for v0.6.13h: each run's discards of p1's cards, and whether the kept run left p1's turn
-    /// going with cards in hand (its hand ids), the hand today's discard reads.
+    /// The draw of `seed` on today's script and on the one kept for v0.6.13h: each run's discards, and the kept
+    /// run's hand.
     fn both_runs(seed: &str, radiant: bool) -> (Vec<String>, Vec<String>, Option<Vec<String>>) {
         let (kept, held) = crate::under_kept(ID, script_v0_6_13h(), || {
             let s = drawn(seed, radiant);
@@ -130,8 +117,7 @@ mod tests {
             let cast = casts(&s);
             assert!(cast.iter().any(|id| id == ID), "{n}: it was cast on draw");
             let others: Vec<&String> = cast.iter().filter(|id| id.as_str() != ID).collect();
-            // The one random Spell is the first cast after it; a Spell that casts others (Call to Chaos)
-            // leaves more cards played behind it, which are its own.
+            // The one random Spell is the first cast; a Spell that casts others leaves cards played behind it.
             assert!(!others.is_empty(), "{n}: one random Spell");
             let def = catalog::def_of(None, others[0]);
             assert_eq!(def.type_, CardType::Spell);
@@ -140,8 +126,7 @@ mod tests {
         }
     }
 
-    /// R4783025: against the same draw on the script kept for v0.6.13h, the base face discards one card
-    /// more, after every discard the random Spell made, and it is a card of the hand that Spell left.
+    /// R4783025: against the kept script, the base face discards one card more, from the hand that Spell left.
     #[test]
     fn r4783025_the_base_face_discards_a_random_card_of_its_hand_once_its_spell_has_resolved() {
         crate::register_all();
@@ -196,8 +181,7 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.6.13h and before (issue #4783), under its v0.6.13h
-    /// definition, which declared no numbers.
+    /// R767000: the kept script under its v0.6.13h definition, which declared no numbers.
     mod kept_v0_6_13h {
         use super::*;
 

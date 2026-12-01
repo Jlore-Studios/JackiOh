@@ -1,7 +1,5 @@
-//! S+ Ark of Ashes, a Terminus Starship (SPEC §8.12; §6.1 Dormant, Starship; R3539001): 0/0
-//! Unit, Starship Token, Flying, Ranged. "Dormant until it launches. It comes holding Patcher
-//! Nanobots, Defensive Crystal and Hull Booster, and can't be launched by hand." The Last Voyage
-//! and The Far Vagabond summon it holding its loadout; its script is the shared Terminus hull
+//! S+ Ark of Ashes, a Terminus Starship (SPEC §8.12; §6.1 Dormant, Starship; R3539001).
+//! The Last Voyage and The Far Vagabond summon it holding its loadout; its script is the shared Terminus hull
 //! (`c080_the_last_voyage::terminus_hull`).
 
 use jackioh_engine::prelude::*;
@@ -12,7 +10,7 @@ const PATCHER: &str = "stinkyscape-093"; // Patcher Nanobots (2)
 const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal (2)
 const BOOSTER: &str = "stinkyscape-098"; // Hull Booster (1)
 
-/// R3539001: the fixed loadout it comes holding: 5 mana of Starship Pieces.
+/// R3539001: the fixed loadout it comes holding.
 pub const PIECES: &[&str] = &[PATCHER, CRYSTAL, BOOSTER];
 
 pub fn script() -> CardScripts {

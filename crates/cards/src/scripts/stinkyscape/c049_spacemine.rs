@@ -60,7 +60,7 @@ mod tests {
     const SPACEMINE: &str = "stinkyscape-049";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const HIT_JOB: &str = "core-016"; // Hit Job
-    const ANCHOR: &str = "core-010"; // Rapid Replenish (§2.5)
+    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
     const WARP: &str = "stinkyscape-023"; // Warp Disruptor
     const WARP_ATTACK: i32 = 2;
     const PILLOW: &str = "core-065-1"; // Spikey Pillow

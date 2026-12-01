@@ -25,7 +25,7 @@ mod tests {
     const CHASSIS: &str = "stinkyscape-048";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const HIT_JOB: &str = "core-016"; // Hit Job
-    const ANCHOR: &str = "core-010"; // Rapid Replenish (§2.5)
+    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card)

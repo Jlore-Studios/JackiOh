@@ -81,7 +81,7 @@ mod tests {
     use crate::{next_turn_of, scenario};
 
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile (§2.5)
+    const FILLER: &str = "core-005"; // Stockpile: a Spell, p1's spare card (§2.5)
 
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
         s.last_events()

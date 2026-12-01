@@ -54,7 +54,7 @@ mod tests {
     const CAPSULE: &str = "stinkyscape-040";
     const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ANCHOR: &str = "core-010"; // Rapid Replenish (§2.5)
+    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn hits_from(s: &Scenario, source: &str) -> Vec<i32> {
         s.events()

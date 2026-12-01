@@ -132,7 +132,7 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job
     const REWIND: &str = "classic-054"; // Rewind
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-010"; // Rapid Replenish (R82)
+    const FILLER: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
 
     /// A side with mana to play and a stocked library, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {

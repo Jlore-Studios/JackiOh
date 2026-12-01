@@ -294,6 +294,7 @@ mod tests {
         #[test]
         fn r800_r841_level_3_against_a_guarded_hand_discards_nothing() {
             crate::register_all();
+            // p2's M #1 guards p2's hand on p1's turn: the discard is stopped.
             let mut s = scenario(json!({
                 "seed": "summit-discard",
                 "p1": {

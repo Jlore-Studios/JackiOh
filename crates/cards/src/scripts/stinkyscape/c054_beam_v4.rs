@@ -1,16 +1,8 @@
-//! Stinkyscape #54 Beam mk4 (SPEC §8.10 row 54). Unit 0/3 → 0/6, Weapon, cost 3, Epic.
-//!   Base:    "Starship Piece
-//!            Activate: Deal {damage} damage to an enemy Unit, with Cleave and Pierce. Has an extra turn
-//!            cooldown." — damage 4 (5 until issue #4440, 6 until issue #4353, 7 until issue #4154)
-//!   Radiant: the same text — damage 8 (10 until issue #4440, 12 until issue #4353, 14 until issue #4154)
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one
-//! (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship (R1852000).
-//! R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Cleave is the same hit
-//! on each Unit beside the target, read before the first hit; Pierce is `ignoreArmor` (R346). Once a
-//! turn (R384), with an extra turn cooldown (R1841000); the number is the declared `damage` (R386),
-//! read through `param`. `script_v0_5_11` keeps the older, hero-hitting one (R767000, R1841001).
+//! Stinkyscape #54 Beam mk4 (SPEC §8.10 row 54, R4285001, R1086, R1751000, R1852001, R1852000, R78).
+//! R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Cleave hits each Unit
+//! beside the target, read before the first hit; Pierce is `ignoreArmor` (R346). Once a turn (R384),
+//! extra turn cooldown (R1841000); the number is the declared `damage` (R386), read through `param`.
+//! `script_v0_5_11` keeps the hero as a target (R767000, R1841001).
 
 use jackioh_engine::effects::{
     BoardScope, DamageEffectArgs, DamageFlagArgs, TargetSpec, adjacent_to_aimed, damage,
@@ -19,8 +11,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-054";
 
-/// R1862000: the chosen enemy Unit's hit, then the same hit on each Unit beside it, read before the
-/// first.
 fn shot(ctx: &EffectContext<'_>) -> Vec<Effect> {
     let amount = param(ctx, "damage");
     let hit = |to: TargetSpec| {
@@ -53,7 +43,7 @@ fn beam() -> ActivationDecl {
             extra_turn_cooldown: Some(true),
             ..ActivationCost::default()
         }),
-        // "an enemy Unit": enemy Units only, never a hero.
+        // Enemy Units only, never a hero.
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
         modes: vec![],
         can_activate: None,
@@ -71,8 +61,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the chosen enemy's hit, then the same hit on each Unit beside it, read before the first,
-/// as v0.5.11 ran it: the enemy hero a target too, its hit halved, rounded down (R1841001).
+/// R767000: as v0.5.11 ran it: the enemy hero a target too, hit halved, rounded down (R1841001).
 fn shot_v0_5_11(ctx: &EffectContext<'_>) -> Vec<Effect> {
     let amount = param(ctx, "damage");
     let hit = |to: TargetSpec| {
@@ -97,7 +86,6 @@ fn shot_v0_5_11(ctx: &EffectContext<'_>) -> Vec<Effect> {
     hits
 }
 
-/// R767000: the Activate as v0.5.11 ran it, aimed at an enemy Unit or the enemy hero.
 fn beam_v0_5_11() -> ActivationDecl {
     ActivationDecl {
         id: "beam".into(),
@@ -119,8 +107,8 @@ fn beam_v0_5_11() -> ActivationDecl {
     }
 }
 
-/// R767000: through v0.5.11 its Activate could aim at the enemy hero, for half; `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: through v0.5.11 the Activate could aim at the hero, for half; `KEPT_SCRIPTS` folds those
+/// replays under it.
 pub fn script_v0_5_11() -> CardScripts {
     let base = Script {
         activations: vec![beam_v0_5_11()],
@@ -130,13 +118,11 @@ pub fn script_v0_5_11() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #54 Beam mk4 — SPEC §8.10 row 54, BUILD M12 row S 54 (R1841000, R78).
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::stinkyscape_family as fam;
 
-    /// The printed `damage`, and the Radiant face's.
     const DAMAGE: i32 = 4;
     const RADIANT_DAMAGE: i32 = 8;
     mod base {
@@ -196,8 +182,7 @@ mod tests {
             fam::beam_never_hero(ID, "s054", true);
         }
 
-        /// R4334000: a launched Starship holding a Radiant copy hits the chosen Unit and each Unit beside it for the Radiant
-        /// `damage` and shows it; one holding a base copy, the base `damage`.
+        /// R4334000: a launched Starship hits for its fused copy's face: Radiant or base `damage`.
         #[test]
         fn r4334000_a_starship_holding_a_radiant_copy_uses_its_radiant_number() {
             fam::beam_ship_cleaves(ID, "s054", true, RADIANT_DAMAGE);

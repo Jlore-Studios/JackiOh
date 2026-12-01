@@ -202,6 +202,7 @@ mod tests {
     #[test]
     fn r1120_the_displayed_attack_never_changes() {
         crate::register_all();
+        // A big Felinor (3/10) into a Human 4/4: it survives the strike back.
         let mut s = scenario(json!({
             "p1": { "field": [BIG], "backrow": [ID] },
             "p2": { "field": [VANILLA] },

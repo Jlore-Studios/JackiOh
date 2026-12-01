@@ -1,23 +1,16 @@
-//! SPEC §7 Stinkyscape T-korrelite Korrelite, a Resource token of the Stinkyscape set (§7's token table).
-//!   Base:    "Pierce\nDeal {damage} damage to a random enemy." (1)
-//!   Radiant: "Echo 1, Pierce\nDeal {damage} damage to a random enemy." (1)
-//!
-//! A Resource (R1840000), tagged Resource and Token (§5's tags, issue #2521), played from its owner's
-//! hand at (0) for its Credits (R2250000, R2250001). "A random enemy" is B5 E37's `damage_split` of one
-//! hit of `damage` among the enemies: the enemy hero and every enemy Unit still standing, drawn from the
-//! match rng (R60), raised by Spell Damage as any Spell's hit. Pierce is printed on both faces (catalog
-//! data, issue #2521), and §4.4 step 2 reads it off the hit's source, the card resolving (R346,
-//! `damage::pierces`): the hit skips the Armor of an Armored Unit and of the enemy hero alike, and
-//! nothing else. The Radiant face prints Echo 1 (`StaticFlags.echo`, §6.3): it resolves a second time,
-//! a fresh draw, the same instance still in the resolving zone (R98), so the repeat pierces too. The
-//! number is the declared `damage` (R386).
+//! S T-korrelite Korrelite (SPEC §7; §4.4, §5, §6.3; R1840000, R2250000, R2250001, R60, R346, R98, R386).
+//! A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). "A random enemy" is
+//! B5 E37's `damage_split` of one hit among the enemy hero and every enemy Unit standing, drawn from the
+//! match rng (R60), raised by Spell Damage. Pierce is catalog data; §4.4 step 2 reads it off the hit's
+//! source (R346, `damage::pierces`): the hit skips Armor on Units and the hero alike. Radiant Echo 1
+//! (`StaticFlags.echo`, §6.3) resolves again with a fresh draw, the instance still in the resolving zone
+//! (R98), so the repeat pierces too.
 
 use jackioh_engine::effects::damage_split;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-korrelite";
 
-/// "Echo 1", the Radiant face's.
 const RADIANT_ECHO: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -45,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-korrelite — SPEC §7, BUILD M12 row S T-korrelite (issue #2521).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -58,7 +50,7 @@ mod tests {
     const BODY: &str = "core-019"; // Midrange Menace
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const FILLER: &str = "core-005";
-    /// The enemy hero's Armor in the Pierce tests: more than any hit here, so a hit it took would show.
+    /// The enemy hero's Armor in the Pierce tests: more than any hit here.
     const HERO_ARMOR: i32 = 5;
 
     fn board(seed: &str, radiant: bool) -> Scenario {
@@ -87,7 +79,6 @@ mod tests {
         s
     }
 
-    /// The damage the Armored hero and the Armored Unit took from one play on `seed`.
     fn armored_hits(seed: &str, radiant: bool) -> (i32, i32) {
         let s = armored_play(seed, radiant, json!([ARMORED]));
         let wall = s.unit_at(P2, 1);

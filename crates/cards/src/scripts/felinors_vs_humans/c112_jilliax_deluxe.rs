@@ -1,5 +1,5 @@
 //! FvH #112 Jilliax Deluxe (SPEC §8.14 row 112, FV2 #112; §6.3 Discover and Fuse, R77, R348, R352, R387,
-//! R469, R5239005, R5262001, R5262002, R5482005, R5482006, R767000, R1852001, R1, §10.5, R5482).
+//! R469, R5239005, R5262001, R5262002, R5482005, R5482006, R767000, R1852001, R1, §10.5).
 //! R5262001: two chained Discovers (C+ #30's shape, R352) over the thirteen module tokens #112.1 to #112.13
 //! printed at X or less, `order: dearest` (R5239005): the four dearest, a tie at the cut drawn by the match
 //! rng, never a module already picked or fused in. X is the X paid as the Cry runs, carried in the prompt's

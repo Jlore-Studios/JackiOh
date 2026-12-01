@@ -1,33 +1,20 @@
-//! SPEC §8.12 S+ #162 Edwin Van’Spacechief (§6.2 Combo, §10.4; R1420): (1) Unit, Human, Rare, a
-//! card of the Stinkyscape+ set. Built by S20 (#3568).
-//!   Base:    "Combo X: Gain +2X/2X."  (2/2)
-//!   Radiant: "Combo X: Gain +4X/4X."  (4/4)
-//!
-//! X is the number of cards its controller played before this one this turn (SP6's reading, Hearthstone's
-//! Edwin): `played_earlier`, this play's own place in the turn's log, a cast counted (R70) and this card
-//! itself not, as Core #10 Rapid Replenish reads it. With nothing played earlier the Cry gains nothing.
-//! The gain is a permanent buff of attack and health by the same number (§10.4 layer 4), on the card
-//! itself. The hand's yellow glow (R195) is declared: a `conditionMet` hook asks the same count from
-//! the hand (R4189000), as Core #10 Rapid Replenish reads it. PREVIEW (R280) shows the gain the Cry
-//! would give now, the same count times the face's multiple, on both faces.
-//! The multiples are printed in the words, so they are named constants here, not declared numbers
-//! (R1748003), as Core #38's are.
+//! SPEC §8.12 S+ #162 Edwin Van’Spacechief (§6.2 Combo, §10.4; R1420, R70, R195, R280, R1748003, R4189000).
+//! X is the cards played before this one this turn: `played_earlier`, a cast counted (R70), this card not, as
+//! Core #10 reads it; nothing earlier gains nothing. A permanent buff of attack and health by X times the
+//! multiple (§10.4 layer 4). The hand glow (R195) is a `conditionMet` hook asking the same count (R4189000);
+//! PREVIEW (R280) shows the gain now, on both faces. The multiples are printed in the words, so named
+//! constants, not declared numbers (R1748003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-162";
 
-/// §6.2: a Combo is met by one card played earlier this turn.
 const COMBO: i32 = 1;
-/// "Gain +2X/2X" on the base face.
 const BASE_MULTIPLE: i32 = 2;
-/// "Gain +4X/4X" on the Radiant face.
 const RADIANT_MULTIPLE: i32 = 4;
-/// R280: the part of the text the value belongs to, on each face.
 const BASE_LABEL: &str = "+2X";
 const RADIANT_LABEL: &str = "+4X";
 
-/// R280: the gain the Cry would give now, the face's multiple times the cards played earlier.
 fn preview(multiple: i32, label: &'static str) -> PreviewHook {
     condition_hook(move |ctx| {
         vec![count_preview(
@@ -37,11 +24,9 @@ fn preview(multiple: i32, label: &'static str) -> PreviewHook {
     })
 }
 
-/// `multiple`: how much of each card played earlier this unit gains, in attack and in health.
 fn edwin(multiple: i32, label: &'static str) -> Script {
     Script {
-        // R4189000: in hand the card glows once a card was played earlier this turn, the same
-        // count the Cry's X reads.
+        // R4189000: in hand it glows once a card was played earlier, the count the Cry's X reads.
         condition_met: Some(condition_hook(|ctx: ConditionContext<'_>| {
             ctx.zone == ConditionZone::Hand
                 && played_earlier(ctx.state, ctx.controller, ctx.self_) >= COMBO
@@ -70,7 +55,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #162 Edwin Van’Spacechief — SPEC §8.12 row 162.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -124,8 +108,7 @@ mod tests {
         s.expect_stats(ID, json!({ "attack": 2 + 2, "health": 2 + 2 }));
     }
 
-    /// R4189000: Edwin is dark with nothing played earlier, glows after one play, and the play
-    /// it promised gains +2/+2.
+    /// R4189000: dark with nothing played earlier, glows after one play, and that play gains +2/+2.
     #[test]
     fn r4189000_base_dark_first_glows_after_one_play_and_gains_2() {
         crate::register_all();
@@ -188,8 +171,7 @@ mod tests {
         s.expect_stats(ID, json!({ "attack": 2, "health": 2 }));
     }
 
-    /// R280: Edwin's hand preview is the gain its Cry would give now, on this face; playing it
-    /// then gains exactly that.
+    /// R280: the hand preview is the gain the Cry would give now; playing it gains exactly that.
     fn previews_and_gains(radiant: bool, plays: usize) {
         crate::register_all();
         let mut s = board(radiant, plays);

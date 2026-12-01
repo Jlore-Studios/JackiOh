@@ -1,19 +1,10 @@
-//! SPEC §8.12 S+ #89 Animosity (2) Spell, Terminus, Mythic, a card of the Stinkyscape+ set
-//! (R1420, R3535000; R3569007).
-//!   Base:    "Always starts on the bottom of your deck. If several cards do, their order is random.
-//!            While this is in your deck: When your exile has {card} cards, cast this.
-//!            Add a random Terminus card to your hand."
-//!   Radiant: "… Add a random Radiant Terminus card to your hand."
-//!
-//! Its Cry: one card drawn from the Terminus pool, every Terminus card of the shipped sets, tokens
-//! included (R3552001, R380), through the generator, so it is never this card (R387) and R673's Glitch
-//! odds apply; the Radiant face adds it Radiant (R3569007).
-//!
-//! The rest is E8's (#3558): `StaticFlags.starts_at_bottom` sinks it below every other card of its
-//! owner's deck after the opening shuffle, several such cards shuffled among themselves there
-//! (R3558006, the owner's call of 2026-11-09); and `cast_from_deck_when` casts it from its owner's
-//! deck, wherever it lies, at the first settled check where their exile holds at least `card` cards
-//! (R3558007, R3569007), its Cry resolving as a cast's, and the card ending in the graveyard; a cast
+//! SPEC §8.12 S+ #89 Animosity (R1420, R3535000, R3569007).
+//! Its Cry: one card from the Terminus pool, every shipped Terminus card, tokens included (R3552001, R380),
+//! through the generator, so never this card (R387) and R673's Glitch odds apply; Radiant adds it Radiant.
+//! The rest is E8's: `StaticFlags.starts_at_bottom` sinks it below every other card of its owner's deck
+//! after the opening shuffle, several such cards shuffled among themselves (R3558006); `cast_from_deck_when`
+//! casts it from the deck, wherever it lies, at the first settled check where its owner's exile holds at
+//! least `card` cards (R3558007), its Cry resolving as a cast's and the card ending in the graveyard; a cast
 //! and no play (R3920001).
 
 use jackioh_engine::prelude::*;
@@ -44,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #89 Animosity — SPEC §8.12 row 89 (R3569007; R3552001, R387, R673).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,7 +53,6 @@ mod tests {
         }))
     }
 
-    /// The Terminus pool of the shipped sets, tokens included.
     fn pool() -> Vec<String> {
         crate::register_all();
         crate::query::query(&crate::query::terminus_cards())
@@ -130,7 +119,6 @@ mod tests {
         deck_board_beside(seed, radiant, exiled, json!([]))
     }
 
-    /// `deck_board`, with `backrow` in p1's backrow.
     fn deck_board_beside(seed: &str, radiant: bool, exiled: usize, backrow: Value) -> Scenario {
         crate::register_all();
         let exile: Vec<&str> = std::iter::repeat_n(FILLER, exiled).collect();
@@ -158,7 +146,6 @@ mod tests {
         #[test]
         fn r5482008_r3569007_the_seventh_exiled_card_casts_it_from_deep_in_the_deck() {
             let pool = pool();
-            // Issue #5482 raised the count from 5 to 7.
             let six = deck_board("animosity-deck-six", false, 6);
             assert!(in_library(&six), "six exiled cast nothing");
             let s = deck_board("animosity-deck", false, 7);
@@ -193,9 +180,8 @@ mod tests {
             assert!(made[0].radiant);
         }
 
-        /// R3920001: a cast from the deck is no play, so Core #33 Unstable Clone Machine, which copies
-        /// every card its controller plays or casts but a cast on draw, shuffles no copy of it into the
-        /// deck to cast itself again (handicapped fuzz seed 4517).
+        /// R3920001: a cast from the deck is no play, so Core #33 Unstable Clone Machine shuffles no copy of
+        /// it into the deck to cast again (handicapped fuzz seed 4517).
         #[test]
         fn r3920001_a_clone_machine_copies_no_cast_from_the_deck() {
             let s = deck_board_beside(
