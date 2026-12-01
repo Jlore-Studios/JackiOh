@@ -18680,25 +18680,16 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/src/audio/sound-space.test.ts",
-            "apps/web/src/audio/voice-lines.test.ts"
-          ],
-          "from": "d474292aeb928e3a182c7a18e2ccae0b7d6966c9",
-          "main": "3b8abbb160e5b4fe4a455e43688659e5571378ed"
-        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "46706377940",
+            "run": "46736219023",
             "tier": "strong"
           }
         ],
-        "sha": "3c732ba95335e22838fe206cca1f3f5f4a849602",
+        "sha": "8f04f2a3475970b6b73fee1227c736c201d3b06a",
         "tiers": {
           "claude": "strong"
         }
