@@ -126,6 +126,8 @@ describe("CardDetail (B29)", () => {
       const { unmount } = render(<CardDetail def={def} onClose={() => undefined} />);
       const text = screen.getByTestId(INSPECT_DETAIL).textContent ?? "";
       expect(text, id).toContain(`${locWords(def.loc ?? 0)}${SEP}${complexityWords(level)}`);
+      expect(screen.getByTestId(INSPECT_COMPLEXITY)).toHaveTextContent(complexityWords(level));
+      expect(screen.getByTestId(INSPECT_COMPLEXITY)).toHaveAttribute("title", "From the card's current script");
       unmount();
     }
   });
