@@ -48637,17 +48637,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "server",
-        "count": 2,
-        "last_run": "2026-12-01T15:11:07Z",
-        "provider": "claude-7",
-        "rejudge": [],
-        "run_id": "46676061465",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
