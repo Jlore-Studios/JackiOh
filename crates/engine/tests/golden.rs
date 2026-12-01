@@ -236,8 +236,19 @@ mod r1846003_the_card_metrics_reach_only_the_games_that_play_a_reader {
     fn r1846003_the_readers_are_derived_from_the_scripts() {
         assert_eq!(
             jackioh_cards::LIST_READERS,
-            ["felinorsvshumans-114", "stinkyscape-109", "stinkyscape-111"],
-            "S #109 xxFreshJack and #111 Shockwave447 read the lists (R2173001), and FvH #114 Kethspiracy the simple cards (R5558000)"
+            [
+                "classicplus-031",
+                "classicplus-043",
+                "felinorsvshumans-114",
+                "meditative-059",
+                "stinkyscape-109",
+                "stinkyscape-111",
+                "stinkyscapeplus-005",
+                "stinkyscapeplus-006-1",
+                "stinkyscapeplus-017",
+                "stinkyscapeplus-018",
+            ],
+            "S #109 xxFreshJack and #111 Shockwave447 read the lists (R2173001), FvH #114 Kethspiracy the simple cards (R5558000), and C+ #31, C+ #43, M #59, S+ #5, S+ #6.1, S+ #17 and S+ #18 the levels their random fuses narrow to (R5560000)"
         );
     }
 

@@ -1332,6 +1332,8 @@ pub const FUSE_MIN_INGREDIENTS: usize = 2;
 /// re-fusing; past this none is made, as R28 caps Call to Chaos. A full `HAND_CAP` hand fused, then with its
 /// copies and seven more, holds 37.
 pub const FUSED_CARDS_CAP: usize = 64;
+/// R5560000: the fewest cards of a level a `simplest` fuse draws from (`catalog::simplest_level`).
+pub const FUSE_SIMPLEST_MIN_POOL: usize = 1;
 
 /// §8 #99: the result's `costOverride` (R65), "costs 0" (`subsystems::fuse`).
 pub const CRAFTED_CARD_COST: i32 = 0;

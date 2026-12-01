@@ -445,19 +445,30 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn r2173001_the_shipped_readers_are_kethspiracy_xxfreshjack_and_shockwave447() {
+    fn r2173001_the_shipped_readers_are_the_level_readers_and_the_simplest_fuses() {
         jackioh_cards::register_all();
         let root = crate::patches::repo_root();
         let catalog: Catalog = serde_json::from_str(jackioh_cards::catalog_json()).expect("the catalog");
         let scripts = working(&root, &catalog).expect("the working scripts");
-        // R5558000: FvH #114 Kethspiracy reads the simple cards (`is_simple`).
+        // R5558000: FvH #114 Kethspiracy reads the simple cards (`is_simple`). R5560000: the seven random
+        // fuses that draw their pools' simplest cards read the levels too (M+ #2 NA Tech sets it off).
         assert_eq!(
             scripts.readers,
-            BTreeSet::from([
-                "felinorsvshumans-114".to_string(),
-                "stinkyscape-109".to_string(),
-                "stinkyscape-111".to_string()
-            ])
+            BTreeSet::from(
+                [
+                    "classicplus-031",
+                    "classicplus-043",
+                    "felinorsvshumans-114",
+                    "meditative-059",
+                    "stinkyscape-109",
+                    "stinkyscape-111",
+                    "stinkyscapeplus-005",
+                    "stinkyscapeplus-006-1",
+                    "stinkyscapeplus-017",
+                    "stinkyscapeplus-018",
+                ]
+                .map(String::from)
+            )
         );
         // The build finds the same readers (the golden replay's list test reads them, R1846003).
         let built: BTreeSet<String> = jackioh_cards::LIST_READERS

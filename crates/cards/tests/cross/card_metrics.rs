@@ -335,6 +335,29 @@ fn r5558000_a_script_reads_the_levels_once_its_code_spells_one() {
     }
 }
 
+/// R5560000: a random fuse that draws its pool's simplest cards reads the levels: a script whose code names
+/// `simplest` (the verbs' flag, a builder's parameter, S+ #18's `simplest_smoothie`) reads them, unless the
+/// line sets it off, as M+ #2 NA Tech's does; a mention in a comment or its tests is no read.
+#[test]
+fn r5560000_a_script_reads_the_levels_once_a_random_fuse_names_simplest() {
+    for read in [
+        r#"json!({ "simplest": true })"#,
+        r#"json!({ "simplest": simplest })"#,
+        "simplest_smoothie(3, false)",
+    ] {
+        let source = format!(
+            "pub fn script() -> CardScripts {{\n    let _ = {read};\n    CardScripts::default()\n}}\n"
+        );
+        assert!(reads_card_lists(&source), "{read}");
+        let commented = format!(
+            "// {read}\npub fn script() -> CardScripts {{\n    CardScripts::default()\n}}\n#[cfg(test)]\nmod tests {{\n    fn reads() {{ let _ = {read}; }}\n}}\n"
+        );
+        assert!(!reads_card_lists(&commented), "{read} in a comment and its tests");
+    }
+    let off = "pub fn script() -> CardScripts {\n    let _ = json!({\n        \"simplest\": false,\n    });\n    CardScripts::default()\n}\n";
+    assert!(!reads_card_lists(off), "a fuse that sets it off reads nothing");
+}
+
 /// #3116: the build lists every script whose code names `take_extra_turn`, sorted by id, and hands the
 /// list to the engine, where the AI prices it in hand (R846): M #19.1 Temporal Rift's and S #4.3 Event
 /// Horizon's cry, and S #4.4 Last Word's Trap step, but not S #4.1 Farewell, a Terminus Spell beside them.

@@ -8,7 +8,7 @@
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_unique, query};
+use crate::catalog::{CatalogQueryArgs, complexity_of, excluding_def_id, pick_unique, query, simplest_level};
 use crate::config::FUSE_MIN_INGREDIENTS;
 use crate::effects::choose::{DiscoverFromCatalogArgs, DiscoverOrder, chosen_options, discover_from_catalog};
 use crate::effects::targets::{PlayerSpec, TargetSpec, instance_of, player_of, self_on_its_stay};
@@ -246,6 +246,19 @@ fn pool_for(ctx: &EffectContext<'_>, asked: Option<&CatalogQueryArgs>) -> Vec<&'
     query(&excluding_def_id(Some(&*ctx.sink.state), &asked, own.as_deref()))
 }
 
+/// R5560000: with `simplest`, `pool` kept to `simplest_level`'s cards, in order.
+fn narrowed(pool: Vec<&'static CardDef>, simplest: Option<bool>) -> Vec<&'static CardDef> {
+    if simplest != Some(true) {
+        return pool;
+    }
+    let Some(level) = simplest_level(&pool) else {
+        return Vec::new();
+    };
+    pool.into_iter()
+        .filter(|def| complexity_of(&def.id) == Some(level))
+        .collect()
+}
+
 /// ME-FUSE-RANDOM (Meditative #47, MD-C20): one uniform pick of `scope` into `targetInstanceId`, never the
 /// kept card or an Immutable one (R23); none if the kept card is Immutable.
 fn fuse_random_ingredient(
@@ -389,6 +402,9 @@ pub struct FuseRandomIntoArgs {
     /// text (R1850000, `subsystems::unit_text`), staying itself: no fusion, its play no play of the picks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_text: Option<bool>,
+    /// R5560000: draw the pool's simplest cards (`narrowed`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub simplest: Option<bool>,
 }
 
 /// E23 (Classic+ #31, #73): fuse one random pool card (§5.1; not the running card or its ingredients, B4.1)
@@ -401,7 +417,7 @@ pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
         if kept.is_empty() {
             return;
         }
-        let pool = pool_for(ctx, args.query.as_ref());
+        let pool = narrowed(pool_for(ctx, args.query.as_ref()), args.simplest);
         if pool.is_empty() {
             return;
         }
@@ -568,6 +584,7 @@ pub fn equip_picks(args: EquipPicksArgs) -> Effect {
                         count: None,
                         unfused_only: None,
                         as_text: None,
+                        simplest: None,
                     });
                     (random.apply)(ctx);
                 }
@@ -682,6 +699,9 @@ pub struct FuseGeneratedArgs {
     /// R3558004: fuse until printed costs reach this (`FUSE_MIN_INGREDIENTS` to `FUSED_CARDS_CAP` picks).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until_cost: Option<i32>,
+    /// R5560000: draw each pool's simplest cards (`narrowed`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub simplest: Option<bool>,
 }
 
 /// E23 (Classic+ #43): `count` pool picks (repeats allowed, R60, unless `UNIQUE_RANDOM_DRAWS`, R3563000;
@@ -693,7 +713,7 @@ pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
         // R3558004: until the picks' `printed_cost` sum (scripted, R55) reaches it; an empty pool fuses
         // nothing (R142).
         let picked_ids: Vec<String> = if let Some(until_cost) = args.until_cost {
-            let pool = pool_for(ctx, args.query.as_ref());
+            let pool = narrowed(pool_for(ctx, args.query.as_ref()), args.simplest);
             if pool.is_empty() {
                 return;
             }
@@ -722,6 +742,8 @@ pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
                 if args.distinct == Some(true) {
                     pool.retain(|def| !picked_ids.contains(&def.id));
                 }
+                // R5560000: after the distinct skip.
+                let pool = narrowed(pool, args.simplest);
                 // R3563000: drawn through the run's tally.
                 let Some(picked) = pick_unique(ctx.sink.rng, &pool, &mut ctx.draw_tally) else {
                     return;
@@ -734,7 +756,7 @@ pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
             if count < FUSE_MIN_INGREDIENTS as i32 {
                 return;
             }
-            let pool = pool_for(ctx, args.query.as_ref());
+            let pool = narrowed(pool_for(ctx, args.query.as_ref()), args.simplest);
             if pool.is_empty() {
                 return;
             }

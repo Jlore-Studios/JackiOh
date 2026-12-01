@@ -716,3 +716,216 @@ mod r671_a_book_swaps_in_hand_at_its_controllers_end_of_turn {
         );
     }
 }
+
+/// R5560000: `simplest` narrows a random fuse's pool to its simplest level.
+mod r5560000_random_fuses_draw_the_simplest_cards {
+    use std::collections::BTreeSet;
+
+    use super::*;
+
+    const DRAWS: usize = 16;
+
+    const FRUITS: [&str; 4] = [RED_GRAPE, GREEN_GRAPE, APPLE, ZERO_FRUIT];
+
+    /// Each list's cards on its level; an unlisted card has none. After `board`.
+    fn levels(simple: &[&str], standard: &[&str], involved: &[&str]) {
+        let at = |ids: &[&str], lines: usize| -> Vec<(String, usize)> {
+            ids.iter().map(|id| (id.to_string(), lines)).collect()
+        };
+        let mut lines = at(simple, SIMPLE_LEVEL_CODE_LINES);
+        lines.extend(at(standard, SIMPLE_LEVEL_CODE_LINES + 1));
+        lines.extend(at(involved, STANDARD_LEVEL_CODE_LINES + 1));
+        register_code_lines(lines.iter().map(|(id, count)| (id.as_str(), *count)).collect());
+    }
+
+    /// The ingredients of the card `fuseGenerated` adds, taken back out of the hand.
+    fn generate(s: &mut Scenario, args: Value) -> Option<Vec<String>> {
+        let before = hand_ids(s.state(), P1);
+        apply_now(s.state_mut(), effects::fuse_generated(json_as(args)));
+        let made = s.hand(P1).into_iter().find(|card| !before.contains(&card.id))?;
+        s.state_mut().players[P1].hand.retain(|card| card.id != made.id);
+        fused_ingredients(s.state(), &made.def_id)
+    }
+
+    fn picks(s: &mut Scenario, args: Value) -> Vec<Vec<String>> {
+        (0..DRAWS)
+            .map(|_| generate(s, args.clone()).expect("a fusion"))
+            .collect()
+    }
+
+    #[test]
+    fn r5560000_a_pool_of_simple_and_standard_cards_draws_only_simple() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[RED_GRAPE, GREEN_GRAPE], &[APPLE, ZERO_FRUIT], &[]);
+        let args = json!({ "count": 2, "query": { "defId": FRUITS }, "simplest": true });
+        for fused in picks(&mut s, args) {
+            assert_eq!(fused.len(), 2, "{fused:?}");
+            assert!(
+                fused
+                    .iter()
+                    .all(|pick| [RED_GRAPE, GREEN_GRAPE].contains(&pick.as_str())),
+                "only the Simple cards: {fused:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn r5560000_a_pool_with_no_simple_card_draws_standard_and_a_card_with_no_level_never() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[], &[GREEN_GRAPE, APPLE], &[ZERO_FRUIT]);
+        let args = json!({ "count": 2, "query": { "defId": FRUITS }, "simplest": true });
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        for fused in picks(&mut s, args) {
+            assert!(
+                fused
+                    .iter()
+                    .all(|pick| [GREEN_GRAPE, APPLE].contains(&pick.as_str())),
+                "the Standard cards, the lowest level held: {fused:?}"
+            );
+            seen.extend(fused);
+        }
+        assert_eq!(seen.len(), 2, "{seen:?}");
+    }
+
+    #[test]
+    fn r5560000_an_empty_pool_fuses_nothing_and_draws_nothing_r142() {
+        let mut s = board(json!({ "hand": [APPLE] }), json!({}));
+        levels(&[RED_GRAPE], &[APPLE], &[]);
+        let levelless = json!({ "defId": [BOTTOM_A, BOTTOM_B] });
+        let held = hand_ids(s.state(), P1)[0].clone();
+        let cursor = s.state().rng_cursor;
+        for args in [
+            json!({ "count": 2, "query": levelless, "simplest": true }),
+            json!({ "untilCost": FRUIT_COST_CAP, "query": levelless, "simplest": true }),
+        ] {
+            assert_eq!(generate(&mut s, args.clone()), None, "{args}");
+        }
+        apply_now(
+            s.state_mut(),
+            effects::fuse_random_into(json_as(json!({
+                "into": { "target": { "of": "instance", "instanceId": held } },
+                "query": levelless,
+                "simplest": true,
+            }))),
+        );
+        assert_eq!(s.card(&held).def_id, APPLE, "nothing fused into the held card");
+        assert_eq!(s.state().rng_cursor, cursor, "and nothing was drawn");
+        let pools = json!({
+            "count": 2,
+            "pools": [{ "defId": [RED_GRAPE] }, levelless],
+            "simplest": true,
+        });
+        assert_eq!(generate(&mut s, pools), None);
+    }
+
+    #[test]
+    fn r5560000_without_simplest_the_whole_pool_draws_as_before() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[RED_GRAPE], &[GREEN_GRAPE, APPLE, ZERO_FRUIT], &[]);
+        let args = json!({ "count": 3, "query": { "defId": FRUITS } });
+        let mut absent = s.state().clone();
+        let mut off = s.state().clone();
+        apply_now(&mut absent, effects::fuse_generated(json_as(args.clone())));
+        let mut set_off = args.clone();
+        set_off["simplest"] = json!(false);
+        apply_now(&mut off, effects::fuse_generated(json_as(set_off)));
+        assert_eq!(
+            hash_state(&absent),
+            hash_state(&off),
+            "`false` is the flag absent"
+        );
+        let seen: BTreeSet<String> = picks(&mut s, args.clone()).into_iter().flatten().collect();
+        assert!(
+            seen.iter().any(|pick| pick != RED_GRAPE),
+            "the whole pool: {seen:?}"
+        );
+        register_code_lines(Vec::new());
+        assert!(generate(&mut s, args).is_some());
+    }
+
+    #[test]
+    fn r5560000_each_pools_entry_narrows_on_its_own() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[RED_GRAPE], &[APPLE, GREEN_GRAPE], &[ZERO_FRUIT]);
+        let args = json!({
+            "count": 2,
+            "pools": [{ "defId": [RED_GRAPE, APPLE] }, { "defId": [GREEN_GRAPE, ZERO_FRUIT] }],
+            "simplest": true,
+        });
+        for fused in picks(&mut s, args) {
+            let fused: BTreeSet<&str> = fused.iter().map(String::as_str).collect();
+            assert_eq!(
+                fused,
+                BTreeSet::from([RED_GRAPE, GREEN_GRAPE]),
+                "the first pool's Simple card, the second's Standard one"
+            );
+        }
+    }
+
+    #[test]
+    fn r5560000_a_distinct_pick_steps_up_once_the_simple_cards_are_picked() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[RED_GRAPE], &[GREEN_GRAPE, APPLE], &[]);
+        let pool = json!({ "defId": [RED_GRAPE, GREEN_GRAPE, APPLE] });
+        let args = json!({ "count": 2, "pools": [pool, pool], "distinct": true, "simplest": true });
+        let mut seconds: BTreeSet<String> = BTreeSet::new();
+        for fused in picks(&mut s, args) {
+            assert_eq!(fused.len(), 2, "{fused:?}");
+            let second = fused
+                .iter()
+                .find(|pick| *pick != RED_GRAPE)
+                .cloned()
+                .unwrap_or_default();
+            assert!(
+                fused.contains(&RED_GRAPE.to_string()),
+                "the Simple card first: {fused:?}"
+            );
+            assert!([GREEN_GRAPE, APPLE].contains(&second.as_str()), "{fused:?}");
+            seconds.insert(second);
+        }
+        assert_eq!(seconds.len(), 2, "either Standard card: {seconds:?}");
+    }
+
+    #[test]
+    fn r5560000_until_cost_draws_from_the_narrowed_pool_at_most_fused_cards_cap() {
+        let mut s = board(json!({}), json!({}));
+        let args = json!({ "untilCost": FRUIT_COST_CAP, "query": { "defId": FRUITS }, "simplest": true });
+        levels(&[ZERO_FRUIT], &[RED_GRAPE, GREEN_GRAPE, APPLE], &[]);
+        let zeros = generate(&mut s, args.clone()).expect("a fusion of 0-cost cards");
+        assert_eq!(zeros.len(), FUSED_CARDS_CAP);
+        assert!(zeros.iter().all(|pick| pick == ZERO_FRUIT), "{zeros:?}");
+        levels(&[RED_GRAPE], &[GREEN_GRAPE, APPLE, ZERO_FRUIT], &[]);
+        let ones = generate(&mut s, args).expect("a fusion of (1) Grapes");
+        assert_eq!(ones.len(), FRUIT_COST_CAP as usize, "{ones:?}");
+        assert!(ones.iter().all(|pick| pick == RED_GRAPE), "{ones:?}");
+    }
+
+    #[test]
+    fn r5560000_fuse_random_into_draws_its_count_from_the_one_narrowed_pool() {
+        let hand = vec![BOTTOM_A; 8];
+        let mut s = board(json!({ "hand": hand }), json!({}));
+        levels(&[RED_GRAPE, GREEN_GRAPE], &[APPLE, ZERO_FRUIT], &[]);
+        apply_now(
+            s.state_mut(),
+            effects::fuse_random_into(json_as(json!({
+                "into": { "pile": "hand" },
+                "query": { "defId": FRUITS },
+                "count": 2,
+                "simplest": true,
+            }))),
+        );
+        let hand = s.hand(P1);
+        assert_eq!(hand.len(), 8);
+        for card in hand {
+            let parts = fused_ingredients(s.state(), &card.def_id).expect("each hand card fused");
+            let picks: Vec<&String> = parts.iter().filter(|part| *part != BOTTOM_A).collect();
+            assert_eq!(picks.len(), 2, "{parts:?}");
+            assert!(
+                picks
+                    .iter()
+                    .all(|pick| [RED_GRAPE, GREEN_GRAPE].contains(&pick.as_str())),
+                "{parts:?}"
+            );
+        }
+    }
+}

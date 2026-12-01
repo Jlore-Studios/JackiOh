@@ -61,6 +61,9 @@ fn tech(radiant: bool, kept: bool, set_cost: bool) -> Script {
                 "pools": [pool(&trailer), pool(&leader)],
                 "distinct": true,
                 "radiant": radiant,
+                // R5560000: its ends are the lowest and highest win-rate cards, no random draw, so neither
+                // pool narrows; R3869005's fallback end stays the whole catalog.
+                "simplest": false,
             });
             if set_cost {
                 args["costOverride"] = json!(param(ctx, "setCost"));

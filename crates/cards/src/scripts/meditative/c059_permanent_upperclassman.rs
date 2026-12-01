@@ -8,7 +8,8 @@
 //! Engine: ME-GRANT (docs/meditative-set.md M5, MD-D13) plus multi-pool fusion (MD-D14) — the
 //! summoned Unit is granted `meditative-059#fusedBookDeath` as plain data; the hook fuses one pick
 //! from each pool, the Book first so the fused type falls back to it, into the controller's hand at
-//! (min(sum,4)) (R469).
+//! (min(sum,4)) (R469). Since issue #5560 each pick is of its own pool's simplest complexity level
+//! (`simplest`, R5560000); `script_before_5560`, drawing the whole pools, is kept (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -19,7 +20,7 @@ pub const FUSED_BOOK_DEATH: &str = "meditative-059#fusedBookDeath";
 
 /// Summon a random (4) Unit, then grant every Unit this Cry summoned the fused Book Death (one
 /// summon, read off `summoned_so_far` as C+ #19 does).
-fn upperclassman(radiant: bool) -> Script {
+fn upperclassman(radiant: bool, simplest: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             vec![
@@ -47,6 +48,7 @@ fn upperclassman(radiant: bool) -> Script {
                     "pools": [{ "tags": ["Book"] }, { "tags": ["AI"] }],
                     "radiant": radiant,
                     "handPrice": "fused",
+                    "simplest": simplest,
                 })))]
             }),
         )]),
@@ -56,8 +58,16 @@ fn upperclassman(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: upperclassman(false),
-        radiant: upperclassman(true),
+        base: upperclassman(false, true),
+        radiant: upperclassman(true, true),
+    }
+}
+
+/// R767000: before issue #5560 the picks were any of their pools (R5560000); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_5560() -> CardScripts {
+    CardScripts {
+        base: upperclassman(false, false),
+        radiant: upperclassman(true, false),
     }
 }
 
@@ -182,6 +192,38 @@ mod tests {
             .collect()
     }
 
+    /// R5560000: the simplest level of each pool, the Books' and the AI generated cards', each its own.
+    fn simplest() -> Vec<Option<Complexity>> {
+        crate::register_all();
+        [json!({ "tags": ["Book"] }), json!({ "tags": ["AI"] })]
+            .into_iter()
+            .map(|pool| simplest_level(&crate::query::pool(UPPERCLASSMAN, &json_as(pool))))
+            .collect()
+    }
+
+    /// The two ingredients, the Book and the AI generated card, the summoned Unit of a `radiant_face`
+    /// Upperclassman fuses at its death, from the first mortal summon after `seed`.
+    fn picks(seed: &str, radiant_face: bool) -> Vec<String> {
+        let (mut s, unit) = mortal(seed, radiant_face);
+        kill(&mut s, &unit);
+        let made = fused(&s);
+        assert_eq!(made.len(), 1);
+        fused_parts(&s, &made[0]).1.into_iter().map(|(part, _)| part.id).collect()
+    }
+
+    /// R5560000: six seeds' picks on the `radiant_face`, each of its own pool's simplest level, Simple.
+    fn all_simplest(radiant_face: bool) {
+        let levels = simplest();
+        assert_eq!(levels, [Some(Complexity::Simple); 2]);
+        for n in 0..6 {
+            let picks = picks(&format!("upperclassman-simplest-{n}"), radiant_face);
+            assert_eq!(picks.len(), 2);
+            for (pick, level) in picks.iter().zip(&levels) {
+                assert_eq!(complexity_of(pick), *level, "upperclassman-simplest-{n}: {pick}");
+            }
+        }
+    }
+
     /// The granted lines on p1's Unit in `lane`, as the client reads them.
     fn granted_lines(s: &Scenario, lane: usize) -> Vec<String> {
         let view: Value = js(&view_for(s.state(), PlayerId::P1));
@@ -241,6 +283,33 @@ mod tests {
                 "{}",
                 cost_now(s.state(), &made[0])
             );
+        }
+
+        /// R5560000: since issue #5560 the Book and the AI generated card are each of its pool's simplest
+        /// level, each pool narrowed on its own.
+        #[test]
+        fn r5560000_its_picks_are_of_the_simplest_level() {
+            all_simplest(false);
+        }
+
+        /// R5560000: the Radiant face's two picks are of their pools' simplest levels too.
+        #[test]
+        fn r5560000_radiant_picks_are_of_the_simplest_level() {
+            all_simplest(true);
+        }
+
+        /// R767000, R5560000: the script kept before issue #5560 draws the whole pools, past their simplest
+        /// levels, so the games played on it fold as they were.
+        #[test]
+        fn r5560000_the_script_kept_before_issue_5560_draws_past_the_simplest_level() {
+            let levels = simplest();
+            crate::under_kept(UPPERCLASSMAN, super::super::script_before_5560(), || {
+                let picks: Vec<Vec<String>> = (0..8).map(|n| picks(&format!("upperclassman-kept-{n}"), false)).collect();
+                let above = picks
+                    .iter()
+                    .any(|pair| pair.iter().zip(&levels).any(|(pick, level)| complexity_of(pick) > *level));
+                assert!(above, "{picks:?}");
+            });
         }
 
         #[test]
