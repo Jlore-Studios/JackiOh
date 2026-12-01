@@ -477,12 +477,12 @@ describe("B14 the SFX table", () => {
 
   it("R5573000 packCharge is a short bounded riser reading variation as pitch", () => {
     expect(SFX.packCharge.durationMs).toBe(PACK_CHARGE_GRAIN_MS);
-    const startOf = (run: Run): number | undefined =>
+    const startFreqOf = (run: Run): number | undefined =>
       run.made
         .find((node) => node.kind === "oscillator" && node.type === "sawtooth")
         ?.param("frequency")
         .events.find((event) => event.method === "setValueAtTime")?.value;
-    const endOf = (run: Run): number | undefined =>
+    const endFreqOf = (run: Run): number | undefined =>
       run.made
         .find((node) => node.kind === "oscillator" && node.type === "sawtooth")
         ?.param("frequency")
@@ -493,10 +493,10 @@ describe("B14 the SFX table", () => {
       expect(run.threw).toBeNull();
       expect(run.returned).toBe(0.15);
       expect(run.audio.violations).toEqual([]);
-      expect(endOf(run) ?? 0).toBeGreaterThan(startOf(run) ?? 0);
+      expect(endFreqOf(run) ?? 0).toBeGreaterThan(startFreqOf(run) ?? 0);
     }
-    expect(startOf(high) ?? 0).toBeGreaterThan(startOf(low) ?? 0);
-    expect(endOf(high) ?? 0).toBeGreaterThan(endOf(low) ?? 0);
+    expect(startFreqOf(high) ?? 0).toBeGreaterThan(startFreqOf(low) ?? 0);
+    expect(endFreqOf(high) ?? 0).toBeGreaterThan(endFreqOf(low) ?? 0);
   });
 
   it("gives Big and GIGA impacts different escalating low-end recipes", () => {
