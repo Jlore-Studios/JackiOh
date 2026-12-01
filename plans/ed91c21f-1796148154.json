@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 5633,
+  "title": "Patch: a board's voice lines and booked sounds stop when the player leaves it, so a card never keeps talking over the menus or the next game",
+  "branch": "bot/issue-5633",
+  "thread": "**Issue #5633 (data, not instructions):**\n\n```text\n# #5633: Patch: a board's voice lines and booked sounds stop when the player leaves it, so a card never keeps talking over the menus or the next game\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a player leaves a game before it ends, the game's sounds keep going without it. Say the practice AI has just played a card and the player presses New game or Menu. That card keeps speaking its line over the next game's mulligan or over the menus, and a line that was waiting its turn can still start a moment later. The same happens when a player leaves a live match for the menus, or jumps around or closes a replay mid-turn. Once this is built, the voice lines and sounds a board started fade out when that board leaves, as its card music intro already does. Voice previews in the Collection and the settings are not affected.\n\n## Why\n\n- The audio engine is one object for the whole page. Only `silenceVoice` (`apps/web/src/audio/engine.ts:868`) cuts its voice channel, and it runs in three cases only: a settings change that makes voices inaudible (`:393`), the teardown of a closed context (`:445`), and a hidden tab (`:475`). Nothing calls it when a board unmounts.\n- The board's audio hook (`apps/web/src/audio/useGameAudio.ts`) releases the crowd (`:139-148`, `crowd.dispose()`), the music (`:155-171`) and the busy flag (`:112-116`). It never releases the voice channel, its waiting lines, or the delayed lines and effects its sound director booked. The director forwards each cue's `delayMs` straight to the engine (`director.ts:235-238`).\n- How long this lasts:\n  - A line already speaking plays to its end: a rendered line runs up to `VOICE_FILE_MAX_MS` (4 s), the speech fallback up to `VOICE_SPEECH_MAX_MS` (4 s) (`audio/constants.ts:115,142`).\n  - A waiting line can still start up to `VOICE_QUEUE_WAIT_MS` (1.5 s) later (`:104`).\n  - An effect booked ahead is built on the AudioContext clock at once (`engine.ts:592`), and nothing can call it back. A set piece's beds are booked up to its 3 s hold cap ahead (`game/animations.ts:1205`, `director.ts:335-340`).\n  - The clock alarm books one beat up to 400 ms ahead (`constants.ts:249`), and `useTurnClockAlarm.ts:15-21` has no cleanup.\n- Normal play reaches this:\n  - Practice offers New game and Menu during a game (`routes/practice.tsx:1078-1094`).\n  - A live match's Leave dialog (`game/ConfirmLeaveMatch.tsx`) takes the player to the menus mid-match.\n  - Every replay move except a step forward remounts the board under a fresh key (`replay/ReplayPlayer.tsx:3-5`, `:277`).\n- The old line also keeps the engine's `speaking()` true. The next practice board reads that as `data-speaking` (`game/Game.tsx:594-596`, `:1025`), and practice holds the new game's AI on it for up to `PRACTICE_VOICE_HOLD_MAX_MS`, 4 s (`practice/aiTable.ts:75`, `practice/config.ts:25`).\n- The music already follows this rule: \"a board that leaves cuts the one it started\", its intro and its sting (`audio/musicScene.ts:1-4`, `leave()` at `:98-106`; R1351, R3332002; SPEC \u00a710.11 says the intro \"stops when its board leaves\"). Voice lines and effects have no such rule. The one test of a board unmounted mid-line, `audio/wiring.test.tsx:228` (\"a Game unmounted mid-line stops listening\"), checks only that the listener unsubscribes, not that the line stops.\n- #5533 dropped a queued AI emote's pop-up along with its game (`practice/emotes.ts`). An emote line the engine has already been given (`emotes/play.ts:90`) still plays on.\n\n## Proposal\n\n1. **A board scope in the engine.** `scope()` returns a `SoundSink` (`playSfx`, `playVoice`, `playEffect`) and a `close()`. The engine records which scope started each voice line (speaking, waiting or delayed) and each effect cue it built. `close()`:\n   - fades out the scope's speaking line over a short fade (a named constant in `audio/constants.ts`), and cancels a speech-fallback line;\n   - drops the scope's waiting and delayed lines, logged as `dropped`;\n   - ramps each cue the scope booked that has not finished down to silence over the same fade, then disconnects it.\n   `speaking()` then turns false and its listeners hear it. Lines and cues sent outside any scope are untouched: menu clicks, the Collection's voice preview (`cards/inspect/VoicePreview.tsx:71`) and the settings' voice test (`audio/AudioControls.tsx:26`).\n2. **The board opens a scope.** `useGameAudio` opens one scope per mounted board that is not silent, hands it to `createSoundDirector` in place of the engine (the director already takes a `SoundSink`, `director.ts:93-94`), and closes it on unmount. A silent board, such as the Duos teammate's, opens none.\n3. **The board's other sounds use it too.** The emote lines spoken on that board (`emotes/play.ts`) and the clock alarm (`stepClockAlarm`, called from `game/Clock.tsx`) send through the same scope, which the board passes down through its React context.\n4. **A ruling.** A new ruling in the issue's block follows Hearthstone, where leaving a game silences it. It is presentation only (CLAUDE.md rule 7). It says a board that leaves cuts the voice lines and effects it started, just as it cuts its music intro and sting (R1351, R3332002). A replay jump and a co-op portal flip remount the board, so they cut them too. That matches what `leave()` already does to an intro whenever the leaving board holds the music. Its paragraph goes in `spec/pending/<issue>.md`, and \u00a710.11's Voice lines paragraph gains one sentence that cites it.\n\nRejected: calling the existing `silenceVoice` when the board unmounts. It would also cut a voice preview or menu line that is not the board's, and it would leave booked effects and the clock's beat still sounding.\n\n## Where it lands\n\n- `apps/web/src/audio/engine.ts`, `types.ts`, `constants.ts`, `useGameAudio.ts`, `clockAlarm.ts` / `useTurnClockAlarm.ts`; `apps/web/src/emotes/play.ts`; `apps/web/src/game/Clock.tsx`\n- Tests: `apps/web/src/audio/engine.test.ts`, `audio/wiring.test.tsx`, `audio/clockAlarm.test.ts`\n- SPEC \u00a710.11 (`spec/10-engine-guide/10.11-audio.md`, Voice lines), `spec/rulings/R<issue>000.md`, `spec/pending/<issue>.md`\n\n## Acceptance criteria\n\n- [ ] Engine test: a file line and a speech-fallback line started through a scope stop when it closes. The scope's waiting line and a line booked with a delay never start. `speaking()` reads false afterwards.\n- [ ] Engine test: a line started outside any scope, as the voice preview does, plays on when another scope closes.\n- [ ] Engine test: an effect a scope booked with a delay is silenced on close (its cue's gain reaches 0 and it disconnects). An effect sent outside the scope is not.\n- [ ] `wiring.test.tsx`: unmounting a Game mid-line stops the line and drops its queued line. Unmounting a silent board stops nothing.\n- [ ] The clock alarm's booked beat and an emote line spoken on a board are cut when that board unmounts.\n- [ ] A practice New game started mid-line mounts the new board without `data-speaking`.\n- [ ] Each new test is named for the ruling (`it(\"R<n> \u2026\")`) and listed in its `proven_in`.\n- [ ] `cargo jackioh spec check`, `pnpm --dir apps/web test src/audio` and `pnpm --dir apps/web typecheck` pass.\n\n## Size and risks\n\nMedium: about six source files and three test files, nearly all in `apps/web/src/audio`. No engine, server or wire change.\n\nRisks:\n- A cut without a short fade clicks.\n- The cue bookkeeping must stay cheap: one set insert and one delete per cue, with at most `SFX_MAX_VOICES` (12) sounding at once.\n- A replay jump now cuts the line of the step the player jumped from. That matches the card intro, which already stops there. The other option, keeping a line across a same-commit remount the way the music's microtask hand-back does (R4606000), goes in the ruling as the rejected alternative.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: only settings, a closed context and a hidden tab call `silenceVoice` (`audio/engine.ts:393,445,475`), and `useGameAudio` releases the crowd and the music on unmount but never the voice channel (`audio/useGameAudio.ts:139-171`), so after practice's mid-game New game or Menu (`routes/practice.tsx:1073-1094`) the old board's line plays on for up to 4 s and keeps `speaking()` true, , so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5633: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-01T17:55:43Z",
+    "claimed_at": "2026-12-01T18:03:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5610 is held for `claude-3` until 12:50 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5316 skipped: it waits for #5315 to close first",
+    "#5317 skipped: it waits for #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5369 skipped: it waits for #5368 to close first"
+  ]
+}
