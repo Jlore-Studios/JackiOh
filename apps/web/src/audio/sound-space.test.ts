@@ -26,9 +26,12 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
 
 /**
  * R5188001: the cards each card part has given its sounds, one range of catalog ids per line, both
- * ends included. A part adds its own range as it lands; none has yet.
+ * ends included. A part adds its own range as it lands.
  */
-const CENSUS_RANGES: readonly (readonly [string, string])[] = [];
+const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5191: Core's 100 cards and 11 tokens.
+  ["core-001", "core-t-ghoul"],
+];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -114,7 +117,7 @@ describe("the sound tables' room (R5188001)", () => {
     expect(idsIn(["core-001", "core-003"], CATALOG_IDS)[0]).toBe("core-001");
   });
 
-  it("R5188001 soundUnits counts each line of a pool and a list of effects as one effect", () => {
+  it("R5191000 soundUnits counts each line of a pool and each effect of a list", () => {
     expect(
       soundUnits({
         play: { voice: "v", lines: ["a", "b", "c"], effect: ["x", "y"] },
@@ -122,7 +125,19 @@ describe("the sound tables' room (R5188001)", () => {
         hurt: { voice: "v", text: "Ow." },
         hit: { effect: "z" },
       }),
-    ).toEqual(["fx:hit", "fx:play", "hurt", "play", "play2", "play3", "trigger1"]);
+    ).toEqual(["fx:hit", "fx:play", "fx:play2", "hurt", "play", "play2", "play3", "trigger1"]);
+  });
+
+  it("R5191000 a list wrapped round a baseline effect counts the effects it adds", () => {
+    // The baseline's single effect is the list's first, so a three-effect cast round it adds two.
+    const baseline = { "core-016": ["cast", "fx:cast"] };
+    const common = (): Rarity => "Common";
+    const wrapped = soundUnits({ cast: { voice: "v", lines: ["a"], effect: ["w", "x", "t"] } });
+    expect(census(["core-016"], { "core-016": wrapped }, baseline, common)).toEqual([]);
+    const shorter = soundUnits({ cast: { voice: "v", lines: ["a"], effect: ["x", "t"] } });
+    expect(census(["core-016"], { "core-016": shorter }, baseline, common)).toEqual([
+      `core-016: 1 sounds added, below the Common floor of ${String(CENSUS_SOUND_FLOOR.Common)}`,
+    ]);
   });
 
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {
