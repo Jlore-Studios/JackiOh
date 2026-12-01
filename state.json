@@ -47327,7 +47327,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5638": {
+        "at": "2026-12-01T20:30:10Z",
+        "why": "Confirmed: the accept writes the challenger's dailyAnswered row with the challenge's id as its subject and the game in payload.matchId (crates/server/src/daily/invites.rs:300-312), and both board reads mark only DailyMove and DailyEnded rows whose subject is the match id (crates/server/src/daily/games.rs:632-638 and :738-744), so the F12 test (crates/server/tests/api/daily.rs:3655-3692) ends with "
+      }
+    },
     "auto_approved": [
       "2026-11-30T20:10:19Z",
       "2026-11-30T20:19:51Z",
