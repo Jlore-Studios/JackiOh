@@ -21383,6 +21383,8 @@
       }
     },
     "5595": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T03:52:12Z",
@@ -21396,8 +21398,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Radiant Ball Knower and Radiant Yile Prime name Radiant in their Discover prompts, and Yile Prime's Human Discover reads in Chinese\"} -->\n- What changed and why: both Radiant faces promised a Radiant pick in their catalog text but opened a base-titled Discover, and the options render on their base faces, so the prompt title was the only Radiant signal. Ball Knower's Cry prompt is now `if radiant` (`\"Discover a Radiant Unit, one of them\u2026\n- How tested (all observed output, nothing invented):\n- - `cargo test -p jackioh-cards ball_knower` \u2014 7 passed, including the 2 new prompt-title tests (base and Radiant).\n- - `cargo test -p jackioh-cards yile_acceleration` \u2014 13 passed, including the 2 new four-Discover prompt tests; all pre-existing tests pass unchanged.\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts` \u2014 10 passed, including the untranslated-prompt check that now sees all six titles.\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-cards --all-targets -- -D warnings` clean; `cargo jackioh catalog check` passes; `cargo jackioh classify --base origin/main --claims` reports Internal with no claims, so per the plan no `spec/pending/5591.md` fragment was added.\n- - `git status --porcelain` shows only the three intended files.\n- Decisions the issue left open: none \u2014 wording, placement, and test shapes all came from the plan's cited neighbours. One departure from the plan: step 3's nested `let prompt = if radiant \u2026; prompt` shadowing fails clippy's `let_and_return`, and `#[allow]`/`#[expect]` are forbidden, so each tag arm \u2026\n- Reviewer, look twice at: the duplicated Discover construction in `next_discover` (load-bearing for the prompt scan \u2014 do not collapse it), and the `zh-CN` Human wordings against their Felinor neighbours for consistent voice.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5591 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5591/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5591,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T05:52:09Z",
         "from_run": "46571647976",
         "gates": [
           {
@@ -21456,8 +21461,15 @@
         "source": "build",
         "until": "2026-12-01T06:20:59Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T05:50:59Z",
+      "run_id": "pending:9f26add6-1796104295",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T05:52:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -21471,9 +21483,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T05:18:27Z",
+    "at": "2026-12-01T05:52:09Z",
     "url": "",
-    "what": "build #5559 on muse"
+    "what": "review #5595 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T05:41:47Z",
