@@ -179,6 +179,24 @@ export default defineConfig(
     },
   },
   {
+    // The pool's own `poolFrom` is the deckable rule (no Token, R251; no card only a rule makes,
+    // R5497000; none of a set not shipped yet, R1420): a spec that copies the filter goes stale
+    // the next time the rule changes, as deckbuilder-layout.cy.tsx did in #5543. A spec reads
+    // the pool instead. `e2e/support/` and `e2e/scripts/check-fixtures.mjs` keep their
+    // documented filters (a play-through may deal a previewed set before it ships, R1420).
+    files: ["e2e/cypress/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.property.name='includes'][arguments.0.value='Token']",
+          message:
+            "No copied deckable filter in a spec: read the pool's poolFrom (apps/web/src/game/deckbuilder/loadout.ts) instead (#5543).",
+        },
+      ],
+    },
+  },
+  {
     // Plain `.mjs` scripts are Node tools, not library code: they legitimately use `console`, the
     // web globals Node exposes, and the process APIs.
     files: ["**/*.mjs"],
