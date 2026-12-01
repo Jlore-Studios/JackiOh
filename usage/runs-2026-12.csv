@@ -1,0 +1,4 @@
+ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,model_minutes,tokens_in,tokens_out,tokens_cached,usd_reported,util_5h_start,util_5h_end,util_7d_start,util_7d_end,queue_wait_min,previous_subscription,session,handed_off,model_calls
+2026-12-01T00:09:14Z,46540854541,claude-7,opus,suggest,,,suggested,,8.7,4,839,106513,4.6614,51,62,,,,,none,,1
+2026-12-01T00:09:38Z,46540754626,claude-8,opus,suggest,,,suggested,,10.2,178,28845,8531321,9.7983,39,62,,,,,none,,1
+2026-12-01T00:31:17Z,46542204721,claude-8,opus,review,5583,hard,approved,,22.2,110,26613,7017328,3.1387,61,67,,,1.1,,none,,1
