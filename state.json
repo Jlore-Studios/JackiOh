@@ -20478,6 +20478,13 @@
     "5571": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46648666715",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse",
+        "since": "2026-12-01T12:49:34Z",
+        "until": "2026-12-01T13:19:34Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
