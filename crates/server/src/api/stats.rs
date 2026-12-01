@@ -68,7 +68,8 @@
 //! R5368000 (amends R4965000, R5174000): the retention loop rolls up the card totals of every shipped version
 //! before the run the snapshot keeps as filed (`roll_up_totals`): each card's row is added into one per play
 //! version, filed under its first version, which `Reach::Folded` and the play rates read in its place, and into
-//! a thin row of its breakdowns, which a dev account's older patch reads; then its rows are deleted. A version
+//! a thin row of its breakdowns, which a dev account's older patch and a read of every total under its own
+//! patch read (`CardRows::reads_rollups`); then its rows are deleted. A version
 //! never re-enters the run once it leaves it, so no row is rolled up twice.
 
 use std::cmp::Ordering;

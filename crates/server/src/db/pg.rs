@@ -5687,10 +5687,11 @@ const CARD_TALLIES_KEY_COLUMNS: usize = 5;
 /// SPEC §11 R5368000: the rows of the versions rolled up that a load reads beside `card_tallies`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Beside {
-    /// `card_thin_tallies`: each rolled version's breakdowns, for a read that names its patches.
+    /// `card_thin_tallies`: each rolled version's breakdowns under its own patch, for any other read: one
+    /// that names its patches, or keeps every total under its own patch (`CardRows::All`).
     Thin,
     /// `card_rollups`: each play version's whole tallies and drills under its first version, for a read of
-    /// every patch.
+    /// every patch that files or merges the play versions (`CardRows::reads_rollups`).
     Rollups,
 }
 
@@ -5820,9 +5821,9 @@ pub async fn stats_totals_load(
     // not the whole table's, which grows with every version filed. R5366000: the tallies are
     // `card_tallies`' columns, and `card_totals` is read only for the drills.
     let only = query.cards.patches();
-    // R5368000: a read of every patch takes each rolled play version whole; one that names its patches, each
-    // rolled version's own breakdowns.
-    let beside = if query.patch.is_none() && only.is_none() {
+    // R5368000: a read of every patch that files or merges the play versions takes each rolled play version
+    // whole; any other, each rolled version's own breakdowns under its own patch.
+    let beside = if query.cards.reads_rollups(query.patch.as_deref()) {
         Beside::Rollups
     } else {
         Beside::Thin

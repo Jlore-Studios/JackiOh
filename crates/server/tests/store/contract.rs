@@ -6584,12 +6584,31 @@ mod game_records {
         totals
     }
 
+    /// R5368000: `totals` with its totals at `rolled`'s versions as `card_thin_tallies` keeps them: each card's
+    /// breakdowns alone (`thin_stats`), and no drills.
+    fn thinned_at(mut totals: StatsTotals, rolled: &[String]) -> StatsTotals {
+        for (key, cards) in &mut totals.cards {
+            if !rolled.contains(&key.patch) {
+                continue;
+            }
+            for (card, total) in cards.iter_mut() {
+                *total = CardTotal {
+                    stats: thin_stats(&total.stats),
+                    ..CardTotal::new(card)
+                };
+            }
+        }
+        totals
+    }
+
     /// SPEC §11 R5368000: a roll-up of every version before the run the snapshot keeps as filed leaves every read
     /// the figures make as it was: the kept run's (the cards, the game figures, the drill-down's history), every
     /// play version folded (the versions table and the Hall of Fame), with and without the drills, the current
     /// patch's drills, the play rates' merged read (but a token's rows, which no play version files and the play
     /// rates leave out), and the records and game totals. A dev account's older patch, by its reach or by name,
-    /// reads each rolled version's breakdowns, without its swing tallies and choices. Rolling a version again
+    /// reads each rolled version's breakdowns, without its swing tallies and choices, and so does a read of
+    /// every total under its own patch (the admin scripts'), which files no rolled version's rows under its play
+    /// version's first version and keeps those no play version files. Rolling a version again
     /// moves nothing and changes no read, a version in the kept run is refused, and a record folded under a rolled
     /// version later is read at once and rolled up by the next pass, once.
     async fn r5368000_a_roll_up_answers_every_read_as_before_and_folds_nothing_twice(harness: &StoreHarness) {
@@ -6687,6 +6706,7 @@ mod game_records {
                 false,
             ),
             ("the records and game totals", games_only.clone(), false),
+            ("every total under its own patch", every_total(), false),
         ];
         let mut before = Vec::new();
         for (what, query, _) in &reads {
@@ -6736,6 +6756,7 @@ mod game_records {
                         without(was.clone(), "core-t-coin"),
                         without(now.clone(), "core-t-coin"),
                     ),
+                    "every total under its own patch" => (thinned_at(was.clone(), &rolled), now.clone()),
                     _ if *thin => (thinned(was.clone()), now.clone()),
                     _ => (was.clone(), now.clone()),
                 };
@@ -6765,6 +6786,17 @@ mod game_records {
         }
         answers_as_before(&after, "after the roll-up");
         assert!(has_coin(&after[5]), "the coin's thin row");
+        // No play version files the coin or core-009, so only the thin table keeps their rolled rows.
+        for card in ["core-t-coin", "core-009"] {
+            assert!(
+                after[8]
+                    .cards
+                    .iter()
+                    .any(|(key, cards)| key.patch == "v0.1.0" && cards.contains_key(card)),
+                "{}: {card}'s row at v0.1.0, under its own patch",
+                harness.name
+            );
+        }
 
         // Twice: nothing moves and nothing changes. A version of the kept run is refused, and moves nothing.
         for version in &rolled {

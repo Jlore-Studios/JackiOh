@@ -2807,10 +2807,11 @@ pub fn stats_totals_load(f: &mut FakeTx<'_>, query: &StatsTotalsQuery) -> Result
         .stats_totals
         .select(&sources, query.mode, query.patch.as_deref(), query.drills);
     // R5368000: and the versions rolled up, as `card_tallies_load_sql` reads them beside: a read of every patch
-    // that keeps no list of patches takes each play version's rolled total, any other each rolled version's
-    // breakdowns. A read of no card total reads neither.
+    // that files or merges the play versions (`CardRows::reads_rollups`) takes each play version's rolled
+    // total, any other each rolled version's breakdowns under its own patch. A read of no card total reads
+    // neither.
     if query.cards != CardRows::None {
-        let rolled = if query.patch.is_none() && query.cards.patches().is_none() {
+        let rolled = if query.cards.reads_rollups(query.patch.as_deref()) {
             &tables.stats_rollups
         } else {
             &tables.stats_thin

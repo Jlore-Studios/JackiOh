@@ -1639,8 +1639,9 @@ before the run `snapshot_filing` keeps, oldest first and `STATS_ROLL_UP_VERSIONS
 the fold's advisory locks of that version in a transaction of its own: the tallies are added in SQL as a fold
 adds them, the drills read back and added by `CardTotal::add` (co-played cards cut to `CO_PLAYED_KEPT`), then
 the version's `card_tallies` and `card_totals` rows are deleted. A load reads beside `card_tallies`, in one
-statement, `card_rollups` when it reads every patch and keeps no list of them, and `card_thin_tallies` when it
-names its patches. A binary from before 0107 reads neither: while it serves, during a deploy, its versions table
+statement, `card_rollups` when it reads every patch and files or merges the play versions
+(`CardRows::reads_rollups`), and `card_thin_tallies`, under each rolled version's own patch, for any other read:
+one that names its patches, or keeps every total under its own patch (the admin scripts'). A binary from before 0107 reads neither: while it serves, during a deploy, its versions table
 misses the versions already rolled up. A retcon after 0107 renames both tables' patches and every rolled row's
 co-played record ids (`crates/tools/src/retcon.rs`). `tests/sql/61_card_rollups.sql` holds the upserts'
 additions, the checks and a re-apply.

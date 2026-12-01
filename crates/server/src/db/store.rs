@@ -890,9 +890,10 @@ pub struct GameRecordQuery {
 /// and, with `drills`, each card's turn and co-played counts too, which only the current patch's
 /// drill-down reads. R5366000: in Postgres a read without them reads `card_tallies` alone, and one
 /// with them `card_totals` as well. R5368000: beside them, the versions rolled up: a read of every
-/// patch that keeps no list of patches (`CardRows::patches`) reads `card_rollups`, each play version's
-/// rows filed under its first version with its drills; a read of one patch, or of a list, reads
-/// `card_thin_tallies`, each rolled version's breakdowns alone (`thin_stats`).
+/// patch that files each play version under its first version or merges every patch
+/// (`CardRows::reads_rollups`) reads `card_rollups`, each play version's rows with its drills; any other
+/// read (one patch, a list, or every total under its own patch) reads `card_thin_tallies`, each rolled
+/// version's breakdowns alone (`thin_stats`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct StatsTotalsQuery {
@@ -948,6 +949,21 @@ impl CardRows {
             CardRows::None => Some(Vec::new()),
             CardRows::Filed(filing) => filing.patches(),
         }
+    }
+
+    /// SPEC §11 R5368000: whether a read of `patch` (`None` for every patch) takes the versions rolled up from
+    /// `card_rollups`, each play version whole under its first version: only a read of every patch that files
+    /// them so, `Merged`'s (one total per card) and a filing's that folds play versions (`patches` is `None`).
+    /// Any other read of card totals takes each rolled version's breakdowns from `card_thin_tallies`, under its
+    /// own patch: `All`'s keeps every total under its own patch, so a rolled play version's later versions are
+    /// never filed under its first.
+    pub fn reads_rollups(&self, patch: Option<&str>) -> bool {
+        patch.is_none()
+            && match self {
+                CardRows::Merged => true,
+                CardRows::Filed(filing) => filing.patches().is_none(),
+                CardRows::All | CardRows::None => false,
+            }
     }
 }
 
