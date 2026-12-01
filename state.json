@@ -22978,6 +22978,14 @@
         "sha": "553d9c67df87ec49c778a40bcfa2db26215d141d",
         "tiers": {}
       }
+    },
+    "5615": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-01T08:42:28Z",
+      "issue": 5201,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
