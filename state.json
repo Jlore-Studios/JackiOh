@@ -30211,12 +30211,8 @@
       }
     },
     "claude-3": {
-      "refused_until": "2026-12-01T13:40:00Z",
+      "refused_until": "2026-12-01T18:50:00Z",
       "spent": [
-        {
-          "at": "2026-11-25T05:06:36Z",
-          "minutes": 16.7
-        },
         {
           "at": "2026-11-25T05:23:55Z",
           "minutes": 45.1
@@ -31012,16 +31008,13 @@
         {
           "at": "2026-12-01T16:17:12Z",
           "minutes": 32.8
+        },
+        {
+          "at": "2026-12-01T16:39:39Z",
+          "minutes": 30.2
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-24T23:20:45Z",
-          "cache": 275015,
-          "cost": 8.3293,
-          "input": 4,
-          "output": 7719
-        },
         {
           "at": "2026-11-24T23:31:19Z",
           "cache": 8000521,
@@ -32414,15 +32407,23 @@
           "cost": 13.4262,
           "input": 244,
           "output": 92715
+        },
+        {
+          "at": "2026-12-01T16:39:39Z",
+          "cache": 112343,
+          "cost": 9.6097,
+          "input": 4,
+          "output": 3287
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-01T18:50:00Z",
-          "utilization": 0.84
+          "utilization": 1.0
         },
-        "observed_at": "2026-12-01T16:17:12Z",
-        "status": "allowed"
+        "observed_at": "2026-12-01T16:39:39Z",
+        "rejected_resets_at": "2026-12-01T18:50:00Z",
+        "status": "rejected"
       }
     },
     "claude-4": {
@@ -48895,6 +48896,33 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-01T15:56:38Z,claude-3,stream,call,46684317449,77,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T15:58:08Z,claude-3,stream,call,46684317449,78,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T15:59:08Z,claude-3,stream,call,46684317449,79,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:02:23Z,claude-3,stream,call,46684317449,80,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:02:38Z,claude-3,stream,call,46684317449,81,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:03:08Z,claude-3,stream,call,46684317449,82,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:03:53Z,claude-3,stream,call,46684317449,83,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:04:08Z,claude-3,stream,call,46684317449,84,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:04:53Z,claude-3,stream,call,46684317449,85,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:05:08Z,claude-3,stream,call,46684317449,87,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:05:38Z,claude-3,stream,call,46684317449,88,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:05:53Z,claude-3,stream,call,46684317449,89,2026-12-01T18:50:00Z,,,allowed,,,",
+      "2026-12-01T16:06:08Z,claude-3,stream,call,46684317449,90,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:06:23Z,claude-3,stream,call,46684317449,91,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:06:38Z,claude-3,stream,call,46684317449,92,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:07:23Z,claude-3,stream,call,46684317449,93,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:19:28Z,claude-3,stream,call,46684317449,94,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:19:45Z,claude-3,stream,call,46684317449,95,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:20:15Z,claude-3,stream,call,46684317449,96,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:21:00Z,claude-3,stream,call,46684317449,97,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:22:00Z,claude-3,stream,call,46684317449,98,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:26:30Z,claude-3,stream,call,46684317449,99,2026-12-01T18:50:00Z,,,allowed_warning,,,",
+      "2026-12-01T16:26:39Z,claude-3,refusal,call,46684317449,100,2026-12-01T18:50:00Z,,,rejected,,,2026-12-01T18:50:00Z"
+    ]
   },
   "version": 1
 }
