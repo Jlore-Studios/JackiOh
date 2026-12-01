@@ -1,14 +1,9 @@
-//! Meditative #42 CN Flea Market's night market (ME-MARKET, docs/meditative-set.md M6 #42, SPEC §8.8
-//! row 42, R1000–R1002): the stall, the yuan prices, the `market` prompt and its deals, each step a
-//! plain-data continuation, so a market paused at its prompt survives JSON and replays (§9.3).
-//!
-//! The stall is rolled once from the match rng as the Spell resolves (R1000), and nothing else in a
-//! market draws from it, so every simulation (R185) and replay sees the same lots. Each answer is one
-//! deal (R113): a lot bought on either face (R831002) arrives in the hand, hidden per zone (R97); on the
-//! Radiant face a barter exiles a hand card, in public, for its price (R1001); Leave loses the yuan left.
-//! Only lots the yuan covers are offered, none while the hand is full, so neither `legal_actions` nor a
-//! random answer (R452) names one the reducer refuses. The stall and yuan ride in the resume data,
-//! which no view sends (§10.8). A timeout leaves (R1002).
+//! Meditative #42 CN Flea Market's night market (ME-MARKET, docs/meditative-set.md M6 #42, SPEC §8.8 row 42,
+//! R1000–R1002) in plain-data steps that survive JSON and replay (§9.3). The stall is the one rng roll
+//! (R1000), so simulations (R185) agree; each answer is one deal (R113): a lot on either face (R831002) to
+//! hand, hidden (R97), a Radiant barter exiling a hand card publicly (R1001), or Leave. Only affordable lots,
+//! none on a full hand, so random answers (R452) stay legal. The resume data is in no view (§10.8); a timeout
+//! leaves (R1002).
 
 use std::sync::Arc;
 
@@ -24,43 +19,42 @@ use crate::script::{Effect, Hook, hook};
 use crate::state::{GameState, PromptOption};
 use crate::wire::{ActionBody, CardDef, PlayerId, PromptKind, Rarity, Selection};
 
-/// Resume-data key: the stall's ids still for sale, a copy per lot, in the order they were rolled.
+/// Resume-data key: the stall's ids, per lot, rolled order.
 pub const MARKET_STALL_KEY: &str = "marketStall";
 /// Resume-data key: the yuan left.
 pub const MARKET_YUAN_KEY: &str = "marketYuan";
-/// Resume-data key: whether this market barters (the Radiant face, R1001).
+/// Resume-data key: whether it barters (R1001).
 pub const MARKET_BARTER_KEY: &str = "marketBarter";
 /// The step every answer re-enters.
 pub const MARKET_DEAL_STEP: &str = "deal";
-/// The card's declared number: the yuan it opens with (50, Radiant 80; R386 tunes it).
+/// The declared opening yuan (50, Radiant 80; R386 tunes it).
 pub const MARKET_YUAN_PARAM: &str = "yuan";
-/// Leave's option key, a `none` pick as `choose_cell`'s Done is.
+/// Leave's option, a `none` pick.
 pub const MARKET_LEAVE_KEY: &str = "none";
-/// R831002: the suffix a lot's option carries when it sells the lot's Radiant face.
+/// R831002: the option suffix selling a lot's Radiant face.
 pub const MARKET_RADIANT_SUFFIX: &str = ":radiant";
 
-/// One shelf of the stall: a random draw from a catalog pool, or copies of one named card.
+/// One shelf of the stall.
 #[derive(Clone, Debug)]
 pub enum MarketShelf {
-    /// `count` different cards drawn from `query` (R60), the running card left out (R387).
+    /// `count` different cards from `query` (R60), not the running card (R387).
     Pool {
         query: Box<CatalogQueryArgs>,
         count: i32,
     },
-    /// `count` copies of `def_id` (a named card: no pool, no R387).
+    /// `count` copies of `def_id` (no pool, no R387).
     Named { def_id: String, count: i32 },
 }
 
-/// `night_market_script`'s answer: the card's Cry and the step its prompt re-enters.
+/// The Cry and its step.
 #[derive(Clone)]
 pub struct NightMarketScript {
     pub cry: Hook,
     pub resume: IndexMap<&'static str, Hook>,
 }
 
-/// R1000: a card's price in yuan, by its printed cost out of play (R65's `query_cost`: X counts 0) and
-/// its rarity's rank (a token's printed rarity, else Common), times `YUAN_RADIANT_MULTIPLIER` for a
-/// Radiant card (R1001's barters read the same rule).
+/// R1000: yuan by printed cost out of play (R65, X as 0) and rarity rank, times `YUAN_RADIANT_MULTIPLIER`
+/// Radiant (R1001).
 pub fn yuan_price(def: &CardDef, radiant: bool) -> i32 {
     let rarity = if def.rarity == Rarity::Token {
         def.printed_rarity
@@ -81,14 +75,12 @@ pub fn yuan_price(def: &CardDef, radiant: bool) -> i32 {
     }
 }
 
-/// Whether `player`'s hand has room for one more card (§2.4, R1143's hand size).
+/// Room for one more card (§2.4, R1143).
 fn hand_has_room(state: &GameState, player: PlayerId) -> bool {
     crate::query::room_in(state, player, crate::zones::OffFieldZone::Hand) > 0
 }
 
-/// R1000, R1001, R831002: the market's options for `player`: each lot's base then Radiant face
-/// (distinct ids in rolled order), then on a barter market one per hand card (its price negative, as it
-/// adds to the yuan), then Leave. With nothing to do, no option at all.
+/// R1000, R1001, R831002: lots base then Radiant, a barter's hand cards (negative), then Leave.
 fn market_options(
     state: &GameState,
     player: PlayerId,
@@ -162,8 +154,7 @@ fn market_options(
     options
 }
 
-/// R1000, R113: open (or reopen) the market for the running card's controller, its stall, yuan and
-/// barter flag in the resume data; with nothing to do, it closes instead.
+/// R1000, R113: open or reopen, or close with nothing to do.
 fn open_market(stall: Vec<String>, yuan: i32, barter: bool) -> Effect {
     Effect::new("nightMarket", move |ctx| {
         let player = ctx.controller;
@@ -194,7 +185,7 @@ fn open_market(stall: Vec<String>, yuan: i32, barter: bool) -> Effect {
     })
 }
 
-/// The whole market: the Cry that rolls the stall from `shelves` and opens it, and the deal step.
+/// The Cry rolling `shelves` and opening, and the deal step.
 pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
     let shelves: Arc<Vec<MarketShelf>> = Arc::new(shelves.to_vec());
 
@@ -250,7 +241,7 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
         let player = ctx.controller;
         match ctx.targets.first() {
             Some(Selection::Mode { option }) => {
-                // R831002: the lot's Radiant face, or its base face.
+                // R831002: Radiant face or base.
                 let (lot, radiant) = match option.strip_suffix(MARKET_RADIANT_SUFFIX) {
                     Some(lot) => (lot, true),
                     None => (option.as_str(), false),
@@ -288,7 +279,7 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
                     open_market(stall, yuan + price, barter),
                 ]
             }
-            // Leave, or anything the market no longer holds: the market closes.
+            // Leave, or a lot gone: the market closes.
             _ => vec![],
         }
     });
@@ -301,7 +292,7 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
     }
 }
 
-/// R1002: a timeout's answer to an open night market, Leave; `None` for any other prompt.
+/// R1002: a timeout leaves; `None` for other prompts.
 pub fn leave_answer(state: &GameState) -> Option<ActionBody> {
     let pending = state.pending.as_ref()?;
     if pending.kind != PromptKind::Market {

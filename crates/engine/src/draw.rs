@@ -1,12 +1,8 @@
-//! Drawing, fatigue, the hand cap, cast-on-draw chains and the library cap
-//! (SPEC §2.4, R3, R4, R58, R80), the arrival hook of R151, and — since a cast-on-draw card is a
-//! whole play and a play can ask — both draw loops resuming out of `state.work` across a prompt
-//! (§9.3, §10.6, R113, R117, R122). B5 adds the draws a player makes each turn (E4), the
-//! draw limits a card on the field sets (E3), the `castOnDraw` enchantment (E39) and a Unit cast on draw
-//! with nowhere to stand (R457, R459).
+//! Drawing, fatigue, the hand cap, cast-on-draw chains and the library cap (SPEC §2.4, R3, R4, R58, R80),
+//! R151's arrival hook, and draw loops resuming across a prompt (§9.3, §10.6, R113, R117, R122). B5: draw
+//! counts (E4), draw limits (E3), `castOnDraw` (E39), a cast-on-draw Unit with no zone (R457, R459).
 //!
-//! A card that is moved is passed as `&mut CardInstance` (its zone follows the move) or by value once the
-//! caller has taken it out of its pile (`complete_draw`); a later write goes through `find_instance_mut`.
+//! A moved card passes as `&mut CardInstance` or by value; later writes go through `find_instance_mut`.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -22,16 +18,13 @@ use crate::wire::{
 };
 use crate::work::engine_resume;
 
-/// R151: a start-of-game hook also runs when its card ARRIVES in a hand or a library, not only at §2.1
-/// step 4, as R43 states the roll as an invariant: a copy arriving later (#72 Reminisce, a bounce, a
-/// reset instance, R78) must roll too, or it costs 0 for ever. It reads the script's `start_of_game`,
-/// not #98's id; a rerun is safe, as `hero_power::ensure_power` keeps a rolled power. Not in
-/// `zones::move_to_zone`: the roll needs the sink's rng, which a fresh `Rng` mid-action would repeat.
+/// R151: a start-of-game hook also runs when its card arrives in a hand or library (§2.1 step 4, R43), or a
+/// later copy (R78) would cost 0 for ever; a rerun is safe. Not in `zones::move_to_zone`: it needs the sink's
+/// rng, which a fresh `Rng` would repeat.
 pub(crate) fn run_arrival_hooks(sink: &mut EngineSink, instance: &CardInstance) {
-    // §9.3, R113: the clause is an effect list like any other, so a question in it pauses the rest of
-    // it on `state.work` (`prompts::run_start_of_game`), and a draw loop around it owes its remainder.
+    // §9.3, R113: a question pauses the clause's rest on `state.work`; a draw loop around it owes its own.
     let whole = crate::prompts::run_start_of_game(sink, instance, instance.owner);
-    // MD-B18, R925: a hand arrival also runs "When this enters your hand", after R151's clause.
+    // MD-B18, R925: a hand arrival then runs "When this enters your hand", after R151's clause.
     if whole
         && let Some(live) = crate::state::find_instance(sink.state, &instance.id).cloned()
         && matches!(live.zone, Zone::Hand { .. })
@@ -40,10 +33,10 @@ pub(crate) fn run_arrival_hooks(sink: &mut EngineSink, instance: &CardInstance) 
     }
 }
 
-/// #75: a backrow card that turns an empty-library draw into a Rush Token card.
+/// #75: turns an empty-library draw into a Rush Token card.
 fn infinite_reserves_source(sink: &EngineSink, player: PlayerId) -> Option<CardInstance> {
     for slot in crate::zones::slots_of(player, Row::Backrow) {
-        // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+        // R1487000: a face-down card's text sleeps.
         if let Some(card) = crate::zones::card_at(sink.state, slot)
             && !crate::preview::lasting_text_off(sink.state, card)
             && crate::scripts::script_of(sink.state, card)
@@ -57,8 +50,7 @@ fn infinite_reserves_source(sink: &EngineSink, player: PlayerId) -> Option<CardI
     None
 }
 
-/// R4353020 (S+ #79 A Glimpse into the Endless Sea): whether `player` is immune to fatigue damage, a
-/// `fatigueImmune` modifier on their side, kept for the rest of the game.
+/// R4353020 (S+ #79): `player` takes no fatigue damage (`fatigueImmune`, for good).
 pub fn fatigue_immune(state: &GameState, player: PlayerId) -> bool {
     state.players[player]
         .mods
@@ -66,11 +58,10 @@ pub fn fatigue_immune(state: &GameState, player: PlayerId) -> bool {
         .any(|modifier| matches!(modifier.kind, crate::state::ModifierKind::FatigueImmune))
 }
 
-/// R3553002 (S+ #30): a backrow card that turns its controller's first draw each turn into a
-/// Warhero Token card.
+/// R3553002 (S+ #30): turns its controller's first draw each turn into a Warhero Token.
 fn warhero_draws_source(sink: &EngineSink, player: PlayerId) -> Option<CardInstance> {
     for slot in crate::zones::slots_of(player, Row::Backrow) {
-        // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+        // R1487000: a face-down card's text sleeps.
         if let Some(card) = crate::zones::card_at(sink.state, slot)
             && !crate::preview::lasting_text_off(sink.state, card)
             && crate::scripts::script_of(sink.state, card).flags().warhero_draws == Some(true)
@@ -89,16 +80,13 @@ pub enum AddToHandOutcome {
     Burned,
 }
 
-/// §2.4, R4: a card entering a full hand is burned to the graveyard; unit tokens vanish (R11). Full is
-/// `query::room_in`'s, the owner's hand cap: `HAND_CAP` or the hand size an effect set (R1143). Every
-/// card that reaches a hand comes through here, so a caller reads where it went from the outcome
-/// rather than testing the hand again.
+/// §2.4, R4: a card entering a full hand (`query::room_in`, R1143) burns; unit tokens vanish (R11). Every
+/// card reaching a hand comes here, so callers read the outcome.
 pub fn add_to_hand(sink: &mut EngineSink, instance: &mut CardInstance) -> AddToHandOutcome {
     add_to_hand_at(sink, instance, None)
 }
 
-/// R3558000: `add_to_hand` at the named end of the hand — the left end, or the right end every other
-/// arrival takes (§3). Absent is the right end.
+/// R3558000: `add_to_hand` at a named end; absent is the right end (§3).
 pub fn add_to_hand_at(
     sink: &mut EngineSink,
     instance: &mut CardInstance,
@@ -106,7 +94,7 @@ pub fn add_to_hand_at(
 ) -> AddToHandOutcome {
     let full = crate::query::room_in(sink.state, instance.owner, crate::zones::OffFieldZone::Hand) == 0;
     if full {
-        // R5355000: the face it burned with, for the board's notice, read before the move.
+        // R5355000: the face it burned with, read before the move.
         let radiant = instance.radiant.then_some(true);
         let landed = crate::zones::move_to_zone(
             sink.state,
@@ -120,7 +108,7 @@ pub fn add_to_hand_at(
             owner: instance.owner,
             radiant,
         });
-        // B5 E5: where it landed — its graveyard, or wherever a replacement sent it; a unit token none (R11).
+        // B5 E5: where it landed; a unit token nowhere (R11).
         crate::zones::report_graveyard_landing(sink, instance, landed);
         return AddToHandOutcome::Burned;
     }
@@ -139,7 +127,7 @@ pub fn add_to_hand_at(
         def_id: instance.def_id.clone(),
         creator: None,
     });
-    // R151: it has arrived somewhere it can be looked at, so a start-of-game clause runs now.
+    // R151: a start-of-game clause runs on arrival.
     run_arrival_hooks(sink, instance);
     AddToHandOutcome::Hand
 }
@@ -152,7 +140,7 @@ pub enum ShuffleInOutcome {
     Dropped,
 }
 
-/// R316: the `libraryOverflow` a full library reports for `instance`.
+/// R316: the `libraryOverflow` report for `instance`.
 fn library_overflow(
     instance: &CardInstance,
     outcome: LibraryOverflowOutcome,
@@ -164,7 +152,7 @@ fn library_overflow(
         def_id: instance.def_id.clone(),
         outcome,
         radiant: if instance.radiant { Some(true) } else { None },
-        // R316: a copy that was never made is judged by the card it copies, which may be face-down.
+        // R316: a never-made copy is judged by the card it copies, maybe face-down.
         copy_of: if outcome == LibraryOverflowOutcome::NotCreated {
             copy_of.map(str::to_string)
         } else {
@@ -173,15 +161,12 @@ fn library_overflow(
     }
 }
 
-/// R80: a library holds at most LIBRARY_CAP cards (`query::room_in`), so copies stop being created at
-/// the cap, and an existing card goes to its owner's graveyard instead (a unit-token card ceases to
-/// exist, R11; one ends on its way into a library with room too, reported `ceased`, R4821000). One
-/// already in its owner's graveyard stays there, with no second move and no second
-/// `enteredGraveyard`, since it never left (C #30 Recycle's, `effects/shuffle_card.rs`).
+/// R80: at LIBRARY_CAP (`query::room_in`) no copy is made and an existing card goes to its owner's graveyard
+/// (a unit token ceases, R11, as it does entering any library, R4821000); one already there stays, with no
+/// second `enteredGraveyard` (C #30's).
 ///
-/// R316: whichever it is, `libraryOverflow` reports the refusal (§10.3), so the board can show the full
-/// library turning the card away. `copy_of` names the card a new copy copies, when it copies one, so a
-/// view can keep a face-down trap's copy as secret as the trap.
+/// R316: `libraryOverflow` reports the refusal (§10.3); `copy_of` keeps a face-down trap's copy as secret as
+/// the trap.
 pub fn shuffle_into_library(
     sink: &mut EngineSink,
     instance: &mut CardInstance,
@@ -191,9 +176,8 @@ pub fn shuffle_into_library(
     into_library(sink, instance, existing, copy_of, Placement::Random)
 }
 
-/// R2657003: a Traded card shuffled in anywhere but the top, so the draw that follows never brings it
-/// back while the deck holds another card; into an empty deck it is the top and only card. One rng draw
-/// over the positions below the top, otherwise as `shuffle_into_library`.
+/// R2657003: a Traded card goes in below the top (one rng draw), so the next draw cannot bring it back; into
+/// an empty deck it is the only card.
 pub fn shuffle_into_library_below_top(
     sink: &mut EngineSink,
     instance: &mut CardInstance,
@@ -201,8 +185,7 @@ pub fn shuffle_into_library_below_top(
     into_library(sink, instance, true, None, Placement::BelowTop)
 }
 
-/// Where `into_library` puts a card: a random slot (a shuffle-in), a named end (ME-DECK-BOTTOM), or a
-/// random slot under the top card (R2657003's Trade).
+/// A random slot, a named end (ME-DECK-BOTTOM), or a random slot under the top (R2657003).
 #[derive(Clone, Copy)]
 enum Placement {
     Random,
@@ -210,9 +193,7 @@ enum Placement {
     BelowTop,
 }
 
-/// A fresh card put at a named end of its owner's library (Meditative #49's bottom, ME-DECK-BOTTOM):
-/// `LibraryEnd::Top` is position 0, `LibraryEnd::Bottom` the last one, with no rng draw. The caps
-/// and reports are `shuffle_into_library`'s.
+/// A fresh card put at a named end of its owner's library (Meditative #49, ME-DECK-BOTTOM), no rng drawn.
 pub fn put_into_library(
     sink: &mut EngineSink,
     instance: &mut CardInstance,
@@ -279,13 +260,12 @@ fn into_library(
         crate::zones::report_graveyard_landing(sink, instance, landed);
         return ShuffleInOutcome::Dropped;
     }
-    // ME-DECK-BOTTOM: a named end is placed, not drawn — the bottom is the last card, with no
-    // rng draw (R80's cap still refuses a full library, above).
+    // ME-DECK-BOTTOM: a named end draws no rng (R80's cap still applies, above).
     let position = match end {
         Placement::Random => sink.rng.int(library_len + 1),
         Placement::End(crate::ownership::LibraryEnd::Top) => 0,
         Placement::End(crate::ownership::LibraryEnd::Bottom) => library_len,
-        // R2657003: a random slot under the top card, or the top of an empty deck.
+        // R2657003: under the top card, or the top of an empty deck.
         Placement::BelowTop if library_len == 0 => 0,
         Placement::BelowTop => 1 + sink.rng.int(library_len),
     };
@@ -298,10 +278,8 @@ fn into_library(
             ..Default::default()
         },
     );
-    // R11, R4821000: a unit token from the field, the resolving zone or a hand ceased on the way in, so
-    // nothing went into the library: reported as a full library reports it, with no `shuffledIn` (it names
-    // a card now in a library, R1838001) and no arrival roll. The slot above was drawn all the same, so
-    // every later rng draw of the game stays where it was.
+    // R11, R4821000: a unit token ceased on the way in: reported as a full library would, no `shuffledIn`
+    // (R1838001), no roll. The slot was still drawn, keeping later rng draws in place.
     if moved == crate::zones::MoveResult::Vanished {
         sink.events.push(library_overflow(
             instance,
@@ -310,8 +288,7 @@ fn into_library(
         ));
         return ShuffleInOutcome::Dropped;
     }
-    // R311: a shuffle-in is open to the library's owner: every Core one goes in by a card its owner
-    // watched resolve, so they know what went in, though never where (the slot stays hidden, R97).
+    // R311: the owner watched the card resolve, so a shuffle-in is open to them; the slot is not (R97).
     if let Some(live) = find_instance_mut(sink.state, &instance.id) {
         crate::own_library::show_to_owner(live);
     }
@@ -323,12 +300,12 @@ fn into_library(
         position,
         creator: None,
     });
-    // R151: R43 names a library as well as a hand, so a card shuffled back rolls the same way.
+    // R151: R43 names a library too, so a card shuffled back rolls.
     run_arrival_hooks(sink, instance);
     ShuffleInOutcome::Library
 }
 
-/// `Limited`: a draw limit stopped it (B5 E3, R457) — nothing moved, no fatigue, nothing cast.
+/// `Limited`: a draw limit stopped it (B5 E3, R457); nothing happened.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum DrawOutcome {
@@ -342,9 +319,8 @@ pub enum DrawOutcome {
 
 // Draw limits, draw counts and cast on draw (B5 E3, E4, E39)
 
-/// B5 E4, R457: the draws `player` has made this turn, whoever's turn it is, a fatigue draw included
-/// and none a limit stopped; a count from an earlier turn reads as 0 (it resets with the turn log,
-/// §2.2). Setup is no player's turn (§2.1, `SETUP_TURN`), so its draws count toward nothing.
+/// B5 E4, R457: the draws `player` made this turn, fatigue ones included, limited ones not (§2.2); setup's
+/// (§2.1) count toward nothing.
 pub fn draws_this_turn(state: &GameState, player: PlayerId) -> i32 {
     match state.players[player].draws {
         Some(draws) if draws.turn == state.turn => draws.count,
@@ -352,9 +328,8 @@ pub fn draws_this_turn(state: &GameState, player: PlayerId) -> i32 {
     }
 }
 
-/// Count one draw that happened, and return its number this turn (1 for the first) for the `drawn`
-/// event. Nothing during setup: R225 deals a Quickdraw card as an opening draw with an event of its
-/// own, and a number on the other draws would tell the opponent which one it was (§9.1, R97).
+/// Count a draw; its number this turn for `drawn`. None in setup: R225's opening Quickdraw has its own event,
+/// and numbers would reveal it (§9.1, R97).
 fn count_draw(state: &mut GameState, player: PlayerId) -> Option<i32> {
     if state.turn == SETUP_TURN {
         return None;
@@ -367,13 +342,12 @@ fn count_draw(state: &mut GameState, player: PlayerId) -> Option<i32> {
     Some(count)
 }
 
-/// The cards whose static text is in force on `player`'s side, each once (`zones::acting_on`), a Unit
-/// standing in the backrow among the Units (R1081000, R1824000): what an aura is read from (§10.4
-/// layer 5). A Vanilla card carries no text (§6.3), and a face-down card's sleeps (R1487000).
+/// The cards whose static text is in force on `player`'s side, a backrow Unit included (R1081000, R1824000):
+/// the auras' source (§10.4 layer 5). Vanilla cards (§6.3) and face-down ones (R1487000) have none.
 fn text_on_field(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     crate::zones::acting_on(state, player, crate::zones::StandingAt::AmongUnits)
         .into_iter()
-        // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+        // R1487000: a face-down card's text sleeps.
         .filter(|card| !crate::preview::lasting_text_off(state, card))
         .collect()
 }
@@ -394,9 +368,7 @@ fn player_binds(who: DrawLimitPlayer, controller: PlayerId, player: PlayerId) ->
     }
 }
 
-/// B5 E3, R457: the most draws `player` may make each turn, or `None` when nothing limits them. Every
-/// card on the field may set limits (`Script.draw_limit`, Classic #4 Palantir, #49 Anti-Greed Machine),
-/// and with several the lowest holds.
+/// B5 E3, R457: `player`'s draw limit per turn, or `None`; the lowest `Script.draw_limit` holds.
 pub fn draw_limit_of(state: &GameState, player: PlayerId) -> Option<i32> {
     let mut lowest: Option<i32> = None;
     for side in PLAYER_IDS {
@@ -424,9 +396,8 @@ pub fn draw_limit_of(state: &GameState, player: PlayerId) -> Option<i32> {
     lowest
 }
 
-/// R800: whether an effect's discard from `player`'s hand is stopped now: while it is not their turn,
-/// a card acting on the field guards them (`Script.discard_guard`, Meditative #1), several as one. A
-/// discard paid as a price (an Activate's cost, R384; a targeting cost, R450) never asks.
+/// R800: whether `player`'s hand is guarded from an effect's discard (`Script.discard_guard`, off their
+/// turn). A discard paid as a price (R384, R450) never asks.
 pub fn discard_guarded(state: &GameState, player: PlayerId) -> bool {
     if state.active == player {
         return false;
@@ -447,10 +418,8 @@ pub fn discard_guarded(state: &GameState, player: PlayerId) -> bool {
     })
 }
 
-/// B5 E3, R457: whether `player`'s next draw may not happen: they have made as many draws this turn as
-/// their limit allows. A stopped draw does not happen at all (no card moves, no fatigue, no cast, no
-/// count); `drawLimited` (public, it names no card) is all that is said. Every draw asks this first:
-/// `draw_one`, a named one (`effects::draw::draw_from_library`), one out of the opponent's deck (E16).
+/// B5 E3, R457: whether `player` has used up their draw limit this turn. A stopped draw only reports
+/// `drawLimited` (public); every draw asks, one from the opponent's deck (E16) too.
 pub fn draw_blocked(sink: &mut EngineSink, player: PlayerId) -> bool {
     let Some(limit) = draw_limit_of(sink.state, player) else {
         return false;
@@ -470,18 +439,16 @@ fn enchanted_cast_on_draw(card: &CardInstance) -> bool {
         .any(|entry| matches!(entry, Enchantment::CastOnDraw))
 }
 
-/// §2.4, R58, B5 E39: whether the drawn card casts itself — printed Cast on draw, or the `castOnDraw`
-/// enchantment riding it (Classic+ #40 Appropriations), or, for a card that has the last Spell's text
-/// (B5 E14, Classic #57 Echo, R547), that Spell's Cast on draw.
+/// §2.4, R58, B5 E39: whether the drawn card casts itself: printed, enchanted, or as the last Spell's text
+/// (B5 E14, R547).
 pub fn casts_on_draw(state: &GameState, card: &CardInstance) -> bool {
     crate::scripts::script_of(state, card).flags().cast_on_draw == Some(true)
         || enchanted_cast_on_draw(card)
         || crate::subsystems::copied_text::copied_casts_on_draw(state, card)
 }
 
-/// R459 (Classic+ #26): a Unit cast on draw is played for free into its caster's leftmost open unit
-/// zone (R64, R70); with none open it goes to the hand uncast, as past R58's cap. Any other card is
-/// cast wherever it lands (a cast Field Spell or Trap with no zone is the cast pipeline's, §10.5, R138).
+/// R459 (Classic+ #26): a cast-on-draw Unit goes free into the leftmost open unit zone (R64, R70), or uncast
+/// to the hand, as past R58's cap. Other cards are cast wherever (§10.5, R138).
 fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     crate::faces::card_type_of(state, card) != CardType::Unit
         || crate::zones::first_free_zone(state, player, Row::Units).is_some()
@@ -489,21 +456,18 @@ fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> boo
 
 // Drawing across a prompt (§9.3, §10.6, R113, R117, R122)
 
-/// §2.4's two loops can each pause on a prompt: the cast-on-draw chain in `complete_draw` (a cast is a
-/// whole play, R70, and a play can ask) and the "draw N" loop in `draw` (each draw its own chain, R58;
-/// #95 Call to Chaos). Choices are state (§9.3), so each loop gates on `work::paused` and parks what it
-/// owes for the answer's drain (R113, R122): `DRAW_CHAIN_WORK` one more draw at `chain`, so R58's cap
-/// bounds a split chain; `DRAW_COUNT_WORK` `count` whole draws. R117: parked at the pause, never ahead,
-/// so a loop inside one (a cast's Cry) can neither take nor re-run them. `work::push_work` parks at
-/// `state.work_cursor`, so the chain finishes before the next draw (R113); a paused draw replays
-/// exactly (§10.1). An ended game (R3) parks nothing.
+/// §2.4's two loops can pause on a prompt: the chain in `complete_draw` (a cast is a whole play, R70) and the
+/// "draw N" loop in `draw` (each draw its own chain, R58). Choices are state (§9.3), so each gates on
+/// `work::paused` and parks its debt (R113, R122): `DRAW_CHAIN_WORK` one draw at `chain`, so R58's cap bounds
+/// a split chain; `DRAW_COUNT_WORK` `count` draws. R117: parked at the pause, so a loop inside (a cast's Cry)
+/// cannot take or re-run them, and the chain finishes first (R113). A paused draw replays exactly (§10.1); an
+/// ended game (R3) parks nothing.
 pub const DRAW_CHAIN_WORK: &str = "@drawChain";
 
 const DRAW_CHAIN_STEP: &str = "chain";
 
-/// R58: one more draw continuing a chain, and the count it must continue from. `owns` is set when
-/// the chain is the one a draw of its own began, rather than one a draw inside some cast of it
-/// continues (R217), so the item that finishes it is the one that closes `state.cast_chain`.
+/// R58: one more draw continuing a chain, at its count; `owns` when its own draw began the chain (R217), so
+/// this item closes `state.cast_chain`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub struct OwedDrawChain {
@@ -512,9 +476,7 @@ pub struct OwedDrawChain {
     pub owns: bool,
 }
 
-/// Where a draw stands in a cast-on-draw chain: the casts the chain has made so far, and whether
-/// this draw's chain is its own to close (R217). A draw that continues a chain after a cast passes
-/// its link on; a fresh draw — "draw N", a Combo draw, #30's named draw — reads it off the state.
+/// A draw's place in a cast-on-draw chain: casts so far, and whether it closes the chain (R217).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub struct ChainLink {
@@ -522,8 +484,7 @@ pub struct ChainLink {
     pub owns: bool,
 }
 
-/// The link a repeat passes on, or a count given on its own (a caller starting a chain part-way, as
-/// the engine's tests do).
+/// A repeat's link, or a bare count (tests).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ChainLinkOrCount {
     Link(ChainLink),
@@ -542,9 +503,8 @@ impl From<i32> for ChainLinkOrCount {
     }
 }
 
-/// R217: a fresh draw made while a chain is running — by one of the chain's casts, whose Combo draw
-/// or own "draw 1" is part of the cast — continues that chain's count instead of starting its own, so
-/// R58's cap bounds everything one draw sets off. Otherwise it begins a chain of its own at 0.
+/// R217: a draw by one of a running chain's casts continues its count, so R58's cap bounds all one draw sets
+/// off; otherwise a chain starts at 0.
 fn link_for(state: &GameState, link: Option<ChainLinkOrCount>) -> ChainLink {
     if let Some(ChainLinkOrCount::Link(link)) = link {
         return ChainLink {
@@ -552,7 +512,7 @@ fn link_for(state: &GameState, link: Option<ChainLinkOrCount>) -> ChainLink {
             owns: link.owns,
         };
     }
-    // A count given on its own is a chain of its own at that count, unless a running one takes it over.
+    // A bare count starts its own chain there, unless a running one takes over.
     let given = match link {
         Some(ChainLinkOrCount::Count(count)) => count,
         _ => 0,
@@ -563,7 +523,7 @@ fn link_for(state: &GameState, link: Option<ChainLinkOrCount>) -> ChainLink {
     }
 }
 
-/// The draw that began a chain has finished it, or the game ended under it: nothing is running.
+/// The chain's first draw finished it, or the game ended: nothing runs.
 fn close_chain(state: &mut GameState, link: &ChainLink) {
     if link.owns {
         state.cast_chain = None;
@@ -574,7 +534,7 @@ pub const DRAW_COUNT_WORK: &str = "@drawCount";
 
 const DRAW_COUNT_STEP: &str = "draws";
 
-/// §2.4: whole draws a "draw N" still owes, each of which starts its own chain.
+/// §2.4: whole draws a "draw N" owes, each its own chain.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub struct OwedDrawCount {
@@ -582,16 +542,13 @@ pub struct OwedDrawCount {
     pub count: i32,
 }
 
-/// The open prompt's id: a prompt id (`q<n>`) is never handed out twice, so a different id is a
-/// different prompt.
+/// Prompt ids (`q<n>`) are never reused, so a new id is a new prompt.
 fn pending_id(state: &GameState) -> Option<String> {
     state.pending.as_ref().map(|pending| pending.id.clone())
 }
 
-/// Whether a draw loop must stop and park the rest: `work::paused`, but by R117 only for a pause *it*
-/// caused (as `resolve::apply_hook_resumable` compares): §2.1's mulligan draws under an open prompt
-/// (`setup::answer_mulligan` clears `state.pending` after R9's replacement draws), and stopping on it
-/// would owe those draws to an action that never makes them. The game ending stops every sequence.
+/// Whether a draw loop must park the rest: `work::paused`, but only for its own pause (R117), since §2.1's
+/// mulligan draws run under an open prompt (R9). A game's end stops all.
 fn stopped(sink: &EngineSink, before: &Option<String>) -> bool {
     if !crate::work::paused(sink) {
         return false;
@@ -602,7 +559,7 @@ fn stopped(sink: &EngineSink, before: &Option<String>) -> bool {
     pending_id(sink.state) != *before
 }
 
-/// It came back through JSON (§10.1), so nothing about the payload is assumed.
+/// Back through JSON (§10.1), so nothing is assumed.
 fn player_of(data: &IndexMap<String, Value>) -> Option<PlayerId> {
     match data.get("player").and_then(Value::as_str) {
         Some("p1") => Some(PlayerId::P1),
@@ -618,13 +575,13 @@ fn count_of(data: &IndexMap<String, Value>, key: &str) -> i32 {
     }
 }
 
-/// What a `DRAW_CHAIN_WORK` item owes, or `None` when it is not one: the reader for its payload.
+/// The payload of a `DRAW_CHAIN_WORK` item, or `None`.
 pub fn owed_draw_chain_of(resume: &Resume) -> Option<OwedDrawChain> {
     if resume.hook != DRAW_CHAIN_WORK {
         return None;
     }
     let player = player_of(&resume.data)?;
-    // An item parked before R217 carries no `owns`, and its chain was always its own draw's.
+    // An item parked before R217 has no `owns`; it was its own draw's.
     let owns = resume.data.get("owns") != Some(&Value::Bool(false));
     Some(OwedDrawChain {
         player,
@@ -633,7 +590,7 @@ pub fn owed_draw_chain_of(resume: &Resume) -> Option<OwedDrawChain> {
     })
 }
 
-/// What a `DRAW_COUNT_WORK` item owes, or `None` when it is not one.
+/// The payload of a `DRAW_COUNT_WORK` item, or `None`.
 pub fn owed_draw_count_of(resume: &Resume) -> Option<OwedDrawCount> {
     if resume.hook != DRAW_COUNT_WORK {
         return None;
@@ -645,9 +602,8 @@ pub fn owed_draw_count_of(resume: &Resume) -> Option<OwedDrawCount> {
     })
 }
 
-/// Park the rest of a chain (R113). `work.rs` owns `state.work`, so this only ever calls `owe`: the
-/// item lands at `state.work_cursor`, which puts it behind anything the pausing cast parked inside it
-/// — its own Cry tail, §10.5 steps 6 and 7 — and in front of everything else still owed.
+/// Park the rest of a chain (R113) at `state.work_cursor`: behind the pausing cast's own (its Cry tail, §10.5
+/// steps 6 and 7), ahead of the rest.
 fn owe_chain(sink: &mut EngineSink, player: PlayerId, link: &ChainLink) {
     let mut data: IndexMap<String, Value> = IndexMap::new();
     data.insert("player".to_string(), Value::String(player.as_str().to_string()));
@@ -660,7 +616,7 @@ fn owe_chain(sink: &mut EngineSink, player: PlayerId, link: &ChainLink) {
     crate::work::owe(sink, resume);
 }
 
-/// A chain stopped where it stands: owed to the answer, or closed for a game that is over.
+/// Stop a chain: owed to the answer, or closed for an ended game.
 fn stop_chain(sink: &mut EngineSink, player: PlayerId, link: &ChainLink) {
     if sink.state.result.is_none() {
         owe_chain(sink, player, link);
@@ -669,7 +625,7 @@ fn stop_chain(sink: &mut EngineSink, player: PlayerId, link: &ChainLink) {
     }
 }
 
-/// Park the whole draws a "draw N" has not made yet (R113), behind the chain that interrupted it.
+/// Park a "draw N"'s unmade draws (R113), behind the chain that interrupted it.
 fn owe_draws(sink: &mut EngineSink, player: PlayerId, count: i32) {
     if count <= 0 {
         return;
@@ -681,10 +637,9 @@ fn owe_draws(sink: &mut EngineSink, player: PlayerId, count: i32) {
     crate::work::owe(sink, resume);
 }
 
-/// §2.4's draw once the card has left the library: the draw counter, `drawn`, R58's cast-on-draw chain
-/// and R4's hand cap. `draw_one` and `draw_from_library` (a NAMED card: #30 Archivist, #94 Genn's Greed)
-/// both end here (§6.3 Draw). The caller splices the card out first, or a cast-on-draw card's own
-/// script would read a library that still holds it.
+/// §2.4's draw once the card has left the library: counter, `drawn`, R58's chain, R4's cap; `draw_one` and
+/// `draw_from_library` (#30, #94) end here (§6.3 Draw). Splice first, or a cast-on-draw script sees itself in
+/// the library.
 pub fn complete_draw(
     sink: &mut EngineSink,
     player: PlayerId,
@@ -692,11 +647,9 @@ pub fn complete_draw(
     link: Option<ChainLinkOrCount>,
 ) -> DrawOutcome {
     sink.state.counters.drawn += 1;
-    // B5 E4, R457: the draw's number this turn rides the event, so a trap answering "the 2nd card they
-    // draw in a turn" (Classic #9) reads it however much later the loop hands it the event.
+    // B5 E4, R457: the draw's number rides the event, for "the 2nd card they draw" traps (Classic #9).
     let counted = count_draw(sink.state, player);
-    // B5 E33: the draw that took the last card of the drawer's own library (Classic #90's quest 9); the
-    // card still says where it lay, so a draw out of the other player's library (E16) empties nothing.
+    // B5 E33: the draw emptying the drawer's own library (Classic #90's quest 9); not the other's (E16).
     let emptied = matches!(card.zone, Zone::Library { player: owner } if owner == player)
         && sink.state.players[player].library.is_empty();
     sink.events.push(GameEvent::Drawn {
@@ -708,20 +661,19 @@ pub fn complete_draw(
     });
 
     let at = link_for(sink.state, link);
-    // R2533000: a seat that plays only the tutorial's cards casts no other card on draw; it is drawn as
-    // any card is.
+    // R2533000: a tutorial-only seat's other cards are drawn uncast.
     if casts_on_draw(sink.state, &card)
         && !crate::state::barred_from_play(sink.state, player, &card)
         && at.chain < CAST_ON_DRAW_CHAIN_CAP
         && sink.frontier.get().cast_on_draw_casts < CAST_ON_DRAW_ACTION_CAP
         && room_to_cast(sink.state, player, &card)
     {
-        // R58, R217: counted before the cast resolves, so a draw the cast makes continues from here.
+        // R58, R217: counted before the cast, so its draws continue from here.
         sink.state.cast_chain = Some(at.chain + 1);
-        // R2067000: and counted against the action's cap, whichever chain it is in.
+        // R2067000: and against the action's cap.
         sink.frontier.get_mut().cast_on_draw_casts += 1;
         card.zone = Zone::Resolving { player };
-        // R58: the draw is complete once this cast has resolved, and its `drawn` is answered then.
+        // R58: the draw completes, and `drawn` is answered, once this cast resolves.
         crate::draw_complete::hold_draw(sink.state, &card.id);
         let before = pending_id(sink.state);
         let mut data: IndexMap<String, Value> = IndexMap::new();
@@ -738,9 +690,8 @@ pub fn complete_draw(
             },
         );
 
-        // §9.3 and R122: the cast is a whole play and a play can ask, so the draw's repeat belongs to the
-        // action that answers; drawing on would fill the hand while the player is still being asked. One
-        // more draw is owed at the chain's count, so R58's cap bounds it as an unbroken chain (R113, R117).
+        // §9.3, R122: the cast asked, so the repeat is the answer's: one draw owed at the chain's count,
+        // bounded by R58's cap (R113, R117).
         if stopped(sink, &before) {
             stop_chain(sink, player, &at);
             return DrawOutcome::Cast;
@@ -750,7 +701,7 @@ pub fn complete_draw(
         return DrawOutcome::Cast;
     }
 
-    // R3548001: the stamp a Woozy counter now up lays on the drawn card, before it reaches the hand.
+    // R3548001: a Woozy counter's stamp, laid before the card reaches the hand.
     card.woozy = crate::woozy::stamp_for(sink.state, player);
     if add_to_hand(sink, &mut card) == AddToHandOutcome::Burned {
         DrawOutcome::Burned
@@ -759,10 +710,9 @@ pub fn complete_draw(
     }
 }
 
-/// R748: a cast-on-draw card setup dealt to a hand uncast is cast at the start of the game as its draw
-/// would have, held as a draw until it resolves (R58, `cast_on_draw_now`); nothing repeats and no chain
-/// begins (R217). One that no longer casts on draw, or a Unit with no open zone (R459), stays: false.
-/// The state check follows the cast (R59), unless the cast asked, when the answer's drain owes it.
+/// R748: a cast-on-draw card dealt uncast in setup is cast at game start, held as a draw (R58); no repeat, no
+/// chain (R217). False if it no longer casts on draw or has no zone (R459). The state check follows (R59)
+/// unless the cast asked.
 pub fn cast_dealt_card(sink: &mut EngineSink, card: &CardInstance) -> bool {
     let Zone::Hand { player } = card.zone else {
         return false;
@@ -801,10 +751,9 @@ pub fn cast_dealt_card(sink: &mut EngineSink, card: &CardInstance) -> bool {
     true
 }
 
-/// §2.4's repeat, after a cast-on-draw cast has resolved whole (§10.5, R70). §4.5 and R59 run the state
-/// check "after one cast-on-draw cast", so a hero it brought to 0 ends the game before the draw repeats,
-/// and a Death hook that asks stops the chain like any pause. The chain's count is read off the state,
-/// since the cast may have drawn and cast more of it itself (R217).
+/// §2.4's repeat, after a cast resolved whole (§10.5, R70). §4.5, R59: the state check first, so a dead hero
+/// ends the game and an asking Death hook stops the chain. The count is the state's: the cast may have
+/// extended the chain (R217).
 fn continue_chain(sink: &mut EngineSink, player: PlayerId, owns: bool, before: &Option<String>) {
     let link = ChainLink {
         chain: sink.state.cast_chain.unwrap_or(0),
@@ -821,24 +770,22 @@ fn continue_chain(sink: &mut EngineSink, player: PlayerId, owns: bool, before: &
         player,
         Some(ChainLinkOrCount::Link(ChainLink { chain, owns })),
     );
-    // A pause further down the chain parked its own repeat with `owns`, and that item closes it.
+    // A pause further down parked its own `owns` repeat, which closes it.
     if !stopped(sink, before) || sink.state.result.is_some() {
         close_chain(sink.state, &link);
     }
 }
 
-/// One draw (§2.4). A cast-on-draw card resolves at once and the draw repeats, up to
-/// CAST_ON_DRAW_CHAIN_CAP casts (R58); the next such card goes to hand uncast and ends the chain.
-/// `link` is the chain a repeat continues; a fresh draw passes none (R217).
+/// One draw (§2.4): a cast-on-draw card resolves and the draw repeats, up to CAST_ON_DRAW_CHAIN_CAP casts
+/// (R58). `link` is a repeat's chain; a fresh draw passes none (R217).
 pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkOrCount>) -> DrawOutcome {
-    // B5 E3, R457: a draw past the player's limit this turn does not happen at all.
+    // B5 E3, R457: a draw past the limit does not happen.
     if draw_blocked(sink, player) {
         return DrawOutcome::Limited;
     }
 
-    // R3553002 (S+ #30): the turn's first draw is a Warhero Token card instead, the library top
-    // staying for the next draw. Setup draws are no turn's (SETUP_TURN), and an empty library
-    // still fatigues below.
+    // R3553002 (S+ #30): the turn's first draw is a Warhero Token card, the library untouched; not in setup
+    // (SETUP_TURN), and an empty library still fatigues.
     if draws_this_turn(sink.state, player) == 0
         && sink.state.turn != SETUP_TURN
         && !sink.state.players[player].library.is_empty()
@@ -881,11 +828,11 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
                 return DrawOutcome::Token;
             }
         }
-        // No `drawn`: the damage instance is what happened (§2.4, R3). R315: `fatigue` announces it
-        // first, so the board shows the empty library before the hit; a report answering nothing (R1362).
+        // No `drawn`: the damage is what happened (§2.4, R3). R315: `fatigue` shows the empty library before
+        // the hit (R1362).
         sink.state.players[player].fatigue_count += 1;
         let fatigue_count = sink.state.players[player].fatigue_count;
-        // R457: a draw from an empty library is a draw that happened, and counts toward a limit.
+        // R457: a fatigue draw counts toward a limit.
         count_draw(sink.state, player);
         let amount = FATIGUE_DAMAGE(fatigue_count);
         sink.events.push(GameEvent::Fatigue {
@@ -893,14 +840,14 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
             count: fatigue_count,
             amount,
         });
-        // R4353020: a player immune to fatigue damage takes no hit, no damage instance and no report of
-        // one; the draw still happened, counted and announced above with its nominal hit (R1256000).
+        // R4353020: an immune player takes no hit or report; the draw still counted, announced with its
+        // nominal hit (R1256000).
         if fatigue_immune(sink.state, player) {
             return DrawOutcome::Fatigue;
         }
-        // R240, R1362: a fatigue draw whose hit the hero's Armor takes whole (§4.4 step 2) still happened
-        // (the count moved, §10.3); the pipeline reports it by `damageAbsorbed` from no source (R1361),
-        // no damage instance (R63), in the place in R68's order R240's `damage` of 0 had.
+        // R240, R1362: a fatigue hit the Armor takes whole (§4.4 step 2) still happened (§10.3):
+        // `damageAbsorbed` from no source (R1361), no instance (R63), where R240's `damage` of 0 stood in
+        // R68's order.
         let before = sink.events.len();
         let dealt = crate::damage::deal_damage(
             sink,
@@ -911,8 +858,7 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
                 flags: None,
             },
         );
-        // The pipeline's report is the last thing the hit emitted (`damage::land_hit`) but the wear
-        // of the Armor that took it, reported after it (`armorWorn`, R5183000).
+        // The hit's report is its last event (`damage::land_hit`) but the `armorWorn` after it (R5183000).
         let at = (before..sink.events.len())
             .rev()
             .find(|at| !matches!(sink.events.get(*at), Some(GameEvent::ArmorWorn { .. })));
@@ -930,15 +876,14 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
     complete_draw(sink, player, card, link)
 }
 
-/// §2.4: "Draw N is N separate draws, each with its own chain" (R58). A draw that pauses stops the
-/// rest, owed to `state.work` for the action that answers (R113, R122), so this returns only the draws
-/// that really happened in this action.
+/// §2.4: "Draw N is N separate draws, each with its own chain" (R58). A pause owes the rest (R113, R122);
+/// this returns the draws made now.
 pub fn draw(sink: &mut EngineSink, player: PlayerId, count: i32) -> Vec<DrawOutcome> {
     let before = pending_id(sink.state);
     let mut out: Vec<DrawOutcome> = Vec::new();
     let mut i = 0;
     while i < count {
-        // R216: a draw whose cast, or the check after it, ended the game ends the draws with it.
+        // R216: a game ended by a draw ends the draws.
         if sink.state.result.is_some() {
             return out;
         }
@@ -947,7 +892,7 @@ pub fn draw(sink: &mut EngineSink, player: PlayerId, count: i32) -> Vec<DrawOutc
             i += 1;
             continue;
         }
-        // R117: parked here, at the pause, behind the chain's own remainder, so that chain finishes first.
+        // R117: parked at the pause, behind the chain's remainder, which finishes first.
         if sink.state.result.is_none() {
             owe_draws(sink, player, count - i - 1);
         }
@@ -956,14 +901,13 @@ pub fn draw(sink: &mut EngineSink, player: PlayerId, count: i32) -> Vec<DrawOutc
     out
 }
 
-/// `work.rs`'s handler for a chain a cast-on-draw prompt split (`DRAW_CHAIN_WORK`): the same chain at
-/// the same count. The cast that paused has finished (its items were parked ahead, R113), so its owed
-/// state check runs before the draw repeats, as in an unbroken chain.
+/// `work.rs`'s handler for `DRAW_CHAIN_WORK`: the same chain at the same count, after the paused cast's owed
+/// state check (R113).
 pub fn run_owed_draw_chain(sink: &mut EngineSink, item: &WorkItem) {
     let Some(owed) = owed_draw_chain_of(&item.resume) else {
         return;
     };
-    // The count is the state's while the chain runs; an item parked before R217 kept its own.
+    // The state holds the count while a chain runs; a pre-R217 item kept its own.
     if sink.state.cast_chain.is_none() && owed.owns {
         sink.state.cast_chain = Some(owed.chain);
     }
@@ -971,8 +915,7 @@ pub fn run_owed_draw_chain(sink: &mut EngineSink, item: &WorkItem) {
     continue_chain(sink, owed.player, owed.owns, &before);
 }
 
-/// `work.rs`'s handler for the whole draws a "draw N" still owed when one of them paused
-/// (`DRAW_COUNT_WORK`).
+/// `work.rs`'s handler for `DRAW_COUNT_WORK`.
 pub fn run_owed_draw_count(sink: &mut EngineSink, item: &WorkItem) {
     let Some(owed) = owed_draw_count_of(&item.resume) else {
         return;
@@ -980,5 +923,5 @@ pub fn run_owed_draw_count(sink: &mut EngineSink, item: &WorkItem) {
     draw(sink, owed.player, owed.count);
 }
 
-// `work.rs`'s dispatcher names the two handlers above directly (SURFACE §6.6), never a test: a suite
-// that wired them up on production's behalf would be green over a production with no wiring (R113).
+// `work.rs`'s dispatcher names both handlers (SURFACE §6.6), never a test, which would hide unwired
+// production (R113).

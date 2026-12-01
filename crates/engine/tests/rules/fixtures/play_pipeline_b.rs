@@ -1,6 +1,5 @@
-//! Test-only cards for play pipeline B (docs/classic-sets.md B5 E11, E12, E15, B4.5; R391, R396,
-//! R452–R455), each reproducing through the effects library the shape of a Classic or Classic+ card
-//! that the systems exist for. Ids `pb-…` from 4520, clear of every other fixture file (BUILD §0).
+//! Cards for play pipeline B (docs/classic-sets.md B5 E11, E12, E15, B4.5; R391, R396, R452–R455), each a
+//! Classic or Classic+ card's shape. Ids `pb-…` from 4520, unique (BUILD §0).
 
 use std::sync::{Arc, LazyLock};
 
@@ -40,73 +39,73 @@ fn unit(index: u32, name: &str, attack: i32, health: i32, extra: Value, keywords
     def(index, name, "Unit", spread(faces, extra))
 }
 
-// E11: permissions to play from the graveyard (R454)
+// E11: graveyard plays (R454)
 
-/// Classic #28 Second Wind: every card from your graveyard; Radiant, only a price of (1)+.
+/// Classic #28 Second Wind: play any graveyard card; Radiant, (1)+ only.
 pub fn second_wind() -> CardDef {
     def(4521, "second-wind", "Field Spell", json!({ "cost": 0 }))
 }
 
-/// Classic #74 Corpse Plantation: Units from your graveyard, paid with its Plague Counters.
+/// Classic #74 Corpse Plantation: graveyard Units, paid in Plague Counters.
 pub fn plantation() -> CardDef {
     def(4522, "plantation", "Field Spell", json!({ "cost": 2 }))
 }
 
-/// Classic #90 In Too Deep's reward L: the same permission, while its memory says it was earned.
+/// Classic #90 In Too Deep's reward L: that permission once earned (its memory).
 pub fn quest_card() -> CardDef {
     def(4523, "quest", "Field Spell", json!({ "cost": 1 }))
 }
 
 pub const QUEST_REWARD_KEY: &str = "rewardL";
 
-/// A Unit with a Cry that is easy to see fire: 2 damage to the enemy hero.
+/// A Unit whose Cry visibly deals 2 to the enemy hero.
 pub fn grave_unit() -> CardDef {
     unit(4524, "grave-unit", 3, 3, json!({ "cost": 2 }), json!([]))
 }
 
-/// A Spell with the same visible effect: 1 damage to the enemy hero.
+/// A Spell: 1 to the enemy hero.
 pub fn grave_spell() -> CardDef {
     def(4525, "grave-spell", "Spell", json!({ "cost": 1 }))
 }
 
-/// A (0) Spell, the loop Second Wind's Radiant face stops.
+/// A (0) Spell: the loop Second Wind's Radiant stops.
 pub fn zero_spell() -> CardDef {
     def(4526, "zero-spell", "Spell", json!({ "cost": 0 }))
 }
 
-/// A Trap, set face-down wherever it is played from (R227).
+/// A Trap, face-down from any zone (R227).
 pub fn grave_trap() -> CardDef {
     def(4527, "grave-trap", "Trap", json!({ "cost": 1 }))
 }
 
 // E12: casts (R452, R453)
 
-/// One declared target, any unit or hero: 3 damage to it.
+/// 3 to one declared unit or hero.
 pub fn target_spell() -> CardDef {
     def(4528, "target-spell", "Spell", json!({ "cost": 2 }))
 }
 
-/// A declared mode: "a" deals 1 to the enemy hero, "b" heals nothing and deals 2.
+/// A declared mode: "a" 1 to the enemy hero, "b" heals 0 and deals 2.
 pub fn mode_spell() -> CardDef {
     def(4529, "mode-spell", "Spell", json!({ "cost": 1 }))
 }
 
-/// Its resolution opens a Discover among three fixture units.
+/// Resolves to a Discover of three fixtures.
 pub fn discover_spell() -> CardDef {
     def(4530, "discover-spell", "Spell", json!({ "cost": 1 }))
 }
 
-/// X damage to the enemy hero.
+/// X to the enemy hero.
 pub fn x_spell() -> CardDef {
     def(4531, "x-spell", "Spell", json!({ "cost": "X" }))
 }
 
-/// A declared target: X damage to it.
+/// X to a declared target.
 pub fn x_target() -> CardDef {
     def(4532, "x-target", "Spell", json!({ "cost": "X" }))
 }
 
-/// A Field Spell with a Cry — a cast one with no zone fizzles (R453).
+/// A Field Spell with a Cry; cast zoneless, it fizzles (R453).
 pub fn cast_field() -> CardDef {
     def(4533, "cast-field", "Field Spell", json!({ "cost": 1 }))
 }
@@ -116,12 +115,12 @@ pub fn cast_trap() -> CardDef {
     def(4534, "cast-trap", "Trap", json!({ "cost": 1 }))
 }
 
-/// Its resolution asks the OTHER player to choose (Classic #9).
+/// Resolving, the OTHER player chooses (Classic #9).
 pub fn their_choice() -> CardDef {
     def(4535, "their-choice", "Spell", json!({ "cost": 1 }))
 }
 
-/// Its resolution asks its controller to choose a target (a prompt, not a declaration).
+/// Resolving prompts its controller for a target, undeclared.
 pub fn ask_target() -> CardDef {
     def(4536, "ask-target", "Spell", json!({ "cost": 1 }))
 }
@@ -133,59 +132,59 @@ pub const RANDOM_POOL: &[&str] = &[
     "pb-ask-target",
 ];
 
-/// Classic+ #47 Jogg's Box: cast 3 random Spells from `RANDOM_POOL` (itself excluded).
+/// Classic+ #47 Jogg's Box: cast 3 random `RANDOM_POOL` Spells, not itself.
 pub fn jogg_box() -> CardDef {
     def(4537, "jogg-box", "Spell", json!({ "cost": 4 }))
 }
 
-/// Classic+ #38.1 Solarius Prime: its Cry casts 2 random Spells that target enemies.
+/// Classic+ #38.1 Solarius Prime: Cry casts 2 random enemy-targeting Spells.
 pub fn solarius() -> CardDef {
     unit(4538, "solarius", 9, 5, json!({ "cost": 4 }), json!([]))
 }
 
-/// A random caster whose pool is itself and a Jogg's Box: random casts that cast at random (R452).
+/// A random caster pooling itself and Jogg's Box: recursive random casts (R452).
 pub fn chain_caster() -> CardDef {
     def(4539, "chain-caster", "Spell", json!({ "cost": 1 }))
 }
 
-/// Classic #56 Spell Tyrant's Radiant shape: cast every Spell in your graveyard, then exile them.
+/// Classic #56 Spell Tyrant, Radiant: cast then exile every graveyard Spell.
 pub fn tyrant() -> CardDef {
     unit(4540, "tyrant", 5, 5, json!({ "cost": 4 }), json!([]))
 }
 
-/// Classic #47 Recurring Felinor: its Cry casts a named card (`pb-target-spell`).
+/// Classic #47 Recurring Felinor: Cry casts `pb-target-spell`.
 pub fn named_caster() -> CardDef {
     unit(4541, "named-caster", 3, 2, json!({ "cost": 2 }), json!([]))
 }
 
-/// Classic+ #14 Forever&: the next Spell gains "return after resolving, can't cost < (2)".
+/// Classic+ #14 Forever&: the next Spell returns after resolving, costing (2)+.
 pub fn forever() -> CardDef {
     def(4542, "forever", "Spell", json!({ "cost": 1 }))
 }
 
-// E15: price rules (R455)
+// E15: prices (R455)
 
 /// Classic #6 Cloaked Toe Cracker: "Aura: Your Traps cost (0)".
 pub fn toe_cracker() -> CardDef {
     unit(4543, "toe-cracker", 3, 4, json!({ "cost": 2 }), json!([]))
 }
 
-/// Classic #68 Small Card Lobbyist: (3)+ Cost cards cost (1) more; Radiant, the enemy can't play them.
+/// Classic #68 Small Card Lobbyist: (3)+ cards cost (1) more; Radiant, the enemy can't play them.
 pub fn lobbyist() -> CardDef {
     unit(4544, "lobbyist", 11, 13, json!({ "cost": 4 }), json!([]))
 }
 
-/// Classic #77 Anti-Magic Monkey: Spells cost (1) more, (2) on the Radiant face.
+/// Classic #77 Anti-Magic Monkey: Spells cost (1) more, (2) Radiant.
 pub fn monkey() -> CardDef {
     unit(4545, "monkey", 5, 5, json!({ "cost": 2 }), json!([]))
 }
 
-/// Classic #2 The Trickster: your next Trap or Field Spell costs (2) less; Radiant, (0).
+/// Classic #2 The Trickster: next Trap or Field Spell costs (2) less; Radiant, (0).
 pub fn trickster() -> CardDef {
     unit(4546, "trickster", 2, 1, json!({ "cost": 1 }), json!([]))
 }
 
-/// AI Alignment Tax: your opponent's cards cost (1) more during their next turn.
+/// AI Alignment Tax: enemy cards cost (1) more next turn.
 pub fn tax() -> CardDef {
     def(4547, "tax", "Spell", json!({ "cost": 1 }))
 }
@@ -230,12 +229,12 @@ pub fn titan_two() -> CardDef {
     unit(4554, "titan-two", 8, 8, json!({ "cost": 2 }), json!([]))
 }
 
-/// A backrow card with a Tribute cost (none in the new sets; B4.5 rule 4).
+/// A backrow card with a Tribute cost (B4.5 rule 4: no new set's).
 pub fn tribute_field() -> CardDef {
     def(4555, "tribute-field", "Field Spell", json!({ "cost": 1 }))
 }
 
-/// A body with Reborn: its zone is reserved for its return, so its Tribute frees nothing.
+/// A Reborn body: its zone is held for its return, so Tribute frees nothing.
 pub fn reborn_body() -> CardDef {
     unit(
         4556,
@@ -247,7 +246,7 @@ pub fn reborn_body() -> CardDef {
     )
 }
 
-/// A Stack body, so a pile of two can be built.
+/// A Stack body, for a pile of two.
 pub fn stack_body() -> CardDef {
     unit(
         4557,
@@ -301,7 +300,7 @@ pub static PB_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// Three vanilla fixture units every test catalog holds.
+/// Three vanillas in every test catalog.
 pub const DISCOVER_POOL: &[&str] = &["fx-1", "fx-2", "fx-3"];
 
 fn ask(
@@ -340,7 +339,7 @@ fn option(key: String, label: &str, selection: Selection) -> PromptOption {
     }
 }
 
-/// Opens a prompt for the other player, whose answer deals 1 damage to that player's own hero.
+/// Prompts the other player; answering hits their hero for 1.
 fn ask_the_opponent() -> Effect {
     Effect::new("pb:askTheOpponent", |ctx| {
         let player = opponent_of(ctx.controller);
@@ -379,7 +378,7 @@ fn cast_random_of(pool: Vec<String>, count: i32, radiant: Option<bool>, how: Val
     })
 }
 
-/// The Spells in the running card's controller's graveyard, by id (`cast_each`'s `cards`).
+/// The controller's graveyard Spell ids (`cast_each`'s `cards`).
 fn graveyard_spells(ctx: &mut EffectContext<'_>) -> Vec<String> {
     ctx.state.players[ctx.controller]
         .graveyard
@@ -595,7 +594,7 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
         both(Script {
             cry: Some(hook(|_ctx| {
                 vec![
-                    // A target prompt among every unit and hero: a random cast that targets enemies picks one of theirs.
+                    // A prompt over every unit and hero: an enemy-targeting random cast picks theirs.
                     Effect::new("pb:askTarget", |ctx| {
                         let heroes = [PlayerId::P1, PlayerId::P2]
                             .into_iter()
@@ -668,7 +667,7 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     table.insert(
         chain_caster().id,
         both(Script {
-            // Its pool is a copy of itself (excluded, B4.1) and Jogg's Box, whose casts can be chain casters.
+            // Pool: itself (excluded, B4.1) and Jogg's Box, whose casts chain.
             cry: Some(hook(|_ctx| {
                 vec![cast_random_of(
                     vec![chain_caster().id, jogg_box().id],
@@ -870,7 +869,7 @@ pub fn only<T: Clone>(items: &[T]) -> T {
     }
 }
 
-/// The JSON round trip a paused state must survive (§9.3).
+/// The JSON round trip a paused state survives (§9.3).
 pub fn round_trip(state: &GameState) -> GameState {
     let text = serde_json::to_string(state).expect("a state serializes");
     serde_json::from_str(&text).expect("a state parses back")

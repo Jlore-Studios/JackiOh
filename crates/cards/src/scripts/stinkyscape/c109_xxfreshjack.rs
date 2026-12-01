@@ -12,11 +12,15 @@
 //! Shredder-12's). After v0.6.6h through v0.6.9n it was Tribute 1 with no Float line (issue #4154,
 //! `script_v0_6_9n`, kept, R767000), and through v0.6.6h it took none (`script_v0_6_6h`, kept).
 //!
-//! Cry (R1): the pool is `{ tier: "S", everySet: true, past: "also" }` (R3538005): every S-tier card
-//! of the sets that ship and the single-player sets, current or past, never this card (R387). The
-//! base face casts one at random (`cast_random`, R452): free, a play for every rule (R70), every
-//! choice random. The Radiant face Discovers one of three (§6.3) and casts it Radiant with its
-//! caster's choices (`cast_new`, E12, R453).
+//! Cry (R1): the pool is `{ tier: "S", complexity: "Busted", everySet: true, past: "also" }`
+//! (R5559000): every card of the sets that ship and the single-player sets, current or past, that
+//! is both S tier of record (R3538001) and of the Busted complexity level (R5558000), never this
+//! card in any version (R387). A past version is judged by its own version on both counts: its tier
+//! off its version's record and its level off its version's kept lists (R5558000). Through issue
+//! #5559 the pool was S tier alone (R3538005), kept (`script_v0_6_6h`) for older folds.
+//! The base face casts one at random (`cast_random`, R452): free, a play for every rule (R70),
+//! every choice random. The Radiant face Discovers one of three (§6.3) and casts it Radiant with
+//! its caster's choices (`cast_new`, E12, R453).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
@@ -26,9 +30,14 @@ pub const ID: &str = "stinkyscape-109";
 /// The resume step the Radiant Discover's answer comes back to (§10.6).
 const PICKED: &str = "picked";
 
-/// R3538005: "a BUSTED card that exists anywhere in the game's code": S tier, current or past, of
-/// every set.
+/// R5559000: "a BUSTED card that exists anywhere in the game's code": S tier of record and of
+/// the Busted complexity level, current or past, of every set.
 fn busted_anywhere() -> CatalogQueryArgs {
+    json_as(json!({ "tier": "S", "complexity": "Busted", "everySet": true, "past": "also" }))
+}
+
+/// R3538005: the pool as issue #5559 found it, S tier alone; the kept script's.
+fn busted_anywhere_tier_only() -> CatalogQueryArgs {
     json_as(json!({ "tier": "S", "everySet": true, "past": "also" }))
 }
 
@@ -37,10 +46,9 @@ const TRIBUTE: i32 = 2;
 /// "Tribute 1", after v0.6.6h through v0.6.9n (issue #4154).
 const TRIBUTE_V0_6_9G: i32 = 1;
 
-/// `script_v0_6_6h`'s faces played for `tribute` Units; `float`: whether "Float reduces Tribute
+/// `base`'s faces played for `tribute` Units; `float`: whether "Float reduces Tribute
 /// requirement by 1" is printed (since issue #4440), a hand trigger (R1841003).
-fn tributed(tribute: i32, float: bool) -> CardScripts {
-    let mut scripts = script_v0_6_6h();
+fn tributed_on(mut scripts: CardScripts, tribute: i32, float: bool) -> CardScripts {
     for face in [&mut scripts.base, &mut scripts.radiant] {
         face.static_flags = Some(StaticFlags {
             tribute: Some(tribute),
@@ -54,22 +62,61 @@ fn tributed(tribute: i32, float: bool) -> CardScripts {
 }
 
 pub fn script() -> CardScripts {
-    tributed(TRIBUTE, true)
+    tributed_on(script_now(), TRIBUTE, true)
 }
 
 /// R767000: after v0.6.6h through v0.6.9n it was Tribute 1 with no Float line (issue #4440); `KEPT_SCRIPTS`
 /// folds those replays under it.
 pub fn script_v0_6_9n() -> CardScripts {
-    tributed(TRIBUTE_V0_6_9G, false)
+    tributed_on(script_v0_6_6h(), TRIBUTE_V0_6_9G, false)
 }
 
-/// R767000: no Tribute through v0.6.6h (issue #4154); `KEPT_SCRIPTS` folds those replays under it.
-pub fn script_v0_6_6h() -> CardScripts {
+/// The faces as they stand: the both-conditions pool, then Tribute 2 with Float.
+fn script_now() -> CardScripts {
     CardScripts {
         base: Script {
             cry: Some(hook(|_ctx| {
                 vec![cast_random(CastRandomArgs {
                     query: CastRandomQuery::Fixed(Box::new(busted_anywhere())),
+                    count: None,
+                    radiant: None,
+                    target_enemies: None,
+                    afterward: None,
+                })]
+            })),
+            ..Script::default()
+        },
+        radiant: Script {
+            cry: Some(hook(|_ctx| {
+                vec![discover_from_catalog(json_as(json!({
+                    "step": PICKED,
+                    "query": { "tier": "S", "complexity": "Busted", "everySet": true, "past": "also" },
+                    "prompt": "xxFreshJack: Discover a Radiant BUSTED card to cast",
+                })))]
+            })),
+            resume: IndexMap::from([(
+                PICKED,
+                hook(|ctx| {
+                    let Some(picked) = chosen_options(ctx).into_iter().next() else {
+                        return vec![];
+                    };
+                    vec![cast_new(json_as(json!({ "def": picked, "radiant": true })))]
+                }),
+            )]),
+            ..Script::default()
+        },
+    }
+}
+
+/// R767000: no Tribute through v0.6.6h (issue #4154); `KEPT_SCRIPTS` folds those replays under it.
+/// A frozen copy of the faces as issue #5559 found them, the tier-only pool, kept as it
+/// stood, never parameterized with `script_now`.
+pub fn script_v0_6_6h() -> CardScripts {
+    CardScripts {
+        base: Script {
+            cry: Some(hook(|_ctx| {
+                vec![cast_random(CastRandomArgs {
+                    query: CastRandomQuery::Fixed(Box::new(busted_anywhere_tier_only())),
                     count: None,
                     radiant: None,
                     target_enemies: None,
@@ -378,6 +425,204 @@ mod tests {
             s.expect_in_zone(ID, "field");
             assert!(s.unit(P1, 2).is_some(), "no unit paid for it");
         });
+    }
+
+    /// (800, 1000) is S tier and (550, 1000) A tier of record, as M+ #95 Jc Backed's tests read them.
+    fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
+        WinRateTable {
+            patch: "v9".to_string(),
+            source: WinRateSource::Provisional,
+            cards: cards
+                .into_iter()
+                .map(|(id, wins, games)| WinRateRow {
+                    id: id.to_string(),
+                    wins,
+                    games,
+                })
+                .collect(),
+        }
+    }
+
+    const VANILLA: &str = "core-008"; // Mr. Vanilla: the crafted current card
+
+    /// The pool's ids, unshifted, so an exact pool reads the same under the pool probe.
+    fn pool_ids() -> Vec<String> {
+        with_pool_shift(0, || query(&busted_anywhere()).iter().map(|def| def.id.clone()).collect())
+    }
+
+    #[test]
+    fn r5559000_an_s_tier_card_of_101_lines_casts_and_of_100_does_not() {
+        crate::register_all();
+        register_win_rates(table(vec![(VANILLA, 800, 1000)]));
+        register_past_defs(vec![]);
+        register_code_lines(vec![(VANILLA, 101)]);
+        assert_eq!(pool_ids(), vec![VANILLA.to_string()]);
+        let mut s = board(false, "xxfreshjack-101");
+        let from = s.events().len();
+        s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+        assert!(s.state().pending.is_none(), "a random cast asks nothing (R452)");
+        assert_eq!(
+            cast_since(&s, from),
+            vec![(VANILLA.to_string(), false, 0)],
+            "101 lines is Busted: free, and a play (R70)"
+        );
+        clear_overrides();
+
+        crate::register_all();
+        register_win_rates(table(vec![(VANILLA, 800, 1000)]));
+        register_past_defs(vec![]);
+        register_code_lines(vec![(VANILLA, 100)]);
+        assert!(pool_ids().is_empty(), "100 lines is Standard: S tier alone casts nothing");
+        let mut s = board(false, "xxfreshjack-100");
+        let from = s.events().len();
+        s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+        assert!(s.state().pending.is_none());
+        assert!(cast_since(&s, from).is_empty(), "an empty pool casts nothing");
+        clear_overrides();
+    }
+
+    #[test]
+    fn r5559000_an_a_tier_card_of_101_lines_casts_nothing() {
+        crate::register_all();
+        register_win_rates(table(vec![(VANILLA, 550, 1000)]));
+        register_past_defs(vec![]);
+        register_code_lines(vec![(VANILLA, 101)]);
+        assert!(pool_ids().is_empty(), "A tier is not S tier, at any line count");
+        let mut s = board(false, "xxfreshjack-a-tier");
+        let from = s.events().len();
+        s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+        assert!(s.state().pending.is_none());
+        assert!(cast_since(&s, from).is_empty(), "an empty pool casts nothing");
+        let mut s = board(true, "xxfreshjack-a-tier-radiant");
+        s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+        assert!(s.state().pending.is_none(), "an empty pool opens no Discover");
+        clear_overrides();
+    }
+
+    /// A crafted past version of Mr Vanilla, judged by its own version "v9" on both counts.
+    fn crafted_past() -> String {
+        let mut def = crate::card_def(VANILLA).clone();
+        def.id = "core-008@v9".to_string();
+        let id = def.id.clone();
+        register_past_defs(vec![def]);
+        id
+    }
+
+    /// Version "v9"'s kept lists, holding Mr Vanilla where `busted` says.
+    fn shipped_v9(busted: bool) {
+        let (busted_list, complicated_list) = if busted {
+            (vec![VANILLA], vec![])
+        } else {
+            (vec![], vec![VANILLA])
+        };
+        register_shipped(vec![
+            ShippedCatalog::new("v9", crate::CATALOG.clone(), IndexMap::new()).with_card_lists(
+                CardLists {
+                    busted: busted_list,
+                    complicated: complicated_list,
+                    involved: None,
+                    standard: None,
+                    simple: None,
+                },
+            ),
+        ]);
+    }
+
+    #[test]
+    fn r5559000_a_past_version_s_tier_and_busted_in_its_own_version_casts() {
+        crate::register_all();
+        let past = crafted_past();
+        register_win_rates(table(vec![(past.as_str(), 800, 1000)]));
+        register_code_lines(vec![(VANILLA, 7)]);
+        shipped_v9(true);
+        assert_eq!(pool_ids(), vec![past.clone()]);
+        let mut s = board(false, "xxfreshjack-past-in");
+        let from = s.events().len();
+        s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+        assert!(s.state().pending.is_none(), "a random cast asks nothing (R452)");
+        assert_eq!(cast_since(&s, from), vec![(past.clone(), false, 0)]);
+        let mut s = board(true, "xxfreshjack-past-in-radiant");
+        s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+        assert_eq!(discovered(&s), vec![past.clone()], "the Discover offers only what the pool holds");
+        let from = s.events().len();
+        s.answer(json!(past.clone()));
+        while let Some(prompt) = s.state().pending.clone() {
+            s.answer(json!(prompt.options[0].key));
+        }
+        assert_eq!(cast_since(&s, from), vec![(past, true, 0)], "cast Radiant (E12, R453)");
+        clear_overrides();
+    }
+
+    #[test]
+    fn r5559000_a_past_version_busted_today_but_not_in_its_own_list_does_not_cast() {
+        crate::register_all();
+        let past = crafted_past();
+        register_win_rates(table(vec![(past.as_str(), 800, 1000)]));
+        register_code_lines(vec![(VANILLA, 124)]);
+        shipped_v9(false);
+        assert!(
+            pool_ids().is_empty(),
+            "124 lines today is Busted, but its own version lists it complicated-only"
+        );
+        let mut s = board(false, "xxfreshjack-past-out");
+        let from = s.events().len();
+        s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+        assert!(s.state().pending.is_none());
+        assert!(cast_since(&s, from).is_empty(), "an empty pool casts nothing");
+        let mut s = board(true, "xxfreshjack-past-out-radiant");
+        s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+        assert!(s.state().pending.is_none(), "an empty pool opens no Discover");
+        clear_overrides();
+    }
+
+    /// Profe Yates (S+ #4), whose three past versions the real catalog's pool holds.
+    const YATES: &str = "stinkyscapeplus-004";
+    const YATES_VERSIONS: [&str; 3] = [
+        "stinkyscapeplus-004@v0.6.5b",
+        "stinkyscapeplus-004@v0.6.6h",
+        "stinkyscapeplus-004@v0.6.7k",
+    ];
+
+    #[test]
+    fn r5559000_with_the_real_catalog_the_pool_is_the_three_past_profe_yates() {
+        crate::register_all();
+        let pool = pool_ids();
+        assert_eq!(
+            pool,
+            YATES_VERSIONS.iter().map(ToString::to_string).collect::<Vec<_>>(),
+            "past versions only: no current card is both S tier and Busted"
+        );
+        assert!(
+            !pool.iter().any(|id| id.starts_with("stinkyscapeplus-120@")),
+            "Crawler's v0.6.5b run was complicated-only in its own version's list"
+        );
+    }
+
+    #[test]
+    fn r5559000_base_casts_a_past_yates_and_radiant_offers_all_three() {
+        crate::register_all();
+        for seed in ["xxfreshjack-yates-1", "xxfreshjack-yates-2"] {
+            let mut s = board(false, seed);
+            let from = s.events().len();
+            s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+            assert!(s.state().pending.is_none(), "a random cast asks nothing (R452)");
+            let cast = cast_since(&s, from);
+            assert_eq!(cast.len(), 1, "{cast:?}");
+            assert_eq!(past_card_of(&cast[0].0), YATES, "{cast:?}");
+            assert!(!cast[0].1, "the base face casts non-Radiant");
+            assert_eq!(cast[0].2, 0, "free, and a play (R70)");
+        }
+        let mut options = {
+            let mut s = board(true, "xxfreshjack-yates-radiant");
+            s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+            discovered(&s)
+        };
+        options.sort();
+        assert_eq!(
+            options,
+            YATES_VERSIONS.iter().map(ToString::to_string).collect::<Vec<_>>(),
+            "the Discover offers only cards that meet both conditions"
+        );
     }
 
     #[test]

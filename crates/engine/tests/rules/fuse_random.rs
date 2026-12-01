@@ -1,7 +1,6 @@
-//! `fuseCards` with a random ingredient (ME-FUSE-RANDOM): one card drawn uniformly from a scope —
-//! an enemy permanent on the field (tops of piles, both rows, face-down cards included, never an
-//! Immutable one) or a card of the opponent's library — fused into the kept target per R77 and
-//! R102. Meditative #47 饕餮 (MD-C20, R1020) is its user.
+//! `fuseCards`' random ingredient (ME-FUSE-RANDOM): one drawn uniformly from enemy permanents (pile tops,
+//! both rows, face-down too, never Immutable) or the opponent's library, fused into the kept target (R77,
+//! R102); Meditative #47 饕餮 (MD-C20, R1020) uses it.
 
 use jackioh_engine::effects::fuse_cards;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -42,7 +41,7 @@ mod r1020_a_random_enemy_permanent_fused_in {
             let mut state = playing(&format!("dc-fuse-random-{n}"));
             let kept = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
             let unit = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), Default::default());
-            // A face-down Trap: no less an ingredient for being hidden.
+            // A face-down Trap, an ingredient though hidden.
             let trap = put(
                 &mut state,
                 &pawn.id,
@@ -51,13 +50,13 @@ mod r1020_a_random_enemy_permanent_fused_in {
             );
             assert_eq!(field_count(&state, P2), 2);
             fuse_random(&mut state, &kept.id, enemy_field());
-            // Exactly one enemy permanent went into the kept card, which stayed where it was.
+            // One enemy permanent went into the kept card, which stayed.
             assert_eq!(field_count(&state, P2), 1, "{n}");
             let live = find_instance(&state, &kept.id).expect("the kept card");
             assert_eq!(live.zone.z().as_str(), "field");
             if find_instance(&state, &unit.id).is_none() {
                 ate_unit = true;
-                // 2/2 ate a 2/2: the stats are summed (R77).
+                // 2/2 ate a 2/2: summed stats (R77).
                 assert_eq!(jackioh_engine::layers::unit_view(&state, live).attack, 4);
             } else {
                 assert!(find_instance(&state, &trap.id).is_none());
@@ -87,7 +86,7 @@ mod r1020_a_random_enemy_permanent_fused_in {
             })))],
             &mut make_context(&mut sink, None, by(P1)),
         );
-        // The Immutable card stays, the kept card is untouched, and nothing was drawn.
+        // The Immutable card stays, the kept card untouched, nothing drawn.
         assert_eq!(field_count(sink.state, P2), 1);
         assert_eq!(jackioh_engine::layers::unit_view(sink.state, &kept).attack, 2);
         assert_eq!(sink.rng.cursor(), cursor);
@@ -150,7 +149,7 @@ mod r1020_a_random_enemy_permanent_fused_in {
             .iter()
             .find(|id| !after.contains(id))
             .expect("one card left");
-        // Its id never reaches a view: no event names it.
+        // No event names its id.
         let events = serde_json::to_value(&*sink.events).expect("events are JSON");
         assert!(
             !events.to_string().contains(missing.as_str()),
@@ -159,7 +158,7 @@ mod r1020_a_random_enemy_permanent_fused_in {
         assert!(find_instance(sink.state, &kept.id).is_some());
     }
 
-    /// The `kind` events each seat's view shows.
+    /// The `kind` events in each seat's view.
     fn seen(state: &GameState, kind: &str) -> Vec<(PlayerId, Value)> {
         [P1, P2]
             .into_iter()

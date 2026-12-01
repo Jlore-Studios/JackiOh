@@ -132,7 +132,10 @@ impl Tx<'_> {
     }
 
     /// How many of `profile_id`'s rows are unread at `now`. R4233000: a `lobbyInvite` whose lobby
-    /// is gone, started or expired counts nowhere, the same test `list` reads by.
+    /// is gone, started or expired counts nowhere, the same test `list` reads by. R5535000: nor does
+    /// a `friendRequest` whose request is gone, nor a `dailyChallenge` no longer open or lapsed by
+    /// `now`. R5604000: nor does a `replayShared` whose share is no longer held; such rows stay
+    /// listed, unread.
     pub async fn notifications_unread(&mut self, profile_id: &str, now: i64) -> StoreResult<i64> {
         notifications_dispatch!(self, unread(profile_id, now))
     }
@@ -309,18 +312,34 @@ mod pg {
         if !is_uuid(profile_id) {
             return Ok(0);
         }
-        // R4233000: one statement, as `list` reads it: a `lobbyInvite` counts only while its lobby
-        // is there, unstarted and unexpired.
+        // One statement (R3210000). R4233000, as `list` reads it: a `lobbyInvite` counts only while
+        // its lobby is there, unstarted and unexpired. R5535000: a `friendRequest` only while its
+        // request to the row's owner is there, and a `dailyChallenge` only while its challenge to
+        // the row's owner is open and unlapsed at `now`. R5604000: a `replayShared` only while its
+        // share is still held, of that match by that sharer with that friend. The ids are compared
+        // as text, so a subject that is no uuid matches nothing and errors nothing.
         let row = sqlx::query(
             "select count(*)::bigint as n from public.notifications n
               left join public.lobbies l on l.code = n.subject and n.kind = 'lobbyInvite'
               where n.profile_id = $1::uuid and n.read_at is null
                 and (n.kind <> 'lobbyInvite'
                      or (l.code is not null and l.started_at is null
-                         and l.expires_at > to_timestamp($2::double precision / 1000.0)))",
+                         and l.expires_at > to_timestamp($2::double precision / 1000.0)))
+                and (n.kind <> 'friendRequest'
+                     or exists (select 1 from public.friend_requests r
+                                 where r.to_profile = n.profile_id and r.id::text = n.subject))
+                and (n.kind <> 'dailyChallenge'
+                     or exists (select 1 from public.daily_invites d
+                                 where d.to_profile = n.profile_id and d.id::text = n.subject
+                                   and d.state = 'open' and d.expires_at > $3::bigint))
+                and (n.kind <> 'replayShared'
+                     or exists (select 1 from public.replay_shares s
+                                 where s.friend = n.profile_id and s.match_id::text = n.subject
+                                   and s.sharer = n.actor_id))",
         )
         .bind(profile_id)
         .bind(now as f64)
+        .bind(now)
         .fetch_one(&mut **t)
         .await?;
         Ok(row.try_get::<i64, _>("n")?)
@@ -452,9 +471,9 @@ mod pg {
 }
 
 mod fake {
-    use super::{NewNotification, NotificationRow, NotificationTables};
-    use crate::db::fake::FakeTx;
-    use crate::db::store::StoreError;
+    use super::{NewNotification, NotificationKind, NotificationRow, NotificationTables};
+    use crate::db::fake::{FakeTables, FakeTx};
+    use crate::db::store::{DailyInviteState, StoreError};
 
     /// Fault-injection and race hooks for fake calls (`db::fake`).
     fn call<'t>(f: &'t mut FakeTx<'_>, method: &str) -> Result<&'t mut NotificationTables, StoreError> {
@@ -512,31 +531,58 @@ mod fake {
 
     pub fn unread(f: &mut FakeTx<'_>, profile_id: &str, now: i64) -> Result<i64, StoreError> {
         crate::db::fake::call(f, "notifications.unread")?;
-        let tables = f.tables();
+        let tables: &FakeTables = f.tables();
         Ok(tables
             .notifications
             .rows
             .iter()
             .filter(|row| {
-                row.profile_id == profile_id
-                    && row.read_at.is_none()
-                    && invite_open(&tables.lobbies, row, now)
+                row.profile_id == profile_id && row.read_at.is_none() && subject_open(tables, row, now)
             })
             .count() as i64)
     }
 
-    /// R4233000: whether a row counts as unread: every kind but a dead `lobbyInvite` (its lobby
-    /// gone, started or expired), the same test `list` reads by.
-    fn invite_open(lobbies: &[crate::lobby::store::Lobby], row: &NotificationRow, now: i64) -> bool {
-        if row.kind != super::NotificationKind::LobbyInvite {
-            return true;
+    /// R4233000, R5535000, R5604000: whether an unread row counts. A `lobbyInvite` counts while
+    /// its lobby is there, unstarted and unexpired (the same test `list` reads by); a `friendRequest`
+    /// while its request to the row's owner is there; a `dailyChallenge` while its challenge to the
+    /// row's owner is open and unlapsed at `now`; a `replayShared` while its share of that match by
+    /// that sharer with that friend is still held. Every other kind always counts.
+    fn subject_open(tables: &FakeTables, row: &NotificationRow, now: i64) -> bool {
+        let subject = row.subject.as_deref();
+        match row.kind {
+            NotificationKind::LobbyInvite => subject.is_some_and(|subject| {
+                tables
+                    .lobbies
+                    .iter()
+                    .any(|lobby| lobby.code == subject && lobby.open_at(now))
+            }),
+            NotificationKind::FriendRequest => subject.is_some_and(|subject| {
+                tables
+                    .social
+                    .friend_requests
+                    .iter()
+                    .any(|request| request.id == subject && request.to_profile == row.profile_id)
+            }),
+            NotificationKind::DailyChallenge => subject.is_some_and(|subject| {
+                tables.daily.invites.iter().any(|invite| {
+                    invite.id == subject
+                        && invite.to_profile.as_deref() == Some(row.profile_id.as_str())
+                        && invite.state == DailyInviteState::Open
+                        && invite.expires_at > now
+                })
+            }),
+            NotificationKind::ReplayShared => subject.is_some_and(|subject| {
+                row.actor_id.as_deref().is_some_and(|actor| {
+                    tables.replay_shares.iter().any(|share| {
+                        share.match_id == subject && share.sharer == actor && share.friend == row.profile_id
+                    })
+                })
+            }),
+            NotificationKind::DailyMove
+            | NotificationKind::DailyEnded
+            | NotificationKind::DailyAnswered
+            | NotificationKind::FriendAccepted => true,
         }
-        let Some(subject) = row.subject.as_deref() else {
-            return false;
-        };
-        lobbies
-            .iter()
-            .any(|lobby| lobby.code == subject && lobby.open_at(now))
     }
 
     pub fn mark_read(

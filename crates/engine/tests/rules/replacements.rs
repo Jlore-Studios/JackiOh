@@ -1,8 +1,6 @@
-// B5 E5 replacement windows, with E8's heal conversion and E9's redirects (docs/classic-sets.md B5;
-// SPEC §4.2, §4.4, §4.5, §3.2; R460, R461, R462, R463, R4207000). Each moment is proved through a fixture card
-// shaped like the Classic or Classic+ card that uses it. Scenarios through `reduce` are replayed from
-// their start state (§9.3), paused ones from a JSON round trip, and hidden-card moments are checked
-// from the other seat's view (R97, R177).
+// B5 E5 replacement windows, E8's heal conversion and E9's redirects (docs/classic-sets.md B5; SPEC §4.2,
+// §4.4, §4.5, §3.2; R460, R461, R462, R463, R4207000) via card-shaped fixtures. `reduce` scenarios replay
+// from their start (§9.3), paused ones via JSON; hidden cards are checked from the other seat (R97, R177).
 
 use jackioh_engine::effects::{discard, exile, heal};
 use jackioh_engine::giga::covering;
@@ -122,7 +120,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         ));
         let after = game.state().clone();
 
-        // The hit is canceled: neither hero takes it, and nothing is redirected or damaged.
+        // Canceled: nothing redirected or damaged.
         assert_eq!(hero(&after, P1), 30);
         assert_eq!(hero(&after, P2), 2 + 10);
         assert_eq!(after.players.p2.hand.len(), hand_before + 3);
@@ -163,9 +161,9 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         ));
         let after = game.state().clone();
 
-        // The hit moved to p1's hero, as a new instance from the same source (E9).
+        // To p1's hero, a new instance from the same source (E9).
         assert_eq!(hero(&after, P1), 30 - 2);
-        // p2 took nothing, then its follow-up healed 10 and drew 3 once the combat was done.
+        // p2 took none, then healed 10 and drew 3 after combat.
         assert_eq!(hero(&after, P2), 2 + 10);
         assert_eq!(after.players.p2.hand.len(), hand_before + 3);
         assert_eq!(notes(&after), strings(&["gambit:after:p1"]));
@@ -179,7 +177,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
             field_of(&result.events, GameEventType::TrapFired, "instanceId"),
             vec![json!(first.id)]
         );
-        // The first is spent to its owner's graveyard; the second re-checked the changed hit and stays set.
+        // The first is spent; the second re-checked the changed hit and stays.
         assert!(in_pile(&after, P2, ZoneName::Graveyard, &first.id));
         assert_eq!(
             backrow_at(&after, P2, 2).map(|c| c.id.clone()),
@@ -215,7 +213,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         ));
         let after = game.state().clone();
 
-        // p2's Gambit sent it to p1, p1's sent it back, and p2 has no second one: p2 falls, p1 wins.
+        // p2's Gambit sent it to p1, p1's back, and p2 has no second: p1 wins.
         let moves: Vec<Value> = events_json(&result.events, GameEventType::Redirected)
             .into_iter()
             .map(|e| json!([e["fromId"], e["toId"], e["byInstanceId"]]))
@@ -233,7 +231,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
             serde_json::to_value(after.result).unwrap(),
             json!({ "winner": "p1", "reason": "hero-death" })
         );
-        // The game ended at the check after the combat, so neither follow-up resolved.
+        // The game ended at the post-combat check: neither follow-up resolved.
         assert!(notes(&after).is_empty());
         assert!(replays_to(&game.start, &game.log, &after));
     }
@@ -262,7 +260,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
             events_json(&b.events, GameEventType::Redirected).len(),
             DAMAGE_REDIRECT_CAP as usize
         );
-        // An even number of moves brings it back to p2, where it lands.
+        // An even number of moves lands it back on p2.
         assert_eq!(DAMAGE_REDIRECT_CAP % 2, 0);
         assert_eq!(hero(&state, P2), -4);
         assert_eq!(hero(&state, P1), 1);
@@ -281,7 +279,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         let mut b = Bench::new(&state);
         deal(&mut b, &mut state, None, hero_target(P2), 4);
         assert_eq!(hero(&state, P2), 1);
-        // R18: lose health is not damage, so no replacement answers it, lethal or not.
+        // R18: losing health is not damage, so no replacement answers it.
         lose_health(&mut b.sink(&mut state), P2, 3);
         assert_eq!(hero(&state, P2), -2);
         assert_eq!(
@@ -306,7 +304,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         draw_one(&mut b.sink(&mut state), P2, None);
         assert_eq!(hero(&state, P2), 1);
         assert_eq!(hero(&state, P1), 29);
-        // The follow-up is owed on `state.work` (R113, R462) and the resolution loop resolves it.
+        // The follow-up is owed on `state.work` (R113, R462); the loop resolves it.
         let owed: Vec<String> = state.work.iter().map(|item| item.resume.step.clone()).collect();
         assert_eq!(owed, strings(&["after"]));
         settle(&mut b.sink(&mut state), Default::default());
@@ -340,11 +338,11 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         state.players.p2.hero.health = 9;
         let mut b = Bench::new(&state);
         let dealt = deal(&mut b, &mut state, None, hero_target(P2), 12);
-        // 12 − 1 Armor = 11, halved and rounded up = 6, capped at Anti-oneshot's 4 (#2657).
+        // 12 − 1 Armor = 11, halved up to 6, capped at Anti-oneshot's 4 (#2657).
         assert_eq!(dealt, 4);
         assert_eq!(hero(&state, P1), 26);
         assert_eq!(hero(&state, P2), 9);
-        // And a cap alone keeps a hit from being lethal in the first place.
+        // A cap alone also keeps a hit from being lethal.
         put(
             &mut state,
             &anime_armor.id,
@@ -399,7 +397,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         assert!(resumed.work.is_empty());
         assert!(resumed.pending.is_none());
 
-        // The live game answered the same prompt: its log replays to the same state.
+        // The live game answered it too; its log replays to the same state.
         let pending = paused.pending.clone().expect("expected a prompt");
         game.play(input(json!({
             "type": "answer", "choiceId": pending.id, "selection": [{ "pick": "none" }], "playerId": "p2"
@@ -472,7 +470,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             "type": "play", "instanceId": first_mend.id, "targets": [{ "pick": "hero", "player": "p1" }], "playerId": "p1"
         })));
         let now = game.state().clone();
-        // Pierce: the hero's Armor 3 stops none of the 5, and the damage is Blood Moon's.
+        // Pierce: Armor 3 stops none of the 5; the damage is Blood Moon's.
         assert_eq!(hero(&now, P1), 25);
         assert_eq!(
             events_json(&first.events, GameEventType::Damage),
@@ -491,7 +489,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             .collect();
         assert_eq!(kinds, vec![json!("healToDamage")]);
 
-        // The modifier converts the next heal on p1 with no trap left to fire.
+        // The modifier converts the next heal on p1, no trap left.
         let second = game.play(input(json!({
             "type": "play", "instanceId": second_mend.id, "targets": [{ "pick": "hero", "player": "p1" }], "playerId": "p1"
         })));
@@ -499,7 +497,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
         assert_eq!(hero(&now, P1), 20);
         assert!(!event_types(&second.events).contains(&"trapFired".to_string()));
 
-        // A heal on Blood Moon's own side is no enemy's: it heals.
+        // A heal on Blood Moon's own side heals.
         game.play(input(json!({
             "type": "play", "instanceId": third_mend.id, "targets": [{ "pick": "hero", "player": "p2" }], "playerId": "p1"
         })));
@@ -529,7 +527,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
         let sucker = put(&mut state, &leech.id, slot(P1, Row::Units, 1), Default::default());
         let target = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
         let mut b = Bench::new(&state);
-        // Lifesteal: 3 dealt heals p1 3, which Blood Moon turns into 3 Pierce damage on p1.
+        // Lifesteal: 3 dealt heals p1 3, which Blood Moon turns into 3 Pierce.
         let hit = DamageTarget::Unit {
             instance: live(&state, &target).clone(),
         };
@@ -558,7 +556,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             ))],
         );
         assert_eq!(live(&state, &sucker).damage, 4);
-        // Heal 5 on an undamaged unit: 5, though it would restore nothing.
+        // Heal 5 on an undamaged unit: 5, though it restores nothing.
         let fresh = put(&mut state, &grunt.id, slot(P1, Row::Units, 2), Default::default());
         apply(
             &mut b,
@@ -570,7 +568,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             ))],
         );
         assert_eq!(live(&state, &fresh).damage, 5);
-        // A heal of nothing (heal to full on an undamaged unit) is no heal at all: nothing converts.
+        // Heal to full on an undamaged unit heals nothing, so nothing converts.
         let whole = put(&mut state, &grunt.id, slot(P1, Row::Units, 3), Default::default());
         let before = b.events.len();
         apply(
@@ -630,7 +628,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             vec![json!(moon.id)]
         );
         assert_eq!(backrow_at(&state, P2, 1).and_then(|c| c.face_up), Some(true));
-        // From now on: the face-up Field Trap converts by its text, with no firing and no modifier.
+        // Now the face-up Field Trap converts by its text: no firing or modifier.
         heal_hero(&mut b.sink(&mut state), P1, 6);
         assert_eq!(hero(&state, P1), 20);
         assert_eq!(events_json(&b.events, GameEventType::TrapFired).len(), 1);
@@ -688,7 +686,7 @@ mod e5_would_die {
         ));
         let after = game.state().clone();
 
-        // Back in their zones at once, reset (no buff, no damage) and summoning sick.
+        // Back in their zones at once, reset and summoning sick.
         for (lane, unit) in mine.iter().enumerate() {
             let back = unit_in(&after, P1, lane + 1).expect("back in its zone");
             assert_eq!(back.id, unit.id);
@@ -701,7 +699,7 @@ mod e5_would_die {
             field_of(&result.events, GameEventType::Flickered, "instanceId"),
             mine_ids
         );
-        // No death for them: no `destroyed`, no Death hook; the enemy's rattle dies as ever.
+        // No death or Death hook for them; the enemy's rattle dies.
         assert_eq!(
             field_of(&result.events, GameEventType::Destroyed, "instanceId"),
             vec![json!(theirs.id)]
@@ -751,9 +749,8 @@ mod e5_would_die {
 
     #[test]
     fn r460_r1884001_a_card_no_firing_spends_flickers_once_a_check_and_a_unit_that_returns_dying_dies() {
-        // A Field Trap stays after it fires, as a fused Unit holding Classic #14's text does (Twice
-        // Forward's copy of it, R831011): asked again on every pass, it flickered a unit that came back
-        // dying without end. Like a `resolveFirst` follow-up, it answers once a check (R1884001).
+        // A Field Trap stays after firing, like a fused Unit with Classic #14's text (R831011); asked every
+        // pass it flickered a returning unit forever, so it answers once a check (R1884001).
         let mut state = playing("dc-shadowstep-stays");
         let unit = put(&mut state, &husk.id, slot(P1, Row::Units, 1), Default::default());
         let trap = put(
@@ -854,8 +851,8 @@ mod e5_would_go_to_a_graveyard {
         ));
         let after = game.state().clone();
 
-        // R4207000 (superseding R461): both died, so the phoenix's Reborn takes it back out of its exile
-        // pile and the rattle's Death fires, the rattle staying where the aura sent it.
+        // R4207000 (superseding R461): both died: the phoenix's Reborn returns it from exile; the rattle's
+        // Death fires, it staying exiled.
         let back = unit_in(&after, P2, 1).expect("the phoenix is Reborn from exile");
         assert_eq!(back.id, bird.id);
         assert_eq!(back.reborn_spent, Some(true));
@@ -872,8 +869,7 @@ mod e5_would_go_to_a_graveyard {
         dead.sort();
         assert_eq!(destroyed, dead);
         assert_eq!(after.counters.destroyed, 2);
-        // The Spell itself, on its way to its graveyard, is exiled too; three exiles in all, the Reborn
-        // body's included, which its return does not take back.
+        // The Spell is exiled too: three exiles, the Reborn body's included.
         assert!(in_pile(&after, P1, ZoneName::Exile, &spell.id));
         assert_eq!(after.counters.exiled, exiled_before + 3);
         let mut exiled: Vec<String> = field_of(&result.events, GameEventType::Exiled, "instanceId")
@@ -916,7 +912,7 @@ mod e5_would_go_to_a_graveyard {
         );
         assert!(!in_pile(&state, P2, ZoneName::Exile, &bird.id));
 
-        // Now without Reborn: its second death is exiled and nothing brings it back.
+        // Without Reborn now, its second death is exiled for good.
         live_mut(&mut state, &bird).marked_destroyed = Some(true);
         let mut again = Bench::new(&state);
         state_check(&mut again.sink(&mut state));
@@ -1080,7 +1076,7 @@ mod e5_would_go_to_a_graveyard {
         state_check(&mut b.sink(&mut state));
         assert!(in_pile(&state, P1, ZoneName::Graveyard, &own.id));
         assert!(in_pile(&state, P2, ZoneName::Exile, &foe.id));
-        // R4207000: the exiled one died all the same, so both Deaths fire, in R68's order.
+        // R4207000: the exiled one died too: both Deaths fire, in R68's order.
         assert_eq!(notes(&state), strings(&["rattle:death:p1", "rattle:death:p2"]));
     }
 
@@ -1155,7 +1151,7 @@ mod e5_would_go_to_a_graveyard {
             })
         );
         assert!(replays_to(&game.start, &game.log, &after));
-        // The other seat is told a card went into p1's library, and not where (R97).
+        // The other seat learns a card went into p1's library, not where (R97).
         let seen = view_for(&after, P2)
             .events
             .into_iter()
@@ -1199,8 +1195,8 @@ mod e5_would_go_to_a_graveyard {
 
     #[test]
     fn r460_r68_replacements_of_one_move_apply_in_r68s_order_the_active_sides_first_each_once() {
-        // p1 active: p1's Voidwalker (a unit) comes before p1's Second Wind (backrow) and before the card
-        // itself — exiled, and nothing after it re-checks a card no longer on its way to a graveyard.
+        // p1 active: its Voidwalker (a unit) precedes its Second Wind (backrow) and the card; once exiled,
+        // nothing re-checks it.
         let mut one = playing("dc-order-one");
         put(
             &mut one,
@@ -1221,7 +1217,7 @@ mod e5_would_go_to_a_graveyard {
         ));
         assert!(in_pile(a.state(), P1, ZoneName::Exile, &first.id));
 
-        // The opponent's Voidwalker comes after the active side, Pile On's own clause included.
+        // The opponent's Voidwalker follows the active side, Pile On's own clause included.
         let mut two = playing("dc-order-two");
         put(
             &mut two,
@@ -1237,7 +1233,7 @@ mod e5_would_go_to_a_graveyard {
         let library = &b.state().players.p1.library;
         assert_eq!(library.last().map(|c| c.id.clone()), Some(second.id.clone()));
 
-        // Second Wind (backrow) comes before the card itself on the same side.
+        // Second Wind (backrow) precedes the card itself on the same side.
         let mut three = playing("dc-order-three");
         put(
             &mut three,
@@ -1296,12 +1292,12 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
             field_of(&result.events, GameEventType::AttackDeclared, "targetId").first(),
             Some(&json!(decoy.id))
         );
-        // The 2/2 killed the 1/1 Joro and took 1 back; the wall it chose was never hit.
+        // The 2/2 killed the 1/1 Joro, taking 1; its chosen wall was never hit.
         assert!(in_pile(&after, P2, ZoneName::Graveyard, &decoy.id));
         assert_eq!(find_instance(&after, &chosen.id).map(|c| c.damage), Some(0));
         assert_eq!(find_instance(&after, &attacker.id).map(|c| c.damage), Some(1));
-        // The declaration reached the traps once, in its window, not again from the frontier (R100); the
-        // interposer's summon reached them in that window too, before the combat.
+        // The declaration and the interposer's summon each reached the traps once, before combat, not again
+        // from the frontier (R100).
         assert_eq!(
             notes(&after),
             vec![
@@ -1368,9 +1364,8 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
         );
     }
 
-    /// R4990000: an interposer made GIGA in the hand needs all four of its zones free. Walls in lanes 1,
-    /// 3 and 5 leave lanes 2 and 4 open with no open lane beside either, so no anchor fits: it stays in
-    /// hand, nothing is summoned or redirected, and the attack hits the unit it chose.
+    /// R4990000: walls in lanes 1, 3 and 5 leave no two open lanes side by side, the four free zones a GIGA
+    /// interposer needs.
     #[test]
     fn r4990000_a_giga_interposer_with_no_fitting_anchor_stays_in_hand_and_the_attack_goes_on() {
         let mut state = playing("dc-joro-giga-none");
@@ -1386,7 +1381,7 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
         }
         let decoy = first_in_hand(&mut state, &joro.id, P2);
         live_mut(&mut state, &decoy).granted_keywords.push(Keyword::Giga);
-        // The check the attack asks agrees with the answer.
+        // The attack's check agrees with the answer.
         assert!(interceptor_for(&state, P1, &live(&state, &chosen), None).is_none());
         let mut game = recorder(&state);
 
@@ -1401,8 +1396,8 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
         assert!(replays_to(&game.start, &game.log, game.state()));
     }
 
-    /// R4990000: lane 2 is open but lane 3 is not, so a GIGA interposer answers at lane 4, the leftmost
-    /// anchor whose four zones are free, and covers both rows' lanes 4 and 5.
+    /// R4990000: with lane 2 open but not 3, a GIGA interposer anchors at lane 4, the leftmost with four free
+    /// zones (both rows' lanes 4 and 5).
     #[test]
     fn r4990000_a_giga_interposer_answers_at_the_leftmost_fitting_anchor_covering_four_zones() {
         let mut state = playing("dc-joro-giga-fit");
@@ -1486,7 +1481,7 @@ mod r97_r177_the_replacement_events_in_both_views {
                     json!({ "type": "redirected", "what": "damage", "fromId": "hero-p2", "toId": "hero-p1", "byInstanceId": trap.id })
                 ]
             );
-            // R2734000: `trapFired` names the trap to both seats, as it lies in its owner's graveyard.
+            // R2734000: `trapFired` names the trap, now in its owner's graveyard, to both seats.
             let fired = gambit.id.clone();
             assert_eq!(
                 field_of(events, GameEventType::TrapFired, "defId"),
@@ -1538,7 +1533,7 @@ mod r97_r177_the_replacement_events_in_both_views {
                 Default::default(),
             );
             live_mut(&mut state, &foe).marked_destroyed = Some(true);
-            // p1 heals its own hero (no enemy of p1's trap) and p2's unit dies (none of p1's units).
+            // p1 heals its own hero (no enemy of p1's trap); p2's unit dies (none of p1's units).
             let cure = first_in_hand(&mut state, &mend.id, P1);
             let mut game = recorder(&state);
             game.play(input(json!({

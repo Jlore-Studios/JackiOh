@@ -1,14 +1,11 @@
 //! The loadout rules L1–L6 (SPEC §9.4), one test per rule with its exact message (BUILD M6-T3).
 //!
-//! Two things beyond "the rule fires" are under test here. First the message, because §9.4 says a
-//! failure "names the deck and the card" and `apps/web` shows that same sentence in the
-//! deckbuilder (BUILD e2e `09-deckbuilder.cy.ts`), so the string is part of the contract. Second
-//! that one violation reports one rule: each injection in the fixtures breaks a single rule while
-//! leaving the other five satisfiable, and a validator that let a duplicate card also read as
-//! "you do not own this" would bury the real reason in the builder's error list.
+//! Two things beyond "the rule fires": the message, which is contract (§9.4: a failure "names the deck and
+//! the card"; the deckbuilder shows it, BUILD e2e `09-deckbuilder.cy.ts`); and one violation, one rule: each
+//! fixture injection breaks one rule, the other five satisfiable, lest a duplicate also read as "you do not
+//! own this" and bury the real reason.
 //!
-//! `LoadoutError.deck` is the 1-based deck number the message shows; it is absent on the
-//! loadout-wide rules (L1, L4, L5), whose messages name no single deck.
+//! `LoadoutError.deck` is the 1-based deck number shown, absent on loadout-wide rules (L1, L4, L5).
 
 use indexmap::IndexSet;
 use jackioh_engine::config::{DECK_SIZE, MAX_COPIES};
@@ -24,7 +21,7 @@ use super::fixtures::validator_loadouts::{
     duplicate_in_deck, insert_rule_made, insert_token, legal_loadout, unknown_card, unown_card,
 };
 
-/// A fixed seed and run count: the property tests must fail the same way twice.
+/// A fixed seed and run count, so the property tests fail the same way twice.
 const SEED: &str = "20260917";
 const NUM_RUNS: usize = 200;
 
@@ -35,7 +32,7 @@ fn errors_of(result: &LoadoutResult) -> Vec<LoadoutError> {
     result.errors.clone()
 }
 
-/// The distinct rules a result reports, sorted, for the no-cascade assertions.
+/// The distinct rules a result reports, sorted.
 fn rules_of(result: &LoadoutResult) -> Vec<LoadoutRule> {
     let mut rules: Vec<LoadoutRule> = errors_of(result)
         .into_iter()
@@ -275,8 +272,8 @@ mod loadout_rules_l1_l6_s9_4_m6_t3 {
 
     #[test]
     fn reports_every_broken_rule_at_once_so_the_builder_can_show_them_together() {
-        // Two independent faults in Deck 1: it is a card short, and the card at its head is not in
-        // the snapshot. §9.4's validator is the deckbuilder's, so it collects rather than short-circuits.
+        // Two faults in Deck 1, a card short and its head card not in the snapshot: §9.4's validator is the
+        // deckbuilder's, so it collects all.
         assert_eq!(
             rules_of(&validate_loadout(&unknown_card(&drop_card(&legal_loadout())))),
             vec![LoadoutRule::L2, LoadoutRule::L6]
@@ -285,9 +282,9 @@ mod loadout_rules_l1_l6_s9_4_m6_t3 {
 
     #[test]
     fn l5_counts_copies_across_the_loadout_which_with_max_copies_1_means_l3_or_l4_fires_with_it() {
-        // The plural L5 message needs two copies of one card, and with MAX_COPIES = 1 a second copy
-        // is either in the same deck (L3) or in another deck (L4). So this is the one message that
-        // cannot be produced on its own; the copies still have to be counted and named correctly.
+        // The plural L5 message needs two copies of one card; with MAX_COPIES = 1 the second is in the same
+        // deck (L3) or another (L4), so it never comes alone. The copies must still be counted and named
+        // right.
         let legal = legal_loadout();
         let decks: Vec<LoadoutDeck> = legal
             .decks
@@ -413,9 +410,8 @@ fn random_name(rng: &mut Rng) -> Option<String> {
     )
 }
 
-/// A legal loadout with a random split: which owned ids land in which deck, in which order, under
-/// which names. The three cards the injections work on are always dealt somewhere, so every
-/// injection applies to every generated loadout.
+/// A legal loadout, owned ids split randomly over decks, orders and names; the three injection cards are
+/// always dealt, so every injection applies.
 fn legal_loadout_arb(rng: &mut Rng) -> LoadoutInput {
     let rest = shuffled_subarray(rng, &optional(), deck_cards() - required().len());
     let mut dealt = required();

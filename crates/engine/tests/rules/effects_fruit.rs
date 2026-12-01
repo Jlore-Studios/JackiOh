@@ -1,7 +1,6 @@
-//! The Classic+ Fruit verbs (effects/fruit.rs): the Grapes C+ #65 Two Grapes and #66 Vine of Grapes roll
-//! by `GRAPE_ODDS` with Lucky (R382, §6.1), C+ #65.2/#65.3's hit-or-heal and priced draw (§2.4, R58,
-//! R65), and C+ #65.5 Mythic Grape's hand replaced card for card (R11, R60, R129, R387). Through fixture
-//! scripts (fixtures/fruit.rs); the real cards' tests cover the same cases again.
+//! The Classic+ Fruit verbs: C+ #65 Two Grapes' and #66 Vine of Grapes' roll by `GRAPE_ODDS` with Lucky
+//! (R382, §6.1), C+ #65.2/#65.3's hit-or-heal and priced draw (§2.4, R58, R65), and C+ #65.5 Mythic Grape's
+//! hand replaced card for card (R11, R60, R129, R387). Fixtures: `fixtures/fruit.rs`.
 
 use jackioh_engine::effects::fruit::{
     add_rolled, add_rolled_grapes, damage_enemy_or_heal_friend, draw_priced, replace_hand_with_random,
@@ -25,7 +24,7 @@ fn grape_ids() -> Vec<&'static str> {
     GRAPE_ODDS.iter().map(|grape| grape.def_id).collect()
 }
 
-/// The index in `GRAPE_ODDS`, or -1 when absent.
+/// The index in `GRAPE_ODDS`, or -1.
 fn grape_index(id: &str) -> i64 {
     grape_ids()
         .iter()
@@ -51,7 +50,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// The card running the script, resolving as a Spell does (§10.5 step 4), in no pile.
+/// The running card, resolving as a Spell does (§10.5 step 4), in no pile.
 fn resolving(state: &mut GameState, def_id: &str, radiant: bool, player: PlayerId) -> CardInstance {
     let mut card = new_instance(state, def_id, player, Zone::Resolving { player });
     card.radiant = radiant;
@@ -82,7 +81,7 @@ fn pluck<T: serde::Serialize>(events: &T, key: &str) -> Vec<Value> {
     }
 }
 
-/// `count` rolls from `rng` with `lucky`, as a share in percent per Grape id.
+/// `count` rolls from `rng` with `lucky`, as percent shares per Grape id.
 fn shares(seed: &str, lucky: i32, rolls: i32) -> IndexMap<String, f64> {
     let mut rng = Rng::new(seed, 0);
     let mut counts: IndexMap<String, i32> = IndexMap::new();
@@ -213,7 +212,7 @@ mod add_rolled_grapes_c_65_66 {
     #[test]
     fn r987_luck_adds_a_roll_to_each_grape() {
         let mut state = game("grapes-luck-judge");
-        // After `game()`: `new_game` resets the registry, so the judge registers here.
+        // After `game()`, which resets the registry, register the judge.
         register_feng_shui();
         put(
             &mut state,
@@ -227,7 +226,7 @@ mod add_rolled_grapes_c_65_66 {
             add_rolled_grapes(json_as(json!({ "count": 3 }))),
             &self_,
         );
-        // The base face's own Lucky is 0; its controller's Luck 1 doubles the three rolls.
+        // The base face's Lucky is 0; its controller's Luck 1 doubles the three rolls.
         assert_eq!(state.rng_cursor, 6);
     }
 
@@ -495,8 +494,7 @@ mod pick_generated_r382 {
             *counts.entry(key).or_insert(0) += 1;
         }
         let count = |id: &str| -> i32 { counts.get(id).copied().unwrap_or(0) };
-        // The odds, not the pool's one entry: Normal (60%) is the plurality, and the pool's own Mythic
-        // entry is not what comes out (it would be all 300 without the re-roll).
+        // The odds rule, not the pool's one entry: Normal (60%) leads; without the re-roll, all 300 Mythic.
         assert!(count(grape_ids()[1]) > count(grape_ids()[2]));
         assert!(count(grape_ids()[1]) > count(grape_ids()[0]));
         assert!(count(grape_ids()[0]) >= 5);
@@ -645,7 +643,7 @@ mod roll_weighted_r960_md_c1 {
         AUSPICIOUS_ROCK_ODDS.iter().map(|entry| entry.def_id).collect()
     }
 
-    /// The index in `AUSPICIOUS_ROCK_ODDS`, or -1 when absent.
+    /// The index in `AUSPICIOUS_ROCK_ODDS`, or -1.
     fn rock_index(id: &str) -> i64 {
         rock_ids()
             .iter()
@@ -653,7 +651,7 @@ mod roll_weighted_r960_md_c1 {
             .map_or(-1, |index| index as i64)
     }
 
-    /// `count` rolls over the Rock's table from `rng` with `lucky`, as a share in percent per id.
+    /// `count` rolls over the Rock's table, as percent shares per id.
     fn rock_shares(seed: &str, lucky: i32, rolls: i32) -> IndexMap<String, f64> {
         let mut rng = Rng::new(seed, 0);
         let mut counts: IndexMap<String, i32> = IndexMap::new();
@@ -667,7 +665,7 @@ mod roll_weighted_r960_md_c1 {
             .collect()
     }
 
-    /// `game` with the Jade stand-ins registered too, so an `addRolled` over the Rock's table lands.
+    /// `game` plus the Jade stand-ins, so an `addRolled` over the Rock's table lands.
     fn rock_game(seed: &str) -> GameState {
         let mut state = new_game(seed, None);
         register_catalog(jade_catalog(fruit_catalog(combat_catalog(fixture_catalog(
@@ -723,12 +721,11 @@ mod roll_weighted_r960_md_c1 {
 
     #[test]
     fn r960_lucky_2_is_three_draws_and_keeps_the_best_of_them() {
-        // §6.1: a Lucky 2 roll is three draws of the rng (one plus two extra).
+        // §6.1: a Lucky 2 roll is three rng draws (one plus two).
         let mut lucky = Rng::new("rock-lucky-draws", 0);
         roll_weighted(&mut lucky, AUSPICIOUS_ROCK_ODDS, 2);
         assert_eq!(lucky.cursor(), 3);
-        // …and keeps the best of them: with a fixed seed the Lucky 2 pick is the max of three
-        // plain picks, ranked Dud < Jade < Red Jade.
+        // …keeping the best: the Lucky 2 pick is the max of three plain picks (Dud < Jade < Red Jade).
         for i in 0..30 {
             let mut plain = Rng::new(&format!("rock-best-{i}"), 0);
             let picks: Vec<i64> = (0..3)

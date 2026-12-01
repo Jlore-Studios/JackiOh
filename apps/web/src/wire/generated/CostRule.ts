@@ -2,27 +2,20 @@
 import type { CardType } from "./CardType";
 
 /**
- * One rung of a price (E15). `types` names the card types it reaches, all of them when absent — a
- * card's type is its running face's (B2.7, `faces::card_type_of`), and a text that says "Trap" names
- * "Field Trap" too, which the card's own list spells out. `minCost` makes it a threshold rule, "Cost
- * (N)+ cards", tested against the price the flat rungs left (R363). `amount` is added to the price
- * (below 0 a discount, above 0 a surcharge); `setTo` is "costs (N)", which wins over every add.
- * (TS `costRules.ts`; here because `PlayerModifier` holds one.)
+ * One price rung (E15). `types`: card types by running face (B2.7, `faces::card_type_of`), all if absent;
+ * `minCost`: a "Cost (N)+" threshold on the flat rungs' price (R363); `amount` adds; `setTo`, "costs (N)",
+ * beats every add.
  */
 export type CostRule = { types?: Array<CardType>, minCost?: number, amount?: number, setTo?: number, 
 /**
- * R4577003 (Infinite Assault #18 Prompt Engineer, "your Created cards"): the rule reaches only
- * a Created card (`query::is_created`, R943). Absent, it reaches dealt and Created cards alike.
+ * R4577003 (Infinite Assault #18): only Created cards (`query::is_created`, R943); absent, every card.
  */
 created?: boolean, 
 /**
- * R4577003 ("but not less than (1)"): the rule's `amount` stops at this price, on the number
- * every flat and threshold rung left, and never lifts a card already below it. Absent, the add
- * has no floor of its own.
+ * R4577003 ("but not less than (1)"): `amount`'s floor, never lifting a card below it.
  */
 floor?: number, 
 /**
- * R4592002 (Infinite Assault #187 Fine-Tuner, "your cards that started in your opponent's deck"):
- * the rule reaches only a card that started in the opponent's deck.
+ * R4592002 (Infinite Assault #187): reaches only a card that started in the opponent's deck.
  */
 fromOpponentsDeck?: boolean, };

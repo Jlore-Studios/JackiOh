@@ -1,5 +1,5 @@
-//! B5 E37 random split damage: "deal N damage split among enemies" — N hits of 1,
-//! each a damage instance of its own on a random enemy still standing (Classic+ #3's Death).
+//! B5 E37 split damage: N hits of 1, each its own instance on a random standing enemy (Classic+ #3's
+//! Death).
 
 use jackioh_engine::testkit::*;
 
@@ -17,7 +17,7 @@ fn text(value: &Value, key: &str) -> String {
     value[key].as_str().unwrap_or_default().to_string()
 }
 
-/// A state check over `state`, the rng at its cursor; its events.
+/// A state check on `state`; its events.
 fn snake_dies(state: &mut GameState) -> Vec<GameEvent> {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -103,7 +103,7 @@ mod e37_damage_split {
             assert_eq!(hit["amount"], json!(1));
             assert!(one.ids.contains(&text(hit, "targetId")));
         }
-        // The same seed and board draw the same enemies (R60: the match rng).
+        // Same seed and board, same enemies (R60's match rng).
         let mut two = build();
         let again = events_json(&snake_dies(&mut two.state), "damage");
         assert_eq!(
@@ -225,7 +225,7 @@ mod e37_damage_split {
 mod s03_damage_random_enemies {
     use super::*;
 
-    /// Two walls (1/8) and the hero stand: count 2 hits two different enemies, one instance each.
+    /// Two 1/8 walls and the hero: count 2 hits two enemies once each.
     fn two_walls() -> (GameState, CardInstance) {
         let mut state = playing("dc-random-enemies");
         let source = put(

@@ -1,9 +1,6 @@
-//! Exiling out of a library: the halves of §6.3's Exile row that name a library card by position (at
-//! random, or the bottom) rather than a `TargetSpec` (#34, #40, #42, #65); and a whole library sent to the
-//! graveyard (R3951001).
-//!
-//! `library[0]` is the TOP (`draw::draw_one` takes it), so the BOTTOM is the last element; getting it
-//! backwards is silent, as a test that only counts cards would not notice.
+//! Library exiles by position, random or bottom (§6.3 Exile; #34, #40, #42, #65), and a whole library to the
+//! graveyard (R3951001). `library[0]` is the TOP; the BOTTOM is last (a test counting cards misses it
+//! reversed).
 
 use serde::{Deserialize, Serialize};
 
@@ -24,8 +21,8 @@ pub struct ExileRandomFromLibraryArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// §6.3 Exile, `count` distinct random cards out of a library (R60): fewer exiles the whole library.
-/// `shuffle` copies the list, so the loop may empty the real library underneath it; no fatigue.
+/// §6.3 Exile: `count` distinct random library cards (R60), or all; the loop walks `shuffle`'s copy. No
+/// fatigue.
 pub fn exile_random_from_library(args: ExileRandomFromLibraryArgs) -> Effect {
     Effect::new("exileRandomFromLibrary", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -52,8 +49,7 @@ pub struct ExileBottomOfLibraryArgs {
     pub count: Option<i32>,
 }
 
-/// §6.3 Exile, the bottom `count` cards of a library, stopping early on an empty one: no draw, so no
-/// fatigue (§2.4).
+/// §6.3 Exile: a library's bottom `count` cards; no draw, no fatigue (§2.4).
 pub fn exile_bottom_of_library(args: ExileBottomOfLibraryArgs) -> Effect {
     Effect::new("exileBottomOfLibrary", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -75,8 +71,7 @@ pub fn exile_bottom_of_library(args: ExileBottomOfLibraryArgs) -> Effect {
 pub struct DiscardLibraryArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// R5238007: only these cards of that library, in the library's order and each reported as the whole
-    /// library's are; an id not in it is passed by. Absent: the whole library.
+    /// R5238007: only these, in library order; ids not in it skipped. Absent: all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance_ids: Option<Vec<String>>,
 }
@@ -87,9 +82,8 @@ pub struct DiscardLibraryArgs {
 #[serde(rename_all = "camelCase")]
 pub struct PutOnLibraryBottomArgs {}
 
-/// R4586005 (Infinite Assault #31 Unreliable Narrator): each picked card still in a library goes to
-/// that library's bottom, in pick order; the rest keep their order. No rng, no event: nobody
-/// reads a library (R177).
+/// R4586005 (Infinite Assault #31): picked cards still in a library go to its bottom in pick order; no event,
+/// as nobody reads a library (R177).
 pub fn put_on_library_bottom(_args: PutOnLibraryBottomArgs) -> Effect {
     Effect::new("putOnLibraryBottom", move |ctx| {
         let ids: Vec<String> = ctx
@@ -117,16 +111,14 @@ pub fn put_on_library_bottom(_args: PutOnLibraryBottomArgs) -> Effect {
     })
 }
 
-/// R3951001: "discard your deck" (Classic #28 Second Wind's Radiant face): every card of a library goes to
-/// its owner's graveyard, top first, each reported as it lands (`enteredGraveyard`, or where a "would go to
-/// a graveyard" replacement sends it, B5 E5), a unit token ceasing to exist instead (R11). It is no draw,
-/// so no fatigue (§2.4), and no discard from a hand: no `discarded`, no discard guard (R800), nothing that
-/// answers a discard.
+/// R3951001: "discard your deck" (Classic #28 Radiant): each card to the graveyard, top first, reported as it
+/// lands (or where a replacement sends it, B5 E5; tokens cease, R11). Not a draw (no fatigue, §2.4) nor a
+/// hand discard (no `discarded`, no guard R800).
 pub fn discard_library(args: DiscardLibraryArgs) -> Effect {
     Effect::new("discardLibrary", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let mut pile: Vec<CardInstance> = ctx.state.players[player].library.clone();
-        // R5238007: named cards only, kept in the library's order.
+        // R5238007: named cards only, in library order.
         if let Some(ids) = &args.instance_ids {
             pile.retain(|card| ids.contains(&card.id));
         }

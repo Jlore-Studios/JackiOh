@@ -1,5 +1,5 @@
-//! §6.3 Shuffle of an existing card into its owner's library — `shuffleCardInto`, the verb
-//! Classic #30 Recycle needs ("Shuffle your graveyard into your deck"). R80, R97, R311, R316.
+//! §6.3 `shuffleCardInto`: an existing card shuffled into its owner's library (Classic #30 Recycle).
+//! R80, R97, R311, R316.
 
 use jackioh_engine::testkit::*;
 
@@ -141,7 +141,7 @@ mod s6_3_shuffle_card_into_c_c30_recycle {
     }
 }
 
-/// R1867006: `player: "enemy"` moves the card into the opponent's library as their card.
+/// R1867006: `player: "enemy"` puts the card in the opponent's library as theirs.
 mod r1867006_shuffle_card_into_enemy_library {
     use super::*;
 

@@ -2,8 +2,6 @@
 import type { ActionBody } from "./ActionBody";
 
 /**
- * What a seat sends: a 1v1 action in its own duel, a pass to its teammate, or a concede (B11).
- * JSON: `{"kind":"duel","body":{…ActionBody…}}` | `{"kind":"pass","instanceId":"…"}` |
- * `{"kind":"concede"}`.
+ * A seat's action in its own duel, a pass to its teammate, or a concede (B11).
  */
 export type DuosActionBody = { "kind": "duel", body: ActionBody, } | { "kind": "pass", instanceId: string, } | { "kind": "concede" };

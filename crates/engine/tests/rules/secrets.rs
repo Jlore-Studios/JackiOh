@@ -1,8 +1,7 @@
-//! ME-SECRET's verbs (Meditative MB05, R860–R865; docs/meditative-set.md, group A's Systems,
-//! ME-SECRET): `keep_secret` files the declared choice as a secret record, tells both players only
-//! that a secret exists and arms its reward at the caster's next start of turn; `guess_secret`
-//! judges a Fortify Mind's guess against the linked secret as rock, paper, scissors; and
-//! `resolve_secret` resolves the secret away, revealing it once.
+//! ME-SECRET's verbs (Meditative MB05, R860–R865; docs/meditative-set.md, group A): `keep_secret` files the
+//! choice as a secret, tells both players only that one exists and arms its reward at the caster's next turn;
+//! `guess_secret` judges a Fortify Mind's guess as rock, paper, scissors; `resolve_secret` resolves it away,
+//! revealing it once.
 
 use jackioh_engine::effects::{guess_secret, keep_secret, resolve_secret};
 use jackioh_engine::testkit::*;
@@ -18,7 +17,7 @@ fn keep(choice: &str) -> Effect {
     keep_secret(json_as(json!({ "choice": choice, "step": "reward" })))
 }
 
-/// The events of one action, as each player's view sends them.
+/// One action's events, as each player's view sends them.
 fn sent(state: &mut GameState, events: Vec<GameEvent>, viewer: PlayerId) -> Value {
     state.applied = vec![AppliedAction {
         nonce: "t".to_string(),
@@ -46,8 +45,7 @@ fn r860_keep_secret_files_the_record_and_tells_only_that_it_exists() {
         GameEvent::SecretChosen { player, secret_id }
         if *player == P1 && *secret_id == secret.id
     )));
-    // The opponent's view lists only the id: no choice on the entry, and none anywhere in the
-    // events their view sends.
+    // The opponent's view lists only the id: no choice on it or in its events.
     let foe = view_for(&state, P2);
     let held = foe
         .opponent
@@ -144,7 +142,7 @@ fn r864_a_winning_guess_cancels_the_reward_and_reveals() {
     let secret_id = kept_id(&state);
     assert_eq!(state.delayed.len(), 1);
     let events = run(&mut state, guess(&secret_id, "attack"));
-    // The reveal comes first, naming the owner and the choice; the prediction is public.
+    // The reveal comes first, naming owner and choice; the prediction is public.
     assert_eq!(events.len(), 2);
     assert!(matches!(
         &events[0],
@@ -162,7 +160,7 @@ fn r864_a_winning_guess_cancels_the_reward_and_reveals() {
 
 #[test]
 fn r864_a_tie_or_a_loss_reveals_and_keeps_the_reward() {
-    // A tie: the same choice reveals, and the reward still lands.
+    // A tie reveals; the reward still lands.
     let mut tied = game("secret-r864-same");
     run(&mut tied, keep("attack"));
     let secret_id = kept_id(&tied);
@@ -177,12 +175,12 @@ fn r864_a_tie_or_a_loss_reveals_and_keeps_the_reward() {
     let record = secret_of(&tied, &secret_id).expect("the secret stays");
     assert_eq!(record.revealed, Some(true));
     assert_eq!(tied.delayed.len(), 1);
-    // Both players now read the choice.
+    // Both players now see the choice.
     assert_eq!(
         view_for(&tied, P2).opponent.secrets.expect("revealed to both")[0].choice,
         Some(SecretChoice::Attack)
     );
-    // A loss: Greed against Attack takes the penalty's side and still reveals.
+    // A loss (Greed against Attack) takes the penalty side and still reveals.
     let mut lost = game("secret-r864-lost");
     run(&mut lost, keep("attack"));
     let secret_id = kept_id(&lost);
@@ -231,7 +229,7 @@ fn r861_resolve_secret_reveals_once_and_removes_the_record() {
         if *player == P1 && *id == secret_id && *choice == SecretChoice::Defend
     ));
     assert!(state.secrets.is_none());
-    // Resolving again reveals nothing and removes nothing.
+    // Resolving again reveals and removes nothing.
     let again = run(
         &mut state,
         resolve_secret(json_as(json!({ "secretId": secret_id }))),
@@ -239,10 +237,9 @@ fn r861_resolve_secret_reveals_once_and_removes_the_record() {
     assert!(again.is_empty());
 }
 
-/// R862, R212: a card's graveyard trigger answers the discard that put it there. The report of where
-/// the discard landed (`enteredGraveyard`, B5 E5) is that same move, not a later one, so the card is
-/// on the stay the discard began (`stays::stands_where_it_landed`). Meditative #22.1's discard clause
-/// is the card that needs it.
+/// R862, R212: a card's graveyard trigger answers the discard that put it there: the `enteredGraveyard`
+/// report (B5 E5) is that same move, so the card is on the discard's stay (`stays::stands_where_it_landed`).
+/// Meditative #22.1's discard clause needs it.
 mod r862_a_discard_clause_answers_its_own_discard {
     use super::*;
     use crate::rules::fixtures::catalog::spell_def;
@@ -251,8 +248,7 @@ mod r862_a_discard_clause_answers_its_own_discard {
 
     const ARMOR: i32 = 3;
 
-    /// p1 holds a Spell whose graveyard trigger answers its own `discarded`: its controller gains
-    /// 3 Armor. The card's id comes back with the game.
+    /// p1 holds a Spell whose graveyard trigger answers its own `discarded` with 3 Armor; returns its id too.
     fn clause_game(seed: &str) -> (GameState, String) {
         let mut state = game(seed);
         let def = spell_def(
@@ -292,7 +288,7 @@ mod r862_a_discard_clause_answers_its_own_discard {
         (state, card.id)
     }
 
-    /// Discard the card from p1's hand as a rule does (`discard_from_hand`), then settle.
+    /// Discard from p1's hand as a rule does, then settle.
     fn discard_and_settle(state: &mut GameState, id: &str) -> Vec<GameEvent> {
         let card = find_instance(state, id).cloned().expect("the clause is in hand");
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -311,7 +307,7 @@ mod r862_a_discard_clause_answers_its_own_discard {
         let (mut state, id) = clause_game("secret-r862-clause");
         let armor = state.players[P1].hero.armor;
         let events = discard_and_settle(&mut state, &id);
-        // The discard, then the report of where it landed: one move, not two.
+        // The discard, then where it landed: one move.
         let reports: Vec<GameEventType> = events
             .iter()
             .filter(|event| {

@@ -4,31 +4,27 @@ import type { CardType } from "./CardType";
 import type { Keyword } from "./Keyword";
 
 /**
- * One side of a card: the base form or the radiant form (§5). Spells have no stats; an Animated
- * backrow card (B3.1) prints the attack and health of the Unit it becomes.
+ * A card's base or radiant form (§5). Spells have no stats; an Animated backrow card (B3.1) prints its
+ * Unit's.
  */
 export type CardFace = { 
 /**
- * B2.7: the face's own type, when it differs from the card's (Classic+ #22 Blood Moon's Radiant
- * face is a Field Trap). The card's type is its running face's (§5.2). Absent: the card's `type`.
+ * B2.7: the face's type where it differs from the card's (Classic+ #22's Radiant face, a Field Trap); a
+ * card's type is its running face's (§5.2).
  */
 type?: CardType, attack?: number, health?: number, 
 /**
- * B2.7: "[3X/3X]" stats (Classic+ #69 Buff Billy): the Unit is summoned with `statsOverride` of
- * these multiples of the X it was played for. The printed `attack`/`health` are then 0/0, as the
- * Ghoul Token's are.
+ * B2.7: "[3X/3X]" stats (Classic+ #69): summoned with `statsOverride` of these multiples of the X paid;
+ * the printed `attack`/`health` are 0/0.
  */
 xStats?: AttackHealth, keywords: Array<Keyword>, 
 /**
- * The face's printed text: the base face's §8 cell, or the Radiant face's cell read by §8's
- * Conventions and written out in full (R277), so a client can print it whole and mark what differs.
- * A tunable number (`CardDef.params`, B3.4) is written `{key}`, filled in by `fill_params`.
+ * The base face's §8 cell, or the Radiant one written out in full by §8's Conventions (R277). A tunable
+ * number (`CardDef.params`, B3.4) is written `{key}` for `fill_params`.
  */
 text: string, 
 /**
- * ME-GRANT (MD-D13): the Death abilities this face grants, by key, holding the quoted ability of
- * the face — `meditative-058`'s faces carry `bookDeath`, `meditative-059`'s `fusedBookDeath`.
- * The instance carries the name and the numbers as plain data; `grants::grant_texts` fills the
- * text for the view.
+ * ME-GRANT (MD-D13): the Death abilities this face grants, by key, each its quoted text;
+ * `grants::grant_texts` fills the view's text from the instance's data.
  */
 grants?: { [key in string]: string }, };

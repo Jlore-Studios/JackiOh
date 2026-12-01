@@ -1,13 +1,12 @@
-//! A lesson's random pools (SPEC §5.1, §9.10; R2201001): the handicap's `poolHold`. While either
-//! seat sets it, every random pool the game draws from, the weighted tables and the Marketplace
-//! included, leaves out Legendary and Mythic cards. An unheld game still offers them.
+//! A lesson's random pools (SPEC §5.1, §9.10; R2201001): the handicap's `poolHold`. While either seat sets
+//! it, every random pool (weighted tables and the Marketplace too) leaves out Legendary and Mythic cards.
 //!
-//! The hold is read through a thread-local that `reduce`, `reduce_unpiloted` and `begin_game` set
-//! for their one call and put back after it (`catalog::with_pool_hold`), so held and unheld games
-//! stepped one after the other on one thread, a nested step and a panic all read their own game's.
+//! The hold is a thread-local `reduce`, `reduce_unpiloted` and `begin_game` set for one call and put back
+//! (`catalog::with_pool_hold`), so games in turn on one thread, a nested step and a panic each read their
+//! own.
 //!
-//! Fixtures: the vanilla catalog plus this file's `ph-` cards: cost-9 Units and Spells of every
-//! rarity (the pools), and four cost-0 Spells whose Cry draws from them through each verb.
+//! Fixtures: `ph-` cost-9 Units and Spells of every rarity (the pools) and four cost-0 Spells drawing from
+//! them, one per verb.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -126,7 +125,7 @@ fn human(hold: bool) -> Handicap {
     }
 }
 
-/// A game in p1's main phase on turn 1, p1 the held (or unheld) human.
+/// p1's main phase, turn 1, p1 the held (or unheld) human.
 fn playing(seed: &str, hold: bool) -> GameState {
     register();
     let created = create_game(&CreateGameOptions {
@@ -181,7 +180,7 @@ fn played(seed: &str, hold: bool, verb: &str) -> GameState {
     next
 }
 
-/// Which of the held rarities' pool cards the state names anywhere.
+/// The held rarities' pool cards the state names anywhere.
 fn held_seen(state: &GameState) -> Vec<&'static str> {
     let text = serde_json::to_string(state).expect("serializes");
     [
@@ -210,7 +209,7 @@ mod r2201001_a_held_game_draws_no_legendary_or_mythic_card {
             let mut unheld_seen = 0;
             for n in 0..SEEDS {
                 let seed = format!("r2201001-{verb}-{n}");
-                // A held step, then an unheld one, on the same thread.
+                // A held step, then an unheld one, on one thread.
                 let held = played(&seed, true, verb);
                 assert!(state::holds_pools(&held));
                 assert!(any_pool_card_seen(&held), "{seed}: the held pool still draws");
@@ -253,7 +252,7 @@ mod r2201001_a_held_game_draws_no_legendary_or_mythic_card {
             assert_eq!(held_ids(&held, shape), Vec::<String>::new(), "held {shape}");
             assert!(!held_ids(&unheld, shape).is_empty(), "unheld {shape}");
         }
-        // A query naming one card is a lookup of it, not a pool.
+        // A query naming one card is a lookup, not a pool.
         let lookup = json!({ "defId": "ph-unit-legendary" });
         assert_eq!(held_ids(&held, &lookup), vec!["ph-unit-legendary".to_string()]);
     }
@@ -332,7 +331,7 @@ mod r2201001_the_hold_is_the_calls_own {
             assert!(pool_held());
             with_pool_hold(&unheld, || assert!(!pool_held(), "the inner game is unheld"));
             assert!(pool_held(), "the outer hold is put back");
-            // A whole reduce of an unheld game inside a held step, as the AI's search runs one.
+            // A whole unheld reduce inside a held step, as the AI's search runs.
             let result = reduce(
                 &unheld,
                 &Action::new(ActionBody::EndTurn, PlayerId::P1, "nested-1"),
@@ -409,7 +408,7 @@ mod r2386001_a_held_game_ranks_no_legendary_or_mythic_card {
         register();
         let held = playing("r2386001-ends", true);
         let unheld = playing("r2386001-ends", false);
-        // The Legendary leads the table and the Mythic trails it.
+        // The Legendary leads the table, the Mythic trails it.
         register_win_rates(table(vec![
             row("ph-unit-legendary", 40, 40),
             row("ph-unit-epic", 30, 40),
@@ -433,7 +432,7 @@ mod r2386001_a_held_game_ranks_no_legendary_or_mythic_card {
                 Some("ph-unit-mythic".to_string())
             )
         );
-        // With only held cards ranked, a held game names none; an unheld one still does.
+        // With only held cards ranked, a held game names none; an unheld one does.
         register_win_rates(table(vec![
             row("ph-unit-legendary", 40, 40),
             row("ph-unit-mythic", 0, 40),

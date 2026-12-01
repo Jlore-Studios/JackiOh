@@ -1,37 +1,31 @@
-//! Felinors vs Humans, E4 (#5239): discovery, catalog filters and damage riders, each proved through a
-//! fixture script that calls the verb or carries the flag (docs/felinors-vs-humans-set.md FV2, FV3): the
-//! cards a run put into a hand (R5239000), a random summon lying Dormant (R5239001), the catalog's hook
-//! and any-of filters (R5239002), damage split among the Units of both sides (R5239003), a keyword
-//! Discover (R5239004), the dearest offer first (R5239005), a Flashback play with no Cry (R5239006),
-//! damage that also gives Toxic (R5239007), past-version options (R5239008) and the simple cards
-//! (R5239009).
-//!
-//! The file registers its own catalog on each test's thread (`install`): script-less (0) Spells for the
-//! scenario's filler deck and every library, then the test's own cards. Ids are `fvhd-…`.
+//! Felinors vs Humans E4 (#5239; docs/felinors-vs-humans-set.md FV2, FV3) via fixture scripts: hand adds
+//! (R5239000), a Dormant random summon (R5239001), catalog filters (R5239002), a split over both sides
+//! (R5239003), keyword Discover (R5239004), dearest first (R5239005), a Cry-less Flashback (R5239006), Toxic
+//! damage (R5239007), past versions (R5239008), simple cards (R5239009). `install` registers each test's
+//! catalog: (0) fillers, then its cards; ids are `fvhd-…`.
 
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-/// The script-less (0) Spell every library holds, so no turn ends by itself and no draw fatigues.
+/// The script-less (0) Spell in every library, so no turn ends itself or fatigues.
 const FILLER: &str = "fvhd-filler-0";
-/// A sturdy vanilla Unit for the field.
+/// A sturdy vanilla field Unit.
 const WALL: &str = "stand-in (0) 1/9";
-/// A script-less (0) Spell a resume step adds to its player's hand, carrying in its memory what the
-/// step read.
+/// A script-less (0) Spell a resume step adds to its player's hand, holding the step's read in memory.
 const MARKER: &str = "fvhd-marker";
-/// The memory key the marker carries the read under.
+/// The marker's memory key for the read.
 const READ_KEY: &str = "read";
 /// The step every Discover here re-enters.
 const PICKED_STEP: &str = "picked";
 
 /// The split's total.
 const SPLIT_DAMAGE: i32 = 4;
-/// What the Flashback Spell's Cry deals the enemy hero.
+/// The Flashback Spell's Cry damage to the enemy hero.
 const CRY_DAMAGE: i32 = 2;
 
-/// A Core Common fixture definition, its Radiant face the same as its base.
+/// A Core Common fixture, its Radiant face its base.
 fn def(id: &str, index: u32, type_: &str, cost: i32, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {
     let face = match stats {
         Some((attack, health)) => {
@@ -62,8 +56,8 @@ fn spell(id: &str, index: u32) -> CardDef {
     def(id, index, "Spell", 0, None, json!([]))
 }
 
-/// This file's catalog on the calling test's thread: `DECK_SIZE` script-less (0) Spells (the filler
-/// deck and the libraries), the marker, then `cards`, each with its script on both faces.
+/// This test thread's catalog: `DECK_SIZE` script-less (0) Spells, the marker, then `cards`, scripted on both
+/// faces.
 fn install(cards: Vec<(CardDef, Script)>) {
     let mut catalog: CardDefs = IndexMap::new();
     for n in 0..DECK_SIZE {
@@ -87,7 +81,7 @@ fn install(cards: Vec<(CardDef, Script)>) {
     register_scripts(scripts);
 }
 
-/// p1's turn 9, its main phase; each side as given, with fillers to draw, and no turn that ends by itself.
+/// p1's turn 9 main phase; sides as given, fillers to draw.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     let mut p1 = p1;
     let mut p2 = p2;
@@ -111,7 +105,7 @@ fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
     s.state().players[player].hero.health
 }
 
-/// A Spell whose Cry is `effect`, made fresh at each play.
+/// A Spell whose Cry is `effect`, fresh each play.
 fn cast(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
     Script {
         cry: Some(hook(move |_ctx| vec![effect()])),
@@ -119,12 +113,12 @@ fn cast(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
     }
 }
 
-/// The marker added to its player's hand with `read` in its memory.
+/// The marker into its player's hand, `read` in its memory.
 fn mark(read: Value) -> Effect {
     effects::add_to_hand(json_as(json!({ "defId": MARKER, "memory": { READ_KEY: read } })))
 }
 
-/// What the marker p1 holds carries.
+/// What p1's marker carries.
 fn marked(s: &Scenario) -> Value {
     let marker = must(
         s.hand(P1).into_iter().find(|card| card.def_id == MARKER),
@@ -148,7 +142,7 @@ mod r5239000_added_to_hand_so_far {
         ]
     }
 
-    /// One run as p1's `source`: an add of each of `defs` to p1's hand, then the run's list.
+    /// One run as p1's `source`: adds of `defs` to p1's hand, then the run's list.
     fn listed_after(s: &mut Scenario, source: &CardInstance, defs: &[&str]) -> Vec<String> {
         let mut events: Vec<GameEvent> = Vec::new();
         let state = s.state_mut();
@@ -393,8 +387,7 @@ mod r5239003_damage_split_among_units {
         )]
     }
 
-    /// p1 splits among the board `p1` and `p2` set up; returns the scenario and both heroes' health
-    /// before.
+    /// p1 splits over the `p1` and `p2` board: the scenario and both heroes' health before.
     fn split(seed: &str, p1_field: Value, p2_field: Value) -> (Scenario, i32, i32) {
         install(cards());
         let mut s = board(
@@ -449,7 +442,7 @@ mod r5239004_discover_keyword {
     const DISCOVER_TWO: &str = "fvhd-discover-two";
     const TAUNTER: &str = "stand-in (0) 1/5 Taunt";
 
-    /// The resume step: the marker with what `chosen_options` read.
+    /// The resume step: the marker with `chosen_options`' read.
     fn picked() -> IndexMap<&'static str, Hook> {
         IndexMap::from([(PICKED_STEP, hook(|ctx| vec![mark(json!(chosen_options(ctx)))]))])
     }
@@ -548,7 +541,7 @@ mod r5239005_dearest_first {
     const TWO: &str = "fvhd-cost-2";
     const THREE: &str = "fvhd-cost-3";
     const FOUR: &str = "fvhd-cost-4";
-    /// A (9) Unit whose Cry discovers the dearest of the pool and itself.
+    /// A (9) Unit whose Cry discovers the pool's dearest and itself.
     const DEAREST_UNIT: &str = "fvhd-dearest-unit";
     const DEAREST_THREE: &str = "fvhd-dearest-three";
     const DEAREST_TWO: &str = "fvhd-dearest-two";
@@ -585,7 +578,7 @@ mod r5239005_dearest_first {
         ]
     }
 
-    /// p1 plays `discoverer`, held as `held` (its hand entry); the options offered, in order.
+    /// p1 plays `discoverer`, held as `held`: the options in order.
     fn offered(seed: &str, held: Value, discoverer: &str) -> Vec<String> {
         install(cards());
         let mut s = board(seed, json!({ "hand": [held] }), json!({}));
@@ -610,7 +603,7 @@ mod r5239005_dearest_first {
 
     #[test]
     fn r5239005_the_running_card_is_never_offered_even_when_in_the_pool() {
-        // Printed (9), the dearest of the pool, it plays for (0) here.
+        // Printed (9), the pool's dearest, played for (0) here.
         let held = json!({ "def": DEAREST_UNIT, "costOverride": 0 });
         let modes = offered("r5239005-self", held, DEAREST_UNIT);
         assert!(!modes.contains(&DEAREST_UNIT.to_string()), "{modes:?}");
@@ -621,8 +614,7 @@ mod r5239005_dearest_first {
 mod r5239006_flashback_without_cry {
     use super::*;
 
-    /// A (1) 1/1 Unit with Flashback whose Cry deals the enemy hero `CRY_DAMAGE`, and whose Flashback play
-    /// runs no Cry.
+    /// A (1) 1/1 Flashback Unit whose Cry deals `CRY_DAMAGE` to the enemy hero, but not on a Flashback play.
     const ECHO_QUIET: &str = "fvhd-echo-quiet";
     /// The same Unit without the flag.
     const ECHO_LOUD: &str = "fvhd-echo-loud";
@@ -659,7 +651,7 @@ mod r5239006_flashback_without_cry {
         ]
     }
 
-    /// What `card`'s play from p1's hand deals the enemy hero.
+    /// What `card` played from p1's hand deals the enemy hero.
     fn dealt_from_hand(seed: &str, card: &str) -> i32 {
         install(cards());
         let mut s = board(seed, json!({ "hand": [card, FILLER] }), json!({}));
@@ -727,7 +719,7 @@ mod r5239007_damage_also_toxic {
 
     /// A 3/20 Unit whose hits also give Toxic.
     const VENOM: &str = "fvhd-venom";
-    /// The same numbers with no rider.
+    /// Its numbers, no rider.
     const PLAIN_STRIKER: &str = "stand-in (0) 3/20";
     const TARGET: &str = "stand-in (0) 1/10";
     const FRAIL: &str = "stand-in (0) 1/2";
@@ -746,7 +738,7 @@ mod r5239007_damage_also_toxic {
         )]
     }
 
-    /// `attacker` (p1's lane 1) attacks p2's lane-1 `target`; returns the scenario and the target's id.
+    /// p1's lane-1 `attacker` attacks p2's lane-1 `target`: the scenario and target's id.
     fn struck(seed: &str, attacker: &str, target: &str) -> (Scenario, String) {
         install(cards());
         let mut s = board(seed, json!({ "field": [attacker] }), json!({ "field": [target] }));
@@ -859,9 +851,8 @@ mod r5239008_past_options {
         s
     }
 
-    /// What `discovered_card` read for each option of the offer, each answered in turn on the same
-    /// board: the read names the pick, so it tells a past version from the card itself whatever the
-    /// option's own label.
+    /// What `discovered_card` read per option, each answered in turn on one board: the read names the pick,
+    /// telling a past version from the card itself whatever its label.
     fn reads(seed: &str, discoverer: &str) -> Vec<String> {
         let options = offered(seed, discoverer).prompt_modes().len();
         assert!(options > 0, "an offer is open");

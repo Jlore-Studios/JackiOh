@@ -1,6 +1,6 @@
-//! Test-only cards for ME-MARKET (Meditative #42 CN Flea Market, R1000–R1002): `nm-market` runs the
-//! card's own night market over fixture shelves (`subsystems::night_market`), without `crates/cards`.
-//! The Rock stands in under its real id, `meditative-039-1`; each CN lot has a price the tests read.
+//! Test-only cards for ME-MARKET (Meditative #42 CN Flea Market, R1000–R1002): `nm-market` runs the card's
+//! night market (`subsystems::night_market`) over fixture shelves of priced CN lots and the Rock under its
+//! real id.
 
 use std::sync::LazyLock;
 
@@ -9,7 +9,7 @@ use jackioh_engine::testkit::*;
 
 use super::harness::spread;
 
-/// The Auspicious Rock's real id (M #39.1), which the market names.
+/// The Auspicious Rock's real id (M #39.1), named by the market.
 pub const ROCK: &str = "meditative-039-1";
 
 fn def(index: u32, id: &str, extra: Value) -> CardDef {
@@ -31,12 +31,12 @@ fn def(index: u32, id: &str, extra: Value) -> CardDef {
     ))
 }
 
-/// The yuan the real card declares.
+/// The real card's yuan.
 fn yuan_params() -> Value {
     json!([{ "key": "yuan", "base": 50, "radiant": 80, "better": "up", "step": 10, "min": 10 }])
 }
 
-/// The fixture market, a CN Spell (so the stall's CN pool must leave it out, R387).
+/// A CN Spell, so the stall's CN pool must leave it out (R387).
 pub fn market() -> CardDef {
     def(
         3411,
@@ -45,7 +45,7 @@ pub fn market() -> CardDef {
     )
 }
 
-/// With Quickdraw, so a replayed game deals it in the opening hand.
+/// Quickdraw: a replayed game deals it in the opening hand.
 pub fn market_qd() -> CardDef {
     def(
         3412,
@@ -54,12 +54,12 @@ pub fn market_qd() -> CardDef {
     )
 }
 
-/// A (1) Common CN Spell: 15 yuan.
+/// Priced 15 yuan.
 pub fn cn_one() -> CardDef {
     def(3413, "nm-cn-1", json!({ "tags": ["CN"], "cost": 1 }))
 }
 
-/// A (2) Rare CN Spell: 30 yuan.
+/// Priced 30 yuan.
 pub fn cn_two() -> CardDef {
     def(
         3414,
@@ -68,7 +68,7 @@ pub fn cn_two() -> CardDef {
     )
 }
 
-/// A (4) Legendary CN Spell: 60 yuan, over the base market's 50.
+/// Priced 60 yuan, over the base market's 50.
 pub fn cn_four() -> CardDef {
     def(
         3415,
@@ -77,7 +77,7 @@ pub fn cn_four() -> CardDef {
     )
 }
 
-/// An X-cost Epic CN Spell: X counts 0 out of play (R65), so 15 yuan.
+/// X counts 0 out of play (R65), so 15 yuan.
 pub fn cn_x() -> CardDef {
     def(
         3416,
@@ -86,7 +86,7 @@ pub fn cn_x() -> CardDef {
     )
 }
 
-/// The Rock stand-in: a (0) CN token printed Rare, 10 yuan.
+/// The Rock stand-in, 10 yuan.
 pub fn rock() -> CardDef {
     def(
         3417,
@@ -97,7 +97,7 @@ pub fn rock() -> CardDef {
     )
 }
 
-/// An AI generated token, printing no rarity: ranked Common, so 15 yuan at (1).
+/// No printed rarity: ranked Common, so 15 yuan.
 pub fn ai_card() -> CardDef {
     def(
         3418,
@@ -119,7 +119,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The card's shelves; the cards crate's #42 names the same three.
+/// The card's shelves, as the cards crate's #42 names them.
 pub fn shelves() -> Vec<MarketShelf> {
     vec![
         MarketShelf::Pool {

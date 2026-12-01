@@ -68,7 +68,7 @@ mod ending_the_game_m1_t8 {
         let mut state = playing("simultaneous", None);
         let card = new_instance(&mut state, &double_edge().id, P1, Zone::Hand { player: P1 });
         state.players[P1].hand.push(card.clone());
-        // p1 will fatigue for 5 on the draw the same effect takes, from 5 health.
+        // p1 fatigues for 5 from 5 health on the effect's draw.
         state.players[P1].library = vec![];
         state.players[P1].fatigue_count = 4;
         state.players[P1].hero.health = 5;
@@ -130,8 +130,8 @@ mod ending_the_game_m1_t8 {
     #[test]
     fn r2_r389_ends_in_a_draw_after_the_60th_player_turn_not_the_59th() {
         let mut state = playing("cap", None);
-        // R389: do-nothing decks fatigue out at player-turn 58 (§2.4, R3); #75 Infinite Reserves on both
-        // sides turns every empty-library draw into a card, so nothing but the cap ends this game.
+        // R389: idle decks fatigue out at player-turn 58 (§2.4, R3); #75 Infinite Reserves on both sides
+        // makes empty-library draws cards: only the cap ends it.
         put(
             &mut state,
             &infinite_reserves().id,
@@ -193,7 +193,7 @@ mod ending_the_game_m1_t8 {
         );
 
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
-        // The opponent may still offer on their own turn.
+        // The opponent may still offer.
         assert!(offers_draw(&state, P2));
 
         let advance_to_p1_turn = |from: GameState, target: i32| -> GameState {
@@ -205,7 +205,7 @@ mod ending_the_game_m1_t8 {
             next
         };
 
-        // Their next three turns are blocked, and the fourth is free again.
+        // Next three turns blocked, the fourth free.
         for turn in [2, 3, 4] {
             state = advance_to_p1_turn(state, turn);
             assert!(!offers_draw(&state, P1));
@@ -222,7 +222,7 @@ mod ending_the_game_m1_t8 {
         state.players[P1].library = vec![];
         state.players[P1].hero.health = 40; // survive the fatigue draws
 
-        // p1's next turn has nothing to do, so it ends itself.
+        // Nothing to do: p1's next turn ends itself.
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         let result = reduce(
             &state,
@@ -263,7 +263,7 @@ mod ending_the_game_m1_t8 {
             &action(json!({ "type": "timeout", "playerId": "p1", "nonce": "to1" })),
         );
         assert_eq!(answered.error, None);
-        // p1's mulligan is answered (R268): p2's is left, not the turn ending.
+        // p1's mulligan answered (R268): p2's left, no turn end.
         assert_eq!(mulligan_owed(&answered.state), vec![P2]);
         assert_eq!(answered.state.turn, 0);
 

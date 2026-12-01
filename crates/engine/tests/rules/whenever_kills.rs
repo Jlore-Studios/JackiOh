@@ -1,8 +1,8 @@
 //! "Whenever this destroys a Unit" (`TriggerDef.evenIfGone`, R2396000): a kill trigger that answers each
 //! `destroyed` its card is R42's killer of though the card died in that combat or left the field since,
 //! as the snapshot it killed with (`GameState.killSnapshots`), once, and for the player who controlled it
-//! as it killed (R212). Meditative #95.1 CN Golem is its user; Classic+ #19.5 Bot Loser's and Training
-//! Grounds #9 Ravager's "After this destroys a Unit" still ask that it stands (R1245).
+//! as it killed (R212). Meditative #95.1 uses it; Classic+ #19.5's and Training Grounds #9's "After this
+//! destroys a Unit" still ask that it stands (R1245).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;

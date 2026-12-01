@@ -92,7 +92,7 @@ mod r636_windfury {
 
         state = attack_hero(&state, 1);
         assert_eq!(state.players.p2.hero.health, 27);
-        // The first attack leaves the unit able to declare another, in `legalActions` and in the reducer.
+        // After one attack it may declare another, in `legalActions` and in the reducer.
         assert!(offers_attack(&state, unit_in(&state, PlayerId::P1, 1)));
 
         state = attack_hero(&state, 1);
@@ -106,7 +106,7 @@ mod r636_windfury {
             }
         );
 
-        // The third is refused the way a second attack by any unit is, and `legalActions` no longer lists it.
+        // A third is refused like any unit's second, and `legalActions` no longer lists it.
         assert!(!offers_attack(&state, unit_in(&state, PlayerId::P1, 1)));
         expect_refusal(act_result(&state, attack_body(&state, 1)).error, "already acted");
         assert_eq!(state.players.p2.hero.health, 24);

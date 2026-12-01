@@ -1,7 +1,6 @@
-//! The effects library (SPEC §10.9): every verb a card script composes, each module re-exported
-//! whole. A card file reaches them as `jackioh_engine::effects::<verb>` or through
-//! `jackioh_engine::prelude` (SURFACE §7.1); the layout is SURFACE §1's. Every exported name is
-//! distinct across this directory, so the globs below are unambiguous (SURFACE §4.2).
+//! The effects library (SPEC §10.9): every verb a card script composes, reached as
+//! `jackioh_engine::effects::<verb>` or `jackioh_engine::prelude` (SURFACE §7.1, layout SURFACE §1). Names
+//! are distinct across modules, so the globs are unambiguous (SURFACE §4.2).
 
 pub mod activations;
 pub mod add_to_hand;
@@ -191,19 +190,18 @@ pub use turns::*;
 pub use units_this_turn::*;
 pub use win::*;
 
-// §6.3 Discover's offer count and C+ #29's card cost, from `crate::config` (CLAUDE.md rule 9, SURFACE §6.4).
+// §6.3's Discover count, C+ #29's cost: `crate::config` (CLAUDE.md rule 9, SURFACE §6.4).
 pub use crate::config::{DISCOVER_OPTIONS, LAST_BOARD_CARD_COST};
 
-// B5 E34, R416: R29's scorer choosing a whole hand (C+ #27 Zephrys Zealotism).
+// B5 E34, R416: R29's whole-hand scorer.
 pub use crate::subsystems::perfect_hand::{ReplaceHandWithPerfectArgs, replace_hand_with_perfect};
-// B5 E29, R419: return the board, or one side of it, to a snapshot of the last few turns (C+ #35 Rollback).
+// B5 E29, R419: restore a recent board snapshot.
 pub use crate::subsystems::board_history::{RollBackArgs, roll_back};
-// R3550007: a side snapshot and its restore (Stinkyscape+ #84 Bogos Binted).
+// R3550007: side snapshot and restore.
 pub use crate::subsystems::board_history::{
     RestoreSideArgs, SIDE_SNAPSHOT_KEY, restore_side_snapshot, snapshot_side,
 };
-// R4589006: whether the running card's side shrank, and the reset that leaves it standing (IA #119
-// Snapshot Lich).
+// R4589006: did the side shrink, and the reset keeping it standing.
 pub use crate::subsystems::board_history::{reset_side_keeping_self, side_shrank};
-// The Glitch Easter egg (issue #170, R676): Glitch's one effect, its four outcomes behind one rng draw.
+// Glitch's Easter egg (R676): one draw, four outcomes.
 pub use crate::subsystems::glitch::glitch;

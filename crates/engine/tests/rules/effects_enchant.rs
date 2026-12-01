@@ -1,6 +1,6 @@
-//! Enchantments that ride a card (docs/classic-sets.md B5 E39; R443): `enchant` on a named card or a
-//! scope, never twice the same, kept in every zone and through leaving the field (R78's reset leaves
-//! them alone), carried by a copy and a Fuse, gone with a Transform, and shown where the card is read.
+//! Enchantments riding a card (B5 E39; R443): `enchant` on a card or scope, never twice the same, kept on and
+//! off the field (R78's reset spares them), carried by a copy and a Fuse, gone with a Transform, shown where
+//! the card is read.
 
 use jackioh_engine::effects::{enchant, shuffle_into, summon_copy, transform};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -22,8 +22,7 @@ fn game() -> GameState {
     state
 }
 
-/// The effect applied for p1 (unless `hook` names another controller) on a fresh sink over `state`;
-/// its events. The rng is not written back.
+/// The effect applied for p1 (or `hook`'s controller) on a fresh sink; its events (rng not written back).
 fn run(
     state: &mut GameState,
     effect: Effect,
@@ -52,7 +51,7 @@ fn enchant_one(id: &str, enchantment: Enchantment) -> Effect {
     enchant(json_as(json!({ "instanceId": id, "enchantment": enchantment })))
 }
 
-/// The enchantments of the card under `id` as it stands now.
+/// Card `id`'s enchantments now.
 fn on(state: &GameState, id: &str) -> Vec<Enchantment> {
     enchantments_of(&live(state, id)).to_vec()
 }
@@ -102,7 +101,7 @@ mod b5_e39_enchant_r443 {
             &live(&state, &deck_card.id),
             EnchantmentKind::TargetEnemies
         ));
-        // Two of a kind that differ are both kept, for their reader to combine.
+        // Two differing of one kind both stay, for their reader to combine.
         let card = find_instance_mut(&mut state, &deck_card.id).expect("the card is in the state");
         assert!(add_enchantment(card, &RETURN));
         assert!(add_enchantment(
@@ -267,9 +266,9 @@ mod b5_e39_enchant_r443 {
                 },
             );
         }
-        // In ingredient order, the target last (R77), each once.
+        // In ingredient order, target last (R77), each once.
         assert_eq!(on(&state, &unit.id), vec![CAST, ENEMIES]);
-        // Two instances numbered apart from the game's own ids.
+        // Two instances numbered apart from the game's ids.
         let mut numbering: u32 = 1;
         let mut enchanted = new_instance(
             &mut numbering,

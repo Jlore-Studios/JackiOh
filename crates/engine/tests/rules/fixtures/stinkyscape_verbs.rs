@@ -1,10 +1,9 @@
-//! Test-only cards for Stinkyscape's verbs (#1849): Immune to Spell Damage (R1849000), Evolve (R1849001),
-//! destroy becomes exile (R1849002), reflected damage (R1849003), the own-turn redirect (R1849004), the
-//! Gauntlet (R1849005), "Units cannot be in Defense Position" (R1849006), a random forced attacker
-//! (R1849007), "when one of your Units is attacked" (R1849008), a trap's reveal chance (R1849009) and
-//! (#1875) a Trap answering a combat death before anything moves (R1875006), each through the engine's
-//! verbs and flags, so the engine never imports `crates/cards`. Ids are `sv-` from 18490, plus R1884001's
-//! two reprieves at 18455 and 18456, so they collide with no other fixture file's.
+//! Test-only cards for Stinkyscape's verbs (#1849): Spell Damage immunity (R1849000), Evolve (R1849001),
+//! exile for destroy (R1849002), reflection (R1849003), redirect (R1849004), Gauntlet (R1849005), no
+//! Defense Position (R1849006), forced attacker (R1849007), ally attacked (R1849008), reveal chance
+//! (R1849009), combat-death Trap (R1875006, #1875); engine verbs and flags alone, so the engine never
+//! imports `crates/cards`. Ids: `sv-` from 18490 (R1884001's reprieves 18455-18456), unique among
+//! fixtures.
 
 use jackioh_engine::combat::ally_attacked_of;
 use jackioh_engine::effects;
@@ -17,7 +16,7 @@ pub const EMBER_DAMAGE: i32 = 2;
 pub const ZAP_DAMAGE: i32 = 3;
 pub const BURN_DAMAGE: i32 = 15;
 pub const SINGE_DAMAGE: i32 = 10;
-/// The Masochism fixtures' cap a turn, and the Radiant one's multiplier.
+/// Masochism's cap a turn; the Radiant one's multiplier.
 pub const REDIRECT_CAP: i32 = 20;
 pub const REDIRECT_MULTIPLIER: i32 = 2;
 pub const JEMPIRE_ATTACK: i32 = 2;
@@ -25,10 +24,10 @@ pub const ASKER_ATTACK: i32 = 3;
 pub const AERELRET_CHANCE: i32 = 30;
 pub const AERELRET_DAMAGE: i32 = 1;
 pub const AERELRET_LUCKY: i32 = 2;
-/// What the reprieve's follow-up gives the Unit it answers for (Stinkyscape #138's shape, R1875006).
+/// The reprieve's follow-up Health (R1875006).
 pub const REPRIEVE_HEALTH: i32 = 10;
 
-/// A 2/4 Unit with Divine Shield, immune to Spell Damage (Paragon-X's shape).
+/// A 2/4 Divine Shield Unit immune to Spell Damage (Paragon-X's).
 pub const IMMUNE: &str = "sv-immune";
 pub const BOLT: &str = "sv-bolt";
 pub const EMBER: &str = "sv-ember";
@@ -45,47 +44,47 @@ pub const WIPE: &str = "sv-wipe";
 pub const OFFERING: &str = "sv-offering";
 pub const PLATING: &str = "sv-plating";
 pub const PLATING_R: &str = "sv-plating-r";
-/// The Radiant plating's flags on a 2/6 Unit, which can attack.
+/// The Radiant plating's flags on a 2/6 attacker.
 pub const SPIKED: &str = "sv-spiked";
-/// A Field Trap: "Reveals when you take damage on your turn: redirect it to your opponent (up to 20)."
+/// A Field Trap revealed by damage on your turn, which it redirects to your opponent (up to 20).
 pub const MASOCHISM: &str = "sv-masochism";
 /// A Field Trap: the same, "and double it (up to 40)".
 pub const MASOCHISM_R: &str = "sv-masochism-r";
 pub const BURN: &str = "sv-burn";
 pub const SINGE: &str = "sv-singe";
-/// A Field Spell: "The middle 3 unit lanes are trapped in a Gauntlet."
+/// A Field Spell: the middle 3 lanes are a Gauntlet.
 pub const GAUNTLET: &str = "sv-gauntlet";
 pub const GOAD: &str = "sv-goad";
 pub const SHOVE: &str = "sv-shove";
-/// A Field Spell: no Unit in Defense Position, and a random Unit of yours attacks each enemy summon.
+/// A Field Spell: no Defense Position; a random ally attacks each enemy summon.
 pub const WARP: &str = "sv-warp";
 pub const WARP_II: &str = "sv-warp-ii";
 pub const WARDEN: &str = "sv-warden";
 pub const JEMPIRE: &str = "sv-jempire";
-/// A 1/5 Unit: "When one of your Units is attacked, choose left or right, then give it +3 attack."
+/// A 1/5 Unit: when an ally is attacked, choose left or right, then give it +3 attack.
 pub const ASKER: &str = "sv-asker";
-/// A 1/5 Unit: "When one of your Units is attacked, give it +3 attack, then choose left or right."
+/// A 1/5 Unit: the same, the buff before the choice.
 pub const ASKER_LAST: &str = "sv-asker-last";
-/// A Trap: "30% chance to Reveal when an opponent attacks: deal 1 damage to the attacker."
+/// A Trap: 30% chance to reveal when an opponent attacks, dealing 1 to the attacker.
 pub const AERELRET: &str = "sv-aerelret";
 pub const LUCKY_AERELRET: &str = "sv-lucky-aerelret";
-/// A Trap with Aerelret's trigger and no chance: it reveals every time.
+/// Aerelret's trigger, no chance: it always reveals.
 pub const SURE_TRAP: &str = "sv-sure-trap";
 pub const GRUNT: &str = "sv-grunt";
 pub const TAUNTER: &str = "sv-taunter";
 pub const FLYER: &str = "sv-flyer";
 pub const PLAIN: &str = "sv-plain";
-/// A Trap: "Reveals when one of your Units would die in combat: give it +10 Health" (Stinkyscape #138
-/// Pocket Peptides' shape, R1875006).
+/// A Trap: when one of your Units would die in combat, give it +10 Health (Stinkyscape #138's shape,
+/// R1875006).
 pub const REPRIEVE: &str = "sv-reprieve";
-/// R1884001: a Field Spell holding a would-die replacement that is never spent (no Trap fires), whose
-/// follow-up casts a bolt at the dying Unit: the cast's own state check would ask it again.
+/// R1884001: a never-spent Field Spell replacement bolting the dying Unit, which the bolt's state check
+/// would ask again.
 pub const ENDLESS_REPRIEVE: &str = "sv-endless-reprieve";
-/// R1884001: the same, whose follow-up casts a bolt its controller aims, so it waits on their pick.
+/// R1884001: the same, its bolt aimed by its controller's pick.
 pub const ASKING_REPRIEVE: &str = "sv-asking-reprieve";
-/// A Spell: "Cast a new bolt at the enemy hero, and only there" (a bolt aims at Units alone).
+/// A Spell casting a new bolt at the enemy hero only (a bolt aims at Units alone).
 pub const AIM_ONLY: &str = "sv-aim-only";
-/// A Spell: "Cast a new bolt at the enemy hero", which falls back to its caster's choice.
+/// A Spell casting a new bolt at the enemy hero, else at its caster's choice.
 pub const AIM_FALLBACK: &str = "sv-aim-fallback";
 
 fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {
@@ -130,7 +129,7 @@ fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
 }
 
-/// Aerelret's trigger: an attack an opponent of its controller declared (never a forced one, R121).
+/// Aerelret's trigger: an attack by its controller's opponent, never forced (R121).
 fn opponent_attacks(id: &'static str) -> TriggerDef {
     TriggerDef::new(id, &[GameEventType::AttackDeclared], |_ctx, event| {
         let GameEvent::AttackDeclared { attacker_id, .. } = event else {
@@ -151,8 +150,8 @@ fn opponent_attacks(id: &'static str) -> TriggerDef {
     })
 }
 
-/// Masochism's reveal: its controller's hero takes damage on their own turn. Its list is empty: what
-/// it does is its static flag, once it is face-up.
+/// Masochism's reveal: damage to its controller's hero on their turn; its static flag acts once
+/// face-up.
 fn own_turn_damage(id: &'static str) -> TriggerDef {
     TriggerDef::new(id, &[GameEventType::Damage], |_ctx, _event| Vec::new()).with_when(|ctx, event| {
         matches!(event, GameEvent::Damage { target_id, .. } if *target_id == format!("hero-{}", ctx.controller))
@@ -160,7 +159,7 @@ fn own_turn_damage(id: &'static str) -> TriggerDef {
     })
 }
 
-/// The Warp Disruptors' trigger: an enemy summon, which one random Unit of this side, or all, attack.
+/// Warp Disruptors' trigger: an enemy summon, attacked by one random Unit here, or all.
 fn enemy_summons(id: &'static str, random: bool) -> TriggerDef {
     TriggerDef::new(id, &[GameEventType::Summoned], move |_ctx, event| {
         let GameEvent::Summoned { instance_id, .. } = event else {
@@ -205,8 +204,8 @@ fn warp(random: bool) -> Script {
     }
 }
 
-/// The reprieve's `wouldDie` replacement: one of its controller's Units the check collected was killed
-/// in combat (`DyingUnit.combat`); its follow-up resolves before anything moves (`resolveFirst`).
+/// The reprieve's `wouldDie` replacement for a Unit killed in combat (`DyingUnit.combat`), its
+/// follow-up resolving before anything moves (`resolveFirst`).
 fn reprieve() -> Script {
     let in_combat = |event: &ReplacedEvent, controller: PlayerId| match event {
         ReplacedEvent::WouldDie { units } => units
@@ -247,8 +246,7 @@ fn reprieve() -> Script {
     }
 }
 
-/// R1884001: the reprieve's replacement on a card no firing spends, its follow-up a bolt cast at the
-/// Unit that would die, so the cast's own state check meets the same death.
+/// R1884001: the replacement bolting the dying Unit, whose cast's state check meets the same death.
 fn endless_reprieve(asking: bool) -> Script {
     let in_combat = |event: &ReplacedEvent, controller: PlayerId| match event {
         ReplacedEvent::WouldDie { units } => units
@@ -309,7 +307,7 @@ fn buff_attacked(attack: i32) -> Effect {
     effects::buff(json_as(json!({ "target": { "of": "chosen" }, "attack": attack })))
 }
 
-/// An `allyAttacked` hook's buff of the attacked Unit, named by the facts it was handed.
+/// An `allyAttacked` hook's buff of the Unit its facts name.
 fn buff_defender(ctx: &EffectContext<'_>, attack: i32) -> Vec<Effect> {
     let Some(facts) = ally_attacked_of(ctx) else {
         return Vec::new();
@@ -659,7 +657,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// `harness::setup_catalog` plus these cards and scripts.
 pub fn register_stinkyscape_verbs() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

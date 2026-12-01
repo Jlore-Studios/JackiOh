@@ -1,15 +1,10 @@
-//! Animated (docs/classic-sets.md B3.1, R383): a Field Spell, Trap or Field Trap that steps into a unit
-//! zone as a Unit, and the "Animated on your turn" cards that go back to their backrow zone at their
-//! controller's cleanup. `turn.rs` runs `animate_at_turn_start` at the start of a turn (after the
-//! Brittle tick, before the delayed effects) and `return_at_cleanup` after every end-of-turn step
-//! (§2.2, R62).
+//! Animated (docs/classic-sets.md B3.1, R383): a Field Spell, Trap or Field Trap stepping into a unit zone as
+//! a Unit; "on your turn" cards go back at cleanup. `turn.rs` animates after the Brittle tick, before delayed
+//! effects, and returns after every end-of-turn step (§2.2, R62).
 //!
-//! The keyword is read off the layers (§10.4), so a Vanilla card has lost it (R115). While animated the
-//! card is a Unit for every rule but keeps its text: an animated Field Trap still fires as a trap, so
-//! the trap machinery reads `face_type_of`, never `card_type_of`. Moving is not leaving the field (no
-//! R78 reset, no departure, R174), but entering a unit zone is an entry: summoning sick, a fresh
-//! exertion (R83, R171). R445: animating is not a summon (§6.3), so it emits `animated`, never
-//! `summoned`, and nothing that answers a summon answers it.
+//! The keyword is layered (§10.4; R115: Vanilla loses it). An animated card is a Unit that keeps its text (a
+//! Field Trap still fires: traps read `face_type_of`). Moving is not leaving (no R78 reset, R174), but
+//! entering a unit zone is an entry (R83, R171). R445: animating is no summon (§6.3): it emits `animated`.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -27,8 +22,7 @@ use crate::zones::{
     reserve_home, slot_of, slots_of, stands_in_backrow, step_into_backrow, step_into_unit_zone,
 };
 
-/// What the moves here need: the state and the event list — an `EngineSink`, or an effect's context
-/// (which derefs to its sink).
+/// The state and event list the moves need (an effect's context derefs to it).
 pub type FieldSink<'a> = EngineSink<'a>;
 
 /// B3.1 rule 1: the two printings.
@@ -41,12 +35,11 @@ pub enum AnimatedKind {
 
 const ON_YOUR_TURN: KeywordKind = KeywordKind::AnimatedOnYourTurn;
 
-/// R2280001: the mark of a backrow card owed its animation at the next state check (`owe_animation`,
-/// `animate_owed`). Engine memory, as `zones::STACKED_KEY` is: R78's reset clears it as the card leaves
-/// the field, and the card's own animation or the check that owes it clears it before.
+/// R2280001: marks a backrow card owed its animation at the next state check; cleared by R78's reset, the
+/// animation or the check.
 pub const ANIMATE_OWED_KEY: &str = "__animateOwed";
 
-/// `animate_card`'s options: the position it takes (Attack unless the text says otherwise).
+/// `animate_card`'s options: its position (Attack by default).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct AnimateOptions {
@@ -54,8 +47,7 @@ pub struct AnimateOptions {
     pub position: Option<Position>,
 }
 
-/// B2.7: the type the card's running face is printed as, wherever it stands: what an animated card's
-/// text *is* (a trap that fires, a Field Trap that stays), which the trap machinery reads (R383).
+/// B2.7: the type the card's running face is printed as, which the trap machinery reads (R383).
 pub fn face_type_of(state: &GameState, card: &CardInstance) -> CardType {
     if let Some(set) = crate::alt_play::set_type_of(state, card) {
         return set;
@@ -65,8 +57,7 @@ pub fn face_type_of(state: &GameState, card: &CardInstance) -> CardType {
     face.type_.unwrap_or(def.type_)
 }
 
-/// B3.1 rule 1: the Animated the card has now, read off its layered keywords (§10.4), or `None`.
-/// "Animated on your turn" is the narrower printing and wins when a card somehow has both.
+/// B3.1 rule 1: the card's layered Animated (§10.4), if any; "on your turn" wins when it has both.
 pub fn animated_kind_of(state: &GameState, card: &CardInstance) -> Option<AnimatedKind> {
     let keywords = unit_view(state, card).keywords;
     if has_keyword(&keywords, ON_YOUR_TURN) {
@@ -78,8 +69,7 @@ pub fn animated_kind_of(state: &GameState, card: &CardInstance) -> Option<Animat
     None
 }
 
-/// R2280000: the Animated the card has when it also has stats (`layers::has_stat_line`), or `None`: a
-/// Field Spell, Trap or Field Trap becomes a Unit only with both.
+/// R2280000: the card's Animated only when it also has stats: it becomes a Unit only with both.
 pub fn animated_with_stats(state: &GameState, card: &CardInstance) -> Option<AnimatedKind> {
     if !has_stat_line(state, card) {
         return None;
@@ -87,10 +77,8 @@ pub fn animated_with_stats(state: &GameState, card: &CardInstance) -> Option<Ani
     animated_kind_of(state, card)
 }
 
-/// R2280001: whether the card would animate at a state check now — face-up on top of its controller's
-/// backrow zone and acting there, no Unit standing there already (R1728000), a Trap or Field Trap only
-/// once it has fired (face-up; a revealed one is still armed), with stats and plain Animated. An
-/// "Animated on your turn" card keeps its own moments (R1087).
+/// R2280001: whether the card would animate at a state check now: face-up, acting atop its backrow zone, no
+/// Unit there (R1728000), a Trap once fired, with stats and plain Animated (R1087).
 fn ready_in_backrow(state: &GameState, card: &CardInstance) -> bool {
     let Some(at) = slot_of(state, card) else {
         return false;
@@ -115,8 +103,7 @@ pub(crate) fn ready_to_animate(state: &GameState, card_id: &str) -> bool {
     find_instance(state, card_id).is_some_and(|card| ready_in_backrow(state, card))
 }
 
-/// R2280001: mark the card owed its animation when it is ready now and was not (`was`, read before the
-/// change): the first time it has both conditions. A card that had both already keeps its own moments.
+/// R2280001: mark the card owed its animation when it has just become ready (`was` is before the change).
 pub(crate) fn owe_animation(state: &mut GameState, card_id: &str, was: bool) {
     if was || !ready_to_animate(state, card_id) {
         return;
@@ -127,9 +114,8 @@ pub(crate) fn owe_animation(state: &mut GameState, card_id: &str, was: bool) {
     }
 }
 
-/// R2280001: the state check's step that animates every backrow card owed its animation, active side
-/// first, backrow lane 1 to 5, each as an entry (R383, R64). The mark goes first, so a card with no open
-/// unit zone stays and is owed nothing more. True when a card moved.
+/// R2280001: the state check animates each owed card, active side first, lane 1 to 5, as an entry (R383,
+/// R64); the mark goes first, so one with no open zone is owed nothing more. True when one moved.
 pub(crate) fn animate_owed(sink: &mut FieldSink<'_>) -> bool {
     let mut moved = false;
     for player in active_first(sink.state) {
@@ -158,7 +144,7 @@ pub fn is_animated(state: &GameState, card: &CardInstance) -> bool {
     matches!(card.zone, Zone::Field { row: Row::Units, .. }) && face_type_of(state, card) != CardType::Unit
 }
 
-/// B3.1 rule 2: where an animating card goes — its lane's unit zone when open, else R64's leftmost.
+/// B3.1 rule 2: its lane's unit zone when open, else R64's leftmost.
 pub(crate) fn unit_zone_for(state: &GameState, player: PlayerId, lane: i32) -> Option<ZoneSlot> {
     let same = ZoneSlot {
         player,
@@ -172,16 +158,15 @@ pub(crate) fn unit_zone_for(state: &GameState, player: PlayerId, lane: i32) -> O
     }
 }
 
-/// B3.1 rules 2, 4 and 5 (R383): animate a card with stats (R2280000) acting in its controller's
-/// backrow into a unit zone as a Unit, face-up, summoning sick, with a fresh exertion, in `position`;
-/// an "Animated on your turn" card's backrow zone is held for its return (rule 6). Emits `animated`
-/// (R445). True when it now stands in a unit zone ("does not move or change position", rule 4) or is a
-/// Unit standing in its backrow zone (R1728000); false, changing nothing, when it cannot (rule 2).
+/// B3.1 rules 2, 4 and 5 (R383): animate a card with stats (R2280000) from its backrow as a face-up,
+/// summoning sick Unit; an "on your turn" card's zone is held (rule 6). Emits `animated` (R445). True when it
+/// stands in a unit zone (rule 4) or is a Unit in its backrow zone (R1728000); false, changing nothing, when
+/// it cannot (rule 2).
 pub fn animate_card(sink: &mut FieldSink<'_>, card: &CardInstance, options: AnimateOptions) -> bool {
     step_into_units(sink, card, options, true)
 }
 
-/// B3.1 rules 2, 4 and 5 shared by `animate_card` (an entry) and `animate_at_turn_start` (none, R1062).
+/// B3.1 rules 2, 4 and 5 for `animate_card` (an entry) and `animate_at_turn_start` (none, R1062).
 fn step_into_units(
     sink: &mut FieldSink<'_>,
     card: &CardInstance,
@@ -189,8 +174,7 @@ fn step_into_units(
     entry: bool,
 ) -> bool {
     let card = live_or(sink.state, card);
-    // R1728000: a Unit standing in its backrow zone (a Flying Unit, R1081000) is a Unit already, as an
-    // animated card is: it stays where it stands, in the position it has, and enters nothing.
+    // R1728000: a Unit in its backrow zone (Flying, R1081000) stays put and enters nothing.
     if (is_animated(sink.state, &card) || stands_in_backrow(sink.state, &card))
         && acts_on_field(sink.state, &card)
     {
@@ -203,8 +187,7 @@ fn step_into_units(
     let Some(from) = slot_of(sink.state, &card) else {
         return false;
     };
-    // `step_into_unit_zone` moves only a card in a backrow zone whose text acts; a carried Unit stays on
-    // its carrier (R446).
+    // A carried Unit stays on its carrier (R446).
     if is_carried(sink.state, &card) {
         return false;
     }
@@ -245,10 +228,9 @@ fn step_into_units(
     true
 }
 
-/// B3.1 rule 6: an animated "Animated on your turn" card goes back to a backrow zone of its side: its
-/// home when still held for it on this side, Locked since or not (R688: only plays refuse a Locked
-/// zone); else, having changed sides, its new controller's leftmost open backrow zone; else it stays a
-/// Unit. A card dormant under a Stack does not return. Emits `deanimated`. True when it went back.
+/// B3.1 rule 6: an animated "on your turn" card goes home if held on this side, Locked or not (R688), else to
+/// its new controller's leftmost open backrow zone, else stays a Unit; one dormant under a Stack stays. Emits
+/// `deanimated`; true when it went back.
 pub fn return_home(sink: &mut FieldSink<'_>, card: &CardInstance) -> bool {
     let card = live_or(sink.state, card);
     let Some(from) = slot_of(sink.state, &card) else {
@@ -267,7 +249,7 @@ pub fn return_home(sink: &mut FieldSink<'_>, card: &CardInstance) -> bool {
             lane: home.zone.lane,
         },
         _ => {
-            // A home on the other side belongs to the side the card left: that zone is free again.
+            // The home on the other side is free again.
             if home.is_some() {
                 release_home(sink.state, &card.id);
             }
@@ -278,8 +260,7 @@ pub fn return_home(sink: &mut FieldSink<'_>, card: &CardInstance) -> bool {
         }
     };
 
-    // Its own home is held for it alone; a card dormant there since it left (the pile it animated off,
-    // B5 E21) is the one thing the zone can hold, and it goes back on top of that pile.
+    // Only a card dormant in its home (its pile, B5 E21) shares it; it goes back on top.
     release_home(sink.state, &card.id);
     if !step_into_backrow(sink.state, &card, to, at_home) {
         if let Some(home) = &home
@@ -307,12 +288,9 @@ pub fn return_home(sink: &mut FieldSink<'_>, card: &CardInstance) -> bool {
     true
 }
 
-/// B3.1 rule 4: a card that entered a backrow zone just now animates as it enters when it is an
-/// Animated Field Spell, or an "Animated on your turn" card entering on its controller's turn, with
-/// stats (R2280000). A face-down Trap never does (rule 8): it animates as its firing's last step.
-/// Called right after the placing event by §10.5 step 4 (`play_steps::place_card`) and every summon.
-/// `animate_card` steps nothing off a unit zone, a card whose text does not act or one on a carrier
-/// (`step_into_units`), so a card that entered any of those stays where it entered.
+/// B3.1 rule 4: a card entering a backrow zone with stats (R2280000) animates at once if an Animated Field
+/// Spell, or "on your turn" on its controller's turn; never face-down (rule 8). Called after the placing
+/// event by §10.5 step 4 and every summon.
 pub fn animate_on_entry(sink: &mut FieldSink<'_>, card: &CardInstance) -> bool {
     let card = live_or(sink.state, card);
     if is_face_down(sink.state, &card) {
@@ -329,9 +307,8 @@ pub fn animate_on_entry(sink: &mut FieldSink<'_>, card: &CardInstance) -> bool {
     }
 }
 
-/// B3.1 rule 4: `player`'s "Animated on your turn" cards with stats (R2280000) step into their unit
-/// zones, backrow lane 1 to 5 (R68's order), each as far as an open unit zone lets it. Only the top of
-/// a backrow pile acts (B5 E21), and a face-down card stays hidden (rule 8). The step is no entry (R1062).
+/// B3.1 rule 4: `player`'s "on your turn" cards with stats (R2280000) step into open unit zones, lane 1 to 5
+/// (R68), pile tops only (B5 E21), face-down ones hidden (rule 8); no entry (R1062).
 pub fn animate_at_turn_start(sink: &mut FieldSink<'_>, player: PlayerId) {
     for slot in slots_of(player, Row::Backrow) {
         let Some(card) = card_at(sink.state, slot).cloned() else {
@@ -347,9 +324,8 @@ pub fn animate_at_turn_start(sink: &mut FieldSink<'_>, player: PlayerId) {
     }
 }
 
-/// B3.1 rules 4 and 6: `player`'s animated "on your turn" cards go back to their home zones, unit lane
-/// 1 to 5, after every end-of-turn step so their own end-of-turn text ran while they were Units. A card
-/// that has lost the keyword since (a Vanilla) stays a Unit for good, and the zone it held is let go.
+/// B3.1 rules 4 and 6: after every end-of-turn step (their text ran as Units), `player`'s animated "on your
+/// turn" cards go home, lane 1 to 5; one that lost the keyword stays a Unit and lets its zone go.
 pub fn return_at_cleanup(sink: &mut FieldSink<'_>, player: PlayerId) {
     for slot in slots_of(player, Row::Units) {
         let Some(card) = card_at(sink.state, slot).cloned() else {

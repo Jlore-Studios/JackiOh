@@ -1,6 +1,5 @@
-//! R2783001: the keyword behind a hit, a heal, a death or a summon (`via`, §10.3), set by the engine
-//! where the keyword applies (§4.3, §4.4 steps 2, 5 and 7 to 10, §4.5, §6.1), and First Strike's
-//! unanswered strike: the death of a unit that fell to it says First Strike.
+//! R2783001: the keyword behind a hit, heal, death or summon (`via`, §10.3), set where it applies (§4.3,
+//! §4.4 steps 2, 5 and 7 to 10, §4.5, §6.1); a death to First Strike's unanswered strike says First Strike.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -10,7 +9,7 @@ use crate::rules::fixtures::combat::{
 };
 use crate::rules::fixtures::harness::{live, new_game, put, run_on_sink, slot};
 
-/// p1's main phase on turn 4, so nothing placed with `put` is summoning sick (§4.1).
+/// p1's main phase, turn 4: nothing `put` is sick (§4.1).
 fn board(seed: &str) -> GameState {
     let mut state = new_game(&format!("keyword-via-{seed}"), None);
     state.turn = 4;
@@ -19,7 +18,7 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-/// `declare_attack` with the attacker read live, at a unit or (with `None`) p2's hero.
+/// `declare_attack` by the live attacker at a unit or (`None`) p2's hero.
 fn attack(state: &mut GameState, attacker_id: &str, target: Option<&str>) -> Vec<GameEvent> {
     let (refused, events) = run_on_sink(state, |sink| {
         let attacker = live(sink.state, attacker_id);
@@ -98,7 +97,7 @@ fn r2783001_cleaves_neighbour_hits_carry_cleave_and_the_hit_on_the_defender_none
             (Some(defender.id.clone()), attacker.id.clone(), None),
         ]
     );
-    // The neighbour whose Armor took Cleave's hit whole is reported with the same route.
+    // The neighbour's Armor taking Cleave's whole hit has the route too.
     assert!(events.iter().any(|event| matches!(
         event,
         GameEvent::DamageAbsorbed { target_id, via: Some(KeywordKind::Cleave), .. } if *target_id == right.id
@@ -154,7 +153,7 @@ fn r2783001_a_pierce_hit_carries_pierce_only_where_armor_stood() {
     assert_eq!(hits(&hit(&mut state, target))[0].2, Some(KeywordKind::Pierce));
     let target = on(&state, &bare.id);
     assert_eq!(hits(&hit(&mut state, target))[0].2, None);
-    // A hero: Pierce where it has Armor, none where it has none.
+    // A hero: Pierce only if it has Armor.
     let events = hit(&mut state, DamageTarget::Hero { player: P2 });
     assert_eq!(hits(&events)[0].2, None);
     state.players[P2].hero.armor = 3;
@@ -192,7 +191,7 @@ fn r2783001_a_poisonous_kill_carries_poisonous_and_a_plain_death_none() {
             (defender.id.clone(), Some(KeywordKind::Poisonous)),
         ]
     );
-    // The hits themselves have no route.
+    // The hits have no route.
     assert!(hits(&events).iter().all(|hit| hit.2.is_none()));
 }
 
@@ -237,7 +236,7 @@ fn r2783001_a_first_strike_kill_marks_the_hit_and_the_death_and_nothing_strikes_
         vec![(defender.id.clone(), Some(KeywordKind::FirstStrike))]
     );
 
-    // The mirror: a First Strike defender kills the attacker before it strikes.
+    // The mirror: a First Strike defender kills the attacker first.
     let mut state = board("first-strike-defender");
     let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
     let defender = put(&mut state, &first_striker.id, slot(P2, Row::Units, 1), json!({}));
@@ -274,7 +273,7 @@ fn r2783001_a_first_strike_survivor_strikes_back_untagged() {
             (Some(defender.id.clone()), attacker.id.clone(), None),
         ]
     );
-    // The First Striker dies to the strike back, which First Strike did not cause.
+    // The attacker's death to the strike back has no route.
     assert_eq!(deaths(&events), vec![(attacker.id.clone(), None)]);
 }
 
@@ -311,7 +310,7 @@ fn r2783001_the_rules_never_read_via_and_it_leaves_no_state_behind() {
         routed.as_rules_read(),
         GameEvent::Damage { via: None, .. }
     ));
-    // The state the loop holds names no route.
+    // The loop's state names no route.
     assert!(!json_of_state(&state).contains("\"via\""));
 }
 
