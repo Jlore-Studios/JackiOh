@@ -22104,7 +22104,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-01T12:30:59Z",
+      "queued_at": "2026-12-01T17:41:54Z",
       "round_tier": "strong",
       "run_id": "46647121066",
       "runs_on": "ubuntu-latest",
@@ -22126,7 +22126,7 @@
         "provider": "claude-8",
         "run": "46647121066"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-01T12:32:14Z",
       "stop_requested": false,
       "taken_asks": [],
