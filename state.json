@@ -13284,15 +13284,8 @@
       "verdict_rounds": 1
     },
     "5200": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46609292743",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-01T09:10:56Z",
-        "until": "2026-12-01T09:40:56Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -13304,10 +13297,9 @@
         "reason": "planned on opus",
         "trail": "sh: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; timeout 120 node apps/web/scripts/gen-voice.mjs --check 2>&1 | head -8; ls node_modules 2>/dev/null | head -3; ls apps/web/node_modules 2>/dev/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200/apps/web/src/audio; python3 -c \\\"\\nimport gzip\\nt=0\\nfor f in ['card-audio.json5','voice-text.json','voice-manifest.json']:\\n n=len(gzip.compres\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; sed -n 318,358p crates/tools/tests/export_card_text.rs\", \"description\": \"Read the export test's pool parsing tests\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; sed -n 11050,11075p crates/cards/card-text.yaml; grep -n '\\\"infiniteassault-001\\\"' -A6 apps/web/src/audio/voice-text.json | head -8\", \"descript\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; sed -n 47,94p crates/tools/tests/export_card_text.rs | grep -E \\\"^\\\\s+(pub )?[a-z_]+:|rename\\\" | head -30\", \"description\": \"Read the Voice stru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"export const CATALOG\\\" -A6 apps/web/src/wire/cards.ts | head -12\", \"description\": \"Check the web catalog holds every set\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"export const BANNED_RULES_WORDS\\\" -A12 apps/web/src/audio/constants.ts | cut -c1-400\", \"description\": \"Read the banned rules words\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n -i \\\"pr body\\\\|pull request's body\\\\|body of the pull\\\\|report.md\\\\|\\\\.bot-report\\\\|summary\\\" bot/README.md | head -12\", \"description\":\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; sed -n 236,258p crates/tools/tests/export_card_text.rs\", \"description\": \"Read how the export test writes its files\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -m1 \\\"^cards:\\\" spec/rulings/R4577009.md spec/rulings/R4577000.md; grep -m1 \\\"^title:\\\" spec/rulings/R4577000.md\", \"description\": \"See how\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"census\\\\|CENSUS\\\" apps/web/README.md docs/ADDING_CARDS.md | cut -c1-400\", \"description\": \"Find the docs' census mentions\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; sed -n 1484,1494p apps/web/README.md | cut -c1-1200\", \"description\": \"Read the web README's census paragraph\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; git show 4a7dad681f --stat --format=%s 2>/dev/null | head -5; git show 4a7dad681f -- spec/rulings/R2783000.md 2>/dev/null | grep \\\"^[-+]\\\" | cu\u2026\n- Bash: {\"command\": \"cat > /tmp/plan5200/group.py <<'EOF'\\nimport json,collections\\nrows=json.load(open('/tmp/plan5200/rows.json'))\\ncards={c['id'][16:]:c for c in json.load(open('/tmp/plan5200/cards.json'))\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"magic\\\" eslint.config.js | head -5; grep -rn \\\"i + 1\\\\|+ 1\\\" apps/web/src/audio/test/census.ts | head -3\", \"description\": \"Check for \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"none yet\\\\|Rejected\\\" spec/rulings/R5188001.md | cut -c1-200; python3 - <<'EOF'\\nimport json,collections\\nrows=json.load(open('/tmp/p\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5200/.bot-plan.md\", \"content\": \"## Goal\\n\\nEvery catalog entry from `infiniteassault-001` to `infiniteassault-120` (130, its 10 tokens included) gets \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Measure the plan's length\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; python3 - <<'EOF'\\np='.bot-plan.md'; s=open(p).read()\\nrep=[\\n(\\\"\\\"\\\"Every catalog entry from `infiniteassault-001` to `infiniteassault-120` (1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"Rule behind\\\" .bot-plan.md | cut -c1-80\", \"description\": \"Find the rule sentence's exact text\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -n \\\"behind\\\\|Illusion\\\" .bot-plan.md | cut -c1-120; grep -n \\\"^## Risks\\\" -A8 .bot-plan.md | cut -c1-80\", \"description\": \"Locate the sent\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5200/.bot-plan.md\", \"offset\": 1, \"limit\": 6}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5200/.bot-plan.md\", \"offset\": 60, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5200/.bot-plan.md\", \"offset\": 160, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5200/.bot-plan.md\", \"offset\": 6, \"limit\": 55}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5200/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe 130 entries from `infiniteassault-001` to `infiniteassault-120`, tokens included, get sounds on the hoo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; wc -w .bot-plan.md; wc -c .bot-plan.md; head -c 600 .bot-plan.md\", \"description\": \"Measure the rewritten plan\"}\n- Bash: {\"command\": \"cat > /tmp/plan5200/final.md <<'PLANEOF'\\n## Goal\\n\\nThe 130 entries `infiniteassault-001`\\u2026`-120` (tokens included) get sounds on the hooks their scripts really have: each triggered\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; grep -c \\\"one range of catalog ids per line, none yet: each card part adds its own\\\" spec/rulings/R5188001.md; grep -c \\\"four words at most (\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5200; python3 - <<'EOF'\\np='/tmp/plan5200/final.md'; s=open(p).read()\\na='- \\u00a710.11: after \\\"four words at most ([[R5188000]], [[R5188001]])\\\" in\u2026\n- Bash: {\"command\": \"cat /tmp/plan5200/final.md\", \"description\": \"Print the final plan text\"}\n- said: ## Goal The 130 entries from `infiniteassault-001` to `infiniteassault-120` (tokens included) get sounds on the hooks their scripts really have: - an effect on each triggered hook; - an effect on the cast, a wind-up/release/tail sequence at Epic and above; - `hit` for every card that deals damage, \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-01T08:41:41Z",
       "owner_why": "handed off from `claude-3`: its owner `claude-3` cannot take it now",
@@ -13320,9 +13312,9 @@
       "provider": "claude-1",
       "queued_at": "2026-11-27T21:34:16Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46609292743",
+      "run_id": "pending:f031aa67-1796116297",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T08:41:41Z",
+      "started_at": "2026-12-01T09:12:28Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 7303008310
@@ -22374,9 +22366,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T09:02:10Z",
+    "at": "2026-12-01T09:12:28Z",
     "url": "",
-    "what": "build #5315 on claude-4"
+    "what": "build #5200 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-01T08:58:18Z",
