@@ -43582,41 +43582,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-13T09:37:04Z",
-        "every": 5,
-        "findings": 0,
-        "head": "b04c1feea7b521abff082a7644a8809da6f7d8c9",
-        "issue": 3773,
-        "merged_at": "2026-11-13T09:25:20Z",
-        "n": 235,
-        "pr": 3799,
-        "queued_at": "2026-11-13T09:25:20Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43401525018",
-        "sha": "40265a66d7ae6218e1043d0eb17d17e1106356e9",
-        "started_at": "2026-11-13T09:27:46Z",
-        "status": "done",
-        "title": "Patch: the fuzz monitor checks that the state check ran: no dead unit left standing, no live hero at 0, no mana below 0",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-1",
           "tier": "strong"
         },
@@ -47100,7 +47065,9 @@
           "provider": "muse"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-01T19:02:25Z",
         "every": 5,
+        "findings": 0,
         "head": "22fd9930c355c420c9e3100bf7408a4581ec1111",
         "issue": 5626,
         "merged_at": "2026-12-01T18:12:15Z",
@@ -47113,12 +47080,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:243c8fcf-1796151217",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46720165432",
         "sha": "71ea7416874577db8531f5378cd32506749f415f",
         "started_at": "2026-12-01T18:54:18Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: each pack of an Open all counts its set's progress from where the pack before it left it, and Reveal all slams a NEW stamp only for a new card still face down",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 735
