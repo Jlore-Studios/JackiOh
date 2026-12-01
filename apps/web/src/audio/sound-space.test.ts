@@ -26,9 +26,12 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
 
 /**
  * R5188001: the cards each card part has given its sounds, one range of catalog ids per line, both
- * ends included. A part adds its own range as it lands; none has yet.
+ * ends included. Each part adds its own range as it lands.
  */
-const CENSUS_RANGES: readonly (readonly [string, string])[] = [];
+const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5196 (part 9 of #5187): Stinkyscape #1–#100 and their 20 tokens
+  ["stinkyscape-001", "stinkyscape-100"],
+];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -114,7 +117,7 @@ describe("the sound tables' room (R5188001)", () => {
     expect(idsIn(["core-001", "core-003"], CATALOG_IDS)[0]).toBe("core-001");
   });
 
-  it("R5188001 soundUnits counts each line of a pool and a list of effects as one effect", () => {
+  it("R5196000 soundUnits counts each line of a pool and each effect of a list, the first as fx:<hook>", () => {
     expect(
       soundUnits({
         play: { voice: "v", lines: ["a", "b", "c"], effect: ["x", "y"] },
@@ -122,7 +125,16 @@ describe("the sound tables' room (R5188001)", () => {
         hurt: { voice: "v", text: "Ow." },
         hit: { effect: "z" },
       }),
-    ).toEqual(["fx:hit", "fx:play", "hurt", "play", "play2", "play3", "trigger1"]);
+    ).toEqual(["fx:hit", "fx:play", "fx:play2", "hurt", "play", "play2", "play3", "trigger1"]);
+    // A wind-up, a release and a tail are three sounds.
+    expect(soundUnits({ cast: { voice: "v", text: "Go.", effect: ["a", "b", "c"] } })).toEqual(["cast", "fx:cast", "fx:cast2", "fx:cast3"]);
+    // A Rare Spell whose only hook is its cast reaches its floor with one line and a two-effect sequence...
+    const rare = (): Rarity => "Rare";
+    expect(census(["core-005"], { "core-005": ["cast", "cast2", "fx:cast", "fx:cast2"] }, { "core-005": ["cast"] }, rare)).toEqual([]);
+    // ...and not with one line and one effect.
+    expect(census(["core-005"], { "core-005": ["cast", "cast2", "fx:cast"] }, { "core-005": ["cast"] }, rare)).toEqual([
+      `core-005: 2 sounds added, below the Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare)}`,
+    ]);
   });
 
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {
