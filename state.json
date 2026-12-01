@@ -19453,23 +19453,6 @@
       "round_tier": "strong",
       "run_id": "46569490851",
       "runs_on": "ubuntu-latest",
-      "session": {
-        "action": "build",
-        "artifact": 15424567028,
-        "artifact_bytes": 145515,
-        "artifact_name": "work",
-        "at": "2026-11-30T21:22:32Z",
-        "bytes": 177052,
-        "cwd": "/home/runner/work/_temp/work/item-5535",
-        "ended": "blocked: the builder needs a person to decide something",
-        "head": "a817c413858e0d3c6e31bb686ff19ac2cb481845",
-        "id": "e5c26e24-5f9d-420b-bd7b-6ae2bf92b03e",
-        "kind": "build",
-        "model": "opus",
-        "project": "-home-runner-work--temp-work-item-5535",
-        "provider": "claude-3",
-        "run": "46483343644"
-      },
       "started_at": "2026-12-01T03:34:11Z",
       "stop_requested": false,
       "strike_log": [
