@@ -421,6 +421,9 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   };
 
   const onPackDown = (event: PointerEvent<HTMLButtonElement>): void => {
+    // A short tracked drag's pointerup swallows its own synthetic click; on touch that click
+    // never fires, so the next gesture's pointerdown disarms the flag before anything else.
+    suppressClick.current = false;
     if (busy || spendOut || opened !== null || reduced || (error === null && tearPhase !== "sealed")) return;
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (target?.dataset.testid !== packTestid.tear) return;
