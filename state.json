@@ -20476,15 +20476,8 @@
       "verdict_rounds": 2
     },
     "5571": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46648666715",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T12:49:34Z",
-        "until": "2026-12-01T13:19:34Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -20496,10 +20489,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "e`: add optional prop `collection?: CollectionResponse | null` (default `null`, so existing constructors compile) and import `CollectionResponse` as a type. Compute `const progress = opened === null ? [] : packProgress(collection, opened.slots, flip\u2026\n- 5. `apps/web/src/packs/PackOpening.tsx`, `PackOpening`: warm the read without waiting on it. Add `const [dealtCollection, setDealtCollection] = useState<CollectionResponse | null>(null)` and `const collectionRef = useRef<CollectionResponse | null>(null)`. In `start()`: set `collectionRef.current = \u2026\n- 6. `apps/web/src/packs/packs.css`: add `.pack-slot__stamp` (absolutely positioned over `.pack-slot__face`, display type, gold `color-mix` stamp look, `pointer-events: none`, static `rotate(-10deg)` folded into the keyframe transform) and `@keyframes pack-stamp { from { transform: rotate(-10deg) sca\u2026\n- 7. `apps/web/src/i18n/zh-CN.json`: add `\"NEW\": \"NEW\"` (a printed stamp, untranslated in both locales \u2014 record this in the ruling) and the progress format string with identical placeholders. Verify with the `R711000` coverage tests in the Tests section.\n- 8. `spec/rulings/R5571000.md` (new): front matter `id: R5571000`, title `A new card from a pack stamps NEW and moves its set's progress line`, `cards: \"\u00a714.3; R1665000, R2785000, R3212000, R3349000, issue #5571\"`, `proven_in` listing `apps/web/src/packs/PackOpening.test.tsx` and `e2e/cypress/compon\u2026\n- 9. `spec/pending/5571.md` (new): one paragraph `**[[R5571000]] A new card from a pack stamps NEW and moves the set's progress line (issue #5571, 2026-12-01)**: the presentation asked for by issue #5571 edits [[\u00a714.3]] and takes R5571000.`\n- ## Tests\n- - `apps/web/src/packs/PackOpening.test.tsx`, `it(\"R5571000 every card grant gets the NEW stamp, and cosmetic and bars grants get none\")`: `torn()` the fixture, flip each slot (click for Common/Rare, `pointerDown` + `advance(holdMs)` for Mythic/Epic per the existing `flipSlot` pattern). Asserts stam\u2026\n- - `apps/web/src/packs/PackOpening.test.tsx`, `it(\"R5571000 when the collection read rejects, the stamps still show and the progress line is absent\")`: extend the local `packsServer` `Answers` type with `collection?: Reply` answered on `GET /api/collection`, returning `refusal(503, \u2026)`. Open, Reveal\u2026\n- - `apps/web/src/packs/PackOpening.test.tsx`, `it(\"R5571000 the progress counter ends at before plus distinct new cards, for a set pack and a global pack\")`: answer `/api/collection` with entries the test owns (real non-token ids from the already-imported `CATALOG`, e.g. two Core cards the fixture d\u2026\n- - `apps/web/src/packs/PackOpening.test.tsx` updates: change the `revealed()` helper to `screen.queryByTestId(T.outcome(index)) ?? screen.queryByTestId(T.stamp(index))`; change every card-grant `T.outcome(i)` assertion (fixture slots 0, 1, 4; locate with `grep -n \"outcome(\"`) to assert `T.stamp(i)`;\u2026\n- - `apps/web/src/audio/sfx.test.ts`, `it(\"R5571000 packStamp is a short bounded slam\")`: asserts `SFX.packStamp.durationMs` is `220` and `runRecipe` returns `0.22` with no violations, following the `packHum` test's shape. Requires the `UNION_ORDER` and `DURATION_MS` entries from step 3 of the build.\n- - `e2e/cypress/component/pack-opening.cy.tsx`, `it(\"R5571000 a new card stamps NEW and moves the set's progress line\")`: mount `PackScene` with `opened={openedPack()}` and `collection={{ catalogVersion: \"v1\", entries: [] }}` (import `CATALOG` from `@jackioh/cards` to compute the Core total), dismis\u2026\n- - Commands: `pnpm --dir apps/web test src/packs/PackOpening.test.tsx`; `pnpm --dir apps/web test src/audio/sfx.test.ts`; `pnpm --dir apps/web test src/i18n/i18n.test.ts`; `pnpm --dir apps/web typecheck`; `pnpm exec eslint` on the touched web/audio/i18n files; `cargo jackioh spec check`; `cd e2e && \u2026\n- ## Done when\n- - Every `card` grant shows the NEW stamp with accessible text `New card`; cosmetic and bars grants show no stamp and keep their lines.\n- - The progress line reads `{set}: {before} \u2192 {after} / {total}`, ticks up per flipped NEW card, ends at before plus distinct new cards per touched set, for a set pack and a global pack.\n- - A rejected or absent collection read leaves stamps working and lines absent; the opening never waits on the read.\n- - The cached collection is forgotten on close after an opening.\n- - Reduced motion shows stamps and final counts statically; Reveal all, Open all, `bigMoments` off/short, fx off, and haptics settings behave as before.\n- - All commands in Tests are green; new strings exist in `zh-CN.json`; no `packTestid` id was renamed or removed.\n- ## Risks\n- - `PackScene` is also constructed by the e2e spec without the new prop: the optional `collection` prop with `null` default keeps both call sites compiling and renders no lines when absent.\n- - `packs.ts` must not import `collection.ts` or `shop.ts` (both import from `packs.ts`); the helper duplicates a few lines of quantity-folding to avoid the cycle.\n- - `UNION_ORDER`/`SFX_IDS`/`SfxId` order must match exactly; the B14 tests fail otherwise.\n- - The `packs.css`/`pack-object.css` keyframe contract test fails on any non-transform/opacity property; keep the stamp keyframes to those two.\n- - `slotOutcome()` stays the source for cosmetic/bars lines and the haul; only the scene's card-grant branch swaps the `<p>` for the stamp, so haul and existing line tests are unaffected beyond the planned assertion updates.\n- ## Open questions\n- None. Every choice above follows the task text, the cited rulings, or the named file's existing pattern; alternatives rejected are recorded in R5571000.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5571 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5571/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T12:41:32Z",
       "owner_why": "it plans it",
@@ -20512,9 +20504,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T20:59:09Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46648666715",
+      "run_id": "pending:da229a71-1796129507",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T12:41:32Z",
+      "started_at": "2026-12-01T12:52:22Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -23581,9 +23573,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T12:51:31Z",
+    "at": "2026-12-01T12:52:22Z",
     "url": "",
-    "what": "revise #5590 on claude-1"
+    "what": "build #5571 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T12:39:02Z",
