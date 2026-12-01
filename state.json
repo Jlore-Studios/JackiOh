@@ -22900,6 +22900,8 @@
       "suggestion": true
     },
     "5614": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T09:26:41Z",
@@ -22913,8 +22915,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Open all ends on a haul screen\"} -->\n- *This line will be replaced once verification completes.*\n- Verification is still running; I'll report once the suite and spec check complete.\n- Fixes are in; waiting on the re-run to confirm green before the remaining proofs.<!-- bot: {\"status\": \"done\", \"title\": \"Patch: Open all ends on a haul screen\"} -->\n- ## What changed and why\n- An Open all now ends on a haul screen (issue #5570, ruling R5570000). After the last pack of a batch is fully revealed, or immediately when the player presses the new **Skip to haul** button on any pack of the batch, `PackScene` replaces the per-pack view with every slot of every opening in the bat\u2026\n- - `spec/rulings/R5570000.md` (new) + `spec/pending/5570.md` (new): the haul's presentation decisions, `proven_in` the unit file and the cy spec.\n- - `apps/web/src/packs/packs.ts`: `PACK_HAUL_STAGGER_MS` (60), `packTestid.haul/haulTally/skipHaul/haulSlot`, pure `haulEntries` (rarest-first, ties by opening then slot index, never mutates input) and `haulTally` (`bars` grants count toward rarity only).\n- - `apps/web/src/packs/PackOpening.tsx`: shared `lookOf` helper; `PackOpening` keeps `batch` state across Next-pack remounts and passes it to `PackScene`; `PackScene` derives `haul` during render (Skip press recorded as `haulFor`, identity-compared to `opened`, plus last-pack-revealed), hides grid/t\u2026\n- - `apps/web/src/packs/packs.css`: `.pack-haul*` styles grouped onto existing selectors (zero new counted durations, spacings, sizes, or surfaces); deal-in is `pack-haul-deal` (transform/opacity only) with per-face `animation-delay` from `--pack-haul-stagger-ms`; existing reduce-motion kill-switch c\u2026\n- - `apps/web/src/i18n/zh-CN.json`: the three new strings.\n- - Tests: 6 new `it(\"R5570000 \u2026\")` unit tests (sort order + input immutability, tally, 3-pack ends on haul rarest-first with best pull enlarged, tally text match, Skip-to-haul sends nothing, single-pack never hauls) plus one cy case; 3 pre-existing last-pack assertions updated to the new specified b\u2026\n- ## How tested\n- - `pnpm --dir apps/web test src/packs/PackOpening.test.tsx` \u2192 103/103 pass.\n- - `pnpm --dir apps/web test` on PackObject, motion, spacing, typescale, surfaces, palette, typography, i18n suites \u2192 84/84 pass (CSS budgets and sheet contract hold).\n- - `pnpm --dir apps/web typecheck` \u2192 clean; `tsc -p cypress/component/tsconfig.json` \u2192 clean.\n- - `pnpm exec eslint` on all touched web/e2e files \u2192 0 errors (the 2 pre-existing `set-state-in-effect` suppressions in this file are untouched, count still 2).\n- - `cargo jackioh spec check` \u2192 ok (2976 rulings); `cargo fmt --check` \u2192 clean.\n- - The scoped cy run could not execute here: no Cypress binary on the box and `cypress install` fails with CDN 404. The new cy case typechecks and mirrors jsdom-covered assertions; CI's e2e smoke runs it.\n- ## Decisions the issue did not settle\n- - Stagger via CSS `animation-delay` instead of the planned `dealt` interval state: an interval effect violates the repo's `react-hooks/set-state-in-effect` error, whose suppressions only shrink. Rejected: adding a suppression.\n- - `haul` derived during render instead of `useState` + reset effect, for the same lint reason. Rejected: `useEffectEvent` (unused in this repo) and touching the 2 pre-existing suppressed effects.\n- - Sealed-pack button hidden in haul mode (it otherwise renders beside the haul on Skip-to-haul). Rejected: leaving a dead \"tearing\" pack next to the haul.\n- - Three existing tests now assert the haul on the last pack rather than the outcome grid; nothing was deleted or weakened, and the tally/tally-order assertions pin the new behavior.\n- Reviewers should look twice at: the `haul` derivation line (identity comparison against `opened` across remounts), the `haulSlot` testids vs the pre-existing `slot` ids, and the tally separators (outside `t()`).\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5570 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5570/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5570,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T10:43:47Z",
         "from_run": "46616509966",
         "gates": [
           {
@@ -22973,8 +22978,15 @@
         "source": "build",
         "until": "2026-12-01T11:10:12Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T10:40:12Z",
+      "run_id": "pending:55bcf114-1796121793",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T10:43:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -23136,9 +23148,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T10:42:55Z",
+    "at": "2026-12-01T10:43:47Z",
     "url": "",
-    "what": "review #5615 on claude-6"
+    "what": "review #5614 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T10:26:44Z",
