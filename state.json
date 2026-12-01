@@ -23511,6 +23511,8 @@
     "5624": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "906c32168ea336d8b47c6183fc3b769b9185a8da",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T12:52:22Z",
