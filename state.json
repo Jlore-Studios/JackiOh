@@ -20073,15 +20073,8 @@
       "stop_requested": false
     },
     "5572": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46546577493",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T00:44:02Z",
-        "until": "2026-12-01T01:14:02Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -20093,10 +20086,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "ntedRarity, testid: string): FxCue[]` returning `[raysCue(PACK_RAYS_MS, \"legendary\", tid(testid), 0)]` for Legendary, the same with `\"mythic\"` for My\u2026\n- 2. `apps/web/src/packs/PackObject.tsx`: add optional prop `glow?: PrintedRarity | null` (default `null`), import type `PrintedRarity` from `@jackioh/shared`. On the root `<span>`, set `data-best={glow ?? undefined}` and extend `style` with `\"--tear-glow\": glow === null || glow === undefined ? undef\u2026\n- 3. `apps/web/src/packs/pack-object.css`: style `.pack-object__tearlight` as an absolute strip along the seam whose `opacity` scales with `var(--tear-progress, 0)` (e.g. `opacity: calc(var(--tear-progress, 0) * 0.95)`) and whose background is `var(--tear-glow)`; no `data-best` means no `--tear-glow`\u2026\n- 4. `apps/web/src/packs/PackOpening.tsx`: on the scene root `<div className=\"pack-scene\">` add `data-best={opened === null ? undefined : bestRarity(opened.slots)}`. Pass `glow={opened === null ? null : bestRarity(opened.slots)}` to the `PackObject` inside `.pack-hit`. Keep the existing `.pack-hit[da\u2026\n- 5. `apps/web/src/packs/PackOpening.tsx`: add a `rayed` ref (`useRef(false)`) plus `const best = opened === null ? null : bestRarity(opened.slots)`. Add `useEffect(() => { rayed.current = false; }, [opened]);` so each Open-all pack gets its own rays. Add the play effect beside the Legendary-flare ef\u2026\n- 6. `apps/web/src/packs/packs.css`: add five `.pack-scene[data-best=\"\u2026\"]` rules tinting `background` with `color-mix(in srgb, var(--rarity-<r>) 14%, var(--pal-wood-950))` (Common uses `--rarity-common`); keep the 92%-transparent base shape. Tints are static backgrounds, so `data-motion=\"reduce\"` (wh\u2026\n- 7. `spec/rulings/R5572000.md` (new) and `spec/pending/5572.md` (new): ruling titled e.g. \"The torn pack's seam and backdrop show its best rarity, with rays for Legendary and Mythic\"; front matter `id: R5572000`, `cards` naming \u00a714.3 plus R3349000/R2785000/R1665000/R3212000/R5568000 and issue #5572,\u2026\n- 8. Tests (all `it(\"R5572000 \u2026\")` so `spec check` links them): in `PackOpening.test.tsx`, `vi.mock(\"../fx/director.ts\", async (importOriginal) => ({ ...(await importOriginal()), createFxDirector: (opts) => { created = realCreate(opts); wrap play with recorder; return wrapped; } }))` is fragile; simp\u2026\n- 9. `e2e/cypress/component/pack-opening.cy.tsx`: extend the existing glow test pattern \u2014 Common pack (all-Common answer built from the fixture) asserts scene `data-best=\"Common\"` and `--tear-glow` resolves to the Common token; Mythic pack asserts scene `data-best=\"Mythic\"`. No screenshots: the file \u2026\n- ## Tests\n- - `apps/web/src/packs/PackOpening.test.tsx`: `it(\"R5572000 the scene carries the best rarity only once the answer arrives\")` (five-rarity loop, absent-before/present-after); `it(\"R5572000 a Legendary or Mythic pack plays its rays through the director\")`; `it(\"R5572000 no rays at intensity off\")`; `\u2026\n- - `apps/web/src/packs/PackObject.test.tsx`: `it(\"R5572000 the seam glows only when a best rarity is given\")`. Run `pnpm --dir apps/web test src/packs/PackObject.test.tsx`.\n- - `e2e/cypress/component/pack-opening.cy.tsx`: extended Common/Mythic assertions; run via `pnpm --dir e2e test:component --spec cypress/component/pack-opening.cy.tsx` (component specs need no server).\n- - Then `pnpm --dir apps/web typecheck`, `pnpm exec eslint apps/web/src/packs e2e/cypress/component/pack-opening.cy.tsx`, and `cargo jackioh spec check`.\n- ## Done when\n- - [ ] Seam glows in best-rarity colour, brightening with `--tear-progress`; dark before the answer; Mythic prismatic via opacity only.\n- - [ ] Scene root carries `data-best` only after `opened`; backdrop keeps the tint while cards are dealt; works under Reveal all, Open all, and reduced motion (static tint, no glow animation, no rays).\n- - [ ] Legendary/Mythic rays play once per opening through the director; skipped at intensity `off` and under reduced motion; `bigMoments` off/short, haptics settings, and existing `packTestid` ids unchanged so current unit and component specs pass extended, not rewritten.\n- - [ ] Colours are `cards.css` rarity tokens / `color-mix` of them only; no bare numbers in TS (rule 9); keyframes move `transform`/`opacity` only.\n- - [ ] R5572000 note + `spec/pending/5572.md` paragraph exist; `spec check`, typecheck, ESLint, and the touched test files are green.\n- ## Risks\n- - Director observability: nothing spies on `director.play` today; the `vi.mock` of `../fx/director.ts` must keep `capacityFor` real and return a `play` recorder, else the flare/reveal paths break under the mock. If the mock leaks between files, scope it to `PackOpening.test.tsx` (vitest module mock\u2026\n- - Rays ref across Open all: `flared`/`stung` refs never reset per opening; the new `rayed` ref resets on `[opened]` (step 5) \u2014 without that, packs after the first in an Open-all batch get no rays.\n- - Contrast: Mythic pink and Common near-white tints must stay background-only at ~14% mix; if computed contrast against scene text drops below the current value in either theme, lower the mix, never restyle the text.\n- - `src/motion.test.ts` KEEP / `UNTOKENED` counts: the new sweep duration travels as `--pack-tearglow-ms` from a `packs.ts` constant (as part 1 did); if the motion test fails on the new keyframes name, add it to that sheet's KEEP list rather than renaming to dodge it.\n- ## Open questions\n- - None that blocks building. One naming flag for review: the task points at `palette.css` for \"rarity tokens\", but the tokens live in `cards/cards.css`; the plan uses those (with `packs.css` precedent) instead of moving them.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5572 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5572/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T00:36:20Z",
       "owner_why": "it plans it",
@@ -20109,9 +20101,9 @@
       "provider": "muse",
       "queued_at": "2026-11-30T20:59:02Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46546577493",
+      "run_id": "pending:59d6ee20-1796085912",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T00:36:20Z",
+      "started_at": "2026-12-01T00:46:12Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -20646,9 +20638,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T00:36:20Z",
+    "at": "2026-12-01T00:46:12Z",
     "url": "",
-    "what": "plan #5572 on muse"
+    "what": "build #5572 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T00:32:49Z",
