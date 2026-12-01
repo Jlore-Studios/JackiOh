@@ -22028,6 +22028,7 @@
         "by": "`claude` (strong)",
         "sha": "f4f9c89eeef0c4153b235ecb623854c908690e4c"
       },
+      "closed_at": "2026-12-01T20:07:31Z",
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -22043,6 +22044,7 @@
         "provider": "claude-4",
         "sha": "f4f9c89eeef0c4153b235ecb623854c908690e4c"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
