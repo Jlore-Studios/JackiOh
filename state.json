@@ -22255,6 +22255,8 @@
       }
     },
     "5602": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T06:15:16Z",
@@ -22268,8 +22270,11 @@
         "trail": "- ESLint is clean on all changed files. The WASM build and `spec check` are still running in the background \u2014 I'll continue with the test runs once their results arrive.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 4 of 6): holding to flip a pack card builds up a charge\"} -->\n- Holding an Epic-or-better pack card now builds a charge that ramps 0\u21921 over a rarity-scaled hold (Epic 600ms, Legendary 900ms, Mythic 1200ms) and then flips through the unchanged `reveal()`. The card shakes harder and its sealed glow brightens via a `data-charge`/`--charge` ramp, inward particles f\u2026\n- How tested: `pnpm --dir apps/web typecheck` green; `vitest` on [PackOpening.test.tsx](apps/web/src/packs/PackOpening.test.tsx) 96/96 (fake timers: Legendary still sealed at 600ms and revealed at 900ms, charge `0.00`\u2192`0.50`\u2192gone on cancel, riser grains rising then silent with no stinger, haptics on/\u2026\n- Decisions the issue did not settle: (1) no per-slot `--pack-hold-ms` \u2014 nothing reads it once the charge drives the visuals, so the dead var (and scene-root entry) is removed rather than kept; (2) `packCharge` keeps a literal 150ms bound in `sfx.ts` (that file takes no scene imports, per its header)\u2026\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5573 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5573/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5573,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T07:17:19Z",
         "from_run": "46589018867",
         "gates": [
           {
@@ -22328,8 +22333,15 @@
         "source": "build",
         "until": "2026-12-01T07:46:12Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T07:16:12Z",
+      "run_id": "pending:1945a17b-1796109407",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T07:17:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -22343,9 +22355,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T07:00:21Z",
+    "at": "2026-12-01T07:17:19Z",
     "url": "",
-    "what": "review #5601 on claude-7"
+    "what": "review #5602 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T07:07:06Z",
