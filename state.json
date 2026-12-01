@@ -22389,7 +22389,7 @@
         "provider": "claude-8",
         "round_tier": "strong",
         "rounds_on": 5193,
-        "rounds_used": 0,
+        "rounds_used": 1,
         "since": "2026-12-01T09:00:09Z",
         "source": "build",
         "until": "2026-12-01T10:17:47Z"
