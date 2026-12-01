@@ -22209,7 +22209,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-01T17:44:48Z",
+      "feedback_since": "2026-12-01T19:29:09Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5191,
@@ -22248,7 +22248,7 @@
         "provider": "claude-6",
         "run": "46706742666"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-01T19:29:09Z",
       "stop_requested": false,
       "taken_asks": [],
