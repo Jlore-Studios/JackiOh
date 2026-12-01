@@ -23302,13 +23302,14 @@
       "merge_owner": "muse",
       "merged": true,
       "pending_request": false,
-      "provider": "muse",
+      "provider": "claude-4",
       "queued_at": "2026-12-01T12:11:31Z",
-      "run_id": "46644016947",
-      "runs_on": "night-vm-muse",
+      "run_id": "pending:c60f8676-1796133008",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check": true,
       "spot_check_n": 730,
-      "started_at": "2026-12-01T12:13:31Z",
+      "started_at": "2026-12-01T13:50:53Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -23512,9 +23513,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T13:49:53Z",
+    "at": "2026-12-01T13:50:53Z",
     "url": "",
-    "what": "build #5315 on claude-3"
+    "what": "spot-check #5621 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-01T13:35:29Z",
@@ -46621,7 +46622,15 @@
         "n": 730,
         "pr": 5621,
         "queued_at": "2026-12-01T13:48:37Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:c60f8676-1796133008",
         "sha": "31af624929426a2f4d878d083769c47ae00e804f",
+        "started_at": "2026-12-01T13:50:53Z",
         "status": "queued",
         "title": "Patch: the full-screen card art closes when the game moves the player to another screen, such as a match found from the queue or an accepted rematch",
         "tries": 0
