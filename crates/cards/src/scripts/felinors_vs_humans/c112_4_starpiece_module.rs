@@ -1,23 +1,17 @@
-//! FvH #112.4 Starpiece Module (SPEC §8.14 row 112.4; R1852000, R1852001): (1) Unit, Token (printed
-//! Mythic), 0/1 → 0/3, of the held Felinors vs Humans set. A module FvH #112 Jilliax Deluxe offers and fuses
-//! (FV2 #112).
-//!   Base and Radiant: "Starship Piece"
-//! Engine: "Starpiece" is Starship Piece, catalog data. A fusion that keeps Jilliax drops a module's printed
-//! piece (R1852001), so #112 grants it after the fusion; the fused card then dies into its owner's Dormant
-//! Starship (R1852000).
+//! FvH #112.4 Starpiece Module (SPEC §8.14 row 112.4; R1852000, R1852001).
+//! A fusion that keeps Jilliax drops a module's printed piece (R1852001), so #112 grants it after the
+//! fusion; the fused card then dies into its owner's Dormant Starship (R1852000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-112-4";
 
 pub fn script() -> CardScripts {
-    // Starship Piece: catalog data only; #112's post-step grants it to a fused Jilliax.
     let base = Script::default();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #112.4 Starpiece Module — SPEC §8.14 row 112.4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

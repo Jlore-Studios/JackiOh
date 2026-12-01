@@ -1,8 +1,5 @@
-//! SPEC §8.13 IA #145 Packet Filter ((1) Unit, Common, 1/4 → 2/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt"
-//!   Radiant: "Taunt, Divine Shield"
-//!
-//! Keywords only, so the script is empty: they are the catalog's data (§6.1).
+//! SPEC §8.13 IA #145 Packet Filter (R4577000).
+//! Keywords only, so the script is empty (§6.1).
 
 use jackioh_engine::prelude::*;
 
@@ -10,12 +7,11 @@ pub const ID: &str = "infiniteassault-145";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds Divine Shield and doubles the stats: catalog data only.
+    // Radiant differs in catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #145 Packet Filter — SPEC §8.13 row 145.
 #[cfg(test)]
 mod tests {
     use super::ID;

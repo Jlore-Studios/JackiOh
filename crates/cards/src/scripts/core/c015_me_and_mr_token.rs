@@ -1,20 +1,16 @@
-//! #15 Me and Mr Token (SPEC §8.1): 1/1 → 2/2 Unit, Human, cost 1. Base "Cry: summon a Rush Token",
-//! radiant "Cry: summon 3 Rush Tokens". §8's Engine cell is "Board full → fewer".
-//!
-//! The Rush Token is the §7 token `core-t-rush` (3/3, Rush), its stats and keyword from its own
-//! catalog face. "Board full → fewer" needs no check: R64 gives a laneless summon the leftmost empty,
-//! unlocked, unreserved unit zone and `summon` fizzles silently when the row has none, so the radiant
-//! face is three independent summons.
+//! #15 Me and Mr Token (SPEC §8.1).
+//! The token is §7's `core-t-rush`, its stats from its own face. §8's "Board full → fewer" needs no check:
+//! R64 gives a laneless summon the leftmost free zone and `summon` fizzles when there is none, so the
+//! Radiant face is three independent summons.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-015";
 
-/// §7: the Rush Token def.
 const RUSH_TOKEN: &str = "core-t-rush";
 
-/// One Rush Token into the leftmost free unit zone of the controller's row (R64).
+/// Into the leftmost free zone (R64).
 fn rush_token() -> Effect {
     summon(json_as(json!({ "defId": RUSH_TOKEN, "player": "self" })))
 }
@@ -24,8 +20,7 @@ pub fn script() -> CardScripts {
         cry: Some(hook(|_ctx| vec![rush_token()])),
         ..Script::default()
     };
-    // "Summon 3 Rush Tokens": the declared number `tokens` (R386), tuned on the Radiant face only — the
-    // base face's "a Rush Token" is 1 and never moves (R749).
+    // The declared `tokens` (R386), tuned on the Radiant face only: the base's 1 never moves (R749).
     let radiant = Script {
         cry: Some(hook(|ctx| (0..param(&*ctx, "tokens")).map(|_| rush_token()).collect())),
         ..Script::default()
@@ -33,7 +28,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #15 Me and Mr Token (SPEC §8.1, BUILD M4-T4 row 15).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -42,7 +36,6 @@ mod tests {
 
     const RUSH_TOKEN: &str = "core-t-rush";
 
-    /// Makes the hand copy radiant, then plays it.
     fn play_radiant<'a>(s: &'a mut Scenario, card: &str) -> &'a mut Scenario {
         let id = s.card(card).id.clone();
         match find_instance_mut(s.state_mut(), &id) {
@@ -52,7 +45,7 @@ mod tests {
         s.play(card, json!({}))
     }
 
-    /// The controller's unit row as def ids, lane 1 to 5, with `None` for an empty zone.
+    /// Lanes 1 to 5 as def ids, `None` for an empty zone.
     fn row(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {
         (1..=5).map(|lane| s.unit(player, lane).map(|unit| unit.def_id)).collect()
     }
@@ -139,7 +132,7 @@ mod tests {
 
                 play_radiant(&mut s, "core-015");
 
-                // One zone was left after the unit landed, so one token; the other two summons did nothing.
+                // One zone was left after the unit landed, so one token; the other summons did nothing.
                 assert_eq!(
                     row(&s, PlayerId::P1),
                     row_ids(&[Some("core-008"), Some("core-008"), Some("core-008"), Some("core-015"), Some(RUSH_TOKEN)])

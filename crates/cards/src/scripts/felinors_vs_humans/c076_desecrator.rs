@@ -1,12 +1,7 @@
-//! SPEC §8.14 FvH #76 Desecrator ((1) Unit, Human, Common, 1/1 → 2/2), a card of the held Felinors vs
-//! Humans set. Built by S10 (#5260).
-//!   Base:    "Crater / Cry: Exile your graveyard. Gain +{stats}/+{stats} for each card exiled." (stats 1)
-//!   Radiant: the same text. (stats 2)
-//!
+//! SPEC §8.14 FvH #76 Desecrator (R783010, R1, R135, R386).
 //! Crater is catalog data (R783010). Cry (R1): the cards in its controller's graveyard counted as the Cry
-//! runs and every one of them exiled (`exile_matching` over that graveyard, Classic #50 Voidwalker's
-//! shape; R135), then a permanent `buff` of +stats/+stats for each on itself (R386). An empty graveyard
-//! gains nothing. A summoned Desecrator runs no Cry. Tunes: stats 1 ↑ (Radiant 2).
+//! runs and all exiled (`exile_matching` over it, Classic #50's shape; R135), then a permanent `buff` of
+//! +stats/+stats for each on itself (R386). A summoned Desecrator runs no Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -33,7 +28,7 @@ fn desecrator() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The faces differ only in the declared number and the stats: catalog data.
+    // Same script on both faces: the number and stats are catalog data.
     let base = desecrator();
     CardScripts {
         radiant: base.clone(),
@@ -52,14 +47,11 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A textless card lying in a graveyard.
     const DEAD: &str = "stand-in (1) Spell";
 
-    /// The printed stats and the gain per card exiled, base and Radiant.
     const STATS: i32 = 1;
     const RADIANT_STATS: i32 = 2;
 
-    /// p1 plays Desecrator with `mine` cards in its graveyard and p2 two in theirs.
     fn desecrated(radiant: bool, mine: usize) -> Scenario {
         let mut s = weapon_board(
             "fvh076",

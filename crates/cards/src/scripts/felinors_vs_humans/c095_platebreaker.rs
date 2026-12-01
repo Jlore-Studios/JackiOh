@@ -1,14 +1,9 @@
-//! FvH #95 Platebreaker (SPEC §8.14 row 95): (2) Unit, Human, Common, 6/6 → 12/12. Built by S08 (#5258).
-//!   Base:    "Aura: Your cards have Pierce."
-//!   Radiant: "Cry: For the rest of the game, your cards have Pierce."
-//!
-//! "Your cards" is every card its controller controls on the field, in either row, and every card it has
-//! resolving; heroes are no cards, and a card in a hand or a deck is held, not controlled in play. Pierce
-//! is read off the source through the layers (`damage::pierces`, R346): a Unit, a resolving Spell, a
-//! Field Spell or a springing Trap. Base: the aura `cards_have_aura(Keyword::Pierce)` while it acts
-//! (R5237008, M+ #7 Life Mage's `spells_have_aura` shape). Radiant: no Aura; the Cry (R1) gives its
-//! controller `give_cards_keyword` Pierce, a never-expiring lend to every card they control, those
-//! arriving later too, which outlasts the Platebreaker (R5237008). Declares no numbers.
+//! FvH #95 Platebreaker (SPEC §8.14 row 95; R346, R5237008, R1).
+//! "Your cards" is every card its controller controls on the field, either row, and every card it has
+//! resolving; heroes and held cards are not. Pierce is read off the source through the layers
+//! (`damage::pierces`, R346). Base: the aura `cards_have_aura(Keyword::Pierce)` (R5237008, M+ #7's shape).
+//! Radiant: the Cry (R1) `give_cards_keyword` Pierce, a never-expiring lend to every card they control,
+//! later arrivals too, outlasting the Platebreaker (R5237008).
 
 use jackioh_engine::prelude::*;
 
@@ -31,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #95 Platebreaker — SPEC §8.14 row 95.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44,8 +38,8 @@ mod tests {
 
     const ALLY: &str = "stand-in (1) 3/3";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
-    const KILL: &str = "core-016"; // Hit Job: the removal
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const KILL: &str = "core-016"; // Hit Job
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn pierces(s: &Scenario, card: &str) -> bool {
         s.stats(card)
@@ -54,8 +48,6 @@ mod tests {
             .any(|keyword| keyword.kind() == KeywordKind::Pierce)
     }
 
-    /// p1's ally (lane 1) and Field Spell (backrow lane 1), the Platebreaker in hand; p2's Unit (lane 1)
-    /// and 5 Armor.
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
@@ -68,7 +60,6 @@ mod tests {
         }))
     }
 
-    /// p1's ally strikes the armored enemy hero: the health and Armor it lost.
     fn strike_the_hero(s: &mut Scenario) -> (i32, i32) {
         let ally = s.unit_at(P1, 1).id;
         let before = hero_of(s.state(), P2);

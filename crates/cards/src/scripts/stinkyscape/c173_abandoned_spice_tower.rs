@@ -1,28 +1,16 @@
-//! SPEC §8.10 Stinkyscape 173 Abandoned Spice Tower, a card of the Stinkyscape set.
-//!   Base:    "Can't attack\nCan't be in Defense Position.\nDeath: Add {spices|Spice|Spices} to your
-//!            hand.\nActivate: Take {selfDamage} damage. Tribute this." (0/8; 5, 2)
-//!   Radiant: "… Death: Add {spices|Radiant Spice|Radiant Spices} to your hand.\nActivate: Take
-//!            {selfDamage} damage. Tribute this." (0/16; 5, 2)
-//!
-//! R1840006's mining node, paying Spice: Can't attack is printed, and Can't Defend (R2657000) keeps
-//! it out of Defense Position (§4.1). Activate (§6.2, R384), once a turn: its controller's hero takes
-//! `selfDamage` (§4.4), then a Sacrifice of it (§6.3), a death, so its Death runs: `spices` fresh Spices
-//! (S #89) to the hand, hand cards, never Resources, a full hand burning the rest (§2.4). Any other
-//! death pays too. Radiant: Radiant Spices; the Activate keeps its damage, as the list prints it. The
-//! numbers are declared (R386): 5 Spices since issue #3951 (3 before), 2 damage since issue #4440 (4
-//! before), on both faces.
+//! S #173 Abandoned Spice Tower (SPEC §8.10 row 173; §2.4, §4.1, §4.4, §6.2, §6.3; R1840006, R2657000, R384, R386).
+//! R1840006's mining node paying Spice: Can't Defend (R2657000) keeps it out of Defense Position. Activate
+//! (once a turn): its controller's hero takes `selfDamage`, then a Sacrifice of it, so its Death adds
+//! `spices` fresh S #89 Spices to the hand (never Resources), a full hand burning the rest (§2.4).
 
 use jackioh_engine::effects::{add_to_hand, damage, sacrifice};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-173";
 
-/// S #89, what its Death adds.
 const SPICE: &str = "stinkyscape-089";
-/// The Activate's id.
 const MINE: &str = "mine";
 
-/// "Activate: Take {selfDamage} damage. Tribute this.", on both faces.
 fn mine() -> ActivationDecl {
     ActivationDecl {
         id: MINE.to_string(),
@@ -63,13 +51,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both
-/// faces, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f "Can't be in Defense Position" was the flag `never_defense`, before R2657000;
+/// `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }
 
-// S 173 Abandoned Spice Tower — SPEC §8.10 row 173, BUILD M12 row S 173.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

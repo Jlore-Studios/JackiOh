@@ -1,10 +1,7 @@
-//! The card registry, generated at compile time (SURFACE §7.4). Replaces `gen-registry.ts`,
-//! `_generated.ts`, `missing-tests.ts` and `registry.test.ts`'s completeness checks.
+//! The card registry, generated at compile time (SURFACE §7.4).
 //!
-//! Walks `src/scripts/<set>/<file>.rs` (`<set>` a set's folder, its id segment with `_` between its
-//! words: `core`, `classic_plus`, `training_grounds`; whichever folders are there, so a new set adds
-//! its folder and nothing here, R3114000), reads each file's `pub const ID: &str = "…";` line, and
-//! writes `$OUT_DIR/registry.rs`:
+//! Walks `src/scripts/<set>/<file>.rs` (any set folder, so a new set adds only its folder, R3114000),
+//! reads each file's `pub const ID`, and writes `$OUT_DIR/registry.rs`:
 //!
 //! ```text
 //! pub mod scripts {
@@ -17,59 +14,40 @@
 //! }
 //! pub static REGISTRY: &[(&str, fn() -> jackioh_engine::CardScripts)] = &[ (ID, script), … ];  // sorted by ID
 //! ```
-//!
 //! It fails the build, naming the path, for a card file without `ID`, an `ID` the catalog lacks, a
-//! duplicate `ID`, a file outside `<set>/`, a file name that is not a Rust identifier, a file outside
-//! its `ID`'s set's folder or whose name starts with another card's number (`misfiled`), or a catalog
-//! id with no file (all 318 are written; part 33 made the last one an error).
+//! duplicate `ID`, a misplaced or misnamed file, a file outside its `ID`'s set's folder or whose name
+//! starts with another card's number (`misfiled`), or a catalog id with no file.
 //!
-//! It also compiles the catalog version in: the `version` of the last entry of
-//! `patches/patches.json` (the newest shipped patch), as `JACKIOH_CATALOG_VERSION`.
+//! `JACKIOH_CATALOG_VERSION` is the `version` of the last entry of `patches/patches.json`.
+//! `$OUT_DIR/catalog.json` is `catalog.json` without inter-token whitespace (the browser module's
+//! size cap, `apps/web/src/wasm/size.test.ts`).
 //!
-//! `$OUT_DIR/catalog.json` is `catalog.json` with the whitespace between its tokens taken out, which
-//! `lib.rs`'s `catalog_json()` compiles in: the same JSON, keys in the same order, without the
-//! indentation, which cost the browser's module about 2.7 KB gzipped against #442 L12's cap
-//! (`apps/web/src/wasm/size.test.ts`).
+//! R767000, R388: `$OUT_DIR/history.json` holds `{ order, patches, winRates, versions }` for replays
+//! and `GET /api/catalog/:version`. `order` is every shipped version, oldest first; each of `versions`
+//! has the catalog ids its snapshot (the fold of `patches/deltas/`, R5268000) lacks (`absent`), an
+//! index into `patches` per id whose entry differs (`changed`), and indexes into `winRates` for its
+//! win-rate table (R1329000) and its records (`records`, R3882000) and into `cardLists` for its BUSTED
+//! and complicated lists (R2173000). Each patch is `{ set, unset }`: the snapshot's top-level keys
+//! whose value differs, and the keys only `catalog.json` has. R4779000: `fragments` holds, by version,
+//! the stem of the pending fragment `patches ship` recorded, which a kept script's key names.
+//! `src/history.rs` reads it.
 //!
-//! R767000, R388: and every shipped version, for the replays of games played on it and for `GET
-//! /api/catalog/:version`. `$OUT_DIR/history.json` holds `{ order, patches, winRates, versions }`:
-//! `order` is every shipped version, oldest first; each of `versions` is one shipped version, with
-//! the catalog ids its snapshot (the fold of `patches/deltas/` up to it, R5268000) lacks (`absent`), for each id whose entry
-//! differs from `catalog.json`'s, an index into `patches` (`changed`), and, when it has a win-rate
-//! table file (`patches/win_rates/<version>.json`, R1329000), an index into `winRates`, which holds
-//! each table once; when it has a file of the win rates of record (`patches/records/<version>.json`,
-//! R3882000), an index into the same `winRates` (`records`); and, when it has a card-lists file
-//! (`patches/card_metrics/<version>.json`, R2173000), an index into `cardLists`, which holds each
-//! version's BUSTED and complicated lists once. Each patch is `{ set, unset }`: the snapshot's top-level keys whose value
-//! differs, with that value, and the keys only `catalog.json`'s entry has. An id the catalog no longer
-//! has is not carried. `src/history.rs` reads it. R4779000: `fragments` holds, by version, the stem of
-//! the pending fragment `patches ship` recorded each shipped from, which a kept script's key names.
+//! The browser's module (`wasm32`) carries only the versions from `BROWSER_CARRIED_FROM` on: it folds
+//! only practice games, with the setup the worker keeps from those builds.
 //!
-//! The browser's module (a `wasm32` target) carries only the versions from `BROWSER_CARRIED_FROM` on:
-//! it folds only practice games, and a practice game folds on a carried version only with the setup
-//! it was dealt, which the worker keeps from the builds that carry this. The server and the tools
-//! carry every version, for the online games the retention purge has not taken yet.
+//! R1183004: `$OUT_DIR/code_blocks.rs` holds every non-token card's code block, cut to the engine's
+//! `CODE_BLOCK_MAX_LINES`, read off `crates/engine/src/config.rs` (CLAUDE.md rule 9).
 //!
-//! R1183004: `$OUT_DIR/code_blocks.rs` holds every card's code block but a token's (Meditative+ #25
-//! KY's Intuition): its script's lines of code, cut to the engine's `CODE_BLOCK_MAX_LINES`, which
-//! this script reads off `crates/engine/src/config.rs` so the number is stated once (CLAUDE.md
-//! rule 9). `lib.rs` includes it and `register_all` hands it to the engine beside the catalog.
+//! R1846000: `$OUT_DIR/card_metrics.rs` holds `CODE_LINES` (every script's code lines above its
+//! `#[cfg(test)]`, tokens included) and `BUSTED` / `COMPLICATED` (over the engine's
+//! `BUSTED_CODE_LINES` / `COMPLICATED_CODE_LINES`), sorted by id and recomputed every build. Also
+//! `LIST_READERS`, the ids whose script reads the card lists or simple cards (`reads_card_lists`,
+//! R2173000, R5558000), which the golden binary keeps its logs free of (R1846003); `EXTRA_TURN_CARDS`
+//! (`owes_extra_turn`, #3116), for the AI's hand prices (R846); and `TEXT_REWRITERS`
+//! (`rewrites_text`, #4609), which the cross test plays at Immutable cards.
 //!
-//! R1846000: `$OUT_DIR/card_metrics.rs` holds the card metrics: every script's code lines (`CODE_LINES`,
-//! the lines above its `#[cfg(test)]` that hold code once its comments are taken out, a token's
-//! included), and the two lists they make, `BUSTED` (more than the engine's `BUSTED_CODE_LINES`) and
-//! `COMPLICATED` (more than its `COMPLICATED_CODE_LINES`), both numbers read off
-//! `crates/engine/src/config.rs` as `CODE_BLOCK_MAX_LINES` is. Each is sorted by id, and computed
-//! anew on every build, so both lists grow with the catalog; `register_all` hands them to the engine.
-//! Beside them, `LIST_READERS`: the ids whose script reads the two lists, the complexity levels or the
-//! simple cards (`reads_card_lists`, R2173000, R5558000),
-//! which the engine's golden binary holds its committed logs free of (R1846003), and `EXTRA_TURN_CARDS`,
-//! the ids whose script owes an extra turn (`owes_extra_turn`, #3116), which `register_all` hands to the
-//! engine for the AI's hand prices (R846), and `TEXT_REWRITERS`, the ids whose script calls a verb that
-//! rewrites a card's text (`rewrites_text`, #4609), which the cross test plays at Immutable cards.
-//!
-//! The crate's `clippy.toml` bans file and environment reads (CLAUDE.md rule 4); a build script runs
-//! at compile time, which is exactly where data may reach a pure crate (SURFACE §3), so it may read.
+//! A build script may read files although `clippy.toml` bans it: data reaches a pure crate at
+//! compile time (SURFACE §3).
 #![expect(
     clippy::disallowed_methods,
     reason = "a build script runs at compile time, where data may reach a pure crate (SURFACE §3)"
@@ -79,9 +57,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-// R1846000, R2173000: the code-line counter, shared with the crate (`jackioh_cards::code_lines`) and
-// through it the tools, so the lists a build compiles in and the ones `patches ship` keeps per version
-// are counted alike.
+// R1846000, R2173000: the code-line counter, shared with `jackioh_cards::code_lines` and the tools,
+// so both count alike.
 #[expect(
     dead_code,
     reason = "the build reads some of the counter; the crate and the tools read the rest"
@@ -90,11 +67,9 @@ use std::path::{Path, PathBuf};
 mod code_lines;
 use code_lines::{code_lines, owes_extra_turn, reads_card_lists, rewrites_text, without_comments};
 
-/// One card file: its set's folder under `src/scripts/` (SURFACE §4.1), its module name, its absolute
-/// path and its `ID`. A set that has not shipped yet (R1420) has its folder too: its cards are built,
-/// tested and registered like any other. The folders are read off the disk, not listed here
-/// (R3114000): a set's folder is its id segment (the set table's, `catalog_types.rs`) with `_`
-/// between its words, which `home_of` holds every file's `ID` to.
+/// One card file: its set's folder under `src/scripts/` (SURFACE §4.1), module name, absolute path
+/// and `ID`. Folders are read off the disk (R3114000), an unshipped set's too (R1420): a set's
+/// folder is its id segment with `_` between words, which `home_of` holds every `ID` to.
 struct CardFile {
     set: String,
     module: String,
@@ -103,10 +78,8 @@ struct CardFile {
 }
 
 /// R767000: the oldest version the browser's module carries (the header). The worker kept no setup
-/// before v0.3.7b's builds, so the browser needs no version before v0.3.7b; v0.3.7, the one before it,
-/// is carried as well so that the browser carries a version from its first build and its tests fold
-/// through one. Carrying every version would add about 30 KB to the gzipped module, against #442
-/// L12's cap (`apps/web/src/wasm/size.test.ts`).
+/// before v0.3.7b's builds; carrying every version would add about 30 KB gzipped (cap in
+/// `apps/web/src/wasm/size.test.ts`).
 const BROWSER_CARRIED_FROM: &str = "v0.3.0c";
 
 fn main() {
@@ -137,8 +110,7 @@ fn main() {
     folders.sort_unstable();
     folders.dedup();
 
-    // Every ID names a catalog card, its file sits in its set's folder under its number, and no two
-    // files claim one.
+    // Every ID names a catalog card, in its set's folder under its number; no two files share one.
     let mut by_id: BTreeMap<&str, &CardFile> = BTreeMap::new();
     for file in &files {
         if !catalog_ids.iter().any(|id| id == &file.id) {
@@ -160,7 +132,6 @@ fn main() {
         }
     }
 
-    // Every catalog id has a file.
     let missing: Vec<&String> = catalog_ids
         .iter()
         .filter(|id| !by_id.contains_key(id.as_str()))
@@ -197,7 +168,7 @@ fn main() {
     std::fs::write(out_dir.join("history.json"), history).expect("write history.json");
     std::fs::write(out_dir.join("deltas.rs"), deltas_rs(&patches_dir)).expect("write deltas.rs");
 
-    // R1183004: every card's code block, cut to the engine's `CODE_BLOCK_MAX_LINES`.
+    // R1183004: every card's code block.
     let config_path = manifest.join("..").join("engine").join("src").join("config.rs");
     println!("cargo:rerun-if-changed={}", config_path.display());
     let max_lines = read_config_usize(&config_path, "CODE_BLOCK_MAX_LINES");
@@ -207,7 +178,7 @@ fn main() {
     )
     .expect("write code_blocks.rs");
 
-    // R1846000: every script's code lines, and the BUSTED and complicated cards they make.
+    // R1846000: code lines, and the BUSTED and complicated cards.
     let busted_over = read_config_usize(&config_path, "BUSTED_CODE_LINES");
     let complicated_over = read_config_usize(&config_path, "COMPLICATED_CODE_LINES");
     std::fs::write(
@@ -217,9 +188,8 @@ fn main() {
     .expect("write card_metrics.rs");
 }
 
-/// One of the engine's `usize` constants (CLAUDE.md rule 9: the number lives in
-/// `crates/engine/src/config.rs` alone), read off its `pub const NAME: usize = N;` line:
-/// `CODE_BLOCK_MAX_LINES` (R1183004), `BUSTED_CODE_LINES` and `COMPLICATED_CODE_LINES` (R1846000).
+/// One of the engine's `usize` constants, read off its `pub const NAME: usize = N;` line (rule 9):
+/// `CODE_BLOCK_MAX_LINES` (R1183004), `BUSTED_CODE_LINES`, `COMPLICATED_CODE_LINES` (R1846000).
 fn read_config_usize(path: &Path, name: &str) -> usize {
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let head = format!("pub const {name}: usize =");
@@ -231,10 +201,9 @@ fn read_config_usize(path: &Path, name: &str) -> usize {
         .unwrap_or_else(|| panic!("{}: no `pub const {name}: usize = N;` line", path.display()))
 }
 
-/// R1846000: `$OUT_DIR/card_metrics.rs`: `CODE_LINES`, every catalog entry's script's code lines,
-/// and `BUSTED` and `COMPLICATED`, the ids with more than `busted_over` and `complicated_over`;
-/// `LIST_READERS` (R2173000), `EXTRA_TURN_CARDS` (#3116) and `TEXT_REWRITERS` (#4609), each sorted by id
-/// (`by_id` is), so the engine finds an id by binary search.
+/// R1846000: `$OUT_DIR/card_metrics.rs` (the header): `CODE_LINES`, `BUSTED`, `COMPLICATED`,
+/// `LIST_READERS` (R2173000), `EXTRA_TURN_CARDS` (#3116) and `TEXT_REWRITERS` (#4609), each sorted
+/// by id (`by_id` is) for binary search.
 fn render_card_metrics(
     by_id: &BTreeMap<&str, &CardFile>,
     busted_over: usize,
@@ -312,8 +281,7 @@ fn render_card_metrics(
     out
 }
 
-/// R1183004: `$OUT_DIR/code_blocks.rs`, `CODE_BLOCKS`: every card's `(id, code block)` but a
-/// token's, sorted by id (`by_id` is), so the engine finds one by binary search.
+/// R1183004: `$OUT_DIR/code_blocks.rs`, `(id, code block)` sorted by id, tokens left out.
 fn render_code_blocks(
     by_id: &BTreeMap<&str, &CardFile>,
     catalog: &serde_json::Map<String, serde_json::Value>,
@@ -340,16 +308,13 @@ fn render_code_blocks(
     out
 }
 
-/// R1183004: a card's code block — its script's lines of code as `cargo jackioh catalog loc` counts
-/// them (above `#[cfg(test)]`, comments, blank lines and `use` declarations left out), less its `ID`
-/// line, the first `max_lines` of them, each keeping its indentation; its own id is written `ID` and
-/// its own name `???` wherever the code spells them, so the block names neither.
+/// R1183004: a card's code block: its code lines as `cargo jackioh catalog loc` counts them, less
+/// its `ID` line, the first `max_lines`, indented; its own id is written `ID`, its name `???`.
 fn code_block(source: &str, id: &str, name: &str, max_lines: usize) -> String {
     let mut lines: Vec<String> = Vec::new();
     let mut in_use = false;
     for code in without_comments(source) {
         let trimmed = code.trim();
-        // A card's tests sit below its script and are not its code.
         if trimmed.starts_with("#[cfg(test)]") {
             break;
         }
@@ -395,8 +360,7 @@ fn starts_use(code: &str) -> bool {
         .is_some_and(|tail| tail.is_empty() || tail.starts_with(|c: char| c.is_whitespace() || c == '{'))
 }
 
-/// `json` without the whitespace outside its strings (the header): every other character kept, in
-/// order, so it parses to the same value with its keys in the same order.
+/// `json` without the whitespace outside its strings (the header); keys keep their order.
 fn compact_json(json: &str) -> String {
     let mut out = String::with_capacity(json.len());
     let (mut in_string, mut escaped) = (false, false);
@@ -420,14 +384,12 @@ fn compact_json(json: &str) -> String {
     out
 }
 
-/// A JSON file, parsed; one that cannot be read or parsed fails the build, naming it.
 fn read_json(path: &Path) -> serde_json::Value {
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// R767000, R388: `$OUT_DIR/history.json` (the header): every shipped version, or with
-/// `from` those from `from` on, as its snapshot differs from `catalog`.
+/// R767000: `$OUT_DIR/history.json` (the header), from `from` on when given.
 fn history_json(
     patches_dir: &Path,
     catalog: &serde_json::Map<String, serde_json::Value>,
@@ -448,8 +410,7 @@ fn history_json(
                 .to_string()
         })
         .collect();
-    // R4779000: the pending fragment each version shipped from, by version, wherever `patches ship`
-    // recorded it, over every version (not only the carried ones) since a kept script's key reads `order`.
+    // R4779000: each version's pending fragment, over every version: a kept script's key reads `order`.
     let fragments: serde_json::Map<String, serde_json::Value> = shipped
         .iter()
         .zip(&versions)
@@ -471,8 +432,7 @@ fn history_json(
             .position(|version| version == from)
             .unwrap_or_else(|| panic!("BROWSER_CARRIED_FROM {from} is not in {}", list.display()))
     });
-    // R5268000: each snapshot is the fold of its version's delta and every one before it, so the fold
-    // starts at the first version whatever `from` is; `order.json` places every id a delta sets.
+    // R5268000: each snapshot folds from the first version whatever `from` is; `order.json` places ids.
     let order_path = patches_dir.join("order.json");
     let order = read_json(&order_path);
     let order: Vec<&str> = order
@@ -512,7 +472,6 @@ fn history_json(
         if step < first {
             continue;
         }
-        // The ids in the map's own order, as when each snapshot was a file this read whole.
         let snapshot = &folded;
         let absent: Vec<&String> = catalog
             .keys()
@@ -544,8 +503,7 @@ fn history_json(
             }
             entry["winRates"] = serde_json::Value::from(at);
         }
-        // R3882000: the win rates of record it shipped with (`patches/records/<version>.json`), an
-        // index into the same `winRates`, which only the record reads.
+        // R3882000: the win rates of record, an index into `winRates`.
         let record_path = patches_dir.join("records").join(format!("{version}.json"));
         if record_path.exists() {
             let table = read_json(&record_path);
@@ -566,8 +524,7 @@ fn history_json(
         }
         carried.push(entry);
     }
-    // R1371000: the old names the version retcon renamed, which a reader of an unmarked file maps;
-    // R2532000: and, by the scheme an older marked file names, the names a later retcon renamed.
+    // R1371000: old names the version retcon renamed; R2532000: names a later retcon renamed, by scheme.
     let aliases_path = patches_dir.join("aliases.json");
     let (aliases, marked) = if aliases_path.exists() {
         let file = read_json(&aliases_path);
@@ -591,8 +548,7 @@ fn history_json(
     .to_string()
 }
 
-/// R5268001: a table folder's `versions.json`, each version to the stem of the file holding its
-/// table; none is the empty map.
+/// R5268001: a table folder's `versions.json`, version to file stem; none is empty.
 fn table_map(folder: &Path) -> BTreeMap<String, String> {
     let path = folder.join("versions.json");
     if !path.exists() {
@@ -611,15 +567,13 @@ fn table_map(folder: &Path) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// R5268001: the file in `folder` holding `version`'s table, through `map`; a version with none
-/// names a file that is not there.
+/// R5268001: `version`'s table file in `folder`, through `map`.
 fn table_file(map: &BTreeMap<String, String>, folder: &Path, version: &str) -> PathBuf {
     let stem = map.get(version).map_or(version, String::as_str);
     folder.join(format!("{stem}.json"))
 }
 
-/// R5268000: `$OUT_DIR/deltas.rs`, which only tests include (`src/snapshot_fold.rs`): `DELTAS`, each
-/// shipped version's delta in `patches.json`'s order, and `ORDER`, `order.json`.
+/// R5268000: `$OUT_DIR/deltas.rs`, test-only (`src/snapshot_fold.rs`): `DELTAS` and `ORDER`.
 fn deltas_rs(patches_dir: &Path) -> String {
     let list = patches_dir.join("patches.json");
     let shipped = read_json(&list);
@@ -647,9 +601,8 @@ fn deltas_rs(patches_dir: &Path) -> String {
     out
 }
 
-/// R767000: what turns `now`'s entry back into `old`'s: `old`'s top-level keys whose value differs
-/// or is missing, with `old`'s value (`set`), and the keys only `now` has (`unset`). `None` when
-/// either is not an object.
+/// R767000: what turns `now` into `old`: `old`'s differing or missing keys (`set`), the keys only
+/// `now` has (`unset`); `None` if either is not an object.
 fn def_patch(old: &serde_json::Value, now: &serde_json::Value) -> Option<serde_json::Value> {
     let (old, now) = (old.as_object()?, now.as_object()?);
     let set: serde_json::Map<String, serde_json::Value> = old
@@ -661,7 +614,6 @@ fn def_patch(old: &serde_json::Value, now: &serde_json::Value) -> Option<serde_j
     Some(serde_json::json!({ "set": set, "unset": unset }))
 }
 
-/// The catalog's ids, in `catalog.json`'s order.
 fn read_catalog_ids(path: &Path) -> Vec<String> {
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let value: serde_json::Value =
@@ -754,7 +706,6 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The string of the file's `pub const ID: &str = "…";` line.
 fn read_id(text: &str) -> Option<String> {
     text.lines().find_map(|line| {
         let rest = line.trim().strip_prefix("pub const ID")?.trim_start();
@@ -775,10 +726,8 @@ fn is_identifier(name: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// CLAUDE.md rule 6: where a card's file is filed, its `ID`'s set's folder and the prefix its number
-/// spells: `core-051-1` → `core`, `c051_1`; `classicplus-t-ai-01` → `classic_plus`, `t_ai_01`. An id
-/// spells its set's folder without the underscore (`classicplus-…`). `None` for an id whose set has no
-/// folder among `folders`.
+/// CLAUDE.md rule 6: an id's home, its set's folder and number prefix: `core-051-1` → `core`,
+/// `c051_1`. `None` when no folder in `folders` fits.
 fn home_of<'a>(id: &str, folders: &[&'a str]) -> Option<(&'a str, String)> {
     let (segment, number) = id.split_once('-')?;
     let set = folders
@@ -794,11 +743,9 @@ fn home_of<'a>(id: &str, folders: &[&'a str]) -> Option<(&'a str, String)> {
     Some((set, prefix))
 }
 
-/// CLAUDE.md rule 6: a card file sits in its `ID`'s set's folder, and of that set's catalog ids the
-/// one with the longest prefix its name starts with is its `ID` (`c051_1_…` is #51.1's, not #51's;
-/// `c025_4_mana_7_7` is #25's, as no `core-025-4` exists). The slug after the prefix is free: some
-/// differ from the card's name on purpose (`core/c097_zephyrs.rs` for Zephrys). The problem, naming
-/// where the file belongs, or `None` when it is filed right.
+/// CLAUDE.md rule 6: a file sits in its `ID`'s set's folder, and its `ID` is that set's catalog id
+/// with the longest prefix its name starts with (`c051_1_…` is #51.1's). The slug is free. The
+/// problem, or `None` when filed right.
 fn misfiled(file: &CardFile, catalog_ids: &[String], folders: &[&str]) -> Option<String> {
     let Some((set, prefix)) = home_of(&file.id, folders) else {
         return Some(format!(

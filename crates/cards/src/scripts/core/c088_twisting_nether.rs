@@ -1,19 +1,15 @@
-//! #88 Twisting Nether (SPEC §8.5, §3.1, §4.5, R13, R46, R59, R68, R69, R81).
-//!
-//! Base: "Destroy all permanents". Radiant: "Choose: all enemy permanents, or all".
-//! Engine cell: "Indestructibles survive; backrow included."
-//!
-//! The radiant side is a DECLARED play choice, not a prompt (§8's Conventions; R81 names #88, §10.6).
-//! `destroyAll` MARKS and never moves, in R68's order, so §4.5 step 1 collects the whole board and R59's
-//! one state check does the rest; a card dormant under a Stack is safe (R13). The scope does NOT
-//! pre-exclude Indestructibles, or R46 would be lost: §4.5 switches them to Attack Position and
-//! suppresses Taunt only if the mark was applied, and one with max health 0 or less dies anyway (R69).
+//! #88 Twisting Nether (SPEC §8.5, §8, §3.1, §4.5, R13, R46, R59, R68, R69, R81).
+//! The radiant side is a DECLARED play choice, not a prompt (R81, §10.6). `destroyAll` MARKS and never
+//! moves, in R68's order, so §4.5 step 1 collects the whole board and R59's one state check does the
+//! rest; a card dormant under a Stack is safe (R13). The scope does NOT pre-exclude Indestructibles, or
+//! R46 would be lost: §4.5 switches them to Attack Position and suppresses Taunt only if marked, and max
+//! health 0 or less dies anyway (R69).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-088";
 
-/// The radiant face's choice, in the order §8's cell lists it: enemy only, or everything.
+/// The radiant choice, in §8's order.
 const MODE_ENEMY: &str = "enemy";
 const MODE_ALL: &str = "all";
 
@@ -24,8 +20,7 @@ fn modes() -> Vec<ModeDecl> {
     }]
 }
 
-/// Which side the destroy reaches. A radiant play carrying no mode fizzles rather than guessing; the
-/// spell still counts as played (§6.3, §8 Conventions).
+/// A radiant play with no mode fizzles; the spell still counts as played (§6.3).
 fn side_for(mode_name: Option<&str>, modal: bool) -> Option<&'static str> {
     if !modal {
         return Some("any");
@@ -39,7 +34,6 @@ fn side_for(mode_name: Option<&str>, modal: bool) -> Option<&'static str> {
     None
 }
 
-/// `modal` is the whole of the radiant text.
 fn nether(modal: bool) -> Script {
     Script {
         modes: if modal { modes() } else { vec![] },
@@ -61,7 +55,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #88 Twisting Nether (SPEC §8.5, BUILD M4-T4 row 88).
+// #88 (SPEC §8.5).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,15 +67,14 @@ mod tests {
 
     const NETHER: &str = "core-088";
 
-    // Inert fixtures: each unit's only text is a Cry, which `field` never fires. Mana Well and Sheepish
-    // have no Indestructible.
+    // Inert fixtures: their only text is a Cry, which `field` never fires.
     const GARY: &str = "core-004"; // Gary the Gambler
     const RENO: &str = "core-053"; // Reno
     const ROCK: &str = "core-066"; // The Rock: printed Indestructible
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
     const SHEEPISH: &str = "core-041"; // Sheepish: watches for a Unit the opponent plays, so a Spell is safe
 
-    // §2.5: one always-playable card per hand keeps a scenario on the turn it started on.
+    // §2.5: one always-playable card per hand keeps the turn from auto-ending.
     const FILLER: &str = "core-005";
 
     const SEED: &str = "nether-88";
@@ -186,8 +179,7 @@ mod tests {
 
             s.play(NETHER, json!({}));
 
-            // R46: the destroy mark is dropped, the unit stays, and Defense Position is given up — which
-            // is why the filter must mark Indestructibles rather than skipping them.
+            // R46: the mark is dropped, the unit stays, Defense Position is given up.
             s.expect_in_zone(&rock, "field");
             assert_eq!(s.unit(P1, 1).map(|card| card.id.clone()), Some(rock.id.clone()));
             assert_eq!(js(&s.stats(&rock).position), json!("ATK"));

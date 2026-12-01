@@ -1,19 +1,14 @@
-//! SPEC §8.13 IA #119 Snapshot Lich ((4) Unit, Legendary, 6/10 → 12/20), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Take a snapshot of your permanents.\nStart of turn: If you have fewer permanents than the snapshot, reset your board to it."
-//!   Radiant: "Cry: Take a snapshot of your permanents.\nStart of turn: If you have fewer permanents than the snapshot, reset your board to it, and draw a card."
-//!
-//! S+ #84 Bogos Binted's snapshot: the Cry keeps `snapshot_side` on its memory. At its controller's
-//! start of turn it returns nothing unless `side_shrank` counts fewer permanents — the Lich's other
-//! permanents, counted the way R3550007 counts them (R4589006) — than the note holds; then
-//! `reset_side_keeping_self` rebuilds the side with the Lich left standing and its note kept, so it
-//! may reset again later. The Radiant face also draws a card.
+//! SPEC §8.13 IA #119 Snapshot Lich (R4577000).
+//! S+ #84 Bogos Binted's snapshot: the Cry keeps `snapshot_side` on its memory. At start of turn
+//! nothing unless `side_shrank` counts fewer permanents (the Lich's others, counted as R3550007
+//! counts them, R4589006) than the note holds; then `reset_side_keeping_self` rebuilds the side with
+//! the Lich standing and its note kept, so it may reset again.
 
 use jackioh_engine::effects::{draw, snapshot_side};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-119";
 
-/// "draw a card", the Radiant face's.
 const DRAW: i32 = 1;
 
 fn lich(radiant: bool) -> Script {
@@ -44,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #119 Snapshot Lich — SPEC §8.13 row 119 (R4589006).
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,28 +1,21 @@
-//! SPEC §8.12 S+ #11 Energy Booster (Unit 1/1 → 2/2, Starship Piece, cost 3, Epic), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            Activate 1: Refresh"
-//!   Radiant: "Starship Piece
-//!            Activate 2: Refresh"
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one (R1852001).
-//! R3548003: Refresh gives back this turn's uses of every Activate on your permanents except Activates
-//! that Refresh, so the Booster stays spent; the engine's `refresh_ability` is that Activate, its id the
-//! `refresh` that `is_refresh_ability` names. Its uses are 1 a turn on the base face and 2 on the Radiant
-//! one (R384, R1857003), script literals, since `ActivationUses` has only `Count` and `Unlimited`.
+//! SPEC §8.12 S+ #11 Energy Booster (R1420, R3535000).
+//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
+//! it fuses into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was
+//! one (R1852001). R3548003: Refresh gives back this turn's uses of every Activate on your permanents
+//! except Activates that Refresh, so the Booster stays spent; `refresh_ability` is that Activate, its
+//! id the `refresh` that `is_refresh_ability` names. Uses are script literals (1 base, 2 Radiant;
+//! R384, R1857003), since `ActivationUses` has only `Count` and `Unlimited`.
 
 use jackioh_engine::effects::refresh_ability;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-011";
 
-/// "Activate": 1 use a turn on the base face, a label and no param (R384, R482, R1857003).
+/// Base face: a label and no param (R384, R482, R1857003).
 const USES: i32 = 1;
 
-/// "Activate 2": 2 uses a turn on the Radiant face.
 const RADIANT_USES: i32 = 2;
 
-/// R3548003: the engine's Refresh Activate with `uses` uses a turn.
 fn refresh(uses: i32) -> Script {
     Script {
         activations: vec![refresh_ability(ActivationUses::Count(uses))],
@@ -47,8 +40,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const ASSEMBLER: &str = "stinkyscapeplus-008"; // Drone Assembler mk3: Activate 1: summon a Drone Interceptor.
-    /// A durable enemy: it survives any drone's hit.
+    const ASSEMBLER: &str = "stinkyscapeplus-008"; // Drone Assembler mk3
     const TOUGH: &str = "stand-in (1) 2/30";
 
     fn offers(s: &Scenario, id: &str) -> usize {

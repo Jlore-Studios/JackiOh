@@ -1,14 +1,7 @@
-//! SPEC §8.12 S+ #142.2 Swarm Golem (R1420, R3535000, R3570001, R3570006): (4) Unit, Token (printed
-//! Legendary), Mindustrial, 5/5 → 10/10, of the Stinkyscape+ set. Rush.
-//!   Base:    "After this attacks summon a Swarm card that is Evolved."
-//!   Radiant: "After this attacks summon a Radiant Swarm card that is Evolved."
-//! Engine: Rush is a catalog keyword. `after_attack` (R1849001: once the state check closing each of its
-//! combats has run, only while it stands on the field, R2285001) summons one random permanent of the Swarm
-//! tag (R3570006: a Unit, Field Spell, Trap or Field Trap, never a Spell or a token, held sets' cards
-//! included, R1420), placed per R64 with no Cry (R1), `summon_random` drawing only when a zone is open
-//! (R129). It lands marked to enter evolved (`entersEvolved`, R3570001: only when its text prints an
-//! Evolve hook, R3536002), so the state check after it lands runs its Evolve text; Radiant on the
-//! Radiant face. Its maker is S+ #142 Call to Chaos (Mindustrial-Swarm Edition), entry 9 (#3570).
+//! SPEC §8.12 S+ #142.2 Swarm Golem (R1420, R3535000, R3570001, R3570006).
+//! `after_attack` (R1849001, R2285001) summons one random Swarm permanent, no Cry (R1), placed per R64;
+//! `summon_random` draws only when a zone is open (R129). It lands marked `entersEvolved` only when its text
+//! prints an Evolve hook (R3570001, R3536002), so the state check after it runs its Evolve text.
 
 use jackioh_engine::prelude::*;
 
@@ -17,7 +10,6 @@ pub const ID: &str = "stinkyscapeplus-142-2";
 /// R3570006: the permanents a Golem's pool takes, as every random summon's does (R64's rows).
 const PERMANENTS: [&str; 4] = ["Unit", "Field Spell", "Trap", "Field Trap"];
 
-/// "After this attacks summon a [Radiant] Swarm card that is Evolved."
 fn golem(radiant: bool) -> Script {
     Script {
         after_attack: Some(hook(move |_ctx| {
@@ -38,7 +30,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #142.2 Swarm Golem — SPEC §8.12 row 142.2, R3570001, R3570006.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -61,7 +52,6 @@ mod tests {
         }))
     }
 
-    /// What the Golem's attack summoned, off the Golem's own side.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         s.events()
             .iter()
@@ -80,7 +70,6 @@ mod tests {
         s.attack(&golem, &target);
     }
 
-    /// The first game over the seeds whose Golem's swing summons `def_id`.
     fn landing(radiant: bool, def_id: &str) -> Scenario {
         for n in 0..400 {
             let mut s = board(&format!("{SEED}-{n}"), radiant, WALL);
@@ -115,9 +104,8 @@ mod tests {
             "its Evolve text ran"
         );
         assert!(!wasp.radiant);
-        // Every pick of a few games is a Swarm permanent, never a token or a Spell. The Golem summons
-        // one, the first; a card it summons may then copy itself by its own Evolve text (S+ #161 Space
-        // Invader: "Evolve: Summon a copy of this"), so every later summon is a copy of that one.
+        // Every pick of a few games is a Swarm permanent, never a token or a Spell; after the first, a
+        // summoned card may copy itself by its Evolve text (S+ #161), so later summons are copies.
         for n in 0..12 {
             let mut s = board(&format!("{SEED}-pick-{n}"), false, WALL);
             swing(&mut s);
@@ -158,8 +146,7 @@ mod tests {
 
     #[test]
     fn r3570006_the_radiant_face_summons_a_radiant_one() {
-        // A Swarm card may summon copies of itself as it evolves (S+ #161 Space Invader): the seed is one whose
-        // summon is the Wasp.
+        // A Swarm card may copy itself as it evolves (S+ #161): the seed's summon is the Wasp.
         let s = landing(true, WASP);
         let made = summoned(&s);
         assert_eq!(made.len(), 1);

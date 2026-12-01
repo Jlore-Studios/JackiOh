@@ -1,26 +1,19 @@
-//! C+ #43 AI Slop (SPEC §8.7 row 43, E23, R60, R77, R102, R179, R468, R469, R582, R1828001). (3) Spell,
-//! Legendary.
-//!   Fuse {cards} random (1) Cost AI generated cards and add the result to your hand. It costs (0).
-//!   Radiant: the AI generated cards are Radiant.
-//!
-//! `fuseGenerated` is the whole fusion: independent picks from the AI generated cards whose printed
-//! cost (R65) is (1) (R1828001; a pool the text names, so tokens reach it;
-//! repeats allowed, R60), fused with no target (R77, R102: the shared type, else the first's; a Token
-//! with the AI tag; its id names them, R179), into your hand at `costOverride` 0 (the hand cap burns
-//! it). Radiant picks go in on their Radiant face (R469). R582: tuned down to 1, "fuse 1 card" is no
-//! fusion (R77), so that one card, from the same pool, is added as it is, at (0).
-//! Since issue #5560 the fused picks are of their pool's simplest complexity level (`simplest`,
-//! R5560000), R582's one card still from the whole pool; `script_before_5560` is kept (R767000).
+//! C+ #43 AI Slop (SPEC §8.7 row 43, E23, R60, R77, R102, R179, R468, R469, R582, R1828001).
+//! `fuseGenerated` is the whole fusion: independent picks (repeats allowed, R60) from the AI generated cards
+//! whose printed cost (R65) is (1) (R1828001; a pool the text names, so tokens reach it), fused with no
+//! target (R77, R102: the shared type, else the first's; a Token with the AI tag; its id names them, R179),
+//! into your hand at `costOverride` 0 (the hand cap burns it). Radiant picks go in Radiant (R469). R582:
+//! tuned down to 1, "fuse 1 card" is no fusion (R77), so that card, from the same pool, is added as it is.
+//! R5560000: the fused picks are of their pool's simplest level (`simplest`), R582's one card still from
+//! the whole pool; `script_before_5560` drew the whole pool (R767000).
 
 use jackioh_engine::effects::{add_random_from_catalog, fuse_generated};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-043";
 
-/// R1828001: the printed cost (R65) of every card the pool holds, "(1) Cost".
 const POOL_COST: i32 = 1;
 
-/// The AI generated cards, those of printed cost `cost` when it is given.
 fn ai_cards(cost: Option<i32>) -> Value {
     let mut pool = json!({ "tags": ["AI"], "token": true });
     if let Some(cost) = cost {
@@ -29,8 +22,7 @@ fn ai_cards(cost: Option<i32>) -> Value {
     pool
 }
 
-/// The script of a face that fuses from the AI generated cards of printed cost `cost`, or from all of
-/// them when it is `None`, only their simplest with `simplest` (R5560000).
+/// `cost` `None` fuses from every AI generated card; `simplest` keeps only their simplest (R5560000).
 fn slop(cost: Option<i32>, simplest: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -51,7 +43,7 @@ fn slop(cost: Option<i32>, simplest: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's picks are Radiant through `ctx.radiant`.
+    // Same script: the Radiant face's picks are Radiant through `ctx.radiant`.
     CardScripts {
         base: slop(Some(POOL_COST), true),
         radiant: slop(Some(POOL_COST), true),
@@ -74,8 +66,7 @@ pub fn script_before_5560() -> CardScripts {
     }
 }
 
-// C+ #43 AI Slop — SPEC §8.7 row 43, R11, R60, R77, R97, R102, R179, R386, R469, R582, R1828001, BUILD M9
-// row C+ 43.
+// C+ #43 AI Slop (SPEC §8.7 row 43, R11, R60, R77, R97, R102, R179, R386, R469, R582, R1828001).
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -90,9 +81,7 @@ mod tests {
     const SLOP: &str = "classicplus-043";
     const FILLER: &str = "core-005";
 
-    /// The AI generated cards of the sets that ship (§7, R1421): T-AI-1 to T-AI-10 of Classic+ and of
-    /// Stinkyscape (#1884), T-AI-1 to T-AI-7 of Stinkyscape+ (#3573), M+ #1.1 Base Camp, #1.2 Spa Day and
-    /// Bob's Plan's two AI tokens (#1187).
+    /// The AI generated cards of the sets that ship (§7, R1421).
     fn ai_ids() -> Vec<String> {
         let mut ids: Vec<String> = (1..=10).map(|n| format!("classicplus-t-ai-{n:02}")).collect();
         ids.extend((1..=10).map(|n| format!("stinkyscape-t-ai-{n:02}")));
@@ -109,7 +98,7 @@ mod tests {
         ids
     }
 
-    /// R1828001 (#1828): the (1) Cost AI generated cards, the pool, in the query's index order.
+    /// R1828001 (#1828): the (1) Cost AI generated cards, in the query's index order.
     const ONE_COST: [&str; 17] = [
         "classicplus-t-ai-01",
         "classicplus-t-ai-04",
@@ -130,7 +119,6 @@ mod tests {
         "stinkyscapeplus-t-ai-06",
     ];
 
-    /// Whether `id` is a card of the pool: an AI generated card of printed cost (1).
     fn in_pool(id: &str) -> bool {
         ai_ids().iter().any(|ai| ai == id) && query_cost(&crate::card_def(id)) == POOL_COST
     }
@@ -149,7 +137,6 @@ mod tests {
         s
     }
 
-    /// The card AI Slop made: p1's hand card that is not a filler.
     fn made(s: &Scenario) -> CardInstance {
         match s.hand(P1).into_iter().find(|held| held.def_id != FILLER) {
             Some(card) => card,
@@ -198,7 +185,7 @@ mod tests {
         #[test]
         fn r1828001_the_pool_is_the_seventeen_1_cost_ai_generated_cards() {
             crate::register_all();
-            // The pool as it is, not as the pool probe (#3117) rotates it: this tests its content and order.
+            // The pool as it is, not as the pool probe (#3117) rotates it.
             let pool: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
                 crate::query::query(&json_as(super::super::ai_cards(Some(POOL_COST))))
             })
@@ -267,8 +254,8 @@ mod tests {
         }
 
         /// R3563000: the picks of one fusion are different cards while the pool lasts (R60's repeats no longer
-        /// stand for a card an effect generates). R5560000: the pool is the (1) Cost cards of the simplest
-        /// level, so three picks are as many cards as it holds, up to three.
+        /// stand for a generated card). R5560000: the pool is the simplest (1) Cost cards, so three picks are
+        /// as many cards as it holds, up to three.
         #[test]
         fn r3563000_the_picks_are_distinct_until_the_pool_runs_out() {
             let (_, pool) = simplest();

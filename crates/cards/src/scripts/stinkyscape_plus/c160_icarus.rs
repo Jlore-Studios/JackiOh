@@ -1,43 +1,25 @@
-//! SPEC §8.12 S+ #160 Icarus (Unit 4/12 → 8/24, cost 4, Legendary; 2/8 → 4/16 until issue #3996), a card of
-//! the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Tribute 3, Immune to Spells
-//!            Activate 1: Summon a Radi. It triggers its Cry.
-//!            Cry: Discover an Epic Weapon; Equip it into this."
-//!   Radiant: "Tribute 3, Immune to Spells
-//!            Activate 1: Summon a Radiant Radi. It triggers its Cry.
-//!            Cry: Discover a Legendary Weapon; Equip it into this."
-//!
-//! Immune to Spells (§6.1, E35) is catalog data since issue #3996, printed on both faces: no Spell picks
-//! it or reaches it, while its own Cry and Activate, a Unit's abilities, are no Spell's.
-//!
-//! Tribute 3 is the play validator's (§6.3, R101), read off `staticFlags.tribute` (R366). The Cry is
-//! `equip_picks` (R1841002, R1862002), one Discover of three from the Weapon-tagged cards of the rarity
-//! (Epic, Radiant Legendary), the pool naming its set so that it reaches them while the set is held
-//! (R1420); the pick is fused into this with its Activate (R1751000), wearing the face its host wears
-//! (R77). The Activate, once a turn (R384), summons S+ #60 Radi (Radiant on the Radiant face) into its
-//! controller's leftmost open zone (R64, R688) and triggers the Radi's Cry as if it was played, as
-//! Tylannt's and League of Losers' summons do (R411): the Radi's own Discover is asked, and the Weapon
-//! it picks is equipped into the Radi. R3537001: the Activate is offered while the Radi has a zone
-//! to enter (R430); a Radi is no Flying Unit, so a full unit row has none (R2248000).
+//! SPEC §8.12 S+ #160 Icarus (§6.1, §6.3, E35, R1420, R3535000, R3537001).
+//! Immune to Spells (E35) is catalog data: no Spell picks it, while its own Cry and Activate are no Spell's.
+//! Tribute 3 is the play validator's (R101, R366). The Cry is `equip_picks` (R1841002, R1862002): one Discover
+//! of three from the Weapon-tagged cards of the rarity, the pool naming its set (R1420), the pick fused into
+//! this with its Activate (R1751000), wearing its host's face (R77). The Activate, once a turn (R384, R1857003),
+//! summons S+ #60 Radi (Radiant on the Radiant face) into the leftmost open zone (R64, R688) and triggers its
+//! Cry as if played (R411): its Discover is asked, its Weapon equipped into the Radi. R3537001: offered while
+//! the Radi has a zone to enter (R430); a Radi is no Flying Unit, so a full unit row has none (R2248000).
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-160";
 
-/// S+ #60 Radi.
 const RADI: &str = "stinkyscapeplus-060";
 
-/// "Tribute 3" (R101).
 const TRIBUTE: i32 = 3;
 
-/// "Activate 1": one use a turn (R384, R1857003).
 const USES: i32 = 1;
 
-/// "Discover a … Weapon": one pick.
 const PICKS: i32 = 1;
 
-/// R411: the Radi this Activate summoned, if it is still there, has its Cry triggered.
 fn radi_cry() -> Effect {
     for_each_card(ForEachCardArgs {
         cards: Arc::new(|ctx: &mut EffectContext<'_>| {
@@ -50,7 +32,6 @@ fn radi_cry() -> Effect {
     })
 }
 
-/// "Summon a [Radiant] Radi. It triggers its Cry."
 fn summon_radi(radiant: bool) -> ActivationDecl {
     ActivationDecl {
         id: "summonRadi".to_string(),
@@ -70,7 +51,6 @@ fn summon_radi(radiant: bool) -> ActivationDecl {
     }
 }
 
-/// R1862002: "Discover a `rarity` Weapon; Equip it into this".
 fn arm(radiant: bool, rarity: Rarity) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -95,7 +75,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #160 Icarus — SPEC §8.12 row 160 (R3537001; R101, R411, R1841002, R1862002, R1751000, R384).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -110,8 +89,7 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const CRYO: &str = "stinkyscapeplus-022"; // Cryofluid: a Spell that declares one Unit, for the "no Spell picks it" check.
 
-    /// Issue #3996: Immune to Spells is printed on both faces, so no Spell may pick it (E35), and the
-    /// Cry's Weapon, equipped by no Spell, still lands.
+    /// E35: Immune to Spells on both faces, so no Spell may pick it, yet the Cry's Weapon lands.
     #[test]
     fn it_is_immune_to_spells_on_both_faces_so_no_spell_picks_it() {
         for radiant in [false, true] {
@@ -139,7 +117,6 @@ mod tests {
         }
     }
 
-    /// The S+ Rare, Epic and Legendary Weapons (§8.12): each rarity's pool is these three.
     const RARE: [&str; 3] = ["stinkyscapeplus-008", "stinkyscapeplus-143", "stinkyscapeplus-146"];
     const EPIC: [&str; 3] = ["stinkyscapeplus-009", "stinkyscapeplus-144", "stinkyscapeplus-147"];
     const LEGENDARY: [&str; 3] = ["stinkyscapeplus-010", "stinkyscapeplus-145", "stinkyscapeplus-148"];
@@ -148,7 +125,6 @@ mod tests {
         json!({ "ability": "summonRadi" })
     }
 
-    /// The open Discover's offers, sorted, after checking it is the equip-pick of `player`.
     fn offers(s: &Scenario) -> Vec<String> {
         let pending = s.state().pending.clone().expect("a Discover is open");
         assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P1));
@@ -158,7 +134,6 @@ mod tests {
         offered
     }
 
-    /// Answers the open Discover with its first offer: `host` gains that Weapon's health on its face.
     fn pick_for(s: &mut Scenario, host: &str, pool: &[&str]) {
         let offered = offers(s);
         assert_eq!(offered, pool, "the whole pool is offered");

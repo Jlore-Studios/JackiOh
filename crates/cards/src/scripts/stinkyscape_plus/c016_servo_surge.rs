@@ -1,10 +1,6 @@
-//! SPEC §8.12 S+ #16 Servo Surge (Unit 3/2 → 6/4, 5/3 → 10/6 from issue #4665 until issue #4783, 2/1 → 4/2
-//! before, Starship Piece, Windfury, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base and Radiant: "Starship Piece, Windfury"
-//!
-//! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto one of your
-//! Units it fuses into it (R1086), which attacks twice a turn with it (§6.1); the Radiant face differs by
-//! its stats alone.
+//! SPEC §8.12 S+ #16 Servo Surge (R1420, R3535000).
+//! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto a Unit it
+//! fuses into it (R1086), which attacks twice a turn with it (§6.1).
 
 use jackioh_engine::prelude::*;
 
@@ -12,7 +8,6 @@ pub const ID: &str = "stinkyscapeplus-016";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face only doubles the stats: catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -27,8 +22,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// An equipped host (a piece standing alone on the field is fused into its Dormant Starship, R1852000;
-    /// played onto a host it takes its Windfury, R1086), and a durable enemy.
+    /// An equipped host (a piece alone on the field fuses into its Dormant Starship, R1852000; played
+    /// onto a host it takes its Windfury, R1086), and a durable enemy.
     const HOST: &str = "stand-in (1) 3/5 R9/10";
     const TOUGH: &str = "stand-in (1) 2/60";
 

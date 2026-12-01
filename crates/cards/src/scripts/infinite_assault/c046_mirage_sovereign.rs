@@ -1,26 +1,16 @@
-//! IA #46 Mirage Sovereign (SPEC §8.13 row 46), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Cloaked. Whenever a Figment of yours reveals, summon a copy of the attacking Unit
-//!            for yourself."
-//!   Radiant: "Cloaked. Whenever a Figment of yours reveals, summon a copy of the attacking Unit
-//!            for yourself, then destroy the attacking Unit."
-//!
-//! Cloaked is catalog data. A Figment's own firing is an ordinary trigger that runs after the
-//! combat (§10.3): this answers its `trapFired` — one of mine, the Figment's, no refire
-//! (`again`, R2657001) — and the firing names the attack it answered (`attackerId`, R4586007).
-//! The copy is made only of an attacker still on the field (R57); the Radiant face then destroys
-//! it. A reveal with no attacker to name summons nothing.
-//!
-//! Engine: `summon_copy`, `destroy` (R4586007). Built by C2 (#4586).
+//! IA #46 Mirage Sovereign (SPEC §8.13 row 46) (R4577000).
+//! Cloaked is catalog data. A Figment's firing is an ordinary trigger run after the combat (§10.3): this
+//! answers its `trapFired` (one of mine, the Figment's, no refire: `again`, R2657001), which names the
+//! attack it answered (`attackerId`, R4586007). Only an attacker still on the field is copied (R57); the
+//! Radiant face then destroys it. A reveal naming no attacker summons nothing.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-046";
 
-/// The Figment whose reveal this answers.
+/// IA #25.1 Figment.
 const FIGMENT: &str = "infiniteassault-025-1";
 
-/// A reveal of one of mine Figments that names its attacker.
 fn figment_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::TrapFired {
         controller,
@@ -47,7 +37,6 @@ fn sovereign(destroy_attacker: bool) -> Script {
                 let Some(attacker) = figment_reveal(ctx, event) else {
                     return vec![];
                 };
-                // R57: only an attacker still on the field is copied.
                 let standing = find_instance(&*ctx.state, &attacker)
                     .is_some_and(|card| card.zone.z() == ZoneName::Field);
                 if !standing {
@@ -77,7 +66,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #46 Mirage Sovereign — SPEC §8.13 row 46 (R4586007).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -86,7 +74,7 @@ mod tests {
     use super::{FIGMENT, ID};
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const ATTACKER: &str = "core-008"; // Mr. Vanilla
 
     fn standing(radiant: bool, seed: &str) -> Scenario {

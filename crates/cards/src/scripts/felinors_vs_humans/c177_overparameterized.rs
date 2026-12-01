@@ -1,19 +1,7 @@
-//! SPEC §8.14 FvH #177 Plagiarized: Overparameterized, a frozen copy of IA #201 Overparameterized (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Overparameterized`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #201: none. The IA file's notes, as they stood:
-//!
-//! IA #201 Overparameterized (SPEC §8.13 row 201), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Costs ({discount}) less for each other Unit you control."
-//!   Radiant: "Costs ({discount}) less for each other Unit you control."
-//!
-//! Engine: a cost hook as M #74 Montaña Giant's (R65, floor 0): the printed cost minus the
-//! declared `discount` for each of its controller's active Units — every one of them another
-//! Unit while this sits in the hand, the only place the hook reads it. Built by C9 (#4593).
+//! SPEC §8.14 FvH #177 Plagiarized: Overparameterized, a frozen copy of IA #201 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! A cost hook as M #74 Montaña Giant's (R65, floor 0): printed cost minus the declared `discount` per active
+//! Unit its controller has, all of them another Unit while this sits in the hand, the only place it reads.
 
 use jackioh_engine::prelude::*;
 
@@ -55,8 +43,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #177 Plagiarized: Overparameterized — SPEC §8.14 row 177; IA #201's tests (SPEC §8.13 row 201), on this
-// card.
+// IA #201's tests, on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

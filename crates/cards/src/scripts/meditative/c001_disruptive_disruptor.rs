@@ -1,30 +1,19 @@
-//! M #1 Disruptive Disruptor (SPEC §8.8 row 1, BUILD M10 row M 1). (2) Field Spell, Common.
-//!   Base:    "Aura: You can't be forced to discard cards during your opponent's turn.\nActivate: Your
-//!            opponent discards a random card."
-//!   Radiant: the Aura, plus "Activate: Your opponent discards a random Radiant card, or a random card if
-//!            they hold none."
-//!
-//! The Aura is a discard guard (R800): a pure-read hook beside `draw_limit` (R457), read off the cards
-//! acting on the field while it is not the guarded player's turn. An effect's discard from a guarded
-//! hand moves nothing, draws no random number (R129) and reports one public `discardPrevented`. A
-//! discard paid as a price (an Activate's cost, R384; a targeting cost, R450) never asks the guard.
-//! Issue #4154 took its Cry (and `draw` and `mana`) away and gave it an Activate, once a turn and free
-//! (R384): an effect's discard of the opponent's (R16's "random", R682), so the opponent's own guard stops
-//! it, drawing nothing (R800). The Radiant face's draws among the Radiant cards of that hand, and among
-//! all of them when it holds none (R4154207); one card to draw from draws no random number (R129).
-//! Through v0.6.6h it had "Cry: Draw {draw}" (Radiant: "and gain {mana} mana", R1), which
-//! `script_v0_6_6h` keeps (R767000).
+//! M #1 Disruptive Disruptor (SPEC §8.8 row 1, R1, R16, R129, R384, R450, R457, R682, R800, R4154207).
+//! The Aura is a pure-read discard guard beside `draw_limit` (R457), read off the cards acting on the
+//! field off the guarded player's turn: a guarded discard moves nothing, draws no random number and
+//! reports one public `discardPrevented`. A discard paid as a price never asks it.
+//! The Activate's discard is an effect's, so the opponent's own guard stops it. The Radiant face draws
+//! among Radiant cards, else all of them; one card to draw from draws no random number.
+//! `script_v0_6_6h` is kept (R767000): through v0.6.6h a Cry "Draw {draw}" instead of the Activate.
 
 use jackioh_engine::effects::{discard, discard_random, draw, gain_mana};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-001";
 
-/// The Activate's id.
 const DISRUPT: &str = "disrupt";
 
-/// "You can't be forced to discard cards during your opponent's turn": the controller's own side,
-/// guarded on every turn but their own (`draw::discard_guarded`).
+/// Guards every turn but the controller's own (`draw::discard_guarded`).
 fn disruptor() -> Script {
     Script {
         discard_guard: Some(read_hook(|_args| vec![DrawLimitPlayer::SelfSide])),
@@ -32,9 +21,8 @@ fn disruptor() -> Script {
     }
 }
 
-/// R4154207: the card of the opponent's hand the Radiant face discards: a random Radiant one, else a
-/// random one; none from an empty hand. A guarded hand (R800) is drawn from by no random number: its
-/// first card is named, and the discard's guard stops it.
+/// R4154207: a random Radiant card of the opponent's hand, else a random one. A guarded hand (R800) is
+/// drawn from by no random number: its first card is named, and the discard's guard stops it.
 fn radiant_pick(c: &mut EffectContext<'_>) -> Vec<String> {
     let opponent = opponent_of(c.controller);
     let hand = zone_cards(&*c.state, opponent, OffFieldZone::Hand);
@@ -49,7 +37,7 @@ fn radiant_pick(c: &mut EffectContext<'_>) -> Vec<String> {
     c.sink.rng.pick(&pool).map(|card| card.id.clone()).into_iter().collect()
 }
 
-/// "Activate: Your opponent discards a random (Radiant) card." (R384, R4154207): once a turn, free.
+/// R384, R4154207: once a turn, free.
 fn disrupt(radiant: bool) -> ActivationDecl {
     ActivationDecl {
         id: DISRUPT.to_string(),
@@ -91,12 +79,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.6h, the Aura and a Cry: "Draw {draw}" (Radiant: "and gain {mana}
-/// mana"), which issue #4154 replaced with the Activate. `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6h, the Aura and a Cry; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: Script {
-            // "Cry: Draw {draw}" (patch v0.3.10, #831): the declared number `draw` (R386).
+            // The declared number `draw` (R386).
             cry: Some(hook(|ctx| vec![draw(json_as(json!({ "count": param(&*ctx, "draw") })))])),
             ..disruptor()
         },
@@ -112,7 +99,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// M #1 Disruptive Disruptor — SPEC §8.8 row 1, BUILD M10 row M 1.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -123,13 +109,13 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const DISRUPTOR: &str = "meditative-001";
-    const BOOK_OF_PAIN: &str = "classicplus-056"; // Book of Pain: your opponent discards 2 at random
-    const DEVILS_PACT: &str = "classic-023"; // Devil's Pact: Cry discards your own cards at random.
+    const BOOK_OF_PAIN: &str = "classicplus-056"; // Book of Pain
+    const DEVILS_PACT: &str = "classic-023"; // Devil's Pact
     const VANILLA: &str = "core-008";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const FORTIFY_MIND: &str = "meditative-022-1"; // Fortify Mind: Temporary Spell
-    const PICKLE: &str = "classic-008"; // Pickle: three deferred questions, "they discard" among them (R1279000)
-    const JAMMED: &str = "core-036"; // Magic Jammed: destroy a backrow card
+    const FILLER: &str = "core-005"; // Stockpile
+    const FORTIFY_MIND: &str = "meditative-022-1"; // Fortify Mind
+    const PICKLE: &str = "classic-008"; // Pickle
+    const JAMMED: &str = "core-036"; // Magic Jammed
     const P2: PlayerId = PlayerId::P2;
 
     use crate::js;
@@ -203,7 +189,6 @@ mod tests {
 
             s.play(DEVILS_PACT, json!({}));
 
-            // On its controller's own turn the guard is quiet: the hand is gone.
             assert!(s.hand(P1).is_empty());
             assert_eq!(count(s.last_events(), "discardPrevented"), 0);
         }
@@ -239,8 +224,7 @@ mod tests {
             assert_eq!(count(s.last_events(), "discardPrevented"), 0);
         }
 
-        /// R767000: `run` under the scripts v0.6.6h ran and its declared `draw` (1, Radiant 2) and `mana`
-        /// (2, the Radiant face's), which issue #4154 took off.
+        /// R767000: `run` under the v0.6.6h scripts (`draw` 1, Radiant 2; `mana` 2, Radiant's).
         fn v0_6_6h<T>(run: impl FnOnce() -> T) -> T {
             crate::under_kept_as(
                 ID,
@@ -341,7 +325,6 @@ mod tests {
 
                 s.play(DISRUPTOR, json!({}));
 
-                // One played, one drawn: the hand holds the filler and the draw.
                 assert_eq!(s.hand(P1).len(), 2);
                 assert_eq!(s.pile(P1, "library").len(), 1);
                 s.expect_mana(P1, 7);
@@ -378,7 +361,6 @@ mod tests {
 
                 s.play(DISRUPTOR, json!({}));
 
-                // One played, two drawn: the hand holds the filler and the draws.
                 assert_eq!(s.hand(P1).len(), 3);
                 assert_eq!(s.pile(P1, "library").len(), 1);
                 s.expect_mana(P1, 9);
@@ -452,7 +434,6 @@ mod tests {
             events
         }
 
-        /// p2 to act, p1 guarded by a face-up Disruptor and holding three cards.
         fn guarded() -> Scenario {
             scenario(json!({
                 "active": "p2",
@@ -495,7 +476,6 @@ mod tests {
             let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
             let kept = {
                 let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
-                // An Activate's random discard (R384), then a targeting cost's (R450).
                 discard_random_cards(&mut sink, P1, 1);
                 let kept = sink.state.players.p1.hand[0].clone();
                 discard_from_hand(&mut sink, &kept);

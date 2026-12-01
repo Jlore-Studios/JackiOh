@@ -1,8 +1,6 @@
-//! C+ #36.1 Bone Storm (SPEC §8.7 row 36.1): (1) Spell, Token (printed Rare), from C+ #36.
-//!   Base:    "Cast on draw: Deal {damage} damage to each enemy."
-//!   Radiant: "Echo 1" plus the same: it resolves a second time.
-//! Cast on draw is §6.2's static flag (R58, R70), a cast that is no play (R2179002); "each enemy" is one hit on every enemy unit and
-//! the enemy hero, all landing before the state check (R59). Echo is the `echo` flag (R51's repeat).
+//! C+ #36.1 Bone Storm (SPEC §8.7 row 36.1).
+//! Cast on draw is §6.2's static flag (R58, R70), a cast that is no play (R2179002); "each enemy" is one hit
+//! on every enemy unit and the enemy hero, all before the state check (R59). Echo is the `echo` flag (R51).
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
@@ -35,7 +33,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #36.1 Bone Storm — SPEC §8.7 row 36.1, BUILD M9 Classic+ row C+ 36.1.
+// C+ #36.1 Bone Storm (SPEC §8.7 row 36.1).
 #[cfg(test)]
 mod tests {
     use crate::def_ids;
@@ -47,7 +45,7 @@ mod tests {
 
     const BONE_STORM: &str = "classicplus-036-1";
     const SOLARIUS: &str = "classicplus-038";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // keeps p1's turns alive.
     const FILLER: &str = "core-005";
 
@@ -57,7 +55,6 @@ mod tests {
         json!({ "def": BONE_STORM, "radiant": radiant })
     }
 
-    /// p1 with the given library, an enemy Menace on the board; run to p1's next draw.
     fn draw_storm(library: Vec<Value>, field: Option<Vec<&str>>, hand: Option<Vec<&str>>) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "hand": hand.unwrap_or_else(|| vec![FILLER]), "field": field.unwrap_or_else(|| vec![TIMMY]), "library": library },

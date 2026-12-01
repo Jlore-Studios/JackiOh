@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #175 Fingerprinter ((1) Unit, Common, 1/3 → 2/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Add a copy of a random Spell in your opponent's hand to your hand."
-//!   Radiant: "Cry: Look at your opponent's hand. Add a copy of a card of your choice in it to your hand."
-//!
-//! Built by C8 (#4592). R4592000, R4592002, R4592004.
+//! SPEC §8.13 IA #175 Fingerprinter (R4577000, R4592000, R4592002, R4592004).
 
 use jackioh_engine::effects::{ChooseFromHandArgs, add_to_hand, choose_from_hand};
 use jackioh_engine::faces::card_type_of;
@@ -56,7 +52,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #175 Fingerprinter — SPEC §8.13 row 175.
 #[cfg(test)]
 mod tests {
     use super::ID;

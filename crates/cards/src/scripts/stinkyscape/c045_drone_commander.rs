@@ -1,15 +1,9 @@
-//! S #45 Drone Commander (SPEC §8.10 row 45; §2.4, R1, R60, R380, R3142002): (4) Unit, Human, Epic,
-//! 4/8 → 8/16 (8/12 → 16/24 until issue #4783, catalog data), a card of the Stinkyscape set.
-//!   Base:    "Cry: Fill your hand with random Drone Core cards."
-//!   Radiant: "Cry: Fill your hand with random Radiant Drone Core cards."
-//! Engine: Cry (R1; the list prints no trigger, the plan's fix ST8). It counts the room in its
-//!   controller's hand as the Cry resolves (`room_in`: the Commander is on the field by then, not in the
-//!   hand) and adds that many cards picked from S #41's Drone Core pool (the non-token cards tagged Drone
-//!   Core, R380), one draw of the match rng per card (R60), each at its printed price: nothing is
-//!   discounted. A full hand adds nothing and draws nothing from the rng, as Meditative #77 Bulk Booster
-//!   and Stinkyscape #96 Ocean Tsunami fill one. Declares no numbers: the Cry's six cards and one mana
-//!   off were `cards` and `discount` through v0.5.11r (`script_v0_5_11o`, kept, R767000). The pool names
-//!   no set, so it reaches the set's Drone Cores because the set ships (R1420). Radiant: added Radiant.
+//! S #45 Drone Commander (SPEC §8.10 row 45; §2.4, R1, R60, R380, R767000, R3142002).
+//! Cry (R1). It counts the room in its controller's hand as the Cry resolves (`room_in`: the Commander is
+//! on the field by then) and adds that many cards from S #41's Drone Core pool (non-token, R380), one draw
+//! of the match rng per card (R60), each at its printed price; a full hand adds nothing and draws nothing.
+//! It declares no numbers: six cards and one mana off were `cards` and `discount` through v0.5.11r
+//! (`script_v0_5_11o`, kept, R767000). The pool reaches the set's Drone Cores because the set ships (R1420).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -40,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// One face as it was through v0.5.11r: `cards` of them, each `discount` less.
 fn face_v0_5_11o(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -55,8 +48,7 @@ fn face_v0_5_11o(radiant: bool) -> Script {
     }
 }
 
-/// R767000: through v0.5.11r the Cry added `cards` (6) random Drone Core cards, each costing `discount`
-/// (1) less; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r the Cry added 6 cards, each 1 less.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: face_v0_5_11o(false),
@@ -64,7 +56,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// S #45 Drone Commander — SPEC §8.10 row 45, BUILD M12 row S 45 (R129, R767000, R1857000).
+// R129, R1857000.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::summon;
@@ -78,7 +70,6 @@ mod tests {
     const COMMANDER: &str = "stinkyscape-045";
     const FILLER: &str = "core-005";
 
-    /// The Drone Core cards in p1's hand (S #27 to #36): whether Radiant, and the price changes they carry.
     fn cores(s: &Scenario) -> Vec<(bool, i32, Option<i32>)> {
         s.hand(P1)
             .into_iter()
@@ -136,8 +127,7 @@ mod tests {
         assert!(crate::card_def(COMMANDER).params.as_ref().is_none_or(|params| params.is_empty()));
     }
 
-    /// Held, its pool of the set's own Drone Cores was empty; since the release (#1884) the set ships,
-    /// so they arrive with no preview.
+    /// Held, its pool of the set's own Drone Cores was empty; shipping, they arrive with no preview.
     #[test]
     fn r1857000_since_the_release_the_drone_cores_arrive_without_a_preview() {
         let mut s = setup(false, 1);
@@ -162,7 +152,6 @@ mod tests {
         assert!(cores(&s).is_empty());
     }
 
-    /// The definition through v0.5.11r: `cards` 6 and `discount` 1 on both faces.
     fn old_definition(def: &mut CardDef) {
         def.params = Some(vec![
             json_as(json!({ "key": "cards", "base": 6, "radiant": 6, "better": "up", "step": 2, "min": 1, "read": "cry" })),
@@ -170,7 +159,7 @@ mod tests {
         ]);
     }
 
-    /// R767000: through v0.5.11r the Cry added 6 random Drone Core cards, each costing 1 less.
+    /// R767000: through v0.5.11r: 6 cards, each 1 less.
     #[test]
     fn r767000_the_kept_script_adds_six_each_costing_one_less() {
         under_kept_as(COMMANDER, script_v0_5_11o(), old_definition, || {

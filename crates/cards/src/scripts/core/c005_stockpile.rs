@@ -1,18 +1,13 @@
-//! SPEC §8.1 #5 Stockpile — Spell, cost 1.
-//! Base: "Draw 2; heal your hero 2". Radiant: "Draw 4; heal 4" — the cell changes only the numbers
-//! of the base clause (§8 Conventions), and "heal 4" is still the hero.
-//!
-//! The hand cap (§2.4, R4) is the draw pipeline's job, so this file just asks for the draws. A hero
-//! has no maximum health (§3), so the heal may take it above 30. A Spell's on-resolve script hangs off
-//! `cry` (§10.5 step 5).
+//! SPEC §8.1 #5 Stockpile.
+//! "Heal 4" is still the hero (§8). The hand cap (§2.4, R4) is the draw pipeline's job; a hero has no
+//! maximum health (§3), so the heal may pass 30. A Spell's on-resolve script hangs off `cry` (§10.5 step 5).
 
 use jackioh_engine::effects::{draw, heal};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-005";
 
-/// The draw and the heal are the declared numbers `draw` and `heal` (R386): 2 and 2, 4 and 4 on the
-/// Radiant face, read off the face that is running.
+/// `draw` and `heal` are declared (R386), read off the face that is running.
 pub fn script() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {
@@ -27,7 +22,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// SPEC §8.1 #5 Stockpile. BUILD M4-T4 row 5.
 // `library[0]` is the top of the library (the next card drawn).
 #[cfg(test)]
 mod tests {
@@ -35,7 +29,7 @@ mod tests {
 
     use crate::scenario;
 
-    /// Nine simple cards, enough to fill a hand to the cap next to the Stockpile being played.
+    /// Enough to fill a hand to the cap beside the Stockpile.
     const NINE_FILLERS: [&str; 9] = [
         "core-001", "core-002", "core-003", "core-004", "core-008", "core-011", "core-012", "core-015", "core-020",
     ];
@@ -73,8 +67,7 @@ mod tests {
             let mut hand = vec![json!("core-005")];
             hand.extend(NINE_FILLERS.iter().map(|id| json!(id)));
             let mut s = scenario(json!({
-                // The Stockpile plus nine fillers is a hand of 10; playing it leaves 9, so the first
-                // draw fills the hand back to the cap and the second is burned.
+                // 10 cards; playing one leaves 9, so the first draw fills the hand and the second burns.
                 "p1": { "hand": hand, "health": 20, "library": ["core-025", "core-007"] }
             }));
             s.play("core-005", json!({}));
@@ -109,7 +102,7 @@ mod tests {
                 [(true, "draw", 3, 22), (true, "heal", 2, 23), (false, "draw", 1, 22), (false, "heal", 2, 21)]
             {
                 let mut s = scenario(json!({
-                    // #10 Rapid Replenish, a (0) Spell, keeps the turn from auto-ending (R82).
+                    // #10, a (0) Spell, keeps the turn from auto-ending (R82).
                     "p1": { "hand": ["core-005", "core-010"], "health": 20, "library": ["core-025", "core-007", "core-012", "core-011"] }
                 }));
                 let moved = if upgrade {

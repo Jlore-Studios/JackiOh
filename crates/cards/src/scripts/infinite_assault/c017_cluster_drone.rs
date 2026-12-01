@@ -1,7 +1,4 @@
-//! SPEC §8.13 IA #17 Cluster Drone ((2) Unit, Rare, 3/2 → 6/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Death: Deal {damage} damage to every enemy Unit." (damage 2)
-//!   Radiant: "Death: Deal {damage} damage to every enemy Unit." (damage 4)
-//!
+//! SPEC §8.13 IA #17 Cluster Drone (R4577000).
 //! A `damageAll` over the enemy side from its Death: Units only, never the hero (§4.4).
 
 use jackioh_engine::prelude::*;
@@ -20,7 +17,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #17 Cluster Drone — SPEC §8.13 row 17.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -29,7 +25,7 @@ mod tests {
 
     use crate::scenario;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const WALL: &str = "stand-in (1) 1/9";
 
     fn after_its_death(radiant: bool) -> Scenario {

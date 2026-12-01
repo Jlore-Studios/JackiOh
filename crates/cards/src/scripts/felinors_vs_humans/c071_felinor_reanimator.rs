@@ -1,21 +1,16 @@
-//! SPEC §8.14 FvH #71 Felinor Reanimator ((3) Unit, Felinor, Epic, 2/4 → 4/8), a card of the held Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "End of turn: Summon a random Felinor Unit from your graveyard."
-//!   Radiant: "End of turn: Summon a random Felinor Unit from your graveyard and make it Radiant. If there is
-//!            none, summon a random Radiant Felinor Unit instead."
-//!
+//! SPEC §8.14 FvH #71 Felinor Reanimator (R5235000, R62, R60, R923, R64, R1, R129, R5257002, §3).
 //! At its controller's end of turn (R62): one uniform pick by the match rng (R60), drawn as the effect
-//! resolves, of the Unit cards in its controller's graveyard whose tags hold Felinor (`tags_of`, R923; a
-//! Felinor Trap is no pick), summoned by instance into the leftmost open unit zone (R64), running no Cry (R1);
-//! a full row summons nothing and the card stays (R129). Radiant: the summon makes it Radiant, and only when
-//! the graveyard holds no Felinor Unit does it `summon_random` a Radiant non-token Felinor Unit of the sets
-//! that ship instead, a full row being no reason to (R5257002). Declares no numbers. Built by S07 (#5257).
+//! resolves, of the Unit cards in its graveyard whose tags hold Felinor (`tags_of`, R923; a Felinor Trap is
+//! no pick), summoned by instance into the leftmost open unit zone (R64), no Cry (R1); a full row summons
+//! nothing and the card stays (R129). Radiant: made Radiant, and only when the graveyard holds no Felinor
+//! Unit does it `summon_random` a Radiant non-token Felinor Unit instead, a full row being no reason to
+//! (R5257002).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-071";
 
-/// The Unit cards in `player`'s graveyard whose tags hold Felinor, oldest first (§3).
+/// Unit cards in `player`'s graveyard whose tags hold Felinor, oldest first (§3).
 fn felinor_units_in_graveyard(state: &GameState, player: PlayerId) -> Vec<String> {
     zone_cards(state, player, OffFieldZone::Graveyard)
         .iter()
@@ -30,7 +25,6 @@ fn felinor_units_in_graveyard(state: &GameState, player: PlayerId) -> Vec<String
 fn reanimator(radiant: bool) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
-            // R5257002: the Radiant face's fallback answers an empty graveyard, never a full row.
             if radiant && felinor_units_in_graveyard(&*ctx.state, ctx.controller).is_empty() {
                 return vec![summon_random(json_as(json!({
                     "query": { "type": "Unit", "tags": ["Felinor"] },
@@ -38,7 +32,6 @@ fn reanimator(radiant: bool) -> Script {
                 })))];
             }
             vec![for_each_card(ForEachCardArgs {
-                // The pick is drawn as the effect resolves (R60), never as the hook builds it.
                 cards: Arc::new(|ctx: &mut EffectContext<'_>| -> Vec<String> {
                     let pool = felinor_units_in_graveyard(&*ctx.state, ctx.controller);
                     ctx.sink.rng.pick(&pool).cloned().into_iter().collect()
@@ -73,10 +66,10 @@ mod tests {
     use crate::scenario;
 
     const MROW: &str = "core-086"; // "Miss" Mrow: a Felinor Unit
-    const DUPLICATING: &str = "core-012"; // Duplicating Felinors: a Felinor Unit whose Cry would copy it
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Unit, no Felinor
+    const DUPLICATING: &str = "core-012"; // Duplicating Felinors: its Cry would copy it
+    const HUMAN: &str = "core-008"; // Mr. Vanilla: no Felinor
     const GROOM_SHROOM: &str = "classicplus-002"; // Groom Shroom: a Felinor Trap
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, field: &[&str], graveyard: Value) -> Scenario {
@@ -88,7 +81,6 @@ mod tests {
         }))
     }
 
-    /// The Units p1 summoned in the last step, by `summoned`.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         s.last_events_of(GameEventType::Summoned)
             .into_iter()
@@ -119,7 +111,6 @@ mod tests {
                 assert!(!unit.radiant);
             }
             assert_eq!(active_units_of(s.state(), P1).len(), 2, "its Cry did not run: no copy");
-            // The opponent's end of turn summons nothing for it.
             s.end_turn();
             assert!(summoned(&s).is_empty());
         }

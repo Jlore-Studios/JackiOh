@@ -1,19 +1,8 @@
-//! SPEC §8.14 FvH #142 Plagiarized: Core Dump, a frozen copy of IA #117 Core Dump (R2195003, FV4), a card of
-//! the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Core Dump`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #117: it costs (1), from (2). The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #117 Core Dump ((2) Field Trap, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when a friendly Unit dies: Shuffle a copy of it into your deck."
-//!   Radiant: "Reveals when a friendly Unit dies: Shuffle a Radiant copy of it into your deck."
-//!
-//! IA #111's trigger shape on a Field Trap: it answers its controller's Unit deaths (`is_unit_death`,
-//! R4423000) and shuffles a fresh copy of the card that died on the face it died with (R4577002)
-//! into its controller's deck, up to the library cap (R80, R316). A Field Trap stays after it fires
-//! and fires again, so every death shuffles another copy (R2657001); the Radiant face always
+//! SPEC §8.14 FvH #142 Plagiarized: Core Dump (R2195003, R4577000, R4423000, R4577002, R80, R316, R2657001).
+//! A copy of IA #117 (§8.13) as of the set's founding (FV4), not a re-export. Change: it costs (1), from (2).
+//! IA #111's trigger shape on a Field Trap: it answers its controller's Unit deaths (`is_unit_death`, R4423000)
+//! and shuffles a fresh copy of the card that died on its face (R4577002) into its deck, up to the library cap
+//! (R80, R316). A Field Trap fires again, so every death shuffles another copy (R2657001); Radiant always
 //! shuffles a Radiant copy.
 
 use jackioh_engine::prelude::*;
@@ -55,7 +44,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #142 Plagiarized: Core Dump — SPEC §8.14 row 142; IA #117's tests (SPEC §8.13 row 117), on this card.
+// FvH #142 — SPEC §8.14 row 142; IA #117's tests (SPEC §8.13 row 117), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -64,11 +53,10 @@ mod tests {
 
     use crate::scenario;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const FODDER: &str = "stand-in (1) 2/2";
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// The Dump set face-down behind p1's two Fodder; p1 kills both.
     fn dumped(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

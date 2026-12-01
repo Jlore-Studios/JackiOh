@@ -1,19 +1,13 @@
-//! S #11 Otherworldly Magic (SPEC §8.10 row S 11; §2.4, R1837000): (2) Spell, Otherworldly, Epic (#2521:
-//! was (1)).
-//!   Base:    "Add a Frostbolt, an Arcane Missiles and a Flame Strike to your hand."
-//!   Radiant: "Add a Radiant Frostbolt, a Radiant Arcane Missiles and a Radiant Flame Strike to your hand."
-//!
-//! Engine: three `add_to_hand`, S #11.1 Frostbolt, S #11.2 Arcane Missiles and S #11.3 Flame Strike,
-//! in that order (C+ #32 Otherworldly Removal's pattern), a full hand burning what does not fit
-//! (§2.4). Radiant: each `radiant: true` (S #10's reading: all three Radiant, as the designer wrote
-//! it here).
+//! S #11 Otherworldly Magic (SPEC §8.10 row S 11; §2.4, R1837000).
+//! Three `add_to_hand`s in `TOKENS` order, a full hand burning what does not fit (§2.4); the Radiant face
+//! adds all three Radiant, as S #10 does.
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-011";
 
-/// S #11.1 Frostbolt, S #11.2 Arcane Missiles, S #11.3 Flame Strike — the order they are added in.
+/// S #11.1, #11.2 and #11.3, in the order added.
 const TOKENS: [&str; 3] = ["stinkyscape-011-1", "stinkyscape-011-2", "stinkyscape-011-3"];
 
 fn otherworldly_magic(radiant: bool) -> Script {
@@ -41,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #11 Otherworldly Magic — SPEC §8.10 row S 11, BUILD M12 row S 11.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

@@ -1,13 +1,6 @@
-//! S #102 Book of Nono-Words (SPEC §8.10 row S 102; §2.4, R65, R766, R1748003, R1848003): (1) Spell,
-//! Book, Epic.
-//!   Base:    "Add 4 No-No Words to your hand, their X set at 1, 2, 3 and 4."
-//!   Radiant: "Add 4 Radiant No-No Words to your hand, their X set at 1, 2, 3 and 4."
-//!
-//! Engine: four `add_to_hand` of S #99 No-No Words, in that order, each with its `fixedX`
-//! (R1848003): played for that X with none to choose, at exactly that price, which no modifier
-//! reaches (R65); a full hand burns the rest, without it (§2.4); a Bounce keeps it and a graveyard
-//! takes it off (R766). Radiant: each one Radiant. The four set Xs are the card's structure, no
-//! declared number (R1748003).
+//! S #102 Book of Nono-Words (SPEC §8.10 row S 102; §2.4, R65, R766, R1748003, R1848003).
+//! Four `add_to_hand` of S #99 in order, each with its `fixedX`: played for that X at exactly that price,
+//! which no modifier reaches (R65); a full hand burns the rest; a Bounce keeps the X, a graveyard drops it.
 
 use jackioh_engine::prelude::*;
 
@@ -44,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #102 Book of Nono-Words — SPEC §8.10 row S 102, BUILD M12 row S 102 (R1848003).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -140,8 +132,8 @@ mod tests {
             s.play(BOOK, json!({}));
             let two = nonos(&s.hand(P1))[1].clone();
             assert_eq!(two.fixed_x, Some(2));
-            // A Buff's Cloaked (R2727000) sets it with no Paranoia out, which would resolve it as it is
-            // set and so needs a Unit to aim at (R3806000).
+            // A Buff's Cloaked (R2727000) sets it with no Paranoia out, so it resolves as set and
+            // needs a Unit to aim at (R3806000).
             s.card_mut(two.id.as_str()).tuning = Some(Tuning {
                 add_keywords: Some(vec![Keyword::Cloaked]),
                 ..Tuning::default()

@@ -1,9 +1,6 @@
-//! Meditative #52, Economic Anxiety (docs/meditative-set.md M6): a Field Spell whose aura is not a
-//! layer — a combat-only attack modifier (MD-D4, R1120).
-//!
-//! Base: Units have +{bonus} Attack while attacking a Unit that shares none of their tags. Radiant:
-//! your Units have +{bonus} Attack and Poisonous while doing so. Tags are printed (`def_of(..).tags`),
-//! so granted tags never count; an Untagged Unit shares nothing, so it qualifies on both sides (M10).
+//! Meditative #52 Economic Anxiety (MD-D4, R1120).
+//! A combat-only attack modifier, not an aura layer. Tags are printed (`def_of(..).tags`), so granted tags never
+//! count; an Untagged Unit shares nothing, so it qualifies on both sides (M10).
 
 use jackioh_engine::prelude::*;
 
@@ -15,8 +12,8 @@ fn economic_anxiety(yours_only: bool, poisonous: bool) -> Script {
             if yours_only && args.attacker.controller != args.self_.controller {
                 return AttackMod::default();
             }
-            // MD-B1, R940: M #25 is immune to it, an untagged attacker included; the view's
-            // `conditionTargets` reads this same hook, so the yellow skips it too.
+            // MD-B1, R940: M #25 is immune to it, an untagged attacker included; the view's `conditionTargets`
+            // reads this same hook.
             if immune_to_tribal_hate(args.state, args.defender) {
                 return AttackMod::default();
             }
@@ -64,7 +61,7 @@ mod tests {
     const VANILLA: &str = "core-008";
     const BIG: &str = "core-043";
     const SCARAB: &str = "core-007";
-    /// M #25 Blue-Eyes White Felinor, 12/9 Felinor, immune to tribal tag based hate.
+    /// M #25 Blue-Eyes White Felinor, 12/9: immune to tribal tag hate.
     const WHITE_FELINOR: &str = "meditative-025";
     /// C #61 Plague Bringer Goliath 7/7 Plague, Trample; an untagged 3/4 with Cleave.
     const GOLIATH: &str = "classic-061";
@@ -79,7 +76,6 @@ mod tests {
         }
     }
 
-    /// The M10 row's game: Economic Anxiety behind two Units, facing two enemies.
     fn anxiety_game() -> Scenario {
         scenario(json!({
             "p1": { "field": [FELINOR, SCARAB], "backrow": [ID] },
@@ -87,8 +83,8 @@ mod tests {
         }))
     }
 
-    /// R940's game: a Human and an untagged Scarab behind Economic Anxiety, facing M #25 (lane 1)
-    /// and a big Felinor (lane 2) that holds no immunity. Neither attacker shares a tag with either.
+    /// R940's game: a Human and an untagged Scarab facing M #25 (lane 1) and a big Felinor (lane 2); neither attacker
+    /// shares a tag with either.
     fn white_felinor_game(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "field": [VANILLA, SCARAB], "backrow": [ID] },
@@ -100,7 +96,7 @@ mod tests {
         s
     }
 
-    /// The yellow on `attacker` in its controller's view (`conditionTargets`, R1121), empty for none.
+    /// The yellow on `attacker` in its controller's view (`conditionTargets`, R1121).
     fn yellow(s: &Scenario, attacker: &str) -> Vec<String> {
         let view = s.view(P1);
         let unit = view
@@ -113,13 +109,11 @@ mod tests {
             .unwrap_or_default()
     }
 
-    /// The listed attack, as the engine layers it.
     fn shown(s: &Scenario, card: &str) -> i32 {
         s.stats(card).attack
     }
 
-    /// What the last step's hit from `source` on `target` dealt: its `damage` event's amount. A unit
-    /// the hit destroyed lies in the graveyard with its damage gone, so the event is the record.
+    /// What `source`'s last hit on `target` dealt, from its `damage` event.
     fn dealt(s: &Scenario, source: &str, target: &str) -> Option<i32> {
         s.last_events().iter().find_map(|event| match event {
             GameEvent::Damage {
@@ -135,19 +129,17 @@ mod tests {
     #[test]
     fn unshared_tags_bonus() {
         let mut s = anxiety_game();
-        // Felinor into Vanilla (Felinor vs Human): 3 shown, 3 + 3 dealt.
         let attacker = s.unit(P1, 1).unwrap().id;
         let victim = s.unit(P2, 1).unwrap().id;
         assert_eq!(shown(&s, &attacker), 3);
         s.attack(&attacker, &victim);
         assert_eq!(dealt(&s, &attacker, &victim), Some(6));
         s.expect_in_zone(&victim, "graveyard");
-        // The strike back is the Vanilla's own 4, never bonused.
         assert_eq!(dealt(&s, &victim, &attacker), Some(4));
     }
 
-    /// R5113000: an Immutable attacker takes no other card's combat bonus, as it takes no other card's
-    /// aura, though it shares no tag with the Human it strikes.
+    /// R5113000: an Immutable attacker takes no other card's combat bonus, as no aura, though it shares no tag
+    /// with its target.
     #[test]
     fn r5113000_an_immutable_attacker_gets_no_bonus() {
         const IMMUTABLE: &str = "stand-in (1) 3/5 Immutable";
@@ -241,8 +233,8 @@ mod tests {
         let scarab = s.unit(P1, 2).unwrap().id;
         let vanilla = s.unit(P2, 1).unwrap().id;
         let big = s.unit(P2, 2).unwrap().id;
-        // The Felinor shares Felinor with the big one: only the Human qualifies. The untagged
-        // Scarab qualifies against both.
+        // The Felinor shares Felinor with the big one: only the Human qualifies; the untagged Scarab qualifies
+        // against both.
         assert_eq!(yellow(&s, &felinor), vec![vanilla.clone()]);
         assert_eq!(yellow(&s, &scarab), vec![vanilla.clone(), big.clone()]);
         // Never on enemy Units, in either seat's view, on p1's turn.
@@ -290,8 +282,7 @@ mod tests {
     fn radiant_yours_only_poisonous() {
         let mut s = anxiety_game();
         make_radiant(&mut s, ID);
-        // The opponent's attacker gets nothing from the Radiant face: their Human into our Felinor
-        // shares no tag, which the base face would bonus, yet deals its printed 4.
+        // The opponent's attacker gets nothing from the Radiant face: it deals its printed 4.
         s.end_turn();
         let vanilla = s.unit(P2, 1).unwrap().id;
         let ours = s.unit(P1, 1).unwrap().id;
@@ -320,7 +311,6 @@ mod tests {
         s.attack(&scarab, &white);
         assert_eq!(dealt(&s, &scarab, &white), Some(1));
         assert_eq!(s.card(&white).damage, 5);
-        // The same Human into the big Felinor still gets the bonus: 4 + 3.
         let mut s = white_felinor_game(false);
         let (vanilla, big) = (s.unit(P1, 1).unwrap().id, s.unit(P2, 2).unwrap().id);
         s.attack(&vanilla, &big);

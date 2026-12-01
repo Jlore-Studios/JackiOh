@@ -1,10 +1,6 @@
-//! SPEC §8.12 S+ #36 Duo (Unit 2/1 → 4/2, Mindustrial, Common, cost 1), a card of the Stinkyscape+ set (R1420).
-//!   Base:    "Flexible, Can't Defend, Ranged, Windfury"
-//!   Radiant: "Flexible, Can't Defend, Ranged, Windfury, Pierce"
-//!
-//! Every word is a catalog keyword (§6.1), so there is no script to run. Flexible lets it stand in the
-//! backrow and attack from there as a Unit (R3543000); Ranged takes no damage back (R783000); Windfury
-//! gives two attacks a turn (R636); the Radiant face's Pierce ignores Armor (R346).
+//! SPEC §8.12 S+ #36 Duo (R1420; §6.1, R3543000, R783000, R636, R346).
+//! Keywords only, no script (§6.1): Flexible stands it in the backrow (R3543000); Ranged takes no
+//! damage back (R783000); Windfury gives two attacks (R636); Radiant Pierce ignores Armor (R346).
 
 use jackioh_engine::prelude::*;
 
@@ -17,7 +13,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S+ #36 Duo — SPEC §8.12 row 36 (R3543000; R346, R636, R783000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -27,15 +22,12 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// An enemy that would strike back hard, if it could.
     const BRUISER: &str = "stand-in (1) 5/40";
     const ARMORED: &str = "stand-in (1) 5/40 Armor 3";
 
-    /// What each face hits for.
     const ATTACK: i32 = 2;
     const RADIANT_ATTACK: i32 = 4;
     const RADIANT_HEALTH: i32 = 2;
-    /// Windfury's attacks a turn.
     const ATTACKS: i32 = 2;
 
     /// Duo standing in p1's backrow, `p2` for the enemy field.

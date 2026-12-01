@@ -1,25 +1,19 @@
-//! SPEC §8.12 S+ #T-AI-2 Data-Poisoned Plum, a card of the Stinkyscape+ set (R1420, R3535000). Built by S25 (#3571).
-//!   Base:    "Give an enemy Unit Toxic 1."
-//!   Radiant: "Give an enemy Unit Toxic 2."
-//! Engine: a (1) Spell, Fruit, AI, Token (no printed rarity, R482). The enemy Unit is a declared target (R81),
-//!   never a hero; with none on the board the Spell plays and fizzles (R90). The `toxic` verb (as #146 Scourge
-//!   Mortar mk3's) adds the Toxic and deals no damage (R3540000); it ticks at its controller's turn start
-//!   (R3540001). Declares no numbers (R482: its numbers are the script's).
+//! SPEC §8.12 S+ #T-AI-2 Data-Poisoned Plum (R81, R90, R482, R1420, R3535000, R3540000, R3540001).
+//! The enemy Unit is a declared target (R81), never a hero; with none the Spell plays and fizzles (R90). `toxic`
+//! adds Toxic, no damage (R3540000), ticking at its controller's turn start (R3540001). Declares no numbers.
 
 use jackioh_engine::effects::{AfflictArgs, TargetSpec, toxic};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-ai-02";
 
-/// "Toxic 1".
 const TOXIC: i32 = 1;
 
-/// "Toxic 2".
 const RADIANT_TOXIC: i32 = 2;
 
 fn face(amount: i32) -> Script {
     Script {
-        // "an enemy Unit": enemy Units only, never a hero. Not `required`: with none, it fizzles (R90).
+        // Enemy Units only, never a hero; not `required`, so with none it fizzles (R90).
         targets: vec![TargetDecl::target(
             1,
             1,
@@ -42,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #T-AI-2 Data-Poisoned Plum — SPEC §8.12 row T-AI-2 (R81, R90, R3540000, R3540001).
 #[cfg(test)]
 mod tests {
     use super::{ID, RADIANT_TOXIC, TOXIC};
@@ -73,9 +66,7 @@ mod tests {
             s.play(ID, json!({ "targets": pick::id(&target) }));
             assert_eq!(toxic_on(s.card(target.as_str())), toxic, "radiant {radiant}");
             assert_eq!(toxic_on(s.card(beside.as_str())), 0, "radiant {radiant}");
-            // A verb, no damage.
             assert!(hits(s.last_events()).is_empty(), "radiant {radiant}");
-            // It ticks at its controller's turn start.
             s.end_turn();
             assert_eq!(s.stats(target.as_str()).health, 30 - toxic, "radiant {radiant}");
             assert_eq!(s.stats(beside.as_str()).health, 30, "radiant {radiant}");

@@ -1,22 +1,14 @@
-//! S T-AI-4 Predictive Shield (SPEC §7, §8.10 row T-AI-4; §4.2 step 4, R44, R61, R482, R1174000,
-//! R1881002): (1) Trap, AI, Token (no printed rarity), an AI generated token of the Stinkyscape
-//! set, built by S21.
-//!   Base:    "Reveals when an enemy Unit attacks one of your Units: Cancel the attack and Freeze the
-//!            attacker."
-//!   Radiant: "Reveals when an enemy Unit attacks you or one of your Units: Cancel the attack and Freeze
-//!            the attacker."
-//! Engine: §4.2 step 4's trap window, on `attackDeclared`: an enemy Unit's declared attack on a Unit its
-//!   controller has (the Radiant face: or on their hero). Every condition is in `when`, so any other
-//!   attack leaves it set (R61). A forced attack declares nothing and springs nothing (R1881002). Then
-//!   `cancel_attack` (R44), the exertion spent all the same, and a Freeze of the attacker, which thaws at
-//!   the cleanup of its controller's next turn (R1174000). Declares no numbers (R482).
+//! S T-AI-4 Predictive Shield (SPEC §7, §8.10 row T-AI-4; §4.2 step 4, R44, R61, R482, R1174000, R1881002).
+//! Trap window on `attackDeclared`: an enemy Unit's declared attack on its controller's Unit (Radiant: or
+//! hero). Every condition is in `when`, so any other attack leaves it set (R61); a forced attack springs
+//! nothing (R1881002). Then `cancel_attack` (R44), the exertion spent anyway, and a Freeze of the attacker,
+//! thawing at its controller's next cleanup (R1174000). Declares no numbers (R482).
 
 use jackioh_engine::damage::DamageTarget;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-ai-04";
 
-/// The attacker of an enemy Unit's declared attack this trap answers (R1881002).
 fn guarded_attacker(ctx: &EffectContext<'_>, event: &GameEvent, guards_hero: bool) -> Option<String> {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -65,7 +57,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-AI-4 Predictive Shield — SPEC §8.10 row T-AI-4, BUILD M12 row S T-AI-4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -95,7 +86,7 @@ mod tests {
         }))
     }
 
-    // Differs from Scenario::count: whether any trap fired (a bool), not how many.
+    // Unlike Scenario::count: whether any trap fired, not how many.
     fn fired(s: &Scenario) -> bool {
         s.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. }))
     }

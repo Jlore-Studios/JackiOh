@@ -1,24 +1,18 @@
-//! C #36 Burn (SPEC §8.6 row 36). (0) Spell, Common.
-//!   Base:    "Deal {damage} damage. If you have {threshold} or more mana left, draw {draw}." — 2, 4, 1
-//!   Radiant: "Deal {damage} damage. If your max mana is {threshold} or more, draw {draw}." — 4, 4, 1
-//!   Engine:  "Mana left is current mana as it resolves; max mana is §2.3's. The name is also a rules
-//!            word, which the reference proof never reads as this card unless `refs` lists it (R381).
-//!            Tunes: damage 2 ↑; threshold 4 ↓; draw 1 ↑."
-//!
-//! "Deal N damage" with no target named is targeted (§8's Conventions, as #68's is): any unit or hero,
-//! either side, chosen with the play (R81). One §4.4 hit, then the draw if the condition holds.
-//! The base face compares the mana left as the Spell resolves (after paying, §2.3's temporary mana
-//! included); the Radiant face compares §2.3's max mana. `drawCondition` holds both readings, so the
-//! Cry and the glow cannot disagree. R195: in hand it glows when it would draw if played now, the base
-//! face with the mana left after paying its price now (R65's `effectiveCost`).
-//! The numbers are the declared `damage`, `threshold` and `draw` (R386), read through `param`.
+//! C #36 Burn (SPEC §8.6 row 36).
+//! "Deal N damage" with no target named is targeted (§8's Conventions, as #68's): any unit or hero,
+//! chosen with the play (R81); one §4.4 hit, then the draw if the condition holds. The base face reads
+//! the mana left as it resolves (after paying, §2.3's temporary mana included), the Radiant face §2.3's
+//! max mana; `drawCondition` holds both, so the Cry and the glow agree. R195: in hand it glows when
+//! playing it now would draw, after paying its price now (R65's `effectiveCost`), so a surcharge (C #77)
+//! moves it (`tests/cross/condition_active.rs`). Numbers via `param` (R386). Its name is a rules word,
+//! read as this card only when `refs` lists it (R381).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::{damage, draw};
 
 pub const ID: &str = "classic-036";
 
-/// §8 Conventions: any unit or hero, either side.
+/// §8's Conventions.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
@@ -40,7 +34,7 @@ fn burn(radiant: bool) -> Script {
             }
             effects
         })),
-        // R195: in hand, whether playing it now would draw.
+        // R195.
         condition_met: Some(condition_hook(move |c: ConditionContext| -> bool {
             c.zone == ConditionZone::Hand
                 && draw_condition(
@@ -63,10 +57,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #36 Burn — SPEC §8.6 row 36, BUILD M9 Classic row C 36 (§2.3, R386). `conditionMet` answers in hand
-// with the mana left after paying now (R195), so a surcharge (C #77) moves it; its proofs are in
-// `tests/cross/condition_active.rs`. Its name is a rules word, and "burned" elsewhere is no reference to
-// it (R381).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

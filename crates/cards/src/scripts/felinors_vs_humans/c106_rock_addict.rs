@@ -1,11 +1,6 @@
-//! SPEC §8.14 FvH #106 Rock Addict ((1) Unit, Human, Common, 2/3 → 4/6), a card of the Felinors vs Humans
-//! set (R5235000).
-//!   Base:    "Cry: Add a Dud to your hand."
-//!   Radiant: "Cry: Add a Dud and an Auspicious Rock to your hand."
-//!
+//! SPEC §8.14 FvH #106 Rock Addict (R5235000, R1, R317, §2.4).
 //! Cry (R1): `add_to_hand` of M #39.3 Dud; the Radiant face then also M #39.1 Auspicious Rock. Both are
-//! their base faces: the text says no Radiant. A full hand burns what does not fit (§2.4, R317). The
-//! designer's sad voice line is the presentation's. Built by S11 (#5261).
+//! base faces. A full hand burns what does not fit (§2.4, R317).
 
 use jackioh_engine::prelude::*;
 
@@ -34,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #106 Rock Addict — SPEC §8.14 row 106.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44,9 +38,8 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const KEEPER: &str = "stand-in (0) 1/1"; // a play always open, so no turn ends by itself
+    const KEEPER: &str = "stand-in (0) 1/1"; // a play always open
 
-    /// The cards the Cry added, in the order they reached the hand.
     fn added(radiant: bool) -> Vec<CardInstance> {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, KEEPER], "library": filler(4) },

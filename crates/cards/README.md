@@ -74,7 +74,8 @@ only within its set, so look a card up by id, or by `(set, index)` with `card_de
 The file names its id and builds both faces:
 
 ```rust
-//! SPEC §8.1 #2 Speciesist — 6/1 → 12/2 Unit, Human, cost 2. (what the card does, and why)
+//! SPEC §8.1 #2 Speciesist (R<n>, each ruling the script cites).
+//! <how the script does it, where the code does not show it>
 
 use jackioh_engine::effects::{destroy, destroy_all};
 use jackioh_engine::prelude::*;
@@ -105,6 +106,9 @@ mod tests {
 
 - **`pub const ID` is mandatory.** `build.rs` reads that line. The definition comes from the
   catalog by `ID`; never restate stats, cost, tags or rarity in a script.
+- **The header** (rule 6) is the § row, the card's name and the rulings the script cites, then a line on
+  how the script does it where the code does not show that. It never quotes the card's text or gives its
+  cost, type, stats or rarity: `catalog.json` and §8 hold them (#5315).
 - **Both faces are required.** A card whose Radiant face differs only in what the engine reads off
   the catalog (stats, keywords, a config multiple) runs the same script on both:
   `CardScripts { radiant: base.clone(), base }`, and says so in a comment.

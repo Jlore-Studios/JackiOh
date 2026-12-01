@@ -1,21 +1,14 @@
-//! SPEC §8.10 Stinkyscape 87 Siva 1, a card of the Stinkyscape set.
-//!   (2) Unit, Felinor, Acclaimed, Legendary, 2/2 → 4/4.
-//!   Base:    "Tradable / Cry: Allure a random enemy Acclaimed Unit."
-//!   Radiant: "Tradable / Cry: Allure a random enemy Acclaimed Unit. If there isn't one, summon a random
-//!            Acclaimed Unit for your opponent, Frozen, and Allure it."
-//! Tradable printed (R1838000). Cry allures random enemy Acclaimed Unit (R1864000, R1045000, R963, R437, R129).
-//! Radiant summons random Acclaimed Unit for opponent if none (R1864001, R380, R387), Freezes and Allures it.
+//! SPEC §8.10 Stinkyscape 87 Siva 1 (R1838000, R1864000, R1045000, R963, R437, R129, R136, R1864001, R380, R387, R62, R82).
+//! The Radiant face's empty-handed branch summons its own Acclaimed Unit for the opponent, Frozen, and Allures it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-087";
 
-/// The step the engine's delayed Allure stores (`DELAYED_ALLURE_HOOK` resolves it by its data).
 const ALLURE_STEP: &str = "unit";
 
-/// R1864000: the enemy Units Allure reaches whose tags hold Acclaimed, in its order: the top of each
-/// enemy unit pile in lane order, then the enemy Units standing in the backrow (R1081000), never a
-/// Dormant one (R1839000).
+/// R1864000: the enemy Units Allure reaches tagged Acclaimed, in its order: each enemy pile's top in
+/// lane order, then backrow Units (R1081000), never Dormant ones (R1839000).
 fn enemy_acclaimed_units(ctx: &EffectContext<'_>, slash_aware: bool) -> Vec<String> {
     let state: &GameState = &*ctx.state;
     let enemy = opponent_of(ctx.controller);
@@ -32,8 +25,7 @@ fn enemy_acclaimed_units(ctx: &EffectContext<'_>, slash_aware: bool) -> Vec<Stri
         .collect()
 }
 
-/// R1045000, R963: Allure one enemy Unit — stolen at the start of this player's next turn, destroyed
-/// with no open zone in its row, aimed at its stay on the field and marked pink while it waits.
+/// R1045000, R963: Allure one enemy Unit (stolen next turn, destroyed with no open zone in its row).
 fn allure(instance_id: &str) -> Effect {
     delay(json_as(json!({
         "at": { "phase": "start", "player": "self" },
@@ -45,13 +37,12 @@ fn allure(instance_id: &str) -> Effect {
     })))
 }
 
-/// R1864000: the one random pick, drawn as the clause resolves; none to pick draws nothing (R129).
+/// R1864000: one random pick drawn as the clause resolves; none to pick draws nothing (R129).
 fn one_enemy_acclaimed_unit(now: &mut EffectContext<'_>, slash_aware: bool) -> Vec<String> {
     let ids = enemy_acclaimed_units(now, slash_aware);
     now.rng.pick(&ids).cloned().into_iter().collect()
 }
 
-/// R1864001: the Units this Cry summoned onto the opponent's side (R136).
 fn summoned_enemy_units(now: &mut EffectContext<'_>) -> Vec<String> {
     let state: &GameState = &*now.state;
     let controller = now.controller;
@@ -107,7 +98,6 @@ pub fn script_v0_6_9j() -> CardScripts {
     }
 }
 
-// S #87 Siva 1 — SPEC §8.10 row 87, BUILD M12 row S 87 (R62, R82).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -121,10 +111,7 @@ mod tests {
     const WARDRUM: &str = "classicplus-037";
     const BIG_MAX: &str = "classic-080";
     const YILEGPT: &str = "meditative-049";
-    /// The Acclaimed Units of the sets that ship, Siva 1 aside (R387): the Stinkyscape set's own since
-    /// its release (#1884), Stinkyscape+'s #4 Profe Yates, #5 Dingleberry Droat and #61 Jayaad since its
-    /// (#3573), and Felinors vs Humans' #74 Yile, Acceleration Supremist and #107 KY, Himself since its
-    /// (#5222).
+    /// The Acclaimed Units of the shipped sets, Siva 1 aside (R387).
     const SHIPPED_ACCLAIMED: [&str; 16] = [
         WARDRUM,
         BIG_MAX,
@@ -351,8 +338,8 @@ mod tests {
         assert!(s.state().delayed.is_empty());
     }
 
-    /// R3554003: Siva 1 in lane 1 reaches only the left half of a board slashed at lane 3, so its Cry
-    /// Allures the Acclaimed Unit there, never the one across the slash, and the steal lands a turn later.
+    /// R3554003: Siva 1 in lane 1 reaches only the left half of a board slashed at lane 3, so it
+    /// Allures the Acclaimed Unit there, not the one across the slash.
     #[test]
     fn r3554003_the_cry_allures_only_an_acclaimed_unit_of_its_own_half() {
         for seed in 0..8 {
@@ -377,8 +364,8 @@ mod tests {
         }
     }
 
-    /// R3554003, R1864001: "if there isn't one" counts the Acclaimed Units it reaches, so a Radiant
-    /// Siva 1 with one only across the slash summons its own and Allures that.
+    /// R3554003, R1864001: "if there isn't one" counts only reached Units, so a Radiant Siva 1 with
+    /// one only across the slash summons its own.
     #[test]
     fn r3554003_radiant_with_none_on_its_half_summons_one_and_allures_that() {
         for seed in 0..8 {

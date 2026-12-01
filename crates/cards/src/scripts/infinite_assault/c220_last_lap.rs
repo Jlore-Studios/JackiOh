@@ -1,16 +1,7 @@
-//! IA #220 Last Lap (SPEC §8.13 row 220), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Your Units have +{attack} Attack and Charge this turn. Deal {damage} damage to your
-//!            hero." (3, 5)
-//!   Radiant: "Your Units have +{attack} Attack and Charge this turn. Deal {damage} damage to your
-//!            hero." (6, 5)
-//!
+//! IA #220 Last Lap (SPEC §8.13 row 220, R4577000, R4594002, R4453000, §2.2).
 //! The Attack and the Charge are "this turn" lends: player-level modifiers with `ThisTurn` expiry,
-//! so Units played afterwards read them as they land, and §2.2's cleanup takes them back
-//! (R4594002). A Spell's lend passes a Unit Immune to Spells by (R4453000). Then its controller's
-//! own hero takes the hit.
-//!
-//! Engine: `giveUnitsAttackThisTurn`, `giveUnitsKeywordThisTurn`, `damage` (R4594002). Built by
-//! C10 (#4594).
+//! so Units played afterwards read them as they land and §2.2's cleanup takes them back
+//! (R4594002). A Spell's lend passes a Unit Immune to Spells by (R4453000).
 
 use jackioh_engine::prelude::*;
 
@@ -39,7 +30,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #220 Last Lap — SPEC §8.13 row 220 (R4594002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

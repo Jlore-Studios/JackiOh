@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #9 Heavy Lifter mk2 ((3) Unit, Common, 5/7 → 10/14), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt\nCry: Give your other Created Units +{buff}/+{buff}." (buff 1)
-//!   Radiant: "Taunt\nCry: Give your other Created Units +{buff}/+{buff}." (buff 2)
-//!
-//! S #118 Secure System's scope of its own side's Units, this one left out, narrowed to the Created
-//! ones (R943); a permanent buff on each. Taunt is the catalog's.
+//! SPEC §8.13 IA #9 Heavy Lifter mk2 (R4577000).
+//! S #118's own-side scope, this one left out, narrowed to the Created (R943); a permanent buff on each.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -33,7 +29,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #9 Heavy Lifter mk2 — SPEC §8.13 row 9.
 #[cfg(test)]
 mod tests {
     use super::ID;

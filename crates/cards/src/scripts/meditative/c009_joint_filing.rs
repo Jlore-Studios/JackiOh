@@ -1,25 +1,15 @@
-//! Meditative #9 Joint Filing (SPEC §8.8 row 9; docs/meditative-set.md M6 #9; ME-TRIG (a); R820, R821,
-//! R3134001, R4440055). (2) Field Spell, Epic.
-//!   Base:    "Aura: Your Start of turn and End of turn effects trigger {extra|additional time|additional
-//!            times}. / Activate: Discover a card with a Start of turn or End of turn effect." (extra 1)
-//!   Radiant: the same, extra 2.
-//!   Through v0.6.9n: "Cry: Add a random card with a Start of turn or an End of turn effect to your hand."
-//!   (Radiant: "Cry: Add a random card with a Start of turn effect and a random card with an End of turn
-//!   effect to your hand.") and the Aura (`script_v0_6_9n`, kept, R767000; issue #4440).
-//!   Through v0.5.11r: the Aura alone (`script_v0_5_11o`, kept).
-//!
-//! R4440055: the Activate, once a turn (R384) and free, is a Discover (§6.3) of the catalog pool the
-//! `turnHook` filter names (R3134001): the non-token cards of every set that ships (R380, R1420) whose
-//! base-face script sets `start_of_turn`, `end_of_turn` or either, never this card (R387), three drawn
-//! through the match rng (R60); the pick goes to the hand on its base face, a full hand burning it (§2.4),
-//! as M #10 Double Counting's does (R4154211). The Cry it replaced drew the same pool, the Radiant face
-//! adding two cards, a Start of turn one and then an End of turn one. Neither declares a number, so the
-//! card declares no new param.
-//!
-//! The engine's turn-hook multiplier (`Script.turn_hook_extra`): while this acts on its controller's
-//! field, each of their start-of-turn and end-of-turn hooks is queued 1 + extra times as the turn's
-//! trigger step queues them (`triggers::queue_hooks_in_trigger_order`), each copy its own entry re-read
-//! as it pops (R153, R821). Several multipliers do not add: the highest holds (R820).
+//! Meditative #9 Joint Filing (SPEC §8.8 row 9, R820, R821, R3134001, R4440055).
+//! The Activate (R4440055), once a turn (R384) and free, is a Discover (§6.3) of the `turnHook` pool
+//! (R3134001): the non-token cards of every shipped set (R380, R1420) whose base-face script sets
+//! `start_of_turn`, `end_of_turn` or either, never this card (R387), three drawn through the match rng
+//! (R60); the pick goes to the hand on its base face, a full hand burning it (§2.4), as M #10's does
+//! (R4154211).
+//! The Aura is the engine's turn-hook multiplier (`Script.turn_hook_extra`): while this acts on its
+//! controller's field, each of their start-of-turn and end-of-turn hooks is queued 1 + extra times
+//! (`triggers::queue_hooks_in_trigger_order`), each copy its own entry re-read as it pops (R153,
+//! R821). Several multipliers do not add: the highest holds (R820).
+//! Kept (R767000): `script_v0_6_9n` had a Cry adding the random cards and no Activate;
+//! `script_v0_5_11o` the Aura alone.
 
 use jackioh_engine::effects::{add_random_from_catalog, add_to_hand, discover_from_catalog};
 use jackioh_engine::prelude::*;
@@ -29,15 +19,13 @@ pub const ID: &str = "meditative-009";
 /// The Activate's id, and the resume step the Discover's answer comes back to (§10.6).
 const FILE: &str = "file";
 const PICKED: &str = "picked";
-/// "Activate" is once a turn (R384).
 const USES: i32 = 1;
 
-/// R3134001: "a random card with a ... turn effect", `which` being `turnHook`'s `start`, `end` or `either`.
+/// R3134001: `which` is `turnHook`'s `start`, `end` or `either`.
 fn add_with_turn_hook(which: &'static str) -> Effect {
     add_random_from_catalog(json_as(json!({ "query": { "turnHook": which } })))
 }
 
-/// The Aura both faces share (R821).
 fn aura() -> Script {
     Script {
         turn_hook_extra: Some(read_hook(|args| param(&args, "extra"))),
@@ -45,7 +33,7 @@ fn aura() -> Script {
     }
 }
 
-/// R4440055: "Activate: Discover a card with a Start of turn or End of turn effect.", once a turn (R384).
+/// R4440055: once a turn (R384).
 fn file() -> ActivationDecl {
     ActivationDecl {
         id: FILE.to_string(),
@@ -66,7 +54,6 @@ fn file() -> ActivationDecl {
     }
 }
 
-/// Both faces since issue #4440: the Aura and the Activate, its pick to the hand (R4440055).
 fn filing() -> Script {
     Script {
         activations: vec![file()],
@@ -91,8 +78,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: after v0.5.11r through v0.6.9n the faces had a Cry that added the random cards, and no Activate
-/// (issue #4440); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: after v0.5.11r through v0.6.9n the faces had a Cry that added the random cards, and no
+/// Activate; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: Script {
@@ -106,7 +93,7 @@ pub fn script_v0_6_9n() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.5.11r and the versions before it ran, kept for their replays: the Aura alone, no Cry.
+/// R767000: v0.5.11r and before: the Aura alone, kept for their replays.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         radiant: aura(),
@@ -114,10 +101,8 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// Meditative #9 Joint Filing — SPEC §8.8 row 9, BUILD M10 row M 9, R59, R62, R3134001, R4440055.
-// Core #13 and #58 are the hooks it multiplies, Core #23 stands in for M 8; M 12's case is in Fear Mongerer's file.
-// The Activate's offers and the kept Cry's cards come from the `turnHook` pool: every card is checked against
-// the registered scripts, over a run of seeds.
+// R59, R62. Core #13 and #58 are the hooks it multiplies, Core #23 stands in for M 8. The Activate's
+// and the kept Cry's cards come from the `turnHook` pool, checked against the registered scripts.
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_5_11o, script_v0_6_9n};
@@ -128,16 +113,16 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10: End of turn: 2 damage to each enemy.
-    const FARM: &str = "core-058"; // Rush Token Farm: Field Spell. Start of turn: summon a Rush Token.
+    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
+    const FARM: &str = "core-058"; // Rush Token Farm
     const RUSH_TOKEN: &str = "core-t-rush";
-    const DREAM: &str = "core-023"; // Reoccurring Dream: Spell. End of turn: return this to hand (from the graveyard).
-    const RECYCLING: &str = "core-039"; // Recycling Initiative: Spell. Exile this. End of turn (delayed): copy each other card played.
-    const BREAD_AND_BUTTER: &str = "core-018"; // Bread and Butter: fires in the end-of-turn trap window
+    const DREAM: &str = "core-023"; // Reoccurring Dream
+    const RECYCLING: &str = "core-039"; // Recycling Initiative
+    const BREAD_AND_BUTTER: &str = "core-018"; // Bread and Butter
     const BREAD_TOKEN: &str = "core-t-bread";
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy a backrow card, Lock its zone.
+    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
 
     /// A side with something to do and a deck to draw, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {
@@ -253,20 +238,18 @@ mod tests {
         }
     }
 
-    /// The ids of the cards the Cry added to p1's hand: those after the one card `side` leaves there.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().skip(1).collect()
     }
 
-    /// Whether the registered script of `def_id`'s base face sets `start_of_turn` and `end_of_turn`.
     fn hooks_of(def_id: &str) -> (bool, bool) {
         let scripts = crate::scripts_of();
         let base = &scripts.get(def_id).unwrap_or_else(|| panic!("no script for {def_id}")).base;
         (base.start_of_turn.is_some(), base.end_of_turn.is_some())
     }
 
-    /// p1 plays Joint Filing from a hand of it and a Stockpile, under a seed (the Cry is v0.6.9n's: the
-    /// callers run under `script_v0_6_9n`).
+    /// p1 plays Joint Filing from a hand of it and a Stockpile, under a seed (callers run under
+    /// `script_v0_6_9n`).
     fn played(seed: &str, hand: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -281,7 +264,6 @@ mod tests {
         json!([FILLER, { "def": ID, "radiant": radiant_face }])
     }
 
-    /// p1's Joint Filing on its backrow (`radiant` its face), mana to spare.
     fn filed(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -295,8 +277,7 @@ mod tests {
     mod activate {
         use super::*;
 
-        /// R4440055: both faces Discover one of three cards with a Start of turn or an End of turn effect,
-        /// free, once a turn, the pick to the hand on its base face.
+        /// R4440055: both faces Discover one of three cards with a turn hook, free, once a turn.
         #[test]
         fn r4440055_it_discovers_a_card_with_a_start_or_end_of_turn_effect_free_once_a_turn() {
             for radiant in [false, true] {
@@ -325,7 +306,6 @@ mod tests {
             }
         }
 
-        /// Issue #4440: the Cry is gone; played, it adds nothing.
         #[test]
         fn r4440055_played_it_adds_nothing() {
             for radiant in [false, true] {
@@ -360,7 +340,6 @@ mod tests {
                 assert!(start || end, "seed {n}: {} has neither hook", cards[0].def_id);
                 kinds = (kinds.0 || (start && !end), kinds.1 || (end && !start));
             }
-            // Both sorts come out of the one pool: a Start-only card and an End-only one.
             assert_eq!(kinds, (true, true));
         }
 
@@ -399,7 +378,6 @@ mod tests {
                         def.id,
                     );
                 }
-                // And every shipped card with the hook is in it (R380).
                 let ids: Vec<&str> = pool.iter().map(|def| def.id.as_str()).collect();
                 let scripts = crate::scripts_of();
                 let all = jackioh_engine::catalog::query(&jackioh_engine::CatalogQueryArgs::default());
@@ -439,7 +417,6 @@ mod tests {
 
         #[test]
         fn the_cry_is_not_multiplied_by_the_aura() {
-            // R821 multiplies Start of turn and End of turn effects, and a Cry is neither.
             let s = crate::under_kept(ID, script_v0_6_9n(), || played("filing-once", filing_hand(false)));
             assert_eq!(added(&s).len(), 1);
         }

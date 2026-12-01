@@ -1,18 +1,11 @@
-//! M #31 The Conductor (SPEC §8.8 row 31): (3) Unit, Human, Rare, 7/9 → 14/18.
-//!
-//! Base:    "Deft
-//!           Cry: Draw every Created card in your deck."
-//! Radiant: "Deft
-//!           Cry: Shuffle a random Prime card into your deck. Then draw every Created card in your
-//!           deck."
-//! Engine:
-//! - **Deft** is the §6.1 keyword (catalog data).
-//! - **The Cry** reads, as it begins, the ids of the Created cards in its controller's library
-//!   (`query::created_in_library`, MD-B6). Each is a real §2.4 draw: R55's counter, R4's hand cap,
-//!   a cast-on-draw card cast with its replacement draw (R58), R457's draw limit. An id gone from
-//!   the library by its turn fizzles, and a card that enters during the draws is not drawn.
-//! - **The Radiant face** first shuffles in a random Prime card (every Prime card is a token, so
-//!   Prime joins the pool's token tags, R1421). That card is Created, so the same Cry draws it.
+//! M #31 The Conductor (SPEC §8.8 row 31, §6.1, §2.4; MD-B6, R55, R4, R58, R457, R1421).
+//! - Deft is the §6.1 keyword (catalog data).
+//! - The Cry reads, as it begins, the ids of the Created cards in its controller's library
+//!   (`query::created_in_library`, MD-B6). Each is a real §2.4 draw: R55's counter, R4's hand cap, a
+//!   cast-on-draw card cast with its replacement draw (R58), R457's draw limit. An id gone from the library
+//!   by its turn fizzles; a card that enters during the draws is not drawn.
+//! - Radiant first shuffles in a random Prime card (every Prime card is a token, so Prime joins the pool's
+//!   token tags, R1421); it is Created, so the same Cry draws it.
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, shuffle_random_from_catalog};
 use jackioh_engine::prelude::*;
@@ -54,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #31 The Conductor — SPEC §8.8 row 31, BUILD M10 row M 31.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -67,18 +59,17 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const CONDUCTOR: &str = "meditative-031";
-    const CURSE: &str = "meditative-028-1"; // Ancient Curse: cast on draw, take 7.
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: Human
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target unit.
-    const RECYCLE: &str = "classic-030"; // Recycle: Shuffle your graveyard into your deck, then draw 1.
-    const PALANTIR: &str = "classic-004"; // Palantir: Aura: your opponent can't draw more than 1 each turn
+    const CURSE: &str = "meditative-028-1"; // Ancient Curse
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const RECYCLE: &str = "classic-030"; // Recycle
+    const PALANTIR: &str = "classic-004"; // Palantir
     const FILLER: &str = "core-005";
 
     fn library() -> Value {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])
     }
 
-    /// p1 holds the Conductor (Radiant on `radiant`) over `library`; p2 holds fillers.
     fn conducting(seed: &str, radiant: bool, library: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -119,7 +110,6 @@ mod tests {
         );
         let health_before = s.state().players[P1].hero.health;
         s.play(CONDUCTOR, json!({}));
-        // The Curse cast on draw (take 7), then the top-of-deck replacement draw.
         assert_eq!(
             s.state().players[P1].hero.health,
             health_before - 7,
@@ -216,7 +206,6 @@ mod tests {
     fn r944_radiant_shuffles_in_a_prime_card_and_draws_it() {
         let mut s = conducting("conductor-prime", true, json!([FILLER, FILLER]));
         s.play(CONDUCTOR, json!({}));
-        // The shuffled-in Prime is Created, so the same Cry draws it.
         let hand = s.hand(P1);
         let prime = hand
             .iter()
@@ -261,7 +250,6 @@ mod tests {
 
     #[test]
     fn r944_a_cast_conductor_draws_them_too() {
-        // "Cry (played or cast)": a Conductor cast by an effect runs the same Cry.
         let mut s = conducting(
             "conductor-cast",
             false,
@@ -334,7 +322,6 @@ mod tests {
         };
         let is_marked =
             |state: &GameState| find_instance(state, &marked).expect("the card").created == Some(true);
-        // The library, through a JSON round trip.
         assert!(is_marked(&round_trip(s.state())));
         s.play(CONDUCTOR, json!({}));
         assert!(matches!(s.card(&marked).zone, Zone::Hand { .. }));
@@ -364,7 +351,6 @@ mod tests {
             .filter(|entry| entry.def_id == VANILLA)
             .map(|entry| (entry.created, entry.count))
             .collect();
-        // The Created Vanilla groups apart from the dealt one, and only it is marked.
         assert_eq!(vanillas.len(), 2, "{vanillas:?}");
         assert!(vanillas.contains(&(Some(true), 1)));
         assert!(vanillas.contains(&(None, 1)));

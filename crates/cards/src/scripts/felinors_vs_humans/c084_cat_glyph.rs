@@ -1,11 +1,7 @@
-//! SPEC §8.14 FvH #84 𓃠 ((2) Unit, Felinor, Common, 3/1 → 6/2; 1/1 → 2/2 until issue #5482, card data), a
-//! card of the Felinors vs Humans set (R5235000). Its name is the Egyptian cat hieroglyph, U+130E0, so its slug is `cat_glyph` (FV1).
-//!   Base:    "Reborn\nDeath: Gain {jade} Jade." (jade 1)
-//!   Radiant: "Flashback, Reborn\nDeath: Gain {jade} Jade." (jade 1)
-//!
-//! Reborn and the Radiant face's Flashback are catalog data. The Death is `add_jade` of the declared `jade`
-//! onto the Jade Counter of the player who controlled it as it died (R961, R962), so the body its Reborn
-//! returns gains Jade again when it dies. Built by S07 (#5257).
+//! SPEC §8.14 FvH #84 𓃠 (R5235000, R961, R962).
+//! Its name is the Egyptian cat hieroglyph, U+130E0, so its slug is `cat_glyph` (FV1). Reborn and
+//! Radiant's Flashback are catalog data. The Death is `add_jade` onto the Jade Counter of the player who
+//! controlled it as it died (R961, R962), so the body its Reborn returns gains Jade again.
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +14,7 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: Flashback is the Radiant face's catalog keyword, its Jade the declared `jade`.
+    // Same script on both faces: Flashback is catalog data, Jade its `jade`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -32,8 +28,8 @@ mod tests {
 
     use crate::scenario;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

@@ -1,13 +1,8 @@
-//! Issue #2521, "Patch: Stinkyscape balance changes I": the spec-tester's suite for behaviours B1–B20 of
-//! `.fullsend/SPEC.md`. Each test names the behavior it holds the code to (`b<n>_…`); each card's own
-//! file still holds its own tests.
+//! Issue #2521's spec-tester suite for behaviours B1–B20 of `.fullsend/SPEC.md`; each test is named
+//! `b<n>_…` for its behavior, each card's own file holds its own tests.
 //!
-//!  - B1–B5, the Resources: their tags and prices, Korrelite's Pierce and Echo, Narcor's Legendary pool,
-//!    Red Narcor's mana and draw.
-//!  - B6–B8, the Factions and Swear Loyalities, by SPEC S9's faction table.
-//!  - B9–B16, the Starship Pieces: the fifteen that are no pieces, the base version a dead piece fuses
-//!    (SPEC S4), Stratos, S #177 Cloaking Module, Paragon-X, Jlockeed's Yamato Cannon.
-//!  - B17–B20, the weapons: no hero target, their damage and their uses, Flak's weighted rolls (S1, S7).
+//!  - B1–B5 the Resources; B6–B8 the Factions and Swear Loyalities (SPEC S9); B9–B16 the Starship Pieces
+//!    (S4); B17–B20 the weapons (S1, S7).
 //!
 //! No turn ends under a test by itself: each side holds a play, and `game` turns R82's auto-end off.
 
@@ -21,16 +16,15 @@ const P2: PlayerId = PlayerId::P2;
 
 // Cards from other sets, there for their bodies alone.
 const ANCHOR: &str = "core-010"; // Rapid Replenish: a play always left in hand
-const FILLER: &str = "core-005"; // Stockpile: library filler for the draws
-const VANILLA: &str = "core-008"; // Mr. Vanilla: Unit with no text.
-const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-const MENACE: &str = "core-019"; // Midrange Menace: Taunt Unit
+const FILLER: &str = "core-005"; // Stockpile
+const VANILLA: &str = "core-008"; // Mr. Vanilla
+const HIT_JOB: &str = "core-016"; // Hit Job
+const MENACE: &str = "core-019"; // Midrange Menace
 const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-const BIG_FELINOR: &str = "core-043"; // Big Felinor: Cry: Destroy all non-Felinor Units
-const TWISTING_NETHER: &str = "core-088"; // Twisting Nether: Destroy all permanents.
-const CAT_EARS: &str = "meditative-067"; // Sentient Cat Ears: Equip Unit that is no Starship Piece.
+const BIG_FELINOR: &str = "core-043"; // Big Felinor
+const TWISTING_NETHER: &str = "core-088"; // Twisting Nether
+const CAT_EARS: &str = "meditative-067"; // Sentient Cat Ears
 
-// B1–B5: the Resources.
 const REKNITE: &str = "stinkyscape-t-reknite";
 const KORRELITE: &str = "stinkyscape-t-korrelite";
 const GELLIUM: &str = "stinkyscape-t-gellium";
@@ -41,7 +35,6 @@ const RESOURCES: [&str; 6] = [REKNITE, KORRELITE, GELLIUM, AXNIT, NARCOR, RED_NA
 /// B4: Narcor's plays per face.
 const NARCOR_PLAYS: usize = 60;
 
-// B6–B8: the Factions (SPEC S9).
 const SWEAR: &str = "stinkyscape-163";
 const ETHICS: &str = "stinkyscape-159";
 const VANGUARD: &str = "stinkyscape-095";
@@ -111,7 +104,6 @@ const FACTIONS: [Faction; 5] = [
     ),
 ];
 
-// B9–B16: the Starship Pieces and their neighbors.
 const CANNON_V3: &str = "stinkyscape-052";
 const FLAK_V3: &str = "stinkyscape-053";
 const STRATOS: &str = "stinkyscape-068";
@@ -138,13 +130,7 @@ const NOT_PIECES: [&str; 15] = [
     "stinkyscape-068",
 ];
 
-// B17–B20: the weapons.
-/// B17, B18: the weapons that aim at one enemy Unit — id, name, damage on the base and Radiant faces.
-/// #4154 moved the three Beams' damage down: 5, 7 and 9 (Radiant 10, 14 and 18) to 4, 6 and 8 (Radiant 8,
-/// 12 and 16), #4353 to 3, 5 and 7 (Radiant 6, 10 and 14), and Repeater mk5's from 3 (Radiant 6) to 2
-/// (Radiant 4), and #4440 the Beams' to 2, 4 and 6 (Radiant 4, 8 and 12), and #4665 Beam mk5's to 5
-/// (Radiant 10), and #4783 the Cannons' from 5, 7 and 9 (Radiant 10, 14 and 18) to 4, 6 and 8 (Radiant 8,
-/// 12 and 16), and #5482 Repeater mk4's from 2 (Radiant 4) to 1 (Radiant 2).
+/// B17, B18: the weapons that aim at one enemy Unit: id, name, damage on the base and Radiant faces.
 const AIMED_WEAPONS: [(&str, &str, i32, i32); 9] = [
     ("stinkyscape-050", "Beam mk3", 2, 4),
     ("stinkyscape-054", "Beam mk4", 4, 8),
@@ -157,10 +143,9 @@ const AIMED_WEAPONS: [(&str, &str, i32, i32); 9] = [
     ("stinkyscape-059", "Repeater mk5", 2, 4),
 ];
 const FLAK_V5: &str = "stinkyscape-061";
-/// B20: each Flak and its rounds an activation.
 const FLAKS: [(&str, usize); 3] = [(FLAK_V3, 1), ("stinkyscape-057", 2), (FLAK_V5, 3)];
-/// B20: the enemies a Flak volley hits each round, p2's two Radiant Big Felinors (6/20, so none dies of a
-/// volley), and never p2's hero (#2657).
+/// B20: the enemies a Flak volley hits each round: p2's two Radiant Big Felinors (6/20, none dies), never
+/// p2's hero (#2657).
 const ENEMIES_A_ROUND: usize = 2;
 const ENEMY_HERO: &str = "hero-p2";
 
@@ -170,7 +155,7 @@ fn filler(count: usize) -> Value {
     json!(vec![FILLER; count])
 }
 
-/// The cross-card `scenario`, with R82's auto-end off for both seats, so no step hands the turn over.
+/// The cross-card `scenario` with R82's auto-end off for both seats.
 fn game(setup: Value) -> Scenario {
     let mut s = scenario(setup);
     for player in [P1, P2] {
@@ -191,7 +176,6 @@ fn ids_sorted(ids: &[&str]) -> Vec<String> {
     ids
 }
 
-/// The cards in p1's hand now that `before` did not hold.
 fn new_in_hand(before: &[CardInstance], s: &Scenario) -> Vec<CardInstance> {
     s.hand(P1)
         .into_iter()
@@ -199,7 +183,6 @@ fn new_in_hand(before: &[CardInstance], s: &Scenario) -> Vec<CardInstance> {
         .collect()
 }
 
-/// Every `damage` event among `events`, in order, as (target id, amount).
 fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
     events
         .iter()
@@ -212,7 +195,6 @@ fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
         .collect()
 }
 
-/// The def ids every `starshipFused` event among `events` names, in order.
 fn fused_into_a_starship(events: &[GameEvent]) -> Vec<String> {
     events
         .iter()
@@ -223,7 +205,6 @@ fn fused_into_a_starship(events: &[GameEvent]) -> Vec<String> {
         .collect()
 }
 
-/// p1's Dormant Starship, which must exist.
 fn p1_ship(s: &Scenario) -> CardInstance {
     must(
         dormant_starship_of(s.state(), P1).cloned(),
@@ -231,7 +212,6 @@ fn p1_ship(s: &Scenario) -> CardInstance {
     )
 }
 
-/// The pieces a Starship's record holds, oldest first.
 fn pieces_of(ship: &CardInstance) -> Vec<StarshipPieceRecord> {
     ship.starship
         .as_ref()
@@ -239,7 +219,6 @@ fn pieces_of(ship: &CardInstance) -> Vec<StarshipPieceRecord> {
         .unwrap_or_default()
 }
 
-/// A Starship's record of one piece fused on its base face or its Radiant one.
 fn piece(def_id: &str, radiant: bool) -> StarshipPieceRecord {
     StarshipPieceRecord {
         def_id: def_id.to_string(),
@@ -267,8 +246,8 @@ fn in_graveyard(s: &Scenario, player: PlayerId, def_id: &str) -> bool {
         .any(|card| card.def_id == def_id)
 }
 
-/// p1's `def` on `radiant`'s face in lane 1 and Big Felinor in hand, which p1 plays into lane 2: its Cry
-/// destroys every non-Felinor Unit, a Unit's effect, which Immutable and Immune to Spells let through.
+/// p1's `def` in lane 1 and Big Felinor in hand, played into lane 2: its Cry destroys every non-Felinor Unit,
+/// which Immutable and Immune to Spells let through.
 fn felinor_clears(def: &str, radiant: bool) -> Scenario {
     let mut s = game(json!({
         "p1": {
@@ -288,7 +267,6 @@ fn hit_job_p1_lane_1(s: &mut Scenario) {
     s.play(HIT_JOB, json!({ "targets": target }));
 }
 
-/// SPEC S9: the factions a def id belongs to (its Faction card's, or the Factions that add it).
 fn factions_of(def_id: &str) -> Vec<&'static str> {
     FACTIONS
         .iter()
@@ -297,15 +275,13 @@ fn factions_of(def_id: &str) -> Vec<&'static str> {
         .collect()
 }
 
-/// B8: whether choosing `chosen` exiles a card of `def_id` from its caster's hand or library.
 fn exiled_by_choosing(def_id: &str, chosen: &str) -> bool {
     let of = factions_of(def_id);
     !of.is_empty() && !of.contains(&chosen)
 }
 
-/// p1 casts the Swear Loyalities in p1's hand choosing `faction`: the play `legal_actions` lists whose
-/// resolution adds that Faction card to p1's hand (R1880002's declared modes, chosen with the play), or,
-/// should the play open a prompt, the play and the answer that adds it.
+/// p1 casts the Swear Loyalities choosing `faction`: the listed play whose resolution adds that Faction card
+/// (R1880002's declared modes), or, if it opens a prompt, the play and the answer.
 fn swear(s: &mut Scenario, faction: &str) {
     let swear_id = must(
         s.hand(P1).into_iter().find(|card| card.def_id == SWEAR),
@@ -365,8 +341,7 @@ fn swear(s: &mut Scenario, faction: &str) {
     }
 }
 
-/// p1's weapon `def` on `radiant`'s face alone in lane 1, against p2's `enemies` (field entries); returns
-/// the scenario and the weapon's instance id.
+/// p1's weapon `def` alone in lane 1 against p2's `enemies`; returns the scenario and the weapon's id.
 fn armed(def: &str, radiant: bool, enemies: Value) -> (Scenario, String) {
     let s = game(json!({
         "p1": {
@@ -380,7 +355,6 @@ fn armed(def: &str, radiant: bool, enemies: Value) -> (Scenario, String) {
     (s, weapon)
 }
 
-/// The `activate` actions `legal_actions` lists for p1 on the card `card` (an instance id).
 fn activations(s: &Scenario, card: &str) -> Vec<ActionBody> {
     legal_actions(s.state(), P1)
         .into_iter()
@@ -388,7 +362,6 @@ fn activations(s: &Scenario, card: &str) -> Vec<ActionBody> {
         .collect()
 }
 
-/// The ability the listed `activate` of `card` names.
 fn ability_of(s: &Scenario, card: &str) -> String {
     must(
         activations(s, card).into_iter().find_map(|action| match action {
@@ -399,7 +372,6 @@ fn ability_of(s: &Scenario, card: &str) -> String {
     )
 }
 
-/// `card`'s `ability` aimed at `target`, as a client sends it.
 fn aimed(card: &str, ability: &str, target: Selection) -> ActionBody {
     ActionBody::Activate {
         instance_id: card.to_string(),
@@ -422,19 +394,14 @@ fn aims_at_a_hero(action: &ActionBody) -> bool {
         .any(|target| matches!(target, Selection::Hero { .. }))
 }
 
-/// B20: what one Flak activation did.
 struct Volley {
-    /// Every hit of the activation, in order, as (target id, amount).
     hits: Vec<(String, i32)>,
-    /// p2's two Big Felinors' instance ids, sorted.
     units: Vec<String>,
 }
 
-/// A Flak left as printed.
 fn untuned(_: &mut CardInstance) {}
 
-/// B20: one activation of p1's Flak `def` on `radiant`'s face, `tune` applied to it first, against p2's
-/// two Radiant Big Felinors and hero, from `seed`.
+/// B20: one activation of p1's Flak `def`, `tune` applied first, against p2's two Radiant Big Felinors and hero.
 fn volley(def: &str, radiant: bool, seed: &str, tune: &dyn Fn(&mut CardInstance)) -> Volley {
     let mut s = game(json!({
         "seed": seed,
@@ -467,7 +434,6 @@ fn volley(def: &str, radiant: bool, seed: &str, tune: &dyn Fn(&mut CardInstance)
     }
 }
 
-/// Every amount of `seeds` volleys of `def`.
 fn amounts(
     def: &str,
     radiant: bool,
@@ -515,9 +481,8 @@ fn b2_korrelite_prices_its_credits_2_to_5_and_radiant_4_to_10_and_a_card_with_no
     assert!(card_def(VANILLA).resource.is_none());
 }
 
-/// R4440000: issue #4440's "Axnit sells for 1 less", "Narcor sells for 2 less" and "Red Narcor sells for 2
-/// less": each end of the base face's sell range that much lower, its `buy` (the range's top) with it, and
-/// the Radiant face's prices twice the base face's, as every Resource's are.
+/// R4440000: Axnit sells for 1 less, Narcor and Red Narcor for 2 less: each end of the base sell range lower,
+/// its `buy` (the range's top) too, the Radiant prices twice the base's.
 #[test]
 fn r4440000_axnit_narcor_and_red_narcor_sell_for_less_and_every_radiant_price_is_twice_the_base_one() {
     let price = |sell_min: i32, sell_max: i32| ResourcePrice {
@@ -614,8 +579,7 @@ fn b3_radiant_korrelite_echoes_once_for_two_pierced_hits_in_all() {
     s.expect_health(P2, 28);
 }
 
-/// B4: Narcor on `radiant`'s face adds one card, every time a Legendary non-token of a set that ships on
-/// that face; across the plays it is no fixed card.
+/// B4: Narcor adds one Legendary non-token of a shipped set on that face; across plays it is no fixed card.
 fn narcor_adds_one_legendary(radiant: bool) {
     let mut seen: IndexSet<String> = IndexSet::new();
     for i in 0..NARCOR_PLAYS {
@@ -666,8 +630,7 @@ fn b4_radiant_narcor_adds_its_one_random_legendary_on_its_radiant_face_over_many
     narcor_adds_one_legendary(true);
 }
 
-/// B5: Red Narcor on `radiant`'s face from 1 mana and a 4-card library; returns the scenario and p1's
-/// max mana before the play.
+/// B5: Red Narcor from 1 mana and a 4-card library; returns the scenario and p1's max mana before the play.
 fn red_narcor(radiant: bool) -> (Scenario, i32) {
     let mut s = game(json!({
         "p1": {
@@ -718,7 +681,6 @@ fn b5_red_narcor_s_mana_is_this_turn_s_and_leaves_the_max_where_it_was_even_past
 
 // B6–B8: the Factions and Swear Loyalities
 
-/// What a Faction card costs: (2) since #2521, and (1) for ETHICS since #3142.
 fn faction_cost(id: &str) -> i32 {
     if id == ETHICS { 1 } else { 2 }
 }
@@ -1188,7 +1150,6 @@ fn b13_stratos_is_3_1_and_radiant_6_2_with_flying_and_ranged() {
     }
 }
 
-/// B13: p1 casts Stratos Swarm on `radiant`'s face over p1's `field`.
 fn swarm(radiant: bool, field: Value) -> Scenario {
     let mut s = game(json!({
         "p1": {
@@ -1251,9 +1212,8 @@ fn b14_cloaking_module_is_a_1_cost_3_2_rare_unit_whose_radiant_6_4_adds_immune_t
     let def = card_def(CLOAKING_MODULE);
     assert_eq!(def.type_, CardType::Unit);
     assert_eq!(def.rarity, Rarity::Rare);
-    // (1) since issue #3951, (2) before.
     assert_eq!(query_cost(&def), 1);
-    // R4285001: no Equip since issue #4285.
+    // R4285001: no Equip.
     let printed = vec![
         KeywordKind::StarshipPiece,
         KeywordKind::Cloaked,
@@ -1265,7 +1225,6 @@ fn b14_cloaking_module_is_a_1_cost_3_2_rare_unit_whose_radiant_6_4_adds_immune_t
     let mut radiant_printed = printed;
     radiant_printed.push(KeywordKind::ImmuneToSpells);
     assert_eq!(radiant, radiant_printed);
-    // 3/2 (Radiant 6/4) since issue #4783, 2/2 (4/4) before.
     let faces = serde_json::to_value(def).expect("a CardDef serializes");
     assert_eq!(
         (&faces["base"]["attack"], &faces["base"]["health"]),
@@ -1277,8 +1236,7 @@ fn b14_cloaking_module_is_a_1_cost_3_2_rare_unit_whose_radiant_6_4_adds_immune_t
     );
 }
 
-/// R4285001: it prints no Equip since issue #4285, so its equip play is refused; an Equip given in hand
-/// (R1878003) still fuses it into the Unit.
+/// R4285001: it prints no Equip, so its equip play is refused; an Equip given in hand (R1878003) still fuses it.
 #[test]
 fn b14_r4285001_cloaking_module_is_played_onto_a_unit_only_by_a_given_equip() {
     for radiant in [false, true] {
@@ -1454,8 +1412,6 @@ fn b15_paragon_x_shows_immune_to_spells_on_either_face() {
     }
 }
 
-/// B16: p1 plays Jlockeed's Yamato Cannon on `radiant`'s face into lane 1, p2's Vanilla across; returns
-/// the scenario and the Cannon's instance id.
 fn yamato_played(radiant: bool) -> (Scenario, String) {
     let mut s = game(json!({
         "p1": { "hand": [{ "def": YAMATO, "radiant": radiant }, ANCHOR], "mana": 10, "library": filler(3) },
@@ -1606,8 +1562,7 @@ fn b18_each_aimed_weapon_reads_its_damage_through_its_declared_number() {
     }
 }
 
-/// B19: the Repeater `def` activates `uses` times in a turn, each at a fresh Menace of p2's five, and the
-/// next use is refused, on either face.
+/// B19: the Repeater `def` activates `uses` times a turn, each at a fresh Menace of p2's five; the next is refused.
 fn repeater_uses_a_turn(def: &str, uses: i32) {
     for radiant in [false, true] {
         let (mut s, repeater) = armed(def, radiant, json!(vec![MENACE; 5]));
@@ -1637,14 +1592,11 @@ fn repeater_uses_a_turn(def: &str, uses: i32) {
 
 #[test]
 fn b19_r5482007_repeater_v5_activates_3_times_a_turn_and_the_4th_is_refused() {
-    // Issue #4154 cut its Activate 4 to Activate 3, issue #4353 put it back to Activate 4, and issue #5482
-    // cut it to Activate 3 again.
     repeater_uses_a_turn("stinkyscape-059", 3);
 }
 
 #[test]
 fn b19_r5482007_repeater_v4_activates_4_times_a_turn_and_the_5th_is_refused() {
-    // Issue #5482 raised its Activate 3 to Activate 4.
     repeater_uses_a_turn("stinkyscape-055", 4);
 }
 
@@ -1687,7 +1639,6 @@ fn b20_each_flak_round_hits_the_enemy_units_and_no_hero_v3_once_v4_twice_v5_thre
 #[test]
 fn b20_flak_never_deals_outside_least_to_most_nor_hits_its_own_side_over_many_seeds() {
     for (def, _) in FLAKS {
-        // Issue #4292 took the Radiant face back to the base face's 1 to 3 (2 to 4 before).
         for (radiant, least, most) in [(false, 1, 3), (true, 1, 3)] {
             for i in 0..20 {
                 let shot = volley(def, radiant, &format!("b20-bounds-{i}"), &untuned);
@@ -1723,9 +1674,8 @@ fn b20_r4665004_base_flak_weights_its_amounts_60_33_7_lowest_first() {
 
 #[test]
 fn b20_radiant_flak_s_lucky_1_rolls_twice_per_target_and_keeps_the_higher() {
-    // Over 1–3 at 60/33/7 (since issue #4665, R4665004; the base range since issue #4292, 2–4 before),
-    // the higher of two rolls is 1 at 36%, 2 at about 50% and 3 at about 13.5%; one roll alone would
-    // make 1 the most common and 3 a fourteenth.
+    // Over 1–3 at 60/33/7 (R4665004) the higher of two rolls is 1 at 36%, 2 at about 50%, 3 at about 13.5%;
+    // one roll alone would make 1 commonest and 3 a fourteenth.
     let rolled = amounts(FLAK_V5, true, "b20-lucky", 200, &untuned);
     assert_eq!(rolled.len(), 200 * ENEMIES_A_ROUND * 3);
     let (ones, twos, threes) = (tally(&rolled, 1), tally(&rolled, 2), tally(&rolled, 3));

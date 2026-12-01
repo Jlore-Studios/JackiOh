@@ -1,19 +1,16 @@
-//! #16 Hit Job (SPEC §8.1): "Destroy target unit", radiant "Destroy target unit and the units
-//! adjacent to it on its side". Engine cell: "Adjacency 3.1; Indestructible survives".
-//!
-//! The target is destroyed on both faces (§8 Conventions); only the neighbours are radiant-only.
-//! Nothing here knows about Indestructible: §6.3 Destroy only marks, and §4.5 step 1 collects at the
-//! next state check, where R46 spares an Indestructible unit. Both destroys are one effect list, so
-//! the target and its neighbours die together (R59). §3.1's adjacency is N-1 and N+1 on the same side
-//! and row; `destroy_adjacent_to` fizzles silently when the target is off the field or alone.
+//! #16 Hit Job (SPEC §8.1).
+//! Only the neighbours are radiant-only (§8). Indestructible needs nothing here: §6.3 Destroy only marks,
+//! and §4.5 step 1's state check spares it (R46). Both destroys are one effect list, so all die together
+//! (R59). §3.1's adjacency is N±1 on the same side and row; `destroy_adjacent_to` fizzles when the
+//! target is off the field or alone.
 
 use jackioh_engine::effects::{destroy, destroy_adjacent_to};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-016";
 
-/// R81: an unnarrowed "target" is any unit on either side (§8 Conventions), picked in the `play`
-/// action. On an empty board R90 keeps the play legal and the spell fizzles, still counted as played.
+/// R81: any unit on either side, picked in the `play` action; on an empty board the spell fizzles,
+/// still counted as played (R90).
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
@@ -37,15 +34,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #16 Hit Job — SPEC §8.1 row 16, BUILD M4-T4 row 16. Must-pass. (R46, §3.1).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// Reach the radiant face by setting the flag on the hand instance, the state §5.2's `set_radiant`
-    /// leaves behind on a card in hand (R60), so the play that follows is a real one.
+    /// The flag on the hand instance is what §5.2's `set_radiant` leaves (R60), so the play is a real one.
     fn make_radiant<'a>(s: &'a mut Scenario, card: &str) -> &'a mut Scenario {
         let id = s.card(card).id.clone();
         match find_instance_mut(s.state_mut(), &id) {
@@ -77,7 +72,7 @@ mod tests {
         fn r46_an_indestructible_unit_ignores_the_destroy_mark_and_survives() {
             let mut s = scenario(json!({
                 "p1": { "hand": ["core-016", "core-010"], "mana": 4 },
-                // #66 The Rock is Indestructible (§8.3 row 66).
+                // #66 is Indestructible (§8.3 row 66).
                 "p2": { "field": ["core-066"] }
             }));
             let survivor = s.unit_at(PlayerId::P2, 1);
@@ -136,7 +131,7 @@ mod tests {
             s.expect_in_zone(&left, "graveyard");
             s.expect_in_zone(&right, "graveyard");
             s.expect_in_zone(&far, "field");
-            // R59: one effect, one state check, so all three deaths land together.
+            // R59: one effect, one state check: all three die together.
             s.expect_events(json!(["destroyed", "destroyed", "destroyed"]));
         }
 

@@ -1,20 +1,13 @@
-//! SPEC §8.12 S+ #91 Tsunami (Unit 3/6 → 6/12, Mindustrial, Rare, cost 2), a card of the Stinkyscape+ set (R1420).
-//!   Base:    "Flexible, Ranged, Can't Defend
-//!            Freeze any Unit damaged by this."
-//!   Radiant: "Flexible, Ranged, Can't Defend, Cleave
-//!            Freeze any Unit damaged by this."
-//!
-//! Engine: the keywords are catalog data (Flexible, R3543000: it attacks from the backrow as a Unit). "Freeze
-//! any Unit damaged by this" is the static flag `freezesDamaged` (R3550002): a Unit dealt 1 or more by one of
-//! this card's hits is Frozen at §4.4 step 7, never a hero; a hit Armor or a Divine Shield took whole freezes
-//! nothing. The Radiant face's Cleave hits the Units beside the target, and each of them is Frozen as it takes
-//! its damage. Both faces share the script.
+//! SPEC §8.12 S+ #91 Tsunami (R1420, R3550002, R3543000, R783000).
+//! Keywords are catalog data (Flexible, R3543000). "Freeze any Unit damaged by this" is the static flag
+//! `freezesDamaged` (R3550002): a Unit dealt 1 or more by one of its hits is Frozen at §4.4 step 7, never a
+//! hero; a hit Armor or a Divine Shield took whole freezes nothing. Cleave's side Units are each Frozen as
+//! they take damage. Both faces share the script.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-091";
 
-/// R3550002: the one flag this card's text is.
 fn tsunami() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -32,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #91 Tsunami — SPEC §8.12 row 91 (R3550002; R3543000, R783000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -45,12 +37,10 @@ mod tests {
     const TOUGH: &str = "stand-in (1) 0/40";
     const ARMORED: &str = "stand-in (1) 0/40 Armor 9";
 
-    /// What each face hits for, and its Radiant health.
     const ATTACK: i32 = 3;
     const RADIANT_ATTACK: i32 = 6;
     const RADIANT_HEALTH: i32 = 12;
 
-    /// Tsunami in p1's unit row, `p2` for the enemy field.
     fn board(radiant: bool, seed: &str, p2: Value) -> Scenario {
         weapon_board(
             seed,

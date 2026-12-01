@@ -1,23 +1,14 @@
-//! SPEC §8.12 S+ #137 The Perfect Pair (§2.4, §6.3 Add to hand; R60, R1420, R3535000, R3565004): (0) Spell
-//! ((1) until issue #3996), Mindustrial, Rare, a card of the Stinkyscape+ set.
-//!   Base:    "Add an Automa-δ and its paired Automa-Ω card to your hand."
-//!   Radiant: "Add a Radiant Automa-δ and its paired Radiant Automa-Ω card to your hand."
-//!
-//! Issue #4783 (Stinkyscape+ Balance Changes VIII) took "The pairs are Scepter and Reign, Antumbra and
-//! Eclipse, Quad and Oct, Sei and Omura, Vela and Corvus." off both faces' text; the pairs, `PAIRS`, are
-//! the same, and no word of the text reaches the state, so no script is kept for it.
-//!
-//! Engine: one of the five pairs, picked from the match rng (R60, R3565004), then the Automa-δ card and the
-//! Automa-Ω card of the pair, in the text's order, each its own `addToHand`: both keep their printed
-//! Tribute (the cards make no Tribute promise), and the Radiant face adds both Radiant. No prompt opens
-//! and nothing is announced. A full hand burns what does not fit (§2.4).
+//! SPEC §8.12 S+ #137 The Perfect Pair (§2.4, §6.3; R60, R1420, R3535000, R3565004).
+//! One of the five `PAIRS`, picked from the match rng (R60, R3565004), then the Automa-δ and the Automa-Ω
+//! card of the pair, in the text's order, each its own `addToHand`: both keep their printed Tribute. A full
+//! hand burns what does not fit (§2.4). No word of the text reaches the state, so no script is kept for its
+//! rewording.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-137";
 
-/// The pairs, Automa-δ and Automa-Ω: Scepter and Reign (S+ #113, #114), Antumbra and Eclipse (#118, #119),
-/// Quad and Oct (#122, #123), Sei and Omura (#124, #125), Vela and Corvus (#126, #127).
+/// The pairs, Automa-δ and Automa-Ω (S+ #113/#114, #118/#119, #122/#123, #124/#125, #126/#127).
 const PAIRS: [(&str, &str); 5] = [
     ("stinkyscapeplus-113", "stinkyscapeplus-114"),
     ("stinkyscapeplus-118", "stinkyscapeplus-119"),
@@ -48,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #137 The Perfect Pair — SPEC §8.12 row S+ 137 (R3565004; R60, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,7 +59,6 @@ mod tests {
         }))
     }
 
-    /// The cards the cast added to p1's hand, in order.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -89,7 +78,7 @@ mod tests {
         }
     }
 
-    /// Issue #4783: the player-facing text names no pair on either face.
+    /// The player-facing text names no pair on either face.
     #[test]
     fn issue_4783_neither_face_lists_the_pairs() {
         crate::register_all();

@@ -1,11 +1,7 @@
 //! S #4.3 Event Horizon (SPEC §8.10 row S 4.3, SPEC §7; §6.2 Echo, §6.3 Extra turn, R845–R847,
-//! R1857002, R1870003): (4) Spell, Terminus, Token (printed Mythic), one of Olivian Expanse's picks.
-//!   Base:    "Take an extra turn after this one."
-//!   Radiant: "Echo 1" plus the same: it resolves twice, and two turns are owed.
-//!
-//! Engine: `take_extra_turn` owes its caster one more turn, taken as this one ends, a whole turn
-//! (R845, R846). No once-a-game flag: M #19.1 Temporal Rift's is that card's alone (R847), so every
-//! cast owes one (R1870003). The Radiant face's Echo is the `echo` flag (C+ #36.1 Bone Storm's).
+//! R1857002, R1870003).
+//! `take_extra_turn`, a whole turn as this one ends (R845, R846). No once-a-game flag: M #19.1's is that
+//! card's alone (R847), so every cast owes one. The Radiant Echo is the `echo` flag.
 
 use jackioh_engine::prelude::*;
 
@@ -26,7 +22,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #4.3 Event Horizon — SPEC §8.10 row S 4.3, BUILD M12 row S 4.3 (R1870003).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -38,7 +33,7 @@ mod tests {
 
     const HORIZON: &str = "stinkyscape-004-3";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn board(hand: Value) -> Scenario {
         scenario(json!({
@@ -89,7 +84,7 @@ mod tests {
             let mut s = board(json!([HORIZON, HORIZON, FILLER]));
             s.play(HORIZON, json!({}));
             assert_eq!(next_turns(&mut s, 1), vec![P1], "the first extra turn");
-            // Cast again on that turn: no once-a-game flag holds it back (R847 is Temporal Rift's).
+            // No once-a-game flag holds a second cast back (R847).
             s.state_mut().players.p1.mana.current = 10;
             s.play(HORIZON, json!({}));
             assert_eq!(s.state().players.p1.extra_turns, Some(1), "the second cast owes one");

@@ -1,14 +1,7 @@
-//! IA #230 Everything You've Ever Played (SPEC §8.13 row 230), a card of the held Infinite
-//! Assault set (R4577000).
-//!   Base:    "Fill your board with copies of random Units your opponent played this game."
-//!   Radiant: "Fill your board with Radiant copies of random Units your opponent played this game."
-//!
-//! The copies come from the recursion log's Units played (`summonPlayedCopies` with `fill`, R4589000): one unique pick per
-//! open unit zone among the Units the opponent played this game — distinct, uniform and balanced
-//! (R4594009) — fresh on their printed face, Radiant ones on the Radiant face. With nothing played
-//! or nowhere to go it draws nothing (R129).
-//!
-//! Engine: `summonPlayedCopies` (R4594009). Built by C10 (#4594).
+//! IA #230 Everything You've Ever Played (SPEC §8.13 row 230, R4577000, R4589000, R4594009, R129).
+//! `summonPlayedCopies` with `fill` (R4589000): one unique pick per open unit zone among the
+//! opponent's played Units (distinct, uniform, balanced, R4594009), fresh on their printed face,
+//! Radiant on the Radiant face. Nothing played or nowhere to go draws nothing (R129).
 
 use jackioh_engine::prelude::*;
 
@@ -27,7 +20,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: everything(false), radiant: everything(true) }
 }
 
-// IA #230 Everything You've Ever Played — SPEC §8.13 row 230 (R4594009).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

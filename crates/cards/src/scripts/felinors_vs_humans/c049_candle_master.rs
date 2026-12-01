@@ -1,16 +1,12 @@
-//! FvH #49 Candle Master (SPEC §8.14 row 49): (1) Unit, Human, Common, 2/1 → 4/2.
-//!   Base:    "Cry: Summon a Candle Shot."
-//!   Radiant: "Cry: Summon a Radiant Candle Shot."
-//!
-//! Engine: Cry (R1): `summon` of FvH #49.1 Candle Shot, a Field Spell token, into its controller's leftmost
-//! open backrow zone (R64), summoned so it runs no Cry; a full backrow, nothing (R129). Radiant: a Radiant
-//! one, whose face deals 2 (FV2 #49.1). Declares no numbers.
+//! FvH #49 Candle Master (SPEC §8.14 row 49).
+//! Cry (R1): `summon` of the Field Spell token #49.1 into the leftmost open backrow zone (R64), so it runs
+//! no Cry; a full backrow, nothing (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-049";
 
-/// FvH #49.1 Candle Shot, the Field Spell token it summons.
+/// FvH #49.1 Candle Shot.
 const CANDLE_SHOT: &str = "felinorsvshumans-049-1";
 
 fn face(radiant: bool) -> Script {
@@ -29,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #49 Candle Master — SPEC §8.14 row 49 (R1, R64, R129).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -39,7 +34,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
+    /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
 
@@ -54,7 +49,7 @@ mod tests {
         }))
     }
 
-    /// The Candle Shots summoned so far: their backrow lane and face.
+    /// The Candle Shots summoned so far: backrow lane and face.
     fn shots(s: &Scenario) -> Vec<(i32, bool)> {
         s.events()
             .iter()

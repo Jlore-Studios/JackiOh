@@ -1,21 +1,14 @@
-//! S #110 iKwzki (SPEC §8.10 row 110): (2) Unit, Human, Acclaimed, Mythic, 6/6 → 12/12, of the
-//! Stinkyscape set.
-//!   Base:    "Cry: Duo with a permanent you control and make it Radiant next turn."
-//!   Radiant: "Cry: Squad with all your permanents and make them Radiant next turn."
-//! Engine: Cry (R1): `duo_radiant` (R1850001) on a declared permanent (R81) of its controller's own
-//! side, face-down or not (R5347001; either side's until issue #5347, which `script_kept_5347` keeps for
-//! those replays, R767000): it carries the public gold `duo` mark (R437) and is made Radiant at the start of its marker's next
-//! turn, not if it has left the field meanwhile (R174), even after this card has left (R76). With none to
-//! declare, nothing. The Radiant face is `squad_radiant`: every permanent its controller has on the field,
-//! unit tops in lane order then the backrow, a face-up Radiant one (this card among them, ST-S17-10) or a
-//! Dormant one passed by.
+//! S #110 iKwzki (SPEC §8.10 row 110; R1, R62, R76, R81, R82, R174, R437, R767000, R1850001, R5347001).
+//! Cry: `duo_radiant` on a declared permanent of its own side, face-down or not, carrying the public
+//! gold `duo` mark (R437), made Radiant at its marker's next turn unless it left the field (R174), even
+//! after this card left (R76). Radiant: `squad_radiant` over every permanent, unit tops in lane order
+//! then the backrow, skipping Dormant ones (this card among them, ST-S17-10).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-110";
 
-/// The faces; `side`: whose permanents the base face's Duo may name, "ally" since issue #5347
-/// (R5347001), "any" before it.
+/// The faces; `side`: whose permanents the base face's Duo may name ("ally", "any" before R5347001).
 fn ikwzki(side: &str) -> CardScripts {
     CardScripts {
         base: Script {
@@ -34,13 +27,11 @@ pub fn script() -> CardScripts {
     ikwzki("ally")
 }
 
-/// R767000: before issue #5347 the base face's Duo named a permanent of either side; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: the base face's Duo named either side's permanent; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_kept_5347() -> CardScripts {
     ikwzki("any")
 }
 
-// S #110 iKwzki — SPEC §8.10 row 110, BUILD M12 row S 110 (R1850001, R62, R82).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::DUO_MARK;
@@ -94,8 +85,7 @@ mod tests {
         s.expect_stats(ID, json!({ "attack": 6, "health": 6 }));
     }
 
-    /// R5347001: since issue #5347 the base face's Duo names a permanent you control: no enemy Unit or
-    /// backrow card is offered.
+    /// R5347001: the base face's Duo names only a permanent you control.
     #[test]
     fn r5347001_no_enemy_permanent_is_offered() {
         let s = board(false, json!([FILLER]));
@@ -106,7 +96,7 @@ mod tests {
         assert!(!picks.contains(&theirs), "the enemy's Unit is not");
     }
 
-    /// R767000: the script kept for the replays before issue #5347 still Duos an enemy permanent.
+    /// R767000: the kept script still Duos an enemy permanent.
     #[test]
     fn r767000_the_kept_script_still_duos_an_enemy_permanent() {
         crate::under_kept(ID, super::script_kept_5347(), || {

@@ -1,11 +1,7 @@
-//! C+ #59 All Purpose Apple (SPEC §8.7 row 59). (1) Spell, Fruit, Rare.
-//!   Base:    "Summon a Rush Token. Heal your hero {heal}. Deal {damage} damage." — heal 2, damage 1
-//!   Radiant: "Summon a Radiant Rush Token. Heal your hero {heal}. Deal {damage} damage." — 4, 2
-//!   Engine:  "Resolves in the order written. The damage's target, any unit or hero, is declared at play
-//!            (R81); a full board summons nothing and the rest still happens. Tunes: heal 2 ↑; damage 1 ↑."
-//!
-//! The token takes the leftmost free unit zone (R64) and fizzles on a full row (§3.2); a hero heal has
-//! no cap (§3, R19); the hit is one §4.4 instance from this Spell, which Spell Damage raises (E6).
+//! C+ #59 All Purpose Apple (SPEC §8.7 row 59, R81, R64, R19, §3.2, §3, §4.4, E6).
+//! Resolves in written order; the damage target is declared at play (R81). The token takes the leftmost
+//! free unit zone (R64) and fizzles on a full row (§3.2), the rest still happens; a hero heal has no cap
+//! (§3, R19); the hit is one §4.4 instance, which Spell Damage raises (E6).
 
 use jackioh_engine::effects::{damage, heal, summon};
 use jackioh_engine::prelude::*;
@@ -40,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #59 All Purpose Apple — SPEC §8.7 row 59, BUILD M9 Classic+ row C+ 59.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

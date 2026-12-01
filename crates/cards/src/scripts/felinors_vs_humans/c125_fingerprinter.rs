@@ -1,16 +1,5 @@
-//! SPEC §8.14 FvH #125 Plagiarized: Fingerprinter, a frozen copy of IA #175 Fingerprinter (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Fingerprinter`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #175: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #175 Fingerprinter ((1) Unit, Common, 1/3 → 2/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Add a copy of a random Spell in your opponent's hand to your hand."
-//!   Radiant: "Cry: Look at your opponent's hand. Add a copy of a card of your choice in it to your hand."
-//!
-//! Built by C8 (#4592). R4592000, R4592002, R4592004.
+//! SPEC §8.14 FvH #125 Plagiarized: Fingerprinter (R2195003, R4577000, R4592000, R4592002, R4592004).
+//! A copy of IA #175 Fingerprinter as of the set's founding (FV4), not a re-export; no change.
 
 use jackioh_engine::effects::{ChooseFromHandArgs, add_to_hand, choose_from_hand};
 use jackioh_engine::faces::card_type_of;
@@ -64,8 +53,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #125 Plagiarized: Fingerprinter — SPEC §8.14 row 125; IA #175's tests (SPEC §8.13 row 175), on this
-// card.
+// FvH #125 — SPEC §8.14 row 125; IA #175's tests (SPEC §8.13 row 175), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

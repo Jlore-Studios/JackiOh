@@ -624,7 +624,10 @@ totals each record is folded into as it is written (migration 0041: `record_tota
 counting a record file is read with, so a report is what the records gave. A card's tallies are
 `card_tallies`' integer columns (migration 0106, R5366000), which a fold adds its counts to in one upsert and
 reads none of back; `card_totals` keeps the drill-down's turn and co-played counts, which a fold still reads,
-adds to and writes back. `Tx::stats_totals_load` reads `card_tallies` as one stream, each row's columns
+adds to and writes back. Once a version falls before the run the snapshot keeps as filed, the retention loop
+rolls its card rows up (`Tx::stats_totals_roll_up`, migration 0107, R5368000): each into one `card_rollups` row
+per play version, filed under its first version, and into a `card_thin_tallies` row of its breakdowns, and then
+deletes them. `Tx::stats_totals_load` reads `card_tallies` as one stream, each row's columns
 straight into its `CardStats` as it arrives (and, with `drills`, `card_totals`' counts of the same key beside
 them), and the parts most cards leave empty (their swing tallies, choices and faces' drills) are the engine's `Sparse`,
 one pointer while empty: every patch's totals, which the public routes keep (`kept_snapshot`), came to
@@ -869,7 +872,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
 `matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `challenges.sweeper`, `daily.sweeper` and the retention
-purge's eleven, `game_records.fold`, `game_records.refile`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
+purge's twelve, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
 email's `message` field holds the error. A reaper pass in which any match would not reap counts as failed,
@@ -1633,6 +1636,21 @@ filed again by R1596000's sweep, a gather batch must be run again, and its snaps
 replaced. The column's bytes stay in `card_totals`' files until a `vacuum full public.card_totals`, a person's
 call. RLS is on with no policy and no grant, as the totals; `tests/sql/60_card_tallies.sql` holds the upsert's
 additions, the slot check and a re-apply.
+
+Migration 0107 adds the rolled-up card totals (R5368000), and rolls nothing up itself. `card_rollups` is keyed as
+`card_tallies`, its `patch` a play version's first version, with `card_tallies`' 53 tally columns in their order
+and `card_totals`' `turns` and `co`; `card_thin_tallies` is keyed as `card_tallies` with the 42 breakdown columns
+alone. The retention loop's `stats.roll_up` step (`api::stats::roll_up_totals`) rolls up every shipped version
+before the run `snapshot_filing` keeps, oldest first and `STATS_ROLL_UP_VERSIONS_PER_PASS` a pass, each under
+the fold's advisory locks of that version in a transaction of its own: the tallies are added in SQL as a fold
+adds them, the drills read back and added by `CardTotal::add` (co-played cards cut to `CO_PLAYED_KEPT`), then
+the version's `card_tallies` and `card_totals` rows are deleted. A load reads beside `card_tallies`, in one
+statement, `card_rollups` when it reads every patch and files or merges the play versions
+(`CardRows::reads_rollups`), and `card_thin_tallies`, under each rolled version's own patch, for any other read:
+one that names its patches, or keeps every total under its own patch (the admin scripts'). A binary from before 0107 reads neither: while it serves, during a deploy, its versions table
+misses the versions already rolled up. A retcon after 0107 renames both tables' patches and every rolled row's
+co-played record ids (`crates/tools/src/retcon.rs`). `tests/sql/61_card_rollups.sql` holds the upserts'
+additions, the checks and a re-apply.
 
 ## Tests
 

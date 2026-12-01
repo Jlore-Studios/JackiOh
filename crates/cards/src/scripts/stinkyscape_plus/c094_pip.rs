@@ -1,13 +1,8 @@
-//! SPEC §8.12 S+ #94 PIP, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell, Rare.
-//!   Base:    "Put a Unit on a performance improvement plan, they have {count} turn to get a kill
-//!            otherwise they are destroyed."
-//!   Radiant: the same with {count2} turn, "If they fail, add {the} The Coins to your hand."
-//!
+//! SPEC §8.12 S+ #94 PIP (R1420, R3535000, R3550006, R3557006).
 //! A declared target: any Unit on either side (R81). `kill_deadline` (R3550006, E6) holds it to the end of
-//! its controller's `count`th turn from now (R3557006): a Unit that destroys a Unit by then keeps its
-//! life, and one that does not is destroyed (an Indestructible one is not, R46). The Radiant face adds
-//! `the` The Coins (§7) to the caster's hand on a failure, a full hand burning what does not fit (§2.4).
-//! The base face adds none.
+//! its controller's `count`th turn from now (R3557006): a Unit that destroys a Unit by then keeps its life,
+//! one that does not is destroyed (an Indestructible one is not, R46). On a failure the Radiant face adds
+//! `the` The Coins (§7) to the caster's hand, a full hand burning the rest (§2.4).
 
 use jackioh_engine::effects::kill_deadline;
 use jackioh_engine::prelude::*;
@@ -40,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #94 PIP — SPEC §8.12 row 94 (R3550006, R3557006).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

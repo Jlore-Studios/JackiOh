@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #83 Swarm Logic ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Your Units have +{attack} Attack and Rush this turn." (attack 2)
-//!   Radiant: "Your Units have +{attack} Attack and Rush this turn." (attack 4)
-//!
-//! Two `thisTurn` lends over its controller's Units (R4588000): the declared `attack` beside the
-//! auras' grants, and Rush beside their keywords, each reaching the Units there now and the ones
-//! that arrive later, and both ending at cleanup.
+//! SPEC §8.13 IA #83 Swarm Logic (R4577000).
+//! Two `thisTurn` lends over its controller's Units (R4588000), `attack` beside the auras' grants and
+//! Rush beside their keywords, reaching later arrivals too and ending at cleanup.
 
 use jackioh_engine::prelude::*;
 
@@ -25,7 +21,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #83 Swarm Logic — SPEC §8.13 row 83 (R4588000).
 #[cfg(test)]
 mod tests {
     use super::ID;

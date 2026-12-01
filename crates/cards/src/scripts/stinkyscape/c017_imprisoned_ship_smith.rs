@@ -1,22 +1,16 @@
-//! S #17 Imprisoned Ship Smith (SPEC §8.10 row 17): (1) Unit, Human, Common, 2/2 → 4/4, of the
-//! Stinkyscape set.
-//!   Base:    "Dormant for 2 turns. When this awakens, summon a Fiery Waraxe."
-//!   Radiant: "Dormant for 2 turns. When this awakens, summon a Radiant Fiery Waraxe."
-//! Engine: Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, counted at the start of its
-//! controller's turns and awake at the start of the second, before the start-of-turn triggers,
-//! summoning sick for that turn (R1839001, R2259000). `when_this_awakens` (R1839002): a fresh M #66 Fiery Waraxe into the
-//! leftmost open backrow zone (R64), no Cry (R1); a full backrow summons nothing. It enters on its
-//! controller's turn, so it animates as it enters (§6.1 "Animated on your turn"): an entry, so
-//! summoning sick (R1062), its Rush letting it attack a Unit that turn. Radiant: a Radiant Waraxe.
+//! S #17 Imprisoned Ship Smith (SPEC §8.10 row 17).
+//! Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, counted at the start of its controller's turns,
+//! awake at the start of the second before start-of-turn triggers, sick that turn (R1839001, R2259000).
+//! `when_this_awakens` (R1839002): a fresh M #66 into the leftmost open backrow zone (R64), no Cry (R1); a
+//! full backrow summons nothing. It enters on its controller's turn, so it animates as it enters (§6.1
+//! "Animated on your turn"): an entry, so sick (R1062), its Rush letting it attack a Unit.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-017";
 
-/// M #66 Fiery Waraxe, what the awakening summons.
 const WARAXE: &str = "meditative-066";
 
-/// "Dormant for 2 turns": the status's printed count, no param (docs/stinkyscape-set.md, #17).
 const DORMANT_TURNS: i32 = 2;
 
 fn ship_smith(radiant: bool) -> Script {
@@ -42,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #17 Imprisoned Ship Smith — SPEC §8.10 row 17, BUILD M12 row S 17.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -50,14 +43,14 @@ mod tests {
 
     use super::{DORMANT_TURNS, ID, WARAXE};
 
-    const FILLER: &str = "core-010"; // Rapid Replenish: a play always open, so no turn ends by itself
+    const FILLER: &str = "core-010"; // Rapid Replenish: a play always open
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const RESERVES: &str = "core-075"; // Infinite Reserves: Field Spell that does nothing here: a backrow zone taken.
-    const FARM: &str = "core-058"; // Rush Token Farm: Start of turn: Summon a Rush Token.
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const RESERVES: &str = "core-075"; // Infinite Reserves: takes a backrow zone
+    const FARM: &str = "core-058"; // Rush Token Farm
     const RUSH_TOKEN: &str = "core-t-rush";
-    const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: "Pierce. Deal {damage} damage to all Units."
-    const NETHER: &str = "core-088"; // Twisting Nether: "Destroy all permanents."
+    const WHIRLWIND: &str = "classicplus-021"; // Whirlwind
+    const NETHER: &str = "core-088"; // Twisting Nether
 
     fn played(radiant: bool, p1_backrow: Value) -> Scenario {
         let mut s = crate::scenario(json!({
@@ -124,8 +117,8 @@ mod tests {
 
         #[test]
         fn r2271000_another_cards_awakening_summons_nothing() {
-            // "When THIS awakens": the awake Smith let every awakening through, so each one summoned
-            // a Waraxe for it too, until its condition was read (R2271000).
+            // "When THIS awakens": the awake Smith let every awakening through, each summoning a Waraxe
+            // (R2271000).
             let s = awake_beside_a_dormant_one(false);
             assert_eq!(summoned_waraxes(&s).len(), 1);
         }
@@ -197,7 +190,7 @@ mod tests {
                 |event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == RUSH_TOKEN),
             );
             assert!(woke.is_some() && woke < farm_token);
-            // Summoning sick the turn it awakens (R2259000); it attacks on its controller's next turn.
+            // Sick the turn it awakens (R2259000).
             s.expect_refused(|s| s.attack(&smith, "hero"));
             s.end_turn().end_turn();
             s.attack(&smith, "hero");
@@ -216,7 +209,6 @@ mod tests {
                 |event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == WARAXE),
             );
             assert!(woke.is_some() && woke < summoned);
-            // §6.1: on its controller's turn it animates as it enters, into its own lane's unit zone.
             let waraxe = s.unit_at(P1, 2);
             assert_eq!(waraxe.def_id, WARAXE);
             assert!(!waraxe.radiant);
@@ -227,7 +219,7 @@ mod tests {
             s.expect_stats(VANILLA, json!({ "health": 1 }));
         }
 
-        /// R3039000: awake, then destroyed by p2's Hit Job, Reborn given it first if `reborn`.
+        /// R3039000: awake, then destroyed by p2's Hit Job, Reborn first if `reborn`.
         fn killed_after_its_awakening(reborn: bool) -> (Scenario, String) {
             let mut s = played(false, json!([]));
             let smith = s.card(ID).id.clone();
@@ -259,7 +251,7 @@ mod tests {
         fn r3039000_awakened_killed_and_played_again_from_the_graveyard_it_enters_awake() {
             let (mut s, smith) = killed_after_its_awakening(false);
             s.expect_in_zone(&smith, "graveyard");
-            // A Flashback given it lets it be played from there (R783012).
+            // Flashback given it: playable from there (R783012).
             s.card_mut(&smith).granted_keywords.push(Keyword::Flashback);
             s.end_turn();
             s.act(

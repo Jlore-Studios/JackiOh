@@ -1,41 +1,25 @@
-//! SPEC §8.14 FvH #82 The Last Meow ((4) Spell, Terminus, Mythic), a card of the held Felinors vs Humans
-//! set. Built by S10 (#5260).
-//!   Base:    "Exile your hand and board. Fill your board with Shrinking Felinors. When the last one dies,
-//!            you lose the game."
-//!   Radiant: "Exile your hand and board. Fill your board with Radiant Shrinking Felinors. When the last
-//!            one dies, you lose the game."
-//!
-//! Terminus is a family tag (R1837000). In the text's order: `exile_hand` and `exile_board` of its caster
-//! (R3539002's board exile, both rows); `fill_board` with M #94 Shrinking Felinor, every unit zone, a
-//! Locked one included (R1136000), Radiant on the Radiant face, no Cry (R1); then `watch_deaths` on Felinor
-//! (R5238009), a never-expiring watch run after each Felinor death's state check, so a dying Shrinking
-//! Felinor's own Death has summoned its smaller self first. R5260000 (FV2 #82): when the dead card was a
+//! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000, R767000).
+//! Terminus is a family tag (R1837000). In order: `exile_hand` and `exile_board` of its caster (R3539002);
+//! `fill_board` with M #94, every unit zone, a Locked one included (R1136000), Radiant on Radiant, no Cry
+//! (R1); then `watch_deaths` on Felinor (R5238009), run after each Felinor death's state check, so a dying
+//! Shrinking Felinor's own Death has summoned its smaller self first. R5260000: when the dead card was a
 //! Shrinking Felinor its caster controlled as it died and the caster then controls none, the caster loses
-//! (`win_game` for the opponent): the last one is the 3/3 the chain ends on. A body lost another way
-//! (bounce, steal, transform, exile) loses nothing by itself.
-//!
-//! R5482000 (issue #5482, Felinors vs Humans Balance Changes II): "Costs ({surcharge}) more for each Felinor
-//! in your hand or deck", the Radiant face's "in your deck": a cost hook adds the declared `surcharge` for
-//! each card of its owner's deck, and on the base face their hand, that is a Felinor as it stands
-//! (`tags_of`, so a granted Felinor tag counts), wherever the card is played from, as C+ #64 Mulch Muncher's
-//! discount is read (R63). The Meow is no Felinor, so it never counts itself. Before the issue it had no
-//! surcharge (`script_before_5482`, kept, R767000).
+//! (`win_game` for the opponent); a body lost another way (bounce, steal, exile) loses nothing. R5482000:
+//! a cost hook adds `surcharge` per Felinor (`tags_of`) in its owner's deck, and on the base face hand,
+//! wherever it is played from, as C+ #64's discount is read (R63, R65). `script_before_5482` is kept
+//! (R767000): it had no surcharge.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-082";
 
-/// M #94 Shrinking Felinor, the board it fills.
 const SHRINKING_FELINOR: &str = "meditative-094";
 
-/// The step the death watch re-enters after each Felinor death (R5238009).
 const ONE_DIED: &str = "oneDied";
-/// R169: the watch's badge, in the card's own words.
+/// R169: the watch's badge.
 const WATCH_LABEL: &str = "When the last Shrinking Felinor dies, you lose the game";
 
-/// R5260000: after a Felinor's death, its own Death run, whether it was the holder's last Shrinking
-/// Felinor: the dead card one, its controller as it died the watch's holder, and that player's side
-/// holding none now.
+/// R5260000: after a Felinor's death, whether it was the holder's last Shrinking Felinor.
 fn the_last_one_died(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let holder = ctx.data.get(DEATH_WATCH_HOLDER_KEY).and_then(Value::as_str);
     if holder != Some(ctx.controller.as_str()) {
@@ -55,8 +39,7 @@ fn the_last_one_died(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![win_game(json_as(json!({ "player": "enemy" })))]
 }
 
-/// R5482000: the printed cost plus `surcharge` for each Felinor in its owner's deck and, when `hand`, hand;
-/// printed off a hand or a graveyard it could be played from, as R65 reads a cost off the field.
+/// R5482000: printed cost plus `surcharge` per Felinor in its owner's deck and, when `hand`, hand.
 fn meow_cost(hand: bool) -> CostHook {
     cost_hook(move |CostArgs { state, instance }| {
         // The printed cost of the version the game folds under (R767000).
@@ -97,7 +80,7 @@ fn last_meow(radiant: bool) -> Script {
     }
 }
 
-/// The Meow's text before issue #5482, which had no surcharge.
+/// The Meow's text before #5482.
 fn meow_before_5482(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -126,8 +109,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #5482 the Meow cost its printed (4) wherever it was; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: the Meow cost its printed (4) anywhere before #5482; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
         base: meow_before_5482(false),
@@ -135,7 +117,6 @@ pub fn script_before_5482() -> CardScripts {
     }
 }
 
-// FvH #82 The Last Meow — SPEC §8.14 row 82 (R1, R1136000, R3539002, R5238009, R5260000, R5482000).
 #[cfg(test)]
 mod tests {
     use super::{ID, SHRINKING_FELINOR};
@@ -145,15 +126,13 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke: destroys all Units
-    /// A Unit, a Field Spell and a hand card for the Meow to exile.
+    const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
     const UNIT: &str = "stand-in (1) 1/1";
     const FIELD: &str = "stand-in (1) Field Spell";
     const SPARE: &str = "stand-in (9) Spell";
-    /// R5482000: a card that is a Felinor, for the Meow's surcharge to count.
+    /// R5482000: a Felinor, for the surcharge to count.
     const FELINOR: &str = "core-t-felinor"; // Felinor Token
 
-    /// p1 casts the Meow over a Unit, a Field Spell and two hand cards; p2 holds `p2_hand`.
     fn meowed(radiant: bool, p2_hand: Value) -> Scenario {
         let mut s = weapon_board(
             "fvh082",
@@ -170,7 +149,6 @@ mod tests {
         s
     }
 
-    /// p1's unit zones, lane by lane: each card's def id and whether it is Radiant.
     fn board(s: &Scenario) -> Vec<Option<(String, bool)>> {
         (1..=5).map(|lane| s.unit(P1, lane).map(|card| (card.def_id, card.radiant))).collect()
     }
@@ -179,7 +157,6 @@ mod tests {
         vec![Some((SHRINKING_FELINOR.to_string(), radiant)); 5]
     }
 
-    /// p2 casts a Plague Nuke on its own turn, then hands the turn back round to p2.
     fn nuke_and_pass(s: &mut Scenario) {
         s.play(PLAGUE_NUKE, json!({}));
         s.end_turn().end_turn();
@@ -254,8 +231,7 @@ mod tests {
         }
     }
 
-    /// R5482000: p1 holds the Meow, two Felinors and a card that is none, and its deck three Felinors and
-    /// two that are none.
+    /// R5482000: p1 holds the Meow, two Felinors and a non-Felinor; its deck three Felinors and two others.
     fn among_felinors(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
@@ -266,7 +242,6 @@ mod tests {
         }))
     }
 
-    /// R5482000: the Meow's cost in p1's hand, as the engine charges it.
     fn meow_cost(s: &Scenario) -> i32 {
         let card = s
             .hand(P1)

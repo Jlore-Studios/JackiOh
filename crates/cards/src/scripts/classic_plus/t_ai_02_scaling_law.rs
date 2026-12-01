@@ -1,24 +1,18 @@
-//! T-AI-2 Scaling Law (SPEC §8.7 row T-AI-2; BUILD M9 row T-AI-2). (2) Unit, AI, Token, 2/2 → 4/4.
-//!   Base:    "Has +1/+1 for each AI generated card you've played this game."
-//!   Radiant: "Has +2/+2 for each AI generated card you've played this game."
-//!
+//! T-AI-2 Scaling Law (SPEC §8.7 row T-AI-2, R70, R2179002).
 //! A §10.4 layer-2 `setStat` over its controller's per-game count of AI-tagged plays (B5 E4,
-//! `played_this_game_with_tag`): casts count (R70), a cast on draw not (R2179002), itself once played (step 4 counts a play before its
-//! stats are read), a fused card carrying the tag once; the count outlives the cards. AI cards declare
-//! no numbers (B8), so the per-card bonus is this file's.
+//! `played_this_game_with_tag`): casts count (R70), a cast on draw not (R2179002), itself once played (step 4
+//! counts a play before its stats are read), a fused card carrying the tag once; the count outlives the
+//! cards. AI cards declare no numbers (B8), so the per-card bonus is this file's.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-t-ai-02";
 
-/// "+1/+1" (Radiant "+2/+2") for each AI generated card played.
 const PER_AI_CARD: i32 = 1;
 const RADIANT_PER_AI_CARD: i32 = 2;
 
-/// R2476000: in its owner's hand, where hand stats leave layer 2 to the field (R243), the AI generated
-/// cards its play would count, after "for each AI generated card you've played this game": those played
-/// so far and, being one, itself (it counts itself once played). On the field its stats show it, so
-/// it previews nothing there. Plays are public.
+/// R2476000: in its owner's hand, where hand stats leave layer 2 to the field (R243), the AI generated cards
+/// its play would count: those played so far and itself. On the field its stats show it. Plays are public.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Hand {
@@ -44,13 +38,12 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
     CardScripts {
-        // The same script: the hook reads the running face.
+        // Same script: the hook reads the running face.
         radiant: base.clone(),
         base,
     }
 }
 
-// T-AI-2 Scaling Law — SPEC §8.7 row T-AI-2, BUILD M9 row T-AI-2.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{CastNewArgs, CastNewDef, cast_new};
@@ -59,15 +52,14 @@ mod tests {
     use crate::scenario;
 
     const SCALING: &str = "classicplus-t-ai-02";
-    const HALLUCINATION: &str = "classicplus-t-ai-03"; // Hallucination: AI
-    const ASSISTANT: &str = "classicplus-t-ai-01"; // Helpful Assistant: AI
+    const HALLUCINATION: &str = "classicplus-t-ai-03"; // Hallucination
+    const ASSISTANT: &str = "classicplus-t-ai-01"; // Helpful Assistant
     const FILLER: &str = "core-005";
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A direct engine call on the scenario's live state, its rng rebuilt from (seed, cursor) and the
-    /// cursor written back afterwards.
+    /// A direct engine call on the scenario's live state, rng rebuilt from (seed, cursor), cursor written back.
     fn direct<R>(s: &mut Scenario, run: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
         let mut events: Vec<GameEvent> = Vec::new();
         let state = s.state_mut();

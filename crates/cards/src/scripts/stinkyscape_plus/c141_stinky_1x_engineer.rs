@@ -1,19 +1,12 @@
-//! SPEC §8.12 S+ #141 Stinky 1x Engineer, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    2/3, "Cry: Nerf {nerf} other random permanents."
-//!   Radiant: 4/6, "Cry: Destroy {nerf} other random permanents."
-//!
-//! Engine: "other random permanents" is both fields minus itself (R3553003): the base face `degrade`s
-//! `nerf` of them at random (C+ #70's shape: uniform over the scope, different cards, R60, R129),
-//! the Radiant face `destroy`s that many, each pick drawn with `ctx.rng` as the Cry resolves, one
-//! `destroy` per pick in one state check (R59). A hand and a library are never in scope. (The voice
-//! line, "Prod is down. Report the intern.", is S26's render; S+ has no text/audio entries yet.)
+//! SPEC §8.12 S+ #141 Stinky 1x Engineer (R1420, R3535000, R3553003).
+//! "Other random permanents" is both fields minus itself, drawn with `ctx.rng` per pick, different cards (R60,
+//! R129); Radiant `destroy`s one per pick in one state check (R59). Hand and library are never in scope.
 
 use jackioh_engine::effects::{cards_in_scope_aimed, degrade, destroy};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-141";
 
-/// "Nerf {nerf} other random permanents" over both fields minus itself.
 fn nerf_others() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -26,7 +19,6 @@ fn nerf_others() -> Script {
     }
 }
 
-/// "Destroy {nerf} other random permanents" over both fields minus itself (#43's shape).
 fn destroy_others() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -57,8 +49,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #141 Stinky 1x Engineer — SPEC §8.12 row S+ 141 (R3553003; R59, R60, R129).
-// Cry Nerfs (base) or destroys (Radiant) 3 other random permanents.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,7 +97,6 @@ mod tests {
             .collect()
     }
 
-    /// Five other permanents: a unit and a backrow card of p1's, two units and a backrow card of p2's.
     fn wide(radiant: bool, seed: &str) -> Scenario {
         engineer_board(
             radiant,

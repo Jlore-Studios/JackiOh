@@ -1,9 +1,6 @@
-//! SPEC §8.13 IA #79 Thread Pool ((3) Unit, Common, 4/4 → 8/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Summon a Drone for each other Unit you control."
-//!   Radiant: "Cry: Summon a Radiant Drone for each other Unit you control."
-//!
-//! One summon of IA #4.1 for every other Unit its controller controls as the Cry resolves, into
-//! R64's leftmost free zones; alone it summons none, and a full board takes fewer (§3.2).
+//! SPEC §8.13 IA #79 Thread Pool (R4577000).
+//! One summon of IA #4.1 per other Unit its controller has as the Cry resolves, into R64's leftmost free
+//! zones; a full board takes fewer (§3.2).
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +12,7 @@ const DRONE: &str = "infiniteassault-004-1";
 fn thread_pool(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // Itself excluded when it already stands among them: only the other Units count.
+            // It may already stand among them: only the others count.
             let me = ctx.self_.as_ref().map(|me| me.id.clone());
             let others = active_units_of(ctx.state, ctx.controller)
                 .into_iter()
@@ -42,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #79 Thread Pool — SPEC §8.13 row 79.
 #[cfg(test)]
 mod tests {
     use super::{DRONE, ID};

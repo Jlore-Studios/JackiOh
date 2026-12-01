@@ -1,14 +1,6 @@
-//! M #91 Windfast (SPEC §8.8 row 91): (1) Unit, Epic, Catalyst, 1/1 → 2/2, Rush and Windfury on both
-//! faces.
-//!
-//! Base:    "Tribute 1, Rush, Windfury\nA random hand Unit is summoned to make each of its attacks, then
-//!            Bounced.\nDeath: Shuffle a Windfurious Prime into your deck."
-//! Radiant: "Tribute 1, Rush, Windfury\nA random hand Unit is summoned to make each of its attacks.\nDeath:
-//!            Shuffle a Radiant Windfurious Prime into your deck."
-//! Engine: `tribute` 1, `attack_from_hand` on both faces, `bounce_attacker` on the base face only
-//! (ME-ATTACKSUMMON, R1202; R831006: the match rng picks the Unit); a `death` hook shuffling in
-//! `meditative-091-1` — Radiant on the Radiant face. Tribute, Rush and Windfury are catalog data; the
-//! aura it brings ("a declared attack keeps its window; a forced one stays forced") is the engine's.
+//! M #91 Windfast (SPEC §8.8 row 91, R831006, R1202).
+//! `attack_from_hand` on both faces, `bounce_attacker` on the base only (R1202; the match rng picks
+//! the Unit, R831006); a `death` hook shuffles in `meditative-091-1`, Radiant on the Radiant face.
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
@@ -42,8 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #91 Windfast — SPEC §8.8 row 91, BUILD M10 row M 91. The replacement is proved in
-// `crates/engine/tests/rules/mb22.rs` (R1202); these tests prove the card's own faces carry it.
 #[cfg(test)]
 mod tests {
     use super::*;
