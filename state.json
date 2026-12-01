@@ -21956,11 +21956,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-4",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T13:54:52Z",
+        "at": "2026-12-01T19:53:30Z",
         "provider": "claude-4",
-        "sha": "dc90f929098ae8fce348fa0ef106b73bfbac7638"
+        "sha": "a18729ac22c8a497b5b533bfc9b2bab03c0f5830"
       },
       "pending_request": false,
       "provider": "claude-4",
