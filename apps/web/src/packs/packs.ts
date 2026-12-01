@@ -5,15 +5,16 @@
 // and the constants below are timings and looks, never a rate. A pack has no `PlayerView`, so the scene
 // draws `CardFace` and mounts the fx director itself (`PackOpening.tsx`), over the cues built here.
 
+import { CATALOG } from "@jackioh/cards";
 import { GLOBAL_PACK_NAME } from "@jackioh/server-config";
-import type { PrintedRarity } from "@jackioh/shared";
+import { SHIPPED_SETS, type PrintedRarity } from "@jackioh/shared";
 
 import { getAudioEngine } from "../audio/engine.ts";
 import { raysCue, tid, tunedBurst, type BurstTuning } from "../fx/build.ts";
 import type { FxCue, FxProjectileCue } from "../fx/types.ts";
 import type { HapticMoment } from "../haptics/haptics.ts";
 import { t } from "../i18n/i18n.ts";
-import type { OpenedPackResponse, PackSlot, PacksResponse } from "../net/api.ts";
+import type { CollectionResponse, OpenedPackResponse, PackSlot, PacksResponse } from "../net/api.ts";
 import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
 /** How long a torn pack takes to open before its cards show. */
@@ -53,6 +54,10 @@ export const PACK_CHARGE_SCALE = 0.08;
  */
 export const PACK_CHARGE_GRAIN_MS = 150;
 export const PACK_FLIP_MS = 350;
+/** R5571000: how long a NEW stamp takes to slam onto a flipped card. */
+export const PACK_STAMP_MS = 300;
+/** R5571000: how large a NEW stamp starts before it slams down, read by the sheet as `--pack-stamp-from`. */
+export const PACK_STAMP_FROM_SCALE = 2.2;
 /** How long a Legendary's or Mythic's rays last. */
 export const PACK_RAYS_MS = 1200;
 /** R5572000: how long the torn seam's Mythic light takes to breathe in and out. */
@@ -70,6 +75,8 @@ export const PACK_SLOT_GLOW_MYTHIC_PX = 20;
 export const PACK_MYTHIC_SWEEP_MS = 2400;
 /** R5569000: the cue a sealed Legendary or Mythic back hums under the pointer. */
 export const PACK_HUM_SFX = "packHum" as const;
+/** R5571000: the cue a NEW stamp slams with. */
+export const PACK_STAMP_SFX = "packStamp" as const;
 /** How far, in degrees, a pack object leans toward the pointer at the edge of its face. */
 export const PACK_TILT_DEG = 8;
 /** The pack object's name for the cosmetic pack; a card pack is a shipped set's name or `GLOBAL_PACK_NAME`. */
@@ -146,6 +153,11 @@ export const packTestid = {
   haulSlot: (index: number) => `pack-haul-slot-${String(index)}`,
   flip: (index: number) => `pack-slot-${String(index)}-flip`,
   outcome: (index: number) => `pack-slot-${String(index)}-outcome`,
+  /** R5571000: a new card's NEW stamp on its flipped face. */
+  stamp: (index: number) => `pack-slot-${String(index)}-stamp`,
+  /** R5571000: the set progress lines under the slots. */
+  progress: "pack-progress",
+  progressLine: (set: string) => `pack-progress-${set}`,
   equip: (index: number) => `pack-slot-${String(index)}-equip`,
   /** R3015003: a slot's line saying an out-of-order pull granted the levels below its level too. */
   below: (index: number) => `pack-slot-${String(index)}-below`,
@@ -212,6 +224,59 @@ export function slotOutcome(slot: PackSlot, points: number): string {
   }
 }
 
+/**
+ * R5571000: one set's collection progress under the slots: the distinct non-token cards of the set
+ * the account owned when the cards were dealt (`before`), where the flipped NEW cards move it
+ * (`after`), and the set's collectible total. Presentation only (CLAUDE.md rule 7): it reads the
+ * collection snapshot and the server's slots and nothing else.
+ */
+export type PackSetProgress = { set: string; before: number; after: number; total: number };
+
+/**
+ * R5571000: the sets' progress lines for an opening: one for a set pack's own set, one per set a
+ * global pack pulled a card of, in catalog order. Empty when the collection is not in hand: the
+ * opening never waits on that read, so the stamps still show and the lines are left out. Unknown
+ * card ids are ignored. `MAX_COPIES` is 1, so a `card` grant is always the account's first copy.
+ */
+export function packProgress(
+  collection: CollectionResponse | null,
+  slots: readonly PackSlot[],
+  flipped: ReadonlySet<number>,
+  pack: string,
+): PackSetProgress[] {
+  if (collection === null) return [];
+  // As `quantitiesOf` (shop.ts) folds them, without importing it: packs.ts is what it imports from.
+  const quantities = new Map(collection.entries.map((entry) => [entry.cardId, entry.quantity]));
+  const owned = (cardId: string): boolean => (quantities.get(cardId) ?? 0) > 0;
+  const defs = Object.values(CATALOG);
+  const sets =
+    pack === GLOBAL_PACK_NAME
+      ? SHIPPED_SETS.filter((set) => slots.some((slot) => slot.grant.kind === "card" && CATALOG[slot.cardId]?.set === set))
+      : [pack];
+  return sets.map((set) => {
+    const collectible = defs.filter((def) => def.set === set && !def.token);
+    const before = collectible.filter((def) => owned(def.id)).length;
+    const pulled = new Set<string>();
+    slots.forEach((slot, index) => {
+      if (slot.grant.kind !== "card" || !flipped.has(index)) return;
+      const def = CATALOG[slot.cardId];
+      if (def === undefined || def.set !== set) return;
+      pulled.add(slot.cardId);
+    });
+    return { set, before, after: before + pulled.size, total: collectible.length };
+  });
+}
+
+/** R5571000: a progress line's words, ticking up as each NEW card of its set flips. */
+export function progressWords(line: PackSetProgress): string {
+  return t("{set}: {before} → {after} / {total}", {
+    set: t(line.set),
+    before: line.before,
+    after: line.after,
+    total: line.total,
+  });
+}
+
 /** The panel after an opening: the server's pity counters and its count of the kind opened, a kind with none left dropped. */
 export function withOpening(info: PacksResponse, opened: OpenedPackResponse): PacksResponse {
   return {
@@ -253,6 +318,11 @@ export function playStinger(rarity: PrintedRarity): void {
 export function playPackHum(rarity: PrintedRarity): void {
   if (rarity !== "Legendary" && rarity !== "Mythic") return;
   getAudioEngine().playSfx(PACK_HUM_SFX);
+}
+
+/** R5571000: the slam of a NEW stamp onto a flipped card. */
+export function playStamp(): void {
+  getAudioEngine().playSfx(PACK_STAMP_SFX);
 }
 
 /** R5568000: one procedural parchment grain at a normalized point along the tracked tear. */
