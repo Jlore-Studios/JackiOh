@@ -1,0 +1,51 @@
+{
+  "title": "Random fuses draw the simplest cards of their pool",
+  "sources": "issue #5560",
+  "notes": "Six random fuses draw only the simplest complexity level their pool holds (R5560000), and the cards their fusions held play differently with them (R1487001); Fine Fermented Grape's Grapes are all Simple, so it plays as before and its kept script claims it (R4844000).",
+  "player": {
+    "title": "Random fuses draw the simplest cards",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Random fuses now draw only the simplest cards their pool holds (the Simple complexity level, or the next level up if the pool has none)."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "classic-055",
+    "classic-079",
+    "classicplus-031",
+    "classicplus-043",
+    "classicplus-058",
+    "classicplus-059",
+    "classicplus-065",
+    "classicplus-066",
+    "classicplus-067",
+    "classicplus-071",
+    "classicplus-073",
+    "classicplus-t-ai-06",
+    "core-005",
+    "core-047",
+    "core-t-rush",
+    "felinorsvshumans-021",
+    "felinorsvshumans-066",
+    "felinorsvshumans-090",
+    "felinorsvshumans-111",
+    "meditative-004",
+    "meditative-059",
+    "meditativeplus-001",
+    "meditativeplus-023",
+    "stinkyscape-021",
+    "stinkyscape-074",
+    "stinkyscapeplus-001",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018",
+    "stinkyscapeplus-070",
+    "stinkyscapeplus-085",
+    "traininggrounds-049",
+    "traininggrounds-059"
+  ]
+}
