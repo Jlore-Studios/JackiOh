@@ -22553,17 +22553,12 @@
     "what": "build #5315 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-01T09:22:21Z",
+    "at": "2026-12-01T09:34:19Z",
     "notes": [
-      "delivered plan #5570 on muse (run 46614613882): planned",
-      "delivered review #5602 on claude-4 (run 46614465631): reviewed",
-      "delivered build #5604 on muse (run 46607284968): built",
-      "started review #5609 on muse (run 46616380469)",
-      "started build #5570 on muse (run 46616509966)",
-      "started plan #5608 on muse (run 46616639221)",
+      "delivered build #5315 on claude-4 (run 46612519894): interrupted",
+      "started build #5315 on claude-8 (run 46618190550)",
       "nothing more to start: nothing is queued",
-      "pruned 4 plan file(s) older than 7 days",
-      "#5608: typed it Task"
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23269,7 +23264,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T09:22:21Z",
+  "loop_tick": "2026-12-01T09:34:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
