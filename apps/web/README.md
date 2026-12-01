@@ -794,7 +794,8 @@ inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end gr
                         badge counts nothing (the social read's `notificationsUnread`); while the tab is
                         hidden its title carries the badge's count, except on a board or /daily (`title.ts`);
                         one toast for the newest row the socket pushes, none for a lobby invite (it has its
-                        own), held while a board is shown (`NotificationToast.tsx`, in `main.tsx`); and a
+                        own), held while a board is shown and dropped once its sender takes back the request
+                        or challenge it tells of (R5535000; `NotificationToast.tsx`, in `main.tsx`); and a
                         desktop notification for a daily move, a daily challenge, a lobby invite or a friend
                         request while the tab is hidden, when the player turned them on (`desktop.ts`)
 net/clientErrors.ts     #3619: a crash in this browser told to the owners: the route boundary's error, an
@@ -939,10 +940,14 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, �
                         nothing more sent, R3212000), its token bars
                         pinned at the top from the answer and played once every card shows
                         (economy/OpeningBars.tsx, R1953000); the pity counters and the odds are on
-                        /purchases, not here (R1665000); the scene: a tear or swipe, the best rarity tinting the
-                        glow, cards turned one at a time (Epic and above on a hold), what each became, a
-                        stinger and fx per rarity, skip-all, batch opening, Reduce motion showing the results
-                        at once, and a new cosmetic's Equip (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
+                        /purchases, not here (R1665000); the scene: its top crimp tracks the pointer and commits
+                        the one spend only at its tear threshold, using shared SFX and haptics, then finishes
+                        independently and shivers open for a late answer while an early release or refusal
+                        reseals it; click, Enter and Space keep the canned tear, and Reduce motion keeps the
+                        answer-gated instant path (R5568000); the best rarity tints the glow only from the
+                        answer, cards turn one at a time (Epic and above on a hold), and the scene keeps its
+                        stinger and fx per rarity, skip-all, batch opening and a new cosmetic's Equip
+                        (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `packs.css` the look)
 shop/                   #1309: spending what the economy pays, on /shop (R1580000) beside the opening
                         (`Shop.tsx`, `TokenPicker.tsx`, `CosmeticPacks.tsx`, imported by
@@ -1451,7 +1456,9 @@ Every card's sounds are in `src/audio/card-audio.json5` (R655), a JSON5 file edi
 header explains it: a `voices` bank, an `effects` bank (a procedural recipe from `sfx.ts` at its own
 `pitch` and `gain`, which renders nothing), and `cards`, in catalog order with each card's name in a
 comment beside its id, where each hook (`play`, `attack`, `death`, `cast`, `trigger`, and R5188000's
-recurring `startOfTurn`, `endOfTurn`, `whenever`, `activate`, `hurt` and `hit`; `CARD_HOOKS` in
+recurring `startOfTurn`, `endOfTurn`, `whenever`, `activate`, `hurt` and `hit`, and R5189001's
+recurring `onPlayHook`, `whenAttacks`, `afterAttack`, `afterAttacked`, `allyAttacked`, `allyAttack`,
+`startOfGame`, `entersHand` and `delayed`, each sounding at its `hookResolving`; `CARD_HOOKS` in
 `constants.ts`) gives a voice line (its `voice`), an `effect` (or a list of effects, played in order,
 each `EFFECT_SEQUENCE_GAP_MS` after the last ends), or both — a `trigger` (R1088) gives a voice for a
 non-empty list of lines, one of which plays when the runner starts the `summoned` entry the card

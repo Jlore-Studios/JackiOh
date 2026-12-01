@@ -1,15 +1,8 @@
-//! ME-PARETO (docs/meditative-set.md M5, MD-D28–MD-D30, R1125, R1126): the engine-side judge of
-//! "the AI optimal move" and the Cane's attack.
-//!
-//! The judge is §10.7's scorer (`subsystems::scorer`), never `crates/ai`: the engine cannot depend on it
-//! (CLAUDE.md rule 4), and the AI's pick runs on a budget, a clock and a determinization rng, so the
-//! server, WASM and a replay could disagree. It scores only plays, from the player's own concealed view
-//! before the play. `reduce` stores the verdict (`state.play_judgement`, `StaticFlags.judges_plays`),
-//! which never reaches a view (§10.8): the Cane tells only that a better-scored card was in hand.
-//!
-//! R1844001 (Stinkyscape #147 IN33DH3, #147.2 Wardrum Blob): the Pareto hint marks the hand cards the
-//! judge would call optimal now (`pareto_hint_ids`), so a hinted play never sets off an opposing Pareto
-//! Optimality; it reads only what `judge_play` reads, their concealed copy.
+//! ME-PARETO (docs/meditative-set.md M5, MD-D28–MD-D30, R1125, R1126): the judge of "the AI optimal move" and
+//! the Cane's attack. The judge is §10.7's scorer (`subsystems::scorer`), not the budgeted `crates/ai`
+//! (CLAUDE.md rule 4), so server, WASM and replay agree; it scores plays from the concealed view, its verdict
+//! in no view (§10.8). R1844001 (Stinkyscape #147, #147.2): the hint marks cards it would call optimal
+//! (`pareto_hint_ids`), so hinted plays never set off an opposing Pareto Optimality.
 
 use serde::{Deserialize, Serialize};
 
@@ -19,20 +12,18 @@ use crate::script::Effect;
 use crate::state::{GameState, PlayJudgement, find_instance};
 use crate::wire::{ActionBody, PlayerId, opponent_of};
 
-/// Whether a card of `player`'s opponent judges their plays now.
+/// Whether `player`'s opponent has a card judging their plays.
 pub fn watching(state: &GameState, player: PlayerId) -> bool {
     crate::query::acting_with_flag(state, opponent_of(player), |flags| flags.judges_plays)
 }
 
-/// The judge's verdict on the play `player` is about to make of `instance_id`: true when its card's
-/// score is at least every other playable card's (ties optimal, MD-D28), or when there is nothing to
-/// judge against, so no trigger fires on a verdict never earned.
+/// True when `instance_id` scores at least every other playable card (ties optimal, MD-D28) or stands alone,
+/// so no trigger fires unearned.
 pub fn judge_play(state: &GameState, player: PlayerId, instance_id: &str) -> bool {
     let Some(mut base) = crate::subsystems::scorer::dry_run_base(state, player) else {
         return true;
     };
-    // The copy carries the last verdict, which a trial's trigger must not read as this play's (trials
-    // run through `run_play_steps`, never `reduce`, so nothing overwrites it there).
+    // Not the last verdict: trials run `run_play_steps`, never `reduce`, which would overwrite it.
     base.play_judgement = None;
     let mut candidates: Vec<String> = Vec::new();
     for action in crate::reduce::legal_actions(state, player) {
@@ -61,16 +52,14 @@ pub fn judge_play(state: &GameState, player: PlayerId, instance_id: &str) -> boo
     true
 }
 
-/// R1844001: whether `player` is shown the Pareto hint now — on their own turn, the one the verb
-/// showed it for, or while a card of theirs that hints plays acts on their field.
+/// R1844001: whether `player` sees the hint: on their turn when shown, or while their hinting card acts.
 pub fn pareto_hint_active(state: &GameState, player: PlayerId) -> bool {
     state.active == player
         && (state.players[player].pareto_hint == Some(state.turn)
             || crate::query::acting_with_flag(state, player, |flags| flags.hints_plays))
 }
 
-/// R1844001: the cards `player` may play now that `judge_play` would call optimal (ties share the
-/// mark), in `legal_actions`' order; none while the hint is off.
+/// R1844001: the playable cards `judge_play` calls optimal, in `legal_actions`' order; none while off.
 pub fn pareto_hint_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     if !pareto_hint_active(state, player) {
         return Vec::new();
@@ -78,7 +67,7 @@ pub fn pareto_hint_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     let Some(mut base) = crate::subsystems::scorer::dry_run_base(state, player) else {
         return Vec::new();
     };
-    // As `judge_play`'s copy: the last verdict is no trial's.
+    // As in `judge_play`.
     base.play_judgement = None;
     let mut scored: Vec<(String, f64)> = Vec::new();
     for action in crate::reduce::legal_actions(state, player) {
@@ -100,21 +89,20 @@ pub fn pareto_hint_ids(state: &GameState, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// The verdict on the last judged play, if one was stored.
+/// The last stored verdict.
 pub fn judgement_of(state: &GameState) -> Option<&PlayJudgement> {
     state.play_judgement.as_ref()
 }
 
-/// `cane_strike`'s argument: the Cane Pareto summoned, by id.
+/// `cane_strike`'s argument: the Cane's id.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CaneArgs {
     pub cane: String,
 }
 
-/// MD-D30, R1126: the Cane's attack for Pareto Optimality's trigger, if it acts and is its controller's:
-/// out of its backrow zone it animates (R383's move, home reserved) or, with no open unit zone, does not
-/// attack; then one forced attack on a random enemy it may attack (R53).
+/// MD-D30, R1126: the Cane's attack, if it acts and is its controller's: from the backrow it animates (R383,
+/// home reserved), else no attack; then one forced attack on a random enemy (R53).
 pub fn cane_strike(args: CaneArgs) -> Effect {
     Effect::new("caneStrike", move |ctx| {
         let Some(cane) = find_instance(ctx.state, &args.cane).cloned() else {
@@ -140,8 +128,7 @@ pub fn cane_strike(args: CaneArgs) -> Effect {
     })
 }
 
-/// MD-D30, R1126: after that combat's state check, the Cane returns to its home zone — unless it is
-/// now its controller's turn, when it stays a Unit.
+/// MD-D30, R1126: after the state check the Cane goes home, unless it is its controller's turn.
 pub fn cane_return(args: CaneArgs) -> Effect {
     Effect::new("caneReturn", move |ctx| {
         if ctx.state.active == ctx.controller {

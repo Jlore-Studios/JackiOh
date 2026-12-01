@@ -1,6 +1,5 @@
-//! Test-only cards for Frozen and Freeze (SPEC §6.1, §6.3, R1174000): each freezes, or does to a Frozen
-//! Unit what a freeze test needs, through the engine's own verbs (it never imports `crates/cards`, #1185).
-//! Ids are prefixed `fz-` and indexed from 11740, so they collide with no other fixture file's.
+//! Test-only cards for Frozen and Freeze (SPEC §6.1, §6.3, R1174000), via the engine's verbs (#1185: it never
+//! imports `crates/cards`). Ids `fz-` from 11740.
 
 #![expect(
     non_upper_case_globals,
@@ -10,7 +9,7 @@
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
-// The verbs as a card script names them, through the prelude (CLAUDE.md rule 5).
+// As a card script names them (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{freeze, freeze_all};
 use jackioh_engine::testkit::*;
 
@@ -43,33 +42,33 @@ fn def(index: u32, name: &str, type_: &str, keywords: Value) -> CardDef {
     }))
 }
 
-/// A Spell: "Freeze a character" — a Unit or a hero, so a test can aim it at a hero (§6.3 Freeze).
+/// Spell: "Freeze a character", aimable at a hero (§6.3 Freeze).
 pub static chill: LazyLock<CardDef> = LazyLock::new(|| def(11740, "chill", "Spell", json!([])));
-/// A Spell: "Freeze every enemy Unit" (M+ #24 Bob's choice, as a Spell, so Immune to Spells stops it).
+/// Spell: "Freeze every enemy Unit" (M+ #24 Bob's, a Spell so Immune to Spells stops it).
 pub static blizzard: LazyLock<CardDef> = LazyLock::new(|| def(11741, "blizzard", "Spell", json!([])));
-/// A 2/4 Unit: "Cry: Freeze every enemy Unit", Bob's shape on a Unit.
+/// 2/4 Unit: "Cry: Freeze every enemy Unit" (Bob's on a Unit).
 pub static frost: LazyLock<CardDef> = LazyLock::new(|| def(11742, "frost", "Unit", json!([])));
-/// A 2/4 Unit: "End of turn: Freeze each other friendly Unit, then destroy this", one End-phase freeze.
+/// 2/4 Unit: "End of turn: Freeze each other friendly Unit, then destroy this".
 pub static shiver: LazyLock<CardDef> = LazyLock::new(|| def(11743, "shiver", "Unit", json!([])));
-/// A Trap: "When an enemy Unit attacks, Freeze it" — a freeze inside a declared attack's window.
+/// Trap: "When an enemy Unit attacks, Freeze it" (inside the attack's window).
 pub static ice_trap: LazyLock<CardDef> = LazyLock::new(|| def(11744, "ice-trap", "Trap", json!([])));
-/// A Spell: "Steal a Unit" (§6.3 Steal, R171).
+/// Spell: "Steal a Unit" (§6.3 Steal, R171).
 pub static grab: LazyLock<CardDef> = LazyLock::new(|| def(11745, "grab", "Spell", json!([])));
-/// A Spell: "Vanilla a Unit" (§6.3 Vanilla).
+/// Spell: "Vanilla a Unit" (§6.3 Vanilla).
 pub static hush: LazyLock<CardDef> = LazyLock::new(|| def(11746, "hush", "Spell", json!([])));
-/// A Spell: "Bounce a Unit" (§6.3 Bounce).
+/// Spell: "Bounce a Unit" (§6.3 Bounce).
 pub static recall: LazyLock<CardDef> = LazyLock::new(|| def(11747, "recall", "Spell", json!([])));
-/// A Spell: "Switch a Unit's position" — an effect's switch (R20).
+/// Spell: "Switch a Unit's position", an effect's switch (R20).
 pub static shove: LazyLock<CardDef> = LazyLock::new(|| def(11748, "shove", "Spell", json!([])));
-/// A Spell: "Your Units attack the enemy hero" — forced attacks (R53).
+/// Spell: "Your Units attack the enemy hero", forced attacks (R53).
 pub static goad: LazyLock<CardDef> = LazyLock::new(|| def(11749, "goad", "Spell", json!([])));
-/// A Spell: "A Unit may attack again this turn" (B5 E35, `may_attack_again`): a fresh exertion.
+/// Spell: "A Unit may attack again this turn" (B5 E35, `may_attack_again`): a fresh exertion.
 pub static rally: LazyLock<CardDef> = LazyLock::new(|| def(11750, "rally", "Spell", json!([])));
-/// A 2/4 Unit with Immune to Spells (§6.1).
+/// 2/4 Unit with Immune to Spells (§6.1).
 pub static warded: LazyLock<CardDef> =
     LazyLock::new(|| def(11751, "warded", "Unit", json!([{ "kind": "Immune to Spells" }])));
 
-/// A declared pick of one Unit, either side.
+/// Picks one Unit, either side.
 fn a_unit() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))]
 }
@@ -204,7 +203,7 @@ pub static FREEZE_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// `harness::setup_catalog` plus these.
 pub fn register_freeze_fixtures() {
     super::harness::setup_catalog();
     let mut defs: CardDefs = registered_catalog().clone();

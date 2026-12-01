@@ -1,20 +1,12 @@
-//! The opponent's aim (SPEC §9.5, R738): what a player is aiming a play, an Activate or an attack
-//! at, as the opponent's board draws it — Hearthstone's targeting arrow, shown to both players.
+//! The opponent's aim (SPEC §9.5, R738): what a player aims a play, an Activate or an attack at, as the
+//! opponent's board draws it. Cosmetic, like an emote (R643): never an `ActionBody`, never in `reduce`, the
+//! log, the replay hash, a game record or `PlayerView`, and no rule reads it (CLAUDE.md rule 7). It lives
+//! here because `apps/web` and the server may not import each other; the web's TS copy is
+//! `apps/web/src/wire/aim.ts` (SURFACE §4.1, §10.4).
 //!
-//! Cosmetic, like an emote (R643): an aim is never an `ActionBody`, never reaches `reduce`, the
-//! action log, the replay hash or a game record, is never part of `PlayerView`, and no rule is ever
-//! decided from it (CLAUDE.md rule 7). This module holds only the shape both ends of the wire agree
-//! on, and its shape check, because `apps/web` and the server may not import each other.
-//!
-//! Every end is a public handle, so nothing hidden can ride on it (R97, R177):
-//!  - a hero, by its seat;
-//!  - a zone of the field, by seat, row and lane — a face-down backrow card is named only by the
-//!    zone it lies in, and a card on the field is never named by its instance id;
-//!  - a card in a hand, by its position in that hand, which the opponent's view draws as the card
-//!    back at that position — never its instance id, its definition or anything on its face.
-//!
-//! Port of `packages/shared/src/aim.ts` (SURFACE §4.1, §10.4: the web keeps its TS copy,
-//! `apps/web/src/wire/aim.ts`; the server reads aims through this one).
+//! Every end is a public handle, so nothing hidden rides on it (R97, R177): a hero by seat, a field zone by
+//! seat, row and lane (a face-down backrow card only by its zone), a hand card by position, drawn as a card
+//! back, never its instance id or face.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -35,8 +27,8 @@ pub enum AimEnd {
     Hand { player: PlayerId, index: usize },
 }
 
-/// One aim: where it starts and what it is over now. `target` is null while the aim is over
-/// nothing it may land on, so the opponent sees what is being aimed with and not yet at what.
+/// One aim: where it starts and what it is over now. `target` is null while over nothing it may land on,
+/// so the opponent sees what is aimed with, not yet at what.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -72,8 +64,7 @@ pub fn is_row(value: Option<&Value>) -> Option<Row> {
     }
 }
 
-/// `typeof value === "number" && Number.isInteger(value) && value >= least`: any JSON number whose
-/// value is a whole number at least `least` (JS reads `3.0` as the integer 3).
+/// `typeof value === "number" && Number.isInteger(value) && value >= least` (JS reads `3.0` as 3).
 fn is_index(value: Option<&Value>, least: i64) -> Option<i64> {
     let number = value?.as_f64()?;
     if number.is_finite() && number.fract() == 0.0 && number >= least as f64 {
@@ -83,8 +74,8 @@ fn is_index(value: Option<&Value>, least: i64) -> Option<i64> {
     }
 }
 
-/// One end, rebuilt field by field so nothing else on the wire survives (an instance id, a def id),
-/// or `None` when it is not one of the three handles. Lanes count from 1, as the board's do.
+/// One end, rebuilt field by field so nothing else on the wire survives; `None` if not one of the three
+/// handles. Lanes count from 1.
 pub fn parse_aim_end(value: &Value) -> Option<AimEnd> {
     let record = is_record(value)?;
     let player = is_player_id(record.get("player"))?;
@@ -110,12 +101,8 @@ pub fn parse_aim_end(value: &Value) -> Option<AimEnd> {
     }
 }
 
-/// An aim, null (the aim has ended), or neither — the shape check the server parses a client's
-/// frame with and the client parses a relay with. A hand is never a target: no play, Activate or
-/// attack aims at a hand card through the arrow.
-///
-/// TS answers `Aim | null | undefined`; here `Some(Some(aim))` is an aim, `Some(None)` is null (the
-/// aim has ended) and `None` is undefined (the value is not an aim).
+/// The shape check for a client's frame and a relay: `Some(Some(aim))` an aim, `Some(None)` null (ended),
+/// `None` neither (TS's `undefined`). A hand is never a target.
 pub fn parse_aim(value: &Value) -> Option<Option<Aim>> {
     if value.is_null() {
         return Some(None);
@@ -135,7 +122,7 @@ pub fn parse_aim(value: &Value) -> Option<Option<Aim>> {
     }))
 }
 
-/// A stable key for an aim, so two equal aims compare equal (the sender sends only changes).
+/// A stable key for an aim, so equal aims compare equal (the sender sends only changes).
 pub fn aim_key(aim: Option<&Aim>) -> String {
     let Some(aim) = aim else {
         return "none".to_string();

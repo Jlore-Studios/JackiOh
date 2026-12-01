@@ -3,11 +3,11 @@ import type { CodeInputProblem } from "./CodeInputProblem";
 
 export type CodeInputReading = { 
 /**
- * The alphabet characters accepted, in order, stopping at the first problem; at most `length`.
+ * The alphabet characters accepted, up to the first problem; at most `length`.
  */
 characters: string, 
 /**
- * `characters` in groups of `group_size` joined by `separator`, with no trailing separator.
+ * `characters` grouped by `group_size`, joined by `separator`, no trailing one.
  */
 formatted: string, 
 /**

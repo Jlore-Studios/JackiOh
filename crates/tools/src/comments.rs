@@ -584,10 +584,13 @@ fn template_text(bytes: &[u8], at: usize) -> (usize, bool) {
 /// skipped; a `/` is a regular expression's start where `REGEX_PRECEDERS` or `REGEX_KEYWORDS` say so, but
 /// not in `</` or `/>`. Inexact only where JSX text holds a quote or `//`, which a lexer cannot tell from
 /// code: the error stops at the end of the line, as an unterminated string does.
-fn ts_comment_bytes(src: &str) -> u64 {
+/// Each comment's byte range in TypeScript or JavaScript source, from its opening `//` or `/*`
+/// to its end: the shared scanner behind [`ts_comment_bytes`] and [`ts_without_comments`].
+fn ts_comment_ranges(src: &str) -> Vec<(usize, usize)> {
     let bytes = src.as_bytes();
     let n = bytes.len();
-    let (mut i, mut total) = (0, 0_u64);
+    let mut ranges: Vec<(usize, usize)> = Vec::new();
+    let mut i = 0;
     // The `{` still open in each `${ }` being read.
     let mut templates: Vec<u32> = Vec::new();
     // The last significant byte (`a` for a word or a number, 0 before any) and, for a word, the word.
@@ -598,7 +601,7 @@ fn ts_comment_bytes(src: &str) -> u64 {
             b' ' | b'\t' | b'\n' | b'\r' => i += 1,
             b'/' if bytes.get(i + 1) == Some(&b'/') => {
                 let (counted, end) = line_comment_end(bytes, i);
-                total += (counted - i) as u64;
+                ranges.push((i, counted));
                 i = end;
             }
             b'/' if bytes.get(i + 1) == Some(&b'*') => {
@@ -608,7 +611,7 @@ fn ts_comment_bytes(src: &str) -> u64 {
                     i += 1;
                 }
                 i = (i + 2).min(n);
-                total += (i - start) as u64;
+                ranges.push((start, i));
             }
             b'/' => {
                 let regex = bytes.get(i + 1) != Some(&b'>')
@@ -690,7 +693,44 @@ fn ts_comment_bytes(src: &str) -> u64 {
             }
         }
     }
-    total
+    ranges
+}
+
+/// The comment bytes of TypeScript or JavaScript source, summed over [`ts_comment_ranges`]:
+/// what `comments report` counts. Kept byte-identical by sharing the scanner, so the report's
+/// counts cannot move when only the reading changes.
+fn ts_comment_bytes(src: &str) -> u64 {
+    ts_comment_ranges(src)
+        .iter()
+        .map(|(start, end)| (end - start) as u64)
+        .sum()
+}
+
+/// Each line of TypeScript or JavaScript source with its comments taken out, each trimmed and blank
+/// ones left out: what `classify` compares for a `.ts` or `.tsx` file (R5586000). Comment ranges
+/// start and end at ASCII delimiters, so masking bytes never splits a multibyte character.
+pub(crate) fn ts_without_comments(source: &str) -> Vec<String> {
+    let bytes = source.as_bytes();
+    let mut masked = vec![false; bytes.len()];
+    for (start, end) in ts_comment_ranges(source) {
+        for kept in &mut masked[start..end.min(bytes.len())] {
+            *kept = true;
+        }
+    }
+    let kept: Vec<u8> = bytes
+        .iter()
+        .zip(masked)
+        .filter_map(|(byte, skip)| (!skip).then_some(*byte))
+        .collect();
+    let text = match String::from_utf8(kept) {
+        Ok(text) => text,
+        Err(bad) => String::from_utf8_lossy(bad.as_bytes()).into_owned(),
+    };
+    text.split('\n')
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /* report */

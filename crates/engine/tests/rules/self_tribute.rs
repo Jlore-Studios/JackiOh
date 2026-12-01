@@ -1,8 +1,7 @@
-// Two card-specific additions of Classic #88 Siphon Squad (R403), proved through fixture scripts:
-// §10.4 layer 5's "an aura that sets attack to a value applies after every other layer"
-// (`StatMod::set_attack`), and "When …, Tribute this" (`Script::tribute_when`), which every state
-// check reads, the one right after the card arrives and a face-down card's included. The aura itself
-// sleeps while the card is face-down and works once it is revealed (R1487000).
+// Two additions of Classic #88 Siphon Squad (R403), via fixture scripts: §10.4 layer 5's "an aura that sets
+// attack to a value applies after every other layer" (`StatMod::set_attack`), and "When …, Tribute this"
+// (`Script::tribute_when`), read by every state check, including right after arrival and face-down. The aura
+// sleeps face-down, working once revealed (R1487000).
 
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::*;
@@ -30,14 +29,14 @@ fn def(id: &str, type_: &str, index: u32) -> CardDef {
 fn zeroer() -> CardDef {
     def("st-zeroer", "Field Trap", 9601)
 }
-/// A +3 attack aura on its controller's Units, to show the set beats every other layer.
+/// A +3 attack aura on its controller's Units: the set beats every other layer.
 fn booster() -> CardDef {
     def("st-booster", "Field Spell", 9602)
 }
 fn body() -> CardDef {
     unit_def(9603, json!({ "attack": 4, "health": 4 }))
 }
-/// A Field Trap with no text, to fuse onto the zeroer (R77: a fusion keeps every ingredient's text).
+/// A textless Field Trap to fuse onto the zeroer (R77: a fusion keeps every ingredient's text).
 fn blank() -> CardDef {
     def("st-blank", "Field Trap", 9604)
 }
@@ -137,7 +136,7 @@ mod r403_section_10_4_an_aura_that_sets_attack_applies_after_every_other_layer_c
 
         assert_eq!(unit_view(&state, &live(&state, &enemy)).attack, 0);
         assert_eq!(unclamped_attack(&state, &live(&state, &enemy)), 0);
-        // Its own side is untouched by it.
+        // Its own side is untouched.
         let mine = put(
             &mut state,
             &body().id,

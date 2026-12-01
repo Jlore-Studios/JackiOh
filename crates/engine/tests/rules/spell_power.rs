@@ -1,15 +1,14 @@
-//! The Meditative+ spell-power systems (issue #1180, docs/meditative-plus-set.md MP5), proved on
-//! fixture cards (`fixtures::spell_power`) before the real cards use them:
+//! The Meditative+ spell-power systems (issue #1180, docs/meditative-plus-set.md MP5), on fixture cards
+//! (`fixtures::spell_power`):
 //!
-//! - R1180000: a player's Spell Damage is one sum (their Units' keyword, every aura that reaches them,
-//!   their "this turn" modifiers), read as each hit of a Spell lands, never a Field Spell's or a Trap's.
-//! - R1180001: "Spell Damage +N this turn", the activator's until the turn's cleanup.
-//! - R1180002: "Your Spells have Lifesteal", for its controller's resolving Spells only.
-//! - R1180003: the healing multiplier, for every heal of its controller's hero and Units.
+//! - R1180000: Spell Damage is one sum (Units' keyword, auras, "this turn" modifiers), read per Spell hit,
+//!   never a Field Spell's or Trap's.
+//! - R1180001: "Spell Damage +N this turn" lasts until cleanup.
+//! - R1180002: "Your Spells have Lifesteal": resolving Spells only.
+//! - R1180003: the healing multiplier: every heal of its controller's hero and Units.
 //! - R1180004: health as the next Spell's price.
-//! - R1180005: the targets a Spell declared or chose kept, and the one card in its player's hand or deck
-//!   that answers it.
-//! - R1180006: one chain of answers names at most SPELL_ANSWER_CHAIN_CAP of them.
+//! - R1180005: a Spell's targets kept, and the one card in hand or deck that answers it.
+//! - R1180006: an answer chain names at most SPELL_ANSWER_CHAIN_CAP.
 
 use jackioh_engine::config::SPELL_ANSWER_CHAIN_CAP;
 use jackioh_engine::damage::spell_damage_of;
@@ -25,8 +24,8 @@ use crate::rules::fixtures::spell_power::{
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// A board for the side to act, a pawn on each side and a stocked library each, so no turn auto-ends
-/// (§2.5) and no draw fatigues; `p1` and `p2` add their own entries over the defaults.
+/// Both sides get a pawn and a stocked library, so no turn auto-ends (§2.5) or fatigues; `p1` and `p2`
+/// override the defaults.
 fn game(seed: &str, p1: Value, p2: Value) -> Scenario {
     register();
     let mut sides = json!({
@@ -40,7 +39,7 @@ fn game(seed: &str, p1: Value, p2: Value) -> Scenario {
                 let side = sides[seat].as_object_mut().expect("a side is an object");
                 match (side.get_mut(&key), value) {
                     (Some(Value::Array(list)), Value::Array(more)) => {
-                        // A side's own entries come first, so the defaults never take a lane it names.
+                        // A side's entries win the lanes they name.
                         let mut merged = more;
                         merged.append(list);
                         *list = merged;
@@ -66,7 +65,7 @@ fn hand_card(s: &Scenario, player: PlayerId, def_id: &str) -> CardInstance {
         .expect("the card is in hand")
 }
 
-/// Every hit's amount, in order, on the target `target_id` names.
+/// Each hit's amount, in order, on `target_id`'s target.
 fn hits_on(s: &Scenario, target_id: &str) -> Vec<i32> {
     s.events()
         .iter()
@@ -107,8 +106,7 @@ fn health_prices(s: &Scenario, player: PlayerId) -> usize {
     mods_of(s, player, |kind| matches!(kind, ModifierKind::HealthPrice { .. }))
 }
 
-/// Apply `effects` with `source` as the running card, controlled by `player`, then settle (§10.3: the
-/// state check collects what they destroyed).
+/// Apply `effects` as `source`, under `player`, then settle so the state check collects the dead (§10.3).
 fn apply_as(s: &mut Scenario, source: Option<&CardInstance>, player: PlayerId, effects: &[Effect]) {
     let mut sink = sink_for(s.state_mut());
     {
@@ -210,7 +208,7 @@ mod r1180000_spell_damage_is_one_sum {
     fn r1180000_face_down_or_gone_it_gives_nothing() {
         let mut s = game("sp-amp-gone", json!({ "backrow": [AMP] }), json!({}));
         let amp = s.backrow(P1, 1).expect("the amplifier");
-        // Set face-down, it is a Trap its opponent may not read, and acts for nobody (R33).
+        // Face-down, it is a hidden Trap and acts for nobody (R33).
         s.card_mut(&amp.id).set_as = Some(SetAs {
             reveal: RevealAt::Cloaked,
             set_turn: 1,
@@ -239,7 +237,7 @@ mod r1180000_spell_damage_is_one_sum {
         let mut s = game("sp-amp-declared", json!({ "backrow": [AMP_DECLARED] }), json!({}));
         assert_eq!(spell_damage_of(s.state(), P1), 4);
         let amp = s.backrow(P1, 1).expect("the amplifier").id.clone();
-        // A Buff, a Nerf or KY's Constant moves the declared number, and the aura with it (R386).
+        // A Buff, Nerf or KY's Constant moves the number and aura (R386).
         set_param(s.card_mut(&amp), "spellDamage", 6);
         assert_eq!(spell_damage_of(s.state(), P1), 6);
         assert_eq!(spell_damage_of(s.state(), P2), 6);
@@ -433,7 +431,7 @@ mod r1180003_healing_twice_as_effective {
             json!({ "backrow": [{ "def": MOON, "faceUp": true }] }),
         );
         s.play(MEND, json!({ "targets": pick::hero(P1) }));
-        // The heal of 3 became 3 Pierce damage from the converter, never 6.
+        // The heal of 3 became 3 Pierce damage, not 6.
         assert_eq!(health(&s, P1), 17);
     }
 
@@ -637,7 +635,7 @@ mod r1180004_health_as_the_price {
     }
 }
 
-// R1180005: after a Spell targeting an enemy resolves
+// R1180005: after an enemy-targeting Spell
 
 mod r1180005_after_a_spell_targeting_an_enemy {
     use super::*;
@@ -683,7 +681,7 @@ mod r1180005_after_a_spell_targeting_an_enemy {
                 instance_id: body.id.clone()
             }
         );
-        // Its cast is a play (R70): it is counted.
+        // Its cast is a play (R70), so counted.
         assert!(was_played_this_turn(s.state(), P1, piler.id.as_str()));
     }
 
@@ -704,7 +702,7 @@ mod r1180005_after_a_spell_targeting_an_enemy {
             json!({ "field": [BODY] }),
         );
         s.play(ECHO_BOLT, json!({ "targets": pick::hero(P2) }));
-        // The repeat asks again; the body is picked, and the answer is the first enemy targeted.
+        // The repeat asks again; with the body picked, the answer is the first enemy targeted.
         let body = s.unit_at(P2, 1);
         s.answer(pick::instance(&body));
         assert_eq!(answers(&s)[0].1.at, Selection::Hero { player: P2 });
@@ -801,7 +799,7 @@ mod r1180005_after_a_spell_targeting_an_enemy {
     fn r1180005_an_aim_only_cast_whose_aim_is_not_legal_casts_nothing() {
         let mut s = game("sp-pile-illegal", json!({ "hand": [PILER] }), json!({}));
         let piler = hand_card(&s, P1, PILER);
-        // Its own hero is no legal pick of "an enemy Unit or the enemy hero".
+        // Its own hero is no legal "enemy Unit or the enemy hero".
         apply_as(
             &mut s,
             Some(&piler),
@@ -842,7 +840,7 @@ mod r1180006_the_answer_chain_is_bounded {
             .count()
     }
 
-    /// A deck with more answering cards than the chain may name, aimed at a Unit no hit can fell.
+    /// More answering cards than the chain names, aimed at an unkillable Unit.
     fn deep_deck(seed: &str) -> Scenario {
         let pilers = vec![json!(PILER); 25];
         game(
@@ -870,7 +868,7 @@ mod r1180006_the_answer_chain_is_bounded {
         let body = s.unit_at(P2, 1);
         s.play(BOLT, json!({ "targets": pick::instance(&body) }));
         s.play(BOLT, json!({ "targets": pick::instance(&body) }));
-        // The rest of the deck answers the second Bolt: its chain counts from the first again.
+        // The rest answers the second Bolt: its chain counts afresh.
         let cap = usize::try_from(SPELL_ANSWER_CHAIN_CAP).unwrap_or(0);
         assert_eq!(named(s.last_events()), 25 - cap);
         assert_eq!(library_pilers(&s), 0);

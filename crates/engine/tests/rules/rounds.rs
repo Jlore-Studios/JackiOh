@@ -1,9 +1,7 @@
-// `cast_rounds_until_death` (SPEC §8.7 C+ #32.3 Blade Storm's base face, R59, R652):
-// round after round casts the named Spell — each round a real Spell cast (R70) with its own state
-// check — until a round in which a Unit died, `rounds` rounds, or no Unit is left. The real card's
-// test (`crates/cards/src/scripts/classic_plus/c032_3_blade_storm.rs`) covers the card again.
-//
-// Fixtures are this file's own: defs are `pcr-`, indexed from 5960.
+// `cast_rounds_until_death` (SPEC §8.7 C+ #32.3 Blade Storm's base face, R59, R652): each round casts
+// the named Spell for real (R70) with its own state check, until a round where a Unit died, `rounds`
+// rounds, or no Unit is left. `crates/cards/src/scripts/classic_plus/c032_3_blade_storm.rs` covers the
+// card. Defs `pcr-`, from 5960.
 
 use jackioh_engine::effects::{cast_rounds_until_death, damage_all};
 use jackioh_engine::testkit::*;
@@ -42,12 +40,12 @@ fn unit(name: &str, index: u32, attack: i32, health: i32) -> CardDef {
 fn ping_all() -> CardDef {
     def("ping-all", "Spell", 5961, json!({}))
 }
-/// Cast it round after round, up to three.
+/// Cast it up to three rounds.
 fn cast_storm() -> CardDef {
     def("cast-storm", "Spell", 5962, json!({}))
 }
 const SHORT_ROUNDS: i32 = 3;
-/// Cast it round after round, up to thirty.
+/// Cast it up to thirty rounds.
 fn long_storm() -> CardDef {
     def("long-storm", "Spell", 5963, json!({}))
 }
@@ -58,7 +56,7 @@ fn body1() -> CardDef {
 fn body5() -> CardDef {
     unit("body-5", 5965, 5, 5)
 }
-/// Survives every round of a short storm, so its hits count the rounds.
+/// Survives a short storm, so its hits count the rounds.
 fn tank() -> CardDef {
     unit("tank", 5966, 1, SHORT_ROUNDS + 1)
 }
@@ -112,7 +110,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-/// p1's main phase, hands empty, this file's cards registered.
+/// p1's main phase, empty hands, these cards registered.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     for player in [PlayerId::P1, PlayerId::P2] {
@@ -139,13 +137,13 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// What `casted` hands back: the board before the play, and the play's result.
+/// The board before the play, and the play's result.
 struct Casted {
     state: GameState,
     events: Vec<GameEvent>,
 }
 
-/// p1 casts a storm onto the board `setup` builds (a spare hand card keeps the turn going).
+/// p1 casts a storm onto `setup`'s board (a spare hand card keeps the turn going).
 fn casted(seed: &str, setup: impl FnOnce(&mut GameState), def_id: Option<&str>) -> Casted {
     let mut state = playing(seed);
     setup(&mut state);

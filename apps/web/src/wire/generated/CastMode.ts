@@ -2,13 +2,11 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * B5 E12, R452: one cast being driven that makes its caster's choices at random (`random`), narrows
- * its target picks to enemies when one is legal (`targetEnemies`), or both. `casts` counts the casts
- * a random cast's resolution has made in all, itself included, against RANDOM_CAST_CHAIN_CAP.
+ * B5 E12, R452: a cast making its caster's choices at random (`random`) and/or narrowing target picks to
+ * enemies (`targetEnemies`); `casts` counts a random cast's casts against RANDOM_CAST_CHAIN_CAP.
  */
 export type CastMode = { instanceId: string, player: PlayerId, random: boolean, targetEnemies: boolean, casts: number, 
 /**
- * R1850004: its target picks are narrowed to its caster's own hero and permanents, strictly: a
- * declaration with none of those is passed. Only ever `Some(true)`.
+ * R1850004: picks only its caster's own hero and permanents, else the declaration passes.
  */
 friendsOnly?: true, };

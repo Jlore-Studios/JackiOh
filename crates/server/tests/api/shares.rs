@@ -864,3 +864,98 @@ mod r4391000_share_limits {
         assert_eq!(status, 429, "{body}");
     }
 }
+
+mod r5604000_take_back {
+    //! R5604000 (#5604): a share taken back, or ended by an unfriending, stops counting toward
+    //! the friend's unread bell, while its row stays listed under Recent, unread; sharing again
+    //! writes a fresh row that counts.
+    use super::*;
+    use crate::support::store::feed;
+
+    /// C's `replayShared` rows, newest first (the feed also holds the befriending rows).
+    fn shared_rows(body: &Value) -> Vec<Value> {
+        body["notifications"]
+            .as_array()
+            .expect("rows")
+            .iter()
+            .filter(|row| row["kind"] == "replayShared")
+            .cloned()
+            .collect()
+    }
+
+    /// The sharer's take-back of a share with a friend: 204.
+    async fn unshare(w: &World, sharer: &Account, friend: &Account) {
+        let (status, body) = api(
+            &w.app,
+            "DELETE",
+            &format!("/api/replays/{}/shares/{}", w.match_id, friend.id),
+            &sharer.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+    }
+
+    #[tokio::test]
+    async fn r5604000_a_share_taken_back_stops_counting_and_stays_listed_until_reshared() {
+        let w = world("share-gone-1").await;
+        assert_eq!(w.share(&w.a, &w.c).await.0, 204);
+        let first = feed(&w.app, &w.c).await;
+        assert_eq!(first["unread"], 1, "{first}");
+        assert_eq!(shared_rows(&first).len(), 1, "{first}");
+        assert_eq!(shared_rows(&first)[0]["read"], false, "{first}");
+
+        unshare(&w, &w.a, &w.c).await;
+        let gone = feed(&w.app, &w.c).await;
+        assert_eq!(gone["unread"], 0, "{gone}");
+        assert_eq!(shared_rows(&gone).len(), 1, "{gone}");
+        assert_eq!(shared_rows(&gone)[0]["read"], false, "{gone}");
+        assert!(w.shared_with(&w.c).await.is_empty());
+
+        // Sharing again writes a fresh row that counts.
+        assert_eq!(w.share(&w.a, &w.c).await.0, 204);
+        let fresh = feed(&w.app, &w.c).await;
+        assert_eq!(fresh["unread"], 1, "{fresh}");
+        assert_eq!(shared_rows(&fresh).len(), 1, "{fresh}");
+    }
+
+    #[tokio::test]
+    async fn r5604000_one_seats_take_back_leaves_the_other_seats_row_counting() {
+        let w = world("share-gone-2").await;
+        assert_eq!(w.share(&w.a, &w.c).await.0, 204);
+        assert_eq!(w.share(&w.b, &w.c).await.0, 204);
+        assert_eq!(feed(&w.app, &w.c).await["unread"], 2);
+
+        unshare(&w, &w.a, &w.c).await;
+        let rows = feed(&w.app, &w.c).await;
+        assert_eq!(rows["unread"], 1, "{rows}");
+        assert_eq!(shared_rows(&rows).len(), 2, "{rows}");
+        assert!(
+            w.shared_with(&w.c)
+                .await
+                .iter()
+                .all(|entry| entry["sharer"]["profileId"] == json!(w.b.id))
+        );
+    }
+
+    #[tokio::test]
+    async fn r5604000_an_unfriending_stops_counting_a_share() {
+        let w = world("share-gone-3").await;
+        assert_eq!(w.share(&w.a, &w.c).await.0, 204);
+        assert_eq!(feed(&w.app, &w.c).await["unread"], 1);
+
+        let (status, body) = api(
+            &w.app,
+            "DELETE",
+            &format!("/api/friends/{}", w.c.id),
+            &w.a.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        let rows = feed(&w.app, &w.c).await;
+        assert_eq!(rows["unread"], 0, "{rows}");
+        assert_eq!(rows["notifications"][0]["kind"], "replayShared", "{rows}");
+        assert_eq!(rows["notifications"][0]["read"], false, "{rows}");
+    }
+}

@@ -1,6 +1,5 @@
-//! The `animate` verb (docs/classic-sets.md B3.1 rules 2 and 4, R383, R445): what an Animated trap's list
-//! ends with. The whole system — firing, turn start, cleanup, home zones — is `animated.rs`; this is
-//! the verb's own surface: its target, its position, and every card it leaves alone.
+//! The `animate` verb (docs/classic-sets.md B3.1 rules 2 and 4, R383, R445) that ends an Animated trap's
+//! list. The system is `animated.rs`; this is the verb's target, position and the cards it leaves alone.
 
 use jackioh_engine::effects::animate;
 use jackioh_engine::testkit::*;
@@ -9,8 +8,7 @@ use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::{banner, cover, golem, playing, springer, tower, wisp};
 use crate::rules::fixtures::harness::{events_of_type, live, put, slot};
 
-/// A sink whose rng starts at the state's cursor, as reduce does. Every context `f` builds on it
-/// shares its events, which come back.
+/// A sink whose rng starts at the state's cursor, as reduce does; returns the events `f` emits.
 fn sink_run(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -233,7 +231,7 @@ mod animate_b3_1_r383 {
             slot(PlayerId::P1, Row::Units, 3),
             json!({}),
         );
-        // The banner holds a fused Unit's stats, and no Animated.
+        // The banner holds a fused Unit's stats, no Animated.
         sink_run(&mut state, |sink| {
             jackioh_engine::subsystems::fuse::fuse(
                 sink,

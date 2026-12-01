@@ -12,7 +12,25 @@ import { playTier } from "../game/damageFeel.ts";
 import { readHapticsSettings } from "./settings.ts";
 
 export type HapticMoment =
-  | "drop" | "hit" | "turn" | "touch" | "pickup" | "tile" | "tileLegal" | "corner" | "cornerBig" | "cornerRare" | "playHeavy" | "playMassive";
+  | "drop"
+  | "hit"
+  | "turn"
+  | "touch"
+  | "pickup"
+  | "tile"
+  | "tileLegal"
+  | "corner"
+  | "cornerBig"
+  | "cornerRare"
+  | "playHeavy"
+  | "playMassive"
+  | "packTearTick"
+  | "packTearCommit"
+  // R5573000: a held pack card's charge, by its rarity, and the heavier thump of its flip.
+  | "packChargeEpic"
+  | "packChargeLegendary"
+  | "packChargeMythic"
+  | "packFlipHeavy";
 
 export const HAPTIC_PATTERNS: { readonly [K in HapticMoment]: readonly number[] } = {
   drop: [12],
@@ -30,6 +48,14 @@ export const HAPTIC_PATTERNS: { readonly [K in HapticMoment]: readonly number[] 
   // R3346000: a play that cost 6 to 8 thumps twice, one that cost 9 or more rolls on.
   playHeavy: [20, 30, 20],
   playMassive: [30, 40, 30, 40, 60],
+  // R5568000: a light grain while the top crimp tracks, then one firm spend point.
+  packTearTick: [4],
+  packTearCommit: [18],
+  // R5573000: a hold's charge, stronger the rarer the card, and its flip's heavier thump.
+  packChargeEpic: [10],
+  packChargeLegendary: [14, 40, 14],
+  packChargeMythic: [20, 40, 20, 40, 30],
+  packFlipHeavy: [24],
 };
 
 export const HAPTIC_MIN_GAP_MS = 120;

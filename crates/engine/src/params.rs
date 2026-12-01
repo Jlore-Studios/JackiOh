@@ -1,17 +1,15 @@
-//! Declared numbers (docs/classic-sets.md B3.4 rule 5, R386): the numbers on a card that Degrade,
-//! Upgrade and KY's Constant may move, beyond cost, stats and numbered keywords.
+//! Declared numbers (docs/classic-sets.md B3.4 rule 5, R386): numbers beyond cost, stats and numbered
+//! keywords that tunes may move.
 //!
-//! A card declares them in the catalog (`CardDef.params`) and writes them into its texts as `{key}`;
-//! a script reads `param(ctx, key)`, the face's printed value moved by the instance's tuning and held
-//! inside its bounds. `view_for` (`params_view`) and a `preview` hook (R280) read the same function, so
-//! the text, the view and the resolution cannot disagree. `param_in_reach` says which numbers a tune
-//! may reach (`tunedOn`, R749, R1431; a power's, #98 Heroic Power's, R1430).
+//! A card declares them (`CardDef.params`), its texts write `{key}`, and `param(ctx, key)` reads the printed
+//! value moved by tuning, within bounds; `view_for` (`params_view`) and `preview` (R280) read the same, so
+//! they agree. `param_in_reach`: what a tune may reach (`tunedOn`, R749, R1431; a power's, #98 Heroic
+//! Power's, R1430).
 //!
-//! A fused card (R77, R102) runs each ingredient's text against its own declaration (`work::PART_KEY`'s
-//! path); its own numbers are its ingredients' (the first of each key, each on the face its ingredient
-//! went in on: R469, R4334000) under one tuning record. A number a card never declared panics (SURFACE
-//! §4.4.9); a digest id's ingredients are read off its definition in `state.transient_defs` (SURFACE
-//! §6.6: no digest table).
+//! A fused card (R77, R102) runs each ingredient's text on its own declaration (`work::PART_KEY`); its own
+//! numbers are its ingredients' (first of each key, on its face: R469, R4334000) under one tuning record. An
+//! undeclared number panics (SURFACE's §4.4.9); a digest id's ingredients come from `state.transient_defs`
+//! (SURFACE's §6.6: no digest table).
 
 use indexmap::IndexMap;
 use serde_json::Value;
@@ -28,8 +26,7 @@ use crate::state::{CardInstance, GameState};
 use crate::tuning::{add_step, tidy_tuning, tuning_of};
 use crate::wire::{Param, ParamBetter, ParamTunedOn, Tuning};
 
-/// B3.4 rule 5: the numbers a definition declares. A catalog card's are its `params`; a fused
-/// definition's (R77, R102) are its ingredients', the first declaration of each key kept.
+/// B3.4 rule 5: a fused definition's (R77, R102) are its ingredients', first of each key.
 pub fn params_of(state: &GameState, def_id: &str) -> Vec<Param> {
     params_on_face(state, def_id, false)
         .into_iter()
@@ -37,10 +34,8 @@ pub fn params_of(state: &GameState, def_id: &str) -> Vec<Param> {
         .collect()
 }
 
-/// R102, R469, R4334000: the numbers `def_id` declares, each with the face it reads on. A catalog
-/// card's are on `radiant`. A fused definition's are its ingredients', the first declaration of each
-/// key kept, each on `radiant` or on the Radiant face when R469's mark is on its ingredient or on a
-/// fused ingredient above it, as `fuse::fused_script` builds that ingredient's script.
+/// R102, R469, R4334000: with faces: a fused ingredient's Radiant when R469's mark is on it or a fused
+/// ingredient above (as `fuse::fused_script`), else `radiant`.
 fn params_on_face(state: &GameState, def_id: &str, radiant: bool) -> Vec<(Param, bool)> {
     let def = def_of(Some(state), def_id);
     if let Some(params) = def.params.as_ref() {
@@ -61,10 +56,8 @@ fn params_on_face(state: &GameState, def_id: &str, radiant: bool) -> Vec<(Param,
     out
 }
 
-/// R4334000: the face a card standing on `radiant` reads `def_id`'s number `key` on: a fused
-/// definition's first declaring part's face (`params_on_face`), as `params_view` shows it; a catalog
-/// card's, or a key no part declares, `radiant`. Only a fused id walks its parts, so a catalog card's
-/// read costs what it did.
+/// R4334000: a fused definition's first declaring part's face (`params_on_face`), else `radiant`; only fused
+/// ids walk parts.
 fn face_of(state: &GameState, def_id: &str, key: &str, radiant: bool) -> bool {
     if crate::catalog::fused_head_len(def_id).is_none() {
         return radiant;
@@ -82,9 +75,8 @@ pub fn param_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param
     if own.is_some() {
         return own;
     }
-    // R3574001: a past version (R3538002) runs a script newer than its definition when no kept script
-    // covers it, or when the one that does is a later version's, so a number the script reads that the
-    // past definition never declared is read off its card's definition as the catalog has it now.
+    // R3574001: a past version (R3538002) may run a newer script; an undeclared number reads off today's
+    // catalog.
     let card = crate::catalog::past_card_of(def_id);
     if card == def_id {
         return None;
@@ -92,11 +84,8 @@ pub fn param_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param
     params_of(state, card).into_iter().find(|param| param.key == key)
 }
 
-/// R4382000: while this thread folds under a carried catalog (R767000), the declaration of a number the
-/// carried definition never declared, read off the build's definition, as R3574001 reads a past
-/// version's. Only `param_value` falls back to it: `param_decl_of` still answers `None`, so `param_or`
-/// keeps its printed number (R2657006) and `declared_or` its flag. A number the build's definition does
-/// not declare either, or a card the build lacks, stays `None`.
+/// R4382000: under a carried catalog (R767000), the build's declaration, as R3574001. Only `param_value` uses
+/// it: `param_or` keeps its printed number (R2657006), `declared_or` its flag.
 fn carried_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param> {
     crate::catalog::folding()?;
     crate::catalog::with_shipped(None, || {
@@ -105,8 +94,7 @@ fn carried_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param> 
     })
 }
 
-/// B3.4 rule 5: how far one Degrade or Upgrade moves a declared number: the `step` it declares, else
-/// `PARAM_DEFAULT_STEP` read off the face's printed value.
+/// B3.4 rule 5: the declared `step`, else `PARAM_DEFAULT_STEP` of the printed value.
 pub fn param_step(param: &Param, printed: i32) -> i32 {
     if let Some(step) = param.step {
         return step.max(1);
@@ -123,8 +111,7 @@ pub fn param_step(param: &Param, printed: i32) -> i32 {
     quarter.max(1)
 }
 
-/// B3.4 rule 5, R386: a declared number's floor — its `min`, else "an amount never drops below 1",
-/// or its printed value where that is lower (a number printed at 0 is never taken below it).
+/// B3.4 rule 5, R386: the floor: `min`, else 1, or the printed value if lower.
 fn param_min(param: &Param, printed: i32) -> i32 {
     param.min.unwrap_or_else(|| TUNE_MIN_AMOUNT.min(printed))
 }
@@ -133,8 +120,7 @@ fn param_max(param: &Param) -> Option<i32> {
     param.max
 }
 
-/// R749, R1431: whether a number may be tuned on the face `radiant` names — either face, unless its
-/// `tunedOn` names the one face that prints it.
+/// R749, R1431: either face, unless `tunedOn` names its one printing face.
 fn tuned_on_face(param: &Param, radiant: bool) -> bool {
     match param.tuned_on {
         None => true,
@@ -143,17 +129,15 @@ fn tuned_on_face(param: &Param, radiant: bool) -> bool {
     }
 }
 
-/// R1430: whether the card has the power `power` names now: an Activate ability it has (`abilities_of`)
-/// with that id, or `<name>#n` on a fused card (R102).
+/// R1430: an Activate ability with `power`'s id (`abilities_of`), or `<name>#n` on a fused card (R102).
 fn has_power(state: &GameState, card: &CardInstance, power: &str) -> bool {
     crate::subsystems::activate::abilities_of(state, card)
         .iter()
         .any(|decl| decl.id.split('#').next() == Some(power))
 }
 
-/// B3.4 rule 3's Number row and KY's Constant: whether a tune may reach the declared number `param` on
-/// `card` now: not on the face a one-face number is not tuned on (`tunedOn`, R749, R1431), and a power's
-/// number (`Param.power`) only while the card has that power (R1430), keeping its tuning meanwhile.
+/// B3.4 rule 3's Number row, KY's Constant: not off its `tunedOn` face (R749, R1431); a power's
+/// (`Param.power`) only while the card has it (R1430), its tuning kept.
 pub fn param_in_reach(state: &GameState, card: &CardInstance, param: &Param) -> bool {
     if !tuned_on_face(param, card.radiant) {
         return false;
@@ -164,9 +148,7 @@ pub fn param_in_reach(state: &GameState, card: &CardInstance, param: &Param) -> 
     }
 }
 
-/// A declared number's value on a face, as `tuning` moves it: the one formula every reader shares.
-/// R749, R1431: a one-face number reads its printed value on the other face; a number of a power the
-/// card lacks still reads its tuning (R1430), `param_in_reach` keeping the draws off it.
+/// The one formula. R749, R1431: printed on the other face; an absent power's still tuned (R1430).
 fn value_with(param: &Param, radiant: bool, tuning: Option<&Tuning>, steps: Option<i32>) -> i32 {
     let printed = if radiant { param.radiant } else { param.base };
     if !tuned_on_face(param, radiant) {
@@ -195,19 +177,16 @@ fn value_with(param: &Param, radiant: bool, tuning: Option<&Tuning>, steps: Opti
     }
 }
 
-/// `param_value`'s options: the definition whose declaration to read when it is not the instance's
-/// own (an ingredient of a fused card, `param`), and the face, the instance's own by default.
+/// `param_value`'s options: another definition (a fused ingredient, `param`) and the face.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ParamValueOptions {
     pub def_id: Option<String>,
     pub radiant: Option<bool>,
 }
 
-/// B3.4 rule 5, R386: the value of the declared number `key` on `instance` now, for `view_for`
-/// (`CardView.params`) and a `preview` hook (R280). Panics for a key the definition does not declare:
-/// a card text that reads a number it never declared is a catalog error, not a 0. R4382000: under a
-/// carried catalog, whose card may run a script newer than its definition, such a key reads off the
-/// build's definition first, and panics only when that lacks it too.
+/// B3.4 rule 5, R386: `key` on `instance` now, for `view_for` (`CardView.params`) and `preview` (R280). An
+/// undeclared key panics: a catalog error, not 0. R4382000: a carried catalog tries the build's definition
+/// first.
 pub fn param_value(
     state: &GameState,
     instance: Option<&CardInstance>,
@@ -225,8 +204,7 @@ pub fn param_value(
     else {
         panic!("{def_id} declares no number \"{key}\" (B3.4 rule 5, CardDef.params)");
     };
-    // R4334000: with no face named, a fused card's number reads on its declaring part's face, the one
-    // its view shows and its text uses.
+    // R4334000: the declaring part's face.
     let radiant = options
         .radiant
         .unwrap_or_else(|| face_of(state, &def_id, key, instance.is_some_and(|card| card.radiant)));
@@ -238,15 +216,14 @@ pub fn param_value(
     )
 }
 
-/// R386: a number a card's static flag stands for (#73's `cap`, #64's `giftLimit`, #79's `echoGain`,
-/// #84's `armor` and `paidArmor`), which the engine reads rather than a script: `flag` moved by as much
-/// as tunes moved the declared number `key` off its printed value, so on a fused card (R102), whose flag
-/// may be its ingredients' sum, the one tuning record moves it too. No `key`: `flag` as it is.
+/// R386: a number a static flag stands for (#73's `cap`, #64's `giftLimit`, #79's `echoGain`, #84's `armor`
+/// and `paidArmor`): `flag` moved as tunes moved `key`, so a fused card's (R102) summed flag moves too. No
+/// `key`: `flag`.
 pub fn declared_or(state: &GameState, card: &CardInstance, key: &str, flag: i32) -> i32 {
     let Some(param) = param_decl_of(state, &card.def_id, key) else {
         return flag;
     };
-    // R4334000: printed on the face `param_value` reads it on, so an untuned card moves its flag by 0.
+    // R4334000: so untuned moves by 0.
     let printed = value_with(
         &param,
         face_of(state, &card.def_id, key, card.radiant),
@@ -256,11 +233,10 @@ pub fn declared_or(state: &GameState, card: &CardInstance, key: &str, flag: i32)
     flag + param_value(state, Some(card), key, ParamValueOptions::default()) - printed
 }
 
-/// What `param` reads off its context: a script's `EffectContext` or any read-only hook argument that
-/// carries a state, a card and a face.
+/// What `param` reads: an `EffectContext` or a hook's argument.
 pub trait ParamContext {
     fn param_state(&self) -> &GameState;
-    /// The running card as it stands now, or `None` once it has ceased to exist.
+    /// The running card, `None` once ceased.
     fn param_self(&self) -> Option<&CardInstance>;
     fn param_radiant(&self) -> bool;
     /// The run's `data`, absent on a hook's arguments.
@@ -303,7 +279,7 @@ impl ParamContext for HookArgs<'_> {
     }
 }
 
-/// MD-D4, R1120: an `attack_mods` hook reads its card's declared numbers like any pure-read hook.
+/// MD-D4, R1120: like any pure-read hook.
 impl ParamContext for crate::script::AttackModArgs<'_> {
     fn param_state(&self) -> &GameState {
         self.state
@@ -376,18 +352,14 @@ impl ParamContext for CostArgs<'_> {
     }
 }
 
-/// B3.4 rule 5: what a card script reads in place of a literal (`param(ctx, "damage")` for "Deal
-/// {damage} damage"): the running card's number on the running face, off the running text's declaration
-/// (a fused card's ingredient, `work::PART_KEY`; B5 E14, R546: `ctx.def_id`'s, as a Classic #57 Echo's
-/// copied Spell). A card that has ceased to exist (R127) reads its definition's printed value.
+/// B3.4 rule 5: a script's number in place of a literal (`param(ctx, "damage")`), off the running text's
+/// declaration (a fused ingredient, `work::PART_KEY`; B5 E14, R546: `ctx.def_id`'s, as a Classic #57 Echo's
+/// copy). A ceased card (R127) reads its printed value.
 pub fn param<C: ParamContext + ?Sized>(ctx: &C, key: &str) -> i32 {
     param_read(ctx, key, None)
 }
 
-/// R2657006: `param`, or `printed` when the definition the card folds under declares no `key` — a
-/// number a card declares since a later patch, read by a script that a replay of an older version runs
-/// with that version's definition (R767000), which printed `printed` as a plain number. A card that
-/// declares it reads it exactly as `param` does.
+/// R2657006: `printed` when the folding definition lacks `key` (an older version's replay, R767000).
 pub fn param_or<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: i32) -> i32 {
     param_read(ctx, key, Some(printed))
 }
@@ -395,8 +367,7 @@ pub fn param_or<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: i32) -> i
 fn param_read<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: Option<i32>) -> i32 {
     let state = ctx.param_state();
     let self_ = ctx.param_self();
-    // R1850000: a copier with no running text named reads the numbers of the text it copied, on the
-    // face it copied.
+    // R1850000: a copier reads its copied text's numbers on the copied face.
     let copied = if ctx.param_def_id().is_none() {
         self_.and_then(crate::subsystems::unit_text::unit_text_of)
     } else {
@@ -419,7 +390,7 @@ fn param_read<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: Option<i32>
         let part =
             crate::catalog::fused_id_specs(Some(state), &def_id).and_then(|specs| specs.get(*index).cloned());
         match part {
-            // R469, R4334000: an ingredient that went in on its Radiant face reads its numbers there.
+            // R469, R4334000: a Radiant ingredient reads there.
             Some(spec) => {
                 radiant = radiant || spec.radiant == Some(true);
                 def_id = spec.def_id;
@@ -438,8 +409,7 @@ fn param_read<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: Option<i32>
     {
         return printed;
     }
-    // R4334000: a fused definition's own number, read with no place named (an aura's, a condition's), is
-    // the first declaring part's, on that part's face, as `params_view` shows it.
+    // R4334000: a fused number read with no place named (an aura's) is the first declaring part's.
     let radiant = face_of(state, &def_id, key, radiant);
     param_value(
         state,
@@ -452,16 +422,14 @@ fn param_read<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: Option<i32>
     )
 }
 
-/// R5049000: a declared number's value on the face `radiant` names, as `tuning` (the view's
-/// `CardView.tuning`) moves it, by the formula `params_view` reads: for the face model, which fills each
-/// part of a fused text with that part's own number (R102) where the view's map holds one per key.
+/// R5049000: for the face model, which fills each fused part with its own number (R102), by `params_view`'s
+/// formula.
 pub fn tuned_value(param: &Param, radiant: bool, tuning: Option<&Tuning>) -> i32 {
     value_with(param, radiant, tuning, None)
 }
 
-/// B3.4 rule 5, R386: every declared number on the card as it stands, by key, for `CardView.params`;
-/// a fused card's each on the face its ingredient went in on (R4334000), as its text reads it. `None`
-/// for a card that declares none, so its view carries no key.
+/// B3.4 rule 5, R386: `CardView.params`, a fused card's each on its ingredient's face (R4334000); `None` if
+/// none.
 pub fn params_view(state: &GameState, instance: &CardInstance) -> Option<IndexMap<String, i32>> {
     let params = params_on_face(state, &instance.def_id, instance.radiant);
     if params.is_empty() {
@@ -477,8 +445,7 @@ pub fn params_view(state: &GameState, instance: &CardInstance) -> Option<IndexMa
     Some(out)
 }
 
-/// One declared number a step would change (`steppable_params`): the declaration, the steps recorded
-/// for it, and how far its value would move.
+/// A number one step would change: declaration, steps, move.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SteppableParam {
     pub param: Param,
@@ -486,10 +453,8 @@ pub struct SteppableParam {
     pub delta: i32,
 }
 
-/// B3.4 rule 3's "Number" row: the declared numbers in reach (`param_in_reach`) and live where the card
-/// is by when they are read (`Param.read` on the face it shows, R3888000, R3888001), that one step in
-/// `direction` would change (the way `better` says for an Upgrade, the other for a Degrade), with how
-/// far each would move, in declaration order. A number at the bound it would move past is not one.
+/// B3.4 rule 3's "Number" row: numbers in reach (`param_in_reach`) and live where the card is (`Param.read`,
+/// R3888000, R3888001) that a step in `direction` would change, in declaration order.
 pub fn steppable_params(
     state: &GameState,
     instance: &CardInstance,
@@ -498,10 +463,8 @@ pub fn steppable_params(
     steppable_params_times(state, instance, change, crate::config::TUNE_MULTIPLIER_NONE)
 }
 
-/// R1160 (Meditative #84 Volatility, ME-TUNEMULT): `steppable_params` moved `times` steps at once.
-/// Each step is one unit in the row's direction; the first step that would not move the value stops
-/// the walk, so what a bound refuses is lost and only what moved is recorded. A card that has ceased
-/// to exist has none.
+/// R1160 (Meditative #84 Volatility, ME-TUNEMULT): `times` steps; the first that would not move stops, so
+/// only what moved is recorded.
 pub fn steppable_params_times(
     state: &GameState,
     instance: &CardInstance,
@@ -514,8 +477,7 @@ pub fn steppable_params_times(
     steppable_params_in(state, instance, change, times, zone)
 }
 
-/// R3888000: `steppable_params_times` read as though the card were in `zone` (a hidden Nerf reads the
-/// being-played column, R1845001).
+/// R3888000: as though the card were in `zone` (a hidden Nerf reads the being-played column, R1845001).
 pub fn steppable_params_in(
     state: &GameState,
     instance: &CardInstance,
@@ -526,8 +488,7 @@ pub fn steppable_params_in(
     params_of(state, &instance.def_id)
         .into_iter()
         .filter(|param| param_in_reach(state, instance, param))
-        // R3888000: a number is drawn only where what reads it can still read it (R1748000's Cry, on
-        // the face the card shows, R2261001).
+        // R3888000: drawn only where its reader still can (R1748000's Cry, on the shown face, R2261001).
         .filter(|param| is_live(state, instance, zone, param_acts(state, instance, param)))
         .filter_map(|param| {
             let toward_better = if change == TuneDirection::Upgrade { 1 } else { -1 };
@@ -566,15 +527,14 @@ pub fn steppable_params_in(
         .collect()
 }
 
-/// B3.4 rule 4: record `steps` more steps on a declared number (`tuning.numbers`).
+/// B3.4 rule 4: `tuning.numbers`.
 pub fn step_param(instance: &mut CardInstance, key: &str, steps: i32) {
     let tuning = tuning_of(instance);
     tuning.numbers = Some(add_step(tuning.numbers.as_ref(), key, steps));
     tidy_tuning(instance);
 }
 
-/// Classic+ #41 KY's Constant: set a declared number outright (`tuning.set`), spending the steps
-/// recorded before it; a later Degrade or Upgrade steps from it.
+/// Classic+ #41 KY's Constant: `tuning.set`, spending prior steps; later tunes step from it.
 pub fn set_param(instance: &mut CardInstance, key: &str, value: i32) {
     let tuning = tuning_of(instance);
     tuning

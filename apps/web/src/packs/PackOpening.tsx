@@ -2,8 +2,9 @@
 // the odds and the pity counters are the Purchases page's (#1651).
 //
 // THE SERVER DECIDES (CLAUDE.md rule 7). `PackScene` never rolls: it draws the slots `POST
-// /api/packs/open` already settled, and nothing on screen changes before that answer; skip-all, the
-// holds and the flips only choose how fast it is shown, and reduced motion shows it at once. Open all
+// /api/packs/open` already settled. The top crimp may track a pointer before that answer, but no slot,
+// bar or rarity tell may; skip-all, the holds and the flips only choose how fast the answer is shown,
+// and reduced motion shows it at once. Open all
 // is one `POST /api/packs/open-all` of up to `PACKS_OPEN_ALL_MAX` packs (R3212000), whose openings the
 // scene then shows one pack at a time, sending nothing more. The pack
 // is a `PackObject` (#1663); the token bars (`OpeningBars`, SPEC §14.5) play once every card shows
@@ -14,11 +15,13 @@
 // all, the sealed pack, Reveal all and Next pack wait, disabled (`economy/spend.css`).
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
   type PointerEvent,
   type ReactElement,
 } from "react";
@@ -64,20 +67,35 @@ import { markNewLevels } from "../collection/newLevels.ts";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
 import { useSetting } from "../settings/store.ts";
 import { isPerCardKind, withBought } from "../shop/shop.ts";
+import { sharedHaptics } from "../haptics/haptics.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import {
   GRANT_TAKEOVER_SHORT_MS,
+  PACK_CHARGE_SCALE,
+  PACK_CHARGE_SHAKE_PX,
+  PACK_CHARGE_TICK_MS,
   PACK_FLIP_MS,
-  PACK_HOLD_MS,
-  PACK_SWIPE_PX,
+  PACK_MYTHIC_SWEEP_MS,
+  PACK_SLOT_LIFT_MS,
+  PACK_SLOT_LIFT_PX,
+  PACK_TEAR_COMMIT_FRACTION,
+  PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
   bestRarity,
+  bestRaysCues,
+  chargeCues,
+  chargeMomentFor,
+  holdMsFor,
   holdsToFlip,
   legendaryFlareCues,
   packName,
   packTestid,
+  playChargeRiser,
+  playPackHum,
   playStinger,
+  playTearFinish,
+  playTearGrain,
   revealCues,
   slotOutcome,
   withOpening,
@@ -88,6 +106,9 @@ import "./packs.css";
 
 /** The scene shakes nothing: the pack is not the board. */
 const NO_SHAKE: FxShakeSink = { apply: () => undefined, clear: () => undefined };
+
+type PackTearPhase = "sealed" | "tracking" | "finishing" | "waiting";
+type TearDrag = { pointerId: number; lastX: number; travel: number; width: number };
 
 /**
  * R3349000: a slot's cosmetic roll as a reveal item, the card wearing it where the cosmetic goes on a card
@@ -144,7 +165,7 @@ function PackSlotFace({ slot, look }: { slot: OpenedPackResponse["slots"][number
 export type PackSceneProps = {
   /** The kind of pack being opened: a shipped set's name, or `global`. */
   pack: string;
-  /** The server's answer once it has given one; the pack stays sealed until then. */
+  /** The server's answer once it has given one; pulls and tells stay hidden until then. */
   opened: OpenedPackResponse | null;
   /** An open request is out. */
   busy: boolean;
@@ -164,7 +185,9 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const fxOn = !reduced && fx.intensity !== "off";
   const intensity: number = FX_INTENSITY_SCALE[fx.intensity];
 
-  const [torn, setTorn] = useState(false);
+  const [tearPhase, setTearPhase] = useState<PackTearPhase>("sealed");
+  const [tearProgress, setTearProgress] = useState(0);
+  const [tearDurationMs, setTearDurationMs] = useState(PACK_TEAR_MS);
   const [takeover, setTakeover] = useState(true);
   // R3349000: the roll whose reveal plays over the scene, queued by its slot's flip; reduced motion and Reveal all
   // deal every slot face-up at once, as they skip the Mythic takeover, so they flip nothing.
@@ -172,13 +195,23 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const [skipped, setSkipped] = useState(false);
   const [flipped, setFlipped] = useState<ReadonlySet<number>>(new Set());
   const [holding, setHolding] = useState<number | null>(null);
-  const [pressing, setPressing] = useState(false);
+  // R5573000: a running hold's charge, 0 to 1 over the rarity's hold, null when no hold runs.
+  const [charge, setCharge] = useState<number | null>(null);
   const spendOut = useSpendOut();
 
-  const holdTimer = useRef<number | null>(null);
-  const swipeFrom = useRef<number | null>(null);
+  const chargeTimer = useRef<number | null>(null);
+  const finishTimer = useRef<number | null>(null);
+  const drag = useRef<TearDrag | null>(null);
+  const feedbackStep = useRef(0);
+  const committed = useRef(false);
+  const suppressClick = useRef(false);
   const stung = useRef(false);
   const flared = useRef(false);
+  // R5572000: whether this opening's best-rarity rays have played; reset per answer so every pack
+  // of an Open-all batch gets its own.
+  const rayed = useRef(false);
+  // R5569000: the sealed back the pointer or focus is humming on; one bounded swell per hover session.
+  const humming = useRef<number | null>(null);
   const director = useRef<FxDirector | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const domRef = useRef<HTMLDivElement | null>(null);
@@ -210,16 +243,83 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     };
   }, [fxOn]);
 
-  // The pack tears for `PACK_TEAR_MS` once the server has answered, and only then shows its cards.
+  // Back to sealed for a retry or a canceled press: the gesture state and a Reveal-all bypass,
+  // which a new press asks for again.
+  const resetTear = useCallback((): void => {
+    if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
+    finishTimer.current = null;
+    drag.current = null;
+    feedbackStep.current = 0;
+    committed.current = false;
+    suppressClick.current = false;
+    setSkipped(false);
+    setTearDurationMs(PACK_TEAR_MS);
+    setTearProgress(0);
+    setTearPhase("sealed");
+  }, []);
+
+  // A move that arrives after the scene spent elsewhere (Reveal all) or answered only drops the
+  // stale drag: the request state it did not set (`skipped`) outlives it, so the answer still shows.
+  const abandonDrag = useCallback((): void => {
+    drag.current = null;
+    feedbackStep.current = 0;
+    committed.current = false;
+    suppressClick.current = false;
+    setTearDurationMs(PACK_TEAR_MS);
+    setTearProgress(0);
+    setTearPhase("sealed");
+  }, []);
+
+  const finishTear = useCallback(
+    (fromProgress: number, spend: boolean): void => {
+      if (committed.current) return;
+      committed.current = true;
+      if (spend) onTear();
+      if (reduced) return;
+
+      const from = Math.min(1, Math.max(0, fromProgress));
+      const duration = PACK_TEAR_MS * (1 - from);
+      playTearFinish(from);
+      sharedHaptics().moment("packTearCommit");
+      if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
+      setTearDurationMs(duration);
+      setTearProgress(1);
+      setTearPhase("finishing");
+      finishTimer.current = window.setTimeout(() => {
+        finishTimer.current = null;
+        setTearPhase("waiting");
+      }, duration);
+    },
+    [onTear, reduced],
+  );
+
+  // An answer supplied to a fresh scene still gets the accessible canned tear; an in-flight tracked
+  // tear keeps its own progress and merely uses the answer once it has completed.
   useEffect(() => {
-    if (opened === null || reduced) return undefined;
+    if (opened === null || reduced || skipped || tearPhase !== "sealed") return undefined;
     const timer = window.setTimeout(() => {
-      setTorn(true);
-    }, PACK_TEAR_MS);
+      // A press made while motion was reduced committed without a visual timer. If the setting was
+      // restored before its answer arrived, that answer starts the canned tear from a fresh guard.
+      if (committed.current) committed.current = false;
+      finishTear(0, false);
+    });
     return () => {
       window.clearTimeout(timer);
     };
-  }, [opened, reduced]);
+  }, [finishTear, opened, reduced, skipped, tearPhase]);
+
+  // Refusal immediately cancels the autonomous finish. The rendered phase/progress below derive
+  // the spring-back from `error`, while the next press resets the remaining React state for retry,
+  // leaving the pack sealed so a later skip-all is asked for again.
+  useEffect(() => {
+    if (error === null) return;
+    if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
+    finishTimer.current = null;
+    drag.current = null;
+    feedbackStep.current = 0;
+    committed.current = false;
+    suppressClick.current = false;
+  }, [error]);
 
   // Every card at once is one sting, the best card's.
   useEffect(() => {
@@ -228,14 +328,10 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     playStinger(bestRarity(opened.slots));
   }, [opened, reduced, skipped]);
 
-  // A refused open leaves the pack sealed, so a later skip-all is asked for again.
-  useEffect(() => {
-    if (error !== null) setSkipped(false);
-  }, [error]);
-
   useEffect(
     () => () => {
-      if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
+      if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
+      if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
     },
     [],
   );
@@ -250,9 +346,10 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const mythicFirst = opened === null ? -1 : opened.slots.findIndex((slot) => slot.rarity === "Mythic");
   const mythicSlot = mythicFirst >= 0 ? opened?.slots[mythicFirst] : undefined;
   const mythicDef = mythicSlot === undefined ? undefined : CATALOG[mythicSlot.cardId];
+  const tearComplete = tearPhase === "waiting";
   const showTakeover =
-    mythicSlot !== undefined && mythicDef !== undefined && torn && !reduced && !skipped && takeover && bigMoments !== "off";
-  const showSlots = opened !== null && (reduced || skipped || torn) && !showTakeover;
+    mythicSlot !== undefined && mythicDef !== undefined && tearComplete && !reduced && !skipped && takeover && bigMoments !== "off";
+  const showSlots = opened !== null && (reduced || skipped || tearComplete) && !showTakeover;
 
   // R2785000: a short Big moment holds the Mythic takeover briefly, then moves on to the grid; a tap moves on at once.
   useEffect(() => {
@@ -267,71 +364,201 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
 
   // R3349000: a Legendary card pulled flares on its sealed tile once its tile shows, before any flip.
   useEffect(() => {
-    if (!showSlots || !torn || reduced || skipped || opened === null || flared.current) return;
+    if (!showSlots || !tearComplete || reduced || skipped || opened === null || flared.current) return;
     flared.current = true;
     director.current?.play(
       opened.slots.flatMap((slot, slotIndex) =>
         slot.rarity === "Legendary" ? legendaryFlareCues(packTestid.slot(slotIndex), intensity) : [],
       ),
     );
-  }, [showSlots, torn, reduced, skipped, opened, intensity]);
+  }, [showSlots, tearComplete, reduced, skipped, opened, intensity]);
+
+  // R5572000: the pack's best rarity, told honestly by the server's answer and by nothing before it.
+  const best = opened === null ? null : bestRarity(opened.slots);
+
+  // A new answer is a new opening with its own rays.
+  useEffect(() => {
+    rayed.current = false;
+  }, [opened]);
+
+  // R5572000: a Legendary or Mythic pack's slow ray fan behind the pack, once the tear is done; an
+  // ambient layer, so `bigMoments` does not gate it, and never under reduced motion or at intensity
+  // off (with no director there is nothing to play through).
+  useEffect(() => {
+    if (opened === null || reduced || fx.intensity === "off" || rayed.current || !(tearComplete || skipped)) return;
+    if (best !== "Legendary" && best !== "Mythic") return;
+    rayed.current = true;
+    director.current?.play(bestRaysCues(best, packTestid.scene));
+  }, [opened, reduced, fx.intensity, tearComplete, skipped, best]);
 
   const reveal = (index: number): void => {
     const slot = slots[index];
     if (slot === undefined) return;
     setFlipped((before) => new Set(before).add(index));
     playStinger(slot.rarity);
+    // R5573000: the flip lands heavier than the tear's spend point.
+    sharedHaptics().moment("packFlipHeavy");
     // R3349000: a duplicate's roll reveals the card wearing its new level, by the level's own rarity.
     const item = revealOf(slot);
     if (item !== null) setReveals([item]);
     director.current?.play(revealCues(slot.rarity, packTestid.slot(index), intensity));
   };
 
+  // R5573000: letting go early settles silently over the sheet's `--motion-fast` and leaves
+  // the card face down; the short riser grain decays on its own, so no sound is stopped.
   const cancelHold = (): void => {
-    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
-    holdTimer.current = null;
+    if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
+    chargeTimer.current = null;
     setHolding(null);
+    setCharge(null);
   };
 
+  // R5573000: holding an Epic-or-better card builds its charge 0 to 1 over the rarity's hold, then
+  // flips it through the unchanged `reveal`. Reveal all, a keyboard press, reduced motion and
+  // `bigMoments` off skip the hold and the charge together and flip at once.
   const startHold = (index: number): void => {
+    const slot = slots[index];
+    const holdMs = slot === undefined ? null : holdMsFor(slot.rarity);
+    if (slot === undefined || holdMs === null || reduced || skipped || bigMoments === "off") {
+      if (slot !== undefined) reveal(index);
+      return;
+    }
     cancelHold();
     setHolding(index);
-    holdTimer.current = window.setTimeout(() => {
-      holdTimer.current = null;
-      setHolding(null);
-      reveal(index);
-    }, PACK_HOLD_MS);
+    setCharge(0);
+    const moment = chargeMomentFor(slot.rarity);
+    if (moment !== null) sharedHaptics().moment(moment);
+    if (fxOn) director.current?.play(chargeCues(slot.rarity, packTestid.slot(index), intensity));
+    // The completion lives in the same interval that reports the charge, so the 0-to-1 ramp and the
+    // flip can never drift apart; each tick is one bounded riser grain, past the retrigger window.
+    let elapsed = 0;
+    playChargeRiser(0);
+    chargeTimer.current = window.setInterval(() => {
+      elapsed += PACK_CHARGE_TICK_MS;
+      const progress = Math.min(1, elapsed / holdMs);
+      setCharge(progress);
+      playChargeRiser(progress);
+      if (progress >= 1) {
+        if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
+        chargeTimer.current = null;
+        setHolding(null);
+        setCharge(null);
+        reveal(index);
+      }
+    }, PACK_CHARGE_TICK_MS);
   };
 
   const skipAll = (): void => {
     cancelHold();
+    if (error !== null) resetTear();
     setSkipped(true);
     if (opened === null) onTear();
   };
 
+  const releasePackPointer = (event: PointerEvent<HTMLButtonElement>): void => {
+    if (typeof event.currentTarget.releasePointerCapture !== "function") return;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // The browser may already have released capture as the pointer ended or the spend disabled the button.
+    }
+  };
+
   const onPackDown = (event: PointerEvent<HTMLButtonElement>): void => {
-    swipeFrom.current = event.clientX;
-    setPressing(true);
+    // A short tracked drag's pointerup swallows its own synthetic click; on touch that click
+    // never fires, so the next gesture's pointerdown disarms the flag before anything else.
+    suppressClick.current = false;
+    if (busy || spendOut || opened !== null || reduced || (error === null && tearPhase !== "sealed")) return;
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (target?.dataset.testid !== packTestid.tear) return;
+    const object = target.closest(`[data-testid="${packTestid.object}"]`);
+    const width = object?.getBoundingClientRect().width ?? 0;
+    if (!(width > 0)) return;
+    if (error !== null) resetTear();
+    drag.current = { pointerId: event.pointerId, lastX: event.clientX, travel: 0, width };
+    feedbackStep.current = 0;
+    setTearProgress(0);
+    setTearPhase("tracking");
     if (typeof event.currentTarget.setPointerCapture === "function") event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const onPackUp = (event: PointerEvent<HTMLButtonElement>): void => {
-    const from = swipeFrom.current;
-    swipeFrom.current = null;
-    setPressing(false);
-    if (from !== null && Math.abs(event.clientX - from) >= PACK_SWIPE_PX) onTear();
+  const onPackMove = (event: PointerEvent<HTMLButtonElement>): void => {
+    if (reduced) return;
+    const active = drag.current;
+    if (active === null || active.pointerId !== event.pointerId) return;
+    if (busy || spendOut || opened !== null) {
+      releasePackPointer(event);
+      abandonDrag();
+      return;
+    }
+    const moved = Math.abs(event.clientX - active.lastX);
+    active.lastX = event.clientX;
+    if (!(moved > 0)) return;
+    active.travel += moved;
+    const progress = Math.min(1, active.travel / active.width);
+    setTearProgress(progress);
+
+    const step = Math.floor((progress + Number.EPSILON) / PACK_TEAR_FEEDBACK_STEP);
+    if (step <= feedbackStep.current) return;
+    feedbackStep.current = step;
+    playTearGrain(progress);
+    if (progress >= PACK_TEAR_COMMIT_FRACTION) {
+      // No click guard: `committed` already answers the drag's synthetic click with nothing.
+      drag.current = null;
+      releasePackPointer(event);
+      finishTear(progress, true);
+    } else {
+      sharedHaptics().moment("packTearTick");
+    }
   };
 
-  const onPackCancel = (): void => {
-    swipeFrom.current = null;
-    setPressing(false);
+  const onPackUp = (event: PointerEvent<HTMLButtonElement>): void => {
+    const active = drag.current;
+    if (active === null || active.pointerId !== event.pointerId) return;
+    drag.current = null;
+    // Only a drag that tracked far enough to tick feedback swallows its synthetic click: a tap
+    // with pointer jitter never reaches the first step, so its click still opens the pack.
+    const tracked = feedbackStep.current > 0;
+    if (!committed.current) resetTear();
+    if (tracked) suppressClick.current = true;
+    releasePackPointer(event);
   };
+
+  const onPackCancel = (event: PointerEvent<HTMLButtonElement>): void => {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    suppressClick.current = false;
+    releasePackPointer(event);
+    resetTear();
+  };
+
+  const onPackClick = (event: MouseEvent<HTMLButtonElement>): void => {
+    if (busy || spendOut || opened !== null) return;
+    if (error !== null) resetTear();
+    if (suppressClick.current && event.detail !== 0) {
+      suppressClick.current = false;
+      return;
+    }
+    suppressClick.current = false;
+    finishTear(0, true);
+  };
+
+  const visualPhase = error !== null ? "sealed" : opened !== null && tearPhase === "sealed" && !reduced ? "finishing" : tearPhase;
+  const visibleProgress = error === null ? tearProgress : 0;
+  const hitState = visualPhase === "finishing" ? "tearing" : visualPhase;
+  const objectState = visualPhase === "sealed" ? "idle" : visualPhase === "finishing" ? "tearing" : visualPhase;
 
   const title = t("Opening {pack}", { pack: packName(pack) });
   const style = {
-    "--pack-tear-ms": PACK_TEAR_MS,
-    "--pack-hold-ms": PACK_HOLD_MS,
+    "--pack-tear-ms": `${String(PACK_TEAR_MS)}ms`,
     "--pack-flip-ms": PACK_FLIP_MS,
+    // R5573000: the held card's shake size and growth at full charge.
+    "--pack-charge-shake-px": PACK_CHARGE_SHAKE_PX,
+    "--pack-charge-scale": PACK_CHARGE_SCALE,
+    // R5569000: the sealed backs' answer-gated rarity glow, lift and Mythic sweep.
+    "--slot-glow-strength": intensity,
+    "--pack-slot-lift-px": PACK_SLOT_LIFT_PX,
+    "--pack-slot-lift-ms": `${String(PACK_SLOT_LIFT_MS)}ms`,
+    "--pack-mythic-sweep-ms": `${String(PACK_MYTHIC_SWEEP_MS)}ms`,
   } as CSSProperties;
 
   return createPortal(
@@ -339,6 +566,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
       className="pack-scene"
       data-testid={packTestid.scene}
       data-motion={reduced ? "reduce" : "full"}
+      data-best={best ?? undefined}
       data-hud={opened === null ? undefined : "true"}
       role="dialog"
       aria-modal="true"
@@ -354,19 +582,23 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
           type="button"
           className="pack-hit"
           data-testid={packTestid.pack}
-          data-state={opened === null ? "sealed" : "tearing"}
+          data-state={hitState}
           data-best={opened === null ? undefined : bestRarity(opened.slots)}
           disabled={busy || spendOut || opened !== null}
-          onClick={onTear}
+          onClick={onPackClick}
           onPointerDown={onPackDown}
+          onPointerMove={onPackMove}
           onPointerUp={onPackUp}
           onPointerCancel={onPackCancel}
         >
           <PackObject
             pack={pack}
             size="scene"
-            state={opened !== null ? "tearing" : pressing ? "pressed" : "idle"}
+            state={objectState}
+            tearProgress={visibleProgress}
+            tearDurationMs={tearDurationMs}
             testid={packTestid.object}
+            glow={best}
           >
             <span className="pack__hint">{busy || opened !== null ? t("Opening…") : t("Swipe or tap to open")}</span>
           </PackObject>
@@ -397,6 +629,12 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
           {opened.slots.map((slot, index) => {
             const hold = holdsToFlip(slot.rarity);
             const shown = shows(index);
+            // R5569000: only a sealed Legendary or Mythic back hums, and only with the effects on
+            // (never under reduced motion or at intensity off).
+            const hums = fxOn && (slot.rarity === "Legendary" || slot.rarity === "Mythic");
+            const humEnd = (): void => {
+              if (humming.current === index) humming.current = null;
+            };
             // R1827000, R1833000: a dropped cosmetic shows its look in the card's place: a portrait's
             // art, a playmat's or backdrop's mini board, a card back, a per-card one on its card.
             const cosmetic = slot.grant.kind === "cosmetic" ? slot.grant : null;
@@ -411,7 +649,10 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
                 data-cosmetic-rarity={cosmetic?.cosmeticRarity}
                 data-revealed={shown ? "true" : "false"}
                 data-holding={holding === index ? "true" : undefined}
-                data-flare={slot.rarity === "Legendary" && torn && !shown ? "true" : undefined}
+                // R5573000: the hold's charge, 0 to 1, which the sheet's shake and glow read.
+                data-charge={holding === index && charge !== null ? charge.toFixed(2) : undefined}
+                style={{ "--charge": holding === index && charge !== null ? charge : 0 } as CSSProperties}
+                data-flare={slot.rarity === "Legendary" && tearComplete && !shown ? "true" : undefined}
               >
                 {shown ? (
                   <>
@@ -441,7 +682,14 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
                     type="button"
                     className="pack-slot__back"
                     data-testid={packTestid.flip(index)}
-                    aria-label={hold ? t("Hold to reveal card {n}", { n: index + 1 }) : t("Reveal card {n}", { n: index + 1 })}
+                    // R5569000: the sealed back glows its rolled rarity, Common none; every tell reads
+                    // the server's answer and nothing renders before it arrives.
+                    data-glow={slot.rarity === "Common" ? undefined : slot.rarity}
+                    aria-label={
+                      hold
+                        ? t("Hold to reveal {rarity} card {n}", { rarity: t(slot.rarity), n: index + 1 })
+                        : t("Reveal {rarity} card {n}", { rarity: t(slot.rarity), n: index + 1 })
+                    }
                     onClick={(event) => {
                       // A hold turns the card; a keyboard press (a click with no pointer) cannot hold, so it turns it too.
                       if (hold && event.detail !== 0) return;
@@ -449,8 +697,37 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
                     }}
                     onPointerDown={hold ? () => { startHold(index); } : undefined}
                     onPointerUp={hold ? cancelHold : undefined}
-                    onPointerLeave={hold ? cancelHold : undefined}
+                    onPointerLeave={
+                      hold || hums
+                        ? () => {
+                            cancelHold();
+                            humEnd();
+                          }
+                        : undefined
+                    }
                     onPointerCancel={hold ? cancelHold : undefined}
+                    // R5569000: only a sealed Legendary or Mythic back hums, one bounded swell per
+                    // hover session, and only with the effects on; the one-shot cue ends itself, and
+                    // leaving only frees a re-entry to replay.
+                    onPointerEnter={
+                      hums
+                        ? () => {
+                            if (humming.current === index) return;
+                            humming.current = index;
+                            playPackHum(slot.rarity);
+                          }
+                        : undefined
+                    }
+                    onFocus={
+                      hums
+                        ? () => {
+                            if (humming.current === index) return;
+                            humming.current = index;
+                            playPackHum(slot.rarity);
+                          }
+                        : undefined
+                    }
+                    onBlur={hums ? humEnd : undefined}
                   >
                     <CardBack />
                   </button>

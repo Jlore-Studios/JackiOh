@@ -1,5 +1,5 @@
-//! Combat resolution (BUILD M2-T4): the First Strike step, the simultaneous step, hero targets and
-//! forced attacks. SPEC §4.2's forced-attack paragraph, §4.3, §4.5, R53 and R59.
+//! Combat resolution (BUILD M2-T4): First Strike, the simultaneous step, hero targets, forced attacks (SPEC
+//! §4.2, §4.3, §4.5, R53, R59).
 
 use jackioh_engine::combat::resolve_combat;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -10,7 +10,7 @@ use crate::rules::fixtures::harness::{
     events_of_type, live, live_mut, new_game, put, run_on_sink as run, sink_for, slot,
 };
 
-/// p1's main phase on turn 4, so nothing placed with `put` is summoning sick (§4.1).
+/// p1's main phase, turn 4: nothing `put` is summoning sick (§4.1).
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     state.turn = 4;
@@ -76,7 +76,7 @@ fn attack_declared(events: &[GameEvent]) -> Vec<(String, String, bool)> {
         .collect()
 }
 
-/// `declare_attack` with the attacker and a unit target read live off the sink.
+/// `declare_attack`, attacker and target read live.
 fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target: Option<&str>) -> Option<String> {
     let attacker = live(sink.state, attacker_id);
     let target = match target {
@@ -86,7 +86,7 @@ fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target: Option<&str>) -
     refusal(declare_attack(sink, &attacker, &target))
 }
 
-/// `force_attack` with both read live off the sink.
+/// `force_attack`, both read live.
 fn force(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str) {
     let attacker = live(sink.state, attacker_id);
     let target = on_unit(&live(sink.state, target_id));
@@ -118,7 +118,7 @@ mod combat_resolution_m2_t4 {
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
         assert_eq!(refused, None);
 
-        // "If D is destroyed here it deals nothing": the whole combat is one hit.
+        // "If D is destroyed here it deals nothing": one hit.
         let hits = hits(&events);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0], (Some(attacker.id.clone()), defender.id.clone(), 4, true));
@@ -185,7 +185,7 @@ mod combat_resolution_m2_t4 {
         });
         assert_eq!(switched, None);
 
-        // Defense grants Taunt and Armor +1 but never lowers the attack it strikes back with (§4.1).
+        // Defense grants Taunt and Armor +1, never a lower strike back (§4.1).
         let defender_view = unit_view(&state, &live(&state, &defender.id));
         assert_eq!(defender_view.position, Position::Def);
         assert_eq!(defender_view.attack, 5);
@@ -242,8 +242,8 @@ mod combat_resolution_m2_t4 {
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
         assert_eq!(refused, None);
 
-        // No state check runs between one combat's two hits (§4.5, R59), so both deaths land after
-        // both hits: the attacker's kill never cancels the strike back.
+        // No state check between a combat's two hits (§4.5, R59): both deaths follow both hits; a kill never
+        // cancels the strike back.
         let kinds: Vec<GameEventType> = events
             .iter()
             .map(|event| event.event_type())
@@ -348,7 +348,7 @@ mod r53_forced_attacks_m2_t4 {
         assert_eq!(live(&state, &flame.id).damage, 3);
         assert_eq!(live(&state, &sick.id).damage, 1);
 
-        // No exertion spent: the unit is still free to act on its own turn (§4.2, R53).
+        // No exertion spent: it may still act on its turn (§4.2, R53).
         assert_eq!(live(&state, &sick.id).exertion, exertion(false, false));
         assert!(has_exertion(
             &state,
@@ -385,7 +385,7 @@ mod r53_forced_attacks_m2_t4 {
         let turn = state.turn;
         live_mut(&mut state, &sick.id).summoned_turn = Some(turn);
 
-        // Every one of the three is refused by §4.2 steps 1 to 3.
+        // §4.2 steps 1 to 3 refuse all three.
         assert!(
             unit_view(&state, &live(&state, &guard.id))
                 .keywords
@@ -420,7 +420,7 @@ mod r53_forced_attacks_m2_t4 {
         );
         assert!(declared.iter().all(|(.., forced)| *forced));
 
-        // All three struck for their full 3, the Defense-Position one included.
+        // All three struck for 3, the Defense one included.
         assert_eq!(live(&state, &flame.id).damage, 9);
         assert_eq!(live(&state, &defending.id).damage, 0); // Moths' 1 is eaten by the Defense Armor
         assert_eq!(live(&state, &sick.id).damage, 1);
@@ -467,7 +467,7 @@ mod r53_forced_attacks_m2_t4 {
             ExertionKind::Attack
         ));
 
-        // The exertion is still there, so the same unit can still make its own attack this turn.
+        // Exertion kept: it may still attack this turn.
         assert_eq!(declare(&mut sink, &forced.id, Some(&third.id)), None);
         assert!(live(sink.state, &forced.id).exertion.attacked);
         assert_eq!(
@@ -494,7 +494,7 @@ mod r53_forced_attacks_m2_t4 {
             force_attacks_on(sink, &attackers, &on_target, None)
         });
 
-        // A state check follows each combat (§4.5, R53), so the first attacker dies before the second.
+        // A state check follows each combat (§4.5, R53): the first attacker dies before the second.
         let kinds: Vec<GameEventType> = events
             .iter()
             .map(|event| event.event_type())
@@ -540,7 +540,7 @@ mod r53_forced_attacks_m2_t4 {
             force_attacks_on(sink, &attackers, &on_target, None)
         });
 
-        // Two 3-attack hits finish a 5-health target, so the third attacker is never pulled in.
+        // Two 3-attack hits finish a 5-health target: the third is never pulled in.
         let declared: Vec<String> = attack_declared(&events)
             .into_iter()
             .map(|(attacker, ..)| attacker)
@@ -562,7 +562,7 @@ mod r53_forced_attacks_m2_t4 {
 mod r1750000_trample_is_for_the_attack_alone {
     use super::*;
 
-    /// §4.4 steps 5 and 9, R1750000: the unit that is attacked takes no Trample onto its attacker's hero.
+    /// §4.4 steps 5 and 9, R1750000: the attacked unit tramples nothing onto the attacker's hero.
     #[test]
     fn r1750000_a_defender_with_trample_strikes_back_without_trampling_into_the_attacker_s_hero() {
         let mut state = board("r1750000-strike-back");
@@ -615,9 +615,9 @@ mod r1750000_trample_is_for_the_attack_alone {
         assert_eq!(state.players[P2].hero.health, hero_before - 3);
     }
 
-    /// A Trample unit attacking an ally, as Traitorous Blood's re-aimed attack has it do (R1122), sends
-    /// its excess to the target's controller's hero, its own (§4.4 step 9); a forced attack never has
-    /// an ally for its target (R173), so the combat is resolved as that redirect leaves it.
+    /// A Trample unit attacking an ally (Traitorous Blood's re-aim, R1122) sends its excess to the target's
+    /// controller's hero, its own (§4.4 step 9); a forced attack never targets an ally (R173), so this
+    /// resolves as redirected.
     #[test]
     fn r1750000_an_attack_on_an_ally_tramples_into_its_own_hero() {
         let mut state = board("r1750000-ally");

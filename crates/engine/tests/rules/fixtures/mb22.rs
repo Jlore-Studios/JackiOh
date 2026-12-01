@@ -1,8 +1,6 @@
-//! Fixture cards for Meditative batch 22 (issue #538): Mayor Medinamogger's random targets
-//! (ME-RANDOMTARGETS, R1200, R1201), Windfast's and Windfurious Prime's attack summons
-//! (ME-ATTACKSUMMON, R1202, R1203) and Unan's lethal guard (ME-LETHALGUARD, R1204). The engine
-//! never imports `crates/cards`, so each system is proved through a card shaped like the one that
-//! will use it. Ids are `mb22-…`, indexed from 9200, so they collide with no other test file.
+//! Meditative batch 22 fixtures (#538), each its user's shape: Mayor Medinamogger's random targets
+//! (ME-RANDOMTARGETS, R1200, R1201), Windfast's and Windfurious Prime's attack summons (ME-ATTACKSUMMON,
+//! R1202, R1203), Unan's lethal guard (ME-LETHALGUARD, R1204). Ids `mb22-…` from 9200.
 
 #![expect(
     non_upper_case_globals,
@@ -84,8 +82,7 @@ fn any_target() -> Vec<TargetDecl> {
 
 // ME-RANDOMTARGETS (R1200, R1201)
 
-/// Meditative #86's shape: while this acts, every declared target, `target` prompt and attack
-/// target is drawn at random. Radiant: Lucky 1.
+/// Meditative #86: while this acts, declared targets, `target` prompts and attack targets are random.
 pub static mayor: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "mayor",
@@ -97,22 +94,21 @@ pub static mayor: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A Spell: deal 10 damage to a declared target.
+/// 10 damage to a declared target.
 pub static bolt: LazyLock<CardDef> = LazyLock::new(|| def("bolt", 9201, "Spell", json!({})));
 
-/// A Spell: deal 30 damage to a declared hero.
+/// 30 damage to a declared hero.
 pub static smite: LazyLock<CardDef> = LazyLock::new(|| def("smite", 9202, "Spell", json!({})));
 
-/// A Unit whose Cry asks its controller a `target` question (one "nothing" answer) and notes it.
+/// Cry: a `target` question (one "nothing" answer) to its controller, noted.
 pub static asker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("asker", 9203, 1, 1));
 
-/// A Spell with a declared target, a hand pick and two modes: hand picks and modes stay choices
-/// while a Mayor acts.
+/// A declared target, a hand pick and two modes; the last two stay choices under a Mayor.
 pub static tricky: LazyLock<CardDef> = LazyLock::new(|| def("tricky", 9204, "Spell", json!({})));
 
 // ME-ATTACKSUMMON (R1202, R1203)
 
-/// Meditative #91's shape: 1/1 Windfury; a Unit from hand makes each attack instead, bounced after.
+/// Meditative #91: a Unit from hand makes each attack instead, bounced after.
 pub static windfast: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "windfast",
@@ -124,7 +120,7 @@ pub static windfast: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Meditative #91.1's shape: 5/10; `joiners` Units from hand and deck attack first.
+/// Meditative #91.1: `joiners` Units from hand and deck attack first.
 pub static prime: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "prime",
@@ -138,13 +134,12 @@ pub static prime: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A Trap that destroys the declared attack's target inside the window, so it has left the field
-/// before its combat.
+/// Destroys the attack's target in the window, before combat.
 pub static snapper: LazyLock<CardDef> = LazyLock::new(|| def("snapper", 9207, "Trap", json!({})));
 
 // ME-LETHALGUARD (R1204)
 
-/// Meditative #92's shape: 1/5 Armor 3; a lethal hit on a friendly ally goes to this instead.
+/// Meditative #92: a lethal hit on a friendly ally goes to this instead.
 pub static guard: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "guard",
@@ -156,7 +151,7 @@ pub static guard: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A second guard, so a hit that would kill the first goes to this instead.
+/// A second guard, taking a hit lethal to the first.
 pub static guard2: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "guard2",
@@ -169,11 +164,11 @@ pub static guard2: LazyLock<CardDef> = LazyLock::new(|| {
 });
 
 pub static ally: LazyLock<CardDef> = LazyLock::new(|| plain_unit("ally", 9210, 1, 4));
-/// A plain 1/20 ally no 10-damage hit kills.
+/// An ally no 10-damage hit kills.
 pub static wall: LazyLock<CardDef> = LazyLock::new(|| plain_unit("wall", 9211, 1, 20));
-/// A 1/4 only a Unit in its lane may attack (E35): a substitute landing in another lane is barred.
+/// Only a Unit in its lane may attack it (E35), barring a substitute in another lane.
 pub static lane_locked: LazyLock<CardDef> = LazyLock::new(|| plain_unit("lane_locked", 9217, 1, 4));
-/// R2248000: a 1/4 Flying, which a summon into a full unit row stands in the backrow.
+/// R2248000: a summon into a full unit row stands it in the backrow.
 pub static flier: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "flier",
@@ -184,10 +179,10 @@ pub static flier: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Flying" }]),
     )
 });
-/// Moths to the Flame's shape with E35's lane lock: a 1/4 only a Unit in its lane may attack; at its
-/// controller's start of turn every enemy Unit attacks it (R53).
+/// Moths to the Flame, lane-locked (E35): only a Unit in its lane may attack it; every enemy Unit does at its
+/// controller's start of turn (R53).
 pub static lane_lure: LazyLock<CardDef> = LazyLock::new(|| plain_unit("lane_lure", 9219, 1, 4));
-/// A 2/2 Divine Shield: the shield takes the hit first, so no window opens.
+/// Its shield takes the hit first, so no window opens.
 pub static screen: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "screen",
@@ -198,7 +193,7 @@ pub static screen: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Divine Shield" }]),
     )
 });
-/// A 2/2 Indestructible: it takes nothing, so no window opens.
+/// Indestructible: takes nothing, so no window opens.
 pub static bastion: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "bastion",
@@ -210,7 +205,7 @@ pub static bastion: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 pub static skirmisher: LazyLock<CardDef> = LazyLock::new(|| plain_unit("skirmisher", 9214, 3, 2));
-/// A 2/6 Taunt: while a Mayor acts every drawn attack target is this.
+/// Taunt: under a Mayor, every drawn attack target is this.
 pub static palisade: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "palisade",
@@ -221,7 +216,7 @@ pub static palisade: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Taunt" }]),
     )
 });
-/// A 10/10 Trample: its excess reaches the hero through whoever caught the hit.
+/// Its excess reaches the hero through whoever caught the hit.
 pub static ram: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "ram",
@@ -258,8 +253,7 @@ pub static MB22_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// A `target` prompt with one "nothing" answer: a prompt answered at once still runs the Cry to
-/// its end, so the asker enters play with no prompt ever opening.
+/// A one-answer `target` prompt answers at once, so the asker enters with no prompt open.
 fn ask_then_note() -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -448,7 +442,7 @@ pub fn register() {
     register_scripts(merged);
 }
 
-/// A game past both mulligans, in p1's first main phase.
+/// Past both mulligans, in p1's first main phase.
 pub fn playing(seed: &str) -> GameState {
     let created = new_game(seed, None);
     register();
@@ -479,7 +473,7 @@ pub fn replays_to(start: &GameState, log: &[Action], live: &GameState) -> bool {
     hash_state(&state) == hash_state(live)
 }
 
-/// A recorder: every action it plays goes into its log, so a test can replay what it played.
+/// Logs every action it plays, for a test to replay.
 #[derive(Clone, Debug)]
 pub struct Recorder {
     current: GameState,

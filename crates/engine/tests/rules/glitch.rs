@@ -1,7 +1,6 @@
-//! The Glitch Easter egg (issue #170; R673–R679), through a fixture Glitch registered under the real
-//! id; the real card's tests (`crates/cards/src/scripts/classic/t_glitch_glitch.rs`) cover it on the
-//! real catalog. `pick_generated`'s odds and `seat_played_by`'s first argument are a state: the tests
-//! pass their own with only that field set.
+//! The Glitch Easter egg (#170; R673–R679), a fixture under the real id;
+//! `crates/cards/src/scripts/classic/t_glitch_glitch.rs` tests the real card. `pick_generated`'s odds and
+//! `seat_played_by`'s first argument are states holding only that field.
 
 use jackioh_engine::catalog::{CatalogQueryArgs, find_def, pick_generated, query};
 use jackioh_engine::effects::glitch;
@@ -19,7 +18,7 @@ use jackioh_engine::zones::{card_at, slots_of};
 use crate::rules::fixtures::catalog::spell_def;
 use crate::rules::fixtures::harness::{in_hand, json_of, new_game, put, round_trip, slot};
 
-/// The fixture Spell with `rest`'s fields laid over it.
+/// The fixture Spell, `rest`'s fields laid over it.
 fn spell_with(index: i32, overrides: Value, rest: Value) -> CardDef {
     let mut card = json_of(spell_def(index, overrides));
     if let (Some(card), Some(rest)) = (card.as_object_mut(), rest.as_object()) {
@@ -50,7 +49,7 @@ fn glitch_def() -> CardDef {
     )
 }
 
-/// A game at p1's turn 3 in its main phase, Glitch registered beside the fixture catalog.
+/// p1's turn 3 main phase, Glitch beside the fixture catalog.
 fn game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -82,7 +81,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// The first seed whose Glitch draws `outcome` when p1 plays it (each outcome is one rng draw, R676).
+/// First seed whose Glitch draws `outcome` when p1 plays it (one rng draw, R676).
 fn seed_for(outcome: GlitchOutcome) -> String {
     for n in 0..200 {
         let seed = format!("glitch-{outcome}-{n}");
@@ -112,7 +111,7 @@ fn catalog_query(body: Value) -> Vec<CardDef> {
     query(&args).into_iter().cloned().collect()
 }
 
-/// The state as `pick_generated`'s odds, with `system_plays` set.
+/// The state as `pick_generated`'s odds, `system_plays` set.
 fn odds(state: &GameState, system_plays: Option<i32>) -> GameState {
     let mut odds = state.clone();
     odds.system_plays = system_plays;
@@ -170,7 +169,7 @@ mod r673_glitchs_odds {
             n += 1;
         }
         assert!(kept > 0);
-        // 10000 out of 10000: every pick is Glitch.
+        // 10000 of 10000: every pick is Glitch.
         let every = odds(&state, Some(GLITCH_ODDS_DENOMINATOR));
         assert_eq!(
             picked_id(pick_generated(&mut create_rng("all", 0), &pool, Some(&every))).as_deref(),
@@ -297,8 +296,8 @@ mod r676_glitchs_outcome_and_the_reset {
 
     #[test]
     fn r676_a_reset_drops_the_games_fusions_and_the_i6_oracle_still_reads_the_log_that_names_one() {
-        // Fuzz seed 8183 (#1216): a card fused before a reset wore a definition only the old game's
-        // `transient_defs` held, and I6 read its token flag off the new game's state.
+        // Fuzz seed 8183 (#1216): a card fused pre-reset wore a def only the old `transient_defs` held; I6
+        // read its token flag off the new state.
         let mut start = game(&seed_for(GlitchOutcome::Reset));
         let crafter = spell_def(9002, json!({ "id": "glitch-crafter", "cost": 0 }));
         let mut catalog = registered_catalog().clone();
@@ -348,8 +347,8 @@ mod r676_glitchs_outcome_and_the_reset {
 
     #[test]
     fn r676_i9_reads_no_turn_or_mana_an_action_announced_in_the_game_its_reset_took() {
-        // The play pays p1's mana (0 of 2) and R82 ends the turn into p2's (2 of 2) before the reset
-        // deals a new game at turn 0 with no mana: those announcements named the game the reset took.
+        // The play pays p1's mana (0 of 2) and R82 passes the turn to p2 (2 of 2) before the reset deals a
+        // manaless turn 0: announcements of the old game.
         let mut start = game(&seed_for(GlitchOutcome::Reset));
         let result = play_glitch(&mut start);
         assert_eq!(result.state.resets, Some(1));
@@ -369,8 +368,8 @@ mod r676_glitchs_outcome_and_the_reset {
 
     #[test]
     fn r676_i9_counts_fatigue_again_from_the_game_a_reset_deals() {
-        // p1 had taken 3 fatigue draws; the new game's counts are 0, which no `fatigue` announced. I9
-        // re-reads them at the reset and counts on from there in the new game's next action (#1902).
+        // p1 had 3 fatigue draws; the new game's 0 counts go unannounced. I9 re-reads them at the reset and
+        // counts on (#1902).
         let mut start = game(&seed_for(GlitchOutcome::Reset));
         start.players.p1.fatigue_count = 3;
         let result = play_glitch(&mut start);
@@ -459,7 +458,7 @@ mod r678_other_games_boards {
                 .collect::<Vec<_>>(),
             vec![json!(["fx-7", true, "p1"]), json!(["fx-8", false, "p1"])]
         );
-        // An entry this match cannot rebuild was dropped when it was frozen (R564), so p2's field is empty.
+        // An entry this match cannot rebuild was dropped at freezing (R564): p2's field is empty.
         assert!(units(P2).is_empty());
         assert_eq!(
             after
@@ -530,7 +529,7 @@ mod r764_a_glitchs_reset_or_boards_leaves_no_public_trace_of_the_cards_it_took_u
         )
     }
 
-    /// The `player`'s events that p1's view names, as `[instanceId, defId]`, apart from p1's own Glitch.
+    /// `player`'s events p1's view names, as `[instanceId, defId]`, bar p1's Glitch.
     fn named_by(state: &GameState, player: PlayerId, ty: &str) -> Vec<Value> {
         let view = json_of(view_for(state, P1));
         let event = view["events"]
@@ -563,7 +562,7 @@ mod r764_a_glitchs_reset_or_boards_leaves_no_public_trace_of_the_cards_it_took_u
             "nonce": "before",
             "events": [{ "type": "cardPlayed", "player": "p2", "instanceId": trap.id, "defId": trap.def_id, "costPaid": 1 }],
         }))];
-        // The control: while it stands face-down, p1 reads the sentinel.
+        // The control: face-down, p1 reads the sentinel.
         assert_eq!(
             named_by(&state, P2, "cardPlayed"),
             vec![json!(HIDDEN_ID), json!(HIDDEN_ID)]

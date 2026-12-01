@@ -4,10 +4,8 @@ import type { HeroPowerView } from "./HeroPowerView";
 
 export type HeroView = { health: number, 
 /**
- * The Armor §4.4 step 2 subtracts from each hit on this hero, as a computed total and not a
- * stored field: whatever is written on the hero plus every backrow card granting it (#84 Going
- * Long), which R124 adds up. So it drops back when a granting card leaves the backrow, exactly
- * like a unit's `armor` above.
+ * The Armor §4.4 step 2 takes from each hit on this hero: its own plus every granting backrow card's
+ * (R124), so it drops when a granter leaves.
  */
 armor: number, 
 /**
@@ -19,9 +17,8 @@ burn?: number,
  */
 toxic?: number, 
 /**
- * Every Heroic Power this player controls, in board order. Usually none or one, but #36 radiant
- * and #49 steal a backrow permanent and a Field Spell is one (§3), so a player holding their own
- * #98 can come to control the opponent's as well — and each is separately once-per-turn (R43).
+ * Every Heroic Power this player controls, in board order (a stolen Field Spell adds the opponent's #98,
+ * §3), each once per turn (R43).
  */
 powers: Array<HeroPowerView>, 
 /**
@@ -29,7 +26,7 @@ powers: Array<HeroPowerView>,
  */
 power: HeroPowerView | null, 
 /**
- * #936 S3, B61: in a Duos duel, this hero's team pool and whether its own HP is spent, public to
- * both seats so the board draws both bars. Absent in a 1v1 game, whose view is as before.
+ * #936 S3, B61: in a Duos duel, this hero's team pool and whether its own HP is spent, public. Absent in
+ * 1v1.
  */
 duos?: DuosLife, };

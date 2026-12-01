@@ -61,7 +61,8 @@
 //! `COMPLICATED` (more than its `COMPLICATED_CODE_LINES`), both numbers read off
 //! `crates/engine/src/config.rs` as `CODE_BLOCK_MAX_LINES` is. Each is sorted by id, and computed
 //! anew on every build, so both lists grow with the catalog; `register_all` hands them to the engine.
-//! Beside them, `LIST_READERS`: the ids whose script reads the two lists (`reads_card_lists`, R2173000),
+//! Beside them, `LIST_READERS`: the ids whose script reads the two lists, the complexity levels or the
+//! simple cards (`reads_card_lists`, R2173000, R5558000),
 //! which the engine's golden binary holds its committed logs free of (R1846003), and `EXTRA_TURN_CARDS`,
 //! the ids whose script owes an extra turn (`owes_extra_turn`, #3116), which `register_all` hands to the
 //! engine for the AI's hand prices (R846), and `TEXT_REWRITERS`, the ids whose script calls a verb that
@@ -284,7 +285,7 @@ fn render_card_metrics(
         out.push_str("];\n");
     }
     out.push_str(
-        "\n/// The ids whose script reads the BUSTED or complicated lists, sorted by id (R2173000).\n",
+        "\n/// The ids whose script reads the BUSTED or complicated lists, the levels or the simple cards, sorted by id (R2173000, R5558000).\n",
     );
     out.push_str("pub static LIST_READERS: &[&str] = &[\n");
     for id in &readers {

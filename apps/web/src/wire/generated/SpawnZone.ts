@@ -2,6 +2,6 @@
 import type { Row } from "./Row";
 
 /**
- * R923001: where the practice sandbox puts a card it spawns (`SandboxOp::Spawn`).
+ * R923001: where `SandboxOp::Spawn` puts its card.
  */
 export type SpawnZone = { "zone": "hand" } | { "zone": "field", row: Row, lane: number, } | { "zone": "graveyard" } | { "zone": "libraryTop" };

@@ -1,14 +1,11 @@
 //! Random casts and casts that target enemies (docs/classic-sets.md B5 E12, E39, R452).
 //!
-//! A cast (R70) is §10.5's pipeline entered at step 3. A random cast (Classic+ #47 Jogg's Box, #38.1
-//! Solarius Prime) makes every choice its caster would make at random, every prompt opened for the
-//! caster while it resolves included, and so does a cast made while it resolves (the chain is capped,
-//! RANDOM_CAST_CHAIN_CAP); the other player's prompts are asked as usual.
-//! A cast that targets enemies when it can (`targetEnemies`, Classic+ #40 Appropriations, E39) aims
-//! each target pick by its declaration (R656).
+//! A cast (R70) enters §10.5 at step 3. A random cast (Classic+ #47, #38.1) makes its caster's every choice
+//! at random, as does a cast inside it (capped, RANDOM_CAST_CHAIN_CAP); the other player chooses as usual.
+//! `targetEnemies` (Classic+ #40, E39) aims picks by declaration (R656).
 //!
-//! While a cast's steps run its mode sits on `state.castsResolving`. A step that pauses takes it off,
-//! and the owed step puts it back when driven again (the run record keeps `random` and `targetEnemies`).
+//! The mode sits on `state.castsResolving` while a cast's steps run; a pause drops it, and the owed step (its
+//! run record) restores it.
 
 use indexmap::IndexSet;
 
@@ -18,13 +15,12 @@ use crate::script::EngineSink;
 use crate::state::{CastMode, GameState, Resume, find_instance};
 use crate::wire::{PlayerId, Selection, Zone, opponent_of};
 
-/// The casts whose modes are in force now, outermost first.
+/// The modes in force, outermost first.
 pub fn cast_modes_of(state: &GameState) -> &[CastMode] {
     state.casts_resolving.as_deref().unwrap_or(&[])
 }
 
-/// Run `body` with a cast's mode in force, and take it off again whatever `body` does (a pause, the end
-/// of the game), so the stack is empty whenever the state is at rest.
+/// Run `body` under a cast's mode, popped even on a pause, so the stack is empty at rest.
 pub fn with_cast_mode<'a, T>(
     sink: &mut EngineSink<'a>,
     mode: Option<CastMode>,
@@ -38,7 +34,7 @@ pub fn with_cast_mode<'a, T>(
     stack.push(mode);
     sink.state.casts_resolving = Some(stack);
     let out = body(sink);
-    // By value, not by reference: an AI playout inside the cast (R44) adopts a cloned state.
+    // By value: an AI playout inside the cast (R44) adopts a cloned state.
     let mut stack = cast_modes_of(sink.state).to_vec();
     if let Some(at) = stack.iter().rposition(|entry| entry.instance_id == instance_id) {
         stack.remove(at);
@@ -47,13 +43,11 @@ pub fn with_cast_mode<'a, T>(
     out
 }
 
-/// R1855001: where a run whose caster's choices are all random outside any cast (a replaced board's laid
-/// Cries) names that caster: the card's data every continuation carries, so the mode a pause drops comes
-/// back (`random_choices_of`). A delayed effect, a run of its own, drops it (`effects::delay`).
+/// R1855001: names the caster of a run whose choices are all random outside a cast (a replaced board's
+/// Cries), carried by continuations (`random_choices_of`); `effects::delay` drops it.
 pub const RANDOM_CHOICES_KEY: &str = "__randomChoices";
 
-/// R1855001: the random mode a continuation runs under (R452's, for the player `RANDOM_CHOICES_KEY`
-/// names, as a cast that makes no cast of its own), or null.
+/// R1855001: a continuation's random mode (R452's, for `RANDOM_CHOICES_KEY`'s player).
 pub fn random_choices_of(resume: &Resume) -> Option<CastMode> {
     let player: PlayerId = serde_json::from_value(resume.data.get(RANDOM_CHOICES_KEY)?.clone()).ok()?;
     Some(CastMode {
@@ -69,7 +63,7 @@ pub fn random_choices_of(resume: &Resume) -> Option<CastMode> {
     })
 }
 
-/// R452: the innermost random cast of this player's being driven now, or null.
+/// R452: this player's innermost driven random cast.
 pub fn random_cast_of(state: &GameState, player: PlayerId) -> Option<&CastMode> {
     cast_modes_of(state)
         .iter()
@@ -77,15 +71,15 @@ pub fn random_cast_of(state: &GameState, player: PlayerId) -> Option<&CastMode> 
         .find(|entry| entry.player == player && entry.random)
 }
 
-/// R452: the outermost random cast of this player's — the one whose chain every inner cast counts in.
+/// R452: this player's outermost random cast, whose chain every inner cast counts in.
 fn root_random_cast(state: &GameState, player: PlayerId) -> Option<usize> {
     cast_modes_of(state)
         .iter()
         .position(|entry| entry.player == player && entry.random)
 }
 
-/// R452: whether one more cast may begin under this player's random cast chain (capped). A cast verb asks
-/// this before it makes or moves the card, and a cast it refuses resolves into nothing (R28's shape).
+/// R452: one more cast may begin in this player's capped chain; a refused cast resolves into nothing (R28's
+/// shape).
 pub fn may_cast_now(state: &GameState, player: PlayerId) -> bool {
     match root_random_cast(state, player) {
         None => true,
@@ -93,7 +87,7 @@ pub fn may_cast_now(state: &GameState, player: PlayerId) -> bool {
     }
 }
 
-/// R452: count one more cast in this player's random cast chain, when one is running.
+/// R452: count a cast in the running chain.
 pub fn count_chain_cast(state: &mut GameState, player: PlayerId) {
     let Some(at) = root_random_cast(state, player) else {
         return;
@@ -103,17 +97,17 @@ pub fn count_chain_cast(state: &mut GameState, player: PlayerId) {
     }
 }
 
-/// How a prompt is to be answered while casts are being driven.
+/// How driven casts answer a prompt.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CastPromptMode {
     pub random: bool,
     pub target_enemies: bool,
-    /// R1850004: its target options are the caster's own side alone (`friends_only`).
+    /// R1850004: the caster's side only.
     pub friends_only: bool,
 }
 
-/// R452: how a prompt opened for `player` is answered: at random under a random cast of theirs, narrowed
-/// when it is the own text of a cast of theirs that targets enemies (`resumeInstanceId`), else null.
+/// R452: random under `player`'s random cast, narrowed in a targeting-enemies cast's own text
+/// (`resumeInstanceId`).
 pub fn cast_mode_for_prompt(
     state: &GameState,
     player: PlayerId,
@@ -140,7 +134,7 @@ pub fn cast_mode_for_prompt(
 
 // Enemies (R452)
 
-/// A pick that names a card or a hero, which "target enemies" can narrow; a mode or a zone it cannot.
+/// A card or hero pick (narrowable), not a mode or zone.
 pub fn is_target_pick(selection: &Selection) -> bool {
     matches!(selection, Selection::Instance { .. } | Selection::Hero { .. })
 }
@@ -149,7 +143,7 @@ fn zone_player(zone: &Zone) -> PlayerId {
     zone.player()
 }
 
-/// R452: whether a pick names one of `chooser`'s enemies (on the field by control, elsewhere by pile).
+/// R452: names `chooser`'s enemy (by control on the field, else by pile).
 pub fn is_enemy_pick(state: &GameState, chooser: PlayerId, selection: &Selection) -> bool {
     let enemy = opponent_of(chooser);
     match selection {
@@ -168,8 +162,7 @@ pub fn is_enemy_pick(state: &GameState, chooser: PlayerId, selection: &Selection
     }
 }
 
-/// R452: "target enemies when possible": the target picks narrowed to the enemies, when there are enough
-/// for the `required` picks; otherwise every option, since a friendly target is then the legal one.
+/// R452: "target enemies when possible": enemies only if enough for `required`, else all.
 pub fn prefer_enemies<T: Clone>(
     state: &GameState,
     chooser: PlayerId,
@@ -198,7 +191,7 @@ pub fn prefer_enemies<T: Clone>(
     }
 }
 
-/// R656: whether a pick names one of `chooser`'s friendly targets, the mirror of `is_enemy_pick`.
+/// R656: the mirror of `is_enemy_pick`.
 pub fn is_friendly_pick(state: &GameState, chooser: PlayerId, selection: &Selection) -> bool {
     match selection {
         Selection::Hero { player } => *player == chooser,
@@ -216,8 +209,7 @@ pub fn is_friendly_pick(state: &GameState, chooser: PlayerId, selection: &Select
     }
 }
 
-/// R656: "target allies when beneficial", the mirror of `prefer_enemies`, for a declaration with
-/// `aim: "help"` under a random cast that targets enemies.
+/// R656: "target allies when beneficial" for `aim: "help"`, mirroring `prefer_enemies`.
 pub fn prefer_friends<T: Clone>(
     state: &GameState,
     chooser: PlayerId,
@@ -246,8 +238,8 @@ pub fn prefer_friends<T: Clone>(
     }
 }
 
-/// R1850004: "cast it for yourself": the target picks narrowed strictly to the chooser's hero and the
-/// cards they control on the field, even when none is left (a mode or a zone option is kept).
+/// R1850004: "cast it for yourself": strictly the chooser's hero and field cards, even none (mode and zone
+/// options kept).
 pub fn friends_only<T: Clone>(
     state: &GameState,
     chooser: PlayerId,
@@ -266,8 +258,7 @@ pub fn friends_only<T: Clone>(
         .collect()
 }
 
-/// R452: a uniformly random set of `low` to `high` of `items` (the size first, then the set), kept in
-/// offered order: a declaration's picks are a set (R221).
+/// R452: a uniform `low`..`high`-sized subset of `items`, in offered order (picks are a set, R221).
 pub fn random_picks<T: Clone>(rng: &mut Rng, items: &[T], low: i32, high: i32) -> Vec<T> {
     let top = 0.max(high.min(items.len() as i32));
     let bottom = 0.max(low.min(top));

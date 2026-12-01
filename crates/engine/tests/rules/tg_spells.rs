@@ -1,8 +1,7 @@
-// Training Grounds part 5 (issue #2198): the engine systems TG #15 In a hurry, #34 Dino-size and #37
-// Seance are written with, each through a fixture script (`fixtures/tg_spells.rs`) before a card uses
-// it: R2198000's set stats on one Unit (`set_stats`), R2198001's exact copy (`add_to_hand`'s `exact`
-// rider) and R2198002's tokens destroyed at the end of the turn they arrive (`summon`'s `rememberAs`,
-// then a `delay` under `DELAYED_DESTROY_HOOK` watching each).
+// Training Grounds part 5 (#2198): the systems of TG #15 In a hurry, #34 Dino-size and #37 Seance, via
+// fixture scripts (`fixtures/tg_spells.rs`): R2198000's set stats (`set_stats`), R2198001's exact copy
+// (`add_to_hand`'s `exact`) and R2198002's tokens destroyed at their arrival turn's end (`summon`, a
+// `delay` under `DELAYED_DESTROY_HOOK`).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -12,8 +11,7 @@ use crate::rules::fixtures::tg_spells::{
     COPY_COST, SET_TO, TOKENS, copier, dasher, dino, hurry, register_tg5_fixtures, seance, seance_free, stoic,
 };
 
-/// `p1`'s main phase; each side's setup as given, with plain cards to draw so no turn ends by itself
-/// (§2.5).
+/// `p1`'s main phase; setups as given, plain draws so no turn ends by itself (§2.5).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_tg5_fixtures();
     let mut p1 = p1;
@@ -33,7 +31,7 @@ fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
         .id
 }
 
-/// The set fixture played into lane 4 with `id` chosen.
+/// The set fixture cast into lane 4, picking `id`.
 fn dino_on(id: &str) -> Value {
     json!({ "zone": 4, "targets": [{ "pick": "instance", "instanceId": id }] })
 }
@@ -119,8 +117,7 @@ mod r2198000_set_stats_sets_one_unit_outright {
 mod r2198001_an_exact_copy_keeps_the_field_copy_and_the_price {
     use super::*;
 
-    /// p1 holds `spell`; p2's lane 1 holds a Radiant big body with 2 damage, +2/+1 in buffs, a granted
-    /// Taunt and a (1) discount.
+    /// p1 holds `spell`; p2's lane 1: a Radiant big body, 2 damage, +2/+1 buffs, granted Taunt, (1) discount.
     fn copied(seed: &str, spell: &str) -> (Scenario, String) {
         let mut s = board(
             seed,
@@ -213,7 +210,7 @@ mod r2198002_tokens_destroyed_at_the_end_of_this_turn {
         let theirs = id_at(&s, P2, 1);
         s.play(hurry.id.as_str(), json!({}));
         let first = dashers(&s, P1)[0].id.clone();
-        // The first token trades into the enemy body and dies (Rush: it may attack a Unit).
+        // The damaged first token dies trading into the enemy (Rush lets it hit a Unit).
         s.card_mut(first.as_str()).damage = 2;
         s.attack(first.as_str(), theirs.as_str());
         assert_eq!(dashers(&s, P1).len(), TOKENS as usize - 1);

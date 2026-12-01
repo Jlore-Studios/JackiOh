@@ -5,8 +5,7 @@ import type { DuosTeamView } from "./DuosTeamView";
 import type { PlayerView } from "./PlayerView";
 
 /**
- * Everything one seat may see (B23): its own duel as a 1v1 seat, its teammate's duel from the
- * teammate's seat, both teams' life, the round, its own team's concede offer and the result.
+ * Everything one seat may see (B23).
  */
 export type DuosView = { seat: DuosSeat, 
 /**
@@ -14,19 +13,18 @@ export type DuosView = { seat: DuosSeat,
  */
 own: PlayerView, 
 /**
- * `view_for(duels[teammate.duel()], teammate.player())`: the teammate's own view.
+ * `view_for(duels[teammate.duel()], teammate.player())`.
  */
 teammate: PlayerView, team: DuosTeamView, enemy: DuosTeamView, 
 /**
- * The 1-based team-round counter, 0 while the mulligans are open (B2).
+ * 1-based team round, 0 during mulligans (B2).
  */
 round: number, 
 /**
- * [duel 0, duel 1]: each duel's round seat, whose turn the round is on there (B4, R1168001):
- * public, as each duel's turn is. Whether one has ended stays its own team's (`team.ended`).
+ * Each duel's round seat (B4, R1168001), public; whether it ended is in `team.ended`.
  */
 roundSeats: Array<DuosSeat>, 
 /**
- * The own team's open concede offer (B11).
+ * Its team's open concede offer (B11).
  */
 concedeOfferedBy: DuosSeat | null, result: DuosResult | null, };

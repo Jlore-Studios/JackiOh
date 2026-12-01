@@ -64,7 +64,10 @@ Poisonous's, Fragile's (R5236010) and First Strike's unanswered kill on the `des
 Reborn in `state_check.rs` (R2783001). `hook_marks.rs` emits `hookResolving` just before each first run
 of a Cry, Death, turn hook, Whenever trigger or Activate (`prompts::run_resume`,
 `state_check::run_death_pass`, `triggers::run_queued_trigger`), withheld from the trigger loop, and
-`view_for` keeps it from a seat that could not read the card (R2783000). `GameEvent::as_rules_read`
+`view_for` keeps it from a seat that could not read the card (R2783000); since R5189000 also of an
+`onPlayHook`, a start-of-game and an enters-hand clause (`prompts::run_resume`, by name), an attack's
+five hooks (`combat::run_engine_hook`) and a delayed effect (`turn::run_resume_for`), whose markers
+take no room in the loop cap's count (`loop_cap::leave_uncounted`). `GameEvent::as_rules_read`
 drops `via`, so neither moves a hash. `effects::gain_hero_armor` reports `armorGained`, withheld the
 same way (R3857000), and so does `damage::spend_pool` each pool's soak, `damageNullified` (R5045000),
 and `damage::wear_hero_armor` each wear of a hero's own Armor, `armorWorn` (R5183000).
@@ -92,7 +95,7 @@ Every random draw goes through `Rng` (`rng.rs`, seeded, its cursor in the state)
 on every run. Every player choice is a `PendingChoice` in the state. The only statics are the
 catalog and the script registry, each a `OnceLock` set once by `jackioh_cards::register_all()`
 (with where the older shipped catalogs are found, `register_shipped`, R767000, where a card's past
-versions are found, `register_past_versions`, R3538002, and the card metrics
+versions are found, `register_past_versions`, R3538002, with each version's kept card lists, R5558000, and the card metrics
 compiled beside the catalog, `register_card_metrics`, R1846000, the extra-turn cards the AI prices
 among them, #3116); under the `testkit`
 feature a thread-local override lets a test install fixture cards, the one allowed `RefCell`. One

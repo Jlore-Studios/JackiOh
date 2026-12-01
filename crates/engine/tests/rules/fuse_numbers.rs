@@ -1,9 +1,7 @@
-//! Issue #5359's numbered keywords in a fusion and in grants (§6.1, §6.3 Fuse and Tribute X, R77, R102):
-//! a fusion sums each of Armor, Lucky, Unlucky and Durability into one keyword (R5359002), its Tribute X
-//! is the sum of its ingredients' (R5359003), and a granted Durability adds to the card's (R5359004).
-//!
-//! Proved on this file's own fixtures (`fuse-num-` ids, indexed from 5359100) through the testkit's
-//! `scenario()`: the numbered keywords are printed on the faces, Tribute X is `staticFlags.tribute` (R391).
+//! #5359's numbered keywords in fusions and grants (§6.1, §6.3 Fuse and Tribute X, R77, R102): a fusion sums
+//! each of Armor, Lucky, Unlucky and Durability (R5359002) and Tribute X (R5359003); a granted Durability
+//! adds to the card's (R5359004). Fixtures `fuse-num-` from 5359100; Tribute X is `staticFlags.tribute`
+//! (R391).
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::float::TRIBUTE_LOWERED_KEY;
@@ -17,7 +15,7 @@ use jackioh_engine::view_for::view_for;
 
 use crate::rules::fixtures::harness::{both, live, live_mut, run_effect, run_on_sink, setup_catalog};
 
-/// A (0) 1/5 Unit with no text: libraries, and the field's Tributes.
+/// A (0) 1/5 vanilla: libraries and the field's Tributes.
 const PLAIN: &str = "fuse-num-plain";
 /// A (0) 1/5 Unit with Lucky 1.
 const LUCKY: &str = "fuse-num-lucky";
@@ -32,7 +30,7 @@ const TRIBUTE_ONE: &str = "fuse-num-tribute-1";
 /// A (0) 3/3 Unit with Tribute 2.
 const TRIBUTE_TWO: &str = "fuse-num-tribute-2";
 
-/// What each fixture keyword prints, and so what two of them fuse to.
+/// Each fixture keyword's number, and two fused.
 const ONE: i32 = 1;
 const TWO: i32 = 2;
 const THREE: i32 = 3;
@@ -86,7 +84,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// "Tribute N" (R391), read off `staticFlags.tribute`.
+/// "Tribute N" (R391) from `staticFlags.tribute`.
 fn tribute(n: i32) -> CardScripts {
     both(Script {
         static_flags: Some(StaticFlags {
@@ -107,7 +105,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     all
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with this file's cards and scripts on top.
+/// The fixture catalog (`harness::setup_catalog`) plus this file's cards.
 fn register() {
     setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -120,7 +118,7 @@ fn register() {
     register_scripts(merged);
 }
 
-/// p1's main phase; each side's setup as given, plain cards to draw, and no turn that ends by itself.
+/// p1's main phase; setup as given, plain draws, no self-ending turn.
 fn board(seed: &str, p1: Value) -> Scenario {
     register();
     let mut p1 = p1;
@@ -135,7 +133,7 @@ fn board(seed: &str, p1: Value) -> Scenario {
     s
 }
 
-/// A board with two `def` Units in p1's lanes 1 and 2.
+/// Two `def` Units in p1's lanes 1 and 2.
 fn pair_on_field(seed: &str, def: &str) -> (Scenario, String, String) {
     let s = board(
         seed,
@@ -146,8 +144,8 @@ fn pair_on_field(seed: &str, def: &str) -> (Scenario, String, String) {
     (s, kept, other)
 }
 
-/// Fuse `ingredient` into `kept`: onto it on the field (`target`, R77) or into it in a hand (`into`, R470).
-/// The kept card as the fusion leaves it.
+/// Fuse `ingredient` into `kept`, on the field (`target`, R77) or in hand (`into`, R470): the kept card
+/// after.
 fn fuse_into(state: &mut GameState, ingredient: &str, kept: &str) -> CardInstance {
     let ingredient = live(state, ingredient);
     let kept = live(state, kept);
@@ -166,12 +164,12 @@ fn fuse_into(state: &mut GameState, ingredient: &str, kept: &str) -> CardInstanc
     result.expect("the fusion is made")
 }
 
-/// The fused definition the card now prints.
+/// The card's fused definition.
 fn fused_def(state: &GameState, card: &CardInstance) -> CardDef {
     catalog::def_of(Some(state), &card.def_id).clone()
 }
 
-/// The entries of `kind` in `keywords`.
+/// `keywords`' `kind` entries.
 fn of_kind(keywords: &[Keyword], kind: KeywordKind) -> Vec<Keyword> {
     keywords
         .iter()
@@ -180,7 +178,7 @@ fn of_kind(keywords: &[Keyword], kind: KeywordKind) -> Vec<Keyword> {
         .collect()
 }
 
-/// Give `id` the keyword `keyword` (R21, §10.4).
+/// Give `id` `keyword` (R21, §10.4).
 fn give(s: &mut Scenario, id: &str, keyword: Value) {
     run_effect(
         s.state_mut(),
@@ -219,7 +217,7 @@ mod r5359002_a_fusion_sums_its_numbered_keywords {
             vec![Keyword::Durability { n: TWO }]
         );
 
-        // R5236000: Durability the kept card spent stays spent.
+        // R5236000: spent Durability stays spent.
         let (mut s, kept, other) = pair_on_field("r5359002-durability-spent", DURABLE);
         live_mut(s.state_mut(), &kept).durability_spent = Some(ONE);
         assert_eq!(
@@ -292,7 +290,7 @@ mod r5359002_a_fusion_sums_its_numbered_keywords {
 mod r5359003_a_fusions_tribute_x_sums {
     use super::*;
 
-    /// p1 holds `first` and `second`, with three plain Units on the field to Tribute.
+    /// p1 holds `first` and `second`, with three plain field Units to Tribute.
     fn hand_pair(seed: &str, first: &str, second: &str) -> (Scenario, String, String) {
         let s = board(
             seed,
@@ -318,7 +316,7 @@ mod r5359003_a_fusions_tribute_x_sums {
         (s, kept, other)
     }
 
-    /// The Tributes each play `legal_actions` lists for `id` names, by count.
+    /// Tribute counts of each of `id`'s listed plays.
     fn tribute_counts(s: &Scenario, id: &str) -> Vec<usize> {
         s.plays_of(id)
             .into_iter()

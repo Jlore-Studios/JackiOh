@@ -1,5 +1,5 @@
-//! The Singularity verbs (Infinite Assault #193–#216, R4593000–R4593011): the per-set play
-//! count, the turns-started read, and `transformIntoCopy`.
+//! The Singularity verbs (Infinite Assault #193–#216, R4593000–R4593011): per-set play count, turns started,
+//! `transformIntoCopy`.
 
 use jackioh_engine::effects::transform_into_copy;
 use jackioh_engine::play_counts::{played_this_game_from_set, record_play};
@@ -10,7 +10,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::generation::playing;
 use crate::rules::fixtures::harness::{live, put, sink_for, slot};
 
-/// A vanilla Unit of the held Infinite Assault set.
+/// A vanilla Unit of a held set.
 fn sg_held_def() -> CardDef {
     json_as(json!({
         "id": "sg-held",
@@ -27,7 +27,7 @@ fn sg_held_def() -> CardDef {
     }))
 }
 
-/// A vanilla Unit of a shipped set.
+/// A vanilla Core Unit.
 fn sg_core_def() -> CardDef {
     json_as(json!({
         "id": "sg-core",
@@ -44,7 +44,7 @@ fn sg_core_def() -> CardDef {
     }))
 }
 
-/// A vanilla Immutable Unit of a shipped set.
+/// A vanilla Immutable Core Unit.
 fn sg_immutable_def() -> CardDef {
     json_as(json!({
         "id": "sg-immutable",
