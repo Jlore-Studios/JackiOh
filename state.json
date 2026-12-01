@@ -22576,7 +22576,7 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5197,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner_gave_up": {
         "at": "2026-12-01T10:39:02Z",
@@ -22585,7 +22585,7 @@
       },
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-01T10:08:38Z",
+      "queued_at": "2026-12-01T11:37:36Z",
       "run_id": "46623830873",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -22606,6 +22606,7 @@
         "provider": "claude-3",
         "run": "46609055395"
       },
+      "source": "conflict",
       "started_at": "2026-12-01T10:09:59Z",
       "stop_requested": false,
       "taken_asks": [],
