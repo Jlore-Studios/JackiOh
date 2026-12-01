@@ -46170,6 +46170,10 @@
       "5616": {
         "at": "2026-12-01T10:54:57Z",
         "why": "Confirmed: a card face wearing Set showcase writes `data-showcase` (apps/web/src/cards/CardFace.tsx:477, :526), and the AI pause holds on any `[data-showcase]` in the page (apps/web/src/practice/aiTable.ts:40, :80). So a hand card in that look holds the AI for the 4000 ms cap and then, through `expired` (:56-59), keeps the real overlay from ever holding it again while the card is in hand; this is "
+      },
+      "5617": {
+        "at": "2026-12-01T10:54:59Z",
+        "why": "Confirmed: the full-screen view lives in a module variable that only `closeFullScreenArt` clears (apps/web/src/cards/fullscreen.ts:26, :34), and its host is mounted unkeyed at the root (apps/web/src/main.tsx:976), unlike the command menu keyed by path beside it (:974-975). The queue's, the rematch's, the series' and the challenge's automatic `navigate` calls (net/liveGame.ts:264-269, routes/Rematc"
       }
     },
     "auto_approved": [
