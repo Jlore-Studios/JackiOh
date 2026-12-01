@@ -99,8 +99,8 @@ pub fn mark_cardless_hook(
 
 /// R5189000: the seats for whom `def_id` is a hidden card's alone: some card of it stands where the seat
 /// cannot read it (R177's `unreadable_by`), and none where it can. A definition no card holds is no one's
-/// secret.
-fn unread_definition(state: &GameState, def_id: &str) -> Vec<PlayerId> {
+/// secret. `view_for` asks it again of a marker naming no card, as the cards stand when the view is made.
+pub fn unread_definition(state: &GameState, def_id: &str) -> Vec<PlayerId> {
     let (mut read, mut unread) = (Vec::new(), Vec::new());
     for card in every_instance(state).filter(|card| card.def_id == def_id) {
         let hidden = crate::effects::card_scope::unreadable_by(state, card);

@@ -7,6 +7,7 @@
 //! start-of-game clause, a "When this enters your hand" clause and a delayed effect at its R62 point,
 //! each marked as R2783000's are, whose markers take no room in the loop cap's count either.
 
+use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::hook_marks::{mark_cardless_hook, mark_hook};
 use jackioh_engine::loop_cap::{begin_interaction, events_since};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -1405,6 +1406,37 @@ fn r5189000_a_rest_of_game_effect_is_marked_with_no_card() {
             ]
         );
     }
+}
+
+#[test]
+fn r5189000_a_cardless_marker_hides_its_definition_once_only_a_hidden_card_holds_it() {
+    let mut state = playing("forever-bounced");
+    let card = in_hand(&mut state, &forever().id, P1);
+    let played = play_unit(&state, &card.id, 1);
+    let theirs = act(&played.state, json!({ "type": "endTurn", "playerId": "p1" }));
+    let mut back = act_ok(&theirs, json!({ "type": "endTurn", "playerId": "p2" })).state;
+    // The Unit goes back to p1's hand after the marker: p1 reads its definition there, p2 no longer can.
+    let unit = find_instance(&back, &card.id)
+        .cloned()
+        .expect("the Unit on the field");
+    run_on_sink(&mut back, |sink| bounce_card(sink, &unit));
+    assert!(
+        back.players
+            .p1
+            .hand
+            .iter()
+            .any(|held| held.def_id == forever().id)
+    );
+    let defs = |viewer: PlayerId| -> Vec<Value> {
+        view_markers(&back, viewer)
+            .into_iter()
+            .filter(|marker| marker["hook"] == "delayed")
+            .map(|marker| marker["defId"].clone())
+            .collect()
+    };
+    assert_eq!(defs(P1), vec![json!(forever().id)]);
+    assert_eq!(defs(P2), vec![json!("hidden")]);
+    assert!(!names_anywhere(&view_events(&back, P2), &forever().id));
 }
 
 #[test]
