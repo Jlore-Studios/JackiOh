@@ -18102,17 +18102,26 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-3",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/audio/sound-space.test.ts",
+            "apps/web/src/audio/voice-lines.test.ts"
+          ],
+          "from": "0bd4d54d69876e83225e14c7c9484bb1eab2321a",
+          "main": "71ea7416874577db8531f5378cd32506749f415f"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-1",
-            "run": "46644153281",
+            "provider": "claude-3",
+            "run": "46721988827",
             "tier": "strong"
           }
         ],
-        "sha": "0bd4d54d69876e83225e14c7c9484bb1eab2321a",
+        "sha": "be8597f0bd43c87d78473635f182fcf7058983de",
         "tiers": {
           "claude": "strong"
         }
