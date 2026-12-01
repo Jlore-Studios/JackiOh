@@ -22039,11 +22039,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-4",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T16:04:35Z",
+        "at": "2026-12-01T19:33:57Z",
         "provider": "claude-4",
-        "sha": "ea58d7108151e55ac4fe2f040d5084379c5fca25"
+        "sha": "f4f9c89eeef0c4153b235ecb623854c908690e4c"
       },
       "pending_request": false,
       "provider": "claude-4",
