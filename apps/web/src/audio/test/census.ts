@@ -3,15 +3,17 @@
 
 import type { Rarity } from "@jackioh/shared";
 
-import { CENSUS_NON_UNIT_FLOOR_RELIEF, CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING } from "../constants.ts";
+import { CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING } from "../constants.ts";
 import { isRecord } from "../../wire/json.ts";
 
 /** An effect's unit is its hook's name behind this; every other unit is a line. */
 const EFFECT_UNIT = "fx:";
 /** R5200000: the units a cast-only card may have: its cast's lines and its cast's effect. */
 const CAST_UNIT = /^(fx:)?cast\d*$/;
-/** R5200000: a cast-only card's one effect, its cast's (one sound, a sequence among them, R5188000). */
-const CAST_EFFECTS = 1;
+/** R5200000: a cast's effect units, its one effect or each effect of its list (R5192000). */
+const CAST_EFFECT_UNIT = /^fx:cast\d*$/;
+/** R5200000: the effects a cast can always hold, its one effect, when it has fewer. */
+const CAST_EFFECTS_MIN = 1;
 
 /** The name of a hook's `i`th line: a trigger's `trigger1` on (R1088), a pool's `play`, `play2` on (R5188000). */
 function lineName(hook: string, i: number): string {
@@ -22,8 +24,8 @@ function lineName(hook: string, i: number): string {
 /**
  * One card's sounds, as `census-baseline.json` keeps them, from its `card-audio.json5` entry with its
  * words joined in (`withVoiceText`): each line a voiced hook speaks by its line's name (a trigger's
- * `trigger1` on, a pool's `play`, `play2` on, a single line's `play`) and each hook's effect, one or a
- * list, as `fx:<hook>`. Sorted.
+ * `trigger1` on, a pool's `play`, `play2` on, a single line's `play`) and each effect of a hook as
+ * `fx:<hook>`, a list's next ones `fx:<hook>2` on (R5192000). Sorted.
  */
 export function soundUnits(entry: unknown): string[] {
   const units: string[] = [];
@@ -37,7 +39,12 @@ export function soundUnits(entry: unknown): string[] {
         units.push(hook);
       }
     }
-    if (assignment.effect !== undefined) units.push(`${EFFECT_UNIT}${hook}`);
+    const effect = assignment.effect;
+    if (Array.isArray(effect)) {
+      effect.forEach((_, i) => units.push(i === 0 ? `${EFFECT_UNIT}${hook}` : `${EFFECT_UNIT}${hook}${i + 1}`));
+    } else if (effect !== undefined) {
+      units.push(`${EFFECT_UNIT}${hook}`);
+    }
   }
   return units.sort();
 }
@@ -55,9 +62,8 @@ export function idsIn([first, last]: readonly [string, string], ids: readonly st
 /**
  * R5188001: one line per card of `ids` whose sounds added since `baseline` (a unit `now` has that the
  * baseline's entry does not) fall below its rarity's CENSUS_SOUND_FLOOR, or whose lines among them pass
- * its CENSUS_VOICE_CEILING; none when every card is within both. R5194000: a card `isUnit` refuses is
- * held to CENSUS_NON_UNIT_FLOOR_RELIEF sounds fewer (absent, every card is held to its whole floor).
- * R5200000: a card in `castOnly` sounds on its cast alone, so its floor is its cast's effect and its
+ * its CENSUS_VOICE_CEILING; none when every card is within both. R5200000: a card in `castOnly` sounds on
+ * its cast alone, so its floor is its cast's effects (each of a list's, R5192000, and one at least) and its
  * ceiling of lines when that is lower; it is reported when its rarity's floor fits its cast already, or
  * when it sounds on any other hook.
  */
@@ -67,7 +73,6 @@ export function census(
   baseline: Readonly<Record<string, readonly string[]>>,
   rarityOf: (id: string) => Rarity,
   castOnly: ReadonlySet<string> = new Set(),
-  isUnit: (id: string) => boolean = () => true,
 ): string[] {
   const problems: string[] = [];
   for (const id of ids) {
@@ -75,13 +80,13 @@ export function census(
     const added = (now[id] ?? []).filter((unit) => !before.has(unit));
     const lines = added.filter((unit) => !unit.startsWith(EFFECT_UNIT)).length;
     const rarity = rarityOf(id);
-    const unitCard = isUnit(id);
     const ceiling = CENSUS_VOICE_CEILING[rarity];
-    let floor = CENSUS_SOUND_FLOOR[rarity] - (unitCard ? 0 : CENSUS_NON_UNIT_FLOOR_RELIEF);
-    let floorName = `the ${unitCard ? "" : "non-Unit "}${rarity} floor`;
+    let floor = CENSUS_SOUND_FLOOR[rarity];
+    let floorName = `the ${rarity} floor`;
     if (castOnly.has(id)) {
-      const cast = ceiling + CAST_EFFECTS;
-      if (CENSUS_SOUND_FLOOR[rarity] <= cast) problems.push(`${id}: listed as cast-only, but a ${rarity}'s cast holds its floor`);
+      const effects = (now[id] ?? []).filter((unit) => CAST_EFFECT_UNIT.test(unit)).length;
+      const cast = ceiling + Math.max(effects, CAST_EFFECTS_MIN);
+      if (floor <= cast) problems.push(`${id}: listed as cast-only, but its cast holds the ${rarity} floor of ${floor}`);
       const other = (now[id] ?? []).filter((unit) => !CAST_UNIT.test(unit));
       if (other.length > 0) problems.push(`${id}: listed as cast-only, but it sounds on ${other.join(", ")}`);
       floor = Math.min(floor, cast);

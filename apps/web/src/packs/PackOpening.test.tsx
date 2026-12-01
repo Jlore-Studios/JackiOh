@@ -53,7 +53,7 @@ import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import type { FxCue, FxRaysCue } from "../fx/types.ts";
 import { HAPTIC_MIN_GAP_MS, HAPTIC_PATTERNS, resetSharedHapticsForTests } from "../haptics/haptics.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
-import { keptPaths, type CollectionResponse, type OpenedPackResponse, type PacksResponse } from "../net/api.ts";
+import { keptPaths, type CollectionResponse, type OpenedPackResponse, type PackSlot, type PacksResponse } from "../net/api.ts";
 import { expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
 import { writeHapticsSettings } from "../haptics/settings.ts";
@@ -1177,6 +1177,26 @@ describe("#1308 the pack-opening scene", () => {
     ]);
   });
 
+  it("R5626000 Reveal all plays no stamp when every card was flipped by hand, and one when a card is face down", () => {
+    const stamps = (): number => engine.playSfx.mock.calls.filter(([id]) => id === "packStamp").length;
+    const opened = openedPack();
+    torn({ opened });
+    // The fixture's card slots: the Mythic and Epic holds and the Common card; the cosmetic and
+    // bars slots stay face down, so Reveal all is still offered.
+    for (const index of [0, 1, 4]) flipSlot(opened, index);
+    const handFlipped = stamps();
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(stamps(), "every NEW card already slammed its own stamp").toBe(handFlipped);
+
+    cleanup();
+    const fresh = openedPack();
+    torn({ opened: fresh });
+    for (const index of [0, 1]) flipSlot(fresh, index);
+    const beforeSkip = stamps();
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(stamps(), "the one card still face down slams one stamp").toBe(beforeSkip + 1);
+  });
+
   it("reduce motion skips the animation: the results show at once", () => {
     writeSettings({ reduceMotion: true });
     render(<PackScene {...props({ opened: openedPack() })} />);
@@ -1998,6 +2018,112 @@ describe("#1308 the card packs panel", () => {
     expect(screen.getByTestId(T.progressLine("Classic"))).toHaveTextContent(`Classic: 0 → 1 / ${String(classicTotal)}`);
     expect(within(screen.getByTestId(T.progress)).getAllByRole("listitem")).toHaveLength(2);
     expect(server.to("GET", "/api/collection").length, "each opening warms the read").toBeGreaterThanOrEqual(2);
+  });
+
+  it("R5626000 an Open all starts each pack's line where the pack before it left it", async () => {
+    const coreTotal = Object.values(CATALOG).filter((def) => def.set === "Core" && !def.token).length;
+    const collection = {
+      catalogVersion: "test",
+      entries: [
+        { cardId: "core-001", quantity: 1 },
+        { cardId: "core-003", quantity: 2 },
+      ],
+    } satisfies CollectionResponse;
+    const fixture = openedPack();
+    const cosmetic = fixture.slots[2]!;
+    const bars = fixture.slots[3]!;
+    const card = (cardId: string): PackSlot => ({ rarity: "Common", cardId, grant: { kind: "card" } });
+    // Three packs of distinct new Core cards, all Common so nothing takes over; the other slots
+    // are the fixture's cosmetic and bars grants.
+    const openings: OpenedPackResponse[] = [
+      { ...fixture, unopened: 2, slots: [card("core-010"), card("core-011"), card("core-012"), cosmetic, bars] },
+      { ...fixture, unopened: 1, slots: [card("core-013"), card("core-014"), card("core-015"), cosmetic, bars] },
+      { ...fixture, unopened: 0, slots: [card("core-016"), card("core-017"), cosmetic, bars, cosmetic] },
+    ];
+    packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: 3 }] } satisfies PacksResponse },
+      collection: { status: 200, body: collection },
+      open: (call): Reply => ({ status: 200, body: openings[call - 1]! }),
+    });
+    await panel();
+
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    // The first tear sends the batch request; the landed answer finishes its own tear.
+    fireEvent.click(screen.getByTestId(T.pack));
+    await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 2 / ${String(coreTotal)}`);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 5 / ${String(coreTotal)}`);
+
+    fireEvent.click(screen.getByTestId(T.next));
+    fireEvent.click(screen.getByTestId(T.pack));
+    await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 5 → 5 / ${String(coreTotal)}`);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 5 → 8 / ${String(coreTotal)}`);
+
+    fireEvent.click(screen.getByTestId(T.next));
+    fireEvent.click(screen.getByTestId(T.pack));
+    await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 8 → 8 / ${String(coreTotal)}`);
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 8 → 9 / ${String(coreTotal)}`);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    // The last pack's reveal-all ends on the haul, which shows no progress line.
+    await screen.findByTestId(T.haul);
+  });
+
+  it("R5626000 a global pack in an Open all counts the earlier packs' cards on each set line", async () => {
+    const coreTotal = Object.values(CATALOG).filter((def) => def.set === "Core" && !def.token).length;
+    const classicTotal = Object.values(CATALOG).filter((def) => def.set === "Classic" && !def.token).length;
+    const collection = {
+      catalogVersion: "test",
+      entries: [
+        { cardId: "core-001", quantity: 1 },
+        { cardId: "core-003", quantity: 2 },
+      ],
+    } satisfies CollectionResponse;
+    const fixture = openedPack();
+    const cosmetic = fixture.slots[2]!;
+    const bars = fixture.slots[3]!;
+    const card = (cardId: string): PackSlot => ({ rarity: "Common", cardId, grant: { kind: "card" } });
+    const first: OpenedPackResponse = {
+      ...fixture,
+      pack: GLOBAL_PACK_NAME,
+      unopened: 1,
+      slots: [card("core-010"), card("classic-001"), cosmetic, bars, cosmetic],
+    };
+    const second: OpenedPackResponse = {
+      ...fixture,
+      pack: GLOBAL_PACK_NAME,
+      unopened: 0,
+      slots: [card("core-011"), card("classic-002"), cosmetic, bars, cosmetic],
+    };
+    packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: GLOBAL_PACK_NAME, count: 2 }] } satisfies PacksResponse },
+      collection: { status: 200, body: collection },
+      open: (call): Reply => ({ status: 200, body: call === 1 ? first : second }),
+    });
+    await panel();
+
+    fireEvent.click(screen.getByTestId(T.openAll(GLOBAL_PACK_NAME)));
+    fireEvent.click(screen.getByTestId(T.pack));
+    await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 2 / ${String(coreTotal)}`);
+    expect(screen.getByTestId(T.progressLine("Classic"))).toHaveTextContent(`Classic: 0 → 0 / ${String(classicTotal)}`);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 2 → 3 / ${String(coreTotal)}`);
+    expect(screen.getByTestId(T.progressLine("Classic"))).toHaveTextContent(`Classic: 0 → 1 / ${String(classicTotal)}`);
+
+    fireEvent.click(screen.getByTestId(T.next));
+    fireEvent.click(screen.getByTestId(T.pack));
+    await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 3 → 3 / ${String(coreTotal)}`);
+    expect(screen.getByTestId(T.progressLine("Classic"))).toHaveTextContent(`Classic: 1 → 1 / ${String(classicTotal)}`);
+    fireEvent.click(screen.getByTestId(T.flip(0)));
+    expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 3 → 4 / ${String(coreTotal)}`);
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.haul);
   });
 
   it("a failed read says why", async () => {

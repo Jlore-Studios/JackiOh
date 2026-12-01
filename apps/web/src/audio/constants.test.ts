@@ -12,7 +12,6 @@ import {
   CARD_EFFECT_DELAY_MS,
   CARD_HOOK_NAMES,
   CARD_HOOKS,
-  CENSUS_NON_UNIT_FLOOR_RELIEF,
   CENSUS_SOUND_FLOOR,
   CENSUS_VOICE_CEILING,
   CHAOS_REVEAL_MAX,
@@ -233,10 +232,6 @@ describe("audio constants", () => {
     expect(SOUND_TABLES_GZIP_BUDGET_BYTES).toBe(18 * 8192);
     expect(CENSUS_SOUND_FLOOR).toEqual({ Token: 1, Common: 2, Rare: 3, Epic: 4, Legendary: 5, Mythic: 6 });
     expect(CENSUS_VOICE_CEILING).toEqual({ Token: 0, Common: 1, Rare: 1, Epic: 2, Legendary: 3, Mythic: 4 });
-  });
-
-  it("R5194000 pins the census's relief for a card that is not a Unit", () => {
-    expect(CENSUS_NON_UNIT_FLOOR_RELIEF).toBe(1);
   });
 
   it("pins the def ids the web reaches no engine module for", () => {

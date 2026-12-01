@@ -15,7 +15,7 @@ import type { Rarity } from "@jackioh/shared";
 
 import { CATALOG } from "../wire/cards.ts";
 import { isRecord } from "../wire/json.ts";
-import { CENSUS_NON_UNIT_FLOOR_RELIEF, CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING, SOUND_TABLES_GZIP_BUDGET_BYTES } from "./constants.ts";
+import { CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING, SOUND_TABLES_GZIP_BUDGET_BYTES } from "./constants.ts";
 import { withVoiceText } from "./soundTables.ts";
 import { census, idsIn, lineWords, repeatedLines, soundUnits } from "./test/census.ts";
 import baselineJson from "./census-baseline.json";
@@ -29,6 +29,8 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
  * ends included. A part adds its own range as it lands.
  */
 const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5192: Classic 1 to 90 and its token.
+  ["classic-001", "classic-t-glitch"],
   // #5194: Meditative's 102 cards and its 30 tokens.
   ["meditative-001", "meditative-102"],
   // #5200: Infinite Assault #1 to #120 and their tokens.
@@ -43,22 +45,17 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
  * R2783000), held to its cast's effect and its ceiling of lines. Each card part lists its own.
  */
 const CENSUS_CAST_ONLY: readonly string[] = [
-  // #5200: Infinite Assault.
-  "infiniteassault-012", "infiniteassault-013", "infiniteassault-016", "infiniteassault-019", "infiniteassault-020",
-  "infiniteassault-024", "infiniteassault-034", "infiniteassault-036", "infiniteassault-037", "infiniteassault-039",
-  "infiniteassault-041", "infiniteassault-043", "infiniteassault-045", "infiniteassault-047", "infiniteassault-048",
-  "infiniteassault-083", "infiniteassault-085", "infiniteassault-087", "infiniteassault-088", "infiniteassault-090",
-  "infiniteassault-091", "infiniteassault-095", "infiniteassault-096", "infiniteassault-108", "infiniteassault-111",
-  "infiniteassault-113", "infiniteassault-116", "infiniteassault-117", "infiniteassault-120",
-  // #5201: Infinite Assault #121 to #240.
-  "infiniteassault-130", "infiniteassault-131", "infiniteassault-132", "infiniteassault-133", "infiniteassault-137",
-  "infiniteassault-139", "infiniteassault-140", "infiniteassault-143", "infiniteassault-144", "infiniteassault-154",
-  "infiniteassault-157", "infiniteassault-158", "infiniteassault-160", "infiniteassault-161", "infiniteassault-164",
-  "infiniteassault-167", "infiniteassault-168", "infiniteassault-179", "infiniteassault-180", "infiniteassault-182",
-  "infiniteassault-184", "infiniteassault-186", "infiniteassault-188", "infiniteassault-192", "infiniteassault-204",
-  "infiniteassault-207", "infiniteassault-208", "infiniteassault-209", "infiniteassault-216", "infiniteassault-222",
-  "infiniteassault-224", "infiniteassault-226", "infiniteassault-228", "infiniteassault-230", "infiniteassault-232",
-  "infiniteassault-234", "infiniteassault-236", "infiniteassault-240",
+  // #5192: Classic lists none; counted effect by effect (R5192000), each of its casts holds its floor.
+  // #5194: Meditative, its Rare casts of one effect; its casts of a wind-up, a release and a tail hold their floor.
+  "meditative-033", "meditative-034", "meditative-043", "meditative-050", "meditative-052", "meditative-055",
+  "meditative-062", "meditative-081", "meditative-096",
+  // #5200: Infinite Assault, the casts that still fall under their floor counted so; its casts of a wind-up, a
+  // release and a tail (#19, #20, #24, #41, #43, #45, #47, #48, #90, #91, #95, #96, #113, #116, #117, #120) hold theirs.
+  "infiniteassault-012", "infiniteassault-013", "infiniteassault-016", "infiniteassault-034", "infiniteassault-036",
+  "infiniteassault-037", "infiniteassault-039", "infiniteassault-083", "infiniteassault-085", "infiniteassault-087",
+  "infiniteassault-088", "infiniteassault-108", "infiniteassault-111",
+  // #5201: Infinite Assault #121 to #240 lists none; counted effect by effect (R5192000), each of its casts, a
+  // wind-up, a release and a tail, holds its floor.
 ];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
@@ -90,10 +87,6 @@ function rarityOf(id: string): Rarity {
   return rarity;
 }
 
-function isUnit(id: string): boolean {
-  return CATALOG[id]?.type === "Unit";
-}
-
 describe("the sound tables' room (R5188001)", () => {
   it("R5188001 the three sound tables fit SOUND_TABLES_GZIP_BUDGET_BYTES gzipped", () => {
     const sizes = SOUND_TABLES.map((file) => gzipSync(readFileSync(join(AUDIO, file))).length);
@@ -108,10 +101,10 @@ describe("the sound tables' room (R5188001)", () => {
   it("R5188001 R5200000 every card in CENSUS_RANGES meets its rarity's floor and voice ceiling, a CENSUS_CAST_ONLY card its cast's", () => {
     const ids = censusIds();
     expect(new Set(ids).size, "no card is in two ranges").toBe(ids.length);
-    expect(census(ids, soundsNow(), BASELINE, rarityOf, new Set(CENSUS_CAST_ONLY), isUnit)).toEqual([]);
+    expect(census(ids, soundsNow(), BASELINE, rarityOf, new Set(CENSUS_CAST_ONLY))).toEqual([]);
   });
 
-  it("R5200000 the census holds a cast-only card to its cast's effect and its ceiling of lines, and refuses one listed wrongly", () => {
+  it("R5200000 R5192000 the census holds a cast-only card to its cast's effects and its ceiling of lines, and refuses one listed wrongly", () => {
     const baseline = { "core-004": ["attack", "death", "play"], "core-005": ["cast"], "core-006": ["cast"] };
     const rare = (): Rarity => "Rare";
     const cast = ["cast", "cast2", "fx:cast"];
@@ -133,9 +126,20 @@ describe("the sound tables' room (R5188001)", () => {
       "core-004: listed as cast-only, but it sounds on attack, death, fx:hurt, play",
       "core-004: 1 sounds added, below the cast-only Rare floor of 2",
     ]);
+    // R5192000: a cast of a wind-up, a release and a tail holds a Rare's floor with its line: listing it is a
+    // mistake, though one effect of it would not.
+    const sequence = ["cast", "cast2", "fx:cast", "fx:cast2", "fx:cast3"];
+    expect(census(["core-005"], { "core-005": sequence }, baseline, rare, listed("core-005"))).toEqual([
+      `core-005: listed as cast-only, but its cast holds the Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare)}`,
+    ]);
+    expect(census(["core-005"], { "core-005": sequence }, baseline, rare)).toEqual([]);
+    // A cast with no effect yet still owes its one.
+    expect(census(["core-005"], { "core-005": ["cast", "cast2"] }, baseline, rare, listed("core-005"))).toEqual([
+      "core-005: 1 sounds added, below the cast-only Rare floor of 2",
+    ]);
     // A Common's cast holds its floor already: listing it is a mistake.
     expect(census(["core-005"], { "core-005": cast }, baseline, (): Rarity => "Common", listed("core-005"))).toEqual([
-      "core-005: listed as cast-only, but a Common's cast holds its floor",
+      `core-005: listed as cast-only, but its cast holds the Common floor of ${String(CENSUS_SOUND_FLOOR.Common)}`,
     ]);
   });
 
@@ -169,8 +173,8 @@ describe("the sound tables' room (R5188001)", () => {
     const baselineIds = Object.keys(BASELINE);
     expect(baselineIds.length).toBeGreaterThan(1000);
     expect(baselineIds.filter((id) => !Object.hasOwn(CATALOG, id)), "baseline ids not in the catalog").toEqual([]);
-    // Today's tables add to the baseline only the four effect-only proof hooks (R5188000); a card part's
-    // census reads its own additions the same way.
+    // Today's tables add to the baseline the four effect-only proof hooks (R5188000) and the card parts'
+    // sounds, which each part's census reads the same way.
     const added = baselineIds.flatMap((id) => {
       const before = new Set(BASELINE[id]);
       return (now[id] ?? []).filter((unit) => !before.has(unit)).map((unit) => `${id} ${unit}`);
@@ -200,36 +204,6 @@ describe("the sound tables' room (R5188001)", () => {
     ]);
   });
 
-  it("R5194000 holds a card that is not a Unit to CENSUS_NON_UNIT_FLOOR_RELIEF sounds fewer than its rarity's floor", () => {
-    const common = (): Rarity => "Common";
-    const NONE: ReadonlySet<string> = new Set();
-    const baseline = { "core-005": ["cast"], "core-004": ["attack", "death", "play"] };
-    const now = { "core-005": ["cast", "fx:cast"], "core-004": ["attack", "death", "fx:hurt", "play"] };
-    // One sound added: enough for a Spell, one short for a Unit.
-    expect(census(["core-005"], now, baseline, common, NONE, () => false)).toEqual([]);
-    expect(census(["core-004"], now, baseline, common, NONE, () => true)).toEqual([
-      `core-004: 1 sounds added, below the Common floor of ${String(CENSUS_SOUND_FLOOR.Common)}`,
-    ]);
-    expect(census(["core-005"], baseline, baseline, common, NONE, () => false)).toEqual([
-      `core-005: 0 sounds added, below the non-Unit Common floor of ${String(CENSUS_SOUND_FLOOR.Common - CENSUS_NON_UNIT_FLOOR_RELIEF)}`,
-    ]);
-    // A token Spell owes none; its ceiling of lines is the same as a Unit's.
-    expect(census(["core-005"], baseline, baseline, (): Rarity => "Token", NONE, () => false)).toEqual([]);
-    expect(census(["core-005"], { "core-005": ["cast", "cast2", "cast3"] }, baseline, common, NONE, () => false)).toEqual([
-      `core-005: 2 lines added, above the Common ceiling of ${String(CENSUS_VOICE_CEILING.Common)}`,
-    ]);
-    // R5200000's list beside it: a listed Rare Spell's cast floor is the relieved floor, and a listed
-    // Common is still refused by its rarity's own floor.
-    const rare = (): Rarity => "Rare";
-    const listed: ReadonlySet<string> = new Set(["core-005"]);
-    expect(census(["core-005"], { "core-005": ["cast", "fx:cast"] }, baseline, rare, listed, () => false)).toEqual([
-      `core-005: 1 sounds added, below the cast-only Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare - CENSUS_NON_UNIT_FLOOR_RELIEF)}`,
-    ]);
-    expect(census(["core-005"], now, baseline, common, listed, () => false)).toEqual([
-      "core-005: listed as cast-only, but a Common's cast holds its floor",
-    ]);
-  });
-
   it("R5188001 a range is catalog ids in catalog order", () => {
     const ids = ["core-001", "core-002", "core-002-1", "core-003"];
     expect(idsIn(["core-002", "core-003"], ids)).toEqual(["core-002", "core-002-1", "core-003"]);
@@ -241,7 +215,7 @@ describe("the sound tables' room (R5188001)", () => {
     expect(idsIn(["core-001", "core-003"], CATALOG_IDS)[0]).toBe("core-001");
   });
 
-  it("R5188001 soundUnits counts each line of a pool and a list of effects as one effect", () => {
+  it("R5188001 R5192000 soundUnits counts each line of a pool and each effect of a list", () => {
     expect(
       soundUnits({
         play: { voice: "v", lines: ["a", "b", "c"], effect: ["x", "y"] },
@@ -249,7 +223,18 @@ describe("the sound tables' room (R5188001)", () => {
         hurt: { voice: "v", text: "Ow." },
         hit: { effect: "z" },
       }),
-    ).toEqual(["fx:hit", "fx:play", "hurt", "play", "play2", "play3", "trigger1"]);
+    ).toEqual(["fx:hit", "fx:play", "fx:play2", "hurt", "play", "play2", "play3", "trigger1"]);
+  });
+
+  it("R5192000 a single effect made a list keeps its unit and adds the list's others", () => {
+    expect(soundUnits({ cast: { voice: "v", text: "x", effect: ["w", "e", "t"] } })).toEqual(["cast", "fx:cast", "fx:cast2", "fx:cast3"]);
+    const common = (): Rarity => "Common";
+    const baseline = { "core-006": ["cast", "fx:cast"] };
+    // A cast's one effect grown to a wind-up, a release and a tail adds two sounds: the Common floor.
+    expect(census(["core-006"], { "core-006": ["cast", "fx:cast", "fx:cast2", "fx:cast3"] }, baseline, common)).toEqual([]);
+    expect(census(["core-006"], { "core-006": ["cast", "fx:cast", "fx:cast2"] }, baseline, common)).toEqual([
+      `core-006: 1 sounds added, below the Common floor of ${String(CENSUS_SOUND_FLOOR.Common)}`,
+    ]);
   });
 
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {

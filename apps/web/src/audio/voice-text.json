@@ -423,7 +423,10 @@
       "death": "Back to the dirt."
     },
     "classic-001": {
-      "cast": "Remember me? Nobody remembers."
+      "cast": [
+        "Remember me? Nobody remembers.",
+        "They all forgot me."
+      ]
     },
     "classic-002": {
       "play": "Now you see it. Now you don't!",
@@ -431,13 +434,24 @@
       "death": "Well, that trick backfired."
     },
     "classic-003": {
-      "cast": "Chapter one. Stop the bleeding."
+      "cast": [
+        "Chapter one. Stop the bleeding.",
+        "Chapter two. Bandage up."
+      ]
     },
     "classic-004": {
-      "cast": "The seeing stone shows me everything."
+      "cast": [
+        "The seeing stone shows me everything.",
+        "The stone sees far.",
+        "Nothing hides from me."
+      ],
+      "whenever": "I saw that coming."
     },
     "classic-005": {
-      "cast": "Bzzt! Intruder detected."
+      "cast": [
+        "Bzzt! Intruder detected.",
+        "Voltage at maximum."
+      ]
     },
     "classic-006": {
       "play": "Crack those knuckles. And those toes.",
@@ -445,19 +459,33 @@
       "death": "My toes, my poor toes!"
     },
     "classic-007": {
-      "cast": "Power without end, right in my hand."
+      "cast": [
+        "Power without end, right in my hand.",
+        "Into my pocket, spell.",
+        "Saved for later."
+      ],
+      "activate": "Once more, forever."
     },
     "classic-008": {
-      "cast": "You're in a real pickle now!"
+      "cast": "You're in a real pickle now!",
+      "delayed": "Choose wisely, sourpuss!"
     },
     "classic-009": {
-      "cast": "Pay up. The taxman always collects."
+      "cast": [
+        "Pay up. The taxman always collects.",
+        "File in triplicate.",
+        "Audit time, citizen.",
+        "Every coin is counted."
+      ]
     },
     "classic-010": {
       "cast": "Begone, and never return!"
     },
     "classic-011": {
-      "cast": "Your thoughts are mine to read."
+      "cast": [
+        "Your thoughts are mine to read.",
+        "Melting your thoughts now."
+      ]
     },
     "classic-012": {
       "cast": "Written in red ink. Very red."
@@ -465,7 +493,8 @@
     "classic-013": {
       "play": "Boots on the ground, sir!",
       "attack": "Move, move, move!",
-      "death": "Man down! Man down!"
+      "death": "Man down! Man down!",
+      "whenAttacks": "Boots moving out!"
     },
     "classic-014": {
       "cast": "Slip into the shadows. Gone."
@@ -473,27 +502,39 @@
     "classic-015": {
       "play": "I can smell a good card.",
       "attack": "I smell weakness.",
-      "death": "Nose to the ground, forever."
+      "death": "Nose to the ground, forever.",
+      "activate": "Sniff, sniff. Gotcha."
     },
     "classic-016": {
-      "cast": "Page one hundred. Everything burns."
+      "cast": [
+        "Page one hundred. Everything burns.",
+        "Page two. More fire."
+      ]
     },
     "classic-017": {
       "cast": "Not today, spellcaster."
     },
     "classic-018": {
-      "cast": "Error. Error. Reality not found."
+      "cast": [
+        "Error. Error. Reality not found.",
+        "Segmentation fault, everywhere."
+      ]
     },
     "classic-019": {
-      "cast": "Hiss! Smell that lizard breath!"
+      "cast": [
+        "Hiss! Smell that lizard breath!",
+        "Morning breath, lizard style."
+      ]
     },
     "classic-020": {
-      "cast": "Every sin shall be punished."
+      "cast": "Every sin shall be punished.",
+      "activate": "Choose your punishment."
     },
     "classic-021": {
       "play": "Shell shocked and ready to roll.",
       "attack": "Shell slam!",
-      "death": "Flipped on my back again."
+      "death": "Flipped on my back again.",
+      "activate": "Load the turret!"
     },
     "classic-022": {
       "play": "Middle lane is mine, team.",
@@ -501,16 +542,26 @@
       "death": "Mid is down. Report the jungler."
     },
     "classic-023": {
-      "cast": "Sign here. Your soul, please."
+      "cast": "Sign here. Your soul, please.",
+      "activate": "Burn the fine print."
     },
     "classic-024": {
-      "cast": "Knowledge is power. Read on."
+      "cast": [
+        "Knowledge is power. Read on.",
+        "Footnotes, endless footnotes."
+      ]
     },
     "classic-025": {
-      "cast": "Please... wait... buffering..."
+      "cast": [
+        "Please... wait... buffering...",
+        "Loading... please hold..."
+      ]
     },
     "classic-026": {
-      "cast": "Fastest hands in the west!"
+      "cast": [
+        "Fastest hands in the west!",
+        "Quick hands, quicker draw!"
+      ]
     },
     "classic-027": {
       "play": "Blorp. Squelch. Hello!",
@@ -518,10 +569,18 @@
       "death": "Splat."
     },
     "classic-028": {
-      "cast": "Not done yet. Deep breath."
+      "cast": [
+        "Not done yet. Deep breath.",
+        "Back on my feet.",
+        "Breathe in, start over.",
+        "The old stuff shines."
+      ]
     },
     "classic-029": {
-      "cast": "The final chapter. How tragic."
+      "cast": [
+        "The final chapter. How tragic.",
+        "Thirteen. Unlucky you."
+      ]
     },
     "classic-030": {
       "cast": "Reduce, reuse, recycle!"
@@ -535,32 +594,52 @@
       "cast": "Purr. I have so many feelings."
     },
     "classic-033": {
-      "play": "Come closer, little one. Into my web.",
+      "play": [
+        "Come closer, little one. Into my web.",
+        "The web is ready."
+      ],
       "attack": "Caught you.",
-      "death": "My web... unravels..."
+      "death": [
+        "My web... unravels...",
+        "Spun my last thread."
+      ],
+      "hurt": "My silk holds."
     },
     "classic-034": {
       "cast": "A priceless relic. Mine now."
     },
     "classic-035": {
-      "cast": "Stretch, plan, prepare. Go time."
+      "cast": [
+        "Stretch, plan, prepare. Go time.",
+        "Ready, set, prepared."
+      ]
     },
     "classic-036": {
       "cast": "Oh, that is a sick burn!"
     },
     "classic-037": {
-      "cast": "One last hurrah, together!"
+      "cast": [
+        "One last hurrah, together!",
+        "Everything, all tonight!"
+      ]
     },
     "classic-038": {
-      "cast": "Going once, going twice, sold!"
+      "cast": [
+        "Going once, going twice, sold!",
+        "Do I hear more?"
+      ]
     },
     "classic-039": {
-      "cast": "Cough. Cough. It's spreading."
+      "cast": [
+        "Cough. Cough. It's spreading.",
+        "Everyone's catching it."
+      ]
     },
     "classic-040": {
       "play": "Mic check, one two, tech in!",
       "attack": "Drop the beat!",
-      "death": "Mic drop."
+      "death": "Mic drop.",
+      "hurt": "Feedback on the mic!"
     },
     "classic-041": {
       "play": "Let's talk about the meta.",
@@ -568,18 +647,35 @@
       "death": "The meta has shifted."
     },
     "classic-042": {
-      "cast": "Bubbling toxins, ever changing."
+      "cast": "Bubbling toxins, ever changing.",
+      "activate": "A drop for you."
     },
     "classic-043": {
-      "cast": "Duck and cover. Then cough."
+      "cast": [
+        "Duck and cover. Then cough.",
+        "Fallout, with sniffles.",
+        "Cough. Boom. Cough."
+      ]
     },
     "classic-044": {
-      "cast": "They're back, and they're grumpy."
+      "cast": [
+        "They're back, and they're grumpy.",
+        "Rise, sleepers, rise.",
+        "No rest tonight.",
+        "Up from the dirt."
+      ]
     },
     "classic-045": {
-      "play": "The forest walks with me.",
+      "play": [
+        "The forest walks with me.",
+        "Moss follows my steps."
+      ],
       "attack": "The forest strikes!",
-      "death": "Return me to the earth."
+      "death": [
+        "Return me to the earth.",
+        "Back to the soil."
+      ],
+      "whenAttacks": "Roots, take hold!"
     },
     "classic-046": {
       "cast": "The heavens smile upon us."
@@ -587,7 +683,8 @@
     "classic-047": {
       "play": "Meow. I always come back.",
       "attack": "Again and again!",
-      "death": "See you next life, meow."
+      "death": "See you next life, meow.",
+      "hurt": "Hiss! That stung!"
     },
     "classic-048": {
       "play": "Shrimp for hire, reasonable rates!",
@@ -602,7 +699,8 @@
     "classic-050": {
       "play": "From the void, I walk.",
       "attack": "Into the void.",
-      "death": "Back into the dark."
+      "death": "Back into the dark.",
+      "hurt": "The void endures."
     },
     "classic-051": {
       "play": "Something's gonna snap. Not me.",
@@ -610,29 +708,50 @@
       "death": "My back! My back!"
     },
     "classic-052": {
-      "cast": "All in. Winner takes everything."
+      "cast": [
+        "All in. Winner takes everything.",
+        "Checkmate, in one."
+      ]
     },
     "classic-053": {
       "play": "Crawling... closer... closer...",
       "attack": "Crawling in...",
-      "death": "Squish."
+      "death": "Squish.",
+      "whenever": "Itchy... and wiser."
     },
     "classic-054": {
-      "cast": "Rewind. Let's try that again."
+      "cast": [
+        "Rewind. Let's try that again.",
+        "Back to the start."
+      ]
     },
     "classic-055": {
-      "cast": "This chapter spreads like wildfire."
+      "cast": [
+        "This chapter spreads like wildfire.",
+        "New cover, same fire."
+      ]
     },
     "classic-056": {
-      "play": "All magic bows to me.",
+      "play": [
+        "All magic bows to me.",
+        "Old spells, new orders."
+      ],
       "attack": "Kneel!",
-      "death": "My spells... betray me..."
+      "death": [
+        "My spells... betray me...",
+        "My reign... ends."
+      ],
+      "hurt": "You dare strike me?"
     },
     "classic-057": {
-      "cast": "Again... again... again..."
+      "cast": [
+        "Again... again... again...",
+        "Once more... once more..."
+      ]
     },
     "classic-058": {
-      "cast": "Share and share alike, comrades."
+      "cast": "Share and share alike, comrades.",
+      "startOfTurn": "Your share, comrade."
     },
     "classic-059": {
       "play": "The doctor will see you now.",
@@ -640,24 +759,31 @@
       "death": "Physician, heal thyself. Too late."
     },
     "classic-060": {
-      "cast": "Everybody pile on!"
+      "cast": [
+        "Everybody pile on!",
+        "Everyone in the pile!"
+      ]
     },
     "classic-061": {
       "play": "I bring the plague. Tremble.",
       "attack": "Rot beneath me!",
-      "death": "Even giants rot."
+      "death": "Even giants rot.",
+      "hurt": "Tickles. Achoo."
     },
     "classic-062": {
-      "cast": "Tick, tock. Tick, tock."
+      "cast": "Tick, tock. Tick, tock.",
+      "startOfTurn": "Time's up. Boom."
     },
     "classic-063": {
       "cast": "Low pass over the fields!"
     },
     "classic-064": {
-      "cast": "The void recycles all things."
+      "cast": "The void recycles all things.",
+      "activate": "Feed the machine."
     },
     "classic-065": {
-      "cast": "Always keep an ace hidden."
+      "cast": "Always keep an ace hidden.",
+      "endOfTurn": "Flip it. Watch."
     },
     "classic-066": {
       "play": "Striker ready. Let's score!",
@@ -677,10 +803,14 @@
     "classic-069": {
       "play": "Hooves of pestilence, riding in!",
       "attack": "Gallop!",
-      "death": "The ride ends here."
+      "death": "The ride ends here.",
+      "hurt": "Still galloping!"
     },
     "classic-070": {
-      "cast": "Do not lick the pages."
+      "cast": [
+        "Do not lick the pages.",
+        "Chapter one, sniffles."
+      ]
     },
     "classic-071": {
       "play": "Nom nom. Whole lanes, delicious.",
@@ -688,7 +818,10 @@
       "death": "Too much. Too full."
     },
     "classic-072": {
-      "cast": "Your magic ends here, entirely."
+      "cast": [
+        "Your magic ends here, entirely.",
+        "A very long no."
+      ]
     },
     "classic-073": {
       "play": "Hold still. This might sting.",
@@ -696,7 +829,8 @@
       "death": "The nurse needs a nurse."
     },
     "classic-074": {
-      "cast": "Plant them deep. Harvest later."
+      "cast": "Plant them deep. Harvest later.",
+      "activate": "Harvest time, rise up."
     },
     "classic-075": {
       "cast": "A land of a thousand eyes."
@@ -704,7 +838,8 @@
     "classic-076": {
       "play": "Special delivery. It's contagious.",
       "attack": "Achoo!",
-      "death": "Pass it on..."
+      "death": "Pass it on...",
+      "hurt": "Bless you. Achoo!"
     },
     "classic-077": {
       "play": "Ooh ooh! No magic allowed!",
@@ -712,18 +847,30 @@
       "death": "Ooh... ooh..."
     },
     "classic-078": {
-      "cast": "Twist it, change it, mutate it."
+      "cast": "Twist it, change it, mutate it.",
+      "activate": "Shift and twist."
     },
     "classic-079": {
-      "cast": "Come on, lucky number!"
+      "cast": [
+        "Come on, lucky number!",
+        "Snake eyes? Never!"
+      ]
     },
     "classic-080": {
-      "play": "Big Max goes BOOM!",
+      "play": [
+        "Big Max goes BOOM!",
+        "Big Max is here!"
+      ],
       "attack": "Boom time!",
-      "death": "Kaboom!"
+      "death": [
+        "Kaboom!",
+        "Max go boom."
+      ],
+      "hurt": "Max no flinch!"
     },
     "classic-081": {
-      "cast": "We don't survive. We thrive."
+      "cast": "We don't survive. We thrive.",
+      "activate": "Bloom and grow!"
     },
     "classic-082": {
       "play": "Baa. We all agree.",
@@ -731,15 +878,26 @@
       "death": "Baa... ha."
     },
     "classic-083": {
-      "cast": "Skewered and roasted!"
+      "cast": [
+        "Skewered and roasted!",
+        "Lance through them!"
+      ]
     },
     "classic-084": {
-      "cast": "Nobody in, nobody out."
+      "cast": "Nobody in, nobody out.",
+      "activate": "Lockdown lifted."
     },
     "classic-085": {
-      "play": "You no take candle! Bow to king!",
+      "play": [
+        "You no take candle! Bow to king!",
+        "Swap swap, king wins!"
+      ],
       "attack": "King says attack!",
-      "death": "King... no more candle..."
+      "death": [
+        "King... no more candle...",
+        "Candle goes out..."
+      ],
+      "hurt": "Ow! King is hurt!"
     },
     "classic-086": {
       "play": "Every one of us has a curse.",
@@ -747,7 +905,8 @@
       "death": "Gilneas... falls..."
     },
     "classic-087": {
-      "cast": "Drink deep. Cheers."
+      "cast": "Drink deep. Cheers.",
+      "whenever": "Spit it out."
     },
     "classic-088": {
       "cast": "Siphon squad, drain it all!"
@@ -755,10 +914,16 @@
     "classic-089": {
       "play": "I have some unfinished business.",
       "attack": "Boo.",
-      "death": "Shutting down, for good."
+      "death": "Shutting down, for good.",
+      "hurt": "Still haunting."
     },
     "classic-090": {
-      "cast": "Deeper and deeper we go."
+      "cast": [
+        "Deeper and deeper we go.",
+        "Just one more quest.",
+        "No turning back now.",
+        "The bottom calls us."
+      ]
     },
     "classic-t-glitch": {
       "cast": "Error. Error. Reality not found."
