@@ -78,8 +78,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: after v0.5.11r through v0.6.9n: a Cry that added the random cards, no Activate; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: after v0.5.11r through v0.6.9n the faces had a Cry that added the random cards, and no
+/// Activate; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: Script {
