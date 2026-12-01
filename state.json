@@ -21269,6 +21269,9 @@
         "sha": "d8e3f56f4529122ba153fa5db644090b4af8ac1f",
         "tiers": {}
       }
+    },
+    "5591": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -45373,6 +45376,13 @@
         "at": "2026-12-01T01:34:45Z",
         "number": 5586,
         "title": "Patch: classify reads a TypeScript file's comments as TypeScript does, so the client code it reads as comment today counts as a change",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T03:41:32Z",
+        "number": 5591,
+        "title": "Patch: Radiant Ball Knower and Radiant Yile Prime say Radiant in their Discover prompts, and Yile Prime\u2019s Human Discover reads in Chinese",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
