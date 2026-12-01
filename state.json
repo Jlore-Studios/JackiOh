@@ -49103,6 +49103,9 @@
     "readings": [
       "2026-12-01T18:59:21Z,claude-3,stream,call,46720165432,2,2026-12-01T23:50:00Z,,,allowed,,,",
       "2026-12-01T18:59:36Z,claude-3,stream,call,46720165432,3,2026-12-01T23:50:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-01T19:00:17Z,46720165432,claude-3,opus,review,5630,medium,reviewed,,1.2,24,6591,595248,0.6521,2,3,,,,,none,,1"
     ]
   },
   "version": 1
