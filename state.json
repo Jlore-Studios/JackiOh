@@ -20338,10 +20338,10 @@
           "provider": "muse",
           "tier": "medium"
         },
-        "at": "2026-11-30T22:36:20Z",
-        "built_by": "gpt",
+        "at": "2026-12-01T00:03:02Z",
+        "built_by": "muse",
         "by": "`muse` (medium)",
-        "sha": "95b8818b95785edd13e8de3d5f63cc204b1ee213"
+        "sha": "4b55ac890953ff2128b3fdaac748b09cb021e9d1"
       },
       "cross_rounds": 0,
       "died": 0,
