@@ -23342,67 +23342,6 @@
       "issue": 5617,
       "kind": "review",
       "live": "reviewing",
-      "own_review": {
-        "claimed": true,
-        "claimed_at": "2026-12-01T12:13:31Z",
-        "from_run": "46633956637",
-        "gates": [
-          {
-            "exit_code": 0,
-            "inconclusive": false,
-            "name": "rustfmt",
-            "ok": true,
-            "pre_existing": false,
-            "run": "cargo fmt --check",
-            "seconds": 8.3,
-            "skipped": "",
-            "tail": ""
-          },
-          {
-            "exit_code": 0,
-            "inconclusive": false,
-            "name": "catalog",
-            "ok": true,
-            "pre_existing": false,
-            "run": "cargo jackioh catalog check",
-            "seconds": 0.1,
-            "skipped": "",
-            "tail": ""
-          },
-          {
-            "exit_code": 0,
-            "inconclusive": false,
-            "name": "patches",
-            "ok": true,
-            "pre_existing": false,
-            "run": "cargo jackioh patches check",
-            "seconds": 7.2,
-            "skipped": "",
-            "tail": ""
-          },
-          {
-            "exit_code": 0,
-            "inconclusive": false,
-            "name": "rulings",
-            "ok": true,
-            "pre_existing": false,
-            "run": "cargo jackioh spec check",
-            "seconds": 4.7,
-            "skipped": "",
-            "tail": ""
-          }
-        ],
-        "head": "68492e753919a805001cc080c3986305efa8a55d",
-        "kind": "build",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "round_tier": "medium",
-        "rounds_on": 5617,
-        "rounds_used": 0,
-        "since": "2026-12-01T12:11:31Z",
-        "source": "build",
-        "until": "2026-12-01T12:41:31Z"
-      },
       "pending_request": false,
       "provider": "muse",
       "queued_at": "2026-12-01T12:11:31Z",
