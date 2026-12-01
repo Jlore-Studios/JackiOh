@@ -24,8 +24,8 @@ use serde_json::Value;
 use tokio::sync::{Mutex, MutexGuard};
 
 use jackioh_engine::wire::stats::{
-    CardStatsFilter, DEV_RECORD_ID_PREFIX, GameRecord, GameSource, ListTotal, PilotFilter, StatsTotals,
-    record_matches, sources_of,
+    CardStatsFilter, CardTotal, DEV_RECORD_ID_PREFIX, GameRecord, GameSource, ListTotal, PilotFilter,
+    StatsTotals, TotalsKey, record_matches, sources_of,
 };
 use jackioh_engine::wire::{PLAYER_IDS, PlayerId};
 
@@ -38,7 +38,7 @@ use crate::config::{
     TERMS_VERSION, USERNAME_DEFAULT_BASE,
 };
 use crate::db::store::{
-    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardRows, CodeAttempt,
+    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt,
     CodeAttemptResult, CollectionEntry, CollectionGrant, ConsentRow, Db, DeckVersion, DeckVersionOutcome,
     EmoteEventRow, FavoriteCard, FoldedRecords, FrozenTrio, FunStats, GameRecordQuery, InviteCluster,
     InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow, MatchCheckpointRow,
@@ -50,8 +50,8 @@ use crate::db::store::{
     SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow,
     StatsAnswerRow, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus,
     TicketWait, TrioUpsertOutcome, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
-    UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, deck_version_step,
-    file_card_totals,
+    UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
+    deck_version_step, file_card_totals, rollable, thin_stats,
 };
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, SeasonRank};
@@ -183,6 +183,12 @@ pub struct FakeTables {
     pub unreadable_game_records: IndexMap<String, String>,
     // R1044000 (migration 0041's three totals tables, in one): the records folded.
     pub stats_totals: StatsTotals,
+    // R5368000 (`public.card_rollups`, migration 0107): the card totals of the versions rolled up, each added
+    // into its play version's under the play version's first version, with its drills.
+    pub stats_rollups: IndexMap<TotalsKey, IndexMap<String, CardTotal>>,
+    // R5368000 (`public.card_thin_tallies`, migration 0107): each rolled version's card totals, their
+    // breakdowns alone (`thin_stats`).
+    pub stats_thin: IndexMap<TotalsKey, IndexMap<String, CardTotal>>,
     // R1976000 (`public.game_record_batches`, migration 0060): each file folded as totals only, by the
     // SHA-256 of its contents, with how many of its records it folded.
     pub game_record_batches: IndexMap<String, usize>,
@@ -2795,14 +2801,104 @@ pub fn stats_totals_load(f: &mut FakeTx<'_>, query: &StatsTotalsQuery) -> Result
             call(f, "statsTotals.loadWholeTable")?;
         }
     }
-    let totals = f.tables().stats_totals.select(
-        &sources_of(query.source),
-        query.mode,
-        query.patch.as_deref(),
-        query.drills,
-    );
+    let sources = sources_of(query.source);
+    let tables = f.tables();
+    let mut totals = tables
+        .stats_totals
+        .select(&sources, query.mode, query.patch.as_deref(), query.drills);
+    // R5368000: and the versions rolled up, as `card_tallies_load_sql` reads them beside: a read of every patch
+    // that files or merges the play versions (`CardRows::reads_rollups`) takes each play version's rolled
+    // total, any other each rolled version's breakdowns under its own patch. A read of no card total reads
+    // neither.
+    if query.cards != CardRows::None {
+        let rolled = if query.cards.reads_rollups(query.patch.as_deref()) {
+            &tables.stats_rollups
+        } else {
+            &tables.stats_thin
+        };
+        for (key, cards) in rolled {
+            if !sources.contains(&key.source)
+                || query.mode.is_some_and(|mode| key.mode != mode)
+                || query.patch.as_ref().is_some_and(|patch| key.patch != *patch)
+            {
+                continue;
+            }
+            let into = totals.cards.entry(key.clone()).or_default();
+            for (card, total) in cards {
+                let total = if query.drills {
+                    total.clone()
+                } else {
+                    CardTotal {
+                        stats: total.stats.clone(),
+                        ..CardTotal::new(card)
+                    }
+                };
+                add_card_total(into, card.clone(), total);
+            }
+        }
+    }
     // R4965000: the card totals the query keeps, under the patch it files each under.
     Ok(file_card_totals(totals, &query.cards))
+}
+
+/// SPEC §11 R5368000: the store's [`crate::db::store::Tx::stats_totals_roll_up`]: the version's card totals
+/// taken out of `stats_totals`, each added into `stats_thin` without its swing tallies and choices
+/// (`thin_stats`), and into `stats_rollups` under its play version's first version when `filing` files it
+/// so, its co-played counts kept to `CO_PLAYED_KEPT` (R5387000). Answers how many it moved.
+pub fn stats_totals_roll_up(
+    f: &mut FakeTx<'_>,
+    version: &str,
+    filing: &CardFiling,
+) -> Result<u64, StoreError> {
+    call(f, "statsTotals.rollUp")?;
+    rollable(version, filing)?;
+    let tables = f.tables();
+    let keys: Vec<TotalsKey> = tables
+        .stats_totals
+        .cards
+        .keys()
+        .filter(|key| key.patch == version)
+        .cloned()
+        .collect();
+    let mut moved = 0;
+    for key in keys {
+        let Some(cards) = tables.stats_totals.cards.shift_remove(&key) else {
+            continue;
+        };
+        for (card, mut total) in cards {
+            moved += 1;
+            let thin = CardTotal {
+                stats: thin_stats(&total.stats),
+                ..CardTotal::new(&card)
+            };
+            add_card_total(
+                tables.stats_thin.entry(key.clone()).or_default(),
+                card.clone(),
+                thin,
+            );
+            if let Some(first) = filing.file(version, &card) {
+                // R5387000: a total folded before the bound holds every card it met, as the load cuts it.
+                total.keep_co();
+                let rolled = TotalsKey {
+                    patch: first.to_string(),
+                    ..key.clone()
+                };
+                add_card_total(tables.stats_rollups.entry(rolled).or_default(), card, total);
+            }
+        }
+    }
+    Ok(moved)
+}
+
+/// SPEC §11 R5368000: the store's [`crate::db::store::Tx::stats_card_patches_held`].
+pub fn stats_card_patches_held(f: &mut FakeTx<'_>, patches: &[String]) -> Result<Vec<String>, StoreError> {
+    call(f, "statsTotals.patchesHeld")?;
+    let held = &f.tables().stats_totals.cards;
+    Ok(patches
+        .iter()
+        .filter(|patch| held.keys().any(|key| key.patch == **patch))
+        .cloned()
+        .collect())
 }
 
 /// R1044000 (R1454, R750000): the patch's live Best-of-1 human decklists, first held first.

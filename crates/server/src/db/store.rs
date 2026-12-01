@@ -28,8 +28,8 @@ use serde_json::Value;
 
 use jackioh_engine::WinRateTable;
 use jackioh_engine::wire::{
-    Action, ActionType, CardTotal, EmoteId, GameEventType, GameMode, GameOverReason, GameRecord, LeanPick,
-    ListTotal, PlayerId, PortraitId, SourceFilter, StatsTotals, TotalsKey,
+    Action, ActionType, CardStats, CardTotal, EmoteId, GameEventType, GameMode, GameOverReason, GameRecord,
+    LeanPick, ListTotal, PlayerId, PortraitId, SourceFilter, Sparse, StatsTotals, TotalsKey,
 };
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
@@ -889,7 +889,11 @@ pub struct GameRecordQuery {
 /// R1044000: which totals a read returns: the sources, mode and patch a `GameRecordQuery` names,
 /// and, with `drills`, each card's turn and co-played counts too, which only the current patch's
 /// drill-down reads. R5366000: in Postgres a read without them reads `card_tallies` alone, and one
-/// with them `card_totals` as well.
+/// with them `card_totals` as well. R5368000: beside them, the versions rolled up: a read of every
+/// patch that files each play version under its first version or merges every patch
+/// (`CardRows::reads_rollups`) reads `card_rollups`, each play version's rows with its drills; any other
+/// read (one patch, a list, or every total under its own patch) reads `card_thin_tallies`, each rolled
+/// version's breakdowns alone (`thin_stats`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct StatsTotalsQuery {
@@ -945,6 +949,21 @@ impl CardRows {
             CardRows::None => Some(Vec::new()),
             CardRows::Filed(filing) => filing.patches(),
         }
+    }
+
+    /// SPEC §11 R5368000: whether a read of `patch` (`None` for every patch) takes the versions rolled up from
+    /// `card_rollups`, each play version whole under its first version: only a read of every patch that files
+    /// them so, `Merged`'s (one total per card) and a filing's that folds play versions (`patches` is `None`).
+    /// Any other read of card totals takes each rolled version's breakdowns from `card_thin_tallies`, under its
+    /// own patch: `All`'s keeps every total under its own patch, so a rolled play version's later versions are
+    /// never filed under its first.
+    pub fn reads_rollups(&self, patch: Option<&str>) -> bool {
+        patch.is_none()
+            && match self {
+                CardRows::Merged => true,
+                CardRows::Filed(filing) => filing.patches().is_none(),
+                CardRows::All | CardRows::None => false,
+            }
     }
 }
 
@@ -1039,6 +1058,34 @@ pub fn add_card_total(cards: &mut IndexMap<String, CardTotal>, card: String, tot
         None => {
             cards.insert(card, total);
         }
+    }
+}
+
+/// SPEC §11 R5368000: whether `version`'s card totals may be rolled up under `filing`, the kept snapshot's
+/// (`api::stats::snapshot_filing`): only a shipped version before the run it keeps as filed. Any other is an
+/// error, so no store deletes a row a reader still reads per version.
+pub fn rollable(version: &str, filing: &CardFiling) -> Result<(), StoreError> {
+    if filing
+        .versions
+        .get_index_of(version)
+        .is_some_and(|at| at < filing.kept_from)
+    {
+        return Ok(());
+    }
+    Err(StoreError::from(format!(
+        "stats_totals_roll_up: {version} is no shipped version before the run kept as filed"
+    )))
+}
+
+/// SPEC §11 R5368000: what `card_thin_tallies` keeps of a card's tallies, its fourteen breakdowns: `stats`
+/// without its swing tallies (R4552001, R4552002) and its choices (R4672003, R4707001), which a rolled-up
+/// version keeps in `card_rollups` alone.
+pub fn thin_stats(stats: &CardStats) -> CardStats {
+    CardStats {
+        swing: Sparse::default(),
+        created_swing: Sparse::default(),
+        choices: Sparse::default(),
+        ..stats.clone()
     }
 }
 
@@ -2684,6 +2731,24 @@ impl Tx<'_> {
     /// records first held them.
     pub async fn stats_decklists(&mut self, patch: &str) -> StoreResult<Vec<ListTotal>> {
         dispatch!(self, stats_decklists(patch))
+    }
+
+    /// SPEC §11 R5368000: rolls up `version`'s card totals, a version before the run `filing` keeps as filed
+    /// (`rollable`; any other is an error): each card's row is added into its play version's in `card_rollups`,
+    /// under the play version's first version (`CardFiling::file`), its co-played counts kept to
+    /// `CO_PLAYED_KEPT` (R5387000), and into the version's own row of `card_thin_tallies`, its breakdowns alone;
+    /// a row `file` drops (a token's, a card with no play version there) goes to the thin table alone. Then the
+    /// version's rows of `card_tallies` and `card_totals` are deleted, in this transaction. Answers how many
+    /// `card_tallies` rows it moved: 0 once a version is rolled up, until a record is folded under it again.
+    /// The totals' generation stays: no figure moves.
+    pub async fn stats_totals_roll_up(&mut self, version: &str, filing: &CardFiling) -> StoreResult<u64> {
+        dispatch!(self, stats_totals_roll_up(version, filing))
+    }
+
+    /// SPEC §11 R5368000: those of `patches`, in their order, of which `card_tallies` or `card_totals` holds a
+    /// row: the versions a roll-up has rows to move of.
+    pub async fn stats_card_patches_held(&mut self, patches: &[String]) -> StoreResult<Vec<String>> {
+        dispatch!(self, stats_card_patches_held(patches))
     }
 
     // statsAnswers (R5364000, migration 0105)
