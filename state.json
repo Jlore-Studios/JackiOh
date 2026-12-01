@@ -22134,11 +22134,11 @@
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "46594870520",
+            "run": "46638412141",
             "tier": "strong"
           }
         ],
-        "sha": "826e011c02c3527533bffc4a8038e367a917bfe9",
+        "sha": "5fd18038f720e91c4ab785ea1a3f8921dea92345",
         "tiers": {
           "claude": "strong"
         }
