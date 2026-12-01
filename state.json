@@ -20710,15 +20710,8 @@
     "what": "build #5584 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T01:16:22Z",
-    "notes": [
-      "delivered plan #5584 on muse (run 46549102824): planned",
-      "delivered build #5572 on muse (run 46547921773): built",
-      "delivered review #5582 on claude-7 (run 46535418518): approved",
-      "started review #5585 on muse (run 46552514875)",
-      "started build #5584 on muse (run 46552607059)",
-      "nothing more to start: nothing is queued"
-    ],
+    "at": "2026-12-01T01:27:16Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -21423,7 +21416,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T01:16:22Z",
+  "loop_tick": "2026-12-01T01:27:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
