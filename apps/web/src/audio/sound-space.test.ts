@@ -51,11 +51,23 @@ const CENSUS_CAST_ONLY: readonly string[] = [
   // #5197: Stinkyscape.
   "stinkyscape-102", "stinkyscape-117", "stinkyscape-118", "stinkyscape-119", "stinkyscape-120",
   "stinkyscape-121", "stinkyscape-130", "stinkyscape-139", "stinkyscape-145", "stinkyscape-146",
-  "stinkyscape-149", "stinkyscape-150", "stinkyscape-151", "stinkyscape-152", "stinkyscape-153",
-  "stinkyscape-155", "stinkyscape-156", "stinkyscape-158", "stinkyscape-159", "stinkyscape-160",
-  "stinkyscape-161", "stinkyscape-162", "stinkyscape-163", "stinkyscape-165", "stinkyscape-167",
-  "stinkyscape-174", "stinkyscape-176",
+  "stinkyscape-149", "stinkyscape-150", "stinkyscape-151", "stinkyscape-152", "stinkyscape-155",
+  "stinkyscape-156", "stinkyscape-158", "stinkyscape-159", "stinkyscape-160", "stinkyscape-161",
+  "stinkyscape-162", "stinkyscape-163", "stinkyscape-165", "stinkyscape-167", "stinkyscape-174",
+  "stinkyscape-176",
 ];
+
+/**
+ * R5200000: words in a card's text that name a turn hook's or a delayed effect's moment, or a Whenever,
+ * so mark a card that sounds on more than its cast. S #153 Stimmycheck's "At the end of this turn" is a
+ * delayed step its `delayed` hook sounds (R5189000), and it was once listed in CENSUS_CAST_ONLY (#5610).
+ */
+const NOT_CAST_ONLY_WORDS = /\bat the (start|end) of\b|\bwhenever\b/i;
+
+/** R5200000: listed cards whose text holds NOT_CAST_ONLY_WORDS though no hook of theirs fires on them, with why. */
+const CAST_ONLY_DESPITE_WORDS: Readonly<Record<string, string>> = {
+  "stinkyscape-150": "its one rest-of-game Whenever is a death watch (R1882004), whose answer runs unmarked",
+};
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -135,6 +147,16 @@ describe("the sound tables' room (R5188001)", () => {
     const ids = new Set(censusIds());
     expect(new Set(CENSUS_CAST_ONLY).size, "CENSUS_CAST_ONLY names a card twice").toBe(CENSUS_CAST_ONLY.length);
     expect(CENSUS_CAST_ONLY.filter((id) => !ids.has(id)), "CENSUS_CAST_ONLY cards outside CENSUS_RANGES").toEqual([]);
+  });
+
+  it("R5200000 lists no card whose text names a turn's start or end or a Whenever", () => {
+    const named = (id: string): boolean => {
+      const def = CATALOG[id];
+      return def !== undefined && NOT_CAST_ONLY_WORDS.test(`${def.base.text}\n${def.radiant.text}`);
+    };
+    expect(named("stinkyscape-153"), "S #153 Stimmycheck's delayed add").toBe(true);
+    expect(CENSUS_CAST_ONLY.filter((id) => named(id) && !Object.hasOwn(CAST_ONLY_DESPITE_WORDS, id))).toEqual([]);
+    expect(Object.keys(CAST_ONLY_DESPITE_WORDS).filter((id) => !CENSUS_CAST_ONLY.includes(id) || !named(id))).toEqual([]);
   });
 
   it("R5200000 repeatedLines finds an added line another line repeats word for word, its own card's included", () => {

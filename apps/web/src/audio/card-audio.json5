@@ -2936,6 +2936,7 @@
     },
     "stinkyscape-153": { // Stimmycheck
       cast: { voice: "hustler", effect: ["calmWind", "manaRelease", "sparkleTail"] },
+      delayed: { effect: "drawRelease" },
     },
     "stinkyscape-154": { // Dice of Doom
       cast: { voice: "sapi-trickster", effect: ["rattle", "drawRelease", "sparkleTail"] },
