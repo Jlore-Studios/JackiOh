@@ -21273,6 +21273,13 @@
     "5591": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T03:49:32Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "Rule: hard needs engine-loop/AI/cross-crate-design/migration/40-files work \u2014 this is two card scripts plus three locale entries, no engine, AI, migration, or multi-crate design."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
