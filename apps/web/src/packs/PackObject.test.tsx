@@ -238,6 +238,12 @@ describe("#1663 the pack's stylesheets", () => {
     });
   }
 
+  it("packs.css: the charge shake oscillates with alternate on a short period", () => {
+    expect(readSheet("packs.css")).toContain(
+      "animation: pack-charge var(--motion-fast) var(--ease-in-out) infinite alternate;",
+    );
+  });
+
   it("the pack object's shiver, swell, flash and R5572000 tearlight breathe are among them, and the check would catch a shadow", () => {
     expect([...keyframeProperties(readSheet("pack-object.css")).keys()].sort()).toEqual([
       "pack-object-flash",

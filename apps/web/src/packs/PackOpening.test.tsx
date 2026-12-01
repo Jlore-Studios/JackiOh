@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_MAX } from "@jackioh/server-config";
+import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_MAX, PACK_SLOTS } from "@jackioh/server-config";
 
 /** R5572000: the scene's fx director, recording every cue it is asked to play. */
 const { playSpy } = vi.hoisted(() => ({ playSpy: vi.fn() }));
@@ -56,6 +56,7 @@ import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { keptPaths, type OpenedPackResponse, type PacksResponse } from "../net/api.ts";
 import { expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
+import { writeHapticsSettings } from "../haptics/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -65,13 +66,24 @@ import PackOpening, { PackScene, type PackSceneProps } from "./PackOpening.tsx";
 import {
   GRANT_TAKEOVER_SHORT_MS,
   PACK_BURSTS,
+  PACK_CHARGE_SETTLE_MS,
+  PACK_CHARGE_TICK_MS,
+  PACK_HAUL_STAGGER_MS,
+  PACK_HOLD_LEGENDARY_MS,
   PACK_HOLD_MS,
+  PACK_HOLD_MYTHIC_MS,
+  PACK_RAYS_MS,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
   bestRarity,
   bestRaysCues,
+  chargeCues,
+  chargeMomentFor,
   cosmeticName,
+  haulEntries,
+  haulTally,
+  holdMsFor,
   holdsToFlip,
   legendaryFlareCues,
   orderGrantsRarestLast,
@@ -138,6 +150,44 @@ describe("#1308 the pack model", () => {
       true,
       true,
     ]);
+  });
+
+  it("R5573000 holds last longer the rarer the card, and only Epic and above hold", () => {
+    expect(holdMsFor("Common")).toBeNull();
+    expect(holdMsFor("Rare")).toBeNull();
+    expect(holdMsFor("Epic")).toBe(PACK_HOLD_MS);
+    expect(holdMsFor("Legendary")).toBe(PACK_HOLD_LEGENDARY_MS);
+    expect(holdMsFor("Mythic")).toBe(PACK_HOLD_MYTHIC_MS);
+    expect(PACK_HOLD_LEGENDARY_MS).toBeGreaterThan(PACK_HOLD_MS);
+    expect(PACK_HOLD_MYTHIC_MS).toBeGreaterThan(PACK_HOLD_LEGENDARY_MS);
+    expect(chargeMomentFor("Common")).toBeNull();
+    expect(chargeMomentFor("Rare")).toBeNull();
+    expect(chargeMomentFor("Epic")).toBe("packChargeEpic");
+    expect(chargeMomentFor("Legendary")).toBe("packChargeLegendary");
+    expect(chargeMomentFor("Mythic")).toBe("packChargeMythic");
+  });
+
+  it("R5573000 each charge tick draws one short inward projectile", () => {
+    expect(chargeCues("Common", "pack-slot-0", 1)).toEqual([]);
+    expect(chargeCues("Rare", "pack-slot-0", 1)).toEqual([]);
+    for (const [rarity, preset] of [
+      ["Epic", "arcane"],
+      ["Legendary", "gold"],
+      ["Mythic", "prismatic"],
+    ] as const) {
+      expect(chargeCues(rarity, "pack-slot-2", 1), rarity).toEqual([
+        {
+          kind: "projectile",
+          preset,
+          from: { kind: "testid", testid: "pack-scene" },
+          to: { kind: "testid", testid: "pack-slot-2" },
+          delayMs: 0,
+          flightMs: PACK_CHARGE_TICK_MS,
+          density: 1,
+        },
+      ]);
+    }
+    expect(chargeCues("Epic", "pack-slot-2", 0.5)[0]).toMatchObject({ density: 0.5 });
   });
 
   it("each grant says what the slot became", () => {
@@ -272,6 +322,59 @@ describe("#1308 the pack model", () => {
       expect(cues[0], best).toMatchObject({ kind: "rays", tone, at, delayMs: 0 });
     }
   });
+
+  /** One opening with every slot at `rarity`, as a card grant. */
+  function atRarity(rarity: PrintedRarity): OpenedPackResponse {
+    const fixture = openedPack();
+    return {
+      ...fixture,
+      slots: fixture.slots.map((slot) => ({ ...slot, rarity, grant: { kind: "card" } as const })),
+    };
+  }
+
+  it("R5570000 haul entries sort rarest first, pack order within a rarity", () => {
+    const batch = [atRarity("Epic"), atRarity("Mythic"), atRarity("Epic")];
+    const before = batch.map((opening) => opening.slots.map((slot) => slot.rarity));
+    const entries = haulEntries(batch);
+    expect(entries).toHaveLength(3 * PACK_SLOTS);
+    // The Mythic pack's slots first, then the Epics' in pack order, ties keeping slot order.
+    expect(entries.map((entry) => [entry.openingIndex, entry.slotIndex])).toEqual([
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      [1, 3],
+      [1, 4],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+      [2, 0],
+      [2, 1],
+      [2, 2],
+      [2, 3],
+      [2, 4],
+    ]);
+    expect(entries[0]?.slot.rarity).toBe("Mythic");
+    expect(
+      batch.map((opening) => opening.slots.map((slot) => slot.rarity)),
+      "the openings given are not changed",
+    ).toEqual(before);
+    expect(haulEntries([])).toEqual([]);
+  });
+
+  it("R5570000 the haul's stagger is one named constant", () => {
+    expect(PACK_HAUL_STAGGER_MS).toBe(60);
+  });
+
+  it("R5570000 the tally counts rarities and grant kinds", () => {
+    // The fixture's rarities: Mythic, Epic, Common (a cosmetic), Rare (bars), Common.
+    const tally = haulTally([openedPack()]);
+    expect(tally.rarities).toEqual({ Common: 2, Rare: 1, Epic: 1, Legendary: 0, Mythic: 1 });
+    expect(tally.newCards, "the three card grants").toBe(3);
+    expect(tally.newCosmetics, "the cosmetic grant").toBe(1);
+    expect(haulTally([openedPack(), atRarity("Legendary")]).rarities.Legendary).toBe(PACK_SLOTS);
+  });
 });
 
 function props(over: Partial<PackSceneProps> = {}): PackSceneProps {
@@ -281,6 +384,7 @@ function props(over: Partial<PackSceneProps> = {}): PackSceneProps {
     busy: false,
     error: null,
     left: 0,
+    batch: [],
     onTear: vi.fn(),
     onNext: vi.fn(),
     onClose: vi.fn(),
@@ -566,14 +670,15 @@ describe("#1308 the pack-opening scene", () => {
     expect(playSpy, "no cue under reduced motion").not.toHaveBeenCalled();
   });
 
-  /** A hold's slot turns after its hold; any other turns on a click. */
+  /** A hold's slot turns after its rarity's hold; any other turns on a click. */
   function flipSlot(opened: OpenedPackResponse, index: number): void {
     const back = screen.getByTestId(T.flip(index));
-    if (holdsToFlip(opened.slots[index]!.rarity)) {
-      fireEvent.pointerDown(back);
-      advance(PACK_HOLD_MS);
-    } else {
+    const holdMs = holdMsFor(opened.slots[index]!.rarity);
+    if (holdMs === null) {
       fireEvent.click(back);
+    } else {
+      fireEvent.pointerDown(back);
+      advance(holdMs);
     }
   }
 
@@ -884,6 +989,131 @@ describe("#1308 the pack-opening scene", () => {
     fireEvent.click(screen.getByTestId(T.flip(0)), { detail: 0 });
     expect(revealed(0)).toBe(true);
     expect(engine.playSfx).toHaveBeenCalledWith("entrance", { mythic: true });
+  });
+
+  it("R5573000 a Legendary hold reveals only after the Legendary hold, an Epic after its own", () => {
+    torn({ opened: singleRarity("Legendary") });
+    const back = screen.getByTestId(T.flip(0));
+
+    fireEvent.pointerDown(back);
+    advance(PACK_HOLD_MS);
+    expect(revealed(0), "the Epic hold is not enough for a Legendary").toBe(false);
+    expect(screen.getByTestId(T.slot(0))).toHaveAttribute("data-holding", "true");
+    advance(PACK_HOLD_LEGENDARY_MS - PACK_HOLD_MS);
+    expect(revealed(0)).toBe(true);
+
+    cleanup();
+    torn();
+    const epic = screen.getByTestId(T.flip(1));
+    fireEvent.pointerDown(epic);
+    fireEvent.pointerUp(epic);
+    advance(PACK_CHARGE_SETTLE_MS);
+    expect(revealed(1), "released before the hold reveals nothing").toBe(false);
+    expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "false");
+    expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-holding");
+    expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-charge");
+  });
+
+  it("R5573000 the charge ramps 0 to 1 over the hold and resets on cancel", () => {
+    torn();
+    const slot = (): HTMLElement => screen.getByTestId(T.slot(1));
+    fireEvent.pointerDown(screen.getByTestId(T.flip(1)));
+    expect(slot()).toHaveAttribute("data-charge", "0.00");
+
+    advance(PACK_HOLD_MS / 2);
+    expect(slot()).toHaveAttribute("data-charge", "0.50");
+
+    fireEvent.pointerUp(screen.getByTestId(T.flip(1)));
+    advance(PACK_CHARGE_SETTLE_MS);
+    expect(slot()).not.toHaveAttribute("data-charge");
+    expect(slot()).toHaveAttribute("data-revealed", "false");
+  });
+
+  it("R5573000 the riser starts on the hold and stops on cancel, with no stinger", () => {
+    torn();
+    const grains = (): unknown[][] => engine.playSfx.mock.calls.filter(([id]) => id === "packCharge");
+    const back = screen.getByTestId(T.flip(1));
+
+    fireEvent.pointerDown(back);
+    expect(grains()).toEqual([["packCharge", { variation: 0 }]]);
+    advance(PACK_CHARGE_TICK_MS * 2);
+    const variations = grains().map((call) => (call[1] as { variation: number }).variation);
+    expect(variations).toEqual([0, 0.1, 0.2]);
+
+    fireEvent.pointerUp(back);
+    advance(PACK_HOLD_MS);
+    expect(grains()).toHaveLength(3);
+    expect(engine.playSfx.mock.calls.some(([id]) => id === "sting" || id === "entrance"), "no stinger on cancel").toBe(
+      false,
+    );
+  });
+
+  it("R5573000 letting go early plays no later charge cue", () => {
+    torn();
+    playSpy.mockClear();
+    const back = screen.getByTestId(T.flip(1));
+    fireEvent.pointerDown(back);
+    advance(PACK_CHARGE_TICK_MS * 3);
+    const projectiles = playSpy.mock.calls
+      .flatMap((call: unknown[]) => call[0] as FxCue[])
+      .filter((cue): cue is Extract<FxCue, { kind: "projectile" }> => cue.kind === "projectile");
+    expect(projectiles.length).toBeGreaterThan(0);
+    for (const cue of projectiles) expect(cue.flightMs, "each charge tick is short").toBe(PACK_CHARGE_TICK_MS);
+    const calls = playSpy.mock.calls.length;
+
+    fireEvent.pointerUp(back);
+    advance(PACK_HOLD_MS + PACK_RAYS_MS);
+    expect(playSpy.mock.calls.length, "no cue after the release").toBe(calls);
+    expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "false");
+    expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-holding");
+  });
+
+  it("R5573000 the hold buzzes its rarity's charge and the flip its heavy thump, unless haptics are off", () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    try {
+      torn();
+      // The canned tear's own spend-point buzz came first; the hold starts on a clear gap clock.
+      vibrate.mockClear();
+      advance(HAPTIC_MIN_GAP_MS);
+      fireEvent.pointerDown(screen.getByTestId(T.flip(1)));
+      expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.packChargeEpic]]]);
+
+      advance(PACK_HOLD_MS);
+      expect(vibrate.mock.calls).toEqual([
+        [[...HAPTIC_PATTERNS.packChargeEpic]],
+        [[...HAPTIC_PATTERNS.packFlipHeavy]],
+      ]);
+      expect(revealed(1)).toBe(true);
+
+      cleanup();
+      resetSharedHapticsForTests();
+      vibrate.mockClear();
+      writeHapticsSettings({ vibration: false });
+      torn();
+      fireEvent.pointerDown(screen.getByTestId(T.flip(1)));
+      advance(PACK_HOLD_MS);
+      expect(revealed(1), "the card still flips with haptics off").toBe(true);
+      expect(vibrate).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+      resetSharedHapticsForTests();
+    }
+  });
+
+  it("R5573000 a keyboard press and bigMoments off flip an Epic at once, with no charge", () => {
+    torn();
+    fireEvent.click(screen.getByTestId(T.flip(1)), { detail: 0 });
+    expect(revealed(1), "a keyboard press holds nothing").toBe(true);
+    expect(engine.playSfx).toHaveBeenCalledWith("sting", { tier: "epic" });
+
+    cleanup();
+    setFxSettings({ bigMoments: "off" });
+    torn({ opened: singleRarity("Epic") });
+    fireEvent.pointerDown(screen.getByTestId(T.flip(0)));
+    expect(revealed(0), "bigMoments off skips the hold").toBe(true);
+    expect(screen.getByTestId(T.slot(0))).not.toHaveAttribute("data-charge");
+    expect(engine.playSfx).toHaveBeenCalledWith("sting", { tier: "epic" });
   });
 
   it("skip-all reveals all five at once", () => {
@@ -1311,7 +1541,8 @@ describe("#1308 the card packs panel", () => {
     expect(screen.queryByTestId(T.outcome(0)), "a fresh pack, sealed").toBeNull();
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
     fireEvent.click(screen.getByTestId(T.skipAll));
-    await screen.findByTestId(T.outcome(0));
+    // R5570000: the last pack's reveal-all ends on the haul.
+    await screen.findByTestId(T.haul);
     expect(screen.queryByTestId(T.next)).toBeNull();
     expect(screen.getByTestId(T.close)).toHaveAccessibleName("Close");
     expect(server.to("POST", "/api/packs/open-all"), "the second pack was in the first answer").toHaveLength(1);
@@ -1361,8 +1592,147 @@ describe("#1308 the card packs panel", () => {
     await panel();
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
-    await screen.findByTestId(T.outcome(0));
+    // R5570000: the count left nothing after the first pack, so its reveal-all ends on the haul.
+    await screen.findByTestId(T.haul);
     expect(screen.queryByTestId(T.next)).toBeNull();
+  });
+
+  /** Three openings with distinct rarities, as one Open-all answer holds them. */
+  function threePackBatch(): { first: OpenedPackResponse; second: OpenedPackResponse; third: OpenedPackResponse } {
+    const fixture = openedPack();
+    const second: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot) => ({ ...slot, rarity: "Legendary" as const, grant: { kind: "card" } as const })),
+    };
+    const third: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot) => ({ ...slot, rarity: "Rare" as const, grant: { kind: "card" } as const })),
+    };
+    return { first: fixture, second, third };
+  }
+
+  /** An Open all of three packs, answered distinctly: the fixture, all Legendary, all Rare. */
+  function threePackServer(): ReturnType<typeof packsServer> {
+    const { first, second, third } = threePackBatch();
+    const openings = [first, second, third];
+    return packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: 3 }] } satisfies PacksResponse },
+      open: (call): Reply => ({ status: 200, body: { ...openings[call - 1]!, unopened: 3 - call } satisfies OpenedPackResponse }),
+    });
+  }
+
+  /** Reveal-all the shown pack, then Next through every pack but the last. */
+  async function revealUpToLast(): Promise<void> {
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.outcome(0));
+    fireEvent.click(screen.getByTestId(T.next));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.outcome(0));
+    fireEvent.click(screen.getByTestId(T.next));
+  }
+
+  /** Every haul face dealt in: the stagger deals them over `PACK_HAUL_STAGGER_MS` each. */
+  async function hauledFaces(): Promise<HTMLElement[]> {
+    await screen.findByTestId(T.haul);
+    await waitFor(
+      () => {
+        expect(screen.getByTestId(T.haul).querySelectorAll(".pack-haul__face")).toHaveLength(3 * PACK_SLOTS);
+      },
+      { timeout: 5000 },
+    );
+    return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((index) => screen.getByTestId(T.haulSlot(index)));
+  }
+
+  it("R5570000 an Open all of three packs ends on the haul, rarest first", async () => {
+    const server = threePackServer();
+    await panel();
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    await revealUpToLast();
+    // The last pack's reveal-all ends on the haul at once: no slots grid is left to read.
+    fireEvent.click(screen.getByTestId(T.skipAll));
+
+    const faces = await hauledFaces();
+    expect(screen.getByTestId(T.haul)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.next), "no pack is left").toBeNull();
+    expect(screen.queryByTestId(T.skipAll), "the haul replaces the actions").toBeNull();
+    // The fixture's Mythic, the Legendary pack, the fixture's Epic, the Rares, the Commons.
+    const { first, second, third } = threePackBatch();
+    const expected = haulEntries([first, second, third]).map((entry) => entry.slot.rarity);
+    expect(expected).toEqual([
+      "Mythic",
+      "Legendary",
+      "Legendary",
+      "Legendary",
+      "Legendary",
+      "Legendary",
+      "Epic",
+      "Rare",
+      "Rare",
+      "Rare",
+      "Rare",
+      "Rare",
+      "Rare",
+      "Common",
+      "Common",
+    ]);
+    expect(faces.map((face) => face.getAttribute("data-rarity"))).toEqual(expected);
+    expect(faces[0]).toHaveAttribute("data-best-pull", "true");
+    for (const face of faces.slice(1)) expect(face).not.toHaveAttribute("data-best-pull");
+    expect(server.to("POST", "/api/packs/open-all"), "the batch was the one answer").toHaveLength(1);
+    expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
+  });
+
+  it("R5570000 the tally matches the openings' slots", async () => {
+    threePackServer();
+    await panel();
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    await revealUpToLast();
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await hauledFaces();
+
+    // The fixture (Mythic, Epic, a cosmetic, bars, a card), all Legendary, all Rare.
+    const { first, second, third } = threePackBatch();
+    const tally = haulTally([first, second, third]);
+    const tallyText = screen.getByTestId(T.haulTally).textContent ?? "";
+    for (const rarity of ["Common", "Rare", "Epic", "Legendary", "Mythic"] as const) {
+      expect(tallyText, rarity).toContain(`${rarity} ${String(tally.rarities[rarity])}`);
+    }
+    expect(tallyText).toContain(`New cards: ${String(tally.newCards)}`);
+    expect(tallyText).toContain(`New cosmetics: ${String(tally.newCosmetics)}`);
+    expect(screen.getByTestId(T.haul)).toHaveTextContent("New card");
+  });
+
+  it("R5570000 Skip to haul on the first pack shows the haul and sends nothing more", async () => {
+    const server = threePackServer();
+    await panel();
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    // Tear the first pack open but reveal nothing: past its Mythic takeover its slots show face down.
+    fireEvent.click(screen.getByTestId(T.pack));
+    fireEvent.click(await screen.findByTestId(T.takeover, {}, { timeout: 5000 }));
+    await screen.findByTestId(T.slots);
+    expect(screen.queryByTestId(T.outcome(0)), "nothing revealed yet").toBeNull();
+
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    const faces = await hauledFaces();
+    expect(faces).toHaveLength(3 * PACK_SLOTS);
+    expect(screen.getByTestId(T.haulTally)).toBeInTheDocument();
+    expect(server.to("POST", "/api/packs/open-all")).toHaveLength(1);
+    expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
+  });
+
+  it("R5570000 a single-pack open never shows the haul", async () => {
+    const server = packsServer();
+    await panel();
+    fireEvent.click(screen.getByTestId(T.open("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.outcome(0));
+
+    expect(screen.queryByTestId(T.skipHaul), "no batch, no skip").toBeNull();
+    expect(screen.queryByTestId(T.haul), "no batch, no haul").toBeNull();
+    expect(screen.queryByTestId(T.next)).toBeNull();
+    expect(screen.getByTestId(T.close)).toHaveAccessibleName("Close");
+    expect(server.to("POST", "/api/packs/open")).toHaveLength(1);
+    expect(server.to("POST", "/api/packs/open-all")).toHaveLength(0);
   });
 
   it("a failed read says why", async () => {
@@ -1873,7 +2243,8 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
     expect(onChanged).toHaveBeenLastCalledWith(expect.objectContaining({ pack: "Core", unopened: 0 }));
     fireEvent.click(screen.getByTestId(T.next));
     fireEvent.click(screen.getByTestId(T.skipAll));
-    await screen.findByTestId(T.outcome(0));
+    // R5570000: the last pack's reveal-all ends on the haul, still settling once on close.
+    await screen.findByTestId(T.haul);
     expect(onClosed, "the scene is still open between the packs of a batch").not.toHaveBeenCalled();
     expect(onChanged, "the second pack was in the first answer").toHaveBeenCalledTimes(1);
 

@@ -25,7 +25,12 @@ export type HapticMoment =
   | "playHeavy"
   | "playMassive"
   | "packTearTick"
-  | "packTearCommit";
+  | "packTearCommit"
+  // R5573000: a held pack card's charge, by its rarity, and the heavier thump of its flip.
+  | "packChargeEpic"
+  | "packChargeLegendary"
+  | "packChargeMythic"
+  | "packFlipHeavy";
 
 export const HAPTIC_PATTERNS: { readonly [K in HapticMoment]: readonly number[] } = {
   drop: [12],
@@ -46,6 +51,11 @@ export const HAPTIC_PATTERNS: { readonly [K in HapticMoment]: readonly number[] 
   // R5568000: a light grain while the top crimp tracks, then one firm spend point.
   packTearTick: [4],
   packTearCommit: [18],
+  // R5573000: a hold's charge, stronger the rarer the card, and its flip's heavier thump.
+  packChargeEpic: [10],
+  packChargeLegendary: [14, 40, 14],
+  packChargeMythic: [20, 40, 20, 40, 30],
+  packFlipHeavy: [24],
 };
 
 export const HAPTIC_MIN_GAP_MS = 120;

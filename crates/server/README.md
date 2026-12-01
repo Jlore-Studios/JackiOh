@@ -570,7 +570,7 @@ account may read:
   feed keeps a `lobbyInvite` row of it too;
 - `lobbyInviteGone {code}`: a lobby whose invite the account holds closed or started (R5476000), so the tab
   drops the invite's toast, bell and inbox row;
-- `notificationGone {kind, subject}`: a `friendRequest` or `dailyChallenge` its sender canceled (R5535000), so
+- `notificationGone {kind, subject}`: a `friendRequest` or `dailyChallenge` its sender canceled (R5535000), or a `replayShared` its sharer took back (R5604000), so
   the tab drops a held toast of that kind and subject; a `social` frame follows it;
 - `notification {notification}`: a row of its notification feed, as `GET /api/notifications` lists it, as it is
   written (R4039000), with a `social` frame after it.
@@ -585,7 +585,8 @@ challenge between them, so a blocked stranger is told nothing) and an unblock (`
 row written (`notification` and `social` to its recipient) and a read of the feed marked (`social` to the reader);
 a lobby closed or its game started (`lobbyInviteGone` and a new-count `social` to every invited friend who is
 not a member, R5476000); a friend request or a daily challenge its sender canceled (`notificationGone` and then
-a new-count `social` to its recipient, R5535000). An account with no social socket costs no read; a read that
+a new-count `social` to its recipient, R5535000), and a replay share its sharer took back (the same two frames,
+R5604000). An account with no social socket costs no read; a read that
 fails is logged as `social.live.read_failed` and dropped.
 
 The socket takes one frame, `{type: "hello"}`, answered with a `social` frame at most once a

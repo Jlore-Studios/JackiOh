@@ -215,6 +215,40 @@ describe("R5568000 the tracked pack tear", () => {
   });
 });
 
+describe("R5573000 a held pack card's charge", () => {
+  const total = (moment: keyof typeof HAPTIC_PATTERNS): number =>
+    HAPTIC_PATTERNS[moment].reduce((sum, buzz) => sum + buzz, 0);
+
+  it("R5573000 the charge grows with the rarity and the flip lands heavier than the tear's spend", () => {
+    expect(total("packChargeEpic")).toBeLessThan(total("packChargeLegendary"));
+    expect(total("packChargeLegendary")).toBeLessThan(total("packChargeMythic"));
+    expect(HAPTIC_PATTERNS.packFlipHeavy[0] ?? 0).toBeGreaterThan(
+      HAPTIC_PATTERNS.packTearCommit[0] ?? 0,
+    );
+  });
+
+  it("R5573000 the charge and the flip buzz once each, and stay silent with the switch off", () => {
+    let t = 1000;
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    const haptics = createHaptics({ vibrate, now: () => t, reducedMotion: () => false });
+
+    haptics.moment("packChargeLegendary");
+    t += HAPTIC_MIN_GAP_MS;
+    haptics.moment("packFlipHeavy");
+    expect(vibrate.mock.calls).toEqual([
+      [[...HAPTIC_PATTERNS.packChargeLegendary]],
+      [[...HAPTIC_PATTERNS.packFlipHeavy]],
+    ]);
+
+    t += HAPTIC_MIN_GAP_MS;
+    writeHapticsSettings({ vibration: false });
+    for (const moment of ["packChargeEpic", "packChargeLegendary", "packChargeMythic", "packFlipHeavy"] as const) {
+      haptics.moment(moment);
+    }
+    expect(vibrate).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("R669 the vibration switch", () => {
   it("R669 defaults on, persists to localStorage, and reads back a stored value", () => {
     expect(readHapticsSettings()).toEqual(DEFAULT_HAPTICS_SETTINGS);
