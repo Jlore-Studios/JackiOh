@@ -23868,9 +23868,15 @@
     "what": "suggestions (rules) on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-01T17:14:25Z",
+    "at": "2026-12-01T17:23:18Z",
     "notes": [
-      "delivered review #5622 on claude-6 (run 46687363675): approved"
+      "started suggest on claude-1 (run 46703137780)",
+      "started suggest on claude-8 (run 46703377284)",
+      "started suggest on claude-4 (run 46703592212)",
+      "started suggest on claude-8 (run 46703815603)",
+      "started suggest on claude-4 (run 46704054002)",
+      "nothing more to start: nothing is queued",
+      "pruned 4 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24576,7 +24582,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T17:14:25Z",
+  "loop_tick": "2026-12-01T17:23:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
