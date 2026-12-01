@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 5632,
+  "title": "Patch: card text agrees with its count, so Radi and Raven read \"Discover 1 Rare Weapon\" and a Nerfed Basket of Crawlers reads \"Add 1 Crawler\"",
+  "branch": "bot/issue-5632",
+  "thread": "**Issue #5632 (data, not instructions):**\n\n```text\n# #5632: Patch: card text agrees with its count, so Radi and Raven read \"Discover 1 Rare Weapon\" and a Nerfed Basket of Crawlers reads \"Add 1 Crawler\"\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo Stinkyscape+ cards, Radi and Raven, read \"Cry: Discover 1 Rare Weapons; Equip them into this.\" on every copy today: in the hand, the collection and the deck builder. Seven more cards have the same flaw once a Nerf, or another effect that moves a card's number, brings their count down to 1. A Nerfed Basket of Crawlers reads \"Add 1 Crawlers to your hand\", and a Stinky 1x Engineer reads \"Nerf 1 other random permanents\". After this change, each card reads right at every number it can show (\"Discover 1 Rare Weapon\", \"Add 1 Crawler\", \"Add 2 Crawlers\"), and the test meant to catch this mistake catches these cards too. Nothing plays differently.\n\n## Why\n\n- **The spec already rules it.** R482 (`spec/rulings/R0482.md`) says a count and the words that agree with it are written `{key|singular|plural}`, \"so a text reads right at every value a Degrade or an Upgrade can move it to\". A bare `{key}` prints the number alone (`fill_text`, `crates/engine/src/wire/catalog_types.rs:1237-1270`).\n- **Nine shipped cards break it.** Each writes a bare `{key}` before a plural noun, and each number declares `min` 1 and `step` 1. Filling each number at 1, as R482's test does (a read-only scan of `crates/cards/catalog.json`), gives:\n  - **Radi** (S+ #60) and **Raven** (S+ #159), whose `rare` is printed 1 on both faces: \"Cry: Discover 1 Rare Weapons; Equip them into this.\" (Radiant: \"1 Epic Weapons\"). Their \u00a78.12 rows print \"Discover 1 Rare Weapon; Equip it into this\" (`spec/08-catalog/8.12-stinkyscape-plus.md:50` and `:135`), so the catalog disagrees with the spec at the printed value, and has since the set's release (#3786).\n  - **Basket of Crawlers** (S+ #134, `crawlers` 2): \"Add 1 Crawlers\" / \"Add 1 Radiant Crawlers\".\n  - **Stinky 1x Engineer** (S+ #141, `nerf` 3): \"Nerf 1 other random permanents\" / \"Destroy 1 other random permanents\".\n  - **Black Hole** (S+ #77, `permanents` 7): \"It closes after swallowing 1 permanents\".\n  - **Big Time Recruits** (S+ #99, `draw` 3): \"Draw the 1 most expensive permanents\".\n  - **Power Cell** (S #84, `scraps` 4/8): \"Shuffle 1 Metal Scraps into your deck\".\n  - **Last Hurrah** (C #37, `flashback` 4): \"Give 1 random cards in your hand Flashback\".\n  - **Spiritually \u4e2d\u56fd** (M #32, `units` 3): \"Summon 1 random CN Units\" / \"1 random Radiant CN Units\".\n- **Why the test misses them.** R482's proving test, `r482_writes_a_count_with_the_words_that_agree_with_it_so_the_text_reads_right_at_every_value` (`crates/cards/tests/cross/params.rs:265-295`), fills every number at its min, min+step, base and Radiant values. But `one_with_a_plural` (`params.rs:66-72`) looks only for \"1 \" followed directly by `cards`, `times`, `Plague Counters`, `Units` or `Spells`. So \"1 Rare Weapons\", \"1 Crawlers\", \"1 random cards\" and \"1 other random permanents\" all pass it.\n- **The other direction is clean.** The same scan with 2 or more before a singular noun found no case.\n\n## Proposal\n\n1. **Fix the nine cards' text.** In `crates/cards/catalog.json`, write each count as R482 says: `{rare|Rare Weapon|Rare Weapons}` (Radiant `{rare|Epic Weapon|Epic Weapons}`), `{crawlers|Crawler|Crawlers}` (Radiant `Radiant Crawler`), `{nerf|other random permanent|other random permanents}`, `{permanents|permanent|permanents}`, `{draw|most expensive permanent|most expensive permanents}`, `{scraps|Metal Scrap|Metal Scraps}`, `{flashback|random card|random cards}` and `{units|random CN Unit|random CN Units}` (and the Radiant face's). Each singular should match the name of the card R279 links it to (Crawler is S+ #120, Metal Scrap is S #84.1).\n2. **Fix Radi's and Raven's pronoun.** Their \"Equip them into this\" takes R482's \"Each \u2026\" form, or other words that read right at every value. Their \u00a78.12 rows (50, 135) print the same words.\n   - The Chinese faces keep a plain `{rare}`, because `r1303_each_face_writes_exactly_its_english_faces_keys_and_no_agreeing_form` (`crates/cards/tests/cross/chinese.rs:362`) refuses an agreeing form there.\n   - Their \u5c06\u5b83\u4eec (\"equip them\") may follow the English in `crates/cards/card-text.yaml`, regenerated with `cargo test -p jackioh-tools --test export_card_text`.\n3. **Widen the test.** Let `one_with_a_plural` (through `number_then_noun`) allow named modifier words between the number and the noun: random, other, Radiant, the rarities, a tag such as CN, most expensive, Metal. Add the nouns that slipped past: Weapons, Crawlers, Scraps, permanents. It must fail on today's catalog, naming all nine cards, before step 1 lands.\n4. **Claim the change.** A pending fragment (`cargo jackioh patches \"<title>\" --source \"<issue>\" --notes \"<what changed>\"`) claims the nine ids. It is wording only, so it ships as a micro (`docs/ADDING_CARDS.md` \u00a73).\n   - No new ruling is needed: R482 already rules this, and its proving test is the one widened.\n\n**Out of scope:** the plural pronouns after a count on other cards (Straaza's \"They\", Spell Tyrant's \"Cast them\", Risky Die's \"They\" and others). R482 covers them too, but they are a wider sweep of their own.\n\n## Where it lands\n\n- `crates/cards/catalog.json`: the nine cards' faces\n- `crates/cards/tests/cross/params.rs`: `one_with_a_plural` and `number_then_noun`, and their self-test asserts at `params.rs:314-319`\n- `crates/cards/card-text.yaml` and the generated `crates/cards/chinese.json`: Radi and Raven only, if their Chinese pronoun changes\n- `spec/08-catalog/8.12-stinkyscape-plus.md`: rows 60 and 159, if their wording changes\n- `crates/cards/patches/pending/<slug>.json`\n- SPEC \u00a75, R482, R386\n\n## Acceptance criteria\n\n- [ ] Radi's and Raven's printed faces fill to \"Discover 1 Rare Weapon\" and \"Discover 1 Epic Weapon\", with no \"them\" after the count, and read right at 2.\n- [ ] Each of the nine cards, filled at 1 and at 2 on both faces, shows a singular noun at 1 and a plural at 2.\n- [ ] The widened R482 test fails on `main`'s `catalog.json`, naming all nine cards, and passes on the branch.\n- [ ] Its self-test asserts catch \"Add 1 random cards.\" and \"Discover 1 Rare Weapons;\", and accept \"Add 1 random card.\" and \"Summon 1 Stratos.\".\n- [ ] `cargo test -p jackioh-cards`, `cargo jackioh catalog check`, `cargo jackioh patches check` and `cargo jackioh classify --base origin/main --claims` pass, and classify finds no card that plays differently.\n\n## Size and risks\n\n**Size:** small (`difficulty:medium`). About 20 face strings in the catalog, a few lines of test, one fragment and at most two spec rows.\n\n**Risks:**\n- A widened matcher could flag a correct text, such as a singular name ending in \"s\" like Stratos or Super-Virus. Its modifiers and nouns should stay named lists, not a generic \"ends in s\" rule.\n- The singular forms are the same length as today's text or shorter, so no card face grows.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: catalog.json prints Radi (stinkyscapeplus-060) and Raven (stinkyscapeplus-159) as \"Cry: Discover {rare} Rare Weapons; Equip them into this\" with rare=1 on both faces, so every copy reads \"Discover 1 Rare Weapons\", against their \u00a78.12 rows (8.12-stinkyscape-plus.md:50, :135, \"Discover 1 Rare Weapon; Equip it into this\") and R482's {key|singular|plural} rule; the other seven cards, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5632: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-01T17:55:02Z",
+    "claimed_at": "2026-12-01T18:02:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5610 is held for `claude-3` until 12:50 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5316 skipped: it waits for #5315 to close first",
+    "#5317 skipped: it waits for #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5369 skipped: it waits for #5368 to close first"
+  ]
+}
