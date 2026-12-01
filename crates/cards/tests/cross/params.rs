@@ -32,9 +32,27 @@ fn is_word(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
 
+/// The words a count may carry between its number and its noun ("1 random cards", "1 Rare Weapons",
+/// "1 most expensive permanents"): a named list only, never a generic "ends in s" rule, so a singular
+/// name ending in "s" (Stratos, Super-Virus) cannot match.
+/// Note: `most expensive` is one entry with its space: a modifier strip requires a space after it.
+const COUNT_MODIFIERS: &[&str] = &[
+    "random",
+    "other",
+    "Radiant",
+    "Rare",
+    "Epic",
+    "Legendary",
+    "Common",
+    "CN",
+    "Metal",
+    "most expensive",
+];
+
 /// `\b<number> <noun>\b` for a number `accept` takes and a noun of `nouns`: a run of digits that starts at a
-/// word boundary, one space, the noun, and a word boundary after it (the hand-written form of the two regular
-/// expressions R482's last check uses; there is no regex crate). A number after a slash is a stat pair's
+/// word boundary, one space, any of `COUNT_MODIFIERS` each followed by a space, the noun, and a word
+/// boundary after it (the hand-written form of the two regular expressions R482's last check uses; there
+/// is no regex crate). A number after a slash is a stat pair's
 /// health ("random 1/1 Units", M #51 Devin Bot's since issue #5347 declared its Overload), never a count.
 fn number_then_noun(text: &str, accept: impl Fn(&str) -> bool, nouns: &[&str]) -> bool {
     let bytes = text.as_bytes();
@@ -49,7 +67,16 @@ fn number_then_noun(text: &str, accept: impl Fn(&str) -> bool, nouns: &[&str]) -
             end += 1;
         }
         if accept(&text[at..end]) && bytes.get(end) == Some(&b' ') {
-            let rest = &text[end + 1..];
+            let mut rest = &text[end + 1..];
+            loop {
+                let next = COUNT_MODIFIERS
+                    .iter()
+                    .find_map(|modifier| rest.strip_prefix(modifier).filter(|after| after.starts_with(' ')));
+                match next {
+                    Some(after) => rest = &after[1..],
+                    None => break,
+                }
+            }
             for noun in nouns {
                 if let Some(after) = rest.strip_prefix(noun)
                     && !after.bytes().next().is_some_and(is_word)
@@ -67,7 +94,17 @@ fn one_with_a_plural(text: &str) -> bool {
     number_then_noun(
         text,
         |n| n == "1",
-        &["cards", "times", "Plague Counters", "Units", "Spells"],
+        &[
+            "cards",
+            "times",
+            "Plague Counters",
+            "Units",
+            "Spells",
+            "Weapons",
+            "Crawlers",
+            "Scraps",
+            "permanents",
+        ],
     )
 }
 
@@ -75,7 +112,17 @@ fn many_with_a_singular(text: &str) -> bool {
     number_then_noun(
         text,
         |n| (n.len() == 1 && ('2'..='9').contains(&n.chars().next().unwrap_or('0'))) || n.len() >= 2,
-        &["card", "time", "Plague Counter", "Unit", "Spell"],
+        &[
+            "card",
+            "time",
+            "Plague Counter",
+            "Unit",
+            "Spell",
+            "Weapon",
+            "Crawler",
+            "Scrap",
+            "permanent",
+        ],
     )
 }
 
@@ -319,6 +366,10 @@ mod b3_4_params_the_numbers_a_card_declares {
         assert!(!many_with_a_singular("Draw 2 cards."));
         assert!(!many_with_a_singular("Draw 1 card."));
         assert!(!many_with_a_singular("Summon 2 Units."));
+        assert!(one_with_a_plural("Add 1 random cards."));
+        assert!(one_with_a_plural("Discover 1 Rare Weapons;"));
+        assert!(!one_with_a_plural("Add 1 random card."));
+        assert!(!one_with_a_plural("Summon 1 Stratos."));
     }
 }
 
