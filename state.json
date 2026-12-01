@@ -41994,42 +41994,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-12T17:37:17Z",
-        "every": 5,
-        "findings": 0,
-        "head": "22f1babd0912caac443d70f172a28abb1537d904",
-        "issue": 3770,
-        "last_why": "interrupted: `claude-2` stops before it starts: 7-day usage is 90%, at or over its 90% cap; it resets at 2026-11-14T05:00:00Z",
-        "merged_at": "2026-11-12T16:34:53Z",
-        "n": 225,
-        "pr": 3782,
-        "queued_at": "2026-11-12T16:34:53Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43270057121",
-        "sha": "6a1d86fe8480777846536d27b88ae640df1ad1ba",
-        "started_at": "2026-11-12T17:29:52Z",
-        "status": "done",
-        "title": "Patch: a server sweep that keeps failing raises an alert, not just a warning on every pass",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -45513,7 +45477,10 @@
           "provider": "muse"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-01T09:24:00Z",
         "every": 5,
+        "findings": 2,
+        "follow_up": 5608,
         "head": "ba464b4b6b821e873ec42ad055a2d03635634447",
         "issue": 5573,
         "merged_at": "2026-12-01T09:13:52Z",
@@ -45526,12 +45493,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:65a5cc16-1796116418",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46614465631",
         "sha": "bec11b0132a16e2facb18192afd0d24675571ffc",
         "started_at": "2026-12-01T09:14:16Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch (part 4 of 6): holding to flip a pack card builds up a charge",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 725
