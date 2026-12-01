@@ -428,9 +428,10 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     setCharge(0);
     const moment = chargeMomentFor(slot.rarity);
     if (moment !== null) sharedHaptics().moment(moment);
-    if (fxOn) director.current?.play(chargeCues(slot.rarity, packTestid.slot(index), intensity));
     // The completion lives in the same interval that reports the charge, so the 0-to-1 ramp and the
     // flip can never drift apart; each tick is one bounded riser grain, past the retrigger window.
+    // R5573000: one short charge projectile per tick, owned by this interval, so letting go early
+    // stops emission with it (no `director.clear()`: that would also kill the ambient rays).
     let elapsed = 0;
     playChargeRiser(0);
     chargeTimer.current = window.setInterval(() => {
@@ -438,6 +439,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
       const progress = Math.min(1, elapsed / holdMs);
       setCharge(progress);
       playChargeRiser(progress);
+      if (fxOn) director.current?.play(chargeCues(slot.rarity, packTestid.slot(index), intensity));
       if (progress >= 1) {
         if (chargeTimer.current !== null) window.clearInterval(chargeTimer.current);
         chargeTimer.current = null;

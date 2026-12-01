@@ -71,6 +71,7 @@ import {
   PACK_HOLD_LEGENDARY_MS,
   PACK_HOLD_MS,
   PACK_HOLD_MYTHIC_MS,
+  PACK_RAYS_MS,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
@@ -163,13 +164,13 @@ describe("#1308 the pack model", () => {
     expect(chargeMomentFor("Mythic")).toBe("packChargeMythic");
   });
 
-  it("R5573000 a running hold draws one inward projectile over its rarity's hold", () => {
+  it("R5573000 each charge tick draws one short inward projectile", () => {
     expect(chargeCues("Common", "pack-slot-0", 1)).toEqual([]);
     expect(chargeCues("Rare", "pack-slot-0", 1)).toEqual([]);
-    for (const [rarity, holdMs, preset] of [
-      ["Epic", PACK_HOLD_MS, "arcane"],
-      ["Legendary", PACK_HOLD_LEGENDARY_MS, "gold"],
-      ["Mythic", PACK_HOLD_MYTHIC_MS, "prismatic"],
+    for (const [rarity, preset] of [
+      ["Epic", "arcane"],
+      ["Legendary", "gold"],
+      ["Mythic", "prismatic"],
     ] as const) {
       expect(chargeCues(rarity, "pack-slot-2", 1), rarity).toEqual([
         {
@@ -178,7 +179,7 @@ describe("#1308 the pack model", () => {
           from: { kind: "testid", testid: "pack-scene" },
           to: { kind: "testid", testid: "pack-slot-2" },
           delayMs: 0,
-          flightMs: holdMs,
+          flightMs: PACK_CHARGE_TICK_MS,
           density: 1,
         },
       ]);
@@ -988,6 +989,26 @@ describe("#1308 the pack-opening scene", () => {
     expect(engine.playSfx.mock.calls.some(([id]) => id === "sting" || id === "entrance"), "no stinger on cancel").toBe(
       false,
     );
+  });
+
+  it("R5573000 letting go early plays no later charge cue", () => {
+    torn();
+    playSpy.mockClear();
+    const back = screen.getByTestId(T.flip(1));
+    fireEvent.pointerDown(back);
+    advance(PACK_CHARGE_TICK_MS * 3);
+    const projectiles = playSpy.mock.calls
+      .flatMap((call: unknown[]) => call[0] as FxCue[])
+      .filter((cue): cue is Extract<FxCue, { kind: "projectile" }> => cue.kind === "projectile");
+    expect(projectiles.length).toBeGreaterThan(0);
+    for (const cue of projectiles) expect(cue.flightMs, "each charge tick is short").toBe(PACK_CHARGE_TICK_MS);
+    const calls = playSpy.mock.calls.length;
+
+    fireEvent.pointerUp(back);
+    advance(PACK_HOLD_MS + PACK_RAYS_MS);
+    expect(playSpy.mock.calls.length, "no cue after the release").toBe(calls);
+    expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "false");
+    expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-holding");
   });
 
   it("R5573000 the hold buzzes its rarity's charge and the flip its heavy thump, unless haptics are off", () => {
