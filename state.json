@@ -24234,12 +24234,21 @@
     "what": "revise #5610 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-01T20:01:25Z",
+    "at": "2026-12-01T20:11:29Z",
     "notes": [
-      "delivered revise #5610 on claude-3 (run 46719989947): approved",
-      "started suggest on claude-3 (run 46733565112)",
-      "nothing more to start: nothing is queued",
-      "pruned 3 plan file(s) older than 7 days"
+      "#5601: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
+      "delivered suggest on claude-7 (run 46731684101): suggested",
+      "delivered review #5635 on muse (run 46726628031): approved",
+      "delivered build #5561 on muse (run 46709899413): built",
+      "started review #5637 on muse (run 46735903368)",
+      "started revise #5612 on claude-6 (run 46736061447)",
+      "started revise #5606 on claude-8 (run 46736219023)",
+      "started revise #5601 on claude-6 (run 46736381771)",
+      "started revise #5600 on claude-8 (run 46736544949)",
+      "started revise #5598 on claude-4 (run 46736716017)",
+      "started revise #5610 on claude-4 (run 46736879457)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 117h 08m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24945,7 +24954,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T20:01:25Z",
+  "loop_tick": "2026-12-01T20:11:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
