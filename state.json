@@ -16098,6 +16098,8 @@
       "run_id": "46546396437",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-01T00:35:03Z",
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": []
     },
     "5369": {
