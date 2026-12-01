@@ -2827,11 +2827,18 @@ fn redact_event(
 
         // R2783000: a marker a viewer reads at all (`withheld_rolls` drops the rest) names its card as
         // the card itself is named now (R97); `hiddenFrom` is the engine's, so no view forwards it.
+        // R5189000: a marker naming no card (a rest-of-game effect's) names its definition only while
+        // that definition is not a hidden card's alone for this viewer now, as at its emission.
         GameEventType::HookResolving => {
             shown.remove("hiddenFrom");
             let source = text_at(&shown, "sourceId");
             if !source.is_empty() && hidden(&source) {
                 hide(&mut shown, &["sourceId", "defId"]);
+            } else if source.is_empty()
+                && crate::hook_marks::unread_definition(state, &text_at(&shown, "defId"))
+                    .contains(&viewer)
+            {
+                hide(&mut shown, &["defId"]);
             }
             rebuild(shown)
         }
