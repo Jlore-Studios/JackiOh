@@ -18656,11 +18656,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-8",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T19:33:53Z",
+        "at": "2026-12-01T22:34:26Z",
         "provider": "claude-8",
-        "sha": "3c732ba95335e22838fe206cca1f3f5f4a849602"
+        "sha": "8f04f2a3475970b6b73fee1227c736c201d3b06a"
       },
       "pending_request": false,
       "provider": "claude-8",
