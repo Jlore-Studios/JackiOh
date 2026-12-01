@@ -9,7 +9,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ActionBody, EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 import { opponentOf, pickPortrait, portraitOrDefault } from "@jackioh/shared";
 
-import { getAudioEngine } from "../audio/index.ts";
 import { newEventsSince } from "../game/animations.ts";
 import { dealEmoteHands } from "../emotes/deal.ts";
 import { useEmotes, type EmotesApi } from "../emotes/useEmotes.ts";
@@ -174,7 +173,8 @@ export function usePracticeEmotes(
     portraits: deal?.portraits ?? null,
     hands: deal?.hands ?? null,
     emit: onPlayerEmote,
-    engine: getAudioEngine(),
+    // R5633000: sound comes from the board's audio scope (Game); null shows silently.
+    engine: null,
     globalMute: globalMuteEmotes,
     you: view?.viewer ?? config?.humanSeat ?? "p1",
     match: config,

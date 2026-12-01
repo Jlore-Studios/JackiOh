@@ -395,3 +395,8 @@ export const MUSIC_STING_GAIN = 0.6;
  * INTRO_LEGENDARY_MAX_S), so a Mythic's entrance always outlasts a Legendary's.
  */
 export const MUSIC_INTRO_LEGENDARY_MAX_S = 9;
+/**
+ * R5633000: how fast a leaving board's voice lines and booked cues fade out. Long enough to avoid a
+ * click, short enough to be inaudible; matches MUSIC_INTRO_CUT_FADE_S.
+ */
+export const SCOPE_CLOSE_FADE_S = 0.15;
