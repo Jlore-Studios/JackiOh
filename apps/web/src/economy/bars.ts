@@ -124,6 +124,37 @@ export function flightsMs(count: number): number {
   return count > 0 ? (count - 1) * BAR_FLIGHT_STAGGER_MS + BAR_FLIGHT_MS : 0;
 }
 
+/**
+ * One sweep over several openings' bars (R5627000): the haul's, over the openings whose bars have
+ * not played yet. Each bar runs from the first opening's `before` to the last's `after` and size,
+ * pays every opening's fills and reveals every opening's paid steps, in order, as the openings
+ * played one after another would. `cosmeticSizes` joins each opening's paid steps, then the last
+ * opening's resting step (R2728000's `pays + 1` shape: each opening's resting step gives way to the
+ * next opening's list); an answer kept from before #2728 has none, so when any opening lacks it
+ * the merged answer leaves the field out and every sweep is sized at `size`. No slot flies twice:
+ * the merged answer carries no `slotPoints`.
+ */
+export function mergeOpeningBars(openings: readonly OpeningBarsAnswer[]): OpeningBarsAnswer {
+  const first = openings[0]!;
+  const last = openings[openings.length - 1]!;
+  const cardPays = openings.reduce((sum, opening) => sum + opening.card.pays, 0);
+  const cosmeticPays = openings.reduce((sum, opening) => sum + opening.cosmetic.pays, 0);
+  const sizes =
+    openings.every((opening) => opening.cosmeticSizes !== undefined) && last.cosmeticSizes !== undefined
+      ? [
+          ...openings.slice(0, -1).flatMap((opening) => opening.cosmeticSizes!.slice(0, opening.cosmetic.pays)),
+          ...last.cosmeticSizes,
+        ]
+      : undefined;
+  return {
+    card: { before: first.card.before, after: last.card.after, size: last.card.size, pays: cardPays },
+    cosmetic: { before: first.cosmetic.before, after: last.cosmetic.after, size: last.cosmetic.size, pays: cosmeticPays },
+    cosmeticPaid: openings.flatMap((opening) => opening.cosmeticPaid),
+    ...(sizes === undefined ? {} : { cosmeticSizes: sizes }),
+    slotPoints: [],
+  };
+}
+
 /** The printed rarity of each cycle step that pays a token (R1305001, R2728000). */
 const STEP_RARITY = { rare: "Rare", epic: "Epic", legendary: "Legendary" } as const;
 
