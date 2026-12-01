@@ -23882,6 +23882,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5634": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -48089,6 +48092,13 @@
         "at": "2026-12-01T17:55:40Z",
         "number": 5633,
         "title": "Patch: a board's voice lines and booked sounds stop when the player leaves it, so a card never keeps talking over the menus or the next game",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T18:13:46Z",
+        "number": 5634,
+        "title": "Patch: a daily game already lost on time no longer counts toward the 20-game cap, so a challenge, an accept or a seek is not refused for it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
