@@ -1754,6 +1754,162 @@ describe("#1308 the card packs panel", () => {
     expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
   });
 
+  /** Three openings whose bars pay distinct, non-overlapping rewards, as one Open-all answer holds them. */
+  function threePackBars(): { first: OpenedPackResponse; second: OpenedPackResponse; third: OpenedPackResponse } {
+    const { first, second, third } = threePackBatch();
+    return {
+      first: {
+        ...first,
+        bars: {
+          card: { before: 3, after: 7, size: 12, pays: 1 },
+          cosmetic: { before: 5, after: 9, size: 30, pays: 0 },
+          cosmeticPaid: [],
+          slotPoints: [0, 0, 0, 4, 0],
+        },
+      },
+      second: {
+        ...second,
+        bars: {
+          card: { before: 7, after: 7, size: 12, pays: 0 },
+          cosmetic: { before: 9, after: 4, size: 30, pays: 1 },
+          cosmeticPaid: ["rare"],
+          cosmeticSizes: [30, 30],
+          slotPoints: [0, 0, 0, 0, 0],
+        },
+      },
+      third: {
+        ...third,
+        bars: {
+          card: { before: 7, after: 2, size: 12, pays: 0 },
+          cosmetic: { before: 4, after: 12, size: 30, pays: 1 },
+          cosmeticPaid: ["cosmeticPack"],
+          cosmeticSizes: [30, 30],
+          slotPoints: [0, 0, 0, 0, 0],
+        },
+      },
+    };
+  }
+
+  /** An Open all of three packs with the bars above: a card token, a Rare token, a cosmetic pack. */
+  function threePackBarsServer(): ReturnType<typeof packsServer> {
+    const { first, second, third } = threePackBars();
+    const openings = [first, second, third];
+    return packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: 3 }] } satisfies PacksResponse },
+      open: (call): Reply => ({ status: 200, body: { ...openings[call - 1]!, unopened: 3 - call } satisfies OpenedPackResponse }),
+    });
+  }
+
+  /** The haul's HUD once its merged sweep has rested. */
+  async function restedBars(): Promise<{ card: HTMLElement; cosmetic: HTMLElement }> {
+    const bars = screen.getByTestId(T.bars);
+    const card = (): HTMLElement => within(bars).getByTestId(`${T.bars}-card`);
+    const cosmetic = (): HTMLElement => within(bars).getByTestId(`${T.bars}-cosmetic`);
+    await waitFor(
+      () => {
+        expect(card()).toHaveAttribute("data-state", "resting");
+        expect(cosmetic()).toHaveAttribute("data-state", "resting");
+      },
+      { timeout: 15000 },
+    );
+    return { card: card(), cosmetic: cosmetic() };
+  }
+
+  it("R5627000 Skip to haul from pack 1 fills the bars to the last opening's after, revealing every reward", async () => {
+    const server = threePackBarsServer();
+    await panel();
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    // Tear the first pack open but reveal nothing: past its Mythic takeover its slots show face down.
+    fireEvent.click(screen.getByTestId(T.pack));
+    fireEvent.click(await screen.findByTestId(T.takeover, {}, { timeout: 5000 }));
+    await screen.findByTestId(T.slots);
+    expect(screen.queryByTestId(T.outcome(0)), "nothing revealed yet").toBeNull();
+
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    await hauledFaces();
+
+    // The merged sweep runs from the first opening's before to the last's after, paying every reward.
+    const { card, cosmetic } = await restedBars();
+    expect(card).toHaveTextContent("2 / 12");
+    expect(cosmetic).toHaveTextContent("12 / 30");
+    expect(card).toHaveAttribute("data-bursts", "1");
+    expect(cosmetic).toHaveAttribute("data-bursts", "2");
+    expect(screen.getByTestId(`${T.bars}-rewards-card-1`)).toHaveTextContent("Card token");
+    expect(screen.getByTestId(`${T.bars}-rewards-cosmetic-1`)).toHaveTextContent("Rare token");
+    expect(screen.getByTestId(`${T.bars}-rewards-cosmetic-2`)).toHaveTextContent("Cosmetic pack");
+    expect(server.to("POST", "/api/packs/open-all")).toHaveLength(1);
+    expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
+  });
+
+  it("R5627000 Skip to haul after the shown pack's bars played starts the sweep at its after", async () => {
+    const server = threePackBarsServer();
+    await panel();
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    // Reveal-all plays the first pack's bars on its own screen.
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    await hauledFaces();
+
+    // The merged sweep starts at the first pack's after: no reward reveals twice.
+    const { card, cosmetic } = await restedBars();
+    expect(card).toHaveTextContent("2 / 12");
+    expect(cosmetic).toHaveTextContent("12 / 30");
+    expect(card).toHaveAttribute("data-bursts", "0");
+    expect(cosmetic).toHaveAttribute("data-bursts", "2");
+    expect(screen.queryByTestId(`${T.bars}-rewards-card-1`), "pack 1's card token already revealed").toBeNull();
+    expect(screen.getByTestId(`${T.bars}-rewards-cosmetic-1`)).toHaveTextContent("Rare token");
+    expect(screen.getByTestId(`${T.bars}-rewards-cosmetic-2`)).toHaveTextContent("Cosmetic pack");
+    expect(server.to("POST", "/api/packs/open-all")).toHaveLength(1);
+    expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
+  });
+
+  it("R5627000 a sealed pack after Next pack offers Skip to haul, showing the haul with no request", async () => {
+    const server = threePackBarsServer();
+    await panel();
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+    fireEvent.click(screen.getByTestId(T.next));
+    // The next pack is sealed, the batch still in hand: Skip to haul is offered on it.
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
+    expect(screen.queryByTestId(T.slots), "a fresh pack, sealed").toBeNull();
+    expect(screen.getByTestId(T.skipHaul)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    const faces = await hauledFaces();
+    expect(faces).toHaveLength(3 * PACK_SLOTS);
+    expect(screen.getByTestId(T.haulTally)).toBeInTheDocument();
+    expect(server.to("POST", "/api/packs/open-all")).toHaveLength(1);
+    expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
+  });
+
+  it("R5627000 reduced motion fills the merged bars at once, every unplayed reward shown", async () => {
+    writeSettings({ reduceMotion: true });
+    const server = threePackBarsServer();
+    await panel();
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.pack));
+    await screen.findByTestId(T.slots);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    await hauledFaces();
+    // No timer advanced: the first pack's bars already played at once, and the haul's merged sweep
+    // over the rest rests at once too, with every unplayed reward revealed and none twice.
+    const bars = screen.getByTestId(T.bars);
+    expect(bars).toHaveAttribute("data-motion", "still");
+    const card = within(bars).getByTestId(`${T.bars}-card`);
+    const cosmetic = within(bars).getByTestId(`${T.bars}-cosmetic`);
+    expect(card).toHaveAttribute("data-state", "resting");
+    expect(cosmetic).toHaveAttribute("data-state", "resting");
+    expect(card).toHaveTextContent("2 / 12");
+    expect(cosmetic).toHaveTextContent("12 / 30");
+    expect(screen.queryByTestId(`${T.bars}-rewards-card-1`), "pack 1's card token already revealed").toBeNull();
+    expect(screen.getByTestId(`${T.bars}-rewards-cosmetic-1`)).toHaveTextContent("Rare token");
+    expect(screen.getByTestId(`${T.bars}-rewards-cosmetic-2`)).toHaveTextContent("Cosmetic pack");
+    expect(server.to("POST", "/api/packs/open-all")).toHaveLength(1);
+    expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
+  });
+
   it("R5570000 a single-pack open never shows the haul", async () => {
     const server = packsServer();
     await panel();

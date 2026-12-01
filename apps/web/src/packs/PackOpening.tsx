@@ -38,7 +38,7 @@ import { useModalOverlay } from "../cards/inspect/store.ts";
 import { pointerFrames } from "../cards/pointerFrame.ts";
 import { CosmeticLook, hasLook } from "../collection/CosmeticLook.tsx";
 import EquipButton from "../collection/EquipButton.tsx";
-import { flightsOf } from "../economy/bars.ts";
+import { flightsOf, mergeOpeningBars } from "../economy/bars.ts";
 import OpeningBars from "../economy/OpeningBars.tsx";
 import "../economy/spend.css";
 import { EmptyState } from "../empty/EmptyState.tsx";
@@ -241,6 +241,9 @@ export function PackScene({
   // R5570000: the pack Skip to haul was pressed on; comparing by identity leaves haul mode on a
   // newly shown pack with no effect.
   const [haulFor, setHaulFor] = useState<OpenedPackResponse | null>(null);
+  // R5627000: Skip to haul pressed while the pack is still sealed: the shown opening lands
+  // straight into the haul, so the merged sweep starts at it.
+  const [sealedHaul, setSealedHaul] = useState(false);
   const spendOut = useSpendOut();
 
   const chargeTimer = useRef<number | null>(null);
@@ -389,8 +392,21 @@ export function PackScene({
   // R5570000: the haul an Open all ends on. A single-pack open (`batch` of at most one) never shows
   // one: Skip to haul, or the last pack of a batch once every slot shows, with no request and no effect.
   const isBatch = batch.length > 1;
-  const haulable = isBatch && opened !== null;
-  const haul = (haulFor !== null && haulFor === opened) || (isBatch && left === 0 && all);
+  // R5627000: Skip to haul is offered on any pack of the batch, sealed included, once the batch is
+  // in hand; before the first tear the batch is empty, so it stays hidden.
+  const haulable = isBatch;
+  const haul =
+    (haulFor !== null && haulFor === opened) || (sealedHaul && opened !== null) || (isBatch && left === 0 && all);
+  // R5627000: the haul sweeps one merged answer over the openings whose bars have not played yet:
+  // the shown pack onward, or the next pack when every card showed on its own screen (never a pack
+  // that landed straight into the haul), through the last pack. When that slice is empty (the haul
+  // on an already-played last pack) there is no merge, so the shown pack's bars rest where they are
+  // and nothing replays.
+  const unplayedBars =
+    haul && opened !== null
+      ? batch.slice(batch.indexOf(opened) + (all && !sealedHaul ? 1 : 0)).map((opening) => opening.bars)
+      : [];
+  const mergedBars = unplayedBars.length > 0 ? mergeOpeningBars(unplayedBars) : null;
   const entries = haul ? haulEntries(batch) : [];
   const tally = haul ? haulTally(batch) : null;
   // R3349000: a Mythic card pull tears the pack open into its takeover, with its own art, closing to
@@ -526,9 +542,15 @@ export function PackScene({
   };
 
   // R5570000: Skip to haul shows the batch's haul at once. It calls nothing else, so it sends no request.
+  // R5627000: on a sealed pack it takes the queued opening as `tear` does, landing straight into the haul.
   const goHaul = (): void => {
     cancelHold();
-    setHaulFor(opened);
+    if (opened !== null) {
+      setHaulFor(opened);
+      return;
+    }
+    setSealedHaul(true);
+    onTear();
   };
 
   const releasePackPointer = (event: PointerEvent<HTMLButtonElement>): void => {
@@ -893,11 +915,17 @@ export function PackScene({
         </p>
       )}
 
+      {/* R5627000: on the haul the HUD sweeps the merged answer over the unplayed openings'
+          bars, with no slot flights, and plays at once; anywhere else it plays the shown opening's. */}
       {opened !== null ? (
         <OpeningBars
-          bars={opened.bars}
-          flights={flightsOf(opened.bars, opened.slots.map((slot) => slot.rarity), packTestid.slot)}
-          play={all}
+          bars={mergedBars ?? opened.bars}
+          flights={
+            mergedBars === null
+              ? flightsOf(opened.bars, opened.slots.map((slot) => slot.rarity), packTestid.slot)
+              : []
+          }
+          play={mergedBars === null ? all : true}
           testid={packTestid.bars}
         />
       ) : null}
