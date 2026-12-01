@@ -20753,8 +20753,13 @@
     "what": "plan #5559 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T01:50:53Z",
-    "notes": [],
+    "at": "2026-12-01T01:57:25Z",
+    "notes": [
+      "#5559 needs a plan",
+      "started plan #5559 on muse (run 46557559887)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -21459,7 +21464,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T01:50:53Z",
+  "loop_tick": "2026-12-01T01:57:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
