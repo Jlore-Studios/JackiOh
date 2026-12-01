@@ -21209,6 +21209,7 @@
         "why": "Please edit `.github/workflows/cutover.yml` on this branch (bot/issue-5368), in the `dev-stats` step: (1) change `tables=(card_totals card_tallies game_totals record_totals game_record_batches)` to `tables=(card_totals card_tallies card_rollups card_thin_tallies game_totals record_totals game_record_batches)`; (2) in the column check, change `table_name in ('card_totals', 'card_tallies', 'game_totals', 'record_totals', 'game_record_batches')` to `table_name in ('card_totals', 'card_tallies', 'card_rollups', 'card_thin_tallies', 'game_totals', 'record_totals', 'game_record_batches')`; (3) in the header comment for `dev-stats`, change `card_tallies among them since R5366000` to `card_tallies among them since R5366000, card_rollups and card_thin_tallies since R5368000`. Then let CI run again. This PR deletes rows, so the issue also asks a person to merge it (`ready for merge`)."
       },
       "asks": [],
+      "closed_at": "2026-12-01T20:42:09Z",
       "died": 0,
       "difficulty": "hard",
       "feedback_since": "2026-12-01T00:35:03Z",
@@ -21225,6 +21226,7 @@
       "interruptions": 0,
       "issue": 5368,
       "live": "reviewing",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-4",
       "question": "Please edit `.github/workflows/cutover.yml` on this branch (bot/issue-5368), in the `dev-stats` step: (1) change `tables=(card_totals card_tallies game_totals record_totals game_record_batches)` to `tables=(card_totals card_tallies card_rollups card_thin_tallies game_totals record_totals game_record_batches)`; (2) in the column check, change `table_name in ('card_totals', 'card_tallies', 'game_totals', 'record_totals', 'game_record_batches')` to `table_name in ('card_totals', 'card_tallies', 'card_rollups', 'card_thin_tallies', 'game_totals', 'record_totals', 'game_record_batches')`; (3) in the header comment for `dev-stats`, change `card_tallies among them since R5366000` to `card_tallies among them since R5366000, card_rollups and card_thin_tallies since R5368000`. Then let CI run again. This PR deletes rows, so the issue also asks a person to merge it (`ready for merge`).",
