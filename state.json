@@ -27985,10 +27985,6 @@
       "refused_until": "2026-12-01T08:30:00Z",
       "spent": [
         {
-          "at": "2026-11-25T00:53:57Z",
-          "minutes": 1.7
-        },
-        {
           "at": "2026-11-25T00:54:23Z",
           "minutes": 14.6
         },
@@ -28783,16 +28779,13 @@
         {
           "at": "2026-12-01T05:26:20Z",
           "minutes": 17.0
+        },
+        {
+          "at": "2026-12-01T05:27:13Z",
+          "minutes": 17.5
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-24T21:23:37Z",
-          "cache": 12582663,
-          "cost": 5.0623,
-          "input": 177,
-          "output": 55180
-        },
         {
           "at": "2026-11-24T21:37:54Z",
           "cache": 4857183,
@@ -30185,15 +30178,23 @@
           "cost": 6.5074,
           "input": 168,
           "output": 110211
+        },
+        {
+          "at": "2026-12-01T05:27:13Z",
+          "cache": 11686030,
+          "cost": 6.2386,
+          "input": 180,
+          "output": 104246
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-01T08:30:00Z",
-          "utilization": 0.99
+          "utilization": 1.0
         },
-        "observed_at": "2026-12-01T05:26:20Z",
-        "status": "allowed_warning"
+        "observed_at": "2026-12-01T05:27:13Z",
+        "rejected_resets_at": "2026-12-01T08:30:00Z",
+        "status": "rejected"
       }
     },
     "claude-4": {
@@ -46659,7 +46660,28 @@
       "2026-12-01T05:16:06Z,claude-3,stream,call,46579734769,95,2026-12-01T08:30:00Z,,,allowed_warning,,,",
       "2026-12-01T05:18:36Z,claude-3,stream,call,46579734769,97,2026-12-01T08:30:00Z,,,allowed_warning,,,",
       "2026-12-01T05:18:51Z,claude-3,stream,call,46579734769,98,2026-12-01T08:30:00Z,,,allowed_warning,,,",
-      "2026-12-01T05:19:21Z,claude-3,stream,call,46579734769,99,2026-12-01T08:30:00Z,,,allowed_warning,,,"
+      "2026-12-01T05:19:21Z,claude-3,stream,call,46579734769,99,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:02:57Z,claude-3,stream,call,46579656737,72,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:03:27Z,claude-3,stream,call,46579656737,73,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:03:42Z,claude-3,stream,call,46579656737,74,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:03:57Z,claude-3,stream,call,46579656737,75,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:04:27Z,claude-3,stream,call,46579656737,76,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:05:12Z,claude-3,stream,call,46579656737,77,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:05:27Z,claude-3,stream,call,46579656737,78,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:05:57Z,claude-3,stream,call,46579656737,79,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:06:57Z,claude-3,stream,call,46579656737,80,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:07:57Z,claude-3,stream,call,46579656737,81,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:08:43Z,claude-3,stream,call,46579656737,82,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:10:43Z,claude-3,stream,call,46579656737,85,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:11:43Z,claude-3,stream,call,46579656737,87,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:14:58Z,claude-3,stream,call,46579656737,92,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:15:43Z,claude-3,stream,call,46579656737,93,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:15:58Z,claude-3,stream,call,46579656737,94,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:16:28Z,claude-3,stream,call,46579656737,95,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:17:28Z,claude-3,stream,call,46579656737,96,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:18:58Z,claude-3,stream,call,46579656737,98,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:19:13Z,claude-3,stream,call,46579656737,99,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:20:10Z,claude-3,refusal,call,46579656737,100,2026-12-01T08:30:00Z,,,rejected,,,2026-12-01T08:30:00Z"
     ],
     "runs": [
       "2026-12-01T04:54:19Z,46576059247,claude-1,opus,plan,5199,hard,planned,,20.8,230,135446,19437968,8.979,34,52,,,4735.6,,fresh,,1",
