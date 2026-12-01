@@ -22485,6 +22485,9 @@
         "sha": "72c577351156f454358e7fdf2fcbf8658a923d02",
         "tiers": {}
       }
+    },
+    "5604": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -46595,6 +46598,13 @@
         "at": "2026-12-01T03:41:32Z",
         "number": 5591,
         "title": "Patch: Radiant Ball Knower and Radiant Yile Prime say Radiant in their Discover prompts, and Yile Prime\u2019s Human Discover reads in Chinese",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T08:12:17Z",
+        "number": 5604,
+        "title": "Patch: a replay share taken back, or ended by an unfriending or the log's purge, stops lighting the friend's bell, and the sharer's take-back drops the friend's toast",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
