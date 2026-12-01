@@ -23298,6 +23298,8 @@
       }
     },
     "5621": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T11:11:03Z",
@@ -23311,8 +23313,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the full-screen card art closes when the game moves the player to another screen, such as a match found from the queue or an accepted rematch\"} -->\n- ## What changed and why\n- A full-screen card view left open while the game moves the player on (queue pairing, accepted rematch, series next game, joined challenge, Back button) used to stay portalled over the new match while the mulligan clock ran. `FullScreenArtHost` now subscribes to `usePathname()` and calls `closeFullS\u2026\n- - [FullScreenArt.tsx](apps/web/src/cards/FullScreenArt.tsx) \u2014 host effect on pathname change plus `// R5617000` comment (10 lines added, no other change)\n- - [fullscreen.test.tsx](apps/web/src/cards/fullscreen.test.tsx) \u2014 proving test `it(\"R5617000 \u2026\")`: button-opened view survives same-path `navigate`, is removed by other-path `navigate`\n- - [R5617000.md](spec/rulings/R5617000.md) \u2014 new ruling note, presentation-only, `proven_in` the test file\n- - [5617.md](spec/pending/5617.md) \u2014 its \u00a711 paragraph; nothing added to `spec/11-rulings.md`\n- ## How tested (commands run, output seen)\n- - `pnpm --dir apps/web test src/cards/fullscreen.test.tsx` \u2014 39/39 passed, including the new test and all existing R3345000/R3350000/R3893000 tests.\n- - Fail-proof: with the host effect temporarily reverted, the new test fails (`expected <div class=\"fullscreen-art\" \u2026> to be null` after `navigate(paths.decks)`); with the fix restored, the full file passes again.\n- - `cargo jackioh spec check` \u2014 `spec check: 2978 rulings, 7077 proofs, 86502 citations in 5401 files, 35125 links: ok` (confirmed by two runs).\n- - `pnpm --dir apps/web typecheck` \u2014 clean. Note: it OOMs at Node's default ~2GB heap on this machine, so I ran it with `NODE_OPTIONS=--max-old-space-size=5120`; that is environmental, unrelated to the change.\n- - `pnpm exec eslint apps/web/src/cards/FullScreenArt.tsx apps/web/src/cards/fullscreen.test.tsx` \u2014 exit 0.\n- - `git status` shows exactly the four intended files; `apps/web/src/wasm` and `apps/web/src/wire` trees are clean. No `.rs` files touched, so no `cargo fmt` delta.\n- ## Decisions not settled by the issue\n- - Followed the plan's host-effect approach (close on any pathname change) rather than closing in each of the four automatic moves, per the issue's own rejected alternative: it also covers the browser Back button via `popstate`.\n- - Placed the proving test at the end of the test file so its `at(paths.collection)` / `navigate(paths.decks)` address changes cannot affect earlier tests; the shared `beforeEach`/`afterEach` were left untouched.\n- Reviewers may want a second look at the `useSyncExternalStore` update landing inside `act()` in the test (it does, deterministically) and at the double-`FullScreenArtHost` case (`main.tsx` + `Game.tsx`): both subscribe, but `closeFullScreenArt` no-ops on null state, so this is safe.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5617 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5617/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5617,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T12:13:31Z",
         "from_run": "46633956637",
         "gates": [
           {
@@ -23371,8 +23376,15 @@
         "source": "build",
         "until": "2026-12-01T12:41:31Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T12:11:31Z",
+      "run_id": "pending:82e00b11-1796127171",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T12:13:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -23386,9 +23398,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T12:02:46Z",
+    "at": "2026-12-01T12:13:31Z",
     "url": "",
-    "what": "revise #5599 on claude-4"
+    "what": "review #5621 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T11:58:34Z",
