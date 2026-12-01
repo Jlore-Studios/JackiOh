@@ -23784,6 +23784,13 @@
     "5632": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T18:12:52Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "No hard line holds: no engine-rules, AI, cross-crate, migration, or 40-file change; it is catalog wording plus its test."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
