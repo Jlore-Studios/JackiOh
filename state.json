@@ -49274,6 +49274,9 @@
       "2026-12-01T19:08:55Z,claude-1,stream,call,46663702811,10,2026-12-01T23:00:00Z,,,allowed,40,,",
       "2026-12-01T19:15:10Z,claude-1,stream,call,46663702811,11,2026-12-01T23:00:00Z,,,allowed,40,,",
       "2026-12-01T19:24:26Z,claude-1,stream,call,46663702811,12,2026-12-01T23:00:00Z,,,allowed,40,,"
+    ],
+    "runs": [
+      "2026-12-01T19:24:26Z,46663702811,claude-1,opus,review,5590,hard,interrupted,time budget,256.2,230,62482,8426986,5.9575,4,12,,,2,claude-1,fresh,,6"
     ]
   },
   "version": 1
