@@ -20680,6 +20680,7 @@
     "5586": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-01T01:43:07Z",
         "difficulty": "medium",
