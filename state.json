@@ -23065,6 +23065,9 @@
         "sha": "63ed8805e64a6824865fc0a232432e5005efb749",
         "tiers": {}
       }
+    },
+    "5616": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47195,6 +47198,13 @@
         "at": "2026-12-01T10:39:28Z",
         "number": 5613,
         "title": "Patch: the e2e component specs take the deck pool from the client's own poolFrom, and a lint stops a spec copying its rule again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T10:55:04Z",
+        "number": 5616,
+        "title": "Patch: a card wearing the Set showcase look no longer freezes the practice AI or stops it waiting on the card it just played",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
