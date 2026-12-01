@@ -252,6 +252,31 @@
   box-shadow: inset 0 0.2rem 0.25rem color-mix(in srgb, var(--pal-black) 35%, transparent);
 }
 
+/* R5572000: the torn seam's light, in the pack's best rarity once the server has answered
+   (`--tear-glow`, unset before it, so the seam stays dark). It brightens with the tear and sits
+   where the top crimp lifted away; Mythic's static prismatic layering breathes by opacity alone. */
+.pack-object__tearlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: block;
+  height: 11%;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--tear-glow, transparent);
+  opacity: calc(var(--tear-progress, 0) * 0.95);
+  pointer-events: none;
+}
+
+.pack-object[data-best="Mythic"] .pack-object__tearlight {
+  animation: pack-tearglow-breathe var(--pack-tearglow-ms) var(--ease-in-out) infinite alternate;
+}
+
+/* Reduced motion keeps the tint's light as a still, at full, with no breathe. */
+.pack-object[data-motion="reduce"] .pack-object__tearlight {
+  opacity: 1;
+}
+
 /* The sheen is a soft highlight twice the face's size, clipped to it; the pointer slides it by
    transform, a quarter of its own size either way from the middle. */
 .pack-object__sheen {
@@ -333,6 +358,16 @@
 
   to {
     transform: scale(1);
+  }
+}
+
+@keyframes pack-tearglow-breathe {
+  from {
+    opacity: calc(var(--tear-progress, 0) * 0.55);
+  }
+
+  to {
+    opacity: calc(var(--tear-progress, 0) * 0.95);
   }
 }
 

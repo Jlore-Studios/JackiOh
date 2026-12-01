@@ -78,6 +78,7 @@ import {
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
   bestRarity,
+  bestRaysCues,
   holdsToFlip,
   legendaryFlareCues,
   packName,
@@ -194,6 +195,9 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
   const suppressClick = useRef(false);
   const stung = useRef(false);
   const flared = useRef(false);
+  // R5572000: whether this opening's best-rarity rays have played; reset per answer so every pack
+  // of an Open-all batch gets its own.
+  const rayed = useRef(false);
   const director = useRef<FxDirector | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const domRef = useRef<HTMLDivElement | null>(null);
@@ -355,6 +359,24 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
     );
   }, [showSlots, tearComplete, reduced, skipped, opened, intensity]);
 
+  // R5572000: the pack's best rarity, told honestly by the server's answer and by nothing before it.
+  const best = opened === null ? null : bestRarity(opened.slots);
+
+  // A new answer is a new opening with its own rays.
+  useEffect(() => {
+    rayed.current = false;
+  }, [opened]);
+
+  // R5572000: a Legendary or Mythic pack's slow ray fan behind the pack, once the tear is done; an
+  // ambient layer, so `bigMoments` does not gate it, and never under reduced motion or at intensity
+  // off (with no director there is nothing to play through).
+  useEffect(() => {
+    if (opened === null || reduced || fx.intensity === "off" || rayed.current || !(tearComplete || skipped)) return;
+    if (best !== "Legendary" && best !== "Mythic") return;
+    rayed.current = true;
+    director.current?.play(bestRaysCues(best, packTestid.scene));
+  }, [opened, reduced, fx.intensity, tearComplete, skipped, best]);
+
   const reveal = (index: number): void => {
     const slot = slots[index];
     if (slot === undefined) return;
@@ -490,6 +512,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
       className="pack-scene"
       data-testid={packTestid.scene}
       data-motion={reduced ? "reduce" : "full"}
+      data-best={best ?? undefined}
       data-hud={opened === null ? undefined : "true"}
       role="dialog"
       aria-modal="true"
@@ -521,6 +544,7 @@ export function PackScene({ pack, opened, busy, error, left, onTear, onNext, onC
             tearProgress={visibleProgress}
             tearDurationMs={tearDurationMs}
             testid={packTestid.object}
+            glow={best}
           >
             <span className="pack__hint">{busy || opened !== null ? t("Opening…") : t("Swipe or tap to open")}</span>
           </PackObject>
