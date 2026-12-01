@@ -22360,14 +22360,17 @@
     "what": "review #5602 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T07:07:06Z",
+    "at": "2026-12-01T07:14:43Z",
     "notes": [
       "#5197 is held for `claude-3` until 02:30 (it refused a call)",
       "#5198 is held for `claude-3` until 02:30 (it refused a call)",
       "#5200 is held for `claude-3` until 02:30 (it refused a call)",
       "#5201 is held for `claude-3` until 02:30 (it refused a call)",
-      "#5597: green and waiting for a person to merge it, so `claude-1` gives up its claim on it",
-      "delivered review #5599 on claude-6 (run 46592144630): approved"
+      "#5599: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
+      "delivered build #5573 on muse (run 46589018867): built",
+      "started review #5602 on muse (run 46597144546)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 130h 13m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5197 held for `claude-3` until 02:30 (it refused a call); #5198 held for `claude-3` until 02:30 (it refused a call); #5200 held for `claude-3` until 02:30 (it refused a call); #5201 held for `claude-3` until 02:30 (it refused a call)",
+      "pruned 4 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23073,7 +23076,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T07:07:06Z",
+  "loop_tick": "2026-12-01T07:14:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
