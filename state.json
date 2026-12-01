@@ -23337,6 +23337,8 @@
       }
     },
     "5620": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T10:57:48Z",
@@ -23350,8 +23352,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the e2e component specs take the deck pool from the client's own poolFrom\"} -->\n- ## What changed\n- The three component specs that kept their own copy of the deckable filter now read the pool's own `poolFrom`, in catalog order, exactly the way [deckbuilder-layout.cy.tsx](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5613/e2e/cypress/component/deckbuilder-layout.cy.tsx:48-52) does since \u2026\n- - [deckbuilder-touch-drag.cy.tsx](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5613/e2e/cypress/component/deckbuilder-touch-drag.cy.tsx), [lobby-screen.cy.tsx](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5613/e2e/cypress/component/lobby-screen.cy.tsx), [play-screen.cy.tsx](/h\u2026\n- - [playthrough.ts](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5613/e2e/support/playthrough.ts): `deckableOf` now also excludes every id in `RULE_MADE_DEF_IDS` (imported from `engineConfig.ts`, not restated). It keeps its own set filter with the documented R1420 reason instead of callin\u2026\n- - [eslint.config.js](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5613/eslint.config.js): new trailing block for `e2e/cypress/**/*.{ts,tsx}` banning `.includes(\"Token\")` with a message pointing at `poolFrom` and #5543.\n- Players see no difference. No new ruling; SPEC \u00a79.4 and R251, R1420, R5497000 were read, not changed.\n- ## How I tested it\n- - New lint first, before fixing the specs: `pnpm exec eslint e2e` reported exactly the three expected errors (touch-drag:22, lobby:29, play:30). After the fix, `pnpm exec eslint apps/web apps/edge apps/admin e2e` is clean.\n- - `pnpm --dir e2e typecheck` and `typecheck:component` pass (exit 0; `check:fixtures` reports 45 deck fixtures OK). They failed before `sh scripts/build-wasm.sh` only on the unbuilt `wasm/pkg` in `apps/web/src/wasm/index.ts`, a file this change does not touch.\n- - `cargo jackioh spec check`: ok (2975 rulings, 7070 proofs, 86476 citations).\n- - `cargo fmt --check` clean. Exactly the five planned files changed; no `eslint-disable` added, `eslint-suppressions.json` untouched.\n- - Fixture-deck probe (throwaway in `/tmp`, never committed): old copied filter yields 997 cards, new `poolFrom`-based list 996; the first 25 ids are identical (core-001 to core-025) in both, and the new list excludes `classic-t-glitch` and `stinkyscape-t-dormant-starship`. So `lobby-screen` and `pl\u2026\n- ## Decisions\n- - Followed the plan exactly; it is also the minimal change (reuse `poolFrom` and `RULE_MADE_DEF_IDS`, no new helper), so nothing was left out and no alternative was rejected.\n- - The local three-spec Cypress run was impossible here: the Cypress binary is not cached and `CYPRESS_INSTALL_BINARY=0` is set in this environment, so `cypress install` is a deliberate no-op. **The daily run will be the first run of these three specs.**\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5613 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5613/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5613,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T11:51:54Z",
         "from_run": "46631789375",
         "gates": [
           {
@@ -23410,8 +23415,15 @@
         "source": "build",
         "until": "2026-12-01T12:19:53Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T11:49:53Z",
+      "run_id": "pending:31cee5a4-1796125884",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T11:51:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -23425,9 +23437,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T11:51:11Z",
+    "at": "2026-12-01T11:51:54Z",
     "url": "",
-    "what": "review #5619 on muse"
+    "what": "review #5620 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T11:36:24Z",
