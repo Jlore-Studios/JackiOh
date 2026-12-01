@@ -11,8 +11,8 @@ const EFFECT_UNIT = "fx:";
 /** R5200000: the units a cast-only card may have: its cast's lines and its cast's effect. */
 const CAST_UNIT = /^(fx:)?cast\d*$/;
 /**
- * R5200000: the effects a cast-only card's floor counts on its cast: one, a single effect or a list's first
- * (the list's others count beside it, R5195000).
+ * R5200000: the fewest effects a cast-only card's floor counts on its cast: one, a single effect or a list's
+ * first. A list's others count beside it (R5195000) and raise that floor with it.
  */
 const CAST_EFFECTS = 1;
 
@@ -65,8 +65,10 @@ export function idsIn([first, last]: readonly [string, string], ids: readonly st
  * R5188001: one line per card of `ids` whose sounds added since `baseline` (a unit `now` has that the
  * baseline's entry does not) fall below its rarity's CENSUS_SOUND_FLOOR, or whose lines among them pass
  * its CENSUS_VOICE_CEILING; none when every card is within both. R5200000: a card in `castOnly` sounds on
- * its cast alone, so its floor is its cast's effect and its ceiling of lines when that is lower; it is
- * reported when its rarity's floor fits its cast already, or when it sounds on any other hook.
+ * its cast alone, so its floor is its cast's effects added (one at least) and its whole ceiling of lines
+ * when that is lower; it is reported when its rarity's floor fits its cast already, when its sounds added
+ * meet its rarity's floor (R5195000: its list counted effect by effect carries it, so it needs no listing),
+ * or when it sounds on any other hook.
  */
 export function census(
   ids: readonly string[],
@@ -85,11 +87,16 @@ export function census(
     let floor = CENSUS_SOUND_FLOOR[rarity];
     let floorName = `the ${rarity} floor`;
     if (castOnly.has(id)) {
-      const cast = ceiling + CAST_EFFECTS;
-      if (floor <= cast) problems.push(`${id}: listed as cast-only, but a ${rarity}'s cast holds its floor`);
+      if (floor <= ceiling + CAST_EFFECTS) {
+        problems.push(`${id}: listed as cast-only, but a ${rarity}'s cast holds its floor`);
+      } else if (added.length >= floor) {
+        problems.push(`${id}: listed as cast-only, but its ${added.length} sounds added meet the ${rarity} floor of ${floor}`);
+      }
       const other = (now[id] ?? []).filter((unit) => !CAST_UNIT.test(unit));
       if (other.length > 0) problems.push(`${id}: listed as cast-only, but it sounds on ${other.join(", ")}`);
-      floor = Math.min(floor, cast);
+      // R5195000: each effect the list adds raises the floor with it, so the lines still owe the whole ceiling.
+      const effects = added.length - lines;
+      floor = Math.min(floor, ceiling + Math.max(CAST_EFFECTS, effects));
       floorName = `the cast-only ${rarity} floor`;
     }
     if (added.length < floor) problems.push(`${id}: ${added.length} sounds added, below ${floorName} of ${floor}`);

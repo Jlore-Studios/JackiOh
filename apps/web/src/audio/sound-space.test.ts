@@ -39,16 +39,14 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
 /**
  * R5200000: the census's cards that sound on their cast alone: a Spell, Field Spell, Trap or Field Trap
  * that deals no damage and has no turn hook, Whenever or delayed effect (a Trap's trigger is its cast,
- * R2783000), held to its cast's effect and its ceiling of lines. Each card part lists its own.
+ * R2783000), held to its cast's effects and its whole ceiling of lines. A card whose list, counted effect
+ * by effect (R5195000), meets its rarity's floor is not listed. Each card part lists its own.
  */
 const CENSUS_CAST_ONLY: readonly string[] = [
   // #5200: Infinite Assault.
-  "infiniteassault-012", "infiniteassault-013", "infiniteassault-016", "infiniteassault-019", "infiniteassault-020",
-  "infiniteassault-024", "infiniteassault-034", "infiniteassault-036", "infiniteassault-037", "infiniteassault-039",
-  "infiniteassault-041", "infiniteassault-043", "infiniteassault-045", "infiniteassault-047", "infiniteassault-048",
-  "infiniteassault-083", "infiniteassault-085", "infiniteassault-087", "infiniteassault-088", "infiniteassault-090",
-  "infiniteassault-091", "infiniteassault-095", "infiniteassault-096", "infiniteassault-108", "infiniteassault-111",
-  "infiniteassault-113", "infiniteassault-116", "infiniteassault-117", "infiniteassault-120",
+  "infiniteassault-012", "infiniteassault-013", "infiniteassault-016", "infiniteassault-034", "infiniteassault-036",
+  "infiniteassault-037", "infiniteassault-039", "infiniteassault-083", "infiniteassault-085", "infiniteassault-087",
+  "infiniteassault-088", "infiniteassault-108", "infiniteassault-111",
 ];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
@@ -113,6 +111,7 @@ describe("the sound tables' room (R5188001)", () => {
     ]);
     // A listed card that sounds on any other hook is refused, whatever it adds.
     expect(census(["core-005"], { "core-005": [...cast, "fx:hit"] }, baseline, rare, listed("core-005"))).toEqual([
+      "core-005: listed as cast-only, but its 3 sounds added meet the Rare floor of 3",
       "core-005: listed as cast-only, but it sounds on fx:hit",
     ]);
     expect(census(["core-004"], { "core-004": ["attack", "death", "fx:hurt", "play"] }, baseline, rare, listed("core-004"))).toEqual([
@@ -123,6 +122,30 @@ describe("the sound tables' room (R5188001)", () => {
     expect(census(["core-005"], { "core-005": cast }, baseline, (): Rarity => "Common", listed("core-005"))).toEqual([
       "core-005: listed as cast-only, but a Common's cast holds its floor",
     ]);
+  });
+
+  it("R5195000 R5200000 a cast-only card's list raises its floor with each effect, and a list that meets its rarity's floor is not listed", () => {
+    const baseline = { "core-005": ["cast"] };
+    const listed: ReadonlySet<string> = new Set(["core-005"]);
+    const rare = (): Rarity => "Rare";
+    const epic = (): Rarity => "Epic";
+    // Two effects and no line: the line is still owed, the list's second effect raising the floor to three.
+    expect(census(["core-005"], { "core-005": ["cast", "fx:cast", "fx:cast2"] }, baseline, rare, listed)).toEqual([
+      "core-005: 2 sounds added, below the cast-only Rare floor of 3",
+    ]);
+    // An Epic with two effects and one of its two lines owes the other.
+    const oneLine = ["cast", "cast2", "fx:cast", "fx:cast2"];
+    expect(census(["core-005"], { "core-005": oneLine }, baseline, epic, listed)).toEqual([
+      "core-005: 3 sounds added, below the cast-only Epic floor of 4",
+    ]);
+    // An Epic with one effect and both lines holds its cast's floor.
+    expect(census(["core-005"], { "core-005": ["cast", "cast2", "cast3", "fx:cast"] }, baseline, epic, listed)).toEqual([]);
+    // Two effects and its line meet the Rare floor: the list carries it, so listing it is a mistake.
+    const full = ["cast", "cast2", "fx:cast", "fx:cast2"];
+    expect(census(["core-005"], { "core-005": full }, baseline, rare, listed)).toEqual([
+      "core-005: listed as cast-only, but its 3 sounds added meet the Rare floor of 3",
+    ]);
+    expect(census(["core-005"], { "core-005": full }, baseline, rare)).toEqual([]);
   });
 
   it("R5200000 lists each CENSUS_CAST_ONLY card once, inside a census range", () => {
