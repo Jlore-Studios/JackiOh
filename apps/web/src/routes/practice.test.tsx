@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import type { Mock } from "vitest";
 
 import { AI_GATE_BUDGET, FIXTURE_BANNED_IDS } from "@jackioh/ai";
-import { CATALOG_VERSION } from "@jackioh/cards";
+import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
 import { DECK_SIZE, dealEmoteHand } from "@jackioh/engine";
 import { newestShippedSet, opponentOf } from "@jackioh/shared";
 import type { ActionBody, CardDefs, GameEvent, PlayerId } from "@jackioh/shared";
@@ -15,6 +15,11 @@ import type { AudioEngine } from "../audio/types.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { INSPECT_HOVER, closeInspect } from "../cards/index.ts";
 import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
+import { CardFace } from "../cards/CardFace.tsx";
+import { showcaseFamilyOf } from "../cards/art/pictures.ts";
+import { resetCosmeticsForTests, writeCardLevel } from "../cards/cosmetics.ts";
+import { faceModel } from "../cards/model.ts";
+import { VERSION_SET_SHOWCASE_ID, offeredOn } from "../cards/versions.ts";
 import { FX_LETHAL_LEAD_MAX_MS, FX_RESULT_MS } from "../fx/constants.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 
@@ -1492,6 +1497,57 @@ describe("B33 starting renders the game with no HUD above the board", () => {
       });
       expect(aiSteps(), "the cap ran out, so the AI plays on").toBe(1);
     } finally {
+      document.body.removeAttribute("data-showcase");
+      vi.useRealTimers();
+    }
+  });
+
+  it("a Set showcase look in hand (data-set-look) holds nothing, and the overlay (data-showcase) still holds the AI", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      // Transmogulate: a Spell offered Set showcase alone (versionLooks4's part-4 levels), in Core's look.
+      expect(offeredOn(VERSION_SET_SHOWCASE_ID, "core-083")).toBe(true);
+      expect(showcaseFamilyOf(CATALOG["core-083"]?.set ?? null)).toBe("core");
+      writeCardLevel("core-083", VERSION_SET_SHOWCASE_ID);
+      const def = CATALOG["core-083"];
+      if (def === undefined) throw new Error("no core-083");
+      const { container } = render(<CardFace face={faceModel({ defId: "core-083", def, radiant: false })} layout="full" worn />);
+      const face = container.querySelector<HTMLElement>(".cf");
+      if (face === null) throw new Error("no face for core-083");
+      expect(face.getAttribute("data-set-look")).toBe("core");
+      expect(face.getAttribute("data-showcase")).toBeNull();
+
+      visit("?seed=setlook1&difficulty=easy&deck=random&seat=p1");
+      const host = routeHost({ aiToAct: true, holdAiSteps: true });
+      const gap = 40;
+      renderRoute(host, { pacing: { firstActionMs: gap, actionGapMs: gap, promptAnswerMs: gap } });
+      await settle({ ticks: 10 });
+      expect(screen.getByTestId("game")).toBeInTheDocument();
+      const aiSteps = (): number => host.requests.filter((body) => body.type === "aiStep").length;
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(gap + 1);
+      });
+      expect(aiSteps(), "a hand card's look holds nothing").toBe(1);
+
+      // The overlay's mark still holds the AI until it drops.
+      document.body.setAttribute("data-showcase", "played");
+      await act(async () => {
+        await Promise.resolve();
+      });
+      host.releaseAiStep(true);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(gap + 1);
+      });
+      expect(aiSteps(), "no step while the card is held up").toBe(1);
+      document.body.removeAttribute("data-showcase");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(gap + 1);
+      });
+      expect(aiSteps(), "the AI plays on once the card is down").toBe(2);
+    } finally {
+      writeCardLevel("core-083", null);
+      resetCosmeticsForTests();
       document.body.removeAttribute("data-showcase");
       vi.useRealTimers();
     }

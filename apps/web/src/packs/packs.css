@@ -123,7 +123,8 @@
 
 /* ------------------------------------------------------------------------------ the cards --- */
 
-.pack-slots {
+.pack-slots,
+.pack-haul {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -132,6 +133,8 @@
 }
 
 .pack-slot {
+  /* R5571000: the NEW stamp positions against its slot. */
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -284,6 +287,84 @@
   text-align: center;
 }
 
+/* R5571000: a new card's NEW stamp, slammed onto its flipped face over PACK_STAMP_MS
+   (the scene feeds `--pack-stamp-ms` and `--pack-stamp-from`), gold and tilted like an ink stamp.
+   The reduce kill-switch below stills it with everything else. */
+.pack-slot__stamp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-2xl);
+  color: color-mix(in srgb, var(--rarity-legendary) 80%, transparent);
+  text-align: center;
+  pointer-events: none;
+  animation: pack-stamp var(--pack-stamp-ms) var(--ease-out) both;
+}
+
+@keyframes pack-stamp {
+  from {
+    transform: rotate(-10deg) scale(var(--pack-stamp-from, 2.2));
+    opacity: 0;
+  }
+
+  to {
+    transform: rotate(-10deg) scale(1);
+    opacity: 1;
+  }
+}
+
+/* R5571000: the sets' progress under the slots, ticking up as each NEW card flips. */
+.pack-progress {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------------------- the haul --- */
+
+/* R5570000: the haul an Open all ends on. Its faces reuse the slots grid's look; the best pull
+   renders enlarged at the front, and each face deals in over `--pack-haul-stagger-ms` (packs.ts)
+   under full motion only — the reduce kill-switch below stills it with everything else. */
+
+.pack-haul__face {
+  width: clamp(5rem, 13vw, 8rem);
+}
+
+.pack-haul__face[data-best-pull="true"] {
+  width: clamp(8rem, 20vw, 12rem);
+}
+
+.pack-scene[data-motion="full"] .pack-haul__face {
+  animation: pack-haul-deal var(--pack-haul-stagger-ms) var(--ease-out) both;
+  animation-delay: calc(var(--pack-haul-stagger-ms) * var(--haul-index, 0));
+}
+
+.pack-haul__tally {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes pack-haul-deal {
+  from {
+    transform: translateY(8px) scale(0.96);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
 /* ------------------------------------------------------------------------------- the panel --- */
 
 .packs-held {
@@ -330,6 +411,12 @@
     font-size: 0.7rem;
     line-height: 1.25;
     overflow-wrap: anywhere;
+  }
+
+  /* R5570000: the haul centers like the grid, its faces sizing themselves in viewport terms. */
+  .pack-scene .pack-haul {
+    width: 100%;
+    max-width: 26rem;
   }
 
   .pack-scene .pack-actions {
