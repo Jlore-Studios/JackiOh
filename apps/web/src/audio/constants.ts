@@ -199,6 +199,12 @@ export const CENSUS_VOICE_CEILING: Readonly<Record<Rarity, number>> = {
   Legendary: 3,
   Mythic: 4,
 };
+/**
+ * R5194000: a card that is not a Unit has no `hurt`, and one with no recurring hook that deals no damage
+ * sounds only on its cast, so the census holds it to this many sounds fewer than CENSUS_SOUND_FLOOR (a
+ * token Spell to none). Its ceiling of lines is the same.
+ */
+export const CENSUS_NON_UNIT_FLOOR_RELIEF = 1;
 /** R655: a hook with an effect and a line starts the effect first, and the line this much later. */
 export const CARD_EFFECT_DELAY_MS = 200;
 /** R655: each play of a card's effect shifts its pitch by up to this share either way, so repeats differ. */

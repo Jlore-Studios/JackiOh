@@ -161,15 +161,11 @@ function usedEffects(): Set<string> {
  * The lightning ones wait for a card whose name or text names lightning (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Spell verbs").
  */
 const UNUSED_VERB_EFFECTS: readonly string[] = [
-  "fireWind", "fireTail", "frostWind", "frostRelease", "frostTail",
+  "fireWind", "frostWind", "frostTail",
   "lightningWind", "lightningRelease", "lightningTail", "arcaneWind", "arcaneTail",
-  "shadowWind", "shadowTail", "poisonWind", "poisonRelease", "poisonTail",
-  "holyWind", "holyRelease", "holyTail", "physicalWind", "physicalTail",
-  "calmWind", "surgeWind", "dreadWind", "twistWind", "snapWind",
-  "sparkleTail", "hushTail", "ringTail",
-  "discardRelease",
-  "bounceRelease", "stealRelease", "debuffRelease", "lockRelease", "armorRelease",
-  "counterRelease", "revealRelease",
+  "shadowWind", "shadowTail", "poisonWind", "poisonTail",
+  "holyWind", "holyTail", "physicalWind",
+  "snapWind",
 ];
 
 /** A voice and its words: one text, or (R5188000) a pool of lines. */
@@ -201,6 +197,26 @@ function allLines(): Line[] {
       }
       return [named(hook, (value as Json).text)];
     });
+}
+
+/** R5194001: a line's words without case or punctuation: each run of anything but a letter or an apostrophe is one space. */
+function lineWords(text: string): string {
+  return text.toLowerCase().replace(/[^a-z']+/g, " ").trim();
+}
+
+/** R5194001: one entry per line `isNew` picks whose words another line of `lines` has, naming the others' keys. */
+function repeatedLines(lines: readonly Line[], isNew: (line: Line) => boolean): string[] {
+  const keysByWords = new Map<string, string[]>();
+  for (const { key, text } of lines) {
+    if (typeof text !== "string") continue;
+    const words = lineWords(text);
+    keysByWords.set(words, [...(keysByWords.get(words) ?? []), key]);
+  }
+  return lines.filter(isNew).flatMap(({ key, text }) => {
+    if (typeof text !== "string") return [];
+    const others = (keysByWords.get(lineWords(text)) ?? []).filter((other) => other !== key);
+    return others.length === 0 ? [] : [`${key}: ${JSON.stringify(text)} repeats ${others.join(", ")}`];
+  });
 }
 
 /** R501: a voice rendered by Windows SAPI rather than macOS `say`. */
@@ -542,6 +558,27 @@ describe("every voice line is short, plain flavour (B34)", () => {
       .filter(({ text }) => typeof text === "string" && wordCount(text) > VOICE_NEW_LINE_MAX_WORDS)
       .map(({ key, text }) => `${key}: ${wordCount(String(text))} words > ${VOICE_NEW_LINE_MAX_WORDS}`);
     expect(long, "lines added since the baseline over four words").toEqual([]);
+  });
+
+  it("R5194001 gives every line added since census-baseline.json, of a set the baseline holds, words no other line has", () => {
+    expect(lineWords("Ow, my  GEARS!")).toBe("ow my gears");
+    expect(lineWords("Don't-stop...")).toBe("don't stop");
+    const sample = (key: string, line: string, text: string): Line => ({ key, defId: key.slice(0, -line.length - 1), line, hook: "play", text });
+    const old = sample("core-004-play", "play", "Ow my gears.");
+    const copy = sample("core-005-play2", "play2", "ow, MY gears!");
+    const fresh = sample("core-006-play2", "play2", "Fresh words.");
+    const own = sample("core-006-play3", "play3", "fresh WORDS");
+    // A new line that repeats a shipped one, and two new lines of one card that repeat each other.
+    expect(repeatedLines([old, copy, fresh, own], (line) => line !== old)).toEqual([
+      `core-005-play2: "ow, MY gears!" repeats core-004-play`,
+      `core-006-play2: "Fresh words." repeats core-006-play3`,
+      `core-006-play3: "fresh WORDS" repeats core-006-play2`,
+    ]);
+    const baseline = baselineJson as Readonly<Record<string, readonly string[]>>;
+    const setOf = (defId: string): string => defId.split("-")[0] ?? defId;
+    const baselineSets = new Set(Object.keys(baseline).map(setOf));
+    const isNew = ({ defId, line }: Line): boolean => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line);
+    expect(repeatedLines(allLines(), isNew), "lines added since the baseline that repeat another word for word").toEqual([]);
   });
 
   it("B34 passes a corpus with fewer than 2% of its lines restating rules vocabulary, and no more", () => {

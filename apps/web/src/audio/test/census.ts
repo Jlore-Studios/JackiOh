@@ -3,7 +3,7 @@
 
 import type { Rarity } from "@jackioh/shared";
 
-import { CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING } from "../constants.ts";
+import { CENSUS_NON_UNIT_FLOOR_RELIEF, CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING } from "../constants.ts";
 import { isRecord } from "../../wire/json.ts";
 
 /** An effect's unit is its hook's name behind this; every other unit is a line. */
@@ -45,13 +45,15 @@ export function idsIn([first, last]: readonly [string, string], ids: readonly st
 /**
  * R5188001: one line per card of `ids` whose sounds added since `baseline` (a unit `now` has that the
  * baseline's entry does not) fall below its rarity's CENSUS_SOUND_FLOOR, or whose lines among them pass
- * its CENSUS_VOICE_CEILING; none when every card is within both.
+ * its CENSUS_VOICE_CEILING; none when every card is within both. R5194000: a card `isUnit` refuses is
+ * held to CENSUS_NON_UNIT_FLOOR_RELIEF sounds fewer.
  */
 export function census(
   ids: readonly string[],
   now: Readonly<Record<string, readonly string[]>>,
   baseline: Readonly<Record<string, readonly string[]>>,
   rarityOf: (id: string) => Rarity,
+  isUnit: (id: string) => boolean,
 ): string[] {
   const problems: string[] = [];
   for (const id of ids) {
@@ -59,9 +61,10 @@ export function census(
     const added = (now[id] ?? []).filter((unit) => !before.has(unit));
     const lines = added.filter((unit) => !unit.startsWith(EFFECT_UNIT)).length;
     const rarity = rarityOf(id);
-    const floor = CENSUS_SOUND_FLOOR[rarity];
+    const unitCard = isUnit(id);
+    const floor = CENSUS_SOUND_FLOOR[rarity] - (unitCard ? 0 : CENSUS_NON_UNIT_FLOOR_RELIEF);
     const ceiling = CENSUS_VOICE_CEILING[rarity];
-    if (added.length < floor) problems.push(`${id}: ${added.length} sounds added, below the ${rarity} floor of ${floor}`);
+    if (added.length < floor) problems.push(`${id}: ${added.length} sounds added, below the ${unitCard ? "" : "non-Unit "}${rarity} floor of ${floor}`);
     if (lines > ceiling) problems.push(`${id}: ${lines} lines added, above the ${rarity} ceiling of ${ceiling}`);
   }
   return problems;

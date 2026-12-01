@@ -15,7 +15,7 @@ import type { Rarity } from "@jackioh/shared";
 
 import { CATALOG } from "../wire/cards.ts";
 import { isRecord } from "../wire/json.ts";
-import { CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING, SOUND_TABLES_GZIP_BUDGET_BYTES } from "./constants.ts";
+import { CENSUS_NON_UNIT_FLOOR_RELIEF, CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING, SOUND_TABLES_GZIP_BUDGET_BYTES } from "./constants.ts";
 import { withVoiceText } from "./soundTables.ts";
 import { census, idsIn, soundUnits } from "./test/census.ts";
 import baselineJson from "./census-baseline.json";
@@ -26,9 +26,12 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
 
 /**
  * R5188001: the cards each card part has given its sounds, one range of catalog ids per line, both
- * ends included. A part adds its own range as it lands; none has yet.
+ * ends included. A part adds its own range as it lands.
  */
-const CENSUS_RANGES: readonly (readonly [string, string])[] = [];
+const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5194: Meditative's 102 cards and its 30 tokens.
+  ["meditative-001", "meditative-102"],
+];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -50,6 +53,10 @@ function rarityOf(id: string): Rarity {
   return rarity;
 }
 
+function isUnit(id: string): boolean {
+  return CATALOG[id]?.type === "Unit";
+}
+
 describe("the sound tables' room (R5188001)", () => {
   it("R5188001 the three sound tables fit SOUND_TABLES_GZIP_BUDGET_BYTES gzipped", () => {
     const sizes = SOUND_TABLES.map((file) => gzipSync(readFileSync(join(AUDIO, file))).length);
@@ -64,7 +71,7 @@ describe("the sound tables' room (R5188001)", () => {
   it("R5188001 every card in CENSUS_RANGES meets its rarity's floor and voice ceiling", () => {
     const ids = CENSUS_RANGES.flatMap((range) => idsIn(range, CATALOG_IDS));
     expect(new Set(ids).size, "no card is in two ranges").toBe(ids.length);
-    expect(census(ids, soundsNow(), BASELINE, rarityOf)).toEqual([]);
+    expect(census(ids, soundsNow(), BASELINE, rarityOf, isUnit)).toEqual([]);
   });
 
   it("R5188001 census-baseline.json is main's sounds before R5188000, by catalog card", () => {
@@ -92,14 +99,33 @@ describe("the sound tables' room (R5188001)", () => {
       "core-006": ["cast", "cast2", "fx:cast"],
     };
     const common = (): Rarity => "Common";
-    expect(census(["core-004", "core-005", "core-006"], now, baseline, common)).toEqual([
+    expect(census(["core-004", "core-005", "core-006"], now, baseline, common, () => true)).toEqual([
       `core-004: 1 sounds added, below the Common floor of ${String(CENSUS_SOUND_FLOOR.Common)}`,
       `core-005: 2 lines added, above the Common ceiling of ${String(CENSUS_VOICE_CEILING.Common)}`,
     ]);
     // A card new since the baseline counts every sound it has.
-    expect(census(["core-007"], { "core-007": ["fx:play"] }, {}, (): Rarity => "Token")).toEqual([]);
-    expect(census(["core-007"], { "core-007": ["play"] }, {}, (): Rarity => "Token")).toEqual([
+    expect(census(["core-007"], { "core-007": ["fx:play"] }, {}, (): Rarity => "Token", () => true)).toEqual([]);
+    expect(census(["core-007"], { "core-007": ["play"] }, {}, (): Rarity => "Token", () => true)).toEqual([
       `core-007: 1 lines added, above the Token ceiling of ${String(CENSUS_VOICE_CEILING.Token)}`,
+    ]);
+  });
+
+  it("R5194000 holds a card that is not a Unit to CENSUS_NON_UNIT_FLOOR_RELIEF sounds fewer than its rarity's floor", () => {
+    const common = (): Rarity => "Common";
+    const baseline = { "core-005": ["cast"], "core-004": ["attack", "death", "play"] };
+    const now = { "core-005": ["cast", "fx:cast"], "core-004": ["attack", "death", "fx:hurt", "play"] };
+    // One sound added: enough for a Spell, one short for a Unit.
+    expect(census(["core-005"], now, baseline, common, () => false)).toEqual([]);
+    expect(census(["core-004"], now, baseline, common, () => true)).toEqual([
+      `core-004: 1 sounds added, below the Common floor of ${String(CENSUS_SOUND_FLOOR.Common)}`,
+    ]);
+    expect(census(["core-005"], baseline, baseline, common, () => false)).toEqual([
+      `core-005: 0 sounds added, below the non-Unit Common floor of ${String(CENSUS_SOUND_FLOOR.Common - CENSUS_NON_UNIT_FLOOR_RELIEF)}`,
+    ]);
+    // A token Spell owes none; its ceiling of lines is the same as a Unit's.
+    expect(census(["core-005"], baseline, baseline, (): Rarity => "Token", () => false)).toEqual([]);
+    expect(census(["core-005"], { "core-005": ["cast", "cast2", "cast3"] }, baseline, common, () => false)).toEqual([
+      `core-005: 2 lines added, above the Common ceiling of ${String(CENSUS_VOICE_CEILING.Common)}`,
     ]);
   });
 
