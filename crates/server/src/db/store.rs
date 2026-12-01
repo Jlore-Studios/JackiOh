@@ -3229,8 +3229,9 @@ impl Tx<'_> {
         dispatch!(self, shares_put(share))
     }
 
-    /// B52: removes `sharer`'s share of `match_id` with `friend`; a no-op when there is none.
-    pub async fn shares_remove(&mut self, match_id: &str, sharer: &str, friend: &str) -> StoreResult<()> {
+    /// B52: removes `sharer`'s share of `match_id` with `friend` and answers whether a row
+    /// went; a share never held is a no-op answering false.
+    pub async fn shares_remove(&mut self, match_id: &str, sharer: &str, friend: &str) -> StoreResult<bool> {
         dispatch!(self, shares_remove(match_id, sharer, friend))
     }
 

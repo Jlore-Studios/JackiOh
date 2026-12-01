@@ -41,8 +41,8 @@ function push(id: number, kind: FeedNotification["kind"], over: Partial<FeedNoti
   });
 }
 
-/** The socket says the friend request or daily challenge `subject` was taken back by its sender (R5535000). */
-function gone(kind: "friendRequest" | "dailyChallenge", subject: string): void {
+/** The socket says the friend request, daily challenge or replay share `subject` was taken back by its sender (R5535000, R5604000). */
+function gone(kind: "friendRequest" | "dailyChallenge" | "replayShared", subject: string): void {
   act(() => {
     for (const listener of [...goneListeners]) listener(kind, subject);
   });
@@ -133,6 +133,26 @@ describe("R5535000 a request or challenge taken back leaves the toast", () => {
     push(9, "friendRequest", { subject: "req-3" });
     gone("friendRequest", "req-3");
     rerender(<Page />);
+    expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
+  });
+});
+
+describe("R5604000 a replay share taken back leaves the toast", () => {
+  it("R5604000 a replay share taken back drops the held toast of its match", () => {
+    render(<Page />);
+    push(10, "replayShared", { subject: "m-10" });
+    // Another match's take-back, or another kind about the same match: the toast stays.
+    gone("replayShared", "m-11");
+    expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "replayShared");
+    gone("friendRequest", "m-10");
+    expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "replayShared");
+    gone("replayShared", "m-10");
+    expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
+
+    push(11, "replayShared", { subject: "m-11" });
+    gone("replayShared", "m-12");
+    expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "replayShared");
+    gone("replayShared", "m-11");
     expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
   });
 });

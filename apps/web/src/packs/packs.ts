@@ -38,6 +38,11 @@ export const PACK_HOLD_MYTHIC_MS = 1200;
 export const PACK_CHARGE_TICK_MS = 60;
 /** R5573000: the scale of a canceled hold's settle, which the sheet runs on `--motion-fast`. */
 export const PACK_CHARGE_SETTLE_MS = 150;
+/**
+ * R5570000: the stagger between one haul face dealing in and the next; the deal-in itself runs on
+ * `--motion-fast`, and reduced motion shows every face at once with no stagger.
+ */
+export const PACK_HAUL_STAGGER_MS = 60;
 /** R5573000: how far a fully charged back shakes side to side, read by the sheet as `--pack-charge-shake-px`. */
 export const PACK_CHARGE_SHAKE_PX = 3;
 /** R5573000: how much a fully charged back grows, read by the sheet as `--pack-charge-scale`. */
@@ -134,6 +139,11 @@ export const packTestid = {
   tear: "pack-object-tear",
   bars: "pack-bars",
   slot: (index: number) => `pack-slot-${String(index)}`,
+  /** R5570000: the haul screen an Open all ends on, its tally, its skip control and its faces. */
+  haul: "pack-haul",
+  haulTally: "pack-haul-tally",
+  skipHaul: "pack-skip-haul",
+  haulSlot: (index: number) => `pack-haul-slot-${String(index)}`,
   flip: (index: number) => `pack-slot-${String(index)}-flip`,
   outcome: (index: number) => `pack-slot-${String(index)}-outcome`,
   equip: (index: number) => `pack-slot-${String(index)}-equip`,
@@ -289,6 +299,50 @@ export function treatmentOf(rarity: CosmeticRarity, chase: boolean): GrantTreatm
 }
 
 /**
+ * R5570000: one face of the haul an Open all ends on: the slot and where it sat, so ties keep pack
+ * order (the opening's index, then the slot's).
+ */
+export type HaulEntry = { openingIndex: number; slotIndex: number; slot: PackSlot };
+
+/**
+ * R5570000: every slot of every opening of the batch, rarest first by `RARITY_ORDER` descending,
+ * ties in pack order; the first entry is the batch's best pull. Presentation only (CLAUDE.md rule 7):
+ * it orders the server's answers and nothing else, and never mutates what it was given.
+ */
+export function haulEntries(openings: readonly OpenedPackResponse[]): HaulEntry[] {
+  return openings
+    .flatMap((opening, openingIndex) => opening.slots.map((slot, slotIndex) => ({ openingIndex, slotIndex, slot })))
+    .sort(
+      (a, b) =>
+        RARITY_ORDER.indexOf(b.slot.rarity) - RARITY_ORDER.indexOf(a.slot.rarity) ||
+        a.openingIndex - b.openingIndex ||
+        a.slotIndex - b.slotIndex,
+    );
+}
+
+/** R5570000: the haul's tally, counted from the openings the client already holds. */
+export type HaulTally = { rarities: Record<PrintedRarity, number>; newCards: number; newCosmetics: number };
+
+/**
+ * R5570000: each rarity's count across all slots including zeros, `newCards` the `card` grants and
+ * `newCosmetics` the `cosmetic` grants; a `bars` grant counts toward its slot's rarity and toward
+ * neither new-count. Presentation only (CLAUDE.md rule 7): it counts the server's answers.
+ */
+export function haulTally(openings: readonly OpenedPackResponse[]): HaulTally {
+  const rarities: Record<PrintedRarity, number> = { Common: 0, Rare: 0, Epic: 0, Legendary: 0, Mythic: 0 };
+  let newCards = 0;
+  let newCosmetics = 0;
+  for (const opening of openings) {
+    for (const slot of opening.slots) {
+      rarities[slot.rarity] += 1;
+      if (slot.grant.kind === "card") newCards += 1;
+      else if (slot.grant.kind === "cosmetic") newCosmetics += 1;
+    }
+  }
+  return { rarities, newCards, newCosmetics };
+}
+
+/**
  * Grants rarest last, ties keeping their order, so several grants at once reveal in that order while a
  * pack's own pulls keep the pack's (R3349000): only grant queues are sorted, never pack slots.
  */
@@ -318,13 +372,14 @@ export function bestRaysCues(best: PrintedRarity, testid: string): FxCue[] {
 }
 
 /**
- * R5573000: the inward particles a running hold draws toward its slot, one projectile from the scene
- * to the slot over the rarity's hold, in the reveal's own preset; Common and Rare never hold, so they
- * play no cue. The charge itself (shake, glow, riser, haptics) follows the same progress.
+ * R5573000: the inward particles a running hold draws toward its slot, one short inward projectile
+ * per charge tick (`PACK_CHARGE_TICK_MS`) from the scene to the slot while the hold runs, in the
+ * reveal's own preset; Common and Rare never hold, so they play no cue. The caller plays one per
+ * tick, so an early release stops emission with the interval; each tick's arrival micro-burst lands
+ * during the hold and the flip keeps its own `revealCues` burst.
  */
 export function chargeCues(rarity: PrintedRarity, testid: string, intensity: number): FxCue[] {
-  const holdMs = holdMsFor(rarity);
-  if (holdMs === null) return [];
+  if (holdMsFor(rarity) === null) return [];
   const preset = rarity === "Epic" ? "arcane" : rarity === "Legendary" ? "gold" : "prismatic";
   const cue: FxProjectileCue = {
     kind: "projectile",
@@ -332,7 +387,7 @@ export function chargeCues(rarity: PrintedRarity, testid: string, intensity: num
     from: tid(packTestid.scene),
     to: tid(testid),
     delayMs: 0,
-    flightMs: holdMs,
+    flightMs: PACK_CHARGE_TICK_MS,
     density: intensity,
   };
   return [cue];

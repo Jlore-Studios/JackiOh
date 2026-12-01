@@ -5120,529 +5120,706 @@
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-002": { // Scrap Prototype
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" },
+      death: { voice: "robot", effect: "shuffleRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-003": { // Assault Trooper
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "jetZoom" },
     },
     "infiniteassault-004": { // Wave Spawner
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      endOfTurn: { voice: "robot", effect: "summonRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-004-1": { // Drone
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-005": { // Generated Filler
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: "drawRelease" },
     },
     "infiniteassault-006": { // Hotfix
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: "buffRelease" },
     },
     "infiniteassault-007": { // Bulk Order
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-008": { // Firing Solution
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: "physicalRelease" },
+      hit: { effect: "physicalTail" },
     },
     "infiniteassault-009": { // Heavy Lifter mk2
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      hurt: { effect: "stoneThud" },
+      hit: { effect: "heavySwing" },
     },
     "infiniteassault-010": { // Assault Carrier
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" },
+      death: { voice: "robot", effect: "summonRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-010-1": { // Drone Escort
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-011": { // Quickgen Turret
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "physicalRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-012": { // Recompile
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: "morphRelease" },
     },
     "infiniteassault-013": { // Training Run
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: "drawRelease" },
     },
     "infiniteassault-014": { // Overflow Error
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: "physicalRelease" },
+      hit: { effect: "physicalTail" },
     },
     "infiniteassault-015": { // Drone Foundry
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
+      startOfTurn: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-016": { // Benchmark Run
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: "buffRelease" },
     },
     "infiniteassault-017": { // Cluster Drone
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" },
+      death: { voice: "robot", effect: "physicalRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-018": { // Prompt Engineer
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { voice: "robot", effect: "sharpCrack" },
     },
     "infiniteassault-019": { // Infinite Scroll
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: ["calmWind", "drawRelease", "sparkleTail"] },
     },
     "infiniteassault-020": { // Synthetic Data
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: ["calmWind", "drawRelease", "sparkleTail"] },
     },
     "infiniteassault-021": { // Endless Production Line
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
+      endOfTurn: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-022": { // Assault Mainframe
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "stoneThud" },
+      hit: { voice: "robot", effect: "heavySwing" },
     },
     "infiniteassault-023": { // The Generator
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "drawRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { voice: "robot", effect: "sharpCrack" },
     },
     "infiniteassault-024": { // Mass Deployment
-      cast: { voice: "sapi-synth" },
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
     },
     "infiniteassault-025": { // Mirage Weaver
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "pop" },
+      hit: { effect: "bladeSwish" },
     },
     "infiniteassault-025-1": { // Figment
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "pop" },
     },
     "infiniteassault-026": { // Phantom Lancer
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "physicalRelease" },
+      hurt: { effect: "pop" },
+      hit: { effect: "bladeSwish" },
     },
     "infiniteassault-027": { // Decoy Projector
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "pop" },
     },
     "infiniteassault-028": { // Doppelganger Protocol
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-029": { // False Positive
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "frostRelease" },
     },
     "infiniteassault-030": { // Smoke and Mirrors
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "drawRelease" },
     },
     "infiniteassault-031": { // Unreliable Narrator
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "pop" },
+      hit: { effect: "bladeSwish" },
     },
     "infiniteassault-032": { // Glitch Specter
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "pop" },
+      hit: { effect: "bladeSwish" },
     },
     "infiniteassault-033": { // Uncanny Valley
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "pop" },
+      hit: { effect: "bladeSwish" },
     },
     "infiniteassault-034": { // Mass Hallucination
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "morphRelease" },
     },
     "infiniteassault-034-1": { // Husk
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "pop" },
+      hit: { effect: "bladeSwish" },
     },
     "infiniteassault-035": { // Fata Morgana
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "summonRelease" },
+      hurt: { effect: "pop" },
+      hit: { effect: "bladeSwish" },
     },
     "infiniteassault-035-1": { // Mirage
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "pop" },
+      hit: { effect: "jetZoom" },
     },
     "infiniteassault-036": { // Deepfake
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-037": { // Bluff Called
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "counterRelease" },
     },
     "infiniteassault-038": { // Imaginary Friend
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot", effect: "gust" },
+      hurt: { effect: "pop" },
+      hit: { effect: "bladeSwish" },
     },
     "infiniteassault-039": { // Shell Game
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "drawRelease" },
     },
     "infiniteassault-040": { // Hall of Mirrors
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
+      whenever: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-040-1": { // Reflection
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "pop" },
+      hit: { effect: "heavySwing" },
     },
     "infiniteassault-041": { // Phantom Army
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
     },
     "infiniteassault-041-1": { // Phantom
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "pop" },
+      hit: { effect: "jetZoom" },
     },
     "infiniteassault-042": { // Paranoia Engine
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      endOfTurn: { voice: "robot", effect: "gust" },
+      hurt: { effect: "pop" },
+      hit: { effect: "bladeSwish" },
     },
     "infiniteassault-043": { // Cognitive Dissonance
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["twistWind", "morphRelease", "ringTail"] },
     },
     "infiniteassault-044": { // The Lie Detector
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "pop" },
+      hit: { voice: "robot", effect: "bladeSwish" },
     },
     "infiniteassault-045": { // Dream Within a Dream
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
     },
     "infiniteassault-046": { // Mirage Sovereign
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "summonRelease" },
+      hurt: { effect: "pop" },
+      hit: { voice: "robot", effect: "bladeSwish" },
     },
     "infiniteassault-047": { // Unreal Estate
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["snapWind", "counterRelease", "ringTail"] },
     },
     "infiniteassault-048": { // Ego Death
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "stealRelease", "hushTail"] },
     },
     "infiniteassault-049": { // Spark Plug
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot", effect: "manaRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "jetZoom" },
     },
     "infiniteassault-050": { // Burst Clock
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "manaRelease" },
     },
     "infiniteassault-051": { // Redline Racer
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      endOfTurn: { voice: "robot", effect: "physicalRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "jetZoom" },
     },
     "infiniteassault-052": { // Thermal Paste
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "buffRelease" },
     },
     "infiniteassault-053": { // Overvolt Grunt
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "zap" },
     },
     "infiniteassault-054": { // Fan Failure
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "powerDown" },
+      hit: { effect: "zap" },
     },
     "infiniteassault-055": { // Heat Sink
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "buffRelease" },
+      hurt: { effect: "stoneThud" },
+      hit: { effect: "heavySwing" },
     },
     "infiniteassault-056": { // Afterburner
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "fireRelease" },
+      hit: { effect: "fireTail" },
     },
     "infiniteassault-057": { // Speed Demon
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "jetZoom" },
     },
     "infiniteassault-058": { // Overclocked Core
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      endOfTurn: { voice: "robot", effect: "physicalRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "zap" },
     },
     "infiniteassault-059": { // Voltage Spike
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "physicalRelease" },
+      hit: { effect: "physicalTail" },
     },
     "infiniteassault-060": { // Pit Crew
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { voice: "robot", effect: "zap" },
     },
     "infiniteassault-061": { // Meltdown Charge
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "physicalRelease" },
+      hit: { effect: "physicalTail" },
     },
     "infiniteassault-062": { // Burnout
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "fireRelease" },
+      hit: { effect: "fireTail" },
     },
     "infiniteassault-063": { // Nitrous Injector
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { voice: "robot", effect: "zap" },
     },
     "infiniteassault-064": { // Crash Test Dummy
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot", effect: "physicalRelease" },
+      hurt: { effect: "stoneThud" },
+      hit: { effect: "heavySwing" },
     },
     "infiniteassault-065": { // Overdrive
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["calmWind", "manaRelease", "sparkleTail"] },
+      hit: { effect: "physicalTail" },
+      delayed: { voice: "sapi-synth", effect: "physicalRelease" },
     },
     "infiniteassault-066": { // Afterimage Sprinter
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "powerDown" },
+      hit: { voice: "robot", effect: "jetZoom" },
     },
     "infiniteassault-067": { // Burning Ambition
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["fireWind", "fireRelease", "fireTail"] },
+      startOfTurn: { voice: "sapi-synth", effect: "manaRelease" },
+      hit: { effect: "fireTail" },
     },
     "infiniteassault-068": { // Short Circuit
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "shatterRelease", "hushTail"] },
+      hit: { effect: "physicalTail" },
     },
     "infiniteassault-069": { // Rev Limiter
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "jetZoom" },
+      afterAttack: { voice: "robot", effect: "buffRelease" },
     },
     "infiniteassault-070": { // Redline Overlord
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { voice: "robot", effect: "zap" },
     },
     "infiniteassault-071": { // Thermal Throttler
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "manaRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { voice: "robot", effect: "zap" },
     },
     "infiniteassault-072": { // Overclock to Infinity
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["calmWind", "manaRelease", "sparkleTail"] },
+      hit: { effect: "physicalTail" },
+      delayed: { voice: "sapi-synth", effect: "physicalRelease" },
     },
     "infiniteassault-073": { // Worker Thread
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-074": { // Parallel Instance
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-074-1": { // Instance
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-075": { // Load Balancer
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-076": { // Mob Mentality
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "buffRelease" },
     },
     "infiniteassault-077": { // Swarm Node
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot", effect: "buffRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-078": { // Batch Job
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-078-1": { // Worker
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-079": { // Thread Pool
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-080": { // Hive Ganger
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-081": { // Overprovision
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-082": { // Fork Bomb
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot", effect: "summonRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-082-1": { // Fork
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-083": { // Swarm Logic
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "buffRelease" },
     },
     "infiniteassault-084": { // Distributed Mind
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "drawRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-085": { // Merge Conflict
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "shuffleRelease" },
     },
     "infiniteassault-086": { // Replica Hatchery
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
+      endOfTurn: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-087": { // Swarm Shield
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-088": { // Scale Out
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-089": { // Queen of the Cluster
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      endOfTurn: { voice: "robot", effect: "summonRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-090": { // Mass Production
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
     },
     "infiniteassault-091": { // Flood the Zone
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
     },
     "infiniteassault-092": { // Hive Overseer
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "summonRelease" },
+      hurt: { effect: "stoneThud" },
+      hit: { effect: "heavySwing" },
     },
     "infiniteassault-093": { // Gestalt
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { voice: "robot", effect: "sharpCrack" },
     },
     "infiniteassault-094": { // Batch Monarch
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "summonRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { voice: "robot", effect: "sharpCrack" },
     },
     "infiniteassault-095": { // The Botnet
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "buffRelease", "sparkleTail"] },
     },
     "infiniteassault-096": { // Exponential Growth
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
     },
     "infiniteassault-097": { // Retry Bot
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-098": { // Echo Chamber
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "physicalRelease" },
+      hit: { effect: "physicalTail" },
     },
     "infiniteassault-099": { // Recall
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "drawRelease" },
     },
     "infiniteassault-100": { // Iterator
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot", effect: "shuffleRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-101": { // Rewind Drone
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-102": { // Loop Guard
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "stoneThud" },
+      hit: { effect: "heavySwing" },
     },
     "infiniteassault-103": { // Undo
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "bounceRelease" },
     },
     "infiniteassault-104": { // Stack Trace
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "drawRelease" },
     },
     "infiniteassault-105": { // Callback
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot", effect: "drawRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-106": { // Checkpoint Daemon
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot", effect: "healRelease" },
+      endOfTurn: { voice: "robot", effect: "ping" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-107": { // Recursive Call
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "physicalRelease" },
+      hit: { effect: "physicalTail" },
     },
     "infiniteassault-108": { // Second Draft
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "discardRelease" },
     },
     "infiniteassault-109": { // Revenant Process
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "buffRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-110": { // Infinite Loop
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
+      endOfTurn: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-111": { // Redundant Copy
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: "summonRelease" },
     },
     "infiniteassault-112": { // Evolutionary Loop
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "buffRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-113": { // Rerun
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["arcaneWind", "arcaneRelease", "arcaneTail"] },
     },
     "infiniteassault-114": { // Ouroboros Engine
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot", effect: "shuffleRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "sharpCrack" },
     },
     "infiniteassault-115": { // Phoenix Protocol
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { voice: "robot", effect: "sharpCrack" },
     },
     "infiniteassault-116": { // Groundhog Day
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
     },
     "infiniteassault-117": { // Core Dump
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["twistWind", "shuffleRelease", "ringTail"] },
     },
     "infiniteassault-118": { // The Recursionist
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { voice: "robot", effect: "sharpCrack" },
     },
     "infiniteassault-119": { // Snapshot Lich
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "tickTock" },
+      hurt: { effect: "metalClank" },
+      hit: { voice: "robot", effect: "sharpCrack" },
     },
     "infiniteassault-120": { // Eternal Return
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["twistWind", "shuffleRelease", "ringTail"] },
     },
     "infiniteassault-121": { // Packet Sniffer
       play: { voice: "robot" },

@@ -20,6 +20,7 @@ use crate::db::store::{MatchPhase, ReplayShare, StoreError, Tx};
 use crate::notifications::store::NotificationKind;
 use crate::notifications::{Notice, notify};
 use crate::social::friends::are_friends;
+use crate::social::live::{push_social, send_notification_gone};
 use crate::social::{PlayerRef, iso, no_content, not_found, param};
 
 /// S7's `SharedReplay`: one replay a friend shared with the caller. The times are ISO 8601 strings,
@@ -127,12 +128,18 @@ pub async fn list_shares(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `DELETE /api/replays/:matchId/shares/:friendId`: the caller's own share, taken back.
+/// R5604000: when a share went, the friend's tabs drop its toast, then hear the count without it.
 pub async fn unshare_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
+    let match_id = param(&req, "matchId");
+    let friend_id = param(&req, "friendId");
     let mut tx = app.db.begin(Some(&profile.id)).await?;
-    tx.shares_remove(&param(&req, "matchId"), &profile.id, &param(&req, "friendId"))
-        .await?;
+    let removed = tx.shares_remove(&match_id, &profile.id, &friend_id).await?;
     tx.commit().await?;
+    if removed {
+        send_notification_gone(app, &friend_id, NotificationKind::ReplayShared, &match_id);
+        push_social(app, &[&friend_id]).await;
+    }
     Ok(no_content())
 }
 

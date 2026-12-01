@@ -17,7 +17,7 @@ import { CATALOG } from "../wire/cards.ts";
 import { isRecord } from "../wire/json.ts";
 import { CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING, SOUND_TABLES_GZIP_BUDGET_BYTES } from "./constants.ts";
 import { withVoiceText } from "./soundTables.ts";
-import { census, idsIn, soundUnits } from "./test/census.ts";
+import { census, idsIn, lineWords, repeatedLines, soundUnits } from "./test/census.ts";
 import baselineJson from "./census-baseline.json";
 
 const AUDIO = dirname(fileURLToPath(import.meta.url));
@@ -26,9 +26,27 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
 
 /**
  * R5188001: the cards each card part has given its sounds, one range of catalog ids per line, both
- * ends included. A part adds its own range as it lands; none has yet.
+ * ends included. A part adds its own range as it lands.
  */
-const CENSUS_RANGES: readonly (readonly [string, string])[] = [];
+const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5200: Infinite Assault #1 to #120 and their tokens.
+  ["infiniteassault-001", "infiniteassault-120"],
+];
+
+/**
+ * R5200000: the census's cards that sound on their cast alone: a Spell, Field Spell, Trap or Field Trap
+ * that deals no damage and has no turn hook, Whenever or delayed effect (a Trap's trigger is its cast,
+ * R2783000), held to its cast's effect and its ceiling of lines. Each card part lists its own.
+ */
+const CENSUS_CAST_ONLY: readonly string[] = [
+  // #5200: Infinite Assault.
+  "infiniteassault-012", "infiniteassault-013", "infiniteassault-016", "infiniteassault-019", "infiniteassault-020",
+  "infiniteassault-024", "infiniteassault-034", "infiniteassault-036", "infiniteassault-037", "infiniteassault-039",
+  "infiniteassault-041", "infiniteassault-043", "infiniteassault-045", "infiniteassault-047", "infiniteassault-048",
+  "infiniteassault-083", "infiniteassault-085", "infiniteassault-087", "infiniteassault-088", "infiniteassault-090",
+  "infiniteassault-091", "infiniteassault-095", "infiniteassault-096", "infiniteassault-108", "infiniteassault-111",
+  "infiniteassault-113", "infiniteassault-116", "infiniteassault-117", "infiniteassault-120",
+];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -37,11 +55,20 @@ function read(file: string): string {
   return readFileSync(join(AUDIO, file), "utf8");
 }
 
+/** Every card's `card-audio.json5` entry with its words joined in (`withVoiceText`), by its id. */
+function joinedCards(): Record<string, unknown> {
+  const joined = withVoiceText(JSON5.parse(read("card-audio.json5")), JSON.parse(read("voice-text.json")));
+  return isRecord(joined) && isRecord(joined.cards) ? joined.cards : {};
+}
+
 /** Every card's sounds now, as census-baseline.json keeps them. */
 function soundsNow(): Record<string, string[]> {
-  const joined = withVoiceText(JSON5.parse(read("card-audio.json5")), JSON.parse(read("voice-text.json")));
-  const cards = isRecord(joined) && isRecord(joined.cards) ? joined.cards : {};
-  return Object.fromEntries(Object.entries(cards).map(([id, entry]) => [id, soundUnits(entry)]));
+  return Object.fromEntries(Object.entries(joinedCards()).map(([id, entry]) => [id, soundUnits(entry)]));
+}
+
+/** The ids of every census range, in order. */
+function censusIds(): string[] {
+  return CENSUS_RANGES.flatMap((range) => idsIn(range, CATALOG_IDS));
 }
 
 function rarityOf(id: string): Rarity {
@@ -61,10 +88,63 @@ describe("the sound tables' room (R5188001)", () => {
     );
   });
 
-  it("R5188001 every card in CENSUS_RANGES meets its rarity's floor and voice ceiling", () => {
-    const ids = CENSUS_RANGES.flatMap((range) => idsIn(range, CATALOG_IDS));
+  it("R5188001 R5200000 every card in CENSUS_RANGES meets its rarity's floor and voice ceiling, a CENSUS_CAST_ONLY card its cast's", () => {
+    const ids = censusIds();
     expect(new Set(ids).size, "no card is in two ranges").toBe(ids.length);
-    expect(census(ids, soundsNow(), BASELINE, rarityOf)).toEqual([]);
+    expect(census(ids, soundsNow(), BASELINE, rarityOf, new Set(CENSUS_CAST_ONLY))).toEqual([]);
+  });
+
+  it("R5200000 the census holds a cast-only card to its cast's effect and its ceiling of lines, and refuses one listed wrongly", () => {
+    const baseline = { "core-004": ["attack", "death", "play"], "core-005": ["cast"], "core-006": ["cast"] };
+    const rare = (): Rarity => "Rare";
+    const cast = ["cast", "cast2", "fx:cast"];
+    const listed = (id: string): ReadonlySet<string> => new Set([id]);
+    // A Rare's cast holds one line of its pool and its effect: two sounds, one under its floor of three.
+    expect(census(["core-005"], { "core-005": cast }, baseline, rare, listed("core-005"))).toEqual([]);
+    expect(census(["core-005"], { "core-005": cast }, baseline, rare)).toEqual([
+      `core-005: 2 sounds added, below the Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare)}`,
+    ]);
+    // Listed, it still owes its cast's effect and its line.
+    expect(census(["core-006"], { "core-006": ["cast", "fx:cast"] }, baseline, rare, listed("core-006"))).toEqual([
+      "core-006: 1 sounds added, below the cast-only Rare floor of 2",
+    ]);
+    // A listed card that sounds on any other hook is refused, whatever it adds.
+    expect(census(["core-005"], { "core-005": [...cast, "fx:hit"] }, baseline, rare, listed("core-005"))).toEqual([
+      "core-005: listed as cast-only, but it sounds on fx:hit",
+    ]);
+    expect(census(["core-004"], { "core-004": ["attack", "death", "fx:hurt", "play"] }, baseline, rare, listed("core-004"))).toEqual([
+      "core-004: listed as cast-only, but it sounds on attack, death, fx:hurt, play",
+      "core-004: 1 sounds added, below the cast-only Rare floor of 2",
+    ]);
+    // A Common's cast holds its floor already: listing it is a mistake.
+    expect(census(["core-005"], { "core-005": cast }, baseline, (): Rarity => "Common", listed("core-005"))).toEqual([
+      "core-005: listed as cast-only, but a Common's cast holds its floor",
+    ]);
+  });
+
+  it("R5200000 lists each CENSUS_CAST_ONLY card once, inside a census range", () => {
+    const ids = new Set(censusIds());
+    expect(new Set(CENSUS_CAST_ONLY).size, "CENSUS_CAST_ONLY names a card twice").toBe(CENSUS_CAST_ONLY.length);
+    expect(CENSUS_CAST_ONLY.filter((id) => !ids.has(id)), "CENSUS_CAST_ONLY cards outside CENSUS_RANGES").toEqual([]);
+  });
+
+  it("R5200000 repeatedLines finds an added line another line repeats word for word, its own card's included", () => {
+    expect(lineWords("Wait... it's - ME!")).toBe("wait its me");
+    const cards = {
+      "core-004": { play: { voice: "v", text: "Old line." }, hurt: { voice: "v", text: "old LINE!" } },
+      "core-005": { cast: { voice: "v", lines: ["Fresh words.", "Fresh, words"] } },
+      "core-006": { cast: { voice: "v", text: "Mine alone." }, hit: { effect: "x" } },
+    };
+    const baseline = { "core-004": ["play"], "core-005": [], "core-006": [] };
+    expect(repeatedLines(["core-004", "core-005", "core-006"], cards, baseline)).toEqual([
+      'core-004-hurt: "old LINE!" repeats core-004-play',
+      'core-005-cast: "Fresh words." repeats core-005-cast2',
+      'core-005-cast2: "Fresh, words" repeats core-005-cast',
+    ]);
+  });
+
+  it("R5200000 gives every line a card in CENSUS_RANGES added words no other line has", () => {
+    expect(repeatedLines(censusIds(), joinedCards(), BASELINE)).toEqual([]);
   });
 
   it("R5188001 census-baseline.json is main's sounds before R5188000, by catalog card", () => {
