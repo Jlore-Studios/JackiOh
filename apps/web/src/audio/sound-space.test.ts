@@ -275,10 +275,10 @@ describe("the sound tables' room (R5188001)", () => {
   });
 
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {
-  expect(soundUnits({ kind: "unit", whenAttacks: { voice: "v", text: "Go.", effect: "e" }, delayed: { effect: "e" } })).toEqual([
-    "fx:delayed",
-    "fx:whenAttacks",
-    "whenAttacks",
-  ]);
-});
+    expect(soundUnits({ kind: "unit", whenAttacks: { voice: "v", text: "Go.", effect: "e" }, delayed: { effect: "e" } })).toEqual([
+      "fx:delayed",
+      "fx:whenAttacks",
+      "whenAttacks",
+    ]);
+  });
 });
