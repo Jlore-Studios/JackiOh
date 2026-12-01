@@ -22436,7 +22436,8 @@
         "reviews": [],
         "sha": "17403ba033bb8f6eb941c60171c7d790d6219685",
         "tiers": {}
-      }
+      },
+      "waiting_comment": 7307998906
     },
     "5608": {
       "action": "build",
