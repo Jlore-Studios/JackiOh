@@ -1,7 +1,8 @@
 //! Test-only cards for the fuzz monitor's run record (#5432, R5432000), so I21 has something to catch:
 //! Spells reaching an enemy Unit Immune to Spells past `restrictions::unaffected_by` through a run no
-//! `hookResolving` marks (delayed, `onPlayHook`, a prompt's continuation, a turn-end hand trigger), and two
-//! undoing a fixed bug (R5117000's crush, R4599000's switch). Ids `rr-` from 54321.
+//! `hookResolving` marks (delayed, `onPlayHook`, a prompt's continuation, a turn-end hand trigger), two
+//! undoing a fixed bug (R5117000's crush, R4599000's switch), and an aura of the immunity (R5560001). Ids
+//! `rr-` from 54321.
 
 #![expect(
     non_upper_case_globals,
@@ -59,6 +60,8 @@ pub static mark_unit: LazyLock<CardDef> = LazyLock::new(|| def(54327, "mark-unit
 pub static crush: LazyLock<CardDef> = LazyLock::new(|| def(54328, "crush", "Spell"));
 /// A Spell: "Switch every enemy Unit to Attack Position" with R4599000's fix undone.
 pub static switch: LazyLock<CardDef> = LazyLock::new(|| def(54329, "switch", "Spell"));
+/// A Field Spell: "Aura: your Units are Immune to Spells" (R5560001).
+pub static shield: LazyLock<CardDef> = LazyLock::new(|| def(54330, "shield", "Field Spell"));
 
 /// The Units opposing `ctx`'s controller.
 fn enemy_units(ctx: &EffectContext<'_>) -> Vec<String> {
@@ -211,6 +214,22 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
                 ..Script::default()
             }),
         ),
+        (
+            shield.id.clone(),
+            both(Script {
+                aura: Some(aura_hook(|args: HookArgs<'_>| {
+                    let controller = args.self_.controller;
+                    vec![AuraEntry {
+                        applies: Box::new(move |unit: &CardInstance| unit.controller == controller),
+                        mod_: StatMod {
+                            keywords: Some(vec![Keyword::ImmuneToSpells]),
+                            ..StatMod::default()
+                        },
+                    }]
+                })),
+                ..Script::default()
+            }),
+        ),
     ])
 });
 
@@ -225,6 +244,7 @@ pub static RUN_RECORD_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         mark_unit.clone(),
         crush.clone(),
         switch.clone(),
+        shield.clone(),
     ]
 });
 

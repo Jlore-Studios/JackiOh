@@ -6,6 +6,9 @@
 
 import { useState } from "react";
 
+import { CATALOG } from "@jackioh/cards";
+import { PACK_SLOTS } from "@jackioh/server-config";
+
 import type { OpenedPackResponse } from "../../../apps/web/src/net/api.ts";
 import { PackScene } from "../../../apps/web/src/packs/PackOpening.tsx";
 import { openedPack } from "../../../apps/web/src/packs/fixtures.ts";
@@ -46,6 +49,7 @@ function mountScene(opened: OpenedPackResponse | null = openedPack()): void {
       busy={false}
       error={null}
       left={0}
+      batch={[]}
       onTear={() => undefined}
       onNext={() => undefined}
       onClose={() => undefined}
@@ -62,6 +66,7 @@ function TrackedScene(): React.JSX.Element {
       busy={false}
       error={null}
       left={0}
+      batch={[]}
       onTear={() => {
         setOpened(openedPack());
       }}
@@ -159,6 +164,7 @@ describe("#1308 the pack-opening scene", () => {
         busy={false}
         error={null}
         left={0}
+        batch={[]}
         onTear={() => undefined}
         onNext={() => undefined}
         onClose={() => undefined}
@@ -180,6 +186,7 @@ describe("#1308 the pack-opening scene", () => {
         busy={false}
         error={null}
         left={0}
+        batch={[]}
         onTear={() => undefined}
         onNext={() => undefined}
         onClose={() => undefined}
@@ -190,6 +197,65 @@ describe("#1308 the pack-opening scene", () => {
       const win = $object[0]!.ownerDocument.defaultView!;
       expect(win.getComputedStyle($object[0]!).getPropertyValue("--tear-glow").trim()).to.contain("linear-gradient");
     });
+  });
+
+  it("R5571000 a new card stamps NEW and moves the set's progress line", () => {
+    cy.clock();
+    const total = Object.values(CATALOG).filter((def) => def.set === "Core" && !def.token).length;
+    cy.mount(
+      <PackScene
+        pack="Core"
+        opened={openedPack()}
+        collection={{ catalogVersion: "v1", entries: [] }}
+        busy={false}
+        error={null}
+        left={0}
+        batch={[]}
+        onTear={() => undefined}
+        onNext={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    cy.tick(PACK_TEAR_MS);
+    // R3349000: the fixture's Mythic pull tears into its takeover first; a tap moves on to the grid.
+    cy.get(`${ts(packTestid.takeover)} [data-testid="fullscreen-art"]`).click();
+    cy.get(ts(packTestid.flip(4))).click({ scrollBehavior: false });
+    cy.get(ts(packTestid.stamp(4))).should("have.attr", "aria-label", "New card");
+    cy.get(ts(packTestid.stamp(4))).should("have.text", "NEW");
+    cy.get(ts(packTestid.progressLine("Core"))).should("have.text", `Core: 0 → 1 / ${String(total)}`);
+  });
+
+  it("R5570000 Skip to haul shows every pull of the batch, rarest first, with its tally", () => {
+    const fixture = openedPack();
+    const legendary: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot) => ({ ...slot, rarity: "Legendary" as const, grant: { kind: "card" } as const })),
+    };
+    const rare: OpenedPackResponse = {
+      ...fixture,
+      slots: fixture.slots.map((slot) => ({ ...slot, rarity: "Rare" as const, grant: { kind: "card" } as const })),
+    };
+    cy.mount(
+      <PackScene
+        pack="Core"
+        opened={legendary}
+        busy={false}
+        error={null}
+        left={1}
+        batch={[fixture, legendary, rare]}
+        onTear={() => undefined}
+        onNext={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    // The second pack of a batch shows its skip control; the haul answers from the batch in hand.
+    cy.get(ts(packTestid.skipHaul)).click();
+    cy.get(ts(packTestid.haul)).should("exist");
+    cy.get(".pack-haul__face").should("have.length", 3 * PACK_SLOTS);
+    // The fixture's Mythic leads, enlarged at the front, the tally counting the batch.
+    cy.get(ts(packTestid.haulSlot(0))).should("have.attr", "data-rarity", "Mythic");
+    cy.get(ts(packTestid.haulSlot(0))).should("have.attr", "data-best-pull", "true");
+    cy.get(ts(packTestid.haulTally)).should("exist");
   });
 
   it("R5568000 dragging the top strip past commit opens the pack", () => {
