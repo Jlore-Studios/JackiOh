@@ -48785,15 +48785,6 @@
         "rejudge": [],
         "run_id": "46691555369",
         "taken_asks": []
-      },
-      "2": {
-        "area": "rules",
-        "count": 2,
-        "last_run": "2026-12-01T16:29:44Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "46691862188",
-        "taken_asks": []
       }
     },
     "taken_asks": []
