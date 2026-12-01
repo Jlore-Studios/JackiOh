@@ -20087,6 +20087,8 @@
       }
     },
     "5643": {
+      "action": "plan",
+      "asks": [],
       "difficulty_by": {
         "at": "2026-12-01T22:15:59Z",
         "difficulty": "medium",
@@ -20096,20 +20098,30 @@
       },
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse",
+      "owner_since": "2026-12-01T22:21:07Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T22:15:59Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:12b76716-1796163632",
+      "runs_on": "night-vm-muse",
       "spot_check_of": 5637,
-      "stop_requested": false
+      "started_at": "2026-12-01T22:21:07Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T22:20:17Z",
+    "at": "2026-12-01T22:21:07Z",
     "url": "",
-    "what": "revise #5596 on claude-3"
+    "what": "plan #5643 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T22:03:45Z",
