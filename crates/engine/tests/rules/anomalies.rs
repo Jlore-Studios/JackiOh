@@ -1,6 +1,6 @@
-// Anomalies, the board swap, and the Scanning Probes (issue #1855): `replace_board` (R1855000, R1855001,
-// R1855002) and `scan_for_anomaly` (R1855003), each through a fixture script (`fixtures/anomalies.rs`):
-// Stinkyscape's Anomaly Found!, its ten boards and the Scanning Probes (S20, R1879001, R1879002).
+// Anomalies and the Scanning Probes: `replace_board` (R1855000, R1855001, R1855002) and `scan_for_anomaly`
+// (R1855003), via `fixtures/anomalies.rs`'s Anomaly Found!, ten boards and the Probes (S20, R1879001,
+// R1879002).
 
 use jackioh_engine::effects::{AnomalyScan, anomaly_chances, anomaly_scan_of};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -15,8 +15,7 @@ use crate::rules::fixtures::anomalies::{
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::resources::{ASTEROID, ASTEROID_YIELD, MYTHIC};
 
-/// `p1`'s turn 9, its main phase; each side's setup as given, with plain cards to draw so no turn ends
-/// by itself (§2.5).
+/// p1's turn 9 main phase, sides as given, with cards to draw so no turn ends itself (§2.5).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_anomaly_fixtures();
     let mut p1 = p1;
@@ -29,7 +28,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
 }
 
-/// The `summoned` events of the last step, as (definition, row, lane).
+/// The last step's `summoned` events, as (definition, row, lane).
 fn summoned(events: &[GameEvent]) -> Vec<(String, Row, i32)> {
     events
         .iter()
@@ -42,7 +41,7 @@ fn summoned(events: &[GameEvent]) -> Vec<(String, Row, i32)> {
         .collect()
 }
 
-/// The `damage` events of the last step, as (source, amount).
+/// The last step's `damage` events, as (source, amount).
 fn damage_dealt(events: &[GameEvent]) -> Vec<(Option<String>, i32)> {
     events
         .iter()
@@ -55,7 +54,7 @@ fn damage_dealt(events: &[GameEvent]) -> Vec<(Option<String>, i32)> {
         .collect()
 }
 
-/// Where the first event of `kind` sits in `events`.
+/// The index of the first `kind` event.
 fn first_of(events: &[GameEvent], kind: GameEventType) -> Option<usize> {
     events.iter().position(|event| event.event_type() == kind)
 }
@@ -64,7 +63,7 @@ fn in_exile(s: &Scenario, id: &str) -> bool {
     s.card(id).zone.z() == ZoneName::Exile
 }
 
-/// The id of the Unit on top of `player`'s unit zone `lane`.
+/// The top Unit of `player`'s unit zone `lane`.
 fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
     s.unit(player, lane).expect("a unit in that zone").id
 }
@@ -248,7 +247,7 @@ mod r1855000_a_board_replacement_exiles_its_casters_side_and_lays_the_preset {
         assert_eq!(s.unit(P1, 1).expect("the grunt").def_id, grunt.id);
     }
 
-    /// R1855000, R1879001 (#3514 adds the Flying Unit named off the backrow, at lanes 6 and 0).
+    /// R1855000, R1879001: the Flying Unit named off the backrow, lanes 6 and 0.
     #[test]
     fn r1855000_an_entry_that_does_not_fit_lays_nothing() {
         let mut s = board("r1855000-misfit", json!({ "hand": [misfit.id] }), json!({}));
@@ -297,7 +296,7 @@ mod r1855000_a_board_replacement_exiles_its_casters_side_and_lays_the_preset {
 mod r1855001_a_replaced_boards_laid_units_fire_their_cries_at_random {
     use super::*;
 
-    /// `crowd` played on `seed`: the modal's damage, once each laid Cry has fired.
+    /// `crowd` played on `seed`: the modal's damage, once each laid Cry fired.
     fn crowd_on(seed: &str) -> Scenario {
         let mut s = board(seed, json!({ "hand": [crowd.id] }), json!({}));
         s.play(crowd.id.as_str(), json!({}));
@@ -476,7 +475,7 @@ mod r1855001_a_replaced_boards_laid_units_fire_their_cries_at_random {
             "the other player's question is theirs"
         );
         assert!(s.unit(P1, 2).is_some(), "the whole preset is laid first");
-        // §9.3: the paused Cry is data, and nothing of the random mode is left on the state at rest.
+        // §9.3: the paused Cry is data; no trace of the random mode stays.
         let round: GameState =
             serde_json::from_str(&serde_json::to_string(s.state()).expect("serializes")).expect("parses");
         assert_eq!(&round, s.state());
@@ -543,7 +542,7 @@ mod r1855002_a_preset_cards_rider_is_memory_its_own_text_reads {
 mod r1855003_an_anomaly_scan_finds_at_5_and_20_percent_and_each_miss_adds_1_and_4 {
     use super::*;
 
-    /// `card` (a probe) played on `seed`, with P1's misses set to `misses` first.
+    /// `card` (a probe) played on `seed`, P1's misses first set to `misses`.
     fn scan_on(seed: &str, card: &CardDef, misses: Option<i32>) -> Scenario {
         let mut s = board(seed, json!({ "hand": [card.id] }), json!({}));
         s.state_mut().players[P1].anomaly_misses = misses;
@@ -737,12 +736,11 @@ mod r1879002_a_stacked_preset_entry_tops_the_card_laid_before_it {
     }
 }
 
-/// R3337000: a replacement that lays an Anomaly names its code on `boardReplaced`, which both seats read;
-/// any other names none, and an older log's event, which names none, folds as it was written.
+/// R3337000: a replacement laying an Anomaly names it on `boardReplaced`, read by both seats; others none.
 mod r3337000_board_replaced_names_its_anomaly {
     use super::*;
 
-    /// The `boardReplaced` events `events` holds.
+    /// The `boardReplaced` events in `events`.
     fn replaced(events: &[GameEvent]) -> Vec<GameEvent> {
         events
             .iter()

@@ -1,17 +1,12 @@
-//! Heroic Power (SPEC §8 #98; R43, R103, R752–R758; BUILD M3-T7's `heroPower.ts` row).
+//! Heroic Power (SPEC §8 #98; R43, R103, R752–R758; BUILD M3-T7).
 //!
-//! R752: "Heroic Power costs (0) and playing it uses nothing. Each of its thirteen powers is an
-//! 'Activate: Spend (X)' ability (R384): once per turn, its X paid in mana as it is activated, and the
-//! card has only the one it rolled." This file is the engine's half: the table, the abilities, the
-//! roll, and the powers whose behavior needs nothing from the real catalog. The real card's tests
-//! (`c098_heroic_power.rs`) cover the powers that draw from the catalog's pools (Witness Value,
-//! Stitching, KY Brainstorm, Pluck, Terminus Tricks, Cat Cafe).
+//! R752: it costs (0); each of its thirteen powers is a once-a-turn "Activate: Spend (X)" ability (R384), and
+//! the card has only the one it rolled. Here are the catalog-free powers; `c098_heroic_power.rs` has the
+//! pool-drawing ones.
 //!
-//! `hp-heroic` below is this file's stand-in for #98, wired as the real card is: since issue #3134 its
-//! Cry Discovers its power and its arrival clause rolls one only for a copy on the field (R3134002). Its
-//! catalog entry declares the `shot` number Steady Shot reads (R754). The M1/M3 fixture card
-//! (`fixtures::scripts::heroic_power`) keeps the old wiring, a roll at the start of the game, which is
-//! what `setup.rs` proves of the engine's start-of-game clause.
+//! `hp-heroic` is #98's stand-in: its Cry Discovers its power, its arrival clause rolls one only on the field
+//! (R3134002), its entry declares Steady Shot's `shot` (R754). The M1/M3 fixture
+//! (`fixtures::scripts::heroic_power`) keeps the old start-of-game roll, proven in `setup.rs`.
 
 use serde::Serialize;
 
@@ -37,7 +32,7 @@ use crate::rules::fixtures::harness::{
 };
 use crate::rules::fixtures::scripts::{HERO_POWERS as FIXTURE_POWER_NAMES, heroic_power};
 
-// Fixtures: this file's stand-in for #98 and the three tokens it summons by index.
+// Fixtures: the #98 stand-in and the three tokens it summons by index.
 
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     json_as(spread(
@@ -58,8 +53,7 @@ fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     ))
 }
 
-/// §8 #98's shape since R752: a Quickdraw Field Spell that costs (0) and declares Steady Shot's number,
-/// which belongs to the Steady Shot power (R1430).
+/// §8 #98 since R752: a Quickdraw (0) Field Spell declaring Steady Shot's number, that power's own (R1430).
 fn heroic() -> CardDef {
     def(
         "heroic",
@@ -122,7 +116,7 @@ fn armored() -> CardDef {
     )
 }
 
-/// A Field Spell with no text, for a Transform to turn into a Heroic Power (R4816000).
+/// A textless Field Spell to Transform into a Heroic Power (R4816000).
 fn lamp() -> CardDef {
     def("lamp", "Field Spell", 1603, json!({}))
 }
@@ -186,14 +180,14 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Write one key of a card's memory in the state and hand back the card as it now stands.
+/// Sets one memory key; the card as it now stands.
 fn set_memory(state: &mut GameState, id: &str, key: &str, value: Value) -> CardInstance {
     let card = find_instance_mut(state, id).unwrap_or_else(|| panic!("no card {id}"));
     card.memory.insert(key.to_string(), value);
     card.clone()
 }
 
-/// A Heroic Power on the field with a chosen power, which is the state every activation needs.
+/// A fielded Heroic Power with its power chosen.
 fn powered(state: &mut GameState, name: &str, radiant: bool, lane: i32) -> CardInstance {
     let card = put(
         state,
@@ -204,7 +198,7 @@ fn powered(state: &mut GameState, name: &str, radiant: bool, lane: i32) -> CardI
     set_memory(state, &card.id, POWER_KEY, json!(name))
 }
 
-/// One `activate` of the card's power, as the client sends it (R752).
+/// One `activate` of the card's power, as the client sends (R752).
 fn use_power(state: &GameState, card: &CardInstance, targets: Option<Value>) -> ReduceResult {
     let mut body = json!({ "type": "activate", "instanceId": card.id, "playerId": "p1" });
     if let Some(targets) = targets {
@@ -213,12 +207,12 @@ fn use_power(state: &GameState, card: &CardInstance, targets: Option<Value>) -> 
     act_result(state, body)
 }
 
-/// Keep the turn from auto-ending (§2.5) under the assertions: a second card p1 could still play.
+/// A second card p1 could play, so the turn does not auto-end (§2.5).
 fn keep_turn(state: &mut GameState) {
     in_hand(state, &plain.id, P1, 1);
 }
 
-/// The powers the open prompt offers, in the order offered.
+/// The open prompt's powers, in order.
 fn offered(state: &GameState) -> Vec<String> {
     let pending = state.pending.as_ref().expect("a prompt is open");
     json_of(&pending.options)
@@ -230,7 +224,7 @@ fn offered(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// The open prompt answered with the `mode` option `option`, as the one it asks.
+/// The open prompt answered with `mode` option `option`.
 fn answer_mode(state: &GameState, option: &str) -> ReduceResult {
     let pending = state.pending.as_ref().expect("a prompt is open");
     act_result(
@@ -244,7 +238,7 @@ fn answer_mode(state: &GameState, option: &str) -> ReduceResult {
     )
 }
 
-/// `card` played from p1's hand into the backrow, its Cry's prompt open.
+/// `card` played from p1's hand to the backrow, its Cry's prompt open.
 fn play_heroic(state: &GameState, card: &CardInstance) -> ReduceResult {
     act_result(
         state,
@@ -252,7 +246,7 @@ fn play_heroic(state: &GameState, card: &CardInstance) -> ReduceResult {
     )
 }
 
-/// A power's stored name (R103) as its JSON string, whatever Rust type holds it.
+/// A power's stored name (R103) as its JSON string, from any Rust type.
 fn name_of<T: Serialize>(name: T) -> String {
     json_of(name).as_str().unwrap_or_default().to_string()
 }
@@ -321,7 +315,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
                 "End Times",
             ]
         );
-        // R757: Armor Up is the one power named otherwise on the Radiant face.
+        // R757: only Armor Up is renamed on the Radiant face.
         let renamed: Vec<String> = HERO_POWERS
             .iter()
             .filter(|power| power.radiant_title != power.title)
@@ -333,7 +327,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
 
     #[test]
     fn r3551002_editions_powers_and_prices() {
-        // The new face holds fourteen powers, the kept thirteen the thirteen (R3551002).
+        // R3551002: fourteen powers on the new face, thirteen in the Thirteen edition.
         assert_eq!(HERO_POWERS.len(), POWERS_THROUGH_V0_5_13G + 1);
         assert_eq!(PowerEdition::Thirteen.powers().len(), POWERS_THROUGH_V0_5_13G);
         assert_eq!(PowerEdition::EndTimes.powers().len(), POWERS_THROUGH_V0_5_13G + 1);
@@ -343,7 +337,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
             PowerEdition::EndTimes.names()[POWERS_THROUGH_V0_5_13G],
             HeroPowerName::EndTimes
         );
-        // Every one of the thirteen costs (1) less on the new face; End Times costs (10) there.
+        // The thirteen cost (1) less on the new face; End Times (10).
         for power in PowerEdition::Thirteen.powers() {
             assert_eq!(PowerEdition::Thirteen.price(power), power.x + HERO_POWER_DISCOUNT);
             assert_eq!(PowerEdition::EndTimes.price(power), power.x);
@@ -357,8 +351,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
             END_TIMES_COST + HERO_POWER_DISCOUNT
         );
 
-        // The script's declarations pick the edition: the fixture's thirteen, and a script declaring
-        // the endTimes ability the new face.
+        // Declarations pick the edition: Thirteen for the fixture, the new face for one declaring endTimes.
         let mut state = game("r3551002-editions");
         let thirteen = powered(&mut state, "rush", false, 1);
         assert_eq!(edition_of(&state, &thirteen), PowerEdition::Thirteen);
@@ -390,7 +383,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
         for radiant in [false, true] {
             let abilities = power_abilities(radiant, PowerEdition::Thirteen);
             let ids: Vec<String> = abilities.iter().map(|decl| decl.id.clone()).collect();
-            // The fixture is the kept Thirteen edition, so only its thirteen show.
+            // The fixture is the Thirteen edition: only those show.
             assert_eq!(json!(ids), json_of(FIXTURE_POWER_NAMES));
             for (index, decl) in abilities.iter().enumerate() {
                 let power = HERO_POWERS.get(index).expect("a power");
@@ -451,7 +444,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
                 .map(|event| event["costPaid"].clone()),
             Some(json!(0))
         );
-        // R3134002: the Cry asks, and the answer is the power.
+        // R3134002: the Cry's answer is the power.
         let picked = offered(&played.state).remove(0);
         let power = power_by_name(&picked).expect("an offered power");
         let answered = answer_mode(&played.state, &picked);
@@ -465,8 +458,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
         assert!(!used_this_turn(&answered.state, &on_field));
         assert!(lists_activation_of(&answered.state, &on_field));
         let used = use_power(&answered.state, &on_field, None);
-        // A power that aims (Ping) names its target with the activation, so it is refused bare here.
-        // The fixture is the kept Thirteen edition, so the price is the old one.
+        // Ping must name a target, so is refused bare; Thirteen pays the old price.
         if power.targets.is_none() {
             assert_eq!(used.error, None);
             assert_eq!(
@@ -651,7 +643,7 @@ mod heroic_power_the_powers_r753_r758 {
                 .any(|entry| entry.id == format!("param:{STEADY_SHOT_PARAM}"))
         };
 
-        // Under Steady Shot the number is the card's: a change reaches it and KY's Constant lists it.
+        // Under Steady Shot the number is the card's: a change reaches it, KY's Constant lists it.
         let now = live(&state, &card.id);
         assert!(param_in_reach(&state, &now, &decl));
         assert_eq!(
@@ -665,7 +657,7 @@ mod heroic_power_the_powers_r753_r758 {
             1,
         );
 
-        // Rerolled into Ping: nothing reaches it or lists it, and it keeps its step.
+        // Rerolled into Ping: nothing reaches or lists it; it keeps its step.
         let pinged = set_memory(&mut state, &card.id, POWER_KEY, json!("ping"));
         assert!(!param_in_reach(&state, &pinged, &decl));
         assert!(keys(&state, &pinged, TuneDirection::Upgrade).is_empty());
@@ -676,7 +668,7 @@ mod heroic_power_the_powers_r753_r758 {
             2 + STEADY_SHOT_RAISE
         );
 
-        // A card with no power has no power's number in reach.
+        // With no power, no power's number is in reach.
         let bare = {
             let live = find_instance_mut(&mut state, &card.id).expect("the Heroic Power");
             live.memory.shift_remove(POWER_KEY);
@@ -684,7 +676,7 @@ mod heroic_power_the_powers_r753_r758 {
         };
         assert!(!param_in_reach(&state, &bare, &decl));
 
-        // Back to Steady Shot: the step counts again, and the shot deals it.
+        // Back to Steady Shot: the step counts again; the shot deals it.
         let back = set_memory(&mut state, &card.id, POWER_KEY, json!("burn"));
         assert!(param_in_reach(&state, &back, &decl));
         assert!(lists_shot(&state, &back));
@@ -707,7 +699,7 @@ mod heroic_power_the_powers_r753_r758 {
             Default::default(),
         );
         keep_turn(&mut state);
-        // R81: the target is declared with the activation; `legal_actions` lists one per target.
+        // R81: the target comes with the activation; `legal_actions` lists each.
         let listed = legal_actions(&state, P1)
             .into_iter()
             .filter(
@@ -758,7 +750,7 @@ mod heroic_power_the_powers_r753_r758 {
             Some(AttackHealth { attack: 4, health: 1 })
         );
 
-        // A hero hit, or a Unit the hit leaves standing, summons nothing.
+        // A hero hit, or a Unit left standing, summons nothing.
         let face = use_power(
             &shining,
             &radiant,
@@ -779,7 +771,7 @@ mod heroic_power_the_powers_r753_r758 {
         assert!(active_units_of(&survived.state, P1).is_empty());
     }
 
-    /// R5183001: Armor Up's Armor is the hero's to keep, there when its next turn begins.
+    /// R5183001: Armor Up's Armor is the hero's, still there at its next turn.
     #[test]
     fn r757_r5183001_armor_ups_armor_is_the_heros_own_and_holds_past_its_next_turn() {
         let mut state = game("r757-armor");
@@ -796,7 +788,7 @@ mod heroic_power_the_powers_r753_r758 {
         assert_eq!(hero_armor_of(&mine, P1), ARMOR_UP_ARMOR);
     }
 
-    /// R5183001: Tank Up keeps its Armor and refreshes no more: the card keeps its power, used.
+    /// R5183001: Tank Up's Armor stays, refreshing no more; the card keeps its power, used.
     #[test]
     fn r757_r5183001_tank_up_keeps_its_armor_and_its_power_used_this_turn() {
         let mut state = game("r757-tank-up");
@@ -811,7 +803,7 @@ mod heroic_power_the_powers_r753_r758 {
         assert_eq!(name_of(power.name), "armor");
         assert_eq!(uses_this_turn(&after, &changed), 1);
         assert!(used_this_turn(&after, &changed));
-        // The armor stays into the next turn: Tank Up's is the hero's own (R757).
+        // Tank Up's Armor is the hero's, kept into the next turn (R757).
         let later = act_result(
             &act_result(&after, json!({ "type": "endTurn", "playerId": "p1" })).state,
             json!({ "type": "endTurn", "playerId": "p2" }),
@@ -820,8 +812,8 @@ mod heroic_power_the_powers_r753_r758 {
         assert_eq!(hero_armor_of(&later, P1), TANK_UP_ARMOR);
     }
 
-    /// R3857000: Tank Up's kept Armor is reported once, its amount and the hero's Armor after, to both
-    /// seats; R5183001: so is Armor Up's, kept too.
+    /// R3857000: Tank Up's kept Armor is reported once to both seats, with its amount and the hero's Armor
+    /// after; R5183001: Armor Up's too.
     #[test]
     fn r3857000_r5183001_tank_up_and_armor_up_report_their_kept_armor() {
         let mut state = game("r3857000-tank-up");
@@ -864,7 +856,7 @@ mod heroic_power_the_powers_r753_r758 {
 
     #[test]
     fn r758_die_insect_deals_8_to_a_random_enemy_the_radiant_faces_lucky_1_hits_a_unit_more_often() {
-        /// `{ hero, unit }`: how often each was hit over 40 seeds.
+        /// `{ hero, unit }`: hits on each over 40 seeds.
         fn hits(radiant: bool) -> (i32, i32) {
             let (mut hero, mut unit) = (0, 0);
             for n in 0..40 {
@@ -896,7 +888,7 @@ mod heroic_power_the_powers_r753_r758 {
     fn r987_luck_gives_die_insect_s_base_face_a_second_pick() {
         let picks = |judge: bool| -> u32 {
             let mut state = game("r758-insect-luck");
-            // After `game()`: `new_game` resets the registry, so the judge registers here.
+            // After `game()`, whose `new_game` resets the registry.
             register_feng_shui();
             let card = powered(&mut state, "insect", false, 1);
             if judge {
@@ -914,12 +906,12 @@ mod heroic_power_the_powers_r753_r758 {
     }
 }
 
-// The Cry that Discovers the power, and the roll that remains (R43, R78, R151, R3134002).
+// The Cry Discovers the power (R43, R78, R151, R3134002).
 
 mod heroic_power_cry_discovers_its_power_r3134002 {
     use super::*;
 
-    /// p1 plays a Heroic Power from the hand under `seed`, its prompt open.
+    /// p1 plays a Heroic Power from hand under `seed`, its prompt open.
     fn played(seed: &str, radiant: bool) -> (GameState, CardInstance) {
         let mut state = game(seed);
         let card = in_hand(&mut state, &heroic().id, P1, 1).remove(0);
@@ -970,7 +962,7 @@ mod heroic_power_cry_discovers_its_power_r3134002 {
         for n in 0..60 {
             seen.extend(offered(&played(&format!("r3134002-all-{n}"), false).0));
         }
-        // The fixture is the kept Thirteen edition: End Times is never its offer (R3551002).
+        // The fixture is the Thirteen edition: it never offers End Times (R3551002).
         let all: IndexSet<String> = FIXTURE_POWER_NAMES.iter().map(name_of).collect();
         assert_eq!(
             seen.len(),
@@ -1079,7 +1071,7 @@ mod heroic_power_cry_discovers_its_power_r3134002 {
 mod heroic_power_rolling_the_power_r43_r78 {
     use super::*;
 
-    /// A Heroic Power summoned onto p1's field by an effect, the card as it now stands.
+    /// A Heroic Power an effect summons onto p1's field, as it now stands.
     fn summoned(state: &mut GameState, radiant: bool) -> CardInstance {
         let mut sink = sink_for(state);
         {
@@ -1195,8 +1187,8 @@ mod heroic_power_rolling_the_power_r43_r78 {
         assert!(powers.len() > 1);
     }
 
-    /// R4816000: a Transform's new card arrives with no Cry (S+ #103 making #98 from a (0)-cost Field
-    /// Spell), so its start-of-game clause runs and it rolls its power, asking nothing.
+    /// R4816000: a Transform's card has no Cry (S+ #103 making #98 of a (0) Field Spell): its start-of-game
+    /// clause rolls its power unasked.
     #[test]
     fn r4816000_r3134002_a_heroic_power_a_transform_makes_rolls_its_power() {
         let mut state = game("r4816000-transformed");
@@ -1349,12 +1341,12 @@ mod heroic_power_rolling_the_power_r43_r78 {
     }
 }
 
-// R4828000: End Times' bank is the card's tuning (`Tuning.taken`), beside the cut it records.
+// R4828000: End Times' bank is the card's tuning (`Tuning.taken`), beside its cut.
 mod heroic_power_end_times_bank_r4828000 {
     use super::*;
     use jackioh_engine::tuning::{set_taken, sum_tunings, taken_of};
 
-    /// A tuning that sets End Times' price to `price` and banks `bank` cuts against it.
+    /// A tuning pricing End Times at `price` and banking `bank` cuts.
     fn cut(price: i32, bank: i32) -> Option<Tuning> {
         Some(Tuning {
             set: Some(IndexMap::from([(END_TIMES_PRICE_PARAM.to_string(), price)])),

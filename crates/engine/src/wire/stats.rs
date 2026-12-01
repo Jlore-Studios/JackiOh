@@ -1,15 +1,5 @@
-//! Card statistics (SPEC §9.11, R376–R378): the record a finished game leaves, and the card win rates
-//! read off a set of those records.
-//!
-//! Two writers make records. The server writes one for every live match that ends, once its result
-//! is in (`crates/server/src/api/game_records.rs`), and the AI's development runs write one for every
-//! game they play (`crates/ai/src/dev_run.rs`). Both take the `game` half from the engine's
-//! `summarize_game`, which reads it off `(seed, decks, log)`. Everything below is pure data over those
-//! records, shared by the server's report and import scripts and the AI's run, so the numbers the
-//! three print are one computation.
-//!
-//! Port of `packages/shared/src/stats.ts` and, as `mod tests`, `packages/shared/test/stats.test.ts`
-//! (SURFACE §4.1). The web's TS copy, which no screen read, went in #900.
+//! Card statistics (SPEC §9.11, R376–R378): game records, written by the server and AI dev runs, and the win
+//! rates read off them, in one pure computation (SURFACE §4.1).
 
 use std::ops::Index;
 
@@ -42,13 +32,10 @@ pub use hall_of_fame::*;
 pub mod sparse;
 pub use sparse::*;
 
-// ---------------------------------------------------------------------------
-// The record (R376)
-// ---------------------------------------------------------------------------
+// ---- The record (R376) ----
 
 string_union! {
-    /// R376, R378: where a game was played. `live` is a match the server ran; `dev` is a game of an
-    /// internal AI development run, which no live figure includes unless it is asked for.
+    /// R376, R378: `live` a server match, `dev` an AI development run.
     pub enum GameSource {
         Live = "live",
         Dev = "dev",
@@ -59,7 +46,7 @@ string_union! {
 pub const GAME_SOURCES: &[GameSource] = GameSource::ALL;
 
 string_union! {
-    /// R257's three modes: the match type a record is filed under. Conquest is `bo3` on the wire.
+    /// R257's three modes; Conquest is `bo3` on the wire.
     pub enum GameMode {
         Bo1 = "bo1",
         Bo3 = "bo3",
@@ -81,8 +68,7 @@ string_union! {
 /// R376: both pilots, in TS's order.
 pub const PILOTS: &[Pilot] = Pilot::ALL;
 
-/// §2.5's endings, as `gameOver` names them, for reading a record back. TS proved the list complete
-/// with a type (`GameOverReasonsAreExhaustive`); here the test `game_over_reasons_are_exhaustive` does.
+/// §2.5's endings as `gameOver` names them (`game_over_reasons_are_exhaustive`).
 pub const GAME_OVER_REASONS: &[GameOverReason] = &[
     GameOverReason::HeroDeath,
     GameOverReason::BothHeroesDead,
@@ -109,113 +95,94 @@ pub const GAME_OVER_REASONS: &[GameOverReason] = &[
 )]
 #[serde(rename_all = "camelCase")]
 pub struct SeatSummary {
-    /// The decklist the seat played.
+    /// The seat's decklist.
     pub deck: Vec<String>,
-    /// Its hand once both mulligans had resolved, as the first turn began: the cards it kept and its
-    /// replacements (§2.1). Empty when the game ended before a turn began. R2089000: dealt cards
-    /// alone, so The Coin and every other Created card (R943) are left out, as in `drawn` and `played`.
+    /// The hand after mulligans (§2.1), empty if no turn began; dealt cards only (R2089000, R943).
     pub opening: Vec<String>,
-    /// Every card it drew into its hand after that, in order. A card burned or cast on its draw never reached the hand.
+    /// Later draws into hand, in order (not one burned or cast on its draw).
     pub drawn: Vec<String>,
-    /// Every card it played from its hand, in order: a cast (§2.4, R70) is not a play from hand.
+    /// Cards played from hand, in order (not a cast, §2.4, R70).
     pub played: Vec<String>,
-    /// Turn number (1-indexed) each card in `played` was played on.
+    /// Each of `played`'s turn (1-indexed).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub played_turns: Option<Vec<i32>>,
-    /// R1147000: whether each card in `played` was Radiant as played, in the same order.
+    /// R1147000: whether each of `played` was Radiant as played.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub played_radiant: Option<Vec<bool>>,
-    /// R5054000: the dealt cards this seat held Radiant in its hand at some point from its opening hand on,
-    /// each once, in the order it first held one so: they entered the hand Radiant, or turned Radiant there.
-    /// Present on every record written since, empty when there were none; absent from every record written
-    /// before, whose seen games have no face.
+    /// R5054000: dealt cards ever held Radiant, once each in first-held order; absent if older.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub held_radiant: Option<Vec<String>>,
-    /// R4672000: what was chosen for each card in `played`, in the same order, `None` for a play whose
-    /// card offered no choice. Absent when no play had one, and from every record written before it.
+    /// R4672000: each play's choice (`None` if not offered); absent if none had one, or older.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub played_variants: Option<Vec<Option<PlayVariant>>>,
-    /// R1256000: draws from an empty library this seat took.
+    /// R1256000: draws from an empty library.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fatigue_draws: Option<i32>,
-    /// R1256000: the nominal pre-Armor hits those draws dealt (their `amount`s added).
+    /// R1256000: those draws' nominal pre-Armor hits (their `amount`s added).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fatigue_damage: Option<i32>,
-    /// R1256000: Traps this seat set face-down from its hand.
+    /// R1256000: Traps set face-down from hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub traps_set: Option<i32>,
-    /// R1256000: Traps of this seat's that fired, whoever's effect fired them.
+    /// R1256000: its Traps that fired, by anyone's effect.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub traps_fired: Option<i32>,
-    /// R1256000: position switches by units this seat controlled.
+    /// R1256000: position switches by its units.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub position_switches: Option<i32>,
-    /// R1256000: cards of this seat's that an effect made Radiant.
+    /// R1256000: its cards an effect made Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_upgrades: Option<i32>,
-    /// R2089000: the Created cards this seat made that were used, each instance once, at its first use
-    /// by either seat: played from a hand, cast or put onto a field. Absent when there were none, and
-    /// from every record written before the change.
+    /// R2089000: its Created copies used (played, cast or put onto a field) by either seat, at first use.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_used: Option<Vec<CreatedUse>>,
-    /// R2089000: the Created cards this seat made that were never used, by catalog id, one per
-    /// instance: the baseline of `created_used`. Absent when there were none.
+    /// R2089000: its Created copies never used: `created_used`'s baseline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_unused: Option<Vec<String>>,
-    /// R4672001: the card whose effect made each card in `created_unused`, in the same order, `None` for
-    /// one a rule made (The Coin). Absent when every entry is `None`, and from every record written
-    /// before it.
+    /// R4672001: each of `created_unused`'s maker, `None` for a rule's (The Coin); absent if all are `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_unused_sources: Option<Vec<Option<MadeBy>>>,
-    /// R2089000: the Created cards this seat played from its hand, whoever made them, every play, as
-    /// `played` keeps the dealt ones; the quests count them with `played` (§14.9). Absent when none.
+    /// R2089000: hand plays of Created cards, whoever made them; the quests count these and `played` (§14.9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_played: Option<Vec<CreatedUse>>,
-    /// R4279000: the dealt cards an effect cast or summoned from this seat's own deck or hand, every time,
-    /// none of them a play from the hand: cast on its draw (§2.4) or from the deck (§6.3), or summoned
-    /// from the deck or the hand (M #87 Tatches the Totem, a Recruit). The statistics count each as
-    /// played. Absent when there were none, and from every record written before the change.
+    /// R4279000: dealt cards an effect cast (§2.4, §6.3) or summoned (M #87) from deck or hand, as played.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cast_or_summoned: Option<Vec<CreatedUse>>,
-    /// R3335001: the Starship Pieces that fused into this seat's Starships (§6.1), each fusion once. Absent when
-    /// there were none, and from every record written before the count.
+    /// R3335001: Starship Pieces fused into its Starships (§6.1), each fusion once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub starship_pieces_fused: Option<i32>,
-    /// R3335001: the Starships this seat launched (§6.3). Absent when there were none.
+    /// R3335001: Starships it launched (§6.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub starships_launched: Option<i32>,
-    /// R4672002: every Discover-like choice this seat's cards asked of it, in order: the cards it offered
-    /// and the ones picked. Absent when there were none, and from every record written before it.
+    /// R4672002: each Discover-like choice its cards asked, in order: offered and picked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub picks: Option<Vec<CardPick>>,
-    /// R4552000: one row per turn the seat took, read at its start (`SwingTurn`), which the AI's fold
-    /// writes (`crates/ai/src/swing_turns.rs`). Absent from every record written before it. No client
-    /// reads it, so the web's types leave it out.
+    /// R4552000: a row per turn it took, read at its start; not in TS.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub swing_turns: Option<Vec<SwingTurn>>,
 }
 
-/// R2089000: one use of a Created card: its catalog id, the turn (§2.5's counter) and whether it was
-/// Radiant then (R1147000). R4279000: also a dealt card's cast or summon by an effect (`castOrSummoned`).
+/// R2089000: a Created card's use (id, turn §2.5, Radiant then R1147000), or R4279000's effect cast or
+/// summon.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -227,21 +194,17 @@ pub struct CreatedUse {
     pub card: String,
     pub turn: i32,
     pub radiant: bool,
-    /// R4672000: what was chosen for this play or cast, when its card offered a choice and the seat it
-    /// is listed under played it. Absent otherwise.
+    /// R4672000: the choice made, if the card offered one and the listing seat played it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub variant: Option<PlayVariant>,
-    /// R4672001: the card whose effect made this Created card, on a `createdUsed` entry; absent for one
-    /// a rule made (The Coin), on the other lists, and on every record written before it.
+    /// R4672001: its maker, on a `createdUsed` entry; absent for a rule's (The Coin) and on the other lists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub source: Option<MadeBy>,
 }
 
-/// R4672000: what was chosen for one play of a card that offered a choice: the Choose One options and
-/// any other answer its own definition fixes (in the card's option order), the X paid (R65, R348), and
-/// whether an Embiggen card was Embiggened (§6). Each part is absent when the card offered none.
+/// R4672000: options in definition order, X paid (R65, R348), Embiggened (§6); each absent if not offered.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -259,18 +222,14 @@ pub struct PlayVariant {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub embiggened: Option<bool>,
-    /// R4707000: what the play rolled, each roll of its card's table, coins or dice in the order rolled,
-    /// a Recursion's casts' among them (R28). No part of its label: a play's rolls are no choice of its
-    /// player's.
+    /// R4707000: its table, coin or die rolls in order (Recursion casts' too, R28); unchosen, so unlabelled.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<RolledOutcome>>", optional))]
     pub rolled: Vec<RolledOutcome>,
 }
 
 string_union! {
-    /// R4707001: what a card's rolled outcome is (`PublicRolledGroup.kind`): an entry of its table of
-    /// effects, the coins of a flip, or a die's face; Extended stats heads each kind's rows apart, in this
-    /// order.
+    /// R4707001: a rolled outcome's kind (`PublicRolledGroup.kind`), Extended stats' headings in order.
     pub enum RolledKind {
         Effect = "effect",
         Coin = "coin",
@@ -278,20 +237,13 @@ string_union! {
     }
 }
 
-/// R4707000: the key of a die's outcome when it landed on a face its card checks for (`RollHit`), and when
-/// it did not.
+/// R4707000: a die's outcome keys, on a face its card checks for (`RollHit`) or not.
 pub const ROLLED_HIT_KEY: &str = "hit";
 pub const ROLLED_MISS_KEY: &str = "miss";
 
-/// R4707000: one roll a play made, as the game record keeps it: which outcome of a fixed list came up, keyed
-/// so a rewording splits no row. `card` is the card whose table, coins or dice they are (a Recursion's cast
-/// names its own edition).
-///  - `effect`: the places in the card's table of the entries rolled (`picked`, its clauses in `labels`), of
-///    a table of `of` entries: one, or a Radiant Call to Chaos's three different ones (R423);
-///  - `coin`: a batch of `coins` coins flipped at Lucky `lucky` (R1440), `heads` of them heads, the side a
-///    coin's card takes as its better one;
-///  - `die`: dice of `sides` faces rolled at Lucky `lucky`, the face each kept, and the faces its card
-///    checks for when it checks any (`hit`, Dice of Doom's 67).
+/// R4707000: a play's roll, keyed by its outcome in a fixed list so a rewording splits no row; `card` owns
+/// the table, coins or dice (a Recursion cast's edition). `effect`: rolled entries' places in an `of` table
+/// (R423); `coin`: `heads` of `coins` at `lucky` (R1440); `die`: kept faces and the faces its card checks.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -323,18 +275,17 @@ pub enum RolledOutcome {
     },
 }
 
-/// R4707001: the chance that one roll of `lucky` extra rolls, best kept, lands where one plain roll does
-/// with chance `chance` (§6.1 Lucky, R1440: any of the 1 + X lands there).
+/// R4707001: the chance that any of 1 + `lucky` rolls at `chance` lands, best kept (§6.1 Lucky, R1440).
 fn lucky_chance(chance: f64, lucky: i32) -> f64 {
     let chance = chance.clamp(0.0, 1.0);
-    // R5236020: below 0 every one of the 1 + |X| rolls must land there, the worst being kept.
+    // R5236020: below 0 all 1 + |X| rolls must land there (the worst is kept).
     if lucky < 0 {
         return chance.powi(lucky.saturating_neg().saturating_add(1));
     }
     1.0 - (1.0 - chance).powi(lucky + 1)
 }
 
-/// R4707001: the chance of exactly `k` of `n` independent tries landing, each with chance `p`.
+/// R4707001: the chance of exactly `k` of `n` tries landing, each at `p`.
 fn binomial(n: i32, k: i32, p: f64) -> f64 {
     let mut ways = 1.0;
     for i in 0..k {
@@ -344,7 +295,7 @@ fn binomial(n: i32, k: i32, p: f64) -> f64 {
 }
 
 impl RolledOutcome {
-    /// The card whose table, coins or dice they are.
+    /// The card owning the roll.
     pub fn card(&self) -> &str {
         match self {
             RolledOutcome::Effect { card, .. }
@@ -361,14 +312,12 @@ impl RolledOutcome {
         }
     }
 
-    /// R4707001: the group its outcomes are read against each other in, `<kind>:<card>` (`rolled_group`).
+    /// R4707001: the group its outcomes are compared in, `<kind>:<card>` (`rolled_group`).
     pub fn group_key(&self) -> String {
         format!("{}{ROLLED_GROUP_JOIN}{}", self.kind().as_str(), self.card())
     }
 
-    /// R4707001: the keys of the outcomes this roll came up with: each entry rolled, by its place; how many
-    /// of the batch's coins landed heads, `<heads>/<coins>`; whether any die landed on its card's faces, or
-    /// each die's face when its card checks none.
+    /// R4707001: its keys: entry places; `<heads>/<coins>`; whether any die hit, else each die's face.
     pub fn came_up(&self) -> Vec<String> {
         match self {
             RolledOutcome::Effect { picked, .. } => picked.iter().map(i32::to_string).collect(),
@@ -383,12 +332,7 @@ impl RolledOutcome {
         }
     }
 
-    /// R4707001: every outcome the roll could have come up with, `(key, label, expected)`: its words where
-    /// the roll knows them, and how many times this roll was expected to come up with it, as its card's
-    /// table predicts: one in N for an entry of a uniform table (three in ten for each on a Radiant Call to
-    /// Chaos, R423), the binomial chance of a batch's heads with each coin's chance raised by Lucky, a
-    /// die's chance of its card's faces raised by Lucky over its dice, a plain die's faces each one in its
-    /// sides per die.
+    /// R4707001: every possible outcome, `(key, label if known, expected)`, at its odds (R423).
     pub fn outcomes(&self) -> Vec<(String, Option<String>, f64)> {
         match self {
             RolledOutcome::Effect {
@@ -474,27 +418,27 @@ impl RolledOutcome {
     }
 }
 
-/// R4707001: how a rolled group's key joins its kind and its card (`RolledOutcome::group_key`).
+/// R4707001: the join of a rolled group key's kind and card.
 pub const ROLLED_GROUP_JOIN: &str = ":";
 
-/// R4707001: a single coin's two outcomes' words.
+/// R4707001: one coin's two outcomes' words.
 pub const ROLLED_HEADS_LABEL: &str = "Heads";
 pub const ROLLED_TAILS_LABEL: &str = "Tails";
 
-/// R4707001: a rolled group's kind and card, read off its key (`RolledOutcome::group_key`).
+/// R4707001: a rolled group key's kind and card.
 pub fn rolled_group(key: &str) -> Option<(RolledKind, &str)> {
     let (kind, card) = key.split_once(ROLLED_GROUP_JOIN)?;
     let kind = RolledKind::ALL.iter().find(|known| known.as_str() == kind)?;
     Some((*kind, card))
 }
 
-/// R4672003: how a variant's options are joined in its label.
+/// R4672003: the join of a variant label's options.
 pub const VARIANT_MODE_JOIN: &str = " + ";
 
-/// R4672003: how a variant's parts are joined in its label.
+/// R4672003: the join of a variant label's parts.
 pub const VARIANT_PART_JOIN: &str = ", ";
 
-/// R4672003: the start of a variant label's X part, `X=<x>`.
+/// R4672003: a variant label's X part's start, `X=<x>`.
 pub const VARIANT_X_PREFIX: &str = "X=";
 
 /// R4672003: a variant label's Embiggen part.
@@ -502,8 +446,7 @@ pub const VARIANT_EMBIGGENED: &str = "Embiggened";
 pub const VARIANT_NOT_EMBIGGENED: &str = "Not Embiggened";
 
 impl PlayVariant {
-    /// R4672003: the key a variant is totalled under and the name it is printed with: its options, then
-    /// `X=<x>`, then whether it was Embiggened.
+    /// R4672003: the key a variant is totalled and printed under: options, `X=<x>`, Embiggened.
     pub fn label(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
         if !self.modes.is_empty() {
@@ -526,8 +469,7 @@ impl PlayVariant {
     }
 }
 
-/// R4672001: the card whose effect made a Created card: its catalog id and whether it ran its Radiant
-/// face.
+/// R4672001: a Created card's maker, and whether it ran its Radiant face.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -540,8 +482,7 @@ pub struct MadeBy {
     pub radiant: bool,
 }
 
-/// R4672002: one Discover-like choice a card asked: the card that asked, the catalog ids it offered in
-/// the order offered, and the ones picked.
+/// R4672002: one Discover-like choice: the asking card, the ids offered in order, those picked.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -555,7 +496,7 @@ pub struct CardPick {
     pub picked: Vec<String>,
 }
 
-/// R376: a finished game, read off its replay by the engine's `summarize_game`.
+/// R376: a finished game, read off its replay by `summarize_game`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -564,7 +505,7 @@ pub struct CardPick {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct GameSummary {
-    /// The seat that took the first turn (§2.1: Player 1).
+    /// The seat that went first (§2.1: Player 1).
     pub first: PlayerId,
     pub winner: Winner,
     pub reason: GameOverReason,
@@ -573,18 +514,13 @@ pub struct GameSummary {
     pub seats: PerPlayer<SeatSummary>,
 }
 
-/// R378: how a development record's id begins, and a live one's (a match id) never does.
+/// R378: a development record id's start, never a live one's (a match id).
 pub const DEV_RECORD_ID_PREFIX: &str = "dev:";
 
-/// R1284000: the start of a forced run's seed series. `cargo jackioh stats --force <id>`
-/// files under `dev-force-<id>`, for `stats compare` and `stats report`, never for
-/// `stats-import`.
+/// R1284000: `stats --force <id>` files under series `dev-force-<id>`, which `stats-import` never reads.
 pub const FORCED_SERIES_PREFIX: &str = "dev-force-";
 
-/// R1284000: the forced series a development record was filed under, or `None` when it is
-/// not a forced run's. A development id is `dev:<patch>:<series>:<n>`, so the series is the
-/// middle; a record whose id is not shaped like one is not forced. The patch segment is not
-/// compared to the record's patch, so a mistyped patch cannot hide a forced series.
+/// R1284000: a dev record's forced series, else `None`; the patch is unchecked, so a typo cannot hide one.
 pub fn forced_series(record: &GameRecord) -> Option<&str> {
     let rest = record.id.strip_prefix(DEV_RECORD_ID_PREFIX)?;
     let (_, after_patch) = rest.split_once(':')?;
@@ -592,7 +528,7 @@ pub fn forced_series(record: &GameRecord) -> Option<&str> {
     series.starts_with(FORCED_SERIES_PREFIX).then_some(series)
 }
 
-/// R376: one game, filed by where, how and by whom it was played.
+/// R376: one game, filed by source, mode and pilots.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -601,22 +537,21 @@ pub fn forced_series(record: &GameRecord) -> Option<&str> {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct GameRecord {
-    /// Unique among records: a live game's match id, a development game's `dev:<patch>:<series>:<n>`.
+    /// Unique: a live game's match id, a development one's `dev:<patch>:<series>:<n>`.
     pub id: String,
     pub source: GameSource,
     pub mode: GameMode,
-    /// R388's version of the cards the game was played with: the newest patch of the build that played it.
+    /// R388's card version: the newest patch of the build that played it.
     pub patch: String,
     pub pilots: PerPlayer<Pilot>,
     pub game: GameSummary,
-    /// R1367000: the build that played the game. Absent from a record written before it.
+    /// R1367000: the build that played it; absent from older records.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub build: Option<RecordBuild>,
 }
 
-/// R1367000: the build a game was played on, so an AI change can be split out of a patch's figures
-/// without splitting the patch.
+/// R1367000: a game's build, so an AI change splits out of a patch's figures without splitting the patch.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -625,17 +560,16 @@ pub struct GameRecord {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct RecordBuild {
-    /// The git commit the server or tool that played the game was built from.
+    /// The git commit the playing server or tool was built from.
     pub commit: String,
-    /// The AI generation (`crates/ai/generation.json`) that build holds, when the AI played a seat.
+    /// Its AI generation (`crates/ai/generation.json`), when the AI played a seat.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub ai_generation: Option<i32>,
 }
 
 impl RecordBuild {
-    /// R1367000: the build of a game played by a build of `commit` holding AI generation
-    /// `generation`, which it names only when the AI played one of `pilots`. `None` without a commit.
+    /// R1367000: a build of `commit`, with `generation` if the AI is among `pilots`; `None` without a commit.
     pub fn of(
         commit: Option<&str>,
         generation: Option<i32>,
@@ -650,12 +584,10 @@ impl RecordBuild {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Which records a query reads (R377, R378)
-// ---------------------------------------------------------------------------
+// ---- Which records a query reads (R377, R378) ----
 
 string_union! {
-    /// R378: live data unless a development run is asked for by name; `all` is both.
+    /// R378: live unless a development run is named; `all` is both.
     pub enum SourceFilter {
         Live = "live",
         Dev = "dev",
@@ -667,7 +599,7 @@ string_union! {
 pub const SOURCE_FILTERS: &[SourceFilter] = SourceFilter::ALL;
 
 string_union! {
-    /// R377: the seats a query counts. `unified` is every seat, human and AI combined.
+    /// R377: the seats a query counts; `unified` is human and AI combined.
     pub enum PilotFilter {
         Human = "human",
         Ai = "ai",
@@ -678,7 +610,7 @@ string_union! {
 /// R377: every pilot filter, in TS's order.
 pub const PILOT_FILTERS: &[PilotFilter] = PilotFilter::ALL;
 
-/// Any combination of match type, patch and pilot, over live data, development data or both.
+/// A match type, patch and pilot, over live data, development data or both.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -688,14 +620,14 @@ pub const PILOT_FILTERS: &[PilotFilter] = PilotFilter::ALL;
 #[serde(rename_all = "camelCase")]
 pub struct CardStatsFilter {
     pub source: SourceFilter,
-    /// One match type, or null for every mode.
+    /// One mode, or null for all.
     pub mode: Option<GameMode>,
-    /// One patch, or null for every patch.
+    /// One patch, or null for all.
     pub patch: Option<String>,
     pub pilot: PilotFilter,
 }
 
-/// R378: what a query reads when it names nothing: live games of every mode, patch and pilot.
+/// R378: a query naming nothing: live games of every mode, patch and pilot.
 pub const DEFAULT_CARD_STATS_FILTER: CardStatsFilter = CardStatsFilter {
     source: SourceFilter::Live,
     mode: None,
@@ -703,9 +635,7 @@ pub const DEFAULT_CARD_STATS_FILTER: CardStatsFilter = CardStatsFilter {
     pilot: PilotFilter::Unified,
 };
 
-/// R377, R2777001: the match types a public figure counts: every mode, one of R257's three, or
-/// Constructed, the two modes whose decks a player built (Best of 1 and Conquest), apart from the
-/// dealt decks of All Random.
+/// R377, R2777001: a public figure's modes: all, one of R257's, or Constructed (Best of 1 and Conquest).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub enum ModeFilter {
     #[default]
@@ -715,7 +645,7 @@ pub enum ModeFilter {
 }
 
 impl ModeFilter {
-    /// The modes it reads, as `CardStatsFilter::mode` names them: `None` for every mode.
+    /// Its modes as `CardStatsFilter::mode` names them (`None`: every mode).
     pub fn modes(self) -> &'static [Option<GameMode>] {
         match self {
             ModeFilter::All => &[None],
@@ -740,7 +670,7 @@ impl From<Option<GameMode>> for ModeFilter {
     }
 }
 
-/// The record sources a source filter reads. Only `dev` and `all` read a development run.
+/// The record sources a source filter reads.
 pub fn sources_of(source: SourceFilter) -> Vec<GameSource> {
     match source {
         SourceFilter::All => GAME_SOURCES.to_vec(),
@@ -749,19 +679,16 @@ pub fn sources_of(source: SourceFilter) -> Vec<GameSource> {
     }
 }
 
-/// Whether a record is one the filter reads: its source, its mode and its patch. Pilots are per seat.
+/// Whether the filter reads a record, by source, mode and patch; pilots are per seat.
 pub fn record_matches(record: &GameRecord, filter: &CardStatsFilter) -> bool {
     sources_of(filter.source).contains(&record.source)
         && filter.mode.is_none_or(|mode| record.mode == mode)
         && filter.patch.as_ref().is_none_or(|patch| record.patch == *patch)
 }
 
-// ---------------------------------------------------------------------------
-// The breakdowns (R377)
-// ---------------------------------------------------------------------------
+// ---- The breakdowns (R377) ----
 
-/// Games, wins and draws for one breakdown of one card. A game is one deck in one game, so a game in
-/// which both decks held the card counts once for each, and a draw is a game that was not won.
+/// One breakdown of one card: a game is one deck in one game (a mirror counts twice), a draw a game not won.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -776,20 +703,14 @@ pub struct Tally {
 }
 
 impl Tally {
-    /// No games: a breakdown nothing counted.
+    /// No games counted.
     pub fn is_empty(&self) -> bool {
         self.games == 0
     }
 }
 
 string_union! {
-    /// R377's breakdowns, each over the decks that held the card:
-    ///  - `inDeck`: every one of them;
-    ///  - `openingHand`: the card was in the opening hand (`SeatSummary.opening`);
-    ///  - `goingFirst` and `goingSecond`: the deck's seat took the first turn, or did not;
-    ///  - `played`: the seat played the card from its hand at least once;
-    ///  - `drawnNotPlayed`: the card reached the seat's hand — in the opening hand or by a later draw —
-    ///    and the seat never played it. This is the played delta's baseline.
+    /// R377's breakdowns over the decks holding the card; `drawnNotPlayed` is the played delta's baseline.
     pub enum Breakdown {
         InDeck = "inDeck",
         OpeningHand = "openingHand",
@@ -827,10 +748,7 @@ pub struct CardStats {
     /// R1147000: played, never Radiant.
     #[serde(default)]
     pub played_normal: Tally,
-    /// R5054000: seen (`seen`: played, cast or summoned, or reached the hand and never played) and Radiant at
-    /// least once while seen: held Radiant in the hand, played Radiant, or cast or summoned Radiant. Counted
-    /// only from the records that keep the face a card was seen on (`SeatSummary::held_radiant`), and absent
-    /// while empty, so a total folded before it reads and is stored as before.
+    /// R5054000: seen and Radiant while seen (records with `held_radiant`); absent while empty, as before.
     #[serde(default, skip_serializing_if = "Tally::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Tally>", optional))]
     pub seen_radiant: Tally,
@@ -838,13 +756,11 @@ pub struct CardStats {
     #[serde(default, skip_serializing_if = "Tally::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Tally>", optional))]
     pub seen_normal: Tally,
-    /// R2089000: a seat made a Created copy of the card and used one. The four Created tallies are
-    /// kept beside the deck's, under the same key, and read apart from them (`card_stats_of`'s
-    /// `created`); each is absent while empty, so a deck row reads and is stored as before.
+    /// R2089000: a seat made and used a Created copy; like the three below, absent while empty, as before.
     #[serde(default, skip_serializing_if = "Tally::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Tally>", optional))]
     pub created_played: Tally,
-    /// R2089000: a seat made Created copies of the card and used none.
+    /// R2089000: a seat made Created copies and used none.
     #[serde(default, skip_serializing_if = "Tally::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Tally>", optional))]
     pub created_not_played: Tally,
@@ -856,27 +772,21 @@ pub struct CardStats {
     #[serde(default, skip_serializing_if = "Tally::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Tally>", optional))]
     pub created_played_normal: Tally,
-    /// R4552001: the turns of the seats that held the card it was played on, acted on their field and
-    /// acted against the other's, which its Swing and Decisiveness are read off. Absent while empty, and
-    /// sent to no client.
+    /// R4552001: holders' turns played, acting and facing (Swing, Decisiveness); unsent, absent while empty.
     #[serde(default, skip_serializing_if = "Sparse::is_empty")]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub swing: Sparse<SwingTally>,
-    /// R4552002: the same of the card's Created copies, kept beside the deck's as the four Created tallies
-    /// are and read apart from them (`CreatedStats::of`).
+    /// R4552002: the same for its Created copies, read apart (`CreatedStats::of`).
     #[serde(default, skip_serializing_if = "Sparse::is_empty")]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub created_swing: Sparse<SwingTally>,
-    /// R4672003: the card's variants, what its copies made and what they offered, kept beside the deck's
-    /// tallies under the same key and read apart from them (`card_stats_of`'s `choices`). Absent while
-    /// empty, so a total written before it, or with none, reads and is stored as before; no report a
-    /// client reads carries it.
+    /// R4672003: its variants and what its copies made and offered; absent while empty, as before; unsent.
     #[serde(default, skip_serializing_if = "Sparse::is_empty")]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub choices: Sparse<CardChoices>,
 }
 
-/// R4672003: a tally split by a card's face: Radiant at that play (or when it made the card), or not.
+/// R4672003: a tally split by face: Radiant at that play (or when it made the card), or not.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct FaceTally {
@@ -913,8 +823,7 @@ impl FaceTally {
     }
 }
 
-/// R4672003: one card a Discover-like choice offered: the seat-games it was offered in, and those it
-/// was picked in, each by the asking card's face.
+/// R4672003: a card a Discover-like choice offered: seat-games offered and picked in, by the asker's face.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct OfferTally {
@@ -978,9 +887,8 @@ impl FaceCount {
     }
 }
 
-/// R4707001: one outcome of a card's rolled group: the seats that rolled it, a seat once a game; how many
-/// times it came up and was expected to (in `ROLL_EXPECTED_SCALE`ths of a roll), over every roll; and its
-/// words, the newest folded roll's.
+/// R4707001: a rolled group's outcome: seats that rolled it (once a game), times it came up and was expected
+/// to (in `ROLL_EXPECTED_SCALE`ths), the newest roll's words.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RolledTally {
@@ -1005,8 +913,7 @@ impl RolledTally {
     }
 }
 
-/// R4707001: a card's rolled group (`RolledOutcome::group_key`): how many rolls it made, by face, and each
-/// outcome's tally, by its key (`RolledOutcome::came_up`).
+/// R4707001: a `RolledOutcome::group_key` group: rolls by face, outcomes by `RolledOutcome::came_up` key.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RollTally {
@@ -1025,9 +932,8 @@ impl RollTally {
     }
 }
 
-/// R4672003: one card's choices, each a seat once a game: the seats that played it with each variant
-/// (`PlayVariant::label`), the seats whose copy of it made each card, and the seat-games each card was
-/// offered and picked in by its Discover-like choices. R4707001: and what its plays rolled, by group.
+/// R4672003: one card's choices, a seat once a game: by variant (`PlayVariant::label`), and by card its
+/// copies made, offered and picked. R4707001: its rolls, by group.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CardChoices {
@@ -1064,8 +970,7 @@ impl CardChoices {
             && self.rolled.is_empty()
     }
 
-    /// Each list in key order, so two totals read back the same whatever order they were folded or
-    /// stored in (Postgres keeps a jsonb object's keys in its own order).
+    /// Sorts each list by key, so totals read back alike however folded or stored (Postgres reorders jsonb).
     pub fn sort(&mut self) {
         self.variants.sort_keys();
         self.outputs.sort_keys();
@@ -1096,10 +1001,7 @@ pub struct CardChoicesRow {
     pub choices: CardChoices,
 }
 
-/// R2089000: a Created card's figures, by its catalog id: over the seats that made a Created copy of
-/// it, each seat once per game however many copies it made. `createdPlayed` against its baseline,
-/// `createdNotPlayed`, makes the Created played delta (`created_played_delta`), and the used are split
-/// by the face at first use as R1147000 splits a deck's plays.
+/// R2089000: a Created card's figures over its makers once a game, by face at first use (R1147000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1132,13 +1034,12 @@ impl CreatedStats {
         }
     }
 
-    /// The seats it counts: every one that made a copy, used or not.
+    /// Seats that made a copy, used or not.
     pub fn games(&self) -> i32 {
         self.created_played.games + self.created_not_played.games
     }
 
-    /// R3070000, R4082000: the games of the seats that made a copy, used or not: what its win rate, its
-    /// adjusted win rate and its tier read.
+    /// R3070000, R4082000: those seats' games, for its win rate, adjusted win rate and tier.
     pub fn made(&self) -> Tally {
         let mut made = self.created_played;
         add_tally(&mut made, &self.created_not_played);
@@ -1173,19 +1074,16 @@ impl Index<Breakdown> for CardStats {
 #[serde(rename_all = "camelCase")]
 pub struct CardStatsReport {
     pub filter: CardStatsFilter,
-    /// Records the filter read with at least one seat it counts.
+    /// Records read with a counted seat.
     pub games: i32,
-    /// Seats counted across them: the decks every card's figures are drawn from.
+    /// Seats counted: the decks every card's figures come from.
     pub decks: i32,
-    /// One entry per card some counted deck held, by catalog id.
+    /// Each card a counted deck held, by catalog id.
     pub cards: Vec<CardStats>,
-    /// R2089000: one entry per card some counted seat made a Created copy of, by catalog id, apart
-    /// from `cards`. Absent from a report written before it.
+    /// R2089000: each card a counted seat made a Created copy of, apart from `cards`; absent if older.
     #[serde(default)]
     pub created: Vec<CreatedStats>,
-    /// R4672003: one entry per card some counted seat played with a variant, or whose copies made or
-    /// offered a card, by catalog id. Absent when there is none; only the operators' CLIs fill it, so no
-    /// report a client reads carries it.
+    /// R4672003: cards a counted seat played with a variant or whose copies made or offered one; CLI-only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub choices: Vec<CardChoicesRow>,
@@ -1229,8 +1127,7 @@ enum Outcome {
     Loss,
 }
 
-/// R1843004: the seat's result as the ladder reads it (`game_over::seat_outcome`): a fled game is the
-/// fleer's win and the other seat's draw.
+/// R1843004: the ladder's `game_over::seat_outcome`: a fled game is the fleer's win, the other's draw.
 fn outcome_for(game: &GameSummary, seat: PlayerId) -> Outcome {
     match crate::game_over::seat_outcome(game.winner, game.reason, seat) {
         crate::game_over::SeatOutcome::Win => Outcome::Win,
@@ -1249,16 +1146,7 @@ fn count(tally: &mut Tally, outcome: Outcome) {
     }
 }
 
-/// R377: every card's breakdowns over the records the filter reads. A card is counted by its catalog
-/// id for the decks that held it, and a card no counted deck held has no entry. `cards` lists the ids
-/// in catalog-id order. R2089000: a Created copy of a card is no dealt card, so it counts in `created`,
-/// for the seat that made it, and never as the deck's card (a record written before the change still
-/// counts the copies its seat played as the deck's).
-///
-/// R1044000: the records are folded into totals and the report read off them, as the server reads
-/// the totals it keeps, so the two cannot count differently.
-///
-/// TS's `filter` defaulted to `DEFAULT_CARD_STATS_FILTER`; a caller passes `&DEFAULT_CARD_STATS_FILTER`.
+/// R377: card breakdowns; R2089000: `created` by maker; R1044000: off folded totals so the server agrees.
 pub fn card_stats(records: &[GameRecord], filter: &CardStatsFilter) -> CardStatsReport {
     let mut totals = StatsTotals::default();
     for record in records.iter().filter(|record| record_matches(record, filter)) {
@@ -1267,12 +1155,9 @@ pub fn card_stats(records: &[GameRecord], filter: &CardStatsFilter) -> CardStats
     card_stats_of(&totals, filter)
 }
 
-// ---------------------------------------------------------------------------
-// The totals: the records folded (R1044000)
-// ---------------------------------------------------------------------------
+// ---- The totals: the records folded (R1044000) ----
 
-/// R1044000: a turn's or a co-played card's games and wins, as the card drill-down counts them: one
-/// deck in one game, a draw a game not won.
+/// R1044000: a drill-down turn's or co-played card's games and wins: a deck in a game, a draw not a win.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct DrillCount {
     pub games: i64,
@@ -1286,11 +1171,8 @@ impl DrillCount {
     }
 }
 
-/// R1044000: where two cards were first met in one deck, the records taken in id order: the record,
-/// its seat (0 for p1, 1 for p2) and the other card's place among that seat's distinct cards. The
-/// drill-down lists the co-played cards with the most games first and a tie in the order first met,
-/// so the totals keep the earliest meeting. Ordered field by field, the id by its bytes, as the store
-/// reads records (`order by id collate "C"`).
+/// R1044000: where two cards first met: record, seat (0 p1, 1 p2), the other's place in the seat's distinct
+/// cards; ties keep the earliest, ids by bytes as the store sorts (`collate "C"`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct FirstMet {
     pub record: String,
@@ -1311,7 +1193,7 @@ impl FirstMet {
     }
 }
 
-/// R1044000: a card's games and wins with one other card in its deck, and where the two first met.
+/// R1044000: a card's games and wins beside one other in its deck, and where they first met.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CoCount {
     pub games: i64,
@@ -1319,10 +1201,8 @@ pub struct CoCount {
     pub first: FirstMet,
 }
 
-/// R4673001: one face's share of a card's drills: the games of the seats that played the card on that
-/// face (R1147000's split, `playedRadiant` or `playedNormal`) by the turn it was played on and with each
-/// card that shared its deck. Where two cards first met is the card's own (`CardTotal::co`), so a face
-/// keeps counts alone. Folded from R4673001 on: totals folded before it hold none.
+/// R4673001: a face's drills, by turn and co-played card, of seats that played it on that face (R1147000);
+/// first meetings stay in `CardTotal::co`; none in totals before R4673001.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 pub struct FaceDrills {
     pub turns: IndexMap<i32, DrillCount>,
@@ -1335,7 +1215,6 @@ impl FaceDrills {
         self.turns.is_empty() && self.co.is_empty()
     }
 
-    /// Adds `other`'s counts.
     fn add(&mut self, other: &FaceDrills) {
         for (turn, count) in &other.turns {
             self.turns.entry(*turn).or_default().add(count);
@@ -1361,9 +1240,7 @@ impl SparsePart for FaceDrills {
     }
 }
 
-/// R1044000: one card's totals under one key: R377's breakdowns, and the drill-down's games by the
-/// turn the card was played on and with each card that shared its deck. R4673001: the same drills of
-/// the seats that played it Radiant, and of those that played it normal.
+/// R1044000: a card's totals: R377's breakdowns and drills, by face too (R4673001).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CardTotal {
     pub stats: CardStats,
@@ -1386,8 +1263,7 @@ impl CardTotal {
         }
     }
 
-    /// R4673001: a face's drills, `empty` for a face that counted none; `None` for All, whose drills are
-    /// `turns` and `co`.
+    /// R4673001: a face's drills (`empty` if none); `None` for All, whose drills are `turns` and `co`.
     pub fn face<'a>(&'a self, face: StatsFace, empty: &'a FaceDrills) -> Option<&'a FaceDrills> {
         match face {
             StatsFace::All => None,
@@ -1429,10 +1305,8 @@ impl CardTotal {
         self.keep_co();
     }
 
-    /// R5387000: keeps the `CO_PLAYED_KEPT` co-played cards with the most games, a tie in the order first
-    /// met (the drill-down's order), and each face's counts of those alone, so a card's totals hold at
-    /// most that many co-played cards however many cards it has shared a deck with. A card let go keeps
-    /// nothing of its count; met again, it counts from then.
+    /// R5387000: keeps the `CO_PLAYED_KEPT` co-played cards with most games (ties by first meeting),
+    /// bounding a card's totals; one let go, met again, counts afresh.
     pub fn keep_co(&mut self) {
         if self.co.len() <= CO_PLAYED_KEPT {
             return;
@@ -1453,7 +1327,7 @@ impl CardTotal {
     }
 }
 
-/// R1044000: the seats a card total gathers: one patch, source and mode, and the seat's pilot.
+/// R1044000: a card total's seats: one patch, source, mode and seat pilot.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct TotalsKey {
     pub patch: String,
@@ -1462,8 +1336,7 @@ pub struct TotalsKey {
     pub pilot: Pilot,
 }
 
-/// R1044000: the records a record count gathers: one patch, source and mode, and both seats' pilots
-/// (p1's, then p2's), from which a query's games and decks are read for any pilot filter.
+/// R1044000: records by patch, source, mode and both pilots (p1's, then p2's), which any pilot filter reads.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct RecordsKey {
     pub patch: String,
@@ -1472,16 +1345,14 @@ pub struct RecordsKey {
     pub pilots: (Pilot, Pilot),
 }
 
-/// R1044000: where a decklist was first seen, the records taken in id order: the record and its seat.
+/// R1044000: where a decklist was first seen, records in id order: record and seat.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct FirstSeen {
     pub record: String,
     pub seat: u8,
 }
 
-/// R1044000 (R1454, R750000): one distinct decklist people took into a patch's live Best-of-1
-/// games: the list as the first record held it, its sorted ids (which make two orderings one list),
-/// its games and the games it won (a draw a game not won).
+/// R1044000 (R1454, R750000): a patch's distinct live Bo1 decklist: as first held, sorted ids, games, wins.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ListTotal {
     pub deck: Vec<String>,
@@ -1492,7 +1363,7 @@ pub struct ListTotal {
 }
 
 impl ListTotal {
-    /// Adds `other`'s games and wins; the list keeps the order of whichever was seen first.
+    /// Adds `other`'s games and wins; the list keeps the first-seen order.
     pub fn add(&mut self, other: &ListTotal) {
         self.games += other.games;
         self.wins += other.wins;
@@ -1503,24 +1374,20 @@ impl ListTotal {
     }
 }
 
-/// R1994000: one key's whole games, which the game figures are read from: who won from which seat,
-/// how the games ended and how long they ran, and R1256000's counts, both seats added, over the
-/// records that carry them. They are kept apart from the records' detail, so R1044001's purge
-/// leaves them whole.
+/// R1994000: a key's whole games (R1256000's counts too), kept apart so R1044001's purge spares them.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GameTotal {
     pub games: i64,
     /// Games nobody won.
     pub draws: i64,
-    /// Games the seat that took the first turn won.
+    /// Games won by the seat going first.
     pub first_wins: i64,
-    /// Games per ending; an ending no game had is absent.
+    /// Games per ending (absent if none).
     pub reasons: IndexMap<GameOverReason, i64>,
     /// Games per turn counter at the end (§2.5).
     pub turns: IndexMap<i32, i64>,
-    /// Games whose records carry all six of R1256000's counts on both seats: the sums below are
-    /// over these alone.
+    /// Games carrying all six R1256000 counts on both seats; the sums below cover these alone.
     pub counted: i64,
     /// Counted games with a draw from an empty library.
     pub fatigue_games: i64,
@@ -1529,8 +1396,7 @@ pub struct GameTotal {
     pub traps_fired: i64,
     pub position_switches: i64,
     pub radiant_upgrades: i64,
-    /// R4552001: every turn of the games whose records carry turn rows, per bucket (`swing_bucket`): the
-    /// turns, `Σq` and `Σq²`, which an ordinary turn's gain is read off. Absent while empty.
+    /// R4552001: the turns of games with turn rows per bucket (`swing_bucket`): turns, `Σq`, `Σq²`.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub swing: SwingRows,
 }
@@ -1546,7 +1412,7 @@ struct GameCounts {
     radiant_upgrades: i64,
 }
 
-/// R1256000: a game's counts, or `None` when either seat's record lacks one (written before them).
+/// R1256000: a game's counts, `None` if either seat lacks one (an older record).
 fn game_counts(game: &GameSummary) -> Option<GameCounts> {
     let mut sum = GameCounts::default();
     for seat in PLAYER_IDS {
@@ -1562,8 +1428,7 @@ fn game_counts(game: &GameSummary) -> Option<GameCounts> {
 }
 
 impl GameTotal {
-    /// R1994000: adds one game. A win is the seat the record names, so a fled game (R1843004) is the
-    /// fleer's, as `stats report --games` always read it.
+    /// R1994000: adds a game; the win is the named seat's (R1843004: a fled game is the fleer's).
     fn count(&mut self, game: &GameSummary) {
         self.games += 1;
         self.draws += i64::from(game.winner == Winner::Draw);
@@ -1581,7 +1446,7 @@ impl GameTotal {
         }
     }
 
-    /// R1994000: adds `other`'s games, each ending's and each turn's entry by entry.
+    /// R1994000: adds `other`'s games, per ending and per turn.
     pub fn add(&mut self, other: &GameTotal) {
         self.games += other.games;
         self.draws += other.draws;
@@ -1603,8 +1468,7 @@ impl GameTotal {
     }
 }
 
-/// R1044000: records folded into the counts every card figure is read from. Adding is commutative
-/// and associative, so records folded in any order, or in pieces and added, make the same totals.
+/// R1044000: records folded into counts; adding commutes and associates, so any order or split agrees.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct StatsTotals {
     /// Records by patch, source, mode and both seats' pilots.
@@ -1613,12 +1477,10 @@ pub struct StatsTotals {
     pub cards: IndexMap<TotalsKey, IndexMap<String, CardTotal>>,
     /// Each patch's live Best-of-1 human decklists, by their sorted ids joined with commas.
     pub lists: IndexMap<String, IndexMap<String, ListTotal>>,
-    /// R1994000: the whole games under each records key. A record folded before they were kept
-    /// counts in `records` and not here.
+    /// R1994000: whole games per records key; an older fold counts only in `records`.
     pub game_totals: IndexMap<RecordsKey, GameTotal>,
 }
 
-/// One breakdown added into another.
 fn add_tally(into: &mut Tally, other: &Tally) {
     into.games += other.games;
     into.wins += other.wins;
@@ -1655,11 +1517,7 @@ pub fn add_created(into: &mut CreatedStats, other: &CreatedStats) {
     into.swing.add(&other.swing);
 }
 
-/// R4672003: one seat's choices in one game, each once: `(card, variant label, radiant)` for the cards
-/// it played with a variant, and `(source, card, radiant)` for what its source cards made, offered and
-/// picked, by the source's face. A record written before them has none.
-/// R4707001: and every roll its plays made, `(card, roll, radiant)`, with `(card, group, outcome, radiant)`
-/// for each outcome they came up with, each once.
+/// R4672003, R4707001: a seat's game choices, once each by face: variants, outputs, offers, picks, rolls.
 #[derive(Default)]
 struct SeatChoices<'a> {
     variants: IndexSet<(&'a str, String, bool)>,
@@ -1671,7 +1529,7 @@ struct SeatChoices<'a> {
 }
 
 impl<'a> SeatChoices<'a> {
-    /// A play's variant: its label, unless the play chose nothing (R4707000: its rolls alone), and its rolls.
+    /// A play's variant label, unless it chose nothing (R4707000: rolls alone), and its rolls.
     fn note(&mut self, card: &'a str, variant: &'a PlayVariant, radiant: bool) {
         let label = variant.label();
         if !label.is_empty() {
@@ -1687,7 +1545,7 @@ impl<'a> SeatChoices<'a> {
 
     fn of(summary: &'a SeatSummary) -> SeatChoices<'a> {
         let mut choices = SeatChoices::default();
-        // A play from the hand's variant, read only when every play has an entry and a face flag.
+        // Hand plays' variants, only when every play has one and a face flag.
         if let (Some(variants), Some(flags)) = (&summary.played_variants, &summary.played_radiant)
             && variants.len() == summary.played.len()
             && flags.len() == summary.played.len()
@@ -1716,7 +1574,7 @@ impl<'a> SeatChoices<'a> {
                     .insert((source.card.as_str(), used.card.as_str(), source.radiant));
             }
         }
-        // The unused cards' makers, read only when every one has an entry.
+        // Unused cards' makers, only when each has an entry.
         if let (Some(unused), Some(sources)) = (&summary.created_unused, &summary.created_unused_sources)
             && unused.len() == sources.len()
         {
@@ -1749,7 +1607,7 @@ impl<'a> SeatChoices<'a> {
     }
 }
 
-/// R4672003: a card's choices among one key's cards, a total begun for it when it has none.
+/// R4672003: a card's choices in one key's cards, starting its total if absent.
 fn choices_of<'a>(cards: &'a mut IndexMap<String, CardTotal>, card: &str) -> &'a mut CardChoices {
     cards
         .entry(card.to_string())
@@ -1768,11 +1626,9 @@ fn seat_index(seat: PlayerId) -> u8 {
 }
 
 impl StatsTotals {
-    /// R1044000: adds one record. Each seat's cards go under its own pilot's key, counted as R377
-    /// counts them. With `drills`, also each card's games by the turn it was played on and with each
-    /// card that shared its deck, which the card drill-down reads; without, R377's breakdowns and the
-    /// decklists alone, which are all `card_stats` reads. R1994000: the whole game goes under the
-    /// records key either way.
+    /// R1044000: adds a record, each seat's cards under its pilot's key (R377); `drills` adds turn and
+    /// co-played counts, else only `card_stats`'s (R377's breakdowns, decklists). R1994000: whole games
+    /// either way.
     pub fn fold(&mut self, record: &GameRecord, drills: bool) {
         let records_key = RecordsKey {
             patch: record.patch.clone(),
@@ -1798,8 +1654,7 @@ impl StatsTotals {
                 .chain(summary.drawn.iter())
                 .map(String::as_str)
                 .collect();
-            // R4279000: a dealt card an effect cast or summoned from the seat's deck or hand went into
-            // play, so it counts as played: seen, and never among the never-drawn.
+            // R4279000: one an effect cast or summoned counts as played and seen, never as never-drawn.
             let cast_or_summoned = summary.cast_or_summoned.as_deref().unwrap_or_default();
             let played: IndexSet<&str> = summary
                 .played
@@ -1808,13 +1663,12 @@ impl StatsTotals {
                 .chain(cast_or_summoned.iter().map(|cast| cast.card.as_str()))
                 .collect();
             let first = record.game.first == seat;
-            // The turn of each play, read only when every play has one.
+            // Each play's turn, only when every play has one.
             let played_turns = summary
                 .played_turns
                 .as_ref()
                 .filter(|turns| turns.len() == summary.played.len());
-            // R1147000: cards played Radiant at least once, read only when every play from the hand has
-            // a face flag (a seat with none needs none); R4279000: a cast or summon by its face then.
+            // R1147000: cards ever played Radiant (all hand plays flagged); R4279000: casts, summons by face.
             let played_radiant: Option<IndexSet<&str>> = match &summary.played_radiant {
                 Some(flags) if flags.len() == summary.played.len() => Some(
                     summary
@@ -1836,9 +1690,7 @@ impl StatsTotals {
                 );
                 radiant
             });
-            // R5054000: the cards the seat saw on their Radiant face, read only from a record that keeps the
-            // cards it held Radiant: those, those it cast or summoned Radiant, and those played Radiant when
-            // its plays carry face flags (a play from the hand on its Radiant face was held so, too).
+            // R5054000: cards seen Radiant (records with `held_radiant`): held, cast, summoned or played so.
             let seen_radiant: Option<IndexSet<&str>> = summary.held_radiant.as_ref().map(|held| {
                 held.iter()
                     .map(String::as_str)
@@ -1859,8 +1711,7 @@ impl StatsTotals {
                 pilot,
             };
             let deck: IndexSet<&str> = summary.deck.iter().map(String::as_str).collect();
-            // R2089000: the Created cards the seat made, each once: used (Radiant at a first use, or
-            // not), and made but never used. A record written before them has neither.
+            // R2089000: its Created cards, once each: used (by first-use face) or not; none in older records.
             let used: IndexSet<&str> = summary
                 .created_used
                 .iter()
@@ -1936,9 +1787,7 @@ impl StatsTotals {
                 if !drills {
                     continue;
                 }
-                // R4673001: the face the seat played the card on, as R1147000 counts it above: Radiant at
-                // least once, or never. A seat that did not play it, or whose plays carry no face flags,
-                // counts in neither face's drills.
+                // R4673001: its played face (R1147000); unplayed or flagless, in neither face's drills.
                 let face = played_radiant
                     .as_ref()
                     .filter(|_| played.contains(card))
@@ -1950,8 +1799,7 @@ impl StatsTotals {
                         }
                     });
 
-                // Each turn the card was played on counts the game once, a cast or summon's (R4279000)
-                // among them.
+                // Each turn it was played on (a cast or summon's included, R4279000) counts the game once.
                 let mut turns_played_in_game: IndexSet<i32> = IndexSet::new();
                 if let Some(played_turns) = played_turns {
                     for (index, played) in summary.played.iter().enumerate() {
@@ -2048,8 +1896,7 @@ impl StatsTotals {
                     .stats;
                 count(&mut stats.created_not_played, outcome);
             }
-            // R4672003: a played card's variants, and what a source card made and offered, each a seat
-            // once a game by the face it had.
+            // R4672003: played variants and what source cards made and offered, a seat once a game by face.
             for (card, variant, radiant) in &choices.variants {
                 let tally = choices_of(cards, card)
                     .variants
@@ -2078,8 +1925,7 @@ impl StatsTotals {
                     .or_default();
                 count(tally.picked.face_mut(*radiant), outcome);
             }
-            // R4707001: every roll a card's plays made, and the seats each outcome came up for, a seat once
-            // a game by the face the card had.
+            // R4707001: each play's rolls, and the seats each outcome came up for, once a game by face.
             for (card, roll, radiant) in &choices.rolls {
                 let group = choices_of(cards, card)
                     .rolled
@@ -2169,9 +2015,7 @@ impl StatsTotals {
         }
     }
 
-    /// R1044000: the totals of the sources, mode (or every mode) and patch (or every patch) given,
-    /// each card's turn and co-played counts only with `drills`, their whole games (R1994000), and
-    /// no decklists (`decklists` reads those).
+    /// R1044000: totals by sources, mode, patch (`None`: all); drills if asked; R1994000's games; no lists.
     pub fn select(
         &self,
         sources: &[GameSource],
@@ -2229,8 +2073,7 @@ impl StatsTotals {
         }
     }
 
-    /// R1044000 (R1454, R750000): a patch's live Best-of-1 human decklists, in the order the records
-    /// first held them.
+    /// R1044000 (R1454, R750000): a patch's live Best-of-1 human decklists, in first-held order.
     pub fn decklists(&self, patch: &str) -> Vec<ListTotal> {
         let mut lists: Vec<ListTotal> = self
             .lists
@@ -2260,15 +2103,11 @@ impl StatsTotals {
     }
 }
 
-/// Whether a pilot filter counts a seat with this pilot.
 fn pilot_counts(filter: PilotFilter, pilot: Pilot) -> bool {
     filter == PilotFilter::Unified || pilot.as_str() == filter.as_str()
 }
 
-/// R377, R1044000: every card's breakdowns over the totals the filter reads, as `card_stats` counts
-/// the records folded into them: the games are the records with a seat the filter counts, the decks
-/// those seats, `cards` the cards some counted deck held, and (R2089000) `created` the cards some
-/// counted seat made a Created copy of, each in catalog-id order.
+/// R377, R1044000: `card_stats` over the filtered totals, `created` (R2089000) apart.
 pub fn card_stats_of(totals: &StatsTotals, filter: &CardStatsFilter) -> CardStatsReport {
     let sources = sources_of(filter.source);
     let wanted = |patch: &str, source: GameSource, mode: GameMode| {
@@ -2303,8 +2142,7 @@ pub fn card_stats_of(totals: &StatsTotals, filter: &CardStatsFilter) -> CardStat
             }
         }
     }
-    // R2089000: the Created figures apart from the deck's, and a deck row without them. A card no
-    // counted deck held has no deck row.
+    // R2089000: Created figures apart from the deck row, which a card no counted deck held lacks.
     let mut cards: Vec<CardStats> = Vec::new();
     let mut created: Vec<CreatedStats> = Vec::new();
     let mut choices: Vec<CardChoicesRow> = Vec::new();
@@ -2350,17 +2188,12 @@ pub fn card_stats_of(totals: &StatsTotals, filter: &CardStatsFilter) -> CardStat
 pub struct CardDrill {
     /// Games by the turn the card was played on, in turn order.
     pub by_turn: Vec<(i32, DrillCount)>,
-    /// The cards that shared its deck, most games first (ties in the order first met), at most the
-    /// `top` asked for.
+    /// The cards that shared its deck, most games first (ties by first meeting), at most `top`.
     pub co_played: Vec<(String, DrillCount)>,
 }
 
-/// R978000, R1044000: every card's drill-down over the totals whose key `counts`, each turn's and
-/// each other card's counts summed across those keys and each pair keeping its earliest meeting, so
-/// a tie lists in the order the records first met it, as counting the records themselves did.
-/// R4673001: on All the card's drills, on Normal or Radiant those of the seats that played it on that
-/// face (`CardTotal::face`), a tie among the co-played cards listed in the order the card first met
-/// them on any face. Totals folded before R4673001 give a face no drills.
+/// R978000, R1044000: every card's drill-down over the totals whose key `counts`, pairs at their earliest
+/// meeting so ties list as the records would; R4673001: or one face's (none before R4673001).
 pub fn face_drills_of(
     totals: &StatsTotals,
     counts: impl Fn(&TotalsKey) -> bool,
@@ -2426,7 +2259,7 @@ pub fn face_drills_of(
         .collect()
 }
 
-/// Wins over games; `None` when there are no games, so an empty breakdown never reads as 0%.
+/// Wins over games; `None` with no games, so an empty breakdown never reads 0%.
 pub fn win_rate(tally: &Tally) -> Option<f64> {
     if tally.games == 0 {
         None
@@ -2435,16 +2268,14 @@ pub fn win_rate(tally: &Tally) -> Option<f64> {
     }
 }
 
-/// R377: the played delta, the played win rate minus the drawn-but-not-played win rate, as a fraction
-/// (0.082 is 8.2 points). `None` when either side has no games.
+/// R377: played win rate less drawn-not-played's (0.082 is 8.2 points); `None` if a side has no games.
 pub fn played_delta(stats: &CardStats) -> Option<f64> {
     let played = win_rate(&stats.played)?;
     let baseline = win_rate(&stats.drawn_not_played)?;
     Some(played - baseline)
 }
 
-/// R2427000: the decks that held the card and never had it in hand: in deck less played less
-/// drawn but not played, for games, wins and draws alike. Read off the totals, never stored.
+/// R2427000: decks holding the card never in hand; never stored.
 pub fn not_drawn(stats: &CardStats) -> Tally {
     Tally {
         games: stats.in_deck.games - stats.played.games - stats.drawn_not_played.games,
@@ -2453,27 +2284,21 @@ pub fn not_drawn(stats: &CardStats) -> Tally {
     }
 }
 
-/// R2427000: the drawn delta, the drawn win rate (played and drawn but not played together) minus
-/// the never-drawn win rate, as a fraction. `None` when either side has no games; the public
-/// page's floor is the server's (R654).
+/// R2427000: `seen`'s win rate less never-drawn's, `None` if a side has none; the server's floor (R654).
 pub fn drawn_delta(stats: &CardStats) -> Option<f64> {
     let drawn = win_rate(&seen(stats))?;
     let baseline = win_rate(&not_drawn(stats))?;
     Some(drawn - baseline)
 }
 
-/// R2777000: the games a card was seen in, its drawn games (played and drawn but not played together):
-/// R2427000's drawn side, and under All Random the only games that count as the card's.
+/// R2777000: played plus drawn-not-played: R2427000's drawn side, and All Random's only games for the card.
 pub fn seen(stats: &CardStats) -> Tally {
     let mut seen = stats.played;
     add_tally(&mut seen, &stats.drawn_not_played);
     seen
 }
 
-/// R3950000: a card's play rate, how often it was played when seen: its played games over its seen games
-/// (played, or drawn and never played; `seen`), in every mode. A card only a rule makes (R3070000), which
-/// `made` names as the games a seat made one (`CreatedStats::made`), reads its used Created games over
-/// them. `None` when it was never seen, so a card nobody held never reads as 0%.
+/// R3950000: played over `seen` games (rule-made, R3070000: used Created over made); `None` if never seen.
 pub fn play_rate(
     stats: Option<&CardStats>,
     created: Option<&CreatedStats>,
@@ -2490,13 +2315,9 @@ pub fn play_rate(
 }
 
 string_union! {
-    /// R4673000: which of a card's faces its figures read, each against a field of its own:
-    ///  - `all`: every seat, as R2777000 and R3022000 read the card (its seen games against its never-drawn);
-    ///  - `normal`: the seats that played it and never on its Radiant face (R1147000's `playedNormal`);
-    ///  - `radiant`: the seats that played it Radiant at least once (`playedRadiant`).
-    ///
-    /// A Created card's faces are its used copies' (R2089000's `createdPlayedNormal` and
-    /// `createdPlayedRadiant`).
+    /// R4673000: the face a card's figures read, each against its own field: `all` every seat (R2777000,
+    /// R3022000), `normal` seats that played it never Radiant (R1147000), `radiant` those that played it
+    /// Radiant; a Created card's, its used copies' (R2089000).
     pub enum StatsFace {
         All = "all",
         Normal = "normal",
@@ -2522,7 +2343,7 @@ impl TierBand {
         c_from: TIER_C_FROM,
     };
 
-    /// R4673000: the normal faces' band, its own constants.
+    /// R4673000: the Normal face's band.
     pub const NORMAL: TierBand = TierBand {
         low: NORMAL_TIER_BAND_LOW,
         high: NORMAL_TIER_BAND_HIGH,
@@ -2530,7 +2351,7 @@ impl TierBand {
         c_from: NORMAL_TIER_C_FROM,
     };
 
-    /// R4673000: the Radiant faces' band, its own constants.
+    /// R4673000: the Radiant face's band.
     pub const RADIANT: TierBand = TierBand {
         low: RADIANT_TIER_BAND_LOW,
         high: RADIANT_TIER_BAND_HIGH,
@@ -2550,10 +2371,8 @@ impl StatsFace {
     }
 }
 
-/// R4673000: the games a face reads as the card's seen side: on All its seen games (`seen`). R5054000: on
-/// Normal the seats that saw it and never Radiant, on Radiant those that saw it Radiant at least once, played
-/// or not, so a win-more card's plays are not its whole face; a total folded before the records kept that face
-/// has none.
+/// R4673000: a face's seen side: on All `seen`; R5054000: on Normal seats that saw it never Radiant, on
+/// Radiant those that did, played or not (a win-more card's plays are not its face).
 pub fn face_side(stats: &CardStats, face: StatsFace) -> Tally {
     match face {
         StatsFace::All => seen(stats),
@@ -2562,8 +2381,7 @@ pub fn face_side(stats: &CardStats, face: StatsFace) -> Tally {
     }
 }
 
-/// R4673000: the games a face reads of a Created card: on All every seat that made a copy
-/// (`CreatedStats::made`), on Normal or Radiant the seats that used one on that face (R2089000).
+/// R4673000: a Created card's side: on All seats that made a copy, else those using one on it (R2089000).
 pub fn created_face_side(stats: &CreatedStats, face: StatsFace) -> Tally {
     match face {
         StatsFace::All => stats.made(),
@@ -2572,31 +2390,26 @@ pub fn created_face_side(stats: &CreatedStats, face: StatsFace) -> Tally {
     }
 }
 
-/// R3022000: what a card's adjusted win rate is read against: the field of cards it is measured beside.
+/// R3022000: the field of cards a card's adjusted win rate is read against.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct StatsField {
-    /// The field's mean drawn delta, as a fraction: the delta an average card shows, which reads as an
-    /// even game. Games in which a deck sees more of its cards are not an even split of wins, so it need
-    /// not be 0.
+    /// Mean drawn delta, read as even. It need not be 0: a deck seeing more of its cards does not split wins
+    /// evenly.
     pub center: f64,
-    /// τ: the spread (one standard deviation) of real card lifts, as a fraction.
+    /// τ: the spread (one standard deviation) of real card lifts.
     pub spread: f64,
     /// The cards `center` and `spread` were read from; 0 for `StatsField::PRIOR`.
     pub cards: usize,
-    /// R3070000: the average deck's win rate, as a fraction: the average card's in-deck win rate over every
-    /// card the field was given, a draw a game not won. A card read against it (`held_posterior`) is one
-    /// with too few never-drawn games for its drawn delta.
+    /// R3070000: the average deck's win rate (cards' mean in-deck), for a card short of never-drawn games.
     pub baseline: f64,
-    /// R3070000: the never-drawn games a card's drawn delta needs, at least 1; with fewer, the card is read
-    /// against `baseline`. The page's floor (R2427000), passed in, as the floor is the page's (R654).
+    /// R3070000: the page's floor (R2427000, R654): never-drawn games a delta needs (≥1), else `baseline`.
     pub drawn_floor: i32,
 }
 
 impl StatsField {
-    /// R2777000's field, kept below `ADJUSTED_FIELD_MIN_CARDS`: a drawn delta of 0 reads an even game, and
-    /// real lifts spread `ADJUSTED_WIN_RATE_PRIOR_SPREAD`. R3070000: a card never undrawn is read against
-    /// an even game.
+    /// R2777000's field, kept below `ADJUSTED_FIELD_MIN_CARDS`: a 0 drawn delta reads even. R3070000: a card
+    /// never undrawn reads against an even game.
     pub const PRIOR: StatsField = StatsField {
         center: 0.0,
         spread: ADJUSTED_WIN_RATE_PRIOR_SPREAD,
@@ -2606,26 +2419,15 @@ impl StatsField {
     };
 }
 
-/// R3022000: the field read from the cards' drawn deltas by DerSimonian and Laird's random-effects
-/// estimate. Each card with games on both sides gives its delta `d` and that delta's sampling variance
-/// `v` (`delta_noise`); with `w = 1/v`, the fixed-effect mean is `Σw·d / Σw`, Cochran's
-/// `Q = Σw·(d − mean)²`, and `τ² = (Q − (k − 1)) / (Σw − Σw²/Σw)`, at least
-/// `ADJUSTED_FIELD_SPREAD_FLOOR²`. The centre is then `Σw*·d / Σw*`, `w* = 1/(v + τ²)`. With fewer than
-/// `ADJUSTED_FIELD_MIN_CARDS` such cards it keeps `StatsField::PRIOR`'s centre and spread. The cards'
-/// deltas share games, which the estimate ignores: a card shares about one game in twenty-five with
-/// another.
-///
-/// R3070000: only a card with `drawn_floor` games on both sides (at least 1) gives a delta, and every card
-/// given counts toward `baseline`, the average card's in-deck win rate (an even game when none has a game).
+/// R3022000: the field from the cards' drawn deltas by random-effects estimate; below
+/// `ADJUSTED_FIELD_MIN_CARDS` cards, `StatsField::PRIOR`'s; shared games (about 1 in 25 a pair) ignored.
+/// R3070000: only cards with `drawn_floor` games on both sides give a delta; all count toward `baseline`.
 pub fn stats_field<'a>(cards: impl IntoIterator<Item = &'a CardStats>, drawn_floor: i32) -> StatsField {
     face_stats_field(cards, StatsFace::All, drawn_floor)
 }
 
-/// R4673000: `stats_field` over one face: each card's delta is its face's win rate (`face_side`) less its
-/// never-drawn games', from the cards with `drawn_floor` games on both sides, so the face has a centre and a
-/// spread of its own. The centre takes in what every card's face shares: a play's selection over a mere
-/// draw and, on Radiant, the seat's having upgraded. Below `ADJUSTED_FIELD_MIN_CARDS` such cards it keeps
-/// `StatsField::PRIOR`'s centre and spread, as All does; `baseline` is the average deck's either way.
+/// R4673000: `stats_field` on a face; the centre absorbs what faces share (play selection, Radiant's
+/// upgrade).
 pub fn face_stats_field<'a>(
     cards: impl IntoIterator<Item = &'a CardStats>,
     face: StatsFace,
@@ -2650,8 +2452,7 @@ pub fn face_stats_field<'a>(
     field_of_lifts(&lifts, baseline, drawn_floor)
 }
 
-/// R3022000: the field of `(lift, noise)` pairs: their random-effects centre and spread, or
-/// `StatsField::PRIOR`'s below `ADJUSTED_FIELD_MIN_CARDS` pairs, with `baseline` and `drawn_floor` as given.
+/// R3022000: `random_effects`'s field of `(lift, noise)` pairs, `PRIOR`'s below `ADJUSTED_FIELD_MIN_CARDS`.
 fn field_of_lifts(lifts: &[(f64, f64)], baseline: f64, drawn_floor: i32) -> StatsField {
     if lifts.len() < ADJUSTED_FIELD_MIN_CARDS {
         return StatsField {
@@ -2670,9 +2471,8 @@ fn field_of_lifts(lifts: &[(f64, f64)], baseline: f64, drawn_floor: i32) -> Stat
     }
 }
 
-/// R3022000: DerSimonian and Laird's random-effects estimate over `(lift, noise)` pairs, `noise` each lift's
-/// sampling variance: `(centre, τ²)`, τ² at least `ADJUSTED_FIELD_SPREAD_FLOOR²`. `lifts` holds at least
-/// `ADJUSTED_FIELD_MIN_CARDS` pairs.
+/// R3022000: DerSimonian and Laird's `(centre, τ²)` over `(lift, noise)` pairs, τ² at least
+/// `ADJUSTED_FIELD_SPREAD_FLOOR²`; needs `ADJUSTED_FIELD_MIN_CARDS` pairs.
 fn random_effects(lifts: &[(f64, f64)]) -> (f64, f64) {
     let weights: f64 = lifts.iter().map(|(_, noise)| 1.0 / noise).sum();
     let squares: f64 = lifts.iter().map(|(_, noise)| 1.0 / (noise * noise)).sum();
@@ -2693,47 +2493,34 @@ fn random_effects(lifts: &[(f64, f64)]) -> (f64, f64) {
     (center, spread_squared)
 }
 
-/// R2777000: the drawn delta's sampling variance at its widest,
-/// `p(1 − p) · (1/seen + 1/never drawn)` at `p = ADJUSTED_WIN_RATE_CENTER`. Both sides must have games.
+/// R2777000: the drawn delta's widest sampling variance, at `p = ADJUSTED_WIN_RATE_CENTER`; sides need games.
 fn delta_noise(seen: &Tally, never: &Tally) -> f64 {
     let game_variance = ADJUSTED_WIN_RATE_CENTER * (1.0 - ADJUSTED_WIN_RATE_CENTER);
     game_variance * (1.0 / f64::from(seen.games) + 1.0 / f64::from(never.games))
 }
 
-/// R2777000, R3022000: the adjusted win rate, as a fraction. The drawn delta (R2427000) is how far seeing
-/// the card moves its deck's win rate; this keeps as much of its distance from the field's centre as the
-/// card's own games let a reader believe, and reads it from an even game:
-/// `ADJUSTED_WIN_RATE_CENTER + weight · (delta − field.center)`, where `weight = τ² / (τ² + SE²)`, `τ` is
-/// `field.spread` and `SE²` the delta's sampling variance at its widest (`delta_noise`). It is the
-/// posterior mean of a card's lift under a normal prior of spread `τ` about the field's centre, so a
-/// few games' swing is mostly discounted and many games' is mostly kept, and an average card reads an
-/// even game. `StatsField::PRIOR` gives R2777000's own figure. R3070000: a card with fewer than
-/// `field.drawn_floor` never-drawn games is read against the average deck instead (`held_posterior`).
-/// `None` when it was never seen.
+/// R2777000, R3022000: the drawn delta (R2427000) shrunk toward the field's centre as far as its games
+/// allow (a normal prior's posterior mean); `StatsField::PRIOR` gives R2777000's own figure. R3070000:
+/// under `field.drawn_floor` never-drawn games, against the average deck. `None` when never seen.
 pub fn adjusted_win_rate(stats: &CardStats, field: &StatsField) -> Option<f64> {
     adjusted_posterior(stats, field).map(|(mean, _)| mean)
 }
 
-/// R2895000: the 95% interval of the adjusted win rate, `(low, high)` as fractions: R2777000's posterior,
-/// `adjusted ± STATS_INTERVAL_Z · √(weight · SE²)`, its variance `weight · SE²` being `τ²·SE² / (τ² + SE²)`.
-/// It is never wider than `± STATS_INTERVAL_Z · τ` and narrows to the drawn delta's own `± z · SE` as the
-/// games pile up. A credible interval under the field's prior, not a frequentist one. `None` when the
-/// adjusted win rate is.
+/// R2895000: the adjusted rate's 95% credible interval from R2777000's posterior; `None` when the rate is.
 pub fn adjusted_interval(stats: &CardStats, field: &StatsField) -> Option<(f64, f64)> {
     let (mean, variance) = adjusted_posterior(stats, field)?;
     let half = STATS_INTERVAL_Z * variance.sqrt();
     Some((mean - half, mean + half))
 }
 
-/// R2777000, R2895000, R3022000: the posterior of a card's lift read from an even game, `(mean, variance)`.
-/// R3070000: with fewer than `field.drawn_floor` never-drawn games, `held_posterior` of its seen games.
+/// R2777000, R2895000, R3022000: a card's lift posterior from an even game, `(mean, variance)`; R3070000:
+/// under `field.drawn_floor` never-drawn games, `held_posterior` of its seen games.
 fn adjusted_posterior(stats: &CardStats, field: &StatsField) -> Option<(f64, f64)> {
     face_posterior(stats, StatsFace::All, field)
 }
 
-/// R4673000: `adjusted_posterior` on one face, its seen side `face_side` and `field` that face's
-/// (`face_stats_field`). A face with fewer than `field.drawn_floor` never-drawn games has no posterior:
-/// R3070000's reading against the average deck would read the play's selection as the face's strength.
+/// R4673000: `adjusted_posterior` on one face; none under `field.drawn_floor` never-drawn games, as
+/// R3070000's average-deck reading would take the play's selection for the face's strength.
 fn face_posterior(stats: &CardStats, face: StatsFace, field: &StatsField) -> Option<(f64, f64)> {
     let seen = face_side(stats, face);
     let never = not_drawn(stats);
@@ -2746,8 +2533,7 @@ fn face_posterior(stats: &CardStats, face: StatsFace, field: &StatsField) -> Opt
     lift_posterior(&seen, &never, field)
 }
 
-/// R2777000: the posterior of a lift read from an even game, `(mean, variance)`: `seen`'s win rate less
-/// `never`'s kept in the share `τ²/(τ² + SE²)` about `field.center`. `None` when either side has no games.
+/// R2777000: `(mean, variance)` from an even game: `seen`'s rate less `never`'s, shrunk about `field.center`.
 fn lift_posterior(seen: &Tally, never: &Tally, field: &StatsField) -> Option<(f64, f64)> {
     let delta = win_rate(seen)? - win_rate(never)?;
     let noise = delta_noise(seen, never);
@@ -2759,11 +2545,8 @@ fn lift_posterior(seen: &Tally, never: &Tally, field: &StatsField) -> Option<(f6
     ))
 }
 
-/// R3070000: the posterior of the lift of a card its seats always had in hand, read from an even game,
-/// `(mean, variance)`: the win rate of `games` (the seats that saw it, or for the Dormant Starship the
-/// seats that made one) less the average deck's (`field.baseline`), kept in the share `τ² / (τ² + SE²)`
-/// with `SE² = p(1 − p) / games` at `p = ADJUSTED_WIN_RATE_CENTER`: the seen side's variance alone, as
-/// the baseline is read over every deck. `None` when `games` has none.
+/// R3070000: an always-in-hand card's lift posterior, `(mean, variance)`: `games`' win rate (seats that
+/// saw it, or made the Dormant Starship) less `field.baseline`. `None` without games.
 pub fn held_posterior(games: &Tally, field: &StatsField) -> Option<(f64, f64)> {
     let rate = win_rate(games)?;
     let noise = held_noise(games);
@@ -2775,35 +2558,28 @@ pub fn held_posterior(games: &Tally, field: &StatsField) -> Option<(f64, f64)> {
     ))
 }
 
-/// R3070000: the sampling variance of a win rate over `games` read against a baseline of every deck,
-/// `p(1 − p) / games` at `p = ADJUSTED_WIN_RATE_CENTER`. `games` must have games.
+/// R3070000: `games`' win-rate sampling variance against an every-deck baseline; `games` must have some.
 fn held_noise(games: &Tally) -> f64 {
     ADJUSTED_WIN_RATE_CENTER * (1.0 - ADJUSTED_WIN_RATE_CENTER) / f64::from(games.games)
 }
 
-/// R3070000: `held_posterior` as a page shows it: the adjusted win rate and its 95% range,
-/// `(rate, (low, high))`, the range R2895000's at `STATS_INTERVAL_Z`.
+/// R3070000: `held_posterior` as shown, `(rate, (low, high))`, R2895000's range at `STATS_INTERVAL_Z`.
 pub fn held_adjusted(games: &Tally, field: &StatsField) -> Option<(f64, (f64, f64))> {
     let (mean, variance) = held_posterior(games, field)?;
     let half = STATS_INTERVAL_Z * variance.sqrt();
     Some((mean, (mean - half, mean + half)))
 }
 
-/// R4673000: a card's adjusted win rate on one face and its 95% range, `(rate, (low, high))`, read as
-/// R2777000 reads the card against that face's field (`face_stats_field`): `ADJUSTED_WIN_RATE_CENTER +
-/// τ²/(τ² + SE²) · (delta − center)`, the range R2895000's. On All it is `adjusted_win_rate` and
-/// `adjusted_interval`. `None` when the face has no games, or (on a face) too few never-drawn games.
+/// R4673000: a card's adjusted win rate and 95% range on one face (R2777000, R2895000) in its field; on
+/// All, `adjusted_win_rate`'s. `None` without games, or on Normal and Radiant too few never-drawn.
 pub fn face_adjusted(stats: &CardStats, face: StatsFace, field: &StatsField) -> Option<(f64, (f64, f64))> {
     let (mean, variance) = face_posterior(stats, face, field)?;
     let half = STATS_INTERVAL_Z * variance.sqrt();
     Some((mean, (mean - half, mean + half)))
 }
 
-/// R4673000: the Radiant gap, a card's Radiant adjusted win rate less its Normal one, each `(rate, (low,
-/// high))` on its own face's centred scale, with its 95% range: the gap `± √(h_n² + h_r²)`, each `h` the
-/// half-width of a face's range. Above 0, the card's Radiant face gains more over its normal face than a
-/// typical card's does. The two variances are summed as if the faces were independent; they share the
-/// card's never-drawn games, so the range is a little wide, never narrow.
+/// R4673000: Radiant adjusted win rate less Normal, range `± √(h_n² + h_r²)`; above 0, the Radiant face gains
+/// more than a typical card's. Shared never-drawn games make it err wide, never narrow.
 pub fn radiant_gap(normal: (f64, (f64, f64)), radiant: (f64, (f64, f64))) -> (f64, (f64, f64)) {
     let gap = radiant.0 - normal.0;
     let half = |(_, (low, high)): (f64, (f64, f64))| (high - low) / 2.0;
@@ -2812,12 +2588,8 @@ pub fn radiant_gap(normal: (f64, (f64, f64)), radiant: (f64, (f64, f64))) -> (f6
 }
 
 string_union! {
-    /// R4676000: the kinds of choice Extended stats splits a card's variants (R4672000) by, in the order it
-    /// shows them:
-    ///  - `mode`: the options chosen with the play (its Choose One options and its own prompts' answers), each
-    ///    set of options one row, so a "choose two" is one row per pair;
-    ///  - `x`: the X paid, every X from `VARIANT_X_GROUP_FROM` up one row;
-    ///  - `embiggen`: Embiggened or not.
+    /// R4676000: Extended stats' variant kinds (R4672000), in display order: options (a row per set), X paid
+    /// (one row from `VARIANT_X_GROUP_FROM` up), Embiggened.
     pub enum VariantKind {
         Mode = "mode",
         X = "x",
@@ -2825,18 +2597,15 @@ string_union! {
     }
 }
 
-/// R4676000: the key of the row every X from `VARIANT_X_GROUP_FROM` up is counted in.
+/// R4676000: the row key of every X from `VARIANT_X_GROUP_FROM` up.
 pub const VARIANT_X_GROUP_KEY: &str = "top";
 
 /// R4676000: the keys of the Embiggen rows.
 pub const VARIANT_EMBIGGENED_KEY: &str = "embiggened";
 pub const VARIANT_NOT_EMBIGGENED_KEY: &str = "notEmbiggened";
 
-/// R4676000: one row of a card's choices: its kind, its key (the options as recorded, the X paid or
-/// `VARIANT_X_GROUP_KEY`, or an Embiggen key), the words a page shows, and the seats that played the card
-/// with it, by face. A seat that played two variants of one row's kind with the same part (two Choose One
-/// options at the same X, say) counts once in each of its labels, so the row adds both, as R4672003 already
-/// counts a seat in each of its variants.
+/// R4676000: a row of a card's choices: kind, key, words, seats by face; a seat with two variants sharing
+/// a part counts in both (R4672003).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VariantRow {
     pub kind: VariantKind,
@@ -2846,9 +2615,7 @@ pub struct VariantRow {
 }
 
 impl VariantRow {
-    /// R4676000: a `mode` row's options as recorded, one or a "choose two"'s pair (its key joins them with
-    /// `VARIANT_MODE_JOIN`, as `PlayVariant::label` does), for a page to name in the card's own words; none
-    /// for the other kinds.
+    /// R4676000: a `mode` row's options (a "choose two"'s pair split at `VARIANT_MODE_JOIN`), else none.
     pub fn options(&self) -> Vec<String> {
         match self.kind {
             VariantKind::Mode => self.key.split(VARIANT_MODE_JOIN).map(str::to_string).collect(),
@@ -2868,8 +2635,7 @@ impl FaceTally {
     }
 }
 
-/// R4676000: a variant label's parts (`PlayVariant::label`), read from its end, `(kind, key, label)`: an
-/// Embiggen word, then `X=<x>`, and what is left is the options.
+/// R4676000: a `PlayVariant::label`'s parts from the end, `(kind, key, label)`: Embiggen, `X=<x>`, options.
 fn variant_parts(label: &str) -> Vec<(VariantKind, String, String)> {
     let mut parts = Vec::new();
     let mut rest = label;
@@ -2922,8 +2688,7 @@ fn variant_parts(label: &str) -> Vec<(VariantKind, String, String)> {
     parts
 }
 
-/// R4676000: a card's choices as Extended stats lists them: each variant's parts (`variant_parts`) summed by
-/// kind and key, in `VariantKind`'s order, then by X paid, then by key.
+/// R4676000: Extended stats' rows: `variant_parts` summed by kind and key, sorted by `VariantKind`, X, key.
 pub fn variant_rows(choices: &CardChoices) -> Vec<VariantRow> {
     let mut rows: IndexMap<(VariantKind, String), VariantRow> = IndexMap::new();
     for (label, games) in &choices.variants {
@@ -2950,11 +2715,8 @@ pub fn variant_rows(choices: &CardChoices) -> Vec<VariantRow> {
     rows
 }
 
-/// R4676000: the field a variant is read against: `stats_field`'s estimate over every row (`variant_rows`)
-/// of every card given, each with its card's baseline (its never-drawn games, or a Created card's made but
-/// never used), the row's games on `face` against it, from the rows with `drawn_floor` games on both sides.
-/// Its centre is what a typical card's play with a choice is worth over the card never drawn, so a variant
-/// at an even game plays as a typical play does. `baseline` is unused here and an even game.
+/// R4676000: a variant's field over every card's `variant_rows`, each against its card's baseline; its
+/// centre is a typical choice's worth, so an even variant plays as typical.
 pub fn variant_field<'a>(
     cards: impl IntoIterator<Item = (&'a CardChoices, Tally)>,
     face: StatsFace,
@@ -2982,17 +2744,15 @@ pub fn variant_field<'a>(
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct VariantFigures {
     pub games: i32,
-    /// R2777000, R2895000: the adjusted win rate and its 95% range, `(rate, (low, high))`.
+    /// R2777000, R2895000: the adjusted win rate and its 95% range.
     pub adjusted: Option<(f64, (f64, f64))>,
     /// R3022000: null below the floor, as the rate is shown.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
 }
 
-/// R4676000: a variant's figures: `seen` (its games on `face`) against `never` (its card's baseline), read
-/// as R2777000 reads a card against `field` (`variant_field` of the same face), its tier in the face's band
-/// (`StatsFace::band`). It has no rate when its card has fewer than `field.drawn_floor` baseline games, and
-/// no tier below `field.drawn_floor` games of its own (R654).
+/// R4676000: a variant's figures, `seen` against `never` as R2777000 in `field`, tiered in `StatsFace::band`;
+/// no rate under `field.drawn_floor` baseline games, no tier under as many of its own (R654).
 pub fn variant_figures(seen: &Tally, never: &Tally, face: StatsFace, field: &StatsField) -> VariantFigures {
     let has_enough_games = seen.games >= field.drawn_floor.max(1);
     let adjusted = (never.games >= field.drawn_floor.max(1))
@@ -3012,9 +2772,7 @@ pub fn variant_figures(seen: &Tally, never: &Tally, face: StatsFace, field: &Sta
     }
 }
 
-/// R4679000: each card a source made on `face`, `(card, seen, siblings)`: `seen` the seats whose source made
-/// it, `siblings` those whose source made one of its other outputs, every output's seats added less its own.
-/// A seat that made two outputs in a game counts in both.
+/// R4679000: each card a source made on `face`, `(card, seen, siblings)`; a seat making two counts in both.
 fn output_sides(choices: &CardChoices, face: StatsFace) -> Vec<(&str, Tally, Tally)> {
     let mut total = Tally::default();
     for made in choices.outputs.values() {
@@ -3035,11 +2793,7 @@ fn output_sides(choices: &CardChoices, face: StatsFace) -> Vec<(&str, Tally, Tal
         .collect()
 }
 
-/// R4679000: the field an output is read against: `stats_field`'s estimate (R3022000) over every output of
-/// every source given, each output's seats on `face` against its siblings' (`output_sides`), from the outputs
-/// with `drawn_floor` games on both sides. Its centre is how far a typical output reads from its siblings, so
-/// one source's outputs sit on one scale and an output at an even game is as good as its siblings. `baseline`
-/// is unused here and an even game.
+/// R4679000: an output's field (R3022000), each output against its siblings (`output_sides`).
 pub fn output_field<'a>(
     sources: impl IntoIterator<Item = &'a CardChoices>,
     face: StatsFace,
@@ -3066,22 +2820,19 @@ pub struct OutputFigures {
     pub games: i32,
     /// Its games over every output's on the face: how often the source gives it.
     pub share: f64,
-    /// R2777000, R2895000: the adjusted win rate against its siblings and its 95% range, `(rate, (low, high))`.
+    /// R2777000, R2895000: the adjusted win rate against its siblings, and its 95% range.
     pub adjusted: Option<(f64, (f64, f64))>,
     /// R3022000: null below the floor, as the rate is shown.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
-    /// A Discover-like source's: the seat-games it was offered in on the face; `None` for a source that
-    /// offers nothing.
+    /// Seat-games a Discover-like source offered it on the face; `None` for one that offers nothing.
     pub offered: Option<i32>,
     /// Picked over offered; `None` when it was never offered on the face.
     pub pick_rate: Option<f64>,
 }
 
-/// R4679000: a source's outputs and offers on `face`, each read against its siblings as `variant_figures`
-/// reads a variant against its card's baseline, against `field` (`output_field` of the same face). A card
-/// with neither games nor offers on the face is left out. Sorted by adjusted rate, best first, a row below
-/// the floor after every row above it, then by games, then by id.
+/// R4679000: a source's outputs and offers on `face` in `field`, empty ones out; best adjusted rate first,
+/// under the floor last, then by games and id.
 pub fn output_figures(choices: &CardChoices, face: StatsFace, field: &StatsField) -> Vec<OutputFigures> {
     let sides = output_sides(choices, face);
     let total: i32 = sides.iter().map(|(_, seen, _)| seen.games).sum();
@@ -3140,10 +2891,8 @@ pub fn output_figures(choices: &CardChoices, face: StatsFace, field: &StatsField
     rows
 }
 
-/// R4707001: each outcome of a card's rolled groups on `face`, `(group, key, seen, siblings)`: `seen` the
-/// seats it came up for, `siblings` those its group's other outcomes came up for, every outcome's seats
-/// added less its own, as `output_sides` reads an output. A seat that rolled two outcomes in a game counts
-/// in both.
+/// R4707001: each rolled outcome on `face`, `(group, key, seen, siblings)`, as `output_sides` reads an
+/// output.
 fn rolled_sides(choices: &CardChoices, face: StatsFace) -> Vec<(&str, &str, Tally, Tally)> {
     let mut sides = Vec::new();
     for (group, tally) in &choices.rolled {
@@ -3164,10 +2913,7 @@ fn rolled_sides(choices: &CardChoices, face: StatsFace) -> Vec<(&str, &str, Tall
     sides
 }
 
-/// R4707001: the field a rolled outcome is read against: `output_field`'s estimate over every rolled outcome
-/// of every card given, each against its siblings (`rolled_sides`), from those with `drawn_floor` games on
-/// both sides, so one card's outcomes sit on one scale and an outcome at an even game is as good as its
-/// siblings.
+/// R4707001: a rolled outcome's field: `output_field`'s estimate, each outcome against its siblings.
 pub fn rolled_field<'a>(
     sources: impl IntoIterator<Item = &'a CardChoices>,
     face: StatsFace,
@@ -3190,27 +2936,25 @@ pub fn rolled_field<'a>(
 #[derive(Clone, Debug, PartialEq)]
 pub struct RolledFigures {
     pub kind: RolledKind,
-    /// The card whose table, coins or dice it is: the card itself, or an edition its Recursion cast (R28).
+    /// The table's, coins' or dice's card: itself, or an edition its Recursion cast (R28).
     pub table: String,
     /// The outcome's key in its group (`RolledOutcome::came_up`).
     pub key: String,
     pub label: String,
     /// The seats it came up for on the face.
     pub games: i32,
-    /// How often it came up over its group's rolls on the face, and how often its table expected it to.
+    /// Its share of its group's rolls on the face, and the share its table expected.
     pub share: f64,
     pub expected: f64,
-    /// R2777000, R2895000: the adjusted win rate against its siblings and its 95% range, `(rate, (low, high))`.
+    /// R2777000, R2895000: the adjusted win rate against its siblings, and its 95% range.
     pub adjusted: Option<(f64, (f64, f64))>,
     /// R3022000: null below the floor, as the rate is shown.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
 }
 
-/// R4707001: a card's rolled outcomes on `face`, each read against its group's other outcomes as
-/// `output_figures` reads an output, against `field` (`rolled_field` of the same face): every outcome its
-/// group's rolls on the face could come up with (it was expected) or came up with, that has words. Sorted
-/// as `output_figures` sorts, then by table and key.
+/// R4707001: a card's rolled outcomes on `face` in `field`, sorted as `output_figures` (then by table
+/// and key): every worded outcome its rolls could or did come up with.
 pub fn rolled_figures(choices: &CardChoices, face: StatsFace, field: &StatsField) -> Vec<RolledFigures> {
     let sides = rolled_sides(choices, face);
     let mut rows: Vec<RolledFigures> = Vec::new();
@@ -3264,12 +3008,9 @@ pub fn rolled_figures(choices: &CardChoices, face: StatsFace, field: &StatsField
 }
 
 string_union! {
-    /// R3022000: a card's balance tier, from its adjusted win rate and that rate's 95% range:
-    ///  - `S`: above the band (`TIER_BAND_HIGH`), its range wholly above an even game: a nerf candidate;
-    ///  - `A`, `B`, `C`, `D`: every other card by its rate, the band's quarters from the top
-    ///    (`TIER_A_FROM`, `ADJUSTED_WIN_RATE_CENTER`, `TIER_C_FROM`); a card beyond the band whose range
-    ///    still reaches an even game is A or D, as sure of nothing more;
-    ///  - `F`: below the band (`TIER_BAND_LOW`), its range wholly below an even game: a buff candidate.
+    /// R3022000: a card's balance tier, from its adjusted win rate and 95% range: `S` above the band, range
+    /// wholly above even (a nerf candidate); `A` to `D` the band's quarters by rate (A or D beyond the band
+    /// with a range reaching even); `F` below the band, range wholly below even (a buff candidate).
     pub enum CardTier {
         S = "S",
         A = "A",
@@ -3302,27 +3043,17 @@ pub fn tier_in(rate: f64, low: f64, high: f64, band: TierBand) -> CardTier {
     }
 }
 
-/// R4082000: whether a rule makes the Created card, not a card's text: The Coin, which the rules deal every
-/// second seat once the mulligans are answered (`OPENING_COINS`, R244), and the cards only a rule makes
-/// (`catalog::RULE_MADE_DEF_IDS`: Glitch and the Dormant Starship, R1857001). A rule makes one whenever its
-/// moment comes, so no play of the seat's chooses the seats that made one: it is read against the average
-/// deck (R3070000) and is no part of the Created field (`created_field`).
+/// R4082000: whether a rule, not card text, makes the Created card: The Coin (R244) and the rule-only
+/// cards (R1857001). No play chooses its maker, so it reads against the average deck (R3070000).
 pub fn made_by_the_rules(card: &str) -> bool {
     card == COIN_DEF_ID || RULE_MADE_DEF_IDS.contains(&card)
 }
 
-/// R4082000: the field a Created card is read against: the Created cards of a report, each with at least
-/// `deck.drawn_floor` games made (R654's floor, as the deck field's), those a rule makes left out
-/// (`made_by_the_rules`). A seat makes such a card only once a card it played made it, so the seats that
-/// made one win more than the average deck (`deck.baseline`) whatever the card. Each card's lift is its
-/// made win rate (`CreatedStats::made`) less the average deck's, its sampling variance `¼ / made games`
-/// (R3070000's, the baseline read over every deck), and DerSimonian and Laird's estimate (R3022000) reads
-/// the lift an average Created card shows (`center`) and how far real ones differ (`spread`) from them.
-/// `baseline` is then the win rate of the seats that make an average Created card, `deck.baseline +
-/// center`, which `held_posterior` reads a Created card's made games against, so an average one reads
-/// an even game. With fewer than `ADJUSTED_FIELD_MIN_CARDS` such cards it is the deck field, `cards` and
-/// `center` 0: a Created card is then read against the average deck, as R3070000 reads the Dormant
-/// Starship.
+/// R4082000: a Created card's field, from the report's Created cards with `deck.drawn_floor` made games
+/// (R654), rule-made out. A seat makes one only once a card it played made it, so makers win more than the
+/// average deck whatever the card: `baseline` is `deck.baseline` plus the made lifts' centre (R3022000,
+/// R3070000's variance), and an average Created card reads even. Below `ADJUSTED_FIELD_MIN_CARDS`, the deck
+/// field (R3070000).
 pub fn created_field<'a>(
     created: impl IntoIterator<Item = &'a CreatedStats>,
     deck: &StatsField,
@@ -3330,10 +3061,8 @@ pub fn created_field<'a>(
     created_face_field(created, StatsFace::All, deck)
 }
 
-/// R4673000: `created_field` over one face: each Created card's lift is the win rate of the seats that used
-/// a copy on that face (`created_face_side`) less the average deck's (`deck.baseline`, All's), so the face
-/// reads its own centre and spread. Below `ADJUSTED_FIELD_MIN_CARDS` such cards it is the deck field, as All's
-/// is.
+/// R4673000: `created_field` over one face, each lift from seats using a copy on it
+/// (`created_face_side`); below `ADJUSTED_FIELD_MIN_CARDS`, the deck field.
 pub fn created_face_field<'a>(
     created: impl IntoIterator<Item = &'a CreatedStats>,
     face: StatsFace,
@@ -3369,10 +3098,8 @@ pub fn created_face_field<'a>(
     }
 }
 
-/// R4082000: a Created card's adjusted win rate and its 95% range, `(rate, (low, high))`: R3070000's
-/// `held_adjusted` of its made games against the Created field (`created_field`), or against the average
-/// deck (`deck`) for one a rule makes (`made_by_the_rules`), as the Dormant Starship's row in the deck
-/// table reads it (R3070000). `None` when no seat made one.
+/// R4082000: a Created card's adjusted win rate and range, R3070000's `held_adjusted` of its made games
+/// against `created_field`, or `deck` for a rule-made one (R3070000). `None` if no seat made one.
 pub fn created_adjusted(
     stats: &CreatedStats,
     created: &StatsField,
@@ -3381,9 +3108,7 @@ pub fn created_adjusted(
     created_face_adjusted(stats, StatsFace::All, created, deck)
 }
 
-/// R4673000: `created_adjusted` on one face: the games of the seats that used a copy on that face
-/// (`created_face_side`) against that face's Created field (`created_face_field`), or for a card a rule
-/// makes against the average deck (`deck`, All's), as on All. `None` when no seat counts on the face.
+/// R4673000: `created_adjusted` on one face, from seats that used a copy on it; `None` if none did.
 pub fn created_face_adjusted(
     stats: &CreatedStats,
     face: StatsFace,
@@ -3405,16 +3130,12 @@ pub fn created_played_delta(stats: &CreatedStats) -> Option<f64> {
     Some(played - baseline)
 }
 
-// ---------------------------------------------------------------------------
-// The game figures (R1994000)
-// ---------------------------------------------------------------------------
+// ---- The game figures (R1994000) ----
 
-/// The turns are cut into this many parts by their quartiles.
+/// Parts the quartiles cut the turns into.
 const QUARTERS: usize = 4;
 
-/// R850000, R1994000: the 95% Wilson score interval of `wins` in `games`: the range a true win rate
-/// can sit in and still give this result. It stays inside [0, 1] and is sound at 0 or every win,
-/// where the normal approximation is not. No games is no information: [0, 1].
+/// R850000, R1994000: the 95% Wilson interval of `wins` in `games`, sound at 0 or all wins; no games: [0, 1].
 pub fn wilson_interval(wins: i64, games: i64) -> (f64, f64) {
     if games <= 0 {
         return (0.0, 1.0);
@@ -3439,42 +3160,41 @@ pub fn round_share(share: f64) -> f64 {
 pub struct GameFigures {
     /// How many games.
     pub games: i64,
-    /// How many of them nobody won.
+    /// Games nobody won.
     pub draws: i64,
-    /// How many the seat that took the first turn won.
+    /// Games won by the seat going first.
     pub first_wins: i64,
-    /// R2567000: `first_wins` over the decided games (`games - draws`), to three places, or null
-    /// when every game was drawn.
+    /// R2567000: `first_wins` over decided games (`games - draws`), to three places; null if all were drawn.
     pub first_share: Option<f64>,
-    /// The low end of the 95% Wilson interval of `first_share`, over the decided games: 0 when none.
+    /// `first_share`'s 95% Wilson low end, over decided games: 0 when none.
     pub first_low: f64,
-    /// The high end of the 95% Wilson interval of `first_share`, over the decided games: 1 when none.
+    /// `first_share`'s 95% Wilson high end, over decided games: 1 when none.
     pub first_high: f64,
-    /// Games per ending, every `GameOverReason` in its declared order, the ones no game had at 0.
+    /// Games per ending, every `GameOverReason` in declared order, those no game had at 0.
     pub reasons: IndexMap<GameOverReason, i64>,
-    /// The turn counter at the end: the first, second and third quartiles, nearest rank.
+    /// The final turn counter's three quartiles, nearest rank.
     pub turn_quartiles: [i32; QUARTERS - 1],
-    /// How many of the games have R1256000's counts: the figures below are over these only.
+    /// Games with R1256000's counts, which the figures below cover alone.
     pub counted: i64,
-    /// How many of the counted games had a draw from an empty library, or null when none is counted.
+    /// Counted games with a draw from an empty library; null when none is counted.
     pub fatigue_games: Option<i64>,
     /// `fatigue_games` over `counted`, to three places.
     pub fatigue_share: Option<f64>,
-    /// The mean of the nominal fatigue damage a counted game dealt, both seats added, to three places.
+    /// Mean nominal fatigue damage per counted game, both seats, to three places.
     pub fatigue_damage_mean: Option<f64>,
-    /// Traps set from a hand over the counted games, both seats.
+    /// Traps set from hand in counted games, both seats.
     pub traps_set: Option<i64>,
-    /// Traps that fired over the counted games, both seats.
+    /// Traps fired in counted games, both seats.
     pub traps_fired: Option<i64>,
-    /// `traps_fired` over `traps_set` to three places, or null when no Trap was set.
+    /// `traps_fired` over `traps_set`, to three places; null when none was set.
     pub traps_fired_per_set: Option<f64>,
-    /// Position switches by units over the counted games, both seats.
+    /// Position switches in counted games, both seats.
     pub position_switches: Option<i64>,
-    /// The mean of `position_switches` over the counted games, to three places.
+    /// `position_switches` per counted game, to three places.
     pub position_switches_mean: Option<f64>,
-    /// Cards an effect made Radiant over the counted games, both seats.
+    /// Cards an effect made Radiant in counted games, both seats.
     pub radiant_upgrades: Option<i64>,
-    /// The mean of `radiant_upgrades` over the counted games, to three places.
+    /// `radiant_upgrades` per counted game, to three places.
     pub radiant_upgrades_mean: Option<f64>,
 }
 
@@ -3482,11 +3202,11 @@ pub struct GameFigures {
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct GameGroup {
-    /// The patch the games were played with.
+    /// The games' patch.
     pub patch: String,
     /// The match type.
     pub mode: GameMode,
-    /// Where the games were played: live matches or an AI development run's.
+    /// Live matches or an AI development run's.
     pub source: GameSource,
     #[serde(flatten)]
     pub figures: GameFigures,
@@ -3498,19 +3218,18 @@ pub struct GameGroup {
 pub struct GameReport {
     /// What the report read.
     pub filter: CardStatsFilter,
-    /// How many records came from a source the filter does not read (R378).
+    /// Records from a source the filter does not read (R378).
     pub other_sources: i64,
-    /// One group per patch, mode and source, in the order a record of it was first read.
+    /// A group per patch, mode and source, in first-read order.
     pub groups: Vec<GameGroup>,
 }
 
-/// R1994000: the figures of a total's games, `None` when it holds none. The turn quartiles are
-/// read off the histogram by nearest rank, as off the games' turns sorted.
+/// R1994000: a total's game figures, `None` when it holds none; turn quartiles by nearest rank.
 fn game_figures(total: &GameTotal) -> Option<GameFigures> {
     if total.games <= 0 {
         return None;
     }
-    // R2567000: a draw is neither seat's win, so the first seat's share is over the decided games.
+    // R2567000: a draw is neither's win, so the first seat's share is over decided games.
     let decided = total.games - total.draws;
     let (low, high) = wilson_interval(total.first_wins, decided);
 
@@ -3562,11 +3281,8 @@ fn game_figures(total: &GameTotal) -> Option<GameFigures> {
     })
 }
 
-/// R1994000: the game figures over the totals the filter reads, as `stats report --games` counted
-/// the records folded into them: a key counts when the filter reads its source, mode and patch and
-/// its pilot reads one of the key's seats (as `CardStatsReport.games` counts a record), and a key of
-/// a source the filter does not read is only tallied (R378). One group per patch, mode and source,
-/// in the order their first key was folded.
+/// R1994000: the game figures over the filtered totals, keys counting as `CardStatsReport.games`; an unread
+/// source's key only tallied (R378). A group per patch, mode and source, first-folded first.
 pub fn game_figures_of(totals: &StatsTotals, filter: &CardStatsFilter) -> GameReport {
     let sources = sources_of(filter.source);
     let mut other_sources = 0;
@@ -3601,9 +3317,7 @@ pub fn game_figures_of(totals: &StatsTotals, filter: &CardStatsFilter) -> GameRe
     }
 }
 
-/// R1994000: the game figures over records, folded into totals and read off them as the server
-/// reads the totals it keeps, so `stats report --games` and `GET /api/stats/games` cannot count
-/// differently. Groups are in the order a record of each was first read.
+/// R1994000: game figures over records, folded as the server's so the CLI and `GET /api/stats/games` agree.
 pub fn game_report(records: &[GameRecord], filter: &CardStatsFilter) -> GameReport {
     let mut totals = StatsTotals::default();
     for record in records {
@@ -3612,21 +3326,16 @@ pub fn game_report(records: &[GameRecord], filter: &CardStatsFilter) -> GameRepo
     game_figures_of(&totals, filter)
 }
 
-// ---------------------------------------------------------------------------
-// The report as text
-// ---------------------------------------------------------------------------
+// ---- The report as text ----
 
-/// A rate or a delta prints with this many decimal places: "52.1%", "+8.2". Presentation only.
+/// Decimal places of a printed rate or delta ("52.1%", "+8.2"); presentation only.
 const DECIMALS: usize = 1;
-/// A fraction as a percentage.
 const PERCENT: f64 = 100.0;
-/// What a breakdown with no games, or a delta it cannot compute, prints.
+/// Printed for a breakdown with no games or a delta it cannot compute.
 const NO_FIGURE: &str = "—";
-/// How many places past the rounding place `to_fixed` reads a double's exact expansion to: far past
-/// the last place where a double near a tie can differ from it.
+/// Digits `to_fixed` reads past the rounding place of a double's exact expansion, beyond any near-tie.
 const EXACT_EXTRA_DIGITS: usize = 40;
 
-/// TS `MODE_NAMES`.
 fn mode_name(mode: GameMode) -> &'static str {
     match mode {
         GameMode::Bo1 => "Best of 1",
@@ -3635,7 +3344,6 @@ fn mode_name(mode: GameMode) -> &'static str {
     }
 }
 
-/// TS `SOURCE_NAMES`.
 fn source_name(source: SourceFilter) -> &'static str {
     match source {
         SourceFilter::Live => "live games",
@@ -3644,7 +3352,6 @@ fn source_name(source: SourceFilter) -> &'static str {
     }
 }
 
-/// TS `PILOT_NAMES`.
 fn pilot_name(pilot: PilotFilter) -> &'static str {
     match pilot {
         PilotFilter::Human => "human pilots",
@@ -3653,7 +3360,7 @@ fn pilot_name(pilot: PilotFilter) -> &'static str {
     }
 }
 
-/// `Readonly<Record<Breakdown, string>>`: `BREAKDOWN_TITLES[breakdown]` is the column's heading.
+/// `BREAKDOWN_TITLES[breakdown]` is the column's heading.
 #[derive(Clone, Copy, Debug)]
 pub struct BreakdownTitles;
 
@@ -3696,9 +3403,8 @@ pub fn describe_filter(filter: &CardStatsFilter) -> String {
     )
 }
 
-/// JS `x.toFixed(digits)` for a finite `x` below 1e21: the decimal with `digits` places nearest `x`'s
-/// exact value, a tie going to the larger magnitude, and a "-" before any negative `x` — JS writes
-/// `(-0.01).toFixed(1)` as "-0.0". Rust's `{:.1}` breaks ties to even, so it is not used directly.
+/// JS `x.toFixed(digits)` for finite `x` under 1e21: the `digits`-place decimal nearest `x`'s exact value,
+/// ties away from 0, "-" before any negative (`(-0.01).toFixed(1)` is "-0.0"); Rust's `{:.1}` ties to even.
 fn to_fixed(x: f64, digits: usize) -> String {
     let negative = x < 0.0;
     let exact = format!("{:.*}", digits + EXACT_EXTRA_DIGITS, x.abs());
@@ -3750,7 +3456,7 @@ fn percent(rate: Option<f64>) -> String {
     )
 }
 
-/// "52.1% (310)": the win rate with its sample size, the games behind it, always beside it.
+/// "52.1% (310)": the win rate, its games always beside it.
 pub fn format_tally(tally: &Tally) -> String {
     format!("{} ({})", percent(win_rate(tally)), tally.games)
 }
@@ -3776,9 +3482,8 @@ fn pad_start(text: &str, width: usize) -> String {
     out
 }
 
-/// The report as a plain-text table: one row per card, each breakdown's win rate with its games
-/// beside it, and the never-drawn tally with the drawn delta. `name_of` turns an id into the name
-/// shown after it (TS's default, `() => undefined`, is `|_| None`).
+/// The report as a text table: a row per card of each breakdown's rate and games, never-drawn and drawn
+/// delta.
 pub fn format_card_stats(report: &CardStatsReport, name_of: impl Fn(&str) -> Option<String>) -> String {
     let named = |card: &str| match name_of(card) {
         None => card.to_string(),
@@ -3819,7 +3524,7 @@ pub fn format_card_stats(report: &CardStatsReport, name_of: impl Fn(&str) -> Opt
         String::new(),
     ];
     lines.extend(table(&header, &rows));
-    // R2089000: the Created cards' own table, after the deck's, only when some seat made one.
+    // R2089000: the Created cards' table, after the deck's, when some seat made one.
     if !report.created.is_empty() {
         let header: Vec<String> = [
             "Card",
@@ -3857,9 +3562,8 @@ pub fn format_card_stats(report: &CardStatsReport, name_of: impl Fn(&str) -> Opt
     lines.join("\n")
 }
 
-/// R4672003: one card's variants table and its outputs table, which `stats-cards --card` and `stats
-/// report --card` print after the card's other tables. Each cell is a win rate with its seat-games in
-/// brackets, as `format_card_stats`' are.
+/// R4672003: one card's variants and outputs tables (`stats-cards --card`, `stats report --card`), each
+/// cell a win rate and its seat-games.
 pub fn format_card_choices(
     report: &CardStatsReport,
     card: &str,
@@ -3944,8 +3648,7 @@ pub fn format_card_choices(
     lines.join("\n")
 }
 
-/// A plain-text table: the first column padded on the right, the rest on the left, each as wide as
-/// its widest cell, two spaces between.
+/// A text table: first column padded right, the rest left, each as wide as its widest cell, two apart.
 fn table(header: &[String], rows: &[Vec<String>]) -> Vec<String> {
     let widths: Vec<usize> = header
         .iter()
@@ -3978,16 +3681,13 @@ fn table(header: &[String], rows: &[Vec<String>]) -> Vec<String> {
         .collect()
 }
 
-// ---------------------------------------------------------------------------
-// Reading a record back (the import script, the AI run's own file)
-// ---------------------------------------------------------------------------
+// ---- Reading a record back (the import script, the AI run's own file) ----
 
 fn is_record(value: Option<&Value>) -> Option<&Map<String, Value>> {
-    // `typeof value === "object" && value !== null && !Array.isArray(value)`.
     value.and_then(Value::as_object)
 }
 
-/// `typeof value === "number" && Number.isInteger(value)`: any JSON number holding a whole number.
+/// Any JSON number holding a whole number.
 fn whole_number(value: &Value) -> Option<i64> {
     let number = value.as_f64()?;
     if number.is_finite() && number.fract() == 0.0 {
@@ -3997,8 +3697,7 @@ fn whole_number(value: &Value) -> Option<i64> {
     }
 }
 
-/// R1256000: one of the per-seat counts: absent reads as `None`, anything but a non-negative
-/// whole number is refused, as R1147000's malformed fields are.
+/// R1256000: a per-seat count (absent `None`); only a non-negative whole number reads, as R1147000's fields.
 fn seat_count(value: Option<&Value>, at: &str) -> Result<Option<i32>, EngineError> {
     match value {
         None => Ok(None),
@@ -4053,8 +3752,7 @@ fn text(value: Option<&Value>, at: &str) -> Result<String, EngineError> {
     }
 }
 
-/// R2089000: a list of a Created card's uses: absent reads as `None`; each entry must name a card, a
-/// turn of 1 or more and its face. R4279000's `castOrSummoned` is read the same way.
+/// R2089000: Created uses (absent `None`): card, turn (1 or more), face; R4279000's `castOrSummoned` too.
 fn created_uses(value: Option<&Value>, at: &str) -> Result<Option<Vec<CreatedUse>>, EngineError> {
     card_uses(value, at, "Created card's use", "Created cards' uses")
 }
@@ -4087,7 +3785,7 @@ fn card_uses(
         let radiant = entry
             .and_then(|entry| entry.get("radiant"))
             .and_then(Value::as_bool);
-        // R4672000, R4672001: the variant and the maker, each absent on a record written before them.
+        // R4672000, R4672001: variant and maker, absent from older records.
         let variant = optional(entry.and_then(|entry| entry.get("variant")));
         let source = optional(entry.and_then(|entry| entry.get("source")));
         match (card, turn, radiant, variant, source) {
@@ -4106,8 +3804,7 @@ fn card_uses(
     Ok(Some(uses))
 }
 
-/// R4672000 to R4672002: an optional field read with its type's own shape: absent (or null) reads as
-/// `None`, anything that is not one is refused.
+/// R4672000 to R4672002: an optional field: absent or null is `None`, else it must have its type's shape.
 fn optional<T: serde::de::DeserializeOwned>(value: Option<&Value>) -> Result<Option<T>, ()> {
     match value.filter(|value| !value.is_null()) {
         None => Ok(None),
@@ -4135,7 +3832,7 @@ fn seat_summary(value: Option<&Value>, at: &str) -> Result<SeatSummary, EngineEr
         played: ids(record.get("played"), &format!("{at}.played"))?,
         played_turns: None,
         played_radiant: None,
-        // R5054000: absent from a record written before it; present, a list of catalog ids.
+        // R5054000: absent from older records, else a list of catalog ids.
         held_radiant: match record.get("heldRadiant").filter(|value| !value.is_null()) {
             None => None,
             held => Some(ids(held, &format!("{at}.heldRadiant"))?),
@@ -4219,8 +3916,7 @@ fn seat_summary(value: Option<&Value>, at: &str) -> Result<SeatSummary, EngineEr
     Ok(summary)
 }
 
-/// A record read back from JSON, checked field by field. Refuses with an error naming the first bad
-/// field (TS threw it), in TS's order.
+/// A record read back from JSON, checked field by field in TS's order; the error names the first bad field.
 pub fn parse_game_record(value: &Value) -> Result<GameRecord, EngineError> {
     let Some(record) = value.as_object() else {
         return Err(EngineError::new("a game record is an object"));
@@ -4242,7 +3938,7 @@ pub fn parse_game_record(value: &Value) -> Result<GameRecord, EngineError> {
     else {
         return Err(EngineError::new("game.turns is not a whole number"));
     };
-    // Struct fields are evaluated in the order written, which is TS's object literal's.
+    // Fields evaluate in written order, TS's object literal's.
     Ok(GameRecord {
         id: text(record.get("id"), "id")?,
         source: one_of(record.get("source"), GAME_SOURCES, "source")?,
@@ -4266,7 +3962,7 @@ pub fn parse_game_record(value: &Value) -> Result<GameRecord, EngineError> {
     })
 }
 
-/// R1367000: a record's build, absent (or null) on a record written before builds were recorded.
+/// R1367000: a record's build; absent or null on older records.
 fn record_build(value: Option<&Value>) -> Result<Option<RecordBuild>, EngineError> {
     let Some(value) = value.filter(|value| !value.is_null()) else {
         return Ok(None);
@@ -4280,7 +3976,7 @@ fn record_build(value: Option<&Value>) -> Result<Option<RecordBuild>, EngineErro
     }))
 }
 
-/// Records written one JSON object per line, as a development run writes them. Blank lines are skipped.
+/// Records one JSON object per line, as a development run writes them; blank lines skipped.
 pub fn parse_game_record_lines(contents: &str) -> Result<Vec<GameRecord>, EngineError> {
     let mut records: Vec<GameRecord> = Vec::new();
     for (index, line) in contents.split('\n').enumerate() {
@@ -4300,10 +3996,7 @@ pub fn parse_game_record_lines(contents: &str) -> Result<Vec<GameRecord>, Engine
     Ok(records)
 }
 
-// SPEC §9.11, R376–R378: card win rates read off game records. The records here are written by hand,
-// so each figure can be counted on the fingers; the engine's `summarize_game` (game_summary's tests)
-// and the two writers (the server's game-records tests, the AI's dev-run tests) prove the records
-// themselves.
+// SPEC §9.11, R376–R378: card win rates off hand-written records small enough to count by hand.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4313,7 +4006,7 @@ mod tests {
         ids.iter().map(|id| id.to_string()).collect()
     }
 
-    /// TS `seat()`: deck a, b, c and nothing else.
+    /// Deck a, b, c.
     fn seat_default() -> SeatSummary {
         seat(&["a", "b", "c"], &[], &[], &[])
     }
@@ -4346,7 +4039,6 @@ mod tests {
         }
     }
 
-    /// TS `record({ winner })` with nothing else given.
     fn record_won_by(winner: Winner) -> GameRecord {
         GameRecord {
             id: "m1".to_string(),
@@ -4405,7 +4097,7 @@ mod tests {
         DEFAULT_CARD_STATS_FILTER.clone()
     }
 
-    /// `line.split(/\s{2,}/)`: the cells of a table line, split on runs of two or more spaces.
+    /// A table line's cells, split on runs of two or more spaces.
     fn split_wide(line: &str) -> Vec<String> {
         let mut cells: Vec<String> = Vec::new();
         let mut cell = String::new();
@@ -4441,9 +4133,7 @@ mod tests {
         use super::*;
         use crate::config::{DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID};
 
-        /// R3022000: a card's balance tier (`CardTier`) against the field, `tier_of` its adjusted win
-        /// rate and range; `None` when it has no adjusted win rate. The server reads the two itself
-        /// (crates/server/src/api/stats.rs), so only these tests compose them.
+        /// R3022000: `tier_of` a card's adjusted rate and range; the server composes these itself.
         fn card_tier(stats: &CardStats, field: &StatsField) -> Option<CardTier> {
             let rate = adjusted_win_rate(stats, field)?;
             let (low, high) = adjusted_interval(stats, field)?;
@@ -4453,7 +4143,7 @@ mod tests {
         #[test]
         fn r377_counts_every_breakdown_over_the_decks_that_held_the_card_a_mirror_once_per_deck() {
             let games = vec![
-                // p1 wins going first. p1 opens with a, draws b and plays a; c stays in its library.
+                // p1 wins going first: opens with a, draws b, plays a; c stays in its library.
                 GameRecord {
                     id: "g1".to_string(),
                     game: game(
@@ -4461,7 +4151,7 @@ mod tests {
                         GameOverReason::HeroDeath,
                         9,
                         seat(&["a", "b", "c"], &["a"], &["b"], &["a"]),
-                        // p2 holds a too: the mirror counts it once more, as a loss going second.
+                        // p2 holds a too: the mirror counts it again, as a loss going second.
                         seat(&["a", "d"], &["core-t-coin", "d"], &["a"], &["d"]),
                     ),
                     ..record()
@@ -4515,13 +4205,13 @@ mod tests {
             // g1 p1 (drawn), g2 p1 (opening), g3 both: never played. g2 p2 held b and never drew it.
             assert_eq!(b.drawn_not_played, tally(4, 1, 2));
 
-            // c never reached g1's hand, so it is in neither side of the delta there.
+            // c never reached g1's hand: in neither side of the delta there.
             let c = stats_of(&report, "c");
             assert_eq!(c.in_deck.games, 2);
             assert_eq!(c.played, tally(1, 0, 0));
             assert_eq!(c.drawn_not_played, tally(0, 0, 0));
 
-            // The Coin was in an opening hand and is in no deck, so it has no entry.
+            // The Coin, in an opening hand but no deck, has no entry.
             assert!(!report.cards.iter().any(|stats| stats.card == "core-t-coin"));
         }
 
@@ -4608,14 +4298,14 @@ mod tests {
             let delta = drawn_delta(&stats).unwrap();
             assert!((delta - (7.0 / 12.0 - 0.25)).abs() < 1e-12);
             assert_eq!(format_delta(drawn_delta(&stats)), "+33.3");
-            // Nothing ever reached the hand: no baseline and no delta.
+            // Nothing reached the hand: no baseline, no delta.
             let never_drawn = CardStats {
                 in_deck: tally(12, 7, 2),
                 ..stats.clone()
             };
             assert_eq!(not_drawn(&never_drawn), tally(0, 0, 0));
             assert_eq!(drawn_delta(&never_drawn), None);
-            // Nothing ever left it: never drawn is the whole deck, and still no delta.
+            // Nothing left it: never drawn is the whole deck, still no delta.
             let never_played = CardStats {
                 played: tally(0, 0, 0),
                 drawn_not_played: tally(0, 0, 0),
@@ -4625,7 +4315,7 @@ mod tests {
             assert_eq!(drawn_delta(&never_played), None);
         }
 
-        /// R2777000, R2895000: `games` drawn games won at `seen_rate`, and as many never drawn won at `never_rate`.
+        /// R2777000, R2895000: `games` drawn games won at `seen_rate`, as many never drawn at `never_rate`.
         fn seen_and_unseen(games: i32, seen_rate: f64, never_rate: f64) -> CardStats {
             let wins = |rate: f64| (f64::from(games) * rate).round() as i32;
             CardStats {
@@ -4671,7 +4361,7 @@ mod tests {
             assert!(close(small, 0.5 + weight(40.0) * 0.2));
             assert!(close(large, 0.5 + weight(4000.0) * 0.2));
             assert!(small < 0.54 && large > 0.69, "{small} {large}");
-            // A losing card is pulled up toward an even game just as far.
+            // A losing card is pulled up just as far.
             assert!(close(
                 adjusted_win_rate(&card(40, 0.4, 0.6), &StatsField::PRIOR).unwrap(),
                 1.0 - small
@@ -4693,8 +4383,7 @@ mod tests {
                 ..card(40, 0.6, 0.4)
             };
             assert_eq!(adjusted_win_rate(&never_seen, &StatsField::PRIOR), None);
-            // R3070000 amends this: a card never left undrawn is read against an even game under the prior
-            // field, its 40 seen games alone the noise.
+            // R3070000: always drawn, read against an even game under the prior, its 40 seen games the noise.
             let always_seen = CardStats {
                 in_deck: tally(40, 24, 0),
                 ..card(40, 0.6, 0.4)
@@ -4711,15 +4400,14 @@ mod tests {
          {
             let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
             let widest = STATS_INTERVAL_Z * ADJUSTED_WIN_RATE_PRIOR_SPREAD;
-            // The posterior's spread: the weight times the delta's sampling variance, at an even game.
+            // The posterior's spread: weight times the delta's sampling variance, at an even game.
             let half = |games: f64| {
                 let prior = ADJUSTED_WIN_RATE_PRIOR_SPREAD * ADJUSTED_WIN_RATE_PRIOR_SPREAD;
                 let noise = 0.25 * (2.0 / games);
                 STATS_INTERVAL_Z * (prior / (prior + noise) * noise).sqrt()
             };
 
-            // R2777000's examples: +20 points over 40 games each side, 53.3% (44.4% to 62.3%); over 4,000,
-            // 69.0% (66.9% to 71.2%).
+            // R2777000's examples: +20 points, 40 a side: 53.3% (44.4%–62.3%); 4,000: 69.0% (66.9%–71.2%).
             let mut last = widest;
             for (games, low, high) in [(40, 0.444, 0.623), (4000, 0.669, 0.712)] {
                 let card = seen_and_unseen(games, 0.6, 0.4);
@@ -4736,7 +4424,7 @@ mod tests {
                 assert!(to - rate < widest && to - rate < last, "{games}: {}", to - rate);
                 last = to - rate;
             }
-            // A handful of games keeps nearly the prior's whole width; no lift is centred on an even game.
+            // A handful of games keeps nearly the prior's width; no lift centres on an even game.
             let (from, to) = adjusted_interval(&seen_and_unseen(2, 0.5, 0.5), &StatsField::PRIOR).unwrap();
             assert!(close(from + to, 2.0 * ADJUSTED_WIN_RATE_CENTER));
             assert!(to - ADJUSTED_WIN_RATE_CENTER > 0.95 * widest, "{to}");
@@ -4748,8 +4436,7 @@ mod tests {
             assert_eq!(adjusted_interval(&never_seen, &StatsField::PRIOR), None);
         }
 
-        /// R3022000: `count` cards of `games` a side, the first half lifted to +10 points (56% seen,
-        /// 46% never drawn) and the rest to −4 (48% against 52%): a field whose mean delta is +3.
+        /// R3022000: `count` cards, `games` a side: first half +10 (56%/46%), rest −4 (48%/52%); mean +3.
         fn lifted_field(count: usize, games: i32) -> Vec<CardStats> {
             (0..count)
                 .map(|at| {
@@ -4767,16 +4454,15 @@ mod tests {
             let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
             let cards = lifted_field(40, 1000);
             let field = stats_field(&cards, 1);
-            // Equal games, so equal weights: the centre is the mean delta, and τ² the deltas' sample
-            // variance less their sampling variance.
+            // Equal games: the centre is the mean delta; τ² is sample variance less sampling variance.
             let noise: f64 = 0.25 * (2.0 / 1000.0);
             let variance = 40.0 * 0.07 * 0.07 / 39.0;
             assert_eq!(field.cards, 40);
             assert!(close(field.center, 0.03), "{}", field.center);
             assert!(close(field.spread, (variance - noise).sqrt()), "{}", field.spread);
 
-            // An average card reads an even game; a lifted one keeps its distance from the centre as R2777000
-            // keeps a delta, at the field's spread.
+            // An average card reads even; a lifted one keeps its distance from the centre, as R2777000 a
+            // delta.
             let average = seen_and_unseen(1000, 0.515, 0.485);
             assert!(close(
                 adjusted_win_rate(&average, &field).unwrap(),
@@ -4793,8 +4479,7 @@ mod tests {
                 0.5 + 0.0025 / (0.0025 + noise) * 0.10
             ));
 
-            // Too few cards with both sides keep the prior's centre and spread: a card never seen gives no
-            // delta. R3070000: every card still counts toward the baseline.
+            // Too few two-sided cards keep the prior; R3070000: all (an unseen one too) set the baseline.
             let mut few = lifted_field(ADJUSTED_FIELD_MIN_CARDS - 1, 1000);
             few.push(CardStats {
                 played: tally(0, 0, 0),
@@ -4841,8 +4526,8 @@ mod tests {
             assert_eq!(tier_of(TIER_C_FROM - 1e-9, 0.4, 0.6), D);
             assert!((TIER_A_FROM - 0.525).abs() < 1e-12 && (TIER_C_FROM - 0.475).abs() < 1e-12);
 
-            // R2777000's +20-point card: 4,000 games a side is S (69.0%, 66.9% to 71.2%); 40 is only A (53.3%,
-            // inside the band, its range reaching 44.4%); the same drop is F; never seen has none.
+            // R2777000's +20-point card: S at 4,000 games a side (69.0%, 66.9%–71.2%), only A at 40 (53.3%,
+            // in the band, range to 44.4%); the drop is F; unseen, none.
             assert_eq!(
                 card_tier(&seen_and_unseen(4000, 0.6, 0.4), &StatsField::PRIOR),
                 Some(S)
@@ -4865,8 +4550,7 @@ mod tests {
         #[test]
         fn r3070000_a_card_never_left_undrawn_is_read_against_the_average_deck() {
             let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
-            // The field of R3022000's test, its floor at 20 never-drawn games: the average card's decks win
-            // (20 · 1,020 + 20 · 1,000) of 80,000.
+            // R3022000's test field, floor 20: the average deck wins (20 · 1,020 + 20 · 1,000) of 80,000.
             let cards = lifted_field(40, 1000);
             let field = stats_field(&cards, 20);
             assert_eq!((field.cards, field.drawn_floor), (40, 20));
@@ -4876,8 +4560,7 @@ mod tests {
                 prior / (prior + 0.25 / games)
             };
 
-            // A Quickdraw card: in every one of its 500 decks' hands, 300 of them won. Its lift is its win
-            // rate less the average deck's, kept at the field's spread with the seen side's noise alone.
+            // Quickdraw, in all 500 hands, 300 won: its rate less the average deck's, seen-side noise only.
             let quickdraw = CardStats {
                 in_deck: tally(500, 300, 0),
                 played: tally(500, 300, 0),
@@ -4893,7 +4576,7 @@ mod tests {
             assert!(close(rate - low, half) && close(high - rate, half));
             assert_eq!(card_tier(&quickdraw, &field), Some(CardTier::S));
 
-            // Ten never-drawn games, below the floor: read against the average deck too, from its seen games.
+            // Ten never-drawn games, below the floor: read against the average deck too.
             let rarely_undrawn = CardStats {
                 in_deck: tally(500, 297, 0),
                 played: tally(490, 294, 0),
@@ -4913,7 +4596,7 @@ mod tests {
                 0.5 + kept * (0.2 - field.center)
             ));
 
-            // The Dormant Starship's games are a tally of their own: the same figure, and its range.
+            // The Dormant Starship's games are a tally of their own: the same figure and range.
             let (made, (from, to)) = held_adjusted(&tally(500, 300, 0), &field).unwrap();
             assert!(close(made, rate) && close(from, low) && close(to, high));
             assert_eq!(held_adjusted(&tally(0, 0, 0), &field), None);
@@ -4940,8 +4623,8 @@ mod tests {
                 drawn_floor: 20,
                 ..StatsField::PRIOR
             };
-            // Forty Created cards, each made by 1,000 seats: half won 60%, half 52%. A seat makes one only
-            // once it played what makes it, so they average 6 points over the average deck.
+            // Forty Created cards of 1,000 seats, half won 60%, half 52%: 6 points over the average deck, as
+            // a seat makes one only after playing its maker.
             let mut created: Vec<CreatedStats> = (0..40)
                 .map(|at| made_at(&format!("t{at}"), 1000, if at < 20 { 0.60 } else { 0.52 }))
                 .collect();
@@ -4958,8 +4641,7 @@ mod tests {
             assert!(close(field.spread, (variance - noise).sqrt()), "{}", field.spread);
             assert!(close(field.baseline, 0.56), "{}", field.baseline);
 
-            // An average Created card reads an even game; one 4 points above them keeps its distance as the
-            // field's spread lets it, with R3070000's range.
+            // An average Created card reads even; one 4 above keeps what the spread allows, R3070000's range.
             let average = made_at("average", 1000, 0.56);
             let (rate, (low, high)) = created_adjusted(&average, &field, &deck).unwrap();
             assert!(close(rate, ADJUSTED_WIN_RATE_CENTER), "{rate}");
@@ -4970,12 +4652,12 @@ mod tests {
             assert!(close(rate - low_lifted, half) && close(high_lifted - rate, half));
             assert!(close(high - low, high_lifted - low_lifted));
             assert_eq!(tier_of(rate, low_lifted, high_lifted), CardTier::A);
-            // Read against the average deck instead, the same card would be a nerf candidate.
+            // Against the average deck instead, the same card would be a nerf candidate.
             let (deck_rate, (deck_low, deck_high)) = held_adjusted(&created[0].made(), &deck).unwrap();
             assert_eq!(tier_of(deck_rate, deck_low, deck_high), CardTier::S);
 
-            // The Coin, dealt to every second seat before any play, and the cards only a rule makes are read
-            // against the average deck.
+            // The Coin (the second seat's, before any play) and rule-only cards read against the average
+            // deck.
             for card in [COIN_DEF_ID, GLITCH_DEF_ID, DORMANT_STARSHIP_DEF_ID] {
                 assert!(made_by_the_rules(card), "{card}");
                 let made = made_at(card, 1000, 0.48);
@@ -4988,7 +4670,7 @@ mod tests {
             // No seat made one: no rate.
             assert_eq!(created_adjusted(&made_at("none", 0, 0.5), &field, &deck), None);
 
-            // Too few Created cards with the floor: the deck field, and each card read against the average deck.
+            // Too few Created cards with the floor: the deck field, each card against the average deck.
             let few = created_field(&created[..29], &deck);
             assert_eq!(
                 (few.cards, few.center, few.baseline, few.spread),
@@ -5062,7 +4744,7 @@ mod tests {
                     patch: "v0.2.3".to_string(),
                     ..record()
                 },
-                // A practice-shaped record: one human seat, one AI seat. The AI's deck holds only z.
+                // A practice-shaped record: one human seat, one AI seat whose deck holds only z.
                 GameRecord {
                     id: "4".to_string(),
                     mode: GameMode::Random,
@@ -5246,8 +4928,8 @@ mod tests {
                 variant: None,
                 source: None,
             };
-            // P1 holds a Radiant and never plays it, sees b and plays it normal, casts c Radiant from its deck and
-            // never draws d; P2 plays a Radiant from its hand, which it held so.
+            // P1 holds a Radiant unplayed, plays b normal, casts c Radiant from its deck, never draws d; P2
+            // plays a Radiant from hand, held so.
             let mut s1 = seat(&["a", "b", "c", "d"], &["a"], &["b"], &["b"]);
             s1.held_radiant = Some(vec!["a".to_string()]);
             s1.played_radiant = Some(vec![false]);
@@ -5260,7 +4942,7 @@ mod tests {
                 game: game(Winner::P1, GameOverReason::HeroDeath, 5, s1, s2),
                 ..record()
             };
-            // A record written before the field: its seen cards have no face, even one played Radiant.
+            // A record from before the field: its seen cards have no face, even one played Radiant.
             let mut s1_old = seat(&["a"], &["a"], &[], &["a"]);
             s1_old.played_radiant = Some(vec![true]);
             let s2_old = seat(&["b"], &["b"], &[], &[]);
@@ -5302,7 +4984,7 @@ mod tests {
             // A face reads its seen games, not its played ones.
             assert_eq!(face_side(a, StatsFace::Radiant), a.seen_radiant);
             assert_eq!(face_side(b, StatsFace::Normal), b.seen_normal);
-            // A total folded before the tallies reads them empty, and an empty one is not stored.
+            // A total folded before the tallies reads them empty; an empty one is not stored.
             let json = serde_json::to_value(d).unwrap();
             assert!(
                 json.get("seenRadiant").is_none() && json.get("seenNormal").is_none(),
@@ -5311,15 +4993,12 @@ mod tests {
         }
     }
 
-    /// R1044000: the totals read every figure the records gave. Each reference below is the counting
-    /// that read the records themselves before the totals (`card_stats` here, `card_drills` in the
-    /// server's `api/stats.rs` and `ranked_human_bo1_decklists`' loop in `bots/pool.rs`), kept as it
-    /// was so the totals are measured against it.
+    /// R1044000: the totals read every figure the records gave; the references below count the records as
+    /// before (`card_stats` here, the server's `card_drills`, the bots' `ranked_human_bo1_decklists`).
     mod totals {
         use super::*;
 
-        /// The seats of a record the pilot filter counts, in seat order: the record-by-record
-        /// reference the totals are held to.
+        /// A record's seats the pilot filter counts, in seat order: the totals' per-record reference.
         fn seats_counted(record: &GameRecord, pilot: PilotFilter) -> Vec<PlayerId> {
             PLAYER_IDS
                 .into_iter()
@@ -5413,8 +5092,7 @@ mod tests {
             }
         }
 
-        /// The server's `seat_counted`: a development seat always counts, a live one when the pilot
-        /// is merged or names it.
+        /// The server's `seat_counted`: dev seats always, a live one if the pilot is merged or names it.
         fn seat_counted(source: GameSource, pilot: Pilot, live_pilot: PilotFilter) -> bool {
             source == GameSource::Dev || pilot_counts(live_pilot, pilot)
         }
@@ -5491,8 +5169,8 @@ mod tests {
                 .collect()
         }
 
-        /// The ladder bots' loop over a patch's live Best-of-1 records in id order: each distinct
-        /// list's first deck, sorted ids, games and wins, in the order first met.
+        /// The ladder bots' loop over a patch's live Best-of-1 records in id order: each distinct list's
+        /// first deck, sorted ids, games and wins, in first-met order.
         fn reference_lists(records: &[GameRecord]) -> Vec<(Vec<String>, Vec<String>, i64, i64)> {
             let mut lists: IndexMap<Vec<String>, (Vec<String>, i64, i64)> = IndexMap::new();
             for record in records {
@@ -5519,8 +5197,7 @@ mod tests {
                 .collect()
         }
 
-        /// A small deterministic generator (xorshift64), so the records are many and varied and the
-        /// same on every run.
+        /// A deterministic generator (xorshift64): many varied records, the same on every run.
         struct Draws(u64);
 
         impl Draws {
@@ -5554,8 +5231,7 @@ mod tests {
             let opening = some(draws, 3);
             let drawn = some(draws, 3);
             let played = some(draws, 4);
-            // Every kind of turn list: none, one per play (some of them 0, which counts no turn),
-            // and one of the wrong length, which the drill-down reads as none.
+            // Turn lists: none, one a play (a 0 counts no turn), or of the wrong length (read as none).
             let played_turns = match draws.below(4) {
                 0 => None,
                 1 => Some(vec![1; played.len() + 1]),
@@ -5616,7 +5292,7 @@ mod tests {
                 _ => Winner::P2,
             };
             GameRecord {
-                // Ids sort apart from the order they are made in, and live ones as match ids do.
+                // Ids sort apart from their making order, live ones as match ids do.
                 id: match source {
                     GameSource::Dev => format!("dev:x:{:03}", (n * 37) % 1000),
                     GameSource::Live => format!("m{:03}", (n * 53) % 1000),
@@ -5640,9 +5316,8 @@ mod tests {
             }
         }
 
-        /// R1256000's six counts, made from `n` so the draws stay as they were: on both seats in
-        /// three records of four, on p1's alone in one of eight (which no game figure counts), on
-        /// neither in the rest, as records written before them.
+        /// R1256000's six counts, from `n` so the draws stay as they were: on both seats in 3 records of 4,
+        /// on p1's alone in 1 of 8 (no game figure counts it), on neither in the rest (older records).
         fn with_counts(mut seats: PerPlayer<SeatSummary>, n: usize) -> PerPlayer<SeatSummary> {
             let both = !n.is_multiple_of(4);
             let p1_only = n.is_multiple_of(8);
@@ -5837,9 +5512,8 @@ mod tests {
             );
         }
 
-        /// R2089000: the Created table as the records themselves give it: each counted seat once for
-        /// each card it made, in `createdPlayed` when it used one, split by whether any was Radiant at
-        /// its first use, else in `createdNotPlayed`.
+        /// R2089000: the Created table from the records: each counted seat once per card it made, in
+        /// `createdPlayed` (by face at first use) if it used one, else `createdNotPlayed`.
         fn reference_created(records: &[GameRecord], filter: &CardStatsFilter) -> Vec<CreatedStats> {
             let mut by_card: IndexMap<String, CreatedStats> = IndexMap::new();
             for record in records {
@@ -5890,8 +5564,7 @@ mod tests {
             created
         }
 
-        /// The records with Created lists drawn for two seats in three, the rest left as records
-        /// written before them. `a` is a deck card too, and `t`, `u` and `v` are no deck's.
+        /// Created lists on 2 of 3 seats, the rest older; `a` is a deck card too, `t`, `u` and `v` no deck's.
         fn with_created(records: &[GameRecord]) -> Vec<GameRecord> {
             const MADE: &[&str] = &["a", "t", "u", "v"];
             let mut draws = Draws(0x2089_0000_2089);
@@ -5945,7 +5618,7 @@ mod tests {
                             };
                             let report = card_stats_of(&totals, &filter);
                             assert_eq!(report.created, reference_created(&records, &filter), "{filter:?}");
-                            // The deck table is the one the same records gave without their lists.
+                            // The deck table is what the same records gave without their lists.
                             let dealt = reference_card_stats(&plain, &filter);
                             assert_eq!(
                                 (report.games, report.decks, &report.cards),
@@ -5974,9 +5647,8 @@ mod tests {
             );
         }
 
-        /// One group's figures over its records, which are never none: `stats report --games` as
-        /// it counted the records themselves (`crates/tools/src/stats.rs`, before R1994000).
-        /// The first seat's share is over the decided games (R2567000).
+        /// One group's figures over its (never empty) records, as `stats report --games` counted them before
+        /// R1994000; the first seat's share is over decided games (R2567000).
         fn reference_game_group(key: (String, GameMode, GameSource), records: &[&GameRecord]) -> GameGroup {
             let (patch, mode, source) = key;
             let n = records.len();
@@ -6112,7 +5784,6 @@ mod tests {
                 }
             }
             assert!(counted > 0, "some group's records carry R1256000's counts");
-            // A total is stored as its JSON and read back whole.
             for total in totals.game_totals.values() {
                 let json = serde_json::to_string(total).unwrap();
                 assert_eq!(&serde_json::from_str::<GameTotal>(&json).unwrap(), total);
@@ -6310,7 +5981,7 @@ mod tests {
 
         #[test]
         fn r1256000_reads_back_the_per_seat_counts_absent_on_older_records() {
-            // A record written before the change holds none of the six keys, and still reads.
+            // A record from before the change holds none of the six keys, and still reads.
             let json = serde_json::to_value(record()).unwrap();
             assert!(
                 !json["game"]["seats"]["p1"]
@@ -6328,7 +5999,6 @@ mod tests {
                 assert_eq!(seat.radiant_upgrades, None);
             }
 
-            // A full round-trip keeps every count.
             let mut s = seat(&["a"], &[], &[], &[]);
             s.fatigue_draws = Some(8);
             s.fatigue_damage = Some(36);
@@ -6422,7 +6092,6 @@ mod tests {
             }
         }
 
-        /// The record as one written before the lists.
         fn without_lists(mut record: GameRecord) -> GameRecord {
             for seat in PLAYER_IDS {
                 let summary = &mut record.game.seats[seat];
@@ -6447,8 +6116,7 @@ mod tests {
             let ids: Vec<&str> = report.created.iter().map(|stats| stats.card.as_str()).collect();
             assert_eq!(ids, ["a", "t", "u"]);
 
-            // p1 used a `t`, so it counts once among the used however many it made, and as Radiant
-            // since one was at its first use; the `t` it never used puts it in no baseline.
+            // p1 used two `t`s: once, Radiant as one was at first use; its unused `t` puts it in no baseline.
             let t = created_of(&report, "t");
             assert_eq!(t.created_played, tally(1, 1, 0));
             assert_eq!(t.created_played_radiant, tally(1, 1, 0));
@@ -6464,8 +6132,7 @@ mod tests {
             assert_eq!(u.created_played, tally(0, 0, 0));
             assert_eq!(u.games(), 2);
 
-            // No deck held `t` or `u`, so neither has a deck row, and `a`'s is its dealt copies' alone,
-            // written as a deck row was before the Created figures.
+            // No deck held `t` or `u`, so no deck row; `a`'s counts its dealt copies alone.
             let ids: Vec<&str> = report.cards.iter().map(|stats| stats.card.as_str()).collect();
             assert_eq!(ids, ["a", "b"]);
             let deck_a = stats_of(&report, "a");
@@ -6575,7 +6242,7 @@ mod tests {
             let name_of = |card: &str| names.get(card).map(|name| name.to_string());
             let report = card_stats(&[made()], &live());
             let text = format_card_stats(&report, name_of);
-            // The deck's table is what it was without them, and the Created one follows it.
+            // The deck's table is as it was without them, the Created one after it.
             let plain = format_card_stats(&card_stats(&[without_lists(made())], &live()), name_of);
             assert!(text.starts_with(&format!("{plain}\n\nCreated cards: ")));
             let lines: Vec<&str> = text[plain.len()..].split('\n').collect();
@@ -6602,8 +6269,7 @@ mod tests {
         }
     }
 
-    /// R4672000 to R4672003: the variants, the makers and the picks a record carries, how the totals
-    /// count them (a seat once a game, by face) and how they read back.
+    /// R4672000 to R4672003: a record's variants, makers and picks; totals count a seat once a game by face.
     mod r4672003_choices {
         use super::*;
 
@@ -6651,9 +6317,8 @@ mod tests {
             FaceTally { radiant, normal }
         }
 
-        /// p1 (who wins) played `a` three times, Choose One `one` Radiant twice and normal once, and `b` at
-        /// X=1 and X=2; it cast `c` with `two` and played a Created `d` it made, Embiggened. p2 (who
-        /// loses) played `a` with `one`, normal.
+        /// p1 (wins) played `a` with Choose One `one` Radiant twice and normal once, and `b` at X=1 and X=2;
+        /// cast `c` with `two`; played its Created `d` Embiggened. p2 (loses) played `a` with `one`, normal.
         fn variant_game() -> GameRecord {
             let mut p1 = seat(&["a", "b", "c"], &[], &[], &["a", "a", "a", "b", "b"]);
             p1.played_radiant = Some(vec![true, true, false, false, false]);
@@ -6677,9 +6342,9 @@ mod tests {
             }
         }
 
-        /// p1 (who wins) used two `t`s its Radiant `s` made, kept a `u` its normal `s` made and The Coin,
-        /// and its normal `s` Discovered twice: `y` of `x y z`, then `x` of `x w y`. p2 (who loses) kept a
-        /// `u` its normal `s` made.
+        /// p1 (wins) used two `t`s its Radiant `s` made, kept a `u` its normal `s` made and The Coin, and its
+        /// normal `s` Discovered `y` of `x y z`, then `x` of `x w y`. p2 (loses) kept a `u` its normal `s`
+        /// made.
         fn output_game() -> GameRecord {
             let mut p1 = seat(&["s"], &[], &[], &[]);
             p1.created_used = Some(vec![
@@ -6709,7 +6374,6 @@ mod tests {
             }
         }
 
-        /// The record as one written before the variants, the makers and the picks.
         fn without_choices(mut record: GameRecord) -> GameRecord {
             for seat in PLAYER_IDS {
                 let summary = &mut record.game.seats[seat];
@@ -6748,7 +6412,7 @@ mod tests {
                 IndexMap::from([("one".to_string(), face(tally(1, 1, 0), tally(2, 1, 0)))])
             );
             assert!(a.outputs.is_empty() && a.offers.is_empty());
-            // A cast's variant and a Created card's are counted as a play's are.
+            // A cast's variant and a Created card's count as a play's do.
             assert_eq!(
                 choices_of(&report, "c").variants,
                 IndexMap::from([("two".to_string(), face(tally(0, 0, 0), tally(1, 1, 0)))])
@@ -6757,7 +6421,7 @@ mod tests {
                 choices_of(&report, "d").variants,
                 IndexMap::from([("Embiggened".to_string(), face(tally(0, 0, 0), tally(1, 1, 0)))])
             );
-            // The deck rows read as they did, and carry none of it.
+            // The deck rows read as they did, carrying none of it.
             assert_eq!(
                 report.cards,
                 card_stats(&[without_choices(variant_game())], &live()).cards
@@ -6797,8 +6461,7 @@ mod tests {
             // A `u` made and never used counts as made, for both seats.
             assert_eq!(s.outputs["u"], face(tally(0, 0, 0), tally(2, 1, 0)));
             assert_eq!(s.outputs.len(), 2);
-            // `x` and `y` were offered twice and picked once each, one game each; `z` and `w` once,
-            // never picked.
+            // `x` and `y`: offered twice, picked once, one game each; `z` and `w` offered once, never picked.
             let normal = |games: i32, wins: i32| face(tally(0, 0, 0), tally(games, wins, 0));
             for (card, picked) in [("x", true), ("y", true), ("z", false), ("w", false)] {
                 let offer = s.offers[card];
@@ -6814,7 +6477,6 @@ mod tests {
                 );
             }
             assert_eq!(s.offers.len(), 4);
-            // The rows read back in key order.
             let keys: Vec<&str> = s.offers.keys().map(String::as_str).collect();
             assert_eq!(keys, ["w", "x", "y", "z"]);
         }
@@ -6834,7 +6496,7 @@ mod tests {
                 }
                 assert!(serde_json::to_value(&report).unwrap().get("choices").is_none());
             }
-            // A seat whose only cards are choices still adds its key, and one with none adds nothing.
+            // A seat whose only cards are choices still adds its key; one with none adds nothing.
             let mut only = seat(&[], &[], &[], &[]);
             only.picks = Some(vec![CardPick {
                 source: by("s", true),
@@ -7033,8 +6695,7 @@ mod tests {
         assert_eq!(forced_series(&spoofed), Some("dev-force-core-090"));
     }
 
-    /// R4279000: a dealt card an effect cast or summoned from its seat's deck or hand went into play, so its
-    /// game is a played one, on the seen side, and never among the never-drawn.
+    /// R4279000: a dealt card an effect cast or summoned counts as played and seen, never never-drawn.
     mod r4279000_cast_or_summoned {
         use super::*;
 
@@ -7048,8 +6709,8 @@ mod tests {
             }
         }
 
-        /// p1 (who wins) cast `a` on its draw on turn 3, Radiant, summoned `b` from its deck on turn 5,
-        /// played `c` from its hand and never saw `d`; p2 (who loses) held `a` and never saw it.
+        /// p1 (wins) cast `a` Radiant on its draw on turn 3, summoned `b` from deck on turn 5, played `c`,
+        /// never saw `d`; p2 (loses) held `a` and never saw it.
         fn cast_game() -> GameRecord {
             let mut p1 = seat(&["a", "b", "c", "d"], &["c"], &[], &["c"]);
             p1.played_turns = Some(vec![2]);
@@ -7084,7 +6745,7 @@ mod tests {
             assert_eq!(b.played, tally(1, 1, 0));
             assert_eq!(b.played_normal, tally(1, 1, 0));
             assert_eq!(not_drawn(b), tally(0, 0, 0));
-            // A play from the hand reads as before, and a card never seen is never drawn.
+            // A hand play reads as before, and a card never seen is never drawn.
             let c = stats_of(&report, "c");
             assert_eq!((c.played, c.played_normal), (tally(1, 1, 0), tally(1, 1, 0)));
             assert_eq!(not_drawn(stats_of(&report, "d")), tally(1, 1, 0));
@@ -7181,9 +6842,8 @@ mod tests {
             }
         }
 
-        /// Forty cards of 1,000 seats a face: half Radiant at 71%, half at 57%, every normal face at 52%, every
-        /// never-drawn deck at 50%. A Radiant face is 14 points above its never-drawn games on average, a
-        /// normal face 2.
+        /// Forty cards of 1,000 seats a face: half Radiant at 71%, half at 57%, normal faces 52%, never-drawn
+        /// 50%; Radiant averages 14 points over never-drawn, normal 2.
         fn upgraded_field() -> Vec<CardStats> {
             (0..40)
                 .map(|at| faced(1000, if at < 20 { 0.71 } else { 0.57 }, 0.52, 0.50))
@@ -7194,8 +6854,7 @@ mod tests {
         fn r4673000_a_typical_radiant_face_reads_an_even_game_against_the_radiant_field() {
             let cards = upgraded_field();
             let radiant = face_stats_field(&cards, StatsFace::Radiant, 1);
-            // Equal games, so equal weights: the centre is the mean delta, τ² the deltas' sample variance less
-            // their sampling variance.
+            // Equal games: the centre is the mean delta; τ² is sample variance less sampling variance.
             assert_eq!(radiant.cards, 40);
             assert!(close(radiant.center, 0.14), "{}", radiant.center);
             let noise: f64 = 0.25 * (2.0 / 1000.0);
@@ -7212,8 +6871,7 @@ mod tests {
             let all = stats_field(&cards, 1);
             assert!(close(radiant.baseline, all.baseline) && close(normal.baseline, all.baseline));
 
-            // A card whose Radiant face is exactly as much better as the field's reads an even game on Radiant,
-            // and on Normal too, its normal face the field's.
+            // A card whose faces lift as the field's do reads an even game on both.
             let typical = faced(1000, 0.64, 0.52, 0.50);
             let (rate, (low, high)) = face_adjusted(&typical, StatsFace::Radiant, &radiant).unwrap();
             assert!(close(rate, ADJUSTED_WIN_RATE_CENTER), "{rate}");
@@ -7222,8 +6880,7 @@ mod tests {
                 face_adjusted(&typical, StatsFace::Normal, &normal).unwrap().0,
                 ADJUSTED_WIN_RATE_CENTER
             ));
-            // Read with no field of its own (R2777000's prior, centred on no lift), the same Radiant face would
-            // read above the band.
+            // Under R2777000's prior (centred on no lift), the same Radiant face would read above the band.
             assert!(
                 face_adjusted(&typical, StatsFace::Radiant, &StatsField::PRIOR)
                     .unwrap()
@@ -7237,8 +6894,7 @@ mod tests {
             let cards = upgraded_field();
             let radiant_field = face_stats_field(&cards, StatsFace::Radiant, 1);
             let normal_field = face_stats_field(&cards, StatsFace::Normal, 1);
-            // 24 points above its never-drawn games on Radiant, 10 above the field's 14; its normal face the
-            // field's own.
+            // Radiant 24 over never-drawn, 10 above the field's 14; its normal face the field's own.
             let strong = faced(4000, 0.74, 0.52, 0.50);
             let radiant = face_adjusted(&strong, StatsFace::Radiant, &radiant_field).unwrap();
             let normal = face_adjusted(&strong, StatsFace::Normal, &normal_field).unwrap();
@@ -7283,8 +6939,7 @@ mod tests {
             assert_eq!(face_adjusted(&never_radiant, StatsFace::Radiant, &field), None);
             let normal = face_stats_field(&cards, StatsFace::Normal, 20);
             assert!(face_adjusted(&never_radiant, StatsFace::Normal, &normal).is_some());
-            // Ten never-drawn games, below the floor of 20: no face reads a rate, though All reads the card against
-            // the average deck (R3070000).
+            // Ten never-drawn, below 20: no face rate; All reads against the average deck (R3070000).
             let rarely_undrawn = CardStats {
                 in_deck: tally(2010, 1165, 0),
                 ..faced(1000, 0.64, 0.52, 0.50)
@@ -7299,8 +6954,7 @@ mod tests {
                 adjusted_win_rate(&rarely_undrawn, &field).zip(adjusted_interval(&rarely_undrawn, &field))
             );
 
-            // A face's field reads only the cards with the floor on both sides: 19 Radiant seats give no delta, and
-            // too few cards keep the prior's centre and spread.
+            // A face's field needs the floor both sides (19 Radiant seats: none); too few keep the prior.
             let mut few: Vec<CardStats> = cards[..ADJUSTED_FIELD_MIN_CARDS - 1].to_vec();
             few.push(CardStats {
                 played_radiant: tally(19, 14, 0),
@@ -7346,8 +7000,7 @@ mod tests {
 
         #[test]
         fn r4673000_all_reads_as_before() {
-            // R2777000's +20-point card over 4,000 games a side under the prior field: the very bits of its
-            // formula, `0.5 + τ²/(τ² + SE²) · delta`.
+            // R2777000's +20-point card, 4,000 a side, prior field: exactly `0.5 + τ²/(τ² + SE²) · delta`.
             let card = CardStats {
                 in_deck: tally(8000, 4000, 0),
                 played: tally(4000, 2400, 0),
@@ -7463,8 +7116,8 @@ mod tests {
             assert_eq!(tier_in(0.44, 0.39, 0.49, wide), CardTier::D);
         }
 
-        /// A seat whose deck is a, b and c, which played `played` on turn 2 each, Radiant where `radiant` says, or
-        /// with no face flags at all when `radiant` is `None`.
+        /// Deck a, b, c, playing `played` on turn 2, Radiant where `radiant` says (no face flags when
+        /// `None`).
         fn played_seat(played: &[&str], radiant: Option<Vec<bool>>) -> SeatSummary {
             SeatSummary {
                 played_turns: Some(vec![2; played.len()]),
@@ -7680,8 +7333,7 @@ mod tests {
 
         #[test]
         fn r4676000_the_field_is_read_over_every_cards_variants() {
-            // Forty cards, each two options 4 and 8 points over its never-drawn games: the field's centre is the
-            // typical play's 6 points, so a variant at 6 points reads an even game.
+            // Forty cards, two options each at +4 and +8: the centre is a typical play's 6, so 6 reads even.
             let never = won(1000, 0.50);
             let cards: Vec<CardChoices> = (0..40)
                 .map(|_| {
@@ -7766,7 +7418,6 @@ mod tests {
             }
         }
 
-        /// The normal face's seats alone.
         fn normal(games: Tally) -> FaceTally {
             FaceTally {
                 radiant: Tally::default(),
@@ -7832,8 +7483,8 @@ mod tests {
 
         #[test]
         fn r4679000_the_field_is_read_over_every_sources_outputs() {
-            // Forty sources, each two outputs 4 points apart: the field's centre is a typical output's distance
-            // from its siblings, none, so the two read as far above an even game as below it.
+            // Forty sources, two outputs 4 apart: the centre is 0, so the two read as far above even as
+            // below.
             let sources: Vec<CardChoices> = (0..40)
                 .map(|_| {
                     outputs(&[
@@ -7910,7 +7561,6 @@ mod tests {
             assert!(close(z.share, 0.0));
             assert_eq!(z.adjusted, None);
             assert_eq!(z.tier, None);
-            // Nothing offered on the Radiant face: no row there.
             assert!(output_figures(&source, StatsFace::Radiant, &field).is_empty());
             // A source that only offered: its rows have no share to read.
             let asked = CardChoices {
@@ -7991,7 +7641,6 @@ mod tests {
             })
         }
 
-        /// The outcome's expected count in this roll.
         fn expected(roll: &RolledOutcome, key: &str) -> f64 {
             roll.outcomes()
                 .into_iter()
@@ -8008,8 +7657,7 @@ mod tests {
             FaceCount { radiant, normal }
         }
 
-        /// p1 (who wins) played `chaos` twice in the game, normal rolling entry 1 and Radiant rolling 1, 4
-        /// and 7; p2 (who loses) played it normal and rolled entry 1.
+        /// p1 (wins) rolled `chaos`'s entry 1 normal and 1, 4 and 7 Radiant; p2 (loses) entry 1 normal.
         fn chaos_game() -> GameRecord {
             let mut p1 = seat(&["chaos"], &[], &[], &["chaos", "chaos"]);
             p1.played_radiant = Some(vec![false, true]);
@@ -8117,7 +7765,6 @@ mod tests {
                 .collect();
             assert_eq!(labels, [Some("Tails".to_string()), Some("Heads".to_string())]);
             assert_eq!(coin(6, 3, 0).outcomes()[3].1.as_deref(), Some("3 of 6 heads"));
-            // What each came up with.
             assert_eq!(coin(6, 3, 0).came_up(), ["3/6"]);
             assert_eq!(die(80, 0, Some((67, 67)), &[3, 67]).came_up(), [ROLLED_HIT_KEY]);
             assert_eq!(die(100, 0, Some((67, 67)), &[3]).came_up(), [ROLLED_MISS_KEY]);
@@ -8248,7 +7895,6 @@ mod tests {
             let hit = &rows[3];
             assert_eq!((hit.share, hit.expected), (0.033, 0.01));
             assert!(!hit.has_enough_games && hit.tier.is_none());
-            // The other face has no rolls and no rows.
             assert!(rolled_figures(&choices, StatsFace::Radiant, &field).is_empty());
             assert_eq!(
                 rolled_group("effect:core-095"),
@@ -8307,8 +7953,7 @@ mod tests {
         assert_eq!(to_fixed(100.0 / 3.0, 1), "33.3");
     }
 
-    // R5387000: a card's totals keep its `CO_PLAYED_KEPT` co-played cards with the most games, so they
-    // grow with the cards and not with their pairs.
+    // R5387000: a card keeps its `CO_PLAYED_KEPT` top partners, so totals grow with cards, not pairs.
     mod r5387000_co_played_kept {
         use super::*;
 

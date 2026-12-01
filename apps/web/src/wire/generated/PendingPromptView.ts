@@ -13,32 +13,28 @@ export type PendingPromptView = {
  */
 forYou: true, choiceId: string, kind: PromptKind, options: Array<PendingOption>, min: number, max: number, prompt: string, 
 /**
- * B5 E18: a `pick` prompt's budget — the most the picked options' `cost`s may add up to
- * (Classic #44's "total cost of (5) or less") — or a `market` prompt's yuan left (R1000). Absent
- * on every other prompt.
+ * B5 E18: a `pick` prompt's budget, the most its options' `cost`s may sum to (Classic #44), or a
+ * `market` prompt's yuan left (R1000).
  */
 budget?: number, 
 /**
- * A `craft` prompt's mode (R1182000 to R1182002): `scratch` opens the block editor on an empty
- * canvas with no presets, tooltips or hints; `potion` and `hugePotion` open it in the potion
- * frame. Absent on every other prompt and on Meditative #17's free crafter.
+ * A `craft` prompt's mode (R1182000 to R1182002): `scratch` a bare editor; `potion` and `hugePotion` the
+ * potion frame. Absent elsewhere and on Meditative #17's crafter.
  */
 craftMode?: CraftMode, 
 /**
- * R1563007: a `craft` prompt's offer, the blocks the editor shows and the answer may use. Absent
- * on every other prompt and on Scratch Pad's, which codes from the whole palette.
+ * R1563007: a `craft` prompt's offer, the blocks the editor shows and the answer may use; absent
+ * elsewhere and on Scratch Pad's.
  */
 craftOffer?: CraftOffer, 
 /**
- * R1184000: a sequence question's right answers so far (Meditative+ #20 KY's Competition), its
- * chooser's to see; the prompt then offers Stop after its answers. Absent on every other prompt.
+ * R1184000: a sequence question's right answers so far (Meditative+ #20), for its chooser, who may then
+ * Stop.
  */
 streak?: number, 
 /**
- * R2646000: the card asking (its definition), named only while the chooser may read it where
- * it now is, by `sourceId`'s test (R1088), so the client can title and explain the choice.
- * A view field, never state: no hash moves. Absent when no card opened the prompt, or that card
- * is hidden from the chooser or has since changed definition.
+ * R2646000: the asking card's definition, to title the choice, only while the chooser may read it where
+ * it is (`sourceId`'s test, R1088). A view field: no hash moves.
  */
 sourceDefId?: string, 
 /**

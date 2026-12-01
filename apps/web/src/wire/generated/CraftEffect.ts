@@ -4,7 +4,6 @@ import type { CraftVerb } from "./CraftVerb";
 import type { KeywordKind } from "./KeywordKind";
 
 /**
- * One effect block: the verb and, for the verbs that take one, its N, its keyword
- * (`grantKeyword`) or its card type (`addRandom`, `discover`).
+ * One effect block: the verb and, where it takes one, its N, keyword (`grantKeyword`) or card type.
  */
 export type CraftEffect = { verb: CraftVerb, n?: number, keyword?: KeywordKind, cardType?: CardType, };

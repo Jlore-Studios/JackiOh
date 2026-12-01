@@ -1,13 +1,9 @@
-//! Hearthstone's yellow glow (SPEC §10.8, §10.9, R195). A playable card lights up yellow when its
-//! printed condition is met — Combo, "if your hero is below N" — and the engine decides that, never
-//! the client (CLAUDE.md rule 7; SURFACE §4.1). `view_for` asks only about the viewer's own hand, the
-//! top of a unit pile and a public backrow card.
+//! Hearthstone's yellow glow (SPEC §10.8, §10.9, R195), decided by the engine, never the client (CLAUDE.md
+//! rule 7; SURFACE §4.1).
 //!
-//! The first rule that applies decides: game over, a field card the viewer does not control, or a hand
-//! card outside the viewer's own main phase or with a prompt open -> false, hook not called (a hook
-//! runs only for its controller, §9.1); the running face's `conditionMet` true -> true (a fused def's
-//! hooks are or-ed, R196); a hand card granted a condition that holds now (R662, the facts §10.5 steps
-//! 3 and 5 decide with) -> true; else false.
+//! First match decides: game over, a field card the viewer does not control, or a hand card off the viewer's
+//! main phase or with a prompt open -> false, no hook call (§9.1); `conditionMet` true -> true (a fused def's
+//! hooks are or-ed, R196); a granted condition holding now (R662, §10.5 steps 3 and 5) -> true; else false.
 
 use crate::query::{gifted_would_make_radiant, granted_combo_live};
 use crate::script::{ConditionContext, ConditionZone};
@@ -15,7 +11,7 @@ use crate::state::{CardInstance, GameState};
 use crate::subsystems::copied_text::{running_script_of, text_face_of};
 use crate::wire::{Phase, PlayerId};
 
-/// R195: whether `viewer` sees `card` glowing yellow. Pure; calls the hook at most once.
+/// R195: whether `viewer` sees `card` glowing. Calls the hook at most once.
 pub fn condition_active(
     state: &GameState,
     card: &CardInstance,
@@ -33,7 +29,7 @@ pub fn condition_active(
     {
         return false;
     }
-    // B5 E14, R547: a copier (Classic #57 Echo) glows for the condition of the text it has.
+    // B5 E14, R547: a copier glows for the text it has.
     let hook = running_script_of(state, card).condition_met.clone();
     if let Some(hook) = hook {
         let face: CardInstance = text_face_of(state, card).clone();
@@ -52,9 +48,7 @@ pub fn condition_active(
     zone == ConditionZone::Hand && granted_condition_holds(state, card, viewer)
 }
 
-/// R662: a condition another card grants this hand card holds now — playing it would take the
-/// Combo branch a Quickstriker or a Radiant /fullsend gives "your cards", or Gifted Program would make
-/// it Radiant as it is played.
+/// R662: a granted condition holds now: a Combo branch or Gifted Program's Radiant.
 fn granted_condition_holds(state: &GameState, card: &CardInstance, viewer: PlayerId) -> bool {
     granted_combo_live(state, viewer) || gifted_would_make_radiant(state, viewer, card)
 }

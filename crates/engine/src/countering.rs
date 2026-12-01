@@ -1,9 +1,7 @@
-//! Counter a Ranged attack or an Activate (Stinkyscape+ #43 Segment, SPEC §6.3 Counter, R3550005).
+//! Counter a Ranged attack or an Activate (Stinkyscape+ #43, SPEC §6.3 Counter, R3550005).
 //!
-//! A declared Ranged attack is canceled before §4.2 step 4's trap window, and an `activate` action's
-//! effect never runs — the attack deals no damage, the Activate does nothing, and the Activate's use
-//! and costs stay spent. One budget a turn is shared by both. A forced attack opens no window (R121)
-//! and is never countered.
+//! A countered Ranged attack deals no damage, canceled before §4.2 step 4's trap window; a countered Activate
+//! does nothing, its use and costs spent. Both share a turn's budget. A forced attack opens no window (R121).
 
 use serde_json::Value;
 
@@ -11,11 +9,10 @@ use crate::script::EngineSink;
 use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{GameEvent, KeywordKind, PlayerId, Row, has_keyword};
 
-/// Where a counter trap notes what it has countered this turn, `{ turn, count }`, as an Activate
-/// ability notes its uses (`subsystems::activate`).
+/// A counter trap's note of this turn's counters, `{ turn, count }`.
 const COUNTERED_KEY: &str = "@countered";
 
-/// How much `card` has countered on the running turn; a note from another turn is 0.
+/// How much `card` countered this turn.
 fn countered_this_turn(state: &crate::state::GameState, card: &CardInstance) -> i64 {
     card.memory
         .get(COUNTERED_KEY)
@@ -24,9 +21,8 @@ fn countered_this_turn(state: &crate::state::GameState, card: &CardInstance) -> 
         .unwrap_or(0)
 }
 
-/// The first trap that may counter for anyone but `against`, in R68's order: on the field, held by
-/// another side, with no per-turn budget (`counters_ranged_all`) or one it has not spent this turn
-/// (its declared `perTurn`, R386).
+/// The first trap countering for anyone but `against`, in R68's order: another side's, its `perTurn` unspent
+/// (R386) or unlimited (`counters_ranged_all`).
 fn counter_for(state: &crate::state::GameState, against: PlayerId) -> Option<CardInstance> {
     crate::traps::traps_in_order(state)
         .into_iter()
@@ -44,8 +40,7 @@ fn counter_for(state: &crate::state::GameState, against: PlayerId) -> Option<Car
         })
 }
 
-/// Spend one of `card`'s counters: bump its note, announce the firing and turn it face-up, as
-/// `traps::fire_trap` does.
+/// Spend one of `card`'s counters, as `traps::fire_trap` fires.
 fn spend(sink: &mut EngineSink<'_>, card: &CardInstance) {
     let turn = sink.state.turn;
     let count = countered_this_turn(sink.state, card) + 1;
@@ -67,14 +62,13 @@ fn spend(sink: &mut EngineSink<'_>, card: &CardInstance) {
         // R4586007: a counter's firing answers no attack.
         attacker_id: None,
     });
-    // §5.1: it has fired, and it is face-up from this moment (R33).
+    // §5.1: fired, so face-up now (R33).
     if let Some(live) = find_instance_mut(sink.state, &card.id) {
         live.face_up = Some(true);
     }
 }
 
-/// R3550005: counter a declared Ranged attack — the attack deals no damage. Only a Ranged attacker
-/// is countered, and a forced attack never reaches here (R121). True when a trap countered it.
+/// R3550005: counter a declared Ranged attack (never a forced one, R121); true if countered.
 pub(crate) fn counter_declared_attack(sink: &mut EngineSink<'_>, attacker: &CardInstance) -> bool {
     if !has_keyword(
         &crate::layers::unit_view(sink.state, attacker).keywords,
@@ -100,8 +94,7 @@ pub(crate) fn counter_declared_attack(sink: &mut EngineSink<'_>, attacker: &Card
     true
 }
 
-/// R3550005: counter an `activate` action — the Activate does nothing, its use and costs staying
-/// spent by the caller. True when a trap countered it.
+/// R3550005: counter an `activate` action, its costs left spent; true if countered.
 pub(crate) fn counter_activation(sink: &mut EngineSink<'_>, player: PlayerId) -> bool {
     let Some(card) = counter_for(sink.state, player) else {
         return false;

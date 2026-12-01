@@ -1,8 +1,7 @@
-//! R3538000–R3538002, R3538006, R3538007 (issue #3538, Stinkyscape+ outside data): the winrate of
-//! record and its 50% default, the tier of record and the pool that reads it, past versions (their
-//! ids, their minting into the state, their scripts and their pools), the max-mana verb and the
-//! winrate scope filter. Fixture `fx-` cards only (CLAUDE.md: the engine does not depend on
-//! `crates/cards`); the real tables and catalogs are proved in `crates/cards/src/history.rs`.
+//! R3538000–R3538002, R3538006, R3538007 (issue #3538, Stinkyscape+ outside data): the winrate of record and
+//! its 50% default, the tier of record and its pool, past versions (ids, minting, scripts, pools), the
+//! max-mana verb and the winrate scope filter. Fixture `fx-` cards only, as the engine takes no
+//! `crates/cards`, whose `src/history.rs` proves the real tables.
 
 use jackioh_engine::effects::{change_max_mana, destroy_all};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -25,7 +24,7 @@ fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
     }
 }
 
-/// A past version of `fx-1` with `attack`/`health` doubled on each face, oldest first as pushed.
+/// A past `fx-1` with `attack`/`health` doubled on each face, oldest first.
 fn past_fx_1(version: &str, attack: i32) -> CardDef {
     let mut def = registered_catalog().get("fx-1").expect("fx-1").clone();
     def.id = format!("fx-1@{version}");
@@ -50,7 +49,7 @@ fn r3538000_a_row_under_the_floor_is_no_record_and_none_counts_as_half() {
     assert_eq!(win_rate_of_record("fx-1"), Some((30, 40)));
     assert_eq!(win_rate_of_record("fx-2"), None, "19 games is under the floor");
     assert_eq!(win_rate_of_record("fx-3"), None, "no row is no record");
-    // No record counts as 50%: half is lower than 30/40, tied with half, and above nothing.
+    // No record is 50%: below 30/40, tied with half, above nothing.
     assert!(lower_win_rate("fx-2", "fx-1"));
     assert!(lower_win_rate("fx-3", "fx-1"));
     assert!(
@@ -120,7 +119,7 @@ fn r3538002_a_past_id_resolves_mints_into_the_state_and_runs_its_cards_script() 
         .expect("minted into the state");
     assert_eq!(minted.base.attack, Some(9));
 
-    // No kept script under the override: a past version runs its card's own script.
+    // No kept script under the override: a past version runs its card's script.
     register_scripts(IndexMap::from([(
         "fx-1".to_string(),
         CardScripts {
@@ -210,7 +209,7 @@ fn r3538007_win_rate_below_keeps_only_strictly_lower_cards() {
     let low = put(&mut state, "fx-2", slot(P1, Row::Units, 1), json!({}));
     let even = put(&mut state, "fx-3", slot(P1, Row::Units, 2), json!({}));
     let high = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
-    // The bar is fx-3, which holds no row and counts as half: 20% goes, half and 80% stay.
+    // The bar is fx-3, rowless so half: 20% goes, half and 80% stay.
     run_effect(
         &mut state,
         destroy_all(json_as(
@@ -228,7 +227,7 @@ fn r3538007_win_rate_below_keeps_only_strictly_lower_cards() {
     );
     assert_eq!(marked(&state, &high.id), None);
 
-    // Against a record bar both directions read true: 20% and half go below 80%, and 80% stays.
+    // Against a record bar both read true: 20% and half go below 80%; 80% stays.
     let mut state = new_game("win-rate-below-high-bar", None);
     let low = put(&mut state, "fx-2", slot(P1, Row::Units, 1), json!({}));
     let even = put(&mut state, "fx-3", slot(P1, Row::Units, 2), json!({}));

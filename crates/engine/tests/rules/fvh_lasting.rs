@@ -1,37 +1,33 @@
-//! Felinors vs Humans, E2 (#5237): lasting effects, watchers, grants and auras, each proved through a
-//! fixture script that calls the verb or carries the flag (docs/felinors-vs-humans-set.md FV2, FV3):
-//! the summon watcher (R5237000), grants for turns (R5237001), the Float of last turn (R5237002), the
-//! raised mana cap (R5237003), staying sick (R5237004), the hand place of a play (R5237005), an end of
-//! turn grant (R5237006), tagged Units' stats (R5237007), a keyword lent to every card (R5237008), harm
-//! that passes a tag by (R5237009), immunity to a tag (R5237010), the bit-length aura (R5237011,
-//! R5237012) and the recursion log a Plagiarized card keeps (R5237013).
-//!
-//! The file registers its own catalog on each test's thread (`install`): script-less (0) Spells for the
-//! scenario's filler deck and every library, then the test's own cards. Ids are `fvhl-…`.
+//! Felinors vs Humans E2 (#5237; docs/felinors-vs-humans-set.md FV2, FV3) via fixture scripts: summon watcher
+//! (R5237000), grants for turns (R5237001), last turn's Float (R5237002), raised mana cap (R5237003), staying
+//! sick (R5237004), a play's hand place (R5237005), end of turn grant (R5237006), tagged Units' stats
+//! (R5237007), a keyword lent to all cards (R5237008), harm passing a tag by (R5237009), tag immunity
+//! (R5237010), bit-length aura (R5237011, R5237012), a Plagiarized card's recursion log (R5237013). `install`
+//! registers each test's catalog: (0) fillers, then its cards; ids `fvhl-…`.
 
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-/// The script-less (0) Spell every library holds, so no turn ends by itself and no draw fatigues.
+/// The script-less (0) Spell in every library, so no turn ends itself or fatigues.
 const FILLER: &str = "fvhl-filler-0";
 /// A vanilla Unit that plays for (0).
 const PAWN: &str = "stand-in (0) 1/1";
 /// A sturdier vanilla Unit for the field.
 const WALL: &str = "stand-in (0) 1/5";
-/// The bit-length aura's test Unit: (4), 5/8, so each number has a shorter bit length.
+/// The bit-length aura's Unit: (4), 5/8, each number with a shorter bit length.
 const BIG: &str = "stand-in (4) 5/8";
 /// The same numbers on the field, played for (1).
 const BIG_ON_FIELD: &str = "stand-in (1) 5/8";
 
-/// What the summon watcher's step gives each Unit it answers.
+/// The summon watcher step's gift to each Unit it answers.
 const WATCH_BUFF: i32 = 1;
 /// The Attack a grant for turns gives.
 const TIMED_ATTACK: i32 = 2;
 /// The mana cap raise.
 const CAP_RAISE: i32 = 2;
-/// What the end-of-turn grant deals the enemy hero each time it runs.
+/// The end-of-turn grant's damage to the enemy hero per run.
 const GRANT_DAMAGE: i32 = 2;
 /// The tagged Units' stats.
 const TAG_STATS: i32 = 2;
@@ -40,10 +36,10 @@ const BLAST_DAMAGE: i32 = 2;
 
 /// The step the summon watcher re-enters.
 const SUMMONED_STEP: &str = "summoned";
-/// The key a granted end-of-turn ability is registered under on its granting card's script.
+/// The key of a granted end-of-turn ability on its granter's script.
 const GRANT_KEY: &str = "endTurn";
 
-/// A Core Common fixture definition, its Radiant face the same as its base.
+/// A Core Common fixture, its Radiant face its base.
 fn def(id: &str, index: u32, type_: &str, stats: Option<(i32, i32)>, tags: Vec<Tag>) -> CardDef {
     let face = match stats {
         Some((attack, health)) => {
@@ -70,8 +66,8 @@ fn spell(id: &str, index: u32) -> CardDef {
     def(id, index, "Spell", None, Vec::new())
 }
 
-/// A script-less (0) Felinors vs Humans Spell for a library: the Float of last turn (R5237002) and a
-/// play's hand place (R5237005) are kept only in a game holding a card of the set (FV3 E2, `fvh_kept`).
+/// A script-less (0) set Spell for a library: last turn's Float (R5237002) and a play's hand place (R5237005)
+/// are kept only in a game holding a set card (FV3 E2, `fvh_kept`).
 const FVH_KEEPER: &str = "fvhl-fvh-keeper";
 
 fn fvh_keeper() -> CardDef {
@@ -91,13 +87,12 @@ fn fvh_keeper() -> CardDef {
     }))
 }
 
-/// p2's library with the Felinors vs Humans keeper at its bottom, so `fvh_kept` holds and no hand moves.
+/// p2's library with the keeper at its bottom: `fvh_kept` holds, no hand moves.
 fn kept_library() -> Value {
     json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FVH_KEEPER])
 }
 
-/// This file's catalog on the calling test's thread: `DECK_SIZE` script-less (0) Spells (the filler
-/// deck and the libraries), then `cards`, each with its script on both faces.
+/// This thread's catalog: `DECK_SIZE` script-less (0) Spells, then `cards` on both faces.
 fn install(cards: Vec<(CardDef, Script)>) {
     let mut catalog: CardDefs = IndexMap::new();
     for n in 0..DECK_SIZE {
@@ -121,7 +116,7 @@ fn install(cards: Vec<(CardDef, Script)>) {
     register_scripts(scripts);
 }
 
-/// p1's turn 9, its main phase; each side as given, with fillers to draw, and no turn that ends by itself.
+/// p1's turn 9 main phase; sides as given, fillers to draw.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     let mut p1 = p1;
     let mut p2 = p2;
@@ -149,7 +144,7 @@ fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
     s.state().players[player].hero.health
 }
 
-/// A Spell whose Cry is `effect`, made fresh at each play.
+/// A Spell whose Cry is `effect`, fresh each play.
 fn cast(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
     Script {
         cry: Some(hook(move |_ctx| vec![effect()])),
@@ -157,7 +152,7 @@ fn cast(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
     }
 }
 
-/// A Spell aimed at one Unit of either side, its Cry `effect`.
+/// A Spell at one Unit of either side, Cry `effect`.
 fn aimed(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))],
@@ -171,7 +166,7 @@ mod r5237000_watch_summons {
 
     const WATCHER: &str = "fvhl-watcher";
 
-    /// Its Cry sets the watcher; its step gives the Unit it answers +1/+1.
+    /// Its Cry sets the watcher; the step gives the answered Unit +1/+1.
     fn watcher() -> (CardDef, Script) {
         let script = Script {
             cry: Some(hook(|_ctx| {
@@ -222,7 +217,7 @@ mod r5237000_watch_summons {
             second.as_str(),
             json!({ "attack": 1 + WATCH_BUFF, "health": 1 + WATCH_BUFF }),
         );
-        // A turn of each later, the watcher still answers.
+        // A turn each later, the watcher still answers.
         s.end_turn().end_turn();
         s.play(PAWN, json!({}));
         let third = lane_id(&s, P1, 3);
@@ -230,7 +225,7 @@ mod r5237000_watch_summons {
             third.as_str(),
             json!({ "attack": 1 + WATCH_BUFF, "health": 1 + WATCH_BUFF }),
         );
-        // Each answer is once: the earlier Units took nothing more.
+        // Each answer is once: earlier Units took nothing more.
         s.expect_stats(
             first.as_str(),
             json!({ "attack": 1 + WATCH_BUFF, "health": 1 + WATCH_BUFF }),
@@ -379,7 +374,7 @@ mod r5237002_float_last_turn {
         s.end_turn();
         let theirs = unspent_at_end(&s, P2);
         assert_eq!(float_last_turn(s.state(), P2), theirs);
-        // Back on p1's next turn, their last turn is still the one that left 3.
+        // On p1's next turn, their last turn is still the one leaving 3.
         assert_eq!(
             float_last_turn(s.state(), P1),
             3,
@@ -500,7 +495,7 @@ mod r5237003_raise_mana_cap {
 mod r5237004_stays_sick {
     use super::*;
 
-    /// A 2/5 Unit that stays summoning-sick while it is undamaged.
+    /// A 2/5 Unit summoning-sick while undamaged.
     const SULKER: &str = "fvhl-sulker";
 
     fn sulker() -> (CardDef, Script) {
@@ -525,7 +520,7 @@ mod r5237004_stays_sick {
         assert!(s.attacks_of(sulker.as_str()).is_empty(), "no attack is offered");
         s.expect_refused(|s| s.attack(sulker.as_str(), "hero"));
         s.expect_refused(|s| s.attack(sulker.as_str(), wall.as_str()));
-        // A turn later it is still sick: the hook, not the turn it arrived on, holds it.
+        // A turn later it is still sick: the hook holds it, not its arrival.
         s.end_turn().end_turn();
         assert!(s.attacks_of(sulker.as_str()).is_empty());
     }
@@ -560,7 +555,7 @@ mod r5237005_hand_place {
         )
     }
 
-    /// The place the play's event records: (index, hand size before the play).
+    /// The play event's place: (index, hand size before).
     fn place_of(event: &GameEvent) -> (i32, i32) {
         let GameEvent::CardPlayed { from_hand, .. } = event else {
             panic!("not a cardPlayed event: {event:?}");
@@ -646,8 +641,8 @@ mod r5237006_end_of_turn_grant {
     const AT_END: &str = "fvhl-grant-end";
     const AT_DEATH: &str = "fvhl-grant-death";
 
-    /// "Give a Unit: End of turn: deal 2 damage to the enemy hero", granted `on: EndOfTurn` when
-    /// `at_end`, else with no `on`.
+    /// "Give a Unit: End of turn: deal 2 damage to the enemy hero", `on: EndOfTurn` if `at_end`, else no
+    /// `on`.
     fn granter(id: &'static str, index: u32, at_end: bool) -> (CardDef, Script) {
         let script = Script {
             targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))],
@@ -854,10 +849,10 @@ mod r5237008_give_cards_keyword {
 mod r5237009_harm_ignores_tags {
     use super::*;
 
-    /// A Felinor Unit that harmful effects naming Felinor pass by.
+    /// A Felinor Unit that harm naming Felinor passes by.
     const WARDED: &str = "fvhl-warded-felinor";
     const FELINOR: &str = "fvhl-felinor";
-    /// A Felinor and Human Unit that harm naming Felinor passes by, and nothing else.
+    /// A Felinor and Human Unit only harm naming Felinor passes by.
     const BOTH_TAGS: &str = "fvhl-felinor-human";
     const PURGE_FELINORS: &str = "fvhl-purge-felinors";
     const PURGE_HUMANS: &str = "fvhl-purge-humans";
@@ -963,9 +958,9 @@ mod r5237009_harm_ignores_tags {
 mod r5237010_immune_to_tag {
     use super::*;
 
-    /// A 1/6 Unit that no Human card can affect or damage.
+    /// A 1/6 Unit no Human card can affect or damage.
     const WARDED: &str = "fvhl-immune-to-humans";
-    /// A Human Spell: deal 2 damage to every enemy Unit.
+    /// A Human Spell: 2 damage to every enemy Unit.
     const HUMAN_BLAST: &str = "fvhl-human-blast";
     /// The same with no tag.
     const PLAIN_BLAST: &str = "fvhl-plain-blast";
@@ -1000,7 +995,7 @@ mod r5237010_immune_to_tag {
         ]
     }
 
-    /// The seat's forecast of `attacker`'s attack on `target`.
+    /// The seat's forecast of `attacker` attacking `target`.
     fn forecast(s: &Scenario, attacker: &str, target: &str) -> AttackForecast {
         must(
             combat_forecast(s.state(), P1)
@@ -1043,9 +1038,8 @@ mod r5237010_immune_to_tag {
         s.expect_stats(brute.as_str(), json!({ "health": 2 }));
     }
 
-    /// R5344003 (issue #5344, fuzz seed 1798, FvH #100.2 Human Golem under a Felinor's attack): a Human's
-    /// blow on it is no damage instance, so its Divine Shield stays up, and the forecast pops none; a
-    /// blow with no tag pops it, forecast and hit alike.
+    /// R5344003 (fuzz seed 1798, FvH #100.2): a Human's blow on it is no damage instance, so its Divine
+    /// Shield stays up, forecast and hit alike; an untagged blow pops it.
     #[test]
     fn r5344003_a_blow_that_cannot_reach_it_pops_no_divine_shield_in_the_forecast_either() {
         install(cards());
@@ -1148,7 +1142,7 @@ mod r5237011_log2_utility_all {
         effective_cost(s.state(), card, CostOptions::default())
     }
 
-    /// The first card of `player`'s hand of `def_id`.
+    /// `player`'s first hand card of `def_id`.
     pub fn held(s: &Scenario, player: PlayerId, def_id: &str) -> CardInstance {
         must(
             s.hand(player).into_iter().find(|card| card.def_id == def_id),

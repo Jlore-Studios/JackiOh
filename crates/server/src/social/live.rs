@@ -10,7 +10,7 @@
 //! so a session the provider ended (R194) or an account banned meanwhile is cut off as a polling tab
 //! would be refused.
 //!
-//! The server sends seven frames, each only what its account may read:
+//! The server sends eight frames, each only what its account may read:
 //! - `{type: "social", incoming, outgoing, unread, dailyWaiting, notificationsUnread}`: `GET
 //!   /api/social`'s own body for the socket's account (`social_snapshot`), on connect, after every
 //!   change to its challenges, unread counts, daily games (#3727) or notification feed (R4039000),
@@ -24,6 +24,9 @@
 //! - `{type: "lobbyInvite", code, format, from}`: a friend invites it into their lobby (R3730005), a
 //!   live toast; the feed keeps it too (R4039000);
 //! - `{type: "lobbyInviteGone", code}`: a lobby `code` whose invite the account holds closed or started (R5476000);
+//! - `{type: "notificationGone", kind, subject}`: a friend request or daily challenge it was sent was
+//!   canceled by its sender (R5535000), or a replay share its sharer took back (R5604000), so the
+//!   tab drops a held toast of that kind and subject; a `social` frame follows;
 //! - `{type: "notification", notification}`: a row of its notification feed, as it is written
 //!   (R4039000), as `GET /api/notifications` lists it.
 //!
@@ -48,6 +51,7 @@ use crate::actor::ws_server::{SOCIAL_PATH, Socket, UpgradeFailure, WS_CLOSE, aut
 use crate::api::http::{ApiError, SOCKET_METHOD, assert_active, lock};
 use crate::app::{App, now_ms};
 use crate::config::{SOCIAL_SESSION_CHECK_SECONDS, SOCIAL_SOCKETS_PER_ACCOUNT};
+use crate::notifications::store::NotificationKind;
 use crate::social::reads::social_snapshot;
 
 /// What the socket past an account's `SOCIAL_SOCKETS_PER_ACCOUNT` is refused with.
@@ -268,6 +272,14 @@ pub fn nudge_lobby(app: &App, ids: &[&str], code: &str) {
 /// R5476000: lobby `code` closed or started, so `to`'s held invite for it is gone.
 pub fn send_lobby_invite_gone(app: &App, to: &str, code: &str) {
     let frame = json!({ "type": "lobbyInviteGone", "code": code }).to_string();
+    send_to(app, to, &frame);
+}
+
+/// R5535000, R5604000: the friend request or daily challenge `subject` (of `kind`) was
+/// canceled by its sender, or the replay share of `subject` was taken back by its sharer, so `to`'s
+/// held toast of it is gone; the caller sends `to`'s `social` frame after it.
+pub fn send_notification_gone(app: &App, to: &str, kind: NotificationKind, subject: &str) {
+    let frame = json!({ "type": "notificationGone", "kind": kind.as_str(), "subject": subject }).to_string();
     send_to(app, to, &frame);
 }
 

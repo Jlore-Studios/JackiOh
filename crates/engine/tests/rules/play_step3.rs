@@ -1,11 +1,11 @@
-//! §10.5 step 3's two rules (R449): a play replaced by another card (Classic #23 Devil's Pact)
-//! and plays made Radiant by tag (Classic+ #68 Organic Produce: R213's rule by tag, read at step 1 as
-//! R214 reads Gifted Program).
+//! §10.5 step 3's two rules (R449): a play replaced by another card (Classic #23 Devil's Pact), and plays
+//! made Radiant by tag (Classic+ #68 Organic Produce: R213's rule by tag, read at step 1 as R214 reads
+//! Gifted Program).
 //!
-//! R449: a live `replacePlays` modifier replaces each card its player plays — a cast included (R70) —
-//! by a new instance of the named definition (Radiant per the modifier). The old card ceases to exist,
-//! the price paid was the old card's, and the new card makes its own choices as a cast does, before
-//! the announce, so a Counter reads them; it takes its zone at step 4 by R64.
+//! R449: a live `replacePlays` modifier replaces each card its player plays, casts included (R70), by a
+//! new instance of the named definition (Radiant per the modifier). The old card, which paid the price,
+//! ceases to exist; the new one makes its own choices as a cast does, before the announce, so a Counter
+//! reads them, and takes its zone at step 4 by R64.
 
 use jackioh_engine::testkit::*;
 
@@ -59,7 +59,7 @@ fn one(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) -> 
 
 const ENEMY_HERO: Selection = Selection::Hero { player: PlayerId::P2 };
 
-/// A game in which p1 has played a Devil's Pact this turn (its modifier live), and the state after.
+/// p1 has played a Devil's Pact this turn (its modifier live): the state after.
 fn pacted(seed: &str, radiant: bool) -> GameState {
     let mut state = game(seed);
     let pact = one(&mut state, PlayerId::P1, &PA.pact.id, radiant);
@@ -71,7 +71,7 @@ fn pacted(seed: &str, radiant: bool) -> GameState {
     .state
 }
 
-/// The field of the first event of a type: `Null` when there is no such event.
+/// The field of the first event of a type, `Null` if none.
 fn first_field(events: &[GameEvent], kind: &str, field: &str) -> Value {
     events_json(events, kind)
         .first()
@@ -129,10 +129,10 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
             "{replaced}"
         );
         let book_id = replaced["newInstanceId"].as_str().unwrap_or("").to_string();
-        // The price paid was the old card's, and the old card has ceased to exist.
+        // The old card paid and has ceased to exist.
         assert_eq!(asked.players.p1.mana.current, mana - 1);
         assert!(!asked.players.p1.hand.iter().any(|card| card.id == crier.id));
-        // The Book of Flame asks for its target now, before the announce.
+        // The Book of Flame asks its target now, before the announce.
         assert_eq!(
             asked.pending.as_ref().map(|pending| pending.kind),
             Some(PromptKind::Target)
@@ -190,7 +190,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
         assert!(after.players.p1.graveyard.iter().any(|card| card.id == book_id));
     }
 
-    /// "R449 R177 the other player never reads the card that was replaced in the hand"
+    /// R449, R177.
     #[test]
     fn r449_r177_the_other_player_never_reads_the_card_that_was_replaced_in_the_hand() {
         let mut state = pacted("r449-hidden", false);
@@ -329,8 +329,8 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
 
     #[test]
     fn r449_the_replacements_own_question_pauses_the_play_json_round_trip_and_replay_agree() {
-        /// `{ paused, done, revived }`: the hashes of the paused state, of the live answer and of the
-        /// answer from the round-tripped state.
+        /// `{ paused, done, revived }`: hashes of the paused state, the live answer and the round-tripped
+        /// state's answer.
         fn run() -> (String, String, String) {
             let mut state = pacted("r449-pause", false);
             let crier = one(&mut state, PlayerId::P1, &PA.crier.id, false);

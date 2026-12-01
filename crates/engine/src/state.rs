@@ -1,15 +1,15 @@
-//! The state model of SPEC §10.1. Everything here is JSON: no functions, no class instances, no
-//! closures, so a state survives a JSON round trip and a replay is exact (§9.3).
+//! The state model of SPEC §10.1: plain JSON, so a state survives a round trip and a replay is exact (§9.3).
 //!
-//! Port of `packages/engine/src/state.ts` (part 1's type freeze, SURFACE §6.4), every type and
-//! function. Also here, because a state field needs them and the state must compile on its own:
-//! `CostRule` (TS `costRules.ts`, inside `PlayerModifier`), `EventStay` (TS `stays.ts`, carried by
-//! `EffectContext` and paused work) and `EngineError` (SURFACE §6.2). Their TS modules' ports use
-//! these and do not redefine them.
+//! SURFACE §6.4's types, plus `CostRule`, `EventStay` and `EngineError` (SURFACE §6.2), which state fields
+//! need.
 //!
-//! Field order follows TS's type declarations; JSON key order never matters to the engine, whose
-//! hash sorts keys (SURFACE §5.2). Presence matters: every `x?:` is an `Option` that serializes only
-//! when set, and is `None` exactly where TS deletes the key (SURFACE §4.4.7).
+//! Key order never matters (the hash sorts keys, SURFACE §5.2); presence does: an `Option` is `None` exactly
+//! where TS deletes the key (SURFACE §4.4.7).
+//!
+//! D14: a field added after the format froze is an `Option` left absent at its default (never stored as
+//! `0`, `false` or empty), so a state that never moved it, an older stored one included, serializes and
+//! hashes as before. A field doc citing D14, D3, D9 or B3 means this; storing its default would move every
+//! such hash.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -33,8 +33,7 @@ use crate::wire::{
 
 pub use crate::wire::{GameResult, Phase, Position, Winner};
 
-/// SURFACE §6.2: the one error type. A TS function that returned `{ error }` or a refusal string
-/// returns `Result<T, EngineError>` with the TS message text verbatim (SURFACE §4.4.9).
+/// SURFACE §6.2: the one error type, carrying the TS message text verbatim (SURFACE §4.4.9).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct EngineError {
     pub message: String,
@@ -70,9 +69,8 @@ impl From<&str> for EngineError {
     }
 }
 
-/// §4.1: `attacked` and `switched` spend the turn's exertion. R636: `attacks` counts the attacks
-/// declared this turn once there is a second one (absent, it is 1 when `attacked` and 0 otherwise)
-/// against `combat.attacksPerTurn`, two with Windfury.
+/// §4.1: `attacked` and `switched` spend the turn's exertion. R636: `attacks`, set from a second attack on
+/// (absent: 1 if `attacked`, else 0).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -101,11 +99,9 @@ pub struct KnownAs {
     pub radiant: bool,
 }
 
-/// ME-GRANT (MD-D13): one Death ability another card granted this one — `<defId>#<key>` naming a
-/// hook the granting card registers beside its faces (`Script.grants`), the face it was granted on,
-/// and the numbers it was granted with. Plain data, never a closure, so state stays JSON and
-/// replays exactly. A grant behaves like a granted keyword (§10.4): it shows on the Unit, survives
-/// a copy (R57) and a Vanilla, and is lost when the card leaves the field (R78).
+/// ME-GRANT (MD-D13): a granted Death ability: `<defId>#<key>` naming the granter's hook (`Script.grants`),
+/// its face and numbers; like a granted keyword (§10.4), kept by a copy (R57) and a Vanilla, lost leaving the
+/// field (R78).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -118,28 +114,23 @@ pub struct Grant {
     pub radiant: bool,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub params: IndexMap<String, i32>,
-    /// R5237006 (FvH #79 Post Human Aesthetist): when the granted ability runs. Absent is a Death, as
-    /// every grant was before, so a game without an End of turn grant hashes as it did (D14).
+    /// R5237006 (FvH #79): when the granted ability runs; absent is a Death (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub on: Option<GrantOn>,
 }
 
 string_union! {
-    /// R5237006: `Grant.on`, the moment a granted ability runs: as the card dies (§4.5 step 3), or at
-    /// its controller's end of turn, as its own End of turn would (§6.2, R62).
+    /// R5237006: as the card dies (§4.5 step 3) or at its controller's end of turn (§6.2, R62).
     pub enum GrantOn {
         Death = "death",
         EndOfTurn = "endOfTurn",
     }
 }
 
-/// R1839000, R1839001: a Dormant card's status (SPEC §6.1 Dormant, `CardInstance.slumber`): on the
-/// field, filling its zone, and out of every attack's, target's and effect's reach until it awakens
-/// (`slumber.rs`). `turns` is "Dormant for N turns"'s countdown: how many more of its controller's
-/// turns must start before it awakens at the start of the last of them; absent, it sleeps until an
-/// effect awakens it (`effects::awaken`, the Dormant Starship's Activate). Named apart from the
-/// "dormant" of a card beneath a Stack pile (§3.2, R13), which is a place, not a status.
+/// R1839000, R1839001: a Dormant card's status (SPEC §6.1 Dormant): filling its zone but out of every
+/// attack's, target's and effect's reach (`slumber.rs`); `turns` left, else until awakened. Not a Stack
+/// pile's "dormant" (§3.2, R13).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -153,11 +144,8 @@ pub struct Slumber {
     pub turns: Option<i32>,
 }
 
-/// R1852000, R1852005: a Starship's memory (`CardInstance.starship`, `starship.rs`): the Starship
-/// Pieces fused into it, in the order they fused, and — once it has launched (R1852003) — the name it
-/// took and when. Started as the Dormant Starship enters the field; a status, so R78's reset takes it
-/// off as the card leaves the field. Absent on every other card, so a game with no Starship serializes
-/// and hashes as before (D14).
+/// R1852000, R1852005: a Starship's memory (`starship.rs`): its Pieces in fusing order and, once launched
+/// (R1852003), its name and when. A status R78's reset clears (D14).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -172,20 +160,17 @@ pub struct StarshipMemory {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub name: Option<String>,
-    /// R1852005: the order it launched in among every Starship of the game (`GameState.next_seq` as it
-    /// launched), so "the launched Starship" is the latest; absent while it is Dormant.
+    /// R1852005: its launch order (`GameState.next_seq` then), so "the launched Starship" is the latest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub launched: Option<u32>,
-    /// R3539000 (S+ #155 The Far Vagabond): the price of its launch by hand, set by the card that
-    /// made it; absent launches for `launch_cost` as before.
+    /// R3539000 (S+ #155): its launch price by hand, set by the card that made it; absent, `launch_cost`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub price: Option<i32>,
 }
 
-/// R1852005: one piece a Starship holds — the definition its copy fused in on, and whether on its
-/// Radiant face.
+/// R1852005: one piece a Starship holds: the definition it fused in on, and whether Radiant.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -201,11 +186,8 @@ pub struct StarshipPieceRecord {
     pub radiant: Option<bool>,
 }
 
-/// R4591000 (IA #148 Quarantine): a set Attack this turn (`CardInstance.attack_this_turn`,
-/// `effects::firewall::set_attack_this_turn`): the Attack `layers` reads instead of every other
-/// layer while `turn` is the game's. A status, never text: R78's reset takes it off as the card
-/// leaves the field. Absent on every other card, so a game nothing sets an Attack in serializes
-/// and hashes as before (D14).
+/// R4591000 (IA #148): a set Attack (`effects::firewall::set_attack_this_turn`) that `layers` reads over
+/// every other layer while `turn` is the game's; R78's reset clears it (D14).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -218,12 +200,8 @@ pub struct TurnAttack {
     pub attack: i32,
 }
 
-/// R4591001 (IA #157 Containment Field): a timed "can't attack or be attacked"
-/// (`CardInstance.contained`, `effects::firewall::contain_until_next_turn`): the bars
-/// `restrictions::cannot_attack` and `cannot_be_attacked` read. It ends as its caster's next turn
-/// begins — the turn stamped as it lands, never worked out later (as the thaw is stamped, R49) —
-/// or when the Unit leaves the field. A status, never text: R78's reset takes it off with the card
-/// leaving the field. Absent on every other card (D14).
+/// R4591001 (IA #157): a timed "can't attack or be attacked" (`effects::firewall::contain_until_next_turn`),
+/// ending as its caster's next turn begins (stamped on landing, as the thaw is, R49) or by R78's reset (D14).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -267,9 +245,8 @@ pub struct TurnBuff {
     pub keywords: Vec<Keyword>,
 }
 
-/// R5237001 (FvH #7 Whimsy!, #8 Joy!): "+N Attack and <keywords> for a turn / for two turns": holds while
-/// `player` (the caster) has started fewer than `until_turns_started` turns (`PlayerState.turns_started`),
-/// so it ends as the caster's `turns`-th turn from the grant starts (layers.rs, beside `TurnBuff`).
+/// R5237001 (FvH #7, #8): "+N Attack and <keywords>" for one or two turns, held while `player` has started
+/// fewer than `until_turns_started` turns.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -319,34 +296,26 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub embiggened: Option<bool>,
-    /// R1181003 (Meditative+ #23 Enormous Elderberry's "its Embiggened version costs (0)"): the price of
-    /// the Embiggened version alone, in place of its printed dearer price and of `costOverride` for it,
-    /// before every modifier (R65); the normal version keeps its price. A price, so R766 takes it off.
-    /// Since #4350 only games of v0.6.8d and before carry it (R4350000).
+    /// R1181003 (Meditative+ #23): the Embiggened version's own price, before modifiers (R65); R766 takes it
+    /// off. Only v0.6.8d and older games carry it (R4350000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub embiggen_cost_override: Option<i32>,
-    /// R4350000 (Meditative+ #23 Enormous Elderberry's "Their Embiggened version costs no extra mana"):
-    /// no Embiggen premium. The Embiggened version (under a Garden, the dearer choice) costs the normal
-    /// price plus a premium of 0 (`mana::dearer_premium`, R5109000), so the two prices are equal.
-    /// Price-like, so R766 takes it off.
+    /// R4350000 (Meditative+ #23): no Embiggen premium (`mana::dearer_premium`, R5109000); price-like, so
+    /// R766 takes it off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub no_embiggen_premium: Option<bool>,
     pub counters: Counters,
     #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>"))]
     pub memory: IndexMap<String, Value>,
-    /// §4.1: `attacked` and `switched` spend the turn's exertion. R636: `attacks` counts the attacks
-    /// declared this turn once there is a second one (absent, it is 1 when `attacked` and 0 otherwise)
-    /// against `combat.attacksPerTurn`, two with Windfury.
+    /// §4.1, R636: the turn's exertion (see `Exertion`).
     pub exertion: Exertion,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stats_override: Option<AttackHealth>,
-    /// §7: the Bread Token's radiant face prints "Armor X", where X is the same unspent-mana X its
-    /// stats use — so it cannot be a printed number any more than its X/X can. Set beside
-    /// `statsOverride` by whoever summons it, and substituted into the printed `Armor` keyword by
-    /// `faceOf`. Inert until the token is radiant, because only the radiant face prints Armor.
+    /// §7: the radiant Bread Token's "Armor X", X as in its X/X, set beside `statsOverride` and substituted
+    /// by `faceOf`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub armor_override: Option<i32>,
@@ -361,9 +330,8 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub turn_buff: Option<TurnBuff>,
-    /// R5237001: "+N Attack and <keywords> for N turns" (`effects::turn_buff::grant_for_turns`), each
-    /// held until its caster has started its turns; read in the layers beside `turn_buff`, cleared by
-    /// R78's reset. Absent on every other card (D14).
+    /// R5237001: "+N Attack and <keywords> for N turns" (`effects::turn_buff::grant_for_turns`); R78's reset
+    /// clears it (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub timed_buffs: Option<Vec<TimedBuff>>,
@@ -371,14 +339,12 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub face_up: Option<bool>,
-    /// R638: a backrow Trap or Field Trap both players may read while it stays armed — revealed, not
-    /// face-up, so it still fires. Cleared by R78's reset with the card leaving the field.
+    /// R638: a backrow Trap both players may read while armed (revealed, not face-up); R78's reset clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub revealed: Option<bool>,
-    /// Instance id of the source whose damage instance was lethal — the hit that took this unit from
-    /// above 0 health to 0 or less, or a Poisonous hit — for "destroys a unit" (R42, R89). Unset while
-    /// no hit has killed it (`damage.creditKiller`).
+    /// The source whose hit was lethal (or Poisonous), for "destroys a unit" (R42, R89;
+    /// `damage.creditKiller`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_damaged_by: Option<String>,
@@ -390,15 +356,13 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marked_destroyed: Option<bool>,
-    /// MD-D31, R1124: damaged by a card that exiles on damage; the next state check exiles it ahead
-    /// of deaths (§4.4 step 7, §4.5 step 1). No Death, no Reborn, no `destroyed`. Only ever
-    /// `Some(true)`.
+    /// MD-D31, R1124: damaged by an exile-on-damage card; the next state check exiles it before deaths (§4.4
+    /// step 7, §4.5 step 1), with no Death or Reborn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub marked_exiled: Option<bool>,
-    /// R4205000: marked destroyed by a steal that had no room for it (§6.3 Steal). Nothing keeps it on the
-    /// field: Indestructible drops no mark (R46), no "would die" replacement is offered it; a
-    /// destroy-to-exile aura still exiles it (R1849002). Only ever `Some(true)`; R78's reset clears it.
+    /// R4205000: destroyed by a steal with no room (§6.3 Steal); neither Indestructible (R46) nor a "would
+    /// die" replacement saves it, a destroy-to-exile aura exiles it (R1849002). R78's reset clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub unpreventable_destroy: Option<bool>,
@@ -406,41 +370,31 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub reborn_spent: Option<bool>,
-    /// R311: what this card's owner was shown of it as it went into their library — its definition and
-    /// its face — written by `own_library::show_to_owner` where a card goes in openly and read by
-    /// `view_for` for the owner's library list (R310) and by nothing else. Absent on a library card its
-    /// owner was never shown (R312). A change made to the card inside the library, where nobody sees
-    /// it, leaves this record as it was.
+    /// R311: what the owner was shown of this card going into their library (`own_library::show_to_owner`),
+    /// read by `view_for`'s library list (R310) and nothing else; absent if never shown (R312). A change made
+    /// to the card inside the library, where nobody sees it, leaves this record as it was (§9.1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub known_as: Option<KnownAs>,
     // ---- Patch v0.2.0: what rides a card through every zone (R78's reset leaves these alone) ----
-    /// B3.4, R386: what Degrade, Upgrade and KY's Constant have changed on this card (`tuning.rs`). Kept
-    /// in every zone and through leaving the field; a copy keeps it, a Transform makes a card without
-    /// it, a Fuse sums it (R57, R102).
+    /// B3.4, R386: Degrade, Upgrade and KY's Constant's changes (`tuning.rs`), kept in every zone; a copy
+    /// keeps it, a Transform drops it, a Fuse sums it (R57, R102).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
-    /// B3.3, R385, R638: the card's Brittle count and the turn it started, which the first tick waits two
-    /// player-turns behind (`brittle.rs`). Kept in every zone but ticking on the field only: a card in a
-    /// hand or a deck holds its count, and `since` is set again as the card enters the field from one. A
-    /// copy never inherits it (R57), and a count that has crumbled its card (0) is spent and goes with
-    /// R78's reset (R441). `printed` marks a count its printed Brittle started as the card entered the
-    /// field, which a Vanilla switches off while a given one stays (B3.3 rule 5).
+    /// B3.3, R385, R638: the Brittle count and start turn, first tick two player-turns behind (`brittle.rs`);
+    /// ticks on the field only, `since` reset on entering. No copy inherits it (R57); spent, it goes with
+    /// R78's reset (R441). `printed`: a Vanilla switches it off (B3.3 rule 5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub brittle: Option<BrittleCounter>,
-    /// R5236000, R5236004: the Durability the card's uses have spent on this stay on the field
-    /// (`subsystems::activate::spend_durability`), one counter for all its Activates. Absent until the
-    /// first use, so a game no Durability card is used in stores and hashes as before (D14); R78's reset
-    /// clears it, so a card back from leaving the field has its whole Durability again. Refresh never
-    /// touches it (R5236003).
+    /// R5236000, R5236004: the Durability spent this stay (`subsystems::activate::spend_durability`), one
+    /// counter for all Activates; R78's reset clears it, Refresh never does (R5236003) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub durability_spent: Option<i32>,
-    /// R2179001: what is left of the card's Temporary X once its first end of turn in a hand has
-    /// counted it down (`temporary.rs`); before that the keyword's own number is the count. Kept in
-    /// every zone like Brittle's count, though it counts only in a hand; a copy never inherits it (R57).
+    /// R2179001: Temporary X's count after its first end of turn in hand (`temporary.rs`); kept in every
+    /// zone, never by a copy (R57).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub temporary: Option<i32>,
@@ -448,111 +402,81 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub enchantments: Option<Vec<Enchantment>>,
-    /// B5 E35: this unit has gone Berserk (Classic+ #19.2 sends Classic+ #19.5 there) — a status an
-    /// effect sets (`effects::statuses::go_berserk`), never text, so a Vanilla keeps it; R78's reset
-    /// takes it off with the card leaving the field. Its own card makes the forced attacks it owes.
-    /// Only ever `Some(true)`.
+    /// B5 E35: Berserk (`effects::statuses::go_berserk`, Classic+ #19.2), a status a Vanilla keeps and R78's
+    /// reset clears; its card makes the forced attacks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub berserk: Option<bool>,
-    /// R1174000: this Unit is Frozen (`effects::statuses::freeze`), so it can neither declare an attack
-    /// nor switch its own position (`combat::has_exertion_in`). The number is its thaw, stamped as the
-    /// freeze lands (`freeze::thaw_turn`): it thaws at the cleanup of its controller's first turn
-    /// numbered this or later. A status, never text: R78's reset takes it off with the card leaving
-    /// the field, and a Vanilla removes it. Absent on every other card, so a game nothing freezes in
-    /// serializes and hashes as before (D14).
+    /// R1174000: Frozen (`effects::statuses::freeze`): no attack or position switch. Thaws at the cleanup of
+    /// its controller's first turn numbered this or later (`freeze::thaw_turn`); R78's reset and a Vanilla
+    /// remove it (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub frozen: Option<i32>,
-    /// R1839000: the card is Dormant (`slumber.rs`): it entered the field printing it
-    /// (`StaticFlags.slumber`) and has not awakened. A status, never text: it goes with R78's reset as
-    /// the card leaves the field, and an awakening takes it off. Absent on every other card, so a game
-    /// with no Dormant card serializes and hashes as before (D14).
+    /// R1839000: Dormant (`slumber.rs`, `StaticFlags.slumber`), not yet awakened; R78's reset or an awakening
+    /// clears it (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub slumber: Option<Slumber>,
-    /// R3039000: the card has awakened (`slumber::awaken_card`: its countdown, its Activate, an Awaken,
-    /// a Starship's launch), so it never enters Dormant again (`slumber::start_slumber_on_field`). Kept
-    /// in every zone and through R78's and R766's resets, like `flashback_spent`; a copy or a Transform
-    /// is a new card without it, and so is a fresh Dormant Starship. Only ever `Some(true)`; absent on
-    /// every other card, so a game where nothing awakens serializes and hashes as before (D14).
+    /// R3039000: awakened (`slumber::awaken_card`), so never Dormant again; kept through every zone and R78's
+    /// and R766's resets like `flashback_spent`, never by a copy, Transform or fresh Dormant Starship (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub awakened: Option<bool>,
-    /// R1852000, R1852005: the card is a Starship — the Dormant Starship, whose hull text
-    /// (`StaticFlags.starshipHull`) started this as it entered the field — and this is its memory: the
-    /// pieces fused into it and, once it has launched, its name. A status, never text: R78's reset takes
-    /// it off with the card leaving the field. Absent on every other card (D14).
+    /// R1852000, R1852005: the Starship's memory, started by its hull text (`StaticFlags.starshipHull`) on
+    /// entering the field; R78's reset clears it (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub starship: Option<StarshipMemory>,
-    /// R429: how many times this card has been played, the play under way included — counted at §10.5
-    /// step 4 (casts too, R70; a countered play never reaches it) for a card whose script asks
-    /// (`StaticFlags.countsPlays`, #31 KY's Math Equation) and absent on every other card. Kept in every
-    /// zone and through leaving the field, like `costMod` (R78's reset leaves it alone); a copy or a
-    /// Transform is a new card with a count of its own (R57).
+    /// R429: this card's plays, this one included, counted at §10.5 step 4 (casts too, R70) if its script
+    /// asks (`StaticFlags.countsPlays`, #31); kept like `costMod` through R78's reset, restarted by a copy
+    /// (R57).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub times_played: Option<i32>,
-    /// R783013 (upheld by R3039001): the card has used its Flashback, played from its graveyard by it,
-    /// so it has no Flashback any more, printed or given (`layers`). Kept in every zone and through
-    /// R78's and R766's resets, so the card is never offered from a graveyard by it again; a copy or a
-    /// Transform is a new card without it. Only ever `Some(true)`.
+    /// R783013 (upheld by R3039001): Flashback used, so it has none any more (`layers`); kept through every
+    /// zone and R78's and R766's resets, never by a copy or Transform.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub flashback_spent: Option<bool>,
-    /// ME-CN, R1300: the card is shown in Chinese (`effects::translate`). One rule reads it: a card
-    /// in Chinese is CN (`query::tags_of`, R1176000). Kept in every zone and through R78's and R766's
-    /// resets; a copy keeps it, a Transform's new card is without it. Only ever `Some(true)`.
+    /// ME-CN, R1300: shown in Chinese (`effects::translate`), so CN (`query::tags_of`, R1176000); kept
+    /// through every zone and R78's and R766's resets and by a copy, not a Transform.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub chinese: Option<bool>,
-    /// MD-B6, R943 (ME-CREATED): the instance was minted after the decks were built — by an
-    /// effect or a rule during the game, never a dealt deck card. Public wherever the viewer may
-    /// read the card. Kept in every zone and through R78's and R766's resets; a card that keeps
-    /// its instance keeps it. Only ever `Some(true)`.
+    /// MD-B6, R943 (ME-CREATED): minted in-game, not dealt. Public only wherever the viewer may read the
+    /// card; kept through every zone and R78's and R766's resets.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub created: Option<bool>,
-    /// R783004, R1040, R1044: the card was played face-down into the backrow as a Trap by its Cloaked
-    /// (printed, or lent by an aura such as Knowledge Breaker's or Paranoia's) and has not finished
-    /// revealing. Its controller's alone to read while it is face-down (R33, R1046); R78's reset takes
-    /// it off with the card leaving the field (R1045). Absent on every other card.
+    /// R783004, R1040, R1044: set face-down as a Trap by its Cloaked and not yet revealed; its controller's
+    /// alone to read meanwhile (R33, R1046); R78's reset clears it (R1045).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub set_as: Option<SetAs>,
-    /// MD-B15, R923: tags an effect gave the card (`effects::grant_tag`, Meditative #35). Part of
-    /// the card for every instance-level tag read (`query::tags_of`); catalog pools never see it.
-    /// Kept in every zone and through R78's and R766's resets; an instance copy keeps it, a Fuse
-    /// unites it, a Transform drops it.
+    /// MD-B15, R923: tags an effect gave (`effects::grant_tag`, Meditative #35), for instance-level tag reads
+    /// (`query::tags_of`). Kept through every zone and R78's and R766's resets; copies keep, Fuses unite,
+    /// Transforms drop them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub granted_tags: Option<Vec<Tag>>,
-    /// ME-GRANT (MD-D13): the Death abilities other cards granted this card, in the order granted.
-    /// R78's reset takes them off with the card leaving the field; an instance copy keeps them, a
-    /// Fuse unites them, a Transform drops them — as `granted_tags` above.
+    /// ME-GRANT (MD-D13): Death abilities granted this card, in order; R78's reset clears them, otherwise as
+    /// `granted_tags`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub grants: Option<Vec<Grant>>,
-    /// R1848003 (Stinkyscape #102 Book of Nono-Words, "their prices are set at 1, 2, 3, 4"): the X an
-    /// X-cost card is set at, so its player chooses none: it is played for this X, which is its price
-    /// (R65: exactly X, no modifier reaching it) and what its text reads. A price, so it rides a hand,
-    /// a library and a bounce as `costOverride` does and R766 takes it off a card reaching a graveyard
-    /// or an exile pile; a copy is a new card without it (R57). Absent on every other card.
+    /// R1848003 (Stinkyscape #102): the X an X-cost card is set at, its exact price (R65); a price, riding
+    /// hand, library and bounce like `costOverride` until R766; no copy has it (R57).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
-    /// R1845000: Nerfs no seat may read, the owner's included, waiting to land at §10.5 step 3 of the
-    /// card's next play or cast (R1845001). Kept in every zone; a copy or a Transform is a new card
-    /// without them (R57). Absent on every other card, so a game nothing hides a Nerf in serializes
-    /// and hashes as before (D3).
+    /// R1845000: hidden Nerfs landing at §10.5 step 3 of its next play or cast (R1845001); kept in every
+    /// zone, not by a copy or Transform (R57) (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hidden_nerfs: Option<i32>,
-    /// R5238001: a secret grant's disguise (`effects::secret_grant`): keywords the seat that does not
-    /// control the card is shown on it besides its own, on the true target and each decoy alike, so that
-    /// seat cannot tell which holds the keyword. Taken off by R78's reset as the card leaves the field.
-    /// Absent on every other card.
+    /// R5238001: a secret grant's disguise (`effects::secret_grant`): keywords the other seat sees on the
+    /// target and each decoy alike, so it cannot tell which holds it; R78's reset clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub shown_to_opponent: Option<Vec<Keyword>>,
@@ -564,25 +488,21 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub enters_evolved: Option<bool>,
-    /// R3546000: fills four zones; stamped as it enters the field, or as a Fuse that keeps it makes it GIGA
-    /// (R5359000); fixed there otherwise; taken off by R78's reset.
+    /// R3546000: GIGA, filling four zones; stamped on entering or by a keeping Fuse (R5359000); R78's reset
+    /// clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub giga: Option<bool>,
-    /// R3548001: the Woozy counter stamped on this card as it arrived, if one was up. Taken off by
-    /// R78's reset with the card leaving the field; only its owner's view reads it. Stored under the
-    /// keyword's old name, so a game filed before the rename hashes as it was filed (R5181000).
+    /// R3548001: the Woozy counter stamped as it arrived, for its owner's view; R78's reset clears it. Stored
+    /// under the old name, so a game filed before the rename hashes as it was filed (R5181000).
     #[serde(rename = "tipsy", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub woozy: Option<WoozyStamp>,
-    /// R3554003: the half of a slashed board this card was cast on (a Spell in the resolving zone)
-    /// or stands on. Taken off by R78's reset with the card leaving the field. Absent on every other
-    /// card, so a game nothing slashes serializes and hashes as before (D14).
+    /// R3554003: the half of a slashed board it was cast or stands on; R78's reset clears it (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub half: Option<Half>,
-    /// R3554007: the shared damage chain this Unit is in (S+ #7 Churnwalker). Taken off by R78's
-    /// reset with the card leaving the field. Absent on every other card (D14).
+    /// R3554007: the shared damage chain this Unit is in (S+ #7); R78's reset clears it (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub shared_chain: Option<u32>,
@@ -590,28 +510,23 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub split_chain: Option<u32>,
-    /// R4592002: the player whose deck this card started in (before any steal, swap or keeper).
-    /// Kept in every zone and through resets; a copy is a new card without it.
+    /// R4592002: the player whose deck it started in, kept through every zone and reset; not by a copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub started_in: Option<PlayerId>,
-    /// R4591000: this Unit's Attack is set to `attack` while the game's turn is `turn`
-    /// (`effects::firewall::attack_set_this_turn`), read after every other Attack layer.
+    /// R4591000: a set Attack this turn (`effects::firewall::attack_set_this_turn`), read after every layer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attack_this_turn: Option<TurnAttack>,
-    /// R4591001: this Unit can't attack or be attacked until its caster's next turn begins
-    /// (`effects::firewall::is_contained`).
+    /// R4591001: contained until its caster's next turn (`effects::firewall::is_contained`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub contained: Option<ContainedUntil>,
 }
 
-/// R783004, R1040, R1044: what a card played face-down as a Trap carries until it has revealed — how
-/// it reveals (`cloaked`, by its Reveal; the three timings are from before patch v0.3.7), the turn it
-/// was set in, the Echo stamped as it was set (none since then, R1045), and that a set Spell's own text
-/// resolves now (`revealing`): once it has turned face-up as it reveals, or (R3806000) still face-down
-/// as it is set under Meditative #99 Paranoia.
+/// R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
+/// since v0.3.7, R1045), and `revealing`, its Spell text resolving now (face-up, or under Meditative #99,
+/// R3806000).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -622,21 +537,19 @@ pub struct CardInstance {
 pub struct SetAs {
     pub reveal: RevealAt,
     pub set_turn: i32,
-    /// R1045: the Echo stamped as the card was set, once. Nothing stamps one since patch v0.3.7:
-    /// Radiant Paranoia's Echo is read as the Spell reveals (`alt_play::reveal_echo_bonus`).
+    /// R1045: the Echo stamped as it was set; none since v0.3.7, as Radiant Paranoia's is read on reveal
+    /// (`alt_play::reveal_echo_bonus`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub echo: Option<i32>,
-    /// R1044: a set Spell's Spell text is resolving now, as it reveals or (R3806000) as it is set under
-    /// Paranoia. Only ever `Some(true)`.
+    /// R1044: its Spell text is resolving, on reveal or as set under Paranoia (R3806000); only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub revealing: Option<bool>,
 }
 
-/// B5 E12, R452: one cast being driven that makes its caster's choices at random (`random`), narrows
-/// its target picks to enemies when one is legal (`targetEnemies`), or both. `casts` counts the casts
-/// a random cast's resolution has made in all, itself included, against RANDOM_CAST_CHAIN_CAP.
+/// B5 E12, R452: a cast making its caster's choices at random (`random`) and/or narrowing target picks to
+/// enemies (`targetEnemies`); `casts` counts a random cast's casts against RANDOM_CAST_CHAIN_CAP.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -650,8 +563,7 @@ pub struct CastMode {
     pub random: bool,
     pub target_enemies: bool,
     pub casts: i32,
-    /// R1850004: its target picks are narrowed to its caster's own hero and permanents, strictly: a
-    /// declaration with none of those is passed. Only ever `Some(true)`.
+    /// R1850004: picks only its caster's own hero and permanents, else the declaration passes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub friends_only: Option<bool>,
@@ -693,12 +605,9 @@ pub enum ModifierExpiry {
     Never,
 }
 
-/// One rung of a price (E15). `types` names the card types it reaches, all of them when absent — a
-/// card's type is its running face's (B2.7, `faces::card_type_of`), and a text that says "Trap" names
-/// "Field Trap" too, which the card's own list spells out. `minCost` makes it a threshold rule, "Cost
-/// (N)+ cards", tested against the price the flat rungs left (R363). `amount` is added to the price
-/// (below 0 a discount, above 0 a surcharge); `setTo` is "costs (N)", which wins over every add.
-/// (TS `costRules.ts`; here because `PlayerModifier` holds one.)
+/// One price rung (E15). `types`: card types by running face (B2.7, `faces::card_type_of`), all if absent;
+/// `minCost`: a "Cost (N)+" threshold on the flat rungs' price (R363); `amount` adds; `setTo`, "costs (N)",
+/// beats every add.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -719,19 +628,15 @@ pub struct CostRule {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub set_to: Option<i32>,
-    /// R4577003 (Infinite Assault #18 Prompt Engineer, "your Created cards"): the rule reaches only
-    /// a Created card (`query::is_created`, R943). Absent, it reaches dealt and Created cards alike.
+    /// R4577003 (Infinite Assault #18): only Created cards (`query::is_created`, R943); absent, every card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created: Option<bool>,
-    /// R4577003 ("but not less than (1)"): the rule's `amount` stops at this price, on the number
-    /// every flat and threshold rung left, and never lifts a card already below it. Absent, the add
-    /// has no floor of its own.
+    /// R4577003 ("but not less than (1)"): `amount`'s floor, never lifting a card below it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub floor: Option<i32>,
-    /// R4592002 (Infinite Assault #187 Fine-Tuner, "your cards that started in your opponent's deck"):
-    /// the rule reaches only a card that started in the opponent's deck.
+    /// R4592002 (Infinite Assault #187): reaches only a card that started in the opponent's deck.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub from_opponents_deck: Option<bool>,
@@ -746,8 +651,8 @@ pub struct CostRule {
 )]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ModifierKind {
-    /// `minCurrentCost`: R48, R363 — only a card whose cost is then this or more (#77, "Cost (4)+").
-    /// `onlyType` is "Spell" (§8.2 #35) or "Unit" (IA #60).
+    /// `minCurrentCost`: R48, R363, a "Cost (4)+" bar (#77). `onlyType`: "Spell" (§8.2 #35) or "Unit" (IA
+    /// #60).
     CostDiscount {
         amount: i32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -776,13 +681,11 @@ pub enum ModifierKind {
         amount: i32,
     },
     QuickstrikerDamage,
-    /// R831005 (Meditative #53 Prestige, patch v0.3.10): the next card this player plays becomes Radiant
-    /// as it is played (a cast counts, R70), and that play spends it; expiry `thisTurn`.
+    /// R831005 (Meditative #53): their next play (a cast counts, R70) becomes Radiant; expiry `thisTurn`.
     RadiantNextPlay,
     // ---- v0.2.0 modifier kinds, by workstream: play pipeline (E15 costs, E39 stamping, Devil's Pact) ----
-    // play pipeline B (E15, E39; R455). A price rule on this player's cards (`cost_rules.rs`): Classic #2's
-    // "your next Trap or Field Spell costs (2) less" or "costs (0)" (until used, spent by the play it
-    // priced), AI Alignment Tax's "(1) more during their next turn" (R48's `nextTurnOf`).
+    // play pipeline B (E15, E39; R455): a price rule on this player's cards (`cost_rules.rs`), e.g. Classic
+    // #2's "next Trap … costs (2) less" or "(1) more during their next turn" (R48's `nextTurnOf`).
     CostRule {
         rule: CostRule,
     },
@@ -790,29 +693,23 @@ pub enum ModifierKind {
     EnchantNextSpell {
         enchantment: Enchantment,
     },
-    /// Classic #23 Devil's Pact, R449: each card this player plays (a cast included, R70) is replaced at
-    /// §10.5 step 3 by a new instance of `defId`, Radiant when `radiant` says so, which resolves as that
-    /// play (`play_steps::replace_played_card`).
+    /// Classic #23, R449: each card this player plays (casts too, R70) is replaced at §10.5 step 3 by a new
+    /// `defId` (Radiant if `radiant`) resolving as that play (`play_steps::replace_played_card`).
     ReplacePlays {
         def_id: String,
         radiant: bool,
     },
     // ---- v0.2.0 modifier kinds, by workstream: activate and turn (E28 rest of the game) ----
-    /// B5 E10, R456: this player's turn ends once `actionsLeft` more main-phase actions of theirs have
-    /// resolved. 0 is "your turn ends" — as soon as what is resolving now has resolved (Classic+ #26's
-    /// "End your turn", the AI card Rate Limit) — and 1 is "you may take one more action, then your turn
-    /// ends" (Classic+ #26 Radiant). `byInstanceId` is the card whose effect it is. Expiry `thisTurn`:
-    /// ending the turn any other way ends it too (`reduce.rs` counts the actions and ends the turn).
+    /// B5 E10, R456: the turn ends after `actionsLeft` more main-phase actions: 0 once what is resolving
+    /// resolves (Classic+ #26), 1 after one more; `byInstanceId` is the source. Expiry `thisTurn`
+    /// (`reduce.rs` counts).
     TurnEnds {
         actions_left: i32,
         by_instance_id: Option<String>,
     },
-    /// B5 E28, R458: "For the rest of the game: at the start of your turn, …" (Classic+ #52). `resume`
-    /// re-enters the card's step at each start of this player's turn, in R62's delayed-effect stage
-    /// among the delayed effects in creation order (`seq`); `ranTurn` is the turn it last ran, so a
-    /// prompt that pauses the stage never runs it twice. `label` is its badge (R169), the card's own
-    /// words. Expiry `never`; several stack, each its own modifier. `atEnd` (R1861002, Stinkyscape #39)
-    /// makes it "at the end of each of your turns" instead, in the end of turn's delayed stage.
+    /// B5 E28, R458: "at the start of your turn, …" for the game (Classic+ #52): `resume` re-enters each turn
+    /// start, in R62's delayed stage by `seq`; `ranTurn` stops a paused stage rerunning it; `label` is its
+    /// badge (R169). `atEnd` (R1861002, Stinkyscape #39): at turn end.
     StartOfTurnEffect {
         seq: u32,
         resume: Resume,
@@ -826,39 +723,31 @@ pub enum ModifierKind {
         at_end: Option<bool>,
     },
     // ---- v0.2.0 modifier kinds, by workstream: damage and combat (E8 heal into damage) ----
-    /// B5 E8: a heal of X on one of this player's enemies — the enemy hero or an enemy unit — deals X
-    /// Pierce damage to it instead, from the converting card (Classic+ #22 Blood Moon's base face, "for
-    /// the rest of this turn"). `converterId` rather than `sourceId`: the converter is a Trap already in
-    /// its graveyard, and `endOrphanedModifiers` ends a `sourceId` modifier whose card left the field.
+    /// B5 E8: a heal of X on this player's enemy deals X Pierce damage instead (Classic+ #22, this turn).
+    /// `converterId`, not `sourceId`: the converter is a Trap in its graveyard, which `endOrphanedModifiers`
+    /// would end.
     HealToDamage {
         converter_id: String,
     },
-    /// R757: #98's Armor Up — Armor on this player's hero, added to `damage::hero_armor_of`'s total from
-    /// the moment it is gained until the cleanup that ends the opponent's next turn takes it off (expiry
-    /// `nextTurnOf` the opponent), so it is gone when this player's next turn begins.
+    /// R757: #98's Armor Up, hero Armor counted by `damage::hero_armor_of` until the cleanup ending the
+    /// opponent's next turn (expiry `nextTurnOf` the opponent).
     HeroArmor {
         amount: i32,
     },
-    /// R848 (Meditative #20): a chosen alternative win condition, held for the rest of the game
-    /// (expiry `never`, R458). Several stack, each its own modifier, and any one met wins.
+    /// R848 (Meditative #20): a chosen alternative win condition (expiry `never`, R458); any one met wins.
     AltWin {
         condition: AltWinCondition,
         threshold: i32,
     },
-    /// MD-B22, R946: Showdown's turn watcher (Meditative #98, Radiant face) — for the rest of the
-    /// turn, after a card of this player enters one of their zones in `lane`, the stored `resume`
-    /// re-enters the card's step with the card's id in its data. Expiry `thisTurn`. `label` is its
-    /// badge (R169), the card's own words.
+    /// MD-B22, R946: Showdown's turn watcher (Meditative #98 Radiant): this turn, after a card of this player
+    /// enters a zone of theirs in `lane`, `resume` re-enters with its id; `label` is its badge (R169).
     LaneWatch {
         lane: i32,
         resume: Resume,
         label: String,
     },
-    /// R5237000 (FvH #4 KY's Unification Mandate): "for the rest of the game, whenever you summon a
-    /// Unit, …" — after each card of this player's that later enters one of their zones (a permanent's
-    /// resolved play, or a summon no play made), `resume` re-enters the card's step with the card's id
-    /// in its data, as `LaneWatch` answers but in any lane; with `unitsOnly`, a Unit's only. Expiry
-    /// `never`; several stack, each its own record. `label` is its badge (R169).
+    /// R5237000 (FvH #4): "whenever you summon a Unit, …": as `LaneWatch` in any lane, `resume` re-enters
+    /// with each entering card's id (`unitsOnly`: Units only); `label` is its badge (R169).
     SummonWatch {
         resume: Resume,
         label: String,
@@ -867,27 +756,20 @@ pub enum ModifierKind {
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         units_only: Option<bool>,
     },
-    /// MD-C21, R1021: Meditative #48 Tranquility — this player's hero is immune to damage: every
-    /// damage instance to it is 0 (a cap of 0 `damage::hero_damage_cap` reads at §4.4 step 3).
-    /// Expiry is R757's Armor Up expiry, so it is gone as this player's next turn begins.
+    /// MD-C21, R1021: Meditative #48: this player's hero takes 0 damage (`damage::hero_damage_cap` at §4.4
+    /// step 3), expiring as R757's Armor Up.
     HeroImmune,
-    /// R4591004 (IA #168 Impenetrable): this player's Units are immune to damage — every damage
-    /// instance to one of them is no damage instance at all, so Divine Shield stays (as in
-    /// R1849000). Expiry is R757's Armor Up expiry, so it is gone as this player's next turn
-    /// begins. Covers every Unit the player controls while it holds, summoned later ones included.
+    /// R4591004 (IA #168): this player's Units take no damage instance at all, so Divine Shield stays (as in
+    /// R1849000); expires as R757's Armor Up.
     UnitsImmune,
     // ---- Meditative+ (docs/meditative-plus-set.md MP5, issue #1180) ----
-    /// R1180001 (Meditative+ #11 Living Mana Potion): "You have Spell Damage +N this turn" — added to
-    /// this player's Spell Damage, the one sum §4.4 step 0 reads (`damage::spell_damage_of`), while it
-    /// is live. Expiry `thisTurn`; several stack, each its own modifier, and none has a source, so it
-    /// stays when the card that gave it leaves.
+    /// R1180001 (Meditative+ #11): "Spell Damage +N this turn", added to the sum §4.4 step 0 reads
+    /// (`damage::spell_damage_of`); sourceless, so it outlasts its card. Expiry `thisTurn`.
     SpellDamage {
         amount: i32,
     },
-    /// R1180004 (Meditative+ #6 Bloodbloom): the next Spell this player plays from their hand, face-up,
-    /// costs no mana and `multiple` times its cost in health (`mana::health_price_rule`), and gains
-    /// `echo` Echo (the Radiant face's 1). Expiry `used`: the play it prices spends it, and a newer
-    /// one replaces it (`effects::price_next_spell_in_health`).
+    /// R1180004 (Meditative+ #6): the next face-up Spell from hand costs `multiple` times its cost in health,
+    /// not mana (`mana::health_price_rule`), and gains `echo` Echo. Expiry `used`; a newer one replaces it.
     HealthPrice {
         multiple: i32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -895,120 +777,96 @@ pub enum ModifierKind {
         echo: Option<i32>,
     },
     // ---- Stinkyscape (issue #1848) ----
-    /// R1848002 (Stinkyscape #13 Asphyxiants Cloud, "your next Spell this turn has Poisonous"): the next
-    /// Spell this player plays face-up (a cast included, R70) has `keyword` for its resolution, given
-    /// at §10.5 step 4 as Forever&'s enchantment is (`play_steps::give_next_spell_keywords`), which
-    /// spends it. Expiry `thisTurn`; several are each spent by that one Spell.
+    /// R1848002 (Stinkyscape #13): the next face-up Spell (casts too, R70) gets `keyword` at §10.5 step 4
+    /// (`play_steps::give_next_spell_keywords`), spending all such. Expiry `thisTurn`.
     KeywordNextSpell {
         keyword: Keyword,
     },
-    /// R4590001 (IA #130 Prompt Injection): the next Spell this player plays face-up has its declared
-    /// targets drawn at random (`random_targets::play_targets_random`), spent at §10.5 step 4. A
-    /// countered play spends none (R90); a cast never carries one (R70). Expiry `used`.
+    /// R4590001 (IA #130): the next face-up Spell's targets are random
+    /// (`random_targets::play_targets_random`), spent at §10.5 step 4, not by a countered play (R90) or a
+    /// cast (R70).
     RandomTargetsNextSpell,
     // ---- Stinkyscape's Starship (issue #1852) ----
-    /// R1852006: "Your Starship launch costs (N)": this player's next launch by the Activate costs
-    /// `cost` (`starship::launch_cost`), the least of several, until a launch it prices spends it
-    /// (expiry `used`).
+    /// R1852006: "Your Starship launch costs (N)" for the next Activate launch (`starship::launch_cost`),
+    /// least of several; expiry `used`.
     StarshipLaunchCost {
         cost: i32,
     },
     // ---- Stinkyscape's drones (issue #1863) ----
-    /// R1863000 (Stinkyscape #44 Great Paperclip Theory): "for the rest of the game, the first time you
-    /// play each …": after this player's first resolved play (a cast included, R70) of each of `def_ids`,
-    /// `resume` re-enters the card's step with that card's `defId` in its data, and the definition comes
-    /// off `def_ids`. Expiry `never`; several stack, each its own record. `label` is its badge (R169).
+    /// R1863000 (Stinkyscape #44): "the first time you play each …": after the first resolved play (casts
+    /// too, R70) of each of `def_ids`, `resume` re-enters with its `defId`, removed from `def_ids`; `label`
+    /// is its badge (R169).
     PlayWatch {
         def_ids: Vec<String>,
         resume: Resume,
         label: String,
     },
     // ---- Stinkyscape's Calls to Chaos (issue #1882) ----
-    /// R1882004 (Stinkyscape #150 Call to Chaos (Stinky Edition), entry 8): "for the rest of the game,
-    /// whenever an Acclaimed card dies, its controller casts a random Call to Chaos": after each
-    /// `destroyed` of a card that prints `tag`, either player's, `resume` re-enters its step as the
-    /// player who controlled the card as it died. Expiry `never`; several stack, each its own record.
-    /// `label` is its badge (R169).
+    /// R1882004 (Stinkyscape #150, entry 8): "whenever an Acclaimed card dies, …": after each `destroyed` of
+    /// a card printing `tag`, `resume` re-enters as its controller; `label` is its badge (R169).
     DeathWatch {
         tag: crate::wire::Tag,
         resume: Resume,
         label: String,
     },
     // ---- Stinkyscape+'s Calls to Chaos (issue #3570) ----
-    /// R3570004 (Stinkyscape+ #142 Call to Chaos (Mindustrial-Swarm Edition), entry 8): "for the rest of
-    /// the game, when you launch a Starship, cast a random Call to Chaos and summon a random (2) cost
-    /// Weapon": after each `starshipLaunched` of its holder, `resume` re-enters its step as the holder.
-    /// Expiry `never`; several stack, each its own record. `label` is its badge (R169).
+    /// R3570004 (Stinkyscape+ #142, entry 8): "when you launch a Starship, …": after each `starshipLaunched`
+    /// of its holder, `resume` re-enters as the holder. Expiry `never`; `label` is its badge (R169).
     LaunchWatch {
         resume: Resume,
         label: String,
     },
     // ---- Stinkyscape's War Doctrines (issue #1859) ----
-    /// R1859007: "For the rest of the game, your Units have Trample": every Unit this player controls
-    /// on the field has `keyword` (§10.4, beside the auras' grants), those that arrive later too, but
-    /// a Vanilla, Dormant or buried one (`layers::lent_by_player`). Expiry `never`; it outlasts the
-    /// War Doctrine that gave it. R1870004: Stinkyscape #4.4 Last Word's "your Units have Charge during
-    /// it" is the same modifier with expiry `nextTurnOf`, lending only while live (`mana::modifier_is_live`).
-    /// R4508000: one a Spell made lends nothing to a Unit Immune to Spells (§6.1, R4453000).
+    /// R1859007: "your Units have Trample": this player's Units on the field have `keyword` (§10.4) unless
+    /// Vanilla, Dormant or buried (`layers::lent_by_player`). R1870004: with expiry `nextTurnOf`
+    /// (`mana::modifier_is_live`). R4508000: a Spell's skips Units Immune to Spells (§6.1, R4453000).
     UnitsHaveKeyword {
         keyword: Keyword,
-        /// R4508000: set when a Spell made it (`restrictions::effect_is_from_spell`), so it passes a Unit
-        /// Immune to Spells by (§6.1, R4453000). Only ever `Some(true)`.
+        /// R4508000: a Spell made it, so Immune to Spells blocks it (§6.1, R4453000).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         from_spell: Option<bool>,
     },
-    /// R4586006 (Infinite Assault #33 Uncanny Valley, "Enemy Units have −N Attack until your next
-    /// turn"): every Unit this player controls on the field has `amount` more Attack — below 0 a
-    /// cut — those that arrive later too (`layers::attack_lent_by_player`), gated as R1859007.
-    /// Attack is floored at 0 (§10.4). Expiry `nextTurnOf` the caster's turn (R757); R4588000,
-    /// R4594002: `thisTurn` for "your Units have +N Attack this turn" (`give_units_attack_this_turn`).
+    /// R4586006 (Infinite Assault #33): this player's Units on the field have `amount` more Attack
+    /// (`layers::attack_lent_by_player`), gated as R1859007, floored at 0 (§10.4). Expiry `nextTurnOf` the
+    /// caster (R757); R4588000, R4594002: or `thisTurn`.
     UnitsAttack {
         amount: i32,
-        /// R4594002: set when a Spell made it (`restrictions::effect_is_from_spell`), so it passes a Unit
-        /// Immune to Spells by (§6.1, R4453000). Only ever `Some(true)`.
+        /// R4594002: a Spell made it, so Immune to Spells blocks it (§6.1, R4453000).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         from_spell: Option<bool>,
     },
-    /// R5237007 (FvH #73 Bloodforged Crusader, "for the rest of the game your Humans have +2/+2"): every
-    /// Unit this player controls on the field whose tags (`query::tags_of`) hold one of `tags` — every
-    /// Unit, absent — has `attack` more Attack and `health` more max Health, those that arrive later too
-    /// (`layers::stats_lent_by_player`), gated as R1859007's lend. Live from the moment it is made until
-    /// its expiry, as `UnitsAttack` is.
+    /// R5237007 (FvH #73): this player's Units on the field with one of `tags` (any, absent) have `attack`
+    /// more Attack and `health` more max Health (`layers::stats_lent_by_player`), gated as R1859007.
     UnitsStats {
         attack: i32,
         health: i32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         tags: Option<Vec<crate::wire::Tag>>,
-        /// Set when a Spell made it, so it passes a Unit Immune to Spells by (R4508000). Only ever
-        /// `Some(true)`.
+        /// Set when a Spell made it, so it skips a Unit Immune to Spells (R4508000).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         from_spell: Option<bool>,
     },
-    /// R5237008 (FvH #95, Radiant face, "for the rest of the game your cards have <keyword>"): every
-    /// card this player controls on the field (any row) or resolving has `keyword`
-    /// (`layers::lent_to_cards`), those that arrive later too, but a Vanilla, Dormant or buried one.
-    /// Expiry `never`; it outlasts the card that gave it.
+    /// R5237008 (FvH #95 Radiant): every card this player controls on the field or resolving has `keyword`
+    /// (`layers::lent_to_cards`), unless Vanilla, Dormant or buried. Expiry `never`.
     CardsHaveKeyword {
         keyword: Keyword,
-        /// Set when a Spell made it, so it passes a card Immune to Spells by (R4508000). Only ever
-        /// `Some(true)`.
+        /// Set when a Spell made it, so it skips a card Immune to Spells (R4508000).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         from_spell: Option<bool>,
     },
     // ---- Stinkyscape+ Balance Changes V (issue #4353) ----
-    /// R4353020 (Stinkyscape+ #79 A Glimpse into the Endless Sea, "You are immune to fatigue damage"):
-    /// this player's draws from an empty library still happen, counted and announced (`fatigue`, its
-    /// nominal hit), but deal their hero no damage (`draw::draw_one`). Expiry `never`; several are one.
+    /// R4353020 (Stinkyscape+ #79): empty-library draws still happen and announce (`fatigue`) but deal no
+    /// damage (`draw::draw_one`). Expiry `never`.
     FatigueImmune,
 }
 
-/// `{ id; expiry } & (kind union)`: one player-level modifier (§10.1 `PlayerState.mods`). The kind's
-/// fields are flattened beside `id` and `expiry`, as TS writes them.
+/// `{ id; expiry } & (kind union)`: a player modifier (§10.1 `PlayerState.mods`), its kind's fields
+/// flattened.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -1051,37 +909,28 @@ pub struct DelayedEffect {
     pub seq: u32,
     pub owner: PlayerId,
     pub at: DelayedAt,
-    /// B5 E27, R458: the first turn number whose boundary may run it — "at the end of your *next* turn"
-    /// (Classic #37 Radiant) is made with the current turn plus one, so the end of the turn it was made
-    /// on passes it by. Absent: the next such boundary.
+    /// B5 E27, R458: the first turn whose boundary may run it (Classic #37 Radiant's "*next* turn" is now
+    /// plus one); absent, the next.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub not_before: Option<i32>,
     /// A serializable continuation: script id, hook name, captured data (§10.6).
     pub resume: Resume,
-    /// R174: the instance this effect is aimed at, when it is aimed at one on the field (#50 Kpop
-    /// Fanatic's chosen permanent). The entry is dropped the moment that card leaves the field
-    /// (`zones::move_to_zone`), so a card that comes back — bounced and replayed, or a Reborn body — is a
-    /// new arrival the effect never chose, and R76's "fizzles if the target has left the field" holds.
+    /// R174: the field instance this effect is aimed at (#50), dropped as it leaves the field
+    /// (`zones::move_to_zone`), so a returning card is a new arrival and R76's fizzle holds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub watch: Option<String>,
-    /// R1140 (ME-HANDMARK, Meditative #76 Do or Die): the hand cards this effect is aimed at, in the
-    /// order it picked them. Each is dropped the moment its stay in that hand ends
-    /// (`zones::forget_hand_watch`), and the entry with it once none is left; as it runs, its step
-    /// reads the ones still watched (`effects::delay::HAND_WATCH_KEY`). Absent on every other entry,
-    /// so a game that never watches a hand hashes as it did before this field existed (D14).
+    /// R1140 (ME-HANDMARK, Meditative #76): the hand cards aimed at, in pick order, each dropped as it leaves
+    /// the hand (`zones::forget_hand_watch`); the step reads those left (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_watch: Option<Vec<String>>,
-    /// R1181000 (Meditative+ #4 Supply Drop's "in 3 turns"): the `turns_started` count of `at.player`
-    /// at which the entry comes due, so it waits through that player's turns before then. Absent on
-    /// every other entry (D14).
+    /// R1181000 (Meditative+ #4): the `turns_started` count of `at.player` at which it comes due (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub due_own_turn: Option<i32>,
-    /// R1181000: the caption of the countdown badge an entry with `due_own_turn` shows its owner's side
-    /// in both views while it waits (R169). Absent: no badge.
+    /// R1181000: the countdown badge's caption on its owner's side while it waits (R169); absent, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub label: Option<String>,
@@ -1108,9 +957,8 @@ pub struct Resume {
     pub data: IndexMap<String, Value>,
 }
 
-/// One paused step of an engine sequence (§9.3: "mid-action choices are state, not callbacks").
-/// A work item never holds effects — those are closures — it names the continuation to re-enter,
-/// so a state with paused work survives JSON and replays exactly (`work.rs`).
+/// One paused step (§9.3: "mid-action choices are state, not callbacks"), naming a continuation, never a
+/// closure, so paused work survives JSON (`work.rs`).
 ///
 /// §10.3: an emitted event waiting for the trigger loop to dispatch it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -1126,8 +974,7 @@ pub struct DispatchItem {
     pub event: GameEvent,
 }
 
-/// R30: a spell's pending Echo repeats. A repeat waits here while a prompt from the first
-/// resolution is still open, so the sequence survives the pause (§10.6, `work.rs`).
+/// R30: a spell's pending Echo repeats, waiting out a prompt from the first resolution (§10.6, `work.rs`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1170,13 +1017,12 @@ pub struct PromptOption {
     pub key: String,
     pub label: String,
     pub selection: Selection,
-    /// B5 E18: what this option counts against the prompt's `budget`: a `pick` option's R65 cost, a
-    /// `market` lot's price, a barter's yuan written negative (R1000, R1001).
+    /// B5 E18: its share of `budget`: a `pick`'s R65 cost, a `market` lot's price, a barter's yuan negated
+    /// (R1000, R1001).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cost: Option<i32>,
-    /// A face the option shows: the card it offers is Radiant, or a definition is offered Radiant.
-    /// Only ever `Some(true)`.
+    /// The option shows a Radiant face (of its card or the definition offered). Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub radiant: Option<bool>,
@@ -1197,35 +1043,30 @@ pub struct PendingChoice {
     pub options: Vec<PromptOption>,
     pub min: i32,
     pub max: i32,
-    /// B5 E18: a `pick` prompt's budget — the most its picked options' `cost`s may add up to (Classic
-    /// #44's "a total cost of (5) or less"), or a `market` prompt's yuan left (R1000). Absent on every
-    /// other prompt, so a state without one hashes as it did before the field existed.
+    /// B5 E18: a `pick` prompt's total `cost` cap (Classic #44's "(5) or less") or a `market` prompt's yuan
+    /// left (R1000). Absent on every other prompt, so a state without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub budget: Option<i32>,
-    /// A `craft` prompt's mode beyond Meditative #17's free crafter: Scratch Pad's empty canvas or a
-    /// potion frame (R1182000 to R1182002), which the answer check and the client read. Absent on
-    /// every other prompt and on Meditative #17's, so a state without one hashes as it did (D9).
+    /// A `craft` mode beyond Meditative #17's: Scratch Pad's canvas or a potion frame (R1182000 to R1182002)
+    /// (D9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub craft_mode: Option<CraftMode>,
-    /// R1563007: a `craft` prompt's offer, the only blocks its answer may use (`CraftOffer`). Absent on
-    /// every other prompt and on Scratch Pad's, so a state without one hashes as it did (D9).
+    /// R1563007: a `craft` prompt's offer, the only blocks its answer may use (`CraftOffer`) (D9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub craft_offer: Option<crate::wire::CraftOffer>,
-    /// R1184000: an `answer` prompt that is one question of a sequence (Meditative+ #20 KY's
-    /// Competition) carries the right answers so far, which its chooser sees, and offers Stop after
-    /// its answers (`prompts::ANSWER_STOP_KEY`). Absent on every other prompt (D14).
+    /// R1184000: a sequenced `answer` prompt (Meditative+ #20) carries the right answers so far and offers
+    /// Stop (`prompts::ANSWER_STOP_KEY`) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub streak: Option<i32>,
     pub resume: Resume,
 }
 
-/// §2.1 step 3, R265: one seat's mulligan while the mulligans are open. `prompt` is the seat's own
-/// prompt, whose options are its opening hand; `keep` is its sealed answer — the ids it keeps — and
-/// null until it answers. Nothing reads an answer before both seats have given one (R266).
+/// §2.1 step 3, R265: one seat's open mulligan: `prompt` offers its opening hand, `keep` is its sealed
+/// answer, null until given; none is read before both answer (R266).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -1253,16 +1094,12 @@ pub struct QueuedTrigger {
     pub resume: Resume,
 }
 
-/// §4.2 step 4 and R44: the attack whose trap window is open — the moment between a declaration,
-/// which has already spent the attacker's exertion, and the damage of step 5. `combat.rs` opens
-/// it, a trap that fires inside it closes it with `effects::combat::cancel_attack` (§6.3 "Cancel an
-/// attack"), and step 5 reads it back to find out whether there is still a combat to resolve.
+/// §4.2 step 4 and R44: the attack whose trap window is open, between declaration (exertion spent) and step
+/// 5's damage. `combat.rs` opens it, a trap closes it with `effects::combat::cancel_attack` (§6.3 "Cancel an
+/// attack"), step 5 reads it back.
 ///
-/// Ids and flags only, like the rest of §10.1: no instances and no closures, so the field survives
-/// a clone of the state. That is not decoration here — My Pawn's window hands the rest of the turn to
-/// the AI policy, which drives `reduce`, which clones, so by the time step 5 runs every
-/// `CardInstance` the declaration was built from is a different object and only the ids still name
-/// the same cards.
+/// Ids and flags only (§10.1): My Pawn's window lets the AI policy drive `reduce`, which clones, so by step 5
+/// only ids still name the cards.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1271,8 +1108,7 @@ pub struct QueuedTrigger {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct DeclaredAttack {
-    /// This declaration, told apart from one opened inside its own window (R44's AI turn takes
-    /// actions of its own). Deterministic, from `nextSeq`, so a replay mints the same ids.
+    /// Distinct from a declaration inside its own window (R44); from `nextSeq`, so replays mint the same ids.
     pub id: String,
     /// The attacker's instance id.
     pub attacker_id: String,
@@ -1288,25 +1124,22 @@ pub struct DeclaredAttack {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub exits_from: Option<u32>,
-    /// ME-ATTACKSUMMON (R1202): bounce the substitute after its combat when set — Windfast's base
-    /// face bounces the summoned Unit if it is still on the field.
+    /// ME-ATTACKSUMMON (R1202): bounce the summoned substitute after combat if still on the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub bounce_after: Option<bool>,
-    /// MD-D19, R1122: a trap in the window re-aimed this attack at an ally of its attacker, which
-    /// §4.3 then resolves as a combat between allies. Only ever `Some(true)`.
+    /// MD-D19, R1122: a window trap re-aimed this at an ally (§4.3); only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub redirected: Option<bool>,
-    /// MD-D20, R1123: once that combat's state check has run, this player gets a fresh copy of each
-    /// Unit it destroyed.
+    /// MD-D20, R1123: after that combat's state check, a fresh copy of each Unit it destroyed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub copies_for: Option<PlayerId>,
 }
 
-/// MD-D28, R1125: the verdict on one opponent's play — whether it was their best-scored playable
-/// card, judged on the pre-play state from their own view. Never in a view (§10.8).
+/// MD-D28, R1125: whether an opponent's play was their best-scored card, judged pre-play from their view;
+/// never in a view (§10.8).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -1333,21 +1166,17 @@ pub struct TurnLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub unspent_at_end: Option<i32>,
-    /// The cost each play this turn actually paid (R56), in play order beside `playedIds`, a cast's 0
-    /// included (R70). #64 Gifted Program's "the first card costing 1 or less you play each turn" is
-    /// the player's count, not the card's (R213). Optional so a log written without it reads as no
-    /// plays; `startTurn` rebuilds the log, which clears it.
+    /// The cost each play this turn paid (R56), beside `playedIds`, casts' 0 included (R70); #64's "first
+    /// card costing 1 or less" counts per player (R213). `startTurn` clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub costs_paid: Option<Vec<i32>>,
-    /// B5 E4: this turn's plays by the type each was played as (B2.7), casts included (R70), countered
-    /// plays never — Classic+ #37 Wardrum counts Spells, Field Spells and Traps. `startTurn` rebuilds
-    /// the log for both players, which clears it as it clears the rest of "this turn".
+    /// B5 E4: this turn's plays by played type (B2.7), casts included (R70), countered never (Classic+ #37);
+    /// `startTurn` clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub played_by_type: Option<IndexMap<CardType, i32>>,
-    /// R1223: how much mana this player borrowed this turn, one debt however many spends made it;
-    /// above 0 is "used the credit line" (R1225). `startTurn` rebuilds the log, which clears it.
+    /// R1223: mana borrowed this turn, one debt; above 0 is "used the credit line" (R1225).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_borrowed: Option<i32>,
@@ -1355,23 +1184,18 @@ pub struct TurnLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub borrowed_parts: Option<i32>,
-    /// R1224: the instalment actually taken off this turn's refresh, after any forgiveness — the
-    /// locked crystals the view shows. Set at the refresh, which follows the log reset.
+    /// R1224: the instalment taken off this turn's refresh after forgiveness (the locked crystals).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_locked: Option<i32>,
-    /// R3800003: how many entries `playedIds` held as this turn's end began (§2.2), set on a player's log
-    /// by the first card it plays or casts during the end (absent, every play came before it, so a game
-    /// with none hashes as before, R767000): Classic+ #37 Wardrum's end of turn casts from the plays
-    /// before it, so what the end of turn itself plays or casts (another Wardrum's copies) joins no pool.
-    /// `startTurn` rebuilds the log, which clears it, and a game over clears it too.
+    /// R3800003: `playedIds`' length as this turn's end began (§2.2), set by the first play during it
+    /// (absent, every play came before it, so a game with none hashes as before, R767000), so Classic+ #37
+    /// casts only from earlier plays; cleared by `startTurn` and game over.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub played_before_end: Option<i32>,
-    /// R4591002 (IA #152 Rate Limiter): the ids of the Units that attacked on this turn while an
-    /// attack limit acted, in the order they first attacked — beside `played_before_end`. A Unit
-    /// that attacked and then left the field still counts, and one already counted may attack
-    /// again. Written only while a limit acts, so a game with no limit serializes as before (D14).
+    /// R4591002 (IA #152): Units that attacked this turn under an attack limit, in first-attack order, gone
+    /// ones included; a counted one may attack again (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attackers: Option<Vec<String>>,
@@ -1435,9 +1259,8 @@ pub struct DrawCount {
     pub count: i32,
 }
 
-/// R1853000–R1853005, R2250002: Stinkyscape's Marketplace (`marketplace.rs`), one for both players:
-/// each player's offers, rolled at the start of their turn, the lots effects added, and the quotes the
-/// Resources and the cards that sell from the hand fetch this turn.
+/// R1853000–R1853005, R2250002: the shared Marketplace (`marketplace.rs`): offers rolled each turn start,
+/// lots effects added, and this turn's quotes.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1446,18 +1269,16 @@ pub struct DrawCount {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct Marketplace {
-    /// The lots on offer, by their index: each player's rolled offers and the lots effects added, in
-    /// the order they were made.
+    /// The lots on offer by index, rolled and added, in the order made.
     pub offers: Vec<MarketOffer>,
-    /// R1853002: what each of the catalog's Resources sells for this turn. Absent while the catalog
-    /// holds none.
+    /// R1853002: what each catalog Resource sells for this turn; absent while the catalog holds none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<ResourceQuote>>", optional))]
     pub quotes: Vec<ResourceQuote>,
 }
 
-/// R1853005, R2250002, R3047002: one lot at the Marketplace: a card of `def_id`, at `price` Credits (`base`
-/// before it moved), offered to `owner` alone, `stock` of it and the copies each player has bought.
+/// R1853005, R2250002, R3047002: a Marketplace lot: a `def_id` card at `price` Credits (`base` before moves)
+/// for `owner` alone, its `stock` and copies bought.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1475,24 +1296,20 @@ pub struct MarketOffer {
     pub price: i32,
     pub stock: i32,
     pub bought: PerPlayer<i32>,
-    /// R2250002, R1853005: the one player the lot is offered to: the player it was rolled for, or the
-    /// player an effect added it for. Absent on no lot since #2250.
+    /// R2250002, R1853005: the one player the lot is offered to, whom it was rolled or added for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub owner: Option<PlayerId>,
-    /// R1853005: a lot an effect added for the rest of the game, at a price that never moves, renewed
-    /// at its owner's turn start; absent on a rolled offer, which the owner's next turn start replaces.
-    /// Only ever `Some(true)`.
+    /// R1853005: a lot an effect added for the game, fixed price, renewed each owner turn start; absent, a
+    /// rolled offer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub fixed: Option<bool>,
-    /// R3047002: the Buffs the lot was rolled with, each landed on the card bought (R3047003) and each
-    /// raising `base`. Absent on a lot with none, a Nerfed or a fixed one among them (D14).
+    /// R3047002: rolled Buffs, landing on the card bought (R3047003) and raising `base` (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub buffs: Option<i32>,
-    /// R3047002: the Nerfs the lot was rolled with, each landed on the card bought (R3047003) and each
-    /// lowering `base`. Absent on a lot with none, a Buffed or a fixed one among them (D14).
+    /// R3047002: rolled Nerfs, landing on the card bought (R3047003) and lowering `base` (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub nerfs: Option<i32>,
@@ -1512,10 +1329,8 @@ pub struct ResourceQuote {
     pub radiant: i32,
 }
 
-/// R1183002 (Meditative+ #18 Cognitive Offloading): the engine plays the rest of this player's turn
-/// `turn` (`subsystems::autopilot`); `actions` counts what it has taken, toward
-/// `AUTOPILOT_MAX_ACTIONS`. Set by the `autopilot` verb on its caster's own turn, or by an autopilot
-/// aura as its controller's turn begins (R1844000), cleared at that turn's cleanup.
+/// R1183002 (Meditative+ #18): the engine plays this player's turn `turn` (`subsystems::autopilot`), up to
+/// `AUTOPILOT_MAX_ACTIONS`; set by the verb or an aura (R1844000), cleared at cleanup.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -1526,15 +1341,13 @@ pub struct ResourceQuote {
 pub struct Autopilot {
     pub turn: i32,
     pub actions: i32,
-    /// R1844000: the R456 actions taken on a turn an autopilot aura engaged, read against the aura's
-    /// count; absent for Cognitive Offloading's whole turn.
+    /// R1844000: R456 actions taken under an autopilot aura, against its count.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub aura_actions: Option<i32>,
 }
 
-/// R1180006: the answering card last named for a player (R1180005) and the answers before it in that
-/// chain, counting the first as 1; the chain ends when its count reaches SPELL_ANSWER_CHAIN_CAP.
+/// R1180006: the last answering card named (R1180005) and its chain count, capped by SPELL_ANSWER_CHAIN_CAP.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -1547,10 +1360,8 @@ pub struct AnswerChain {
     pub depth: i32,
 }
 
-/// R1847000 (Stinkyscape #148 Alteran Reach): a player's starscape map (`subsystems::starscape`), charted
-/// from the match rng at their first travel. `nodes` is the map, node n at `nodes[n - 1]` and the edge
-/// last; `at` is the node they stand on, 0 the start; `travelled_on` is the `GameState.turn` of their
-/// last travel (R1847002).
+/// R1847000 (Stinkyscape #148): a player's starscape map, charted at first travel: node n at `nodes[n - 1]`,
+/// edge last; `at` their node (0 start); `travelled_on` their last travel's turn (R1847002).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -1564,8 +1375,8 @@ pub struct StarscapeMap {
     pub travelled_on: i32,
 }
 
-/// R3548000: a player's Woozy counter (`woozy.rs`): the count, and the turn it first rose on,
-/// which a stamp newer than a clearing reads. Absent at none, so a game without one hashes as before.
+/// R3548000: a player's Woozy counter (`woozy.rs`): count and first-rise turn (read by stamps newer than a
+/// clearing). Absent at none, so a game without one hashes as before.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -1578,9 +1389,7 @@ pub struct WoozyCounter {
     pub since: i32,
 }
 
-/// R3548001: what a card carries of the Woozy counter that was up as it arrived: whose, how high and
-/// on which turn. Written as the card is drawn, played or summoned while the counter is up; R78's
-/// reset takes it off as the card leaves the field.
+/// R3548001: the Woozy counter up as a card arrived (whose, how high, which turn); R78's reset clears it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1594,9 +1403,8 @@ pub struct WoozyStamp {
     pub turn: i32,
 }
 
-/// #936 S3: a Duos duel's side — its team's shared pool, the pool's cap, whether this seat's own HP
-/// is spent, and the own HP it started on (B12–B15, `duos_life.rs`). Present only in a duel a
-/// `DuosState` holds, so a 1v1 state hashes as before (B3).
+/// #936 S3: a Duos side: the team's shared pool and cap, whether this seat's own HP is spent, its starting
+/// own HP (B12–B15, `duos_life.rs`); 1v1 states lack it (B3).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -1608,10 +1416,8 @@ pub struct DuosLife {
     pub pool: i32,
     pub pool_cap: i32,
     pub spent: bool,
-    /// R4831000: the own HP this seat started on, its team's `own_health` (`duos_seat`), which
-    /// `query::starting_health_of` answers for the seat, spent or not. Absent at DUOS_OWN_HEALTH, so a
-    /// co-op game on the standard rules serializes and hashes as before and a state stored before this
-    /// field loads.
+    /// R4831000: this seat's starting own HP (`duos_seat`, `query::starting_health_of`); absent at
+    /// DUOS_OWN_HEALTH, so standard co-op games hash as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub own_start: Option<i32>,
@@ -1642,220 +1448,176 @@ pub struct PlayerState {
     pub fatigue_count: i32,
     /// Turns this player has started, for the mana refresh (§2.3).
     pub turns_started: i32,
-    /// R1223: the instalment due at each of this player's coming refreshes, the next one first,
-    /// with trailing zeros trimmed; `None` when empty, so a game without credit hashes as before.
+    /// R1223: instalments due at each coming refresh, next first, trailing zeros trimmed; `None` when empty,
+    /// so a game without credit hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub owed_instalments: Option<Vec<i32>>,
     /// My Pawn: the AI policy plays out the rest of this turn (R44).
     pub ai_turn: bool,
-    /// R180: this seat's handicap. Absent means HUMAN_HANDICAP, and createGame never stores one equal
-    /// to it, so a game without handicaps hashes exactly as it did before this field existed.
+    /// R180: this seat's handicap, never HUMAN_HANDICAP, so games without handicaps hash as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub handicap: Option<Handicap>,
-    /// R4595000: the sets this seat's deck was dealt from, public, as the setup named them
-    /// (`CreateGameOptions.deckSets`). Determinization samples the seat's unseen cards from these sets'
-    /// non-token cards. Absent, the seat names none and samples as before, so no other game's hash moves.
+    /// R4595000: the public sets this seat was dealt from, which determinization samples its unseen cards
+    /// from. Absent, it names none and samples as before, so no other game's hash moves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_sets: Option<Vec<SetName>>,
-    /// R345: `false` once this player has turned R82's automatic turn end off (`setAutoEndTurn`).
-    /// Absent means on, and turning it back on deletes the field, so a game in which nobody touched
-    /// the setting hashes exactly as it did before this field existed. Only ever `Some(false)`.
+    /// R345: `Some(false)` once R82's automatic turn end is off (`setAutoEndTurn`); turning it on deletes it,
+    /// so a game in which nobody touched the setting hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "false"))]
     pub auto_end_turn: Option<bool>,
     // ---- v0.2.0 player fields, by workstream: field (B3.1, E20, E21, E22) ----
-    /// B5 E21: the dormant cards beneath each backrow zone's top card, top first, by lane (index lane −
-    /// 1). The top stays in `backrow` and is the one card that acts there (§3.2, R13); these are face-down
-    /// and not on the field for effects (`zones::is_buried`). Absent while no backrow zone holds a pile, so a
-    /// game that never builds one hashes as it did before the field existed.
+    /// B5 E21: the dormant cards beneath each backrow top, top first, by lane (index lane − 1); only the top,
+    /// in `backrow`, acts (§3.2, R13), these being face-down and buried (`zones::is_buried`). Absent while no
+    /// zone holds a pile, so a game that never builds one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub backrow_piles: Option<Vec<Vec<CardInstance>>>,
-    /// B5 E21, R446: the Unit a carrier in each backrow zone holds, by lane — a Unit played on top of a
-    /// backrow card whose static flag lets one (Classic+ #33 Ivory Tower). It stands in that backrow
-    /// zone (its `zone.row` is "backrow"), is a Unit for every rule (`zones::active_units_of`), and can
-    /// neither attack nor be attacked (`zones::is_carried`). Absent while nothing is carried.
+    /// B5 E21, R446: the Unit a backrow carrier holds, by lane (Classic+ #33): a Unit for every rule
+    /// (`zones::active_units_of`) that can neither attack nor be attacked (`zones::is_carried`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub carried: Option<Vec<Option<CardInstance>>>,
     // ---- v0.2.0 player fields, by workstream: play pipeline (E4 play counters, E11) ----
-    /// B5 E4, R451: what this player's plays leave for the rest of the game, never reset
-    /// (`play_counts.rs`): `playedByTag`, their plays by tag (Classic+ #64's Fruit, AI Scaling Law's AI),
-    /// casts included (R70) and countered plays never; `lastFaceUpPlay`, the last face-up card they
-    /// played (AI Autocomplete). Absent until their first play, so a game without one hashes as it did
-    /// before this field existed.
+    /// B5 E4, R451: this player's lifetime play records (`play_counts.rs`): `playedByTag` (Classic+ #64, …),
+    /// casts included (R70), countered never; `lastFaceUpPlay` (AI Autocomplete). Absent until the first
+    /// play, so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub game_log: Option<GameLog>,
-    /// R4589000: what this player's plays and deaths leave for the Recursion cards to read back
-    /// (`recursion_log.rs`): every face-up play this game and every Unit that died under them.
-    /// Absent until the game holds an Infinite Assault card (or, R5237013, a Plagiarized one), so a game
-    /// without one hashes as it did before this field existed (D14).
+    /// R4589000: this player's face-up plays and Units that died under them, for Recursion
+    /// (`recursion_log.rs`); only with an Infinite Assault (or, R5237013, Plagiarized) card in the game
+    /// (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub recursion: Option<RecursionLog>,
     // ---- v0.2.0 player fields, by workstream: activate and turn (E3, E4 draw counts, E10) ----
-    /// B5 E3, E4, R457: how many draws this player has made on turn `turn`, whoever's turn it is — a
-    /// fatigue draw included, a draw a limit stopped not. A count kept for an earlier turn reads as 0,
-    /// so it resets where the turn log does without anything clearing it (`draw::draws_this_turn`).
+    /// B5 E3, E4, R457: this player's draws on turn `turn`, fatigue included, stopped ones not; an earlier
+    /// turn's count reads as 0, so nothing clears it (`draw::draws_this_turn`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub draws: Option<DrawCount>,
-    /// R1838000: how many Trades this player has made on turn `turn`, kept as `draws` is: a count kept
-    /// for an earlier turn reads as 0 (`trade::trades_this_turn`). Absent until their first Trade, so a
-    /// game nobody trades in hashes as it did before this field existed (D14).
+    /// R1838000: this player's Trades on turn `turn`, kept as `draws` (`trade::trades_this_turn`) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub trades: Option<DrawCount>,
-    /// R1838000: the Trades this player may make each turn, once an effect has set a figure of their
-    /// own; absent means `TRADES_PER_TURN` (`trade::trades_per_turn_of`), so a game that never sets
-    /// one hashes as it did before this field existed (D14).
+    /// R1838000: this player's Trades per turn once set; absent, `TRADES_PER_TURN`
+    /// (`trade::trades_per_turn_of`) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub trades_per_turn: Option<i32>,
-    /// R2176001: how many Calls to Chaos this player has cast on turn `turn` by S #150's death watch
-    /// (R1882004), kept as `draws` is: a count kept for an earlier turn reads as 0
-    /// (`call_to_chaos_stinky::death_watch_casts_this_turn`). Absent until the watch first casts, so a
-    /// game without one hashes as it did before this field existed (D14).
+    /// R2176001: S #150's death-watch casts on turn `turn` (R1882004), kept as `draws`
+    /// (`call_to_chaos_stinky::death_watch_casts_this_turn`) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub death_watch_casts: Option<DrawCount>,
-    /// R3570004: how many launches S+ #142's launch watch (entry 8) has answered for this player on turn
-    /// `turn`, kept as `death_watch_casts` is: a count kept for an earlier turn reads as 0
-    /// (`call_to_chaos_mindustrial_swarm::launch_watch_answers_this_turn`). Absent until the watch first
-    /// answers, so a game without one hashes as it did before this field existed (D14).
+    /// R3570004: S+ #142's launch-watch answers on turn `turn`, kept as `death_watch_casts`
+    /// (`call_to_chaos_mindustrial_swarm::launch_watch_answers_this_turn`) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub launch_watch_casts: Option<DrawCount>,
     // ---- Meditative player fields (docs/meditative-set.md M5, ME-HANDCAP) ----
-    /// R1143: this player's hand size for the rest of the game, once an effect has set one (Meditative
-    /// #79 Touched by KY), the latest setting winning; every rule that reads the hand cap reads it
-    /// (`query::hand_cap_of`). Absent means `HAND_CAP`, so a game that never sets one hashes as it did
-    /// before this field existed (D14).
+    /// R1143: this player's hand size once an effect set one (Meditative #79), the latest winning
+    /// (`query::hand_cap_of`); absent, `HAND_CAP` (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_cap: Option<i32>,
-    /// ME-JADE, R961: this player's Jade Counter, public, which only rises (`effects::jade`). Absent until
-    /// it first rises, so a game without a Jade hashes as it did before this field existed (D14).
+    /// ME-JADE, R961: this player's public Jade Counter, which only rises (`effects::jade`) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub jade: Option<i32>,
-    /// R844 (Meditative #18, #19): the `turns_started` index through which this player's refresh
-    /// gives 0 mana. Absent while no loss covers a future refresh, so a game that never loses one
-    /// hashes as it did before this field existed.
+    /// R844 (Meditative #18, #19): the `turns_started` index through which this player's refreshes give 0
+    /// mana. Absent while no loss covers a future refresh, so a game that never loses one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lost_refresh_through: Option<i32>,
-    /// R1854003: the mana crystals effects have moved on this player's count (§2.3's "turns you have
-    /// started", inside the cap): negative once theirs were stolen, positive once they stole some under
-    /// the steal of v0.6.9c and before (`mana::max_mana_for`; R4331001 counts a steal's gain apart).
-    /// Absent (never 0 stored) while none moved, so a game without a steal hashes as it did before this
-    /// field existed (D3).
+    /// R1854003: crystals effects moved on this player's count (§2.3, inside the cap): negative once stolen
+    /// from, positive for a v0.6.9c-or-older steal (`mana::max_mana_for`; R4331001 counts later gains apart).
+    /// Never 0 stored (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_crystals: Option<i32>,
-    /// R4331001: the mana crystals this player stole (`mana::move_mana_crystals`), counted on top of
-    /// the cap rather than inside it, so a steal can take them past it; a steal from this player takes
-    /// them too. Absent (never 0 stored) while none were stolen, so a game without a steal hashes as it
-    /// did before this field existed (D3).
+    /// R4331001: crystals this player stole (`mana::move_mana_crystals`), on top of the cap so a steal can
+    /// pass it; a steal from them takes these too. Never 0 stored (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stolen_mana_crystals: Option<i32>,
-    /// R5237003 (FvH #18 Villa-D Moneybags): how far effects have raised this player's mana cap for the
-    /// rest of the game (`effects::mana::raise_mana_cap`), added to the seat's `Handicap.mana_cap`
-    /// wherever the cap is read (`mana::mana_cap_of`). Absent (never 0 stored) while none has, so a game
-    /// without one hashes as it did before this field existed (D14).
+    /// R5237003 (FvH #18): this game's raises to this player's mana cap (`effects::mana::raise_mana_cap`),
+    /// added to `Handicap.mana_cap` (`mana::mana_cap_of`). Never 0 stored (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_cap_bonus: Option<i32>,
-    /// R5237002 (FvH #16.2 Travertine Golem): the mana this player left unspent at the end of their last
-    /// turn (their last Float, R1563000), set at their cleanup beside `turnLog.unspentAtEnd` and never
-    /// reset, so it holds through their next turn (`query::float_last_turn`). Absent before their first
-    /// turn ends, and in a game holding no Felinors vs Humans card (`recursion_log::fvh_kept`), so no
-    /// other game's hash moves (D14).
+    /// R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
+    /// cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game
+    /// (`recursion_log::fvh_kept`) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_float: Option<i32>,
-    /// R846 (Meditative #19.1): extra turns owed to this player, taken when their turn ends by
-    /// starting their turn again. Absent (never 0 stored) while none is owed, so a game without one
-    /// hashes as it did before this field existed.
+    /// R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored,
+    /// so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub extra_turns: Option<i32>,
-    /// R847 (Meditative #19.1): once-a-game Temporal Rift flag — set when a Rift grants this player
-    /// an extra turn, so a later Rift grants none. Only ever `Some(true)`.
+    /// R847 (Meditative #19.1): a Rift has granted this player an extra turn, so no later one does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub rift_extra_turn: Option<bool>,
-    /// R850 (Meditative #8, #20): set when an effect wins the game for this player outright
-    /// (`win_game`). Only ever `Some(true)`.
+    /// R850 (Meditative #8, #20): an effect won the game for this player outright (`win_game`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub won_by_effect: Option<bool>,
-    /// #936 S3, B12: this seat's Duos life. Present only in a duel a `DuosState` holds, so a 1v1 state
-    /// hashes as before this field existed (B3). Every write to `hero.health` goes through
-    /// `duos_life.rs`, which reads it.
+    /// #936 S3, B12: this seat's Duos life, only in a `DuosState` duel (B3); every `hero.health` write reads
+    /// it via `duos_life.rs`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub duos: Option<DuosLife>,
-    /// R1183002: the autopilot plays the rest of this player's turn. Absent but in that turn, so a
-    /// game without Meditative+ #18 hashes as before this field existed (D9).
+    /// R1183002: the autopilot plays the rest of this player's turn; absent outside that turn (D9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub autopilot: Option<Autopilot>,
-    /// R1844001: the turn this player is shown the Pareto hint for (the `pareto_hint` verb); absent
-    /// otherwise, so a game without it hashes as before this field existed.
+    /// R1844001: the turn this player sees the Pareto hint for (the `pareto_hint` verb); absent otherwise, so
+    /// a game without it hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub pareto_hint: Option<i32>,
-    /// R1180006: the answer chain under way (R1180005) — the card last named to answer one of this
-    /// player's Spells and how many answers led to it. Absent but while one is, so a game without an
-    /// answering card hashes as before this field existed (D9).
+    /// R1180006: the answer chain under way against this player's Spells (R1180005) (D9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub answer_chain: Option<AnswerChain>,
     // ---- Stinkyscape player fields (#1840, `resources`) ----
-    /// R1840005: this player's Credits, public, gained by playing or discarding Resources (R2250001) and
-    /// by selling cards, and spent at the Marketplace (`resources::add_market_credits`). Named apart
-    /// from Jlarna's credit line (R1223).
-    /// Absent until first gained, so a game without Credits hashes as it did before this field existed.
+    /// R1840005: this player's public Credits, from playing or discarding Resources (R2250001) and selling
+    /// cards, spent at the Marketplace (`resources::add_market_credits`); not the credit line (R1223). Absent
+    /// until first gained, so a game without Credits hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub market_credits: Option<i32>,
-    /// R1843000 (Stinkyscape #18's Brains): the votes cast this turn to remove this player from the
-    /// game (`effects::vote_out`). Absent until a first vote, so a game without one hashes as before
-    /// this field existed (D3).
+    /// R1843000 (Stinkyscape #18): this turn's votes to remove this player (`effects::vote_out`) (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub votes: Option<VoteTally>,
-    /// R1843002 (Stinkyscape #148.1 Edge of the Universe): set when this player flees
-    /// (`effects::flee`), with what it leaves the other player; the state check's game-end point ends
-    /// the game on it. Absent otherwise, so a game without one hashes as before this field existed
-    /// (D3).
+    /// R1843002 (Stinkyscape #148.1): this player fled (`effects::flee`), leaving this to the other; the
+    /// game-end check ends the game on it (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fled: Option<crate::wire::FleeOpponent>,
-    /// R1847000: this player's starscape map, public. Absent until their first travel, so a game
-    /// without one hashes as before this field existed (D14).
+    /// R1847000: this player's public starscape map; absent until their first travel (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub starscape: Option<StarscapeMap>,
-    /// R1855003 (Stinkyscape #166 and #167, the Scanning Probes): how many of this player's Anomaly
-    /// scans have missed (`effects::scan_for_anomaly`), each adding to their later scans' chances.
-    /// Absent until the first miss, so a game without one hashes as before this field existed (D3).
+    /// R1855003 (Stinkyscape #166, #167): missed Anomaly scans (`effects::scan_for_anomaly`), each raising
+    /// later chances (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub anomaly_misses: Option<i32>,
-    /// R3536004: how many of this player's cards evolved this game (`evolution::begin`). Absent
-    /// until the first, so a game without one hashes as before this field existed (D3).
+    /// R3536004: this player's cards evolved this game (`evolution::begin`) (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub evolutions: Option<i32>,
-    /// R3540000: the Burn on this player's hero (`afflictions::afflict`), ticking once at the end of the
-    /// turn (R4154000). Absent at none, so a game without one hashes as before this field existed (D3).
+    /// R3540000: the Burn on this player's hero (`afflictions::afflict`), ticking once at turn end (R4154000)
+    /// (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_burn: Option<i32>,
@@ -1863,23 +1625,20 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_toxic: Option<i32>,
-    /// R3548000: this player's Woozy counter, public on both seats. Absent at none, so a game
-    /// without one hashes as it did before this field existed. Stored under the keyword's old name,
-    /// so a game filed before the rename hashes as it was filed (R5181000).
+    /// R3548000: this player's public Woozy counter, stored under the old name, so a game filed before the
+    /// rename hashes as it was filed (R5181000).
     #[serde(rename = "tipsy", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub woozy: Option<WoozyCounter>,
-    /// R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121). Absent until
-    /// the first, so a game without one hashes as before.
+    /// R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first,
+    /// so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub once_a_game: Option<Vec<String>>,
 }
 
-/// R1843000: one player's votes to remove them from the game, on turn `turn` (`PlayerState.votes`).
-/// A tally kept for an earlier turn counts nothing: the first vote of a later turn starts it again.
-/// `ballots` holds one card per definition, in the order they voted; `VOTE_TALLY_SIZE` of them remove
-/// the player at the state check's game-end point (`win_conditions::vote_check`).
+/// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
+/// definition; `VOTE_TALLY_SIZE` remove the player at the game-end check (`win_conditions::vote_check`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1948,19 +1707,16 @@ pub struct GameState {
     pub trigger_queue: Vec<QueuedTrigger>,
     /// The attack whose trap window is open, between declaration and damage (§4.2 step 4, R44).
     pub declared_attack: Option<DeclaredAttack>,
-    /// MD-D28, R1125: the verdict on the last judged play, stored as the play began. Never in a
-    /// view (§10.8). Absent while no card judges plays, so a game without one hashes as it did
-    /// before this field existed (D14).
+    /// MD-D28, R1125: the verdict on the last judged play, stored as it began; never in a view (§10.8) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub play_judgement: Option<PlayJudgement>,
     /// Paused sequences waiting to continue, in order (§9.3, §10.6).
     pub work: Vec<WorkItem>,
-    /// R113: how many items the *current* pause cascade has parked. A scope parks its remainder at
-    /// this index and advances it, so one cascade lands innermost-first, and taking an item resets it
-    /// to 0 so the next cascade is inserted ahead of everything still owed. Neither a plain queue nor
-    /// a plain stack is correct: a Cry's parked tail must run before the play steps that follow it,
-    /// while a prompt opened *inside* that tail must run before both.
+    /// R113: how many items the *current* pause cascade has parked. A scope parks its remainder at this index
+    /// and advances it, so a cascade lands innermost-first; taking an item resets it to 0, so the next
+    /// cascade goes ahead of all still owed. Neither queue nor stack works: a Cry's parked tail runs before
+    /// the play steps after it, a prompt opened *inside* that tail before both.
     pub work_cursor: usize,
     /// Echo repeats owed but not yet resolved (R30).
     pub echo_queue: Vec<EchoItem>,
@@ -1974,10 +1730,9 @@ pub struct GameState {
     pub reserved: Vec<ZoneRef>,
     /// Players whose mulligan has resolved, in seat order (§2.1, R265).
     pub mulliganed: Vec<PlayerId>,
-    /// §2.1 step 3, R265: both seats' mulligans, open at once. Present only while they are open — the
-    /// opening deal done, `pending` null, phase `mulligan` — and gone the moment the second answer
-    /// resolves them, so a state past its mulligan hashes as it did before this field existed.
-    /// `pending` stays the one prompt §10.1 allows; the two mulligans are the one sealed-bid step.
+    /// §2.1 step 3, R265: both seats' mulligans, present only while open (deal done, `pending` null, phase
+    /// `mulligan`), so a state past its mulligan hashes as before; `pending` stays §10.1's one prompt, the
+    /// mulligans one sealed-bid step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mulligan: Option<PerPlayer<MulliganSeat>>,
@@ -1988,44 +1743,34 @@ pub struct GameState {
     pub next_seq: u32,
     /// Nonce dedupe: the events each already-applied action produced (§9.3).
     pub applied: Vec<AppliedAction>,
-    /// R217: how many cards the cast-on-draw chain that is running has cast, draws made by its casts
-    /// included, so R58's cap bounds the whole chain. Present only while a chain runs (a pause inside
-    /// one keeps it here for the answer), and gone once the draw that began it has finished.
+    /// R217: cards the running cast-on-draw chain has cast, its draws included, so R58's cap bounds it; kept
+    /// only while it runs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cast_chain: Option<i32>,
-    /// R174: the field's departures, counted, and each card's latest (`stays.rs`). An effect aimed at a
-    /// card on the field is aimed at that stay, and a sequence a prompt splits resumes in a later
-    /// action whose event list does not hold what happened before the pause, so "has this card left
-    /// the field since" is read off this record, which survives the pause. Absent until a card first
-    /// leaves the field.
+    /// R174: the field's departures, counted, and each card's latest (`stays.rs`): a split sequence resumes
+    /// without its earlier events, so "has this card left the field since" reads this record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub field_exits: Option<FieldExits>,
-    /// R2396000: the killers that answer "Whenever this destroys a Unit" even once gone, each as it
-    /// stood when it killed, by the id of the Unit it killed: written as the state check reports the
-    /// death (`state_check::collect`), taken as that `destroyed` is dispatched
-    /// (`triggers::dispatch_event_at`). Absent while none waits.
+    /// R2396000: gone killers still answering "Whenever this destroys a Unit", as each stood, by victim id;
+    /// written by `state_check::collect`, taken by `triggers::dispatch_event_at`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub kill_snapshots: Option<IndexMap<String, CardInstance>>,
     // ---- v0.2.0 game fields, by workstream: field (B3.1 home zones, E21) ----
-    /// B3.1 rule 6, R383: the backrow zone each animated "Animated on your turn" card goes back to at
-    /// its controller's cleanup, held for it meanwhile as R64 holds a dying Reborn unit's zone
-    /// (`zones::is_reserved` reads both). Absent while no such card is animated.
+    /// B3.1 rule 6, R383: the backrow zone each "Animated on your turn" card returns to at cleanup, held as
+    /// R64 holds a Reborn unit's (`zones::is_reserved`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub homes: Option<Vec<HomeZone>>,
     // ---- v0.2.0 game fields, by workstream: play pipeline (E1 announce, E4 last plays, E12) ----
-    /// play pipeline B (E12, R452): the casts being driven right now that change how choices are made —
-    /// a random cast (every choice its caster makes answered from the rng) or a cast that targets
-    /// enemies when it can — innermost last. Present only while such a cast's steps run
-    /// (`random_cast::with_cast_mode`), so a state at rest, a paused one included, never carries it.
+    /// play pipeline B (E12, R452): the casts being driven now that change how choices are made, innermost
+    /// last; present only while their steps run (`random_cast::with_cast_mode`), never at rest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub casts_resolving: Option<Vec<CastMode>>,
-    /// B5 E1, R448: the plays whose announce window is open, innermost last (a cast a responder makes
-    /// announces inside the window it answers). Present only while one is open (`announce.rs`).
+    /// B5 E1, R448: the plays whose announce window is open, innermost last (`announce.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub announcing: Option<Vec<AnnounceRecord>>,
@@ -2033,31 +1778,25 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_spell: Option<PlayRecord>,
-    /// R58: the cards a cast-on-draw draw is casting, by the id each was drawn under, whose `drawn` is
-    /// held from every dispatch until that cast has resolved — the draw's "complete" point
-    /// (`draw_complete.rs`). Present only while one is held.
+    /// R58: cards a cast-on-draw is casting, by drawn id, holding `drawn` until the cast resolves
+    /// (`draw_complete.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub held_draws: Option<Vec<String>>,
     // ---- v0.2.0 game fields, by workstream: Core patches and cosmetics (R433) ----
-    /// R437: the marks cards carry for an effect aimed at them that is still to come — #50 K-Pop
-    /// Fanatic's pending steal on its target — one entry per mark, tied to the delayed effect that
-    /// made it (`marks.rs`). `view_for` puts them on the card in both views; the mark goes when its
-    /// effect resolves or fizzles, or is dropped because its card left the field (R174), and a
-    /// `marked` event says so each way. Absent when no card is marked, so a game without marks hashes
-    /// as it did before the field existed.
+    /// R437: marks for effects still to come (#50's steal), one per mark, tied to its delayed effect
+    /// (`marks.rs`), in both views; each goes, with a `marked` event, as its effect resolves or fizzles or
+    /// its card leaves (R174). Absent when no card is marked, so a game without marks hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marks: Option<Vec<MarkRecord>>,
     // ---- v0.2.0 game fields, by workstream: cards-plus-c (E30) ----
-    /// R417: each seat's last board, a `create_game` input frozen into the match and never written
-    /// again (`subsystems::last_boards`). Only a seat with one has a key, and a game with none has no
-    /// field, so it hashes as it did before. `view_for` never sends it.
+    /// R417: each seat's last board, a frozen `create_game` input (`subsystems::last_boards`); absent with
+    /// none, so such a game hashes as before. `view_for` never sends it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_boards: Option<PerPlayerOpt<Vec<LastBoardEntry>>>,
-    /// C+ #35 Rollback, R419: the field as each of the last BOARD_HISTORY_DEPTH turns began, oldest first
-    /// (`subsystems::board_history`). Never in a view (§10.8). Absent until the first turn starts.
+    /// C+ #35, R419: the field at each of the last BOARD_HISTORY_DEPTH turn starts; never in a view (§10.8).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub board_history: Option<Vec<BoardSnapshot>>,
@@ -2074,8 +1813,7 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub resets: Option<i32>,
-    /// R676: a reset Glitch owes, done once the action that drew it has settled (`subsystems::glitch`).
-    /// Only ever `Some(true)`.
+    /// R676: a Glitch reset owed once the drawing action settles (`subsystems::glitch`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub reset_owed: Option<bool>,
@@ -2083,37 +1821,31 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub seat_swaps: Option<i32>,
-    /// R678: the two boards of other players' games a Glitch may put on the field, a `create_game` input
-    /// frozen like `lastBoards` (R417, R564). Never in a view.
+    /// R678: two other games' boards a Glitch may field, frozen like `lastBoards` (R417, R564).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub glitch_boards: Option<PerPlayerOpt<Vec<LastBoardEntry>>>,
     // ---- Meditative MB05 (ME-SECRET, R860–R865) ----
-    /// R860: the hidden choices Mind Games kept. D14: absent until the first secret is kept, so a game
-    /// that never uses one hashes exactly as before this field existed.
+    /// R860: the hidden choices Mind Games kept; absent until the first (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub secrets: Option<Vec<SecretRecord>>,
-    /// R923000: this game is a practice sandbox, whose tools (`ActionBody::Sandbox`) it alone accepts.
-    /// A `create_game` input, frozen with the game. D14: absent in every other game, so a game that
-    /// is no sandbox hashes exactly as before this field existed. Only ever `Some(true)`.
+    /// R923000: a practice sandbox, the only game taking its tools (`ActionBody::Sandbox`); a frozen
+    /// `create_game` input (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub sandbox: Option<bool>,
-    /// R1850003: the permanents held beneath a card until it leaves the field (`effects::hold`), in the
-    /// order they were taken. D14: absent until the first is held, so a game that never holds one
-    /// hashes exactly as before this field existed. Never in a view: the view sees `held` events.
+    /// R1850003: permanents held beneath a card until it leaves the field (`effects::hold`), in order (D14);
+    /// views see `held` events instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub held: Option<Vec<HeldCard>>,
-    /// R1853000: Stinkyscape's Marketplace, opened for both players by the first Resource or Credits
-    /// either gains (`marketplace.rs`). Absent until then, so a game without either hashes as it did
-    /// before this field existed (D14).
+    /// R1853000: the Marketplace, opened for both by the first Resource or Credits either gains (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marketplace: Option<Marketplace>,
-    /// R3548002: every Warhero Token's worth in Credits, game-wide. Absent until the first one is
-    /// minted, so a game without one hashes as it did before this field existed.
+    /// R3548002: every Warhero Token's worth in Credits, game-wide; absent until the first is minted, so a
+    /// game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub warhero_worth: Option<i32>,
@@ -2125,66 +1857,54 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub slashed_lane: Option<i32>,
-    /// R5482004: the players a Radiant S+ #78 marked, in the order it marked them: each Spell of theirs
-    /// that a slashed board would cast on one half is cast on both, the Left first. Absent until one is
-    /// marked (D14).
+    /// R5482004: players a Radiant S+ #78 marked, in order: their Spells cast on one slashed half are cast on
+    /// both, Left first (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub both_halves: Option<Vec<PlayerId>>,
-    /// R3554007: how many damage chains have been made (S+ #7 Churnwalker), so the next stamps a
-    /// fresh id. Absent until the first is made (D14).
+    /// R3554007: damage chains made so far (S+ #7), so the next gets a fresh id (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub chains_made: Option<u32>,
-    /// R3558002: the pairs of cards of each hand that become Radiant when they meet, in the order
-    /// they were made. Absent until the first pair, so a game without one hashes as it did before
-    /// this field existed.
+    /// R3558002: hand card pairs that become Radiant when they meet, in order made; absent until the first,
+    /// so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_meets: Option<Vec<HandMeet>>,
-    /// R3558001: the Radiance each hand card lends its neighbour now, in hand order, so the state
-    /// check can take back what no longer sits beside its lender. Absent while nothing is lent, so
-    /// a game without a lend hashes as it did before this field existed.
+    /// R3558001: each hand card's lent Radiance now, so the state check can take back what no longer sits
+    /// beside its lender. Absent while nothing is lent, so a game without a lend hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiance_lends: Option<Vec<RadianceLend>>,
-    /// R3569000: Tears of the Kwzki Tree resolved: every card is Radiant for the rest of the game, a
-    /// card made later at the next settled check. Absent until then (D14).
+    /// R3569000: Tears of the Kwzki Tree resolved: every card is Radiant for the game, later ones at the next
+    /// settled check (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_world: Option<bool>,
-    /// R1956001: each Created card's generator by instance id: the catalog id of the card whose
-    /// script minted it, or that card's own generator when it was Created too
-    /// (`generators::record_generator`). Presentation only (CLAUDE.md rule 7): no rule reads it,
-    /// `replay::hash_state` leaves it out, and only the card's owner is told it (`CardView.createdBy`).
-    /// Empty, and absent from the JSON, until a card's script creates a card.
+    /// R1956001: each Created card's generator (minter's catalog id, or its own generator;
+    /// `generators::record_generator`). Presentation only (CLAUDE.md rule 7): unread by rules, unhashed
+    /// (`replay::hash_state`), owner-only (`CardView.createdBy`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<IndexMap<String, String>>", optional))]
     pub generators: IndexMap<String, String>,
-    /// R4672001: each Created card's maker by instance id: the catalog id of the card whose effect minted
-    /// it and the face it ran (`generators::record_maker`), where `generators` keeps the root. The game
-    /// record's (§9.11): no rule reads it, `replay::hash_state` leaves it out, no view is told it and the
-    /// AI's redaction drops it. Empty, and absent from the JSON, until a card's effect creates a card.
+    /// R4672001: each Created card's maker and face (`generators::record_maker`), for the game record
+    /// (§9.11): unread by rules, unhashed (`replay::hash_state`), in no view, dropped by AI redaction.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     #[cfg_attr(
         feature = "ts",
         ts(as = "Option<IndexMap<String, crate::wire::MadeBy>>", optional)
     )]
     pub makers: IndexMap<String, crate::wire::MadeBy>,
-    /// R3049000: the win-rate snapshot the game was handed (`CreateGameOptions.winRates`), as
-    /// `win_rates::kept_for_game` keeps it, which M #50 CN Tech and M+ #2 NA Tech read
-    /// (`win_rates::win_rates_of`). A `create_game` input, frozen with the game, so every pick reads
-    /// the same table however the live figures move. Absent in a game handed none, which hashes as
-    /// it did before this field existed (D14) and reads its shipped catalog's frozen table instead
-    /// (R1266000). Never in a view: the figures are public, but no rule shows them.
+    /// R3049000: the win-rate snapshot handed in (`win_rates::kept_for_game`), for M #50 and M+ #2
+    /// (`win_rates::win_rates_of`), frozen so every pick reads one table; absent (D14), the catalog's frozen
+    /// table (R1266000). Never in a view.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub win_rates: Option<crate::win_rates::WinRateTable>,
     // ---- derived, never sent, stored or hashed ----
-    /// R179: the scripts of `transient_defs`' fused definitions, composed once (as a Fuse mints one, and
-    /// on entry to `reduce`: `scripts::sync_fused_scripts`) and shared by every state cloned from this
-    /// one, so a lookup does not compose them again. Serde skips it and every state compares equal on
-    /// it; a state that came through JSON has none, and its lookups compose until its next `reduce`.
+    /// R179: `transient_defs`' fused scripts, composed once (`scripts::sync_fused_scripts`) and shared by
+    /// clones; serde skips it, equality ignores it, and a state from JSON composes on lookup until its next
+    /// `reduce`.
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub fused_scripts: crate::scripts::FusedScripts,
@@ -2225,9 +1945,8 @@ pub struct LastBoardEntry {
 /// R417: each seat's last board in seat order, as `create_game` and `replay::fold` take them.
 pub type LastBoardInput = (Vec<LastBoardEntry>, Vec<LastBoardEntry>);
 
-/// ME-SECRET, R860: one hidden choice a Mind Games kept (`state.secrets`). The choice reaches only
-/// its owner's view until `revealed` is set — by the reward resolving, or by a Fortify Mind judged
-/// against it (R864) — and the AI's `redact` drops it while `determinize` samples it (R865).
+/// ME-SECRET, R860: a hidden choice a Mind Games kept (`state.secrets`), owner-only until `revealed` (by its
+/// reward or a Fortify Mind, R864); `redact` drops it, `determinize` samples it (R865).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -2261,9 +1980,8 @@ pub struct MarkRecord {
     pub delayed_id: String,
 }
 
-/// R3558002: two cards of one player's hand that become Radiant together the moment they sit side by
-/// side ("when they meet"), each by its id, with the price they take then (`cost`, absent keeping
-/// theirs).
+/// R3558002: two hand cards that become Radiant once side by side ("when they meet"), then at `cost` (absent,
+/// their own).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -2280,8 +1998,7 @@ pub struct HandMeet {
     pub cost: Option<i32>,
 }
 
-/// R3558001: the Radiance a hand card lends its neighbour while the lender sits beside it — the lent
-/// card, and the card lending it — so the state check can take it back when the pair parts.
+/// R3558001: a hand card's Radiance lent to its neighbour, taken back by the state check when the pair parts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -2295,8 +2012,7 @@ pub struct RadianceLend {
     pub card: String,
 }
 
-/// R419: one side of the field as a turn began — its zones' cards whole, its Locks, the homes held then.
-/// (TS `Pick<PlayerState, "units" | "backrow" | "backrowPiles" | "carried" | "locks"> & { homes? }`.)
+/// R419: one side of the field as a turn began: its zones' cards whole, its Locks, the homes held then.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -2359,8 +2075,7 @@ pub fn rename_in_board_history(state: &mut GameState, from: &str, to: &str) {
             rename_in_side(&mut snapshot.sides[player], from, to);
         }
     }
-    // R227, R3550007: Bogos Binted's Cry keeps its side in memory, so a card set again under a fresh id goes
-    // back as itself (Duos seed 1616, #4079). Only a note it renamed is written back.
+    // R227, R3550007: a Cry's remembered side follows a card re-set under a fresh id (Duos seed 1616, #4079).
     for player in PLAYER_IDS {
         for card in side_cards_mut(&mut state.players[player]) {
             rename_in_side_note(card, from, to);
@@ -2384,9 +2099,8 @@ fn rename_in_side_note(card: &mut CardInstance, from: &str, to: &str) {
     }
 }
 
-/// R4265001: the fresh ids `events` gave (R227's `formerId`), followed in the side snapshot notes of
-/// `cards`, the copies a Death pass still owes, which no zone holds for `rename_in_board_history` to
-/// reach: a Death run again (R823) resets the side its last run left (Duos fuzz seed 476, #4265).
+/// R4265001: follows `events`' fresh ids (R227's `formerId`) into the side snapshot notes of `cards`, Death
+/// copies no zone holds: a rerun Death (R823) resets its last run's side (Duos fuzz seed 476).
 pub(crate) fn follow_fresh_ids(cards: &mut [CardInstance], events: &[GameEvent]) {
     for event in events {
         let (GameEvent::CardPlayed {
@@ -2431,11 +2145,9 @@ fn rename_in_side(side: &mut SideSnapshot, from: &str, to: &str) -> bool {
     renamed
 }
 
-/// R174, R212, R436: what a queued trigger answering an event carries — the cards the event names,
-/// and the field's departures when it happened (`triggers::queue_trigger`, `EffectContext.event_stay`),
-/// so a card the event names is aimed at the stay it had then, while every other card the trigger
-/// reads off the board as it resolves is judged from when its run began. All JSON.
-/// (TS `stays.ts`; here because `EffectContext` and paused work carry one.)
+/// R174, R212, R436: a queued trigger's event context: the event's cards and the departures then
+/// (`triggers::queue_trigger`), so those cards are aimed at their stays then, others judged from the run's
+/// start.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -2448,10 +2160,9 @@ pub struct EventStay {
     pub ids: Vec<String>,
 }
 
-/// R174: `count` departures so far; `last` maps a card to the departure that was its latest.
-/// `uncovered` (R212, §3.2) maps a card that has left the top of a Stack pile — died, bounced,
-/// exiled, stolen, fused away — to the note of that removal (`stays::note_uncovered`), so the events
-/// reporting its leaving, and every event before them, are not answered by the card it uncovered.
+/// R174: `count` departures; `last`, each card's latest. `uncovered` (R212, §3.2): cards that left a Stack
+/// pile's top, to removal notes (`stays::note_uncovered`), so the uncovered card answers no event up to its
+/// leaving.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -2467,9 +2178,8 @@ pub struct FieldExits {
     pub uncovered: Option<IndexMap<String, UncoveredNote>>,
 }
 
-/// R212, §3.2: `resumed` is the dormant card that became its pile's top when the card left.
-/// `reported`: the loop has dispatched a report of that removal (`stays::note_reported`). `movedOn`: the
-/// card that left has moved zones again since (`stays::note_moved`). The note goes once both are true.
+/// R212, §3.2: `resumed` became the pile's top; the note goes once `reported` and `movedOn` are true
+/// (`stays::note_reported`, `stays::note_moved`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -2489,9 +2199,8 @@ pub struct UncoveredNote {
 
 // ---- v0.2.0 play pipeline A (E1 announce, E4 records) ----
 
-/// B5 E1, R448: one play or cast between its announce and §10.5 step 4. `faceDown` is a card that
-/// will be set face-down (a Trap or Field Trap): while it waits in the resolving zone only `player`
-/// reads it (`view_for`). `countered` is set by the Counter that canceled it (`effects::move_::counter_play`).
+/// B5 E1, R448: a play or cast between announce and §10.5 step 4; `faceDown`, only `player` reads it
+/// (`view_for`); `countered`, its Counter canceled it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -2512,9 +2221,8 @@ pub struct AnnounceRecord {
     pub countered: Option<bool>,
 }
 
-/// R1850003: a permanent held beneath another card (`holder_id`) until that card leaves the field
-/// after `holder_mark` (`stays::exit_mark` as it was taken), then summoned for `to`. `card` is the
-/// card as it left the field, reset as R78 resets a card that leaves it.
+/// R1850003: a permanent held beneath `holder_id` until it leaves after `holder_mark` (`stays::exit_mark`),
+/// then summoned for `to`; `card` is reset per R78.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -2527,15 +2235,11 @@ pub struct HeldCard {
     pub holder_mark: u32,
     pub to: PlayerId,
     pub card: CardInstance,
-    /// R1865000: a hand card set aside beneath its holder (`effects::hold::set_aside_from_hand`), held as
-    /// it was in the hand, with no reset, and exiled rather than summoned once the holder leaves the
-    /// field. Only ever `Some(true)`.
+    /// R1865000: a hand card set aside beneath its holder, kept unreset and exiled once the holder leaves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub exile_on_release: Option<bool>,
-    /// R5347000: a card only its holder's Death brings back (`effects::hold::summon_held_beneath`, S #135.1
-    /// Sack's "Death: Summon the Unit stuffed into this"): a holder gone any other way leaves it exiled.
-    /// Only ever `Some(true)`.
+    /// R5347000: only its holder's Death brings it back (S #135.1); otherwise it is exiled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub at_death: Option<bool>,
@@ -2583,18 +2287,14 @@ pub struct FaceUpRecord {
 #[serde(rename_all = "camelCase")]
 pub struct GameLog {
     pub played_by_tag: IndexMap<Tag, i32>,
-    /// R4593000 (Infinite Assault #195 Power Law): this player's plays of each single-player set's cards
-    /// this game, counted as `played_by_tag` is; written only for such a card, so a game without one
-    /// serializes as before.
+    /// R4593000 (Infinite Assault #195): plays of each single-player set's cards, counted as `played_by_tag`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub played_by_set: Option<IndexMap<SetName, i32>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_face_up_play: Option<FaceUpRecord>,
-    /// R982: the element of the player's last face-up play (Meditative #40 Feng Shui), written in
-    /// every game since the Meditative set shipped (v0.3.5; before it, only while the set was
-    /// previewed, D14).
+    /// R982: the element of the last face-up play (Meditative #40), written since v0.3.5 (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_element: Option<CardElement>,
@@ -2692,9 +2392,8 @@ pub fn create_player_state() -> PlayerState {
 pub struct CreateGameOptions {
     pub seed: String,
     pub decks: (Vec<String>, Vec<String>),
-    /// The catalog to deal from. TS registered it for the process; Rust registers nothing here (the
-    /// registry is a `OnceLock`, SURFACE §3, and tests use the testkit's override, §8): when given,
-    /// `create_game` validates the decks against it instead of the registered catalog.
+    /// The catalog to validate decks against instead of the registered `OnceLock` (SURFACE §3; tests use the
+    /// testkit's override, §8).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub catalog: Option<CardDefs>,
@@ -2702,48 +2401,39 @@ pub struct CreateGameOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub handicaps: Option<PerPlayerOpt<Handicap>>,
-    /// R433: the seats whose deck their player was dealt rather than built — All Random's (R258),
-    /// practice's fresh random deck. Their starting library is written no record of what its owner
-    /// was shown (R311), so its cards list as unknown until they leave it (R312). Setup, not an
-    /// action: a replay passes the same list (`replay::ReplayInput.dealt`). Omitted, every deck was built.
+    /// R433: seats dealt a deck, not built (All Random's, R258; practice): no shown record (R311), so unknown
+    /// until a card leaves (R312); a replay passes the same (`replay::ReplayInput.dealt`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub dealt: Option<Vec<PlayerId>>,
-    /// R417: each seat's last board (C+ #29). Setup, not an action: a replay passes the same boards
-    /// (`replay::ReplayInput.lastBoards`). Omitted, both are empty (hotseat, practice, a first game).
+    /// R417: each seat's last board (C+ #29), passed again by a replay (`replay::ReplayInput.lastBoards`);
+    /// omitted, empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_boards: Option<LastBoardInput>,
-    /// R678: the boards of two other players' games a Glitch may put on the field, one per seat. Setup,
-    /// not an action, frozen as `lastBoards` is (R564): a replay passes the same boards
-    /// (`replay::ReplayInput.glitchBoards`). Omitted, a Glitch's boards outcome leaves both fields empty.
+    /// R678: two other games' boards a Glitch may field, frozen as `lastBoards` (R564;
+    /// `replay::ReplayInput.glitchBoards`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub glitch_boards: Option<LastBoardInput>,
-    /// R923000: make the game a practice sandbox (`GameState.sandbox`). Setup, not an action: a replay
-    /// passes the same flag (`replay::ReplayInput.sandbox`). The server never sets it. Omitted or
-    /// false, the game is no sandbox.
+    /// R923000: make the game a sandbox (`GameState.sandbox`; `replay::ReplayInput.sandbox`); never set by
+    /// the server.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub sandbox: Option<bool>,
-    /// R2702000: each seat's deck marks, cards of its list dealt Radiant or Buffed at setup. Setup,
-    /// not an action: a replay passes the same marks (`replay::ReplayInput.deckMarks`). Omitted,
-    /// nothing is marked or stored.
+    /// R2702000: each seat's deck marks, list cards dealt Radiant or Buffed
+    /// (`replay::ReplayInput.deckMarks`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
-    /// R3049000: the win-rate snapshot M #50 CN Tech and M+ #2 NA Tech read, the server's cached card
-    /// stats as a match starts (`win_rates::win_rates_from_report`). Setup, not an action: the game
-    /// keeps what a pick can name (`GameState.winRates`) and a replay passes the same snapshot
-    /// (`replay::ReplayInput.winRates`). Omitted (practice, hotseat, the Sandbox, the run, the tools),
-    /// the game reads its shipped catalog's frozen table, else none.
+    /// R3049000: the win-rate snapshot M #50 and M+ #2 read, the server's cached stats
+    /// (`win_rates::win_rates_from_report`), kept as `GameState.winRates` (`replay::ReplayInput.winRates`);
+    /// omitted, the shipped frozen table.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub win_rates: Option<crate::win_rates::WinRateTable>,
-    /// R4595000: per seat, the sets its deck is dealt from, public (the view shows them), so
-    /// determinization samples that seat's unseen cards from those sets. Every card of the seat's deck
-    /// must be of one of them. Setup, not an action: a replay passes the same sets
-    /// (`replay::ReplayInput.deckSets`). Omitted, or a seat's list empty, the seat names none.
+    /// R4595000: per seat, the public sets its deck is dealt from, holding all of it, for determinization
+    /// (`replay::ReplayInput.deckSets`); omitted or empty, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_sets: Option<PerPlayerOpt<Vec<SetName>>>,
@@ -2782,8 +2472,7 @@ pub fn starting_hero_health(handicap: Option<&Handicap>) -> i32 {
     handicap.and_then(|h| h.hero_health).unwrap_or(HERO_HEALTH)
 }
 
-/// R180: whether a handicap is exactly a human's, which is what `create_game` declines to store. A
-/// human's deck is `standard` cards, the game's `standard_deck_size` (R1705003).
+/// R180: whether a handicap is a human's (`standard` cards, R1705003), which `create_game` does not store.
 fn is_human_handicap(handicap: &Handicap, standard: i32) -> bool {
     let human = Handicap {
         deck_size: standard,
@@ -2807,9 +2496,8 @@ pub fn hero_floor_of(state: &GameState, player: PlayerId) -> Option<i32> {
     state.players[player].handicap.and_then(|h| h.hero_floor)
 }
 
-/// R3582000: whether the turn `side` started last is one on which it takes its start-of-turn draws
-/// (R183): every turn unless its handicap's `drawEvery` is above DRAW_EVERY_TURN, else only a turn
-/// whose `turns_started` (extra turns included, R845) is a multiple of it.
+/// R3582000: whether `side`'s latest turn takes its start-of-turn draws (R183): unless `drawEvery` exceeds
+/// DRAW_EVERY_TURN, every turn, else when `turns_started` (extra turns too, R845) is a multiple of it.
 pub fn takes_turn_draws(side: &PlayerState) -> bool {
     // The floor keeps a state written past `validate_handicap` from dividing by zero.
     let every = handicap_of(side)
@@ -2819,8 +2507,7 @@ pub fn takes_turn_draws(side: &PlayerState) -> bool {
     side.turns_started % every == 0
 }
 
-/// R2201000: whether `player` can lose the game. A seat whose handicap sets a floor cannot: its hero
-/// never falls below it, and nothing the other player does ends the game as its loss.
+/// R2201000: whether `player` can lose: not with a handicap floor under its hero.
 pub fn can_lose(state: &GameState, player: PlayerId) -> bool {
     hero_floor_of(state, player).is_none()
 }
@@ -2832,8 +2519,8 @@ pub fn plays_only_tutorial_cards(state: &GameState, player: PlayerId) -> bool {
         .is_some_and(|h| h.tutorial_cards_only == Some(true))
 }
 
-/// R2533000: whether `def` is a card the tutorial opponent may play: of TUTORIAL_CARD_SET, its rarity
-/// none of TUTORIAL_BARRED_RARITIES, a token's read from its printed rarity.
+/// R2533000: whether the tutorial opponent may play `def`: TUTORIAL_CARD_SET, no TUTORIAL_BARRED_RARITIES
+/// rarity (a token's printed).
 pub fn is_tutorial_card(def: &CardDef) -> bool {
     let rarity = if def.rarity == crate::wire::Rarity::Token {
         def.printed_rarity
@@ -2845,16 +2532,14 @@ pub fn is_tutorial_card(def: &CardDef) -> bool {
         && !rarity.is_some_and(|rarity| crate::config::TUTORIAL_BARRED_RARITIES.contains(&rarity))
 }
 
-/// R2533000 (replacing R2433000's Core-only bar): whether `player` may not play `card`: the seat plays
-/// only the tutorial's cards and this is not one. Asked of a card in its hand or its graveyard,
-/// however it got there; a card that reaches the field another way (a summon, a steal) is not played.
+/// R2533000 (replacing R2433000's Core-only bar): whether a tutorial-only `player` may not play `card`, from
+/// hand or graveyard; a summon or steal is not a play.
 pub fn barred_from_play(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     plays_only_tutorial_cards(state, player)
         && !crate::catalog::find_def(Some(state), &card.def_id).is_some_and(is_tutorial_card)
 }
 
-/// R2201001: whether the game holds Legendary and Mythic cards out of its random pools: either
-/// seat's handicap sets `poolHold`.
+/// R2201001: whether either seat's `poolHold` keeps Legendary and Mythic cards out of random pools.
 pub fn holds_pools(state: &GameState) -> bool {
     PLAYER_IDS.into_iter().any(|player| {
         state.players[player]
@@ -2863,9 +2548,8 @@ pub fn holds_pools(state: &GameState) -> bool {
     })
 }
 
-/// R180, R184: a handicap is five non-negative integers, and its deck size is one a library can
-/// hold (R80's LIBRARY_CAP). Refuses naming the seat and the field, as `validate_deck` does. (TS
-/// throws; `create_game` panics with the message.)
+/// R180, R184: five non-negative integers, the deck size within R80's LIBRARY_CAP; refusals name seat and
+/// field, as `validate_deck`'s.
 pub fn validate_handicap(handicap: &Handicap, label: &str) -> Result<(), EngineError> {
     for field in HANDICAP_FIELDS {
         let value = handicap_field(handicap, field);
@@ -2933,16 +2617,13 @@ pub fn validate_handicap(handicap: &Handicap, label: &str) -> Result<(), EngineE
     Ok(())
 }
 
-/// §2.6 and §9.4 L2, L3, L6: the rules a deck must satisfy before a game exists. `size` is the
-/// seat's handicap deck size (R184), DECK_SIZE when it has none, whose message is §2.6's own; any
-/// other size is the handicap's, and the message says so. (TS throws; `create_game` panics with the
-/// message.)
+/// §2.6 and §9.4 L2, L3, L6: a deck's rules before a game exists; `size` is the handicap's (R184), else
+/// DECK_SIZE with §2.6's own message.
 pub fn validate_deck(deck: &[String], catalog: &CardDefs, label: &str, size: i32) -> Result<(), EngineError> {
     validate_deck_with(deck, catalog, label, size, MAX_COPIES)
 }
 
-/// `validate_deck` with the most copies of one id the seat's deck may hold: MAX_COPIES, or its
-/// handicap's `deckCopies` (R2433001).
+/// `validate_deck` with the seat's copy limit: MAX_COPIES, or its handicap's `deckCopies` (R2433001).
 pub fn validate_deck_with(
     deck: &[String],
     catalog: &CardDefs,
@@ -2953,9 +2634,8 @@ pub fn validate_deck_with(
     validate_seat_deck(deck, catalog, label, size, copies, &[])
 }
 
-/// `validate_deck_with` for a seat whose setup names the sets its deck is dealt from (R4595000):
-/// R4597001, a card of an open single-player set (`SINGLE_PLAYER_SETS`) that `named` holds is in
-/// reach of that seat's deck, as an Assault enemy's deck holds the Infinite Assault's cards.
+/// `validate_deck_with` for a seat naming its sets (R4595000): R4597001, an open single-player set's card
+/// (`SINGLE_PLAYER_SETS`) in `named` is in reach, as for an Assault enemy.
 fn validate_seat_deck(
     deck: &[String],
     catalog: &CardDefs,
@@ -2990,8 +2670,7 @@ fn validate_seat_deck(
                 "{label}: \"{def_id}\" is a Token card and cannot be in a deck (§2.6 L3)"
             )));
         }
-        // R1420: nor is a card of a set that has not shipped, unless the testkit previews it, or
-        // (R4597001) an open single-player set the seat's deck is dealt from.
+        // R1420: nor an unshipped set's card, unless previewed or (R4597001) a named open set.
         let named_single_player =
             named.contains(&def.set) && crate::wire::SINGLE_PLAYER_SETS.contains(&def.set);
         if !crate::catalog::set_is_open(def.set) && !named_single_player {
@@ -3004,8 +2683,7 @@ fn validate_seat_deck(
     Ok(())
 }
 
-/// §2.6 L3, R2433001: refuses `def_id` when the deck already holds `copies` of it. With one copy
-/// allowed, the message is L3's own.
+/// §2.6 L3, R2433001: refuses `def_id` past `copies` of it; at one copy, with L3's message.
 fn too_many_copies(seen: &[&str], def_id: &str, label: &str, copies: i32) -> Result<(), EngineError> {
     let held = seen.iter().filter(|id| **id == def_id).count() as i32;
     if held < copies {
@@ -3030,9 +2708,8 @@ pub enum SetupKind {
     Recorded,
 }
 
-/// R1705000, R1705003: the cards a seat with no handicap holds. A new game's is DECK_SIZE. A recorded
-/// one made before #1705 raised it dealt EARLIER_DECK_SIZE to such a seat, so a recorded game with a
-/// seat holding that many folds under the size it was made under, and stores the handicaps it stored.
+/// R1705000, R1705003: a no-handicap seat's deck size: DECK_SIZE, or for a recorded game whose seat holds
+/// EARLIER_DECK_SIZE, that (its handicaps stored as they were).
 pub fn standard_deck_size(options: &CreateGameOptions, kind: SetupKind) -> i32 {
     let handicaps = options.handicaps.as_ref();
     let earlier = PLAYER_IDS.into_iter().enumerate().any(|(seat, player)| {
@@ -3046,8 +2723,7 @@ pub fn standard_deck_size(options: &CreateGameOptions, kind: SetupKind) -> i32 {
     }
 }
 
-/// R2702000: each seat's deck marks against its deck list: an index inside it, no index marked
-/// twice, no negative Buffs. Checked after the decks, so a bad deck is named first.
+/// R2702000: deck marks index inside their list, none twice, no negative Buffs; checked after the decks.
 fn validate_deck_marks(options: &CreateGameOptions) -> Result<(), EngineError> {
     let Some(marks) = &options.deck_marks else {
         return Ok(());
@@ -3081,9 +2757,8 @@ fn validate_deck_marks(options: &CreateGameOptions) -> Result<(), EngineError> {
     Ok(())
 }
 
-/// R180, R184: every seat's handicap, then every seat's deck against its handicap's size, or
-/// `standard_deck_size` for a seat with none, then each seat's deck marks (R2702000). `create_game`
-/// panics with the message; a caller that must not panic checks this first.
+/// R180, R184: handicaps, then decks against their sizes (or `standard_deck_size`), then marks (R2702000);
+/// check before `create_game`, which panics.
 pub fn validate_setup(
     options: &CreateGameOptions,
     catalog: &CardDefs,
@@ -3118,8 +2793,7 @@ pub fn validate_setup(
     validate_deck_sets(options, catalog)
 }
 
-/// R4595000: a seat's named sets, when it names any, hold every card of its deck. Checked last, so a
-/// bad deck or mark is named first.
+/// R4595000: a seat's named sets hold its whole deck; checked last.
 fn validate_deck_sets(options: &CreateGameOptions, catalog: &CardDefs) -> Result<(), EngineError> {
     for (seat, player) in PLAYER_IDS.into_iter().enumerate() {
         let Some(sets) = named_deck_sets(options, player) else {
@@ -3149,8 +2823,7 @@ fn named_deck_sets(options: &CreateGameOptions, player: PlayerId) -> Option<&Vec
         .filter(|sets| !sets.is_empty())
 }
 
-/// TS's `Pick<GameState, "nextId">`: whatever hands out instance ids. The state does; so does a
-/// bare counter (fuse's scratch numbering, `{ nextId: 0 }` in TS).
+/// Whatever hands out instance ids: the state, or a bare counter (fuse's scratch numbering).
 pub trait NextId {
     fn next_id_mut(&mut self) -> &mut u32;
     /// R3548002, R3538002: a card of this definition was minted. A scratch counter keeps none of it.
@@ -3164,8 +2837,7 @@ impl NextId for GameState {
 
     fn minted(&mut self, def_id: &str) {
         crate::warhero::note_minted(self, def_id);
-        // R3538002: a past version's definition rides along in `transient_defs`, so the view ships
-        // it (R243). Nothing for any other id.
+        // R3538002: a past version's definition rides in `transient_defs` so the view ships it (R243).
         if crate::catalog::split_past_id(def_id).is_some()
             && !self.transient_defs.contains_key(def_id)
             && let Some(def) = crate::catalog::find_def(None, def_id)
@@ -3237,9 +2909,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         times_played: None,
         flashback_spent: None,
         chinese: None,
-        // R943: every instance minted after the deal is Created; `new_dealt_instance` clears the
-        // mark. Written in every game since the Meditative set shipped (v0.3.5; before it, only
-        // while the set was previewed, D14).
+        // R943: minted after the deal, so Created (`new_dealt_instance` clears it) (D14).
         created: Some(true),
         set_as: None,
         granted_tags: None,
@@ -3259,14 +2929,13 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         contained: None,
     };
     *next_id += 1;
-    // R3548002: minting a Warhero Token starts its worth at 0, wherever the card is minted; R3538002:
-    // a past version's definition rides along.
+    // R3548002: a minted Warhero Token's worth starts at 0; R3538002: past versions ride along.
     state.minted(def_id);
     instance
 }
 
-/// MD-B6, R943: the dealt deck cards — `build_game`'s deck loop and a Glitch reset's new deal —
-/// are never Created. Every other `new_instance` call mints a Created card.
+/// MD-B6, R943: dealt deck cards (deck loop, Glitch reset deal), never Created, unlike every other
+/// `new_instance`.
 pub fn new_dealt_instance(
     state: &mut impl NextId,
     def_id: &str,
@@ -3278,32 +2947,26 @@ pub fn new_dealt_instance(
     card
 }
 
-/// A game in phase `setup`: libraries hold the decks in list order, and `setup.rs` (M1-T5)
-/// shuffles them with the match rng and deals the opening hands.
+/// A game in phase `setup`, libraries in list order for `setup.rs` (M1-T5) to shuffle and deal.
 ///
-/// R180: each seat's handicap is validated first, so a bad deck size is named as the handicap's
-/// fault; then each deck is checked against its seat's deck size (R184). A handicap is stored on the
-/// seat only when it differs from a human's, so a game with none — or with Easy's, which *is* a
-/// human's — carries no `handicap` key and hashes and replays exactly as before the field existed.
+/// R180: handicaps are validated first, so a bad deck size blames the handicap, then decks (R184). Only a
+/// non-human handicap is stored (Easy's is human), so other games hash as before.
 ///
-/// R2702000: each seat's deck marks are dealt here, before `begin_game` shuffles.
+/// R2702000: deck marks are dealt here, before `begin_game` shuffles.
 ///
-/// Panics with TS's message on a bad handicap, deck or deck mark, as TS threw (SURFACE §6.1 fixes the
-/// return type; a caller that must not panic checks `validate_setup` first).
+/// Panics on a bad handicap, deck or mark (SURFACE §6.1 fixes the return type; check `validate_setup` first).
 pub fn create_game(options: &CreateGameOptions) -> GameState {
     build_game(options, 1, "", SetupKind::New)
 }
 
-/// R1705003: `create_game` for a game already made — a fold, a replay, a summary — which holds a
-/// seat with no handicap to the size the game was made under (`standard_deck_size`), so a game dealt
-/// EARLIER_DECK_SIZE-card decks before #1705 is built again exactly as it was.
+/// R1705003: `create_game` for a fold, replay or summary, holding a no-handicap seat to the size it was made
+/// under (`standard_deck_size`).
 pub fn create_recorded_game(options: &CreateGameOptions) -> GameState {
     build_game(options, 1, "", SetupKind::Recorded)
 }
 
-/// R676: the new game a Glitch reset deals — `create_game`'s, with ids numbered on from `next_id` in
-/// an order drawn from a stream of this reset's own (R223), so no id the old game showed names a card
-/// of the new one. (TS `createGameForReset(options, { nextId, resets })`.)
+/// R676: a Glitch reset's new game, ids numbered on from `next_id` in its own stream's order (R223), so no
+/// old id names a new card.
 pub fn create_game_for_reset(options: &CreateGameOptions, next_id: u32, resets: i32) -> GameState {
     build_game(options, next_id, &format!(":reset-{resets}"), SetupKind::Recorded)
 }
@@ -3398,11 +3061,9 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         fused_scripts: crate::scripts::FusedScripts::default(),
     };
 
-    // R223: the numbers each deck's cards take are drawn in an order of the seed's own, so a card's id
-    // says nothing about where it stood in the list the deck was handed over in — which the server's
-    // store sorts by card id, so an id numbered in list order told the opponent how many of a deck's
-    // cards sort before it, hidden ones included (§9.1, R97). The library itself is still the list in
-    // order, for §2.1's shuffle, and the stream is not the match's rng, whose draws are untouched.
+    // R223: deck numbers follow a seed-drawn order, as the server's store sorts by card id and list-order ids
+    // leaked hidden positions (§9.1, R97); the library stays in list order for §2.1's shuffle. Its own
+    // stream, so the match rng's draws do not move.
     let mut numbering = Rng::new(&format!("{}{}{}", options.seed, INSTANCE_ID_STREAM, stream), 0);
     for (seat, player) in PLAYER_IDS.into_iter().enumerate() {
         let deck = deck_of(options, seat);
@@ -3435,9 +3096,8 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         // R4595000: the sets the seat's deck is dealt from, when its setup names any.
         side.deck_sets = named_deck_sets(options, player).cloned();
 
-        // R180: a copy of the five fields and nothing else, so no stray key reaches the state or its hash.
-        // R290: `heroHealth` joins them only when it moves the hero off HERO_HEALTH, so a tier that does
-        // not set it stores exactly what it stored before the field existed.
+        // R180: the five fields only, so no stray key reaches the hash; R290: `heroHealth` only off
+        // HERO_HEALTH.
         if let Some(handicap) = handicaps.get(player)
             && !is_human_handicap(handicap, standard)
         {
@@ -3460,8 +3120,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
                 deck_copies: handicap.deck_copies.filter(|copies| *copies != MAX_COPIES),
                 // R2922000: joins only above 0, so no other game stores it.
                 hero_armor: handicap.hero_armor.filter(|armor| *armor > 0),
-                // R3582000: each joins only when it changes the seat's draws, so no other game stores
-                // either.
+                // R3582000: each joins only when it changes the seat's draws.
                 fewer_opening_cards: handicap.fewer_opening_cards.filter(|fewer| *fewer > 0),
                 draw_every: handicap.draw_every.filter(|every| *every > DRAW_EVERY_TURN),
             });
@@ -3472,8 +3131,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
     }
     apply_deck_marks(&mut state, options);
 
-    // R3049000: the rows of the snapshot a pick can name, under the catalog and the hold the game
-    // plays under, frozen with the game.
+    // R3049000: the snapshot rows a pick can name under the game's catalog and hold, frozen with it.
     let kept = options
         .win_rates
         .as_ref()
@@ -3515,10 +3173,8 @@ fn kept_deck_marks(options: &CreateGameOptions) -> Option<PerPlayerOpt<Vec<DeckM
     })
 }
 
-/// R2702000: the Buffs each seat's marks owe, once every deck is dealt and before §2.1's shuffle
-/// (the library is still the list in order): seat by seat, each mark in the order given, `upgrades`
-/// Buffs of its card, each one change drawn from the game's rng as a Buff in play draws it. Setup,
-/// not an action: `create_game` reports nothing, so the Buffs' events go nowhere.
+/// R2702000: the Buffs each seat's marks owe, after the deal and before §2.1's shuffle: seat by seat, mark by
+/// mark, `upgrades` Buffs from the game's rng; their events go nowhere (setup).
 fn apply_deck_marks(state: &mut GameState, options: &CreateGameOptions) {
     let Some(marks) = &options.deck_marks else {
         return;
@@ -3545,12 +3201,9 @@ fn apply_deck_marks(state: &mut GameState, options: &CreateGameOptions) {
 /// R223: the seed suffix of the stream `create_game` numbers the decks' cards from.
 pub const INSTANCE_ID_STREAM: &str = ":instance-ids";
 
-/// R223 mid-game: the order a batch of new cards takes its numbers in, when the batch fills a zone
-/// nobody may read — #83 Transmogulate replaces a whole library, top down, and numbered in that walk
-/// the new ids were one run in library order, so the first id of the next public card told its owner
-/// where every library card they are later shown lies (§9.1, §10.8). The order is drawn from the
-/// seed's own stream, keyed by the next id to be handed out so each batch draws its own, and the
-/// match's rng is untouched.
+/// R223 mid-game: new cards filling a hidden zone (#83's library) are numbered in a seed-drawn order keyed by
+/// the next id, as library-order ids placed every later-shown card (§9.1, §10.8); the match's rng is
+/// untouched.
 pub fn numbering_order<T: Clone>(state: &GameState, items: &[T]) -> Vec<T> {
     if items.len() < 2 {
         return items.to_vec();
@@ -3562,10 +3215,8 @@ pub fn numbering_order<T: Clone>(state: &GameState, items: &[T]) -> Vec<T> {
     .shuffle(items)
 }
 
-/// §2.1, §2.2: whether it is `player`'s turn. Setup (`SETUP_TURN`) is no player's turn: `active`
-/// names p1 there only as a placeholder until p1 takes the first turn (§2.1 step 5), so a clause a
-/// card makes during setup — a cast on the opening deal or a mulligan's replacement draw (R70) — is
-/// made on no turn of its controller's (R155, R241).
+/// §2.1, §2.2: whether it is `player`'s turn. Setup (`SETUP_TURN`) is nobody's (`active` names p1 as a
+/// placeholder, §2.1 step 5), so a setup cast or mulligan draw (R70) is on no controller's turn (R155, R241).
 pub fn is_turn_of(state: &GameState, player: PlayerId) -> bool {
     state.turn != SETUP_TURN && state.active == player
 }
@@ -3591,8 +3242,7 @@ pub(crate) fn side_cards(side: &PlayerState) -> impl Iterator<Item = &CardInstan
         // B5 E21: a backrow pile's dormant cards and a carrier's Unit are on the board too (R446).
         .chain(side.backrow_piles.iter().flatten().flatten())
         .chain(side.carried.iter().flatten().flatten())
-        // R98: a card that asks a question mid-resolution is still itself, and §10.5 parks it here
-        // between its play and its destination, so a resumed step finds `ctx.self` rather than null.
+        // R98: §10.5 parks a resolving card here, so a resumed step finds `ctx.self`.
         .chain(side.resolving.iter())
 }
 
@@ -3609,8 +3259,7 @@ fn side_cards_mut(side: &mut PlayerState) -> impl Iterator<Item = &mut CardInsta
         .chain(side.resolving.iter_mut())
 }
 
-/// Every card instance both sides hold, in `find_instance`'s order: p1's zones, then p2's, each side
-/// in `side_cards`'s order.
+/// Every card instance of both sides, in `find_instance`'s order (p1's, then p2's, each as `side_cards`).
 pub fn every_instance(state: &GameState) -> impl Iterator<Item = &CardInstance> {
     PLAYER_IDS
         .into_iter()
@@ -3632,10 +3281,8 @@ pub fn find_instance_mut<'a>(state: &'a mut GameState, instance_id: &str) -> Opt
     side_cards_mut(side).find(|card| card.id == instance_id)
 }
 
-/// R1845000: no seat reads a hidden Nerf, the card's own owner included, so a copy of the state made
-/// for a seat holds none: on any card of either side, beneath a card that holds it (R1850003), nor in
-/// Rollback's snapshots (R419). The AI's `redact` (R185) and the dry run's `concealed_copy` (R222) both
-/// end with it.
+/// R1845000: no seat reads a hidden Nerf, so a seat's copy holds none: on cards, held beneath (R1850003) or
+/// in Rollback snapshots (R419); `redact` (R185) and `concealed_copy` (R222) end with it.
 pub fn forget_hidden_nerfs(state: &mut GameState) {
     for player in PLAYER_IDS {
         for card in side_cards_mut(&mut state.players[player]) {

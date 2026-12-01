@@ -1,9 +1,7 @@
-//! R4681000: the Hall of Fame's four lists, read off every play version's figures
-//! (`PlayVersionTable`, R4675001): Most broken, Most nerfed, Most buffed and Most changed.
+//! R4681000: the Hall of Fame's four lists, off each play version's figures (`PlayVersionTable`, R4675001).
 //!
-//! Every list is ranked by the bound of the range, not the rate, so a lucky small sample never tops
-//! one; only a version with enough games (R654) ranks on its own figures, while a short version may
-//! still stand as a pair's companion. A pair neither side of which has figures ranks nowhere.
+//! Each ranks by the range's bound, so a small sample never tops one; a version short of games (R654) ranks
+//! only as a pair's companion.
 
 use std::cmp::Ordering;
 
@@ -12,16 +10,14 @@ use serde::Serialize;
 
 use super::play_versions::{PlayVersionFigures, PlayVersionTable};
 
-/// R4681000: one Hall of Fame entry's two play-version ids: the ranked version and the version beside
-/// it (the card's live version, the pair's other side, or itself where before equals after).
+/// R4681000: one entry's ranked version and the one beside it.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct HallPair {
     pub before: String,
     pub after: String,
 }
 
-/// R4681000: the four lists, each entry its version ids; the changed list also carries how many
-/// changes lie between its two versions (`card_change_totals`, R4681000).
+/// R4681000: the four lists, changed with its change count (`card_change_totals`, R4681000).
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct HallOfFame {
     pub broken: Vec<HallPair>,
@@ -30,7 +26,7 @@ pub struct HallOfFame {
     pub changed: Vec<(HallPair, usize)>,
 }
 
-/// A rate with its range, as a pair's ranking reads them; `None` where the version has no figures.
+/// A rate and its range; `None` without figures.
 fn rated(row: &PlayVersionFigures) -> Option<(f64, f64, f64)> {
     match (row.adjusted_win_rate, row.adjusted_low, row.adjusted_high) {
         (Some(rate), Some(low), Some(high)) => Some((rate, low, high)),
@@ -38,10 +34,8 @@ fn rated(row: &PlayVersionFigures) -> Option<(f64, f64, f64)> {
     }
 }
 
-/// R4681000: the four lists over `table`, each kept to `top`; `changes_of` names each card's change
-/// lines and summed `fields` lengths (`change_totals_since`), which the changed list ranks ties by
-/// and counts between its two versions. The table's order is each card's oldest first, so consecutive
-/// rows of one card are consecutive play versions.
+/// R4681000: the four lists over `table`, each kept to `top`, `changes_of` giving each card's change lines
+/// and fields. One card's rows run oldest first, so they are consecutive play versions.
 pub fn hall_of_fame(
     table: &PlayVersionTable,
     top: usize,
@@ -51,7 +45,7 @@ pub fn hall_of_fame(
     for row in &table.versions {
         by_card.entry(row.card.as_str()).or_default().push(row);
     }
-    /// A card's live play version, or its newest where it has none live.
+    /// A card's live play version, else its newest.
     fn live_of<'a>(versions: &[&'a PlayVersionFigures]) -> &'a PlayVersionFigures {
         versions
             .iter()
@@ -61,7 +55,7 @@ pub fn hall_of_fame(
             .expect("a card's versions are never empty")
     }
 
-    // Most broken: the highest Adjusted of all time, by the range's lower bound.
+    // Most broken: the highest Adjusted, by the range's lower bound.
     let mut broken: Vec<&PlayVersionFigures> = table
         .versions
         .iter()
@@ -95,15 +89,13 @@ pub fn hall_of_fame(
             pairs.push((pair[0], pair[1]));
         }
     }
-    /// The bound gap of a fall or a rise, where the higher side ranks: `None` where either side has
-    /// no figures or the order runs the other way.
+    /// The bound gap of a fall or rise, higher side first: `None` without figures or if reversed.
     fn gap(high: &PlayVersionFigures, low: &PlayVersionFigures) -> Option<f64> {
         let (high_rate, _, high_low) = rated(high)?;
         let (low_rate, _, low_high) = rated(low)?;
         (high_rate > low_rate).then_some(high_low - low_high)
     }
-    // Most nerfed: the biggest falls, ranked by what the figures still show once both sides' noise
-    // is out; the before version ranks, the after one may be short of games.
+    // Most nerfed: the biggest falls net of noise; the before version ranks, the after may be short.
     let mut nerfed: Vec<(&PlayVersionFigures, &PlayVersionFigures)> = pairs
         .iter()
         .filter(|(before, _)| before.has_enough_games)
@@ -115,7 +107,7 @@ pub fn hall_of_fame(
             .unwrap_or(Ordering::Equal)
             .then_with(|| a.0.id.cmp(&b.0.id))
     });
-    // Most buffed, the same way mirrored: the after version ranks, the before one may be short.
+    // Most buffed, mirrored: the after version ranks.
     let mut buffed: Vec<(&PlayVersionFigures, &PlayVersionFigures)> = pairs
         .iter()
         .filter(|(_, after)| after.has_enough_games)
@@ -132,7 +124,7 @@ pub fn hall_of_fame(
         after: after.id.clone(),
     };
 
-    // Most changed: the most versions, ties by fields changed, then the card id; one version is none.
+    // Most changed: most versions, then fields changed, then card id.
     let mut cards: Vec<(&str, usize, usize)> = by_card
         .iter()
         .map(|(card, versions)| {
@@ -170,7 +162,7 @@ pub fn hall_of_fame(
     }
 }
 
-// R4681000: the lists over tables built by hand, so each ranking reads off the test.
+// R4681000: hand-built tables, so each ranking reads off the test.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,8 +170,7 @@ mod tests {
 
     const FLOOR: i64 = 20;
 
-    /// One play version's row: `games` below the floor leaves its figures but takes it out of every
-    /// ranking but a pair's companion.
+    /// One version's row: `games` below the floor ranks it only as a companion.
     fn fig(card: &str, first: &str, live: bool, games: i64, rate: f64, tier: CardTier) -> PlayVersionFigures {
         PlayVersionFigures {
             id: format!("{card}~{first}"),
@@ -238,7 +229,7 @@ mod tests {
             }
         );
         assert!(hall.buffed.is_empty());
-        // The S version is the most broken too, shown beside its live one.
+        // The S version is the most broken too, beside its live one.
         assert_eq!(
             hall.broken[0],
             HallPair {
@@ -246,7 +237,7 @@ mod tests {
                 after: "core-001~v2".to_string(),
             }
         );
-        // Two versions are a changed card, with no counted changes.
+        // Two versions, no counted changes.
         assert_eq!(hall.changed, [(hall.nerfed[0].clone(), 0)],);
     }
 
@@ -257,8 +248,7 @@ mod tests {
             fig("core-001", "v2", true, 3, 0.50, CardTier::C),
         ]);
         let hall = hall_of_fame(&table, 10, &changes(&[]));
-        // The fall still ranks on its before version's figures; the companion stays out of every
-        // ranking of its own.
+        // The fall ranks on its before version; the companion nowhere on its own.
         assert_eq!(hall.nerfed.len(), 1);
         assert_eq!(hall.nerfed[0].after, "core-001~v2");
         assert_eq!(hall.broken.len(), 1);
@@ -306,7 +296,7 @@ mod tests {
                 7,
             )
         );
-        // The unchanged card contends Most broken alone: no pair, no changed entry.
+        // The unchanged card contends Most broken alone.
         assert!(hall.broken.iter().any(|pair| pair.before == "core-005~v1"));
         for list in [&hall.nerfed, &hall.buffed] {
             assert!(

@@ -1,10 +1,7 @@
-//! Stinkyscape #151 Call to Chaos (Scape Edition) (SPEC §8.10 row 151, R28, R87, R423, R436,
-//! R1882005–R1882009, R3135001): the builders of its table's entries, which Core #95's subsystem
-//! (`call_to_chaos.rs`) rolls, announces and resolves as it does every other edition's.
-//!
-//! The table itself is the card's (`CHAOS_SCAPE_EFFECTS`), since its first entry lays an Anomaly board,
-//! data the cards crate holds (S20's `t_anomaly_found.rs`). Every entry is built when it resolves
-//! (`lazy_part`, R87, R113); entry 4 keeps its draw as the part's memo, so a resume casts the same one.
+//! Stinkyscape #151 Call to Chaos (SPEC §8.10 row 151, R28, R87, R423, R436, R1882005–R1882009, R3135001):
+//! its entries' builders for Core #95's `call_to_chaos.rs`. The table (`CHAOS_SCAPE_EFFECTS`) is the card's,
+//! as entry 1 lays an Anomaly board the cards crate holds (`t_anomaly_found.rs`). Entries build as they
+//! resolve (`lazy_part`, R87, R113); entry 4 memoizes its draw for a resume.
 
 use serde_json::{Value, json};
 
@@ -20,17 +17,17 @@ use crate::script::{Effect, EffectContext, EffectPart};
 use crate::subsystems::call_to_chaos::CHAOS_TAG;
 use crate::wire::{KeywordKind, SetName, Tag};
 
-/// §8.10: the set whose indices the table names (B2.2).
+/// §8.10's indices (B2.2).
 const SET: SetName = SetName::Stinkyscape;
-/// Entries 2, 3 and 6: the drones, at their shared T- indices (§7).
+/// Entries 2, 3 and 6 (§7).
 const CORVETTE_INDEX: &str = "T-drone-corvette";
 const INTERCEPTOR_INDEX: &str = "T-drone-interceptor";
-/// Entry 3: the Drone Battleship's layers, bottom first (R1842000: the Shield is fought first).
+/// Entry 3, bottom first (R1842000).
 const BATTLESHIP_LAYERS: [&str; 3] = ["T-meltdown-layer", "T-propagation-layer", "T-shield-layer"];
-/// Entry 4: S #117 Core System, #118 Secure System, #119 Unsecure System and #120 Wild System.
+/// Entry 4.
 const SYSTEM_INDICES: [&str; 4] = ["117", "118", "119", "120"];
 
-/// `callToChaosScape:<name>`, the kind of an entry's part (an effect's kind is a static name).
+/// An effect's kind is a static name.
 fn entry_kind(name: &str) -> &'static str {
     match name {
         "anomaly" => "callToChaosScape:anomaly",
@@ -46,8 +43,7 @@ fn entry_kind(name: &str) -> &'static str {
     }
 }
 
-/// One entry, built as it resolves and kept by name across a pause (R87); the card builds its board
-/// swap ("anomaly") with it.
+/// Kept by name across a pause (R87); the card's board swap uses it too.
 pub fn scape_entry(
     name: &'static str,
     build: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static,
@@ -62,12 +58,12 @@ fn def_id_at(index: &str) -> Option<String> {
     def_id_by_index(SET, index)
 }
 
-/// R1878000: the Starship Piece pool, the same query as the cards crate's `starship_pieces()`.
+/// R1878000: matches the cards crate's `starship_pieces()`.
 pub(crate) fn starship_pieces_query() -> Value {
     json!({ "set": SET, "keywords": [KeywordKind::StarshipPiece] })
 }
 
-/// 2. Two Drone Corvettes (R3135001), each placed per R64; a full row takes fewer.
+/// 2. R3135001, per R64; a full row takes fewer.
 pub fn scape_corvettes() -> Effect {
     scape_entry("corvettes", |_ctx| {
         let Some(def_id) = def_id_at(CORVETTE_INDEX) else {
@@ -79,7 +75,7 @@ pub fn scape_corvettes() -> Effect {
     })
 }
 
-/// 3. R1842000: the Drone Battleship, its three layers one pile in one unit zone, the Shield on top.
+/// 3. R1842000: one pile in one unit zone, Shield on top.
 pub fn scape_battleship() -> Effect {
     scape_entry("battleship", |_ctx| {
         let def_ids: Vec<String> = BATTLESHIP_LAYERS
@@ -92,8 +88,8 @@ pub fn scape_battleship() -> Effect {
     })
 }
 
-/// 4. R1882006: different Systems drawn from the match rng (R60), each cast in the order drawn as a new
-///    card of its caster's (R453), its choices theirs (R70).
+/// 4. R1882006: different Systems (R60), cast in draw order as the caster's new cards (R453), choices theirs
+///    (R70).
 pub fn scape_systems() -> Effect {
     crate::resolve::lazy_part(entry_kind("systems"), |ctx, memo| {
         let kept: Option<Vec<String>> = memo.as_ref().and_then(Value::as_array).map(|list| {
@@ -138,8 +134,7 @@ pub fn scape_systems() -> Effect {
     })
 }
 
-/// 5. Three (R3135001) independent picks (R60) of the Starship Pieces, each a fresh (0) hand card (a full
-///    hand: §2.4).
+/// 5. R3135001: picks (R60), fresh (0) hand cards (§2.4).
 pub fn scape_pieces() -> Effect {
     scape_entry("pieces", |_ctx| {
         vec![crate::effects::add_random_from_catalog(json_as(json!({
@@ -150,8 +145,8 @@ pub fn scape_pieces() -> Effect {
     })
 }
 
-/// 6. R1882007: a Drone Interceptor into each of its caster's unit zones in lane order, on top of a pile
-///    (§3.2), a Locked zone taking it (R688); a zone held for a Reborn return takes none (R64).
+/// 6. R1882007: one per caster's unit zone in lane order, atop a pile (§3.2), Locked included (R688); none in
+///    a zone held for a Reborn return (R64).
 pub fn scape_interceptors() -> Effect {
     scape_entry("interceptors", |_ctx| {
         let Some(def_id) = def_id_at(INTERCEPTOR_INDEX) else {
@@ -169,16 +164,15 @@ pub fn scape_interceptors() -> Effect {
     })
 }
 
-/// 7. R1882008, R3135001: three independent picks (R60) of the Starship Pieces fused into its caster's
-///    Dormant Starship, the first summoning one if none (R1852000); then it awakens, launching for free
-///    (R1852003, R1852006). A Starship buried under a Stack pile cannot awaken and stays Dormant.
+/// 7. R1882008, R3135001: picks (R60) fused into the caster's Dormant Starship, summoned if none (R1852000);
+///    it then awakens, launching free (R1852003, R1852006), unless buried under a Stack pile.
 pub fn scape_launch() -> Effect {
     scape_entry("launch", |_ctx| {
         vec![Effect::new("callToChaosScape:fuseAndLaunch", |ctx| {
             let pool = query(&json_as(starship_pieces_query()));
             let controller = ctx.controller;
             for _ in 0..CHAOS_SCAPE_FUSED_PIECES {
-                // R3563000: each pick draws through the run's tally, unique while it holds.
+                // R3563000: the run's tally.
                 let Some(def_id) = crate::catalog::pick_unique(ctx.sink.rng, &pool, &mut ctx.draw_tally)
                     .map(|def| def.id.clone())
                 else {
@@ -196,7 +190,7 @@ pub fn scape_launch() -> Effect {
     })
 }
 
-/// 8. Two independent picks (R60) of the Weapons (R1857000), each a fresh Radiant hand card costing (0).
+/// 8. Weapons (R60, R1857000), fresh Radiant (0) hand cards.
 pub fn scape_weapons() -> Effect {
     scape_entry("weapons", |_ctx| {
         vec![crate::effects::add_random_from_catalog(json_as(json!({
@@ -208,8 +202,8 @@ pub fn scape_weapons() -> Effect {
     })
 }
 
-/// 9. R1882009, R1853005: its caster's own rest-of-game Marketplace lot, a Call to Chaos of the
-///    recursion's pool (R380) at a fixed price, never Radiant; the Marketplace opens if it is closed.
+/// 9. R1882009, R1853005: the caster's rest-of-game Marketplace lot, a non-Radiant Call (R380) at a fixed
+///    price.
 pub fn scape_market() -> Effect {
     scape_entry("market", |_ctx| {
         let pool: Vec<String> = query(&json_as(json!({ "tags": [CHAOS_TAG] })))

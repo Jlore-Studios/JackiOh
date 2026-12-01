@@ -1,12 +1,9 @@
-//! Stinkyscape's Marketplace (#1853, R1853000–R1853005; #2250, R2250002; #3047, R3047000–R3047004):
-//! opened for both players by the first Resource or Credits either gains; at the start of each player's
-//! turn `MARKETPLACE_OFFERS_PER_TURN` (4) offers of their own, one copy each, rolled from a table of
-//! lots weighted by their counts and replacing the ones before, each perhaps Buffed or Nerfed; the
-//! designer's prices, moved as they are rolled, and the Resources' quotes, which a Resource played or
-//! discarded fetches and which it shows in braces in its owner's hand, a `paysCredits` card's too
-//! (R4410000); `marketBuy` in the player's own main phase, for Credits and no mana, listed, refused and
-//! shown by one function, the card bought costing (0) and carrying its lot's Buffs and Nerfs, and every
-//! `marketSell` refused (R4410000); and a lot an effect adds for the rest of the game.
+//! Stinkyscape's Marketplace (#1853, R1853000–R1853005; #2250, R2250002; #3047, R3047000–R3047004): opened by
+//! the first Resource or Credits either seat gains; each turn start rolls its player
+//! `MARKETPLACE_OFFERS_PER_TURN` (4) offers, one copy each, from a count-weighted lot table, some Buffed or
+//! Nerfed; their prices; Resource quotes, shown in braces in hand, a `paysCredits` card's too (R4410000);
+//! `marketBuy` for Credits in one's own main phase, listed, refused and shown by one function, the card
+//! bought costing (0); `marketSell` refused (R4410000); and a lot an effect adds.
 
 use jackioh_engine::effects::{
     TuneDirection, TuneRow, add_market_lot, applicable_changes, cast, discard_hand, discard_random,
@@ -33,8 +30,8 @@ fn register() {
     register_marketplace_table(MARKET_TABLE);
 }
 
-/// Turn 9, `active`'s main phase. Each side holds a vanilla Unit and a library to draw, so no turn
-/// ends by itself (§2.5); `p1` and `p2` add to each side's setup.
+/// Turn 9, `active`'s main phase; each side has a vanilla Unit and a library, so no turn ends by itself
+/// (§2.5), plus `p1` or `p2`.
 fn board(seed: &str, active: &str, p1: Value, p2: Value) -> GameState {
     register();
     let side = |extra: Value| {
@@ -48,7 +45,7 @@ fn board(seed: &str, active: &str, p1: Value, p2: Value) -> GameState {
         .clone()
 }
 
-/// `player` gains `amount` Credits, which opens the Marketplace.
+/// `player` gains `amount` Credits, opening the Marketplace.
 fn credits(state: &mut GameState, player: PlayerId, amount: i32) -> Vec<GameEvent> {
     run_effect(
         state,
@@ -57,8 +54,8 @@ fn credits(state: &mut GameState, player: PlayerId, amount: i32) -> Vec<GameEven
     )
 }
 
-/// The engine's own turn start for `player` (`turn::start_turn`), made the active player: the turn
-/// counter goes up by one and the Marketplace's turn-start work runs for them.
+/// `turn::start_turn` for `player`, made active: the turn counter rises one, the Marketplace's turn-start
+/// work runs.
 fn start_turn_of(state: &mut GameState, player: PlayerId) {
     state.active = player;
     let mut events: Vec<GameEvent> = Vec::new();
@@ -74,8 +71,7 @@ fn market(state: &GameState) -> &Marketplace {
     state.marketplace.as_ref().expect("the Marketplace is open")
 }
 
-/// `player`'s rolled offers, each with the index a buy names it by (its place among the lots offered to
-/// `player`, `offered_to`), in order (R2250002).
+/// `player`'s rolled offers in order, each with its buy index (its place in `offered_to`, R2250002).
 fn own_offers(state: &GameState, player: PlayerId) -> Vec<(i32, MarketOffer)> {
     offered_to(market(state), player)
         .enumerate()
@@ -84,14 +80,14 @@ fn own_offers(state: &GameState, player: PlayerId) -> Vec<(i32, MarketOffer)> {
         .collect()
 }
 
-/// The index a buy names the lot an effect added for `player` by (R1853005).
+/// The buy index of the lot an effect added for `player` (R1853005).
 fn fixed_offer(state: &GameState, player: PlayerId) -> i32 {
     offered_to(market(state), player)
         .position(|(_, offer)| offer.fixed == Some(true))
         .expect("the lot an effect added") as i32
 }
 
-/// Where `player`'s lot `offer` sits in the Marketplace's own list.
+/// `player`'s lot `offer`'s place in the Marketplace's list.
 fn slot_of(state: &GameState, player: PlayerId, offer: i32) -> usize {
     offered_to(market(state), player)
         .nth(offer as usize)
@@ -141,8 +137,7 @@ fn sales_listed(state: &GameState, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// The lot `offer` as `viewer`'s view shows it; `None` while the Marketplace is closed or the lot is not
-/// offered to them.
+/// The lot `offer` in `viewer`'s view; `None` if closed or not theirs.
 fn offer_view(state: &GameState, viewer: PlayerId, offer: i32) -> Option<MarketOfferView> {
     view_for(state, viewer)
         .marketplace?
@@ -177,7 +172,7 @@ fn r1853000_r2250002_the_first_resource_gained_opens_it_and_rolls_each_player_th
     for player in [P1, P2] {
         let own = own_offers(&state, player);
         assert_eq!(own.len() as i32, MARKETPLACE_OFFERS_PER_TURN, "{player:?}");
-        // Each view lists that player's own offers, the ones they may buy, and no other's.
+        // Each view lists only its own player's offers.
         let shown: Vec<i32> = view_for(&state, player)
             .marketplace
             .expect("both players' views carry it")
@@ -204,7 +199,7 @@ fn r1853000_credits_open_it_and_nothing_else_does() {
     let json = serde_json::to_value(&fresh).expect("a state serializes");
     assert!(json.get("marketplace").is_none(), "a new game has no Marketplace");
 
-    // A Resource laid out by the setup is no gain, and a gain of no Credits is none either.
+    // A Resource the setup lays out is no gain, nor is a gain of no Credits.
     let mut state = board("r1853000-credits", "p1", json!({ "hand": [COMMON_A] }), json!({}));
     assert!(credits(&mut state, P1, 0).is_empty());
     let json = serde_json::to_value(&state).expect("a state serializes");
@@ -247,8 +242,8 @@ fn r1853001_r2250002_a_roll_draws_four_different_cards_by_the_lots_counts() {
         }
         *first.entry(offers[0].def_id.clone()).or_default() += 1;
     }
-    // The first draw: the named three by 2, the (4) Unit alone by 1, the four Boss-X cards by 1. The
-    // fixture pool holds four cards and a roll offers four, so each roll offers every one (R3047000).
+    // The first draw: the named three by 2, the (4) Unit alone by 1, the four Boss-X cards by 1; a four-card
+    // pool, so each four-offer roll offers all (R3047000).
     let total = f64::from(4);
     let share = |lot: f64| lot / total;
     let expected = [
@@ -294,7 +289,7 @@ fn r2250002_each_turn_start_rolls_that_player_new_offers_and_leaves_the_others()
     let p1_before = own_offers(&state, P1);
     assert_eq!(p1_before[0].1.bought[P1], 1);
 
-    // p2's turn starts: p2's offers are rolled again, p1's stay as they are, bought copy and all.
+    // p2's turn starts: p2's offers reroll, p1's stay, bought copy and all.
     let p2_before = own_offers(&state, P2);
     start_turn_of(&mut state, P2);
     let p1_kept: Vec<MarketOffer> = own_offers(&state, P1)
@@ -318,7 +313,7 @@ fn r2250002_each_turn_start_rolls_that_player_new_offers_and_leaves_the_others()
         "p2's offers are fresh"
     );
 
-    // p1's turn starts: p1's old offers go, four fresh ones with no copy bought follow.
+    // p1's turn starts: its old offers go, four fresh unbought ones follow.
     start_turn_of(&mut state, P1);
     let fresh = own_offers(&state, P1);
     assert_eq!(fresh.len() as i32, MARKETPLACE_OFFERS_PER_TURN);
@@ -424,7 +419,7 @@ fn r1853002_r2250001_quotes_move_each_turn_and_a_discarded_resource_fetches_this
         "sell prices move from turn to turn: {rare_quotes:?}"
     );
 
-    // While the Marketplace is open, a Resource discarded from the hand pays this turn's quote.
+    // While open, the Marketplace pays a discarded Resource this turn's quote.
     let quote = market(&state)
         .quotes
         .iter()
@@ -460,7 +455,7 @@ fn r1853003_a_buy_pays_credits_not_mana_and_arrives_hidden() {
     assert!(buys_listed(&state, P1).contains(&at));
     let out = buy(&state, P1, at);
     assert_eq!(out.error, None);
-    // The lot's Buffs and Nerfs follow the card's arrival, one event each (R3047003).
+    // The lot's Buffs and Nerfs follow the card's arrival, an event each (R3047003).
     let mut expected = vec![
         GameEventType::MarketBought,
         GameEventType::MarketCreditsChanged,
@@ -494,7 +489,7 @@ fn r1853003_a_buy_pays_credits_not_mana_and_arrives_hidden() {
         Some(0),
         "its one copy"
     );
-    // p2's view lists p2's own offers, never p1's.
+    // p2's view lists only p2's own offers.
     let theirs: Vec<(String, i32)> = view_for(after, P2)
         .marketplace
         .expect("open")
@@ -531,9 +526,8 @@ fn r1853003_a_buy_pays_credits_not_mana_and_arrives_hidden() {
     );
 }
 
-/// Each refusal of a buy of `offer` by p1 is the same three times: `legal_actions` lists no buy of it,
-/// the reducer refuses it in `why`'s words, and, while p1 may act, the view gives that lot `why` as its
-/// reason.
+/// p1's buy of `offer` is refused three ways alike: `legal_actions` lists none, the reducer says `why`, and
+/// while p1 may act the view shows `why` as the lot's reason.
 fn refused_everywhere(state: &GameState, offer: i32, why: &str) {
     assert!(!buys_listed(state, P1).contains(&offer), "{why}: not listed");
     assert_eq!(buy(state, P1, offer).error.as_deref(), Some(why));
@@ -567,7 +561,7 @@ fn r1853003_r2250002_the_listing_the_refusal_and_the_view_agree() {
 
     refused_everywhere(&state, 99, "no offer 99 at the Marketplace");
     refused_everywhere(&state, -1, "no offer -1 at the Marketplace");
-    // p2's four follow p1's in the Marketplace's list, yet p1 is offered four alone.
+    // p2's four follow p1's in the list, yet p1 is offered four.
     let past = own_offers(&state, P1).len() as i32;
     refused_everywhere(&state, past, &format!("no offer {past} at the Marketplace"));
 
@@ -606,9 +600,8 @@ fn r1853003_r2250001_a_resource_is_not_sold_and_the_view_lists_no_sale_of_it() {
     assert!(view_for(&state, P1).marketplace.expect("open").sales.is_empty());
 }
 
-/// p1 may do one thing only: buy their first offer that is a Spell, with exactly its price in Credits, no
-/// mana, an empty hand and no other offer left to them. A Spell, so that once it is bought and played no
-/// Unit is left to switch position (R3047001: the card bought costs (0), so it is something to play).
+/// p1 may only buy their first Spell offer: exactly its price in Credits, no mana, an empty hand, no other
+/// offer. A Spell, so once bought (at (0), R3047001) and played no Unit is left to switch position.
 fn only_a_buy(seed: &str) -> (GameState, i32) {
     let mut state = board(seed, "p1", json!({ "hand": [] }), json!({}));
     credits(&mut state, P1, 1);
@@ -642,8 +635,7 @@ fn r1853004_a_deal_left_keeps_the_turn_from_ending_by_itself() {
     assert_eq!(kept.error, None);
     assert_eq!(kept.state.active, P1, "a buy left is something to do (R82)");
     assert!(!types_of(&kept.events).contains(&GameEventType::TurnAutoEnded));
-    // The card bought costs (0) (R3047001), so it is something to play: the turn waits for its play, and
-    // once that is made and nothing is left, the turn ends by itself.
+    // Costing (0) (R3047001), it is something to play: the turn waits for it, then ends by itself.
     let bought = buy(&kept.state, P1, chosen);
     assert_eq!(bought.error, None);
     assert!(!types_of(&bought.events).contains(&GameEventType::TurnAutoEnded));
@@ -721,8 +713,8 @@ fn r1853005_r2250002_a_fixed_lot_is_its_casters_alone_at_a_fixed_price_renewed_e
         Some(format!("no offer {fixed} at the Marketplace"))
     );
 
-    // Its price never moves, a second copy before its owner's next turn is refused, and each of their
-    // turn starts keeps it and renews its copy.
+    // Its price never moves, a second copy before its owner's next turn is refused, and each turn start of
+    // theirs renews it.
     let mut state = buy(&state, P1, fixed).state;
     assert_eq!(
         buy(&state, P1, fixed).error.as_deref(),
@@ -742,7 +734,7 @@ fn r1853005_r2250002_a_fixed_lot_is_its_casters_alone_at_a_fixed_price_renewed_e
     assert_eq!(offer_view(&state, P1, fixed).map(|view| view.left), Some(1));
     assert!(buys_listed(&state, P1).contains(&fixed));
 
-    // A pool with nothing in the catalog adds nothing.
+    // A pool empty in the catalog adds nothing.
     let before = market(&state).offers.len();
     run_effect(
         &mut state,
@@ -752,7 +744,7 @@ fn r1853005_r2250002_a_fixed_lot_is_its_casters_alone_at_a_fixed_price_renewed_e
     assert_eq!(market(&state).offers.len(), before);
 }
 
-/// `board`, with the card that pays Credits and its script registered too (R4410000).
+/// `board`, plus the Credits-paying card and its script (R4410000).
 fn pays_credits_board(seed: &str, p1: Value, p2: Value) -> GameState {
     register();
     let mut defs = registered_catalog().clone();
@@ -776,7 +768,7 @@ fn in_range(price: ResourcePrice, credits: i32) -> bool {
     (price.sell_min..=price.sell_max).contains(&credits)
 }
 
-/// The ids of `player`'s hand, in hand order.
+/// `player`'s hand ids, in order.
 fn hand_ids_of(state: &GameState, player: PlayerId) -> Vec<String> {
     state.players[player]
         .hand
@@ -785,14 +777,14 @@ fn hand_ids_of(state: &GameState, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// The quote the Marketplace holds for the card that pays Credits, the last it quotes (R4410000).
+/// The last quote for the card that pays Credits (R4410000).
 fn pays_credits_quote(state: &GameState) -> ResourceQuote {
     let quote = market(state).quotes.last().cloned().expect("quoted");
     assert_eq!(quote.def_id, PAYS_CREDITS, "quoted after the Resources");
     quote
 }
 
-/// `player`'s first listed play of the hand card `id`, reduced.
+/// `player`'s first listed play of hand card `id`, reduced.
 fn play_listed(state: &GameState, player: PlayerId, id: &str) -> ReduceResult {
     let play = plays_in(state, player, id)
         .into_iter()
@@ -803,7 +795,7 @@ fn play_listed(state: &GameState, player: PlayerId, id: &str) -> ReduceResult {
     out
 }
 
-/// Where the first event of `kind` sits in `events`.
+/// Where the first `kind` event sits in `events`.
 fn position_of(events: &[GameEvent], kind: GameEventType) -> usize {
     let kinds = types_of(events);
     kinds
@@ -831,7 +823,7 @@ fn r4410000_r1861000_a_card_that_pays_credits_is_quoted_after_the_resources_and_
     );
     credits(&mut state, P1, 10);
 
-    // Quoted after every Resource, each face in its range, turn after turn (R1861000's order).
+    // Quoted after every Resource, each face in its range, every turn (R1861000's order).
     let mut expected = resource_ids();
     expected.sort();
     expected.push(PAYS_CREDITS);
@@ -985,7 +977,7 @@ fn r4410000_a_vanilla_one_pays_as_a_vanilla_resource_does() {
     // Played.
     let out = play_listed(&state, P1, &hand[1]);
     assert_eq!(out.state.players[P1].market_credits, Some(10 + quote.base));
-    // Discarded, with only it left in hand.
+    // Discarded, the only card in hand.
     let mut state = out.state;
     state.players[P1].hand.retain(|card| card.id == hand[2]);
     run_effect(&mut state, discard_random(json_as(json!({ "count": 1 }))), P1);
@@ -1013,7 +1005,7 @@ fn r4410000_r1853003_no_hand_card_sells() {
     let mut theirs = state.clone();
     theirs.active = P2;
     refused(&theirs, "the other seat's turn", "it is not your turn");
-    // The view keeps its `sales` on the wire, always empty, for either seat.
+    // The view keeps `sales` on the wire, always empty, for both seats.
     for viewer in [P1, P2] {
         let view = serde_json::to_value(view_for(&state, viewer)).expect("a view serializes");
         assert_eq!(view["marketplace"]["sales"], json!([]), "{viewer:?}");
@@ -1021,14 +1013,14 @@ fn r4410000_r1853003_no_hand_card_sells() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Issue #4143: the I8 oracle forges the Marketplace's buys and sales too (§10.2).
+// #4143: the I8 oracle forges the Marketplace's buys and sales too (§10.2).
 
-/// I8's findings for p1 against the list `legal_actions` gives them.
+/// I8's findings for p1 against `legal_actions`' list.
 fn unlisted_of(state: &GameState) -> Vec<String> {
     unlisted_accepted(state, P1, &legal_actions(state, P1))
 }
 
-/// `legal` without the one deal `left_out`, as the oracle reads a list that left a deal out.
+/// `legal` less `left_out`, as the oracle reads a list missing it.
 fn without_deal(legal: Vec<ActionBody>, left_out: &ActionBody) -> Vec<ActionBody> {
     assert!(legal.contains(left_out), "{left_out:?} was listed");
     legal.into_iter().filter(|body| body != left_out).collect()
@@ -1108,8 +1100,8 @@ fn i8_stays_clean_as_every_sale_is_refused() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Issue #3047: four offers a turn, the new price curve, a card bought at (0), Buffed and Nerfed
-// offers, and a Resource's quote in braces.
+// #3047: four offers a turn, the new price curve, a (0) card bought, Buffed and Nerfed offers, a Resource's
+// quote in braces.
 
 /// The card `offer` names, bought into p1's hand by `out`, from its `marketBought`.
 fn bought_in(out: &ReduceResult) -> CardInstance {
@@ -1121,8 +1113,8 @@ fn bought_in(out: &ReduceResult) -> CardInstance {
         .clone()
 }
 
-/// p1's main phase with the Marketplace open (p1 holds 1000 Credits) on the first seed `<prefix>-<n>`
-/// in which an offer p1 is rolled satisfies `pick`: the position, the offer's index and the offer.
+/// p1's main phase, the Marketplace open (1000 Credits), on the first seed `<prefix>-<n>` rolling p1 an offer
+/// passing `pick`: the position, its index and the offer.
 fn opened_with(prefix: &str, pick: impl Fn(&MarketOffer) -> bool) -> (GameState, i32, MarketOffer) {
     let open = |seed: &str| -> GameState {
         let mut state = board(seed, "p1", json!({}), json!({}));
@@ -1158,7 +1150,7 @@ fn r3047000_a_turn_rolls_four_offers_of_their_own() {
         let view = view_for(&state, player).marketplace.expect("open");
         assert_eq!(view.offers.len(), 4, "{player:?}'s view");
     }
-    // The fixture's Boss-X pool holds four cards and a roll offers four, so each roll draws every one.
+    // The Boss-X pool's four cards fill each four-offer roll.
     let mut cards: Vec<String> = MARKET_CARDS.iter().map(|id| (*id).to_string()).collect();
     cards.sort();
     for player in [P2, P1, P2, P1] {
@@ -1170,7 +1162,7 @@ fn r3047000_a_turn_rolls_four_offers_of_their_own() {
         offered.sort();
         assert_eq!(offered, cards, "{player:?} on turn {}", state.turn);
     }
-    // A table with more cards than a roll takes still offers four of them, all different.
+    // A table larger than a roll still offers four different cards.
     let rolling = board("r3047000-nine", "p1", json!({}), json!({}));
     let mut rng = Rng::new("r3047000-nine-rolls", 0);
     for _ in 0..50 {
@@ -1199,8 +1191,7 @@ fn r3047000_r3951003_the_base_price_at_each_cost_from_0_to_8_within_the_spread()
         let marked_up = (by_rule * MARKETPLACE_MARKUP_PERCENT + PERCENT / 2) / PERCENT;
         assert_eq!(price, marked_up, "({mana}) by the rule, marked up");
     }
-    // Rolled, an untuned offer's base is that price and its price moves within a tenth of it; every
-    // cost is offered.
+    // An untuned offer's base is that price, its rolled price within a tenth; every cost is offered.
     let state = board("r3047000-curve", "p1", json!({}), json!({}));
     let mut rng = Rng::new("r3047000-curve-rolls", 0);
     let mut seen = [false; 9];
@@ -1240,7 +1231,7 @@ fn r3047000_r3951003_the_base_price_at_each_cost_from_0_to_8_within_the_spread()
 fn r3047001_a_bought_card_costs_0_in_hand_and_its_printed_cost_again_in_the_graveyard() {
     let mut state = board("r3047001-free", "p1", json!({}), json!({}));
     credits(&mut state, P1, 1000);
-    // Every roll offers each of the four fixture cards, so the (4) Unit is one of p1's offers.
+    // Every roll offers all four: the (4) Unit is among p1's.
     let (at, offer) = own_offers(&state, P1)
         .into_iter()
         .find(|(_, offer)| offer.def_id == FOUR)
@@ -1271,7 +1262,7 @@ fn r3047001_a_bought_card_costs_0_in_hand_and_its_printed_cost_again_in_the_grav
     assert_eq!(card.cost_override, None);
     assert_eq!(play_cost(&state, card), 4);
 
-    // A Spell bought is free in hand as well.
+    // A Spell bought is free in hand too.
     let mut state = board("r3047001-spell", "p1", json!({}), json!({}));
     credits(&mut state, P1, 1000);
     let (at, _) = own_offers(&state, P1)
@@ -1294,7 +1285,7 @@ fn r3047002_a_price_compounds_each_step_and_rounds_down_once() {
     assert_eq!(tuned_price(45, 0, 3), 27, "45 × 0.85³ is 27.6");
     // Radiant first, then the percent: a Radiant (5) lot, 120, Nerfed once.
     assert_eq!(tuned_price(2 * 60, 0, 1), 102);
-    // A Nerfed lot is never free within the bound, whatever it costs; a Buffed one never overflows.
+    // Within the bound a Nerfed lot is never free and a Buffed one never overflows.
     for base in MARKETPLACE_ZERO_COST_PRICE..=2 * market_card_price(&COST_DEFS[8], false) {
         for steps in 0..=MARKETPLACE_TUNE_MAX {
             assert!(tuned_price(base, 0, steps) >= 1, "{base} after {steps} Nerfs");
@@ -1518,10 +1509,10 @@ fn r3047003_a_buy_lands_each_nerf_of_the_lot_sparing_the_cost_so_the_card_stays_
     );
     let card = bought_in(&out);
     assert_eq!(play_cost(&out.state, &card), 0);
-    // A plain Nerf could lift the (0) card's cost, as the cost row is open to a card that costs (0).
+    // A plain Nerf could lift the (0) card's cost (the cost row is open to it).
     assert!(applicable_changes(&out.state, &card, TuneDirection::Degrade).contains(&TuneRow::Cost));
 
-    // Over many Nerfed lots: no Nerf ever draws the cost row, so every card bought stays at (0).
+    // Over many Nerfed lots no Nerf draws the cost row: every card bought stays (0).
     let mut landed = 0;
     for n in 0..120 {
         let mut state = board(&format!("r3047003-nerfs-{n}"), "p1", json!({}), json!({}));
@@ -1559,7 +1550,7 @@ fn r3047002_a_lot_an_effect_adds_is_never_buffed_or_nerfed_yet_its_card_costs_0(
     assert_eq!((lot.buffs, lot.nerfs, lot.price), (None, None, CHAOS_PRICE));
     let shown = offer_view(&state, P1, fixed).expect("shown");
     assert_eq!((shown.buffs, shown.nerfs), (None, None));
-    // It stays that way through a turn start, which renews its copy.
+    // It stays so through a turn start, which renews its copy.
     start_turn_of(&mut state, P1);
     let renewed = market(&state).offers[slot_of(&state, P1, fixed_offer(&state, P1))].clone();
     assert_eq!(
@@ -1597,7 +1588,7 @@ fn r3047004_a_resource_in_its_owners_hand_shows_what_it_sells_for_while_the_mark
             .map(|card| (card.def_id, card.preview))
             .collect()
     };
-    // Closed, nothing is quoted: no card of the hand carries a preview.
+    // Closed, nothing is quoted: no hand card has a preview.
     assert!(state.marketplace.is_none());
     assert!(
         shown(&state, P1).iter().all(|(_, preview)| preview.is_none()),
@@ -1636,7 +1627,7 @@ fn r3047004_a_resource_in_its_owners_hand_shows_what_it_sells_for_while_the_mark
             "p2's own hand"
         );
 
-        // The opponent's hand is a count, so it shows p2 nothing of p1's.
+        // The opponent's hand is a count: p2 sees nothing of p1's.
         assert!(matches!(
             view_for(&state, P2).opponent.hand,
             HandView::Count { .. }
@@ -1644,7 +1635,7 @@ fn r3047004_a_resource_in_its_owners_hand_shows_what_it_sells_for_while_the_mark
         start_turn_of(&mut state, turn);
     }
 
-    // What it shows is what it pays as it is discarded (R2250001).
+    // It shows what it pays when discarded (R2250001).
     let before = state.players[P1].market_credits.unwrap_or(0);
     let shown_base = shown(&state, P1)[1].1.clone().expect("the quote").remove(0).value;
     run_effect(
@@ -1658,7 +1649,7 @@ fn r3047004_a_resource_in_its_owners_hand_shows_what_it_sells_for_while_the_mark
 #[test]
 fn r3571001_an_open_ids_lot_offers_a_card_only_while_its_set_is_open() {
     let state = board("r3571001-open", "p1", json!({}), json!({}));
-    // FREE and FOUR are Boss-X cards, a set that does not ship; FIVE is named by a lot that asks no set.
+    // FREE and FOUR are Boss-X, an unshipped set; a lot with no set names FIVE.
     let table = [
         MarketLot {
             pool: MarketPool::OpenIds(&[FREE, FOUR]),

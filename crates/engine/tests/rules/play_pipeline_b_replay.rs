@@ -1,9 +1,7 @@
 //! Replay with play pipeline B's cards (SPEC §9.2, §9.3; docs/classic-sets.md B5 E11, E12, E15, B4.5):
-//! whole games on decks of this workstream's fixtures — graveyard permissions, random casts, casts from
-//! the graveyard, price rules, Forever&'s return, a Tribute card — played by §10.7's random policy,
-//! then folded from `(seed, decks, log)` by `replay.fold` and compared state for state. The run
-//! asserts that it reached what it exists to replay: plays from the graveyard, random casts, prompts
-//! answered mid-cast, and a state at rest that never carries a cast's mode.
+//! §10.7's random policy plays decks of its fixtures, `replay.fold` refolds `(seed, decks, log)`, and the
+//! states must match. The run must reach graveyard plays, random casts and prompts answered mid-cast, with
+//! no cast's mode at rest.
 
 use jackioh_engine::testkit::*;
 
@@ -15,7 +13,7 @@ use crate::rules::fixtures::play_pipeline_b::{
     titan, toe_cracker, trickster, tyrant, x_target,
 };
 
-/// Pipeline B's fixtures, then vanilla units from `fx-1` to make a legal deck of `DECK_SIZE` (§2.6).
+/// Pipeline B's fixtures, then `fx-1` on up to `DECK_SIZE` (§2.6).
 fn deck() -> Vec<String> {
     let mut deck: Vec<String> = [
         second_wind(),
@@ -100,7 +98,7 @@ fn play(seed: &str) -> Played {
             .iter()
             .find(|action| action.action_type() == ActionType::EndTurn)
             .cloned();
-        // The short-circuit order matters: `chance` draws only when there are others and an end turn.
+        // Short-circuit order matters: `chance` draws only with others and an end turn.
         let chosen = if others.is_empty() || (end_turn.is_some() && policy.chance(AI_END_TURN_PROBABILITY)) {
             match end_turn {
                 Some(end) => end,
@@ -118,7 +116,7 @@ fn play(seed: &str) -> Played {
         events.extend(result.events);
         state = result.state;
         hashes.push(hash_state(&state));
-        // R452: a cast's mode is in force only while its steps run; a state at rest never carries it.
+        // R452: a cast's mode is in force only while its steps run, never at rest.
         if state.casts_resolving.is_some() {
             panic!("a cast mode leaked into a state at rest in {seed}");
         }
@@ -156,8 +154,7 @@ mod play_pipeline_b_folds_exactly_s9_2_s9_3 {
             assert_eq!(folded.errors.len(), 0, "{seed}: the fold refused actions");
             assert_eq!(hash_state(&folded.state), hash_state(&live.state));
 
-            // Step by step, through JSON at every step: each action from the round-tripped state lands on
-            // the state the live game had.
+            // Through JSON at every step: each action from the round-tripped state lands on the live one.
             let mut state = begin_game(&create(&seed)).state;
             for (at, action) in live.log.iter().enumerate() {
                 let round: GameState =
@@ -198,7 +195,7 @@ mod play_pipeline_b_folds_exactly_s9_2_s9_3 {
         assert!(x_asked > 0);
     }
 
-    /// #1387: the step-10 state round-trips to the live hash, and adding one health moves it.
+    /// #1387: the step-10 state round-trips to the live hash; one health more moves it.
     #[test]
     fn an_invalid_round_trip_is_detected_by_a_hash_mismatch() {
         let seed = "pb-replay-1";
@@ -232,8 +229,7 @@ mod play_pipeline_b_folds_exactly_s9_2_s9_3 {
         );
     }
 
-    /// #1387: the round-tripped step-10 state replays the next ten actions onto the live hashes with
-    /// no refusal.
+    /// #1387: the round-tripped step-10 state replays the next ten actions onto the live hashes.
     #[test]
     fn a_mid_game_state_survives_a_serialized_restart_and_continues() {
         let seed = "pb-replay-1";

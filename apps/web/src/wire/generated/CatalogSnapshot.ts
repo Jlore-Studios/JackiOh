@@ -2,6 +2,6 @@
 import type { CardDef } from "./CardDef";
 
 /**
- * The static, versioned catalog snapshot (§9.4) a loadout is checked against.
+ * The versioned catalog snapshot (§9.4) a loadout is checked against.
  */
 export type CatalogSnapshot = { version: string, cards: { [key in string]: CardDef }, banned?: Array<string>, };

@@ -1,5 +1,5 @@
-//! Fixture cards for the credit line and the Untributable keyword (R1220–R1225, Meditative
-//! #89 Jlarna's systems). Ids are `cr-*`, indices from 8200 so they cannot collide (BUILD §0).
+//! Fixtures for the credit line and Untributable (R1220–R1225, Meditative #89 Jlarna's systems). Ids `cr-*`
+//! from 8200, clear of others (BUILD §0).
 
 use jackioh_engine::testkit::*;
 
@@ -39,28 +39,27 @@ fn unit(name: &str, attack: i32, health: i32, index: i32, extra: Value) -> CardD
     )
 }
 
-/// A lending Field Spell: `creditLine` 4, `creditInstalments` 4, and the lapsing face (Jlarna's
-/// base face shape).
+/// A lending Field Spell: `creditLine` 4, `creditInstalments` 4, `creditLapses` (Jlarna's base face).
 pub fn lender() -> CardDef {
     def("lender", "Field Spell", 8200, json!({}))
 }
 
-/// The same lender without `creditLapses` (Jlarna's Radiant face shape).
+/// It without `creditLapses` (Jlarna's Radiant face).
 pub fn lender_open() -> CardDef {
     def("lender-open", "Field Spell", 8201, json!({}))
 }
 
-/// A (3) vanilla Unit: the body plays borrow against.
+/// A (3) vanilla Unit to borrow against.
 pub fn body() -> CardDef {
     unit("body", 2, 2, 8202, json!({ "cost": 3 }))
 }
 
-/// A Field Spell with a mana-2 Activate, whose cost may be borrowed (R1223).
+/// A Field Spell with a mana-2 Activate, its cost borrowable (R1223).
 pub fn tapper() -> CardDef {
     def("tapper", "Field Spell", 8203, json!({}))
 }
 
-/// An Untributable Unit, with a "Tribute this" activation that can never be used (R1220).
+/// An Untributable Unit whose "Tribute this" activation is never usable (R1220).
 pub fn safe() -> CardDef {
     unit(
         "safe",
@@ -88,7 +87,7 @@ pub fn safe_field() -> CardDef {
     )
 }
 
-/// A Unit with a Tribute 1 play cost: the play a Tribute test pays with.
+/// A Unit with a Tribute 1 play cost.
 pub fn tribute_one() -> CardDef {
     unit("tribute-one", 2, 2, 8206, json!({}))
 }
@@ -186,7 +185,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// This file's fixtures registered on top of the shared fixture catalog.
+/// These fixtures over the shared catalog.
 pub fn register() {
     let mut catalog = registered_catalog().clone();
     for card in defs() {
@@ -198,7 +197,7 @@ pub fn register() {
     register_scripts(all);
 }
 
-/// Past setup, in p1's main phase, with this file's fixtures registered and 4 mana.
+/// p1's main phase, these fixtures registered, 4 mana.
 pub fn playing(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     state.phase = Phase::Main;

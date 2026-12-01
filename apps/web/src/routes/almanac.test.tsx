@@ -303,18 +303,22 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(shownIds()).toHaveLength(CARDS.length);
   });
 
-  it("R5528000 excluding the Book tag drops every Book card from the grid and the count, and Clear filters brings them back", () => {
+  // Narrowed to the Epics first, so no click remounts the whole grid: excluding Book from all of it and
+  // then clearing mounted ~700 cards three times, 38 s under the harness's parallel load against
+  // SLOW_GRID's 30 (#5535). Clear's turning an excluded chip off is browse.test.tsx's, on its small pool;
+  // Clear bringing the whole grid back is the rarity test's above.
+  it("R5528000 excluding the Book tag drops every Book card from the grid and the count", () => {
     render(<AlmanacRoute />);
-    fireEvent.click(screen.getByTestId(filterTagId("Book")));
-    fireEvent.click(screen.getByTestId(filterTagId("Book")));
-    expect(screen.getByTestId(filterTagId("Book"))).toHaveAttribute("aria-pressed", "mixed");
+    fireEvent.click(screen.getByTestId(filterRarityId("Epic")));
+    const epics = shownIds();
+    expect(epics.some((id) => cardOf(id).tags.includes("Book"))).toBe(true);
+    const book = screen.getByTestId(filterTagId("Book"));
+    fireEvent.click(book);
+    fireEvent.click(book);
+    expect(book).toHaveAttribute("aria-pressed", "mixed");
     expect(shownIds().length).toBeGreaterThan(0);
-    for (const id of shownIds()) expect(cardOf(id).tags, id).not.toContain("Book");
+    expect(shownIds()).toEqual(epics.filter((id) => !cardOf(id).tags.includes("Book")));
     expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", String(shownIds().length));
-    expect(shownIds().length).toBeLessThan(CARDS.length);
-    fireEvent.click(screen.getByTestId(DB_FILTER_CLEAR));
-    expect(shownIds()).toHaveLength(CARDS.length);
-    expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", String(CARDS.length));
   });
 
   it("R630 the sort key and its direction order the pool", () => {

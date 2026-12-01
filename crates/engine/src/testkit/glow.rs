@@ -1,7 +1,5 @@
-//! R195, R662: reading the yellow glow (`conditionActive`) off a viewer's own `view_for`, for the
-//! card tests that prove it in their own file (README §5). The key is present and `true`, or absent:
-//! a key present with any other value fails here. The view is read as its JSON, since "is the key
-//! there" is a question about the wire, not about a Rust `Option`.
+//! R195, R662: the yellow glow (`conditionActive`) in a viewer's own view (README §5): the key is `true` or
+//! absent, read as JSON since presence is a wire question.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -9,13 +7,13 @@ use serde_json::Value;
 use crate::testkit::scenario::Scenario;
 use crate::wire::PlayerId;
 
-/// `card` as its JSON, `None` for no card at all.
+/// `card` as JSON, `None` for no card.
 fn as_json<T: Serialize>(card: Option<&T>) -> Option<Value> {
     let value = serde_json::to_value(card?).expect("a view serializes");
     if value.is_null() { None } else { Some(value) }
 }
 
-/// `true` when the view carries the key (which must then be exactly `true`), `false` when absent.
+/// Whether the key is present; present, it must be `true`.
 pub fn glows<T: Serialize>(card: Option<&T>) -> bool {
     let Some(card) = as_json(card) else {
         panic!("no card at that place in the view");
@@ -31,12 +29,12 @@ pub fn glows<T: Serialize>(card: Option<&T>) -> bool {
     true
 }
 
-/// The viewer's own view, as its JSON.
+/// The viewer's own view as JSON.
 fn view_json(s: &Scenario, viewer: PlayerId) -> Value {
     serde_json::to_value(s.view(viewer)).expect("a view serializes")
 }
 
-/// Does this hand card glow in its holder's own view right now?
+/// Does this hand card glow in its holder's view?
 pub fn hand_glows(s: &Scenario, instance_id: &str, viewer: PlayerId) -> bool {
     let view = view_json(s, viewer);
     let Some(hand) = view["you"]["hand"].as_array() else {
@@ -48,7 +46,7 @@ pub fn hand_glows(s: &Scenario, instance_id: &str, viewer: PlayerId) -> bool {
     )
 }
 
-/// Does the card in this backrow lane (1-based) glow in its controller's own view right now?
+/// Does this backrow lane's (1-based) card glow in its controller's view?
 pub fn backrow_glows(s: &Scenario, lane: usize, viewer: PlayerId) -> bool {
     let view = view_json(s, viewer);
     glows(
@@ -58,7 +56,7 @@ pub fn backrow_glows(s: &Scenario, lane: usize, viewer: PlayerId) -> bool {
     )
 }
 
-/// The other seat's view of that backrow lane: a face-down trap is a bare back, with no glow on it.
+/// The other seat's view of that lane: a face-down trap shows no glow.
 pub fn opponent_sees_glow(s: &Scenario, lane: usize, owner: PlayerId) -> bool {
     let other = owner.opponent();
     let view = view_json(s, other);

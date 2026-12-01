@@ -1,10 +1,8 @@
-//! A card's play gate (`Script.play_allowed`, R1851000–R1851002, issue #1851): a card whose play
-//! needs something on the board to act on, though it declares no target its play needs (R703), is
-//! offered, accepted and explained by one check (`play_choices::play_allowed`), read off the face the
-//! play resolves. A cast, an Echo repeat and a random cast never ask it (R70), a set Spell's Reveal
-//! waits for it as for a needed pick (R783006), a fusion holds every ingredient's and a copier its
-//! copied face's. The fixtures in `fixtures/play_gate.rs` stand in for Meditative #53 Prestige's
-//! Radiant face.
+//! A card's play gate (`Script.play_allowed`, R1851000–R1851002, #1851): a card needing something to act on
+//! but declaring no needed target (R703) is offered, accepted and explained by one check
+//! (`play_choices::play_allowed`) on its resolving face. Casts, Echo repeats and random casts skip it (R70);
+//! a set Spell's Reveal waits on it (R783006); a fusion holds every ingredient's, a copier its copied face's.
+//! The fixtures stand in for Meditative #53 Prestige's Radiant face.
 
 use jackioh_engine::effects::fuse_cards;
 use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
@@ -21,8 +19,7 @@ const P2: PlayerId = PlayerId::P2;
 /// R1851000's refusal, after the card's name.
 const NOTHING_TO_ACT_ON: &str = "cannot be played without something to act on";
 
-/// p1's main phase on turn 3 with 4 mana a side and the gate's cards registered; each side holds a
-/// plain Unit, so no turn ends by itself.
+/// p1's main phase, turn 3, 4 mana a side; each side holds a plain Unit so no turn ends itself.
 fn playing(seed: &str) -> GameState {
     let mut state = board(seed);
     register_play_gate();
@@ -52,7 +49,7 @@ fn refusal(result: &ReduceResult) -> String {
     result.error.clone().unwrap_or_default()
 }
 
-/// Why p1's own view says this hand card cannot be played (`playReason`, R979000).
+/// Why p1's view says the card cannot be played (`playReason`, R979000).
 fn play_reason(state: &GameState, id: &str) -> Option<String> {
     let HandView::Cards(cards) = view_for(state, P1).you.hand else {
         panic!("the viewer's own hand is a list");
@@ -64,7 +61,7 @@ fn play_reason(state: &GameState, id: &str) -> Option<String> {
         .play_reason
 }
 
-/// An enemy Unit in p2's units lane 1, which every gate here asks for.
+/// An enemy Unit in p2's units lane 1, as every gate here wants.
 fn enemy_unit(state: &mut GameState) -> CardInstance {
     put(state, &dummy().id, slot(P2, Row::Units, 1), json!({}))
 }
@@ -73,7 +70,7 @@ fn enemy_unit(state: &mut GameState) -> CardInstance {
 fn r1851000_a_gate_that_does_not_hold_is_neither_offered_nor_accepted_and_the_view_says_why() {
     let mut state = playing("r1851000-gate");
     let card = in_hand(&mut state, &gated().id, P1, 1).remove(0);
-    // A friendly Unit is not what this gate asks for.
+    // A friendly Unit does not count.
     put(&mut state, &dummy().id, slot(P1, Row::Units, 1), json!({}));
 
     assert!(play_choices::play_choice_combinations(&state, P1, &card, None).is_empty());
@@ -91,7 +88,7 @@ fn r1851000_a_gate_that_does_not_hold_is_neither_offered_nor_accepted_and_the_vi
         "the view gives the refusal's own words"
     );
 
-    // The gate holds.
+    // Now it holds.
     enemy_unit(&mut state);
     assert!(offers(&state, &card.id));
     assert_eq!(play_reason(&state, &card.id), None);
@@ -126,7 +123,7 @@ fn r1851001_an_echo_repeat_never_asks_the_gate() {
     assert!(offers(&state, &card.id));
     let played = play(&state, &card.id);
     assert_eq!(played.error, None);
-    // The first resolution destroyed the only enemy Unit; the repeat resolved all the same.
+    // The first resolution destroyed the only enemy Unit; the repeat resolved.
     assert!(
         find_instance(&played.state, &foe.id).is_none_or(|card| !matches!(card.zone, Zone::Field { .. }))
     );
@@ -137,7 +134,7 @@ fn r1851001_an_echo_repeat_never_asks_the_gate() {
 fn r1851001_r783006_a_set_spells_reveal_waits_for_its_gate() {
     let mut state = playing("r1851001-reveal");
     let card = in_hand(&mut state, &gated_cloaked().id, P1, 1).remove(0);
-    // A set card declares nothing, so it may be set with its gate shut.
+    // A set card declares nothing: it sets with the gate shut.
     state = act(
         &state,
         json!({
@@ -157,7 +154,7 @@ fn r1851001_r783006_a_set_spells_reveal_waits_for_its_gate() {
     };
     assert!(!reveal_offered(&state));
 
-    // An enemy Unit opens it, and the Spell resolves as it reveals.
+    // An enemy Unit opens it; the Spell resolves on reveal.
     enemy_unit(&mut state);
     assert!(reveal_offered(&state));
     let before = hero_health(&state, P2);
@@ -168,7 +165,7 @@ fn r1851001_r783006_a_set_spells_reveal_waits_for_its_gate() {
     assert_eq!(hero_health(&state, P2), before - 1);
 }
 
-/// p1 crafts `def_ids` into hand (Fuse, R77): the state's fused card there.
+/// p1 crafts `def_ids` into hand (Fuse, R77).
 fn craft(state: &mut GameState, def_ids: &[String]) -> CardInstance {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);

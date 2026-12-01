@@ -35,6 +35,7 @@ vi.mock("../fx/director.ts", async (importOriginal) => {
 });
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
+import { SFX } from "../audio/sfx.ts";
 import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
 import {
   DEFAULT_CARD_COSMETICS,
@@ -55,6 +56,7 @@ import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { keptPaths, type OpenedPackResponse, type PacksResponse } from "../net/api.ts";
 import { expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
+import { writeHapticsSettings } from "../haptics/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -64,13 +66,21 @@ import PackOpening, { PackScene, type PackSceneProps } from "./PackOpening.tsx";
 import {
   GRANT_TAKEOVER_SHORT_MS,
   PACK_BURSTS,
+  PACK_CHARGE_SETTLE_MS,
+  PACK_CHARGE_TICK_MS,
+  PACK_HOLD_LEGENDARY_MS,
   PACK_HOLD_MS,
+  PACK_HOLD_MYTHIC_MS,
+  PACK_RAYS_MS,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
   bestRarity,
   bestRaysCues,
+  chargeCues,
+  chargeMomentFor,
   cosmeticName,
+  holdMsFor,
   holdsToFlip,
   legendaryFlareCues,
   orderGrantsRarestLast,
@@ -137,6 +147,44 @@ describe("#1308 the pack model", () => {
       true,
       true,
     ]);
+  });
+
+  it("R5573000 holds last longer the rarer the card, and only Epic and above hold", () => {
+    expect(holdMsFor("Common")).toBeNull();
+    expect(holdMsFor("Rare")).toBeNull();
+    expect(holdMsFor("Epic")).toBe(PACK_HOLD_MS);
+    expect(holdMsFor("Legendary")).toBe(PACK_HOLD_LEGENDARY_MS);
+    expect(holdMsFor("Mythic")).toBe(PACK_HOLD_MYTHIC_MS);
+    expect(PACK_HOLD_LEGENDARY_MS).toBeGreaterThan(PACK_HOLD_MS);
+    expect(PACK_HOLD_MYTHIC_MS).toBeGreaterThan(PACK_HOLD_LEGENDARY_MS);
+    expect(chargeMomentFor("Common")).toBeNull();
+    expect(chargeMomentFor("Rare")).toBeNull();
+    expect(chargeMomentFor("Epic")).toBe("packChargeEpic");
+    expect(chargeMomentFor("Legendary")).toBe("packChargeLegendary");
+    expect(chargeMomentFor("Mythic")).toBe("packChargeMythic");
+  });
+
+  it("R5573000 each charge tick draws one short inward projectile", () => {
+    expect(chargeCues("Common", "pack-slot-0", 1)).toEqual([]);
+    expect(chargeCues("Rare", "pack-slot-0", 1)).toEqual([]);
+    for (const [rarity, preset] of [
+      ["Epic", "arcane"],
+      ["Legendary", "gold"],
+      ["Mythic", "prismatic"],
+    ] as const) {
+      expect(chargeCues(rarity, "pack-slot-2", 1), rarity).toEqual([
+        {
+          kind: "projectile",
+          preset,
+          from: { kind: "testid", testid: "pack-scene" },
+          to: { kind: "testid", testid: "pack-slot-2" },
+          delayMs: 0,
+          flightMs: PACK_CHARGE_TICK_MS,
+          density: 1,
+        },
+      ]);
+    }
+    expect(chargeCues("Epic", "pack-slot-2", 0.5)[0]).toMatchObject({ density: 0.5 });
   });
 
   it("each grant says what the slot became", () => {
@@ -565,14 +613,15 @@ describe("#1308 the pack-opening scene", () => {
     expect(playSpy, "no cue under reduced motion").not.toHaveBeenCalled();
   });
 
-  /** A hold's slot turns after its hold; any other turns on a click. */
+  /** A hold's slot turns after its rarity's hold; any other turns on a click. */
   function flipSlot(opened: OpenedPackResponse, index: number): void {
     const back = screen.getByTestId(T.flip(index));
-    if (holdsToFlip(opened.slots[index]!.rarity)) {
-      fireEvent.pointerDown(back);
-      advance(PACK_HOLD_MS);
-    } else {
+    const holdMs = holdMsFor(opened.slots[index]!.rarity);
+    if (holdMs === null) {
       fireEvent.click(back);
+    } else {
+      fireEvent.pointerDown(back);
+      advance(holdMs);
     }
   }
 
@@ -603,6 +652,69 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.getByTestId(T.outcome(1))).toHaveTextContent("New card");
     expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "true");
     expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-flare");
+  });
+
+  it("R5569000 each face-down back carries its rarity's glow, Common none", () => {
+    // The fixture's rarities: Mythic, Epic, Common (an Epic cosmetic), Rare (bars), Common.
+    const opened = openedPack();
+    torn({ opened });
+    for (const [index, slot] of opened.slots.entries()) {
+      const back = screen.getByTestId(T.flip(index));
+      if (slot.rarity === "Common") {
+        expect(back, `slot ${String(index)}`).not.toHaveAttribute("data-glow");
+      } else {
+        expect(back, `slot ${String(index)}`).toHaveAttribute("data-glow", slot.rarity);
+      }
+    }
+    // The glow reads the slot's card rarity, never its cosmetic roll.
+    expect(screen.getByTestId(T.flip(2))).not.toHaveAttribute("data-glow");
+  });
+
+  it("R5569000 hovering a sealed Legendary back hums once per visit", () => {
+    torn({ opened: singleRarity("Legendary") });
+    const back = screen.getByTestId(T.flip(0));
+    const hums = (): unknown[][] => engine.playSfx.mock.calls.filter(([id]) => id === "packHum");
+    fireEvent.pointerEnter(back);
+    expect(engine.playSfx).toHaveBeenCalledWith("packHum");
+    expect(hums()).toHaveLength(1);
+    fireEvent.pointerEnter(back);
+    expect(hums(), "still inside: no replay").toHaveLength(1);
+    fireEvent.pointerLeave(back);
+    advance(SFX.packHum.durationMs);
+    expect(hums(), "silence after the pointer leaves").toHaveLength(1);
+    fireEvent.pointerEnter(back);
+    expect(hums(), "re-entry replays").toHaveLength(2);
+    fireEvent.pointerLeave(back);
+    fireEvent.focus(back);
+    expect(hums(), "focus hums too").toHaveLength(3);
+    fireEvent.blur(back);
+    fireEvent.focus(back);
+    expect(hums(), "blur frees a refocus to replay").toHaveLength(4);
+  });
+
+  it("R5569000 a Rare back plays no hum", () => {
+    torn({ opened: singleRarity("Rare") });
+    const back = screen.getByTestId(T.flip(0));
+    fireEvent.pointerEnter(back);
+    fireEvent.pointerLeave(back);
+    fireEvent.focus(back);
+    fireEvent.blur(back);
+    expect(engine.playSfx.mock.calls.filter(([id]) => id === "packHum")).toHaveLength(0);
+  });
+
+  it("R5569000 the flip buttons' names include the localized rarity", async () => {
+    const given = props({ opened: openedPack() });
+    const { rerender } = render(<PackScene {...given} />);
+    advance(PACK_TEAR_MS);
+    // A Mythic pull tears into its takeover first; a tap moves on to the slots grid.
+    fireEvent.click(screen.getByTestId(T.takeover));
+    // The fixture's slot 1 is Epic (holds to flip), slot 4 Common.
+    expect(screen.getByTestId(T.flip(1))).toHaveAccessibleName("Hold to reveal Epic card 2");
+    expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("Reveal Common card 5");
+    await setLocale("zh-CN");
+    rerender(<PackScene {...given} />);
+    expect(screen.getByTestId(T.flip(1))).toHaveAccessibleName("按住以翻开史诗第 2 张卡");
+    expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("翻开普通第 5 张卡");
   });
 
   /** The fixture with its slot 2, a Common duplicate of core-004, rolling `cosmeticId` at `cosmeticRarity`. */
@@ -791,8 +903,8 @@ describe("#1308 the pack-opening scene", () => {
   it("Epic and above flip only after a hold", () => {
     torn();
     const epic = screen.getByTestId(T.flip(1));
-    expect(epic).toHaveAccessibleName("Hold to reveal card 2");
-    expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("Reveal card 5");
+    expect(epic).toHaveAccessibleName("Hold to reveal Epic card 2");
+    expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("Reveal Common card 5");
 
     fireEvent.click(epic, { detail: 1 });
     expect(revealed(1), "a click is not a hold").toBe(false);
@@ -820,6 +932,131 @@ describe("#1308 the pack-opening scene", () => {
     fireEvent.click(screen.getByTestId(T.flip(0)), { detail: 0 });
     expect(revealed(0)).toBe(true);
     expect(engine.playSfx).toHaveBeenCalledWith("entrance", { mythic: true });
+  });
+
+  it("R5573000 a Legendary hold reveals only after the Legendary hold, an Epic after its own", () => {
+    torn({ opened: singleRarity("Legendary") });
+    const back = screen.getByTestId(T.flip(0));
+
+    fireEvent.pointerDown(back);
+    advance(PACK_HOLD_MS);
+    expect(revealed(0), "the Epic hold is not enough for a Legendary").toBe(false);
+    expect(screen.getByTestId(T.slot(0))).toHaveAttribute("data-holding", "true");
+    advance(PACK_HOLD_LEGENDARY_MS - PACK_HOLD_MS);
+    expect(revealed(0)).toBe(true);
+
+    cleanup();
+    torn();
+    const epic = screen.getByTestId(T.flip(1));
+    fireEvent.pointerDown(epic);
+    fireEvent.pointerUp(epic);
+    advance(PACK_CHARGE_SETTLE_MS);
+    expect(revealed(1), "released before the hold reveals nothing").toBe(false);
+    expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "false");
+    expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-holding");
+    expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-charge");
+  });
+
+  it("R5573000 the charge ramps 0 to 1 over the hold and resets on cancel", () => {
+    torn();
+    const slot = (): HTMLElement => screen.getByTestId(T.slot(1));
+    fireEvent.pointerDown(screen.getByTestId(T.flip(1)));
+    expect(slot()).toHaveAttribute("data-charge", "0.00");
+
+    advance(PACK_HOLD_MS / 2);
+    expect(slot()).toHaveAttribute("data-charge", "0.50");
+
+    fireEvent.pointerUp(screen.getByTestId(T.flip(1)));
+    advance(PACK_CHARGE_SETTLE_MS);
+    expect(slot()).not.toHaveAttribute("data-charge");
+    expect(slot()).toHaveAttribute("data-revealed", "false");
+  });
+
+  it("R5573000 the riser starts on the hold and stops on cancel, with no stinger", () => {
+    torn();
+    const grains = (): unknown[][] => engine.playSfx.mock.calls.filter(([id]) => id === "packCharge");
+    const back = screen.getByTestId(T.flip(1));
+
+    fireEvent.pointerDown(back);
+    expect(grains()).toEqual([["packCharge", { variation: 0 }]]);
+    advance(PACK_CHARGE_TICK_MS * 2);
+    const variations = grains().map((call) => (call[1] as { variation: number }).variation);
+    expect(variations).toEqual([0, 0.1, 0.2]);
+
+    fireEvent.pointerUp(back);
+    advance(PACK_HOLD_MS);
+    expect(grains()).toHaveLength(3);
+    expect(engine.playSfx.mock.calls.some(([id]) => id === "sting" || id === "entrance"), "no stinger on cancel").toBe(
+      false,
+    );
+  });
+
+  it("R5573000 letting go early plays no later charge cue", () => {
+    torn();
+    playSpy.mockClear();
+    const back = screen.getByTestId(T.flip(1));
+    fireEvent.pointerDown(back);
+    advance(PACK_CHARGE_TICK_MS * 3);
+    const projectiles = playSpy.mock.calls
+      .flatMap((call: unknown[]) => call[0] as FxCue[])
+      .filter((cue): cue is Extract<FxCue, { kind: "projectile" }> => cue.kind === "projectile");
+    expect(projectiles.length).toBeGreaterThan(0);
+    for (const cue of projectiles) expect(cue.flightMs, "each charge tick is short").toBe(PACK_CHARGE_TICK_MS);
+    const calls = playSpy.mock.calls.length;
+
+    fireEvent.pointerUp(back);
+    advance(PACK_HOLD_MS + PACK_RAYS_MS);
+    expect(playSpy.mock.calls.length, "no cue after the release").toBe(calls);
+    expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "false");
+    expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-holding");
+  });
+
+  it("R5573000 the hold buzzes its rarity's charge and the flip its heavy thump, unless haptics are off", () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    try {
+      torn();
+      // The canned tear's own spend-point buzz came first; the hold starts on a clear gap clock.
+      vibrate.mockClear();
+      advance(HAPTIC_MIN_GAP_MS);
+      fireEvent.pointerDown(screen.getByTestId(T.flip(1)));
+      expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.packChargeEpic]]]);
+
+      advance(PACK_HOLD_MS);
+      expect(vibrate.mock.calls).toEqual([
+        [[...HAPTIC_PATTERNS.packChargeEpic]],
+        [[...HAPTIC_PATTERNS.packFlipHeavy]],
+      ]);
+      expect(revealed(1)).toBe(true);
+
+      cleanup();
+      resetSharedHapticsForTests();
+      vibrate.mockClear();
+      writeHapticsSettings({ vibration: false });
+      torn();
+      fireEvent.pointerDown(screen.getByTestId(T.flip(1)));
+      advance(PACK_HOLD_MS);
+      expect(revealed(1), "the card still flips with haptics off").toBe(true);
+      expect(vibrate).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+      resetSharedHapticsForTests();
+    }
+  });
+
+  it("R5573000 a keyboard press and bigMoments off flip an Epic at once, with no charge", () => {
+    torn();
+    fireEvent.click(screen.getByTestId(T.flip(1)), { detail: 0 });
+    expect(revealed(1), "a keyboard press holds nothing").toBe(true);
+    expect(engine.playSfx).toHaveBeenCalledWith("sting", { tier: "epic" });
+
+    cleanup();
+    setFxSettings({ bigMoments: "off" });
+    torn({ opened: singleRarity("Epic") });
+    fireEvent.pointerDown(screen.getByTestId(T.flip(0)));
+    expect(revealed(0), "bigMoments off skips the hold").toBe(true);
+    expect(screen.getByTestId(T.slot(0))).not.toHaveAttribute("data-charge");
+    expect(engine.playSfx).toHaveBeenCalledWith("sting", { tier: "epic" });
   });
 
   it("skip-all reveals all five at once", () => {

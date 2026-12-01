@@ -1,5 +1,5 @@
-//! B5 E7 set health, the verb a card writes (`effects/health.rs`, Classic #29), and E8 heal into damage:
-//! the this-turn modifier `replacements.rs` leaves once a heal was converted, and what a heal meets under it.
+//! B5 E7 set health (`effects/health.rs`, Classic #29) and E8 heal into damage: the this-turn modifier
+//! `replacements.rs` leaves after converting a heal, and what a heal meets under it.
 
 use jackioh_engine::effects::{heal, set_health};
 use jackioh_engine::testkit::*;
@@ -9,7 +9,7 @@ use crate::rules::fixtures::damage_combat::{
 };
 use crate::rules::fixtures::harness::{Bench, events_of_type, in_hand, put, slot};
 
-/// The effects applied with the card under `self_id`, read as it stands now, as `self`.
+/// The effects applied with `self_id`'s card, as it stands, as `self`.
 fn apply(bench: &mut Bench, state: &mut GameState, effects: &[Effect], self_id: Option<&str>) {
     let self_: Option<CardInstance> = self_id.map(|id| {
         find_instance(&*state, id)
@@ -136,7 +136,7 @@ mod e7_set_health {
 mod e8_convert_healing {
     use super::*;
 
-    /// The modifier a converting replacement leaves for the rest of the turn (`replacements::healing_replaced`).
+    /// The rest-of-turn modifier a converting replacement leaves (`replacements::healing_replaced`).
     fn convert_heals(sink: &mut Bench, state: &mut GameState, converter: &CardInstance) {
         let turn = state.turn;
         add_modifier(
@@ -180,7 +180,7 @@ mod e8_convert_healing {
         state.players[PlayerId::P1].hero.armor = 2;
         heal_hero(&mut sink.sink(&mut state), PlayerId::P1, 7);
         assert_eq!(state.players[PlayerId::P1].hero.health, 23);
-        // A unit of the enemy's: a heal of 3 on it deals 3.
+        // An enemy unit: a heal of 3 on it deals 3.
         let body = put(
             &mut state,
             &grunt.id,

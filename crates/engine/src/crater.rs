@@ -1,21 +1,17 @@
-//! Crater (#783, R783010, R783011): a Unit that Locks its own zone as it arrives on the field, and a
-//! Trap or Field Trap that Locks its backrow zone as it is revealed. The Lock is R688's: it refuses
-//! plays into the zone, a Stack play included, and never a summon or a move; it outlasts the card and
-//! stays until an Unlock.
+//! Crater (#783, R783010, R783011): a Unit Locks its zone as it arrives, a Trap or Field Trap its backrow
+//! zone as revealed. R688's Lock refuses plays there (Stack plays too), never a summon or move, and stays
+//! until an Unlock.
 //!
-//! Every arrival calls `lock_on_arrival` right after its event, so the zone is Locked before its Cry:
-//! a play or cast (`play_steps::place_card`), any summon (`effects/summon`), a Reborn body
-//! (`state_check`), Joro's summon (`replacements`), a Flicker (`effects/flicker`), a Cloaked reveal
-//! (`alt_play`). A control change, swap, rotation, animation, Transform or restored board is no
-//! arrival. Crater on a Spell does nothing; a Field Spell with it Locks its backrow zone (R1850006).
-//! A GIGA card Locks all four zones it fills, its anchor's and the three it covers (R4693000).
+//! `lock_on_arrival` follows every arrival's event, before its Cry (play, cast, summon, Reborn, Flicker,
+//! Cloaked reveal…); a control change, swap, Transform or restored board is none. On a Spell it does nothing,
+//! on a Field Spell it Locks the backrow zone (R1850006); a GIGA Locks its four zones (R4693000).
 
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance};
 use crate::wire::{CardType, GameEvent, KeywordKind, Row, Zone};
 use crate::zones::{ZoneSlot, is_locked, lock_zone, slot_of};
 
-/// Lock one zone, reported as every Lock is (`locked`); a zone Locked already stays as it is.
+/// Lock one zone (`locked`); a Locked one stays.
 fn lock(sink: &mut EngineSink<'_>, slot: ZoneSlot) {
     if is_locked(sink.state, slot) {
         return;
@@ -28,8 +24,7 @@ fn lock(sink: &mut EngineSink<'_>, slot: ZoneSlot) {
     });
 }
 
-/// R4693000: the zones Crater Locks for `card` standing at `at`: the four a GIGA fills
-/// (`giga::spanned_slots`, R3546000), both rows of both lanes, and the one zone of any other card.
+/// R4693000: the zones Crater Locks: a GIGA's four (`giga::spanned_slots`, R3546000), else one.
 fn crater_zones(card: &CardInstance, at: ZoneSlot) -> Vec<ZoneSlot> {
     if crate::giga::is_giga(card)
         && let Some(span) = crate::giga::spanned_slots(at)
@@ -40,17 +35,15 @@ fn crater_zones(card: &CardInstance, at: ZoneSlot) -> Vec<ZoneSlot> {
     }
 }
 
-/// Lock each of `zones` (R4693000's `crater_zones`), in order.
+/// Lock each zone (R4693000), in order.
 fn lock_all(sink: &mut EngineSink<'_>, zones: Vec<ZoneSlot>) {
     for slot in zones {
         lock(sink, slot);
     }
 }
 
-/// R783010: the card of this id, standing in a unit zone with Crater (read through the layers, §10.4),
-/// Locks that zone. Called as it arrives on the field, before its Cry. A Flying Unit standing in a
-/// backrow zone Locks that one (R1081000), and so does a face-up Field Spell entering a backrow zone
-/// (R1850006). A GIGA Locks the four zones it fills (R4693000).
+/// R783010: a Crater card in a unit zone (§10.4) Locks it on arrival, before its Cry; so do a Flying Unit in
+/// a backrow zone (R1081000) and a face-up Field Spell (R1850006), and a GIGA its four (R4693000).
 pub fn lock_on_arrival(sink: &mut EngineSink<'_>, id: &str) {
     let Some(card) = find_instance(sink.state, id) else {
         return;
@@ -75,7 +68,7 @@ pub fn lock_on_arrival(sink: &mut EngineSink<'_>, id: &str) {
     lock_all(sink, crater_zones(card, at));
 }
 
-/// R1850006: a face-up Field Spell in a backrow zone of its own, not a Unit standing there.
+/// R1850006: a face-up Field Spell in its own backrow zone.
 fn field_spell_in_backrow(state: &GameState, card: &CardInstance) -> bool {
     matches!(
         card.zone,
@@ -88,11 +81,8 @@ fn field_spell_in_backrow(state: &GameState, card: &CardInstance) -> bool {
         && crate::faces::card_type_of(state, card) == CardType::FieldSpell
 }
 
-/// R783011: a Trap or Field Trap with Crater Locks the backrow zone it stood in as it is revealed, as
-/// it fires face-down: `trap` as the firing matched it, `at` its zone then (`traps::fire_trap`, and
-/// `replacements` for one firing as it replaces, §5.1). A Field Trap firing again Locks nothing more,
-/// and a card set face-down by its Cloaked is not a Trap by its face. A GIGA Trap Locks the four
-/// zones it filled (R4693000).
+/// R783011: a Crater Trap Locks its backrow zone `at` as it fires face-down (`traps::fire_trap`,
+/// `replacements`, §5.1); not a Field Trap firing again or a Cloaked card. A GIGA Trap Locks four (R4693000).
 pub fn lock_on_firing(sink: &mut EngineSink<'_>, trap: &CardInstance, at: Option<ZoneSlot>) {
     let Some(at) = at else {
         return;
