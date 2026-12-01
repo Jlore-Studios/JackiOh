@@ -21722,7 +21722,16 @@
       "feedback_since": "2026-12-01T05:10:05Z",
       "issue": 5199,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "caf4a0f353938ff83950c985cd5d5840f4764142",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
