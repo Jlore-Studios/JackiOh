@@ -144,6 +144,28 @@ describe("the sound tables' room (R5188001)", () => {
     expect(census(["core-004"], { "core-004": ["cast", "cast2", "fx:cast", "fx:cast2", "fx:cast3"] }, baseline, rare)).toEqual([]);
   });
 
+  it("R5193000 gives no sound to a Classic+ hook that runs every time but acts only when a condition holds", () => {
+    // R2783000 marks a hook that fizzles, so a sound here would play on every turn or event it does nothing.
+    const silent: readonly (readonly [string, string, string])[] = [
+      ["classicplus-012-8", "whenever", "its condition is read in run"],
+      ["classicplus-018", "startOfTurn", "it tributes itself only with no Field Spell or Trap of yours"],
+      ["classicplus-019-5", "startOfTurn", "it attacks only while Berserk"],
+      ["classicplus-019-5", "endOfTurn", "it attacks only while Berserk"],
+      ["classicplus-033", "whenever", "its condition is read in run"],
+      ["classicplus-034", "endOfTurn", "it locks only in its end-of-turn mode"],
+      ["classicplus-034", "whenever", "its condition is read in run"],
+      ["classicplus-037", "endOfTurn", "it casts only after a non-Unit you played that turn"],
+      ["classicplus-037", "whenever", "its condition is read in run"],
+    ];
+    const now = soundsNow();
+    const sounding = silent.flatMap(([id, hook, why]) =>
+      (now[id] ?? [])
+        .filter((unit) => new RegExp(`^(fx:)?${hook}\\d*$`).test(unit))
+        .map((unit) => `${id} ${unit}: ${why}`),
+    );
+    expect(sounding).toEqual([]);
+  });
+
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {
     expect(soundUnits({ kind: "unit", whenAttacks: { voice: "v", text: "Go.", effect: "e" }, delayed: { effect: "e" } })).toEqual([
       "fx:delayed",

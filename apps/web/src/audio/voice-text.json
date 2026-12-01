@@ -894,8 +894,7 @@
     "classicplus-018": {
       "play": "Free treats? I'm in!",
       "attack": "For the treats!",
-      "death": "It was a trick...",
-      "startOfTurn": "Any treats today?"
+      "death": "It was a trick..."
     },
     "classicplus-019": {
       "cast": [
@@ -1022,8 +1021,10 @@
       ]
     },
     "classicplus-034": {
-      "cast": "Memory usage climbing. Climbing.",
-      "endOfTurn": "Out of memory."
+      "cast": [
+        "Memory usage climbing. Climbing.",
+        "Out of memory."
+      ]
     },
     "classicplus-035": {
       "cast": [
@@ -1042,14 +1043,14 @@
     "classicplus-037": {
       "play": [
         "Boom. Boom. War is coming.",
-        "Hear the drums!"
+        "Hear the drums!",
+        "Louder! Louder!"
       ],
       "attack": "War! War! War!",
       "death": [
         "The drum falls silent.",
         "No more beats."
-      ],
-      "endOfTurn": "Louder! Louder!"
+      ]
     },
     "classicplus-038": {
       "play": "The sun rises with me.",

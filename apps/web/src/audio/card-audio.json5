@@ -1179,7 +1179,6 @@
       play: { voice: "sapi-trickster" },
       attack: { voice: "sapi-trickster" },
       death: { voice: "sapi-trickster" },
-      startOfTurn: { voice: "sapi-trickster", effect: "dreadWind" },
       hurt: { effect: "physicalTail" },
       hit: { effect: "physicalRelease" },
     },
@@ -1297,7 +1296,6 @@
     },
     "classicplus-034": { // Memory Leak
       cast: { voice: "sapi-synth", effect: ["snapWind", "lockRelease", "ringTail"] },
-      endOfTurn: { voice: "sapi-synth", effect: "lockRelease" },
     },
     "classicplus-035": { // Rollback
       cast: { voice: "sapi-synth-deep", effect: ["twistWind", "rollbackSound", "ringTail"] },
@@ -1313,7 +1311,6 @@
       play: { voice: "sapi-giant", effect: "wardrumSound" },
       attack: { voice: "sapi-giant", effect: "drumBeat" },
       death: { voice: "sapi-giant" },
-      endOfTurn: { voice: "sapi-giant", effect: "drumBeat" },
       hurt: { effect: "physicalTail" },
       hit: { effect: "physicalRelease" },
     },

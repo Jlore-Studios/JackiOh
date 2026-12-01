@@ -2100,7 +2100,6 @@ classicplus-018: # Gullible Treatler
     play: Free treats? I'm in!
     attack: For the treats!
     death: It was a trick...
-    startOfTurn: Any treats today?
   zh:
     name: 好骗的讨糖人
     base: 回合开始时：如果你没有控制任何场地法术或陷阱，献祭此单位。
@@ -2341,8 +2340,9 @@ classicplus-033: # Ivory Tower
 classicplus-034: # Memory Leak
   flavour: The board forgets where things go, one tile at a time.
   voice:
-    cast: Memory usage climbing. Climbing.
-    endOfTurn: Out of memory.
+    cast:
+      - Memory usage climbing. Climbing.
+      - Out of memory.
   zh:
     name: 内存泄漏
     base: "抉择。\n回合结束时：锁定你对手一侧的一个随机区域。\n在你的对手打出一个单位或场地法术后，锁定其所在的区域。"
@@ -2385,11 +2385,11 @@ classicplus-037: # Wardrum
     play:
       - Boom. Boom. War is coming.
       - Hear the drums!
+      - Louder! Louder!
     attack: War! War! War!
     death:
       - The drum falls silent.
       - No more beats.
-    endOfTurn: Louder! Louder!
   zh:
     name: 战鼓
     base: "当此牌在你的手牌或牌库中时：在你一个回合内打出的法术、场地法术和陷阱达到{threshold}张后，召唤此牌。\n回合结束时：随机施放一张你在本回合打出的法术、场地法术或陷阱的复制。"
