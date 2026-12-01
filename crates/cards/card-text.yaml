@@ -5459,6 +5459,7 @@ stinkyscape-101: # Overdrive Module
     play: Overdrive engaged. Limits off.
     attack: Redline!
     death: Rebooting.
+    hurt: Heat sinks failing.
   zh:
     name: 超载模块
     base: 易碎2，星舰部件，复生
@@ -5466,7 +5467,9 @@ stinkyscape-101: # Overdrive Module
 stinkyscape-102: # Book of Nono-Words
   flavour: A pocket dictionary of things you must never say, sorted by how much they hurt.
   voice:
-    cast: Chapter one. Words we do not say.
+    cast:
+      - Chapter one. Words we do not say.
+      - Hush. Mind your tongue.
   zh:
     name: 禁忌之词之书
     base: 将4张禁忌之词置入你的手牌，其X分别设为1、2、3和4。
@@ -5477,6 +5480,7 @@ stinkyscape-103: # Vxyl
     play: You never saw me. Remember that.
     attack: Shh. Quietly now.
     death: Spoken out of turn.
+    hit: A little sting.
   zh:
     name: Vxyl
     base: "隐匿，剧毒\n战吼：将一张禁忌之词置入你的手牌。"
@@ -5487,6 +5491,7 @@ stinkyscape-104: # Reflective Plating
     play: Plating online.
     attack: Reflect.
     death: Shattered.
+    hurt: Returning to sender.
   zh:
     name: 反射装甲
     base: "星舰部件\n此单位受到的任何伤害也会对敌方英雄造成。"
@@ -5497,6 +5502,8 @@ stinkyscape-105: # Disintegrex
     play: Disintegration protocol armed.
     attack: Erase.
     death: Nothing remains.
+    hurt: Structural error.
+    hit: Erased from record.
   zh:
     name: 分解者
     base: "星舰部件\n光环：任何将被消灭的东西都改为被放逐。"
@@ -5507,6 +5514,7 @@ stinkyscape-106: # Warpfield Amplifier
     play: Warpfield coils primed.
     attack: Folding space.
     death: Field decayed.
+    hurt: Coils destabilizing.
   zh:
     name: 曲速场增幅器
     base: "星舰部件\n发射时，将你的每个单位切换为攻击表示，并使其获得+{attackGain}攻击力。"
@@ -5517,6 +5525,7 @@ stinkyscape-107: # RR-5000
     play: Railgun spin cycle complete.
     attack: Rail shot.
     death: Rails warped.
+    startOfTurn: Rails charging.
   zh:
     name: RR-5000
     base: "星舰部件，远程\n回合开始时：获得+{attackGain}攻击力。"
@@ -5534,9 +5543,15 @@ stinkyscape-108: # Trila 3
 stinkyscape-109: # xxFreshJack
   flavour: Fresh out of the patch notes, and already overtuned.
   voice:
-    play: Yo, chat, watch this.
+    play:
+      - Yo, chat, watch this.
+      - Chat, clip this!
     attack: Busted!
-    death: GG, chat.
+    death:
+      - GG, chat.
+      - Lag! That was lag!
+    hurt: Bro, not cool.
+    hit: Get clipped, noob!
   zh:
     name: xxFreshJack
     base: "献祭2\n结余使献祭需求减少1。\n战吼：施放一张来自游戏代码中任意位置的随机BUSTED牌。"
@@ -5544,9 +5559,15 @@ stinkyscape-109: # xxFreshJack
 stinkyscape-110: # iKwzki
   flavour: Everyone shines brighter standing next to her.
   voice:
-    play: Duo up, bestie!
+    play:
+      - Duo up, bestie!
+      - Squad up, bestie!
     attack: Let's go!
-    death: Solo queue again...
+    death:
+      - Solo queue again...
+      - Bestie, carry me...
+    hurt: Ow, rude!
+    hit: Duo diff!
   zh:
     name: iKwzki
     base: 战吼：与一个你控制的永久物结为双人组，并使其在下个回合变为光辉。
@@ -5554,9 +5575,15 @@ stinkyscape-110: # iKwzki
 stinkyscape-111: # Shockwave447
   flavour: He explains it once, very fast, with diagrams.
   voice:
-    play: Okay, so this is simple.
+    play:
+      - Okay, so this is simple.
+      - Let me explain.
     attack: Watch closely.
-    death: Any questions?
+    death:
+      - Any questions?
+      - Office hours, cancelled.
+    hurt: Hm, an outlier.
+    hit: Lesson concluded.
   zh:
     name: Shockwave447
     base: "拥有{keywords}个随机战斗关键词。\n战吼：将双方玩家的手牌替换为随机的复杂牌。"
@@ -5565,6 +5592,8 @@ stinkyscape-112: # Job Application
   flavour: Entry-level position. Twelve years of experience required.
   voice:
     cast: Thank you for applying. We'll be in touch.
+    whenever: Your file moves forward.
+    activate: Stamped and submitted.
   zh:
     name: 求职申请
     base: "亡语：重新召唤这张牌，回到第1阶段。\n任务：第1阶段，上传简历。激活这张牌，将你手牌中的一张牌作为简历投递出去。奖励：1到2个回合后收到回复。\n任务：第2阶段，面试。从三个任务中随机抽取一个：打出一张法力值消耗与你的简历相同的牌；在一个回合内打出2张法力值消耗各不相同的牌；或者单次受到或造成8点或更多伤害。奖励：将你的简历置入你的手牌并将其强化{buffs}次。其法力值消耗为(0)。\n任务：第3阶段，录用通知。激活这张牌以接受录用，或者再投一份申请，回到第1阶段，且所有奖励变为三倍。奖励：从你的下个回合起，在你的每个回合开始时，将一张薪水支票置入你的手牌。"
@@ -5587,6 +5616,8 @@ stinkyscape-113: # A Very Dandy Lad
     play: Charmed, I'm sure. Not you, though.
     attack: Pardon me.
     death: How dreadfully common.
+    hurt: My waistcoat, ruined!
+    hit: A dandy slap.
   zh:
     name: 一位非常时髦的小伙
     base: "献祭2\n光环：所有法力值消耗为(2)或更低的永久物都会被放逐。"
@@ -5597,6 +5628,8 @@ stinkyscape-114: # Arctic Citadel
     play: The gates are open. Come home.
     attack: Hold fast.
     death: The ice gives way.
+    hurt: The walls hold!
+    hit: An icy welcome.
   zh:
     name: 北极堡垒
     base: 战吼：将你放逐区中的{cards}张随机牌融合进此单位。
@@ -5604,9 +5637,13 @@ stinkyscape-114: # Arctic Citadel
 stinkyscape-115: # Scornboi
   flavour: He has a list of who belongs. It is very short.
   voice:
-    play: Ugh. Who let you in?
+    play:
+      - Ugh. Who let you in?
+      - Oh. It's you again.
     attack: Begone.
     death: Typical.
+    hurt: How vulgar.
+    hit: Know your place.
   zh:
     name: Scornboi
     base: "献祭3\n光环：所有既非人类、也非星舰部件或星舰的单位都会被放逐。"
@@ -5617,6 +5654,8 @@ stinkyscape-116: # Megabase
     play: Megabase online. Credits for everyone!
     attack: Launch the fleet!
     death: The base has fallen.
+    activate: Payout incoming!
+    hurt: Outer hull breached!
   zh:
     name: 巨型基地
     base: "不可变，法术免疫，不可献祭，无法攻击，无法守备，护甲15\n激活：抉择：双方玩家各获得5、10或15信用点。\n亡语：双方玩家各获得100信用点。"
@@ -5624,7 +5663,9 @@ stinkyscape-116: # Megabase
 stinkyscape-117: # Core System
   flavour: Full system reset. Please save your work. You didn't.
   voice:
-    cast: Rebooting all systems.
+    cast:
+      - Rebooting all systems.
+      - Hard reset initiated.
   zh:
     name: 核心系统
     base: 弹回所有永久物。过载({loss})。
@@ -5632,7 +5673,9 @@ stinkyscape-117: # Core System
 stinkyscape-118: # Secure System
   flavour: Every port closed, every weapon disarmed, every user annoyed.
   voice:
-    cast: Firewall up. Weapons down.
+    cast:
+      - Firewall up. Weapons down.
+      - Lockdown engaged.
   zh:
     name: 安全系统
     base: 将所有单位的攻击力变为0。过载({loss})。
@@ -5640,7 +5683,9 @@ stinkyscape-118: # Secure System
 stinkyscape-119: # Unsecure System
   flavour: Someone turned off the firewall to make it go faster. It did.
   voice:
-    cast: Security disabled. Have fun.
+    cast:
+      - Security disabled. Have fun.
+      - Firewall? What firewall?
   zh:
     name: 不安全系统
     base: 使所有单位的攻击力翻倍。所有单位获得先攻。
@@ -5648,7 +5693,9 @@ stinkyscape-119: # Unsecure System
 stinkyscape-120: # Wild System
   flavour: "Nobody configured the rules, so the rules are: last one standing."
   voice:
-    cast: Protocols off. Fight it out.
+    cast:
+      - Protocols off. Fight it out.
+      - Last bot standing.
   zh:
     name: 狂野系统
     base: 所有单位互相攻击，直到只剩一个单位存活。在下个回合获得{mana}点法力值。
@@ -5656,7 +5703,9 @@ stinkyscape-120: # Wild System
 stinkyscape-121: # System Schematic
   flavour: Four blueprints, one budget. Pick the disaster you can afford.
   voice:
-    cast: Select your system. Choose wisely.
+    cast:
+      - Select your system. Choose wisely.
+      - Blueprints compiled.
   zh:
     name: 系统图纸
     base: "可交易，闪回\n选择一张核心系统、安全系统、不安全系统或狂野系统，将其置入你的手牌。"
@@ -5677,6 +5726,7 @@ stinkyscape-123: # Gokugains
     play: Shh. You saw nothing.
     attack: Sneaky.
     death: Gains... lost.
+    hurt: Ow. Quietly, though.
   zh:
     name: Gokugains
     base: "隐匿\n战吼：秘密地削弱你对手手牌中的一个随机单位{times}次，但不影响其法力值消耗。在它被打出之前，没有人能看到这些削弱。"
@@ -5693,6 +5743,7 @@ stinkyscape-125: # Jlockeed's Spacerace Propaganda
   flavour: Posters of square-jawed astronauts, all paid for by a missile company.
   voice:
     cast: Reach for the stars, citizen!
+    activate: Enlist today, citizen!
   zh:
     name: Jlockeed的太空竞赛宣传
     base: 激活：将一张随机星舰部件牌置入你的手牌。
@@ -5701,6 +5752,7 @@ stinkyscape-126: # Jlockeed's Permanent Procurement Lobbying
   flavour: Lobbyists never ask twice. They send a ship every morning until you agree.
   voice:
     cast: Renewed every quarter, at taxpayer expense.
+    delayed: Quarterly shipment arrived.
   zh:
     name: Jlockeed的永久采购游说
     base: "在本局对战的剩余时间内。\n回合开始时：将{cards}张随机星舰部件牌置入你的手牌。"
@@ -5711,6 +5763,7 @@ stinkyscape-127: # Jlockeed's Siege Tank
     play: Siege mode engaged.
     attack: Firing for effect!
     death: Tread's thrown!
+    endOfTurn: Siege cannon, open fire!
   zh:
     name: Jlockeed的攻城坦克
     base: "回合结束时：此单位随机攻击一个敌人。\n加码(+1)：星舰部件。"
@@ -5721,6 +5774,7 @@ stinkyscape-128: # Jlockeed's Yamato Cannon
     play: Main gun is ready.
     attack: Fire!
     death: Barrel cracked.
+    hit: Direct hit, Captain!
   zh:
     name: Jlockeed的大和炮
     base: "远程，顺劈\n加码(+1)：星舰部件。"
@@ -5731,6 +5785,7 @@ stinkyscape-129: # Jlockeed's Missile Pod
     play: Missile pod armed.
     attack: Missiles away!
     death: Pod's empty.
+    endOfTurn: Volley inbound!
   zh:
     name: Jlockeed的导弹舱
     base: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+2)：星舰部件。"
@@ -5738,7 +5793,9 @@ stinkyscape-129: # Jlockeed's Missile Pod
 stinkyscape-130: # Jlockeed's Starship Retrofitting Program
   flavour: New fins, new paint, the same invoice. Now with a launch clause.
   voice:
-    cast: Retrofit approved. Change orders pending.
+    cast:
+      - Retrofit approved. Change orders pending.
+      - Paperwork in triplicate.
   zh:
     name: Jlockeed的星舰改装计划
     base: 将一张随机Jlockeed牌置入你的手牌。它获得星舰部件。
@@ -5814,9 +5871,13 @@ stinkyscape-136: # Magic Module
 stinkyscape-137: # Starfleet Commander
   flavour: Doctrine says strike first. Doctrine also says ask questions later, if at all.
   voice:
-    play: Strike package authorized.
+    play:
+      - Strike package authorized.
+      - Commander on deck.
     attack: Hit them first!
     death: We were too slow.
+    hurt: Hold formation!
+    hit: Shots on target!
   zh:
     name: 星际舰队指挥官
     base: "先攻\n战吼：如果你有一艘休眠星舰，将其发射，然后从四张战争条令牌中发现一张并施放它。"
@@ -5875,6 +5936,7 @@ stinkyscape-140: # Rush Token Launcher
     play: Soldier cartridge loaded.
     attack: Deploying!
     death: Out of soldiers.
+    activate: Cartridge ejected.
   zh:
     name: 突袭衍生物发射器
     base: "星舰部件\n激活：召唤一个突袭衍生物，它攻击一个敌方单位，须优先攻击具有嘲讽的单位。"
@@ -5885,6 +5947,7 @@ stinkyscape-141: # Fruit Launcher
     play: Fresh produce, high velocity!
     attack: Catch!
     death: Bruised and battered.
+    activate: Incoming produce!
   zh:
     name: 水果发射器
     base: "星舰部件\n激活：选择一个永久物。对其施放一张随机水果牌。"
@@ -5895,6 +5958,7 @@ stinkyscape-142: # Jade Launcher
     play: Lucky stones, loaded and ready!
     attack: Fortune incoming!
     death: Bad luck, after all.
+    activate: Fortune favours me!
   zh:
     name: 玉石发射器
     base: "星舰部件\n激活：对一个敌人造成{damage}点伤害，然后获得鸿运石所给予的奖励。"
@@ -5905,6 +5969,7 @@ stinkyscape-143: # Book Launcher
     play: Overdue books, returning at speed.
     attack: Read this!
     death: Out of print.
+    activate: Chapter incoming!
   zh:
     name: 书本发射器
     base: "星舰部件\n激活：选择一个目标。如果它是敌人，施放一张随机有害的书牌，可行时以其为目标。如果它是友方，施放一张随机有益的书牌，可行时以其为目标。"
@@ -5936,9 +6001,12 @@ stinkyscape-146: # Flash Freeze
 stinkyscape-147: # IN33DH3
   flavour: Ask him anything. He will ask the AI.
   voice:
-    play: Hold on, let me ask the AI.
+    play:
+      - Hold on, let me ask the AI.
+      - Wait, AI says this.
     attack: Optimal.
     death: Ctrl Z, please.
+    hurt: AI didn't predict that.
   zh:
     name: IN33DH3
     base: "战吼：在你本回合的剩余时间里，AI会帮助你做出帕累托最优的决策。\n亡语：将一张至尊IN33DH3洗入你的牌库。"
@@ -5964,7 +6032,10 @@ stinkyscape-147-2: # Wardrum Blob
 stinkyscape-148: # Alteran Reach
   flavour: Twenty jumps to the edge of everything, and a souvenir at every stop.
   voice:
-    cast: The stars stretch on forever.
+    cast:
+      - The stars stretch on forever.
+      - And the map unfolds.
+    activate: One step further.
   zh:
     name: 奥特兰疆域
     base: "不可摧毁\n光环：你每回合的第一次航行免费。\n激活♾️：支付(1)点法力值，沿你的星图航行一个节点并获得其奖励。\n第20个节点是宇宙的尽头：抵达那里会将一张宇宙边缘置入你的手牌。"
@@ -5980,7 +6051,10 @@ stinkyscape-148-1: # Edge of the Universe
 stinkyscape-149: # Wildar
   flavour: Wildar always shares the chaos. Wildar always keeps the better half.
   voice:
-    cast: One for you, a better one for me.
+    cast:
+      - One for you, a better one for me.
+      - A present, sort of.
+      - Chaos for two!
   zh:
     name: 怀尔达
     base: 将一张随机混沌召唤置入你对手的手牌，其法力值消耗为(1)。然后将一张随机光辉混沌召唤置入你的手牌。
@@ -5988,7 +6062,10 @@ stinkyscape-149: # Wildar
 stinkyscape-150: # Call to Chaos (Stinky Edition)
   flavour: The stinkiest roll in the known universe, and somehow the luckiest.
   voice:
-    cast: Hold your nose and roll the dice!
+    cast:
+      - Hold your nose and roll the dice!
+      - Something smells chaotic!
+      - Pinch your nose, folks!
   zh:
     name: 混沌召唤（臭臭版）
     base: 一个随机效果：将一张光辉阵营：伦理会和一张光辉阵营：先锋联盟置入你的手牌；将一位非常时髦的小伙和一张北极堡垒置入你的手牌，它们的法力值消耗为(0)；将3张随机任务或胜利条件场地法术召唤到你的后场；将一张随机赞誉臭臭星景单位牌置入你的手牌，并复原等同于其法力值消耗的法力值；将所有敌方单位切换为攻击表示并冻结它们；用随机人类臭臭星景单位填满你的单位区；迷惑所有敌方单位；在本局对战的剩余时间内，每当一张赞誉牌死亡时，其控制者施放一张随机混沌召唤；召唤一个臭臭星景魔像；施放一张随机混沌召唤。
@@ -6006,7 +6083,10 @@ stinkyscape-150-1: # Stinkyscape Golem
 stinkyscape-151: # Call to Chaos (Scape Edition)
   flavour: The whole starscape rolls the dice at once, and you are standing on the table.
   voice:
-    cast: Strap in. The cosmos rolls the dice!
+    cast:
+      - Strap in. The cosmos rolls the dice!
+      - The cosmos is spinning!
+      - Cosmic roulette time!
   zh:
     name: 混沌召唤（星景版）
     base: 一个随机效果：将你这一侧的场面替换为一个随机异常，十种中任意一种；召唤2个无人护卫舰；召唤无人战列舰；从核心系统、安全系统、不安全系统和狂野系统中随机施放2张不同的牌；将3张随机星舰部件牌置入你的手牌，它们的法力值消耗为(0)；在你的每个单位区召唤一个无人截击机，堆叠在其中已有的单位之上；将3张随机星舰部件牌融合进你的休眠星舰，然后将其发射；将2张随机光辉武器牌置入你的手牌，它们的法力值消耗为(0)；在本局对战的剩余时间内，市场每回合都会以20信用点向你出售一张混沌召唤；施放一张随机混沌召唤。
@@ -6014,7 +6094,10 @@ stinkyscape-151: # Call to Chaos (Scape Edition)
 stinkyscape-152: # Sanctum
   flavour: Nothing in here is ever truly finished.
   voice:
-    cast: Rest here, and rise again.
+    cast:
+      - Rest here, and rise again.
+      - Nothing stays lost here.
+      - The fallen return.
   zh:
     name: 圣所
     base: "不可摧毁\n光环：你牌库和墓地中的每张牌都拥有闪回。"
@@ -6022,7 +6105,10 @@ stinkyscape-152: # Sanctum
 stinkyscape-153: # Stimmycheck
   flavour: Free money! Prices may vary. Prices will vary.
   voice:
-    cast: Free money! Read the fine print later.
+    cast:
+      - Free money! Read the fine print later.
+      - Stimmy's here, baby!
+      - Money printer goes brr!
   zh:
     name: 刺激支票
     base: "获得{mana}点法力值。通货膨胀：你手牌和牌库中的每张牌都有{chance}%的几率使其法力值消耗增加(1)点。\n在本回合结束时，将一张刺激支票置入你的手牌。其通货膨胀几率提高5%。"
@@ -6032,7 +6118,10 @@ stinkyscape-153: # Stimmycheck
 stinkyscape-154: # Dice of Doom
   flavour: Sixty-seven. It is always, eventually, sixty-seven.
   voice:
-    cast: Come on, sixty-seven!
+    cast:
+      - Come on, sixty-seven!
+      - Daddy needs sixty-seven!
+    endOfTurn: Back for another roll.
   zh:
     name: 末日骰子
     base: "掷一枚100面骰。如果结果为67，将每张终点牌置入你的手牌。它们的法力值消耗为(0)。\n回合结束时：将这张牌放回你的手牌。\n加码(+1)：这张牌还会永久获得幸运+1。"
@@ -6048,7 +6137,9 @@ stinkyscape-155: # Comet Crash
 stinkyscape-156: # Catalyst Comet
   flavour: It never lands. It just keeps coming back around with something new.
   voice:
-    cast: Catch it on the way back!
+    cast:
+      - Catch it on the way back!
+      - Around it comes again.
   zh:
     name: 催化彗星
     base: 将一张随机催化剂牌置入你的手牌。将这张牌洗入你的牌库。
@@ -6057,6 +6148,7 @@ stinkyscape-157: # The Gauntlet
   flavour: Three lanes in, no lanes out.
   voice:
     cast: Welcome to the Gauntlet! Nobody leaves.
+    activate: Ring the bell!
   zh:
     name: 夹道试炼
     base: "易碎3\n光环：中间3条纵列的单位区被困在夹道试炼之中。那里的单位只能互相攻击，其他单位也无法攻击它们。"
@@ -6113,6 +6205,7 @@ stinkyscape-164: # The Syndicate
   flavour: Every deal goes through the Syndicate. Some deals never come back.
   voice:
     cast: Nice card. Shame if it went missing.
+    whenever: Fell off a truck.
   zh:
     name: 辛迪加
     base: "可交易\n光环：你手牌中的牌具有可交易。\n每当你交易一张牌时，你洗入牌库的那张牌有{exileChance}%的几率被放逐，有{radiantChance}%的几率变为光辉。"
@@ -6151,6 +6244,7 @@ stinkyscape-168: # Drone Hanger
   flavour: Spelled wrong on the blueprint. Nobody dared to correct it.
   voice:
     cast: Hangar doors open. Interceptor away.
+    activate: Drone launching.
   zh:
     name: 无人机机库
     base: 激活：召唤一个无人截击机。
@@ -6200,6 +6294,7 @@ stinkyscape-172: # Huge Asteroid
     play: I am the motherlode. Dig deep.
     attack: Tremble!
     death: Shattered into a fortune.
+    hurt: Barely a scratch.
   zh:
     name: 巨型小行星
     base: "无法攻击，无法守备\n亡语：获得{resources}个随机臭臭星景资源。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
@@ -6220,7 +6315,9 @@ stinkyscape-173: # Abandoned Spice Tower
 stinkyscape-174: # Aerelret
   flavour: A fleet folded into a single card, waiting for someone to swing first.
   voice:
-    cast: Fleet decloaking. Engage.
+    cast:
+      - Fleet decloaking. Engage.
+      - Ambush protocol live.
   zh:
     name: 艾雷尔雷特
     base: 当一个敌方单位攻击时，有{chance}%的几率揭示：召唤一个曲速干扰器，然后召唤{paragons}个典范mk1。该攻击照常进行。
@@ -6231,6 +6328,7 @@ stinkyscape-175: # Frost Module
     play: Cryo module online.
     attack: Chill out.
     death: Thawed for good.
+    activate: Cryo blast.
   zh:
     name: 冰霜模块
     base: "星舰部件\n激活：冻结一个敌方单位。"
@@ -6238,7 +6336,10 @@ stinkyscape-175: # Frost Module
 stinkyscape-176: # Preemptive Strike
   flavour: "The fleet's oldest rule: if they are going to shoot first, make sure they are too late."
   voice:
-    cast: Launch the ship. We strike first.
+    cast:
+      - Launch the ship. We strike first.
+      - Strike before they blink.
+      - No warning shots.
   zh:
     name: 先发制人
     base: 如果你有一艘休眠星舰，将其发射，然后从四张战争条令牌中发现一张并施放它。
@@ -6249,6 +6350,7 @@ stinkyscape-177: # Cloaking Module
     play: Cloak engaged. You never saw me.
     attack: Decloaking!
     death: Cloak failing. Visible.
+    hurt: Cloak integrity compromised.
   zh:
     name: 隐形模块
     base: 隐匿，不可变，星舰部件
@@ -6256,9 +6358,13 @@ stinkyscape-177: # Cloaking Module
 stinkyscape-t-dormant-starship: # Dormant Starship
   flavour: A hull of borrowed parts, dreaming of a sky it has never seen.
   voice:
-    play: Hull assembled. Awaiting parts.
+    play:
+      - Hull assembled. Awaiting parts.
+      - Dry dock. Standing by.
     attack: Full burn.
     death: The ship is lost.
+    activate: Systems answering.
+    hurt: Hull integrity falling.
   zh:
     name: 休眠星舰
     base: "飞行，远程\n休眠，直到其被发射。你死亡的星舰部件会融合进此单位。\n激活：支付(4)发射此单位。"

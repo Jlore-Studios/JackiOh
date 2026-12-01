@@ -26,9 +26,12 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
 
 /**
  * R5188001: the cards each card part has given its sounds, one range of catalog ids per line, both
- * ends included. A part adds its own range as it lands; none has yet.
+ * ends included. A part adds its own range as it lands.
  */
-const CENSUS_RANGES: readonly (readonly [string, string])[] = [];
+const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5197: Stinkyscape #101 to #177, the tokens they make and the set's 23 named tokens.
+  ["stinkyscape-101", "stinkyscape-t-ai-10"],
+];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -72,8 +75,7 @@ describe("the sound tables' room (R5188001)", () => {
     const baselineIds = Object.keys(BASELINE);
     expect(baselineIds.length).toBeGreaterThan(1000);
     expect(baselineIds.filter((id) => !Object.hasOwn(CATALOG, id)), "baseline ids not in the catalog").toEqual([]);
-    // Today's tables add to the baseline only the four effect-only proof hooks (R5188000); a card part's
-    // census reads its own additions the same way.
+    // Beside the card parts' additions, today's tables add the four effect-only proof hooks (R5188000).
     const added = baselineIds.flatMap((id) => {
       const before = new Set(BASELINE[id]);
       return (now[id] ?? []).filter((unit) => !before.has(unit)).map((unit) => `${id} ${unit}`);
@@ -114,7 +116,7 @@ describe("the sound tables' room (R5188001)", () => {
     expect(idsIn(["core-001", "core-003"], CATALOG_IDS)[0]).toBe("core-001");
   });
 
-  it("R5188001 soundUnits counts each line of a pool and a list of effects as one effect", () => {
+  it("R5188001 R5197000 soundUnits counts each line of a pool and each effect of a list", () => {
     expect(
       soundUnits({
         play: { voice: "v", lines: ["a", "b", "c"], effect: ["x", "y"] },
@@ -122,7 +124,19 @@ describe("the sound tables' room (R5188001)", () => {
         hurt: { voice: "v", text: "Ow." },
         hit: { effect: "z" },
       }),
-    ).toEqual(["fx:hit", "fx:play", "hurt", "play", "play2", "play3", "trigger1"]);
+    ).toEqual(["fx:hit", "fx:play", "fx:play2", "hurt", "play", "play2", "play3", "trigger1"]);
+  });
+
+  it("R5197000 a cast whose only sounds are a three-effect list meets a Rare floor", () => {
+    const cast = { cast: { voice: "v", text: "Go.", effect: ["w", "r", "t"] } };
+    expect(soundUnits(cast)).toEqual(["cast", "fx:cast", "fx:cast2", "fx:cast3"]);
+    const rare = (): Rarity => "Rare";
+    const baseline = { "core-005": ["cast"] };
+    expect(census(["core-005"], { "core-005": soundUnits(cast) }, baseline, rare)).toEqual([]);
+    // Counted once, the list and a second line fell one short (R5188001 before R5197000).
+    expect(census(["core-005"], { "core-005": ["cast", "cast2", "fx:cast"] }, baseline, rare)).toEqual([
+      `core-005: 2 sounds added, below the Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare)}`,
+    ]);
   });
 
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {

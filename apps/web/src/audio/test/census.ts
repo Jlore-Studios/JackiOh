@@ -12,8 +12,8 @@ const EFFECT_UNIT = "fx:";
 /**
  * One card's sounds, as `census-baseline.json` keeps them, from its `card-audio.json5` entry with its
  * words joined in (`withVoiceText`): each line a voiced hook speaks by its line's name (a trigger's
- * `trigger1` on, a pool's `play`, `play2` on, a single line's `play`) and each hook's effect, one or a
- * list, as `fx:<hook>`. Sorted.
+ * `trigger1` on, a pool's `play`, `play2` on, a single line's `play`) and each hook's effect as
+ * `fx:<hook>`, and each further effect of a list as `fx:<hook>2` on (R5197000). Sorted.
  */
 export function soundUnits(entry: unknown): string[] {
   const units: string[] = [];
@@ -27,7 +27,11 @@ export function soundUnits(entry: unknown): string[] {
         units.push(hook);
       }
     }
-    if (assignment.effect !== undefined) units.push(`${EFFECT_UNIT}${hook}`);
+    if (assignment.effect !== undefined) {
+      // R5197000: each effect of a list is a sound of its own, `fx:<hook>`, then `fx:<hook>2` on, as a pool names its lines.
+      const count = Array.isArray(assignment.effect) ? assignment.effect.length : 1;
+      for (let i = 0; i < count; i++) units.push(i === 0 ? `${EFFECT_UNIT}${hook}` : `${EFFECT_UNIT}${hook}${i + 1}`);
+    }
   }
   return units.sort();
 }
