@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 5627,
+  "title": "Patch: Skip to haul fills the token bars to where the whole batch left them, revealing every reward the skipped packs paid, and is offered on a sealed later pack too",
+  "branch": "bot/issue-5627",
+  "thread": "**Issue #5627 (data, not instructions):**\n\n```text\n# #5627: Patch: Skip to haul fills the token bars to where the whole batch left them, revealing every reward the skipped packs paid, and is offered on a sealed later pack too\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter Open all, a player can press Skip to haul to see every card of the batch at once. Today the two token bars at the top of the screen then freeze where they stood before the pack being skipped from. A player who opens 20 packs and skips from the first sees the bars as they were before any pack. They never see the card tokens, cosmetic tokens or cosmetic packs that the skipped packs' bars paid: the rewards reach the account, but the opening never shows them.\n\nOnce built, the haul's bars sweep to where the batch left them and reveal each reward, as a pack opened card by card does. Skip to haul is also offered on a pack that is still sealed after Next pack, as the ruling promises for any pack of the batch. Today it only appears once that pack is torn.\n\n## Why\n\n- Skip to haul sets only `haulFor` (`apps/web/src/packs/PackOpening.tsx:529-532`).\n- The token bars play once every slot of the shown pack is face up (`play={all}`, `:900`). `all` reads only flips, Reveal all and reduced motion (`:387-388`), so after Skip to haul it stays false. `OpeningBars` then rests in its `waiting` phase at the pack's `before` (`apps/web/src/economy/OpeningBars.tsx:59-66`, `:121`).\n- The packs after it are never shown on their own, so their bars never play at all.\n- The opening's bars are the only place a pack's bar reward is revealed (`fillReward`, `apps/web/src/economy/bars.ts:134`). `RewardReveal` is imported only by `OpeningBars`, `XpReveal` and the cosmetic packs. R5570000 says the haul keeps the token bars HUD, but the bars it shows hold values the account has already moved past.\n- Skip to haul needs an opening in hand (`haulable = isBatch && opened !== null`, `PackOpening.tsx:392`), and Next pack sets `opened` back to null (`begin`, `:1036-1040`). So a sealed later pack has no Skip to haul until the player tears it, even though R5570000 offers it on any pack of the batch and the whole batch is already in hand (`:1082`).\n- No test sees it. The skip test (`PackOpening.test.tsx:1739-1755`) skips from pack 1 after its tear and checks the haul's faces and requests, nothing of the bars.\n\n## Proposal\n\n1. Add a pure `mergeOpeningBars(openings)` beside `fillReward` in `economy/bars.ts`. For each bar it takes the first opening's `before` and the last opening's `after` and `size`, sums `pays`, and joins `cosmeticPaid` in order. It joins `cosmeticSizes` so that each opening's standing step gives way to the next opening's list (R2728000). The merged answer has no slot flights.\n2. On the haul, `PackScene` draws `OpeningBars` from the merged answer of the openings whose bars have not played yet. That is the shown pack's bars onward, or the next pack's if the shown pack's bars already played, through the last pack of the batch. The bars sweep once and every reward is revealed once.\n3. Skip to haul shows on a sealed later pack once the batch is in hand. Pressing it takes the queued opening as `tear` does (`PackOpening.tsx:1062-1066`), sends no request, and shows the haul.\n4. A new ruling in the issue's block, its \u00a711 paragraph in `spec/pending/<issue>.md`, and a pointer from R5570000.\n\nRejected alternatives:\n- Showing the last opening's `after` without a sweep: no reward would be revealed.\n- Replaying each skipped pack's bars in turn: a 20-pack batch would run for a minute.\n\n## Where it lands\n\n- `apps/web/src/economy/bars.ts` and `apps/web/src/economy/bars.test.ts`\n- `apps/web/src/packs/PackOpening.tsx` and `apps/web/src/packs/PackOpening.test.tsx`\n- `spec/rulings/R<issue>000.md`, `spec/pending/<issue>.md`, and a pointer in `spec/rulings/R5570000.md`\n- SPEC \u00a714.3 and \u00a714.5\n\n## Acceptance criteria\n\n- [ ] A unit test merges three openings' bars, one crossing a cosmetic step and one paying a card token. The merged before, after, pays, paid steps and step sizes match the three openings played in turn.\n- [ ] Skip to haul from pack 1 of a three-pack batch fills the bars to the last opening's `after`, and the reward reveal holds every reward the three packs paid. A test named after the new ruling holds it.\n- [ ] Skip to haul after pack 1's bars have played starts the sweep at pack 1's `after`, so no reward is revealed twice.\n- [ ] After Next pack, the sealed pack offers Skip to haul; pressing it shows the haul and sends no request.\n- [ ] Reduced motion and effects off fill the merged bars at once, as `OpeningBars` already does.\n- [ ] `cargo jackioh spec check` passes, and `pnpm --dir apps/web test src/packs/PackOpening.test.tsx` and `pnpm --dir apps/web test src/economy/bars.test.ts` pass.\n\n## Size and risks\n\nMedium: a pure merge of about 30 lines with its tests, about 30 lines of scene wiring, a test for each path, and one ruling note. Presentation only (rule 7): the merge reads only answers the server already sent.\n\nThe risk is in joining the cosmetic bar's step sizes. An answer kept from before #2728 has no `cosmeticSizes`. The merge must then leave the field out, as `FillBar` already handles, rather than invent sizes. The unit test pins both cases.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: Skip to haul only sets haulFor (PackOpening.tsx:529-532), and the bars play only when `all` is true (:900), which a skip never makes it (:387-388), so the haul's bars HUD sits at the shown pack's before (OpeningBars.tsx:59-66) and the card tokens, cosmetic tokens and cosmetic packs the skipped packs paid are never revealed; also `haulable` needs an opening in hand (:392), and Ne, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5627: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-01T15:32:24Z",
+    "claimed_at": "2026-12-01T15:36:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5316 skipped: it waits for #5315 to close first",
+    "#5317 skipped: it waits for #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5561 skipped: it waits for #5560 to close first"
+  ]
+}
