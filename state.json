@@ -23839,13 +23839,14 @@
       "merge_owner": "muse",
       "merged": true,
       "pending_request": false,
-      "provider": "muse",
+      "provider": "claude-3",
       "queued_at": "2026-12-01T17:02:12Z",
-      "run_id": "46699121774",
-      "runs_on": "night-vm-muse",
+      "run_id": "pending:243c8fcf-1796151217",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check": true,
       "spot_check_n": 735,
-      "started_at": "2026-12-01T17:05:55Z",
+      "started_at": "2026-12-01T18:54:18Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -24001,9 +24002,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T18:53:23Z",
+    "at": "2026-12-01T18:54:18Z",
     "url": "",
-    "what": "revise #5610 on claude-3"
+    "what": "spot-check #5630 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-01T18:41:25Z",
@@ -47112,7 +47113,15 @@
         "n": 735,
         "pr": 5630,
         "queued_at": "2026-12-01T18:12:15Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:243c8fcf-1796151217",
         "sha": "71ea7416874577db8531f5378cd32506749f415f",
+        "started_at": "2026-12-01T18:54:18Z",
         "status": "queued",
         "title": "Patch: each pack of an Open all counts its set's progress from where the pack before it left it, and Reveal all slams a NEW stamp only for a new card still face down",
         "tries": 0
