@@ -23319,24 +23319,18 @@
     "what": "build #5617 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T10:51:33Z",
+    "at": "2026-12-01T11:06:25Z",
     "notes": [
       "#5606 is held for `claude-8` until 05:20 (5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%))",
       "#5600 is held for `claude-8` until 05:20 (5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%))",
       "#5315 is held for `claude-8` until 05:20 (5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "delivered plan #5613 on muse (run 46629625847): planned",
-      "delivered review #5611 on muse (run 46627448737): approved",
-      "delivered review #5612 on claude-3 (run 46627305561): approved",
-      "delivered suggest on claude-7 (run 46625364344): suggested",
-      "delivered build #5200 on claude-1 (run 46614179377): built",
-      "started review #5618 on claude-1 (run 46631662935)",
-      "started build #5613 on muse (run 46631789375)",
-      "started plan #5616 on muse (run 46631911753)",
-      "started plan #5617 on muse (run 46632037099)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` 5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-01T11:20:00Z; it can start a build or a plan again in 19m; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-01T13:00:00Z; it can start a build or a plan again in 59m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 126h 31m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5315 held for `claude-8` until 05:20 (5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%)); #5600 held for `claude-8` until 05:20 (5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%)); #5606 held for `claude-8` until 05:20 (5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "pruned 1 plan file(s) older than 7 days",
-      "#5617: typed it Feature",
-      "#5616: typed it Task"
+      "#5612: green and waiting for a person to merge it, so `claude-3` gives up its claim on it",
+      "delivered plan #5617 on muse (run 46632037099): planned",
+      "delivered plan #5616 on muse (run 46631911753): planned",
+      "started build #5616 on muse (run 46633799623)",
+      "started build #5617 on muse (run 46633956637)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` 5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-01T11:20:00Z; it can start a build or a plan again in 8m; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-01T13:00:00Z; it can start a build or a plan again in 48m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 126h 19m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5315 held for `claude-8` until 05:20 (5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%)); #5600 held for `claude-8` until 05:20 (5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%)); #5606 held for `claude-8` until 05:20 (5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%))",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24042,7 +24036,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T10:51:33Z",
+  "loop_tick": "2026-12-01T11:06:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
