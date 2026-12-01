@@ -72,9 +72,10 @@ export function useGameAudio(
   const haptics = hapticsRef.current;
   // R5633000: one scope per mounted board that is not silent. The director sends through a
   // stable forwarder that reads the current scope, so cues always land on this board's scope and
-  // `close()` on unmount cuts the voice lines and effects this board started.
+  // `close()` on unmount cuts the voice lines and effects this board started. `??=` keeps the
+  // render-phase lazy init the hooks rules allow; a silent board opens none and returns null.
   const scopeRef = useRef<AudioScope | null>(null);
-  if (scopeRef.current === null && !silent) scopeRef.current = getAudioEngine().scope();
+  const boardScope = silent ? null : (scopeRef.current ??= getAudioEngine().scope());
   const sinkRef = useRef<SoundSink | null>(null);
   sinkRef.current ??= {
     playSfx: (id, params, delayMs, options) => (scopeRef.current ?? getAudioEngine()).playSfx(id, params, delayMs, options),
@@ -208,5 +209,5 @@ export function useGameAudio(
     };
   }, [silent]);
 
-  return scopeRef.current;
+  return boardScope;
 }

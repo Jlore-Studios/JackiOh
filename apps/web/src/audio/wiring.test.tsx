@@ -4,7 +4,7 @@
 // Legendary's or Mythic's sting is its own intro (every one in the catalog has one), played whole or cut
 // to its opening, so the board's catalog reaches the director in each card's thud instead.
 
-import type { EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
+import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
