@@ -22616,11 +22616,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-3",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T10:39:02Z",
+        "at": "2026-12-01T16:39:18Z",
         "provider": "claude-3",
-        "sha": "06955b2898749ed1c3bdca6c15614e563979b667"
+        "sha": "0e2000caf1c3b1e0e2d481aab7ae496a5c487b11"
       },
       "pending_request": false,
       "provider": "claude-3",
