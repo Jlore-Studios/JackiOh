@@ -24128,7 +24128,16 @@
       "feedback_since": "2026-12-01T18:01:20Z",
       "issue": 5561,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d5d6a6fe5935990a169967a5cc26cb2e77b8f611",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
