@@ -10,7 +10,8 @@ import type { PrintedRarity } from "@jackioh/shared";
 
 import { getAudioEngine } from "../audio/engine.ts";
 import { raysCue, tid, tunedBurst, type BurstTuning } from "../fx/build.ts";
-import type { FxCue } from "../fx/types.ts";
+import type { FxCue, FxProjectileCue } from "../fx/types.ts";
+import type { HapticMoment } from "../haptics/haptics.ts";
 import { t } from "../i18n/i18n.ts";
 import type { OpenedPackResponse, PackSlot, PacksResponse } from "../net/api.ts";
 import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
@@ -29,6 +30,23 @@ export const PACK_TEAR_SHIVER_MS = 240;
 export const PACK_TEAR_SHIVER_PX = 2;
 /** How long a card of Epic or above is held before it turns over. */
 export const PACK_HOLD_MS = 600;
+/** R5573000: how long a Legendary card is held: about 1.5× the Epic hold. */
+export const PACK_HOLD_LEGENDARY_MS = 900;
+/** R5573000: how long a Mythic card is held: 2× the Epic hold. */
+export const PACK_HOLD_MYTHIC_MS = 1200;
+/** R5573000: how often a running hold reports its charge and sounds a riser grain. */
+export const PACK_CHARGE_TICK_MS = 60;
+/** R5573000: the scale of a canceled hold's settle, which the sheet runs on `--motion-fast`. */
+export const PACK_CHARGE_SETTLE_MS = 150;
+/** R5573000: how far a fully charged back shakes side to side, read by the sheet as `--pack-charge-shake-px`. */
+export const PACK_CHARGE_SHAKE_PX = 3;
+/** R5573000: how much a fully charged back grows, read by the sheet as `--pack-charge-scale`. */
+export const PACK_CHARGE_SCALE = 0.08;
+/**
+ * R5573000: the upper bound of one charge riser grain. The SFX entry keeps the same bound as a
+ * literal (sfx.ts imports no scene modules), and the audio suite holds the two equal.
+ */
+export const PACK_CHARGE_GRAIN_MS = 150;
 export const PACK_FLIP_MS = 350;
 /** How long a Legendary's or Mythic's rays last. */
 export const PACK_RAYS_MS = 1200;
@@ -138,6 +156,20 @@ export function bestRarity(slots: readonly PackSlot[]): PrintedRarity {
 
 export function holdsToFlip(rarity: PrintedRarity): boolean {
   return RARITY_ORDER.indexOf(rarity) >= RARITY_ORDER.indexOf("Epic");
+}
+
+/** R5573000: how long a hold lasts for a rarity, or null when the card turns at once. */
+export function holdMsFor(rarity: PrintedRarity): number | null {
+  switch (rarity) {
+    case "Epic":
+      return PACK_HOLD_MS;
+    case "Legendary":
+      return PACK_HOLD_LEGENDARY_MS;
+    case "Mythic":
+      return PACK_HOLD_MYTHIC_MS;
+    default:
+      return null;
+  }
 }
 
 export function packName(pack: string): string {
@@ -283,6 +315,46 @@ export function legendaryFlareCues(testid: string, intensity: number): FxCue[] {
 export function bestRaysCues(best: PrintedRarity, testid: string): FxCue[] {
   if (best !== "Legendary" && best !== "Mythic") return [];
   return [raysCue(PACK_RAYS_MS, best === "Legendary" ? "legendary" : "mythic", tid(testid), 0)];
+}
+
+/**
+ * R5573000: the inward particles a running hold draws toward its slot, one projectile from the scene
+ * to the slot over the rarity's hold, in the reveal's own preset; Common and Rare never hold, so they
+ * play no cue. The charge itself (shake, glow, riser, haptics) follows the same progress.
+ */
+export function chargeCues(rarity: PrintedRarity, testid: string, intensity: number): FxCue[] {
+  const holdMs = holdMsFor(rarity);
+  if (holdMs === null) return [];
+  const preset = rarity === "Epic" ? "arcane" : rarity === "Legendary" ? "gold" : "prismatic";
+  const cue: FxProjectileCue = {
+    kind: "projectile",
+    preset,
+    from: tid(packTestid.scene),
+    to: tid(testid),
+    delayMs: 0,
+    flightMs: holdMs,
+    density: intensity,
+  };
+  return [cue];
+}
+
+/** R5573000: one rising riser grain at a normalized point along a running hold. */
+export function playChargeRiser(progress: number): void {
+  getAudioEngine().playSfx("packCharge", { variation: progress });
+}
+
+/** R5573000: the charge moment a hold opens with, by rarity; null when the card turns at once. */
+export function chargeMomentFor(rarity: PrintedRarity): HapticMoment | null {
+  switch (rarity) {
+    case "Epic":
+      return "packChargeEpic";
+    case "Legendary":
+      return "packChargeLegendary";
+    case "Mythic":
+      return "packChargeMythic";
+    default:
+      return null;
+  }
 }
 
 export function revealCues(rarity: PrintedRarity, testid: string, intensity: number): FxCue[] {
