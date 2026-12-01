@@ -22421,11 +22421,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-01T09:24:00Z",
+        "at": "2026-12-01T09:51:20Z",
         "difficulty": "medium",
-        "provider": "claude-4",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #5602, a medium change"
+        "provider": "muse",
+        "tier": "medium",
+        "why": "no hard-rule line holds: web-only CSS/component fix, no engine rules, AI, cross-crate design, migration, or 40 files"
       },
       "failures": 0,
       "forced": false,
