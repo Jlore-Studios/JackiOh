@@ -1,11 +1,7 @@
-//! The Glitch Easter egg (SPEC §7, R673–R679).
-//!
-//! `count_system_play` (R673) counts "… in the System" plays (`SYSTEM_CARD_DEF_IDS`), which
-//! `catalog::pick_generated` turns into odds n/10000 that a generated card is Glitch. `glitch` (R676)
-//! draws one of `GLITCH_OUTCOMES`: reset (`reset_match`, run by `reduce` once the action has settled, so
-//! nothing of the old game is still resolving), swap (the accounts swap seats, R677, which hosts and the
-//! server read off `state.seat_swaps`), boards (two other games' frozen boards, as C+ #29's, R678) or
-//! void (no winner, a log line only, R679). All plain state, so a log folds the same game (§9.3).
+//! The Glitch Easter egg (SPEC §7, R673–R679): "… in the System" plays (R673, `SYSTEM_CARD_DEF_IDS`) set the
+//! n/10000 odds a generated card is Glitch (`catalog::pick_generated`), whose `glitch` (R676) rolls one of
+//! `GLITCH_OUTCOMES`: reset (`reset_match`, once the action settles), seat swap (R677, `state.seat_swaps`),
+//! other games' boards (R678) or void (R679). Plain state, so a log folds alike (§9.3).
 
 use crate::config::{GLITCH_OUTCOMES, SETUP_TURN, SYSTEM_CARD_DEF_IDS};
 use crate::script::{Effect, EngineSink};
@@ -16,7 +12,7 @@ use crate::wire::{
     CardType, GameEvent, GameOverReason, GlitchOutcome, PLAYER_IDS, PerPlayerOpt, PlayerId, Row, Winner, Zone,
 };
 
-/// R673: count one play of `card` if it is a "… in the System" card (a fused one counts once).
+/// R673: count a "… in the System" play (a fusion once).
 pub fn count_system_play(state: &mut GameState, card: &CardInstance) {
     if !crate::catalog::self_def_ids(Some(state), &card.def_id)
         .iter()
@@ -27,12 +23,12 @@ pub fn count_system_play(state: &mut GameState, card: &CardInstance) {
     state.system_plays = Some(state.system_plays.unwrap_or(0) + 1);
 }
 
-/// R677: whether the accounts now hold each other's seat — an odd number of swaps.
+/// R677: an odd number of seat swaps.
 pub fn seats_swapped(state: &GameState) -> bool {
     state.seat_swaps.unwrap_or(0) % 2 == 1
 }
 
-/// R677: the seat the account that began the match in `seat` plays now.
+/// R677: the seat `seat`'s first account now plays.
 pub fn seat_played_by(state: &GameState, seat: PlayerId) -> PlayerId {
     if !seats_swapped(state) {
         return seat;
@@ -44,7 +40,7 @@ pub fn seat_played_by(state: &GameState, seat: PlayerId) -> PlayerId {
     }
 }
 
-/// R676: Glitch's text — one of its four outcomes, drawn by the match rng.
+/// R676: one of four outcomes, by the match rng.
 pub fn glitch() -> Effect {
     Effect::new("glitch", |ctx| {
         let at = ctx.sink.rng.int(GLITCH_OUTCOMES.len() as i32);
@@ -69,10 +65,8 @@ pub fn glitch() -> Effect {
     })
 }
 
-/// R678: every card on both fields ceases to exist (no Death, no graveyard, R11's way out), the Locks
-/// go, and each side takes its frozen board in order, left to right, until a row is full: each a new
-/// card its side owns, on its entry's face, entered this turn (R171). Nothing is summoned or played, so
-/// nothing triggers.
+/// R678: both fields cease (R11), Locks go, each side filling its row left to right with its frozen board's
+/// cards, entered this turn (R171), unsummoned, so nothing triggers.
 fn place_glitch_boards(state: &mut GameState) {
     for player in PLAYER_IDS {
         for row in [Row::Units, Row::Backrow] {
@@ -95,7 +89,7 @@ fn place_glitch_boards(state: &mut GameState) {
             if crate::subsystems::fuse::rebuild_fused_def(state, &entry.def_id, player).is_none() {
                 continue;
             }
-            // Created only once a zone is free, so a full row creates nothing.
+            // Made only once a zone is free.
             let mut card = new_instance(state, &entry.def_id, player, Zone::Resolving { player });
             card.radiant = entry.radiant;
             let card_type = crate::catalog::def_of(Some(state), &entry.def_id).type_;
@@ -124,9 +118,8 @@ fn place_glitch_boards(state: &mut GameState) {
     }
 }
 
-/// R676: the reset a Glitch owed: a new game from the match's opening decks, keeping handicaps, last and
-/// Glitch boards, seat swaps and the nonce log, its fresh ids numbered on from the old game's by a
-/// stream of its own (R223). A state with no record of its opening (one the AI redacted) does nothing.
+/// R676: a new game from the opening decks, keeping handicaps, boards, swaps and nonce log, ids on their own
+/// stream (R223); no opening record, nothing.
 pub fn reset_match(sink: &mut EngineSink<'_>) {
     sink.state.reset_owed = None;
     if sink.state.result.is_some() {
@@ -138,7 +131,7 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
     let old = &*sink.state;
     let resets = old.resets.unwrap_or(0) + 1;
     let mut handicaps = PerPlayerOpt::default();
-    // R4595000: and the sets each deck is dealt from.
+    // R4595000: and each deck's sets.
     let mut deck_sets = PerPlayerOpt::default();
     for player in PLAYER_IDS {
         if let Some(handicap) = old.players[player].handicap {
@@ -153,11 +146,11 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
         decks: opening.decks.clone(),
         handicaps: Some(handicaps),
         dealt: opening.dealt.clone(),
-        // R923000: the game's setup flag is the reset game's too.
+        // R923000: the setup flag carries over.
         sandbox: old.sandbox,
-        // R2702000: the reset deals the marked cards again.
+        // R2702000: marked cards dealt again.
         deck_marks: opening.deck_marks.clone(),
-        // R3049000: and its picks read the snapshot the game was handed.
+        // R3049000: the handed snapshot.
         win_rates: old.win_rates.clone(),
         deck_sets: Some(deck_sets),
         ..CreateGameOptions::default()

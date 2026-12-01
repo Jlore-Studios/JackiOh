@@ -1,7 +1,6 @@
-//! Degrade and Upgrade (docs/classic-sets.md B3.4; R386, R440, R442) and KY's Constant's number set
-//! outright (Classic+ #41): the menu's rows and bounds, the draw (the row, then the item), R242's order,
-//! the views (R177, R311), and the changes riding the card through leaving the field (R78), onto a copy
-//! (R57) and into a Fuse (R102), but not through a Transform.
+//! Degrade and Upgrade (docs/classic-sets.md B3.4; R386, R440, R442) and KY's Constant's set number
+//! (Classic+ #41): menu rows and bounds, the draw (row, then item), R242's order, views (R177, R311), and
+//! changes riding off the field (R78), onto a copy (R57), into a Fuse (R102), not a Transform.
 
 use jackioh_engine::effects::{
     TuneDirection, applicable_changes, degrade, set_number, shuffle_into, summon_copy, transform, tune_once,
@@ -29,7 +28,7 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// One effect's events; the rng starts at the state's cursor, as reduce does, and the cursor is kept.
+/// One effect's events; rng from the state's cursor, kept.
 fn run(state: &mut GameState, effect: Effect, options: RunOptions) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -70,7 +69,7 @@ fn once(state: &mut GameState, id: &str, direction: TuneDirection) -> Vec<GameEv
     events
 }
 
-/// A sink at the state's cursor, for a call that does not write the cursor back.
+/// A sink at the state's cursor, not written back.
 fn with_sink<R>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -189,8 +188,7 @@ mod b3_4_the_menu_row_by_row_r386 {
             degrade(json_as(json!({ "instanceId": spell.id, "times": 4 }))),
             RunOptions::default(),
         );
-        // At (4) nothing is left to change: the fourth application is cued `none` because the card is
-        // in a hand the other player may not read (R440).
+        // Nothing left at (4): the fourth is cued `none`, in a hand hidden from the other player (R440).
         assert_eq!(
             json_of(changes(&degraded)),
             json!([
@@ -212,8 +210,8 @@ mod b3_4_the_menu_row_by_row_r386 {
             upgrade(json_as(json!({ "instanceId": spell.id, "times": 6 }))),
             RunOptions::default(),
         );
-        // R2657005: a Buff may give any card Flashback, and R2727000 a Spell in a hand Cloaked, so two
-        // of the six give it those and the other four take the cost from (4) to (0).
+        // R2657005: a Buff may give any card Flashback, R2727000 a hand Spell Cloaked: two of six do, four
+        // take the cost (4) to (0).
         assert_eq!(
             change_kinds(&upgraded),
             vec!["keyword", "keyword", "cost", "cost", "cost", "cost"]
@@ -229,7 +227,7 @@ mod b3_4_the_menu_row_by_row_r386 {
         let mut state = game("tune");
         let bolt = card(&mut state, &instance_fx::x_bolt.id);
         assert_eq!(rows(&state, &bolt.id, TuneDirection::Degrade), json!(["x"]));
-        // R2657005: and Flashback, which a Buff may give any card.
+        // R2657005: and Flashback, a Buff for any card.
         assert_eq!(
             rows(&state, &bolt.id, TuneDirection::Upgrade),
             json!(["keyword", "x"])
@@ -247,9 +245,9 @@ mod b3_4_the_menu_row_by_row_r386 {
                 json!({}),
             );
             live_mut(&mut state, &unit.id).damage = 1;
-            // R5236011: a Nerf may add Fragile to a Unit that lacks it; this one has it already.
+            // R5236011: a Nerf may add Fragile to a Unit lacking it; this one has it.
             live_mut(&mut state, &unit.id).tuning = tuning(json!({ "addKeywords": [{ "kind": "Fragile" }] }));
-            // (4) already: the stats are the only row, so each application is one draw, the split.
+            // (4) already: stats are the only row, one draw (the split) each.
             assert_eq!(rows(&state, &unit.id, TuneDirection::Degrade), json!(["stats"]));
             let before = unit_view(&state, &live(&state, &unit.id));
             let change = changes(&once(&mut state, &unit.id, TuneDirection::Degrade))
@@ -267,7 +265,7 @@ mod b3_4_the_menu_row_by_row_r386 {
             assert_eq!(after.health, before.health + d_health);
             assert!(after.attack >= 0);
             assert!(after.health >= 1);
-            // A 2/1 (2/2 with 1 damage) has 2 attack and 0 health above the floors to give.
+            // A 2/1 (2/2, 1 damage): 2 attack and 0 health above the floors.
             assert!(-d_attack <= 2);
             assert_eq!(d_health, 0);
             assert_eq!(live(&state, &unit.id).damage, 1);
@@ -332,13 +330,12 @@ mod b3_4_the_menu_row_by_row_r386 {
             let turn = state.turn;
             {
                 let card = live_mut(&mut state, &unit.id);
-                // R3888000: it entered this turn, so its Rush is still live.
+                // R3888000: entered this turn, its Rush still live.
                 card.summoned_turn = Some(turn);
                 card.position = Some(Position::Def);
                 card.cost_mod = TUNE_COST_CAP - 1; // no cost row
                 card.damage = 1;
-                // 0/1: no stats row either. R5236011: a Nerf may add Fragile to a Unit that lacks it;
-                // this one has it already, harmful, so the Nerf never takes it off either.
+                // 0/1: no stats row either. R5236011: its harmful Fragile: no Nerf adds or removes it.
                 card.tuning = tuning(json!({ "attack": -2, "addKeywords": [{ "kind": "Fragile" }] }));
             }
             assert_eq!(rows(&state, &unit.id, TuneDirection::Degrade), json!(["keyword"]));
@@ -357,7 +354,7 @@ mod b3_4_the_menu_row_by_row_r386 {
             assert!(kinds.contains(&KeywordKind::CantAttack));
             assert!(kinds.contains(&KeywordKind::Taunt));
             assert!(!kinds.contains(&KeywordKind::Rush));
-            // Nothing left of its own but the harmful one: the row is gone.
+            // Only the harmful one left: no row.
             assert_eq!(rows(&state, &unit.id, TuneDirection::Degrade), json!([]));
         }
     }
@@ -374,7 +371,7 @@ mod b3_4_the_menu_row_by_row_r386 {
         let turn = state.turn;
         {
             let card = live_mut(&mut state, &unit.id);
-            // R3888000: it entered this turn, so its Rush is still live.
+            // R3888000: entered this turn, its Rush still live.
             card.summoned_turn = Some(turn);
             card.granted_keywords = vec![Keyword::Rush, Keyword::Pierce];
             card.tuning = tuning(json!({ "addKeywords": [{ "kind": "Rush" }] }));
@@ -446,7 +443,7 @@ mod b3_4_the_menu_row_by_row_r386 {
         }
         let mut state = game("tune");
         let constant = card(&mut state, &instance_fx::constant.id);
-        // R2657005: a Spell takes no combat keyword, and its keyword row is Flashback alone.
+        // R2657005: a Spell takes no combat keyword: its keyword row is Flashback.
         assert_eq!(
             rows(&state, &constant.id, TuneDirection::Upgrade),
             json!(["cost", "keyword"])
@@ -496,7 +493,7 @@ mod b3_4_the_menu_row_by_row_r386 {
             keyword_numbers(&state),
             json!({ "Armor": 2, "Lucky": 1, "Spell Damage": 1 })
         );
-        // The X row alone, by hand: Armor is the only one a Degrade can move.
+        // The X row alone, by hand: a Degrade moves only Armor.
         live_mut(&mut state, &unit.id).tuning = tuning(json!({ "x": { "Armor": -1 } }));
         assert_eq!(
             keyword_numbers(&state),
@@ -554,10 +551,10 @@ mod b3_4_the_menu_row_by_row_r386 {
             ],
             [Some(2), Some(3), Some(1)]
         );
-        // A hand card copies no Echo, so the number is the card's own.
+        // A hand card copies no Echo: its own number.
         assert_eq!(printed_echo(&live(&state, &echo.id), &state), 2);
         assert_eq!(tuned_count(&live(&state, &tribute.id), "Tribute", 2), 1);
-        // Tribute 1 is the best it gets: no Upgrade X item is left on it, and a Degrade raises it.
+        // Tribute 1 is its best: no Upgrade X item; a Degrade raises it.
         assert_eq!(x_tuning(&live(&state, &tribute.id), "Tribute"), Some(-1));
     }
 
@@ -578,7 +575,7 @@ mod b3_4_the_menu_row_by_row_r386 {
         assert_eq!(x_of(&live(&state, &spell.id)), 1);
         live_mut(&mut state, &spell.id).x = Some(5);
         assert_eq!(x_of(&live(&state, &spell.id)), 3);
-        // The context a resolution runs in reads it.
+        // A resolution's context reads it.
         let spell = live(&state, &spell.id);
         let x = with_sink(&mut state, |sink| {
             make_context(sink, Some(&spell), HookOptions::default()).x
@@ -611,7 +608,7 @@ mod b3_4_the_menu_row_by_row_r386 {
             &json_of(unit_view(&state, &live(&state, &unit.id))),
             &json!({ "attack": 9, "maxHealth": 9 }),
         ));
-        // On the field its X has resolved: neither a Degrade nor an Upgrade has an X to move (SPEC §8.7 row 69).
+        // On the field its X resolved: nothing to tune (SPEC §8.7 row 69).
         {
             let card = live_mut(&mut state, &unit.id);
             card.x = Some(1);
@@ -667,7 +664,7 @@ mod b3_4_the_menu_row_by_row_r386 {
             once(&mut state, &held.id, TuneDirection::Upgrade);
         }
         assert_eq!(x_tuning(&live(&state, &held.id), "Brittle"), Some(1));
-        // The Brittle is read off the copy `place_on_field` leaves as it landed.
+        // Brittle is read off `place_on_field`'s landed copy.
         let mut held_now = live(&state, &held.id);
         assert!(place_on_field(
             &mut state,
@@ -686,7 +683,7 @@ mod b3_4_the_menu_row_by_row_r386 {
             let card = live_mut(&mut state, &spell.id);
             card.cost_mod = -card.cost_mod - 2; // a (0): no cost row for an Upgrade
         }
-        // R2657005: and Flashback, which a Buff may give any card.
+        // R2657005: and Flashback, a Buff for any card.
         assert_eq!(
             rows(&state, &spell.id, TuneDirection::Upgrade),
             json!(["keyword", "number"])
@@ -704,9 +701,9 @@ mod b3_4_the_menu_row_by_row_r386 {
         let mut seen: Vec<String> = seen.into_iter().collect();
         seen.sort();
         assert_eq!(seen, vec!["big", "damage", "huge", "threshold"]);
-        // Less is better for the threshold, and it never goes below its min (2).
+        // Less is better for the threshold, floored at 2.
         assert_eq!(param(&state, &spell.id, "threshold"), 2);
-        // The default steps: 2 for 8 (6–12), a quarter for 20 (5); `huge` stops at its max.
+        // Default steps: 2 for 8 (6–12), a quarter for 20 (5); `huge` stops at its max.
         assert_eq!((param(&state, &spell.id, "big") - 8) % 2, 0);
         let huge = param(&state, &spell.id, "huge");
         assert!((huge - 20) % 5 == 0 || huge == 44);
@@ -789,7 +786,7 @@ mod b3_4_rules_1_and_2_the_draw_immutable_n_times_r386_r442 {
         );
         let before = state.rng_cursor;
         once(&mut state, &unit.id, TuneDirection::Upgrade);
-        // The row, then the split k or the keyword out of the pool: two draws either way.
+        // The row, then the split k or pool keyword: two draws either way.
         assert_eq!(state.rng_cursor, before + 2);
     }
 
@@ -926,7 +923,7 @@ mod b3_4_scopes_and_random_picks_r60_r129_r242_r440 {
             GameEventType::Degraded,
         );
         assert_eq!(events.len(), 2);
-        // Each card had one row and one item, so no draw at all.
+        // One row and one item each: no draw.
         assert_eq!(state.rng_cursor, cursor);
     }
 
@@ -1034,7 +1031,7 @@ mod b3_4_scopes_and_random_picks_r60_r129_r242_r440 {
                 hand += 1;
             }
         }
-        // The Immutable hand card is picked (and cued) as often as the unit, though it can never change.
+        // The Immutable hand card is picked (and cued) as often as the unit, unchanged.
         assert!(field > 5);
         assert!(hand > 5);
     }
@@ -1113,7 +1110,7 @@ mod b3_4_rule_7_what_the_views_show_r177_r311_r386 {
             json_of(&view_for(&state, PlayerId::P1).you.own_library),
             list_before
         );
-        // Drawn, the card reads with its changes — and the events made inside the deck still do not.
+        // Drawn, it reads with its changes; the deck's events still do not.
         with_sink(&mut state, |sink| {
             jackioh_engine::draw::draw(sink, PlayerId::P1, 1);
         });
@@ -1238,7 +1235,7 @@ mod b3_4_rule_4_the_changes_are_the_cards_r57_r78_r102_r386_r443 {
             .and_then(|pile| pile.first())
             .cloned();
         assert_eq!(json_of(copy.and_then(|card| card.tuning)), json!({ "health": 2 }));
-        // It entered the field, so its own printed Brittle starts; the source's count is not copied.
+        // On the field its printed Brittle starts, not the source's count.
         live_mut(&mut state, &unit.id).brittle = Some(BrittleCounter {
             count: 1,
             since: 1,
@@ -1317,7 +1314,7 @@ mod b3_4_rule_4_the_changes_are_the_cards_r57_r78_r102_r386_r443 {
             copies(&state).iter().filter(|card| card.tuning.is_some()).count(),
             3
         );
-        // A card the text names rather than copies is a fresh card with none.
+        // A card the text names, not copies, is fresh: none.
         run(
             &mut state,
             shuffle_into(json_as(json!({ "defId": numbered_id, "count": 1 }))),
@@ -1396,8 +1393,8 @@ mod classic_plus_41_kys_constant_a_number_set_outright_r386 {
 
     #[test]
     fn r3800002_a_cost_set_on_a_card_in_a_graveyard_or_an_exile_pile_changes_nothing() {
-        // Seed 6140: a fused Field Trap discarded its chosen hand card, and C+ #41's part after it set that
-        // card's cost in the graveyard, where it costs its printed cost (R766).
+        // Seed 6140: a fused Field Trap discarded its chosen hand card, then C+ #41's part set its cost in
+        // the graveyard, where its printed cost holds (R766).
         for zone in [
             Zone::Graveyard { player: PlayerId::P1 },
             Zone::Exile { player: PlayerId::P1 },
@@ -1638,7 +1635,7 @@ mod classic_plus_41_kys_constant_a_number_set_outright_r386 {
     }
 }
 
-/// The keywords a hand card will carry onto the field.
+/// The keywords a hand card carries onto the field.
 fn stats_of_keywords(state: &GameState, c: &CardInstance) -> Vec<Value> {
     if !numbers_on(state, c).is_empty() {
         unit_view_keywords(state, c)
@@ -1661,8 +1658,8 @@ fn unit_view_keywords(state: &GameState, c: &CardInstance) -> Vec<Value> {
         .unwrap_or_default()
 }
 
-/// R1160 (Meditative #84 Volatility, ME-TUNEMULT): one Buff or Nerf application on a card with a
-/// tune multiplier is still one draw and one event, with each row's change scaled.
+/// R1160 (Meditative #84 Volatility, ME-TUNEMULT): one Buff or Nerf on a card with a tune multiplier is one
+/// draw and event, each row's change scaled.
 mod r1160_tune_multiplier {
     use super::*;
     use jackioh_engine::effects::{buff, tune_multiplier_of};
@@ -1737,8 +1734,7 @@ mod r1160_tune_multiplier {
                     saw_cost = true;
                 }
                 TuningChange::Stats { .. } => {}
-                // R2657005: a Nerf may give a Unit in a hand Crater, and R5236011 Fragile, the two
-                // keywords it adds, so a doubled add moves both.
+                // R2657005: a Nerf may give a hand Unit Crater, R5236011 Fragile: a doubled add moves both.
                 TuningChange::Keyword {
                     keyword,
                     added: true,
@@ -1798,7 +1794,7 @@ mod r1160_tune_multiplier {
             {
                 let live = live_mut(&mut state, &card.id);
                 live.cost_mod = 2; // (4): no cost row for a Degrade
-                // 0 attack and 1 health: no stats row either.
+                // 0/1: no stats row either.
                 live.tuning = tuning(json!({ "attack": -3, "health": -3, "x": { "Armor": -1 } }));
             }
             assert_eq!(
@@ -1832,7 +1828,7 @@ mod r1160_tune_multiplier {
         assert_eq!(steps_of("damage"), Some((2, 2)));
         assert_eq!(steps_of("huge"), Some((2, 10)));
         assert_eq!(steps_of("threshold"), Some((-1, -1)));
-        // `huge` from 40 moves one step to its max, then stops.
+        // `huge` from 40 steps once to its max, then stops.
         live_mut(&mut state, &spell.id).tuning = tuning(json!({ "numbers": { "huge": 4 } }));
         assert_eq!(param(&state, &spell.id, "huge"), 40);
         let items = steppable_params_times(&state, &live(&state, &spell.id), TuneDirection::Upgrade, 2);
@@ -1841,7 +1837,7 @@ mod r1160_tune_multiplier {
             .find(|item| item.param.key == "huge")
             .expect("huge is steppable");
         assert_eq!((huge.steps, huge.delta), (1, 4));
-        // Times 1 is the unmultiplied walk.
+        // Times 1: the unmultiplied walk.
         let fresh = live(&state, &spell.id);
         assert_eq!(
             steppable_params_times(&state, &fresh, TuneDirection::Upgrade, 1),
@@ -1879,8 +1875,7 @@ mod r1160_tune_multiplier {
                     assert_eq!(attack + health, 3 * TUNE_STAT_TOTAL);
                     up_stats = true;
                 }
-                // R2657005: a Buff may take its Can't attack off, the one keyword it removes, so a
-                // tripled removal stops at one.
+                // R2657005: a Buff removes only Can't attack: a tripled removal stops at one.
                 TuningChange::Keyword {
                     keyword,
                     added: false,
@@ -1911,7 +1906,7 @@ mod r1160_tune_multiplier {
             let downs = tuned(&events, GameEventType::Degraded);
             assert_eq!(downs.len(), 1);
             match &downs[0].change {
-                // A removal, or since R2657005 Crater added to it in the hand: one keyword either way.
+                // A removal or (R2657005) a hand Crater add: one keyword either way.
                 TuningChange::Keyword { also, .. } => {
                     assert_eq!(also, &None);
                     down_keyword = true;
@@ -2036,8 +2031,7 @@ mod r1160_tune_multiplier {
     }
 }
 
-/// Issue #1748: a permanent in play has paid its price, so on the field no Nerf or Buff draws the cost
-/// row; in a hand the same card keeps it.
+/// #1748: a permanent in play paid its price: only in hand does a Nerf or Buff draw the cost row.
 mod r1748000_in_play {
     use super::*;
 
@@ -2059,7 +2053,7 @@ mod r1748000_in_play {
             rows(&state, &unit.id, TuneDirection::Upgrade),
             json!(["stats", "keyword"])
         );
-        // R5236011: a Nerf may add Fragile to a Unit, on the field too.
+        // R5236011: a Nerf may add Fragile on the field too.
         assert_eq!(
             rows(&state, &unit.id, TuneDirection::Degrade),
             json!(["stats", "keyword"])
@@ -2084,13 +2078,13 @@ mod r2261000_tribute_in_play {
             rows(&state, &held.id, TuneDirection::Upgrade),
             json!(["cost", "stats", "keyword", "x"])
         );
-        // R2657005: a Nerf may give a Unit in a hand Crater.
+        // R2657005: a Nerf may give a hand Unit Crater.
         assert_eq!(
             rows(&state, &held.id, TuneDirection::Degrade),
             json!(["cost", "stats", "keyword", "x"])
         );
         assert_eq!(play_choices::tribute_cost_of(&state, &live(&state, &held.id)), 2);
-        // R386: Buffs in hand until one lands on its Tribute, 2 down to 1, which is what its play asks.
+        // R386: Buffs in hand until its Tribute goes 2 to 1, as its play asks.
         for _ in 0..60 {
             if x_tuning(&live(&state, &held.id), "Tribute").is_some() {
                 break;
@@ -2099,7 +2093,7 @@ mod r2261000_tribute_in_play {
         }
         assert_eq!(x_tuning(&live(&state, &held.id), "Tribute"), Some(-1));
         assert_eq!(play_choices::tribute_cost_of(&state, &live(&state, &held.id)), 1);
-        // On the field its Tribute 2, its only numbered keyword, was paid: the X row is gone.
+        // On the field its Tribute 2, its only number, is paid: no X row.
         let unit = put(
             &mut state,
             &instance_fx::tributer.id,
@@ -2110,7 +2104,7 @@ mod r2261000_tribute_in_play {
             rows(&state, &unit.id, TuneDirection::Upgrade),
             json!(["stats", "keyword"])
         );
-        // R5236011: a Nerf may add Fragile to a Unit, on the field too.
+        // R5236011: a Nerf may add Fragile on the field too.
         assert_eq!(
             rows(&state, &unit.id, TuneDirection::Degrade),
             json!(["stats", "keyword"])

@@ -1,7 +1,6 @@
-//! Scraper engine tests (Infinite Assault #169–#192, R4592000–R4592007).
-//!
-//! Tests for the face-up play history, origin tracking, revealed hands, pick exception lists,
-//! library copy cost riders, keyword copying, and transform into copies.
+//! Scraper engine tests (Infinite Assault #169–#192, R4592000–R4592007): face-up play history, origin
+//! tracking, revealed hands, pick exception lists, library copy cost riders, keyword copying and
+//! transform into copies.
 
 use jackioh_engine::cost_rules::rule_reaches;
 use jackioh_engine::effects::choose::{PileSpec, PileZone};
@@ -25,8 +24,8 @@ fn first(cards: Vec<CardInstance>) -> CardInstance {
     cards.into_iter().next().expect("at least one card")
 }
 
-/// A game that keeps the recursion log, as one holding an Infinite Assault card does (R4589000):
-/// the one history the Scraper cards read (R4592000), and the gate of the origin stamp (R4592002).
+/// A game keeping the recursion log, as an Infinite Assault card does (R4589000): the Scraper cards'
+/// history (R4592000) and the origin stamp's gate (R4592002).
 fn assault_game(seed: &str) -> GameState {
     let mut state = playing(seed);
     state.players.p1.recursion = Some(RecursionLog::default());
@@ -86,7 +85,6 @@ fn r4592000_add_play_copies_takes_the_newest_in_order_and_one_of_last_turn() {
     record_play(&mut state, P2, &unit);
 
     state.turn = 3;
-    // Add copies of last 2 plays
     let before_hand = state.players.p1.hand.len();
     run_effect(
         &mut state,
@@ -103,7 +101,7 @@ fn r4592000_add_play_copies_takes_the_newest_in_order_and_one_of_last_turn() {
     assert_eq!(state.players.p1.hand[before_hand].def_id, bolt.id);
     assert_eq!(state.players.p1.hand[before_hand + 1].def_id, grunt.id);
 
-    // Turn 2 had grunt played by P2; turn 3 is now. Last turn was turn 2.
+    // P2 played grunt last turn, turn 2.
     let before_hand2 = state.players.p1.hand.len();
     run_effect(
         &mut state,
@@ -125,13 +123,12 @@ fn r4592000_add_play_copies_takes_the_newest_in_order_and_one_of_last_turn() {
 fn r4592002_a_stolen_or_swapped_card_started_in_the_other_deck_and_a_copy_never() {
     let mut state = assault_game("scraper-origin");
 
-    // A dealt library card of P2
     let card = state.players.p2.library[0].clone();
     assert_eq!(card.owner, P2);
     assert_eq!(card.controller, P2);
     assert!(!jackioh_engine::origin::started_in_opponents_deck(&card));
 
-    // P1 steals it (owner and controller become P1)
+    // P1 steals it (owner and controller P1).
     let mut sink = sink_for(&mut state);
     let changed = change_owner(&mut sink, &card, P1);
     assert!(changed);
@@ -139,7 +136,7 @@ fn r4592002_a_stolen_or_swapped_card_started_in_the_other_deck_and_a_copy_never(
     assert_eq!(stolen.controller, P1);
     assert!(jackioh_engine::origin::started_in_opponents_deck(&stolen));
 
-    // A created card never started in opponent's deck
+    // A created card never started in the opponent's deck.
     let mut created = new_instance(sink.state, &grunt.id, P1, Zone::Hand { player: P1 });
     created.created = Some(true);
     assert!(!jackioh_engine::origin::started_in_opponents_deck(&created));
@@ -171,7 +168,7 @@ fn r4592003_a_revealed_hand_is_in_the_view_and_breaks_no_invariant() {
     let _open = preview_sets(&[SetName::InfiniteAssault]);
     let mut state = playing("scraper-revealed-hand");
 
-    // Put a spy on P1's field with reveals_opponents_hand
+    // A spy on P1's field that reveals the opponent's hand.
     let _spy = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
     let mut scripts = registered_scripts().clone();
     scripts.insert(
@@ -189,7 +186,6 @@ fn r4592003_a_revealed_hand_is_in_the_view_and_breaks_no_invariant() {
     );
     register_scripts(scripts);
 
-    // View for P1 sees P2's hand as Cards!
     let view = view_for(&state, P1);
     match &view.opponent.hand {
         HandView::Cards(cards) => {
@@ -202,7 +198,6 @@ fn r4592003_a_revealed_hand_is_in_the_view_and_breaks_no_invariant() {
     let violations = hidden_information_violations(&state, P1, &view, &legal_actions(&state, P1));
     assert!(violations.is_empty(), "violations: {violations:?}");
 
-    // Kill or remove the spy
     state.players.p1.units[0] = None;
     let view_after = view_for(&state, P1);
     match &view_after.opponent.hand {
@@ -283,7 +278,6 @@ fn r4592006_keywords_copied_are_printed_and_granted_never_brittle_or_a_spent_shi
 
     let friendly = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
 
-    // Friendly runs gain_keywords_of
     let mut sink = sink_for(&mut state);
     apply_effects(
         &[gain_keywords_of(GainKeywordsOfArgs { every: None })],
@@ -336,7 +330,7 @@ fn r4592007_a_transform_into_a_copy_keeps_r57_riders_and_immutable_refuses() {
     assert_eq!(live_transformed.buffs.attack, 2);
     assert_eq!(live_transformed.buffs.health, 2);
 
-    // If target is Immutable, transform is refused
+    // An Immutable target refuses the transform.
     let immut_live = live_mut(&mut state, &transformed_id);
     immut_live.granted_keywords.push(Keyword::Immutable);
 

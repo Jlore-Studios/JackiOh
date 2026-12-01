@@ -2,6 +2,6 @@
 import type { Handicap } from "./Handicap";
 
 /**
- * §9.9's per-seat handicaps (R180); an omitted seat plays with HUMAN_HANDICAP.
+ * §9.9's per-seat handicaps (R180); an omitted seat plays HUMAN_HANDICAP.
  */
 export type DuosHandicaps = { a1?: Handicap, a2?: Handicap, b1?: Handicap, b2?: Handicap, };

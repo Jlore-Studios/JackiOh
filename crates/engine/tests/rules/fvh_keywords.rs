@@ -1,11 +1,7 @@
-//! E1 #5236's other keywords (docs/felinors-vs-humans-set.md FV2 "Fragile", "Unlucky X", "Endless
-//! Evolve", FV3 E1; R5236010 to R5236031): Fragile's hits, ticks and savers, what a Nerf and a Buff do
-//! with it and that R21's pool never draws it; net luck, the worst-of roll and the coin; a Nerf's and a
-//! Buff's Unlucky; Endless Evolve; and the keywords the instance view shows.
-//!
-//! Proved on this file's own fixtures (`fvh-kw-` ids, indexed from 5236200) through the testkit's
-//! `scenario()`, on `fixtures::evolution`'s Evolve cards, and on the match rng itself. The new keywords
-//! are printed on a fixture's faces as `Keyword` values, never given.
+//! E1 #5236's other keywords (docs/felinors-vs-humans-set.md FV2 "Fragile", "Unlucky X", "Endless Evolve",
+//! FV3 E1; R5236010 to R5236031), on `fvh-kw-` fixtures (from 5236200) through `scenario()`,
+//! `fixtures::evolution`'s Evolve cards and the match rng. The new keywords are printed as `Keyword` values,
+//! never given, and R21's pool never draws Fragile.
 
 use jackioh_engine::effects::{
     TuneDirection, damage, damage_all, evolve, gain_mana, grant_random_keywords, random_pool_keywords,
@@ -21,9 +17,9 @@ use crate::rules::fixtures::evolution::{
 };
 use crate::rules::fixtures::harness::{apply_now, both, by, json_of, live};
 
-/// A (0) 1/5 Unit with no text: libraries and hands, so no turn ends by itself.
+/// A (0) 1/5 vanilla for libraries and hands: no turn ends itself.
 const PLAIN: &str = "fvh-kw-plain";
-/// A (0) 1/5 Unit with no text, to attack with.
+/// A (0) 1/5 vanilla attacker.
 const POKER: &str = "fvh-kw-poker";
 /// A (0) 0/10 Unit with Fragile.
 const FRAGILE: &str = "fvh-kw-fragile";
@@ -35,10 +31,10 @@ const WARDED: &str = "fvh-kw-warded";
 const ARMORED: &str = "fvh-kw-armored";
 /// A (0) 0/10 Unit with no text.
 const STURDY: &str = "fvh-kw-sturdy";
-/// `FRAGILE` with every keyword of R21's pool besides, so a Buff's keyword row holds little but Fragile.
+/// `FRAGILE` plus the rest of R21's pool: a Buff's keyword row holds little but Fragile.
 const PACKED: &str = "fvh-kw-packed";
-/// 0/10 Units printing Lucky and Unlucky: (1, 0), (1, 1), (1, 2), (0, 2) and (3, 1), each with a luck roll:
-/// "Activate: deal 1 or 2 damage to each enemy, at even odds", rolled with its net luck (`roller`).
+/// 0/10 Units with (Lucky, Unlucky) (1, 0), (1, 1), (1, 2), (0, 2), (3, 1), each rolling "Activate: deal 1 or
+/// 2 damage to each enemy, at even odds" by net luck (`roller`).
 const LUCKY: &str = "fvh-kw-lucky";
 const JINXED: &str = "fvh-kw-jinxed";
 const CURSED: &str = "fvh-kw-cursed";
@@ -50,8 +46,7 @@ const SHOWN: &str = "fvh-kw-shown";
 const SHOWN_FIELD: &str = "fvh-kw-shown-field";
 /// A (0) 2/2 Unit with Endless Evolve: "Evolve: deal 1 damage to the enemy hero."
 const ENDLESS: &str = "fvh-kw-endless";
-/// A (0) 2/2 Unit with Endless Evolve: "Evolves when you play a card. Evolve: deal 1 damage to the enemy
-/// hero."
+/// The same, plus "Evolves when you play a card."
 const ENDLESS_WATCH: &str = "fvh-kw-endless-watch";
 /// `ENDLESS_WATCH` without Endless Evolve.
 const WATCH: &str = "fvh-kw-watch";
@@ -65,19 +60,19 @@ const SHOWN_DURABILITY: i32 = 3;
 const SHOWN_UNLUCKY: i32 = 2;
 const FIELD_DURABILITY: i32 = 2;
 const GAIN: i32 = 1;
-/// The fixtures' Lucky and Unlucky, as (Lucky, Unlucky).
+/// The fixtures' (Lucky, Unlucky).
 const LUCKY_LUCK: (i32, i32) = (1, 0);
 const JINXED_LUCK: (i32, i32) = (1, 1);
 const CURSED_LUCK: (i32, i32) = (1, 2);
 const DOOMED_LUCK: (i32, i32) = (0, 2);
 const BLESSED_LUCK: (i32, i32) = (3, 1);
-/// A hit larger than a Divine Shield needs and than `ARMOR` soaks, but below a wall's Health.
+/// A hit above a Divine Shield's need and `ARMOR`'s soak, below a wall's Health.
 const BIG_HIT: i32 = 5;
-/// How many times the Endless Evolve test evolves its Unit.
+/// The Endless Evolve test's evolutions.
 const EVOLVES: i32 = 3;
-/// How many rng cursors a Buff or a Nerf is drawn at (`after_one`).
+/// How many rng cursors `after_one` draws a Buff or Nerf at.
 const SAMPLES: u32 = 120;
-/// How many Nerfs in a row the never-removes tests apply.
+/// Nerfs in a row the never-removes tests apply.
 const NERFS_IN_A_ROW: usize = 40;
 /// The rng tests' seed, cursors and roll.
 const RNG_SEED: &str = "r5236020-rng";
@@ -208,7 +203,7 @@ fn ping() -> Effect {
     damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": EV_PING })))
 }
 
-/// "Evolve: ping", with Endless Evolve when `endless`, and "Evolves when you play a card" when `watches`.
+/// "Evolve: ping", plus Endless Evolve when `endless` and "Evolves when you play a card" when `watches`.
 fn evolving(endless: bool, watches: bool) -> Script {
     let triggers = if watches {
         vec![TriggerDef::new(
@@ -239,8 +234,8 @@ fn evolving(endless: bool, watches: bool) -> Script {
     }
 }
 
-/// The luck fixtures' Activate: a weighted damage roll that reads the card's net luck as `damage_odds.rs`'s
-/// flak does, so each is a card with a luck roll on any reading.
+/// The luck fixtures' Activate: a weighted damage roll reading net luck as `damage_odds.rs`'s flak does, a
+/// luck roll on any reading.
 fn roller() -> Script {
     Script {
         activations: vec![ActivationDecl {
@@ -301,8 +296,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     all
 }
 
-/// The evolution fixtures (`fixtures::evolution`, over the engine's fixture catalog) with this file's
-/// cards and scripts on top.
+/// `fixtures::evolution` over the engine's fixture catalog, plus this file's cards.
 fn register() {
     register_evolution_fixtures();
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -315,8 +309,7 @@ fn register() {
     register_scripts(merged);
 }
 
-/// p1's turn 9, its main phase; each side's setup as given, plain cards to draw and to hold, and no
-/// turn that ends by itself (R345).
+/// p1's turn 9 main phase; setups as given, plain cards to draw and hold (R345).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register();
     let mut p1 = p1;
@@ -336,12 +329,12 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// A field entry in Attack Position, so no Defense Position lends it Armor.
+/// An Attack Position field entry, so no Defense Position lends Armor.
 fn attacking(def: &str) -> Value {
     json!({ "def": def, "position": "ATK" })
 }
 
-/// A field entry in Attack Position that carries `counters` (`{ "burn": 1 }`).
+/// The same, carrying `counters` (`{ "burn": 1 }`).
 fn attacking_with(def: &str, counters: Value) -> Value {
     json!({ "def": def, "position": "ATK", "counters": counters })
 }
@@ -362,7 +355,7 @@ fn has_fragile(state: &GameState, card: &str) -> bool {
         .contains(&Keyword::Fragile)
 }
 
-/// How many Fragile the Unit shows (`unit_view`).
+/// The Unit's shown Fragile count (`unit_view`).
 fn fragile_count(state: &GameState, card: &str) -> usize {
     unit_view(state, &live(state, card))
         .keywords
@@ -371,7 +364,7 @@ fn fragile_count(state: &GameState, card: &str) -> usize {
         .count()
 }
 
-/// The Unlucky the Unit shows (`unit_view`), 0 for none.
+/// The Unit's shown Unlucky (`unit_view`), 0 for none.
 fn unlucky_of(state: &GameState, card: &str) -> i32 {
     unit_view(state, &live(state, card))
         .keywords
@@ -383,7 +376,7 @@ fn unlucky_of(state: &GameState, card: &str) -> i32 {
         .sum()
 }
 
-/// The `via` of the `destroyed` event of `card` among `events`, or `None` when it did not die.
+/// The `via` of `card`'s `destroyed` event in `events`, or `None` if it lived.
 fn death_via(events: &[GameEvent], card: &str) -> Option<Option<KeywordKind>> {
     events.iter().find_map(|event| match event {
         GameEvent::Destroyed { instance_id, via, .. } if instance_id == card => Some(*via),
@@ -391,8 +384,7 @@ fn death_via(events: &[GameEvent], card: &str) -> Option<Option<KeywordKind>> {
     })
 }
 
-/// A hit of `amount` on `card` with no card behind it (no source), then the settle a resolving effect
-/// ends with; its events.
+/// A sourceless `amount` hit on `card`, then a resolving effect's closing settle; its events.
 fn hit(s: &mut Scenario, card: &str, amount: i32) -> Vec<GameEvent> {
     let state = s.state_mut();
     let mut events: Vec<GameEvent> = Vec::new();
@@ -413,8 +405,7 @@ fn hit(s: &mut Scenario, card: &str, amount: i32) -> Vec<GameEvent> {
     events
 }
 
-/// One Nerf or Buff applied to `card` for p1, as R386's draw makes it, the rng cursor written back; its
-/// events.
+/// One Nerf or Buff on `card` for p1 as R386 draws it, cursor written back; its events.
 fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) -> Vec<GameEvent> {
     let target = live(state, card);
     let mut events: Vec<GameEvent> = Vec::new();
@@ -428,8 +419,7 @@ fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) -> Ve
     events
 }
 
-/// `read` of the card after one Nerf or Buff drawn at each of `SAMPLES` rng cursors, each from the
-/// scenario's state as it stands.
+/// `read` after one Nerf or Buff at each of `SAMPLES` cursors from the current state.
 fn after_one<T>(
     s: &Scenario,
     card: &str,
@@ -446,7 +436,7 @@ fn after_one<T>(
         .collect()
 }
 
-/// Whether `events` hold a Nerf or Buff that took Fragile off.
+/// Whether `events` hold a Nerf or Buff removing Fragile.
 fn took_fragile_off(events: &[GameEvent]) -> bool {
     events.iter().any(|event| match event {
         GameEvent::Degraded { change, .. } | GameEvent::Upgraded { change, .. } => matches!(
@@ -515,7 +505,7 @@ mod r5236010_fragile_dies_to_any_hit_that_lowers_its_health {
             json!({ "field": [attacking_with(FRAGILE, json!({ "toxic": 1 }))] }),
         );
         let fragile = s.unit_at(P2, 1).id;
-        // p2's turn starts, and its Toxic ticks.
+        // p2's turn starts; its Toxic ticks.
         s.end_turn();
         s.expect_in_zone(fragile.as_str(), "graveyard");
     }
@@ -532,7 +522,7 @@ mod r5236010_fragile_dies_to_any_hit_that_lowers_its_health {
         s.expect_in_zone(fragile.as_str(), "field");
         assert_eq!(s.card(fragile.as_str()).damage, 0);
         assert_eq!(death_via(&events, &fragile), None);
-        // The shield gone, the next hit lowers its Health.
+        // Shield gone, the next hit lowers its Health.
         hit(&mut s, &fragile, 1);
         s.expect_in_zone(fragile.as_str(), "graveyard");
     }
@@ -547,8 +537,8 @@ mod r5236010_fragile_dies_to_any_hit_that_lowers_its_health {
         let fragile = s.unit_at(P2, 1).id;
         let events = hit(&mut s, &fragile, 1);
         s.expect_in_zone(fragile.as_str(), "field");
-        // §6.1: an Indestructible Unit "can't be destroyed or damaged", so the hit lowers nothing (FV2
-        // lists "an immunity" among the hits that deal 0).
+        // §6.1: Indestructible "can't be destroyed or damaged": the hit lowers nothing (FV2 counts "an
+        // immunity" among hits dealing 0).
         s.expect_stats(fragile.as_str(), json!({ "health": WALL_HEALTH }));
         assert_eq!(death_via(&events, &fragile), None);
     }
@@ -564,7 +554,7 @@ mod r5236010_fragile_dies_to_any_hit_that_lowers_its_health {
         hit(&mut s, &fragile, ARMOR);
         s.expect_in_zone(fragile.as_str(), "field");
         assert_eq!(s.card(fragile.as_str()).damage, 0);
-        // A hit Armor takes only part of lowers its Health.
+        // A hit Armor only partly takes lowers its Health.
         hit(&mut s, &fragile, BIG_HIT);
         s.expect_in_zone(fragile.as_str(), "graveyard");
     }
@@ -758,7 +748,7 @@ mod r5236020_net_luck_and_the_worst_of_roll {
             let higher_better = rng.lucky(NET_UNLUCKY, |rng| rng.int(ROLL_RANGE), Ord::max);
             assert_eq!(Some(&higher_better), drawn.iter().min(), "cursor {cursor}");
             assert_eq!(rng.cursor(), end, "1 + |net| draws, cursor {cursor}");
-            // The worst is the comparator's: where lower is better, the highest is kept.
+            // The comparator's worst: where lower is better, the highest is kept.
             let mut rng = Rng::new(RNG_SEED, cursor);
             let lower_better = rng.lucky(NET_UNLUCKY, |rng| rng.int(ROLL_RANGE), Ord::min);
             assert_eq!(Some(&lower_better), drawn.iter().max(), "cursor {cursor}");
@@ -968,7 +958,7 @@ mod r5236030_endless_evolve {
 mod r5236031_the_instance_view_shows_them {
     use super::*;
 
-    /// The keywords the Unit `card` shows in `view`, on the viewer's side or the other.
+    /// The keywords `view` shows on the Unit `card`, either side.
     fn unit_keywords(view: &PlayerView, own: bool, card: &str) -> Vec<Keyword> {
         let side = if own { &view.you } else { &view.opponent };
         side.units
@@ -979,7 +969,7 @@ mod r5236031_the_instance_view_shows_them {
             .unwrap_or_else(|| panic!("the view shows no Unit {card}"))
     }
 
-    /// The keywords the face-up backrow card `card` shows on the viewer's own side.
+    /// The keywords the face-up backrow card `card` shows its own side.
     fn backrow_keywords(view: &PlayerView, card: &str) -> Vec<Keyword> {
         view.you
             .backrow

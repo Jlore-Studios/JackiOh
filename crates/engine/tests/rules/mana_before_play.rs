@@ -1,7 +1,6 @@
 //! `EffectContext.manaBeforePlay` (Classic #22 Mid Runner: "If you had 4 or more mana when you played
-//! this"): the player's current mana as the play began — at §10.5 step 1, before step 2 pays — or as a
-//! cast began, handed to the played card's own Cry and every continuation of it, across a pause and a
-//! JSON round trip.
+//! this"): the mana a play or cast began with (§10.5 step 1, before step 2 pays), read by its Cry and
+//! continuations, through a pause and a JSON round trip.
 
 use jackioh_engine::effects::{choose_mode, damage};
 use jackioh_engine::testkit::*;
@@ -25,12 +24,12 @@ fn unit(name: &str, index: i32) -> CardDef {
     }))
 }
 
-/// Its Cry deals 4 when its player had 4 or more mana as they played it, else 1.
+/// Its Cry deals 4 if played with 4 or more mana, else 1.
 fn runner() -> CardDef {
     unit("runner", 4621)
 }
 
-/// The same, read in the step a prompt re-enters.
+/// The same, read in the step its prompt resumes.
 fn asking_runner() -> CardDef {
     unit("asking-runner", 4622)
 }
@@ -92,7 +91,7 @@ fn playing(seed: &str, mana: i32) -> GameState {
     state
 }
 
-/// An action body with its sender, as the JSON the fixtures take.
+/// An action body and sender, as fixture JSON.
 fn with_player(body: &ActionBody, player: PlayerId) -> Value {
     let mut value = serde_json::to_value(body).expect("an action body serializes");
     value["playerId"] = json!(player);

@@ -1,9 +1,6 @@
-//! "Summon this from your hand or deck" (docs/classic-sets.md B5 E26): the verb a hand or deck
-//! trigger ends in (Classic #66 EU Striker, Classic+ #37 Wardrum). It is §6.3's Summon of a card that
-//! already exists: no Cry (R1), into its controller's leftmost open, unlocked, unreserved zone of its
-//! row (R64), else the leftmost empty Locked one (R688), summoning sick for the turn it arrives on
-//! (§4.1), and nothing at all when that row is full. Only a card in a hand or a library moves: a
-//! trigger that has left those zones by the time it resolves has nothing to summon.
+//! Summon this from your hand or deck (docs/classic-sets.md B5 E26; Classic #66, Classic+ #37): §6.3's Summon
+//! of an existing card, no Cry (R1), into the row's leftmost open zone (R64), else an empty Locked one
+//! (R688), sick for its turn (§4.1); nothing when the row is full or the card left hand and library.
 
 use serde_json::json;
 
@@ -13,14 +10,14 @@ use crate::prelude::json_as;
 use crate::script::Effect;
 use crate::wire::ZoneName;
 
-/// B5 E26: summon the card running the script out of its hand or its library (no Cry, R64).
+/// B5 E26: summon the running card out of hand or library (no Cry, R64).
 pub fn summon_this() -> Effect {
     Effect::new("summonThis", |ctx| {
         let zone = ctx.live_self().map(|me| me.zone.z());
         if zone != Some(ZoneName::Hand) && zone != Some(ZoneName::Library) {
             return;
         }
-        // `{ of: "self" }`, built from its JSON so this file names no variant of `TargetSpec`'s own.
+        // `{ of: "self" }` from JSON, naming no `TargetSpec` variant.
         let this: TargetSpec = json_as(json!({ "of": "self" }));
         let effect = summon(SummonArgs {
             instance: Some(this),

@@ -10,12 +10,10 @@ export type ReplayPage = {
  */
 from: number, 
 /**
- * The steps, in order: at most `REPLAY_PAGE_STEPS`, fewer at the last step or when the page
- * ended early at the `reduce` budget (the next page starts at `from + steps.len()`).
+ * At most `REPLAY_PAGE_STEPS`, fewer at the last step or the `reduce` budget.
  */
 steps: Array<ReplayStep>, 
 /**
- * The `reduce` calls the page made, at most `REPLAY_CHECKPOINT_EVERY` (a pure crate keeps no
- * counter, so the function reports it).
+ * The `reduce` calls made, at most `REPLAY_CHECKPOINT_EVERY` (a pure crate keeps no counter).
  */
 reduces: number, };

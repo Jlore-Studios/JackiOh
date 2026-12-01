@@ -9,34 +9,29 @@ export type PendingOption = {
  */
 key: string, label: string, instanceId?: string, defId?: string, player?: PlayerId, row?: Row, lane?: number, 
 /**
- * B5 E18: what this option counts against the prompt's `budget`: a `pick` option's cost, a
- * `market` lot's price, a barter's yuan written negative (R1000, R1001).
+ * B5 E18: what the option counts against `budget`: a `pick` option's cost, a `market` lot's price, a
+ * barter's yuan as a negative (R1000, R1001).
  */
 cost?: number, 
 /**
- * A face the option shows, when the card it names is Radiant (a Discover of Radiant cards).
- * Only ever `Some(true)`.
+ * The option shows a Radiant face; never `false`.
  */
 radiant?: true, 
 /**
- * ME-CRAFT (Meditative #17, R880): the recipe a `craft` prompt's option offers. Only the
- * prompt's holder is ever sent it (§10.8). Optional and skipped when absent (D14).
+ * ME-CRAFT (Meditative #17, R880): a `craft` option's recipe, sent only to the prompt's holder (§10.8;
+ * D14).
  */
 recipe?: CraftRecipe, 
 /**
- * ME-CN, R1301: the card is shown in Chinese (`CardInstance.chinese`). Only on a card the viewer
- * may read, so never on the sentinel, a face-down card someone else controls or an opponent's hand.
- * Only ever `Some(true)`.
+ * ME-CN, R1301: shown in Chinese; only on a card the viewer may read, never `false`.
  */
 chinese?: true, 
 /**
- * MD-B6, R943: the card was minted after the decks were built (`CardInstance.created`). Only on
- * a card the viewer may read, as `chinese` is. Only ever `Some(true)`.
+ * MD-B6, R943: minted after deckbuilding; only on a card the viewer may read, never `false`.
  */
 created?: true, 
 /**
- * R1183005 (Meditative+ #25 KY's Intuition): the option is a card's code block, its `label`,
- * and names no card (`defId` is absent), so a client draws the code as code. Only ever
- * `Some(true)`.
+ * R1183005 (Meditative+ #25): the option is a code block, its `label`, naming no card (no `defId`);
+ * never `false`.
  */
 code?: true, };

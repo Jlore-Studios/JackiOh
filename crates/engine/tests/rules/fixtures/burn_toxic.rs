@@ -1,45 +1,45 @@
-//! Test-only cards for Burn and Toxic (issue #3540, R3540000–R3540005): Units that carry a rider or a
-//! conversion in their static flags, Spells that run the `burn`, `toxic`, `burnAll` and `toxicAll` verbs,
-//! and plain Units for each defence the tick and the conversion meet, so the engine never imports
-//! `crates/cards`. Ids are `bt-` from 35400, clear of every other fixture file's.
+//! Test-only cards for Burn and Toxic (#3540, R3540000–R3540005): Units with static riders or conversions,
+//! Spells running `burn`, `toxic`, `burnAll` and `toxicAll`, and a plain Unit per defence, so the engine
+//! never
+//! imports `crates/cards`. Ids `bt-` from 35400, clear of other fixtures'.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// What `bt-burner` adds to the Unit it aims at.
+/// What `bt-burner` adds to its target.
 pub const BT_BURN: i32 = 4;
 /// What `bt-toxicant` adds to the enemy hero.
 pub const BT_TOXIC: i32 = 2;
-/// What `bt-scourge` adds of each counter to every enemy Unit and the enemy hero.
+/// What `bt-scourge` adds of each counter to every enemy.
 pub const BT_SWEEP: i32 = 3;
-/// What `bt-mace` and `bt-venom` add after each hit their target survives.
+/// What `bt-mace` and `bt-venom` add per hit survived.
 pub const BT_RIDER: i32 = 3;
-/// What `bt-rounds` adds to its host's riders as an Equip.
+/// What `bt-rounds` adds to its host's riders.
 pub const BT_ROUNDS: i32 = 2;
 
-/// A (0) 2/20 Unit with no text: what a tick or a hit can land on without dying.
+/// A (0) 2/20 vanilla: ticks and hits don't kill it.
 pub const PLAIN: &str = "bt-plain";
-/// A (0) 2/2 Unit with no text: what a few points of damage kill.
+/// A (0) 2/2 vanilla: a few damage kill it.
 pub const FRAIL: &str = "bt-frail";
-/// A (0) 2/20 Unit with Armor 2.
+/// A (0) 2/20 with Armor 2.
 pub const ARMORED: &str = "bt-armored";
-/// A (0) 2/20 Unit with Divine Shield.
+/// A (0) 2/20 with Divine Shield.
 pub const SHIELDED: &str = "bt-shielded";
-/// A (0) 2/20 Unit with Indestructible.
+/// A (0) 2/20 with Indestructible.
 pub const STONE: &str = "bt-stone";
-/// A (0) 3/8 Unit: "Damage also Burns 3."
+/// A (0) 3/8: "Damage also Burns 3."
 pub const MACE: &str = "bt-mace";
-/// A (0) 3/8 Unit: "Damage also applies Toxic 3."
+/// A (0) 3/8: "Damage also applies Toxic 3."
 pub const VENOM: &str = "bt-venom";
-/// A (0) 1/1 Unit with Equip: "Damage also Burns 2."
+/// A (0) 1/1 Equip: "Damage also Burns 2."
 pub const ROUNDS: &str = "bt-rounds";
-/// A (0) 4/8 Unit: "Damage dealt Burns."
+/// A (0) 4/8: "Damage dealt Burns."
 pub const VOLCANIC: &str = "bt-volcanic";
-/// A (0) 4/8 Unit: "Damage dealt is Toxic."
+/// A (0) 4/8: "Damage dealt is Toxic."
 pub const NOXIOUS: &str = "bt-noxious";
-/// A (0) 4/8 Unit with both conversions.
+/// A (0) 4/8 with both conversions.
 pub const BOTH: &str = "bt-both";
 /// A (0) Spell: "Burn a Unit 4."
 pub const BURNER: &str = "bt-burner";
@@ -53,9 +53,9 @@ pub const NERF: &str = "bt-nerf";
 pub const TOXICANT: &str = "bt-toxicant";
 /// A (0) Spell: "Burn and Toxic every enemy Unit and the enemy hero 3."
 pub const SCOURGE: &str = "bt-scourge";
-/// A (0) 2/20 Unit: "Immune to Toxic." (R4154001)
+/// A (0) 2/20: "Immune to Toxic." (R4154001)
 pub const IMMUNE: &str = "bt-immune";
-/// A (0) 4/8 Unit: "Damage dealt also Burns." (R4783001)
+/// A (0) 4/8: "Damage dealt also Burns." (R4783001)
 pub const MAGMA: &str = "bt-magma";
 
 fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {
@@ -91,7 +91,7 @@ fn flagged(flags: StaticFlags) -> Script {
     }
 }
 
-/// A Spell aimed at one Unit, its Cry the effects `make` builds from the chosen one.
+/// A one-Unit Spell whose Cry is `make`.
 fn aimed(make: fn() -> Vec<Effect>) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))],
@@ -257,13 +257,13 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// `harness::setup_catalog` plus these.
 pub fn register_burn_toxic_fixtures() {
     super::harness::setup_catalog();
     add_burn_toxic_fixtures();
 }
 
-/// These cards and scripts on top of whatever is registered now.
+/// Adds these over what is registered now.
 pub fn add_burn_toxic_fixtures() {
     let mut catalog: CardDefs = registered_catalog().clone();
     for def in defs() {

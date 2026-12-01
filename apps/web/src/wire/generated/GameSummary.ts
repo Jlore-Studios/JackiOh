@@ -6,11 +6,11 @@ import type { SeatSummary } from "./SeatSummary";
 import type { Winner } from "./Winner";
 
 /**
- * R376: a finished game, read off its replay by the engine's `summarize_game`.
+ * R376: a finished game, read off its replay by `summarize_game`.
  */
 export type GameSummary = { 
 /**
- * The seat that took the first turn (§2.1: Player 1).
+ * The seat that went first (§2.1: Player 1).
  */
 first: PlayerId, winner: Winner, reason: GameOverReason, 
 /**

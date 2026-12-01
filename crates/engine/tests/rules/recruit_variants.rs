@@ -1,9 +1,8 @@
-//! The Recruit extensions of patch v0.2.0 (docs/classic-sets.md B5 E25; §6.3 Recruit, R11, R12, R64,
-//! R218): from the opponent's exile newest first under your control, N at once, with filters, and
-//! "your entire deck" — each permanent until its row is full, Spells staying.
+//! Patch v0.2.0's Recruit extensions (docs/classic-sets.md B5 E25; §6.3 Recruit, R11, R12, R64, R218):
+//! from the enemy exile (newest first, yours to control), N at once, filtered, and "your entire deck"
+//! (permanents until their row fills; Spells stay).
 //!
-//! A test keeps its `sink_for` sink to read its events after the run; the rng cursor is not written
-//! back.
+//! Tests keep the `sink_for` sink to read events; the rng cursor isn't written back.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -32,13 +31,13 @@ fn run(sink: &mut EngineSink<'_>, effects: Vec<Effect>) {
     }
 }
 
-/// `run` when the test reads no event.
+/// `run`, reading no events.
 fn run_on(state: &mut GameState, effects: Vec<Effect>) {
     let mut sink = sink_for(state);
     run(&mut sink, effects);
 }
 
-/// A card put into a player's exile, as the last one exiled.
+/// A card put last into a player's exile.
 fn exiled(state: &mut GameState, def_id: &str, owner: PlayerId) -> CardInstance {
     let card = new_instance(state, def_id, owner, Zone::Exile { player: owner });
     state.players[owner].exile.push(card.clone());
@@ -109,8 +108,7 @@ mod e25_recruit_from_the_opponent_s_exile_classic_c1_radiant {
             "{summoned}"
         );
 
-        // It goes back to its owner's piles when it leaves the field (§3.2), but for a graveyard, which
-        // is its controller's (R2618000).
+        // Off the field it goes to its owner's piles (§3.2) but its controller's graveyard (R2618000).
         move_to_zone(state, &mut card, OffFieldZone::Graveyard, Default::default());
         assert!(ids(&state.players.p1.graveyard).contains(&newest.id));
         assert!(!ids(&state.players.p2.graveyard).contains(&newest.id));
@@ -206,7 +204,7 @@ mod e25_recruit_n_with_filters_classic_c31_c65 {
             run(&mut sink, vec![recruit(args(json!({ "count": 2 })))]);
             sink.events.clone()
         };
-        // The first scan passes the Unit over for the Trap beneath it; the second finds nothing that lands.
+        // Scan 1 skips the Unit for the Trap beneath; scan 2 lands nothing.
         assert_eq!(events_of_type(&events, GameEventType::Summoned).len(), 1);
         let trap = must(
             card_at(state, slot(P1, Row::Backrow, 1)).cloned(),
@@ -218,21 +216,21 @@ mod e25_recruit_n_with_filters_classic_c31_c65 {
     }
 }
 
-/// P1's unit row, every lane held by a `body`.
+/// P1's unit row, each lane a `body`.
 fn fill_units(state: &mut GameState) {
     for lane in 1..=5 {
         put(state, &body.id, slot(P1, Row::Units, lane), json!({}));
     }
 }
 
-/// P1's backrow, every lane held by a `plain_trap`.
+/// P1's backrow, each lane a `plain_trap`.
 fn fill_backrow(state: &mut GameState) {
     for lane in 1..=5 {
         put(state, &plain_trap.id, slot(P1, Row::Backrow, lane), json!({}));
     }
 }
 
-/// R4238000 A Recruit takes the first matching card that can be summoned, passing over one no zone takes
+/// R4238000 A Recruit takes the first matching card that can land
 mod r4238000_a_recruit_takes_the_first_card_that_can_land {
     use super::*;
 
@@ -346,7 +344,7 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
             state,
             vec![recruit(args(json!({ "from": "exile", "whose": "enemy" })))],
         );
-        // The trap takes a fresh id as it goes face-down (R227), so it is named by its def and owner.
+        // Face-down, the trap gets a new id (R227): named by def and owner.
         let trap = must(
             card_at(state, slot(P1, Row::Backrow, 1)).cloned(),
             "the recruited trap",
@@ -378,8 +376,7 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
             );
             jackioh_engine::query::recruit_takes(&ctx, &args(literal.clone())).map(|card| card.id)
         };
-        // The newest, an (X)-cost Unit, finds the unit row full: the read names the Trap exiled before it,
-        // as the scan does.
+        // The newest, an (X)-cost Unit, can't land: the read, like the scan, names the Trap before it.
         assert_eq!(takes(state), Some(trap.id.clone()));
         run_on(state, vec![recruit(args(literal.clone()))]);
         assert_eq!(
@@ -388,10 +385,10 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
                 .map(|card| (card.def_id, card.owner)),
             Some((plain_trap.id.clone(), P2))
         );
-        // With the unit row opened, R690 passes the (X)-cost Unit over for the older plain one.
+        // Row open: R690 skips the (X)-cost Unit for the older one.
         state.players.p1.units[0] = None;
         assert_eq!(takes(state), Some(older.id.clone()));
-        // With both rows full, nothing can land and the read names nothing.
+        // Both rows full: the read names nothing.
         put(state, &body.id, slot(P1, Row::Units, 1), json!({}));
         for lane in 2..=5 {
             put(state, &plain_trap.id, slot(P1, Row::Backrow, lane), json!({}));
@@ -457,7 +454,7 @@ mod e25_recruit_your_entire_deck_classic_c60 {
         assert!(traps.iter().all(|card| card.face_up != Some(true)));
         assert_eq!(ids(&after.library), vec![library[1].clone(), library[4].clone()]);
         assert_eq!(hash_state(&replayed(&run1)), hash_state(&run1.state));
-        // A Trap it set is face-down to the other player (R33, R227).
+        // Its Traps are face-down to the opponent (R33, R227).
         assert_eq!(
             view_for(&run1.state, P2)
                 .opponent
@@ -493,7 +490,7 @@ mod e25_recruit_your_entire_deck_classic_c60 {
             json!({ "type": "play", "instanceId": spell.id, "playerId": "p1" }),
         );
 
-        // The Field Spell arrived and asked; the two Units behind it wait (R151, R113).
+        // The Field Spell asked on arrival; the two Units after it wait (R151, R113).
         let pending = must(run1.state.pending.clone(), "the arrival's question");
         assert_eq!(pending.player_id, P1);
         assert!(run1.state.players.p1.units.iter().all(Option::is_none));
@@ -554,7 +551,7 @@ mod e25_recruit_your_entire_deck_classic_c60 {
     }
 }
 
-/// R690 Recruit skips (X)-cost cards unless they are the only valid targets
+/// R690 Recruit skips (X)-cost cards unless only they are valid
 mod r690_recruit_skips_x_cost_cards_unless_they_are_the_only_valid_targets {
     use super::*;
 

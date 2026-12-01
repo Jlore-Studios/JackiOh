@@ -1,6 +1,6 @@
-//! ME-CRAFT (Meditative #17 True Craft a Card, R880–R883) through `pm-crafter`, the fixture
-//! Spell running the card's own chain (`fixtures/craft.rs`): a `number` prompt for the cost, then
-//! a `craft` prompt, then the mint. The card itself is proved again in `crates/cards`.
+//! ME-CRAFT (Meditative #17 True Craft a Card, R880–R883) via `pm-crafter`, the fixture Spell running the
+//! card's chain (`fixtures/craft.rs`): a `number` prompt for cost, a `craft` prompt, the mint; the card's
+//! tests: `crates/cards`.
 
 use jackioh_engine::effects::degrade;
 use jackioh_engine::subsystems::craft::{
@@ -22,7 +22,7 @@ fn action(literal: Value) -> Action {
     json_as(literal)
 }
 
-/// A minimal valid Unit recipe at the given cost, all the budget in stats.
+/// A minimal valid Unit recipe at `cost`, its budget all stats.
 fn unit_recipe(cost: i32, attack: i32, health: i32) -> Value {
     json!({
         "cost": cost,
@@ -37,7 +37,7 @@ fn unit_recipe(cost: i32, attack: i32, health: i32) -> Value {
     })
 }
 
-/// `pm-crafter` cast with its cost prompt answered: the craft prompt at that budget.
+/// `pm-crafter` cast, cost answered: the craft prompt at that budget.
 fn crafting(seed: &str, cost_pick: &str) -> GameState {
     let mut state = board(seed);
     register_craft_fixtures();
@@ -45,14 +45,14 @@ fn crafting(seed: &str, cost_pick: &str) -> GameState {
     let answered = answer_keys(&mut state, &[cost_pick]);
     assert_eq!(answered.error, None, "the cost answer");
     // R1563007's offer only narrows R880–R883, which these tests hold: widen it to every block
-    // (craft_modes.rs proves the offer).
+    // (`craft_modes.rs`).
     if let Some(pending) = state.pending.as_mut() {
         pending.craft_offer = Some(whole_palette());
     }
     state
 }
 
-/// Answer the open craft prompt with a recipe, as the editor sends it (not an option key).
+/// Answers the craft prompt with a recipe as the editor sends it (no option key).
 fn answer_recipe(state: &mut GameState, recipe: Value) -> AnswerResult {
     let pending = must(state.pending.clone(), "a craft prompt");
     let selection: Vec<Selection> = vec![json_as(json!({ "pick": "craft", "recipe": recipe }))];
@@ -103,7 +103,7 @@ fn r880_r1563007_the_crafter_asks_a_cost_0_to_4_then_a_craft_prompt_at_that_cost
     assert_eq!(answered.error, None);
     let pending = open_as(&state, PromptKind::Craft, P1);
     assert_eq!(pending.budget, Some(3));
-    // R1563007: the Unit always, then each type whose hat and verb the offer holds, in this order.
+    // R1563007: the Unit always, then each type whose hat and verb are offered, in order.
     let order = ["Unit", "Spell", "Field Spell", "Trap"];
     let types = option_types(&state);
     assert_eq!(types[0], "Unit");
@@ -169,7 +169,7 @@ fn r880_an_invalid_recipe_is_refused_and_the_prompt_stays_open() {
 #[test]
 fn r880_a_free_recipe_within_budget_is_crafted() {
     let mut state = crafting("craft-free", "mode:0");
-    // A 1/1 Unit: 1 point, within the budget of 2.
+    // A 1/1 Unit: 1 point, within budget 2.
     let refused = answer_recipe(&mut state, unit_recipe(0, 1, 1));
     assert_eq!(refused.error, None);
     assert_eq!(state.pending, None);
@@ -202,9 +202,8 @@ fn r880_the_preview_and_the_reducer_agree() {
 
 #[test]
 fn r880_a_crafted_units_stats_past_the_budget_are_refused_however_large() {
-    // #4827: summed in `i32`, two stats of 2147483647 wrapped to −3 points, under every budget, and
-    // minted a (0)-cost giant (a build with overflow checks panicked). The cap refuses each stat
-    // before the sum, which saturates.
+    // Summed in `i32`, two stats of 2147483647 wrapped to −3 points, under every budget (a (0)-cost giant);
+    // the cap refuses each stat before the saturating sum.
     let budget = true_craft_points_budget(0);
     let max = i32::MAX;
     let (attack, health) = (
@@ -235,8 +234,8 @@ fn r880_a_crafted_units_stats_past_the_budget_are_refused_however_large() {
 
 #[test]
 fn r880_r883_a_recipe_with_every_number_at_i32_max_is_refused_and_its_preview_saturates() {
-    // #4827: every number a recipe carries at its largest. Each is refused in its own words, the
-    // points saturate at `i32::MAX` rather than wrap, and the preview compiles the card without a panic.
+    // Every recipe number at its largest: each refused in its own words, points saturating at `i32::MAX`, the
+    // preview not panicking.
     let max = i32::MAX;
     let recipe = json!({
         "cost": 0, "type": "Unit", "adjective": "Pure", "noun": "Closure",
@@ -283,7 +282,7 @@ fn r880_r883_a_recipe_with_every_number_at_i32_max_is_refused_and_its_preview_sa
 
 #[test]
 fn r3043000_the_crafter_has_80_percent_of_the_points_and_one_over_them_is_refused() {
-    // The crafter's 2, 7, 12, 17, 22 at 80%, to the nearest point.
+    // The crafter's 2, 7, 12, 17, 22 at 80%, rounded.
     assert_eq!(TRUE_CRAFT_POINTS_PERCENT, 80);
     let budgets: Vec<i32> = (0..=CRAFT_MAX_COST).map(true_craft_points_budget).collect();
     assert_eq!(budgets, vec![2, 6, 10, 14, 18]);
@@ -348,7 +347,7 @@ fn r880_the_opponent_sees_only_an_open_prompt_then_a_hidden_card() {
 
     let view = view_for(&state, P2);
     assert_eq!(view.pending, None);
-    // p1's hand is a count to p2, and the crafted definition travels nowhere it is readable.
+    // p1's hand is a count to p2; the crafted def is nowhere readable.
     let held = state.players.p1.hand.len() as i32;
     assert!(matches!(view.opponent.hand, HandView::Count { count } if count == held));
     assert!(
@@ -432,8 +431,8 @@ fn r881_a_timeout_and_the_random_policy_answer_with_a_preset() {
     assert!(offered.contains(must(def.craft.as_ref(), "its recipe")));
 }
 
-/// `replayable` with the craft fixtures registered before the decks are built: Quickdraw puts
-/// `pm-crafter-qd` in the opening hand, and the fold rebuilds the very same state.
+/// `replayable` with the craft fixtures registered before the decks: Quickdraw puts `pm-crafter-qd` in the
+/// opening hand; the fold rebuilds the same state.
 fn replayable_with_crafter(seed: &str) -> Replayable {
     setup_catalog();
     register_prompt_fixtures();
@@ -482,7 +481,7 @@ fn r882_a_crafted_card_survives_a_json_round_trip_and_replays_exactly() {
     .state;
     let cost_id = must(state.pending.clone(), "the cost prompt").id.clone();
     state = act_logged(&state, json!({ "type": "answer", "playerId": "p1", "choiceId": cost_id, "selection": [{ "pick": "mode", "option": "1" }] }), &mut log).state;
-    // The Unit preset, whatever the seed's offer (R1563007): a recipe the editor could send.
+    // The Unit preset, whatever the offer (R1563007): a recipe the editor could send.
     let pending = must(state.pending.clone(), "the craft prompt");
     let recipe = match &pending.options[0].selection {
         Selection::Craft { recipe } => serde_json::to_value(recipe).expect("a recipe serializes"),
@@ -522,7 +521,7 @@ fn r882_the_crafted_definition_is_meditative_mythic_not_a_token_with_counted_loc
     assert!(!def.token);
     assert_eq!(def.cost, CardCost::Fixed(1));
     assert_eq!(def.craft.as_ref(), Some(&recipe));
-    // The frame, When cast, and the two verbs: 3 + 2 + 1 + 1 (Echo is a flag, 0 lines).
+    // Frame, When cast, two verbs: 3 + 2 + 1 + 1 (Echo is a flag, 0 lines).
     assert_eq!(recipe_loc(&recipe), 7);
     assert_eq!(def.loc, Some(7));
     // Stockpile's 7 (Draw 2 at 3N, Heal your hero 2 at ⌈N/2⌉) and Echo 2 at 4N.
@@ -534,8 +533,8 @@ fn r882_the_crafted_definition_is_meditative_mythic_not_a_token_with_counted_loc
 #[test]
 fn r882_a_nerf_moves_a_crafted_param() {
     let mut state = crafting("craft-nerf", "mode:4");
-    // A cost-4 spell dealing 10: the cost row cannot apply (never above 4), the spell has no
-    // stats, keyword or X rows, so a Degrade moves b1, and only b1.
+    // A cost-4 spell dealing 10: no cost row (never above 4), stats, keyword or X rows: a Degrade moves b1
+    // alone.
     let recipe = json!({
         "cost": 4, "type": "Spell", "adjective": "Pure", "noun": "Closure",
         "attack": 0, "health": 1, "keywords": [], "echo": 0,
@@ -544,7 +543,7 @@ fn r882_a_nerf_moves_a_crafted_param() {
     let refused = answer_recipe(&mut state, recipe);
     assert_eq!(refused.error, None);
     let before = hand_card(&state, P1, &craft_def_id(&state)).def_id.clone();
-    // A Degrade outside a card, the way `prompts_v020.rs`'s `opened` applies its effect.
+    // A Degrade outside a card, as `prompts_v020.rs`'s `opened` applies it.
     let mut sink = sink_for(&mut state);
     let mut ctx = make_context(&mut sink, None, by(P1));
     let nerf = degrade(json_as(json!({ "scope": { "zones": ["hand"] }, "random": 1 })));
@@ -611,7 +610,7 @@ fn r883_stockpiles_recipe_costs_seven_points_and_seven_lines() {
     assert_eq!(recipe_points(&recipe), 7);
     assert_eq!(recipe_loc(&recipe), 3 + 2 + 1 + 1);
     assert_eq!(recipe_loc(&recipe), 7);
-    // Against the crafter's whole budget of 7, Scratch Pad's; Meditative #17's 6 is one short (R3043000).
+    // Against Scratch Pad's whole budget of 7; Meditative #17's 6 is one short (R3043000).
     assert!(validate_recipe(&recipe, 1, Some(CraftMode::Scratch)).is_ok());
     assert!(validate_recipe(&recipe, 1, None).is_err());
     let def = compile_crafted_def(&recipe);
@@ -620,7 +619,7 @@ fn r883_stockpiles_recipe_costs_seven_points_and_seven_lines() {
 
 #[test]
 fn r883_a_targeted_block_needs_a_cry_or_when_cast_hat() {
-    // A 4/4 dealing 3: 7 + 3 = 10 points, the whole budget at cost 2 (R3043000).
+    // A 4/4 dealing 3: 7 + 3 = 10, the whole cost-2 budget (R3043000).
     let aimed = json!({
         "cost": 2, "type": "Unit", "adjective": "Pure", "noun": "Closure",
         "attack": 4, "health": 4, "keywords": [], "echo": 0,
@@ -679,10 +678,10 @@ fn r883_each_hat_compiles_to_its_hook_and_a_reveal_hat_fires_on_its_event() {
     let scripts = compile_crafted_scripts(&trap);
     assert!(scripts.base.cry.is_none());
     assert_eq!(scripts.base.triggers.len(), 1);
-    // Core #41's shape: the trigger fires on the opponent's Unit play.
+    // Core #41's shape: it fires on the opponent's Unit play.
     assert!(scripts.base.triggers[0].on.contains(&GameEventType::CardPlayed));
 
-    // And behaviorally: a crafted start-of-turn Field Spell pays out on the turn.
+    // A crafted start-of-turn Field Spell pays out.
     let mut state = crafting("craft-hooks", "mode:1");
     let field = json!({
         "cost": 1, "type": "Field Spell", "adjective": "Seeded", "noun": "Trait",
@@ -700,12 +699,12 @@ fn r883_each_hat_compiles_to_its_hook_and_a_reveal_hat_fires_on_its_event() {
     )
     .id
     .clone();
-    // Played on p1's turn, it pays out at p1's next start of turn.
+    // Played on p1's turn, it pays at p1's next start.
     state = act(
         &state,
         json!({ "type": "play", "playerId": "p1", "instanceId": crafted, "zone": { "row": "backrow", "lane": 1 } }),
     );
-    // p1 has nothing left to do, so the turn may already have ended on its own.
+    // With nothing left to do, p1's turn may have auto-ended.
     if state.active == P1 {
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
     }

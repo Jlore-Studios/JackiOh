@@ -1,6 +1,5 @@
-//! Test-only definitions and scripts for the datacenter effects (T-AI-4 Chain of Thought's chained
-//! draw, T-AI-6 Datacenter Fire's sweep). The engine does not depend on the cards crate; the real
-//! cards' tests cover the same cases again.
+//! Fixtures for T-AI-4 Chain of Thought's chained draw and T-AI-6 Datacenter Fire's sweep (the engine cannot
+//! import the real cards, whose tests repeat these).
 
 #![expect(
     non_upper_case_globals,
@@ -22,7 +21,7 @@ pub static runner: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Field Spells: a plain one, an Indestructible one (#98's keyword), and one whose Death hits the enemy hero.
+/// Field Spells: plain, Indestructible (#98), and one whose Death hits the enemy hero.
 pub static field: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         941,
@@ -47,10 +46,10 @@ pub static dying_field: LazyLock<CardDef> = LazyLock::new(|| {
         json!({ "id": "fx-dc-dying", "name": "Fixture Dying Field Spell", "type": "Field Spell" }),
     )
 });
-/// DYING_FIELD's Death: 3 damage to the enemy hero of its controller.
+/// DYING_FIELD's Death damage to the enemy hero.
 pub const DYING_FIELD_DAMAGE: i32 = 3;
 
-/// An Animated Field Spell, which prints the attack and health of the Unit it becomes (B3.1 rule 1).
+/// Animated Field Spell, printing its Unit's stats (B3.1 rule 1).
 pub static animated_field: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         951,
@@ -64,7 +63,7 @@ pub static animated_field: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// The backrow cards that are no Field Spells.
+/// Non-Field backrow cards.
 pub static trap: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         944,
@@ -78,7 +77,7 @@ pub static field_trap: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Library cards for the chained draw: (0), (1), (2) and (X) Spells, a (2) Unit and a cast-on-draw Spell.
+/// Chained-draw library: (0)/(1)/(2)/(X) Spells, a (2) Unit, a cast-on-draw Spell.
 pub static free: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         946,
@@ -110,7 +109,7 @@ pub static cast_on_draw: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A Unit whose aura caps each hit on its hero at 1, as C+ #11 Anime Armor's does (E6, `heroGuard`).
+/// Caps each hit on its hero at 1, like C+ #11 Anime Armor (E6, `heroGuard`).
 pub static guard: LazyLock<CardDef> = LazyLock::new(|| {
     unit_def(
         952,
@@ -119,7 +118,7 @@ pub static guard: LazyLock<CardDef> = LazyLock::new(|| {
 });
 pub const GUARD_CAP: i32 = 1;
 
-/// Every fixture above on top of `base`.
+/// These fixtures over `base`.
 pub fn datacenter_catalog(base: CardDefs) -> CardDefs {
     let mut defs = base;
     for entry in [

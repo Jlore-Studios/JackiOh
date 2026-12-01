@@ -1,7 +1,6 @@
-//! Fixture cards for the damage and combat systems (docs/classic-sets.md B5 E5–E9, E35, E37, and
-//! §4.5's backrow Death), each proved through a card shaped like the one that will use it, since the
-//! engine never imports the cards crate. Ids are `dc-…`, indexed from 4700, so they collide with no other
-//! test file. The action nonce is a per-thread counter (each test runs on its own thread).
+//! Damage and combat fixture cards (docs/classic-sets.md B5 E5–E9, E35, E37, §4.5's backrow Death), each
+//! shaped like its future card (the engine never imports the cards crate). Ids `dc-…` from 4700, clear of
+//! other test files. The action nonce is per-thread (a thread per test).
 
 #![expect(
     non_upper_case_globals,
@@ -63,7 +62,7 @@ fn plain_unit(name: &str, index: i32, attack: i32, health: i32) -> CardDef {
     unit(name, index, attack, health, json!([]), json!([]))
 }
 
-// The note log: a Field Spell in p1's backrow lane 5 whose memory records what ran, in order.
+// The note log: p1's backrow lane 5 Field Spell, its memory what ran, in order.
 
 pub const LOG_LANE: i32 = 5;
 pub static log_card: LazyLock<CardDef> = LazyLock::new(|| def("log", 4701, "Field Spell", json!({})));
@@ -90,13 +89,13 @@ fn write(state: &mut GameState, entry: String) {
     log.memory.insert("steps".to_string(), json!(steps));
 }
 
-/// An effect that appends `entry` to the note log (nothing, while there is no log).
+/// Appends `entry` to the note log, if any.
 pub fn note(entry: impl Into<String>) -> Effect {
     let entry: String = entry.into();
     Effect::new("dc:note", move |ctx| write(ctx.state, entry.clone()))
 }
 
-/// A prompt for the running card's controller with one answer, so answering is trivial (§10.6).
+/// A one-answer prompt for the running card's controller (§10.6).
 pub fn ask_controller(step: impl Into<String>) -> Effect {
     let step: String = step.into();
     Effect::new("dc:ask", move |ctx| {
@@ -122,7 +121,7 @@ fn js_bool(value: Option<bool>) -> String {
     }
 }
 
-/// R426: the units the attack destroyed, whether its attacker survived it, and the player the hook acts for.
+/// R426: the units the attack destroyed, whether the attacker survived, whom the hook acts for.
 fn attack_facts(ctx: &EffectContext<'_>) -> String {
     let facts = after_attack_of(ctx);
     let destroyed = facts
@@ -138,53 +137,53 @@ fn both_of(base: Script, radiant: Script) -> CardScripts {
 
 // E5 replacements
 
-/// Classic #52's shape: redirect a lethal hit on its hero to the enemy hero, then heal 10 and draw 3.
+/// Classic #52: a lethal hit on its hero goes to the enemy's; heal 10, draw 3.
 pub static gambit: LazyLock<CardDef> = LazyLock::new(|| def("gambit", 4702, "Trap", json!({})));
-/// A Field Trap that redirects every lethal hit on its hero and stays: two of them could ping-pong for ever.
+/// A staying Field Trap redirecting each lethal hit on its hero: two could ping-pong for ever.
 pub static echo_gambit: LazyLock<CardDef> =
     LazyLock::new(|| def("echo-gambit", 4703, "Field Trap", json!({})));
-/// The same, whose follow-up asks its controller before it heals: a pause inside the follow-up.
+/// The same, asking its controller before the heal, mid-follow-up.
 pub static gambit_asker: LazyLock<CardDef> = LazyLock::new(|| def("gambit-asker", 4704, "Trap", json!({})));
-/// Classic #50's shape: a Unit whose aura exiles every card that would go to a graveyard (Radiant: the enemy's).
+/// Classic #50: a Unit whose aura exiles every graveyard-bound card (Radiant: the enemy's).
 pub static voidwalker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("voidwalker", 4705, 6, 3));
-/// Classic #28's shape: a Field Spell exiling its controller's own cards on their way to a graveyard.
+/// Classic #28: a Field Spell exiling its controller's graveyard-bound cards.
 pub static second_wind: LazyLock<CardDef> =
     LazyLock::new(|| def("second-wind", 4706, "Field Spell", json!({})));
-/// Classic #60's shape: a Spell that goes to the bottom of its owner's library instead of its graveyard.
+/// Classic #60: a Spell that goes under its owner's library, not to the graveyard.
 pub static pile_on: LazyLock<CardDef> = LazyLock::new(|| def("pile-on", 4707, "Spell", json!({})));
-/// Classic #14's Radiant shape: its controller's dying units flicker instead; the follow-up notes them.
+/// Classic #14 Radiant: its controller's dying units flicker instead, the follow-up noting them.
 pub static shadowstep: LazyLock<CardDef> = LazyLock::new(|| def("shadowstep", 4708, "Trap", json!({})));
-/// The same on a Field Trap, which no firing spends, as a fused Unit holding Classic #14's text is not.
+/// The same on a Field Trap: like a fused Unit with #14's text, no firing spends it.
 pub static echo_shadowstep: LazyLock<CardDef> =
     LazyLock::new(|| def("echo-shadowstep", 4749, "Field Trap", json!({})));
-/// A 1/0 Unit: it dies at every state check, a flicker bringing it back dying again.
+/// A 1/0 Unit: dies at every state check, again after each flicker.
 pub static husk: LazyLock<CardDef> = LazyLock::new(|| plain_unit("husk", 4750, 1, 0));
-/// Classic+ #22's shape: an enemy's heal becomes Pierce damage, for the rest of the turn.
+/// Classic+ #22: enemy heals become Pierce damage for the rest of the turn.
 pub static blood_moon: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "blood-moon",
         4709,
         "Trap",
         json!({
-            // B2.7: the Radiant face is a Field Trap that converts from then on, while it stays on the field.
+            // B2.7: Radiant, a Field Trap, converts from then on while on the field.
             "radiant": { "type": "Field Trap", "keywords": [], "text": "blood moon radiant" },
         }),
     )
 });
-/// Classic #33's shape: from the hand, interposes when the opponent targets a friendly unit.
+/// Classic #33: interposes from hand when an enemy targets a friendly unit.
 pub static joro: LazyLock<CardDef> = LazyLock::new(|| plain_unit("joro", 4710, 1, 1));
 
 // E6, E7, E8 pipeline pieces
 
-/// Classic #75's shape: the hero's hits are halved (Radiant: quartered), rounded up, after Armor.
+/// Classic #75: the hero's hits halved (Radiant: quartered), rounded up, after Armor.
 pub static argus: LazyLock<CardDef> = LazyLock::new(|| def("argus", 4711, "Field Spell", json!({})));
-/// A Trap guarding its hero like Argusland: it guards nothing while it is face-down (R463).
+/// Argusland as a Trap, guarding nothing face-down (R463).
 pub static hidden_argus: LazyLock<CardDef> = LazyLock::new(|| def("hidden-argus", 4712, "Trap", json!({})));
-/// Classic+ #11's shape: the hero takes at most 1 per hit.
+/// Classic+ #11: the hero takes at most 1 per hit.
 pub static anime_armor: LazyLock<CardDef> = LazyLock::new(|| plain_unit("anime-armor", 4713, 4, 4));
-/// Classic+ #11's shape (#2179): its hero and this Unit take at most 1 per hit (R2179005).
+/// Classic+ #11 (#2179): it and its hero take at most 1 per hit (R2179005).
 pub static self_guard: LazyLock<CardDef> = LazyLock::new(|| plain_unit("self-guard", 4790, 4, 4));
-/// Classic+ #38's shape: Spell Damage +2 (Radiant +5).
+/// Classic+ #38: Spell Damage +2 (Radiant +5).
 pub static solar: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "solar",
@@ -195,7 +194,7 @@ pub static solar: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Spell Damage", "n": 5 }]),
     )
 });
-/// A Field Spell printing Spell Damage +1, for summing and for the face-down rule.
+/// A Field Spell with Spell Damage +1, for summing and the face-down rule.
 pub static lens: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "lens",
@@ -207,7 +206,7 @@ pub static lens: LazyLock<CardDef> = LazyLock::new(|| {
         }),
     )
 });
-/// A Trap printing Spell Damage +3, which counts for nothing while it is face-down.
+/// A Trap with Spell Damage +3, worth nothing face-down.
 pub static hidden_lens: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "hidden-lens",
@@ -219,9 +218,9 @@ pub static hidden_lens: LazyLock<CardDef> = LazyLock::new(|| {
         }),
     )
 });
-/// A Spell: deal 3 damage to a declared target.
+/// A Spell: 3 damage to a declared target.
 pub static bolt: LazyLock<CardDef> = LazyLock::new(|| def("bolt", 4717, "Spell", json!({})));
-/// Classic #83's shape: a Spell with printed Trample, "deal 11 damage to a Unit".
+/// Classic #83: a Spell with printed Trample, "deal 11 damage to a Unit".
 pub static lance: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "lance",
@@ -233,20 +232,20 @@ pub static lance: LazyLock<CardDef> = LazyLock::new(|| {
         }),
     )
 });
-/// Classic #29's shape: set a declared hero's health to 13.
+/// Classic #29: set a declared hero's health to 13.
 pub static vital_kill: LazyLock<CardDef> = LazyLock::new(|| def("vital-kill", 4719, "Spell", json!({})));
 /// A Spell: heal a declared target 5.
 pub static mend: LazyLock<CardDef> = LazyLock::new(|| def("mend", 4720, "Spell", json!({})));
-/// A Field Spell: its controller's start of turn, deal 4 to every unit (a board sweep that is no Spell).
+/// A Field Spell: at its controller's turn start, 4 to every unit (a non-Spell sweep).
 pub static sweep: LazyLock<CardDef> = LazyLock::new(|| def("sweep", 4721, "Field Spell", json!({})));
-/// A Spell: deal 2 damage to every unit (a Spell's sweep).
+/// A Spell sweep: 2 damage to every unit.
 pub static storm: LazyLock<CardDef> = LazyLock::new(|| def("storm", 4722, "Spell", json!({})));
 
 // E35 restrictions and statuses
 
-/// Classic+ #51's shape: can't be attacked.
+/// Classic+ #51: can't be attacked.
 pub static fighter: LazyLock<CardDef> = LazyLock::new(|| plain_unit("fighter", 4723, 7, 2));
-/// Classic+ #19.1's shape: only units in its lane may attack it; Radiant adds Immune to Spells.
+/// Classic+ #19.1: only units in its lane may attack it; Radiant adds Immune to Spells.
 pub static top_loser: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "top-loser",
@@ -259,9 +258,9 @@ pub static top_loser: LazyLock<CardDef> = LazyLock::new(|| {
 });
 /// Neither attacks nor is attacked.
 pub static statue: LazyLock<CardDef> = LazyLock::new(|| plain_unit("statue", 4725, 3, 3));
-/// Classic #69's shape: First Strike only while it carries a Plague Counter.
+/// Classic #69: First Strike only while it has a Plague Counter.
 pub static charger: LazyLock<CardDef> = LazyLock::new(|| plain_unit("charger", 4726, 4, 2));
-/// Classic+ #19.5's shape: while Berserk, attacks its own hero at its controller's start of turn; Radiant can't go Berserk.
+/// Classic+ #19.5: a Berserk one attacks its own hero at its turn start; Radiant can't go Berserk.
 pub static bot_loser: LazyLock<CardDef> = LazyLock::new(|| plain_unit("bot-loser", 4727, 5, 5));
 pub static warded: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
@@ -276,13 +275,13 @@ pub static warded: LazyLock<CardDef> = LazyLock::new(|| {
 
 // E37 and backrow Death
 
-/// Classic+ #3's shape: Death — deal 1 damage to a random enemy for each Plague Counter on it.
+/// Classic+ #3: Death — 1 damage to a random enemy per Plague Counter on it.
 pub static snake: LazyLock<CardDef> = LazyLock::new(|| plain_unit("snake", 4729, 1, 6));
-/// Classic+ #61's shape: a Field Spell with a Death hook.
+/// Classic+ #61: a Field Spell with a Death hook.
 pub static bauble: LazyLock<CardDef> = LazyLock::new(|| def("bauble", 4730, "Field Spell", json!({})));
-/// A unit with a Death hook that notes itself, for R68's order beside a backrow Death.
+/// A unit whose Death notes itself, for R68's order beside a backrow Death.
 pub static rattle: LazyLock<CardDef> = LazyLock::new(|| plain_unit("rattle", 4731, 1, 1));
-/// A Unit with Reborn, to show R4207000: a unit exiled as it dies comes back from exile.
+/// A Reborn Unit, for R4207000's return from exile.
 pub static phoenix: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "phoenix",
@@ -293,7 +292,7 @@ pub static phoenix: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Reborn" }]),
     )
 });
-/// A Unit with Lifesteal, for E8's conversion of Lifesteal.
+/// A Lifesteal Unit, for E8's conversion.
 pub static leech: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "leech",
@@ -306,11 +305,11 @@ pub static leech: LazyLock<CardDef> = LazyLock::new(|| {
 });
 pub static grunt: LazyLock<CardDef> = LazyLock::new(|| plain_unit("grunt", 4734, 2, 2));
 pub static wall: LazyLock<CardDef> = LazyLock::new(|| plain_unit("wall", 4735, 1, 8));
-/// A Field Trap that notes every declared attack and every summon it is offered (it fires again and again).
+/// A Field Trap noting every declared attack and summon it is offered, each time.
 pub static watcher: LazyLock<CardDef> = LazyLock::new(|| def("watcher", 4736, "Field Trap", json!({})));
-/// "After this attacks": notes the combat's facts (Classic #13's shape).
+/// "After this attacks": notes the combat's facts (Classic #13).
 pub static veteran: LazyLock<CardDef> = LazyLock::new(|| plain_unit("veteran", 4737, 2, 2));
-/// R426: "After this attacks" with Cleave: notes the units destroyed, whether it survived, and for whom it acts.
+/// R426: "After this attacks" with Cleave: notes the units destroyed, whether it survived, for whom.
 pub static cleave_veteran: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "cleave-veteran",
@@ -321,7 +320,7 @@ pub static cleave_veteran: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Cleave" }]),
     )
 });
-/// R426: the same with Reborn, 2/2, so a combat can kill it and bring a new body back.
+/// R426: the same with Reborn, 2/2: combat kills it, a new body returns.
 pub static reborn_veteran: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "reborn-veteran",
@@ -332,45 +331,45 @@ pub static reborn_veteran: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Reborn" }]),
     )
 });
-/// #86 Mrow's shape: "Death: Take control of the Unit that destroyed this."
+/// #86 Mrow: its Death takes control of its killer.
 pub static turncoat: LazyLock<CardDef> = LazyLock::new(|| plain_unit("turncoat", 4740, 1, 1));
-/// The same, whose hook asks its controller before it finishes.
+/// The same, asking its controller mid-hook.
 pub static veteran_asker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("veteran-asker", 4741, 2, 2));
-/// A 1/1 whose Death asks its controller something (a pause inside §4.5 step 3).
+/// A 1/1 whose Death asks its controller (a pause inside §4.5 step 3).
 pub static death_asker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("death-asker", 4742, 1, 1));
-/// #96 My Pawn's shape: cancels every declared attack (R44).
+/// #96 My Pawn: cancels every declared attack (R44).
 pub static pawn: LazyLock<CardDef> = LazyLock::new(|| def("pawn", 4743, "Trap", json!({})));
-/// R1026: "After this is attacked": notes the attacker, whether the attack was forced, whether
-/// the attacker survived, and the zone this reads itself from (Meditative #49.3's shape).
+/// R1026: "After this is attacked": notes the attacker, forced, survived and the zone it reads itself from
+/// (Meditative #49.3).
 pub static defender: LazyLock<CardDef> = LazyLock::new(|| plain_unit("defender", 4744, 1, 6));
-/// R1026: the same, whose hook asks its controller before it finishes.
+/// R1026: the same, asking its controller mid-hook.
 pub static defender_asker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("defender-asker", 4745, 1, 6));
-/// R1704001: Classic #52's shape (#1704): cancel a lethal hit on its hero, then heal 10 and draw 3.
+/// R1704001 (#1704): Classic #52 cancelling the lethal hit, not redirecting it.
 pub static cancel_gambit: LazyLock<CardDef> = LazyLock::new(|| def("cancel-gambit", 4746, "Trap", json!({})));
-/// R2199000: "After one of your Units attacks": notes the attacker, whether the attack was forced,
-/// whether the attacker survived, and the player it acts for (Training Grounds #31 Level Up!'s shape).
+/// R2199000: "After one of your Units attacks": notes the attacker, forced, survived and for whom (Training
+/// Grounds #31 Level Up!).
 pub static ally_noter: LazyLock<CardDef> =
     LazyLock::new(|| def("ally-noter", 4747, "Field Spell", json!({})));
-/// R3951000: "After one of your Units attacks": notes the attacker and whether that combat destroyed an
-/// enemy Unit with it the killer (Training Grounds #31 Level Up!'s base face's question).
+/// R3951000: "After one of your Units attacks": notes the attacker and whether it killed an enemy Unit
+/// (Training Grounds #31 Level Up!'s base face).
 pub static ally_kill_noter: LazyLock<CardDef> =
     LazyLock::new(|| def("ally-kill-noter", 4799, "Field Spell", json!({})));
-/// R2199000: the same, whose hook asks its controller before it finishes.
+/// R2199000: the same, asking its controller mid-hook.
 pub static ally_asker: LazyLock<CardDef> =
     LazyLock::new(|| def("ally-asker", 4748, "Field Spell", json!({})));
-/// R2285000: "When this attacks": notes the attack's target, whether it was forced, and the enemy
-/// hero's health as the hook runs (Classic #45 Nature Titan's shape).
+/// R2285000: "When this attacks": notes the target, forced and the enemy hero's health then (Classic #45
+/// Nature Titan).
 pub static striker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("striker", 4749, 2, 2));
-/// R2285000: the same, whose hook asks its controller before it finishes.
+/// R2285000: the same, asking its controller mid-hook.
 pub static striker_asker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("striker-asker", 4750, 2, 2));
-/// R2285000: "When this attacks, destroy this": an attack whose attacker is gone does not fight.
+/// R2285000: "When this attacks, destroy this": a gone attacker does not fight.
 pub static kamikaze: LazyLock<CardDef> = LazyLock::new(|| plain_unit("kamikaze", 4751, 2, 2));
-/// R2285002: "When this attacks a Unit, transform it into a wall" (Classic+ #73.1 Classic Golem's shape).
+/// R2285002: "When this attacks a Unit, transform it into a wall" (Classic+ #73.1 Classic Golem).
 pub static shifter: LazyLock<CardDef> = LazyLock::new(|| plain_unit("shifter", 4752, 3, 3));
-/// R2396000: "Whenever this attacks": the veteran's notes, `even:`, with the player it acts for, run
-/// though it died in the combat (Core #32 Prem Panther's shape).
+/// R2396000: "Whenever this attacks": the veteran's notes and for whom, as `even:`, though it died (Core #32
+/// Prem Panther).
 pub static even_veteran: LazyLock<CardDef> = LazyLock::new(|| plain_unit("even-veteran", 4753, 2, 2));
-/// R2396000: the same with Reborn, 2/2, so a combat can kill it and bring a new body back.
+/// R2396000: the same with Reborn, 2/2: combat kills it, a new body returns.
 pub static reborn_even_veteran: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "reborn-even-veteran",
@@ -383,8 +382,8 @@ pub static reborn_even_veteran: LazyLock<CardDef> = LazyLock::new(|| {
 });
 /// R2396000: the veteran asker's hook as a "Whenever this attacks".
 pub static even_asker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("even-asker", 4755, 2, 2));
-/// R2396000: "Whenever this destroys a Unit": notes the Unit it killed and the player it acts for,
-/// though it died in that combat (Meditative #95.1 CN Golem's shape).
+/// R2396000: "Whenever this destroys a Unit": notes its kill and for whom, though it died then (Meditative
+/// #95.1 CN Golem).
 pub static gone_killer: LazyLock<CardDef> = LazyLock::new(|| plain_unit("gone-killer", 4756, 2, 2));
 /// R2396000: the same with Reborn.
 pub static reborn_gone_killer: LazyLock<CardDef> = LazyLock::new(|| {
@@ -397,8 +396,7 @@ pub static reborn_gone_killer: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Reborn" }]),
     )
 });
-/// Every attack hook, each ending on a question, so nothing of the hook follows its prompt: the
-/// sequence owes only the hook's state check behind the answer.
+/// Every attack hook, each ending on a question: past the answer, only the hook's state check is owed.
 pub static last_asker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("last-asker", 4758, 2, 6));
 
 pub static DC_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
@@ -560,7 +558,7 @@ fn after_attack_noter() -> Script {
     }
 }
 
-/// R2396000: a "Whenever this attacks" noting the veteran's facts, `even:`, and the player it acts for.
+/// R2396000: `even_veteran`'s script.
 fn even_noter() -> Script {
     Script {
         after_attack: Some(hook(|ctx| {
@@ -584,7 +582,7 @@ fn even_noter() -> Script {
     }
 }
 
-/// R2396000: a "Whenever this destroys a Unit" noting the Unit it killed and the player it acts for.
+/// R2396000: `gone_killer`'s script.
 fn gone_kill_noter() -> Script {
     Script {
         triggers: vec![
@@ -1270,7 +1268,7 @@ pub fn register() {
     register_scripts(merged);
 }
 
-/// A game past both mulligans, in p1's first main phase, with the note log in p1's backrow lane 5.
+/// p1's first main phase, past both mulligans, with the note log.
 pub fn playing(seed: &str) -> GameState {
     let created = new_game(seed, None);
     register();
@@ -1331,7 +1329,7 @@ pub fn replays_to(start: &GameState, log: &[Action], live: &GameState) -> bool {
     hash_state(&state) == hash_state(live)
 }
 
-/// A recorder: every action it plays goes into its log, so a test can replay what it played.
+/// Logs every action it plays, for a replay.
 #[derive(Clone, Debug)]
 pub struct Recorder {
     current: GameState,
@@ -1371,7 +1369,7 @@ pub fn event_types(events: &[GameEvent]) -> Vec<String> {
         .collect()
 }
 
-/// Whether the card is in one of the player's piles, `pile` a `ZoneName` or its string.
+/// Whether the card is in the player's `pile` (a `ZoneName` or its string).
 pub fn in_pile(state: &GameState, player: PlayerId, pile: impl ToString, id: &str) -> bool {
     let side = &state.players[player];
     let cards = match pile.to_string().as_str() {

@@ -1,24 +1,20 @@
-//! Jlarna's credit line (R1223–R1225, Meditative #89): while a card with the `credit_line` static flag
-//! acts on its controller's field, any mana they spend may go past the mana they have, never owing more
-//! than the limit at once. A turn's borrowing is one debt, split into instalments (`split_debt`), one
-//! due at each of the borrower's next refreshes; one that finds too little mana takes what there is and
-//! the rest is forgiven (R1224). The debt outlives the lender, and lenders share one line.
+//! Jlarna's credit line (R1223–R1225, Meditative #89): a `credit_line` card lets its controller overspend,
+//! owing at most the limit. A turn's debt splits into instalments, one per later refresh; one finding too
+//! little is forgiven the rest (R1224). Debt outlives the lender; lenders share a line.
 
 use crate::catalog::def_of;
 use crate::state::{CardInstance, EngineError, GameState, PlayerState};
 use crate::wire::PlayerId;
 
-/// What a credit line offers: the most its controller may owe at once, and how many instalments
-/// one turn's debt is split into.
+/// A credit line's limit and instalments a turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CreditTerms {
     pub limit: i32,
     pub instalments: i32,
 }
 
-/// R1223: the credit line acting on this player's field, if any, a carried Unit lending as any acting
-/// card does (R446, R1824000): the largest declared `credit` and the most instalments among the lenders,
-/// read through `declared_or` so Degrade and Upgrade move them.
+/// R1223: the line on this field (carried Units lend, R446, R1824000): the largest `credit` and instalments,
+/// via `declared_or` (Degrade, Upgrade).
 pub fn credit_terms(state: &GameState, player: PlayerId) -> Option<CreditTerms> {
     let mut limit: Option<i32> = None;
     let mut instalments: Option<i32> = None;
@@ -43,7 +39,7 @@ pub fn credit_terms(state: &GameState, player: PlayerId) -> Option<CreditTerms> 
     }
 }
 
-/// R1223: everything this player owes on coming refreshes — the sum of the schedule.
+/// R1223: everything this player owes, the schedule's sum.
 pub fn owed_mana_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player]
         .owed_instalments
@@ -52,7 +48,7 @@ pub fn owed_mana_of(state: &GameState, player: PlayerId) -> i32 {
         .unwrap_or(0)
 }
 
-/// R1223: how much more this player may borrow: the limit less what they owe.
+/// R1223: the limit less what they owe.
 pub fn credit_available(state: &GameState, player: PlayerId) -> i32 {
     match credit_terms(state, player) {
         Some(terms) => (terms.limit - owed_mana_of(state, player)).max(0),
@@ -60,23 +56,19 @@ pub fn credit_available(state: &GameState, player: PlayerId) -> i32 {
     }
 }
 
-/// R1223: the one affordability function — current mana plus what the credit line still offers. Every
-/// refusal and listing reads this, so `legal_actions` and the reducer agree.
+/// R1223: mana plus remaining credit, the one affordability check.
 pub fn spendable_mana(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].mana.current + credit_available(state, player)
 }
 
-/// R3548004: whether `player` can pay `due` mana now: current mana plus what the credit line still
-/// offers (R1223), or nothing at all with infinite mana. Every refusal and listing reads this, so
-/// `legal_actions` and the reducer agree. The field walk runs only when the mana falls short.
+/// R3548004: whether `player` can pay `due` (credit counted, R1223; infinite mana pays all). Walks the field
+/// only on a shortfall.
 pub fn can_pay(state: &GameState, player: PlayerId, due: i32) -> bool {
     due <= spendable_mana(state, player) || crate::mana::has_infinite_mana(state, player)
 }
 
-/// R979000: why this price is one the player cannot pay, in §10.5 step 1's words (`play_steps.rs` owns
-/// the call, this the sentence), so the view's `playReason` and the reducer refuse in one voice. The
-/// seat is the card's holder (as the pay step charges), never a controller a control change moved.
-/// R1180004: a play its player's health price reaches takes no mana, so no mana refuses it.
+/// R979000: why the price is unaffordable, in §10.5 step 1's words; the seat is the card's holder. R1180004:
+/// a play its health price reaches takes no mana.
 pub fn why_unaffordable(state: &GameState, card: &CardInstance, cost: i32) -> Result<(), EngineError> {
     let holder = match card.zone {
         crate::wire::Zone::Hand { player } => player,
@@ -91,7 +83,7 @@ pub fn why_unaffordable(state: &GameState, card: &CardInstance, cost: i32) -> Re
     )))
 }
 
-/// R1223: one turn's debt split into `parts` instalments as evenly as possible, larger first.
+/// R1223: split a debt into `parts` near-even instalments, larger first.
 pub fn split_debt(total: i32, parts: i32) -> Vec<i32> {
     if parts <= 0 {
         return Vec::new();
@@ -104,8 +96,7 @@ pub fn split_debt(total: i32, parts: i32) -> Vec<i32> {
         .collect()
 }
 
-/// Drop the schedule's trailing zeros; empty reads as `None`, so a game without credit hashes and
-/// serializes as before.
+/// Drop trailing zeros; empty is `None`, so a creditless game hashes as before.
 fn trim(schedule: Vec<i32>) -> Option<Vec<i32>> {
     let mut schedule = schedule;
     while schedule.last() == Some(&0) {
@@ -114,10 +105,8 @@ fn trim(schedule: Vec<i32>) -> Option<Vec<i32>> {
     if schedule.is_empty() { None } else { Some(schedule) }
 }
 
-/// R1223: pay `amount` mana, borrowing the shortfall past current mana up to the credit limit.
-/// Returns how much was borrowed. Without a line acting this is `spend_mana` (which floors at 0).
-/// A turn's debt stays one debt: the old split is subtracted off the schedule and the new one added.
-/// R3548004: with infinite mana no cost spends any: the payment is 0 and nothing is borrowed.
+/// R1223: pay `amount`, borrowing the shortfall up to the limit; returns what was borrowed. A turn's debt
+/// stays one. R3548004: infinite mana pays 0.
 pub fn pay_mana(state: &mut GameState, player: PlayerId, amount: i32) -> i32 {
     if amount > 0 && crate::mana::has_infinite_mana(state, player) {
         return 0;
@@ -155,8 +144,8 @@ pub fn pay_mana(state: &mut GameState, player: PlayerId, amount: i32) -> i32 {
     borrow
 }
 
-/// R1224: take the next instalment off a refresh, never below 0; what it cannot take is forgiven, never
-/// carried to a later turn. The instalment actually taken is the turn log's `mana_locked`.
+/// R1224: take the next instalment off a refresh (floored at 0, the rest forgiven); it is the log's
+/// `mana_locked`.
 pub fn take_instalment(side: &mut PlayerState) {
     let Some(mut schedule) = side.owed_instalments.clone() else {
         return;
@@ -172,15 +161,12 @@ pub fn take_instalment(side: &mut PlayerState) {
     side.owed_instalments = trim(schedule);
 }
 
-/// R1225: whether a face carrying the end-of-turn Tribute for an unused line acts on this player's
-/// field now (Jlarna's base face), borrowed from or not: the view shows whether the line was used
-/// only while one does.
+/// R1225: whether a face that Tributes on an unused line acts here; the view shows line use only then.
 pub fn lapsing_face_acts(state: &GameState, player: PlayerId) -> bool {
     !lapsing_faces(state, player).is_empty()
 }
 
-/// R1225: the ids of the acting `credit_lapses` cards whose line went unused this turn — the Jlarnas
-/// the end-of-turn check will Tribute. Empty when the player borrowed this turn.
+/// R1225: the `credit_lapses` cards to Tribute at end of turn; none if the player borrowed.
 pub fn credit_lapsing(state: &GameState, player: PlayerId) -> Vec<String> {
     if state.players[player].turn_log.mana_borrowed.unwrap_or(0) > 0 {
         return Vec::new();
@@ -188,8 +174,8 @@ pub fn credit_lapsing(state: &GameState, player: PlayerId) -> Vec<String> {
     lapsing_faces(state, player)
 }
 
-/// The ids of the acting `credit_lapses` cards on this player's field, a carried Unit among them (R446,
-/// R1824000), in `zones::acting_on`'s order; the AI's def-less placeholder (R185) lapses nothing.
+/// The acting `credit_lapses` cards here (carried ones too, R446, R1824000); the AI's placeholder (R185)
+/// lapses nothing.
 fn lapsing_faces(state: &GameState, player: PlayerId) -> Vec<String> {
     let mut out = Vec::new();
     for card in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {

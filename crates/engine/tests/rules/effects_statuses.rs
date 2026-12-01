@@ -1,5 +1,5 @@
-//! B5 E35 unit statuses: Berserk (Classic+ #19.2 sends Classic+ #19.5 there)
-//! and "may attack again" (Classic+ #73.1's Classic Golem after a kill).
+//! B5 E35 statuses: Berserk (Classic+ #19.2 sends #19.5 there), "may attack again" (Classic+ #73.1's
+//! Classic Golem after a kill).
 
 use jackioh_engine::testkit::*;
 
@@ -60,7 +60,7 @@ mod e35_go_berserk {
                     json!({ "type": "marked", "instanceId": bot.id, "mark": "berserk", "color": "red", "added": true })
                 ]
             );
-            // A second call changes nothing and says nothing.
+            // A second call: no-op.
             {
                 let mut ctx = make_context(&mut sink, None, HookOptions::default());
                 apply_effects(&[go_berserk(json_as(on(&bot.id)))], &mut ctx);
@@ -77,7 +77,7 @@ mod e35_go_berserk {
             assert_eq!(side["units"][1]["berserk"], json!(true));
         }
 
-        // Its card's own text makes the attacks: at p1's next start of turn, 5 to p1's own hero.
+        // It attacks p1's own hero for 5 at p1's next start of turn.
         let mut game = recorder(&state);
         game.play(json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(game.state().players.p1.hero.health, 30);
@@ -117,7 +117,7 @@ mod e35_go_berserk {
             apply_effects(&[go_berserk(json_as(on(&calm.id)))], &mut ctx);
             assert!(!is_berserk(&live(&*ctx.state, &calm.id)));
             apply_effects(&[go_berserk(json_as(on(&wild.id)))], &mut ctx);
-            // A Vanilla takes text; Berserk is not text.
+            // Vanilla takes text; Berserk is not text.
             apply_effects(&[vanilla(json_as(on(&wild.id)))], &mut ctx);
             assert!(is_berserk(&live(&*ctx.state, &wild.id)));
             // Leaving the field resets it (R78).
@@ -185,8 +185,7 @@ mod e35_may_attack_again {
             );
         }
         assert!(has_attack(&now, &striker.id));
-        // R2657004: the refresh leaves summoning sickness as it is, so the unit that entered this turn
-        // (no Rush, no Charge) still may not attack.
+        // R2657004: the refresh keeps summoning sickness (no Rush or Charge, no attack).
         assert_eq!(live(&now, &fresh.id).summoned_turn, Some(turn));
         assert!(!can_attack(&now, &live(&now, &fresh.id), &enemy_hero()));
         assert!(!has_attack(&now, &fresh.id));

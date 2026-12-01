@@ -2,8 +2,8 @@
 import type { CardMark } from "./CardMark";
 
 /**
- * The face-down member of `BackrowView`: a marker. §10.8 grants the non-controller the fact that
- * something is there and what it costs (R351), and nothing else.
+ * The face-down member of `BackrowView`, a marker: §10.8 grants the non-controller only that something is
+ * there and its cost (R351).
  */
 export type FaceDownBackrowView = { 
 /**
@@ -11,27 +11,25 @@ export type FaceDownBackrowView = {
  */
 faceDown: true, 
 /**
- * R351, R370: a face-down Trap shows its cost to both players, the number its controller's own
- * view shows (§6.3 Cost, R65). Always set by `viewFor`; optional so a client draws a back with
- * or without it (a view built before the patch, a test fixture).
+ * R351, R370: a face-down Trap's cost, shown to both players as its controller sees it (§6.3 Cost, R65).
+ * Always set; optional so a client draws a back without it.
  */
 cost?: number, 
 /**
- * B5 E19, R471: the Plague Counters on the face-down card. Tokens are public wherever they sit, so
- * both players see the count on the card's back; the card stays hidden. Absent at none.
+ * B5 E19, R471: the face-down card's Plague Counters; tokens are public, so both see the count on its
+ * back. Absent at none.
  */
 plague?: number, 
 /**
- * B5 E21: how many dormant cards lie beneath it in a backrow pile — a count, never an identity.
+ * B5 E21: how many dormant cards lie beneath it, never which.
  */
 buried?: number, 
 /**
- * R437: the marks the face-down card carries — an effect aimed at it that waits (#50's
- * pending steal) — which the player who may not read it sees on its back (R33).
+ * R437: the face-down card's marks, which a player who may not read it sees on its back (R33).
  */
 marks?: Array<CardMark>, 
 /**
- * R3546004: fills four zones from here, the three others empty in the view; public,
- * face-down too. Only ever `Some(true)`.
+ * R3546004: fills four zones from here, the other three shown empty; public even face-down, never
+ * `false`.
  */
 giga?: true, };

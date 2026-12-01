@@ -1,7 +1,7 @@
-//! Classic #62 Living Bomb's card-specific hook (R400, R68): `Script.startOfOpponentTurn`, "at the start
-//! of your opponent's turn", queued at R62's start-of-turn trigger point right after the turn player's own
-//! `startOfTurn` hooks — R68's order, the active player's cards and then the opponent's — and never on its
-//! controller's own turn. Proved through fixture scripts that note what fired, in order, on the watcher.
+//! Classic #62 Living Bomb's hook (R400, R68): `Script.startOfOpponentTurn` ("at the start of your opponent's
+//! turn") queues at R62's start-of-turn point after the turn player's `startOfTurn` hooks (R68: active
+//! player's cards first), never on its controller's turn. Fixture scripts log on the watcher what fired, in
+//! order.
 
 use jackioh_engine::testkit::*;
 
@@ -35,18 +35,18 @@ fn def(id: &str, type_: CardType, index: i32) -> CardDef {
     }))
 }
 
-/// Living Bomb's shape: a Field Spell answering both its own turn's start and its opponent's.
+/// Living Bomb's shape: a Field Spell answering both turns' starts.
 const WATCHER: &str = "sot-watcher";
 fn watcher() -> CardDef {
     def(WATCHER, CardType::FieldSpell, 9611)
 }
-/// A unit with an ordinary start-of-turn hook, for the other side.
+/// A plain start-of-turn unit, for the other side.
 const HOLDER: &str = "sot-holder";
 fn holder() -> CardDef {
     def(HOLDER, CardType::Unit, 9612)
 }
 
-/// Append `name` to the watcher's log (p1's backrow lane 1), whoever's hook it is.
+/// Log `name` on the watcher (p1's backrow lane 1), whoever's hook.
 fn note(name: &'static str) -> Effect {
     Effect::new("sot:note", move |ctx| {
         let Some(log) = ctx

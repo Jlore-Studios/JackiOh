@@ -1,9 +1,7 @@
-//! Draws counted per turn and limited (docs/classic-sets.md B5 E3, E4, R457), and the cast-on-draw
-//! enchantment and a Unit cast on draw with nowhere to stand (B5 E39, Classic+ #26, R459).
-//!
-//! Every draw counts for its player on the turn it happens, whoever's turn it is; `drawn` carries the
-//! draw's number, read by a trap however late the loop hands it the event (Classic #9); a draw past a
-//! limit does not happen and says so with a public `drawLimited`.
+//! Draws counted per turn and limited (B5 E3, E4, R457), the cast-on-draw enchantment, a Unit cast on draw
+//! with nowhere to stand (B5 E39, Classic+ #26, R459). Every draw counts for its player on the turn it
+//! happens, whoever's; `drawn` carries its number, however late a trap reads it (Classic #9); a draw past a
+//! limit does not happen, saying so in a public `drawLimited`.
 
 use jackioh_engine::draw::{DrawOutcome, draw_blocked, draw_limit_of, draw_one, draws_this_turn};
 use jackioh_engine::effects::draw_from_library;
@@ -26,7 +24,7 @@ fn register() {
     register_scripts(all);
 }
 
-/// Past both mulligans, in p1's main phase on turn 1, with the note log in p2's backrow.
+/// p1's turn-1 main phase, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(&format!("draw-limit-{seed}"), None)).state;
     register();
@@ -90,7 +88,7 @@ mod r457_b5_e4_draws_counted_per_player_per_turn {
         draw_one(&mut bench.sink(&mut state), PlayerId::P2, None);
         draw_one(&mut bench.sink(&mut state), PlayerId::P2, None);
         assert_eq!(draws_this_turn(&state, PlayerId::P1), already + 1);
-        // p2's second draw found an empty library: a fatigue draw, and a draw that happened.
+        // p2's second draw found an empty library: fatigue, a draw that happened.
         assert_eq!(state.players.p2.fatigue_count, 1);
         assert_eq!(draws_this_turn(&state, PlayerId::P2), 2);
         let numbered: Vec<Value> = events_json(&bench.events, GameEventType::Drawn)
@@ -173,11 +171,10 @@ mod r457_b5_e4_draws_counted_per_player_per_turn {
             PlayerId::P2,
             &strings(&["fx-25", "fx-26", "fx-27", "fx-28"]),
         );
-        // p2's turn: the start-of-turn draw is the 1st, and sets nothing off.
+        // p2's turn: the turn draw, the 1st, sets nothing off.
         let mut started = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(notes(&started), Vec::<String>::new());
-        // One effect draws two more: both `drawn` events reach the trigger after the whole effect, when
-        // the count already reads 3, and only the one that was the 2nd sets it off.
+        // One effect draws two more: both `drawn` reach the trigger after it, counting 3; the 2nd's fires.
         let two = first_card(&mut started, PlayerId::P2, &draw_two().id);
         let ReduceResult {
             state: after, events, ..
@@ -202,7 +199,7 @@ mod r457_b5_e3_draw_limits {
     fn r457_a_draw_from_the_other_players_deck_is_the_drawers_draw_so_the_drawers_limit_stops_it_before_any_card_moves_e16()
      {
         let mut state = playing("limit-opponent-deck");
-        // Palantir in p2's backrow limits p2's opponent, p1, to one draw a turn.
+        // Palantir in p2's backrow limits p1 to one draw a turn.
         put(
             &mut state,
             &palantir().id,
@@ -210,7 +207,7 @@ mod r457_b5_e3_draw_limits {
             Default::default(),
         );
         assert_eq!(draw_limit_of(&state, PlayerId::P1), Some(1));
-        // p1's turn's own draw has been made: the one draw the limit allows.
+        // p1's turn draw is made: the one the limit allows.
         assert_eq!(draws_this_turn(&state, PlayerId::P1), 1);
         let theirs = set_library(&mut state, PlayerId::P2, &strings(&["fx-26", "fx-27"]));
         let mut bench = Bench::new(&state);
@@ -388,7 +385,7 @@ mod r457_b5_e3_draw_limits {
             Default::default(),
         );
         set_library(&mut state, PlayerId::P1, &[cast_spell().id, plain().id]);
-        // No draw of p1's yet this turn, so the chain's first draw is the one the limit allows.
+        // No p1 draw yet this turn: the chain's first is allowed.
         state.players.p1.draws = Some(DrawCount {
             turn: state.turn,
             count: 0,

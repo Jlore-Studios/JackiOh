@@ -1,6 +1,5 @@
-//! Test-only cards for the quests subsystem (docs/classic-sets.md B5 E33), the engine half of Classic
-//! #90 In Too Deep. `tree` is a small quest tree in its shape, with a pause mid-reward, a quest reached
-//! by two paths, a reward two quests offer and an aura reward.
+//! Quest fixtures (docs/classic-sets.md B5 E33), the engine half of Classic #90 In Too Deep. Its mini
+//! `tree` pauses mid-reward and has a quest two paths reach, a reward two quests offer, an aura reward.
 
 use std::sync::LazyLock;
 
@@ -33,10 +32,10 @@ fn def(index: u32, name: &str, type_: &str, extra: Value) -> CardDef {
 
 // One goal kind per card
 
-/// A goal kind's name, as `QuestGoal`'s `kind` writes it.
+/// A goal kind's name, as `QuestGoal`'s `kind`.
 pub type GoalKind = &'static str;
 
-/// The goal kinds, in `GOALS`' key order.
+/// The goal kinds in `GOALS`' key order.
 const GOAL_KINDS: [GoalKind; 9] = [
     "draws",
     "enemyPermanentsDestroyed",
@@ -82,7 +81,7 @@ pub static GOALS: LazyLock<IndexMap<GoalKind, QuestGoal>> = LazyLock::new(|| {
         .collect()
 });
 
-/// The id of the one quest each goal card has.
+/// Each goal card's one quest id.
 pub const ONLY_QUEST: &str = "q";
 
 fn goal_kind_of(goal: &QuestGoal) -> String {
@@ -129,7 +128,7 @@ pub fn tree() -> CardDef {
     def(3310, "tree", "Field Spell", json!({ "cost": 1 }))
 }
 
-/// The amounts the tree's rewards deal, heal and draw.
+/// The tree's reward amounts: heal, ping, buff.
 pub const TREE_HEAL: i32 = 2;
 pub const TREE_PING: i32 = 1;
 pub const TREE_BUFF: i32 = 2;
@@ -156,7 +155,7 @@ pub static TREE: LazyLock<QuestBook> = LazyLock::new(|| {
 
 const TARGET_STEP: &str = "aimed";
 
-/// A reward's own effects, before the quest it opens.
+/// A reward's effects, before its next quest.
 fn reward_effects(id: &str) -> Vec<Effect> {
     match id {
         "heal" => vec![effects::heal(json_as(
@@ -232,7 +231,7 @@ fn tree_script(radiant: bool) -> Script {
         },
     );
     Script {
-        // Quickdraw, so a replayable game deals it in the opening hand (§2.1, R225).
+        // Quickdraw: replayable games open with it in hand (§2.1, R225).
         static_flags: Some(StaticFlags {
             quickdraw: Some(true),
             ..StaticFlags::default()
@@ -278,9 +277,9 @@ fn tree_script(radiant: bool) -> Script {
     }
 }
 
-// Helpers the tests drive the counts with
+// Count-driving helpers
 
-/// Draw 1, and draw 2.
+/// Draw 1 and draw 2.
 pub fn draw_one() -> CardDef {
     def(3311, "draw-one", "Spell", json!({}))
 }
@@ -289,12 +288,12 @@ pub fn draw_two() -> CardDef {
     def(3312, "draw-two", "Spell", json!({}))
 }
 
-/// Destroy a declared unit (either side).
+/// Destroy any declared unit.
 pub fn slay() -> CardDef {
     def(3313, "slay", "Spell", json!({}))
 }
 
-/// Exile a declared unit (either side).
+/// Exile any declared unit.
 pub fn banish() -> CardDef {
     def(3314, "banish", "Spell", json!({}))
 }
@@ -306,17 +305,17 @@ pub fn bolt() -> CardDef {
 
 pub const BOLT: i32 = 3;
 
-/// Draw 2, then Recruit (§6.3): a quest card recruited after the draws does not count them (R212).
+/// Draw 2, then Recruit (§6.3): a quest recruited after misses the draws (R212).
 pub fn draw_then_recruit() -> CardDef {
     def(3316, "draw-then-recruit", "Spell", json!({}))
 }
 
-/// Exile a declared backrow card (either side).
+/// Exile any declared backrow card.
 pub fn banish_any() -> CardDef {
     def(3317, "banish-any", "Spell", json!({}))
 }
 
-/// Exile the bottom card of your library: it leaves the deck, but no draw takes it.
+/// Exile your library's bottom card: it leaves the deck undrawn.
 pub fn mill() -> CardDef {
     def(3318, "mill", "Spell", json!({}))
 }
@@ -326,7 +325,7 @@ pub fn limiter() -> CardDef {
     def(3319, "limiter", "Field Spell", json!({ "cost": 1 }))
 }
 
-/// A Field Spell with no text: the other half of a Fuse with the quest tree (R102).
+/// A blank Field Spell to Fuse with the tree (R102).
 pub fn blank() -> CardDef {
     def(3320, "blank", "Field Spell", json!({ "cost": 1 }))
 }
@@ -451,14 +450,14 @@ fn helper_scripts() -> IndexMap<String, CardScripts> {
 
 // Registration
 
-/// Graveyard cards back to hand: `return_random_from_graveyard` proved through a Spell.
+/// Returns graveyard cards to hand (`return_random_from_graveyard`).
 pub fn recall() -> CardDef {
     def(3321, "recall", "Spell", json!({}))
 }
 
 pub const RECALL: i32 = 2;
 
-/// A random Unit of yours +1/+1: `buff_random_unit` proved through a Spell.
+/// Buffs a random Unit of yours +1/+1 (`buff_random_unit`).
 pub fn bless() -> CardDef {
     def(3322, "bless", "Spell", json!({}))
 }
@@ -538,7 +537,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
     quest_scripts()
 }
 
-/// Add these fixtures to whatever the harness registered (`new_game` registers its own first).
+/// These over the harness's (`new_game` registers its own first).
 pub fn register_quest_fixtures() {
     let mut all_defs = registered_catalog().clone();
     all_defs.extend(catalog());

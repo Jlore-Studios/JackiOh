@@ -1,11 +1,7 @@
-//! R1420's preview seam: under the `testkit` feature, a thread may treat sets that do not ship yet as
-//! if they did, so a test, the fuzz tool or a development run can deal and generate a set's cards
-//! while it is being built. A thread-local, as in `seams.rs` and SURFACE §8's registry override: a
-//! preview a test sets never reaches another test, and a production build has none (CLAUDE.md rule 4).
-//!
-//! A preview opens exactly what shipping opens (pools that name no set, R380, and `catalog::deckable`)
-//! and changes no card or state: a previewing thread's game replays the same on one previewing the same
-//! sets.
+//! R1420's preview seam: under `testkit` a thread may treat unshipped sets as shipped, to deal their cards
+//! while built. Thread-local like the SURFACE §8 registry override, so absent in production (CLAUDE.md rule
+//! 4). It opens just what shipping opens (set-less pools, R380, and `catalog::deckable`), so games replay
+//! alike.
 
 use std::cell::Cell;
 
@@ -29,8 +25,7 @@ pub fn previewed_sets() -> Vec<SetName> {
     })
 }
 
-/// Previews `sets` on this thread until the returned guard drops, when the sets previewed before
-/// come back. Guards nest.
+/// Previews `sets` on this thread until the guard drops. Guards nest.
 #[must_use = "the preview ends when the guard drops"]
 pub fn preview_sets(sets: &[SetName]) -> PreviewGuard {
     let before = previewed_sets();
@@ -45,10 +40,8 @@ pub fn preview_sets(sets: &[SetName]) -> PreviewGuard {
     PreviewGuard { before }
 }
 
-/// Previews every set the catalog orders (`CATALOG_SETS`), every open single-player set
-/// (`SINGLE_PLAYER_SETS`, the Infinite Assault since its release, R4597001) and every one held while
-/// it is built (`HELD_SINGLE_PLAYER_SETS`, R4577000) on this thread until the guard drops: the fuzz
-/// tool's default, so random games reach every card in the catalog (R1420).
+/// Previews every catalog, single-player (R4597001) and held (R4577000) set until the guard drops: the fuzz
+/// tool's default, reaching every card (R1420).
 #[must_use = "the preview ends when the guard drops"]
 pub fn preview_every_set() -> PreviewGuard {
     let sets: Vec<SetName> = CATALOG_SETS
@@ -60,7 +53,7 @@ pub fn preview_every_set() -> PreviewGuard {
     preview_sets(&sets)
 }
 
-/// Restores the sets previewed before `preview_sets` when it drops.
+/// Restores the earlier previews when it drops.
 pub struct PreviewGuard {
     before: Vec<SetName>,
 }

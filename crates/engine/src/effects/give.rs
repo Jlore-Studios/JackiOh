@@ -1,7 +1,6 @@
-//! Cards between the players' piles (docs/classic-sets.md B5 E16, with E2's hand and deck half), each
-//! `crate::ownership`'s change of owner: the card is the taker's for good, and the taker's hand cap
-//! burns what does not fit (§2.4). Swapping whole decks is R73's library swap, not this; a named card
-//! on the field may be taken too (R1185003, `take_to_hand`).
+//! Cards between the players' piles (docs/classic-sets.md B5 E16, E2), changing owner for good
+//! (`crate::ownership`), the taker's hand cap burning the overflow (§2.4). A deck swap is R73's; field cards:
+//! R1185003, `take_to_hand`.
 
 use serde::{Deserialize, Serialize};
 
@@ -12,11 +11,8 @@ use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{PlayerId, Selection, Zone, ZoneName, opponent_of};
 
-/// What a taken card is given as it lands in the taker's hand: a cost (`costOverride`, Classic+ #12.3's
-/// "it costs (0)"), a discount (`costMod`, Classic #9 Radiant's "cost (1) less") and the Radiant face
-/// (#12.3 Radiant). As `addToHand`'s riders are: the face goes on first, since the card is Radiant
-/// wherever it ends up (R74), and a price goes on only once the card is in the hand — one the hand cap
-/// burned is an ordinary graveyard card (R4).
+/// A taken card's riders (`costOverride`, `costMod`, Radiant face). As with `addToHand`, the face goes first
+/// (R74: Radiant wherever it ends), the price only in hand, a burned card being plain (R4).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -50,7 +46,7 @@ fn take_with(ctx: &mut EffectContext<'_>, card: &CardInstance, taker: PlayerId, 
     }
 }
 
-/// The instance ids a step's answered prompt picked (`ctx.targets`), in offered order.
+/// Picked instance ids (`ctx.targets`), in offered order.
 fn chosen_ids(ctx: &EffectContext<'_>) -> Vec<String> {
     ctx.targets
         .iter()
@@ -61,7 +57,7 @@ fn chosen_ids(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// `giveFromHand`'s `cards`: which cards of the hand go.
+/// `giveFromHand`'s `cards`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -72,7 +68,7 @@ pub enum GiveFromHandCards {
     Random,
 }
 
-/// `giveFromHand`'s argument: `{ from?; cards?; count? } & TakenRiders`.
+/// `giveFromHand`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -83,18 +79,16 @@ pub struct GiveFromHandArgs {
     pub cards: Option<GiveFromHandCards>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<i32>,
-    /// R1140 (Meditative #76 Do or Die): the cards by instance id instead of `cards` — those of them
-    /// still in that hand, in hand order.
+    /// R1140: ids instead of `cards`, those still in that hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ids: Option<Vec<String>>,
     #[serde(flatten)]
     pub riders: TakenRiders,
 }
 
-/// B5 E16: cards out of `from`'s hand (default the enemy's) into the other player's hand, as theirs:
-/// `"unchosen"` is Classic #9's "give you the rest" after their own pick, `"random"` takes `count`
-/// different cards (R60), and `ids` (R1140) only those still in that hand. In hand order, snapshotted
-/// first, so the cap burns the last of them.
+/// B5 E16: cards from `from`'s hand (default the enemy's) to the other player, as theirs: `"unchosen"` the
+/// rest after their pick, `"random"` `count` distinct (R60), `ids` (R1140). Snapshotted in hand order, so the
+/// cap burns the last.
 pub fn give_from_hand(args: GiveFromHandArgs) -> Effect {
     Effect::new("giveFromHand", move |ctx| {
         let from = player_of(ctx, args.from.unwrap_or(PlayerSpec::Enemy));
@@ -126,7 +120,7 @@ pub fn give_from_hand(args: GiveFromHandArgs) -> Effect {
     })
 }
 
-/// `takeFromLibrary`'s `pick`: which matching cards of the library go.
+/// `takeFromLibrary`'s `pick`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -137,7 +131,7 @@ pub enum TakeFromLibraryPick {
     Chosen,
 }
 
-/// `takeFromLibrary`'s argument: `{ from?; pick?; count?; filter? } & TakenRiders`.
+/// `takeFromLibrary`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -154,9 +148,9 @@ pub struct TakeFromLibraryArgs {
     pub riders: TakenRiders,
 }
 
-/// B5 E2, E16: cards out of `from`'s library into the other player's hand, as theirs (Classic+ #12.3
-/// Fluffy Grip); `"random"` takes `count` different matches (R60). `filter` narrows the pool as a
-/// library reveal does (no unit-token card, R218); the owner learns only that cards left it (R466).
+/// B5 E2, E16: cards from `from`'s library to the other player's hand, as theirs (`"random"`: `count`
+/// distinct, R60), `filter` narrowing as a library reveal does (R218); the owner learns only that cards left
+/// (R466).
 pub fn take_from_library(args: TakeFromLibraryArgs) -> Effect {
     Effect::new("takeFromLibrary", move |ctx| {
         let from = player_of(ctx, args.from.unwrap_or(PlayerSpec::Enemy));
@@ -200,9 +194,8 @@ pub struct DrawFromOpponentArgs {
     pub end: Option<LibraryEnd>,
 }
 
-/// B5 E16: a draw of the controller's (their hand cap, cast on draw and counters) from the other
-/// player's library, its bottom card by default (Classic #58 Common Resources); an empty one deals no
-/// fatigue. One draw per effect, so a cast on draw that asks something pauses the list (R113).
+/// B5 E16: the controller's draw (cap, cast on draw, counters) from the other library, bottom by default, no
+/// fatigue; one per effect, so a prompting cast on draw pauses the list (R113).
 pub fn draw_from_opponent(args: DrawFromOpponentArgs) -> Effect {
     Effect::new("drawFromOpponent", move |ctx| {
         let drawer = ctx.controller;
@@ -212,7 +205,7 @@ pub fn draw_from_opponent(args: DrawFromOpponentArgs) -> Effect {
     })
 }
 
-/// `takeToHand`'s argument: `{ target } & TakenRiders`.
+/// `takeToHand`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -222,9 +215,8 @@ pub struct TakeToHandArgs {
     pub riders: TakenRiders,
 }
 
-/// R1185003 (M+ #24 Bob): the card `target` names goes to this card's controller's hand as theirs. A
-/// card on the field leaves it as a Bounce does (R747, R78's reset, the pile beneath resuming, R13, no
-/// Death; a unit token ceases to exist, R11), and a full hand burns it (§2.4).
+/// R1185003 (M+ #24): `target`'s card goes to this controller's hand as theirs, leaving the field as a Bounce
+/// does (R747, R78, R13; a token ceases, R11); a full hand burns it (§2.4).
 pub fn take_to_hand(args: TakeToHandArgs) -> Effect {
     Effect::new("takeToHand", move |ctx| {
         let Some(card) = instance_of(ctx, &args.target) else {

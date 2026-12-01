@@ -1,9 +1,8 @@
-//! Declared numbers (docs/classic-sets.md B3.4 rule 5, R386): `param(ctx, key)` in a card script, the
-//! pure `paramValue` the view and a `preview` hook read, the default steps and the bounds, a number
-//! KY's Constant set and the steps after it, a fused card's ingredients each reading their own
-//! declaration (R102), a number tuned on the Radiant face only (R749) or the base face only (R1431),
-//! and a card resolving with the number as it stands.
-//! Surface contract: docs/v0.3.0/SURFACE.md §4.4.9.
+//! Declared numbers (docs/classic-sets.md B3.4 rule 5, R386): `param(ctx, key)` in a script, the pure
+//! `paramValue` the view and `preview` hooks read, default steps and bounds, KY's Constant's set and later
+//! steps, fused ingredients each reading their own declaration (R102), a number tuned on one face only
+//! (Radiant R749, base R1431), and a card resolving with the number as it stands. Surface contract:
+//! docs/v0.3.0/SURFACE.md §4.4.9.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -90,7 +89,7 @@ mod r386_b3_4_rule_5_declared_numbers {
         );
         assert_eq!(value(&state, &card, "damage"), 5);
         step_param(live_mut(&mut state, &card), "damage", -1);
-        // Steps that cancel out leave the card untuned (§9.3: it hashes as a card never touched).
+        // Steps that cancel leave the card untuned (§9.3: it hashes as never touched).
         assert_eq!(live(&state, &card).tuning, None);
     }
 
@@ -99,8 +98,8 @@ mod r386_b3_4_rule_5_declared_numbers {
      {
         let mut state = game();
         let card = one(in_hand(&mut state, &radiant_number.id, P1, 1));
-        // The base face prints no number: no change finds one to move, KY's Constant lists none, and a
-        // step recorded anyway leaves it at its printed 1.
+        // The base face prints no number: nothing moves one, KY's Constant lists none, and a recorded step
+        // leaves it 1.
         assert!(steppable_params(&state, &live(&state, &card), TuneDirection::Upgrade).is_empty());
         assert!(steppable_params(&state, &live(&state, &card), TuneDirection::Degrade).is_empty());
         assert!(
@@ -137,8 +136,8 @@ mod r386_b3_4_rule_5_declared_numbers {
     fn r1431_a_number_tuned_on_base_reads_its_printed_value_on_the_radiant_face_whatever_its_steps_and_steps_on_the_base_face()
      {
         let mut state = game();
-        // The Radiant face prints no number: no change finds one to move, KY's Constant lists none, and a
-        // step or a value recorded anyway leaves it at its printed 2.
+        // The Radiant face prints no number: nothing moves one, KY's Constant lists none, and a recorded step
+        // or value leaves it 2.
         let shining = one(in_hand(&mut state, &base_number.id, P1, 1));
         live_mut(&mut state, &shining).radiant = true;
         assert!(!param_in_reach(
@@ -179,7 +178,7 @@ mod r386_b3_4_rule_5_declared_numbers {
         );
         step_param(live_mut(&mut state, &card), "cards", 1);
         assert_eq!(value(&state, &card, "cards"), 3);
-        // The card turned Radiant keeps its step for the base face, and reads its printed number now.
+        // Turned Radiant, it keeps its base-face step and reads its printed number.
         live_mut(&mut state, &card).radiant = true;
         assert_eq!(value(&state, &card, "cards"), 2);
         live_mut(&mut state, &card).radiant = false;
@@ -237,7 +236,7 @@ mod r386_b3_4_rule_5_declared_numbers {
             })
         );
         step_param(live_mut(&mut state, &card), "big", 1);
-        // The step is read off the face's printed number (8: 2), so one step from 3 is 5.
+        // The step reads off the face's printed number (8: 2), so one step from 3 is 5.
         assert_eq!(value(&state, &card, "big"), 5);
     }
 
@@ -299,7 +298,7 @@ mod r386_b3_4_rule_5_declared_numbers {
         {
             let mut sink = sink_for(&mut state);
             let mut ctx = make_context(&mut sink, Some(&fused), HookOptions::default());
-            // Ingredient 0 is the numbered spell, 1 Book of Nerf's shape, and the kept body comes last (R77).
+            // Ingredient 0 is the numbered spell, 1 Book of Nerf's shape, the kept body last (R77).
             ctx.data = part(&[0]);
             assert_eq!(param(&ctx, "damage"), 2);
             ctx.data = part(&[1]);
@@ -340,7 +339,7 @@ mod r386_b3_4_rule_5_declared_numbers {
         .expect("expected a fusion");
         let mut sink = sink_for(&mut state);
         let mut ctx = make_context(&mut sink, Some(&fused), HookOptions::default());
-        // Three ingredients: index 3 is past them, and ingredient 0 is a catalog card with no ingredients of its own.
+        // Index 3 is past the three ingredients; ingredient 0, a catalog card, has none.
         ctx.data = part(&[3]);
         let past = panic_text(|| param(&ctx, "damage"));
         assert!(past.contains("no ingredient 3 on the part path 3"), "{past}");
@@ -444,8 +443,8 @@ mod r4334000_an_ingredient_fused_on_its_radiant_face_reads_its_numbers_there {
         .expect("expected a fusion")
     }
 
-    /// The numbered spell (`damage` 2, Radiant 4) fused into a body on the field, on its Radiant face
-    /// when `marked`, the fused card on its Radiant face when `host_radiant`.
+    /// The numbered spell (`damage` 2, Radiant 4) fused into a body on the field; `marked` makes it Radiant,
+    /// `host_radiant` the fused card.
     fn numbered_in_body(state: &mut GameState, marked: bool, host_radiant: bool) -> CardInstance {
         let kept = put(state, &body.id, slot(P1, Row::Units, 1), json!({}));
         let spell = one(in_hand(state, &numbered.id, P1, 1));
@@ -454,11 +453,10 @@ mod r4334000_an_ingredient_fused_on_its_radiant_face_reads_its_numbers_there {
         live(state, &fused)
     }
 
-    /// `damage` on `card`: read by the text in its place on `path`, read with no place named (an
-    /// aura's), and shown in its view (`CardView.params`). Every other reader of the whole card agrees
-    /// with the view: `param_value` with no face named (a Tribute's worth, an Activate's price, hero
-    /// Armor), KY's Constant's list (`numbers_on`), and `declared_or`, which moves an untuned card's
-    /// flag by nothing.
+    /// `damage` on `card`: read by the text at `path`, with no place named (an aura's), and in its view
+    /// (`CardView.params`). Every whole-card reader agrees with the view: `param_value` with no face (a
+    /// Tribute's worth, an Activate's price, hero Armor), KY's Constant's `numbers_on`, and `declared_or`,
+    /// which moves an untuned card's flag by nothing.
     fn damage_read(state: &mut GameState, card: &CardInstance, path: &[usize]) -> (i32, i32, Option<i32>) {
         let now = live(state, card);
         let shown = params_view(state, &now).and_then(|view| view.get("damage").copied());
@@ -514,8 +512,8 @@ mod r4334000_an_ingredient_fused_on_its_radiant_face_reads_its_numbers_there {
 mod r4382000_a_fold_under_a_carried_catalog_reads_an_undeclared_number_off_the_build {
     use super::*;
 
-    /// The carried catalog the test plants: the build's, the numbered spell's numbers taken off it, as a
-    /// snapshot from before the card declared them.
+    /// The carried catalog the test plants: the build's, minus the numbered spell's numbers, as from before
+    /// the card declared them.
     const CARRIED: &str = "v-r4382000";
 
     #[test]
@@ -527,7 +525,7 @@ mod r4382000_a_fold_under_a_carried_catalog_reads_an_undeclared_number_off_the_b
         register_shipped(vec![ShippedCatalog::new(CARRIED, defs, IndexMap::new())]);
         let carried = shipped_catalog(CARRIED).expect("the planted catalog is carried");
         with_shipped(Some(carried), || {
-            // The carried definition still declares nothing, so `param_or` keeps its printed number (R2657006).
+            // The carried definition declares nothing: `param_or` keeps the printed number (R2657006).
             assert!(param_decl_of(&state, &numbered.id, "damage").is_none());
             assert_eq!(value(&state, &card, "damage"), 2);
             live_mut(&mut state, &card).radiant = true;

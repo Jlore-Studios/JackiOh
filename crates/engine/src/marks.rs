@@ -1,19 +1,15 @@
-//! R437: a card that something still to come is aimed at carries a mark in both players' views —
-//! #50 K-Pop Fanatic's pending steal marks its target, drawn by the client as a corruption sparkle in
-//! the mark's color ("purple") (SPEC §10.8).
+//! R437: a card something pending is aimed at carries a mark in both views (#50 K-Pop Fanatic's steal target,
+//! a sparkle in the mark's color; SPEC §10.8).
 //!
-//! A mark is made by the effect that waits: `effects::delay`'s `delay({ …, watch, mark })` marks the
-//! card it watches (R174). A delayed destroy of a scope (Classic #20's Radiant face, R750) marks every
-//! card the scope names instead, kept in step with the board by `sync_marks`. A mark is tied to its
-//! entry's id and lasts exactly as long as the entry: when the effect resolves (R62), fizzles, or is
-//! dropped as its card leaves the field (`zones::forget_watchers`, R76), `sweep_marks` says so with a
-//! `marked` event (`added: false`), and `marks_on` reads the live entries, so the view never shows a
-//! mark whose effect has gone, even before the sweep has run.
+//! The waiting effect makes it: `effects::delay`'s `delay({ …, watch, mark })` marks the watched card (R174);
+//! a scope's delayed destroy (Classic #20's Radiant face, R750) marks its cards, kept in step by
+//! `sync_marks`. A mark lives exactly as long as its entry: once the effect resolves (R62), fizzles or is
+//! dropped (`zones::forget_watchers`, R76), `sweep_marks` emits `marked` (`added: false`), and `marks_on`
+//! reads live entries only.
 //!
-//! Hidden information: the mark was made by a public play, so it tells neither player anything the
-//! play did not (R437). The event follows R97 (`view_for::redact_event`): a face-down target is the
-//! sentinel to the player who may not read it, whose view carries the mark on the zone's back (R33).
-//! Marks are written through the engine's `EngineSink` (SURFACE §6.5).
+//! Hidden information: a public play made it, so it reveals nothing (R437); the event follows R97
+//! (`view_for::redact_event`), a face-down target's mark on the zone's back (R33). Written through
+//! `EngineSink` (SURFACE §6.5).
 
 use crate::script::EngineSink;
 use crate::state::{DelayedEffect, GameState, MarkRecord};
@@ -28,8 +24,7 @@ fn marked_event(record: &MarkRecord, added: bool) -> GameEvent {
     }
 }
 
-/// R437: mark the card a delayed effect is aimed at (`DelayedEffect.watch`) for as long as the effect
-/// waits. A delayed effect aimed at no card marks nothing.
+/// R437: mark the watched card (`DelayedEffect.watch`) while the effect waits.
 pub fn mark_delayed(sink: &mut EngineSink<'_>, entry: &DelayedEffect, mark: &CardMark) {
     let Some(watch) = entry.watch.as_ref() else {
         return;
@@ -44,10 +39,8 @@ pub fn mark_delayed(sink: &mut EngineSink<'_>, entry: &DelayedEffect, mark: &Car
     sink.state.marks.get_or_insert_with(Vec::new).push(record);
 }
 
-/// R750: the marks of a delayed effect that names every card of a scope (`delayed_id`), made to match
-/// `ids`, the cards the scope names now: a card that left it loses its mark and a card that came into
-/// it gains one, each with a `marked` event, in that order. Nothing changes, and nothing is said, when
-/// they already match.
+/// R750: match a scope delay's (`delayed_id`) marks to `ids`: removals, then additions, each `marked`; silent
+/// when equal.
 pub fn sync_marks(sink: &mut EngineSink<'_>, delayed_id: &str, mark: &CardMark, ids: &[String]) {
     let marks: Vec<MarkRecord> = sink.state.marks.clone().unwrap_or_default();
     let is_gone = |record: &MarkRecord| record.delayed_id == delayed_id && !ids.contains(&record.instance_id);
@@ -84,7 +77,7 @@ pub fn sync_marks(sink: &mut EngineSink<'_>, delayed_id: &str, mark: &CardMark, 
     }
 }
 
-/// R1141: a mark of a hand watch's lasts while that card is still watched — its stay in the hand.
+/// R1141: a hand watch's mark lasts while the card stays in hand.
 fn waiting(state: &GameState, record: &MarkRecord) -> bool {
     state.delayed.iter().any(|entry| {
         entry.id == record.delayed_id
@@ -95,10 +88,8 @@ fn waiting(state: &GameState, record: &MarkRecord) -> bool {
     })
 }
 
-/// R437: drop the marks whose delayed effect is no longer waiting — it resolved, fizzled, or was
-/// forgotten as its card left the field — each with a `marked` event (`added: false`), in the order
-/// the marks were made. Called where the resolution loop collects events (`triggers::collect_events`),
-/// so the removal follows the event that ended it and is dispatched with the rest.
+/// R437: drop marks whose delay stopped waiting, each `marked` (`added: false`), in mark order; called from
+/// `triggers::collect_events`, so it follows the ending event.
 pub fn sweep_marks(sink: &mut EngineSink<'_>) {
     let Some(marks) = sink.state.marks.clone() else {
         return;
@@ -123,7 +114,7 @@ pub fn sweep_marks(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// R437: the marks a card carries now, in the order they were made — only those still waiting.
+/// R437: a card's live marks, in order made.
 pub fn marks_on(state: &GameState, instance_id: &str) -> Vec<CardMark> {
     state
         .marks

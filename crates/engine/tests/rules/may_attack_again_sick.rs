@@ -1,11 +1,8 @@
-//! R2521002 (issue #2521): `mayAttackAgain` with `keepSick` (S #94 Tmack Trav's "After this destroys a
-//! Unit, it may attack again") gives the fresh exertion and leaves summoning sickness as it is (§4.1): a
-//! Rush unit that kills on its summon turn may attack again a Unit only, the hero neither offered nor
-//! allowed (§6.1), and one that entered on an earlier turn may hit the hero. R2657004 (issue #2657): so
-//! does every refresh, `keepSick` or not; only `liftSick`, the older reading a kept script asks for
-//! (C+ #73.1 Classic Golem's v0.5.9f, R767000), lifts the sickness for the turn.
-//!
-//! Fixtures are this file's own: `fx-` defs indexed from 25210 (BUILD §0).
+//! R2521002 (#2521): `mayAttackAgain` with `keepSick` (S #94 Tmack Trav) gives a fresh exertion and keeps
+//! summoning sickness (§4.1): a Rush unit killing on its summon turn may attack again a Unit only, never the
+//! hero (§6.1); one that entered earlier may hit the hero. R2657004 (#2657): so does every refresh; only
+//! `liftSick`, the older reading (C+ #73.1 Classic Golem's v0.5.9f, R767000), lifts it for the turn. `fx-`
+//! defs from 25210 (BUILD §0).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -13,12 +10,11 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::catalog::unit_def;
 use crate::rules::fixtures::harness::{both, setup_catalog};
 
-/// The target id of p2's hero.
 const ENEMY_HERO: &str = "hero-p2";
-/// The keeper's and the lifter's attack: each kills a fodder and lives.
+/// The keeper's and lifter's attack: each kills a fodder and lives.
 const STRIKER_ATTACK: i32 = 9;
 
-/// "Rush / After this destroys a Unit, it may attack again", sickness kept (Tmack Trav's shape).
+/// "Rush / After this destroys a Unit, it may attack again", sickness kept.
 fn keeper() -> CardDef {
     unit_def(
         25210,
@@ -26,8 +22,7 @@ fn keeper() -> CardDef {
     )
 }
 
-/// The same with the verb's old reading, the kill lifting its sickness (Classic Golem's shape through
-/// v0.5.9f, `liftSick`).
+/// The same with the old reading, `liftSick` (Classic Golem through v0.5.9f).
 fn lifter() -> CardDef {
     unit_def(
         25211,
@@ -35,7 +30,7 @@ fn lifter() -> CardDef {
     )
 }
 
-/// The same with neither flag (Classic Golem's shape since #2657).
+/// The same with neither flag (Classic Golem since #2657).
 fn plain() -> CardDef {
     unit_def(
         25213,
@@ -56,7 +51,7 @@ fn fodder() -> CardDef {
     unit_def(25212, json!({ "attack": 1, "health": 1 }))
 }
 
-/// After a kill of the Unit it attacked, `mayAttackAgain` on itself with the flag `sick` names.
+/// After killing the Unit it attacked, `mayAttackAgain` on itself with flag `sick`.
 fn again_after_a_kill(sick: Sick) -> Script {
     Script {
         after_attack: Some(hook(move |ctx| {
@@ -95,7 +90,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// p1 holds `p1_hand` and has `p1_field`; p2 has three fodders, in lanes 1 to 3. Neither turn ends by itself.
+/// p1 holds `p1_hand` with `p1_field`; p2 has fodders in lanes 1 to 3. Neither turn ends by itself.
 fn board(seed: &str, p1_hand: Value, p1_field: Value) -> Scenario {
     register();
     let prey = fodder().id;

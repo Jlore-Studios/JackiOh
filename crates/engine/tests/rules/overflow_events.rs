@@ -1,8 +1,7 @@
-//! The three overflows of SPEC §2.4 as the event stream reports them, and what each seat reads of
-//! them (§10.3, §10.8): a draw from an empty library (`fatigue`, R315), a card a full library turns
-//! away (`libraryOverflow`, R316), and a card a full hand burns (`burned`, R317). The client animates
-//! each one on both seats (R318), so the proofs here are about the stream: the event exists, it
-//! comes in the order the board plays it, and `viewFor` gives each seat exactly what R97 allows.
+//! SPEC §2.4's three overflows in the event stream, and what each seat reads (§10.3, §10.8): an empty
+//! library's draw (`fatigue`, R315), a card a full library turns away (`libraryOverflow`, R316), and a card a
+//! full hand burns (`burned`, R317). The client animates each on both seats (R318), so these prove the
+//! stream: the event, its board order, and `viewFor` giving each seat what R97 allows.
 
 use jackioh_engine::testkit::*;
 
@@ -25,7 +24,7 @@ fn step(state: &GameState, body: Value) -> (GameState, Vec<GameEvent>) {
     (result.state, result.events)
 }
 
-/// Both mulligans kept whole: turn 1, p1's main phase.
+/// Mulligans kept: turn 1, p1's main phase.
 fn started(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep = hand_ids(&state, PlayerId::P1);
@@ -43,7 +42,7 @@ fn started(seed: &str) -> GameState {
     state
 }
 
-/// Events as JSON, so literals compare key for key.
+/// Events as JSON, compared key for key.
 fn values(events: &[GameEvent]) -> Vec<Value> {
     events
         .iter()
@@ -51,7 +50,7 @@ fn values(events: &[GameEvent]) -> Vec<Value> {
         .collect()
 }
 
-/// The events of one type, as JSON.
+/// One type's events, as JSON.
 fn of_type(events: &[Value], kind: &str) -> Vec<Value> {
     events
         .iter()
@@ -60,7 +59,7 @@ fn of_type(events: &[Value], kind: &str) -> Vec<Value> {
         .collect()
 }
 
-/// The first `kind` event's `field`: `Null` when there is no such event.
+/// The first `kind` event's `field`, or `Null`.
 fn first_field(events: &[Value], kind: &str, field: &str) -> Value {
     of_type(events, kind)
         .first()
@@ -68,7 +67,7 @@ fn first_field(events: &[Value], kind: &str, field: &str) -> Value {
         .unwrap_or(Value::Null)
 }
 
-/// The events both seats' views carry, with the view's window holding exactly `events`.
+/// Both seats' view events, the window holding exactly `events`.
 fn seen(state: &mut GameState, events: &[GameEvent]) -> PerPlayer<Vec<Value>> {
     state.applied = vec![AppliedAction {
         nonce: "overflow".to_string(),
@@ -104,19 +103,19 @@ mod r315_fatigue {
             events[at],
             json!({ "type": "fatigue", "player": "p2", "count": 1, "amount": FATIGUE_DAMAGE(1) })
         );
-        // The hit follows at once, so the board shows the empty library and then the hero taking it.
+        // The hit follows at once: empty library, then the hero's hit.
         assert_eq!(
             events[at + 1],
             json!({ "type": "damage", "sourceId": null, "targetId": "hero-p2", "amount": 1, "combat": false })
         );
-        // No card was drawn, so there is no `drawn` for it (R3).
+        // No card was drawn, so no `drawn` (R3).
         let p2_drawn: Vec<Value> = of_type(&events, "drawn")
             .into_iter()
             .filter(|event| event["player"] == "p2")
             .collect();
         assert_eq!(p2_drawn, Vec::<Value>::new());
 
-        // Public on both seats: it names a player and two numbers, and the fatigue count is in the view.
+        // Public on both seats: a player and two numbers; the count is in the view.
         for viewer in PLAYER_IDS {
             let view = view_for(&state, viewer);
             assert_eq!(
@@ -145,7 +144,7 @@ mod r315_fatigue {
                 [3, FATIGUE_DAMAGE(3)]
             ])
         );
-        // Each report is followed by its own hit.
+        // Each report precedes its own hit.
         let order: Vec<Value> = events
             .iter()
             .filter(|event| event["type"] == "fatigue" || event["type"] == "damage")
@@ -201,9 +200,9 @@ mod r315_fatigue {
         assert_eq!(state.players.p1.fatigue_count, 0);
     }
 
-    /// R4353020 (S+ #79's "You are immune to fatigue damage"): a fatigue-immune player's draws from an
-    /// empty library are counted and announced as any are, each `fatigue` naming its nominal hit, and deal
-    /// their hero nothing: no `damage`, no `damageAbsorbed`. The other player's fatigue still hits.
+    /// R4353020 (S+ #79's "You are immune to fatigue damage"): an immune player's fatigue draws are counted
+    /// and announced with their nominal hit, and deal no `damage` or `damageAbsorbed`. The other player's
+    /// still hit.
     #[test]
     fn r4353020_a_fatigue_immune_players_fatigue_draws_are_counted_and_announced_and_deal_no_damage() {
         let mut state = new_game("r4353020", None);
@@ -231,7 +230,7 @@ mod r315_fatigue {
         assert_eq!(state.players.p1.fatigue_count, 2);
         assert_eq!(state.players.p1.hero.health, health);
 
-        // The immunity is its holder's alone: p2's empty library still hits p2's hero.
+        // The immunity is its holder's alone.
         let mut sink = Bench::new(&state);
         let outcome = sink.run(&mut state, |s| draw::draw_one(s, PlayerId::P2, None));
         assert!(matches!(outcome, DrawOutcome::Fatigue));
@@ -274,7 +273,7 @@ mod r316_library_overflow {
             "type": "libraryOverflow", "player": "p1", "instanceId": fresh.id, "defId": "fx-2", "outcome": "notCreated"
         });
         assert_eq!(values(&sink.events), vec![refused.clone()]);
-        // Never created, so it was never anywhere hidden: both seats read what was turned away.
+        // Never created, so never hidden: both seats read it.
         let views = seen(&mut state, &sink.events);
         assert_eq!(views.p1, vec![refused.clone()]);
         assert_eq!(views.p2, vec![refused]);
@@ -301,8 +300,7 @@ mod r316_library_overflow {
                 { "type": "enteredGraveyard", "instanceId": card.id, "defId": "fx-2", "owner": "p1" },
             ])
         );
-        // It left p1's hand for a public graveyard, so the opponent reads it too (R97: judged by where
-        // the card is now).
+        // From p1's hand to a public graveyard, so the opponent reads it (R97: judged by where it is now).
         let views = seen(&mut state, &sink.events);
         assert_eq!(first_field(&views.p2, "libraryOverflow", "defId"), json!("fx-2"));
     }
@@ -334,7 +332,7 @@ mod r316_library_overflow {
     #[test]
     fn r316_judges_a_copy_that_was_never_made_by_the_card_it_copies_a_face_down_traps_copy_names_nothing_to_the_other_seat()
      {
-        // #33 copies whatever its controller plays, a Trap set face-down included (R17, R34).
+        // #33 copies whatever its controller plays, a face-down Trap included (R17, R34).
         let trap: CardDef = json_as(json!({
             "id": "ov-secret-trap",
             "index": "1401",
@@ -380,7 +378,7 @@ mod r316_library_overflow {
             .collect();
         assert_eq!(Value::Array(refused), json!([[trap.id, "notCreated", set.id]]));
         let views = seen(&mut state, &sink.events);
-        // Its controller reads the trap, and so reads its copy; the other seat reads neither.
+        // Its controller reads the trap and its copy; the other seat neither.
         assert_eq!(first_field(&views.p1, "libraryOverflow", "defId"), json!(trap.id));
         assert_eq!(
             of_type(&views.p2, "libraryOverflow"),
@@ -388,13 +386,13 @@ mod r316_library_overflow {
                 json!({ "type": "libraryOverflow", "player": "p1", "instanceId": HIDDEN_ID, "defId": HIDDEN_ID, "outcome": "notCreated" })
             ]
         );
-        // `copyOf` is bookkeeping: it names the face-down card's id, so no view carries it.
+        // `copyOf` names the face-down card's id, so no view carries it.
         for viewer in PLAYER_IDS {
             let text = serde_json::to_string(&views[viewer]).expect("the view serializes");
             assert!(!text.contains("copyOf"), "{viewer}: {text}");
         }
 
-        // Once the trap is public (fired into its graveyard), the copy it would have made is too.
+        // Once the trap is public (fired into its graveyard), so is its would-be copy.
         zones::move_to_zone(
             &mut state,
             &mut set,
@@ -426,7 +424,7 @@ mod r316_library_overflow {
         let theirs = seen(&mut state, &sink.events).p2;
         assert_eq!(first_field(&theirs, "libraryOverflow", "radiant"), json!(true));
 
-        // Copying a face-down trap: the other seat reads neither the card nor its face.
+        // Copying a face-down trap: the other seat reads neither card nor face.
         let mut hidden = full_library("r316-radiant-hidden");
         let mut trap = put(&mut hidden, "fx-2", slot(PlayerId::P1, Row::Units, 1), json!({}));
         let mut hidden_sink = Bench::new(&hidden);
@@ -477,8 +475,8 @@ mod r316_library_overflow {
             Vec::<Value>::new()
         );
 
-        // A full library with a Super-Virus on top: the draw takes it (59 left), the cast shuffles two
-        // copies in, the first fills the library to 60 and the second is never created.
+        // A full library, a Super-Virus on top: the draw takes it (59 left), the cast shuffles in two copies,
+        // the first makes 60 and the second is never created.
         let mut state = new_game("r316-virus", None);
         let mut library = vec![super_virus().id];
         library.extend(vec!["fx-1".to_string(); (LIBRARY_CAP - 1) as usize]);
@@ -517,7 +515,7 @@ mod r4821000_token_into_a_library_with_room {
         let ceased = json!({
             "type": "libraryOverflow", "player": "p1", "instanceId": token.id, "defId": TOKEN, "outcome": "ceased"
         });
-        // R11 ended it on the way in: no `shuffledIn` names it, since it is in no library (R1838001).
+        // R11 ended it on the way in: no `shuffledIn`, as it is in no library (R1838001).
         assert_eq!(values(&sink.events), vec![ceased]);
         assert_eq!(token.zone.z(), ZoneName::Gone);
         assert_eq!(state.players.p1.library.len(), before);
@@ -563,7 +561,7 @@ mod r317_a_full_hand_burns {
     #[test]
     fn r317_burns_the_card_a_full_hand_cannot_take_and_both_seats_read_it_drawn_burned_then_its_graveyard() {
         let mut state = started("r317");
-        // p2's hand is full, so the draw at the start of p2's turn is burned.
+        // p2's hand is full, so p2's start-of-turn draw burns.
         state.players.p2.hand.clear();
         in_hand(&mut state, "fx-30", PlayerId::P2, HAND_CAP);
         let top = state
@@ -588,8 +586,8 @@ mod r317_a_full_hand_burns {
         assert_eq!(state.players.p2.hand.len(), HAND_CAP as usize);
         assert!(state.players.p2.graveyard.iter().any(|card| card.id == top.id));
 
-        // It never reached the hand: it sits in a public graveyard, so the opponent reads the card that
-        // burned as well as its owner does, the draw included (R97).
+        // Burned into a public graveyard, so the opponent reads it as its owner does, the draw included
+        // (R97).
         for viewer in PLAYER_IDS {
             let seen_events = values(&view_for(&state, viewer).events);
             assert_eq!(
@@ -622,7 +620,7 @@ mod r317_a_full_hand_burns {
             .cloned()
             .expect("nothing burned");
 
-        // #72 Reminisce's move: graveyard to hand. R97 judges the card by where it is now.
+        // #72 Reminisce's move: graveyard to hand; R97 judges by where it is now.
         state.players.p1.hand.remove(0);
         zones::move_to_zone(
             &mut state,
@@ -667,7 +665,7 @@ mod r317_a_full_hand_burns {
 mod r5355000_a_burned_radiant_card {
     use super::*;
 
-    /// A fresh `fx-2` into p1's full hand, Radiant when `radiant`: the burn's events.
+    /// A fresh `fx-2` into p1's full hand, Radiant on `radiant`: the burn's events.
     fn burn(seed: &str, radiant: bool) -> (GameState, Vec<GameEvent>) {
         let mut state = new_game(seed, None);
         in_hand(&mut state, "fx-30", PlayerId::P1, HAND_CAP);
@@ -688,12 +686,11 @@ mod r5355000_a_burned_radiant_card {
     fn r5355000_carries_a_burned_radiant_cards_face_to_both_seats_and_never_to_the_rules() {
         let (mut state, events) = burn("r5355000", true);
         assert_eq!(first_field(&values(&events), "burned", "radiant"), json!(true));
-        // It burned into a public graveyard, so both seats read its face as they read the card (R317).
+        // In a public graveyard, so both seats read its face (R317).
         let views = seen(&mut state, &events);
         assert_eq!(first_field(&views.p1, "burned", "radiant"), json!(true));
         assert_eq!(first_field(&views.p2, "burned", "radiant"), json!(true));
-        // The face is the board's notice's: the trigger loop holds the event without it, so no state
-        // hash moves for it (R768).
+        // The face is the board notice's, not the trigger loop's event, so no state hash moves (R768).
         let burned = events
             .iter()
             .find(|event| matches!(event, GameEvent::Burned { .. }))
@@ -720,7 +717,7 @@ mod r5355000_a_burned_radiant_card {
             .first()
             .cloned()
             .expect("nothing burned");
-        // #72 Reminisce's move: graveyard to hand. R97 judges the card by where it is now.
+        // #72 Reminisce's move: graveyard to hand (R97).
         state.players.p1.hand.remove(0);
         zones::move_to_zone(
             &mut state,

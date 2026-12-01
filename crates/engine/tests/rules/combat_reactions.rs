@@ -1,6 +1,5 @@
-//! Stinkyscape+ E6 (issue #3550, R3550000–R3550009): the set's small combat and reaction verbs,
-//! proved on fixture scripts (`fixtures::combat_reactions`, the `testkit` feature's `scenario()`),
-//! with no card yet, and R4022000's tests (issue #4022): a pool meets a lethal guard and a lethal cancel.
+//! Stinkyscape+ E6 (R3550000–R3550009): the set's small combat and reaction verbs on fixtures
+//! (`fixtures::combat_reactions`, via `scenario()`); R4022000: a pool meets a lethal guard and cancel.
 
 use jackioh_engine::effects;
 use jackioh_engine::subsystems::activate::{ability_uses_this_turn, activation_views_for};
@@ -10,8 +9,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat_reactions::*;
 use crate::rules::fixtures::harness::{apply_now, types_of};
 
-/// The side's pile as the `scenario()` JSON names it: p1 active in main with no auto-end, plain
-/// cards to draw.
+/// `scenario()` JSON: p1 in main, no auto-end, plain cards to draw.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_e6_fixtures();
     let mut p1 = p1;
@@ -53,7 +51,7 @@ fn face_up(def: &str) -> Value {
     json!([{ "def": def, "faceUp": true }])
 }
 
-/// The attackers of the forced attacks among `events`, in order.
+/// The forced attackers in `events`, in order.
 fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
     events
         .iter()
@@ -68,7 +66,7 @@ fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
         .collect()
 }
 
-/// The ids every attack action `player` may take names as its target, for one attacker.
+/// The target ids offered to one attacker.
 fn attack_targets_offered(s: &Scenario, attacker: &str) -> Vec<String> {
     let player = s.card(attacker).controller;
     legal_actions(s.state(), player)
@@ -136,7 +134,7 @@ mod r3550000_attack_an_enemy_as_it_is_summoned {
         assert_eq!(forced_attackers(events), vec![ambusher.clone()]);
         let victim = id_at(&s, P2, 1);
         s.expect_stats(victim.as_str(), json!({ "health": 3 - AMBUSHER_ATTACK }));
-        // A forced attack exerts nothing (R53), though the attacker Can't attack.
+        // A forced attack exerts nothing (R53), though it Can't attack.
         let exertion = &s.card(ambusher.as_str()).exertion;
         assert!(!exertion.attacked && exertion.attacks.unwrap_or(0) == 0);
         // Foreshadow's rider queues "lose 1 mana next turn" each time.
@@ -151,11 +149,11 @@ mod r3550000_attack_an_enemy_as_it_is_summoned {
             json!({ "hand": [PLAIN] }),
         );
         let ambusher = id_at(&s, P1, 1);
-        // An own summon is not an enemy summon: no forced attack.
+        // An own summon forces no attack.
         let mine = hand_id(&s, P1, PLAIN);
         s.play(mine.as_str(), json!({ "zone": 2 }));
         assert!(forced_attackers(s.events()).is_empty());
-        // A played enemy Unit is attacked once it resolves: one combat, not two.
+        // A played enemy Unit is attacked after it resolves: one combat.
         s.end_turn();
         let theirs = hand_id(&s, P2, PLAIN);
         s.play(theirs.as_str(), json!({ "zone": 1 }));
@@ -274,7 +272,7 @@ mod r3550003_activate_cooldowns {
             |s| s.act(zap(&cooler), P1, "zap"),
             "that ability is cooling down this turn",
         );
-        // And the turn after: still sitting out.
+        // The turn after: still out.
         s.end_turn();
         s.end_turn();
         assert!(!lists_activate(s.state(), &cooler));
@@ -315,11 +313,11 @@ mod r3550004_a_per_turn_damage_pool {
         assert_eq!(pool_left(&s, &pool), Some(5));
         s.end_turn();
         let rangers: Vec<String> = (1..=3).map(|lane| id_at(&s, P2, lane)).collect();
-        // Armor first: 3 past 2 Armor leaves 1 for the pool, and the Unit takes nothing.
+        // Armor first: 3 past Armor 2 leaves 1 for the pool, none for the Unit.
         s.attack(rangers[0].as_str(), plain.as_str());
         s.expect_stats(plain.as_str(), json!({ "health": 3 }));
         assert_eq!(pool_left(&s, &pool), Some(4));
-        // The hero is covered too: 3 more leaves 1 in the pool, the hero nothing.
+        // The hero too: 3 more leaves 1 in the pool.
         s.attack(rangers[1].as_str(), "hero");
         s.expect_health(P1, HERO_HEALTH);
         assert_eq!(pool_left(&s, &pool), Some(1));
@@ -327,7 +325,7 @@ mod r3550004_a_per_turn_damage_pool {
         s.attack(rangers[2].as_str(), "hero");
         s.expect_health(P1, HERO_HEALTH - 2);
         assert_eq!(pool_left(&s, &pool), Some(0));
-        // The pool refills at the start of its controller's turn.
+        // The pool refills on its controller's turn.
         s.end_turn();
         assert_eq!(pool_left(&s, &pool), Some(5));
     }
@@ -355,7 +353,7 @@ mod r3550004_a_per_turn_damage_pool {
     }
 }
 
-/// Issue #5045: a pool's soak is reported, `damageNullified`, so the client can show where a hit went.
+/// A pool's soak is reported (`damageNullified`) for the client.
 mod r5045000_a_pools_soak_is_reported {
     use super::*;
     use jackioh_engine::testkit::golden::events_text;
@@ -367,7 +365,7 @@ mod r5045000_a_pools_soak_is_reported {
         run(&mut sink)
     }
 
-    /// A non-combat hit of `amount` from `source` on `target` (a Unit's id, or `None` for p1's hero).
+    /// A non-combat hit of `amount` from `source` on `target` (a Unit, `None` for p1's hero).
     fn hit(sink: &mut EngineSink, source: Option<&str>, target: Option<&str>, amount: i32) -> i32 {
         let source = source.map(|id| find_instance(sink.state, id).expect("a source").clone());
         let target = match target {
@@ -412,7 +410,7 @@ mod r5045000_a_pools_soak_is_reported {
         let plain = id_at(&s, P1, 1);
         s.end_turn();
         let rangers: Vec<String> = (1..=2).map(|lane| id_at(&s, P2, lane)).collect();
-        // Whole: the ranger's 3 goes into the pool, and nothing reaches the Unit.
+        // Whole: the pool takes the ranger's 3; the Unit nothing.
         s.attack(rangers[0].as_str(), plain.as_str());
         assert_eq!(
             s.last_events_of("damageNullified"),
@@ -423,7 +421,7 @@ mod r5045000_a_pools_soak_is_reported {
                 .iter()
                 .any(|event| matches!(event, GameEvent::Damage { target_id, .. } if *target_id == plain))
         );
-        // Partial: the pool's last 2 are reported, then the 1 that lands on the hero.
+        // Partial: the pool's last 2, then 1 on the hero.
         s.attack(rangers[1].as_str(), "hero");
         let hits: Vec<GameEvent> = s
             .last_events()
@@ -558,7 +556,7 @@ mod r5045000_a_pools_soak_is_reported {
         let mut s = pooled();
         let pool = backrow_id(&s, P1, 1);
         let plain = id_at(&s, P1, 1);
-        // A card in p1's hand dealt the hit: p1 reads it, p2 may not.
+        // p1's hand card dealt the hit: p1 reads it, p2 may not.
         let source = hand_id(&s, P1, PLAIN);
         s.state_mut().applied.push(AppliedAction {
             nonce: "r5045000-view".into(),
@@ -579,7 +577,7 @@ mod r5045000_a_pools_soak_is_reported {
 mod r4064000_a_sides_damage_pool {
     use super::*;
 
-    /// `player`'s pools as `query::damage_pool_of` reads them: (left now, refilled).
+    /// `player`'s pools per `query::damage_pool_of`: (now, refilled).
     fn pools_of(s: &Scenario, player: PlayerId) -> (i32, i32) {
         (
             damage_pool_of(s.state(), player, false),
@@ -597,7 +595,7 @@ mod r4064000_a_sides_damage_pool {
         assert_eq!(pools_of(&s, P1), (POOL_SIZE, POOL_SIZE));
         assert_eq!(pools_of(&s, P2), (0, 0));
         s.end_turn();
-        // The ranger's 3 on the hero leaves 2 of the pool this turn; the whole pool comes back at p1's turn.
+        // 3 on the hero leaves 2 this turn; the pool refills at p1's turn.
         s.attack(id_at(&s, P2, 1).as_str(), "hero");
         s.expect_health(P1, HERO_HEALTH);
         assert_eq!(pools_of(&s, P1), (POOL_SIZE - 3, POOL_SIZE));
@@ -609,14 +607,14 @@ mod r4064000_a_sides_damage_pool {
 mod r4022000_a_pool_is_spent_only_by_a_hit_that_lands {
     use super::*;
 
-    /// A 1/2 Unit with no text: a hit of 7 less the pool's 5 kills it.
+    /// A 1/2 with no text: 7 less the pool's 5 kills it.
     const FRAIL: &str = "stand-in (1) 1/2";
 
     fn pool_left(s: &Scenario, id: &str) -> Option<i32> {
         damage_pool_left(s.state(), s.card(id))
     }
 
-    /// A hit of `amount` with no source on `to`, as p1's resolving effect deals it.
+    /// A sourceless hit of `amount` on `to`, from p1's resolving effect.
     fn hit(s: &mut Scenario, to: Value, amount: i32) {
         apply_now(
             s.state_mut(),
@@ -635,8 +633,7 @@ mod r4022000_a_pool_is_spent_only_by_a_hit_that_lands {
         let ally = id_at(&s, P1, 1);
         let guard = id_at(&s, P1, 2);
         assert_eq!(pool_left(&s, &pool), Some(5));
-        // The 2 the pool would leave of 7 kills the ally, so the guard catches the 7: its Armor 2
-        // leaves 5, and the pool, spent on nothing yet, soaks them whole.
+        // The pool's 2 left of 7 would kill the ally: the guard catches it; Armor 2 leaves 5 to the pool.
         hit(&mut s, json!({ "of": "instance", "instanceId": ally }), 7);
         s.expect_stats(ally.as_str(), json!({ "health": 2 }));
         s.expect_stats(guard.as_str(), json!({ "health": 20 }));
@@ -657,7 +654,7 @@ mod r4022000_a_pool_is_spent_only_by_a_hit_that_lands {
             json!({}),
         );
         let pool = backrow_id(&s, P1, 1);
-        // The 2 the pool would leave of 7 is lethal on a 2-health hero, so the cancel stops the hit.
+        // The pool's 2 left of 7 kills a 2-health hero: the cancel stops it.
         hit(&mut s, json!({ "of": "selfHero" }), 7);
         s.expect_health(P1, 2);
         s.expect_in_zone(GAMBIT, "graveyard");
@@ -666,7 +663,7 @@ mod r4022000_a_pool_is_spent_only_by_a_hit_that_lands {
 
     #[test]
     fn r4022000_a_lethal_hit_no_replacement_answers_still_spends_the_pool() {
-        // The cancel answers for its own hero only: the window opens on the ally, and nothing answers.
+        // The cancel guards its own hero only: on the ally nothing answers.
         let mut s = board(
             "r4022000-unanswered",
             json!({
@@ -715,7 +712,7 @@ mod r3550005_counter_a_ranged_attack_or_an_activate {
             "trapFired, then attackCancelled"
         );
         s.expect_health(P2, HERO_HEALTH);
-        // The budget spent, the second attack lands.
+        // Budget spent, the second attack lands.
         s.attack(second.as_str(), "hero");
         s.expect_health(P2, HERO_HEALTH - 3);
     }
@@ -749,7 +746,7 @@ mod r3550005_counter_a_ranged_attack_or_an_activate {
             1
         );
         assert!(types_of(s.last_events()).contains(&GameEventType::TrapFired));
-        // A Field Trap stays to counter again: the Radiant face counters all of them.
+        // A Field Trap stays: the Radiant counters all.
         assert_eq!(backrow_id(&s, P1, 1), segment);
         s.end_turn();
         s.end_turn();
@@ -821,12 +818,12 @@ mod r3550006_a_kill_deadline {
         s.play(PIP, pick::targets(pick::id(&ranger)));
         assert_eq!(kill_deadlines(&s), vec![ranger.clone()]);
         assert_eq!(deadline_marks(&s), vec![ranger.clone()]);
-        // The kill credited to it meets the deadline at once.
+        // Its credited kill meets the deadline at once.
         s.attack(ranger.as_str(), plain.as_str());
         s.expect_in_zone(plain.as_str(), "graveyard");
         assert!(kill_deadlines(&s).is_empty());
         assert!(deadline_marks(&s).is_empty());
-        // Past its controller's next turn it still stands: Ranged, it took no strike back.
+        // Ranged, it took no strike back: it stands past its controller's next turn.
         s.expect_stats(ranger.as_str(), json!({ "health": 3 }));
         s.end_turn();
         s.end_turn();
@@ -842,7 +839,7 @@ mod r3550006_a_kill_deadline {
         );
         let ranger = id_at(&s, P1, 1);
         s.play(PIP, pick::targets(pick::id(&ranger)));
-        // No kill by the end of its controller's next turn: destroyed, and 3 The Coins.
+        // No kill by its controller's next turn: destroyed, 3 The Coins.
         s.end_turn();
         s.end_turn();
         s.end_turn();
@@ -875,11 +872,11 @@ mod r3550007_a_side_snapshot_and_its_restore {
         let bogos = hand_id(&s, P1, BOGOS);
         s.play(bogos.as_str(), json!({ "zone": 2 }));
         let bogos = id_at(&s, P1, 2);
-        // After the Cry, a second Plain joins: the side no longer matches the snapshot.
+        // After the Cry, a second Plain: the side no longer matches the snapshot.
         let extra = hand_id(&s, P1, PLAIN);
         s.play(extra.as_str(), json!({ "zone": 3 }));
         apply_now(s.state_mut(), destroy(&bogos));
-        // The snapshot's cards stand where they stood; the extra is back in hand.
+        // The snapshot's cards are back in place; the extra in hand.
         assert!(s.unit(P1, 2).is_none(), "Bogos is gone");
         assert!(s.unit(P1, 3).is_none(), "the extra left the field");
         assert!(
@@ -903,8 +900,8 @@ mod r3550007_a_side_snapshot_and_its_restore {
         assert!(s.card(kept.as_str()).radiant, "the rebuilt side is Radiant");
     }
 
-    /// R227: the Cry's snapshot names the trap by the id it had then; set again face down under a fresh
-    /// id, it is still that card, so the Death puts it back once (Duos fuzz seed 1616, #4079).
+    /// R227: the snapshot names the trap's old id; under a fresh id it is the same card, returned once by the
+    /// Death.
     #[test]
     fn r227_r3550007_a_trap_set_again_under_a_fresh_id_after_the_cry_goes_back_as_itself_not_as_a_second_copy()
      {
@@ -921,7 +918,7 @@ mod r3550007_a_side_snapshot_and_its_restore {
         s.play(bogos.as_str(), json!({ "zone": 2 }));
         let bogos = id_at(&s, P1, 2);
         let old = backrow_id(&s, P1, 1);
-        // Back to the hand, out of it ("a card that is in no pile", as `fresh_face_down_id` asks) and set again.
+        // To hand, out ("a card that is in no pile", per `fresh_face_down_id`), set again.
         let state = s.state_mut();
         let mut trap = find_instance(state, &old).cloned().expect("the Gambit");
         move_to_zone(state, &mut trap, OffFieldZone::Hand, MoveToZoneOptions::default());
@@ -990,7 +987,7 @@ mod r3550003_cooldown_view {
         s.act(zap(&cooler), P1, "zap");
         // A 3-turn cooldown sits out 2: the view shows the turns left.
         assert_eq!(cooldown_left(&s, &cooler), Some(2));
-        // The shipped extra-turn cooldown still sits out exactly one turn.
+        // The shipped extra-turn cooldown sits out one turn.
         s.act(slow(&slower), P1, "slow");
         assert_eq!(cooldown_left(&s, &slower), Some(1));
         s.end_turn();
@@ -1007,7 +1004,7 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
     use super::*;
     use crate::rules::fixtures::harness::{RandomGame, hand_ids};
 
-    /// Soul Read set with p2 holding PLAIN and RANGER: the pick prompt opens for p1 alone.
+    /// Soul Read set, p2 holding PLAIN and RANGER: p1 alone gets the pick.
     fn reading(seed: &str) -> Scenario {
         let mut s = board(
             seed,
@@ -1035,11 +1032,11 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         let s = reading("r3550008-options");
         let seen = hand_ids(s.state(), P2);
         assert_eq!(seen.len(), 2);
-        // Its owner sees the opponent's hand as the options...
+        // Its owner sees the opponent's hand as options...
         assert_eq!(option_ids(&s.view(P1)), seen);
-        // ...and only then: the opponent's view names none of them.
+        // ...and only it: p2's view names none.
         assert!(option_ids(&s.view(P2)).is_empty());
-        // Every option is a legal answer for the owner, and the opponent may only concede.
+        // Every option is legal for the owner; p2 may only concede.
         let answers = legal_actions(s.state(), P1)
             .into_iter()
             .filter(|action| matches!(action, ActionBody::Answer { .. }))
@@ -1059,7 +1056,7 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
 
     #[test]
     fn r3550008_no_view_tells_which_card_was_chosen() {
-        // The same seed twice: the two states differ only in the pick.
+        // Same seed twice: the states differ only in the pick.
         let mut first = reading("r3550008-hidden");
         let mut second = reading("r3550008-hidden");
         let plain = hand_ids(first.state(), P2)[0].clone();
@@ -1098,7 +1095,7 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         let seen = hand_ids(s.state(), P2);
         s.answer(json!([seen[0].clone()]));
         s.end_turn();
-        // Another seen card played first: the base trap is tributed, the play resolves.
+        // Another seen card first: the base trap is tributed, the play resolves.
         s.play(seen[1].as_str(), json!({ "zone": 1 }));
         s.expect_in_zone(trap.as_str(), "graveyard");
         assert_eq!(id_at(&s, P2, 1), seen[1]);
@@ -1116,9 +1113,8 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         );
     }
 
-    /// `play_random_game` with this file's catalog: `new_game` resets the thread-local catalog to
-    /// the base one, which holds no `e6-` def, so the game is built here with the fixtures kept.
-    /// The loop is that helper's, step for step.
+    /// `play_random_game` with this file's catalog: `new_game` resets the thread-local catalog to the base
+    /// one (no `e6-` def), so this runs that loop with the fixtures kept.
     fn e6_random_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> RandomGame {
         register_e6_fixtures();
         let catalog = registered_catalog().clone();
@@ -1184,7 +1180,7 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
 
     #[test]
     fn r3550008_random_games_with_the_fixtures_finish() {
-        // No duplicate def ids (§2.6): the 17 fixtures plus vanilla filler.
+        // No duplicate def ids (§2.6): 17 fixtures plus vanilla filler.
         let deck = || {
             [
                 PLAIN,
@@ -1245,7 +1241,7 @@ mod r3550009_take_control {
                 "target": { "of": "instance", "instanceId": bunny },
             }))),
         );
-        // The one enemy permanent comes under its controller's control (R15, R33).
+        // The one enemy permanent changes control (R15, R33).
         let stolen = s.card(plain.as_str());
         assert_eq!(stolen.controller, P1);
         assert_eq!(id_at(&s, P1, 1), plain);
@@ -1277,7 +1273,7 @@ mod r4589006_a_reset_that_keeps_its_card_standing {
         apply_now(s.state_mut(), destroy(&first));
         let third = id_at(&s, P1, 3);
         apply_now(s.state_mut(), destroy(&third));
-        // Only the Lich stands: its side shrank, so its next start of turn resets it.
+        // Only the Lich stands: its side shrank, so its next turn resets it.
         s.end_turn();
         s.end_turn();
         assert_eq!(id_at(&s, P1, 2), lich, "the Lich never left its zone");
@@ -1296,7 +1292,7 @@ mod r4589006_a_reset_that_keeps_its_card_standing {
         let lich = id_at(&s, P1, 2);
         let extra = hand_id(&s, P1, PLAIN);
         s.play(extra.as_str(), json!({ "zone": 3 }));
-        // Only the extra leaves: the side still matches the snapshot.
+        // Only the extra leaves: the side still matches.
         let third = id_at(&s, P1, 3);
         apply_now(s.state_mut(), destroy(&third));
         s.end_turn();

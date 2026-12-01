@@ -1,16 +1,13 @@
-//! Tradable and the Trade (§6.1, R1838000–R1838003), Hearthstone's Tradeable as the designer wrote it:
-//! in their own main phase a player may put a Tradable card from their hand into their deck at a
-//! random position and draw a card, at `TRADE_COST` (no mana), up to their Trades a turn
-//! (`TRADES_PER_TURN`, or the figure an effect set for them), counted over all their Tradable cards.
+//! Tradable and the Trade (§6.1, R1838000–R1838003), Hearthstone's Tradeable: in their main phase a player
+//! may shuffle a Tradable card from hand into their deck and draw, at `TRADE_COST`, up to their Trades a
+//! turn.
 //!
-//! One function says whether a Trade is legal, `why_trade_refused`, which `legal_actions`, the reducer
-//! and the view's `tradeReason` all ask, so a greyed-out control and a refusal cannot disagree (§9.3).
-//! Stinkyscape's trade cards (#1864) add a hand aura, more Trades a turn and the traded card's id.
+//! `why_trade_refused` alone judges a Trade, for `legal_actions`, the reducer and the view's `tradeReason`,
+//! so a greyed-out control and a refusal agree (§9.3).
 //!
-//! The Trade is hidden information like a draw (R1838001): `traded` names only the player, the card
-//! goes in through `draw::shuffle_into_library` (its slot hidden from both and the card from the other
-//! player, R97, shown to its owner, R311) and comes out through §2.4's draw. It is no play, no cast and
-//! no discard (R1838002).
+//! The Trade is hidden like a draw (R1838001): `traded` names only the player, and the card goes in through
+//! `draw::shuffle_into_library` (slot hidden from both, card from the opponent, R97; shown to its owner,
+//! R311) and out through §2.4's draw. It is no play, cast or discard (R1838002).
 
 use serde_json::Value;
 
@@ -19,21 +16,20 @@ use crate::script::{AuraEntry, AuraHook, EffectContext, EngineSink, HookArgs, St
 use crate::state::{CardInstance, DrawCount, EngineError, GameState};
 use crate::wire::{GameEvent, Keyword, KeywordKind, Phase, PlayerId, Zone};
 
-/// R1838000, R1864002: whether this card may be Traded from a hand, read through the layers (§10.4) as
-/// Cloaked is (`alt_play::is_cloaked`): printed, granted, or lent by an aura reaching its hand.
+/// R1838000, R1864002: whether this card may be Traded from a hand, read through the layers (§10.4): printed,
+/// granted or lent by a hand aura.
 pub fn is_tradable(state: &GameState, card: &CardInstance) -> bool {
     crate::layers::unit_has(state, card, KeywordKind::Tradable)
 }
 
-/// R1838000, R1864004: the Trades `player` may make each turn: their own figure or the most a card on
-/// their field gives, the larger, never a sum. Every rule that reads the limit reads it here.
+/// R1838000, R1864004: the Trades `player` may make a turn: their own figure or a field card's, the larger.
 pub fn trades_per_turn_of(state: &GameState, player: PlayerId) -> i32 {
     let own = state.players[player].trades_per_turn.unwrap_or(TRADES_PER_TURN);
     trades_given(state, player).map_or(own, |given| own.max(given))
 }
 
-/// R1864004: the most Trades a turn any card acting on `player`'s field gives (`Script::trades_per_turn`);
-/// a Unit a carrier holds is one (R446), and a face-down card's text sleeps (R1487000).
+/// R1864004: the most Trades a turn a card acting on `player`'s field gives (carried Units too, R446;
+/// face-down text sleeps, R1487000).
 fn trades_given(state: &GameState, player: PlayerId) -> Option<i32> {
     let mut most: Option<i32> = None;
     for source in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
@@ -58,7 +54,7 @@ fn trades_given(state: &GameState, player: PlayerId) -> Option<i32> {
     most
 }
 
-/// R1864002: "Aura: Cards in your hand have Tradable." (The Syndicate, The Trade Union).
+/// R1864002: "Aura: Cards in your hand have Tradable."
 pub fn tradable_hand_aura() -> AuraHook {
     crate::script::aura_hook(|args| {
         let controller = args.self_.controller;
@@ -74,14 +70,12 @@ pub fn tradable_hand_aura() -> AuraHook {
     })
 }
 
-/// R1864003: the key a trigger on `traded` finds the traded card's id under in its data.
+/// R1864003: the data key of the traded card's id in a `traded` trigger.
 pub const TRADED_ID_KEY: &str = "tradedId";
 
-/// R1864003: the card the Trade being answered put into a deck, read as a trigger on its `traded` is
-/// queued. `traded` names no card (R1838001), but the loop offers an action's events in order from
-/// `state.dispatch` (`triggers::dispatch_new_events`) and `apply_trade` reports the `shuffledIn` right
-/// after `traded`, so the next event owed (passing a cast-on-draw `drawn` held back, R58) is that
-/// shuffle-in. `None` when it is not one: a deck at R80's cap turned the card away.
+/// R1864003: the card the answered Trade put into a deck. `traded` names none (R1838001), but `apply_trade`
+/// reports `shuffledIn` right after it, so the next event owed (past a held `drawn`, R58) is that shuffle-in;
+/// `None` if a deck at R80's cap turned it away.
 pub fn traded_card_after(state: &GameState) -> Option<String> {
     let next = state
         .dispatch
@@ -93,7 +87,7 @@ pub fn traded_card_after(state: &GameState) -> Option<String> {
     }
 }
 
-/// R1864003: in a trigger on `traded`, the card that Trade put into a deck; `None` in any other hook.
+/// R1864003: in a `traded` trigger, the card that Trade put into a deck.
 pub fn traded_card_of(ctx: &EffectContext<'_>) -> Option<String> {
     ctx.data
         .get(TRADED_ID_KEY)
@@ -101,7 +95,7 @@ pub fn traded_card_of(ctx: &EffectContext<'_>) -> Option<String> {
         .map(str::to_string)
 }
 
-/// R1838000: the Trades `player` has made this turn (a count kept for an earlier turn reads as 0).
+/// R1838000: the Trades `player` made this turn.
 pub fn trades_this_turn(state: &GameState, player: PlayerId) -> i32 {
     match state.players[player].trades {
         Some(trades) if trades.turn == state.turn => trades.count,
@@ -109,13 +103,12 @@ pub fn trades_this_turn(state: &GameState, player: PlayerId) -> i32 {
     }
 }
 
-/// R1838000: the Trades `player` has left this turn, never below 0.
+/// R1838000: the Trades `player` has left this turn.
 pub fn trades_left(state: &GameState, player: PlayerId) -> i32 {
     (trades_per_turn_of(state, player) - trades_this_turn(state, player)).max(0)
 }
 
-/// R1838000, R1853003: why `player` may not take a main-phase deal now (a Trade, or a buy or a sale at
-/// the Marketplace), or `Ok`.
+/// R1838000, R1853003: why `player` may not take a main-phase deal (a Trade, a Marketplace buy or sale) now.
 pub fn why_not_in_main_phase(state: &GameState, player: PlayerId) -> Result<(), EngineError> {
     if state.result.is_some() {
         return Err(EngineError::new("the game is over"));
@@ -129,9 +122,8 @@ pub fn why_not_in_main_phase(state: &GameState, player: PlayerId) -> Result<(), 
     Ok(())
 }
 
-/// R1838000: why `player` may not Trade the card `instance_id` names now, or `Ok`. Its last checks are
-/// that the deck takes the card: room in it (R80's cap), and no unit-token card, which R11 ends on the
-/// way in (R4821001).
+/// R1838000: why `player` may not Trade `instance_id` now; last, the deck must have room (R80) and the card
+/// be no unit token, which R11 ends (R4821001).
 pub fn why_trade_refused(state: &GameState, player: PlayerId, instance_id: &str) -> Result<(), EngineError> {
     why_not_in_main_phase(state, player)?;
     let side = &state.players[player];
@@ -169,10 +161,8 @@ pub fn why_trade_refused(state: &GameState, player: PlayerId, instance_id: &str)
     Ok(())
 }
 
-/// R1838000, R1838001: the Trade. Refused as `why_trade_refused` refuses it; otherwise it pays
-/// `TRADE_COST`, counts the Trade, reports `traded`, shuffles the card into its owner's deck at a
-/// random position under the top card (R2657003) and draws one card for `player`, a draw like any other
-/// (§2.4, R1838002).
+/// R1838000, R1838001: the Trade: pay `TRADE_COST`, count it, report `traded`, shuffle the card in under the
+/// top card (R2657003) and draw for `player` (§2.4, R1838002).
 pub fn apply_trade(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
@@ -199,7 +189,7 @@ pub fn apply_trade(
         count,
     });
     sink.events.push(GameEvent::Traded { player });
-    // R2657003: never back on top, so the draw brings another card while the deck holds one.
+    // R2657003: never on top, so the draw brings another card.
     crate::draw::shuffle_into_library_below_top(sink, &mut card);
     crate::draw::draw(sink, player, 1);
     Ok(())

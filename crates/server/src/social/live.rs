@@ -25,8 +25,8 @@
 //!   live toast; the feed keeps it too (R4039000);
 //! - `{type: "lobbyInviteGone", code}`: a lobby `code` whose invite the account holds closed or started (R5476000);
 //! - `{type: "notificationGone", kind, subject}`: a friend request or daily challenge it was sent was
-//!   canceled by its sender (R5535000), so the tab drops a held toast of that kind and subject; a
-//!   `social` frame follows;
+//!   canceled by its sender (R5535000), or a replay share its sharer took back (R5604000), so the
+//!   tab drops a held toast of that kind and subject; a `social` frame follows;
 //! - `{type: "notification", notification}`: a row of its notification feed, as it is written
 //!   (R4039000), as `GET /api/notifications` lists it.
 //!
@@ -275,8 +275,9 @@ pub fn send_lobby_invite_gone(app: &App, to: &str, code: &str) {
     send_to(app, to, &frame);
 }
 
-/// R5535000: the friend request or daily challenge `subject` (of `kind`) was canceled by its
-/// sender, so `to`'s held toast of it is gone; the caller sends `to`'s `social` frame after it.
+/// R5535000, R5604000: the friend request or daily challenge `subject` (of `kind`) was
+/// canceled by its sender, or the replay share of `subject` was taken back by its sharer, so `to`'s
+/// held toast of it is gone; the caller sends `to`'s `social` frame after it.
 pub fn send_notification_gone(app: &App, to: &str, kind: NotificationKind, subject: &str) {
     let frame = json!({ "type": "notificationGone", "kind": kind.as_str(), "subject": subject }).to_string();
     send_to(app, to, &frame);

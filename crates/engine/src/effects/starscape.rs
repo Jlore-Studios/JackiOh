@@ -1,5 +1,5 @@
-//! Travel the starscape (SPEC §6.3's Starscape map row, R1847000, R1847001), Stinkyscape #148 Alteran
-//! Reach's map; its chart, view and travel abilities are `subsystems/starscape.rs`'s.
+//! Travel the starscape (SPEC §6.3, R1847000, R1847001; Stinkyscape #148); the rest is
+//! `subsystems/starscape.rs`'s.
 
 use crate::config::STARSCAPE_CHART;
 use crate::effects::{
@@ -11,16 +11,13 @@ use crate::state::StarscapeMap;
 use crate::subsystems::starscape::{can_travel_starscape, chart, starscape_amount};
 use crate::wire::{GameEvent, StarscapeReward};
 
-/// R1847000, R1847001: the running card's controller travels one node of their map, charting it first
-/// when it is absent, and takes the node's reward: at the edge, a card of `edge_def_id` to their hand.
-/// A map it charts is drawn from `STARSCAPE_CHART`, with no Mana since issue #5347 (R5347010).
+/// R1847000, R1847001: travel one node, charting the map from `STARSCAPE_CHART` if absent (R5347010), and
+/// take its reward (at the edge, an `edge_def_id` card).
 pub fn travel_starscape(edge_def_id: &'static str) -> Effect {
     travel_starscape_charting(edge_def_id, STARSCAPE_CHART)
 }
 
-/// R1847000, R5347010: `travel_starscape`, a map it charts drawn from `charted`: the scripts kept for the
-/// replays before issue #5347 chart from `STARSCAPE_CHART_BEFORE_5347`. A map already charted is
-/// travelled as it is, whatever it was charted from.
+/// R1847000, R5347010: charting from `charted` (`STARSCAPE_CHART_BEFORE_5347` for older replays).
 pub fn travel_starscape_charting(edge_def_id: &'static str, charted: &'static [StarscapeReward]) -> Effect {
     Effect::new("travelStarscape", move |ctx| {
         let player = ctx.controller;

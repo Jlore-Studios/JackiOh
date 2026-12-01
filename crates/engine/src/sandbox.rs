@@ -1,15 +1,12 @@
-//! The practice sandbox's tools (issue #923, R923000–R923003): one action, `sandbox`,
-//! whose `op` spawns a card for either seat, sets a hero's health and Armor or a player's mana, draws,
-//! or destroys or removes a card. `why_sandbox_refused` is every refusal, `apply_sandbox` every change.
-//! A tool waits on an open prompt and the mulligan (`reduce`'s gates), on either seat's turn.
+//! The practice sandbox's tools (R923000–R923003): the `sandbox` action's `op` spawns, sets health, Armor or
+//! mana, draws, destroys or removes; `why_sandbox_refused` refuses, `apply_sandbox` changes. Tools wait on
+//! prompts and the mulligan (`reduce`'s gates), on either turn.
 //!
-//! - **Only in a sandbox** (R923000): `legal_actions` never lists a tool, the server's match actor
-//!   refuses one elsewhere, and a replay folds them with the same flag (`ReplayInput.sandbox`).
-//! - **Placed, not played** (R923001): every tool goes through the engine's own verbs, so a card
-//!   arrives as an effect's card does (no Cry; §2.4: a full hand burns it); no play is counted.
-//! - **Numbers in bounds** (R923002), each to its `SANDBOX_*` constant.
-//! - **Destroy and remove** (R923003): destroy marks a field card as a destroy effect does, so its
-//!   Death runs in the state check; remove exiles it from wherever it is, its Death not run.
+//! - **Only in a sandbox** (R923000): never in `legal_actions`, refused by the server elsewhere, folded
+//!   by `ReplayInput.sandbox`.
+//! - **Placed, not played** (R923001): by engine verbs, as an effect's card (no Cry; §2.4).
+//! - **In bounds** (R923002): `SANDBOX_*`.
+//! - **Destroy and remove** (R923003): destroy runs Death in the state check; remove exiles, no Death.
 
 use crate::catalog::{find_def, set_is_open};
 use crate::config::{SANDBOX_ARMOR_MAX, SANDBOX_DRAW_MAX, SANDBOX_HERO_HEALTH_MAX, SANDBOX_MANA_MAX};
@@ -24,13 +21,12 @@ use crate::state::{EngineError, GameState, find_instance, new_instance};
 use crate::wire::{CardDef, GameEvent, PlayerId, Row, SandboxOp, SpawnZone, Zone, ZoneName};
 use crate::zones::{is_empty, is_reserved, row_size};
 
-/// R923000: whether `state` is a sandbox game, whose tools it alone accepts.
+/// R923000: only a sandbox game accepts tools.
 pub fn is_sandbox(state: &GameState) -> bool {
     state.sandbox == Some(true)
 }
 
-/// R923001: the definition a spawn may make: a card or a token of a set a player may hold (R1420).
-/// A transient definition (a Fuse's, a crafted card's) is no card to spawn.
+/// R923001: a card or token of a holdable set (R1420), not transient.
 fn spawnable<'a>(state: &'a GameState, def_id: &str) -> Option<&'a CardDef> {
     if state.transient_defs.contains_key(def_id) {
         return None;
@@ -45,7 +41,7 @@ fn bounded(what: &str, value: Option<i32>, min: i32, max: i32) -> Result<(), Eng
     }
 }
 
-/// R923000–R923003: why the tool `op` is refused in `state`, if it is.
+/// R923000–R923003: why `op` is refused.
 pub fn why_sandbox_refused(state: &GameState, op: &SandboxOp) -> Result<(), EngineError> {
     if !is_sandbox(state) {
         return Err(EngineError::new(
@@ -121,7 +117,7 @@ pub fn why_sandbox_refused(state: &GameState, op: &SandboxOp) -> Result<(), Engi
     }
 }
 
-/// R923000–R923003: apply the tool `op` (refused first, as `reduce` refuses any other action).
+/// R923000–R923003: apply `op`, its refusal checked first.
 pub fn apply_sandbox(sink: &mut EngineSink<'_>, op: &SandboxOp) -> Result<(), EngineError> {
     why_sandbox_refused(sink.state, op)?;
     match op {
@@ -199,7 +195,7 @@ fn controller_of(state: &GameState, instance_id: &str) -> PlayerId {
     find_instance(state, instance_id).map_or(state.active, |card| card.controller)
 }
 
-/// One of the engine's verbs, run for `controller` with no card behind it: the sandbox is no card.
+/// An engine verb for `controller`, no card behind it.
 fn run_verb(sink: &mut EngineSink<'_>, controller: PlayerId, effect: crate::script::Effect) {
     let mut ctx = make_context(
         sink,
@@ -212,7 +208,7 @@ fn run_verb(sink: &mut EngineSink<'_>, controller: PlayerId, effect: crate::scri
     apply_effects(&[effect], &mut ctx);
 }
 
-/// R923001: a fresh card of `def_id` for `player`, placed by the engine's own verb for `to`.
+/// R923001: a fresh `def_id` card, placed by `to`'s verb.
 fn spawn(sink: &mut EngineSink<'_>, player: PlayerId, def_id: &str, radiant: bool, to: SpawnZone) {
     let radiant_flag = radiant.then_some(true);
     match to {

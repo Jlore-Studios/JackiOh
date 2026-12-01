@@ -1,13 +1,11 @@
-//! Two marks on a backrow card's view (SPEC §10.8), each read by the client and decided by the
-//! engine alone (CLAUDE.md rule 7):
-//!   R371  `unrevealed: true` on the controller's own view of a Trap or Field Trap that is still
-//!         face-down, so the board can say "your opponent can't see this card" without working out
-//!         R33 itself. It is the same answer `backrow_is_public` gives the other seat: present exactly
-//!         when the other player sees a back.
-//!   R372  `counters.gradeLetter`, the letter #93 Combo-Index's grade counter stands for (E..S), and
-//!         a preview value's `display`, the word a value prints as, carried through `preview_of`
-//!         untouched.
-//! Test-only definitions, registered over the fixture catalog (Surface contract: docs/v0.3.0/SURFACE.md §8).
+//! Two marks on a backrow card's view (SPEC §10.8), read by the client, decided by the engine alone
+//! (CLAUDE.md rule 7):
+//!   R371  `unrevealed: true` on the controller's own view of a face-down Trap or Field Trap, so the
+//!         board can say "your opponent can't see this card" without working out R33:
+//!         `backrow_is_public`'s answer for the other seat, present exactly when they see a back.
+//!   R372  `counters.gradeLetter`, the letter (E..S) of #93 Combo-Index's grade counter, and a preview
+//!         value's `display`, the word it prints as, carried through `preview_of` untouched.
+//! Test-only definitions over the fixture catalog (Surface contract: docs/v0.3.0/SURFACE.md §8).
 
 use jackioh_engine::effects::steal;
 use jackioh_engine::subsystems::combo_index::GRADES;
@@ -15,7 +13,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{matches_object, new_game, put, sink_for, slot};
 
-/// A test-only definition; `index` is its catalog index (3701 on).
+/// A test-only definition at catalog `index` (3701 on).
 fn def(name: &str, type_: &str, index: i32) -> CardDef {
     json_as(json!({
         "id": format!("vm-{name}"),
@@ -60,7 +58,7 @@ fn worded_values() -> Vec<PreviewValue> {
             display: None,
             ids: None,
         },
-        // An empty `display` is no word at all: the number prints.
+        // An empty `display` is no word: the number prints.
         PreviewValue {
             label: "M".to_string(),
             value: 2,
@@ -145,7 +143,7 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
             &json!({ "faceDown": false, "defId": field_trap().id, "unrevealed": true })
         ));
 
-        // Exactly where the other seat sees a back: the mark and R33's marker are one answer.
+        // Exactly where the other seat sees a back: the mark and R33's marker agree.
         let theirs = view_for(&state, PlayerId::P2).opponent.backrow;
         assert_eq!(entry_json(&theirs[0])["faceDown"], json!(true));
         assert_eq!(entry_json(&theirs[1])["faceDown"], json!(true));

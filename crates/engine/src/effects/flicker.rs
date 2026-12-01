@@ -1,7 +1,5 @@
-//! Flicker (docs/classic-sets.md B5 E22, R444): "the card leaves the field and re-enters the same zone
-//! at once" — R78's reset, summoning sick, no Cry, no Death — and "it counts as summoned". `flicker_card`
-//! takes a sink, not a context, so the "would die" window of §4.5 step 1 can flicker the dying units of
-//! Classic #14 Shadowstep's Radiant face too.
+//! Flicker (docs/classic-sets.md B5 E22, R444): leave the field and re-enter the same zone at once, counting
+//! as summoned (R78). `flicker_card` takes a sink for §4.5 step 1's "would die" window.
 
 use serde::{Deserialize, Serialize};
 
@@ -13,24 +11,22 @@ use crate::state::{CardInstance, GameState, find_instance, find_instance_mut, re
 use crate::wire::{CardType, GameEvent, Row, Zone};
 use crate::zones::{flicker_in_place, is_carried, lands_face_down};
 
-/// R227: a card in the state takes the next number as a fresh id: `(former, fresh)`.
+/// R227: the next fresh id: `(former, fresh)`.
 fn fresh_face_down_id_in_place(state: &mut GameState, instance_id: &str) -> Option<(String, String)> {
     let fresh = format!("c{}", state.next_id);
     let card = find_instance_mut(state, instance_id)?;
     let former = std::mem::replace(&mut card.id, fresh.clone());
     state.next_id += 1;
-    // R419: C+ #35's history names the card by the id it has now.
+    // R419: history names the card by its current id.
     rename_in_board_history(state, &former, &fresh);
     crate::generators::rename_generator(state, &former, &fresh);
     Some((former, fresh))
 }
 
-/// B5 E22: flicker one card acting on the field: it leaves (every effect aimed at it ends, R174) and
-/// re-enters in place reset (R78), summoning sick (R83), in Attack Position. No Cry (R1), no Death; a
-/// unit token comes back too (R444). A Trap re-enters face-down with a fresh id (§3.2, R33, R227); an
-/// animated card or a Field Spell stays face-up. Emits `flickered`, then the `summoned` it counts as.
+/// B5 E22: flicker one field card: effects end (R174), it re-enters in place reset (R78), sick (R83), in
+/// Attack Position, no Cry (R1) or Death, tokens too (R444). A Trap returns face-down with a fresh id (§3.2,
+/// R33, R227), others face-up.
 pub fn flicker_card(sink: &mut EngineSink<'_>, card: &CardInstance) -> bool {
-    // The card as it stands now (TS held the live object).
     let card = crate::zones::live_or(sink.state, card);
     let Zone::Field { player, row, lane } = card.zone.clone() else {
         return false;
@@ -41,7 +37,6 @@ pub fn flicker_card(sink: &mut EngineSink<'_>, card: &CardInstance) -> bool {
     if !flicker_in_place(sink.state, &card) {
         return false;
     }
-    // As `flicker_in_place` left it: reset, sick, in Attack Position.
     let mut card = find_instance(sink.state, &old_id).cloned().unwrap_or(card);
 
     let face_down = row == Row::Backrow && !carried && lands_face_down(sink.state, &card, Row::Backrow);
@@ -85,7 +80,7 @@ pub fn flicker_card(sink: &mut EngineSink<'_>, card: &CardInstance) -> bool {
     });
     // R783010: a Crater Unit Locks the zone it re-entered.
     crate::crater::lock_on_arrival(sink, &card.id);
-    // B3.1 rule 4: an Animated Field Spell animates as it enters the field, and it has just re-entered.
+    // B3.1 rule 4: an Animated Field Spell animates on (re-)entering.
     if row == Row::Backrow && !carried {
         animate_on_entry(sink, &card);
     }
@@ -103,8 +98,7 @@ pub struct FlickerArgs {
     pub scope: Option<BoardScope>,
 }
 
-/// B5 E22: flicker a card (`target`, the card running the script by default) or every card a board
-/// scope names, read once before any of them moves, in R68's order (§3.1, §3.2).
+/// B5 E22: flicker `target` (default self) or a scope's cards, read once first, in R68's order (§3.1, §3.2).
 pub fn flicker(args: FlickerArgs) -> Effect {
     Effect::new("flicker", move |ctx| {
         if let Some(scope) = &args.scope {

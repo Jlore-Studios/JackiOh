@@ -3,8 +3,8 @@ import type { PerPlayer } from "./PerPlayer";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R1853005, R2250002, R3047002: one lot at the Marketplace: a card of `def_id`, at `price` Credits (`base`
- * before it moved), offered to `owner` alone, `stock` of it and the copies each player has bought.
+ * R1853005, R2250002, R3047002: a Marketplace lot: a `def_id` card at `price` Credits (`base` before moves)
+ * for `owner` alone, its `stock` and copies bought.
  */
 export type MarketOffer = { defId: string, 
 /**
@@ -12,23 +12,19 @@ export type MarketOffer = { defId: string,
  */
 radiant?: true, base: number, price: number, stock: number, bought: PerPlayer<number>, 
 /**
- * R2250002, R1853005: the one player the lot is offered to: the player it was rolled for, or the
- * player an effect added it for. Absent on no lot since #2250.
+ * R2250002, R1853005: the one player the lot is offered to, whom it was rolled or added for.
  */
 owner?: PlayerId, 
 /**
- * R1853005: a lot an effect added for the rest of the game, at a price that never moves, renewed
- * at its owner's turn start; absent on a rolled offer, which the owner's next turn start replaces.
- * Only ever `Some(true)`.
+ * R1853005: a lot an effect added for the game, fixed price, renewed each owner turn start; absent, a
+ * rolled offer.
  */
 fixed?: true, 
 /**
- * R3047002: the Buffs the lot was rolled with, each landed on the card bought (R3047003) and each
- * raising `base`. Absent on a lot with none, a Nerfed or a fixed one among them (D14).
+ * R3047002: rolled Buffs, landing on the card bought (R3047003) and raising `base` (D14).
  */
 buffs?: number, 
 /**
- * R3047002: the Nerfs the lot was rolled with, each landed on the card bought (R3047003) and each
- * lowering `base`. Absent on a lot with none, a Buffed or a fixed one among them (D14).
+ * R3047002: rolled Nerfs, landing on the card bought (R3047003) and lowering `base` (D14).
  */
 nerfs?: number, };

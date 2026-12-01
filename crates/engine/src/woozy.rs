@@ -1,24 +1,20 @@
-//! Woozy X (SPEC §6.1, Stinkyscape+ E5; R3548000–R3548001): a player's public counter, a
-//! stein the client draws beside Jade and Credits. Playing a card with Woozy X adds X to its
-//! controller's counter; the counter drops by `WOOZY_DECAY` at the start of its owner's turn and
-//! is gone at 0. While it is up, a card the player newly plays, summons or draws is stamped with
-//! the counter's level and turn, and the stamp may blur one of the card's words — a number, a
-//! keyword or a word of its name — on its owner's view alone. The blur is drawn from a seed stream
-//! of the game's seed and the card's instance, never from the game's `Rng`, so a reload or a
-//! replay shows the same blur and `rng_cursor` never moves for one (R3548001).
+//! Woozy X (SPEC §6.1, Stinkyscape+ E5; R3548000–R3548001): a player's public counter (a stein beside Jade
+//! and Credits). A Woozy X play adds X; it drops by `WOOZY_DECAY` at its owner's turn start, gone at 0. While
+//! up, a card the player newly plays, summons or draws is stamped with its level and turn, and may blur a
+//! number, keyword or name word on its owner's view alone, drawn from a seed stream, never the `Rng`, so a
+//! reload or replay shows the same blur and `rng_cursor` never moves (R3548001).
 
 use crate::config::{PERCENT, WOOZY_BLUR_CHANCE_CAP, WOOZY_BLUR_CHANCE_PER_STACK, WOOZY_DECAY};
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, WoozyCounter, WoozyStamp};
 use crate::wire::{CardType, CounterKind, GameEvent, KeywordKind, PlayerId, WoozyBlur, Zone};
 
-/// What the blur's seed stream is keyed under: the game's seed, this, the card's id and its stamp's
-/// turn, so the same card blurs the same way however often its view is built. It keeps the keyword's
-/// old name, so a game played while it was called Tipsy blurs the same words on replay (R5181000).
+/// The blur stream's key. It keeps the keyword's old name, so a game from when it was Tipsy blurs alike on
+/// replay (R5181000).
 pub const WOOZY_BLUR_STREAM: &str = ":tipsy-blur";
 
-/// R3548000: the stamp a card arriving for `player` carries while their Woozy counter is up: whose,
-/// how high and on which turn. `None` at none, so a card arriving sober carries nothing.
+/// R3548000: the stamp a card arriving for `player` carries while their counter is up (whose, how high, which
+/// turn); `None` when sober.
 pub fn stamp_for(state: &GameState, player: PlayerId) -> Option<WoozyStamp> {
     let counter = state.players[player].woozy?;
     Some(WoozyStamp {
@@ -28,9 +24,7 @@ pub fn stamp_for(state: &GameState, player: PlayerId) -> Option<WoozyStamp> {
     })
 }
 
-/// R3548000: playing a card with Woozy X adds X to its controller's counter, reported as one
-/// `counterChanged` of the `woozy` kind on `hero-<player>` with the X it added, as Jade reports
-/// its rises. A card without Woozy changes and reports nothing.
+/// R3548000: a Woozy X card's play adds X to its controller's counter (see `raise`).
 pub fn add_on_play(sink: &mut EngineSink<'_>, player: PlayerId, card: &CardInstance) {
     let Some(added) = crate::tuning::numbered_sum(
         &crate::layers::card_keywords(sink.state, card),
@@ -41,9 +35,8 @@ pub fn add_on_play(sink: &mut EngineSink<'_>, player: PlayerId, card: &CardInsta
     raise(sink, player, added);
 }
 
-/// R3548000, R5238011: `player`'s Woozy counter rises by `amount`, reported as one `counterChanged` of the
-/// `woozy` kind on `hero-<player>` with the amount it added; a counter that was down starts at it on this
-/// turn. An amount of 0 or less changes and reports nothing. `add_on_play`'s rise and `gain_woozy`'s.
+/// R3548000, R5238011: raise `player`'s counter by `amount`, reported as one `woozy` `counterChanged` on
+/// `hero-<player>` with the amount, as Jade reports; a down counter starts this turn. 0 or less does nothing.
 pub fn raise(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) {
     if amount <= 0 {
         return;
@@ -62,8 +55,8 @@ pub fn raise(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) {
     });
 }
 
-/// R3548000: at the start of `player`'s turn their Woozy counter drops by `WOOZY_DECAY`, reported
-/// as a `counterChanged` of its new value; at 0 or below the counter is gone, reported as 0.
+/// R3548000: at `player`'s turn start their counter drops by `WOOZY_DECAY`, reported as a `counterChanged` of
+/// its new value (0 when gone).
 pub fn decay_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     let Some(counter) = sink.state.players[player].woozy else {
         return;
@@ -85,15 +78,13 @@ pub fn decay_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     });
 }
 
-/// R3548001: the chance, in percent, that a card stamped at `level` blurs: ten points a level to a
-/// cap of fifty.
+/// R3548001: the percent chance a card stamped at `level` blurs.
 pub fn blur_chance(level: i32) -> i32 {
     (level.max(0) * WOOZY_BLUR_CHANCE_PER_STACK).min(WOOZY_BLUR_CHANCE_CAP)
 }
 
-/// The faces a stamped card may blur, in the order the draw picks among them: each whitespace word
-/// of its definition's name, its cost, its attack and health when its running face has attack, then
-/// each distinct keyword kind its face carries.
+/// What a stamped card may blur, in draw order: each word of its name, its cost, its attack and health if its
+/// face has attack, then each distinct keyword kind.
 fn blur_targets(state: &GameState, card: &CardInstance) -> Vec<WoozyBlur> {
     let mut targets: Vec<WoozyBlur> = Vec::new();
     let name = crate::catalog::def_of(Some(state), &card.def_id).name.clone();
@@ -117,12 +108,10 @@ fn blur_targets(state: &GameState, card: &CardInstance) -> Vec<WoozyBlur> {
     targets
 }
 
-/// R3548001: what of a stamped card its viewer sees blurred, or nothing. Only the stamp's own
-/// player ever reads a blur, only in a hand or on the field, and only while the counter that
-/// stamped it is still the one that is up: a stamp older than the counter's latest rise (`since`)
-/// stays clear, so a counter that fell to 0 and rose again blurs only what arrived since. The pick
-/// is drawn from a stream of the game's seed and the card's id and stamped turn, so a reload or a
-/// replay shows the same blur and the game's `Rng` is never touched.
+/// R3548001: what of a stamped card its viewer sees blurred, if anything: only the stamp's player, only in a
+/// hand or on the field, and only while the stamping counter is up (a stamp older than its latest rise,
+/// `since`, stays clear). Seeded by the game's seed and the card's id and turn, so reloads and replays agree
+/// and the `Rng` is untouched.
 pub fn blur_for(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<WoozyBlur> {
     let stamp = card.woozy?;
     if stamp.player != viewer {

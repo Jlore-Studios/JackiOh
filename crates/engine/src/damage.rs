@@ -1,14 +1,12 @@
-//! One damage instance: the ten ordered steps of SPEC §4.4, plus heal and lose health.
-//! M2-T3 adds a test per step; combat's Cleave step lives in combat.rs (M2-T4).
+//! One damage instance: SPEC §4.4's ten steps, plus heal and lose health; M2-T3 tests each, Cleave is
+//! combat.rs's (M2-T4).
 //!
-//! docs/classic-sets.md B5 adds, in a hit's order: E6 Spell Damage before step 1, once; E6's hero
-//! divisors after step 2's Armor, then step 3's lowest cap; E5 and E9's lethal-hit replacements before
-//! step 5; E6 Trample stated by an effect, as R346 states Pierce; E5 and E8 in every heal; E7 set health.
-//! Stinkyscape's steps (#1849) are each read off a static flag. Duos (#936 S3) writes a hero's health
-//! only through `duos_life.rs`, which without a Duos life is the plain arithmetic, so 1v1 is unchanged (B3).
+//! docs/classic-sets.md B5 adds, in order: E6 Spell Damage before step 1; E6's hero divisors after step 2,
+//! then step 3's cap; E5 and E9's lethal-hit replacements before step 5; E6 stated Trample, as R346 Pierce;
+//! E5 and E8 in heals; E7 set health. Stinkyscape's steps (#1849) read static flags. Duos (#936 S3) writes
+//! hero health via `duos_life.rs`, plain in 1v1 (B3).
 //!
-//! A unit target carries its instance as the caller had it, but every read and write goes to the card
-//! under that id in the state now; a source is read as handed (a Death hook's: the card as it died, R89).
+//! A unit target is read under its id now; a source as handed (a Death hook's as it died, R89).
 
 use serde::{Deserialize, Serialize};
 
@@ -32,9 +30,8 @@ pub enum DamageTarget {
     Hero { player: PlayerId },
 }
 
-/// `trample` (E6): the effect states that its own damage has Trample, as `ignore_armor` states Pierce
-/// (R346) and `lifesteal` Lifesteal (R85), so a Spell's printed Trample (Classic #83 Flame Lance)
-/// still tramples on a repeat that has no source left.
+/// `trample` (E6): the effect's damage has Trample (as `ignore_armor` Pierce, R346, `lifesteal` Lifesteal,
+/// R85), so Classic #83's survives a sourceless repeat.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DamageFlags {
@@ -46,39 +43,30 @@ pub struct DamageFlags {
     pub lifesteal: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trample: Option<bool>,
-    /// MD-D4, R1120: the effect states that its own damage has Poisonous, as `lifesteal` does, so a
-    /// strike an attack modifier gilded destroys its Unit target (step 7). Only ever `Some(true)`.
+    /// MD-D4, R1120: the effect's damage is Poisonous (step 7). Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub poisonous: Option<bool>,
-    /// #1750, R1750000: the hit is the attacker's own strike (on the defender, and its Cleave's), the
-    /// only damage a Unit's Trample applies to; a Spell's printed Trample and a stated `trample` do not
-    /// need it. Only ever `Some(true)`.
+    /// #1750, R1750000: the attacker's own strike (and Cleave's), the only hit a Unit's Trample applies to.
+    /// Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attacking: Option<bool>,
-    /// #1841, R1841001: "deals half damage to heroes": a hit on a hero is divided by
-    /// `HALF_DAMAGE_TO_HEROES_DIVISOR`, rounded down, before Armor (step 2); a Unit takes it whole.
-    /// Only ever `Some(true)`.
+    /// #1841, R1841001: a hero hit is divided by `HALF_DAMAGE_TO_HEROES_DIVISOR`, rounded down, before Armor.
+    /// Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub half_to_heroes: Option<bool>,
-    /// R1848001 (Stinkyscape #3 Meteor): the hit tramples, its excess onto its target's adjacent Units
-    /// instead of its controller's hero (`trample_onto_adjacent`), and on to that hero where it says so.
+    /// R1848001 (Stinkyscape #3): the excess tramples onto adjacent Units, then the hero if it says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trample_onto: Option<TrampleOnto>,
-    /// R2783001: the hit's route, the keyword the engine sent it by — Cleave's neighbour hit, a Trample
-    /// excess, the strike First Strike moved ahead — which its `damage` (or `damageAbsorbed`) carries as
-    /// `via`. Set only by the engine's combat and Trample verbs and never serialized, so no card can
-    /// state it and nothing a state holds carries it. R3540001: the start-of-turn ticks of Burn and Toxic
-    /// (`afflictions::tick_at_turn_start`) set it too, each to its own keyword.
+    /// R2783001: the routing keyword (Cleave, Trample, First Strike), the event's `via`; engine-set, never
+    /// serialized. R3540001: Burn and Toxic ticks set it too.
     #[serde(skip)]
     pub via: Option<KeywordKind>,
-    /// R3554007: the hit is a damage chain's own hit — a split share or a shared echo — so it never
-    /// chains again. Never serialized, so no card can state it (D14).
+    /// R3554007: a chain's own hit, which never chains again; never serialized (D14).
     #[serde(skip)]
     pub chain_hit: bool,
 }
 
-/// R3554007: the flags a split share or a shared echo carries: the hit's own, but never a strike's
-/// (`attacking`), never Trample's, and marked so it chains no further.
+/// R3554007: a chain hit's flags: the hit's own minus `attacking` and Trample, chaining no further.
 fn chain_flags(flags: Option<&DamageFlags>) -> DamageFlags {
     let mut chained = flags.cloned().unwrap_or_default();
     chained.attacking = None;
@@ -88,9 +76,8 @@ fn chain_flags(flags: Option<&DamageFlags>) -> DamageFlags {
     chained
 }
 
-/// R1848001: where a hit's Trample excess goes when it is not §4.4 step 9's hero: onto the Units
-/// adjacent to its target (Stinkyscape #3 Meteor's base face), or onto them and then the target's
-/// controller's hero (its Radiant face, "Tramples onto adjacent Units and the enemy hero").
+/// R1848001: a Trample excess's goal besides §4.4 step 9's hero: adjacent Units (Stinkyscape #3), or them
+/// then the hero (Radiant).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -117,31 +104,27 @@ fn controller_of(target: &DamageTarget) -> PlayerId {
     }
 }
 
-/// §4.4 step 2 for a hero: the Armor on it, every backrow grant (#84 Going Long) at the `HERO_ARMOR`
-/// its face and price select, and R757's modifiers, summed as §6.2's Armor stacks (R124; a cap takes
-/// the smallest). Every reader of hero Armor (the lethal projection, the scorer, §10.8's hero block)
-/// goes through here, so no projection can disagree with the hit (R44). R5183000: only the Armor on
-/// the hero itself wears (`wear_hero_armor`); a grant's and a modifier's stay whole.
+/// §4.4 step 2 for a hero: its own Armor, backrow grants (#84) at `HERO_ARMOR` and R757's modifiers, stacked
+/// as §6.2 (R124). Every reader (§10.8…) comes here, so no projection disagrees (R44). R5183000: only its own
+/// wears.
 pub fn hero_armor_of(state: &GameState, player: PlayerId) -> i32 {
     let mut sum = state.players[player].hero.armor + modifier_armor_of(state, player);
     for slot in crate::zones::slots_of(player, Row::Backrow) {
         let Some(card) = crate::zones::card_at(state, slot) else {
             continue;
         };
-        // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+        // R1487000: face-down text sleeps.
         if crate::preview::lasting_text_off(state, card) {
             continue;
         }
         let side = HERO_ARMOR.on(card.radiant);
-        // R124, R102: each Going Long text a card carries grants its own Armor, at its card's price.
+        // R124, R102: each Going Long text grants its own Armor at its card's price.
         for text in crate::scripts::texts_of(state, card) {
             let grants = text.flags.hero_armor.map_or(0, |grant| grant.count());
             if grants <= 0 {
                 continue;
             }
-            // R386: the card's declared numbers `armor` and `paidArmor` where it declares them, read as
-            // they stand (#73 Anti-oneshot Armor's Radiant `armor` 1 since #2657, which `HERO_ARMOR`,
-            // Going Long's table, does not hold), `HERO_ARMOR` where it does not.
+            // R386: the declared `armor`/`paidArmor` (#73's Radiant 1), else `HERO_ARMOR`.
             let key = if text.embiggened { "paidArmor" } else { "armor" };
             let armor = match crate::params::param_decl_of(state, &card.def_id, key) {
                 Some(_) => crate::params::param_value(state, Some(card), key, Default::default()),
@@ -153,7 +136,7 @@ pub fn hero_armor_of(state: &GameState, player: PlayerId) -> i32 {
     sum
 }
 
-/// R757: the Armor a player's `heroArmor` modifiers add, each until its expiry takes it off.
+/// R757: the Armor `heroArmor` modifiers add until each expires.
 fn modifier_armor_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player]
         .mods
@@ -164,25 +147,20 @@ fn modifier_armor_of(state: &GameState, player: PlayerId) -> i32 {
         })
 }
 
-/// R5183000: the hero's Armor (`hero_armor_of`) once `worn` points have worn off the Armor on the hero
-/// itself, never more than it holds: a grant's (#84) and a modifier's stay whole.
+/// R5183000: `hero_armor_of` less `worn` off the hero's own Armor; grants (#84) and modifiers stay whole.
 fn hero_armor_worn(state: &GameState, player: PlayerId, worn: i32) -> i32 {
     hero_armor_of(state, player) - worn.clamp(0, state.players[player].hero.armor.max(0))
 }
 
-/// R5183000: whether a hit the Armor on `player`'s hero meets wears it: it holds Armor of its own, and
-/// it is not immune to damage (step 3's cap of 0, Meditative #48, IA #168), whose hit touches nothing.
+/// R5183000: whether a hit wears this hero's Armor: it has its own and is not immune (Meditative #48, IA
+/// #168).
 fn armor_wears(state: &GameState, player: PlayerId) -> bool {
     state.players[player].hero.armor > 0 && hero_damage_cap(state, player) != Some(0)
 }
 
-/// R5183000, §4.4 step 2: a hit on a hero that its Armor took something off (`absorbed` above 0, a
-/// hit it took whole included) wears 1 off the Armor the hero holds itself (`hero.armor`: what it
-/// gained and what its seat started with, R2922000), when it holds any; a backrow grant's (#84, R124)
-/// and a modifier's never wear, and a hero immune to damage (a cap of 0, step 3) wears nothing; `wears` is
-/// `armor_wears` read before step 5 lowers the hero's health, so a floor's cap (R2201000) is the one the
-/// hit met, not the 0 it left. Reported by `armorWorn`, the badge's number after, withheld from the
-/// trigger loop as `armorGained` is (R3857000).
+/// R5183000, §4.4 step 2: a hero hit Armor reduced (`absorbed` > 0) wears 1 off `hero.armor` (R2922000),
+/// never a grant's (#84, R124) or modifier's, nor on an immune hero. `wears` is read before step 5, for the
+/// cap the hit met (R2201000). `armorWorn` is withheld from the trigger loop (R3857000).
 fn wear_hero_armor(sink: &mut DamageSink<'_>, target: &DamageTarget, absorbed: i32, wears: bool) {
     let DamageTarget::Hero { player } = target else {
         return;
@@ -200,13 +178,12 @@ fn wear_hero_armor(sink: &mut DamageSink<'_>, target: &DamageTarget, absorbed: i
     crate::triggers::withhold_report(sink, at);
 }
 
-/// The cards acting on a player's side (§3.2), each once (`zones::acting_on`): unit pile tops, the
-/// Units its carriers hold (R446), a Unit in the backrow among them (R1081000), and each backrow card
-/// but a face-down Trap, whose text is in nobody's use until it fires (R33) or is revealed (R1487000).
+/// Cards acting on a player's side (§3.2): pile tops, carried Units (R446), a backrow Unit (R1081000),
+/// backrow cards but a face-down Trap (R33, R1487000).
 pub(crate) fn acting_texts_of(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     crate::zones::acting_on(state, player, crate::zones::StandingAt::AmongUnits)
         .into_iter()
-        // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+        // R1487000: face-down text sleeps.
         .filter(|card| !crate::preview::lasting_text_off(state, card))
         .cloned()
         .collect()
@@ -229,14 +206,13 @@ fn hero_guards_of(state: &GameState, player: PlayerId) -> Vec<HeroGuard> {
         .collect()
 }
 
-/// §4.4 step 3: the lowest hero cap on offer: any Anti-oneshot Armor acting on this player's side,
-/// animated into a unit zone too (R383), every per-hit cap its cards set (E6, Classic+ #11 Anime
-/// Armor's 1), a floor (R2201000), and 0 for a hero immune to damage (Meditative #48, MD-C21).
+/// §4.4 step 3: the lowest hero cap: Anti-oneshot Armor (animated too, R383), per-hit caps (E6, Classic+
+/// #11), a floor (R2201000), 0 if immune (Meditative #48, MD-C21).
 pub fn hero_damage_cap(state: &GameState, player: PlayerId) -> Option<i32> {
     let mut caps: Vec<i32> = acting_texts_of(state, player)
         .iter()
         .filter(|card| crate::scripts::flags_of(state, card).anti_oneshot == Some(true))
-        // R386: the cap is the card's declared number `cap` where it declares one.
+        // R386: the declared `cap`, if any.
         .map(|card| crate::params::declared_or(state, card, "cap", ANTI_ONESHOT_CAP.on(card.radiant)))
         .collect();
     caps.extend(
@@ -244,7 +220,7 @@ pub fn hero_damage_cap(state: &GameState, player: PlayerId) -> Option<i32> {
             .iter()
             .filter_map(|guard| guard.cap.map(|cap| cap.max(0))),
     );
-    // R2201000: a floored hero takes no more than it has above its floor, so no hit is ever lethal.
+    // R2201000: a floored hero's hit stops at its floor.
     if let Some(floor) = crate::state::hero_floor_of(state, player) {
         caps.push((state.players[player].hero.health - floor).max(0));
     }
@@ -259,8 +235,7 @@ pub fn hero_damage_cap(state: &GameState, player: PlayerId) -> Option<i32> {
     caps.into_iter().min()
 }
 
-/// R2179005: the smallest per-hit cap a Unit's own guards set on it (`HeroGuard.guards_self`, C+ #11
-/// Anime Armor's "Your hero and this"), read at §4.4 step 3, before step 5 splits off a Trample excess.
+/// R2179005: the smallest cap a Unit's own guards set (`HeroGuard.guards_self`, C+ #11), at §4.4 step 3.
 pub fn unit_damage_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
     let script = crate::scripts::script_of(state, unit);
     let guard = script.hero_guard.as_ref()?;
@@ -275,8 +250,7 @@ pub fn unit_damage_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
     .min()
 }
 
-/// E6: what a hit on this player's hero is divided by after Armor — the product of every divisor its
-/// cards set (Classic #75 Argusland's 2, 4 on its Radiant face), so several multiply. 1 when none does.
+/// E6: the product of this player's hero-hit divisors (Classic #75's 2, 4 Radiant); 1 when none.
 pub fn hero_damage_divisor(state: &GameState, player: PlayerId) -> i32 {
     hero_guards_of(state, player)
         .iter()
@@ -286,15 +260,13 @@ pub fn hero_damage_divisor(state: &GameState, player: PlayerId) -> i32 {
         })
 }
 
-/// §4.4 steps 2 and 3 on a hero, with E6 between them: Armor (unless the hit pierces, R346), then the
-/// divisors, rounded up once (R463), then the lowest cap. The pipeline, R44's lethal projection and
-/// the Zephyrs scorer all read a hero's hit here, so no projection disagrees with the hit.
+/// §4.4 steps 2 and 3 on a hero: Armor (unless pierced, R346), E6's divisors rounded up once (R463), the cap.
+/// Every reader shares it (R44).
 pub fn hero_hit_amount(state: &GameState, player: PlayerId, amount: i32, pierce: bool) -> i32 {
     hero_hit_amount_worn(state, player, amount, pierce, 0)
 }
 
-/// R5183000: `hero_hit_amount` once a projection's earlier hits have worn `worn` points off the Armor
-/// on the hero itself (`hero_armor_worn`), as `land` wears it hit by hit.
+/// R5183000: `hero_hit_amount` with `worn` off the hero's own Armor.
 fn hero_hit_amount_worn(state: &GameState, player: PlayerId, amount: i32, pierce: bool, worn: i32) -> i32 {
     if amount <= 0 {
         return 0;
@@ -313,10 +285,8 @@ fn hero_hit_amount_worn(state: &GameState, player: PlayerId, amount: i32, pierce
     }
 }
 
-/// R5228000: `hero_hit_amount` for the next of several hits one projection lands on `player`'s hero, `worn`
-/// counting the points its earlier hits wore off the Armor on the hero itself (R5183000). Adds 1 to `worn`
-/// when this hit wears it, as `land` does: it is above 0, does not pierce (R346), and meets Armor of the
-/// hero's own not yet worn on a hero not immune to damage (`armor_wears`). A grant's and a modifier's never wear.
+/// R5228000: `hero_hit_amount` for a projection's next hit, bumping `worn` (R5183000) when this hit wears as
+/// in `land`: above 0, unpierced (R346), meeting unworn own Armor (`armor_wears`).
 pub(crate) fn hero_hit_wearing(
     state: &GameState,
     player: PlayerId,
@@ -331,9 +301,8 @@ pub(crate) fn hero_hit_wearing(
     dealt
 }
 
-/// R5183000, R5228000: what the hits `hits`, each `(amount, pierces)`, deal `player`'s hero together,
-/// taken smallest first (the attacker's best order under the wear) through `hero_hit_wearing`, so the
-/// hero's own Armor wears hit by hit as `land` wears it and a grant's and a modifier's stay whole.
+/// R5183000, R5228000: what `hits` deal `player`'s hero together, smallest first (the attacker's best order),
+/// wearing Armor as `land` does.
 pub(crate) fn hero_hits_wearing(state: &GameState, player: PlayerId, hits: &[(i32, bool)]) -> i32 {
     let mut ordered = hits.to_vec();
     ordered.sort_by_key(|&(amount, _)| amount);
@@ -344,10 +313,9 @@ pub(crate) fn hero_hits_wearing(state: &GameState, player: PlayerId, hits: &[(i3
         .sum()
 }
 
-/// E6, §4.4 step 0: a player's Spell Damage, summed as Armor sums (a numbered keyword, §10.4): every
-/// "Spell Damage +N" on the units acting on their field, an animated card in a unit zone included, or
-/// on a face-up backrow card they control (R1563002, C #23 Devil's Pact); every aura reaching them from
-/// either side (R1180000, Meditative+ #9); their live "this turn" modifiers (R1180001, Meditative+ #11).
+/// E6, §4.4 step 0: a player's Spell Damage, summed as Armor (§10.4): "Spell Damage +N" on acting units or
+/// face-up backrow (R1563002, C #23), auras (R1180000, Meditative+ #9), "this turn" modifiers (R1180001,
+/// Meditative+ #11).
 pub fn spell_damage_of(state: &GameState, player: PlayerId) -> i32 {
     let mut total = 0;
     let units = crate::zones::active_units_of(state, player);
@@ -379,9 +347,8 @@ pub fn spell_damage_of(state: &GameState, player: PlayerId) -> i32 {
     total.max(0)
 }
 
-/// R1180000: the Spell Damage the auras acting on either side (`acting_texts_of`) give this player:
-/// each `spellDamageAura` text gives its controller its amount, and the opponent too when it says
-/// `both`. The amount is the card's declared number `spellDamage` (R386), so a Nerf or a Buff moves it.
+/// R1180000: Spell Damage from acting `spellDamageAura`s, to their controller (and the opponent if `both`),
+/// by declared `spellDamage` (R386).
 fn spell_damage_auras_for(state: &GameState, player: PlayerId) -> i32 {
     let mut total = 0;
     for side in crate::wire::PLAYER_IDS {
@@ -399,7 +366,7 @@ fn spell_damage_auras_for(state: &GameState, player: PlayerId) -> i32 {
     total
 }
 
-/// E6: how much a hit from this source is raised — its controller's Spell Damage, when it is a Spell.
+/// E6: a Spell's raise, its controller's Spell Damage.
 fn spell_damage_for(state: &GameState, source: Option<&CardInstance>) -> i32 {
     let Some(source) = source else {
         return 0;
@@ -415,25 +382,23 @@ fn spell_damage_for(state: &GameState, source: Option<&CardInstance>) -> i32 {
     spell_damage_of(state, controller)
 }
 
-/// R42: a unit something has already killed that the state check has not collected yet: at 0 or less
-/// health, or marked destroyed. A unit is killed once, so nothing landing on it afterwards (a later
-/// hit, a Poisonous one, a destroy) changes who killed it.
+/// R42: killed but not yet collected (health 0 or less, or marked destroyed); a later hit never changes the
+/// killer.
 pub fn already_killed(state: &GameState, unit: &CardInstance) -> bool {
-    // R4205000: a steal that had no room for it has destroyed it past anything, Indestructible included.
+    // R4205000: a roomless steal destroyed it past anything, Indestructible included.
     if unit.unpreventable_destroy == Some(true) {
         return true;
     }
     let view = crate::layers::unit_view(state, unit);
-    // §4.5 step 1's own test: an Indestructible unit dies only once its max health is gone (R69).
+    // §4.5 step 1: an Indestructible dies only when its max health is gone (R69).
     if has_keyword(&view.keywords, KeywordKind::Indestructible) {
         return view.max_health <= 0;
     }
     unit.marked_destroyed == Some(true) || view.health <= 0
 }
 
-/// R42, R89: "a death whose lethal damage instance came from this unit", credited when a hit takes a
-/// unit nothing has killed yet to 0 or less, never at death, which a layer can cause later (#46); a hit
-/// that leaves it standing clears an older credit. Poisonous credits its own hit in step 7 alike.
+/// R42, R89: credit the source when a hit takes an unkilled unit to 0 or less, not at death (#46); a survived
+/// hit clears an older credit.
 fn credit_killer(unit: &mut CardInstance, source: Option<&CardInstance>, killed_before: bool, after: i32) {
     if killed_before {
         return;
@@ -447,9 +412,8 @@ fn credit_killer(unit: &mut CardInstance, source: Option<&CardInstance>, killed_
     unit.last_damaged_by = Some(killer);
 }
 
-/// R346: whether a hit skips §4.4 step 2, and nothing else: the source's Pierce through the layers
-/// (§10.4), a spell's printed (#44 True Strike) or Buff-given (R1748001) included, or the effect's own
-/// `ignore_armor`, as R85's `lifesteal` states Lifesteal.
+/// R346: whether a hit skips §4.4 step 2: the source's Pierce (§10.4, #44, R1748001) or `ignore_armor`, as
+/// R85's `lifesteal`.
 pub fn pierces(state: &GameState, source: Option<&CardInstance>, flags: Option<&DamageFlags>) -> bool {
     if flags.is_some_and(|flags| flags.ignore_armor == Some(true)) {
         return true;
@@ -467,9 +431,8 @@ fn source_has(state: &GameState, source: Option<&CardInstance>, kind: KeywordKin
     source.is_some_and(|source| has_keyword(&crate::layers::unit_view(state, source).keywords, kind))
 }
 
-/// Deal one damage instance. Returns the amount actually dealt — by a redirected hit, where the
-/// instance went on to the other hero (E9). A hit of 0 before step 1 is not a damage instance at
-/// all: Divine Shield stays, nothing triggers (R63), and there is nothing for Spell Damage to raise.
+/// Deal one damage instance; returns what was dealt (on the other hero if redirected, E9). A hit of 0 is no
+/// instance: nothing triggers (R63).
 pub fn deal_damage(sink: &mut DamageSink<'_>, args: DamageArgs) -> i32 {
     let amount_in = args.amount;
     if amount_in <= 0 {
@@ -480,9 +443,8 @@ pub fn deal_damage(sink: &mut DamageSink<'_>, args: DamageArgs) -> i32 {
     land_hit(sink, &args, raised, 0, &[])
 }
 
-/// §4.4 from step 1, for a hit already raised by Spell Damage: a Trample excess (step 9) and a
-/// redirect (E9) come back in here, not through `deal_damage`, which would raise them twice. `caught`
-/// names the guards that have caught it, so each catches a hit once (R1204, R460).
+/// §4.4 from step 1, raised already: Trample excess (step 9) and redirects (E9) re-enter here so they are not
+/// raised twice. `caught`: each guard catches once (R1204, R460).
 fn land_hit(
     sink: &mut DamageSink<'_>,
     args: &DamageArgs,
@@ -493,16 +455,14 @@ fn land_hit(
     land(sink, args, amount_in, redirects, caught, false).dealt
 }
 
-/// What one instance did: what it dealt, and, for a hit that holds its Trample excess (R1848001's
-/// hits on a target's neighbours), the excess it did not send on.
+/// What one instance dealt, and the Trample excess it held back (R1848001's neighbour hits).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Landed {
     dealt: i32,
     held: i32,
 }
 
-/// `land_hit`, with `hold` set for a hit whose Trample excess goes back to its caller instead of on to
-/// a hero (`Landed::held`), as R1848001 carries a Meteor's excess from one neighbour to the next.
+/// `land_hit`, `hold` returning the excess to the caller (`Landed::held`, R1848001).
 fn land(
     sink: &mut DamageSink<'_>,
     args: &DamageArgs,
@@ -517,9 +477,8 @@ fn land(
     if amount_in <= 0 {
         return Landed::default();
     }
-    // §4: damage stays on a unit on the field and leaving the field takes it off (R78). A card that has
-    // left, or lies dormant under a Stack (R13), is no unit to hit: an effect aimed at it fizzles (§8
-    // Conventions) rather than leave damage that would follow the card back onto the field.
+    // §4: damage stays only on a field unit (R78); one gone or dormant (R13) is no target and the effect
+    // fizzles (§8 Conventions).
     let unit: Option<CardInstance> = match target {
         DamageTarget::Unit { instance } => {
             let Some(live) = find_instance(sink.state, &instance.id).cloned() else {
@@ -533,24 +492,22 @@ fn land(
         DamageTarget::Hero { .. } => None,
     };
 
-    // R1849000: a Spell's hit on a Unit immune to Spell Damage is no damage instance at all — before
-    // Divine Shield, which stays, and with no Trample excess to send on.
+    // R1849000: a Spell's hit on a Unit immune to Spell Damage is no instance (Divine Shield stays).
     if let Some(live) = &unit
         && crate::restrictions::spell_damage_cannot_reach(sink.state, source, live)
     {
         return Landed::default();
     }
 
-    // R4591004: a hit on a Unit immune to damage is no damage instance at all — before Divine
-    // Shield, which stays, and with no Trample excess to send on (as in R1849000).
+    // R4591004: likewise for a Unit immune to damage (as R1849000).
     if let Some(live) = &unit
         && crate::effects::firewall::units_immune_now(sink.state, live)
     {
         return Landed::default();
     }
 
-    // R1849004, step 0a: on its controller's own turn, a hero's hit goes to the opponent's hero, up to
-    // each own-turn redirect's cap this turn; what no cap takes lands here as the rest of the same hit.
+    // R1849004, step 0a: on its controller's turn, own-turn redirects move a hero's hit to the opponent up to
+    // their caps; the rest lands here.
     if let DamageTarget::Hero { player } = target
         && redirects < DAMAGE_REDIRECT_CAP
         && let Some(moved) = own_turn_redirect(sink, args, *player, amount_in, redirects, caught)
@@ -567,10 +524,8 @@ fn land(
         };
     }
 
-    // R3554007, §4.4 step 0b: a hit on a split-chained Unit is divided among every member of its
-    // chain, rounded down, each share landing as its own chain hit through `land_hit`. The target's
-    // share is what this hit dealt. R4599006: a Spell's hit passes a member Immune to Spells by, so it
-    // is divided among the others.
+    // R3554007, §4.4 step 0b: a hit on a split-chained Unit is divided (rounded down) into chain hits; the
+    // target's share is this hit's. R4599006: Spells skip members Immune to Spells.
     if flags.is_none_or(|flags| !flags.chain_hit)
         && let Some(live) = unit.as_ref()
         && let Some(chain) = live.split_chain
@@ -619,11 +574,9 @@ fn land(
         }
     }
 
-    // Step 2: Armor, unless the hit pierces it (R346); a hero's is `hero_armor_of` (#84, R124). Fatigue
-    // pays it like any hit (R125); only "lose health" bypasses the pipeline (R18). Step 3 on a hero, E6's
-    // divisors between: `hero_hit_amount`. R1360: `absorbed` is Armor's part at step 2 alone, none for a
-    // piercing hit. R1841001: `struck` is the hit as it meets Armor, halved on a hero, rounded down.
-    // R2783001: `pierced` is whether the hit skipped Armor its target had, which its event says.
+    // Step 2: Armor unless pierced (R346), a hero's `hero_armor_of` (#84, R124); Fatigue pays it (R125), lose
+    // health skips it (R18). Step 3 on a hero: `hero_hit_amount` (E6). R1360: `absorbed` is step 2's part.
+    // R1841001: `struck`, halved on a hero. R2783001: `pierced`.
     let mut struck = amount_in;
     let mut amount = amount_in;
     let mut absorbed = 0;
@@ -656,15 +609,13 @@ fn land(
         }
         (DamageTarget::Unit { .. }, None) => {}
     }
-    // R5183000: whether the Armor this hit meets wears, read before step 5 lowers the hero's health, so a
-    // hit that takes a floored hero (R2201000) to its floor wears it, as `project_hit` reads it.
+    // R5183000: read before step 5, so a hit to a floored hero's floor (R2201000) wears, as in `project_hit`.
     let wears = match target {
         DamageTarget::Hero { player } => armor_wears(sink.state, *player),
         DamageTarget::Unit { .. } => false,
     };
 
-    // Whether the target is an Indestructible Unit, read once past step 3's caps: 3a gives it no Burn or
-    // Toxic, 3b spends no pool on it, and step 4 stops the hit at it. Only a hit with something left asks.
+    // An Indestructible Unit past step 3 gets no Burn or Toxic (3a), no pool (3b), and stops the hit (4).
     let indestructible = amount > 0
         && unit.as_ref().is_some_and(|live| {
             has_keyword(
@@ -673,27 +624,22 @@ fn land(
             )
         });
 
-    // R3540003, §4.4 step 3a: a hit from a source that states "Damage dealt Burns" (or "is Toxic"), past
-    // Armor and the caps, is its target's Burn (or Toxic) instead of damage: nothing of steps 4 to 9
-    // happens. A Unit that takes no damage (Indestructible, step 4) gains none, and a hit of 0 converts
-    // nothing.
+    // R3540003, §4.4 step 3a: a "Damage dealt Burns" (or "is Toxic") hit becomes Burn (or Toxic), skipping
+    // steps 4 to 9; not on an Indestructible, nor from 0.
     if amount > 0
         && let Some(kind) = source.and_then(|source| crate::afflictions::converts_to(sink.state, source))
     {
         if !indestructible {
             crate::afflictions::afflict(sink, target, kind, amount);
         }
-        // R5183000: Armor met the hit at step 2, so it wears.
+        // R5183000: Armor met it, so it wears.
         wear_hero_armor(sink, target, absorbed, wears);
         return Landed::default();
     }
 
-    // R3550004, §4.4 step 3b: the first damage allies would take per turn is nullified — after Armor
-    // ("accounts for armor"), on the controller's Units and hero alike, never spent on an
-    // Indestructible Unit. R4022000: worked out here, written only once the hit lands (`spend_pool`,
-    // which reports each pool's share, R5045000), so a hit step 4a cancels or moves spends nothing
-    // here. `project_hit` reads steps 1 to 4 in this order for My Pawn and the forecast (R4032000): a
-    // change here changes it too.
+    // R3550004, §4.4 step 3b: allies' first damage a turn is nullified past Armor, never on an
+    // Indestructible. R4022000: `spend_pool` writes it (R5045000) only once the hit lands, so a canceled or
+    // moved hit spends none. `project_hit` mirrors steps 1 to 4 (R4032000).
     let side = match target {
         DamageTarget::Hero { player } => Some(*player),
         DamageTarget::Unit { .. } => unit.as_ref().map(|live| live.controller),
@@ -704,9 +650,8 @@ fn land(
     };
     amount -= soaked.iter().map(|soak| soak.take).sum::<i32>();
 
-    // The zero rule (R63): a hit reduced to 0 by steps 2 and 3 stops here, before step 4 as §4.4 orders
-    // it. R1361: one the target's Armor took whole (an Indestructible's too) is reported by
-    // `damageAbsorbed`, which nothing answers (`triggers::dispatch_event`); a cap's stop is not Armor's.
+    // The zero rule (R63): a hit reduced to 0 stops before step 4 (§4.4). R1361: one Armor took whole is
+    // `damageAbsorbed`, answered by nothing.
     if amount <= 0 {
         // R4022000: a pool that took the hit whole has been hit.
         spend_pool(sink, args, &soaked);
@@ -721,7 +666,7 @@ fn land(
             let at = sink.events.len() - 1;
             crate::triggers::withhold_report(sink, at);
         }
-        // R5183000: a hit Armor took part of, or the whole of, wears it.
+        // R5183000: Armor took some or all, so it wears.
         wear_hero_armor(sink, target, absorbed, wears);
         return Landed::default();
     }
@@ -731,15 +676,13 @@ fn land(
         return Landed::default();
     }
 
-    // E5, E9, §4.4 step 4a: a hit that alone would bring its target to 0 or less meets the lethal-hit
-    // replacements (`lethal_replaced`), which may send it on or cancel it.
+    // E5, E9, §4.4 step 4a: a hit lethal alone meets the replacements, which may move or cancel it.
     match lethal_replaced(sink, args, unit.as_ref(), amount, redirects, caught) {
         // R1704001: a canceled hit deals nothing, and emits no damage event.
         Some(LethalHitTo::Canceled) => return Landed::default(),
         Some(LethalHitTo::Target(to)) => {
             let to = *to;
-            // R1204: a guard never catches the same hit twice; a hero-to-hero redirect changes
-            // controllers, so only a Unit destination names its catcher.
+            // R1204: a guard catches a hit once; only a Unit destination names its catcher.
             let mut next_caught: Vec<String> = caught.to_vec();
             if let DamageTarget::Unit { instance } = &to {
                 next_caught.push(instance.id.clone());
@@ -753,8 +696,7 @@ fn land(
         None => {}
     }
 
-    // R4022000: the hit goes on past step 4a, so its pool is spent. A cancel or a move returned above
-    // and spent nothing here: a moved hit soaks at its new target's own step 3b.
+    // R4022000: past step 4a, its pool is spent; a moved hit soaks at its new target.
     spend_pool(sink, args, &soaked);
 
     // Step 5: apply, capping what a Trample source deals to a unit at its health (R63).
@@ -762,9 +704,8 @@ fn land(
     let mut trample_excess = 0;
     if let Some(live) = &unit {
         let view = crate::layers::unit_view(sink.state, live);
-        // E6: a Spell's printed Trample is read off it while it resolves, or stated. R1750000: a Unit's
-        // own Trample is for its attack's hits only, never a strike back or its text's damage.
-        // R1848001: a hit whose excess goes onto its target's neighbours tramples, stated.
+        // E6: a Spell's printed or stated Trample; R1750000: a Unit's on its attack only; R1848001: neighbour
+        // Trample.
         let trample = flags.is_some_and(|flags| flags.trample == Some(true) || flags.trample_onto.is_some())
             || (source_has(sink.state, source, KeywordKind::Trample)
                 && (flags.is_some_and(|flags| flags.attacking == Some(true))
@@ -775,14 +716,14 @@ fn land(
         }
     }
 
-    // R63's zero rule for the Trample cap: a unit already at 0 or less health is dealt nothing, which is
-    // no damage instance (no event, no `lastDamagedBy`, no steps 6 to 8); step 9 sends the whole amount.
+    // R63's zero rule for the Trample cap: a unit at 0 or less takes nothing, no instance; step 9 sends it
+    // all.
     if dealt <= 0 {
         let held = send_excess(sink, args, &unit, trample_excess, caught, hold);
         return Landed { dealt: 0, held };
     }
 
-    // R42: whether something had killed the unit before this hit, which then kills nothing.
+    // R42: killed before this hit, which then kills nothing.
     let killed_before = unit.as_ref().is_some_and(|live| already_killed(sink.state, live));
     match (target, &unit) {
         (DamageTarget::Unit { .. }, Some(live)) => {
@@ -810,11 +751,10 @@ fn land(
             .and_then(|flags| flags.via)
             .or(pierced.then_some(KeywordKind::Pierce)),
     });
-    // R5183000: the hit went on past step 4a, so the Armor it met wears; a hit 4a canceled or moved
-    // returned above and wore nothing here, as it spent no pool (R4022000).
+    // R5183000: past step 4a, its Armor wears (a canceled or moved hit spent no pool either, R4022000).
     wear_hero_armor(sink, target, absorbed, wears);
 
-    // Step 6 (on-damage triggers) is dispatched by the trigger loop from the `damage` event (§10.3).
+    // Step 6: the trigger loop answers the `damage` event (§10.3).
 
     // Step 7: Poisonous destroys a damaged unit.
     if let (Some(live), Some(source_card)) = (&unit, source)
@@ -824,19 +764,17 @@ fn land(
         && let Some(card) = find_instance_mut(sink.state, &live.id)
     {
         card.marked_destroyed = Some(true);
-        // R42: the Poisonous hit destroys it, whatever health it left, unless something killed it first.
+        // R42: Poisonous destroys it unless something killed it first.
         if !killed_before {
             let killer = crate::kill_credit::credited_killer_id(source_card, card);
             card.last_damaged_by = Some(killer);
-            // R2783001: its `destroyed` says Poisonous, the first route recorded for its death kept.
+            // R2783001: its `destroyed` says Poisonous, first route kept.
             note_death_via(sink, &live.id, KeywordKind::Poisonous);
         }
     }
 
-    // R5236010: Fragile is Poisonous on the target's side: a hit that lowered the Unit's Health (1 or
-    // more dealt, so never one Divine Shield, an immunity or Armor took whole), with or without a
-    // source (a Burn or Toxic tick too), destroys it at the state check. Indestructible still holds it,
-    // as it holds a Poisonous hit (`already_killed`).
+    // R5236010: Fragile: a hit that lowered its Health (ticks too) destroys it at the state check, unless
+    // Indestructible.
     if let Some(live) = &unit
         && dealt >= 1
         && crate::layers::unit_has(sink.state, live, KeywordKind::Fragile)
@@ -852,8 +790,8 @@ fn land(
         }
     }
 
-    // MD-D31, R1124: exile on damage rides beside Poisonous: the damaged Unit is marked and the next
-    // state check exiles it ahead of deaths (§4.5 step 1). A hit the pipeline stopped never gets here.
+    // MD-D31, R1124: exile on damage: the next state check exiles the marked Unit ahead of deaths (§4.5 step
+    // 1).
     if let (Some(live), Some(source_card)) = (&unit, source)
         && dealt >= 1
         && crate::scripts::flags_of(sink.state, source_card).exiles_on_damage == Some(true)
@@ -862,8 +800,7 @@ fn land(
         card.marked_exiled = Some(true);
     }
 
-    // R3550002, §4.4 step 7: "Freeze any Unit damaged by this" — a Unit dealt 1 or more by this
-    // card's hit is Frozen. A hero is never Frozen, and a Unit gone by now is gone (R174).
+    // R3550002, §4.4 step 7: a Unit dealt 1+ by this card is Frozen (not one gone, R174).
     if let (Some(live), Some(source_card)) = (&unit, source)
         && dealt >= 1
         && crate::scripts::flags_of(sink.state, source_card).freezes_damaged == Some(true)
@@ -873,14 +810,13 @@ fn land(
         crate::freeze::freeze_unit(sink, &live.id);
     }
 
-    // R3540002: "Damage also Burns N / applies Toxic N" adds N to a target the hit left standing, after
-    // Poisonous and the exile have had their say; R4783001: "Damage dealt also Burns" adds what it dealt.
+    // R3540002: "Damage also Burns N" (or Toxic) adds N to a survivor after Poisonous and exile; R4783001:
+    // "Damage dealt also Burns" adds what was dealt.
     if let Some(source_card) = source {
         crate::afflictions::ride_damage(sink, source_card, target, dealt);
     }
 
-    // Step 8: Lifesteal heals the source's controller's hero by the amount dealt; R85: an effect may
-    // state it without granting the source the keyword. With no source it heals nobody.
+    // Step 8: Lifesteal heals the source's controller by what was dealt; an effect may state it (R85).
     let source_has_lifesteal = source_has(sink.state, source, KeywordKind::Lifesteal);
     if let Some(source_card) = source
         && (source_has_lifesteal || flags.is_some_and(|flags| flags.lifesteal == Some(true)))
@@ -893,9 +829,8 @@ fn land(
         reflect_damage(sink, live, source, flags, dealt);
     }
 
-    // R3554007, §4.4 step 8b: what a shared-chained Unit was dealt is dealt again to each other
-    // member of its chain, as its own chain hit, so no echo echoes again. R4599006: a Spell's echo
-    // passes a member Immune to Spells by.
+    // R3554007, §4.4 step 8b: a shared-chained Unit's damage echoes to each other member as a chain hit,
+    // once. R4599006: Spells skip one Immune to Spells.
     if dealt > 0
         && flags.is_none_or(|flags| !flags.chain_hit)
         && let Some(live) = &unit
@@ -923,11 +858,9 @@ fn land(
     Landed { dealt, held }
 }
 
-/// §4.4 step 4a (E5, E9): whether a hit of `amount`, past steps 0 to 4, alone would bring its target to
-/// 0 or less (R44), and if so what the lethal-hit replacements did with it (`lethal_hit_window`). A
-/// hero's is judged against its own HP and, in a Duos duel, its team's pool together (#936 B17).
-/// ME-LETHALGUARD (R1204): it opens for a Unit nothing has killed yet (R42) too, so a Divine Shield
-/// or an Indestructible, which stop the hit before here, never opens it. `None` lets the hit go on.
+/// §4.4 step 4a (E5, E9): if `amount` alone is lethal (R44; a Duos hero's with its pool, #936 B17), what the
+/// replacements did (`lethal_hit_window`). ME-LETHALGUARD (R1204): opens for an unkilled Unit too (R42).
+/// `None` lets it go on.
 fn lethal_replaced(
     sink: &mut DamageSink<'_>,
     args: &DamageArgs,
@@ -955,9 +888,8 @@ fn lethal_replaced(
     crate::replacements::lethal_hit_window(sink, &args.target, amount, args.source.as_ref(), caught)
 }
 
-/// §4.4 step 9: a Trample excess goes on as a new instance of the same hit (not raised again, keeping
-/// its catchers, R1204) to the target's controller's hero, or onto its neighbours (R1848001), or back
-/// to a caller that holds it. Returns what is held, else 0.
+/// §4.4 step 9: send a Trample excess on unraised, keeping its catchers (R1204), to the hero, the neighbours
+/// (R1848001) or a holding caller; returns what is held.
 fn send_excess(
     sink: &mut DamageSink<'_>,
     args: &DamageArgs,
@@ -996,8 +928,7 @@ fn trample_route(flags: Option<DamageFlags>) -> Option<DamageFlags> {
     })
 }
 
-/// R2783001: the keyword behind a Unit's coming death (`Frontier::death_via`), the first one recorded
-/// kept, which the state check's `destroyed` takes in this action.
+/// R2783001: note the keyword behind a Unit's death (`Frontier::death_via`, first kept).
 pub(crate) fn note_death_via(sink: &mut DamageSink<'_>, id: &str, via: KeywordKind) {
     sink.frontier
         .get_mut()
@@ -1006,10 +937,9 @@ pub(crate) fn note_death_via(sink: &mut DamageSink<'_>, id: &str, via: KeywordKi
         .or_insert(via);
 }
 
-/// R1848001 (Stinkyscape #3 Meteor): a Trample excess carried onto its target's §3.1 neighbours, as
-/// Cleave's (`zones::adjacent`, R1081000), passing a Unit a Spell may not affect (R81), then with
-/// `AdjacentAndHero` the hero. One neighbour first, by match rng when there are two (Rolling Fireball),
-/// each a new instance counting up to its health; one that takes the hit whole stops the rest.
+/// R1848001 (Stinkyscape #3): an excess onto the target's §3.1 neighbours, as Cleave's (R1081000), skipping a
+/// Unit a Spell may not affect (R81), then the hero with `AdjacentAndHero`. One neighbour first (match rng),
+/// each a new instance; one taking it whole stops it.
 fn trample_onto_adjacent(
     sink: &mut DamageSink<'_>,
     args: &DamageArgs,
@@ -1053,8 +983,7 @@ fn trample_onto_adjacent(
     }
 }
 
-/// R1848001: the Units acting beside `struck` now (a Dormant card acts not, R1839000, R4453000), lane
-/// order (its lower lane first), that a hit from `source` may reach.
+/// R1848001: the reachable acting Units beside `struck` (not Dormant, R1839000, R4453000), lower lane first.
 fn adjacent_units_of(
     state: &GameState,
     struck: &CardInstance,
@@ -1081,14 +1010,10 @@ fn adjacent_units_of(
     out
 }
 
-/// R3550004: where a card with a damage pool notes what it has soaked, `{ turns, used }`, where
-/// `turns` is its controller's `turns_started` — the pool refills at the start of its controller's
-/// turn, and a note from an earlier turn is spent nothing.
+/// R3550004: a pool card's note `{ turns, used }`, refilled when its controller's `turns_started` moves.
 const DAMAGE_POOL_KEY: &str = "@damagePool";
 
-/// R3550004: how much `card`'s damage pool has soaked on its controller's current turn; a note from
-/// another turn is 0. What the pool's rest is counted from, here and in its preview
-/// (`query::damage_pool_left`).
+/// R3550004: what `card`'s pool soaked this turn (else 0), as `query::damage_pool_left` reads.
 pub(crate) fn damage_pool_used(state: &GameState, card: &CardInstance) -> i32 {
     card.memory
         .get(DAMAGE_POOL_KEY)
@@ -1100,8 +1025,7 @@ pub(crate) fn damage_pool_used(state: &GameState, card: &CardInstance) -> i32 {
         .map_or(0, |used| used as i32)
 }
 
-/// R3550004: one pool card's share of a hit, worked out at §4.4 step 3b (`pool_soak`) and written to
-/// the card (`spend_pool`) only once the hit lands (R4022000).
+/// R3550004: one pool's share of a hit (§4.4 step 3b), written once it lands (R4022000).
 struct PoolSoak {
     card_id: String,
     take: i32,
@@ -1109,9 +1033,8 @@ struct PoolSoak {
     note: serde_json::Value,
 }
 
-/// R3550004 (Stinkyscape+ #42 Force Projector), §4.4 step 3b: each card acting for `player` with a
-/// pool, in R68's order, soaks what its declared `pool` (R386) has left of a hit of `amount`. Reads
-/// only: R4022000's `spend_pool` writes the soaks once the hit lands.
+/// R3550004 (Stinkyscape+ #42), §4.4 step 3b: each pool acting for `player`, in R68's order, soaks what its
+/// declared `pool` (R386) has left. Reads only (R4022000).
 fn pool_soak(state: &GameState, player: PlayerId, amount: i32) -> Vec<PoolSoak> {
     let mut rest = amount;
     let mut soaked = Vec::new();
@@ -1122,7 +1045,7 @@ fn pool_soak(state: &GameState, player: PlayerId, amount: i32) -> Vec<PoolSoak> 
         let Some(pool) = crate::scripts::flags_of(state, &card).damage_pool else {
             continue;
         };
-        // R386: the card's declared number `pool` where it declares one.
+        // R386: the card's declared `pool` where it has one.
         let cap = crate::params::declared_or(state, &card, "pool", pool).max(0);
         let used = damage_pool_used(state, &card);
         let take = rest.min(cap - used);
@@ -1140,9 +1063,8 @@ fn pool_soak(state: &GameState, player: PlayerId, amount: i32) -> Vec<PoolSoak> 
     soaked
 }
 
-/// R4022000: the hit `soaked` was worked out for has landed, so each pool card notes what it took.
-/// R5045000: and reports it, `damageNullified`, withheld from the frontier as `damageAbsorbed` is
-/// (R1361), so it takes no number in R68's order and moves no hash.
+/// R4022000: the hit landed; each pool notes its soak. R5045000: `damageNullified`, off the frontier as
+/// `damageAbsorbed` (R1361), so no R68 number or hash moves.
 fn spend_pool(sink: &mut DamageSink<'_>, args: &DamageArgs, soaked: &[PoolSoak]) {
     for soak in soaked {
         if let Some(live) = find_instance_mut(sink.state, &soak.card_id) {
@@ -1163,21 +1085,17 @@ fn spend_pool(sink: &mut DamageSink<'_>, args: &DamageArgs, soaked: &[PoolSoak])
     }
 }
 
-/// R4032000: what a projection's hits have soaked so far of each side's damage pools (§4.4 step 3b),
-/// so the hits of one attack, and the attackers of one forecast, spend each pool once between them.
-/// R5183000: and how many of its hits each hero's Armor has met, each wearing 1 off the Armor on the
-/// hero itself, as `land` wears it.
+/// R4032000: a projection's pool soaks so far (§4.4 step 3b), so each pool is spent once per forecast.
+/// R5183000: and each hero's Armor wear.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ProjectedPools {
     soaked: PerPlayer<i32>,
     worn: PerPlayer<i32>,
 }
 
-/// R4032000: §4.4 steps 1 to 4 of one hit as `land` reads them after step 0: Divine Shield, Armor
-/// unless it pierces (R346), divisors and caps, a conversion, which deals nothing (step 3a, R3540003),
-/// then what the target side's pools have left past `pools` (step 3b, R3550004), never an
-/// Indestructible Unit's. It writes no state; what the pools soak goes into `pools`, and so does each
-/// hero hit's wear of its Armor (R5183000). Steps 0a, 0b and 4a's replacements are not projected.
+/// R4032000: §4.4 steps 1 to 4 as `land` reads them: Divine Shield, Armor (R346), divisors, caps, 3a's
+/// conversion (R3540003), 3b's pools past `pools` (R3550004). Writes no state but `pools` (soaks, wear:
+/// R5183000); 0a, 0b and 4a are not projected.
 pub fn project_hit(
     state: &GameState,
     source: Option<&CardInstance>,
@@ -1190,14 +1108,14 @@ pub fn project_hit(
     }
     let pierce = pierces(state, source, None);
     let (side, after) = match target {
-        // R5183000: a hit the Armor meets wears it for the projection's next hit, as `land` wears it.
+        // R5183000: met Armor wears for the next hit.
         DamageTarget::Hero { player } => (
             *player,
             hero_hit_wearing(state, *player, amount, pierce, &mut pools.worn[*player]),
         ),
         DamageTarget::Unit { instance } => {
-            // R4591004: a hit on a Unit immune to damage lands nothing, as `land` reads it; R5237010: nor
-            // one from a source carrying a tag the Unit is immune to, step 0's (`spell_damage_cannot_reach`).
+            // R4591004: a Unit immune to damage takes nothing; R5237010: nor from a tag it is immune to
+            // (`spell_damage_cannot_reach`).
             if crate::effects::firewall::units_immune_now(state, instance)
                 || crate::restrictions::tag_cannot_reach(state, source, instance)
             {
@@ -1223,7 +1141,7 @@ pub fn project_hit(
     if after <= 0 || source.is_some_and(|source| crate::afflictions::converts_to(state, source).is_some()) {
         return 0;
     }
-    // Step 3b: `damage_pool` soaks in R68's order, so what the side's pools take is their sum's part.
+    // Step 3b: the side's pools take their sum's part (R68's order).
     let left: i32 = acting_texts_of(state, side)
         .iter()
         .filter_map(|card| crate::query::damage_pool_left(state, card))
@@ -1233,13 +1151,11 @@ pub fn project_hit(
     after - take
 }
 
-/// R1849004: where a card with an own-turn redirect notes how much it has moved this turn,
-/// `{ turn, moved }`, as an Activate ability notes its uses (`subsystems::activate`).
+/// R1849004: an own-turn redirect's note, `{ turn, moved }`, as an Activate notes its uses.
 const OWN_TURN_REDIRECT_KEY: &str = "ownTurnRedirect";
 
-/// R1849004: how much `card`'s own-turn redirect has taken off its controller's hero this turn, read
-/// off its note (`OWN_TURN_REDIRECT_KEY`); a note from another turn is 0. What the cap's rest is
-/// counted from, here and in its preview (`query::own_turn_redirect_left`, R2476000).
+/// R1849004: what `card`'s redirect moved this turn (else 0), as `query::own_turn_redirect_left` reads
+/// (R2476000).
 pub(crate) fn own_turn_redirect_moved(state: &GameState, card: &CardInstance) -> i32 {
     card.memory
         .get(OWN_TURN_REDIRECT_KEY)
@@ -1250,16 +1166,14 @@ pub(crate) fn own_turn_redirect_moved(state: &GameState, card: &CardInstance) ->
         .map_or(0, |moved| moved as i32)
 }
 
-/// What an own-turn redirect did to one hit: how much it took off the hero, and what that dealt to
-/// the opponent's hero.
+/// What an own-turn redirect took off the hero and dealt the opponent's.
 struct Moved {
     taken: i32,
     dealt: i32,
 }
 
-/// R1849004 (Stinkyscape #5 Masochism Unmasked), §4.4 step 0a: on `player`'s own turn, each card that
-/// redirects, in R68's order, takes what its cap has left this turn off their hero's hit (the Radiant
-/// doubling deals up to twice it) and deals it to the opponent's hero. `None` when nothing moved.
+/// R1849004 (Stinkyscape #5), §4.4 step 0a: on `player`'s turn, each redirect in R68's order moves its cap's
+/// rest of the hero's hit to the opponent's (Radiant: double). `None` if nothing moved.
 fn own_turn_redirect(
     sink: &mut DamageSink<'_>,
     args: &DamageArgs,
@@ -1280,7 +1194,7 @@ fn own_turn_redirect(
         let Some(redirect) = crate::scripts::flags_of(sink.state, &card).own_turn_redirect else {
             continue;
         };
-        // R386: the card's declared numbers `cap` and `multiplier` where it declares them.
+        // R386: the declared `cap` and `multiplier` where present.
         let cap = crate::params::declared_or(sink.state, &card, "cap", redirect.cap).max(0);
         let multiplier =
             crate::params::declared_or(sink.state, &card, "multiplier", redirect.multiplier.unwrap_or(1))
@@ -1326,9 +1240,8 @@ fn own_turn_redirect(
     })
 }
 
-/// R1849003 (Stinkyscape #104 Reflective Plating), §4.4 step 8a: what a reflecting `unit` was just
-/// dealt is dealt again from it, to the enemy hero, and on the Radiant face to the attacker on the field
-/// whose own strike it was. A reflected hit is no strike, so two Radiant Platings end after one each.
+/// R1849003 (Stinkyscape #104), §4.4 step 8a: deal a reflecting `unit`'s damage again from it to the enemy
+/// hero (Radiant: and the striking attacker). A reflection is no strike, so two Radiant Platings stop.
 fn reflect_damage(
     sink: &mut DamageSink<'_>,
     unit: &CardInstance,
@@ -1383,16 +1296,13 @@ fn controller_of_now(unit: &Option<CardInstance>, target: &DamageTarget) -> Play
     }
 }
 
-/// §6.3 Heal: units are capped at max health, heroes are not. E5, E8: the stated amount first meets
-/// the "would be healed" replacements, on an undamaged unit too (R462), and one replaced heals nothing.
-/// R1180003: only a heal no replacement took is then multiplied by its controller's healing
-/// multiplier (`query::heal_multiplier_of`, Meditative+ #7's Radiant face), the cap still holding.
+/// §6.3 Heal: units cap at max health, heroes do not. E5, E8: "would be healed" replacements come first
+/// (R462). R1180003: only an unreplaced heal is multiplied (Meditative+ #7), capped.
 pub fn heal_unit(sink: &mut DamageSink<'_>, instance: &CardInstance, amount: i32) -> i32 {
     heal_unit_by(sink, instance, amount, true)
 }
 
-/// R1180003: "heal up to N" on a unit — what it heals is what it would restore to reach N, a floor
-/// no healing multiplier pushes it past (§6.3).
+/// R1180003: "heal up to N" on a unit, a floor no multiplier passes (§6.3).
 pub fn heal_unit_up_to_amount(sink: &mut DamageSink<'_>, instance: &CardInstance, amount: i32) -> i32 {
     heal_unit_by(sink, instance, amount, false)
 }
@@ -1442,9 +1352,8 @@ pub fn lifesteal_heal(sink: &mut DamageSink<'_>, player: PlayerId, amount: i32) 
     heal_hero_by(sink, player, amount, true, Some(KeywordKind::Lifesteal))
 }
 
-/// A hero's heal. R1180003: `multiplied` is whether the player's healing multiplier reaches it: every
-/// heal of an amount, Lifesteal's included, but not "heal up to N", a floor (§6.3). `via` is the keyword
-/// its `healed` names (R2783001).
+/// A hero's heal. R1180003: `multiplied` for amounts, not "heal up to N" (§6.3); `via` names its keyword
+/// (R2783001).
 fn heal_hero_by(
     sink: &mut DamageSink<'_>,
     player: PlayerId,
@@ -1462,13 +1371,13 @@ fn heal_hero_by(
     if crate::replacements::healing_replaced(sink, &DamageTarget::Hero { player }, healed) {
         return 0;
     }
-    // R1180003: the heal no replacement took, multiplied by the player's healing multiplier.
+    // R1180003: the unreplaced heal, multiplied.
     let healed = if multiplied {
         healed.saturating_mul(crate::query::heal_multiplier_of(sink.state, player))
     } else {
         healed
     };
-    // #936 B14: a spent Duos hero heals its team's pool, never past its cap; any other heals as ever.
+    // #936 B14: a spent Duos hero heals its team's pool up to its cap.
     let healed = crate::duos_life::hero_heals(sink.state, player, healed);
     if healed <= 0 {
         return 0;
@@ -1515,11 +1424,9 @@ pub fn lose_health(sink: &mut DamageSink<'_>, player: PlayerId, amount: i32) -> 
     lost
 }
 
-/// E7: "Set a hero's health to N" (Classic #29) — no pipeline, not damage and not a heal, like R18's
-/// lose health: no Armor, no cap, no replacement, nothing that answers a hit or a heal. `healthSet`.
+/// E7: "Set a hero's health to N" (Classic #29): neither damage nor heal, like R18. `healthSet`.
 pub fn set_hero_health(sink: &mut DamageSink<'_>, player: PlayerId, value: i32, source_id: Option<String>) {
-    // #936: a Duos hero's own HP, or its team's pool once spent (`duos_life::hero_set`); the event
-    // reports the health the hero then reads, which outside Duos is `value`.
+    // #936: a Duos hero's HP or spent pool (`duos_life::hero_set`); the event reports the result.
     crate::duos_life::hero_set(sink.state, player, value);
     let health = sink.state.players[player].hero.health;
     sink.events.push(GameEvent::HealthSet {

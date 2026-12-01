@@ -1,72 +1,65 @@
-//! Test-only cards for Stinkyscape+ E6 (issue #3550, R3550000–R3550009): the set's small combat
-//! and reaction verbs — attack an enemy as it is summoned, N attacks a turn and only across, the
-//! Frozen trigger and the freeze rider, Activate cooldowns, a per-turn damage pool, counters, a kill
-//! deadline, a side snapshot and its restore, a secret pick and take control — each through the
-//! engine's verbs and flags, so the engine never imports `crates/cards`. Ids are `e6-` from 35500,
-//! clear of every other fixture file's. Issue #4022 (R4022000) adds a lethal guard and a lethal cancel,
-//! to meet the pool.
+//! Test-only cards for Stinkyscape+ E6 (#3550, R3550000–R3550009): the set's small combat and reaction
+//! verbs, in engine verbs and flags so the engine never imports `crates/cards`. Ids `e6-` from 35500, clear
+//! of
+//! other fixtures'. R4022000 adds a lethal guard and cancel to meet the pool.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// AMBUSHER's attack: Foreshadow's shape is 20/20, the fixture's 2/9.
+/// AMBUSHER's attack: the fixture is 2/9, Foreshadow 20/20.
 pub const AMBUSHER_ATTACK: i32 = 2;
 /// POOL's pool a turn, and the preview's printed figure.
 pub const POOL_SIZE: i32 = 5;
-/// COOLER's cooldown in the designer's count (Omura's shape).
+/// COOLER's cooldown, designer's count (Omura's shape).
 pub const COOLER_COOLDOWN: i32 = 3;
 /// PIP's Radiant consolation: The Coins on a failed deadline.
 pub const PIP_COINS: i32 = 3;
 
-/// A 2/9 Unit that Can't attack, Ranged: "When an enemy unit is summoned attack it and lose 1 mana
-/// next turn" (Foreshadow's shape).
+/// A 2/9 that Can't attack, Ranged: "When an enemy unit is summoned attack it and lose 1 mana next turn"
+/// (Foreshadow's shape).
 pub const AMBUSHER: &str = "e6-ambusher";
-/// A 2/3 Unit with no text.
+/// A vanilla 2/3.
 pub const PLAIN: &str = "e6-plain";
-/// A 0/30 Unit with no text.
+/// A vanilla 0/30.
 pub const BIG: &str = "e6-big";
-/// A 1/9 Unit: "Can attack 3 times per turn. Can only attack the unit directly across from this"
-/// (Scorch's shape).
+/// A 1/9: "Can attack 3 times per turn. Can only attack the unit directly across from this" (Scorch's
+/// shape).
 pub const SPRAYER: &str = "e6-sprayer";
-/// A 2/6 Unit: "When this is Frozen, fully heal it".
+/// A 2/6: "When this is Frozen, fully heal it".
 pub const THAWER: &str = "e6-thawer";
-/// A 1/6 Unit: "Freeze any Unit damaged by this".
+/// A 1/6: "Freeze any Unit damaged by this".
 pub const FROSTER: &str = "e6-froster";
 /// A Field Spell with a 3-turn-cooldown "zap" (Omura's shape).
 pub const COOLER: &str = "e6-cooler";
-/// A Field Spell with an Activate dealing 1 to the enemy hero.
+/// A Field Spell whose Activate deals 1 to the enemy hero.
 pub const ZAPPER: &str = "e6-zapper";
-/// A Field Spell: "The first 5 damage allies would take per turn is nullified" (Force Projector's
-/// shape).
+/// A Field Spell: "The first 5 damage allies would take per turn is nullified" (Force Projector's shape).
 pub const POOL: &str = "e6-pool";
-/// A Field Trap: "The first enemy Ranged attack or Activate per turn is countered" (Segment's
-/// shape).
+/// A Field Trap: "The first enemy Ranged attack or Activate per turn is countered" (Segment's shape).
 pub const SEGMENT: &str = "e6-segment";
 /// A Field Trap: "All enemy Ranged attacks or Activates are countered" (Segment's Radiant face).
 pub const SEGMENT_ALL: &str = "e6-segment-all";
-/// A 3/3 Unit, Ranged, with no text.
+/// A vanilla 3/3 Ranged.
 pub const RANGER: &str = "e6-ranger";
 /// A Spell: "Put a Unit on a performance improvement plan..." (PIP's shape).
 pub const PIP: &str = "e6-pip";
-/// A 5/6 Unit: "Cry: Take a snapshot... Death: Reset your board to that state" (Bogos Binted's
-/// shape).
+/// A 5/6: "Cry: Take a snapshot... Death: Reset your board to that state" (Bogos Binted's shape).
 pub const BOGOS: &str = "e6-bogos";
-/// A Trap: "When played face down: Look at your opponent's hand and choose a card secretly..." (Soul Read's shape).
-pub const SOUL_READ: &str = "e6-soul-read";
-/// A 2/2 Unit whose Death takes a random enemy permanent (Snom Bunny's shape).
-pub const BUNNY: &str = "e6-bunny";
-/// A Field Spell with an extra-turn-cooldown "slow": the shipped cooldown, unchanged by E6.
-pub const SLOW: &str = "e6-slow";
-/// A 1/20 Unit, Armor 2: "Lethal damage your hero or your other Units would take is redirected to
-/// this" (Unan's shape).
-pub const GUARD: &str = "e6-guard";
-/// A Trap: "Reveals when a hit would bring your hero to 0 or less: Cancel the hit" (Final Gambit's
+/// A Trap: "When played face down: Look at your opponent's hand and choose a card secretly..." (Soul Read's
 /// shape).
+pub const SOUL_READ: &str = "e6-soul-read";
+/// A 2/2 whose Death takes a random enemy permanent (Snom Bunny's shape).
+pub const BUNNY: &str = "e6-bunny";
+/// A Field Spell with an extra-turn-cooldown "slow" (shipped, unchanged by E6).
+pub const SLOW: &str = "e6-slow";
+/// A 1/20, Armor 2: "Lethal damage your hero or your other Units would take is redirected to this" (Unan's).
+pub const GUARD: &str = "e6-guard";
+/// A Trap: "Reveals when a hit would bring your hero to 0 or less: Cancel the hit" (Final Gambit's shape).
 pub const GAMBIT: &str = "e6-gambit";
-/// R4589006: a 6/10 Unit: "Cry: Take a snapshot of your permanents. Start of turn: If you have
-/// fewer permanents than the snapshot, reset your board to it."
+/// R4589006: a 6/10: "Cry: Take a snapshot of your permanents. Start of turn: If you have fewer permanents
+/// than the snapshot, reset your board to it."
 pub const LICH: &str = "e6-lich";
 
 fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {
@@ -111,7 +104,7 @@ fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
 }
 
-/// AMBUSHER's answer: an enemy arrival, which it attacks at once, losing 1 mana next turn.
+/// AMBUSHER's answer to an enemy arrival.
 fn ambusher() -> Script {
     Script {
         triggers: vec![
@@ -137,7 +130,7 @@ fn ambusher() -> Script {
     }
 }
 
-/// THAWER's answer: every freeze that lands on it heals it to full.
+/// THAWER's answer to a freeze.
 fn thawer() -> Script {
     Script {
         triggers: vec![
@@ -171,7 +164,7 @@ fn ability(id: &str, label: &str, uses: ActivationUses, cost: Option<ActivationC
     }
 }
 
-/// SLOW's "slow": one use a turn with an extra-turn cooldown (R1841000).
+/// SLOW's "slow": once a turn, extra-turn cooldown (R1841000).
 fn slow() -> Script {
     Script {
         activations: vec![ability(
@@ -187,7 +180,7 @@ fn slow() -> Script {
     }
 }
 
-/// COOLER's "zap": one use a turn with a 3-turn cooldown.
+/// COOLER's "zap": once a turn, 3-turn cooldown.
 fn cooler() -> Script {
     Script {
         activations: vec![ability(
@@ -203,7 +196,7 @@ fn cooler() -> Script {
     }
 }
 
-/// ZAPPER's "zap": one use a turn dealing 1 to the enemy hero.
+/// ZAPPER's "zap": once a turn, 1 to the enemy hero.
 fn zapper() -> Script {
     Script {
         activations: vec![ActivationDecl {
@@ -226,7 +219,7 @@ fn zapper() -> Script {
     }
 }
 
-/// POOL's preview: what its pool has left this turn, after Masochism Unmasked's own.
+/// POOL's preview: its pool left this turn, after Masochism Unmasked's.
 fn pool_preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -263,7 +256,7 @@ fn lethal_replacement(id: &str, instead: Value) -> ReplacementDef {
     }
 }
 
-/// GUARD's catch: a lethal hit on its controller's hero or another of their Units comes to it.
+/// GUARD's redirect of lethal hits.
 fn lethal_guard() -> Script {
     Script {
         replacements: vec![lethal_replacement("e6-guard", json!({ "redirect": "self" }))],
@@ -271,7 +264,7 @@ fn lethal_guard() -> Script {
     }
 }
 
-/// GAMBIT's cancel: a lethal hit on its controller's hero deals nothing.
+/// GAMBIT's cancel of a lethal hit on its hero.
 fn lethal_cancel() -> Script {
     Script {
         replacements: vec![lethal_replacement("e6-gambit", json!({ "cancel": true }))],
@@ -279,7 +272,7 @@ fn lethal_cancel() -> Script {
     }
 }
 
-/// PIP's plan: the chosen Unit has until the end of its controller's next turn to get a kill.
+/// PIP's plan: the chosen Unit must kill by its controller's next turn's end.
 fn pip(radiant: bool) -> Script {
     Script {
         targets: pick(json!({ "of": ["unit"] })),
@@ -294,8 +287,7 @@ fn pip(radiant: bool) -> Script {
     }
 }
 
-/// R4589006: the Lich's Cry and start of turn: the snapshot, then the reset that leaves it
-/// standing when its side shrank.
+/// R4589006: the Lich's Cry snapshots; its start of turn resets, leaving it standing, if its side shrank.
 fn lich() -> Script {
     Script {
         cry: Some(hook(|_ctx| vec![effects::snapshot_side()])),
@@ -312,7 +304,7 @@ fn lich() -> Script {
     }
 }
 
-/// BOGOS's Cry and Death: the snapshot, then the restore, Radiant rebuilt Radiant.
+/// BOGOS's Cry and Death: snapshot, then restore, Radiant rebuilt Radiant.
 fn bogos(radiant: bool) -> Script {
     Script {
         cry: Some(hook(|_ctx| vec![effects::snapshot_side()])),
@@ -325,8 +317,8 @@ fn bogos(radiant: bool) -> Script {
     }
 }
 
-/// SOUL_READ's answer to an announce: the chosen card is stolen into its owner's hand, another
-/// seen card tributes the base trap. The Radiant face answers the chosen card alone.
+/// SOUL_READ's announce answer: the chosen card is stolen to its owner's hand, another seen card tributes
+/// the base trap; Radiant answers only the chosen card.
 fn soul_read(radiant: bool) -> Script {
     let trigger = TriggerDef::new("e6-soul-read", &[GameEventType::CardAnnounced], |ctx, event| {
         let Some(card) = ctx.self_.clone() else {
@@ -371,7 +363,7 @@ fn soul_read(radiant: bool) -> Script {
     }
 }
 
-/// BUNNY's Death: a random enemy permanent comes under its controller's control.
+/// BUNNY's Death: take a random enemy permanent.
 fn bunny() -> Script {
     Script {
         death: Some(hook(|ctx| {
@@ -493,8 +485,8 @@ pub fn defs() -> Vec<CardDef> {
             json!([{ "kind": "Armor", "n": 2 }]),
         ),
         card(35519, GAMBIT, "Trap", None, json!([])),
-        // PIP's Radiant consolation rides on the shipped The Coin; the fixture catalog holds this
-        // stand-in under its id, since fixtures register no shipped defs.
+        // PIP's Radiant gives the shipped The Coin; fixtures register no shipped defs, so this stand-in
+        // takes its id.
         json_as(json!({
             "id": COIN_DEF_ID,
             "index": "35517",
@@ -511,7 +503,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// `harness::setup_catalog` plus these cards and scripts.
 pub fn register_e6_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

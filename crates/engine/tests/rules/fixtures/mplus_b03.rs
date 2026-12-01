@@ -1,9 +1,7 @@
-//! Test-only cards for the systems Meditative+ batch 03 builds (issue #1181): an effect made "in N
-//! turns" with its countdown badge (`delay`'s `turns` and `label`, R1181000), Mountaintop Garden's
-//! aura over embiggen prices (the `embiggenGarden` static flag, R1181002) and a price for the
-//! Embiggened version alone (`add_to_hand`'s `embiggenCostOverride`, R1181003), the shape M+ #23 had
-//! through v0.6.8d, and since #4350 no Embiggen premium (`noEmbiggenPremium`, R4350000). Ids `b3-…`
-//! from 11840.
+//! Cards for Meditative+ batch 03 (#1181): a delayed effect's countdown badge (`delay`'s `turns` and `label`,
+//! R1181000), Mountaintop Garden's aura on embiggen prices (`embiggenGarden`, R1181002), an Embiggened-only
+//! price (`embiggenCostOverride`, R1181003) and no Embiggen premium (`noEmbiggenPremium`, R4350000). Ids
+//! `b3-…` from 11840.
 
 use std::sync::LazyLock;
 
@@ -15,13 +13,13 @@ use super::harness::both;
 pub const LATER_TURNS: i32 = 3;
 pub const LATER_DAMAGE: i32 = 2;
 pub const LATER_LABEL: &str = "later";
-/// The swell fixture's printed prices: "2 embiggen 4".
+/// Swell's prices: "2 embiggen 4".
 pub const SWELL_BASE: i32 = 2;
 pub const SWELL_EMBIGGEN: i32 = 4;
-/// The garden fixture's premium on its two faces (Mountaintop Garden's 2 and 1).
+/// Garden's premium per face (Mountaintop Garden's).
 pub const GARDEN_PREMIUM: i32 = 2;
 pub const GARDEN_PREMIUM_RADIANT: i32 = 1;
-/// The price the elder fixture gives the Embiggened version alone (Enormous Elderberry's (0)).
+/// Elder's Embiggened-only price (Enormous Elderberry's).
 pub const ELDER_COST: i32 = 0;
 
 const HIT: &str = "hit";
@@ -42,9 +40,9 @@ fn card(index: u32, name: &str, type_: &str, cost: Value) -> CardDef {
     }))
 }
 
-/// "In 3 turns, deal 2 damage to each enemy, with Pierce and Lifesteal" (M+ #4's Combat).
+/// M+ #4's Combat: in 3 turns, 2 damage to each enemy with Pierce and Lifesteal.
 pub static LATER: LazyLock<CardDef> = LazyLock::new(|| card(11840, "later", "Spell", json!(0)));
-/// The embiggen card the garden reaches, with no text.
+/// A textless embiggen card the garden reaches.
 pub static SWELL: LazyLock<CardDef> = LazyLock::new(|| {
     card(
         11841,
@@ -53,14 +51,14 @@ pub static SWELL: LazyLock<CardDef> = LazyLock::new(|| {
         json!({ "base": SWELL_BASE, "embiggen": SWELL_EMBIGGEN }),
     )
 });
-/// "Aura: Embiggen cards play their Embiggened version at their normal price; for (2) more (Radiant:
-/// (1)), one that isn't Radiant is also played Radiant" (M+ #22's shape).
+/// M+ #22's aura: Embiggen cards play Embiggened at their normal price; for (2) more (Radiant: (1)), a
+/// non-Radiant one is also played Radiant.
 pub static GARDEN: LazyLock<CardDef> = LazyLock::new(|| card(11842, "garden", "Field Spell", json!(0)));
-/// "Cast a swell" (R545's cast, which the garden does not reach).
+/// "Cast a swell" (R545's cast, beyond the garden).
 pub static CASTER: LazyLock<CardDef> = LazyLock::new(|| card(11843, "caster", "Spell", json!(0)));
-/// "Add a swell to your hand; its Embiggened version costs (0)" (M+ #23's shape).
+/// Add a swell to hand; its Embiggened version costs (0) (M+ #23's old shape).
 pub static ELDER: LazyLock<CardDef> = LazyLock::new(|| card(11844, "elder", "Spell", json!(0)));
-/// "Add a swell to your hand; its Embiggened version costs no extra mana" (M+ #23's shape since #4350).
+/// Add a swell to hand; its Embiggened version costs no extra mana (M+ #23 now).
 pub static ELDER_LIVE: LazyLock<CardDef> = LazyLock::new(|| card(11845, "elder-live", "Spell", json!(0)));
 
 fn garden(premium: i32) -> Script {

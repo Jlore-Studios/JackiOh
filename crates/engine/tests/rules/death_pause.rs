@@ -1,10 +1,7 @@
-//! A prompt opened by a Death hook of §4.5 step 3, and by the Cry of a cast (SPEC §4.5, §9.3,
-//! §10.5, §10.6; R59, R64, R78, R83, R89, R113, R117, R122, R127).
-//!
-//! Both can open a prompt, so a sequence spanning one resumes out of `state.work` alone: no effect
-//! list, closure or units array held across it (§9.3, R113). With nothing asking, the hooks run in
-//! one call and `state.work` stays empty.
-//! Fixtures: defs prefixed `dp-`, indexed from 2600, so they cannot collide with another file (BUILD §0).
+//! A prompt opened by a §4.5 step 3 Death hook or a cast's Cry (SPEC §4.5, §9.3, §10.5, §10.6; R59, R64, R78,
+//! R83, R89, R113, R117, R122, R127): the sequence resumes out of `state.work` alone, holding no effect list,
+//! closure or units array (§9.3, R113); with nothing asking it runs in one call, `state.work` empty.
+//! Fixtures: `dp-` defs from index 2600 (BUILD §0).
 
 use jackioh_engine::play_steps::{PLAY_WORK_KIND, run_of};
 use jackioh_engine::prompts::{OpenPromptArgs, open_prompt, resume_self};
@@ -49,22 +46,22 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(card)
 }
 
-/// The note sink: a Field Spell parked in p1's backrow lane 5, whose memory records the order.
+/// The note sink: a Field Spell in p1's backrow lane 5 recording the order.
 fn log_card() -> CardDef {
     def("log", 2601, "Field Spell", json!({}))
 }
-/// Two units whose Death hook asks their controller something before it finishes.
+/// Two units whose Death hook asks their controller before finishing.
 fn ask_one() -> CardDef {
     def("ask-one", 2602, "Unit", json!({}))
 }
 fn ask_two() -> CardDef {
     def("ask-two", 2603, "Unit", json!({}))
 }
-/// The same shape without the question, for the control and for R68's far side.
+/// The same unasked, for the control and R68's far side.
 fn quiet_unit() -> CardDef {
     def("quiet", 2604, "Unit", json!({}))
 }
-/// R64: a unit with Reborn whose Death hook asks, so step 4 is owed behind the pause too.
+/// R64: a Reborn unit whose Death hook asks: step 4 is owed behind the pause too.
 fn reborn_asker() -> CardDef {
     def(
         "reborn-asker",
@@ -76,7 +73,7 @@ fn reborn_asker() -> CardDef {
         }),
     )
 }
-/// A cast Spell whose Cry asks: #95's recast and §2.4's cast on draw both reach this shape (R58).
+/// A cast Spell whose Cry asks, as #95's recast and §2.4's cast on draw reach (R58).
 fn cast_asker() -> CardDef {
     def("cast-asker", 2606, "Spell", json!({}))
 }
@@ -140,8 +137,7 @@ fn note(entry: &str) -> Effect {
     Effect::new("dp:note", move |ctx| write(&mut *ctx.state, &entry))
 }
 
-/// R78, R89: a note of `ctx.self`'s attack buff, 3 in the snapshot a Death hook reads and 0 on the
-/// reset instance the board holds, so it tells the two apart.
+/// R78, R89: notes `ctx.self`'s attack buff, 3 in the Death hook's snapshot, 0 on the reset instance.
 fn note_buff(label: &str) -> Effect {
     let label = label.to_string();
     Effect::new("dp:noteBuff", move |ctx| {
@@ -163,7 +159,7 @@ fn nothing() -> PromptOption {
     }
 }
 
-/// §10.6: a prompt for the card's own controller, with one answer, so answering is trivial.
+/// §10.6: a one-answer prompt for the card's controller.
 fn ask_controller() -> Effect {
     Effect::new("dp:ask", |ctx| {
         let resume = resume_self(ctx, "asked", IndexMap::new());
@@ -186,7 +182,7 @@ fn ask_controller() -> Effect {
     })
 }
 
-/// The shape under test: note, ask, and a tail that must run once and only after the answer.
+/// Note, ask, then a tail run once, after the answer.
 fn asking(name: &'static str) -> CardScripts {
     both(Script {
         death: Some(hook(move |_ctx| {
@@ -247,7 +243,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past the mulligans, in p1's main phase, with the note log parked in p1's backrow lane 5.
+/// Past the mulligans, p1's main phase, the note log in p1's backrow lane 5.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     let keep = ids(&state.players.p1.hand);
@@ -269,7 +265,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// The first item, owned or borrowed as `owed_work` returns it.
+/// The first item, owned or borrowed per `owed_work`.
 fn only_work<T: std::borrow::Borrow<WorkItem>>(items: Vec<T>) -> WorkItem {
     items
         .into_iter()
@@ -300,8 +296,7 @@ fn survives_json<T: serde::Serialize + serde::de::DeserializeOwned + PartialEq +
     assert_eq!(&back, value);
 }
 
-/// A unit carrying the buff R78 strips as it leaves, marked destroyed: §4.5 step 1's other way in,
-/// so no damage arithmetic (§6.3).
+/// A unit with R78's strippable buff, marked destroyed: §4.5 step 1's other way in, no damage (§6.3).
 fn doomed(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let card = put(state, def_id, slot(player, Row::Units, lane), json!({}));
     let live = find_instance_mut(state, &card.id).expect("the doomed card on the field");
@@ -317,7 +312,7 @@ fn in_graveyard(state: &GameState, card: &CardInstance) -> bool {
         .any(|held| held.id == card.id)
 }
 
-/// A sink whose rng starts at the state's cursor, as reduce's does; its events.
+/// A sink with its rng at the state's cursor, as reduce's; its events.
 fn with_sink(state: &mut GameState, run: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -342,7 +337,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
     #[test]
     fn r113_owes_the_rest_of_the_pass_when_a_death_hook_asks_and_both_tails_run_once_in_r68s_order() {
         let mut state = playing("deaths-owe-remainder");
-        // R68: the active player's cards first, by lane, then the opponent's.
+        // R68: the active player's cards by lane, then the opponent's.
         let first = doomed(&mut state, &ask_one().id, P1, 1);
         let second = doomed(&mut state, &ask_two().id, P1, 2);
         let far = doomed(&mut state, &quiet_unit().id, P2, 1);
@@ -357,16 +352,16 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
         );
         assert!(events_of_type(&events, GameEventType::EnteredGraveyard).is_empty());
 
-        // R113, R117: the pass parked the asking card and the two after it, in R68's order.
+        // R113, R117: the pass parked the asking card and the two after, in R68's order.
         let parked = only_work(owed_work(&state, Some(DEATHS_WORK)));
         assert_eq!(
             owed_ids(&parked.resume),
             Some(vec![first.id.clone(), second.id.clone(), far.id.clone()])
         );
-        // §9.3: plain data, so no effect list, closure or live unit array is held across the prompt.
+        // §9.3: plain data, no effect list, closure or live unit array.
         survives_json(&parked);
 
-        // §10.1: the paused game survives a round trip and resumes from the copy.
+        // §10.1: the paused game round-trips and resumes from the copy.
         let round = round_trip(&state);
         assert_eq!(
             owed_ids(&only_work(owed_work(&round, Some(DEATHS_WORK))).resume),
@@ -422,7 +417,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
         let dying = doomed(&mut state, &ask_one().id, P1, 1);
 
         with_sink(&mut state, state_check);
-        // R78 has already reset the instance on the board, so the buff is gone from every zone.
+        // R78 already reset the board's instance: no zone has the buff.
         assert_eq!(
             state
                 .players
@@ -433,7 +428,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
                 .map(|card| card.buffs),
             Some(AttackHealth { attack: 0, health: 0 })
         );
-        // The parked pass carries the snapshot instead, the tail's `ctx.self` (R89, R127).
+        // The parked pass holds the snapshot, the tail's `ctx.self` (R89, R127).
         let parked = only_work(owed_work(&state, Some(DEATHS_WORK)));
         let owed = owed_deaths_of(&parked.resume)
             .map(|pass| pass.owed)
@@ -442,7 +437,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
         assert_eq!(snapshot.buffs, AttackHealth { attack: 3, health: 0 });
 
         let done = answer(&round_trip(&state)).state;
-        // "tail:one:3", not "tail:one:0": the effects after the question still read the card as it died.
+        // "tail:one:3", not "tail:one:0": the tail reads the card as it died.
         assert_eq!(notes(&done), vec!["ask:one", "answered:one", "tail:one:3"]);
     }
 
@@ -452,7 +447,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
         let dying = doomed(&mut state, &reborn_asker().id, P1, 3);
 
         with_sink(&mut state, state_check);
-        // Step 4 is behind the pause, so the zone is reserved and still empty (R64).
+        // Step 4 is behind the pause: the zone reserved, empty (R64).
         assert!(state.pending.is_some());
         assert!(card_at(&state, slot(P1, Row::Units, 3)).is_none());
         assert!(state.reserved.contains(&ZoneRef {
@@ -469,7 +464,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
 
         let back = card_at(&done, slot(P1, Row::Units, 3));
         assert_eq!(back.map(|card| card.id.clone()), Some(dying.id.clone()));
-        // At 1 health, without Reborn, and summoning sick because it entered the field again (R83).
+        // At 1 health, no Reborn, sick as it re-entered (R83).
         assert_eq!(back.map(|card| card.damage), Some(1));
         assert_eq!(
             back.map(|card| card.granted_keywords.clone()),
@@ -479,7 +474,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
         assert_eq!(back.and_then(|card| card.summoned_turn), Some(done.turn));
         assert!(done.reserved.is_empty());
         assert!(done.work.is_empty());
-        // It never stayed in the graveyard, so step 5 did not report it (R47).
+        // It never stayed in the graveyard: step 5 did not report it (R47).
         assert!(!in_graveyard(&done, &dying));
     }
 
@@ -492,7 +487,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
 
         let events = with_sink(&mut state, state_check);
 
-        // Every hook ran, in R68's order, inside the one call — and each read its own snapshot.
+        // Every hook ran in R68's order in one call, each on its own snapshot.
         assert_eq!(
             notes(&state),
             vec![
@@ -505,7 +500,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
             ]
         );
         assert!(state.pending.is_none());
-        // Nothing was parked: the machinery only engages at a pause (R117).
+        // Nothing parked: the machinery engages at a pause only (R117).
         assert!(state.work.is_empty());
         assert_eq!(
             instance_ids(&events, GameEventType::EnteredGraveyard),
@@ -526,7 +521,7 @@ mod a_prompt_inside_a_casts_cry_10_5_r70_r113_r122 {
 
         assert_eq!(notes(&state), vec!["cast:ask"]);
         assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P1));
-        // R70: it counted as a play at once, but §10.5 step 7 (it resolved) has not happened.
+        // R70: a play at once, but §10.5 step 7 (resolved) has not happened.
         assert_eq!(
             instance_ids(&events, GameEventType::CardPlayed),
             vec![card.id.clone()]
@@ -534,7 +529,7 @@ mod a_prompt_inside_a_casts_cry_10_5_r70_r113_r122 {
         assert!(events_of_type(&events, GameEventType::CardResolved).is_empty());
         assert!(!in_graveyard(&state, &card));
 
-        // R113: the rest of §10.5's pipeline (R70) is owed as plain data, marked as a cast (§9.3, §10.1).
+        // R113: the rest of §10.5's pipeline (R70) is owed as plain data, marked a cast (§9.3, §10.1).
         let parked = only_work(owed_work(&state, Some(PLAY_WORK_KIND)));
         let run = json_of(run_of(&parked.resume));
         assert_eq!(run["instanceId"], json!(card.id));
@@ -542,7 +537,7 @@ mod a_prompt_inside_a_casts_cry_10_5_r70_r113_r122 {
         survives_json(&parked);
 
         let done = answer(&round_trip(&state));
-        // The rest of the Cry, still reading its own card, runs before step 7 (R113).
+        // The rest of the Cry, on its own card, runs before step 7 (R113).
         assert_eq!(
             notes(&done.state),
             vec!["cast:ask", "cast:answered", "cast:tail:0"]
@@ -582,7 +577,7 @@ mod a_state_check_that_begins_while_a_prompt_is_already_open_4_5_r113_r117_r156 
         let mut state = playing("deaths-prompt-already-open");
         let dying = doomed(&mut state, &quiet_unit().id, P1, 1);
 
-        // R156: the board settles while an earlier question (a trap's, another card's) is unanswered.
+        // R156: the board settles while an earlier question (a trap's, a card's) is open.
         let events = with_sink(&mut state, |sink| {
             let _ = open_prompt(
                 sink,
@@ -611,18 +606,17 @@ mod a_state_check_that_begins_while_a_prompt_is_already_open_4_5_r113_r117_r156 
             state_check(sink);
         });
 
-        // Steps 1 and 2 still run: the board settling is no choice.
+        // Steps 1 and 2 run: settling is no choice.
         assert!(in_graveyard(&state, &dying));
         assert_eq!(
             instance_ids(&events, GameEventType::Destroyed),
             vec![dying.id.clone()]
         );
 
-        // Step 3 fired nothing: without R156 the hook's question would be lost, as `openPrompt`
-        // will not overwrite a standing question.
+        // Step 3 fired nothing: without R156 the question would be lost (`openPrompt` overwrites none).
         assert!(notes(&state).is_empty());
 
-        // The whole of step 3 is owed instead, in R68's order, as plain data (§9.3).
+        // All of step 3 is owed instead, in R68's order, as plain data (§9.3).
         let parked = only_work(owed_work(&state, Some(DEATHS_WORK)));
         assert_eq!(owed_ids(&parked.resume), Some(vec![dying.id.clone()]));
         survives_json(&parked);

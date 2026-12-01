@@ -1,24 +1,18 @@
-//! Stinkyscape's Marketplace (#1853, R1853000–R1853005; #2250, R2250002; #3047, R3047000–R3047004;
-//! docs/stinkyscape-set.md ST3), built on the night market's shop (Meditative #42, R1000) and on #1840's
-//! Credits (`resources.rs`).
+//! Stinkyscape's Marketplace (R1853000–R1853005, R2250002, R3047000–R3047004; docs/stinkyscape-set.md ST3),
+//! on the night market's shop (Meditative #42, R1000) and Credits (`resources.rs`).
 //!
-//! It opens for both players the first time either gains a Resource or Credits (R1853000), so a game
-//! with no Stinkyscape card never sees it: `GameState.marketplace` stays absent. Each turn start rolls
-//! that player their own offers, replacing those it rolled them before (opening rolls both players
-//! theirs, R2250002), and quotes each Resource's sell price (R1853002), then each `paysCredits` card's
-//! (R4410000). An offer may be rolled Buffed or Nerfed, which moves its price and tunes the card bought
-//! (R3047002, R3047003). An effect may add a lot for the rest of the game, its caster's alone, at a price
-//! that never moves (R1853005), never Buffed or Nerfed.
+//! It opens for both players at the first Resource or Credits gained (R1853000); before that
+//! `GameState.marketplace` is absent. Each turn start rerolls that player's offers (opening rolls both,
+//! R2250002) and quotes Resources (R1853002), then `paysCredits` cards (R4410000). Offers may roll Buffed or
+//! Nerfed (R3047002, R3047003); an effect's lot is its caster's, fixed-price and untuned (R1853005).
 //!
-//! A player buys in their own main phase with no prompt open, for Credits and no mana (`marketBuy
-//! { offer }`, R1853003). `why_market_buy_refused` is the one rule `legal_actions`, the reducer and the
-//! view all ask (§9.3). A purchase is hidden like a gain (R97) and the card bought costs (0) (R3047001).
-//! Nothing sells: a `marketSell` is always refused (`NOTHING_SELLS`, R4410000). A Resource, and a
-//! `paysCredits` card (S #89 Spice), pays its Credits as it is played or discarded instead (R2250001,
-//! R4410000), and shows the quote in braces while the Marketplace is open (R3047004, `preview.rs`).
+//! Buying: own main phase, no prompt, Credits not mana (`marketBuy { offer }`, R1853003), one check
+//! everywhere (`why_market_buy_refused`, §9.3); hidden like a gain (R97), the card costing (0) (R3047001).
+//! Nothing sells (`NOTHING_SELLS`, R4410000): a Resource or `paysCredits` card (S #89 Spice) pays Credits as
+//! played or discarded (R2250001, R4410000), its quote in braces (R3047004, `preview.rs`).
 //!
-//! Every roll and every price move draws from the match's rng, in the order this file draws them
-//! (§10.7); opening and rolling report nothing (R1853000).
+//! Rolls and price moves draw from the match's rng in this file's order (§10.7); opening and rolling report
+//! nothing (R1853000).
 
 use crate::catalog::{def_of, find_def, made_by_a_rule, query_cost, registered_catalog, set_is_open};
 use crate::config::{
@@ -43,7 +37,7 @@ use crate::wire::{
     opponent_of,
 };
 
-/// R1853001: the table the Marketplace rolls: the testkit's override first, then `MARKETPLACE_TABLE`.
+/// R1853001: the testkit's override, else `MARKETPLACE_TABLE`.
 pub fn marketplace_table() -> &'static [MarketLot] {
     #[cfg(feature = "testkit")]
     if let Some(table) = crate::testkit::scenario::marketplace_table_override() {
@@ -52,11 +46,10 @@ pub fn marketplace_table() -> &'static [MarketLot] {
     MARKETPLACE_TABLE
 }
 
-/// R1853002, R3047000, R3951003: the price of a card of cost c: the designer's 5 + 10 × min(c, 4) +
-/// 15 × max(c − 4, 0) Credits, a (0) card's `MARKETPLACE_ZERO_COST_PRICE`, marked up to
-/// `MARKETPLACE_MARKUP_PERCENT` of that and rounded to the nearest Credit, a half up; then
-/// `MARKETPLACE_RADIANT_PRICE_MULTIPLIER` times that on its Radiant face: 9, 16, 27, 38, 49, 65, 81, 97,
-/// 113 for (0) to (8). The cost is the card's printed one (`query_cost`: an X card's is 0).
+/// R1853002, R3047000, R3951003: 5 + 10 × min(c, 4) + 15 × max(c − 4, 0) Credits
+/// (`MARKETPLACE_ZERO_COST_PRICE` at (0)), times `MARKETPLACE_MARKUP_PERCENT` rounded half up, times
+/// `MARKETPLACE_RADIANT_PRICE_MULTIPLIER` Radiant: 9, 16, 27, 38, 49, 65, 81, 97, 113 for (0) to (8), on
+/// printed cost (`query_cost`: X is 0).
 pub fn market_card_price(def: &CardDef, radiant: bool) -> i32 {
     let cost = query_cost(def);
     let designer = if cost <= 0 {
@@ -74,10 +67,10 @@ pub fn market_card_price(def: &CardDef, radiant: bool) -> i32 {
     }
 }
 
-/// R4410000: the refusal of every `marketSell`: nothing sells at the Marketplace.
+/// R4410000: every `marketSell`'s refusal.
 pub const NOTHING_SELLS: &str = "nothing sells at the Marketplace";
 
-/// R4410000: the registered cards whose base face pays Credits as a Resource does (`paysCredits`), sorted.
+/// R4410000: registered `paysCredits` cards, sorted.
 fn credit_paying_def_ids() -> Vec<String> {
     let mut ids: Vec<String> = registered_catalog()
         .values()
@@ -91,10 +84,9 @@ fn credit_paying_def_ids() -> Vec<String> {
     ids
 }
 
-/// R3047002: `price` after `buffs` Buffs and `nerfs` Nerfs, each one `MARKETPLACE_BUFF_PRICE_PERCENT` or
-/// `MARKETPLACE_NERF_PRICE_PERCENT` percent of the price before it, compounding, rounded down once at the
-/// end (a whole number of Credits, as the spread's is, R1853002). The product is worked out whole in a
-/// wider integer, so a long run of steps neither rounds each step nor overflows.
+/// R3047002: each Buff or Nerf compounds `MARKETPLACE_BUFF_PRICE_PERCENT` or
+/// `MARKETPLACE_NERF_PRICE_PERCENT`, rounded down once (whole Credits, R1853002), in a wider integer so it
+/// neither rounds per step nor overflows.
 pub fn tuned_price(price: i32, buffs: i32, nerfs: i32) -> i32 {
     let mut scaled = i128::from(price);
     let mut whole = 1_i128;
@@ -110,8 +102,7 @@ pub fn tuned_price(price: i32, buffs: i32, nerfs: i32) -> i32 {
     i32::try_from(scaled / whole).unwrap_or(i32::MAX)
 }
 
-/// R3047002: how many times in a row a roll at `chance` lands, at most `MARKETPLACE_TUNE_MAX`: one draw
-/// for each roll made, so none is made past the bound.
+/// R3047002: rolls at `chance` landed in a row, at most `MARKETPLACE_TUNE_MAX`, one draw each.
 pub fn repeated_rolls(rng: &mut Rng, chance: f64) -> i32 {
     let mut landed = 0;
     while landed < MARKETPLACE_TUNE_MAX && rng.chance(chance) {
@@ -120,8 +111,8 @@ pub fn repeated_rolls(rng: &mut Rng, chance: f64) -> i32 {
     landed
 }
 
-/// R1853002: a price whose base is `base`, moved by a whole number drawn uniformly within
-/// ⌊base / `MARKETPLACE_PRICE_SPREAD_DIVISOR`⌋ of it, with no draw when that spread is 0.
+/// R1853002: `base` moved by a uniform whole number within ⌊base / `MARKETPLACE_PRICE_SPREAD_DIVISOR`⌋; no
+/// draw at 0.
 fn moved_price(rng: &mut Rng, base: i32) -> i32 {
     let spread = base / MARKETPLACE_PRICE_SPREAD_DIVISOR;
     if spread <= 0 {
@@ -130,11 +121,9 @@ fn moved_price(rng: &mut Rng, base: i32) -> i32 {
     base - spread + rng.int(2 * spread + 1)
 }
 
-/// R1853001: the ids one lot draws from, in a fixed order: the named ids with a definition, or (R3571001)
-/// those of a set that is open, or a set's non-token cards in catalog order, all or (R1881006) those
-/// printing a keyword on their base face, or (R3869004) the cards of open sets carrying a tag, by
-/// their name when the lot says, never a card only a rule makes (R1857001's Dormant Starship), as in no
-/// `catalog::query` pool.
+/// R1853001: a lot's ids in fixed order: named ids with a definition, (R3571001) an open set's, a set's
+/// non-tokens in catalog order (all, or R1881006 a base-face keyword's), or (R3869004) open sets' tagged
+/// cards; never a rule-made card (R1857001's Dormant Starship).
 fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
     let in_set = |def: &CardDef, set| def.set == set && !def.token && !made_by_a_rule(def);
     match pool {
@@ -158,7 +147,7 @@ fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
             .filter(|def| in_set(def, set) && has_keyword(&def.base.keywords, keyword))
             .map(|def| def.id.clone())
             .collect(),
-        // R3869004: a lot read off its cards' tag, and its name when it names one.
+        // R3869004: by tag, and name when it names one.
         MarketPool::Tagged {
             sets,
             tag,
@@ -179,12 +168,10 @@ fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
     }
 }
 
-/// R2250002, R3047000, R3047002: `player`'s offers from `table`, one copy each: `MARKETPLACE_OFFERS_PER_TURN`
-/// times, while a lot has a card left, a lot drawn by the counts of those that have, then a card of it
-/// drawn uniformly among those not offered yet (so the offers differ), then whether it is Radiant
-/// (`MARKETPLACE_RADIANT_CHANCE`), then how many Buffs it takes (`MARKETPLACE_BUFF_CHANCE`, rolled again
-/// while one lands), then, with none, how many Nerfs (`MARKETPLACE_NERF_CHANCE`, the same), then its price
-/// moved from its base (R1853002), which the Radiant doubling and the Buffs or Nerfs have set.
+/// R2250002, R3047000, R3047002: `MARKETPLACE_OFFERS_PER_TURN` single-copy offers, each drawing in order: a
+/// lot (by counts of those with cards left), an unoffered card, Radiant (`MARKETPLACE_RADIANT_CHANCE`), Buffs
+/// (`MARKETPLACE_BUFF_CHANCE`, repeated), with none Nerfs (`MARKETPLACE_NERF_CHANCE`), then the price moved
+/// (R1853002).
 pub fn roll_offers(
     state: &GameState,
     rng: &mut Rng,
@@ -261,8 +248,7 @@ pub fn roll_offers(
     offers
 }
 
-/// R2250002: roll `player` their offers: the offers rolled for them before go, their new ones follow
-/// the rest, and the lots an effect added for them are renewed (R1853005).
+/// R2250002: old offers go, new follow, effect lots renew (R1853005).
 fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
     let Some(mut market) = sink.state.marketplace.take() else {
         return;
@@ -280,9 +266,8 @@ fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
     sink.state.marketplace = Some(market);
 }
 
-/// R1853002: each of the catalog's Resources quoted, its base face then its Radiant face, in sorted
-/// order, then each card that pays Credits as a Resource does the same way (R4410000), in the place and
-/// order R1861000's hand-sale cards were quoted in, so a game draws as it did.
+/// R1853002: Resources (base then Radiant, sorted), then `paysCredits` cards (R4410000) where R1861000's
+/// hand-sale cards were, so a game draws as it did.
 fn requote(sink: &mut EngineSink<'_>) {
     let Some(mut market) = sink.state.marketplace.take() else {
         return;
@@ -313,8 +298,7 @@ fn requote(sink: &mut EngineSink<'_>) {
     sink.state.marketplace = Some(market);
 }
 
-/// R1853000, R2250002: open the Marketplace for both players if it is not open yet: the player whose
-/// turn it is gets their offers, then the other player theirs, then the quotes. Nothing reports it.
+/// R1853000, R2250002: if closed, open it: the turn player's offers, the other's, then quotes. Silent.
 pub fn open_marketplace(sink: &mut EngineSink<'_>) {
     if sink.state.marketplace.is_some() {
         return;
@@ -329,7 +313,7 @@ pub fn open_marketplace(sink: &mut EngineSink<'_>) {
     requote(sink);
 }
 
-/// R2250002, R1853002: `player`'s turn start rolls their offers and the quotes; a closed one draws nothing.
+/// R2250002, R1853002: nothing while closed.
 pub fn marketplace_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     if sink.state.marketplace.is_none() {
         return;
@@ -338,10 +322,8 @@ pub fn marketplace_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     requote(sink);
 }
 
-/// R1853002: what this card (a Resource, or a card that pays Credits as one does, R4410000) fetches at an
-/// open Marketplace this turn, on its own face; `None` while it is closed or quotes no such card.
-/// R3548002: a Warhero Token quotes the game-wide worth whatever the Marketplace holds, so the
-/// hand's braces always show it.
+/// R1853002: this Resource's or `paysCredits` card's (R4410000) quote this turn on its face; `None` while
+/// closed. R3548002: a Warhero Token always quotes the game-wide worth for the hand's braces.
 pub fn sell_quote(state: &GameState, card: &CardInstance) -> Option<i32> {
     if let Some(worth) = crate::warhero::worth_of(state, card) {
         return Some(worth);
@@ -355,9 +337,8 @@ pub fn sell_quote(state: &GameState, card: &CardInstance) -> Option<i32> {
     Some(if card.radiant { quote.radiant } else { quote.base })
 }
 
-/// R2250002: the lots offered to `player` (their rolled offers and the lots an effect added for them),
-/// in the Marketplace's order, each with its place there. A buy names a lot by its position in this
-/// list (`marketBuy { offer }`), so another player's lots, hidden from `player`, never move the index.
+/// R2250002: `player`'s lots with market places; `marketBuy { offer }` indexes this list, so others' hidden
+/// lots never move it.
 pub fn offered_to(market: &Marketplace, player: PlayerId) -> impl Iterator<Item = (usize, &MarketOffer)> {
     market
         .offers
@@ -366,7 +347,7 @@ pub fn offered_to(market: &Marketplace, player: PlayerId) -> impl Iterator<Item 
         .filter(move |(_, offer)| offer.owner.is_none_or(|owner| owner == player))
 }
 
-/// R1853005, R2250002: the copies of a lot `player` may still buy, none of another player's lot.
+/// R1853005, R2250002: copies `player` may still buy; none of another's lot.
 pub fn market_left(offer: &MarketOffer, player: PlayerId) -> i32 {
     if offer.owner.is_some_and(|owner| owner != player) {
         return 0;
@@ -374,7 +355,7 @@ pub fn market_left(offer: &MarketOffer, player: PlayerId) -> i32 {
     (offer.stock - offer.bought[player]).max(0)
 }
 
-/// R1853003: the open Marketplace, after a main-phase deal's checks (`trade::why_not_in_main_phase`).
+/// R1853003: the open Marketplace, after `trade::why_not_in_main_phase`.
 fn open_for_deals(state: &GameState, player: PlayerId) -> Result<&Marketplace, EngineError> {
     crate::trade::why_not_in_main_phase(state, player)?;
     state
@@ -383,9 +364,8 @@ fn open_for_deals(state: &GameState, player: PlayerId) -> Result<&Marketplace, E
         .ok_or_else(|| EngineError::new("the Marketplace is not open"))
 }
 
-/// R1853003: why `player` may not buy the lot at index `offer` of `offered_to` now, or `Ok`: the one
-/// rule `legal_actions`, the reducer and the view all ask. In order: their own main phase with no prompt
-/// open, an open Marketplace, a lot at that index, a copy left to them, the Credits, room in their hand.
+/// R1853003: the one buy check `legal_actions`, the reducer and the view ask, in order: own main phase, no
+/// prompt, open, lot exists, copy left, Credits, hand room.
 pub fn why_market_buy_refused(state: &GameState, player: PlayerId, offer: i32) -> Result<(), EngineError> {
     let market = open_for_deals(state, player)?;
     let Some((_, lot)) = usize::try_from(offer)
@@ -411,10 +391,8 @@ pub fn why_market_buy_refused(state: &GameState, player: PlayerId, offer: i32) -
     Ok(())
 }
 
-/// R3047003: the Buffs and Nerfs a lot carried, landed on the card bought, now in `player`'s hand, as
-/// every Buff and Nerf is (§6.3, R386): each Buff one Upgrade, as Book of Buff's, then each Nerf one
-/// Degrade that spares the cost row (`degrade_sparing_cost`), so the card keeps costing (0) (R3047001).
-/// Each draws its row from the match rng and reports as any Buff or Nerf does, after `marketBought`.
+/// R3047003: a lot's tuning lands on the bought card in hand (§6.3, R386): each Buff an Upgrade, each Nerf a
+/// `degrade_sparing_cost`, so it stays (0) (R3047001); each draws from the match rng after `marketBought`.
 fn land_offer_tuning(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &str, lot: &MarketOffer) {
     let Some(card) = crate::state::find_instance(sink.state, instance_id).cloned() else {
         return;
@@ -435,10 +413,9 @@ fn land_offer_tuning(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &
     }
 }
 
-/// R1853003, R3047001, R3047003: the buy, refused as `why_market_buy_refused` refuses it: a fresh card on
-/// the lot's face is reported bought (`marketBought`, hidden as `addedToHand` is), its price paid in
-/// Credits, the copy counted against `player`'s stock, and the card added to their hand costing
-/// `MARKETPLACE_BOUGHT_COST`, (0), with the lot's Buffs and Nerfs landed on it. Nothing is played.
+/// R1853003, R3047001, R3047003: the buy, after `why_market_buy_refused`: `marketBought` (hidden as
+/// `addedToHand`), Credits paid, stock counted, card added at `MARKETPLACE_BOUGHT_COST` with the lot's
+/// tuning. Nothing is played.
 pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32) -> Result<(), EngineError> {
     why_market_buy_refused(sink.state, player, offer)?;
     let Some((at, lot)) = sink.state.marketplace.as_ref().and_then(|market| {
@@ -473,9 +450,9 @@ pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32)
     Ok(())
 }
 
-/// R1853005: "add a lot for the rest of the game": the Marketplace opens if closed, then one card of
-/// `pool` with a definition is drawn and offered to `player` alone at a fixed `price`, never Radiant,
-/// with `MARKETPLACE_FIXED_LOT_STOCK` copies renewed at each of their turn starts (R2250002).
+/// R1853005: "add a lot for the rest of the game": opens if closed, draws one defined card of `pool` for
+/// `player` alone at fixed `price`, never Radiant, `MARKETPLACE_FIXED_LOT_STOCK` copies renewed each turn
+/// start (R2250002).
 pub fn add_fixed_market_lot(sink: &mut EngineSink<'_>, player: PlayerId, pool: &[String], price: i32) {
     open_marketplace(sink);
     let found: Vec<&String> = pool
@@ -502,10 +479,8 @@ pub fn add_fixed_market_lot(sink: &mut EngineSink<'_>, player: PlayerId, pool: &
     }
 }
 
-/// R1853003, R2250002, §10.8: the Marketplace as `viewer` reads it, `None` while closed: each lot
-/// offered to them with its index, price and copies left and, while they may act, the refusal of a buy
-/// `legal_actions` does not list. Nothing sells, so `sales` is always empty (R4410000). Another
-/// player's offers are theirs alone (R97).
+/// R1853003, R2250002, §10.8: `viewer`'s Marketplace, `None` while closed: their lots and, while they may
+/// act, an unlisted buy's refusal. `sales` is always empty (R4410000); others' offers stay hidden (R97).
 pub fn marketplace_view(state: &GameState, viewer: PlayerId) -> Option<MarketplaceView> {
     let market = state.marketplace.as_ref()?;
     let may_act = state.result.is_none()

@@ -1,6 +1,5 @@
-//! `duos_scenario` (#936 S4): a begun Duos game for a test, built out of the wrapper's own functions
-//! (`duos_create`, `duos_begin`, `duos_reduce`) as `scenario()` is out of the engine's, with A1 and A2
-//! to act. The decks are dealt from the registered catalog, the testkit's override included.
+//! `duos_scenario` (#936 S4): a begun Duos game built from the wrapper's functions, decks from the registered
+//! catalog.
 
 use crate::duos::{DuosState, duos_begin, duos_create, duos_reduce};
 use crate::setup::mulligan_prompt_for;
@@ -8,8 +7,7 @@ use crate::wire::{
     ActionBody, DUOS_SEATS, DuosAction, DuosActionBody, DuosCreateOptions, DuosDecks, DuosTeamRules, PerTeam,
 };
 
-/// A begun Duos game from four decks (A1, A2, B1, B2), every mulligan kept, round 1 open; `teams`
-/// as `DuosCreateOptions.teams`. Panics naming the seat if a mulligan is refused.
+/// A begun Duos game from decks A1, A2, B1, B2, every mulligan kept. Panics naming a refusing seat.
 pub fn duos_scenario(seed: &str, decks: DuosDecks, teams: Option<PerTeam<DuosTeamRules>>) -> DuosState {
     let created = duos_create(&DuosCreateOptions {
         seed: seed.to_string(),

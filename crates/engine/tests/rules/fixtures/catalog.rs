@@ -1,5 +1,5 @@
-//! Script-less definitions for engine tests (BUILD §0), with JSON overrides (`json!({ "cost": 3 })`)
-//! spread over the defaults key by key. Surface contract: docs/v0.3.0/SURFACE.md §4.1, §8.
+//! Script-less defs for engine tests (BUILD §0), JSON overrides (`json!({ "cost": 3 })`) laid over the
+//! defaults by key (docs/v0.3.0/SURFACE.md §4.1, §8).
 
 use jackioh_engine::testkit::*;
 
@@ -9,8 +9,8 @@ fn take(overrides: &mut Value, key: &str) -> Option<Value> {
     overrides.as_object_mut().and_then(|object| object.remove(key))
 }
 
-/// A vanilla Unit `fx-<index>`, 2/2 unless `overrides` names `attack` or `health` (its Radiant face
-/// doubles them); `overrides`' `keywords` go on both faces, every other key over the definition.
+/// A vanilla Unit `fx-<index>`, 2/2 unless `overrides` sets `attack`/`health` (Radiant doubles them), its
+/// `keywords` on both faces.
 pub fn unit_def(index: i32, overrides: Value) -> CardDef {
     let mut rest = if overrides.is_object() {
         overrides
@@ -42,7 +42,7 @@ pub fn unit_def(index: i32, overrides: Value) -> CardDef {
     ))
 }
 
-/// A Spell `fx-<index>` that does nothing, with `overrides` over it.
+/// A do-nothing Spell `fx-<index>`, `overrides` over it.
 pub fn spell_def(index: i32, overrides: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -76,7 +76,7 @@ pub fn token_def(name: &str, tags: impl Into<Vec<Tag>>) -> CardDef {
         "token": true,
         "cost": 1,
         "base": { "attack": 3, "health": 3, "keywords": [{ "kind": "Rush" }], "text": "token" },
-        // §7: a DISTINCT radiant face (as the real Rush Token's), so a test can tell it from the base.
+        // §7: a distinct radiant face (like the real Rush Token's), so a test tells it from the base.
         "radiant": { "attack": 6, "health": 6, "keywords": [{ "kind": "Rush" }], "text": "token" },
     }))
 }
@@ -93,7 +93,7 @@ pub fn vanilla_catalog(count: i32, from: i32) -> CardDefs {
     defs
 }
 
-/// The first `size` ids of a vanilla catalog, as a legal deck.
+/// The first `size` ids of a vanilla catalog: a legal deck.
 pub fn vanilla_deck(size: i32, from: i32) -> Vec<String> {
     (0..size).map(|i| format!("fx-{}", from + i)).collect()
 }

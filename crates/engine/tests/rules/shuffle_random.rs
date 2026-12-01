@@ -1,6 +1,6 @@
-// `shuffle_random_from_catalog`: random catalog cards shuffled into a library, Radiant and enchanted
-// (Classic+ #40 Appropriations' Education, E39, R60, R80, R387), through a test-only Book that
-// shuffles three. The real card is proved in its script, `classic_plus/c040_appropriations.rs`.
+// `shuffle_random_from_catalog` (Classic+ #40 Appropriations' Education, E39, R60, R80, R387): random catalog
+// cards shuffled in, Radiant and enchanted, three by a test Book. Real card:
+// `classic_plus/c040_appropriations.rs`.
 
 use jackioh_engine::effects::shuffle_random_from_catalog;
 use jackioh_engine::testkit::*;
@@ -30,7 +30,7 @@ fn book(id: &str, extra: Value) -> CardDef {
     json_as(def)
 }
 
-/// The shuffling card is a Book itself, so R387 has something to keep out.
+/// A Book itself, so R387 has something to exclude.
 fn shuffler() -> CardDef {
     book("sr-shuffler", json!({}))
 }

@@ -1,13 +1,10 @@
 //! The targeting point and what a declaration may pick (docs/classic-sets.md B5 E5, E9, E35; R450).
 //!
-//! "Targeting" is choosing: a declared `target` pick of a play, a cast or an activation, and a `target`
-//! prompt's answer (random picks, "all" effects, Tributes, hand and zone picks target nothing). At that
-//! point a targeting cost is owed (Classic #89 Paul Allen's Ghost: random discards at pay time, R682,
-//! and with too few other cards the card is no legal target at all), and an interceptor answers
-//! (Classic #33 Joro, from its owner's hand: summoned, no Cry, summoning sick, and the pick moves to
-//! it). A Spell's declarations never offer a card Immune to Spells, and the filter fields — a
-//! graveyard pick, a cost range, damaged, Plague Counters, a named predicate — narrow what a declaration
-//! offers.
+//! "Targeting" is a declared `target` pick or a `target` prompt's answer (random picks, "all" effects,
+//! Tributes, hand and zone picks target nothing). There a targeting cost is owed (Classic #89 Paul Allen's
+//! Ghost: random discards at pay time, R682, else no legal target) and an interceptor answers (Classic #33
+//! Joro, from hand: summoned, no Cry, sick, takes the pick). A Spell never offers a card Immune to Spells;
+//! filter fields (graveyard, cost range, damaged, Plague Counters, a predicate) narrow the offer.
 
 use jackioh_engine::testkit::*;
 
@@ -110,7 +107,7 @@ fn last_index_of(order: &[GameEventType], wanted: GameEventType) -> i64 {
         .map_or(-1, |at| at as i64)
 }
 
-/// A play as its JSON, so a test reads its `targets` and the absence of `discards`.
+/// A play as JSON, to read its `targets` and absent `discards`.
 fn play_json(play: &impl serde::Serialize) -> Value {
     serde_json::to_value(play).expect("a play serializes")
 }
@@ -127,7 +124,7 @@ mod r450_the_v0_2_0_filter_fields_10_6 {
         let mut state = game("r450-graveyard");
         let mut mine = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
         let mut theirs = put(&mut state, "fx-2", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        // Move them to graveyards, with a Spell beside them that the type filter refuses.
+        // Into the graveyards, beside a Spell the type filter refuses.
         state.players.p1.units[0] = None;
         state.players.p2.units[0] = None;
         mine.zone = Zone::Graveyard { player: PlayerId::P1 };
@@ -279,7 +276,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
             .collect();
         let at_ghost: Vec<&Value> = plays.iter().filter(|play| names_first(play, &ghost)).collect();
         let at_other: Vec<&Value> = plays.iter().filter(|play| names_first(play, &other)).collect();
-        // R682: the discards are random at pay time, so one play, carrying none.
+        // R682: discards are random at pay time: one play, carrying none.
         assert_eq!(at_ghost.len(), 1);
         assert_eq!(at_other.len(), 1);
         assert!(at_ghost.iter().all(|play| play.get("discards").is_none()));
@@ -327,7 +324,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         );
         let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
         hand(&mut state, PlayerId::P1, "fx-5", 1);
-        // Bolt plus one other: only one card outside the played card, fewer than the two owed — no legal target.
+        // Bolt plus one other: one card besides Bolt, short of the two owed: no legal target.
         assert!(
             attempt(
                 &state,
@@ -384,7 +381,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         );
         let twin = one(&mut state, PlayerId::P1, &PA.twin.id);
         hand(&mut state, PlayerId::P1, "fx-5", 3);
-        // Each pick is offered alone (three others pay either two), but the pair owes four.
+        // Each is offered alone (three others pay two); the pair owes four.
         assert!(offered(&state, PlayerId::P1, &twin).contains(&at(&first)));
         assert!(offered(&state, PlayerId::P1, &twin).contains(&at(&second)));
         let refused = attempt(
@@ -412,7 +409,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
 
     #[test]
     fn r450_r682_a_unit_naming_it_is_listed_in_every_open_zone_while_payable_and_in_none_otherwise() {
-        // #1889: the listing checks the discards once per price, so every zone of the price agrees.
+        // #1889: discards are checked once per price, so its zones agree.
         for (others, payable) in [(2, true), (1, false)] {
             let mut state = game("r450-ghost-zones");
             let ghost = put(
@@ -472,7 +469,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
             .filter_map(|id| id.as_str().map(str::to_owned))
             .collect();
         assert_eq!(discarded.len(), 2);
-        // Random, but never the card being played: both come from the three spares.
+        // Random, never the played card: both from the three spares.
         for id in &discarded {
             assert!(spare_ids.contains(id));
         }
@@ -507,7 +504,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         );
         let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
         hand(&mut state, PlayerId::P1, "fx-5", 1);
-        // Bolt plus one other: unpayable even for its controller — no legal target.
+        // Bolt plus one other: unpayable for its controller too.
         assert!(
             attempt(
                 &state,
@@ -528,7 +525,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         );
         let rich_bolt = one(&mut rich, PlayerId::P1, &PA.bolt.id);
         hand(&mut rich, PlayerId::P1, "fx-5", 2);
-        // Payable — and the two random discards land on its controller all the same.
+        // Payable, and the two random discards still hit its controller.
         let (_, events) = reduce_ok(
             &rich,
             PlayerId::P1,
@@ -567,7 +564,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         }));
 
         let (done, events) = answer(&asked, PlayerId::P1, vec![at(&ghost)]);
-        // R682: no follow-up hand prompt — the cost is paid at once, at random.
+        // R682: no hand prompt; the cost is paid at once, at random.
         assert_eq!(done.pending, None);
         assert!(done.work.is_empty());
         let discarded: Vec<String> = field_of(&events, GameEventType::Discarded, "instanceId")
@@ -692,7 +689,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
                 data: IndexMap::new(),
             },
         };
-        // A refusal is an `Err` with its text (SURFACE §4.4.9).
+        // Refused: an `Err` with its text (SURFACE §4.4.9).
         assert!(why_target_answer_refused(&state, &pending, &[at(&first), at(&second)]).is_err());
         assert!(why_target_answer_refused(&state, &pending, &[at(&first)]).is_ok());
     }
@@ -725,7 +722,7 @@ mod r450_an_interception_classic_33_joro {
             &event,
             &json!({ "player": "p2", "row": "units", "lane": 2 })
         )));
-        // Its Cry would have hit p1's hero for 5: a summon fires none (R1).
+        // Its Cry would hit p1's hero for 5; a summon fires none (R1).
         assert_eq!(after.players.p1.hero.health, HERO_HEALTH);
         assert_eq!(
             events_json(&events, GameEventType::CardAnnounced)

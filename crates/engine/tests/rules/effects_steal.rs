@@ -1,5 +1,5 @@
-//! Steal (SPEC §6.3, BUILD M3-T1): R15's placement, R12's ownership and R33's face-down trap. Its
-//! fixture Trap is registered here, so no shared one grows (BUILD §0).
+//! Steal (SPEC §6.3, BUILD M3-T1): R15's placement, R12's ownership, R33's face-down trap; a local fixture
+//! Trap (BUILD §0).
 
 use jackioh_engine::testkit::*;
 
@@ -16,7 +16,7 @@ use super::fixtures::catalog::spell_def;
 use super::fixtures::combat::{plain, stacker};
 use super::fixtures::harness::{events_json, in_hand, live, new_game, put, run_with_options as run, slot};
 
-/// A face-down Trap for R33; #36 radiant steals a backrow card.
+/// A face-down Trap for R33 (#36's radiant steals a backrow card).
 fn trap() -> CardDef {
     spell_def(
         710,
@@ -96,7 +96,7 @@ mod r15_steal_s6_3_m3_t1 {
             }
         );
 
-        // It never left the field, so R78's reset does not apply: damage, buffs, position, counters stay.
+        // Never off the field, no R78 reset: damage, buffs, position, counters stay.
         assert_eq!(now.damage, 1);
         assert_eq!(now.buffs, AttackHealth { attack: 2, health: 0 });
         assert_eq!(now.position, Some(Position::Def));
@@ -108,7 +108,7 @@ mod r15_steal_s6_3_m3_t1 {
             }
         );
         assert_eq!(unit_view(&state, &now).attack, 5);
-        // R171: but it has entered p1's side on this turn, so it is summoning sick with a fresh exertion.
+        // R171: new to p1's side: summoning sick, freshly exerted.
         assert_eq!(now.summoned_turn, Some(state.turn));
         assert_eq!(
             now.exertion,
@@ -122,7 +122,7 @@ mod r15_steal_s6_3_m3_t1 {
         assert_eq!(
             events_json(&events, "controlChanged"),
             vec![
-                // R1366: the event says it was a steal.
+                // R1366: the event says steal.
                 json!({ "type": "controlChanged", "instanceId": victim.id, "controller": "p1", "row": "units", "lane": 3, "how": "steal" })
             ]
         );
@@ -158,7 +158,7 @@ mod r15_steal_s6_3_m3_t1 {
         );
         assert_eq!(events_json(&events, "controlChanged")[0]["lane"], json!(2));
 
-        // An empty but Locked same lane is not free either, so the fallback applies again (§3.2).
+        // An empty Locked lane is not free: the fallback again (§3.2).
         let mut locked = game();
         let other = put(
             &mut locked,
@@ -204,7 +204,7 @@ mod r15_steal_s6_3_m3_t1 {
         );
         assert_eq!(live(&state, &victim.id).controller, PlayerId::P2);
         assert_eq!(events.len(), 0);
-        // R4205000: it stays only until the state check collects it, and nothing prevents that.
+        // R4205000: until the state check collects it, unpreventably.
         assert_eq!(live(&state, &victim.id).marked_destroyed, Some(true));
         assert_eq!(live(&state, &victim.id).unpreventable_destroy, Some(true));
     }
@@ -241,7 +241,7 @@ mod r15_steal_s6_3_m3_t1 {
             vec![victim.id.clone()]
         );
         assert_eq!(state.players.p2.graveyard.len(), 0);
-        // R2618000: it lands as the thief's own card, so R78 hands control back to the thief.
+        // R2618000: it lands as the thief's own: R78 returns it to the thief.
         assert_eq!(live(&state, &victim.id).owner, PlayerId::P1);
         assert_eq!(live(&state, &victim.id).controller, PlayerId::P1);
     }
@@ -266,7 +266,7 @@ mod r15_steal_s6_3_m3_t1 {
         let now = live(&state, &hidden.id);
         assert_eq!(now.controller, PlayerId::P1);
         assert_eq!(now.owner, PlayerId::P2);
-        // The steal never flips the card: `controller` is what decides who may read it (R33).
+        // A steal never flips it: `controller` decides who reads it (R33).
         assert_eq!(now.face_up, None);
         assert_eq!(
             events_json(&events, "controlChanged"),
@@ -335,7 +335,7 @@ mod r15_steal_s6_3_m3_t1 {
             json!({}),
         );
 
-        // Off the field control means nothing, so a hand card is untouched (R12).
+        // Off the field control means nothing: a hand card stays (R12).
         assert_eq!(controls(&mut state, &in_your_hand).len(), 0);
         assert_eq!(live(&state, &in_your_hand.id).controller, PlayerId::P2);
         assert_eq!(
@@ -349,18 +349,18 @@ mod r15_steal_s6_3_m3_t1 {
             vec![in_your_hand.id.clone()]
         );
 
-        // R76: a card already under your control is not stolen again, and nothing moves lane.
+        // R76: no re-steal of your own card.
         assert_eq!(controls(&mut state, &mine).len(), 0);
         assert_eq!(id_at(&state, PlayerId::P1, Row::Units, 1), Some(mine.id.clone()));
 
-        // An empty `targets` list fizzles rather than picking something (§8 conventions).
+        // An empty `targets` fizzles (§8 conventions).
         assert_eq!(run(&mut state, steal(Default::default()), as_p1()).len(), 0);
         assert_eq!(live(&state, &theirs.id).controller, PlayerId::P2);
     }
 }
 
-/// R1423: `give_control`, the mirror of a steal: a card on the field goes to the other side, placed
-/// per R15 and entering it per R171, its owner unchanged (R12).
+/// R1423: `give_control`, a steal's mirror: a field card moves to the other side per R15 and R171, owner
+/// unchanged (R12).
 mod r1423_give_control_hands_a_card_to_the_other_player {
     use super::*;
 
@@ -388,7 +388,7 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
         let now = live(&state, &mine.id);
         assert_eq!(now.controller, PlayerId::P2);
         assert_eq!(now.owner, PlayerId::P1);
-        // R171: it entered its new side this turn.
+        // R171: new to its side this turn.
         assert_eq!(now.summoned_turn, Some(4));
         assert_eq!(events_json(&events, "controlChanged").len(), 1);
     }
@@ -435,7 +435,7 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
             slot(PlayerId::P2, Row::Units, 4),
             json!({}),
         );
-        // "The other player" is the card's controller's opponent, whoever runs the effect.
+        // "The other player": the controller's opponent, whoever runs the effect.
         gives(&mut state, &theirs);
         assert_eq!(live(&state, &theirs.id).controller, PlayerId::P1);
 
@@ -447,8 +447,8 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
         assert_eq!(live(&state, &held.id).controller, PlayerId::P1);
     }
 
-    /// R1366: a steal and a give say which they are, for the client's sound, and the rules read
-    /// neither (`GameEvent::as_rules_read`).
+    /// R1366: a steal and a give name themselves for the client's sound, not the rules
+    /// (`GameEvent::as_rules_read`).
     #[test]
     fn r1366_a_steal_and_a_give_say_which_they_are_and_the_rules_read_neither() {
         let mut state = game();

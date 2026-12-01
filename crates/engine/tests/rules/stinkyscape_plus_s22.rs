@@ -1,9 +1,7 @@
-// The verbs Stinkyscape+ S22 (issue #3569) added, each through a fixture script before a card uses it:
-// every card Radiant for the rest of the game (R3569000), a card scope that reaches graveyards and
-// exile (R3569001), a fusion of the whole board into a fresh card (R3569002) and a loss of max mana
-// for the rest of the game (R3569008). The cards' own tests play them in the real scripts; these pin
-// the verbs themselves, so the engine never imports `crates/cards`. Ids are `s22-`. R3908000: the state
-// check that sweeps the world Radiant judges the board the sweep leaves.
+// Stinkyscape+ S22's verbs (issue #3569) on fixture scripts: every card Radiant for good (R3569000), a scope
+// reaching graveyards and exile (R3569001), the board fused into a fresh card (R3569002) and max mana lost
+// for good (R3569008), pinned so the engine never imports `crates/cards`. Ids are `s22-`. R3908000: the
+// sweep's state check judges the board the sweep leaves.
 
 use jackioh_engine::effects::{self, FuseBoardIntoArgs, LoseMaxManaArgs};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -15,17 +13,17 @@ const RADIANT_WORLD: &str = "s22-radiant-world";
 const UPGRADE_PILES: &str = "s22-upgrade-piles";
 const DEGRADE_PILES: &str = "s22-degrade-piles";
 const BOARD_FUSE: &str = "s22-board-fuse";
-/// The fresh card the board fuses into: a 10/10 that spells cannot touch, as Alnilam is.
+/// The fresh card: a 10/10 no spell touches (Alnilam).
 const KEPT: &str = "s22-kept";
-/// A 1/1 and a 2/3 Unit, so the fusion's sum names its ingredients.
+/// 1/1 and 2/3 Units, so the fusion's sum names its ingredients.
 const SMALL: &str = "s22-small";
 const MEDIUM: &str = "s22-medium";
 /// A Unit no Spell reaches.
 const IMMUNE: &str = "s22-immune";
 const FILLER: &str = "s22-filler";
-/// A 2/5 Unit whose Radiant face is a 2/1, so 3 damage kills it once it turns Radiant.
+/// 2/5, Radiant 2/1: 3 damage kills it once Radiant.
 const FRAIL: &str = "s22-frail";
-/// A 1/1 Unit whose Radiant face is a 2/2 Indestructible, as C #33 Joro's is.
+/// 1/1, Radiant 2/2 Indestructible, like C #33 Joro's.
 const STALWART: &str = "s22-stalwart";
 
 fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {
@@ -50,14 +48,14 @@ fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: 
     }))
 }
 
-/// `FRAIL`: `card`'s 2/5 with its Radiant face at 1 health.
+/// `FRAIL`'s card.
 fn frail() -> CardDef {
     let mut def = card(356909, FRAIL, "Unit", Some((2, 5)), json!([]));
     def.radiant.health = Some(1);
     def
 }
 
-/// `STALWART`: `card`'s 1/1 with an Indestructible 2/2 Radiant face.
+/// `STALWART`'s card.
 fn stalwart() -> CardDef {
     let mut def = card(356910, STALWART, "Unit", Some((1, 1)), json!([]));
     def.radiant.attack = Some(2);
@@ -156,7 +154,7 @@ fn board_seeded(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// Every card of `player` in every pile and lane, with where `scenario` found it.
+/// Every card of `player`, in piles and lanes.
 fn every_card(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
     let mut cards: Vec<CardInstance> = Vec::new();
     for pile in ["hand", "library", "graveyard", "exile"] {
@@ -169,7 +167,7 @@ fn every_card(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
     cards
 }
 
-/// Whether `card` is a fusion whose first ingredient, the kept card, is `KEPT` (R77, R179).
+/// Whether `card` is a fusion whose first, kept ingredient is `KEPT` (R77, R179).
 fn leads_with_kept(s: &Scenario, card: &CardInstance) -> bool {
     jackioh_engine::catalog::fused_id_parts(Some(s.state()), &card.def_id)
         .is_some_and(|parts| parts.first().map(String::as_str) == Some(KEPT))
@@ -210,7 +208,7 @@ mod r3569000_every_card_radiant {
                 "every card of {player:?} is Radiant"
             );
         }
-        // A card made after the cast turns Radiant at the next settled check, in a hand or a library.
+        // A card made after the cast turns Radiant at the next settled check.
         apply_now(
             s.state_mut(),
             effects::add_to_hand(json_as(json!({ "defId": FILLER, "player": "self" }))),
@@ -230,7 +228,7 @@ mod r3569000_every_card_radiant {
 
     #[test]
     fn r3569000_a_hidden_pile_is_cued_whole() {
-        // One Radiant card in a library of four: the sweep cues all four, so the cues count nothing.
+        // One Radiant card of four: the sweep cues all four, so cues count nothing.
         let mut s = board(
             json!({
                 "hand": [RADIANT_WORLD],
@@ -250,7 +248,7 @@ mod r3569000_every_card_radiant {
             })
             .count();
         assert_eq!(cued_in_library, 4);
-        // The public field cues the cards it changes only.
+        // The public field cues only the cards it changes.
         assert!(s.pile(P1, "library").iter().all(|card| card.radiant));
     }
 }
@@ -260,14 +258,14 @@ mod r3908000_the_swept_board_is_judged {
     use crate::rules::fixtures::harness::run_on_sink;
     use jackioh_engine::state_check::state_check;
 
-    /// `board` with the world Radiant and not yet swept, so one state check sweeps it.
+    /// `board` with the world Radiant and unswept: one state check sweeps it.
     fn unswept(p1: Value) -> Scenario {
         let mut s = board(p1, json!({}));
         s.state_mut().radiant_world = Some(true);
         s
     }
 
-    /// The sweep's `radiantSet` on the field and what followed it, for one card.
+    /// For one card, the sweep's `radiantSet` on the field and what followed it.
     fn told(events: &[GameEvent], id: &str) -> Vec<&'static str> {
         events
             .iter()
@@ -339,9 +337,9 @@ mod r3569001_card_scope_piles {
                 _ => None,
             })
             .collect();
-        // The spell itself lands in the graveyard after it resolves; it was not there to be reached.
-        // R3888000: a graveyard card no play may take from there takes only Flashback, which would let
-        // one, and an exiled card has no live change, so it is left alone with no draw (R129).
+        // The spell reaches the graveyard only once resolved. R3888000: a graveyard card no play may take
+        // from there takes only Flashback, which would let one; an exiled card has no live change, so it is
+        // left alone, no draw (R129).
         let (graveyard, exile) = reached.split_at(2);
         for id in graveyard {
             assert!(upgraded.contains(id), "{id} was Buffed: {upgraded:?}");
@@ -366,9 +364,8 @@ mod r3569001_card_scope_piles {
     }
 }
 
-/// R3596001, R766: a card in a graveyard or an exile pile is its printed card, its price included, so a
-/// Buff that reaches those piles (S+ Tears of the Kwzki Tree's, R3569001) never takes the cost step,
-/// though a (0) card's Degrade would have one toward (4) anywhere else.
+/// R3596001, R766: a graveyard or exile card is its printed card, price included, so a Buff reaching them (S+
+/// Tears of the Kwzki Tree's, R3569001) skips the cost step a (0) card's Degrade takes toward (4) elsewhere.
 mod r3596001_no_price_in_a_pile {
     use super::*;
 
@@ -385,8 +382,8 @@ mod r3596001_no_price_in_a_pile {
                 }),
                 json!({}),
             );
-            // R3888000: a graveyard card is Nerfed only while a play may take it from there, so these
-            // carry Flashback (a Buff's, R2657005); the exiled one has no live change at all.
+            // R3888000: a graveyard card is Nerfed only while a play may take it from there, hence Flashback
+            // (a Buff's, R2657005); the exiled one has no live change.
             let piled: Vec<String> = s.pile(P1, "graveyard").into_iter().map(|card| card.id).collect();
             for id in &piled {
                 s.card_mut(id.as_str()).tuning = Some(Tuning {
@@ -445,7 +442,7 @@ mod r3569002_board_fuse {
                 .any(|event| matches!(event, GameEvent::Fused { .. })),
             "a fused event names the ingredients"
         );
-        // R77, R86: nothing died and nothing was destroyed.
+        // R77, R86: nothing died or was destroyed.
         assert!(
             s.pile(P1, "graveyard")
                 .iter()
@@ -465,8 +462,7 @@ mod r3569002_board_fuse {
         );
         s.play(BOARD_FUSE, json!({}));
         let mine = units_of(&s, P1);
-        // The immune Unit, the Dormant one and the fresh card (which took the freed zone, with the
-        // small Unit fused into it).
+        // The immune Unit, the Dormant one and the fresh card (in the freed zone, the small Unit in it).
         assert_eq!(mine.len(), 3, "{mine:?}");
         assert_eq!(mine.iter().filter(|card| card.def_id == IMMUNE).count(), 1);
         assert_eq!(mine.iter().filter(|card| card.def_id == MEDIUM).count(), 1);
@@ -504,8 +500,8 @@ mod r3569002_board_fuse {
 
     #[test]
     fn r3569002_no_room_fuses_nothing() {
-        // Five Units no Spell reaches fill the caster's row: no Unit of the caster's goes, so the fresh
-        // card has no zone, and the enemy's Unit, which would have been an ingredient, stays.
+        // Five Units no Spell reaches fill the caster's row: the fresh card has no zone and the enemy's Unit
+        // stays.
         let mut s = board(
             json!({ "hand": [BOARD_FUSE], "field": [IMMUNE, IMMUNE, IMMUNE, IMMUNE, IMMUNE] }),
             json!({ "field": [SMALL] }),
@@ -525,8 +521,8 @@ mod r3569002_board_fuse {
 mod r4318001_board_fuse_on_a_slashed_board {
     use super::*;
 
-    /// A board slashed at lane 3 (R3554003): the caster's small Unit on the Left half, two Units no
-    /// Spell reaches filling its Right half, and the enemy's small Unit on the Left.
+    /// Slashed at lane 3 (R3554003): the caster's small Unit and the enemy's on the Left, two Units no Spell
+    /// reaches on the caster's Right.
     fn slashed() -> Scenario {
         let mut s = board(
             json!({
@@ -616,7 +612,7 @@ mod r3569008_lose_max_mana {
         lose(&mut s, 1);
         assert_eq!(mana_of(&s), (3, 3), "max and current both go down");
         assert_eq!(s.state().players[P1].mana.perm_mod, -1);
-        // The next refresh is to the lowered max, not back to 4.
+        // The next refresh is to the lowered max, not 4.
         s.end_turn().end_turn();
         assert_eq!(s.state().active, P1);
         assert_eq!(mana_of(&s), (3, 3));
@@ -642,7 +638,7 @@ mod r3569008_lose_max_mana {
         assert_eq!(mana_of(&s), (4, 4));
         lose(&mut s, 10);
         assert_eq!(mana_of(&s), (0, 0));
-        // With no empty crystal to lose, a full one goes: temporary mana above max keeps its excess.
+        // No empty crystal: a full one goes, and temporary mana above max keeps its excess.
         at(&mut s, 7, 4);
         lose(&mut s, 1);
         assert_eq!(mana_of(&s), (6, 3));

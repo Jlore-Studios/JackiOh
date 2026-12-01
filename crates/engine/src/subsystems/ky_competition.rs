@@ -1,12 +1,7 @@
-//! Meditative+ #20 KY's Competition's question sequence (SPEC §8.9 row 20, R1184000, R1184001).
-//!
-//! C+ #42 KY's Test's `answer` prompt (R420, R465) asked again after each right answer, the streak
-//! riding the prompt's resume data under `KY_COMPETITION_STREAK`, so a paused game survives JSON and
-//! replays (§9.3, `work.rs`). A wrong answer or Stop (a timeout's answer, R1184001) ends it, and the
-//! card's Kenny is summoned with X the streak (`summon`'s `x`, R1184003).
-//!
-//! A question is rolled from the match rng, never drawn from a bank; `choose_answer` shows the options
-//! in an rng-shuffled order and keeps the right letter where no view reaches (R465).
+//! Meditative+ #20 KY's Competition (SPEC §8.9 row 20, R1184000, R1184001): C+ #42's `answer` prompt (R420,
+//! R465) repeated per right answer, the streak in resume data (`KY_COMPETITION_STREAK`, §9.3, `work.rs`); a
+//! miss or Stop (a timeout's, R1184001) summons the Kenny with X the streak (R1184003). Questions are
+//! rng-rolled, options rng-shuffled, the right letter hidden (R465).
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
@@ -19,18 +14,17 @@ use crate::effects::{ChooseAnswerArgs, SummonArgs, answered_correctly, choose_an
 use crate::rng::Rng;
 use crate::script::{Effect, Hook, hook};
 
-/// Resume-data key: the right answers so far, in a row.
+/// Resume-data key: the right answers in a row.
 pub const KY_COMPETITION_STREAK: &str = "kyCompetitionStreak";
 
-/// The step a question's answer re-enters.
 const GRADED: &str = "graded";
 
-/// R1184000: a question's two operations, drawn with equal chance; the minus is Unicode's (§8.7).
+/// R1184000: the two operations, equally likely; the minus is Unicode's (§8.7).
 const PLUS: &str = "+";
 const MINUS: &str = "−";
 const OPERATIONS: [&str; 2] = [PLUS, MINUS];
 
-/// R1184000: one question: its statement and its options, the answer first.
+/// R1184000: a statement and its options, the answer first.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KyCompetitionQuestion {
     pub statement: String,
@@ -41,8 +35,7 @@ fn operand(rng: &mut Rng, range: IntRange) -> i32 {
     range.min + rng.int(range.max - range.min + 1)
 }
 
-/// R1184000: `a + b` or `a − b` with a ≥ b (smaller operands on the Radiant face, `easy`), and three
-/// wrong options, each the answer moved by a different miss, none below 0, so the four always differ.
+/// R1184000: `a + b` or `a − b`, a ≥ b (smaller if `easy`), three distinct non-negative misses.
 pub fn competition_question(rng: &mut Rng, easy: bool) -> KyCompetitionQuestion {
     let (range, misses) = if easy {
         (KY_COMPETITION_EASY_OPERANDS, KY_COMPETITION_EASY_MISSES)
@@ -74,8 +67,8 @@ pub fn competition_question(rng: &mut Rng, easy: bool) -> KyCompetitionQuestion 
     }
 }
 
-/// R1184002: what a player works out from a question's statement as it is shown, `a + b = ?` or
-/// `a − b = ?`: the AI's answer, which never reads the key (R465). `None` for any other statement.
+/// R1184002: the AI's answer, worked from the shown `a + b = ?` or `a − b = ?`, never the key (R465); `None`
+/// otherwise.
 pub fn worked_answer(statement: &str) -> Option<i32> {
     let sum = statement.strip_suffix(" = ?")?;
     OPERATIONS.iter().find_map(|operation| {
@@ -89,7 +82,7 @@ pub fn worked_answer(statement: &str) -> Option<i32> {
     })
 }
 
-/// The streak a continuation carries (0 when it carries none: the cry).
+/// The carried streak (0 for the cry).
 fn streak_of(data: &IndexMap<String, Value>) -> i32 {
     data.get(KY_COMPETITION_STREAK)
         .and_then(Value::as_i64)
@@ -97,7 +90,7 @@ fn streak_of(data: &IndexMap<String, Value>) -> i32 {
         .unwrap_or(0)
 }
 
-/// The next question, rolled as it is asked, with `streak` right answers so far.
+/// The next question, rolled when asked.
 fn ask(streak: i32) -> Effect {
     Effect::new("kyCompetitionAsk", move |ctx| {
         let question = competition_question(&mut *ctx.sink.rng, ctx.radiant);
@@ -116,18 +109,17 @@ fn ask(streak: i32) -> Effect {
     })
 }
 
-/// `ky_competition_script`'s answer: the card's Cry and the step its prompts re-enter.
+/// The Cry and its prompts' step.
 #[derive(Clone)]
 pub struct KyCompetitionScript {
     pub cry: Hook,
     pub resume: IndexMap<&'static str, Hook>,
 }
 
-/// The whole card: its Cry and the step each answer re-enters. `kenny` is the token an ended
-/// sequence summons with X the streak (Meditative+ #20.1).
+/// The whole card; `kenny` is the token summoned with X the streak (Meditative+ #20.1).
 pub fn ky_competition_script(kenny: &'static str) -> KyCompetitionScript {
     let graded: Hook = hook(move |ctx| {
-        // A wrong answer and Stop alike end the sequence, its streak the right answers before them.
+        // Wrong and Stop alike end it.
         let right = answered_correctly(ctx);
         let streak = streak_of(&ctx.data) + i32::from(right);
         if right && streak < KY_COMPETITION_MAX {

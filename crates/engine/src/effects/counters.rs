@@ -1,7 +1,5 @@
-//! Counters on an instance and locks on a zone (§6.3). Plague Counters live on the instance and R78
-//! clears them when the card leaves the field; a Lock lives on the zone and outlives every occupant.
-//! The Plague Counter rules are `crate::plague`'s (R471). R429's play count, which rides the card
-//! through every zone, is raised here too (R1185001).
+//! Counters on an instance, locks on a zone (§6.3). Plague Counters (`crate::plague`, R471) clear as the card
+//! leaves the field (R78); a Lock outlives occupants. Also R429's play count (R1185001).
 
 use serde::{Deserialize, Serialize};
 
@@ -21,9 +19,7 @@ pub struct PlagueArgs {
     pub amount: i32,
 }
 
-/// #91 Fed Fauci: add Plague Counters to a permanent as one placement (R471: a multiplier on the card
-/// multiplies it, "whenever Plague Counters are placed on this" answers it). A negative amount takes
-/// them off, flooring at 0.
+/// #91: place Plague Counters as one placement (R471); a negative amount removes them, floor 0.
 pub fn plague(args: PlagueArgs) -> Effect {
     Effect::new("plague", move |ctx| {
         let this = TargetSpec::SelfCard;
@@ -39,9 +35,7 @@ pub fn plague(args: PlagueArgs) -> Effect {
     })
 }
 
-/// Which zone a Lock names: the one this card sits in, the one a named card sits in (#36 Magic
-/// Jammed locks its target's zone, so the lock effect runs before the destroy that empties it), or
-/// a lane by index (§3.1 "this lane").
+/// Which zone a Lock names: this card's, a named card's (#36 locks before its destroy), or a lane (§3.1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "of", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -87,9 +81,8 @@ pub struct LockArgs {
     pub zone: ZoneSpec,
 }
 
-/// §3.2 Lock: the zone accepts no plays until something unlocks it (B5 E20's `unlock`); a summon, a move
-/// or a return still enters it (R688, R5380000). The current occupant is unaffected and the lock
-/// persists after it leaves.
+/// §3.2: the zone takes no plays until `unlock` (B5 E20), though a summon, move or return enters (R688,
+/// R5380000).
 pub fn lock(args: LockArgs) -> Effect {
     Effect::new("lock", move |ctx| {
         let Some(slot) = zone_for(ctx, &args.zone) else {
@@ -114,7 +107,7 @@ pub struct UnlockArgs {
     pub zone: ZoneSpec,
 }
 
-/// B5 E20: a Locked zone accepts plays again (R688). Its occupant is unaffected.
+/// B5 E20: a Locked zone accepts plays again (R688).
 pub fn unlock(args: UnlockArgs) -> Effect {
     Effect::new("unlock", move |ctx| {
         let Some(slot) = zone_for(ctx, &args.zone) else {
@@ -132,7 +125,7 @@ pub fn unlock(args: UnlockArgs) -> Effect {
     })
 }
 
-/// `raiseTimesPlayed`'s argument: whose cards (default "self"), of which definition, by how much.
+/// `raiseTimesPlayed`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -143,8 +136,7 @@ pub struct RaiseTimesPlayedArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// Every card `player` owns of `def_id`, wherever it is, side by side in `find_instance`'s order
-/// (hand, deck, graveyard, exile, field, the resolving zone).
+/// Every card of `def_id` `player` owns, in `find_instance`'s order.
 fn owned_copies(state: &GameState, player: PlayerId, def_id: &str) -> Vec<CardInstance> {
     let mut out: Vec<CardInstance> = Vec::new();
     for side in PLAYER_IDS {
@@ -173,10 +165,9 @@ fn owned_copies(state: &GameState, player: PlayerId, def_id: &str) -> Vec<CardIn
     out
 }
 
-/// R1185001 (M+ #1.1 Base Camp): R429's play count goes up by `amount` on every card of `defId` the
-/// player owns, in every zone, as that many plays would raise it, on a card that counts its plays (M #8,
-/// R840). Nothing is played, so nothing wins: a level of 10 or more wins when next played (R850). A
-/// later copy starts at 0 (R57); each reports `numberChanged`, hidden where the card is (R97).
+/// R1185001 (M+ #1.1): `amount` more on R429's play count of every card of `defId` the player owns that
+/// counts plays (M #8, R840). No play, so no win (R850); a later copy starts at 0 (R57); each reports
+/// `numberChanged`, hidden as its zone is (R97).
 pub fn raise_times_played(args: RaiseTimesPlayedArgs) -> Effect {
     Effect::new("raiseTimesPlayed", move |ctx| {
         if args.amount <= 0 {

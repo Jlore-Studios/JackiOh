@@ -2,6 +2,6 @@
 
 export type NameLimits = { 
 /**
- * The longest name, in characters, after trimming. The caller's config states the number.
+ * The longest name, in characters, after trimming (the caller's config).
  */
 nameMaxLength: number, };

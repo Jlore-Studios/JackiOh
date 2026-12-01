@@ -1,5 +1,5 @@
-//! ME-TRIG (docs/meditative-set.md M5; R820–R824): the trigger multipliers and "trigger your End of
-//! turn effects", proved on fixture cards (`fixtures::trigger_multipliers`).
+//! ME-TRIG (docs/meditative-set.md M5; R820–R824): the trigger multipliers and "trigger your End of turn
+//! effects", on fixture cards (`fixtures::trigger_multipliers`).
 
 use jackioh_engine::multipliers::{Multiplied, extra_runs};
 use jackioh_engine::rng::Rng;
@@ -15,8 +15,7 @@ use super::fixtures::trigger_multipliers::{
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// A board for p1, with a vanilla unit and a stocked library on each side so no turn auto-ends
-/// (§2.5) and no draw fatigues; `p1` and `p2` add their own entries.
+/// p1's board plus `p1`, `p2`; a vanilla unit and full library a side: no auto-end (§2.5), no fatigue.
 fn game(p1: Value, p2: Value) -> Scenario {
     register();
     let mut sides = json!({
@@ -68,7 +67,7 @@ fn on_field(s: &Scenario, player: PlayerId, def_id: &str) -> usize {
         .count()
 }
 
-/// R1107: give `unit` the fixture Death `tm-giver#hit` (1 to the enemy hero), as a grant effect would.
+/// R1107: grant `unit` the fixture Death `tm-giver#hit` (1 to the enemy hero).
 fn grant_hit(s: &mut Scenario, unit: &CardInstance) {
     s.card_mut(unit).grants = Some(vec![Grant {
         grant: format!("{GIVER}#hit"),
@@ -78,8 +77,7 @@ fn grant_hit(s: &mut Scenario, unit: &CardInstance) {
     }]);
 }
 
-/// p1's Unit in lane 1 (`unit`), under the multiplier `multiplier`, given `tm-giver#hit` and then
-/// destroyed by a Bolt: the enemy hero's health after its Deaths ran.
+/// p1's lane-1 `unit` under `multiplier`, granted `tm-giver#hit` and Bolted: the enemy hero's health.
 fn granted_death_under(multiplier: &str, unit: &str) -> i32 {
     let mut s = game(
         json!({ "backrow": [multiplier], "field": [unit], "hand": [BOLT] }),
@@ -140,7 +138,7 @@ fn r820_a_fused_card_gives_its_ingredients_highest_extra() {
     assert_eq!(extra_runs(s.state(), P1, Multiplied::TurnHooks), 2);
 }
 
-// R821: start- and end-of-turn hooks, copy by copy
+// R821: start- and end-of-turn hooks, per copy
 
 #[test]
 fn r821_end_of_turn_hooks_are_queued_twice() {
@@ -195,7 +193,7 @@ fn r822_a_spells_resolution_does_not_repeat() {
     assert_eq!(health(&s, P2), 27, "the Spell resolves once");
 }
 
-// R823: what an extra Cry and an extra Death reuse
+// R823: what extra Cries and Deaths reuse
 
 #[test]
 fn r823_a_target_gone_since_fizzles() {
@@ -262,7 +260,7 @@ fn r823_a_death_runs_again_for_its_controller() {
 
 #[test]
 fn r823_r1107_a_granted_death_runs_again_under_a_multiplier_of_one() {
-    // The Pawn prints no Death: its only one is granted, and it runs twice for its controller.
+    // The Pawn prints no Death: the granted one runs twice (2 damage).
     assert_eq!(granted_death_under(DOUBLE, PAWN), 28);
 }
 
@@ -273,7 +271,7 @@ fn r823_r1107_a_granted_death_runs_twice_more_under_a_multiplier_of_two() {
 
 #[test]
 fn r823_r1107_a_printed_and_a_granted_death_run_again_as_one_list() {
-    // The Dier's own Death (1) and the granted one (1) are one list, and the list runs twice.
+    // The Dier's own Death and the granted one (1 each) are one list, run twice.
     assert_eq!(granted_death_under(DOUBLE, DIER), 26);
 }
 
@@ -317,7 +315,7 @@ fn r824_rounds_are_multiplied() {
     assert_eq!(health(&s, P2), 26, "two rounds, each run twice");
 }
 
-// R4589003: The Recursionist's Death-only and Reborn multipliers
+// R4589003: The Recursionist's Death and Reborn multipliers
 
 #[test]
 fn r4589003_a_death_multiplier_reruns_deaths_not_cries() {
@@ -380,7 +378,7 @@ fn r4589003_one_dying_in_the_pass_doubles_nothing() {
             .contains_key(jackioh_engine::state_check::REBORN_KEPT_KEY),
         "a Recursionist dying in the same pass doubles nothing (R823)"
     );
-    // Its ordinary Reborn spent itself on that one return: the next death leaves it dead.
+    // Its own Reborn is spent on that return: the next death sticks.
     s.play(BOLT, json!({ "targets": [instance(&body)] }));
     assert!(
         s.unit(P1, 1).filter(|unit| unit.def_id == REBORNER).is_none(),

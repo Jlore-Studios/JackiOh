@@ -1,13 +1,11 @@
-//! Turn stages in R62's order (docs/classic-sets.md B3.1, B3.3; SPEC §2.2): the Brittle tick right
-//! after the mana refresh, the "Animated on your turn" cards stepping into their unit zones after it
-//! and before the delayed effects, and those cards going home as cleanup's last step. What is proved
-//! is the wiring: where each stage runs, that each settles before the next, and that a stage which
-//! asks something parks the rest of the turn on `state.work` (R113, R117) so each later stage runs
-//! exactly once, through a JSON round trip and a replay.
+//! Turn stages in R62's order (docs/classic-sets.md B3.1, B3.3; SPEC §2.2): the Brittle tick after the mana
+//! refresh, "Animated on your turn" cards entering their unit zones before the delayed effects, and their
+//! return as cleanup's last step. Proved: where each stage runs, that each settles before the next, and that
+//! an asking stage parks the turn's rest on `state.work` (R113, R117), so later stages run once, through a
+//! JSON round trip and a replay.
 //!
-//! The three stage bodies are replaced by the testkit's thread-local doubles (`mock_brittle_tick`,
-//! `mock_animate_at_turn_start`, `mock_return_at_cleanup`); each `#[test]` is its own thread, so a
-//! double never leaks. Surface contract: docs/v0.3.0/SURFACE.md §8.
+//! The stage bodies are thread-local testkit doubles (`mock_brittle_tick`, `mock_animate_at_turn_start`,
+//! `mock_return_at_cleanup`), one thread per `#[test]`, so none leaks. Surface: docs/v0.3.0/SURFACE.md §8.
 
 use std::sync::mpsc;
 
@@ -23,7 +21,7 @@ use crate::rules::fixtures::turn::{
     turn_catalog, write,
 };
 
-/// The log card also answers the doubles' prompts, and holds a delayed step for them.
+/// The log card answers the doubles' prompts and holds their delayed step.
 fn log_scripts() -> CardScripts {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert("brittled", hook(|_ctx| vec![note("brittle:answered")]));
@@ -47,8 +45,8 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// A test double's prompt for `player`, whose answer re-enters the log card's `step`. The turn hands
-/// every stage its whole sink; the Animated stages declare only the narrower `FieldSink` they use.
+/// A double's prompt for `player`, answered into the log card's `step`. Each stage gets the whole sink; the
+/// Animated ones declare only `FieldSink`.
 fn ask(sink: &mut EngineSink<'_>, player: PlayerId, step: &str) {
     open_prompt(
         sink,
@@ -62,13 +60,13 @@ fn ask(sink: &mut EngineSink<'_>, player: PlayerId, step: &str) {
     );
 }
 
-/// The player each call of the two stages a test reads was handed.
+/// Who each call of the two read stages was handed.
 struct StageCalls {
     brittle: mpsc::Receiver<PlayerId>,
     returned: mpsc::Receiver<PlayerId>,
 }
 
-/// What each stage does unless a test says otherwise: note that it ran, with what it can see.
+/// Each stage's default: note it ran and what it sees.
 fn recording_doubles() -> StageCalls {
     let (brittle_tx, brittle) = mpsc::channel();
     let (return_tx, returned) = mpsc::channel();
@@ -91,7 +89,7 @@ fn recording_doubles() -> StageCalls {
     StageCalls { brittle, returned }
 }
 
-/// Past both mulligans, in p1's main phase on turn 1, with the note log in p2's backrow.
+/// Past both mulligans, p1's turn-1 main phase, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(&format!("turn-wiring-{seed}"), None)).state;
     register();
@@ -113,8 +111,8 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// p1 has a clock (start- and end-of-turn hooks), a reminder scheduled for the start of their next
-/// turn, and a cast-on-draw card on top of their library: every stage of p1's next start leaves a note.
+/// p1 has a clock (start and end-of-turn hooks), a reminder for their next start and a cast-on-draw card on
+/// top: each stage of p1's next start leaves a note.
 fn staged(seed: &str) -> GameState {
     let mut state = playing(seed);
     put(
@@ -132,7 +130,7 @@ fn staged(seed: &str) -> GameState {
     state
 }
 
-/// p1 ends turn 1 and p2 turn 2: p1's turn 3 is starting.
+/// p1 ends turn 1, p2 turn 2: p1's turn 3 starts.
 fn to_turn_three(state: &GameState) -> (GameState, Vec<GameEvent>) {
     let theirs = act(state, json!({ "type": "endTurn", "playerId": "p1" }));
     let result = act_ok(&theirs, json!({ "type": "endTurn", "playerId": "p2" }));
@@ -148,7 +146,7 @@ fn answer(state: &GameState) -> (GameState, Vec<GameEvent>) {
     (result.state, result.events)
 }
 
-/// The notes from `from` on, so a test reads one turn's stages.
+/// The notes from `from` on: one turn's stages.
 fn since(state: &GameState, from: usize) -> Vec<String> {
     notes(state).into_iter().skip(from).collect()
 }

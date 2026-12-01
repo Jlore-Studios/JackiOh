@@ -1,5 +1,5 @@
-//! Plague Counters on an instance and Locks on a zone (BUILD M3-T1): §6.3's Plague Counter row with
-//! R78's reset, and §3.2's Lock, which the current occupant survives and which outlives it.
+//! Plague Counters on an instance and Locks on a zone (BUILD M3-T1): §6.3's Plague Counter row with R78's
+//! reset; §3.2's Lock, which the occupant survives and which outlives it.
 
 use jackioh_engine::effects::{lock, plague};
 use jackioh_engine::testkit::*;
@@ -20,7 +20,7 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// The card is looked up again by id, so the context sees it as it stands now.
+/// Looked up by id, so the context sees the card as it stands.
 fn run(sink: &mut EngineSink<'_>, effect: Effect, options: RunOptions) {
     let RunOptions {
         self_,
@@ -97,7 +97,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
         );
 
         assert_eq!(live(&state, &unit).counters.plague, Some(7));
-        // R471: every gain is a placement, reported with how many tokens it put there.
+        // R471: every gain is a placement, reported with its token count.
         assert_eq!(
             json_of(events_of_type(&sink.events, GameEventType::CounterChanged)),
             json!([
@@ -130,7 +130,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
         );
         assert_eq!(live(&state, &card).counters.plague, Some(1));
 
-        // Removing more than the card has leaves it at 0, not below.
+        // Removing more than it has floors at 0.
         run(
             &mut sink.sink(&mut state),
             plague(json_as(json!({ "target": { "of": "self" }, "amount": -9 }))),
@@ -139,7 +139,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
         assert_eq!(live(&state, &card).counters.plague, None);
         assert_eq!(counter_values(&sink.events), vec![3, 1, 0]);
 
-        // A count that does not change emits nothing: no tokens to remove.
+        // An unchanged count emits nothing.
         run(
             &mut sink.sink(&mut state),
             plague(json_as(json!({ "target": { "of": "self" }, "amount": -1 }))),
@@ -264,8 +264,7 @@ mod lock_s3_2_m3_t1 {
             json!([{ "type": "locked", "player": "p2", "row": "units", "lane": 2 }])
         );
 
-        // Once it leaves, the lock lasts until the game ends — but R688 lets placements in: a Lock
-        // refuses plays, never summons or moves.
+        // Once it leaves, the lock lasts the game; R688: it refuses plays, never summons or moves.
         let mut moving = live(&state, &occupant).clone();
         move_to_zone(
             &mut state,
@@ -313,7 +312,7 @@ mod lock_s3_2_m3_t1 {
         );
 
         assert!(is_locked(&state, slot(P2, Backrow, 4)));
-        // Only that row and lane: the unit zone in the same lane is untouched.
+        // Only that row and lane: the lane's unit zone is untouched.
         assert!(!is_locked(&state, slot(P2, Units, 4)));
         assert!(!is_locked(&state, slot(P1, Backrow, 4)));
 

@@ -1,5 +1,4 @@
-//! Two small gifts a Classic+ card gives its own side (SPEC §8.7): Armor its hero keeps for the rest of
-//! the game (C+ #46 Felinor Flagbearer) and a discount on a random card of a hand (C+ #49 Jay Fungus).
+//! Two small Classic+ gifts to a card's own side (§8.7): lasting hero Armor and a random hand discount.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -23,9 +22,8 @@ pub struct GainHeroArmorArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// C+ #46: §4.4 step 2's per-hit reduction kept on the hero itself, so it outlasts the card that gave
-/// it and stacks with every other source (`damage::hero_armor_of`, R124). R3857000: a gain above 0
-/// reports `armorGained`, its amount and the hero's Armor after, withheld from the trigger loop.
+/// C+ #46: §4.4 step 2's per-hit reduction kept on the hero, stacking (`damage::hero_armor_of`, R124);
+/// R3857000: reports `armorGained`.
 pub fn gain_hero_armor(args: GainHeroArmorArgs) -> Effect {
     Effect::new("gainHeroArmor", move |ctx| {
         let amount = args.amount.max(0);
@@ -40,7 +38,7 @@ pub fn gain_hero_armor(args: GainHeroArmorArgs) -> Effect {
             amount,
             armor,
         });
-        // R3857000: a report nothing answers, so the frontier never takes it (R1361's way, as `rolled`'s).
+        // R3857000: unanswerable, so never on the frontier (R1361, as `rolled`).
         let at = ctx.sink.events.len() - 1;
         crate::triggers::withhold_report(&mut ctx.sink, at);
     })
@@ -56,9 +54,8 @@ pub struct DiscountRandomInHandArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// C+ #49: −N on one hand card drawn uniformly from those it can make cheaper (cost above 0 now, not
-/// X-cost: R65); with none, nothing is drawn (R129). The cost floors at 0 when read (§2.3), and
-/// `set_cost_mod` reports it under R177's sentinel to the other seat.
+/// C+ #49: −N on a random cheapenable hand card (cost above 0, not X: R65); none, no draw (R129). Floors at 0
+/// when read (§2.3); `set_cost_mod` reports it (R177's sentinel).
 pub fn discount_random_in_hand(args: DiscountRandomInHandArgs) -> Effect {
     Effect::new("discountRandomInHand", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

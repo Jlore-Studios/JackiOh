@@ -1,12 +1,11 @@
 //! Unfinished engine work: the resumable-work queue (SPEC §9.3, §10.3, §10.6, R113).
 //!
-//! Any step of an engine sequence can open a prompt (the play pipeline of §10.5, the attack window of
-//! §4.2 step 4, the Death hooks and Reborn returns of §4.5 steps 3-4, the end-of-turn hooks of §2.2, a
-//! card's effect list), and a prompt ends the action (§9.3). A sequence that spans one parks what it owes
-//! in `state.work`, never in a local variable, and the §10.3 loop drains it after the answer. Owed items
-//! are plain data (a `Resume`), never closures, so a paused state survives a JSON round trip and replays
-//! exactly (§10.1); a hook is a pure builder (CLAUDE.md rule 5), so re-entering it and skipping the effects
-//! that already ran continues the same sequence.
+//! Any engine step can open a prompt (§10.5's play pipeline, §4.2 step 4's attack window, §4.5 steps 3-4's
+//! Death hooks and Reborn returns, §2.2's end-of-turn hooks, a card's effect list), and a prompt ends the
+//! action (§9.3), so a sequence spanning one parks what it owes in `state.work`, never a local, for the §10.3
+//! loop to drain after the answer. Owed items are plain data (a `Resume`), never closures, so a paused state
+//! survives a JSON round trip and replays exactly (§10.1); a hook is a pure builder (CLAUDE.md rule 5), so
+//! re-entering it past the effects already run continues the sequence.
 //!
 //! R113's order is neither a queue nor a stack: `state.work_cursor`, where the running cascade parks next,
 //! advances with each park and resets to 0 when an item is taken or a drain starts, so a pause during a
@@ -15,8 +14,7 @@
 //!
 //! R68, R59: work drains before the trigger queue moves (`triggers::settle`), as an interrupted sequence is
 //! the action still finishing. The state check is the caller's (R59: between whole effects and triggers,
-//! never between the hits of one), so this module never calls it. `run_work_item` dispatches on
-//! `resume.hook` (SURFACE §6.6, research A §2.7).
+//! never between one's hits). `run_work_item` dispatches on `resume.hook` (SURFACE §6.6, research A §2.7).
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -27,11 +25,10 @@ use crate::script::{ACTIVATION_HOOK_PREFIX, EngineSink, Hook, Script, activation
 use crate::state::{EventStay, GameState, Resume, WorkItem};
 use crate::wire::{GameEvent, PlayerId, Selection};
 
-/// Which sequence an item belongs to: `resume.hook`. An engine sequence uses a name no card
-/// `Script` has (`play_steps::PLAY_WORK_KIND`), a card continuation the hook whose step runs.
+/// `resume.hook`: an engine sequence's name no `Script` has (`play_steps::PLAY_WORK_KIND`), or a card's hook.
 pub type WorkKind = str;
 
-/// A `Resume` plus its owner, the controller the re-entered step runs as; `prompts::ResumePlan` is this.
+/// A `Resume` and the owner its step runs as (`prompts::ResumePlan`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkPlan {
@@ -59,23 +56,22 @@ impl WorkPlan {
     }
 }
 
-/// Where a parked effect list keeps its control block, so the rest of `data` stays the card's.
+/// The data key of a parked effect list's control block.
 pub const PAUSE_KEY: &str = "__paused";
 
-/// The control block of a parked effect list: all JSON, so the tail survives the answer.
+/// A parked effect list's control block, JSON so the tail survives the answer.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PausedStep {
-    /// Index into the innermost list the pause stood in to continue from.
+    /// Where to continue in the innermost list.
     pub from: usize,
     pub targets: Vec<Selection>,
     pub modes: Vec<String>,
-    /// The parts of a composed list the pause stood inside (`Effect.expand`), outermost first, by
-    /// index. The continuation rebuilds them, finishes the innermost list from `from`, then each
-    /// enclosing list after its part (`prompts::apply_resumable`, R102, R113).
+    /// The composed parts (`Effect.expand`) the pause stood in, outermost first, finished inside out
+    /// (`prompts::apply_resumable`, R102, R113).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part: Option<Vec<usize>>,
-    /// What each part in `part` handed its rebuild (`EffectPart.memo`), level by level.
+    /// What each part handed its rebuild (`EffectPart.memo`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memo: Option<Vec<Value>>,
     /// R174: the field's departures when the list began (`EffectContext.exits_from`).
@@ -84,25 +80,22 @@ pub struct PausedStep {
     /// R174, §10.6: when the list's `targets` were picked, if later (`EffectContext.chosen_from`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_from: Option<u32>,
-    /// R136: the units the list summoned before the pause (`EffectContext.summoned`), since the events
-    /// that say so belong to the action that paused and the tail resumes in a later one.
+    /// R136: units summoned before the pause (`EffectContext.summoned`), their events in the paused action.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summoned: Option<Vec<String>>,
-    /// R98: the list's card was in the resolving zone as it began (`EffectContext.self_resolving`).
-    /// Only ever `Some(true)`.
+    /// R98: the card was resolving as the list began (`EffectContext.self_resolving`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolving: Option<bool>,
-    /// R174, R212: a queued trigger's event's cards and its stays (`EffectContext.event_stay`).
+    /// R174, R212: a queued trigger's event's cards and stays (`EffectContext.event_stay`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub event_stay: Option<EventStay>,
 }
 
-/// Where a continuation a prompt stores (`prompts::resume_self`) keeps its run's marks, apart from the
-/// card's data: the answered step is the same run as the list that asked (R113, §10.6), so it reads
-/// that run's stays (R174) and summoned units (R136), whichever action it resumes in.
+/// The data key of a continuation's run marks (`prompts::resume_self`): the asking list's run (R113, §10.6),
+/// stays (R174) and summoned units (R136).
 pub const RUN_MARKS_KEY: &str = "__run";
 
-/// What a continuation carries of the run it continues. All JSON.
+/// What a continuation carries of the run it continues.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RunMarks {
@@ -110,7 +103,7 @@ pub struct RunMarks {
     pub exits_from: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summoned: Option<Vec<String>>,
-    /// Only ever `Some(true)`.
+    /// Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolving: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -138,7 +131,7 @@ fn event_stay_in(block: Option<&Value>) -> Option<EventStay> {
     })
 }
 
-/// The marks a continuation's data carries, or `None` when it carries none.
+/// A continuation's marks, if any.
 pub fn run_marks_of(data: &IndexMap<String, Value>) -> Option<RunMarks> {
     let marks = data.get(RUN_MARKS_KEY)?.as_object()?;
     Some(RunMarks {
@@ -156,12 +149,10 @@ pub fn run_marks_of(data: &IndexMap<String, Value>) -> Option<RunMarks> {
     })
 }
 
-/// Whether a scope must stop and park the rest: a prompt is open, or the game is over.
+/// Whether a scope must park the rest: a prompt is open, or the game is over.
 pub fn paused(sink: &EngineSink<'_>) -> bool {
     sink.state.pending.is_some() || sink.state.result.is_some()
 }
-
-// The stored control block
 
 pub fn paused_of(data: &IndexMap<String, Value>) -> Option<PausedStep> {
     let step = data.get(PAUSE_KEY)?.as_object()?;
@@ -206,16 +197,14 @@ pub fn paused_of(data: &IndexMap<String, Value>) -> Option<PausedStep> {
     })
 }
 
-/// R102: which ingredient's text of a fused card is running, as ingredient indices from the outermost
-/// fusion in. `subsystems::fuse` writes it into each part's context, so a continuation that text stores
-/// comes back to its step alone and its memory stays its ingredient's own (`effects::memory`).
+/// R102: the fused ingredient whose text runs, as indices from the outermost fusion in (`subsystems::fuse`),
+/// so a continuation returns to its own step and memory.
 pub const PART_KEY: &str = "__part";
 
-/// How much of `PART_KEY`'s path the combined hooks above the running one have used. A build-time
-/// mark only: a stored continuation drops it (`card_data`), so a re-entry reads the path from the top.
+/// How much of `PART_KEY`'s path the combined hooks above used; build-time only (`card_data` drops it).
 pub const PART_DEPTH_KEY: &str = "__partDepth";
 
-/// The ingredient path a context's data names (`PART_KEY`), or `None` outside a fused card's part.
+/// The ingredient path in a context's data, if any.
 pub fn part_path_of(data: &IndexMap<String, Value>) -> Option<Vec<usize>> {
     let raw = data.get(PART_KEY)?.as_array()?;
     let path: Vec<usize> = raw
@@ -225,8 +214,7 @@ pub fn part_path_of(data: &IndexMap<String, Value>) -> Option<Vec<usize>> {
     if path.is_empty() { None } else { Some(path) }
 }
 
-/// R102: the key a fused card's ingredient keeps a memory under — its own, so two Carnivorous Cubes'
-/// meals stay two. Outside a fused card's part it is the key itself.
+/// R102: the key a fused ingredient keeps a memory under, else `key` (two Carnivorous Cubes' meals stay two).
 pub fn part_memory_key(data: &IndexMap<String, Value>, key: &str) -> String {
     match part_path_of(data) {
         None => key.to_string(),
@@ -237,9 +225,8 @@ pub fn part_memory_key(data: &IndexMap<String, Value>, key: &str) -> String {
     }
 }
 
-/// R102, R77: the keys `effects::memory::remember` has written on a card, by the key the card named
-/// (`eaten` for #22), so a Fuse that keeps the card can tell what its texts remembered from the
-/// engine's own entries (#98's rolled power, the ingredients' prices) and move it with them.
+/// R102, R77: the keys `effects::memory::remember` wrote on a card, so a Fuse keeping it moves its texts'
+/// memory apart from the engine's entries.
 pub const REMEMBERED_KEY: &str = "__remembered";
 
 fn noted_keys(memory: &IndexMap<String, Value>) -> Vec<String> {
@@ -250,7 +237,7 @@ fn noted_keys(memory: &IndexMap<String, Value>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Write what a card's text remembers, under its ingredient's own key (R102), and note the key.
+/// Write a card text's memory under its ingredient's key (R102), noting the key.
 pub fn remember_on(
     memory: &mut IndexMap<String, Value>,
     data: &IndexMap<String, Value>,
@@ -274,9 +261,8 @@ fn is_key_or_part(stored: &str, key: &str) -> bool {
     stored == key || stored.strip_prefix(key).is_some_and(|rest| rest.starts_with('@'))
 }
 
-/// R102, R77: a card a Fuse keeps becomes ingredient `index` of the new fusion and its texts' memory
-/// moves with it: `key` to `key@<index>`, an earlier fusion's `key@<path>` to `key@<index>.<path>`,
-/// where that text now runs; the ingredients fused onto it read none of it.
+/// R102, R77: a card a Fuse keeps becomes ingredient `index`, its texts' memory moving with it (`key` to
+/// `key@<index>`, `key@<path>` to `key@<index>.<path>`); the ingredients fused onto it read none.
 pub fn reroot_remembered(memory: &mut IndexMap<String, Value>, index: usize) {
     let noted = noted_keys(memory);
     for key in &noted {
@@ -290,8 +276,7 @@ pub fn reroot_remembered(memory: &mut IndexMap<String, Value>, index: usize) {
             } else {
                 format!("{index}.{}", &stored[key.len() + 1..])
             };
-            // A new key goes last, one that is there already keeps its place (as a JS object's do). A
-            // value an earlier rename of this walk took is gone, and so is its renamed key.
+            // Keys keep their place, new ones last (a JS object's order); an earlier rename's value is gone.
             let value = memory.shift_remove(&stored);
             let renamed = format!("{key}@{path}");
             match value {
@@ -306,9 +291,8 @@ pub fn reroot_remembered(memory: &mut IndexMap<String, Value>, index: usize) {
     }
 }
 
-/// R102, R384: the memory as ingredient `index`'s text reads it from a hook with no context to name
-/// its place (an Activate ability's `canActivate` and `has`): `reroot_remembered` inverted, the other
-/// ingredients' memory left out and the engine's own entries as they are.
+/// R102, R384: ingredient `index`'s memory for a hook with no context naming its place (`canActivate`,
+/// `has`): `reroot_remembered` inverted, keeping the engine's entries.
 pub fn memory_of_part(memory: &IndexMap<String, Value>, index: usize) -> IndexMap<String, Value> {
     let noted = noted_keys(memory);
     let mut out = memory.clone();
@@ -320,7 +304,7 @@ pub fn memory_of_part(memory: &IndexMap<String, Value>, index: usize) -> IndexMa
             }
             out.shift_remove(stored);
         }
-        // In place when `out` still holds the key, else last, as a JS object's keys go.
+        // In place when `out` still holds the key, else last.
         let own_dot = format!("{own}.");
         for (stored, value) in memory {
             if *stored == own {
@@ -333,7 +317,7 @@ pub fn memory_of_part(memory: &IndexMap<String, Value>, index: usize) -> IndexMa
     out
 }
 
-/// The card's own captured data, with the control blocks taken back out.
+/// The card's own captured data, without control blocks.
 pub fn card_data(data: &IndexMap<String, Value>) -> IndexMap<String, Value> {
     data.iter()
         .filter(|(key, _)| {
@@ -345,8 +329,7 @@ pub fn card_data(data: &IndexMap<String, Value>) -> IndexMap<String, Value> {
 
 // Parking (R113)
 
-/// Start a fresh pause cascade: the next park goes ahead of everything still owed (R113). Taking an
-/// item and entering `drain_work` do this; call it when a cascade begins somewhere else.
+/// Start a fresh pause cascade, as taking an item or `drain_work` does, so the next park goes first (R113).
 pub fn begin_work_cascade(sink: &mut EngineSink<'_>) {
     sink.state.work_cursor = 0;
 }
@@ -362,7 +345,7 @@ fn place(state: &mut GameState, item: WorkItem) -> WorkItem {
     item
 }
 
-/// The Resume an engine sequence owes: no card's (empty def_id, not Radiant, no instance).
+/// The Resume an engine sequence owes.
 pub(crate) fn engine_resume(hook: &str, step: &str, data: IndexMap<String, Value>) -> Resume {
     Resume {
         def_id: String::new(),
@@ -374,9 +357,8 @@ pub(crate) fn engine_resume(hook: &str, step: &str, data: IndexMap<String, Value
     }
 }
 
-/// Park one owed continuation at the cursor and return the item. The id and `seq` come from
-/// `state.next_seq` (R68's creation order), so the queue a replay builds is the queue the live game
-/// had; `owner` defaults to the active player.
+/// Park one owed continuation at the cursor, numbered from `state.next_seq` (R68's creation order) so a
+/// replay builds the live queue; `owner` defaults to the active player.
 pub fn push_work(sink: &mut EngineSink<'_>, resume: Resume, owner: Option<PlayerId>) -> WorkItem {
     let state = &mut *sink.state;
     let item = WorkItem {
@@ -389,10 +371,8 @@ pub fn push_work(sink: &mut EngineSink<'_>, resume: Resume, owner: Option<Player
     place(state, item)
 }
 
-/// Park one owed continuation without taking a number: its id borrows `state.next_seq`. R177: for an
-/// item whose existence hangs on a card someone may not read, like the end-of-turn trap window's rest,
-/// owed only while a face-down trap (read by its controller alone, R33) still watches the event; the
-/// ids handed the modifiers next (R169) say nothing of it. Nothing orders or finds work by its `seq`.
+/// Park one owed continuation without a number (R177), for an item hanging on a card someone may not read (a
+/// face-down trap's window, R33), so the next ids (R169) leak nothing; nothing orders work by `seq`.
 pub fn owe_unnumbered(sink: &mut EngineSink<'_>, resume: Resume, owner: Option<PlayerId>) -> WorkItem {
     let state = &mut *sink.state;
     let item = WorkItem {
@@ -404,7 +384,7 @@ pub fn owe_unnumbered(sink: &mut EngineSink<'_>, resume: Resume, owner: Option<P
     place(state, item)
 }
 
-/// One thing a pause owes: a `Resume` to park as a new item, or a `WorkItem` to park as it stands.
+/// A `Resume` to park new, or a `WorkItem` as it stands.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OweItem {
     Resume(Resume),
@@ -423,13 +403,12 @@ impl From<WorkItem> for OweItem {
     }
 }
 
-/// What a pause still owes. A whole `WorkItem` parked again keeps its id and `seq`, which is what a
-/// handler that has to wait behind another one needs.
+/// What a pause still owes; a `WorkItem` parked again keeps its id and `seq`, to wait behind another.
 pub fn owe(sink: &mut EngineSink<'_>, item: impl Into<OweItem>) -> Vec<WorkItem> {
     owe_all(sink, vec![item.into()])
 }
 
-/// `owe` for several, each in order.
+/// `owe` for several, in order.
 pub fn owe_all(sink: &mut EngineSink<'_>, items: Vec<OweItem>) -> Vec<WorkItem> {
     items
         .into_iter()
@@ -440,8 +419,7 @@ pub fn owe_all(sink: &mut EngineSink<'_>, items: Vec<OweItem>) -> Vec<WorkItem> 
         .collect()
 }
 
-/// Park the effects after the one that opened a prompt: the same continuation, plus the index to
-/// continue from and the selections the step was running with (`prompts::apply_resumable`).
+/// Park the effects after the one that opened a prompt, with where to continue and the step's selections.
 pub fn park_work(sink: &mut EngineSink<'_>, plan: &WorkPlan, step: &PausedStep) -> WorkItem {
     let mut data = card_data(&plan.data);
     data.insert(
@@ -465,7 +443,7 @@ pub fn has_work(state: &GameState) -> bool {
     !state.work.is_empty()
 }
 
-/// Every owed item, or only the ones belonging to one sequence.
+/// Every owed item, or one sequence's.
 pub fn owed_work(state: &GameState, kind: Option<&WorkKind>) -> Vec<WorkItem> {
     match kind {
         None => state.work.clone(),
@@ -478,7 +456,7 @@ pub fn owed_work(state: &GameState, kind: Option<&WorkKind>) -> Vec<WorkItem> {
     }
 }
 
-/// Take the next owed item. Taking one ends the cascade that parked it, so the cursor resets (R113).
+/// Take the next owed item, ending its cascade, so the cursor resets (R113).
 pub fn take_work(state: &mut GameState) -> Option<WorkItem> {
     let item = if state.work.is_empty() {
         None
@@ -489,8 +467,7 @@ pub fn take_work(state: &mut GameState) -> Option<WorkItem> {
     item
 }
 
-/// Drop the owed items a predicate names and return them — for a sequence that has caught up with
-/// a tail it parked, which would otherwise run twice. The cursor follows the items it loses.
+/// Drop and return the items `matches` names, for a sequence caught up with a tail it parked.
 pub fn drop_work(state: &mut GameState, matches: impl Fn(&WorkItem) -> bool) -> Vec<WorkItem> {
     let mut dropped: Vec<WorkItem> = Vec::new();
     let mut kept: Vec<WorkItem> = Vec::new();
@@ -515,17 +492,17 @@ pub fn drop_work(state: &mut GameState, matches: impl Fn(&WorkItem) -> bool) -> 
 
 // Running
 
-/// Where a continuation of an event trigger keeps the event it answers (`triggers::queue_trigger`).
+/// Where an event trigger's continuation keeps its event (`triggers::queue_trigger`).
 pub const EVENT_KEY: &str = "event";
 
-/// An event trigger's own list, re-entered by its id (R113): a `TriggerDef` lives in a list, not under a
-/// `Script` key, so its tail parks under its id and is rebuilt here from the event in the data.
+/// An event trigger's list, re-entered by id (R113): a `TriggerDef` has no `Script` key, so the tail is
+/// rebuilt from the data's event.
 fn trigger_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     let def = script
         .triggers
         .iter()
         .chain(script.hand_triggers.iter())
-        // B5 E26: a deck or graveyard trigger's list parks under its id like any other trigger's.
+        // B5 E26: deck and graveyard triggers too.
         .chain(script.deck_triggers.iter())
         .chain(script.graveyard_triggers.iter())
         .find(|candidate| candidate.id == resume.hook)?
@@ -544,7 +521,7 @@ fn trigger_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     }))
 }
 
-/// R384: an Activate ability's own list (`Script.activations`), re-entered by its id like a trigger's.
+/// R384: an Activate ability's list, re-entered by id like a trigger's.
 fn activation_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     let id = resume.hook.strip_prefix(ACTIVATION_HOOK_PREFIX)?;
     activation_decls(script)
@@ -553,28 +530,27 @@ fn activation_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
         .map(|decl| decl.run)
 }
 
-/// The step a script registers for a continuation: a hook of its own (`cry`, `delayed`), an entry in
-/// its step table (`resume: { picked: … }`), or an event trigger or Activate ability (R384) by its id.
-/// `prompts.rs` re-enters through this and `can_resume` asks it, so the two cannot disagree.
+/// The step a script registers for a continuation: its hook, a step-table entry, or a trigger or Activate
+/// ability (R384) by id; `prompts.rs` and `can_resume` both ask it, so they agree.
 pub fn script_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
-    // R1241: Meditative #95's rest-of-game effect is the engine's own step, whatever script it names: a
-    // start-of-turn effect re-enters through here and never reaches `run_engine_delayed`.
+    // R1241: Meditative #95's rest-of-game effect is the engine's own step, whatever script it names, never
+    // reaching `run_engine_delayed`.
     if resume.hook == crate::subsystems::CHAOS_ETERNAL_HOOK {
         return Some(crate::subsystems::eternal_step());
     }
-    // R2200002: Training Grounds #39's every-second-turn add, the same.
+    // R2200002: Training Grounds #39's every-second-turn add, likewise.
     if resume.hook == crate::subsystems::CHAOS_TG_ALTERNATE_HOOK {
         return Some(crate::subsystems::alternate_step());
     }
-    // R1882004: Stinkyscape #150's death watcher, the same.
+    // R1882004: Stinkyscape #150's death watcher, likewise.
     if resume.hook == crate::subsystems::CHAOS_DEATH_WATCH_HOOK {
         return Some(crate::subsystems::death_watch_step());
     }
-    // R3570004: Stinkyscape+ #142's launch watcher, the same.
+    // R3570004: Stinkyscape+ #142's launch watcher, likewise.
     if resume.hook == crate::subsystems::CHAOS_MS_LAUNCH_WATCH_HOOK {
         return Some(crate::subsystems::launch_watch_step());
     }
-    // R1845002: a trade offer's steps, the same, as it comes due and as each of its prompts is answered.
+    // R1845002: a trade offer's steps, likewise.
     if resume.hook == crate::effects::trade::TRADE_OFFER_HOOK {
         return crate::effects::trade::trade_offer_step(&resume.step);
     }
@@ -593,7 +569,7 @@ pub fn script_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     trigger_step_for(script, resume).or_else(|| activation_step_for(script, resume))
 }
 
-/// The step a card's script registers for this continuation, on the face the pause recorded.
+/// The card script's step for this continuation, on the face the pause recorded.
 fn card_step_for(state: &GameState, resume: &Resume) -> Option<Hook> {
     let scripts = crate::scripts::scripts_ref(state, &resume.def_id);
     let script = if resume.radiant {
@@ -604,7 +580,7 @@ fn card_step_for(state: &GameState, resume: &Resume) -> Option<Hook> {
     script_step_for(script, resume)
 }
 
-/// The engine sequences `run_work_item` runs itself, by `resume.hook`.
+/// The engine sequences `run_work_item` runs itself.
 const ENGINE_WORK_HOOKS: &[&str] = &[
     "@setup",
     "@deaths",
@@ -633,7 +609,7 @@ const ENGINE_WORK_HOOKS: &[&str] = &[
     "@melee",
 ];
 
-/// Whether anything at all knows how to resume this item (R113).
+/// Whether anything knows how to resume this item (R113).
 pub fn can_resume(state: &GameState, resume: &Resume) -> bool {
     if ENGINE_WORK_HOOKS.contains(&resume.hook.as_str()) {
         return true;
@@ -646,11 +622,10 @@ pub fn can_resume(state: &GameState, resume: &Resume) -> bool {
     card_step_for(state, resume).is_some()
 }
 
-/// Run one owed item: the module that owns its sequence, or the card-continuation runner when the
-/// card's own script has that step (R113). When neither knows the hook this panics: an item that
-/// cannot be resumed is a lost sequence and must never be dropped in silence.
+/// Run one owed item: its sequence's module, or the card-continuation runner (R113). An unknown hook panics:
+/// an item that cannot resume is a lost sequence, never dropped in silence.
 pub fn run_work_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
-    // R5432000: an owed item of a game step is that step's, in the fuzz monitor's run record.
+    // R5432000: a game step's owed item is that step's in the fuzz monitor's record.
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     run_owed_item(sink, item);
@@ -660,7 +635,7 @@ pub fn run_work_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
     }
 }
 
-/// R5432000: the game step an owed item continues, `None` for one that runs a card's list or the play's.
+/// R5432000: the game step an owed item continues; `None` for a card's or the play's list.
 #[cfg(feature = "testkit")]
 fn game_step_of(hook: &str) -> Option<crate::testkit::seams::GameStep> {
     use crate::testkit::seams::GameStep;
@@ -703,13 +678,13 @@ fn run_owed_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
         "@extraCry" => crate::cry_trigger::run_owed_extra_cries(sink, item),
         "@melee" => crate::combat::run_owed_melee(sink, item),
         _ => {
-            // A sequence a test made (`testkit::seams::register_work_handler`), before a card's step.
+            // A test's sequence, before a card's step.
             #[cfg(feature = "testkit")]
             if let Some(handler) = crate::testkit::seams::work_handler(&item.resume.hook) {
                 handler(sink, item);
                 return;
             }
-            // A card's own continuation, re-entered at the step it names with the data it captured.
+            // A card's own continuation.
             if card_step_for(sink.state, &item.resume).is_some() {
                 crate::prompts::run_resume(
                     sink,
@@ -734,8 +709,7 @@ fn run_owed_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
     }
 }
 
-/// Run the next owed item, if any, and report whether one ran. Nothing runs while a prompt is open or
-/// the game is over: the answer is another action, and the pause is the caller's to handle.
+/// Run the next owed item, if any; nothing while a prompt is open or the game is over.
 pub fn run_next_work(sink: &mut EngineSink<'_>) -> bool {
     if paused(sink) {
         return false;
@@ -753,9 +727,8 @@ pub fn run_next_work(sink: &mut EngineSink<'_>) -> bool {
     let Some(next) = take_work(sink.state) else {
         return false;
     };
-    // R117: what is owed behind this item is the enclosing sequences', which no resolution loop inside
-    // it (a play's step-4 loop, a turn stage's settle) may take or re-run. Items this one parks go ahead
-    // of them (R113); only the drain that took this item comes back for them, once it is done.
+    // R117: what is owed behind this item is the enclosing sequences', which no loop inside it may take or
+    // re-run; items it parks go ahead (R113), and only the drain that took it comes back for them.
     let outer = sink.owed_behind.take();
     let behind: IndexSet<String> = sink.state.work.iter().map(|item| item.id.clone()).collect();
     sink.owed_behind = Some(behind);
@@ -764,17 +737,15 @@ pub fn run_next_work(sink: &mut EngineSink<'_>) -> bool {
     true
 }
 
-/// Continue the sequences a prompt interrupted, in R113's order, until all are done or one opens a
-/// prompt of its own (parking its own tail, so the rest keeps waiting in state). Returns whether the
-/// queue is empty; `triggers::settle` drains here before it pops a trigger (§10.3, R59).
+/// Continue the interrupted sequences in R113's order until all are done or one opens a prompt; returns
+/// whether none is owed. `triggers::settle` drains here before popping a trigger (§10.3, R59).
 pub fn drain_work(sink: &mut EngineSink<'_>) -> bool {
     begin_work_cascade(sink);
     for step in 0..MAX_WORK_STEPS {
         if paused(sink) {
             return !has_work(sink.state);
         }
-        // R3925000: a drain that keeps owing work stops at the loop cap, and what is owed at the trip then
-        // drains with its cards' text off, so it adds nothing more.
+        // R3925000: a drain that keeps owing work stops at the loop cap; the rest drains with card text off.
         crate::loop_cap::trip_if_due(sink, step);
         if !run_next_work(sink) {
             return true;

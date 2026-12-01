@@ -15,9 +15,9 @@ import type { TradesView } from "./TradesView";
 
 export type PlayerView = { viewer: PlayerId, turn: number, active: PlayerId, phase: Phase, you: SideView, opponent: SideView, pending: PendingView | null, 
 /**
- * The last N events, for animation (§10.10). Redacted, not truncated: an event that names a card
- * this viewer may not read keeps its type and its animation fields and carries the sentinel
- * `"hidden"` in place of that card's `instanceId` and `defId` (R97).
+ * The last N events, for animation (§10.10), redacted, not truncated: an event naming a card this viewer
+ * may not read keeps its type and animation fields with `"hidden"` for its `instanceId` and `defId`
+ * (R97).
  */
 events: Array<GameEvent>, result: GameResult | null, 
 /**
@@ -25,58 +25,49 @@ events: Array<GameEvent>, result: GameResult | null,
  */
 clockMs: number | null, 
 /**
- * §2.1 step 3, R265, R266: while both mulligans are open, whether each seat has answered, and the
- * ids the viewer itself kept once it has. Never the opponent's choice or cards (§9.1): that the
- * opponent is ready is all it shows. Absent outside that window.
+ * §2.1 step 3, R265, R266: while both mulligans are open, whether each seat has answered and the ids the
+ * viewer kept; never the opponent's choice or cards (§9.1).
  */
 mulligan?: MulliganView, 
 /**
- * §2.5, R36, R269: the draw offer standing right now — made by the active player this turn and
- * not yet answered — on both seats, since the offer was public (`drawOffered`). Absent when none;
- * it disappears when the offer is answered or lapses at the end of the offerer's turn.
+ * §2.5, R36, R269: the active player's draw offer this turn, not yet answered, public (`drawOffered`);
+ * gone once answered or lapsed at the offerer's turn end.
  */
 drawOffer?: DrawOfferView, 
 /**
- * §2.5, R36: while a declined offer still keeps the viewer from offering a draw, how many of
- * their own turns it covers — the one under way when it is theirs, then the coming ones; the
- * turn of the decline itself is not counted. Only ever the viewer's own block, never the
- * opponent's (CLAUDE.md rule 7). Absent when nothing blocks them.
+ * §2.5, R36: how many of the viewer's own turns a declined offer still blocks their draw offers for, the
+ * current one if theirs, not the decline's turn. Only their own (CLAUDE.md rule 7).
  */
 drawOfferBlockedTurns?: number, 
 /**
- * R345: `false` when the viewer has turned R82's automatic turn end off for themselves. Absent
- * means on, the rule's default. Only ever the viewer's own preference, never the opponent's.
- * Only ever `Some(false)`.
+ * R345: `false` when the viewer has turned R82's automatic turn end off; absent means on. Only the
+ * viewer's own; never `true`.
  */
 autoEndTurn?: false, 
 /**
- * R243: the definitions of the match-made cards this view names — a Fuse's (R77), a crafted
- * card's (R102, R179) — by id. They exist only in the match, so no catalog a client holds has
- * them, and a card the view shows could not otherwise be read. Only a card the viewer may read
- * brings its definition: a hidden one's id is already the sentinel (R97). Absent when none.
+ * R243: the definitions of match-made cards this view names, a Fuse's (R77) or a crafted card's (R102,
+ * R179), which no client catalog holds. Only readable cards bring one: a hidden id is already the
+ * sentinel (R97).
  */
 defs?: { [key in string]: CardDef }, 
 /**
- * R1200 (ME-RANDOMTARGETS): a Mayor acts on the field, so both players' declared targets,
- * `target` prompts and attack targets are drawn at random and the client asks for none.
- * Only ever `Some(true)`.
+ * R1200 (ME-RANDOMTARGETS): a Mayor acts, so declared targets, `target` prompts and attack targets are
+ * drawn at random and the client asks for none; never `false`.
  */
 randomTargets?: true, 
 /**
- * MD-D29, R1127: an acting card of the opponent hears emotes, so the client's emote layer sends
- * them as `Emote` actions. Only ever `Some(true)`.
+ * MD-D29, R1127: an acting opposing card hears emotes, so the client sends them as `Emote` actions;
+ * never `false`.
  */
 emotesHeard?: true, 
 /**
- * R1838000: the viewer's own Trades, while their hand holds a Tradable card, so the Trade control
- * can say its price and how many are left; which Trades are offered stays `legal_actions`' answer.
- * Only ever the viewer's own (CLAUDE.md rule 7). Absent while their hand holds no Tradable card.
+ * R1838000: the viewer's own Trades while their hand holds a Tradable card, for the Trade control's
+ * price and count; `legal_actions` says which are offered. Only their own (CLAUDE.md rule 7).
  */
 trades?: TradesView, 
 /**
- * R1853000, R1853003: the Marketplace as the viewer reads it, once it is open: the offering and
- * its prices, which are public, and the viewer's own stock and sales (CLAUDE.md rule 7). Absent
- * while it is closed, so a game without one sends the view it did before.
+ * R1853000, R1853003: the open Marketplace as the viewer reads it: the public offering and prices and
+ * their own stock and sales (CLAUDE.md rule 7); absent while closed.
  */
 marketplace?: MarketplaceView, 
 /**
@@ -88,10 +79,8 @@ blackHole?: BlackHoleView,
  */
 slashedLane?: number, 
 /**
- * R3777001: each card the viewer may not read that one of their listed actions names as a declared
- * target (an enemy face-down backrow card, #36's), with the zone its back lies in, so a client can
- * light and click that zone; the id is the one `legalActions` already sends (R177), and which
- * targets are offered stays its answer. Only ever the viewer's own (CLAUDE.md rule 7). Absent when
- * none, so every other view is what it was.
+ * R3777001: each unreadable card one of the viewer's actions names as a declared target, with its back's
+ * zone for a client to light; the id is `legalActions`' own (R177). Only the viewer's own (CLAUDE.md
+ * rule 7).
  */
 hiddenTargets?: Array<HiddenTargetView>, };

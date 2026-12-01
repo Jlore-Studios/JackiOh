@@ -1,11 +1,10 @@
-//! A hero that starts the game with Armor (SPEC §4.4 step 2, §6.1, §9.9; R2922000): the handicap's
-//! `heroArmor`, which a dungeon run's fight sets for its human (R2922001). The Armor is the hero's own,
-//! as any it gains later: it takes its amount off every hit, and each hit it takes anything off wears 1
-//! off it (R5183000). It is absent from every game that does not set it above 0, which hashes as
-//! before the field existed.
+//! A hero starting with Armor (SPEC §4.4 step 2, §6.1, §9.9; R2922000): the handicap's `heroArmor`, which a
+//! dungeon fight sets for its human (R2922001). It is the hero's own, as any gained later: it takes its
+//! amount off every hit and wears 1 per hit it reduces (R5183000). Absent unless set above 0, so other games
+//! hash as before.
 //!
-//! Fixtures: the vanilla catalog (`fx-1` up), and effects run through `make_context` and settled, as
-//! `hero_floor.rs` runs them.
+//! Fixtures: the vanilla catalog (`fx-1` up); effects run through `make_context` and settled, as in
+//! `hero_floor.rs`.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::resolve::{HookOptions, make_context};
@@ -177,8 +176,7 @@ fn r2922000_armor_0_or_none_stores_nothing_and_hashes_as_the_plain_game() {
 
 #[test]
 fn r2922000_a_glitch_reset_starts_the_hero_with_it_again() {
-    // R676: the reset rebuilds the game from the stored handicap, so the hero has its starting Armor
-    // again and no Armor it gained since.
+    // R676: the reset rebuilds from the stored handicap: the starting Armor again, none gained since.
     let mut state = started("r2922000-glitch", None, Some(armored(3)));
     state.players[ARMORED].hero.armor = 7;
     {
@@ -204,7 +202,7 @@ fn r2922000_a_negative_hero_armor_is_refused() {
     }
 }
 
-/// A full game, every seat on the random policy, then folded from its inputs.
+/// A full random-policy game, then folded from its inputs.
 fn played_and_folded(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> (GameState, FoldResult) {
     let mut state = begin_game(&created(seed, p1, p2)).state;
     let mut policy = Rng::new(&format!("{seed}-policy"), 0);

@@ -1,6 +1,5 @@
-//! The Transform variants (docs/classic-sets.md B5 E24; §6.3 Transform, R23, R35,
-//! R57): the cards beneath a Stack pile become copies of its top (Classic+ #4 Juhan Biggest Bat), and
-//! a card becomes a random card of a pool (Classic+ #73.1 Classic Golem).
+//! Transform variants (docs/classic-sets.md B5 E24; §6.3, R23, R35, R57): the cards beneath a Stack pile
+//! copy its top (Classic+ #4 Juhan Biggest Bat); a card turns into a random pool card (Classic+ #73.1 Golem).
 
 use jackioh_engine::effects::{transform_beneath, transform_random};
 use jackioh_engine::testkit::*;
@@ -25,7 +24,7 @@ fn run(sink: &mut EngineSink<'_>, effect: Effect, self_: Option<&CardInstance>) 
     (effect.apply)(&mut ctx);
 }
 
-/// p1's lane 1 holding `below` bottom to top — the last one is the top of the pile.
+/// p1's lane 1 stacking `def_ids` bottom to top.
 fn pile(state: &mut GameState, def_ids: &[String], owner: PlayerId) -> Vec<CardInstance> {
     let mut placed = vec![];
     for def_id in def_ids {
@@ -62,7 +61,7 @@ mod e24_the_cards_beneath_a_stack_become_copies_of_its_top_classic_plus_4 {
             &[fuse_a.id.clone(), body.id.clone()],
             PlayerId::P2,
         );
-        // The bottom card is the opponent's, stolen onto p1's lane long ago: the copy keeps that owner.
+        // The bottom card was stolen from p2: the copy keeps that owner.
         let bottom_card = must(below.first().cloned(), "the bottom card");
         let middle_card = must(below.get(1).cloned(), "the middle card");
         must(
@@ -93,7 +92,7 @@ mod e24_the_cards_beneath_a_stack_become_copies_of_its_top_classic_plus_4 {
             assert_eq!(copy.controller, PlayerId::P1);
         }
         assert_eq!(lane[1].position, Some(Position::Def));
-        // The replaced cards ceased to exist: no graveyard, no Death (R35).
+        // Replaced cards ceased to exist: no graveyard, no Death (R35).
         assert!(find_instance(&run1.state, &bottom_card.id).is_none());
         assert!(find_instance(&run1.state, &middle_card.id).is_none());
         assert!(run1.state.players.p2.graveyard.is_empty());
@@ -112,7 +111,7 @@ mod e24_the_cards_beneath_a_stack_become_copies_of_its_top_classic_plus_4 {
         );
         assert_eq!(hash_state(&replayed(&run1)), hash_state(&run1.state));
 
-        // They stay dormant (R13) and resume in order when the top leaves.
+        // Dormant (R13), they resume in order when the top leaves.
         let mut after = run1.state;
         assert!(unit_view(&after, &lane[1]).attack > 0);
         remove_from_field(&mut after, &lane[0], Default::default());
@@ -198,7 +197,7 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
         assert_eq!(now.damage, 0);
         assert!(!now.radiant);
         assert!(is_sick(&start.state, &now));
-        // The card that ceased to exist (R35) is read as gone from the state.
+        // Ceased to exist (R35): gone from the state.
         assert!(find_instance(&start.state, &golem.id).is_none());
         assert_eq!(events_of_type(&events, GameEventType::Transformed).len(), 1);
     }
@@ -301,7 +300,7 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
         );
         let events = {
             let mut sink = sink_for(&mut start.state);
-            // The pool names the running card's own definition; it is excluded (R387).
+            // The pool holds the running card's own definition, excluded (R387).
             run(
                 &mut sink,
                 transform_random(json_as(

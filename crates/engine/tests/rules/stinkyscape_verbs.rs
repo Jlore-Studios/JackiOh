@@ -1,10 +1,9 @@
-// Stinkyscape's combat and replacement verbs (issue #1849, the set's phase 0): the engine primitives
-// the set's cards are written with, each through a fixture script (`fixtures/stinkyscape_verbs.rs`)
-// before a card uses it — Immune to Spell Damage (R1849000), Evolve (R1849001), destroy becomes exile
-// (R1849002), reflected damage (R1849003), the own-turn redirect (R1849004), the Gauntlet's lanes
-// (R1849005), "Units cannot be in Defense Position" (R1849006), a random forced attacker (R1849007),
-// "when one of your Units is attacked" (R1849008) and a trap's chance to reveal (R1849009); and S15's
-// Trap that answers a Unit's death in combat before anything moves (R1875006, issue #1875).
+// Stinkyscape's combat and replacement verbs (#1849, phase 0), each tried in a fixture script
+// (`fixtures/stinkyscape_verbs.rs`) before a card uses it: Spell Damage immunity (R1849000), Evolve
+// (R1849001), destroy to exile (R1849002), reflected damage (R1849003), own-turn redirect (R1849004),
+// Gauntlet lanes (R1849005), no Defense Position (R1849006), random forced attacker (R1849007), "when
+// one of your Units is attacked" (R1849008), trap reveal chance (R1849009); S15's combat-death Trap
+// (R1875006, #1875).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -13,8 +12,8 @@ use crate::rules::fixtures::harness::types_of;
 
 use crate::rules::fixtures::stinkyscape_verbs::*;
 
-/// `active`'s turn 9, its main phase; each side's setup as given, with plain cards to draw, and no
-/// turn that ends by itself (R345), so each test ends every turn it means to.
+/// `active`'s turn 9, main phase, plain cards to draw, no turn ending by itself (R345): each test ends
+/// its own turns.
 fn board_as(seed: &str, active: &str, p1: Value, p2: Value) -> Scenario {
     register_stinkyscape_verbs();
     let mut p1 = p1;
@@ -51,7 +50,7 @@ fn has_flying(s: &Scenario, id: &str) -> bool {
     unit_has(s.state(), s.card(id), KeywordKind::Flying)
 }
 
-/// The attackers of the forced attacks among `events`, in order.
+/// From `events`, in order.
 fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
     events
         .iter()
@@ -66,7 +65,7 @@ fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
         .collect()
 }
 
-/// The ids every attack action `player` may take names as its target, for one attacker.
+/// The targets the attack actions offer `attacker`.
 fn attack_targets_offered(s: &Scenario, attacker: &str) -> Vec<String> {
     let player = s.card(attacker).controller;
     legal_actions(s.state(), player)
@@ -179,8 +178,7 @@ mod r1849001_evolve {
         assert!(!types_of(s.last_events()).contains(&GameEventType::KeywordGranted));
         assert!(!has_flying(&s, &grunt));
 
-        // R2285001: a wasp that died attacking runs no `afterAttack`, so it leaves no copy and nothing
-        // evolves.
+        // R2285001: a wasp that died attacking runs no `afterAttack`: no copy, no evolve.
         let mut s = board(
             "r1849001-dead",
             json!({ "field": [WASP] }),
@@ -207,8 +205,7 @@ mod r1849002_destroy_becomes_exile {
         );
         let phoenix = id_at(&s, P2, 1);
         s.play(BOLT, pick::targets(pick::id(&phoenix)));
-        // R4207000: it was destroyed all the same: its Death drew a card and Reborn took it back out of
-        // the exile pile it died into.
+        // R4207000: destroyed all the same: its Death drew; Reborn brought it back from exile.
         assert_eq!(id_at(&s, P2, 1), phoenix, "the Reborn body came back from exile");
         s.expect_in_zone(phoenix.as_str(), "field");
         assert_eq!(s.hand(P2).len(), 1, "its Death drew a card");
@@ -349,7 +346,7 @@ mod r1849003_reflected_damage {
 
     #[test]
     fn r1849003_a_strike_back_or_spell_is_not_reflected_to_the_source() {
-        // A Spell's hit reaches the enemy hero alone.
+        // A Spell's hit reaches only the enemy hero.
         let mut s = board(
             "r1849003-spell",
             json!({ "hand": [BOLT] }),
@@ -365,7 +362,7 @@ mod r1849003_reflected_damage {
             ]
         );
 
-        // What a strike back deals the rider goes to the enemy hero, never to the defender.
+        // Struck-back damage to the rider goes to the enemy hero, not the defender.
         let mut s = board(
             "r1849003-strike-back",
             json!({ "field": [SPIKED] }),
@@ -388,8 +385,8 @@ mod r1849003_reflected_damage {
         );
         let (spiked, plating) = (id_at(&s, P1, 1), id_at(&s, P2, 1));
         s.attack(spiked.as_str(), plating.as_str());
-        // The plating took the spiked's 2: to p1's hero and back to the spiked, which took it from
-        // no attacker's strike and so sends it to p2's hero alone.
+        // The spiked's 2 to the plating goes to p1's hero and back to the spiked; no strike dealt that, so
+        // it goes to p2's hero alone.
         s.expect_stats(plating.as_str(), json!({ "health": 4 }));
         s.expect_stats(spiked.as_str(), json!({ "health": 4 }));
         s.expect_health(P1, HERO_HEALTH - 2);
@@ -401,7 +398,7 @@ mod r1849003_reflected_damage {
 mod r1849004_own_turn_redirect {
     use super::*;
 
-    /// The redirects among `events`: `(from, to, by)`.
+    /// `(from, to, by)` per redirect in `events`.
     fn redirects(events: &[GameEvent]) -> Vec<(String, String, Option<String>)> {
         events
             .iter()
@@ -436,7 +433,7 @@ mod r1849004_own_turn_redirect {
             redirects(s.last_events()),
             vec![("hero-p1".to_string(), "hero-p2".to_string(), Some(trap.clone()))]
         );
-        // 15 of the 20 moved: of the next 10, 5 more move and 5 are taken.
+        // 15 of 20 moved; of the next 10, 5 move, 5 are taken.
         s.play(SINGE, json!({}));
         s.expect_health(P2, HERO_HEALTH - REDIRECT_CAP);
         s.expect_health(P1, HERO_HEALTH - (BURN_DAMAGE + SINGE_DAMAGE - REDIRECT_CAP));
@@ -452,7 +449,7 @@ mod r1849004_own_turn_redirect {
         s.play(BURN, json!({}));
         s.expect_health(P2, 60 - REDIRECT_MULTIPLIER * BURN_DAMAGE);
         s.play(SINGE, json!({}));
-        // At most 20 is taken off p1 a turn, so at most 40 dealt.
+        // At most 20 taken off p1 a turn: at most 40 dealt.
         s.expect_health(P2, 60 - REDIRECT_MULTIPLIER * REDIRECT_CAP);
         s.expect_health(P1, HERO_HEALTH - (BURN_DAMAGE + SINGE_DAMAGE - REDIRECT_CAP));
     }
@@ -553,7 +550,7 @@ mod r1849005_gauntlet_lanes {
         );
         let (outside, inside) = (id_at(&s, P1, 1), id_at(&s, P1, 2));
         let (taunter, grunt) = (id_at(&s, P2, 3), id_at(&s, P2, 4));
-        // No Taunt it may attack binds the attacker outside.
+        // No Taunt it may attack binds the outside attacker.
         s.attack(outside.as_str(), "hero");
         s.expect_health(P2, HERO_HEALTH - 3);
         // The one inside must attack the Taunt inside.
@@ -626,7 +623,7 @@ mod r1849006_units_cannot_be_in_defense {
         s.play(SHOVE, pick::targets(pick::id(&theirs)));
         assert_ne!(s.card(theirs.as_str()).position, Some(Position::Def));
         assert!(!types_of(s.last_events()).contains(&GameEventType::PositionSwitched));
-        // The aura reaches the other side on its own turn too.
+        // The aura reaches the other side on its turn too.
         s.end_turn();
         assert_eq!(s.state().active, P2);
         assert!(!offers_switch(&s, &theirs));
@@ -678,7 +675,7 @@ mod r1849006_units_cannot_be_in_defense {
 
     #[test]
     fn r1849006_a_dormant_aura_bars_nothing() {
-        // A Dormant card's text is off until it awakens (R1839000), its aura among it.
+        // A Dormant card's text, aura included, is off until it awakens (R1839000).
         let mut s = board(
             "r1849006-dormant",
             json!({ "field": [{ "def": WARDEN, "slumber": { "turns": 2 } }, GRUNT] }),
@@ -770,7 +767,7 @@ mod r1849008_ally_attacked {
         let grunt = id_at(&s, P1, 1);
         let taunter = id_at(&s, P2, 2);
         s.attack(grunt.as_str(), taunter.as_str());
-        // +2 before the combat: its strike back of 4 kills the 3/3, which a 2 would not.
+        // +2 before combat: its strike back of 4 kills the 3/3; 2 would not.
         s.expect_stats(
             taunter.as_str(),
             json!({ "attack": 2 + JEMPIRE_ATTACK, "health": 1 }),
@@ -816,7 +813,7 @@ mod r1849008_ally_attacked {
             s.answer(json!("left"));
             assert!(s.state().pending.is_none(), "{seed}");
             assert!(s.state().work.is_empty(), "{seed}: nothing is left owed");
-            // Buffed, its strike back of 4 kills the 3/3; it takes 3 of its 5.
+            // Buffed, its 4 strike back kills the 3/3; it takes 3 of its 5.
             s.expect_stats(asker.as_str(), json!({ "attack": 1 + ASKER_ATTACK, "health": 2 }));
             s.expect_in_zone(grunt.as_str(), "graveyard");
         }
@@ -826,7 +823,7 @@ mod r1849008_ally_attacked {
 mod r1849009_reveal_chance {
     use super::*;
 
-    /// The first rng cursor whose `rolls` next draws against Aerelret's 30% are `hits`, in order.
+    /// The first cursor whose next rolls against Aerelret's 30% are `hits`.
     fn cursor_rolling(s: &Scenario, hits: &[bool]) -> u32 {
         let seed = s.state().seed.clone();
         let chance = f64::from(AERELRET_CHANCE) / f64::from(PERCENT);
@@ -892,9 +889,8 @@ mod r1849009_reveal_chance {
     }
 }
 
-/// R1875006 (issue #1875, Stinkyscape #138 Pocket Peptides): a `wouldDie` replacement that answers a
-/// Unit killed in combat, its follow-up resolving before any card moves and the check starting over; and
-/// a new card's cast with an aim it cannot take casting nothing (R1180005's `aimOnly`, for `castNew`).
+/// R1875006 (#1875, Stinkyscape #138 Pocket Peptides): a `wouldDie` replacement answers a combat kill
+/// before any card moves; and R1180005's `aimOnly`, for `castNew`.
 mod r1875006_would_die_in_combat {
     use super::*;
 
@@ -922,7 +918,7 @@ mod r1875006_would_die_in_combat {
         let destroyed = types.iter().position(|t| *t == GameEventType::Destroyed);
         assert!(fired.is_some() && fired < destroyed, "{types:?}");
         s.expect_in_zone(trap.as_str(), "graveyard");
-        // The 3/3 took 3 and was given +10 Health before anything moved: the re-check spares it.
+        // The 3/3 took 3 and got +10 Health before anything moved: the re-check spares it.
         s.expect_in_zone(grunt.as_str(), "field");
         s.expect_stats(grunt.as_str(), json!({ "health": REPRIEVE_HEALTH }));
         s.expect_in_zone(attacker.as_str(), "graveyard");
@@ -948,7 +944,7 @@ mod r1875006_would_die_in_combat {
 
     #[test]
     fn r1875006_a_new_cards_cast_with_an_aim_it_cannot_take_casts_nothing() {
-        // A bolt aims at Units alone, so "hero:p2" is no legal pick of it.
+        // A bolt aims at Units alone: "hero:p2" is no legal pick.
         let mut s = board(
             "r1875006-aim-only",
             json!({ "hand": [AIM_ONLY, AIM_FALLBACK] }),
@@ -961,15 +957,14 @@ mod r1875006_would_die_in_combat {
                 .iter()
                 .any(|event| matches!(event, GameEvent::CardAnnounced { def_id, .. } if def_id == BOLT))
         );
-        // Without `aimOnly` the cast falls back to its caster's choice.
+        // Without `aimOnly` the caster chooses.
         s.play(AIM_FALLBACK, json!({}));
         assert!(s.state().pending.is_some());
     }
 }
 
-/// R1884001 (issue #1884, the Stinkyscape release): a card whose `resolveFirst` would-die replacement is
-/// resolving is not asked again by a state check its own follow-up runs, so one that no firing spends
-/// (a Field Spell, as a fused one holding Stinkyscape #138's text) answers a death once, not without end.
+/// R1884001 (#1884): a resolving `resolveFirst` would-die replacement is not asked again inside its own
+/// follow-up, so a fused Field Spell with Stinkyscape #138's text answers a death once.
 mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
     use super::*;
 
@@ -992,7 +987,7 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
         assert_eq!(bolts, 1, "the follow-up ran once");
         s.expect_in_zone(grunt.as_str(), "graveyard");
         s.expect_in_zone(attacker.as_str(), "graveyard");
-        // A Field Spell is no Trap a firing spends: it stays, for the next death.
+        // A Field Spell is no Trap a firing spends: it stays for the next death.
         assert_eq!(backrow_id(&s, P2, 1), reprieve);
     }
 
@@ -1007,8 +1002,7 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
             let grunt = id_at(&s, P2, 2);
             let attacker = id_at(&s, P1, 2);
             s.attack(attacker.as_str(), grunt.as_str());
-            // The follow-up's bolt waits on its controller's pick: the reduce ends, and the next one
-            // resumes it.
+            // The follow-up's bolt waits on a pick; the next reduce resumes it.
             let pending = s.state().pending.clone().expect("the bolt's pick");
             assert_eq!((pending.kind, pending.player_id), (PromptKind::Target, P2));
             s.answer(json!(pending.options[pick].key));
@@ -1024,9 +1018,8 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
     }
 }
 
-/// R1859007 (issue #1859, Stinkyscape's War Doctrines): "For the rest of the game, your Units have X",
-/// a `unitsHaveKeyword` player modifier: every Unit its holder controls on the field has the keyword,
-/// those that arrive later too, but a Vanilla one, a card in a hand and the opponent's Units do not.
+/// R1859007 (#1859, Stinkyscape's War Doctrines): "For the rest of the game, your Units have X", a
+/// `unitsHaveKeyword` player modifier.
 mod r1859007_units_have_keyword {
     use super::*;
 
@@ -1066,7 +1059,7 @@ mod r1859007_units_have_keyword {
         assert!(!has_trample(&s, &bland), "a Vanilla Unit takes none");
         assert!(!has_trample(&s, &theirs), "the opponent's Units take none");
         assert!(!has_trample(&s, &held), "a card in a hand takes none");
-        // A Unit that arrives later has it too, and both seats read the badge.
+        // A later arrival has it too; both seats read the badge.
         s.play(PLAIN, json!({ "zone": 4 }));
         assert!(has_trample(&s, &held));
         for (viewer, side) in [(P1, true), (P2, false)] {
@@ -1082,8 +1075,8 @@ mod r1859007_units_have_keyword {
             );
         }
     }
-    /// R4508000: a Spell's "your Units have X" passes a Unit Immune to Spells by, read live, so it lends
-    /// again once the immunity goes; a Trap's (S #4.4 Last Word) still lends to it.
+    /// R4508000: a Spell's "your Units have X" skips a Unit Immune to Spells, read live; a Trap's (S #4.4
+    /// Last Word) does not.
     #[test]
     fn r4508000_a_spell_s_units_have_keyword_passes_an_immune_unit_by_and_a_trap_s_lends_to_it() {
         let mut s = board(
@@ -1117,7 +1110,7 @@ mod r1859007_units_have_keyword {
             unit_has(s.state(), s.card(immune.as_str()), KeywordKind::ImmuneToSpells),
             "and it keeps its immunity"
         );
-        // Read live: once the immunity goes, the lend reaches it.
+        // Once the immunity goes, the lend reaches it.
         s.card_mut(granted.as_str()).granted_keywords.clear();
         assert!(has_trample(&s, &granted));
         // A lend no Spell made reaches it.

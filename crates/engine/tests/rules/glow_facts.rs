@@ -1,8 +1,7 @@
-//! R662: the board facts the yellow glow reads for the cards R195 left out, and the granted half of
-//! `conditionActive` (rule 5): a hand card glows while a condition another card grants it holds. The
-//! real cards (#38, #64, #78, #96, #85) prove the same in their own test files; here the granting
-//! cards are test-only definitions with the same static flags and modifiers, registered on the
-//! fixture catalog. The testkit's registries are thread-local, so nothing outlives a test.
+//! R662: the glow's board facts for cards R195 left out, and `conditionActive`'s granted half (rule 5): a
+//! hand card glows while a condition granted it holds. The real cards (#38, #64, #78, #96, #85) prove it in
+//! their tests; here test-only granters join the fixture catalog. Thread-local registries: nothing outlives a
+//! test.
 
 use jackioh_engine::testkit::*;
 
@@ -10,7 +9,7 @@ use crate::rules::fixtures::call_to_chaos_plus::immutable;
 use crate::rules::fixtures::combat::{plain, trampler};
 use crate::rules::fixtures::harness::{both, in_hand, live, new_game, put, slot};
 
-/// A Field Spell with no other text, indexed from 1981.
+/// A text-less Field Spell, indexed from 1981.
 fn field_spell(name: &str, index: u32) -> CardDef {
     json_as(json!({
         "id": format!("gf-{name}"),
@@ -27,7 +26,7 @@ fn field_spell(name: &str, index: u32) -> CardDef {
     }))
 }
 
-/// #38's flag and #64's threshold, on Field Spells with no other text.
+/// #38's flag and #64's threshold on text-less Field Spells.
 fn striker() -> CardDef {
     field_spell("striker", 1981)
 }
@@ -94,7 +93,7 @@ fn played_one(state: &mut GameState, paid: i32) {
     log.costs_paid = Some(costs);
 }
 
-/// A rider body, `comboDraw` (with an `amount`) or `quickstrikerDamage`, as a JSON literal.
+/// A rider body, `comboDraw` (with an `amount`) or `quickstrikerDamage`, as JSON.
 fn add_mod(state: &mut GameState, body: Value) {
     let mut rider = json!({
         "id": format!("gf-mod-{}", state.players.p1.mods.len()),
@@ -186,7 +185,7 @@ mod r662_gifted_would_make_radiant_step_3s_question_asked_of_a_hand_card_now {
         ));
         find_instance_mut(&mut state, &cheap.id).expect("in hand").radiant = false;
 
-        // R213: a cheap card played earlier this turn was the first.
+        // R213: a cheap card played earlier this turn was first.
         played_one(&mut state, 1);
         assert!(!query::gifted_would_make_radiant(
             &state,
@@ -253,10 +252,10 @@ mod r662_lethal_attackers_of_r44s_projection_over_the_enemy_units_acting_now {
             lethal_ids(&state, PlayerId::P1),
             vec![big.id.clone(), small.id.clone()]
         );
-        // Armor counts (§4.4 step 2): neither blow gets through 10 Armor.
+        // Armor counts (§4.4 step 2): neither blow passes 10 Armor.
         state.players.p1.hero.armor = 10;
         assert_eq!(lethal_ids(&state, PlayerId::P1), Vec::<String>::new());
-        // A player's own units are never a threat to their own hero: p2's list is p1's unit alone.
+        // Own units never threaten their hero: p2's list is p1's unit alone.
         state.players.p2.hero.health = 1;
         assert_eq!(lethal_ids(&state, PlayerId::P2), vec![mine.id.clone()]);
     }
@@ -343,7 +342,7 @@ mod r662_condition_active_rule_5_a_hand_card_glows_for_a_condition_another_card_
         assert!(
             matches!(&hand, HandView::Cards(cards) if cards.iter().all(|view| view.condition_active == Some(true)))
         );
-        // Rule 3 still stands first: not in the other seat's turn.
+        // Rule 3 first: not in the other seat's turn.
         state.active = PlayerId::P2;
         assert!(!condition::condition_active(
             &state,

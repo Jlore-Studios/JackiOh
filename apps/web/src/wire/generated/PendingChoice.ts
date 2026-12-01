@@ -8,25 +8,21 @@ import type { Resume } from "./Resume";
 
 export type PendingChoice = { id: string, playerId: PlayerId, kind: PromptKind, prompt: string, options: Array<PromptOption>, min: number, max: number, 
 /**
- * B5 E18: a `pick` prompt's budget — the most its picked options' `cost`s may add up to (Classic
- * #44's "a total cost of (5) or less"), or a `market` prompt's yuan left (R1000). Absent on every
- * other prompt, so a state without one hashes as it did before the field existed.
+ * B5 E18: a `pick` prompt's total `cost` cap (Classic #44's "(5) or less") or a `market` prompt's yuan
+ * left (R1000). Absent on every other prompt, so a state without one hashes as before.
  */
 budget?: number, 
 /**
- * A `craft` prompt's mode beyond Meditative #17's free crafter: Scratch Pad's empty canvas or a
- * potion frame (R1182000 to R1182002), which the answer check and the client read. Absent on
- * every other prompt and on Meditative #17's, so a state without one hashes as it did (D9).
+ * A `craft` mode beyond Meditative #17's: Scratch Pad's canvas or a potion frame (R1182000 to R1182002)
+ * (D9).
  */
 craftMode?: CraftMode, 
 /**
- * R1563007: a `craft` prompt's offer, the only blocks its answer may use (`CraftOffer`). Absent on
- * every other prompt and on Scratch Pad's, so a state without one hashes as it did (D9).
+ * R1563007: a `craft` prompt's offer, the only blocks its answer may use (`CraftOffer`) (D9).
  */
 craftOffer?: CraftOffer, 
 /**
- * R1184000: an `answer` prompt that is one question of a sequence (Meditative+ #20 KY's
- * Competition) carries the right answers so far, which its chooser sees, and offers Stop after
- * its answers (`prompts::ANSWER_STOP_KEY`). Absent on every other prompt (D14).
+ * R1184000: a sequenced `answer` prompt (Meditative+ #20) carries the right answers so far and offers
+ * Stop (`prompts::ANSWER_STOP_KEY`) (D14).
  */
 streak?: number, resume: Resume, };

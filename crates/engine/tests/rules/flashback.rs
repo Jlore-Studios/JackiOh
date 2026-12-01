@@ -1,7 +1,6 @@
-//! Flashback (#783, R783012, R783013): a card with it in its owner's graveyard may be played from there
-//! once, at its cost, as a play for every rule, spending the keyword for good; a play another permission
-//! allows spends nothing. `fixtures/keywords_783.rs` stands in for the cards #781 prints. Since issue #4285 a
-//! play by Flashback costs at least (1) after every discount (R4285000).
+//! Flashback (#783, R783012, R783013): one play from its owner's graveyard at its cost, a play for every
+//! rule, spending the keyword; another permission's play spends nothing. `fixtures/keywords_783.rs` stands in
+//! for #781's cards. R4285000: such a play costs at least (1) after every discount.
 
 use jackioh_engine::testkit::*;
 
@@ -16,11 +15,11 @@ use super::fixtures::prompt_harness::board;
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// p1's main phase on turn 3 with 4 mana a side and #783's cards registered.
+/// p1's turn 3 main phase, 4 mana a side, #783's cards registered.
 fn playing(seed: &str) -> GameState {
     let mut state = board(seed);
     register_keywords_783();
-    // A card still to play, so the turn does not end by itself.
+    // A card left to play, so the turn won't end itself.
     let filler = new_instance(&mut state, &plain_unit().id, P1, Zone::Hand { player: P1 });
     state.players.p1.hand.push(filler);
     state
@@ -61,19 +60,19 @@ mod r783012_flashback_play {
         let plain = in_graveyard(&mut state, &plain_spell().id, P1);
         let theirs = in_graveyard(&mut state, &flashback_spell().id, P2);
 
-        // Offered from its owner's graveyard with no permission; not a card without Flashback, nor theirs.
+        // Offered from the graveyard unpermitted; not without Flashback, nor theirs.
         assert!(has_flashback(&state, &spell));
         assert!(!plays_in(&state, P1, &spell.id).is_empty());
         assert!(plays_in(&state, P1, &plain.id).is_empty());
         assert!(plays_in(&state, P1, &theirs.id).is_empty());
 
-        // At its cost: with less mana, neither offered nor allowed.
+        // At its cost: short, neither offered nor allowed.
         let mut poor = state.clone();
         poor.players.p1.mana.current = 1;
         assert!(plays_in(&poor, P1, &spell.id).is_empty());
         assert!(cast_spell(&poor, &spell.id).error.is_some());
 
-        // A play: paid, its Cry run, counted, announced as from the graveyard (R454).
+        // Paid, Cry run, counted, announced as from the graveyard (R454).
         let mana = state.players.p1.mana.current;
         let before = hero_health(&state, P2);
         let result = cast_spell(&state, &spell.id);
@@ -93,7 +92,7 @@ mod r783013_flashback_spent {
 
     #[test]
     fn r783013_r3039001_spent_as_replayed_never_offered_again_unit_and_spell() {
-        // A Spell: back in the graveyard as any Spell goes, spent.
+        // A Spell: back in the graveyard, spent.
         let mut state = playing("r783013-spell");
         state.players.p1.mana.current = 10;
         let spell = in_graveyard(&mut state, &flashback_spell().id, P1);
@@ -107,7 +106,7 @@ mod r783013_flashback_spent {
         assert!(plays_in(&state, P1, &spell.id).is_empty());
         assert!(cast_spell(&state, &spell.id).error.is_some());
 
-        // A Unit: spent on the field, and still once it dies.
+        // A Unit: spent on the field and once dead.
         let mut units = playing("r783013-unit");
         let body = in_graveyard(&mut units, &flashback_unit().id, P1);
         let before = hero_health(&units, P2);
@@ -138,7 +137,7 @@ mod r783013_flashback_spent {
         let wind = put(&mut state, &second_wind().id, slot(P1, Row::Units, 1), json!({}));
         let spell = in_graveyard(&mut state, &flashback_spell().id, P1);
 
-        // Second Wind allows the play, so Flashback is kept.
+        // Second Wind allows it: Flashback kept.
         state = act(
             &state,
             json!({ "type": "play", "instanceId": spell.id, "playerId": "p1" }),
@@ -147,7 +146,7 @@ mod r783013_flashback_spent {
         assert_eq!(landed.flashback_spent, None);
         assert!(has_flashback(&state, &landed));
 
-        // Without the permission, Flashback still offers it once.
+        // Without it, Flashback offers it once.
         let mut lone = wind.clone();
         jackioh_engine::zones::remove_from_any_zone(&mut state, &mut lone);
         assert!(!plays_in(&state, P1, &spell.id).is_empty());
@@ -162,7 +161,7 @@ mod r783013_flashback_spent {
 
     #[test]
     fn r783013_a_permission_that_cannot_cover_the_play_leaves_it_to_flashback_which_is_spent() {
-        // A floor above its price (Radiant Second Wind's shape at (3)): the play is Flashback's, so spent.
+        // Radiant Second Wind's (3) floor tops its price: Flashback's play, so spent.
         let mut state = playing("r783013-floor");
         state.players.p1.mana.current = 10;
         put(&mut state, &picky_wind().id, slot(P1, Row::Units, 1), json!({}));
@@ -177,8 +176,8 @@ mod r783013_flashback_spent {
         assert!(plays_in(&state, P1, &spell.id).is_empty());
         assert!(cast_spell(&state, &spell.id).error.is_some());
 
-        // A Plague-only permission (Corpse Plantation's shape): a play paid in mana is Flashback's, spending
-        // it; one paid in its Plague Counters is the permission's and keeps it.
+        // Corpse Plantation's shape: a mana play is Flashback's and spends it; one paid in Plague Counters is
+        // the permission's and keeps it.
         let mut grave = playing("r783013-plague");
         let field = put(
             &mut grave,
@@ -224,8 +223,8 @@ mod r783013_flashback_spent {
     }
 }
 
-/// R4285000: "You must spend at least (1) to cast a card from your graveyard by Flashback": the price after
-/// every discount, printed or lent, an X card's too; a permission's play and a hand's are unfloored.
+/// R4285000: a Flashback play spends at least (1) after every discount, printed, lent or X; a permission's
+/// play and a hand's are unfloored.
 mod r4285000_flashback_floor {
     use super::*;
     use jackioh_engine::config::FLASHBACK_MIN_PRICE;
@@ -249,7 +248,7 @@ mod r4285000_flashback_floor {
         assert_eq!(FLASHBACK_MIN_PRICE, 1);
         assert_eq!(price(&state, &spell.id), 1);
 
-        // Not offered at 0 mana, offered at 1, and the play pays 1.
+        // Unoffered at 0 mana; at 1, offered and paid.
         let mut broke = state.clone();
         broke.players.p1.mana.current = 0;
         assert!(plays_in(&broke, P1, &spell.id).is_empty());
@@ -260,7 +259,7 @@ mod r4285000_flashback_floor {
         assert_eq!(result.error, None);
         assert_eq!(result.state.players.p1.mana.current, 0);
 
-        // The same card in a hand is a hand's play and costs (0).
+        // In a hand it is a hand's play at (0).
         let mut hand = playing("r4285000-hand");
         let held = new_instance(&mut hand, &flashback_spell().id, P1, Zone::Hand { player: P1 });
         hand.players.p1.hand.push(held.clone());
@@ -314,7 +313,7 @@ mod r4285000_flashback_floor {
 
     #[test]
     fn r4285000_a_plague_payment_meets_the_unfloored_price_so_no_counter_pays_for_a_0_flashback_unit() {
-        // Corpse Plantation's shape: a Plague-only permission with two counters on it.
+        // Corpse Plantation's shape with two counters.
         let mut grave = playing("r4285000-plague");
         let field = put(
             &mut grave,
@@ -335,8 +334,8 @@ mod r4285000_flashback_floor {
             "playerId": "p1",
         });
 
-        // Its mana play is Flashback's and floored at (1); no play is offered in its Plague Counters,
-        // as before the floor, and one is refused.
+        // Its mana play is Flashback's, floored at (1); none is offered in Plague Counters, as before the
+        // floor, and one is refused.
         assert_eq!(price(&grave, &body.id), 1);
         let offered = plays_in(&grave, P1, &body.id);
         assert!(!offered.is_empty());
@@ -347,7 +346,7 @@ mod r4285000_flashback_floor {
         );
         assert!(act_result(&grave, plague_play.clone()).error.is_some());
 
-        // At (1) before any floor, one counter still pays it and the play keeps Flashback.
+        // At (1) unfloored, one counter pays and Flashback stays.
         must(find_instance_mut(&mut grave, &body.id), "the Unit").cost_mod = -1;
         assert_eq!(price(&grave, &body.id), 1);
         assert!(

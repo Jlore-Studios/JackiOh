@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{MS_PER_DAY, NOTIFICATIONS_KEEP, NOTIFICATIONS_KEEP_DAYS, NOTIFICATIONS_PAGE};
 use jackioh_server::daily::notify::sweep;
+use jackioh_server::db::store::ReplayShare;
 use jackioh_server::notifications::store::{NewNotification, NotificationKind, NotificationRow};
 
 use crate::support::deps::{call, empty_test_app};
@@ -21,9 +22,18 @@ async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value)
     (status, body)
 }
 
-/// Writes a `replayShared` row for `to` by `actor` about `subject`, written at `at`, as `notify` does.
+/// Writes a `replayShared` row for `to` by `actor` about `subject`, written at `at`, as `notify`
+/// does, and holds the share it names (R5604000: only a held share counts as unread).
 async fn write(app: &App, to: &Account, actor: &Account, subject: &str, at: i64) -> NotificationRow {
     let mut tx = app.db.begin(None).await.expect("a store transaction begins");
+    tx.shares_put(&ReplayShare {
+        match_id: subject.to_string(),
+        sharer: actor.id.clone(),
+        friend: to.id.clone(),
+        created_at: at,
+    })
+    .await
+    .expect("the share is held");
     let row = tx
         .notifications_add(
             &NewNotification {

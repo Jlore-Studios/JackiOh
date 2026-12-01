@@ -1,7 +1,6 @@
-//! The engine's rule tests from `s` on, in the `rules_3` binary (`tests/rules_3.rs`);
-//! `mod.rs` has the ones from `a` to `o` and `mod_2.rs` the ones from `p` through `r` (#2957).
-//! Both take `fixtures`, so a module reaches it as `crate::rules::fixtures` in either.
-//! (`mod_2.rs` says why the rules tests are three binaries.)
+//! The engine's rule tests from `s` on, in the `rules_3` binary (`tests/rules_3.rs`); `mod.rs` holds `a`
+//! to `o`, `mod_2.rs` `p` through `r` (#2957). Both take `fixtures`, reached as `crate::rules::fixtures`
+//! in either. (`mod_2.rs` says why there are three binaries.)
 
 #[expect(
     dead_code,

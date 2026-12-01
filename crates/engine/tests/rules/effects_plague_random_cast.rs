@@ -1,7 +1,5 @@
 //! R452 meets E19 (R471, R689): "Place N Plague Counters" inside a random cast (Classic+ #47 Jogg's Box
-//! casting Classic #70 Book of Plague) asks its caster nothing — every placement goes on one random
-//! permanent — as a random cast makes every choice at random. Through fixture cards; the real cards'
-//! tests cover the same case again.
+//! casting Classic #70 Book of Plague) asks nothing: every placement goes on one random permanent.
 
 use jackioh_engine::testkit::*;
 
@@ -169,7 +167,7 @@ mod r452_r471_placements_inside_a_random_cast {
     }
 }
 
-/// A permanent put on the field Dormant, stamped Slumber by hand (white-box, as `board_geometry.rs`).
+/// A permanent placed Dormant, stamped Slumber by hand (white-box, as `board_geometry.rs`).
 fn put_dormant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> String {
     let card = put(state, def_id, at, json!({}));
     find_instance_mut(state, &card.id).expect("the permanent").slumber = Some(Slumber { turns: Some(2) });
@@ -182,9 +180,8 @@ fn plague_of(state: &GameState, id: &str) -> i32 {
         .unwrap_or(0)
 }
 
-/// R4322000: a placement drawn at random draws only among the permanents an effect reaches, so it
-/// never lands on a Dormant card (§6.1 Dormant, R1839000), as a placement its caster chooses already
-/// does not. A Mayor's placement (R1200) takes the same random branch over the same pool.
+/// R4322000: a random placement draws only among permanents an effect reaches, never a Dormant one (§6.1
+/// Dormant, R1839000), as a chosen one; a Mayor's (R1200) takes the same pool.
 mod r4322000_a_random_placement_never_lands_on_a_dormant_permanent {
     use super::*;
 
@@ -227,8 +224,7 @@ fn immune(state: &mut GameState, id: &str) {
         .push(Keyword::ImmuneToSpells);
 }
 
-/// `place_plague_tokens` run straight, outside a random cast, by `self_` for P1 (R471's case): the
-/// placement prompt it opens, if any.
+/// `place_plague_tokens` by `self_` for P1 outside a random cast (R471): the prompt it opens, if any.
 fn place_by(state: &mut GameState, self_: &CardInstance) -> Option<PendingChoice> {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut events = Vec::new();
@@ -261,9 +257,8 @@ fn offered(pending: &PendingChoice) -> Vec<String> {
         .collect()
 }
 
-/// R4453000: a Spell's placement, drawn at random or chosen, passes a Unit Immune to Spells by (§6.1:
-/// "Spells can't target it or affect it"), as R4322000's passes a Dormant card by; a Unit's still
-/// reaches it.
+/// R4453000: a Spell's placement, random or chosen, passes a Unit Immune to Spells by (§6.1), as
+/// R4322000's passes a Dormant one; a Unit's reaches it.
 mod r4453000_a_spells_placement_passes_a_unit_immune_to_spells_by {
     use super::*;
 
@@ -293,8 +288,8 @@ mod r4453000_a_spells_placement_passes_a_unit_immune_to_spells_by {
 
     #[test]
     fn r4453000_a_spells_chosen_placement_offers_no_immune_unit() {
-        // The Spell is in no zone here, so the targeting point (R450), which finds a prompt's source by
-        // its id, has no Spell to judge by: the placement's own pool leaves the immune Unit out.
+        // The Spell is in no zone, so R450's check (a prompt's source by id) finds none: the placement's own
+        // pool leaves the immune Unit out.
         let mut state = game("pr-immune-asked");
         let open = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({})).id;
         let warded = put(&mut state, "fx-2", slot(PlayerId::P2, Row::Units, 1), json!({})).id;
@@ -308,7 +303,7 @@ mod r4453000_a_spells_placement_passes_a_unit_immune_to_spells_by {
         let pending = place_by(&mut state.clone(), &me).expect("the placement prompt");
         assert_eq!(offered(&pending), vec![open.clone()]);
 
-        // With only the immune Unit standing, nothing is asked and nothing placed (R129).
+        // Only the immune Unit standing: nothing asked or placed (R129).
         let mut alone = game("pr-immune-asked-alone");
         let warded = put(&mut alone, "fx-2", slot(PlayerId::P2, Row::Units, 1), json!({})).id;
         immune(&mut alone, &warded);
@@ -334,7 +329,7 @@ mod r4453000_a_spells_placement_passes_a_unit_immune_to_spells_by {
     }
 }
 
-/// A Field Spell with no script, a placement's source in the backrow (R4353002 bars its aim as a Spell's).
+/// A scriptless Field Spell: a placement's source in the backrow (R4353002 bars its aim as a Spell's).
 fn field_spell() -> CardDef {
     json_as(json!({
         "id": "pr-field-fixture",
@@ -358,14 +353,14 @@ fn evasive(state: &mut GameState, id: &str) {
         .push(Keyword::Evasive);
 }
 
-/// `game` with Meditative batch 22's Mayor registered beside the plague fixtures (R1200).
+/// `game` with the Mayor registered beside the plague fixtures (R1200).
 fn mayor_game(seed: &str) -> GameState {
     let state = game(seed);
     fx::register();
     state
 }
 
-/// `place_plague_tokens` run straight by `self_` for `controller`: how many rolls it drew.
+/// `place_plague_tokens` by `self_` for `controller`: the rolls it drew.
 fn placement_draws(state: &mut GameState, self_: &CardInstance, controller: PlayerId) -> u32 {
     let before = state.rng_cursor;
     let mut rng = Rng::new(&state.seed, before);
@@ -400,8 +395,8 @@ fn on_p2(state: &GameState) -> bool {
         .any(|card| card.counters.plague.unwrap_or(0) > 0)
 }
 
-/// A Mayor acting at P1's unit zone 3 (R1200), an open `fx-1` at P1's zone 1 and an Evasive `fx-2` at
-/// P2's zone 1: the game, the Mayor's id, the open card's and the Evasive one's.
+/// A Mayor at P1's unit zone 3 (R1200), an open `fx-1` at P1's zone 1, an Evasive `fx-2` at P2's zone 1:
+/// the game and the three ids.
 fn mayor_board(seed: &str) -> (GameState, String, String, String) {
     let mut state = mayor_game(seed);
     let mayor = put(
@@ -417,8 +412,8 @@ fn mayor_board(seed: &str) -> (GameState, String, String, String) {
     (state, mayor, open, ghost)
 }
 
-/// A Mayor (Radiant or not) at P1's unit zone 1 and three permanents, two on each side: how many rolls
-/// `caster`'s Spell placement drew under it, and whether it landed on P2's side.
+/// A Mayor (Radiant or not) at P1's unit zone 1 and three permanents, two a side: the rolls `caster`'s
+/// Spell placement drew, and whether it hit P2's side.
 fn placement_under_mayor(seed: &str, radiant: bool, caster: PlayerId) -> (u32, bool) {
     let mut state = mayor_game(seed);
     put(
@@ -434,10 +429,9 @@ fn placement_under_mayor(seed: &str, radiant: bool, caster: PlayerId) -> (u32, b
     (placement_draws(&mut state, &spell, caster), on_p2(&state))
 }
 
-/// R4353002: "Spells and Field Spells can't target it". A placement nobody is asked for, a random cast's
-/// (R452) or any while a Mayor acts (R1200), draws from the options its prompt would offer (R450), so a
-/// Spell's or a Field Spell's never lands on an Evasive card in play, and the draw is recorded for I22
-/// (#4540). A Unit's placement still reaches it, and a Spell's chosen placement never offers it.
+/// R4353002: "Spells and Field Spells can't target it". An unasked placement, a random cast's (R452) or any
+/// under a Mayor (R1200), draws from its prompt's options (R450): a Spell's or Field Spell's never lands on
+/// an Evasive card, the draw recorded for I22. A Unit's reaches it; a Spell's chosen one never offers it.
 mod r4353002_a_placement_nobody_is_asked_for_never_lands_on_an_evasive_permanent {
     use super::*;
 
@@ -497,7 +491,7 @@ mod r4353002_a_placement_nobody_is_asked_for_never_lands_on_an_evasive_permanent
             placement_draws(&mut state, &field, PlayerId::P1);
             assert!(state.pending.is_none(), "seed {n}");
             assert_eq!(plague_of(&state, &ghost), 0, "seed {n}: none on the Evasive card");
-            // The Field Spell is a permanent on the field, so it may take them itself.
+            // The Field Spell is a permanent, so it may take them itself.
             assert_eq!(
                 plague_of(&state, &open) + plague_of(&state, &mayor) + plague_of(&state, &field.id),
                 TOKENS,
@@ -536,7 +530,7 @@ mod r4353002_a_placement_nobody_is_asked_for_never_lands_on_an_evasive_permanent
         let pending = place_by(&mut state, &me).expect("the Unit's placement prompt");
         assert_eq!(offered(&pending), vec![open.id.clone(), ghost]);
 
-        // With only the Evasive card standing, a Spell asks nothing and places nothing (R129).
+        // Only the Evasive card standing: a Spell asks and places nothing (R129).
         let mut alone = game("pr-evasive-asked-alone");
         let ghost = put(&mut alone, "fx-2", slot(PlayerId::P2, Row::Units, 1), json!({})).id;
         evasive(&mut alone, &ghost);
@@ -591,17 +585,15 @@ mod r4353002_a_placement_nobody_is_asked_for_never_lands_on_an_evasive_permanent
     }
 }
 
-/// R1201: the Radiant Mayor's Lucky 1 rolls its controller's random placement again, as it does their
-/// other random targets, and keeps the later roll only when it lands on the enemy side (R656: an unaimed
-/// pick harms). The opponent's placement under the same Mayor rolls once.
+/// R1201: the Radiant Mayor's Lucky 1 rerolls its controller's random placement, kept only on the enemy
+/// side (R656: an unaimed pick harms); the opponent's rolls once.
 mod r1201_the_radiant_mayors_lucky_rolls_a_placement_again {
     use super::*;
 
     #[test]
     fn r1201_lucky_keeps_the_enemy_side_and_the_opponent_rolls_once() {
-        // Four permanents, two on each side. The plain and the Radiant Mayor's games share their first
-        // roll, so Lucky 1 is one more roll, kept only when it lands on the enemy side where the first
-        // did not: never worse, and better over enough seeds.
+        // Four permanents, two a side; both games share the first roll, Lucky 1's extra kept on the enemy
+        // side when the first was not: never worse, better over enough seeds.
         let (mut plain_hits, mut lucky_hits) = (0, 0);
         for n in 0..40 {
             let seed = format!("pr-mayor-lucky-{n}");
@@ -612,7 +604,7 @@ mod r1201_the_radiant_mayors_lucky_rolls_a_placement_again {
             plain_hits += i32::from(plain_enemy);
             lucky_hits += i32::from(lucky_enemy);
 
-            // The opponent's placement under the same Mayor rolls once: Lucky is its controller's alone.
+            // The opponent's placement rolls once: Lucky is its controller's alone.
             let (theirs_plain, _) = placement_under_mayor(&seed, false, PlayerId::P2);
             let (theirs_lucky, _) = placement_under_mayor(&seed, true, PlayerId::P2);
             assert_eq!(theirs_lucky, theirs_plain, "{seed}: the opponent rolls once");

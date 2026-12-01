@@ -1,6 +1,5 @@
-//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana up to the
-//! limit through the one affordability function, the repayment schedule with forgiveness (R1224),
-//! and the shared line.
+//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana to the limit, repayment
+//! with forgiveness (R1224), the shared line.
 
 use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
 use jackioh_engine::testkit::*;
@@ -65,7 +64,7 @@ mod r1223_borrowing {
         assert_eq!(credit_available(&after, PlayerId::P1), 1);
         assert_eq!(spendable_mana(&after, PlayerId::P1), 1);
 
-        // The second body needs 3, only 1 is spendable: the listing hides it and the reducer refuses it.
+        // The second body needs 3, 1 spendable: unlisted, refused by the reducer.
         let second = after
             .players
             .p1
@@ -112,7 +111,7 @@ mod r1223_borrowing {
             slot(PlayerId::P1, Row::Backrow, 2),
             json!({}),
         );
-        // Two Jlarnas do not raise the limit: still 4 over 4.
+        // Two Jlarnas do not raise the limit: 4 over 4.
         let terms = credit_terms(&state, PlayerId::P1).expect("a line acts");
         assert_eq!(terms.limit, 4);
         assert_eq!(terms.instalments, 4);
@@ -135,7 +134,7 @@ mod r1223_borrowing {
             json!({}),
         );
         state.players.p1.mana.current = 1;
-        // A mana-2 Activate is usable on 1 mana: the other 1 is borrowed.
+        // A mana-2 Activate works on 1 mana, borrowing 1.
         assert!(why_cannot_activate_ability(&state, PlayerId::P1, &tapper.id, Some("tap")).is_ok());
         let after = act(
             &state,
@@ -143,7 +142,7 @@ mod r1223_borrowing {
         );
         assert_eq!(after.players.p1.mana.current, 0);
         assert_eq!(after.players.p1.owed_instalments, Some(vec![1]));
-        // And an X may be chosen out of borrowed mana: 0 current + 3 of credit left.
+        // An X may be chosen from borrowed mana: 0 current + 3 credit left.
         assert!(why_x_refused(&after, PlayerId::P1, 3, None).is_ok());
         assert!(why_x_refused(&after, PlayerId::P1, 4, None).is_err());
     }
@@ -194,7 +193,7 @@ mod r1224_repayment {
             json!({}),
         );
         state.players.p1.owed_instalments = Some(vec![3, 1, 1, 1]);
-        // A refresh that gives nothing forgives the instalment: mana stays 0 and the rest is dropped.
+        // A refresh giving nothing forgives the instalment: mana stays 0.
         refresh_for(&mut state, PlayerId::P1, 0);
         assert_eq!(state.players.p1.mana.current, 0);
         assert_eq!(state.players.p1.owed_instalments, Some(vec![1, 1, 1]));
@@ -212,7 +211,7 @@ mod r1224_repayment {
         );
         state.players.p1.mana.current = 0;
         assert_eq!(pay_on(&mut state, PlayerId::P1, 2), 2);
-        // The lender leaves; the schedule stays and the next refresh still collects.
+        // The lender leaves; the schedule stays and still collects.
         let gone = live(&state, &lender);
         {
             let mut sink = sink_for(&mut state);
@@ -234,7 +233,7 @@ mod r1224_repayment {
             slot(PlayerId::P1, Row::Backrow, 1),
             json!({}),
         );
-        // P2 to act; P1 still borrows the same way, repaid from P1's own refreshes.
+        // P2 to act; P1 still borrows, repaid from its own refreshes.
         state.active = PlayerId::P2;
         state.players.p1.mana.current = 1;
         assert_eq!(pay_on(&mut state, PlayerId::P1, 3), 2);
@@ -261,7 +260,7 @@ mod r1224_repayment {
         assert_eq!(before.used, Some(false), "the lapsing face shows the line unused");
         state.players.p1.mana.current = 0;
         assert_eq!(pay_on(&mut state, PlayerId::P1, 2), 2);
-        // Both seats see it: the schedule is public, as Hinder's is.
+        // Both seats see the schedule: public, as Hinder's.
         for viewer in [PlayerId::P1, PlayerId::P2] {
             let view = view_for(&state, viewer);
             let side = if viewer == PlayerId::P1 {
@@ -302,7 +301,7 @@ mod r1224_repayment {
         pay_mana(state, player, amount)
     }
 
-    /// A refresh that gives `given` mana, as `refresh_mana` does past the max math.
+    /// A refresh giving `given` mana, as `refresh_mana` does past the max math.
     fn refresh_for(state: &mut GameState, player: PlayerId, given: i32) {
         let side = &mut state.players[player];
         side.mana.current = given;

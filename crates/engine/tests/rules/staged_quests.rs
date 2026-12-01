@@ -1,9 +1,7 @@
-// Issue #1854: Stinkyscape's staged Quests, an engine primitive proved on the fixture scripts of
-// `fixtures/staged_quests.rs`. R1854000 the quest card of stages, its current stage public; R1854001
-// "Complete the current stage on all your Quests", which reaches In Too Deep's tree as well; R1854002
-// the six goals the set's stages need; R1854003 stealing the enemy's mana crystals; R1854004 "hear
-// back in N turns". Issue #4331: R4331000 a spent Quest card going to the graveyard, and R4331001 a
-// steal of mana crystals going past the cap.
+// Issue #1854: Stinkyscape's staged Quests on `fixtures/staged_quests.rs`'s scripts: R1854000 the staged
+// quest card, its stage public; R1854001 "Complete the current stage on all your Quests", In Too Deep's tree
+// too; R1854002 the six stage goals; R1854003 stealing mana crystals; R1854004 "hear back in N turns". Issue
+// #4331: R4331000 a spent Quest to the graveyard; R4331001 a crystal steal past the cap.
 
 use jackioh_engine::subsystems::quests::{QuestMemory, quest_memory_of};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -12,8 +10,8 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::staged_quests::*;
 
-/// `active`'s turn 9, its main phase; both sides hold `hand`s, the given fields, and plain cards to
-/// draw, so no game ends by fatigue (§2.5).
+/// `active`'s turn 9, main phase; both hold `hand`s, fields and plain draws, so no game ends by fatigue
+/// (§2.5).
 fn board(
     active: &str,
     seed: &str,
@@ -32,18 +30,18 @@ fn board(
         "p1": { "hand": p1_hand, "field": p1_field, "library": library },
         "p2": { "hand": p2_hand, "field": p2_field, "library": library },
     }));
-    // R82: each turn ends when the test ends it, never on its own once nothing is left to do.
+    // R82: a turn ends only when the test ends it.
     s.state_mut().players.p1.auto_end_turn = Some(false);
     s.state_mut().players.p2.auto_end_turn = Some(false);
     s
 }
 
-/// `board` on p1's turn with only p1's hand and field.
+/// `board` on p1's turn, p1's hand and field only.
 fn mine(seed: &str, hand: Value, field: Value) -> Scenario {
     board("p1", seed, hand, field, json!([plain.id]), json!([]))
 }
 
-/// The quest card p1 plays from hand into its backrow: its id there.
+/// p1 plays the quest from hand to backrow; returns its id.
 fn play_quest(s: &mut Scenario, def_id: &str) -> String {
     s.play(def_id, json!({}));
     s.state()
@@ -68,7 +66,7 @@ fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
         .id
 }
 
-/// The quest line `viewer` is shown on the backrow card `id`.
+/// The quest line `viewer` sees on backrow card `id`.
 fn shown(s: &Scenario, viewer: PlayerId, id: &str) -> Option<QuestView> {
     let view = s.view(viewer);
     view.you
@@ -133,8 +131,8 @@ fn heist_stages(states: [QuestStageState; 3]) -> Vec<(String, QuestStageState)> 
         .collect()
 }
 
-/// p1's heist played and taken through stage 1 (a Jelly makes the Acclaimed Unit in hand Radiant), with
-/// `hand` besides and the fields given.
+/// p1's heist played and past stage 1 (a Jelly makes the Acclaimed Unit in hand Radiant), plus `hand` and the
+/// fields.
 fn heist_at_stage_two(seed: &str, hand: Value, field: Value, p2_field: Value) -> (Scenario, String) {
     let mut cards = vec![json!(heist.id), json!(jelly.id), json!(acclaimed.id)];
     cards.extend(hand.as_array().cloned().unwrap_or_default());
@@ -189,7 +187,7 @@ mod r1854000_staged_quests {
         let hand_before = s.hand(P1).len();
         s.play(jelly.id.as_str(), json!({}));
         assert_eq!(completed(s.last_events(), &quest), strings(&["radiant"]));
-        // The reward: draw a card (the Jelly left the hand, the draw came back in).
+        // The reward: a draw (the Jelly left, the draw came in).
         assert_eq!(s.hand(P1).len(), hand_before - 1 + 1);
         let memory = line(&s, &quest);
         assert_eq!(memory.stage, Some(2));
@@ -261,7 +259,7 @@ mod r1854000_staged_quests {
                 "the goal drawn alone, once the stage is open"
             );
         }
-        // Before it opens, the stage shows every goal it may draw.
+        // Unopened, the stage shows each goal it may draw.
         let mut s = mine("r1854000-draw", json!([application.id]), json!([]));
         let quest = play_quest(&mut s, &application.id);
         let stage = shown(&s, P1, &quest)
@@ -383,14 +381,14 @@ mod r1854001_complete_quests {
         let events = s.last_events().to_vec();
         assert_eq!(completed(&events, &staged), strings(&["radiant"]));
         assert_eq!(completed(&events, &tree), strings(&["draws"]));
-        // The heist's reward ran and its next stage opened, waiting for its own goal.
+        // The heist's reward ran; its next stage opened, awaiting its goal.
         let memory = line(&s, &staged);
         assert_eq!(
             (memory.stage, memory.active.clone()),
             (Some(2), strings(&["deaths"]))
         );
         assert_eq!(memory.progress.get("deaths"), Some(&0));
-        // The tree's base face asks for its reward, as any completion of it does (R404).
+        // The tree's base face asks for its reward, as any completion does (R404).
         assert_eq!(
             s.state().pending.as_ref().map(|prompt| prompt.kind),
             Some(PromptKind::Reward)
@@ -462,7 +460,7 @@ mod r1854002_goals {
         GOAL_CARDS[kind].id.clone()
     }
 
-    /// p1 plays the goal card of `kind` first, then the rest of its hand as the test says.
+    /// p1 plays the `kind` goal card first, then the rest as told.
     fn with_goal(kind: GoalKind, hand: Value, field: Value, p2_field: Value) -> (Scenario, String) {
         let mut cards = vec![json!(goal_card(kind))];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
@@ -693,8 +691,7 @@ mod r1854003_steal_mana_crystals {
         (side.mana.current, side.mana.max)
     }
 
-    /// The `manaChanged` reports after the play's announcement (`cardPlayed`): the steal's, not the
-    /// price's.
+    /// `manaChanged` reports after `cardPlayed`: the steal's, not the price's.
     fn mana_events(events: &[GameEvent]) -> Vec<(PlayerId, i32, i32)> {
         events
             .iter()
@@ -736,7 +733,7 @@ mod r1854003_steal_mana_crystals {
             json!([plain.id]),
             json!([]),
         );
-        // Turn 3: p1 has started 2 turns (2/2), p2 one (1/1).
+        // Turn 3: p1 has started 2 turns (2/2), p2 1 (1/1).
         s.state_mut().turn = 3;
         s.state_mut().players.p1.turns_started = 2;
         s.state_mut().players.p2.turns_started = 1;
@@ -756,7 +753,7 @@ mod r1854003_steal_mana_crystals {
         assert_eq!(mana(&s, P1), (3, 3), "one crystal gained, full");
         assert_eq!(mana(&s, P2), (0, 0));
         assert_eq!(mana_events(s.last_events()), vec![(P2, 0, 0), (P1, 3, 3)]);
-        // p1's own crystals grow with its turns up to the cap, the stolen one on top.
+        // p1's crystals grow with its turns to the cap, the stolen one on top.
         let mut maxes = Vec::new();
         for _ in 0..3 {
             s.end_turn().end_turn();

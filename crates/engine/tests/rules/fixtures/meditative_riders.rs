@@ -1,7 +1,5 @@
-//! Test-only cards for the Meditative riders part (docs/meditative-set.md M5, R1100–R1110; MD-D9's
-//! Activate card is #54's shape, which needed #525's Jade). The engine never imports `crates/cards`.
-//! Ids are prefixed `rider-` and indexed from 4200, so they cannot collide with another fixture
-//! file's.
+//! Test-only cards for the Meditative riders part (docs/meditative-set.md M5, R1100–R1110; MD-D9's Activate
+//! card is #54's shape). Ids `rider-` from 4200.
 
 #![expect(
     non_upper_case_globals,
@@ -15,8 +13,7 @@ use serde_json::{Value, json};
 use jackioh_engine::effects::{fuse_generated, gain_mana, grant_ability};
 use jackioh_engine::testkit::*;
 
-/// A Core Common `rider-<name>` at cost 0; a Unit is 2/2 (its Radiant face doubles them), with
-/// `extra` over the definition.
+/// A (0) 2/2 Core Common Unit `rider-<name>` (Radiant doubled), `extra` over it.
 fn def(name: &str, index: i32, extra: Value) -> CardDef {
     let mut rest = if extra.is_object() { extra } else { json!({}) };
     let mut take = |key: &str| rest.as_object_mut().and_then(|object| object.remove(key));
@@ -73,10 +70,10 @@ fn ability(id: &str, label: &str, cost: Option<ActivationCost>, run: Hook) -> Ac
 
 // The note log
 
-/// The note log's def: a Field Spell whose memory records what ran, in order.
+/// A Field Spell whose memory records what ran, in order.
 pub static log_card: LazyLock<CardDef> = LazyLock::new(|| def("log", 4200, json!({ "type": "Field Spell" })));
 
-/// The note log sits in p2's backrow lane 5, out of the way of every card under test.
+/// p2's backrow lane, clear of every card under test.
 pub const LOG_LANE: i32 = 5;
 
 /// The log's steps, as stored (`memory.steps`), or none.
@@ -90,7 +87,7 @@ fn steps_of(memory: &IndexMap<String, Value>) -> Vec<String> {
     }
 }
 
-/// Everything the note log has recorded, in order.
+/// The note log's entries, in order.
 pub fn notes(state: &GameState) -> Vec<String> {
     match state.players.p2.backrow.get((LOG_LANE - 1) as usize) {
         Some(Some(log)) => steps_of(&log.memory),
@@ -98,7 +95,7 @@ pub fn notes(state: &GameState) -> Vec<String> {
     }
 }
 
-/// An effect that appends `entry` to the note log (nothing, while there is no log).
+/// Appends `entry` to the note log, if any.
 pub fn note(entry: impl Into<String>) -> Effect {
     let entry: String = entry.into();
     Effect::new("rider:note", move |ctx| {
@@ -113,8 +110,8 @@ pub fn note(entry: impl Into<String>) -> Effect {
 
 // The cards
 
-/// MD-D9: a Unit with "Activate: Spend (price). Gain 1 mana", open to either player, the price read
-/// off the declared `price` number (2) so a tuning of it reaches the cost.
+/// MD-D9: "Activate: Spend (price). Gain 1 mana", open to either player, priced by the declared `price` (2)
+/// so a tuning reaches the cost.
 pub static open_mic: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "open",
@@ -139,7 +136,7 @@ fn open_ability() -> ActivationDecl {
     )
 }
 
-/// The same ability, controller-only: the "that card is not yours" comparison.
+/// The same, controller-only: the "that card is not yours" case.
 pub static closed_mic: LazyLock<CardDef> = LazyLock::new(|| def("closed", 4202, json!({ "cost": 1 })));
 
 fn closed_ability() -> ActivationDecl {
@@ -154,7 +151,7 @@ fn closed_ability() -> ActivationDecl {
     )
 }
 
-/// MD-D13: a Unit whose Death notes "own": the bearer a grant is granted to.
+/// MD-D13: the grant's bearer; its Death notes "own".
 pub static bearer: LazyLock<CardDef> = LazyLock::new(|| def("bearer", 4203, json!({})));
 
 fn bearer_script() -> Script {
@@ -164,7 +161,7 @@ fn bearer_script() -> Script {
     }
 }
 
-/// MD-D13: a Unit that grants `rider-granter#noteDeath` ("notes `granted`") to the first unit chosen.
+/// MD-D13: grants `rider-granter#noteDeath` ("notes `granted`") to the first unit chosen.
 pub static granter: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "granter",
@@ -192,7 +189,7 @@ fn granter_script() -> Script {
     }
 }
 
-/// MD-D14: a Book Spell, one ingredient of the multi-pool fusion.
+/// MD-D14: a Book Spell, one multi-pool fusion ingredient.
 pub static book: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "book",
@@ -210,7 +207,7 @@ pub static mind: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// MD-D14: a Spell whose Cry fuses one Book and one AI card into the hand.
+/// MD-D14: Cry: fuse a Book and an AI card into the hand.
 pub static fuser: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "fuser",
@@ -231,7 +228,7 @@ fn fuser_script() -> Script {
     }
 }
 
-/// MD-D26: a Unit that answers `manaSpent` by noting it.
+/// MD-D26: notes each `manaSpent`.
 pub static ear: LazyLock<CardDef> = LazyLock::new(|| def("ear", 4208, json!({})));
 
 fn ear_script() -> Script {
@@ -311,7 +308,7 @@ pub static RIDER_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::ne
     ])
 });
 
-/// Every riders fixture on top of `base`.
+/// `base` with every riders fixture.
 pub fn riders_catalog(base: CardDefs) -> CardDefs {
     let mut defs = base;
     for entry in [

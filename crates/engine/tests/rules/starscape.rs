@@ -1,8 +1,7 @@
-// The starscape map (#1847, R1847000–R1847002), Stinkyscape #148 Alteran Reach's, on a fixture Field
-// Spell (`fixtures/starscape.rs`) before any card uses it: each player's one map, charted from the
-// match rng at their first travel and public on both seats (R1847000); a travel is one node and its
-// reward, the edge adds the named card and nothing goes past it (R1847001); a travel costs (1), the
-// Radiant face's first each turn free, and `legal_actions`, the reducer and the view agree (R1847002).
+// The starscape map (#1847, R1847000–R1847002) of Stinkyscape #148 Alteran Reach, on a fixture Field Spell
+// (`fixtures/starscape.rs`): one map per player, charted from the match rng at first travel, public
+// (R1847000); a travel is one node and its reward, the edge adds the named card and ends it (R1847001); a
+// travel costs (1), Radiant's first each turn free, `legal_actions`, reducer and view agreeing (R1847002).
 
 use jackioh_engine::subsystems::starscape::{
     STARSCAPE_FREE_TRAVEL_ABILITY, STARSCAPE_TRAVEL_ABILITY, starscape_amount,
@@ -13,9 +12,8 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::starscape::{EDGE_ID, REACH_ID, register_starscape_fixtures};
 
-/// `p1`'s turn 9, its main phase, a Reach in p1's backrow from lane 1 on for each of `faces` (its
-/// Radiant face where true); plain cards to draw, 4 mana, and p2's hero at 100 so no reward ends the
-/// game. Neither side's turn ends by itself (R82).
+/// `p1`'s turn 9, main phase, a Reach in p1's backrow per `faces` entry from lane 1 (Radiant where true);
+/// plain draws, 4 mana, p2's hero at 100 so no reward wins. No turn auto-ends (R82).
 fn board_with(seed: &str, faces: &[bool]) -> Scenario {
     register_starscape_fixtures();
     let reaches: Vec<Value> = faces
@@ -36,14 +34,14 @@ fn board(seed: &str, radiant: bool) -> Scenario {
     board_with(seed, &[radiant])
 }
 
-/// 19 Heals and the edge: a map whose every node but the last gives the same thing.
+/// 19 Heals then the edge: all nodes but the last alike.
 fn heal_path() -> Vec<StarscapeReward> {
     let mut nodes = vec![StarscapeReward::Heal; (STARSCAPE_EDGE_TRAVELS - 1) as usize];
     nodes.push(StarscapeReward::Edge);
     nodes
 }
 
-/// Writes p1's map as charted, standing on `at`, last traveled on no turn.
+/// Writes p1's charted map, on `at`, never traveled.
 fn set_map(s: &mut Scenario, nodes: Vec<StarscapeReward>, at: i32) {
     s.state_mut().players.p1.starscape = Some(StarscapeMap {
         nodes,
@@ -67,7 +65,7 @@ fn mana(s: &Scenario) -> i32 {
     s.state().players.p1.mana.current
 }
 
-/// The nodes the given events traveled to, in order.
+/// The nodes the events traveled to, in order.
 fn traveled(events: &[GameEvent]) -> Vec<(PlayerId, i32, StarscapeReward)> {
     events
         .iter()
@@ -78,12 +76,12 @@ fn traveled(events: &[GameEvent]) -> Vec<(PlayerId, i32, StarscapeReward)> {
         .collect()
 }
 
-/// p1's own view of the Reach in backrow lane 1: its abilities as (ability, usable).
+/// `activations_in` for backrow lane 1.
 fn activations(s: &Scenario) -> Vec<(String, bool)> {
     activations_in(s, 1)
 }
 
-/// p1's own view of the Reach in backrow `lane`: its abilities as (ability, usable).
+/// p1's view of the Reach in backrow `lane`: (ability, usable) pairs.
 fn activations_in(s: &Scenario, lane: usize) -> Vec<(String, bool)> {
     let view = serde_json::to_value(s.view(P1)).expect("the view serializes");
     view["you"]["backrow"][lane - 1]["activations"]
@@ -99,7 +97,7 @@ fn activations_in(s: &Scenario, lane: usize) -> Vec<(String, bool)> {
         .collect()
 }
 
-/// The abilities `legal_actions` offers p1 on the Reach.
+/// The Reach abilities `legal_actions` offers p1.
 fn legal_abilities(s: &Scenario) -> Vec<String> {
     let reach = s.backrow(P1, 1).expect("the Reach is in lane 1").id;
     legal_actions(s.state(), P1)
@@ -175,7 +173,7 @@ fn r1847000_the_map_is_the_players_whichever_card_travels_it() {
 
 #[test]
 fn r1847000_the_map_is_public_on_both_seats_and_absent_before_a_travel() {
-    // D14: a game that never travels serializes, hashes and shows as before.
+    // D14: a game with no travel serializes, hashes and shows as before.
     let mut s = board("starscape-view", false);
     let raw = serde_json::to_value(s.state()).expect("the state serializes");
     assert_eq!(raw["players"]["p1"].get("starscape"), None);
@@ -267,7 +265,7 @@ fn r1847001_each_reward_does_what_its_node_says() {
 #[test]
 fn r1847001_twenty_travels_reach_the_edge_and_no_travel_goes_past_it() {
     let mut s = board("starscape-edge", false);
-    // R5148000: twenty travels cost more than the mana ceiling holds, so each starts from a full 15.
+    // R5148000: twenty travels cost past the mana ceiling, so each starts at a full 15.
     for _ in 0..STARSCAPE_EDGE_TRAVELS {
         s.state_mut().players.p1.mana.current = jackioh_engine::config::MANA_CEILING;
         travel(&mut s);

@@ -1,8 +1,6 @@
-//! Meditative #40 Feng Shui (R980–R987): ME-ELEMENT and ME-LUCK, proved on the `fs-*`
-//! fixture cards (`rules/fixtures/feng_shui.rs`).
-//!
-//! The units' indices end in 1–5 on purpose (R980: 水 火 木 金 土); the Trap ends in 2 (火) and the
-//! judge in 0 (土). The record is written in every game (R982, D14).
+//! Meditative #40 Feng Shui (R980–R987): ME-ELEMENT and ME-LUCK on the `fs-*` fixtures
+//! (`rules/fixtures/feng_shui.rs`), unit indices ending 1–5 on purpose (R980: 水 火 木 金 土), the Trap's 2 (火),
+//! the judge's 0 (土). Every game writes the record (R982, D14).
 
 use jackioh_engine::subsystems::feng_shui::{element_of, element_of_index, last_element, reaction};
 use jackioh_engine::testkit::*;
@@ -27,7 +25,7 @@ fn game(seed: &str) -> GameState {
     ready
 }
 
-/// `body` reduced with the player and a fresh nonce added; panics on a refusal.
+/// `body` reduced with the player and a fresh nonce; panics on refusal.
 fn reduce_ok(state: &GameState, player_id: PlayerId, body: Value) -> ReduceResult {
     let mut body = body;
     body["playerId"] = json!(player_id);
@@ -39,7 +37,7 @@ fn reduce_ok(state: &GameState, player_id: PlayerId, body: Value) -> ReduceResul
     result
 }
 
-/// A card put in `player`'s hand on the face asked for, as it stands.
+/// A card in `player`'s hand on the asked face.
 fn one(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) -> CardInstance {
     let card = in_hand(state, def_id, player, 1)
         .into_iter()
@@ -81,7 +79,7 @@ fn values(events: &[GameEvent]) -> Vec<Value> {
         .collect()
 }
 
-/// The element fixture's catalog id, by its Hetu name.
+/// The element fixture's id, by its Hetu name.
 fn id_for(element: &str) -> String {
     let fs = &*FS;
     match element {
@@ -94,8 +92,8 @@ fn id_for(element: &str) -> String {
     }
 }
 
-/// The relation the rules read, hardcoded from MD-C6 rather than computed: positive when the last
-/// element generates the new one, negative when it overcomes it, neutral otherwise.
+/// The rules' relation, hardcoded from MD-C6: positive when the last element generates the new, negative when
+/// it overcomes it, else neutral.
 fn expected(last: &str, played: &str) -> Option<FengShuiOutcome> {
     const POSITIVE: [(&str, &str); 5] = [
         ("wood", "fire"),
@@ -213,7 +211,7 @@ mod r981_every_element_pair_through_the_pipeline {
                         assert_eq!(live.brittle.as_ref().map(|brittle| brittle.count), None);
                     }
                 }
-                // The record holds each play's element in turn; the subsystem agrees with the pairs.
+                // The record holds each play's element; the subsystem agrees on pairs.
                 assert_eq!(
                     last_element(&after, PlayerId::P1),
                     Some(element_of(&after, &id_for(played))),
@@ -270,7 +268,7 @@ mod r982_a_face_down_play_is_neither_judged_nor_recorded {
             }),
         );
         assert!(events_json(&played_out.events, "fengShui").is_empty());
-        // The record still holds the last face-up play's element.
+        // The record keeps the last face-up play's element.
         assert_eq!(
             last_element(&played_out.state, PlayerId::P1),
             Some(CardElement::Wood)
@@ -282,7 +280,7 @@ mod r982_a_face_down_play_is_neither_judged_nor_recorded {
 mod r982_the_record_is_written_in_every_game_since_the_set_shipped {
     use super::*;
 
-    /// With nothing previewed, the first play is recorded and the second is judged against it.
+    /// Nothing previewed: the first play recorded, the second judged by it.
     #[test]
     fn r982_the_record_is_written_in_every_game_since_the_set_shipped() {
         assert!(set_ships(SetName::Meditative));
@@ -291,7 +289,7 @@ mod r982_the_record_is_written_in_every_game_since_the_set_shipped {
         let wood = one(&mut state, PlayerId::P1, &id_for("wood"), false);
         let state = play(&state, PlayerId::P1, &wood.id).state;
         assert_eq!(last_element(&state, PlayerId::P1), Some(CardElement::Wood));
-        // Wood generates fire: the second play is judged positive and recorded in turn.
+        // Wood generates fire: the second play positive, recorded.
         let mut state = state;
         let fire = one(&mut state, PlayerId::P1, &id_for("fire"), false);
         let played_out = play(&state, PlayerId::P1, &fire.id);
@@ -322,7 +320,7 @@ mod r983_the_damage_lands_after_card_resolved {
         let wood = one(&mut state, PlayerId::P1, &id_for("wood"), false);
         let state = play(&state, PlayerId::P1, &wood.id).state;
         let mut state = state;
-        // Wood is overcome by Earth: punished.
+        // Earth overcomes Wood: punished.
         let earth = one(&mut state, PlayerId::P1, &id_for("earth"), false);
         let played_out = play(&state, PlayerId::P1, &earth.id);
         let kinds: Vec<String> = values(&played_out.events)
@@ -341,9 +339,8 @@ mod r983_the_damage_lands_after_card_resolved {
         assert_eq!(damage[0]["targetId"], json!("hero-p1"));
     }
 
-    /// R5344007 (issue #5344, fuzz seed 11575): the fuzz monitor's run record names the judge, a Field
-    /// Spell, for its hit on a play it punished, so I21 never reads the hit as the effect list of a Spell
-    /// the play is nested in, whatever the hit is redirected onto (R5432000).
+    /// R5344007 (fuzz seed 11575): the run record names the judge, a Field Spell, for its hit on a punished
+    /// play, so I21 never reads it as a nesting Spell's (R5432000).
     #[test]
     fn r5344007_the_run_record_names_the_judge_for_its_hit() {
         use jackioh_engine::testkit::seams::{SpanBy, start_run_record, take_run_record};
@@ -412,7 +409,7 @@ mod r984_the_radiant_judge_rewards_only_its_controller_and_punishes_only_the_opp
     fn r984_the_radiant_judge_rewards_only_its_controller_and_punishes_only_the_opponent_for_20() {
         let mut state = game("r984-radiant");
         judge(&mut state, true);
-        // p1's plays: a generating pair is rewarded, an overcoming pair is not punished.
+        // p1's plays: generating rewarded, overcoming not punished.
         let wood = one(&mut state, PlayerId::P1, &id_for("wood"), false);
         let state = play(&state, PlayerId::P1, &wood.id).state;
         let mut state = state;
@@ -430,7 +427,7 @@ mod r984_the_radiant_judge_rewards_only_its_controller_and_punishes_only_the_opp
         assert!(events_json(&played_out.events, "fengShui").is_empty());
         assert_eq!(live.brittle.as_ref().map(|brittle| brittle.count), None);
         assert_eq!(played_out.state.players[PlayerId::P1].hero.health, health_before);
-        // p2's plays: a generating pair is not rewarded, an overcoming pair is punished for 20.
+        // p2's plays: generating not rewarded, overcoming punished for 20.
         let state = reduce_ok(&played_out.state, PlayerId::P1, json!({ "type": "endTurn" })).state;
         let mut state = state;
         let wood = one(&mut state, PlayerId::P2, &id_for("wood"), false);
@@ -482,7 +479,7 @@ mod r985_the_hidden_numbers_are_config {
         assert_eq!(FENG_SHUI_DAMAGE.base, 10);
         assert_eq!(FENG_SHUI_DAMAGE.radiant, 20);
         assert_eq!(FENG_SHUI_BRITTLE, 2);
-        // The play's punishment reads those same numbers: a negative pair from a base judge.
+        // The play's punishment reads the same numbers: a base judge's negative pair.
         let mut state = game("r985-config");
         judge(&mut state, false);
         let wood = one(&mut state, PlayerId::P1, &id_for("wood"), false);

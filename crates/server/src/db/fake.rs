@@ -4987,12 +4987,12 @@ pub fn shares_remove(
     match_id: &str,
     sharer: &str,
     friend: &str,
-) -> Result<(), StoreError> {
+) -> Result<bool, StoreError> {
     call(f, "shares.remove")?;
-    keep_only(&mut f.tables().replay_shares, |row| {
+    let gone = keep_only(&mut f.tables().replay_shares, |row| {
         !(row.match_id == match_id && row.sharer == sharer && row.friend == friend)
     });
-    Ok(())
+    Ok(gone > 0)
 }
 
 pub fn shares_remove_between(f: &mut FakeTx<'_>, x: &str, y: &str) -> Result<i64, StoreError> {

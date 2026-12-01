@@ -1,7 +1,7 @@
-//! Shared builders for the loadout tests (SPEC §9.4 L1–L6, BUILD M6-T3, SURFACE §4.1). The catalog is
-//! synthetic, but the cards the §9.4 messages name keep their real ids and names, so the assertions read
-//! like the spec; every size comes from DECK_SIZE and LOADOUT_DECKS. Each injection breaks exactly one
-//! rule: a careless mutation trips several at once (a second copy is also a copy you may not own).
+//! Builders for the loadout tests (SPEC §9.4 L1–L6, BUILD M6-T3, SURFACE §4.1): a synthetic catalog
+//! keeping the real ids and names of the cards §9.4's messages name, sized by DECK_SIZE and LOADOUT_DECKS.
+//! Each injection breaks one rule only, where a careless one breaks several (a second copy is also a copy
+//! you may not own).
 
 use std::sync::LazyLock;
 
@@ -14,29 +14,28 @@ use jackioh_engine::validator::{
 };
 use jackioh_engine::wire::{CardDef, CardDefs};
 
-/// The snapshot version the L6 "no such card" message quotes.
+/// The version the L6 "no such card" message quotes.
 pub const CATALOG_VERSION: &str = "2026-09-01";
 
-/// In Deck 1 of the legal loadout, owned twice: the L4 injection puts it in a second deck.
+/// Legal Deck 1, owned twice: L4 adds it to a second deck.
 pub const HIT_JOB: &str = "core-012";
-/// In Deck 3 of the legal loadout, owned once: the L5 injection zeroes what the profile owns.
+/// Legal Deck 3, owned once: L5 zeroes what the profile owns.
 pub const ARCHIVIST: &str = "core-030";
-/// In Deck 2 of the legal loadout, owned twice: the L3-copies injection duplicates it there.
+/// Legal Deck 2, owned twice: L3-copies duplicates it there.
 pub const JELLY_BEAN: &str = "core-051";
-/// Cataloged and owned, but Token-tagged, so L3 refuses it in a deck.
+/// Cataloged, owned, Token-tagged: L3 refuses it in a deck.
 pub const SHEEP_TOKEN: &str = "core-051.1";
-/// Cataloged and owned, but on the snapshot's banned list, so L6 refuses it.
+/// Cataloged, owned, banned in the snapshot: L6 refuses it.
 pub const CEASELESS_VOID: &str = "core-100";
-/// Owned, and absent from the snapshot, so L6 refuses it by id alone.
+/// Owned, not in the snapshot: L6 refuses it by id alone.
 pub const NOT_IN_CATALOG: &str = "core-999";
-/// Cataloged, owned, no Token and of a set that ships, but only a rule makes it (R1857001), so L3
-/// refuses it (R5497000).
+/// Cataloged, owned, no Token, of a shipping set, but rule-made (R1857001): L3 refuses it (R5497000).
 pub const HULL: &str = DORMANT_STARSHIP_DEF_ID;
 
 const DECK_LEN: usize = DECK_SIZE as usize;
 const LOADOUT_LEN: usize = LOADOUT_DECKS;
 
-/// Spares beyond the three decks: a whole deck's worth, so a fourth deck can be a legal one.
+/// Spares beyond the decks: a deck's worth, so a fourth deck can be legal.
 const SPARE_COUNT: usize = DECK_LEN;
 const POOL_SIZE: usize = LOADOUT_LEN * DECK_LEN + SPARE_COUNT;
 
@@ -82,7 +81,7 @@ fn token_def() -> CardDef {
     serde_json::from_value(value).expect("fixture error: the token def is a CardDef")
 }
 
-/// The Dormant Starship as the catalog prints it: no Token, Legendary, of a set that ships.
+/// The Dormant Starship as cataloged: no Token, Legendary, of a shipping set.
 fn rule_made_def() -> CardDef {
     let mut value = vanilla_json(HULL, "T-dormant-starship", "Dormant Starship");
     value["set"] = json!("Stinkyscape");
@@ -92,8 +91,7 @@ fn rule_made_def() -> CardDef {
     serde_json::from_value(value).expect("fixture error: the hull def is a CardDef")
 }
 
-/// Every deckable id, the decks' and the spares': `POOL_SIZE` of them from 1, skipping `CEASELESS_VOID`'s,
-/// which the pool reaches at four decks of 25.
+/// Every deckable id: `POOL_SIZE` from 1, skipping `CEASELESS_VOID`'s, which four decks of 25 reach.
 pub static POOL_IDS: LazyLock<Vec<CardId>> = LazyLock::new(|| {
     (1..=POOL_SIZE + 1)
         .map(pool_id)
@@ -126,9 +124,8 @@ pub fn catalog() -> CatalogSnapshot {
     }
 }
 
-/// One of every deckable card, two of the pair the L3-copies and L4 injections duplicate, and one
-/// each of the token, the Dormant Starship, the banned card and the uncataloged id, so only their own
-/// rule fires.
+/// One of each deckable card, two of the L3-copies and L4 pair, one each of the token, the Starship, the
+/// banned and the uncataloged id, so only their own rule fires.
 pub fn collection() -> Collection {
     let mut owned: Collection = Collection::new();
     for id in POOL_IDS.iter() {
@@ -143,11 +140,11 @@ pub fn collection() -> Collection {
     owned
 }
 
-// Deck 2 takes the pool's third block (core-041…, holding the Jelly Bean) and Deck 3 the second, so
-// Hit Job, the Jelly Bean and the Archivist sit in Decks 1, 2 and 3, as the §9.4 messages read.
+// Deck 2 takes the third pool block (core-041…) and Deck 3 the second, so Hit Job, Jelly Bean and
+// Archivist sit in Decks 1, 2 and 3 as §9.4's messages read.
 const BLOCK_ORDER: &[usize] = &[0, 2, 1];
 
-/// The legal loadout's decks: LOADOUT_DECKS disjoint blocks of DECK_SIZE distinct owned ids.
+/// The legal decks: LOADOUT_DECKS disjoint blocks of DECK_SIZE owned ids.
 pub fn legal_decks() -> Vec<Vec<CardId>> {
     (0..LOADOUT_LEN)
         .map(|i| {
@@ -170,7 +167,7 @@ pub fn legal_loadout() -> LoadoutInput {
     }
 }
 
-// Injections: each takes any legal loadout (the fixture's or a generated one) and breaks one rule.
+// Injections: each breaks one rule of any legal loadout.
 
 fn with_decks(input: &LoadoutInput, decks: Vec<LoadoutDeck>) -> LoadoutInput {
     LoadoutInput {
@@ -232,13 +229,13 @@ fn unused_ids(input: &LoadoutInput) -> Vec<CardId> {
     POOL_IDS.iter().filter(|id| !used.contains(id)).cloned().collect()
 }
 
-/// L1: one deck short; its cards simply go unused, so no other rule breaks.
+/// L1: one deck short; its cards go unused, breaking nothing else.
 pub fn drop_deck(input: &LoadoutInput) -> LoadoutInput {
     let keep = input.decks.len().saturating_sub(1);
     with_decks(input, input.decks[..keep].to_vec())
 }
 
-/// L1: one deck too many, and a legal one, so only the deck count is wrong.
+/// L1: one legal deck too many.
 pub fn add_deck(input: &LoadoutInput) -> LoadoutInput {
     let spares: Vec<CardId> = unused_ids(input).into_iter().take(DECK_LEN).collect();
     if spares.len() < DECK_LEN {
@@ -252,12 +249,12 @@ pub fn add_deck(input: &LoadoutInput) -> LoadoutInput {
     with_decks(input, decks)
 }
 
-/// L2: one card short. Removing a card cannot break another rule.
+/// L2: one card short, breaking nothing else.
 pub fn drop_card(input: &LoadoutInput) -> LoadoutInput {
     map_deck(input, 0, |cards| cards.iter().skip(1).cloned().collect())
 }
 
-/// L2: one card too many, a spare owned and unused: an id already in would break L3, L4 and L5 too.
+/// L2: an unused owned spare too many (an id already in would break L3, L4 and L5 too).
 pub fn add_spare_card(input: &LoadoutInput) -> LoadoutInput {
     let Some(spare) = unused_ids(input).into_iter().next() else {
         panic!("fixture error: the loadout uses every pool card");
@@ -269,14 +266,14 @@ pub fn add_spare_card(input: &LoadoutInput) -> LoadoutInput {
     })
 }
 
-/// L3: a second copy of the Jelly Bean in its own deck. The profile owns 2, so L5 stays quiet.
+/// L3: a second Jelly Bean in its deck; owned twice, so L5 stays quiet.
 pub fn duplicate_in_deck(input: &LoadoutInput) -> LoadoutInput {
     map_deck(input, deck_holding(input, JELLY_BEAN), |cards| {
         substitute(cards, JELLY_BEAN)
     })
 }
 
-/// L3: a Token card in the last deck; cataloged and owned, so only the token rule fires.
+/// L3: a Token in the last deck, cataloged and owned: only the token rule fires.
 pub fn insert_token(input: &LoadoutInput) -> LoadoutInput {
     match input.decks.len().checked_sub(1) {
         Some(last) => map_deck(input, last, |cards| substitute(cards, SHEEP_TOKEN)),
@@ -284,8 +281,8 @@ pub fn insert_token(input: &LoadoutInput) -> LoadoutInput {
     }
 }
 
-/// L3 (R5497000): the Dormant Starship in the last deck; cataloged and owned, so only the rule-made
-/// branch fires.
+/// L3 (R5497000): the Dormant Starship in the last deck, cataloged and owned: only the rule-made branch
+/// fires.
 pub fn insert_rule_made(input: &LoadoutInput) -> LoadoutInput {
     match input.decks.len().checked_sub(1) {
         Some(last) => map_deck(input, last, |cards| substitute(cards, HULL)),
@@ -293,14 +290,14 @@ pub fn insert_rule_made(input: &LoadoutInput) -> LoadoutInput {
     }
 }
 
-/// L4: Hit Job in a second deck while it stays in its first: 2 copies, so the profile owns 2.
+/// L4: Hit Job in a second deck too: 2 copies, both owned.
 pub fn cross_deck(input: &LoadoutInput) -> LoadoutInput {
     let home = deck_holding(input, HIT_JOB);
     let other = (home + 1) % input.decks.len();
     map_deck(input, other, |cards| substitute(cards, HIT_JOB))
 }
 
-/// L5: the profile no longer owns the Archivist its loadout uses.
+/// L5: the profile disowns the Archivist its loadout uses.
 pub fn unown_card(input: &LoadoutInput) -> LoadoutInput {
     deck_holding(input, ARCHIVIST); // fixture guard: the card must be in play for L5 to fire
     let mut collection = input.collection.clone();
@@ -312,12 +309,12 @@ pub fn unown_card(input: &LoadoutInput) -> LoadoutInput {
     }
 }
 
-/// L6: an id this snapshot does not know. The profile "owns" it, so L5 stays quiet.
+/// L6: an id the snapshot lacks, "owned", so L5 stays quiet.
 pub fn unknown_card(input: &LoadoutInput) -> LoadoutInput {
     map_deck(input, 0, |cards| substitute(cards, NOT_IN_CATALOG))
 }
 
-/// L6: a banned card. Cataloged and owned, so only the ban fires.
+/// L6: a banned card, cataloged and owned: only the ban fires.
 pub fn banned_card(input: &LoadoutInput) -> LoadoutInput {
     map_deck(input, 0, |cards| substitute(cards, CEASELESS_VOID))
 }
@@ -328,7 +325,7 @@ pub struct Injection {
     pub apply: fn(&LoadoutInput) -> LoadoutInput,
 }
 
-/// Every single-rule injection, for the no-cascade table and the property test.
+/// Every single-rule injection, for the no-cascade table and property test.
 pub const INJECTIONS: &[Injection] = &[
     Injection {
         rule: LoadoutRule::L1,

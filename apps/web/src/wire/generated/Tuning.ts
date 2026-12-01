@@ -3,17 +3,14 @@ import type { Keyword } from "./Keyword";
 import type { KeywordKind } from "./KeywordKind";
 
 /**
- * B3.4, R386: the lasting changes Degrade, Upgrade and KY's Constant made to one card, kept in every
- * zone and through leaving the field (R78 does not reset it). The cost change is the card's
- * `costMod`, not a field here. `x` holds a step per numbered keyword or X ("Armor", "Echo",
- * "Activate", "Brittle", "Spell Damage", "Tribute", "Lucky", "X"), `numbers` a step per declared
- * number (`CardDef.params` key), `set` a declared number or numbered keyword set outright (KY's
- * Constant's "to 3"), which wins over the steps, and `taken` the cuts End Times' End of Turn made
- * since its last use (R4828000).
+ * B3.4, R386: the lasting changes Degrade, Upgrade and KY's Constant made to one card, kept in every zone
+ * (R78 does not reset it), cost's as `costMod`: `x` steps numbered keywords or X, `numbers` declared
+ * numbers, `set` sets either outright over steps, `taken` holds End Times' cuts since its last use
+ * (R4828000).
  */
 export type Tuning = { attack?: number, health?: number, addKeywords?: Array<Keyword>, removeKeywords?: Array<KeywordKind>, x?: { [key in string]: number }, numbers?: { [key in string]: number }, set?: { [key in string]: number }, 
 /**
- * R4828000: what the card's own countdown took off a declared number since its last use, by key
- * (End Times' `endTimes`, R3551002), so that use gives it back: kept wherever the rest is.
+ * R4828000: what the card's own countdown took off a declared number since its last use (R3551002), by
+ * key, for that use to give back.
  */
 taken?: { [key in string]: number }, };

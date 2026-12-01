@@ -1,11 +1,7 @@
-//! The Meditative+ batch "outside data and the autopilot" (issue #1183, docs/meditative-plus-set.md
-//! MP5): the lowest win rate (R1183000), the two-pick fuse (R1183001) and the code-block Discover
-//! (R1183005), each through `fixtures::outside_data`; the autopilot's tests (R1183002, R1183003) are
-//! `autopilot.rs`'s, the subsystem's own home. The real cards (M+ #2 NA Tech, #25 KY's Intuition)
-//! cover the same cases again.
-//! Beside them, the win-rate table a fold under a shipped catalog reads (R1266000, issue #1266), the
-//! snapshot a game is handed and keeps (R3049000) and the Wilson bounds its ends are ranked by
-//! (R3049001, issue #3049).
+//! Meditative+ "outside data and the autopilot" (issue #1183, docs/meditative-plus-set.md MP5): the lowest
+//! win rate (R1183000), the two-pick fuse (R1183001) and the code-block Discover (R1183005), via
+//! `fixtures::outside_data`; the autopilot (R1183002, R1183003) is `autopilot.rs`'s. Also a shipped catalog's
+//! table (R1266000), the game's kept snapshot (R3049000) and its ends' Wilson bounds (R3049001, #3049).
 
 use jackioh_engine::effects::CODE_OFFERS_KEY;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -36,8 +32,7 @@ fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
     }
 }
 
-/// The leader and the trailer of the table a state handed no snapshot reads, ranked as it ranks it:
-/// by the exact rate (R1100, R1183000).
+/// The leader and trailer of the table a state with no snapshot reads, by exact rate (R1100, R1183000).
 fn leader(exclude_def_ids: &[&str]) -> Option<String> {
     leader_of(registered_win_rates(), WinRateRanking::Rate, exclude_def_ids)
 }
@@ -46,7 +41,7 @@ fn trailer(exclude_def_ids: &[&str]) -> Option<String> {
     trailer_of(registered_win_rates(), WinRateRanking::Rate, exclude_def_ids)
 }
 
-/// The events of one type in the scenario's log.
+/// The log's events of one type.
 fn count_of(s: &Scenario, type_: GameEventType) -> usize {
     s.events()
         .iter()
@@ -67,7 +62,7 @@ mod r1183000_the_lowest_win_rate {
             // A thin row never trails, however low.
             ("fx-4", 0, 19),
         ]));
-        // 10/40 is below 11/40 by one win: compared exactly, never as a rounded float.
+        // 10/40 is one win under 11/40: compared exactly, not as rounded floats.
         assert_eq!(trailer(&[]), Some("fx-3".to_string()));
         assert_eq!(leader(&[]), Some("fx-1".to_string()));
     }
@@ -76,7 +71,7 @@ mod r1183000_the_lowest_win_rate {
     fn r1183000_ties_go_to_more_games_then_the_catalog_id() {
         register_outside_data();
         register_win_rates(table(vec![("fx-1", 30, 40), ("fx-5", 5, 20), ("fx-6", 10, 40)]));
-        // 5/20 and 10/40 tie on the rate: more games, as R1100's leader breaks it.
+        // 5/20 and 10/40 tie on rate: more games wins, as for R1100's leader.
         assert_eq!(trailer(&[]), Some("fx-6".to_string()));
         register_win_rates(table(vec![("fx-1", 30, 40), ("fx-7", 10, 40), ("fx-6", 10, 40)]));
         assert_eq!(trailer(&[]), Some("fx-6".to_string()));
@@ -90,7 +85,7 @@ mod r1183000_the_lowest_win_rate {
             ("fx-token-rush", 0, 40),
             ("no-such-card", 0, 40),
         ]));
-        // With the leader skipped, the one eligible row is gone: no trailer.
+        // With the leader skipped, the one eligible row is gone.
         assert_eq!(trailer(&["fx-1"]), None);
         assert_eq!(trailer(&[]), Some("fx-1".to_string()));
         register_win_rates(table(vec![]));
@@ -115,9 +110,9 @@ mod r1266000_a_fold_reads_its_versions_table {
                 .with_win_rates(table(vec![("fx-2", 30, 40), ("fx-1", 10, 40)])),
         ));
         assert_eq!(leader(&[]), Some("fx-1".to_string()));
-        // A version that shipped with the empty table names no card, whatever the build's holds.
+        // A version shipped with the empty table names no card.
         assert_eq!(with_shipped(Some(empty), || leader(&[])), None);
-        // One that shipped with its own reads both ends off it.
+        // One shipped with its own reads both ends off it.
         assert_eq!(
             with_shipped(Some(kept), || (leader(&[]), trailer(&[]))),
             (Some("fx-2".to_string()), Some("fx-1".to_string()))
@@ -157,8 +152,8 @@ mod r3049000_the_games_snapshot {
         }
     }
 
-    /// Rows for every deckable card the catalog holds, a few under the floor, with figures drawn
-    /// from `seed`, beside a token's and a vanished id's.
+    /// Rows for every deckable card, a few under the floor, drawn from `seed`, plus a token's and a vanished
+    /// id's.
     fn every_card(seed: &str) -> WinRateTable {
         let mut rng = Rng::new(seed, 0);
         let mut cards: Vec<(String, i32, i32)> = registered_catalog()
@@ -192,8 +187,8 @@ mod r3049000_the_games_snapshot {
         let fx = |id: &str| Some(id.to_string());
         assert_eq!(ends(own.state()), (fx("fx-2"), fx("fx-1")));
         assert_eq!(ends(none.state()), (fx("fx-1"), fx("fx-2")));
-        // A fold under a shipped catalog reads the game's snapshot too: only a game handed none
-        // reads the version's frozen table.
+        // A fold under a shipped catalog reads the snapshot too; only a game handed none reads the frozen
+        // table.
         let frozen: &'static ShippedCatalog = Box::leak(Box::new(
             ShippedCatalog::new("v-frozen", registered_catalog().clone(), IndexMap::new())
                 .with_win_rates(table(vec![("fx-3", 30, 40), ("fx-4", 10, 40)])),
@@ -206,7 +201,7 @@ mod r3049000_the_games_snapshot {
             with_shipped(Some(frozen), || ends(none.state())),
             (fx("fx-3"), fx("fx-4"))
         );
-        // The figures are the game's setup, never in a view.
+        // The figures are setup, never in a view.
         for player in [P1, P2] {
             let view = serde_json::to_string(&view_for(own.state(), player)).expect("serializes");
             assert!(!view.contains("winRates"), "{player:?}'s view");
@@ -228,7 +223,7 @@ mod r3049000_the_games_snapshot {
         assert!(kept.cards.iter().all(|row| full.cards.contains(row)));
         assert_eq!((&kept.patch, kept.source), (&full.patch, full.source));
         assert_eq!(kept_for_game(&kept), kept, "keeping it again keeps it all");
-        // Every pick passing over up to three of the kept cards reads the same card off both.
+        // Every pick passing over up to three kept cards reads the same off both.
         let ids: Vec<&str> = kept.cards.iter().map(|row| row.id.as_str()).collect();
         let mut excludes: Vec<Vec<&str>> = vec![vec![]];
         for (at, &first) in ids.iter().enumerate() {
@@ -289,10 +284,10 @@ mod r3049000_the_games_snapshot {
         let folded = fold(&input(Some(snapshot.clone()))).state;
         let kept = kept_for_game(&snapshot);
         assert_eq!(folded.win_rates.as_ref(), Some(&kept));
-        // The record keeps what the game kept, and folds to the same state.
+        // The record keeps what the game kept and folds to the same state.
         let refolded = fold(&input(folded.win_rates.clone())).state;
         assert_eq!(hash_state(&refolded), hash_state(&folded));
-        // A game handed none holds none and hashes as before the field existed.
+        // A game handed none holds none and hashes as before the field.
         let bare = fold(&input(None)).state;
         assert_eq!(bare.win_rates, None);
         assert_ne!(hash_state(&bare), hash_state(&folded));
@@ -308,8 +303,7 @@ mod r3049000_the_games_snapshot {
 mod r3049001_the_bounds {
     use super::*;
 
-    /// fx-1 has the best rate (78%) in few games and fx-3 the worst (10%); fx-2 and fx-4 have the
-    /// surer figures.
+    /// fx-1 has the best rate (78%) in few games, fx-3 the worst (10%); fx-2 and fx-4 are surer.
     fn thin_and_sure() -> WinRateTable {
         table(vec![
             ("fx-1", 25, 32),
@@ -355,7 +349,7 @@ mod r3049001_the_bounds {
     #[test]
     fn r3049001_the_leader_is_the_highest_lower_bound_and_the_trailer_the_lowest_upper_bound() {
         register_outside_data();
-        // Ranked by the bound, neither the best rate nor the worst is an end.
+        // By the bound, neither the best nor the worst rate is an end.
         let (rows, bound) = (thin_and_sure(), WinRateRanking::Bound);
         assert_eq!(leader_of(&rows, bound, &[]), Some("fx-2".to_string()));
         assert_eq!(trailer_of(&rows, bound, &[]), Some("fx-4".to_string()));
@@ -369,8 +363,8 @@ mod r3049001_the_bounds {
     fn r3049001_ties_on_the_bound_go_to_more_games_then_the_catalog_id() {
         register_outside_data();
         let bound = WinRateRanking::Bound;
-        // Every win in 20 games and in 40 has the same upper bound, one whole: more games, as
-        // R1100's leader breaks it; no win in either has the same lower bound, nothing.
+        // All wins in 20 games and in 40 share upper bound one, so more games wins (as R1100's leader); no
+        // wins share lower bound nothing.
         let rows = table(vec![("fx-5", 20, 20), ("fx-6", 40, 40)]);
         assert_eq!(trailer_of(&rows, bound, &[]), Some("fx-6".to_string()));
         let rows = table(vec![("fx-5", 0, 20), ("fx-6", 0, 40)]);
@@ -392,12 +386,11 @@ mod r3049001_the_bounds {
                 "winRates": win_rates,
             }))
         };
-        // Handed as the game's snapshot, the surer figures are the ends.
+        // As the game's snapshot, the surer figures are the ends.
         let own = handed(Some(&thin_and_sure()));
         assert_eq!(ends(own.state()), (fx("fx-2"), fx("fx-4")));
-        // The same rows as the frozen table a game handed none folds against, or the testkit's, rank
-        // by the exact rate, as the version that shipped them did: a record from before #3049 picks
-        // the card it picked.
+        // The frozen table a game handed none folds against, or the testkit's, ranks by exact rate as its
+        // version did: a pre-#3049 record picks what it picked.
         let none = handed(None);
         let frozen: &'static ShippedCatalog = Box::leak(Box::new(
             ShippedCatalog::new("v-rate", registered_catalog().clone(), IndexMap::new())
@@ -517,7 +510,7 @@ mod r1183005_the_code_discover {
             seen.push(option.label.clone());
         }
 
-        // The chooser reads the code and nothing that names the card; the opponent reads nothing.
+        // The chooser reads the code, nothing naming the card; the opponent nothing.
         let mine = serde_json::to_value(view_for(s.state(), P1).pending).expect("serializes");
         for option in mine["options"].as_array().expect("options") {
             assert_eq!(option["code"], json!(true));

@@ -1,11 +1,10 @@
-//! Board snapshots (docs/classic-sets.md B5 E29; SPEC §2.2, §10.1, §8.7 C+ #35; R419, R562, R563, R566):
-//! the history C+ #35 Rollback returns the field to, as plain data (§9.3, R383's homes included) never
-//! in `view_for` (§10.8), renamed as a card takes a fresh id (`state::rename_in_board_history`, R227).
+//! Board snapshots (docs/classic-sets.md B5 E29; SPEC §2.2, §10.1, §8.7 C+ #35; R419, R562, R563, R566) for
+//! C+ #35 Rollback: plain data (§9.3, R383's homes) never in `view_for` (§10.8), renamed with a fresh id
+//! (`state::rename_in_board_history`, R227).
 //!
-//! `restore_board` is R419's three steps, each on every restored side before the next: unheld cards
-//! to hand (R78, §2.4, R11, R747), held ones back to their places, the Locks to the snapshot's. Its
-//! only events are `rolledBack`, `bounced`/`burned`, `controlChanged` for a card that entered the side
-//! (R73) and `locked`/`unlocked`; a card that moved along its own side entered nothing (R171).
+//! `restore_board`: R419's steps (R78, §2.4, R11, R747), its only events `rolledBack`, `bounced`/`burned`,
+//! `controlChanged` for a card entering the side (R73) and `locked`/`unlocked`; a move along its own side
+//! enters nothing (R171).
 
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
@@ -29,7 +28,7 @@ use crate::zones::{
 
 const ROWS: [Row; 2] = [Row::Units, Row::Backrow];
 
-/// R419, §2.2: one side of the field as plain data — its piles, backrow, Locks and homes.
+/// R419, §2.2: one side as plain data.
 pub(crate) fn side_snapshot_of(state: &GameState, player: PlayerId) -> SideSnapshot {
     let held = &state.players[player];
     let homes: Vec<HomeZone> = state
@@ -49,7 +48,7 @@ pub(crate) fn side_snapshot_of(state: &GameState, player: PlayerId) -> SideSnaps
     }
 }
 
-/// R419, §2.2: the field as the turn just begun finds it, before the mana refresh (R62).
+/// R419, §2.2: before the mana refresh (R62).
 pub fn record_board_snapshot(state: &mut GameState) {
     let snapshot = BoardSnapshot {
         turn: state.turn,
@@ -67,7 +66,7 @@ pub fn record_board_snapshot(state: &mut GameState) {
     state.board_history = Some(history);
 }
 
-/// R419, R562: the snapshot of the start of player-turn (this turn − N), or the oldest held.
+/// R419, R562: player-turn (this turn − N)'s start, or the oldest held.
 pub fn snapshot_for(state: &GameState, turns_ago: i32) -> Option<&BoardSnapshot> {
     state
         .board_history
@@ -76,7 +75,7 @@ pub fn snapshot_for(state: &GameState, turns_ago: i32) -> Option<&BoardSnapshot>
         .find(|snapshot| snapshot.turn >= state.turn - turns_ago)
 }
 
-/// One zone as a snapshot holds it, in `zones::zone_contents`'s order.
+/// In `zones::zone_contents`'s order.
 fn snapshot_zone(side: &SideSnapshot, slot: &ZoneSlot) -> Vec<CardInstance> {
     let Ok(i) = usize::try_from(slot.lane - 1) else {
         return Vec::new();
@@ -103,8 +102,7 @@ fn snapshot_zone(side: &SideSnapshot, slot: &ZoneSlot) -> Vec<CardInstance> {
     out
 }
 
-/// The Unit a snapshot holds on a backrow carrier (R446), which goes back on it; the zone's other
-/// cards land where they lay (R1081000).
+/// R446: a carried Unit goes back on its carrier; the zone's other cards where they lay (R1081000).
 fn snapshot_carried<'a>(side: &'a SideSnapshot, slot: &ZoneSlot) -> Option<&'a CardInstance> {
     let i = usize::try_from(slot.lane - 1).ok()?;
     side.carried.as_ref()?.get(i)?.as_ref()
@@ -133,7 +131,7 @@ fn locked_at(locks: &RowFlags, slot: &ZoneSlot) -> bool {
         == Some(true)
 }
 
-/// A held card (`card`, a copy, goes onto the field) and where it stood just before.
+/// A held card's copy and its place just before.
 #[derive(Clone, Debug)]
 struct Placement {
     card: CardInstance,
@@ -141,12 +139,12 @@ struct Placement {
     live: Option<CardInstance>,
     from: Option<PlayerId>,
     was_face_down: bool,
-    /// R1081000: the card lay in its backrow zone itself, not on a carrier.
+    /// R1081000: not on a carrier.
     stands: bool,
 }
 
-/// R566: a card that stood on the same side just before, under the same id, entered nothing (R171) and
-/// keeps its sickness, exertion and freeze (R1174000); any other entered this turn (R83). Whether it entered.
+/// R566: a card on the same side just before, same id, entered nothing (R171), keeping sickness, exertion and
+/// freeze (R1174000); others entered this turn (R83).
 fn stamp_turn_state(sink: &mut EngineSink<'_>, placement: &Placement, card_id: &str, renamed: bool) -> bool {
     let Some(card) = find_instance_mut(sink.state, card_id) else {
         return false;
@@ -158,7 +156,7 @@ fn stamp_turn_state(sink: &mut EngineSink<'_>, placement: &Placement, card_id: &
         && !renamed
     {
         card.exertion = live.exertion;
-        // R1174000: Frozen is the turn's exertion lost, so it is kept with it.
+        // R1174000: Frozen is exertion lost, kept with it.
         card.frozen = live.frozen;
         if live.summoned_turn.is_some() {
             card.summoned_turn = live.summoned_turn;
@@ -173,8 +171,7 @@ fn stamp_turn_state(sink: &mut EngineSink<'_>, placement: &Placement, card_id: &
     true
 }
 
-/// R419: return `only`'s sides of the field to the snapshot `turns_ago` names (R562); how many turns it
-/// went back, `None` with no history.
+/// R419: returns `only`'s sides `turns_ago` turns (R562); how far it went.
 pub fn restore_board(
     sink: &mut EngineSink<'_>,
     by: PlayerId,
@@ -185,7 +182,7 @@ pub fn restore_board(
         .into_iter()
         .filter(|player| only.contains(player))
         .collect();
-    // A copy (SURFACE §4.4.8): fresh ids below rename the stored history's cards (R227), not these.
+    // SURFACE §4.4.8: fresh ids rename the stored history (R227), not this copy.
     let snapshot: BoardSnapshot = snapshot_for(sink.state, turns_ago)?.clone();
     if sides.is_empty() {
         return None;
@@ -200,9 +197,8 @@ pub fn restore_board(
     Some(back)
 }
 
-/// R419's three steps, each on every restored side before the next: unheld cards to hand (R78,
-/// §2.4, R11, R747), held ones back to their places, the Locks to the snapshot's. `keep` is a card
-/// R4589006 leaves standing: step 1 passes it by with the held cards, and the rebuild never lifts it.
+/// R419's steps side by side (unheld to hand, R78, §2.4, R11, R747; held back; Locks). `keep` (R4589006) is
+/// passed by and never lifted.
 fn rebuild_sides(
     sink: &mut EngineSink<'_>,
     snapshot: &BoardSnapshot,
@@ -238,13 +234,13 @@ fn rebuild_sides(
         }
     }
 
-    // Step 2: lift every held card out, then rebuild each zone bottom first.
+    // Step 2: lift held cards out, rebuild zones bottom first.
     let mut placements: Vec<Placement> = Vec::new();
     for player in sides {
         for slot in zones_of(*player) {
             for card in snapshot_zone(&snapshot.sides[*player], &slot) {
                 let live = find_instance(sink.state, &card.id).cloned();
-                // R566: a card mid-play stays its play's (§10.5); its snapshot place stays empty.
+                // R566: a mid-play card stays its play's (§10.5).
                 if live
                     .as_ref()
                     .is_some_and(|live| live.zone.z() == ZoneName::Resolving)
@@ -277,7 +273,7 @@ fn rebuild_sides(
             }
         }
     }
-    // R1850003: a held card moves from beneath its holder too (R419); its leaving then summons nothing.
+    // R1850003: it leaves its holder too (R419), summoning nothing.
     if let Some(held) = sink.state.held.as_mut() {
         held.retain(|entry| {
             !placements
@@ -296,8 +292,8 @@ fn rebuild_sides(
             remove_from_any_zone(sink.state, &mut live.clone());
             continue;
         };
-        // A restored side's piles are rebuilt whole; elsewhere the card beneath resumes (§3.2). A move
-        // along the field is no departure (R174); a moved card's own home goes (R563).
+        // Restored piles are rebuilt whole; elsewhere the card beneath resumes (§3.2). No departure (R174); a
+        // moved card's home goes (R563).
         remove_from_field(
             sink.state,
             live,
@@ -307,7 +303,7 @@ fn rebuild_sides(
         );
         release_home(sink.state, &live.id);
     }
-    // R563: what is held now on a restored side is let go; the cards go back whatever is Locked now.
+    // R563: holds on restored sides go; cards return whatever is Locked.
     sink.state.reserved.retain(|zone| !sides.contains(&zone.player));
     let homes_now: Vec<HomeZone> = sink
         .state
@@ -338,7 +334,7 @@ fn rebuild_sides(
             for (at, placement) in zone.into_iter().enumerate() {
                 let mut card = placement.card.clone();
                 let brittle = card.brittle;
-                // R227: going face-down from anywhere but a face-down zone takes a fresh id.
+                // R227: face-down from a face-up place takes a fresh id.
                 let former_id = if slot.row == Row::Backrow
                     && is_face_down(sink.state, &card)
                     && !placement.was_face_down
@@ -347,7 +343,7 @@ fn rebuild_sides(
                 } else {
                     None
                 };
-                // Only a carried Unit whose carrier is mid-play (left out above) finds no place: to hand.
+                // A carried Unit whose carrier is mid-play goes to hand.
                 let options = PlaceOnFieldOptions { stack: Some(at > 0) };
                 let landed = if placement.stands {
                     place_standing_on_field(sink.state, &mut card, slot, options)
@@ -355,8 +351,8 @@ fn rebuild_sides(
                     place_on_field(sink.state, &mut card, slot, options)
                 };
                 if !landed {
-                    // R227: a card the restore cannot set face-down never went face-down, so it keeps its own id,
-                    // and the events that named it (an exile before a slash voided its lane, R3554002) still do.
+                    // R227: one the restore cannot set face-down keeps its id, and the events naming it
+                    // (R3554002).
                     if let Some(former) = &former_id {
                         crate::state::rename_in_board_history(sink.state, &card.id, former);
                         crate::generators::rename_generator(sink.state, &card.id, former);
@@ -365,7 +361,7 @@ fn rebuild_sides(
                     bounce_card(sink, &card);
                     continue;
                 }
-                // The snapshot's Brittle count: placement starts a printed one on a card with none (R385).
+                // The snapshot's Brittle count (placement starts one, R385).
                 if brittle.is_none()
                     && let Some(placed) = find_instance_mut(sink.state, &card.id)
                 {
@@ -389,8 +385,8 @@ fn rebuild_sides(
             sink.events.extend(entered);
         }
     }
-    // R563: the snapshot's holds come back for the cards standing there again. Read `state.homes`
-    // afresh: the bounce above releases homes, clearing it when none is left.
+    // R563: the snapshot's holds return for cards back there; `state.homes` reread, as the bounce released
+    // homes.
     let regained: Vec<HomeZone> = sides
         .iter()
         .flat_map(|player| snapshot.sides[*player].homes.clone().unwrap_or_default())
@@ -431,7 +427,7 @@ fn rebuild_sides(
     }
 }
 
-/// `roll_back`'s "self" | "enemy" | "both": the sides of the field, seen from the card's controller.
+/// `roll_back`'s sides, from the controller's seat.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum RollBackSides {
@@ -452,7 +448,7 @@ pub struct RollBackArgs {
     pub sides: RollBackSides,
 }
 
-/// The verb C+ #35 casts (R419): roll the chosen sides back to the snapshot `turns_ago` names.
+/// C+ #35's verb (R419).
 pub fn roll_back(args: RollBackArgs) -> Effect {
     Effect::new("rollBack", move |ctx| {
         let controller = ctx.controller;
@@ -467,12 +463,11 @@ pub fn roll_back(args: RollBackArgs) -> Effect {
     })
 }
 
-/// R3550007 (Stinkyscape+ #84 Bogos Binted): where a card keeps its Cry's snapshot of its
-/// controller's side, `{ turn, side }`. Instance memory, so it reaches no view and no AI (§10.8).
+/// R3550007 (Stinkyscape+ #84 Bogos Binted): a Cry's `{ turn, side }` snapshot, in instance memory, so no
+/// view or AI sees it (§10.8).
 pub const SIDE_SNAPSHOT_KEY: &str = "@sideSnapshot";
 
-/// Drop the running card's instance from its side's snapshot: its piles, backrow and homes. An
-/// emptied pile becomes `None`.
+/// Drops the running card from the snapshot; an emptied pile is `None`.
 fn side_without(side: &mut SideSnapshot, self_id: &str) {
     for pile in side.units.iter_mut() {
         if let Some(cards) = pile {
@@ -507,8 +502,7 @@ fn side_without(side: &mut SideSnapshot, self_id: &str) {
     }
 }
 
-/// R3550007: "Take a snapshot of all your other permanents" (Stinkyscape+ #84 Bogos Binted's Cry) —
-/// the controller's side without the running card, kept on its memory for its Death.
+/// R3550007: Bogos Binted's Cry: its side without itself, for its Death.
 pub fn snapshot_side() -> Effect {
     Effect::new("snapshotSide", move |ctx: &mut EffectContext<'_>| {
         let controller = ctx.controller;
@@ -532,12 +526,12 @@ pub fn snapshot_side() -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct RestoreSideArgs {
-    /// The Radiant face rebuilds its side Radiant. Absent: as the snapshot holds them.
+    /// Radiant: rebuild Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
 }
 
-/// R3550007: the running card's note, `{ turn, side }`, as it keeps it.
+/// R3550007: the running card's note.
 fn noted_side(card: &CardInstance) -> Option<(i32, SideSnapshot)> {
     let note = card.memory.get(SIDE_SNAPSHOT_KEY)?;
     let turn = note.get("turn").and_then(Value::as_i64)? as i32;
@@ -547,8 +541,7 @@ fn noted_side(card: &CardInstance) -> Option<(i32, SideSnapshot)> {
     Some((turn, side))
 }
 
-/// R4589006: empty the snapshot's entries at one zone, so a card left standing there keeps its
-/// place: every entry `snapshot_zone` reads at that slot.
+/// R4589006: clears a slot so a card left standing keeps it.
 fn clear_slot(side: &mut SideSnapshot, slot: &ZoneSlot) {
     let Ok(i) = usize::try_from(slot.lane - 1) else {
         return;
@@ -574,8 +567,7 @@ fn clear_slot(side: &mut SideSnapshot, slot: &ZoneSlot) {
     }
 }
 
-/// R4589006 (IA #119 Snapshot Lich): whether the running card's side shrank since its Cry: fewer
-/// cards on it now, itself not counted, than its note holds. False with no note.
+/// R4589006 (IA #119 Snapshot Lich): fewer cards on its side now, itself aside, than its note holds.
 pub fn side_shrank(state: &GameState, card: &CardInstance) -> bool {
     let Some((_, noted)) = noted_side(card) else {
         return false;
@@ -585,10 +577,8 @@ pub fn side_shrank(state: &GameState, card: &CardInstance) -> bool {
     side_snapshot_instances(&now).len() < side_snapshot_instances(&noted).len()
 }
 
-/// R4589006 (IA #119 Snapshot Lich): "reset your board to it", as R3550007's restore, with the
-/// running card left standing: its slot holds no snapshot card, so the rebuild never lifts it,
-/// and its note is kept, so it may reset again later. No Radiant rebuild: the Lich's own script
-/// draws the Radiant card's draw instead.
+/// R4589006 (IA #119 Snapshot Lich): R3550007's restore, the running card left standing and its note kept. No
+/// Radiant rebuild (its script draws).
 pub fn reset_side_keeping_self() -> Effect {
     Effect::new("resetSideKeepingSelf", move |ctx: &mut EffectContext<'_>| {
         let player = ctx.controller;
@@ -619,10 +609,8 @@ pub fn reset_side_keeping_self() -> Effect {
     })
 }
 
-/// R3550007: "Reset your board to that state" (Stinkyscape+ #84 Bogos Binted's Death) — R419's
-/// restore on the controller's side alone: extras go to hand, the snapshot's cards return to their
-/// slots, no Cry. The Death hook's snapshot keeps memory, so the Cry's note is still read here.
-/// The Radiant face makes the rebuilt side Radiant.
+/// R3550007: Bogos Binted's Death: R419's restore on its side alone (no Cry), off the Cry's note on the
+/// hook's snapshot; Radiant makes it Radiant.
 pub fn restore_side_snapshot(args: RestoreSideArgs) -> Effect {
     Effect::new("restoreSideSnapshot", move |ctx: &mut EffectContext<'_>| {
         let player = ctx.controller;
@@ -641,7 +629,7 @@ pub fn restore_side_snapshot(args: RestoreSideArgs) -> Effect {
         sides[player] = side;
         let snapshot = BoardSnapshot { turn, sides };
         rebuild_sides(ctx, &snapshot, &[player], None);
-        // The Radiant face's rebuild: every card standing on that side is made Radiant.
+        // Radiant: the whole side.
         if args.radiant == Some(true) {
             let ids: Vec<String> = zones_of(player)
                 .iter()

@@ -1,15 +1,12 @@
-//! ME-ATTACKSUMMON (Meditative #91 Windfast, #91.1 Windfurious Prime): two hooks on the attack
-//! pipeline (§4.2), everything parked plain JSON (R113), every draw the match rng's.
+//! ME-ATTACKSUMMON (Meditative #91 Windfast, #91.1 Windfurious Prime): two attack-pipeline hooks (§4.2),
+//! parked as plain JSON (R113).
 //!
-//! A replacement (R1202; MD-E14): on every attack Windfast makes, declared or forced, a random Unit of
-//! its controller's hand (R831006) is summoned into the leftmost open unit zone (R64, no Cry, R1) and
-//! makes that attack as a forced attack (R53) with its own trap window and combat; Windfast neither
-//! strikes nor is struck. The base face bounces a substitute still on the field after its combat. With
-//! no Unit in hand or no open zone Windfast attacks itself.
+//! Replacement (R1202; MD-E14): each attack Windfast makes is made instead by a random Unit from its
+//! controller's hand (R831006), summoned to the leftmost open unit zone (R64, no Cry, R1), as a forced attack
+//! (R53); failing one, Windfast attacks itself.
 //!
-//! A rider (R1203; MD-E15): on every attack the Prime makes, `joiners` Units drawn uniformly from its
-//! controller's hand and deck together are summoned (no Cry) and attack its target first as forced
-//! attacks, in lane order; joiners stay. A declared attack whose target is gone is canceled.
+//! Rider (R1203; MD-E15): before each attack of the Prime, `joiners` Units drawn from hand and deck are
+//! summoned (no Cry) and attack its target as forced attacks, in lane order.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -21,10 +18,10 @@ use crate::state::{CardInstance, DeclaredAttack, GameState, find_instance};
 use crate::wire::{CardType, PlayerId};
 use crate::work::engine_resume;
 
-/// R113: the `resume.hook` of a Prime's combat or a substitute's bounce a question stopped.
+/// R113: the `resume.hook` of a stopped Prime combat or substitute bounce.
 pub const ATTACK_SUMMON_HOOK: &str = "@attackSummon";
 
-/// Where the owed record sits inside the prompt's and the work item's `resume.data`.
+/// The owed record's key in `resume.data`.
 const OWED_KEY: &str = "attackSummon";
 
 /// The bounce a question stopped (`bounce_after`).
@@ -33,8 +30,7 @@ const BOUNCE_STEP: &str = "bounce";
 /// The combat the joiners stopped (`prime_combat`).
 const COMBAT_STEP: &str = "combat";
 
-/// What a paused replacement or rider still owes, as plain JSON (R113): the attack (forced, or the
-/// declaration it stands on), whether the substitute bounces, whose attack it replaces, its stays.
+/// What a paused hook still owes, as plain JSON (R113).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct OwedAttackSummon {
@@ -49,19 +45,19 @@ pub struct OwedAttackSummon {
     pub since: u32,
 }
 
-/// Whether `replace_attacker` replaced the attack: no substitute, or the summoned substitute making it.
+/// Whether `replace_attacker` swapped in a substitute.
 pub enum Replaced {
     No,
     By(Box<CardInstance>),
 }
 
-/// Whether `joiners_first` fought at once or parked the Prime's combat behind the joiners' run.
+/// Whether `joiners_first` fought at once or parked the Prime's combat.
 pub enum JoinOutcome {
     Fight,
     Paused,
 }
 
-/// Whether a card in a hand or library pile is a Unit — tokens included, unlike `recruit`.
+/// Whether a hand or library card is a Unit, tokens included.
 fn is_unit(state: &GameState, card: &CardInstance) -> bool {
     crate::faces::card_type_of(state, card) == CardType::Unit
 }
@@ -75,9 +71,7 @@ fn hand_units(state: &GameState, controller: PlayerId) -> Vec<CardInstance> {
         .collect()
 }
 
-/// Summon a Unit from its controller's hand for the attack — into the leftmost open unit zone
-/// (R64), no Cry (R1) — or `None` when the pick is no longer there to summon or no zone is open.
-/// A summon, so traps that answer one fire on the events it emits.
+/// Summon a hand Unit into the leftmost open unit zone (R64), no Cry (R1); `None` if it or a zone is gone.
 fn summon_hand_unit(
     sink: &mut EngineSink<'_>,
     declarer: &CardInstance,
@@ -91,13 +85,12 @@ fn summon_hand_unit(
     {
         return None;
     }
-    // The context's controller is the declarer's (`make_context`), the side the pick is summoned for.
+    // The pick is summoned for the declarer.
     let mut ctx = crate::resolve::make_context(sink, Some(declarer), crate::resolve::HookOptions::default());
     crate::effects::summon::summon_existing_card(&mut ctx, pick, controller)
 }
 
-/// The owed record a prompt or work item carries, re-read defensively: it came back through JSON
-/// (§10.1), so nothing about the payload is assumed.
+/// The owed record, re-read defensively after JSON (§10.1).
 fn owed_of(data: &IndexMap<String, Value>) -> Option<OwedAttackSummon> {
     let raw = data.get(OWED_KEY)?;
     serde_json::from_value::<OwedAttackSummon>(raw.clone()).ok()
@@ -115,17 +108,15 @@ fn owe_record(sink: &mut EngineSink<'_>, step: &str, owed: &OwedAttackSummon) {
 
 // The replacement (R1202)
 
-/// R1202, R831006: what attacks when `attacker` would — a random Unit of its controller's hand
-/// instead, or itself. `No` unless the attacker carries `attack_from_hand`, its controller holds a
-/// Unit with a zone to land in, a unit zone or, for a Flying one, a backrow zone (R2248000). The pick
-/// is the match rng's; one Unit draws no random number (R129).
+/// R1202, R831006: a random hand Unit attacks for `attacker` if it carries `attack_from_hand` and a Unit has
+/// a zone (backrow for Flying, R2248000); one Unit draws no random number (R129).
 pub fn replace_attacker(sink: &mut EngineSink<'_>, attacker: &CardInstance) -> Replaced {
     if crate::scripts::flags_of(sink.state, attacker).attack_from_hand != Some(true) {
         return Replaced::No;
     }
     let controller = attacker.controller;
     let units = hand_units(sink.state, controller);
-    // R2248000: a Flying Unit in hand lands in the backrow when the unit row is full.
+    // R2248000: a Flying Unit lands in the backrow when the unit row is full.
     if !units
         .iter()
         .any(|unit| crate::effects::summon::summon_lands(sink.state, controller, unit))
@@ -145,10 +136,8 @@ pub fn replace_attacker(sink: &mut EngineSink<'_>, attacker: &CardInstance) -> R
 
 // The rider (R1203)
 
-/// R1203: the joiners' attack first; `Fight` at once unless the attacker carries `attack_joiners`.
-/// The pool is the Unit cards in hand, then library (unit tokens included, unlike `recruit`); an empty
-/// pool or no zone for any of it (R2248000) fights at once and draws nothing. `Paused` when a joiner's
-/// Death asked something mid-run.
+/// R1203: the joiners attack first; `Fight` at once without `attack_joiners` or a pool with a zone
+/// (R2248000), `Paused` if a joiner's Death asked something.
 pub fn joiners_first(
     sink: &mut EngineSink<'_>,
     prime: &CardInstance,
@@ -186,7 +175,7 @@ pub fn joiners_first(
     .max(0) as usize;
     let mut joiners: Vec<CardInstance> = Vec::new();
     for pick in sink.rng.shuffle(&pool).into_iter().take(count) {
-        // The context's controller is the Prime's (`make_context`).
+        // The Prime controls the context.
         let mut ctx = crate::resolve::make_context(sink, Some(prime), crate::resolve::HookOptions::default());
         if let Some(unit) = crate::effects::summon::summon_existing_card(&mut ctx, &pick, controller) {
             joiners.push(unit);
@@ -210,9 +199,8 @@ pub fn joiners_first(
 
 // Afterwards (R1202)
 
-/// R1202: bounce the substitute after its combat — even when its attack was canceled — if it is
-/// still on the field on the stay it attacked from. The game over ends everything; a prompt open
-/// owes the bounce behind it.
+/// R1202: bounce the substitute after its combat if still on the field on the same stay; an open prompt owes
+/// it behind.
 pub fn bounce_after(sink: &mut EngineSink<'_>, id: &str, since: u32) {
     if sink.state.result.is_some() {
         return;
@@ -248,13 +236,12 @@ pub fn bounce_after(sink: &mut EngineSink<'_>, id: &str, since: u32) {
     crate::effects::move_::bounce_card(sink, &card);
 }
 
-/// Owe the Prime's combat once the joiners' run has parked the rest of its run behind it (R113's
-/// order: the run's own remainder first, then this). `work.rs` runs it.
+/// Owe the Prime's combat behind the joiners' run (R113's order).
 pub fn owe_combat(sink: &mut EngineSink<'_>, owed: &OwedAttackSummon) {
     owe_record(sink, COMBAT_STEP, owed);
 }
 
-/// R113: the `"@attackSummon"` work item — the bounce or the combat a question stopped.
+/// R113: the `"@attackSummon"` work item.
 pub fn run_owed(sink: &mut EngineSink<'_>, item: &crate::state::WorkItem) {
     let Some(owed) = owed_of(&item.resume.data) else {
         return;

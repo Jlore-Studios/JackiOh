@@ -13,8 +13,7 @@ use crate::wire::{
     armor_of, has_keyword,
 };
 
-/// §10.4: a unit's layered stats and keywords (`unit_view`). Not the view's `wire::UnitView`, which
-/// `view_for` builds from this; `lib.rs` resolves the root name to this one.
+/// §10.4: a unit's layered stats and keywords, which `view_for` turns into `wire::UnitView`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct UnitView {
@@ -26,7 +25,7 @@ pub struct UnitView {
     pub position: Position,
 }
 
-/// `face_of`'s answer: the printed face as the card's lasting changes leave it.
+/// `face_of`'s answer: the printed face as lasting changes leave it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct FaceStats {
@@ -43,9 +42,8 @@ pub struct BuffedStats {
     pub max_health: i32,
 }
 
-/// R349: what a summon's X/X (`statsOverride`) comes to on the face the instance wears. A card that
-/// prints no Radiant form of its own (`radiantFallback`, the Ghoul Token) is, made Radiant, its base
-/// face with its attack and health doubled; one that prints a Radiant form keeps its X on both (§7).
+/// R349: a summon's X/X on the face worn: a `radiantFallback` card made Radiant doubles it, else X on both
+/// (§7).
 pub fn worn_stats_override(def: &CardDef, instance: &CardInstance) -> Option<AttackHealth> {
     let stats = instance.stats_override?;
     if !instance.radiant || def.radiant_fallback != Some(true) {
@@ -57,10 +55,8 @@ pub fn worn_stats_override(def: &CardDef, instance: &CardInstance) -> Option<Att
     })
 }
 
-/// B2.7: a face that prints its stats as multiples of X (Classic+ #69 Buff Billy's "[3X/3X]") is those
-/// multiples of the X the card was played for, tuned (`tuning::x_of`), and 0/0 when it has none; an
-/// X-cost card's X is read at most `MANA_CEILING` (`mana::counted_x`, R5148000). A summon's
-/// `statsOverride` still wins, as it wins over any printed stats.
+/// B2.7: "[3X/3X]" stats (Classic+ #69) are multiples of the tuned X, 0/0 without one, an X-cost X at most
+/// `MANA_CEILING` (R5148000). A `statsOverride` wins.
 fn x_stats_of(state: &GameState, face: &CardFace, instance: &CardInstance) -> Option<AttackHealth> {
     let multiples = face.x_stats?;
     let x = crate::mana::counted_x(state, instance);
@@ -70,9 +66,8 @@ fn x_stats_of(state: &GameState, face: &CardFace, instance: &CardInstance) -> Op
     })
 }
 
-/// The card's printed face, radiant when the instance is (§5.2), with B2.7's X stats and B3.4's
-/// `tuning` on top. Tuning is part of the card, kept in every zone (R78 leaves it alone), so this is the
-/// face a card in a hand or a deck will enter with (B3.4 rule 6) as well as layer 1 on the field.
+/// The printed face, radiant when the instance is (§5.2), plus B2.7's X stats and B3.4's `tuning`, which
+/// stays in every zone (R78): a hand card enters so (B3.4 rule 6).
 pub fn face_of(state: &GameState, instance: &CardInstance) -> FaceStats {
     let def = def_of(Some(state), &instance.def_id);
     let face = if instance.radiant { &def.radiant } else { &def.base };
@@ -97,10 +92,8 @@ pub fn face_of(state: &GameState, instance: &CardInstance) -> FaceStats {
     }
 }
 
-/// R2280000: whether the card has a stat line its definition gives it: its own printed one or a fused
-/// definition's (R77, R102), a summon's `statsOverride` or X stats, or (R3542000) one its own text gives
-/// it while its `stat_line_when` holds. Buffs, auras and `tuning` never make one, and a Field Spell, Trap
-/// or Field Trap animates only with one (`animated::animated_with_stats`).
+/// R2280000: whether a definition gives the card a stat line: printed or fused (R77, R102), override or X
+/// stats, or (R3542000) `stat_line_when`'s. Buffs and tuning never do.
 pub fn has_stat_line(state: &GameState, instance: &CardInstance) -> bool {
     let def = def_of(Some(state), &instance.def_id);
     let face = if instance.radiant { &def.radiant } else { &def.base };
@@ -120,10 +113,8 @@ pub fn has_stat_line(state: &GameState, instance: &CardInstance) -> bool {
             })
 }
 
-/// The keywords the running face prints, before tuning (§5.2): what a Degrade takes off and what a
-/// numbered keyword's tuning steps from (B3.4). §7: the Bread Token's radiant "Armor X" is its X/X's X,
-/// so the printed `n` is a placeholder the summon fills in. R1850000: a copier prints the keywords of
-/// the text it copied, on its own stats (`face_of`).
+/// The running face's printed keywords before tuning (§5.2, B3.4). §7: the Bread Token's printed `n` is a
+/// placeholder for its X. R1850000: a copier's are its copied text's.
 pub fn printed_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
     let (def_id, radiant) = crate::subsystems::unit_text::text_def_of(instance);
     let face = crate::faces::running_face_of(state, def_id, radiant);
@@ -140,9 +131,7 @@ pub fn printed_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Ke
     }
 }
 
-/// B3.3 rule 5, R385: a Brittle count in force is the card's Brittle, whatever it prints: the list's
-/// Brittle entries give way to one `Brittle n` of the count, a given count on a card that printed none
-/// included. With no count in force the printed keyword stands.
+/// B3.3 rule 5, R385: a Brittle count in force replaces the Brittle entries with one `Brittle n`.
 fn with_brittle_count(keywords: &[Keyword], instance: &CardInstance) -> Vec<Keyword> {
     let Some(count) = active_brittle_count(instance) else {
         return keywords.to_vec();
@@ -156,9 +145,8 @@ fn with_brittle_count(keywords: &[Keyword], instance: &CardInstance) -> Vec<Keyw
     out
 }
 
-/// §10.4 layers 1 to 4 of the keywords: the printed keywords as tuning leaves them (none on a Vanilla
-/// card, §6.3) with the granted ones, as a set (§6.1), and the Brittle count in force: what a card in a
-/// hand or a deck is made of (B5 E38, R243).
+/// §10.4 layers 1 to 4 of the keywords (none printed when Vanilla, §6.3), as a set (§6.1): a hand card's (B5
+/// E38, R243).
 pub fn card_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
     let mut all: Vec<Keyword> = if instance.vanilla || crate::alt_play::is_dormant(instance) {
         Vec::new()
@@ -190,9 +178,8 @@ fn is_dormant(state: &GameState, instance: &CardInstance) -> bool {
     unit_top(state, player, lane).map(|top| top.id.as_str()) != Some(instance.id.as_str())
 }
 
-/// R1859007: whether its controller's "your Units have X" reaches a card at all: a Unit of theirs in
-/// a unit zone or standing in the backrow (R1081000), never a Vanilla one (unlike an aura's grant,
-/// §8.10), nor one Dormant or buried under a Stack pile (R13, R1839000).
+/// R1859007: whether "your Units have X" reaches a card: its controller's Unit, unit row or backrow
+/// (R1081000), not Vanilla (§8.10), Dormant or buried (R13, R1839000).
 fn takes_player_lends(state: &GameState, instance: &CardInstance) -> bool {
     !(instance.vanilla
         || is_dormant(state, instance)
@@ -200,10 +187,8 @@ fn takes_player_lends(state: &GameState, instance: &CardInstance) -> bool {
         || !crate::zones::in_units_row_or_standing(state, instance))
 }
 
-/// R1859007: the keywords its controller's "your Units have X" lends a card (`UnitsHaveKeyword`): to
-/// one that takes the player's lends (`takes_player_lends`). R1870004: only while the modifier is
-/// live. R4508000: one a Spell made passes the card by while it is `immune` to Spells by its other
-/// keywords, read live, so it lends again once the immunity goes.
+/// R1859007: the keywords `UnitsHaveKeyword` lends, while live (R1870004). R4508000: a Spell's lend skips a
+/// card `immune` to Spells, read live.
 fn lent_by_player(state: &GameState, instance: &CardInstance, immune: bool) -> Vec<Keyword> {
     if !takes_player_lends(state, instance) {
         return Vec::new();
@@ -223,10 +208,8 @@ fn lent_by_player(state: &GameState, instance: &CardInstance, immune: bool) -> V
         .collect()
 }
 
-/// R4586006 (Infinite Assault #33 Uncanny Valley, "Enemy Units have −N Attack"): the Attack its
-/// controller's "your Units have N" lends it — the live `UnitsAttack` amounts on its controller's
-/// side added up — gated as `lent_by_player`, so Units arriving later read it as they land.
-/// R4594002: one a Spell made passes the card by while it is `immune` to Spells, as keywords do.
+/// R4586006 (IA #33): the live `UnitsAttack` sum on its controller's side, gated as `lent_by_player`.
+/// R4594002: a Spell's skips an `immune` card.
 fn attack_lent_by_player(state: &GameState, instance: &CardInstance, immune: bool) -> i32 {
     if !takes_player_lends(state, instance) {
         return 0;
@@ -251,10 +234,8 @@ fn attack_lent_by_player(state: &GameState, instance: &CardInstance, immune: boo
         .sum()
 }
 
-/// R5237007 (FvH #73): the Attack and max Health its controller's `UnitsStats` lends a card — the live
-/// amounts on its controller's side whose `tags` (absent: every Unit) one of the card's tags is in
-/// (`query::tags_of`), added up — gated as `lent_by_player`, so Units arriving later read them as they
-/// land. One a Spell made passes the card by while it is `immune` to Spells.
+/// R5237007 (FvH #73): the live `UnitsStats` sum on its controller's side for the card's `tags` (absent:
+/// all), gated as `lent_by_player`.
 fn stats_lent_by_player(state: &GameState, instance: &CardInstance, immune: bool) -> (i32, i32) {
     if !takes_player_lends(state, instance) {
         return (0, 0);
@@ -293,10 +274,8 @@ fn stats_lent_by_player(state: &GameState, instance: &CardInstance, immune: bool
     lent
 }
 
-/// R5237008 (FvH #95): the keywords its controller's "your cards have <keyword>" (`CardsHaveKeyword`)
-/// lends a card: one on the field in any row, or in its controller's resolving zone, but a Vanilla,
-/// Dormant or buried one (R13, R1839000). R4508000: one a Spell made passes the card by while it is
-/// `immune` to Spells.
+/// R5237008 (FvH #95): the keywords `CardsHaveKeyword` lends, not to a Vanilla, Dormant or buried card (R13,
+/// R1839000). R4508000: nor from a Spell to an `immune` one.
 fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Vec<Keyword> {
     let reached = match instance.zone {
         Zone::Field { .. } => {
@@ -325,11 +304,10 @@ fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Ve
         .collect()
 }
 
-/// Every permanent whose aura is in play, in lane order per side (§10.4 layer 5): a face-down card's
-/// sleeps (R1487000).
+/// Permanents whose aura is in play, lane order per side (§10.4 layer 5); face-down ones sleep (R1487000).
 pub(crate) fn aura_sources(state: &GameState) -> Vec<&CardInstance> {
-    // Every unit read walks this list, so it is plain loops (#188), in `zones::active_units_of`'s order:
-    // each unit zone's top card in lane order, the side's carried Units (R446), then the backrow by lane.
+    // Every unit read walks this, hence plain loops (#188), in `zones::active_units_of`'s order, carriers too
+    // (R446).
     let mut sources: Vec<&CardInstance> = Vec::new();
     for player in PLAYER_IDS {
         let side = &state.players[player];
@@ -364,19 +342,17 @@ pub(crate) fn aura_sources(state: &GameState) -> Vec<&CardInstance> {
     sources
 }
 
-/// One aura entry and the id of the card whose aura it is: R5113000 lets an Immutable card take its
-/// own aura and no other card's.
+/// An aura entry and its source's id: R5113000 lets an Immutable card take only its own aura.
 pub(crate) struct SourcedAura<'a> {
     pub(crate) source: &'a str,
     pub(crate) entry: AuraEntry<'a>,
 }
 
-/// Every aura source's entries, in `aura_sources` order: each source's hook asked once.
+/// Every aura source's entries, in `aura_sources` order, each hook asked once.
 pub(crate) fn aura_entries(state: &GameState) -> Vec<SourcedAura<'_>> {
     let mut entries: Vec<SourcedAura<'_>> = Vec::new();
     for source in aura_sources(state) {
-        // §6.1/§6.3: Vanilla clears scripts, and an aura is part of a card's Script (§10.9), so a
-        // Vanilla'd permanent projects nothing. It still *receives* aura grants.
+        // §6.1/§6.3: Vanilla clears scripts, auras included (§10.9); it still receives.
         if source.vanilla {
             continue;
         }
@@ -384,8 +360,7 @@ pub(crate) fn aura_entries(state: &GameState) -> Vec<SourcedAura<'_>> {
         let Some(aura) = script.aura.as_ref() else {
             continue;
         };
-        // R3554003: on a slashed board an aura reaches only its own half; off one the wrap costs a
-        // single `Option` read per entry (perf budget).
+        // R3554003: on a slashed board an aura reaches only its own half.
         let slashed = state.slashed_lane.is_some();
         let from = source.clone();
         let source_id: &str = source.id.as_str();
@@ -393,7 +368,7 @@ pub(crate) fn aura_entries(state: &GameState) -> Vec<SourcedAura<'_>> {
             aura(HookArgs {
                 state,
                 self_: source,
-                // R1850000: the face of the text that is running, a copier's copied one.
+                // R1850000: the running text's face, a copier's copied one.
                 radiant: crate::subsystems::unit_text::text_def_of(source).1,
             })
             .into_iter()
@@ -422,9 +397,8 @@ pub(crate) fn aura_entries(state: &GameState) -> Vec<SourcedAura<'_>> {
     entries
 }
 
-/// The contributions of `entries` that reach `unit`: with `own_only` (R5113000, a card Immutable by
-/// layers 1 to 4) only its own aura's. An aura's `applies` predicate reads instance data only: it must
-/// never call back into `unit_view`, or the layers would recurse.
+/// The contributions of `entries` reaching `unit` (own aura only with `own_only`, R5113000). `applies` must
+/// not call `unit_view`: it would recurse.
 fn mods_of(entries: &[SourcedAura<'_>], unit: &CardInstance, own_only: bool) -> Vec<StatMod> {
     entries
         .iter()
@@ -433,15 +407,13 @@ fn mods_of(entries: &[SourcedAura<'_>], unit: &CardInstance, own_only: bool) -> 
         .collect()
 }
 
-/// Aura contributions for one unit, every source asked for this read alone.
+/// Aura contributions for one unit, every source asked anew.
 fn aura_mods(state: &GameState, unit: &CardInstance, own_only: bool) -> Vec<StatMod> {
     mods_of(&aura_entries(state), unit, own_only)
 }
 
-/// R1180002 (Meditative+ #7 Life Mage): "Aura: Your Spells have <keyword>." — while the source acts,
-/// each Spell its controller is resolving has it: a Spell in that player's resolving zone, so not a
-/// Field Spell, a Trap nor a Spell set face-down (R783005). Read wherever the Spell's keywords are, as
-/// damage step 8's Lifesteal (R85); the test reads no layer (`faces::card_type_of`), as an aura's must.
+/// R1180002 (Meditative+ #7): "Aura: Your Spells have <keyword>.": each Spell in its controller's resolving
+/// zone (not a face-down one, R783005), read as step 8's Lifesteal (R85). It reads no layer.
 pub fn spells_have_aura(keyword: Keyword) -> AuraHook {
     crate::script::aura_hook(move |args| {
         let controller = args.self_.controller;
@@ -459,9 +431,7 @@ pub fn spells_have_aura(keyword: Keyword) -> AuraHook {
     })
 }
 
-/// R5237008 (FvH #95, base face): "Aura: Your cards have <keyword>." — while the source acts, every card
-/// its controller controls on the field, in any row, or resolving has it, as `CardsHaveKeyword` lends
-/// it for the rest of the game. The test reads instance data only, as an aura's must.
+/// R5237008 (FvH #95, base face): "Aura: Your cards have <keyword>.", read from instance data only.
 pub fn cards_have_aura(keyword: Keyword) -> AuraHook {
     crate::script::aura_hook(move |args| {
         let controller = args.self_.controller;
@@ -479,10 +449,8 @@ pub fn cards_have_aura(keyword: Keyword) -> AuraHook {
     })
 }
 
-/// #892: layer 5's aura entries for a whole sweep. `new` asks each source's hook once and every unit
-/// read through it filters the same entries; `per_read` asks on every read, as `unit_view` does, for
-/// a reader that may read nothing. It borrows the state, so the state cannot change while it lives: a
-/// derived value, not a cache (CLAUDE.md rule 4).
+/// #892: layer 5's entries for a sweep, each hook asked once (`per_read`: every read). It borrows the state,
+/// so is not a cache (CLAUDE.md rule 4).
 pub struct AuraTable<'a> {
     state: &'a GameState,
     entries: Option<Vec<SourcedAura<'a>>>,
@@ -516,17 +484,15 @@ impl<'a> AuraTable<'a> {
     }
 }
 
-/// §6.1: a unit's keywords are "computed as a set per unit", so a keyword two sources give is had once
-/// and the view hands the client one entry for it (§10.8). Armor sums across its sources (§10.4), Lucky X
-/// stacks and a granted Durability adds to the card's (R5359004), so every entry of theirs is kept.
+/// §6.1: keywords are "computed as a set per unit", viewed once (§10.8); Armor (§10.4), Lucky X and
+/// Durability (R5359004) sum, so keep every entry.
 fn as_set(keywords: &[Keyword]) -> Vec<Keyword> {
     let mut seen: Vec<KeywordKind> = Vec::new();
     keywords
         .iter()
         .filter(|keyword| {
             let kind = keyword.kind();
-            // B5 E6: Spell Damage is numbered too, and sums across its sources like Armor; R5236020:
-            // so does Unlucky; R5359004: and Durability, its entries summed into the card's one counter.
+            // B5 E6: Spell Damage sums like Armor; R5236020: Unlucky; R5359004: Durability.
             if crate::tuning::sums_across_sources(kind) || kind == KeywordKind::SpellDamage {
                 return true;
             }
@@ -540,8 +506,8 @@ fn as_set(keywords: &[Keyword]) -> Vec<Keyword> {
         .collect()
 }
 
-/// B5 E35: a keyword that holds only while a condition does (`conditionalKeywords`), read with the
-/// printed ones, so a Vanilla takes it. The hook reads instance data only.
+/// B5 E35: a keyword held while a condition is, read as printed (a Vanilla takes it), from instance data
+/// only.
 pub(crate) fn conditional_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
     let script = crate::scripts::script_of(state, instance);
     match script.conditional_keywords.as_ref() {
@@ -558,14 +524,14 @@ pub fn unit_view(state: &GameState, instance: &CardInstance) -> UnitView {
     layered_view(instance, compute_layers(state, instance, None))
 }
 
-/// R89, R1884004: a dead card's snapshot (a Death hook's `self_`) with the board's auras as they were on
-/// its last stay: a Death that brings it back reads whether it died for want of health.
+/// R89, R1884004: a dead card's snapshot under its last stay's auras, so a Death reads whether health killed
+/// it.
 pub fn unit_view_as_it_died(state: &GameState, instance: &CardInstance) -> UnitView {
     layered_view(instance, compute_layers_on(state, instance, None, true))
 }
 
 fn layered_view(instance: &CardInstance, layered: Layered) -> UnitView {
-    // Attack floors at 0; max health may fall to 0, which the state check turns into a death (§10.4).
+    // Attack floors at 0; max health may reach 0, a death at the state check (§10.4).
     let clamped_attack = layered.attack.max(0);
     let armor = armor_of(&layered.keywords);
     UnitView {
@@ -578,8 +544,7 @@ fn layered_view(instance: &CardInstance, layered: Layered) -> UnitView {
     }
 }
 
-/// §10.4's attack before layer 5's floor at 0, for KY's Constant to set a unit's attack exactly
-/// (`effects/tune::set_number`): a delta taken off a −2 shown as 0 would land short.
+/// §10.4's attack before layer 5's floor, for KY's Constant: a delta off a −2 shown as 0 would land short.
 pub fn unclamped_attack(state: &GameState, instance: &CardInstance) -> i32 {
     compute_layers(state, instance, None).attack
 }
@@ -591,21 +556,18 @@ struct Layered {
     position: Position,
 }
 
-// R39 (`FIENDER_STATS_MODE`): layer 2 adds Felinor Fiender's sum of your Felinors to its printed
-// stats, each sum floored at 0, the one mode `compute_layers` plays.
+// R39 (`FIENDER_STATS_MODE`): each Fiender sum floored at 0, the mode `compute_layers` plays.
 const _: () = assert!(
     matches!(FIENDER_STATS_MODE.as_bytes(), b"printed-plus-sum"),
     "R39: layers.rs's layer 2 plays Felinor Fiender as its printed stats plus the sum of your Felinors"
 );
 
-/// §10.4's five layers, attack unfloored: `unit_view` floors it, `unclamped_attack` reads it raw.
-/// Layer 5 reads a sweep's aura entries (`AuraTable`) when given them, else asks every source.
+/// §10.4's five layers, attack unfloored. Layer 5 reads `AuraTable` entries when given.
 fn compute_layers(state: &GameState, instance: &CardInstance, table: Option<&[SourcedAura<'_>]>) -> Layered {
     compute_layers_on(state, instance, table, false)
 }
 
-/// `compute_layers`, with `as_it_died` for a card's snapshot as it died (R89): it no longer tops its
-/// pile, so the dormancy test does not hold layer 5 off it.
+/// `as_it_died` (R89): the snapshot no longer tops its pile, so dormancy must not hold layer 5 off.
 fn compute_layers_on(
     state: &GameState,
     instance: &CardInstance,
@@ -615,14 +577,13 @@ fn compute_layers_on(
     let printed = face_of(state, instance);
     let position = instance.position.unwrap_or(Position::Atk);
 
-    // Layers 1 and 3: printed stats of the running face, with Fuse already baked in (R77).
+    // Layers 1 and 3: the running face's printed stats, Fuse baked in (R77).
     let mut attack = printed.attack;
     let mut max_health = printed.health;
 
-    // Layer 2: a card that sets its own stats from the board (#92 Felinor Fiender, R39) adds the sum
-    // of your Felinors' layer-4 stats, each sum floored at 0 by R39's "never below printed": the ONE
-    // floor (R132, R150), per stat (R116), as the contributors reach the hook unfloored.
-    // Vanilla has cleared the card's scripts, so a Vanilla'd body keeps its printed stats (§6.1).
+    // Layer 2: #92 (R39) adds your Felinors' layer-4 stats, each sum floored at 0 by R39's "never below
+    // printed": the ONE floor (R132, R150), per stat (R116), as the contributors reach the hook unfloored.
+    // Vanilla keeps printed stats (§6.1).
     if !instance.vanilla {
         let script = crate::scripts::script_of(state, instance);
         if let Some(set_stat) = script.set_stat.as_ref() {
@@ -641,31 +602,30 @@ fn compute_layers_on(
     max_health += instance.buffs.health;
     // R4587000: "+N Attack this turn" holds while its turn is now.
     attack += crate::effects::turn_buff::turn_buff_of(state, instance).map_or(0, |buff| buff.attack);
-    // R5237001: and "+N Attack for N turns" while its caster's turns have not come.
+    // R5237001: "+N Attack for N turns" while its caster's turns remain.
     attack += crate::effects::turn_buff::timed_attack_of(state, instance);
 
-    // Layers 1 to 4 of the keywords: printed, conditional, granted and this turn's.
+    // Layers 1 to 4 of the keywords.
     let mut listed: Vec<Keyword> = Vec::new();
     if !instance.vanilla && !crate::alt_play::is_dormant(instance) {
         listed.extend(printed.keywords.iter().cloned());
     }
     listed.extend(conditional_keywords_of(state, instance));
     listed.extend(instance.granted_keywords.iter().cloned());
-    // R4587000: "and <keywords> this turn", beside the granted keywords while its turn is now.
+    // R4587000: "and <keywords> this turn", while its turn is now.
     if let Some(held) = crate::effects::turn_buff::turn_buff_of(state, instance) {
         listed.extend(held.keywords.iter().cloned());
     }
-    // R5237001: "and <keywords> for N turns", beside them while its caster's turns have not come.
+    // R5237001: "and <keywords> for N turns", while its caster's turns remain.
     for held in crate::effects::turn_buff::timed_buffs_of(state, instance) {
         listed.extend(held.keywords.iter().cloned());
     }
-    // R5113000: a card Immutable by those keywords takes no other card's aura and no player's lend, so
-    // an aura that makes a card Immutable (Indestructible on a Unit, R4353000) still holds beside the rest.
+    // R5113000: a card Immutable by those takes no other aura or lend, so an Immutable-making aura (R4353000)
+    // still holds.
     let immutable = immutable_by(state, instance, &listed);
 
-    // Layer 5: auras. A card dormant under a Stack pile is "not on the field for effects" (§3.2, R13),
-    // so no aura reaches it until it resumes on top (one shrinking max health, #46, would kill it).
-    // R1839000: no aura reaches a Dormant card either.
+    // Layer 5: auras. None reaches a card dormant under a pile, "not on the field for effects" (§3.2, R13;
+    // #46 would kill it), nor a Dormant one (R1839000).
     let auras: Vec<StatMod> =
         if (!as_it_died && is_dormant(state, instance)) || crate::slumber::is_slumbering(instance) {
             Vec::new()
@@ -682,33 +642,29 @@ fn compute_layers_on(
     for modifier in &auras {
         listed.extend(modifier.keywords.iter().flatten().cloned());
     }
-    // R4508000: the keywords above, which hold every Immune to Spells a card can have (no lend gives
-    // it), decide whether a Spell's lend passes the card by.
+    // R4508000: every Immune to Spells is above (no lend gives it).
     let immune = has_keyword(&listed, KeywordKind::ImmuneToSpells);
-    // R4586006: the player-level Attack lend, a layer-5 aura beside the sources' own.
-    // R4594002: a Spell's lend passes a Unit Immune to Spells by too, read through the layers above.
+    // R4586006: the player's Attack lend, a layer-5 aura; R4594002: a Spell's skips the immune.
     if !immutable {
         attack += attack_lent_by_player(state, instance, immune);
-        // R5237007: and the stats its controller's "your <tag> Units have +N/+N" lends it.
+        // R5237007: and the stats "your <tag> Units have +N/+N" lends it.
         let (lent_attack, lent_health) = stats_lent_by_player(state, instance, immune);
         attack += lent_attack;
         max_health += lent_health;
     }
-    // §10.4: an aura that sets attack to a value (Classic #88's Radiant "0 Attack") applies after every
-    // other layer, so nothing above lifts it; with several, the last in aura order holds.
+    // §10.4: an aura setting attack (Classic #88) applies after every other layer; the last such holds.
     for modifier in &auras {
         if let Some(set_attack) = modifier.set_attack {
             attack = set_attack;
         }
     }
-    // R4591000: a set Attack this turn (IA #148 Quarantine) applies after every layer, even the aura
-    // sets above — nothing above lifts it — until that turn ends.
+    // R4591000: a set Attack this turn (IA #148) applies after every layer, aura sets included.
     if let Some(set) = crate::effects::firewall::attack_set_this_turn(state, instance) {
         attack = set;
     }
     if !immutable {
         listed.extend(lent_by_player(state, instance, immune));
-        // R5237008: and "your cards have <keyword>", which reaches every card its player controls.
+        // R5237008: and "your cards have <keyword>".
         listed.extend(lent_to_cards(state, instance, immune));
     }
     let mut keywords: Vec<Keyword> = with_brittle_count(&listed, instance);
@@ -719,23 +675,21 @@ fn compute_layers_on(
         keywords.push(Keyword::Armor { n: 1 });
     }
 
-    // R3038000: a card whose tags hold Starship has Flying and Ranged, read through the layers as
-    // `query::tags_of` reads them, so `view_for` lists them with no client change.
+    // R3038000: a Starship has Flying and Ranged, read through the layers, so `view_for` lists them.
     if crate::query::tags_of(state, instance).contains(&Tag::Starship) {
         keywords.push(Keyword::Flying);
         keywords.push(Keyword::Ranged);
     }
 
-    // R46: an Indestructible unit that would have been destroyed loses Taunt for the turn. R347: an
-    // Indestructible unit never has Taunt, from any source. A spent Divine Shield and a used Reborn
-    // are gone until granted again (§6.1, §4.5 step 4).
+    // R46: an Indestructible unit that would have died loses Taunt this turn; R347: it never has Taunt. A
+    // spent Divine Shield or Reborn is gone (§6.1, §4.5 step 4).
     let taunt_suppressed = instance.taunt_suppressed_turn == Some(state.turn)
         || keywords
             .iter()
             .any(|keyword| keyword.kind() == KeywordKind::Indestructible);
     let shield_spent = instance.divine_shield_spent == Some(true);
     let reborn_spent = instance.reborn_spent == Some(true);
-    // R783013: a used Flashback is gone for good, printed or given.
+    // R783013: a used Flashback is gone for good.
     let flashback_spent = instance.flashback_spent == Some(true);
     let kept: Vec<Keyword> = keywords
         .into_iter()
@@ -749,8 +703,8 @@ fn compute_layers_on(
         .collect();
     let final_keywords = as_set(&kept);
 
-    // R5237011, R5237012: under a "log 2 utility" aura (FvH #92) the finished Attack and max Health count
-    // as their bit length, after every layer, so a damaged Unit whose Health falls to 0 dies (§4.5).
+    // R5237011, R5237012: "log 2 utility" (FvH #92) counts finished stats as bit lengths, so 0 Health dies
+    // (§4.5).
     if crate::numbers::log2_utility_reaches_stats(state, instance) {
         attack = crate::numbers::log2_utility(attack);
         max_health = crate::numbers::log2_utility(max_health);
@@ -764,10 +718,8 @@ fn compute_layers_on(
     }
 }
 
-/// §10.4 layers 1 to 4: printed stats plus permanent buffs, before auras — the reading a set-stat
-/// layer that sums other units needs (#92 Felinor Fiender, R116). R150: no per-unit floor, or a
-/// Felinor with a −5 buff would add 0, not −2, and never pull the sum toward 0 as R132 requires. The
-/// floor is each reader's: layer 2's total, `unit_view`'s attack, `view_for`'s hand cards (R243).
+/// §10.4 layers 1 to 4, before auras, for a stat-summing layer (#92, R116). R150: no per-unit floor, or a
+/// −5-buffed Felinor adds 0, not −2 (R132); readers floor (R243).
 pub fn stats_with_buffs(state: &GameState, instance: &CardInstance) -> BuffedStats {
     let printed = face_of(state, instance);
     BuffedStats {
@@ -787,30 +739,25 @@ pub fn unit_has(state: &GameState, instance: &CardInstance, kind: KeywordKind) -
     has_keyword(&unit_view(state, instance).keywords, kind)
 }
 
-/// R4353000: whether `keywords`, the ones the caller reads `instance` by, make it Immutable: the keyword,
-/// or Indestructible on a Unit card (its running face's printed type), which is Immutable innately and
-/// never adds the keyword, as Flying is Flexible (R3543000). An Indestructible Field Spell is not, so
-/// its own fusing and tuning (C+ #33 Ivory Tower, Core #98 Heroic Power) go on. Every rule that asks
-/// whether a card is Immutable asks this or `is_immutable`.
+/// R4353000: whether `keywords` make `instance` Immutable: the keyword, or Indestructible on a Unit card
+/// (innate, as Flying is Flexible, R3543000); not on a Field Spell, whose fusing and tuning go on.
 pub fn immutable_by(state: &GameState, instance: &CardInstance, keywords: &[Keyword]) -> bool {
     has_keyword(keywords, KeywordKind::Immutable)
         || (has_keyword(keywords, KeywordKind::Indestructible)
             && crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant) == CardType::Unit)
 }
 
-/// R4353000: whether `instance`, read through the layers where it is (§10.4), is Immutable
-/// (`immutable_by` over its layered keywords).
+/// R4353000: whether `instance`, layered where it is (§10.4), is Immutable.
 pub fn is_immutable(state: &GameState, instance: &CardInstance) -> bool {
     immutable_by(state, instance, &unit_view(state, instance).keywords)
 }
 
-/// R3543000: whether a keyword lets its Unit enter its backrow as well as its unit row: Flexible, and
-/// Flying, which has it innately (never added to the keywords, so a Flying Unit's view is unchanged).
+/// R3543000: whether a keyword lets its Unit enter the backrow: Flexible, and Flying innately.
 pub fn grants_flexible(kind: KeywordKind) -> bool {
     matches!(kind, KeywordKind::Flexible | KeywordKind::Flying)
 }
 
-/// R3543000: whether `instance`, read through the layers where it is (§10.4), is Flexible.
+/// R3543000: whether `instance`, layered where it is (§10.4), is Flexible.
 pub fn is_flexible(state: &GameState, instance: &CardInstance) -> bool {
     unit_view(state, instance)
         .keywords

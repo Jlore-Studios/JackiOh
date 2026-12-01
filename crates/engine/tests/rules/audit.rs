@@ -1,5 +1,5 @@
-//! C+ #44 Simplicity Audit and #45 Complexity Audit's sweep (SPEC §8.7 rows 44 and 45, E36), through
-//! test-only definitions carrying their own `loc`.
+//! C+ #44 Simplicity and #45 Complexity Audit's sweep (SPEC §8.7 rows 44, 45, E36) on test cards with a
+//! `loc`.
 
 use jackioh_engine::subsystems::audit::{AuditArgs, audit_targets, lines_of_code};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -8,7 +8,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::harness::{new_game, put, slot};
 
-/// A shallow merge of two JSON objects.
+/// Shallow JSON object merge.
 fn merged(base: Value, extra: Value) -> Value {
     let mut out = base;
     if let (Some(into), Some(from)) = (out.as_object_mut(), extra.as_object()) {

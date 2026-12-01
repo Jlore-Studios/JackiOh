@@ -1,9 +1,8 @@
-//! What every play leaves to be counted (docs/classic-sets.md B5 E4; R451): per player per turn, the
-//! plays by type (Classic+ #37 Wardrum), on both players' turns and cleared at every start of turn;
-//! per player per game, the plays by tag (Classic+ #64's Fruit, AI Scaling Law's AI); game-wide, the
-//! last Spell anyone played (Classic #57 Echo, which records the Spell it copied), and the last face-up
-//! card each player played (AI Autocomplete: Traps are set face-down and never count, AI generated cards
-//! are passed over). Casts count (R70); countered plays never (R448).
+//! What every play leaves to count (docs/classic-sets.md B5 E4; R451): per player per turn, plays by type
+//! (Classic+ #37 Wardrum), both turns, cleared each start of turn; per player per game, plays by tag
+//! (Classic+ #64's Fruit, AI Scaling Law's AI); game-wide, the last Spell played (Classic #57 Echo records
+//! the Spell it copied) and each player's last face-up card played (AI Autocomplete: face-down Traps never
+//! count, AI generated cards are passed over). Casts count (R70); countered plays never (R448).
 
 use jackioh_engine::testkit::*;
 
@@ -53,7 +52,7 @@ fn hand(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) ->
         .expect("the card is in the hand")
 }
 
-/// Play a card that needs no choices (a hero target for the bolts), and return the state after.
+/// Play a card needing no choices (bolts aim at a hero); returns the state after.
 fn play(state: &GameState, player: PlayerId, def_id: &str, radiant: bool) -> GameState {
     let mut state = state.clone();
     let card = hand(&mut state, player, def_id, radiant);
@@ -112,7 +111,7 @@ mod r451_plays_by_type_this_turn_classic_plus_c37 {
             PlayerId::P2,
             Zone::Hand { player: PlayerId::P2 },
         );
-        // The rng from the state's cursor; nothing writes the cursor back.
+        // The rng from the state's cursor; nothing writes it back.
         let mut events: Vec<GameEvent> = Vec::new();
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
         {
@@ -274,7 +273,7 @@ mod r451_the_last_face_up_card_each_player_played_ai_autocomplete {
             face_up(&PA.field.id, CardType::FieldSpell)
         );
         assert_eq!(query::last_face_up_played(&state, PlayerId::P2), None);
-        // The records are copies: writing through one changes nothing.
+        // The records are copies: writing one changes nothing.
         let mut read = query::last_face_up_played(&state, PlayerId::P1);
         if let Some(read) = read.as_mut() {
             read.def_id = "nothing".to_string();
@@ -285,7 +284,7 @@ mod r451_the_last_face_up_card_each_player_played_ai_autocomplete {
         );
     }
 
-    /// "R1121000 an Echo of an AI Spell leaves the last face-up play where it was"
+    /// R1121000.
     #[test]
     fn r1121000_an_echo_of_an_ai_spell_leaves_the_last_face_up_play_where_it_was() {
         let mut state = game("r1121000-echo-ai");

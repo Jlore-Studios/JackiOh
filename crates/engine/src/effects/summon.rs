@@ -1,9 +1,6 @@
-//! Summon, Recruit and "fill your board": every way a card reaches the field without being played
-//! (SPEC §6.3 Summon and Recruit, §3.2, §7, R64). A summon fires no Cry; `play` and `cast` do (R1).
-//!
-//! `summon_copy` (R57), `summon_random` (§5.1) and `summon`'s `random_keywords` (R21, #80) are each a
-//! summon with one clause bolted on: placement, `summoned`, the face-down Trap and every fizzle stay in
-//! `zone_for`/`summon_onto`. Off the board a card travels as an owned copy; placed, writes go to the state.
+//! Summon, Recruit and "fill your board" (SPEC §6.3 Summon and Recruit, §3.2, §7, R64): no Cry (R1).
+//! `summon_copy` (R57), `summon_random` (§5.1) and `random_keywords` (R21, #80) each add a clause; placement
+//! and fizzles stay in `zone_for`/`summon_onto`.
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -36,13 +33,13 @@ use crate::zones::{
     place_standing_on_field, remove_from_any_zone, row_size, takes_move,
 };
 
-// R1: no verb placing a card without a play fires a Cry (Transform, Flicker, Reborn, `summon_this`).
+// R1: no unplayed placement fires a Cry (Transform, Flicker, Reborn, `summon_this`).
 const _: () = assert!(
     CRY_ON_PLAY_ONLY,
     "R1: no summon fires a Cry (effects/summon.rs and every verb that places a card without a play)"
 );
 
-/// A scratch instance to read a def's running face from before any card exists, off the state's ids.
+/// A scratch instance, off the state's ids, to read a def's running face from.
 fn face_probe(def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
     let mut scratch: u32 = 0;
     let mut probe = new_instance(&mut scratch, def_id, player, Zone::Resolving { player });
@@ -50,7 +47,7 @@ fn face_probe(def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
     probe
 }
 
-/// §7: the stats a token is summoned with instead of its printed ones (Bread Token, Call to Chaos).
+/// §7: stats a token is summoned with instead of its printed ones.
 pub type StatsOverride = AttackHealth;
 
 /// Where and how a summoned card lands.
@@ -58,97 +55,83 @@ pub type StatsOverride = AttackHealth;
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SummonPlacement {
-    /// Who controls the summoned card; its owner too when the card is created here (R12).
+    /// Who controls it; its owner too when created here (R12).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or reserved, and
-    /// enters it Locked or not (R47, R688).
+    /// A named lane ("this lane", Reborn's zone): fails when occupied or reserved, Locked or not (R47, R688).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
-    /// §3.2: a Stack card may enter an occupied unit zone and becomes the top of the pile.
+    /// §3.2: a Stack card may enter an occupied unit zone, topping the pile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// §7: the Bread Token's "Armor X", carried beside `stats_override` for the same reason.
+    /// §7: the Bread Token's "Armor X", beside `stats_override`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub armor_override: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats_override: Option<StatsOverride>,
-    /// R1184003: the X the card is summoned with, as if played for it (B2.7): a face that prints its
-    /// stats as multiples of X (`xStats`) is those multiples of it, and whatever reads the card's X
-    /// (`tuning::x_of`) reads it — Meditative+ #20.1 Lil' Kenny's X/X and its keywords by X.
+    /// R1184003: the X it is summoned with, as if played (B2.7; `xStats`, `tuning::x_of`; Meditative+ #20.1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<i32>,
-    /// R1088: the card whose effect summoned it, for the client; no rule reads it.
+    /// R1088: the card whose effect summoned it, for the client only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_id: Option<String>,
-    /// ME-CN, R1185002: a fresh card summoned in Chinese (`CardInstance.chinese`, R1300), as an
-    /// `addToHand`'s `chinese` rider makes one in a hand (M+ #21 Harmony Spirit's Rush Tokens).
+    /// ME-CN, R1185002: summoned in Chinese (`CardInstance.chinese`, R1300; M+ #21).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chinese: Option<bool>,
-    /// R2206000: what a fresh card's memory holds as it lands, so a later hook can tell a body this
-    /// summon made from one played or made otherwise (TG #25 Trigor's chain, R2197004). Fresh
-    /// summons only; leaving the field clears it as it clears all memory (R78).
+    /// R2206000: a fresh card's memory as it lands (TG #25 Trigor, R2197004); cleared on leaving (R78).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>", optional))]
     pub memory: Option<IndexMap<String, Value>>,
-    /// R3557003: "in the backrow if possible" — a Unit that names no lane enters the leftmost open
-    /// backrow zone, standing there as a Unit (R1081000), and only with none open the unit row (R64).
+    /// R3557003: backrow first, standing (R1081000), else the unit row (R64).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backrow_first: Option<bool>,
-    /// R4327000: a fresh Unit naming no lane is set face-down by its Cloaked in its side's leftmost
-    /// open backrow zone, as a Cloaked play stands (R783004); with none open it lands as without this.
+    /// R4327000: a laneless Unit set by its Cloaked in the leftmost open backrow zone (R783004).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub set_cloaked: Option<bool>,
-    /// R3554009 (S+ #121 Toxopid's Legs): exile the named lane's pile as this lands on it — a void
-    /// lane stays void, and a pile holding a Dormant card is left alone. `summon_onto` then fires
-    /// Crater on the arrival as ever.
+    /// R3554009 (S+ #121 Toxopid's Legs): exile the named lane's pile first, unless void or holding a Dormant
+    /// card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exile_below: Option<bool>,
-    /// R3570002 (S+ #142 entry 3, "make them GIGA"): the fresh card enters GIGA whatever it prints, taking
-    /// the leftmost four-zone fit (R3546000), else nothing lands. Fresh summons only.
+    /// R3570002 (S+ #142 entry 3): the fresh card enters GIGA, taking the leftmost four-zone fit (R3546000)
+    /// or nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub giga: Option<bool>,
-    /// R3570001 (S+ #142.2 Swarm Golem, "a Swarm card that is Evolved"): the fresh card is marked to
-    /// enter evolved (R3536002), when its text prints an Evolve hook. Fresh summons only.
+    /// R3570001 (S+ #142.2 Swarm Golem): the fresh card enters evolved (R3536002) if its text prints an
+    /// Evolve hook.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enters_evolved: Option<bool>,
-    /// S+ #28 Zombie-Box (R3541002): the fresh summon enters Dormant for this many of its controller's
-    /// turns though its text prints no Dormant ("Summon a Dormant 1 Gargantuar"); absent or 0 enters
-    /// awake. Fresh summons only, and never a card that has awakened before (R3039000).
+    /// S+ #28 Zombie-Box (R3541002): Dormant turns on entry; 0 is awake. Never a card awakened before
+    /// (R3039000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dormant_turns: Option<i32>,
-    /// R3996100 (M #56 House Party, "They have Brittle 1, and so do their Reborn copies"): the fresh card
-    /// has Brittle N, a given count (R385) its arrival starts, and so does the body its Reborn returns
-    /// (`state_check`'s Reborn step), however its count stood as it died. Fresh summons only.
+    /// R3996100 (M #56 House Party): Brittle N (R385) for the fresh card and its Reborn body (`state_check`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brittle: Option<i32>,
 }
 
-/// R3996100: the memory key holding the Brittle a fresh card's Reborn copy has (`SummonPlacement.brittle`).
-/// Memory goes as the card leaves the field (R78), so §4.5 reads it off the dying card's snapshot and
-/// the Reborn copy, its own memory reset, passes nothing on.
+/// R3996100: the Reborn copy's Brittle (`SummonPlacement.brittle`), read off the dying snapshot (§4.5), as
+/// memory goes (R78).
 pub(crate) const REBORN_BRITTLE_KEY: &str = "__rebornBrittle";
 
-/// `summon`'s arguments, the placement's keys beside the rest.
+/// `summon`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SummonArgs {
-    /// Who controls the summoned card; its owner too when the card is created here (R12).
+    /// Who controls it; its owner too when created here (R12).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// A named lane ("this lane", Reborn's zone); it fails when that zone is occupied or reserved, and
-    /// enters it Locked or not (R47, R688).
+    /// A named lane (R47, R688).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
-    /// §3.2: a Stack card may enter an occupied unit zone and becomes the top of the pile.
+    /// §3.2: a Stack card may enter an occupied unit zone, topping the pile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// §7: the Bread Token's "Armor X", carried beside `stats_override` for the same reason.
+    /// §7: the Bread Token's "Armor X", beside `stats_override`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub armor_override: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -159,56 +142,43 @@ pub struct SummonArgs {
     /// Create a fresh card of this definition, a token included (§7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub def_id: Option<String>,
-    /// MD-D30, R1126: once the fresh summon has landed, remember its id on the running card under
-    /// this key, as `effects::memory::remember` writes — so a later trigger finds the card it made.
+    /// MD-D30, R1126: remember the landed summon's id under this key (`effects::memory::remember`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remember_as: Option<String>,
-    /// Or move a card that already exists onto the field (from a hand, library, GY or exile).
+    /// Or move an existing card onto the field (from hand, library, GY or exile).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance: Option<TargetSpec>,
-    /// R21: "each with N random keywords" (#80 Zao Gao). The roll belongs to the summon rather than to
-    /// a second effect because nothing else can name a card that was just created: `summon` returns
-    /// an `Effect`, not an instance, and `TargetSpec` has no "last summoned" case. Rolling it here
-    /// also keeps the rng draws adjacent to the summon they belong to, which is what a replay folds
-    /// (§9.3), and removes the fizzle hazard of a follow-up effect aimed at a card that never landed.
+    /// R21 (#80 Zao Gao): the summon's roll, as nothing else names a just-created card; its draws sit beside
+    /// their summon (§9.3) and never aim at a card that did not land.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub random_keywords: Option<i32>,
-    /// ST-S03-8 (R1860007's Felinor Containment Chamber, issue #1860): keywords the fresh summon
-    /// gains as it lands ("It gains Divine Shield"). The grant belongs to the summon for the same
-    /// reason as `random_keywords` above: no `TargetSpec` can name a just-created card (see that
-    /// comment). Fresh summons only; a card moved by `instance` keeps what it has.
+    /// ST-S03-8 (R1860007, #1860): keywords the fresh summon gains as it lands, here for `random_keywords`'
+    /// reason.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keywords: Option<Vec<Keyword>>,
     /// R2206000: the fresh card's memory as it lands (`SummonPlacement.memory`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>", optional))]
     pub memory: Option<IndexMap<String, Value>>,
-    /// R3557003: "in the backrow if possible" — a Unit that names no lane enters the leftmost open
-    /// backrow zone, standing there as a Unit (R1081000), and only with none open the unit row (R64).
+    /// R3557003: "in the backrow if possible", standing (R1081000), else R64's row.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backrow_first: Option<bool>,
-    /// R4327000: the fresh Unit is set face-down by its Cloaked (`SummonPlacement.set_cloaked`). Its
-    /// `keywords` land on the set card unannounced (`give_set_keywords`); no card pairs this with
-    /// `random_keywords`, whose roll is announced.
+    /// R4327000: set by its Cloaked (`SummonPlacement.set_cloaked`); its `keywords` land unannounced
+    /// (`give_set_keywords`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub set_cloaked: Option<bool>,
-    /// R3554009 (S+ #121 Toxopid's Legs): exile the named lane's pile as this lands on it
-    /// (`SummonPlacement.exile_below`).
+    /// R3554009 (S+ #121 Toxopid's Legs): `SummonPlacement.exile_below`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exile_below: Option<bool>,
-    /// R5048000 (S+ #121 Toxopid's Flexible Legs): `lane` names a backrow lane, where a fresh Flexible
-    /// Unit (Flying has it innately, R3543000) stands as a Flexible play does (R1081000). The zone must
-    /// be empty and unreserved, Locked or not, and on the summoner's half of a slashed board (R3554003);
-    /// any other card, or no lane, summons nothing. Fresh summons only.
+    /// R5048000 (S+ #121 Toxopid's Flexible Legs): a backrow `lane` for a fresh Flexible Unit (R3543000) to
+    /// stand in (R1081000): empty, unreserved, on the summoner's half (R3554003).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backrow: Option<bool>,
     /// R3541002: the fresh card enters Dormant for this many turns (`SummonPlacement.dormant_turns`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dormant_turns: Option<i32>,
-    /// R4591005 (IA #154 Honeypot Protocol): the fresh summon takes the open attack — the
-    /// `declaredAttack` is re-aimed at it (`effects::combat::redirect_open_attack`, R1122), so the
-    /// combat resolves against the summon. With no open zone nothing is summoned and the attack
-    /// goes on. Fresh summons only; a card moved by `instance` never takes one.
+    /// R4591005 (IA #154 Honeypot Protocol): the fresh summon takes the open attack
+    /// (`effects::combat::redirect_open_attack`, R1122); no zone, no summon.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_attack: Option<bool>,
 }
@@ -238,8 +208,8 @@ impl SummonArgs {
     }
 }
 
-/// §5.1: the row a card type lives in, or `None` for a Spell, which is never summoned. B2.7: a card's
-/// type is its running face's (`faces::card_type_of`), a pool's definition its base face's.
+/// §5.1: a type's row, `None` for a Spell. B2.7: the running face's type (`faces::card_type_of`), a pool's
+/// base face's.
 pub(crate) fn row_of(card_type: CardType) -> Option<Row> {
     match card_type {
         CardType::Unit => Some(Row::Units),
@@ -253,8 +223,8 @@ fn is_permanent_type(card_type: CardType) -> bool {
     card_type != CardType::Spell
 }
 
-/// What `place_on_field` will accept, checked before the card leaves the zone it is in (§3.2). R688: a
-/// named summon enters a Locked zone — only plays refuse one — so this checks the reservation alone.
+/// Checked before the card leaves its zone (§3.2). R688: a named summon may enter a Locked zone, so only
+/// reservation is checked.
 fn can_place(ctx: &EffectContext<'_>, slot: &ZoneSlot, stack: bool) -> bool {
     if is_reserved(ctx.state, slot) {
         return false;
@@ -270,8 +240,8 @@ fn zone_for(ctx: &EffectContext<'_>, player: PlayerId, row: Row, at: &SummonPlac
     zone_and_stance_for(ctx, player, row, at, false, false).map(|(slot, _)| slot)
 }
 
-/// R3554003: the half of a slashed board a summon by the running card lands on (`None`: any lane):
-/// the half of `ctx.self_`, a resolving Spell's being the one its cast chose (R3554004).
+/// R3554003: the slashed half a running card's summon lands on (`None`: any), a Spell's its cast's choice
+/// (R3554004).
 pub(crate) fn summoner_half(ctx: &EffectContext<'_>) -> Option<crate::geometry::Half> {
     ctx.self_
         .as_ref()
@@ -287,11 +257,11 @@ fn zone_and_stance_for(
     flies: bool,
     giga: bool,
 ) -> Option<(ZoneSlot, bool)> {
-    // R3554003: a summon stays on its summoner's half of a slashed board.
+    // R3554003: on its summoner's half.
     let half = summoner_half(ctx);
     let allow = |lane: i32| crate::geometry::lane_in_half(ctx.state, lane, half);
     let Some(lane) = at.lane else {
-        // R3557003: backrow first, where a Unit stands as it does there (R1081000); else R64's row.
+        // R3557003: backrow first, standing (R1081000); else R64's row.
         if at.backrow_first == Some(true)
             && row == Row::Units
             && !giga
@@ -308,7 +278,7 @@ fn zone_and_stance_for(
         return None;
     }
     let slot = ZoneSlot { player, row, lane };
-    // R3546000: a named lane takes a GIGA only whole — every spanned slot a move may enter (R688).
+    // R3546000: a named lane takes a GIGA only whole (R688).
     if giga {
         if crate::giga::fits(slot, |s| takes_move(ctx.state, s)) {
             Some((slot, false))
@@ -322,9 +292,8 @@ fn zone_and_stance_for(
     }
 }
 
-/// R4327000: the backrow zone a fresh Unit summoned with `set_cloaked` is set into: its side's leftmost
-/// entry zone there (R64, R688), on its summoner's half of a slashed board (R3554003). `None` (a named
-/// lane, no Unit, a GIGA, no zone open) sends the summon where it goes without the option.
+/// R4327000: a `set_cloaked` Unit's backrow zone: the leftmost entry zone (R64, R688) on its summoner's half
+/// (R3554003); `None` ignores the option.
 fn cloaked_set_zone(
     ctx: &EffectContext<'_>,
     player: PlayerId,
@@ -346,8 +315,8 @@ fn cloaked_set_zone(
     })
 }
 
-/// R64, R688, R2248000: the zone a summon that names no lane enters, the leftmost entry zone of its
-/// row, else, for a Unit that `flies`, the backrow's, where it stands (R1081000).
+/// R64, R688, R2248000: a laneless summon's zone: its row's leftmost entry zone, else for a flier the
+/// backrow's, standing (R1081000).
 fn entry_zone(
     state: &GameState,
     player: PlayerId,
@@ -369,15 +338,13 @@ fn entry_zone(
     None
 }
 
-/// R2248000: whether this Unit's face, as it stands where it is (§10.4), is a Flexible Unit (Flying
-/// has it innately, R3543000), so a summon into a full unit row may stand it in the backrow.
+/// R2248000: whether this Unit's face (§10.4) is Flexible (R3543000), so it may stand in the backrow.
 fn summon_flies(state: &GameState, card: &CardInstance) -> bool {
     card_type_of(state, card) == CardType::Unit && crate::layers::is_flexible(state, card)
 }
 
-/// R2248000: whether a summon of `card` that names no lane finds a zone on `player`'s side, a Flexible
-/// Unit's (Flying has it innately, R3543000) in the backrow included, for a caller that must know
-/// before it draws or moves anything (R129).
+/// R2248000: whether a laneless summon of `card` finds a zone, a Flexible Unit's backrow included (R3543000),
+/// before any draw or move (R129).
 pub(crate) fn summon_lands(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     row_of(card_type_of(state, card)).is_some_and(|row| {
         entry_zone(
@@ -392,9 +359,8 @@ pub(crate) fn summon_lands(state: &GameState, player: PlayerId, card: &CardInsta
     })
 }
 
-/// The body every summon shares: place the card (standing in a backrow zone if `stands`, R1081000,
-/// R1879001, R2248000), apply the §7 stat override, leave a Trap face-down while a Field Spell is public
-/// (§3.2, R33), and emit `summoned`. `card` is the caller's off-board copy, on success the card as placed.
+/// The shared body: place (R1081000, R1879001, R2248000), §7's override, Trap face-down, Field Spell public
+/// (§3.2, R33), `summoned`; returns the card as placed.
 fn summon_onto(
     ctx: &mut EffectContext<'_>,
     card: &mut CardInstance,
@@ -417,7 +383,7 @@ fn summon_onto(
 
     let turn = ctx.state.turn;
     let stats_override = at.stats_override;
-    // R3548001: the stamp a Woozy counter now up lays on the summoned card.
+    // R3548001: a Woozy counter's stamp.
     let stamp = crate::woozy::stamp_for(ctx.state, slot.player);
     if let Some(live) = find_instance_mut(ctx.state, &card.id) {
         live.summoned_turn = Some(turn);
@@ -436,7 +402,7 @@ fn summon_onto(
         live.face_up = Some(true);
     }
     let placed = find_instance(ctx.state, &card.id).cloned().unwrap_or(placed);
-    // R2089000: the seat whose effect summoned it, for the game record, when it is not the side's.
+    // R2089000: the summoning seat, when not the side's, for the game record.
     let creator = (ctx.controller != slot.player).then_some(ctx.controller);
 
     ctx.events.push(GameEvent::Summoned {
@@ -452,22 +418,20 @@ fn summon_onto(
         creator,
         via: None,
     });
-    // R783010: a Crater Unit Locks the zone it was summoned into, before its Cry.
+    // R783010: a Crater Unit Locks its zone before its Cry.
     crate::crater::lock_on_arrival(ctx, &placed.id);
-    // B3.1 rule 4 (R383): an Animated Field Spell, or an "Animated on your turn" card on its controller's
-    // turn, animates as it enters the field.
+    // B3.1 rule 4 (R383): an Animated Field Spell, or an "Animated on your turn" card on its turn, animates
+    // on entry.
     animate_on_entry(ctx, &placed);
-    // R43, R151: "one created later rolls when it is created", and the field is such an arrival (a #98
-    // Heroic Power summoned by #22 or #95 reaches no hand or library); a rolled power takes no rng draw.
-    // §9.3, R113: resumably, so a question in the clause pauses the rest of it.
+    // R43, R151: a field arrival is a creation, so a Heroic Power rolls now (#98 via #22 or #95). §9.3, R113:
+    // resumable.
     let arrived = find_instance(ctx.state, &card.id).cloned().unwrap_or(placed);
     run_start_of_game(ctx, &arrived, arrived.owner);
     *card = find_instance(ctx.state, &card.id).cloned().unwrap_or(arrived);
     true
 }
 
-/// R3554009: empty the named lane's slot for a summon landing with `exile_below`: a void lane
-/// stays void, and a pile holding a Dormant card is left alone (the summon then fizzles there).
+/// R3554009: clear the named lane for `exile_below`, unless void or holding a Dormant card (then it fizzles).
 fn exile_below(ctx: &mut EffectContext<'_>, player: PlayerId, row: Row, at: &SummonPlacement) {
     if at.exile_below != Some(true) {
         return;
@@ -488,7 +452,7 @@ fn exile_below(ctx: &mut EffectContext<'_>, player: PlayerId, row: Row, at: &Sum
     crate::geometry::exile_zone(ctx, slot);
 }
 
-/// A fresh card of `def_id`, created only once a zone is known so a fizzle creates nothing.
+/// A fresh card, created only once a zone is known so a fizzle creates nothing.
 pub(crate) fn summon_fresh(
     ctx: &mut EffectContext<'_>,
     def_id: &str,
@@ -497,22 +461,21 @@ pub(crate) fn summon_fresh(
 ) -> Option<CardInstance> {
     let probe = face_probe(def_id, player, at.radiant == Some(true));
     let row = row_of(card_type_of(ctx.state, &probe))?;
-    // R3554009: exile the pile below before the zone is read, so the fresh card lands on it.
+    // R3554009: before the zone is read, so the card lands on it.
     exile_below(ctx, player, row, at);
-    // R4327000: set face-down by its Cloaked while its backrow has a zone open.
+    // R4327000: set by its Cloaked while its backrow has an open zone.
     if let Some(slot) = cloaked_set_zone(ctx, player, &probe, at) {
         return summon_fresh_into(ctx, def_id, player, &slot, at, false, true);
     }
     let flies = summon_flies(ctx.state, &probe);
-    // R3546000: a fresh card printing GIGA takes the leftmost fit, else nothing lands; R3570002: so does
-    // one the summon makes GIGA.
+    // R3546000, R3570002: printed or granted GIGA takes the leftmost fit, else nothing.
     let giga = at.giga == Some(true) || crate::giga::enters_giga(ctx.state, &probe);
     let (slot, stands) = zone_and_stance_for(ctx, player, row, at, flies, giga)?;
     summon_fresh_into(ctx, def_id, player, &slot, at, stands, false)
 }
 
-/// R1879001: a fresh Unit summoned standing in its controller's backrow zone `at.lane`, as a Flying
-/// play stands there (R1081000): an open, unreserved zone, else nothing. The caller vets the card.
+/// R1879001: a fresh Unit standing in backrow zone `at.lane` (R1081000), open and unreserved, else nothing;
+/// the caller vets it.
 pub(crate) fn summon_fresh_standing(
     ctx: &mut EffectContext<'_>,
     def_id: &str,
@@ -534,9 +497,8 @@ pub(crate) fn summon_fresh_standing(
     summon_fresh_into(ctx, def_id, player, &slot, at, true, false)
 }
 
-/// R5048000: a fresh Flexible Unit (Flying has it innately, R3543000) summoned standing in `player`'s
-/// backrow zone `at.lane` (`SummonArgs.backrow`), on its summoner's half of a slashed board (R3554003);
-/// a card that is no Flexible Unit, or enters GIGA, lands nowhere.
+/// R5048000: a fresh Flexible Unit (R3543000) standing in backrow zone `at.lane` on its summoner's half
+/// (R3554003), else nowhere.
 fn summon_fresh_in_backrow(
     ctx: &mut EffectContext<'_>,
     def_id: &str,
@@ -553,8 +515,7 @@ fn summon_fresh_in_backrow(
     summon_fresh_standing(ctx, def_id, player, at)
 }
 
-/// A fresh card of `def_id` placed in `slot`, standing there if `stands` (R1081000) and set face-down by
-/// its Cloaked if `set` (R4327000).
+/// A fresh card in `slot`, standing if `stands` (R1081000), set by its Cloaked if `set` (R4327000).
 fn summon_fresh_into(
     ctx: &mut EffectContext<'_>,
     def_id: &str,
@@ -568,9 +529,8 @@ fn summon_fresh_into(
     if at.radiant == Some(true) {
         card.radiant = true;
     }
-    // R4327000: stamped set by its Cloaked before it lands, as a Cloaked play is (R783004), so
-    // `place_on_field` lands it as the Field Trap it is set as (`alt_play::set_type_of`): face-down, no
-    // position. Its id was never public, so it takes no fresh one (R227).
+    // R4327000: set first, as a Cloaked play (R783004), so it lands a face-down Field Trap
+    // (`alt_play::set_type_of`); never public, no fresh id (R227).
     if set {
         card.set_as = Some(SetAs {
             reveal: RevealAt::Cloaked,
@@ -585,31 +545,29 @@ fn summon_fresh_into(
     if at.chinese == Some(true) {
         card.chinese = Some(true);
     }
-    // R1184003: its X before it lands, so it arrives at its X stats and with its X-read keywords.
+    // R1184003: before it lands, so it arrives at its X stats and keywords.
     if let Some(x) = at.x {
         card.x = Some(x);
     }
     if let Some(memory) = &at.memory {
         card.memory.extend(memory.clone());
     }
-    // R3570002: made GIGA by a granted keyword, so `place_on_field` stamps the size as it stamps a
-    // printed one (R3546002).
+    // R3570002: so `place_on_field` stamps the size as a printed one (R3546002).
     if at.giga == Some(true) {
         card.granted_keywords.push(Keyword::Giga);
     }
-    // R3570001: marked only when its text prints an Evolve hook (R3536002), a card with none staying as it is.
+    // R3570001: only with a printed Evolve hook (R3536002).
     if at.enters_evolved == Some(true) && crate::evolution::can_evolve(&*ctx.state, &card) {
         card.enters_evolved = Some(true);
     }
-    // R3541002: asleep before it lands, as a card printing Dormant is (`slumber::start_slumber_on_field`
-    // then finds it Dormant already and leaves its countdown as it is). A fresh card has never awakened.
+    // R3541002: asleep before it lands, as a printed Dormant (`slumber::start_slumber_on_field` then keeps
+    // its countdown).
     if at.dormant_turns.is_some_and(|turns| turns > 0) {
         card.slumber = Some(Slumber {
             turns: at.dormant_turns,
         });
     }
-    // R3996100: Brittle N before it lands, its turn cycle started by the arrival (R638), and the count
-    // its Reborn copy has.
+    // R3996100: before it lands, its cycle started by the arrival (R638), and its Reborn copy's count.
     if let Some(count) = at.brittle {
         crate::brittle_count::give_brittle_count(&*ctx.state, &mut card, count);
         card.memory.insert(REBORN_BRITTLE_KEY.to_string(), json!(count));
@@ -622,8 +580,7 @@ fn summon_fresh_into(
     }
 }
 
-/// ME-ATTACKSUMMON (R1202): summon a card that already exists — a Unit from its controller's
-/// hand — with the default placement: the leftmost open zone of its row (R64), no Cry (R1).
+/// ME-ATTACKSUMMON (R1202): an existing hand Unit into its row's leftmost open zone (R64), no Cry (R1).
 pub fn summon_existing_card(
     ctx: &mut EffectContext<'_>,
     card: &CardInstance,
@@ -632,8 +589,7 @@ pub fn summon_existing_card(
     summon_existing(ctx, card, player, &SummonPlacement::default())
 }
 
-/// What `summon_existing` reads before R3554009's exile: the row `card` enters, or `None` when no
-/// summon of it lands anywhere.
+/// Read before R3554009's exile: the row `card` enters, or `None` if it lands nowhere.
 fn existing_row(
     state: &GameState,
     card: &CardInstance,
@@ -643,8 +599,7 @@ fn existing_row(
     if card.zone.z() == ZoneName::Field {
         return None;
     }
-    // R2533000: a card in the hand of a seat that plays only the tutorial's cards, and not one of them,
-    // is put onto the field by no effect: a summon out of a hand is that hand's play.
+    // R2533000: a tutorial-only seat's unplayable hand card is summoned by no effect.
     if let Zone::Hand { player: holder } = card.zone
         && crate::state::barred_from_play(state, holder, card)
     {
@@ -654,8 +609,7 @@ fn existing_row(
     row_of(card_type_of(state, &probe))
 }
 
-/// What `summon_existing` reads after R3554009's exile: the zone `card` enters in `row` and whether it
-/// stands there, or `None` when the summon fizzles.
+/// Read after R3554009's exile: the zone in `row` and whether it stands, or `None` on a fizzle.
 fn existing_zone(
     ctx: &EffectContext<'_>,
     card: &CardInstance,
@@ -663,9 +617,9 @@ fn existing_zone(
     row: Row,
     at: &SummonPlacement,
 ) -> Option<(ZoneSlot, bool)> {
-    // R2248000: the card's Flying as it stands where it is (a hand's, a graveyard's printed one).
+    // R2248000: its Flying where it is.
     let flies = summon_flies(ctx.state, card);
-    // R3546002: the size is read off the card with the summon's riders, as `place_with` reads it.
+    // R3546002: size read with the summon's riders, as `place_with` does.
     let mut giga_probe = card.clone();
     if at.radiant == Some(true) {
         giga_probe.radiant = true;
@@ -677,8 +631,7 @@ fn existing_zone(
     zone_and_stance_for(ctx, player, row, at, flies, giga)
 }
 
-/// R4238000: whether `summon_existing` would place `card` now, read without moving anything: the same
-/// row, Flying (R2248000), GIGA (R3546002), lane and slashed-half (R3554003) reads. It reads no
+/// R4238000: whether `summon_existing` would place `card` now (R2248000, R3546002, R3554003), bar
 /// `exile_below` (R3554009), which no Recruit names.
 fn existing_lands(
     ctx: &EffectContext<'_>,
@@ -698,14 +651,13 @@ fn summon_existing(
     at: &SummonPlacement,
 ) -> Option<CardInstance> {
     let row = existing_row(ctx.state, card, player, at)?;
-    // R3554009: exile the pile below before the zone is read, so the moving card lands on it.
+    // R3554009: before the zone is read, so the card lands on it.
     exile_below(ctx, player, row, at);
     let (slot, stands) = existing_zone(ctx, card, player, row, at)?;
 
     let mut moving = card.clone();
     remove_from_any_zone(ctx.state, &mut moving);
-    // R227: a Trap a Recruit sets face-down takes a fresh id, as a Trap played face-down does, so an
-    // id seen while the card was public never names it in its zone.
+    // R227: a Trap a Recruit sets takes a fresh id, as one played face-down, so its public id never names it.
     let former_id = if lands_face_down(ctx.state, &moving, slot.row) {
         Some(fresh_face_down_id(ctx.state, &mut moving))
     } else {
@@ -727,15 +679,14 @@ fn summon_existing(
     }
 }
 
-/// R21's roll on the card the summon created, once it has landed, through the engine's one keyword roll
-/// (`effects::buff::grant_random_keywords`, so a token's keywords are distinct and new to it).
+/// R21's roll on the landed card through `effects::buff::grant_random_keywords` (distinct keywords new to
+/// it).
 fn roll_random_keywords(ctx: &mut EffectContext<'_>, card: &CardInstance, count: Option<i32>) {
     let Some(count) = count.filter(|count| *count > 0) else {
         return;
     };
-    // R174: the roll is aimed at the stay the card has just arrived on, so it is named from a mark
-    // taken now — a unit the same list sent to the graveyard and has just summoned back is this one.
-    // R5113000: the roll is how the card arrives, so an Immutable one takes it too.
+    // R174: named from a mark of its new stay, taken now. R5113000: an Immutable card takes it too, as how it
+    // arrives.
     let effect = grant_arriving_random_keywords(json_as(json!({
         "target": { "of": "instance", "instanceId": card.id },
         "count": count,
@@ -746,9 +697,8 @@ fn roll_random_keywords(ctx: &mut EffectContext<'_>, card: &CardInstance, count:
     ctx.exits_from = before;
 }
 
-/// The `keywords` rider: each keyword granted to the fresh card by its id through `grantKeyword`,
-/// stay-marked as `roll_random_keywords` is (R174), so every grant is announced (`keywordGranted`).
-/// R5113000: it is how the card arrives, so an Immutable one takes it too (S+ #142.1's Can't attack).
+/// The `keywords` rider, granted stay-marked (R174) and announced. R5113000: Immutable takes it too
+/// (S+ #142.1).
 fn grant_summon_keywords(ctx: &mut EffectContext<'_>, card: &CardInstance, keywords: Vec<Keyword>) {
     if keywords.is_empty() {
         return;
@@ -765,8 +715,8 @@ fn grant_summon_keywords(ctx: &mut EffectContext<'_>, card: &CardInstance, keywo
     ctx.exits_from = before;
 }
 
-/// R4327000: the `keywords` rider on a card the summon set face-down lands with no `keywordGranted`,
-/// whose keyword would tell the opponent which back took it (R33, CLAUDE.md rule 7).
+/// R4327000: on a set card, without `keywordGranted`, which would tell the opponent which back took it (R33,
+/// CLAUDE.md rule 7).
 fn give_set_keywords(ctx: &mut EffectContext<'_>, card: &CardInstance, keywords: Vec<Keyword>) {
     let Some(live) = find_instance_mut(ctx.state, &card.id) else {
         return;
@@ -776,10 +726,8 @@ fn give_set_keywords(ctx: &mut EffectContext<'_>, card: &CardInstance, keywords:
     }
 }
 
-/// §6.3 Summon: put a card on the field from anywhere else, with no Cry. With no lane named it takes
-/// the leftmost empty, unlocked, unreserved zone of its row (R64), else the leftmost empty Locked one
-/// (R688), and fails silently when the row has neither; a named lane fails the same way when it is
-/// occupied or reserved, and enters it Locked or not (R47).
+/// §6.3 Summon, no Cry: laneless, the row's leftmost empty, unlocked, unreserved zone (R64), else an empty
+/// Locked one (R688); a named lane fails when occupied or reserved (R47).
 pub fn summon(args: SummonArgs) -> Effect {
     Effect::new("summon", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -811,14 +759,14 @@ pub fn summon(args: SummonArgs) -> Effect {
             } else {
                 grant_summon_keywords(ctx, &made, keywords);
             }
-            // MD-D30, R1126: as `effects::memory::remember` writes (its own stay, its own part's key).
+            // MD-D30, R1126: as `effects::memory::remember` writes.
             if let Some(key) = &args.remember_as
                 && let Some(this) = super::targets::self_on_its_stay(ctx)
                 && let Some(card) = find_instance_mut(ctx.sink.state, &this.id)
             {
                 crate::work::remember_on(&mut card.memory, &ctx.data, key, json!(made.id.clone()));
             }
-            // R4591005: the fresh summon takes the open attack (Honeypot Protocol).
+            // R4591005: take the open attack.
             if args.takes_attack == Some(true) {
                 super::combat::redirect_open_attack(ctx, &made.id, None);
             }
@@ -831,23 +779,22 @@ pub fn summon(args: SummonArgs) -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SummonPileArgs {
-    /// The pile's cards, bottom first; the last is its top, the one that acts (§3.2).
+    /// Bottom first; the last is the top, which acts (§3.2).
     pub def_ids: Vec<String>,
-    /// Who controls the pile; its owner too, as its cards are created here (R12).
+    /// Who controls the pile; its owner too (R12).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// A named lane; nothing is summoned when that zone is occupied or reserved (R47).
+    /// A named lane; nothing when occupied or reserved (R47).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
-    /// Every card of the pile is Radiant (the Radiant Drone Battleship's layers).
+    /// Every card Radiant (the Radiant Drone Battleship).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
 }
 
-/// R1842000: `def_ids` summoned into one unit zone as a §3.2 Stack pile, first at the bottom (the Drone
-/// Battleship's layers, so the Shield is fought first), into `zone_for`'s zone (R64, R688) or nothing,
-/// each its own summon (no Cry, R1), a non-Unit passed over. The zone is the part's memo, so a question a
-/// card asks as it arrives (R151) pauses the rest, which resumes onto the same zone (R113).
+/// R1842000: `def_ids` as one §3.2 Stack pile, bottom first (Drone Battleship's Shield fought first), in
+/// `zone_for`'s zone (R64, R688), each its own summon (no Cry, R1), non-Units passed. The zone is the memo,
+/// so a resumed question (R151) lands on it (R113).
 pub fn summon_pile(args: SummonPileArgs) -> Effect {
     lazy_part("summonPile", move |ctx, memo| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -903,7 +850,7 @@ pub fn summon_pile(args: SummonPileArgs) -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SummonCopyArgs {
-    /// The card to copy. #12 copies `{ of: "self" }`; #61 copies the unit the play chose.
+    /// The card to copy (#12: `{ of: "self" }`; #61: the play's unit).
     pub of: TargetSpec,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
@@ -911,16 +858,16 @@ pub struct SummonCopyArgs {
     pub lane: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<bool>,
-    /// #61: the copy comes out textless, which R23 allows even from an Immutable source.
+    /// #61: textless, which R23 allows even from an Immutable source.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vanilla: Option<bool>,
-    /// #61: `false` drops the source's granted keywords, which R57 would otherwise carry.
+    /// #61: `false` drops the granted keywords R57 would carry.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub granted_keywords: Option<bool>,
 }
 
 impl SummonCopyArgs {
-    /// The `SummonPlacement` half of these arguments (its `player`, `lane`, `stack`).
+    /// The `SummonPlacement` half (`player`, `lane`, `stack`).
     fn placement(&self) -> SummonPlacement {
         SummonPlacement {
             player: self.player,
@@ -931,10 +878,9 @@ impl SummonCopyArgs {
     }
 }
 
-/// §10.7's `cloneInstance` and R57: the copy keeps the radiant flag, the buffs (none for a Vanilla copy,
-/// R781003), the granted keywords, the Vanilla state and `statsOverride`; damage, exertion, counters and
-/// `summonedTurn` reset (summoning sick, §4.1), the rest at `new_instance`'s default (no cost history or
-/// memory, an unspent Divine Shield and Reborn). Auras (§10.4 layer 5) apply afresh on read (§8.3 #61).
+/// §10.7's `cloneInstance` and R57: radiant, buffs (none if Vanilla, R781003), granted keywords, Vanilla and
+/// `statsOverride` carry; damage, exertion, counters and `summonedTurn` reset (sick, §4.1). Auras (§10.4
+/// layer 5) apply afresh (§8.3 #61).
 pub fn clone_of(
     ctx: &mut EffectContext<'_>,
     source: &CardInstance,
@@ -948,19 +894,19 @@ pub fn clone_of(
         Zone::Resolving { player },
     );
     copy.radiant = source.radiant;
-    // ME-CN, R1300: a copy of a Chinese card is Chinese, as a copy of a Radiant card is Radiant.
+    // ME-CN, R1300: Chinese carries.
     copy.chinese = source.chinese;
-    // MD-B15, R923: a copy keeps the granted tags of the card copied.
+    // MD-B15, R923: granted tags carry.
     copy.granted_tags = source.granted_tags.clone();
-    // ME-GRANT (MD-D13): a copy keeps the granted Death abilities of the card copied (R57).
+    // ME-GRANT (MD-D13): granted Death abilities carry (R57).
     copy.grants = source.grants.clone();
     copy.buffs = AttackHealth {
         attack: source.buffs.attack,
         health: source.buffs.health,
     };
-    // R4587000: a copy keeps the source's this-turn buff (R57).
+    // R4587000: the this-turn buff carries (R57).
     copy.turn_buff = source.turn_buff.clone();
-    // R5237001: and its grants for N turns, each to the same caster's turn.
+    // R5237001: so do N-turn grants, each to the same caster's turn.
     copy.timed_buffs = source.timed_buffs.clone();
     copy.vanilla = args.vanilla == Some(true) || source.vanilla;
     if args.granted_keywords != Some(false) {
@@ -972,18 +918,18 @@ pub fn clone_of(
             health: stats.health,
         });
     }
-    // §7: a Bread Token's "Armor X" is carried beside its X/X, so a copy keeps both halves (R57).
+    // §7: a Bread Token's "Armor X" carries with its X/X (R57).
     if let Some(armor) = source.armor_override {
         copy.armor_override = Some(armor);
     }
-    // B3.4 rule 4, R443: a copy keeps the source's tuning and enchantments, never its Brittle count (R57).
+    // B3.4 rule 4, R443: tuning and enchantments carry, Brittle not (R57).
     if let Some(tuning) = source.tuning.clone() {
         copy.tuning = Some(tuning);
     }
     if let Some(enchantments) = crate::enchantments::united_enchantments([source]) {
         copy.enchantments = Some(enchantments);
     }
-    // R781003: a copy made Vanilla is a Vanilla'd Unit like any other, at its printed stats (#61).
+    // R781003: a Vanilla copy at printed stats (#61).
     if args.vanilla == Some(true) {
         super::transform::to_printed_stats(&mut copy);
     }
@@ -991,13 +937,12 @@ pub fn clone_of(
     copy
 }
 
-/// §6.3 Summon plus §10.7's copy semantics: "summon a copy of this unit" (#12), "summon a Vanilla copy"
-/// (#61), placed per R64 by `summon`'s path: it fizzles on a full, occupied or reserved zone and fires no
-/// Cry (§6.2, R1), which is why #12 does not fill the board for 2 mana.
+/// §6.3 Summon with §10.7's copy semantics (#12, #61), via `summon`'s path (R64), no Cry (§6.2, R1), so #12
+/// does not fill the board for 2 mana.
 pub fn summon_copy(args: SummonCopyArgs) -> Effect {
     Effect::new("summonCopy", move |ctx| {
-        // R57 copies "a unit on the field": one that left it earlier in the same list (#22's sacrifice)
-        // is gone for this effect (R174), and a card in a graveyard is never copied.
+        // R57: "a unit on the field": one gone earlier in the list (#22's sacrifice) is not copied (R174),
+        // nor a graveyard card.
         let Some(source) = instance_of(ctx, &args.of) else {
             return;
         };
@@ -1009,8 +954,8 @@ pub fn summon_copy(args: SummonCopyArgs) -> Effect {
             return;
         };
 
-        // The zone is found before the clone exists, so a fizzle creates nothing and takes no id.
-        // R2248000: a Flying copy stands in the backrow when the unit row is full.
+        // Zone first, so a fizzle creates nothing and takes no id. R2248000: a Flying copy may stand in the
+        // backrow.
         let at = args.placement();
         let flies = summon_flies(ctx.state, &source);
         // R3546000: a copy of a GIGA lands whole or not at all.
@@ -1053,37 +998,33 @@ impl SummonRandomArgs {
     }
 }
 
-/// `summonRandom`'s arguments with the riders a card drawn lands with: `SummonRandomArgs`' keys beside
-/// `keywords`, `giga` and `entersEvolved`. A struct of its own, so the shipped cards that spell
-/// `SummonRandomArgs` out field by field keep compiling (CLAUDE.md rule 6: each card's file is its own).
+/// `SummonRandomArgs` plus riders, apart so cards spelling `SummonRandomArgs` out compile (CLAUDE.md rule 6).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SummonRandomWithArgs {
     #[serde(flatten)]
     pub random: SummonRandomArgs,
-    /// R3570006 (S+ #142.1 Mindustrial Golem, "a random Mindustrial card that can't attack"): keywords the
-    /// card drawn gains as it lands (`SummonArgs.keywords`).
+    /// R3570006 (S+ #142.1 Mindustrial Golem): keywords the drawn card gains as it lands
+    /// (`SummonArgs.keywords`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keywords: Option<Vec<Keyword>>,
-    /// R3570002 (S+ #142 entry 3, "make them GIGA"): the card drawn enters GIGA (`SummonPlacement.giga`).
+    /// R3570002 (S+ #142 entry 3): enters GIGA (`SummonPlacement.giga`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub giga: Option<bool>,
-    /// R3570001 (S+ #142.2 Swarm Golem, "a Swarm card that is Evolved"): the card drawn is marked to enter
-    /// evolved where its text prints an Evolve hook (`SummonPlacement.enters_evolved`).
+    /// R3570001 (S+ #142.2 Swarm Golem): enters evolved where it prints an Evolve hook
+    /// (`SummonPlacement.enters_evolved`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enters_evolved: Option<bool>,
-    /// R5239001 (FvH #97): the card drawn enters Dormant for this many of its controller's turns though
-    /// its text prints none, as `summon`'s `dormantTurns` (R3541002); absent or 0 enters awake.
+    /// R5239001 (FvH #97): enters Dormant for this many controller turns, as `summon`'s `dormantTurns`
+    /// (R3541002); absent or 0 awake.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dormant_turns: Option<i32>,
 }
 
-/// §6.3 Summon from a random pool (#67 Zoomerbin Oomen, #95 Call to Chaos): one `rng.pick` over
-/// `query({ …, excludeDefId })` (§10.7, §5.1, R387), drawn inside `apply`, never as the effect is built,
-/// which would desync every later replay (§9.3, R60), and before placement, as the def drawn picks the
-/// row (R64, R47, §3.2/R33). R129: it draws only when some card of the pool has a zone to go to.
-/// R3563000: the pick draws through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
+/// §6.3 Summon from a random pool (#67, #95 Call to Chaos): one `rng.pick` over `query({ …, excludeDefId })`
+/// (§10.7, §5.1, R387) in `apply`, lest replays desync (§9.3, R60), before placement, as the def picks the
+/// row (R64, R47, §3.2/R33). R129: only when a pool card fits. R3563000: the run's tally.
 pub fn summon_random(args: SummonRandomArgs) -> Effect {
     summon_random_with(SummonRandomWithArgs {
         random: args,
@@ -1091,13 +1032,12 @@ pub fn summon_random(args: SummonRandomArgs) -> Effect {
     })
 }
 
-/// `summon_random` with riders on the card it draws (R3570001, R3570002, R3570006): GIGA, marked to
-/// evolve, and keywords granted as it lands. The draw is still one pick over the pool, made only when
-/// a zone fits the card (R129), a GIGA's four-zone fit included (R3570002).
+/// `summon_random` with riders (R3570001, R3570002, R3570006); one pick, only when a zone fits (R129), a
+/// GIGA's included (R3570002).
 pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
     let args = with.random.clone();
     Effect::new("summonRandom", move |ctx| {
-        // §5.1: a random pool never offers the card that generated it.
+        // §5.1: never the card that generated it.
         let own = ctx
             .self_
             .as_ref()
@@ -1109,16 +1049,15 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
         let at = SummonPlacement {
             giga: with.giga,
             enters_evolved: with.enters_evolved,
-            // R5239001: Dormant before it lands, as a fresh `summon` with `dormantTurns` is (R3541002).
+            // R5239001: as `summon`'s `dormantTurns` (R3541002).
             dormant_turns: with.dormant_turns,
             ..args.placement()
         };
         let rows: IndexSet<Row> = pool.iter().filter_map(|def| row_of(def.type_)).collect();
-        // R2248000: a Flexible Unit of the pool (Flying has it innately, R3543000) may stand in
-        // the backrow when the unit row is full.
+        // R2248000: a Flexible pool Unit (R3543000) may stand in the backrow.
         let giga = at.giga == Some(true);
         let a_flier_lands = || {
-            // R3570002: a GIGA never stands in the backrow, so a flier saves no draw for one.
+            // R3570002: a GIGA never stands, so a flier saves no draw.
             !giga
                 && at.lane.is_none()
                 && pool.iter().any(|def| {
@@ -1131,7 +1070,7 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
                 })
                 && first_entry_zone(ctx.state, player, Row::Backrow).is_some()
         };
-        // R3570002: a GIGA draw needs the four-zone fit its card will ask for (R129).
+        // R3570002: a GIGA draw needs its four-zone fit (R129).
         if !rows
             .iter()
             .any(|row| zone_and_stance_for(ctx, player, *row, &at, false, giga).is_some())
@@ -1145,14 +1084,14 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
         else {
             return;
         };
-        // R3570006: the keywords go on once it has landed, as `summon`'s `keywords` rider does.
+        // R3570006: keywords after landing, as `summon`'s rider.
         if let Some(made) = summon_fresh(ctx, &def_id, player, &at) {
             grant_summon_keywords(ctx, &made, with.keywords.clone().unwrap_or_default());
         }
     })
 }
 
-/// Which library cards a Recruit will consider, on top of "must be a permanent" (§6.3).
+/// Which library cards a Recruit considers beyond "a permanent" (§6.3).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1169,7 +1108,7 @@ pub struct RecruitFilter {
     pub cost_range: Option<CostRange>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub def_id: Option<OneOrMany<String>>,
-    /// R5238005: only a card whose definition is of one of these sets (`CardDef.set`). Absent: any set.
+    /// R5238005: only these sets (`CardDef.set`); absent, any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub set: Option<OneOrMany<SetName>>,
 }
@@ -1182,9 +1121,8 @@ fn as_list<T: Clone + PartialEq>(value: Option<&OneOrMany<T>>) -> Vec<T> {
     }
 }
 
-/// Whether a library card passes a Recruit's filter, at R65's one cost (`effective_cost`), as #30
-/// Archivist and #94 Genn's Greed read library cards (R24, R66): no X (an X-cost card reads 0), no
-/// embiggen price, and the `costMod` and `costOverride` it carries (R78, R766).
+/// A Recruit's filter at R65's cost (`effective_cost`), as #30 and #94 read library cards (R24, R66): X is 0,
+/// `costMod` and `costOverride` kept (R78, R766).
 fn matches_filter(ctx: &EffectContext<'_>, card: &CardInstance, filter: &RecruitFilter) -> bool {
     let def = def_of(Some(&*ctx.state), &card.def_id);
     let types = as_list(filter.type_.as_ref());
@@ -1195,12 +1133,12 @@ fn matches_filter(ctx: &EffectContext<'_>, card: &CardInstance, filter: &Recruit
     if !def_ids.is_empty() && !def_ids.contains(&def.id) {
         return false;
     }
-    // R5238005: the set its definition is filed under, as a catalog pool's `set` reads it.
+    // R5238005: its definition's set, as a catalog pool reads it.
     let sets = as_list(filter.set.as_ref());
     if !sets.is_empty() && !sets.contains(&def.set) {
         return false;
     }
-    // MD-B15, R923: a granted tag is part of the card for a Recruit filter too.
+    // MD-B15, R923: granted tags count.
     let tags = crate::query::tags_of(ctx.state, card);
     if let Some(wanted) = &filter.tags
         && !wanted.iter().all(|tag| tags.contains(tag))
@@ -1232,8 +1170,8 @@ fn matches_filter(ctx: &EffectContext<'_>, card: &CardInstance, filter: &Recruit
     true
 }
 
-/// Where a Recruit scans (B5 E25): a player's library, top down (§6.3), or a player's exile, newest
-/// first — exile is chronological (§3), so its "top" is the card exiled last (Classic #1 Radiant).
+/// Where a Recruit scans (B5 E25): a library top down (§6.3) or an exile newest first (chronological, §3;
+/// Classic #1 Radiant).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1251,17 +1189,15 @@ fn recruit_pile(ctx: &EffectContext<'_>, from: RecruitSource, whose: PlayerId) -
     }
 }
 
-/// A card a Recruit may take: a permanent (§6.3, R43's "recruits a permanent") that matches the
-/// filter — and never a unit-token card, which leaves a library only by being drawn (R11, R218).
+/// A permanent (§6.3, R43) matching the filter, never a unit-token card, which leaves a library only by draw
+/// (R11, R218).
 fn recruitable(ctx: &EffectContext<'_>, card: &CardInstance, filter: &RecruitFilter) -> bool {
     is_permanent_type(card_type_of(ctx.state, card))
         && !is_unit_token(ctx.state, card)
         && matches_filter(ctx, card, filter)
 }
 
-/// R690: a scan takes the first valid target (valid: able to land, R4238000) that is not (X)-cost
-/// (recruited, never played, it would arrive with no X), and the first (X)-cost one only when nothing
-/// else is valid.
+/// R690: the first valid (R4238000) non-(X)-cost card, recruited with no X; an (X)-cost one only when alone.
 fn skip_x_cost(ctx: &EffectContext<'_>, cards: Vec<CardInstance>) -> Vec<CardInstance> {
     if cards.is_empty() {
         return cards;
@@ -1274,8 +1210,8 @@ fn skip_x_cost(ctx: &EffectContext<'_>, cards: Vec<CardInstance>) -> Vec<CardIns
     if solid.is_empty() { cards } else { solid }
 }
 
-/// The valid targets of one scan, in scan order (before R690's ordering): each recruitable card a
-/// summon for `player` with `at` would place now (R4238000).
+/// One scan's valid targets in scan order (before R690): recruitable cards a summon would place now
+/// (R4238000).
 fn valid_in_pile(
     ctx: &EffectContext<'_>,
     from: RecruitSource,
@@ -1293,9 +1229,7 @@ fn valid_in_pile(
     valid
 }
 
-/// #98 radiant, "Recruit and make it Radiant": §6.3's Make Radiant, announced (§10.3) as `radiantSet`
-/// for §10.10's glow. The flag went on as the card left the pile; the cue follows the summon even on a
-/// card already Radiant, as R177 has a Make Radiant on a card someone may not read (a face-down Trap) do.
+/// #98 radiant: §6.3's Make Radiant, cued (§10.3) as `radiantSet` (§10.10) even on a Radiant card (R177).
 fn announce_radiant(ctx: &mut EffectContext<'_>, recruited: Option<&CardInstance>, radiant: Option<bool>) {
     if let Some(recruited) = recruited
         && radiant == Some(true)
@@ -1329,13 +1263,10 @@ pub struct RecruitArgs {
     pub count: Option<i32>,
 }
 
-/// §6.3 Recruit: summon the pile's first matching permanent that can land, top down, per R64 (a Trap
-/// face-down); a match no zone takes is passed over and stays (R4238000). B5 E25: `from: "exile"`
-/// scans newest first; `whose` names whose pile (Classic #1 Radiant takes the opponent's, its owner
-/// unchanged, §3.2, R12, but into a graveyard it lands as its controller's, R2618000); `count` is N
-/// whole scans, each reading the board the last one left, so each takes the next card that lands and
-/// the rest find nothing once none can (Classic #31 and #65 Radiant, Core #69). (X)-cost cards come
-/// last among the cards that land (R690).
+/// §6.3 Recruit: the pile's first matching permanent that lands, top down, per R64 (R4238000). B5 E25: `from:
+/// "exile"` newest first; `whose` names the pile (Classic #1 Radiant: owner unchanged, §3.2, R12; dies to its
+/// controller's graveyard, R2618000); `count` is N scans in turn (Classic #31 and #65 Radiant, Core #69).
+/// (X)-cost cards last (R690).
 pub fn recruit(args: RecruitArgs) -> Effect {
     Effect::new("recruit", move |ctx| {
         let scan = RecruitScan::of(ctx, &args);
@@ -1382,15 +1313,14 @@ impl RecruitScan {
         }
     }
 
-    /// The card this scan takes now: the first valid target (R4238000) in R690's order.
+    /// The first valid target (R4238000) in R690's order.
     fn target(&self, ctx: &EffectContext<'_>) -> Option<CardInstance> {
         let valid = valid_in_pile(ctx, self.from, self.whose, &self.filter, self.player, &self.at);
         skip_x_cost(ctx, valid).into_iter().next()
     }
 }
 
-/// R4238000: the card `recruit(args)`'s first scan would take now, read without moving anything
-/// (`query::recruit_takes`).
+/// R4238000: what `recruit(args)`'s first scan would take now, moving nothing (`query::recruit_takes`).
 pub(crate) fn recruit_target(ctx: &EffectContext<'_>, args: &RecruitArgs) -> Option<CardInstance> {
     RecruitScan::of(ctx, args).target(ctx)
 }
@@ -1410,11 +1340,9 @@ pub struct RecruitAllArgs {
     pub whose: Option<PlayerSpec>,
 }
 
-/// B5 E25, Classic #60 Pile On: "Recruit every permanent in your deck". The pile is read once, the
-/// matches that can land as it starts (R4238000), and each summoned in turn where its row has an open
-/// zone (for a Flying Unit, the backrow's, R2248000), else passed over; a Spell, a unit-token card
-/// (§6.3, R218) and an (X)-cost one unless the only one (R690, among the cards that land) stay. The
-/// memo is the card list, so a question a card asks (R151) pauses the rest (R113).
+/// B5 E25, Classic #60 Pile On: the pile read once, landable matches at the start (R4238000), each summoned
+/// where its row (or a flier's backrow, R2248000) has a zone; Spells, unit-token cards (§6.3, R218) and
+/// (X)-cost ones unless alone (R690) stay. The list is the memo (R151, R113).
 pub fn recruit_all(args: RecruitAllArgs) -> Effect {
     lazy_part("recruitAll", move |ctx, memo| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -1471,32 +1399,29 @@ pub struct FillBoardArgs {
     pub radiant: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats_override: Option<StatsOverride>,
-    /// §7: the Bread Token's "Armor X", carried beside `stats_override` (#22 radiant's copies).
+    /// §7: "Armor X" beside `stats_override` (#22 radiant's copies).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub armor_override: Option<i32>,
-    /// MD-B3, R942: the row to fill. Default units; backrow fills the backrow (Meditative #26).
+    /// MD-B3, R942: the row; default units (Meditative #26 fills the backrow).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row: Option<Row>,
-    /// MD-B3, R942: the sides to fill. Default the one `player`; `any` fills both sides, the
-    /// active player's side first (R68), each zone for the player whose zone it is.
+    /// MD-B3, R942: default `player`'s side; `any` fills both, active side first (R68), each zone for its
+    /// side's player.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub side: Option<ScopeSide>,
     /// MD-B3, R942: the side whose summons are Radiant (Meditative #26's Radiant face).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant_for: Option<PlayerSpec>,
-    /// ME-CN, R1185002: every card the fill summons is in Chinese (M+ #21 Harmony Spirit's Radiant
-    /// face, "Rush Tokens in Chinese").
+    /// ME-CN, R1185002: in Chinese (M+ #21 Harmony Spirit's Radiant face).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chinese: Option<bool>,
-    /// R3996100: every card the fill summons has Brittle N, and so does its Reborn copy
-    /// (`SummonPlacement.brittle`; M #56 House Party).
+    /// R3996100: Brittle N, Reborn copy too (`SummonPlacement.brittle`; M #56 House Party).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brittle: Option<i32>,
 }
 
-/// §7 and R64: "fill your board" summons the named token into every empty, unreserved unit zone, left to
-/// right, a Locked one included (`fill_board_zones`, R1136000), then, for a Flying token, every such
-/// backrow zone, standing (R2248000). `row: backrow` fills only unlocked backrow zones (MD-B3, R942).
+/// §7, R64: the token into every empty, unreserved unit zone, Locked included (`fill_board_zones`, R1136000),
+/// then a flier's backrow zones (R2248000); `row: backrow`, unlocked backrow zones only (MD-B3, R942).
 pub fn fill_board(args: FillBoardArgs) -> Effect {
     Effect::new("fillBoard", move |ctx| {
         let row = args.row.unwrap_or(Row::Units);
@@ -1549,10 +1474,8 @@ pub struct FillBoardRandomArgs {
     pub radiant: Option<bool>,
 }
 
-/// R1080 (M #51): "fill your board" with a pick from the match rng (R60) for each unit zone `fill_board`
-/// fills (R64, R1136000), repeats allowed unless `UNIQUE_RANDOM_DRAWS` holds (R3563000), from
-/// `summon_random`'s pool (every set, R380, but the card that generated it, R387) kept to Units. With
-/// no zone to fill nothing is drawn (R129).
+/// R1080 (M #51): a pick (R60) per zone `fill_board` fills (R64, R1136000), repeats unless
+/// `UNIQUE_RANDOM_DRAWS` (R3563000), from `summon_random`'s Units (R380, R387); none, no draw (R129).
 pub fn fill_board_random(args: FillBoardRandomArgs) -> Effect {
     Effect::new("fillBoardRandom", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -1600,10 +1523,9 @@ pub struct SummonRandomFromHandArgs {
     pub radiant: Option<bool>,
 }
 
-/// R1083 (M #63): summon one random Unit card from your hand, summoning sick, where `summon` places it
-/// (R64, R688, R2248000). The pick is drawn only when a zone may take it, an empty Locked one included
-/// (R5380002), and a Unit is in hand (R129), the opponent
-/// sees nothing until it lands (R177), and on the Radiant face the Unit is made Radiant once there.
+/// R1083 (M #63): a random hand Unit, placed as `summon` (R64, R688, R2248000); drawn only with a zone, empty
+/// Locked included (R5380002), and a Unit in hand (R129); hidden until it lands (R177); Radiant on the
+/// Radiant face.
 pub fn summon_random_from_hand(args: SummonRandomFromHandArgs) -> Effect {
     Effect::new("summonRandomFromHand", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -1611,13 +1533,12 @@ pub fn summon_random_from_hand(args: SummonRandomFromHandArgs) -> Effect {
             .hand
             .iter()
             .filter(|card| card_type_of(ctx.state, card) == CardType::Unit)
-            // R2533000: the pick is among the Units the hand may play.
+            // R2533000: among Units the hand may play.
             .filter(|card| !crate::state::barred_from_play(ctx.state, player, card))
             .cloned()
             .collect();
-        // R129: no zone to enter draws nothing — not even the pick; R5380002: an empty Locked unit zone
-        // is one, as `summon` enters it (R688); R2248000: with a Flying Unit in hand a backrow zone is
-        // one, since that Unit may land there.
+        // R129: no zone, no pick; R5380002: empty Locked counts (R688); R2248000: a backrow zone for a Flying
+        // hand Unit too.
         let a_flier_lands = || {
             first_entry_zone(ctx.state, player, Row::Backrow).is_some()
                 && units.iter().any(|card| summon_flies(ctx.state, card))
@@ -1637,7 +1558,7 @@ pub fn summon_random_from_hand(args: SummonRandomFromHandArgs) -> Effect {
             return;
         };
         if args.radiant == Some(true) {
-            // R174: aimed at the stay the card has just arrived on, as `roll_random_keywords` aims.
+            // R174: aimed at the new stay, as `roll_random_keywords` aims.
             let effect = set_radiant(json_as(json!({ "instanceId": moved.id })));
             let before = ctx.exits_from;
             ctx.exits_from = Some(exit_mark(ctx.state));

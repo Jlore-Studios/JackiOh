@@ -49,6 +49,8 @@ export const SFX_IDS: readonly SfxId[] = [
   "hornEcho", "jetSnap", "whiteRing", "hullDrills", "klaxonSputter", "moltenSnarl", "shutterPurr", "venomDrip",
   // R5569000
   "packHum",
+  // R5573000
+  "packCharge",
   // #5190
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ];
@@ -5090,6 +5092,21 @@ const packHum: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
+// R5573000: a held pack card's rising riser grain: a bright sawtooth gliding up through a highpass,
+// its start pitch following the hold's progress (`params.variation` 0 to 1), gone within its bound.
+const packCharge: SfxRecipe = (ctx, out, at, params) => {
+  const len = 0.15;
+  const k = kit(ctx, out, at, len);
+  const progress = Math.min(1, Math.max(0, params.variation ?? 0));
+  const body = biquad(k, "highpass", 1200, 1);
+  chain(body, out);
+  const riser = oscillator(k, "sawtooth", 320 + progress * 640, 0);
+  glide(k, riser.frequency, 960 + progress * 640, len);
+  chain(riser, envelope(k, 0, 0.02, 0.3, len), body);
+  run(k, riser, 0, len);
+  return len;
+};
+
 export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   draw: { recipe: draw, durationMs: 180, gain: 1 },
   play: { recipe: play, durationMs: 260, gain: 0.82 },
@@ -5317,6 +5334,9 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   revealGlint: { recipe: revealGlint, durationMs: 800, gain: 0.6 },
   // R5569000: one bounded hum swell per hover session, quiet beside the stingers.
   packHum: { recipe: packHum, durationMs: 700, gain: 0.2 },
+  // R5573000: one rising riser grain per charge tick, quiet beside the stingers (150 ms,
+  // mirroring packs.ts's PACK_CHARGE_GRAIN_MS; this file keeps literals per its header).
+  packCharge: { recipe: packCharge, durationMs: 150, gain: 0.2 },
 };
 
 /** R655: runs `id`'s recipe shifted by `pitch` (a frequency ratio, 1 as written); returns the unshifted length in seconds. */

@@ -1,13 +1,9 @@
-//! Granted tags (docs/meditative-set.md, group B's Systems; MD-B15, R923): `grant_tag` gives a card
-//! instance a tag, and `query::tags_of` reads every tag the card carries — its definition's plus the
-//! granted ones. Every instance-level tag read goes through it (targets, scopes, declarations,
-//! Recruit filters, Discover picks, plays counted by tag); catalog pools never see granted tags.
-//! They persist in every zone and through R78's and R766's resets; a copy keeps them, a Fuse unites
-//! them, a Transform drops them and a Vanilla keeps them. The view lists them where they differ from
-//! the definition's; a placeholder carries none; no event is sent.
-//!
-//! MD-B16, R924: a face-down card its chooser cannot read is a legal pick for a declaration that
-//! filters by tag, whatever its tags, and fizzles if it fails the filter as the card resolves.
+//! Granted tags (docs/meditative-set.md group B; MD-B15, R923): `grant_tag` tags an instance;
+//! `query::tags_of`, which every instance-level tag read uses, adds them to its definition's; catalog pools
+//! never see them. They persist in every zone and through R78's and R766's resets; a copy and a Vanilla keep
+//! them, a Fuse unites them, a Transform drops them. The view lists them where they differ from the
+//! definition's; placeholders carry none; no event is sent. MD-B16, R924: a face-down card its chooser cannot
+//! read is a legal pick for a tag-filtered declaration, fizzling if it fails the filter on resolving.
 
 use jackioh_engine::effects::{
     add_library_copies, destroy_all, grant_tag, shuffle_into, summon_copy, transform, upgrade, vanilla,
@@ -53,8 +49,7 @@ mod r923_granted_tags_md_b15 {
         let granted = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
         let untagged = put(&mut state, &body.id, slot(P1, Row::Units, 2), json!({}));
         run(&mut state, grant_id(&granted.id));
-        // `destroy_all` over a board scope with `notTags: [CN]` spares the granted card and marks
-        // the untagged one.
+        // `destroy_all` over a board scope with `notTags: [CN]` spares the granted card, marks the untagged.
         run(
             &mut state,
             destroy_all(json_as(
@@ -89,8 +84,7 @@ mod r923_granted_tags_md_b15 {
         reset_instance(&mut card);
         reset_price(&mut card);
         assert_eq!(card.granted_tags, Some(vec![Tag::Cn]));
-        // R78: bounced to the hand, then to the graveyard, the exile pile and the library, the
-        // granted tag stays with the card.
+        // R78: through hand, graveyard, exile pile and library, the tag stays.
         for zone in [
             OffFieldZone::Hand,
             OffFieldZone::Graveyard,
@@ -204,7 +198,7 @@ mod r923_granted_tags_md_b15 {
             Some(vec![Tag::Cn, Tag::Felinor])
         );
 
-        // No ingredient with a granted tag: the result carries none.
+        // No ingredient with a granted tag: none on the result.
         let a = new_instance(&mut state, &plain.id, P1, Zone::Gone { player: P1 });
         let b = new_instance(&mut state, &body.id, P1, Zone::Gone { player: P1 });
         let bare = fuse_with(
@@ -246,10 +240,10 @@ mod r923_granted_tags_md_b15 {
         let mine = json_of(view_for(&state, P1));
         assert_eq!(mine["you"]["hand"][0]["tags"], json!(["CN"]));
         assert!(mine["you"]["hand"][1].get("tags").is_none());
-        // R351: the controller reads their own face-down trap, tags included.
+        // R351: the controller reads their own face-down trap, tags too.
         assert_eq!(mine["you"]["backrow"][0]["tags"], json!(["CN"]));
 
-        // The opponent reads a back and a count: no tags anywhere.
+        // The opponent reads a back and a count: no tags.
         let theirs = json_of(view_for(&state, P2));
         assert_eq!(theirs["opponent"]["hand"], json!({ "count": 3 }));
         assert_eq!(theirs["opponent"]["backrow"][0]["faceDown"], json!(true));
@@ -272,8 +266,8 @@ mod r924_face_down_picks_md_b16 {
     #[test]
     fn r924_an_enemy_face_down_backrow_card_is_offered_to_a_tag_filter() {
         let mut state = game("r924-offered");
-        // A face-down trap its chooser cannot read, granted CN: still a legal pick for a
-        // declaration that bars CN.
+        // A face-down trap its chooser cannot read, granted CN: still a legal pick for a declaration barring
+        // CN.
         let trap = put(&mut state, &brittle_trap.id, slot(P2, Row::Backrow, 1), json!({}));
         run(&mut state, grant_id(&trap.id));
         // A face-up granted-CN unit: the filter refuses it.

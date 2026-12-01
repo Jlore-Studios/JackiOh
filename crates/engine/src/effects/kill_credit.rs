@@ -1,7 +1,5 @@
-//! Kills an effect watches, and kills it credits to another unit (R42, R412; Classic+ #19.2 Jungle
-//! Loser's Berserk on a kill and its Radiant "your Bot Loser gets the kill instead"). The credit is in
-//! force only while `during`'s hits land, and the kills are read off its own `destroyed` events in the
-//! same `apply`, so a Death that asks (a prompt pausing the list) loses none of them.
+//! Kills an effect watches, and credits to another unit (R42, R412; Classic+ #19.2), read off `during`'s own
+//! `destroyed` events in the same `apply`, so a Death that asks loses none.
 
 use std::sync::Arc;
 
@@ -14,15 +12,14 @@ use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{GameEvent, ZoneName};
 
-/// `with_kill_credit`'s `pairs`: read before `during`, each victim that matters and the unit it is
-/// paired with.
+/// `with_kill_credit`'s `pairs` (victim, paired unit), read before `during`.
 pub type KillCreditPairs =
     Arc<dyn Fn(&mut EffectContext<'_>, &CardInstance) -> Vec<KillCredit> + Send + Sync>;
 
-/// `with_kill_credit`'s `then`: the effects for one pair whose victim `during` destroyed.
+/// `with_kill_credit`'s `then`, per pair whose victim `during` destroyed.
 pub type KillCreditThen = Arc<dyn Fn(&KillCredit) -> Vec<Effect> + Send + Sync>;
 
-/// `with_kill_credit`'s arguments. Two callbacks and an effect, so it is not data: a card builds it in Rust.
+/// `with_kill_credit`'s arguments: callbacks, so built in Rust.
 #[derive(Clone)]
 pub struct WithKillCreditArgs {
     pub killer: TargetSpec,
@@ -43,10 +40,9 @@ impl std::fmt::Debug for WithKillCreditArgs {
     }
 }
 
-/// R42, R412: apply `during` with `killer`'s kills watched. With `transfer`, `killer`'s lethal hit on a
-/// victim `pairs` names credits the paired unit as R42's killer (`killerId` and its kill triggers). Then
-/// `then(pair)` applies for each pair whose victim `during` destroyed, killed by the credited unit; its
-/// effects must not ask. A killer off the field watches nothing, and `during` still applies.
+/// R42, R412: apply `during` watching `killer`'s kills; with `transfer`, a lethal hit on a `pairs` victim
+/// credits the paired unit as R42's killer. Then `then(pair)`, which must not ask, per victim
+/// destroyed. A killer off the field watches nothing.
 pub fn with_kill_credit(args: WithKillCreditArgs) -> Effect {
     Effect::new("withKillCredit", move |ctx| {
         let killer = instance_of(ctx, &args.killer);
@@ -76,7 +72,7 @@ pub fn with_kill_credit(args: WithKillCreditArgs) -> Effect {
             // The other keys keep their order.
             live.memory.shift_remove(KILL_CREDIT_KEY);
         }
-        // The events `during` pushed, as they stood before any `then`.
+        // `during`'s events, before any `then`.
         let destroyed: Vec<(String, Option<String>)> = ctx.events[from..]
             .iter()
             .filter_map(|event| match event {

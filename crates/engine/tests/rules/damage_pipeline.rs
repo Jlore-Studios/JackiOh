@@ -1,7 +1,6 @@
-//! B5 E6's additions to the damage pipeline (SPEC §4.4; docs/classic-sets.md B5 E6; R463): Spell
-//! Damage at step 0, the hero's divisors after Armor and the lowest hit cap at step 3, Trample on a
-//! Spell, and every projection of a hit (R44's lethal one, the Zephyrs scorer) reading the same steps
-//! as the hit itself.
+//! B5 E6's damage-pipeline additions (SPEC §4.4; R463): Spell Damage at step 0, the hero's divisors after
+//! Armor and the lowest hit cap at step 3, Trample on a Spell, every hit projection (R44's lethal one, the
+//! Zephyrs scorer) reading the hit's steps.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::subsystems::lethal::projected_hero_damage;
@@ -49,8 +48,7 @@ mod e6_spell_damage_s4_4_step_0 {
             slot(P1, Row::Units, 2),
             json!({ "radiant": true }),
         );
-        // The opponent's Spell Damage is theirs; a face-up Field Spell printing it counts (R1563002), and a
-        // face-down Trap printing it does not, its text asleep (R1487000).
+        // Not the opponent's; a face-up Field Spell's counts (R1563002), a face-down Trap's not (R1487000).
         put(&mut state, &solar.id, slot(P2, Row::Units, 1), json!({}));
         put(&mut state, &lens.id, slot(P1, Row::Backrow, 1), json!({}));
         put(&mut state, &hidden_lens.id, slot(P1, Row::Backrow, 2), json!({}));
@@ -113,7 +111,7 @@ mod e6_spell_damage_s4_4_step_0 {
             0
         );
         assert_eq!(sink.state.players[P2].hero.health, 26);
-        // A Spell that is resolving, or in a hand, is the Spell all the same.
+        // Resolving or in hand, it is the same Spell.
         assert_eq!(
             deal_damage(
                 &mut sink,
@@ -146,7 +144,7 @@ mod e6_trample_on_a_spell {
             "targets": [{ "pick": "instance", "instanceId": target.id }],
             "playerId": "p1",
         }));
-        // 11 + 2 Spell Damage = 13: 2 on the 2/2, 11 on to the hero, less its Armor 3.
+        // 11 + 2 Spell Damage = 13: 2 on the 2/2, 11 to the hero, less Armor 3.
         assert_eq!(
             damage_hits(&result.events),
             vec![(target.id.clone(), 2), ("hero-p2".to_string(), 8)]
@@ -210,10 +208,10 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
         assert_eq!(hero_hit_amount(&state, P2, 5, false), 3);
         state.players[P2].hero.armor = 1;
         assert_eq!(hero_hit_amount(&state, P2, 5, false), 2);
-        // Pierce skips the Armor and nothing else.
+        // Pierce skips the Armor alone.
         assert_eq!(hero_hit_amount(&state, P2, 5, true), 3);
         state.players[P2].hero.armor = 0;
-        // Radiant (4) beside base (2): 8, and 5 / 8 rounds up to 1 — once, not at each divisor.
+        // Radiant (4) beside base (2): 8, and 5 / 8 rounds up to 1, once, not per divisor.
         put(
             &mut state,
             &argus.id,
@@ -223,7 +221,7 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
         assert_eq!(hero_damage_divisor(&state, P2), 8);
         assert_eq!(hero_hit_amount(&state, P2, 5, false), 1);
         assert_eq!(hero_hit_amount(&state, P2, 17, false), 3);
-        // Caps: Anti-oneshot's 4 (5 until #2657) and Anime Armor's 1 — the lowest wins.
+        // Caps: Anti-oneshot's 4 and Anime Armor's 1: the lowest wins.
         let mut capped = playing("dc-caps");
         put(
             &mut capped,
@@ -235,8 +233,7 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
         put(&mut capped, &anime_armor.id, slot(P2, Row::Units, 1), json!({}));
         assert_eq!(hero_damage_cap(&capped, P2), Some(1));
         assert_eq!(hero_hit_amount(&capped, P2, 30, false), 1);
-        // A divisor comes before the cap: 30 / 2 = 15, capped at 1 either way; with only Anti-oneshot, 4,
-        // and 6 / 2 = 3 stays under it.
+        // Divisor, then cap: 30 / 2 capped at 1 either way; under Anti-oneshot alone (4), 6 / 2 = 3 is under.
         let mut both = playing("dc-caps-order");
         put(&mut both, &argus.id, slot(P2, Row::Backrow, 1), json!({}));
         put(
@@ -303,9 +300,9 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
         sink.state.players[P1].library = vec![];
         sink.state.players[P1].fatigue_count = 2;
         draw_one(&mut sink, P1, None);
-        // The 3rd fatigue draw deals 3, halved and rounded up to 2 (R125).
+        // The 3rd fatigue draw deals 3, halved up to 2 (R125).
         assert_eq!(sink.state.players[P1].hero.health, 24);
-        // R18: losing health is no hit, so nothing divides it.
+        // R18: losing health is no hit: nothing divides it.
         lose_health(&mut sink, P1, 5);
         assert_eq!(sink.state.players[P1].hero.health, 19);
     }
@@ -326,8 +323,8 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
         assert_eq!(projected_hero_damage(&unguarded, P2, 9, false), 5);
     }
 
-    /// R2179005: a self-guard caps each hit on its own Unit at §4.4 step 3, after Armor and before a
-    /// Trample's excess is split off; another guard's cap is the hero's alone.
+    /// R2179005: a self-guard caps each hit on its Unit at §4.4 step 3, after Armor, before Trample's excess
+    /// splits; another guard's cap is the hero's.
     #[test]
     fn r2179005_a_guard_that_guards_itself_caps_each_hit_on_its_unit_and_nothing_tramples_past_it() {
         let mut state = playing("dc-self-guard");

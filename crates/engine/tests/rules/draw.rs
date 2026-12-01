@@ -41,7 +41,7 @@ mod draw_m1_t7 {
         assert_eq!(state.players.p2.mana.next_turn_mod, -1);
         assert_eq!(def_ids(&state.players.p1.hand), strings(&["fx-2"]));
         assert_eq!(def_ids(&state.players.p1.graveyard), vec![hinder().id]);
-        // R2179002: a cast on draw is no play, so neither count takes it.
+        // R2179002: a cast on draw is no play: neither count takes it.
         assert_eq!(state.players.p1.turn_log.cards_played, 0);
         assert_eq!(state.counters.played, 0);
         assert_eq!(state.counters.drawn, 2);
@@ -147,8 +147,7 @@ mod draw_m1_t7 {
 
     #[test]
     fn r217_counts_the_casts_of_a_draw_a_cast_makes_into_the_chain_that_cast_it_so_the_cap_bounds_them_all() {
-        // A cast-on-draw Spell whose own text draws 1, the shape /fullsend's Combo draw gives any cast
-        // (R70): every draw it makes lands on another one, nested inside the cast that made it.
+        // A cast-on-draw Spell drawing 1 (/fullsend's Combo, R70): each draws another, nested in its cast.
         let drawer: CardDef = json_as(json!({
             "id": "fx-drawing-cast",
             "index": "fx-drawing-cast",
@@ -183,7 +182,7 @@ mod draw_m1_t7 {
         let library: Vec<String> = (0..40).map(|_| drawer.id.clone()).collect();
         let events = draw_from(&mut state, &library, 1);
 
-        // One draw, one chain: 20 casts however deep they nested, the rest to the hand uncast (R58).
+        // One draw, one chain: 20 casts however deep, the rest to hand uncast (R58).
         assert_eq!(
             events_json(&events, GameEventType::CardPlayed).len(),
             CAST_ON_DRAW_CHAIN_CAP as usize
@@ -213,7 +212,7 @@ mod draw_m1_t7 {
     #[test]
     fn r58_casts_a_cast_on_draw_card_even_when_the_hand_is_full() {
         let mut state = new_game("engine-test", None);
-        // Fill the hand to the cap, then draw Hinder with one more card behind it.
+        // Fill the hand to the cap, then draw Hinder with one card behind.
         for _ in 0..HAND_CAP {
             let filler = new_instance(
                 &mut state,
@@ -228,7 +227,7 @@ mod draw_m1_t7 {
         assert_eq!(state.players.p1.hand.len(), HAND_CAP as usize);
         assert_eq!(state.players.p2.mana.next_turn_mod, -1); // it was cast, not burned
         assert_eq!(events_json(&events, GameEventType::CardPlayed).len(), 1);
-        // The card drawn behind it had nowhere to go, so that one burned.
+        // The card behind it burned.
         assert_eq!(events_json(&events, GameEventType::Burned).len(), 1);
         assert!(def_ids(&state.players.p1.graveyard).contains(&hinder().id));
     }
@@ -310,7 +309,7 @@ mod r80_library_cap_m1_t7 {
     }
 }
 
-/// R1061: a named draw's radiant rider makes the card Radiant in the hand, not one the hand cap burns.
+/// R1061: a named draw's radiant rider makes the card Radiant in hand, not one the cap burns.
 mod r1061_named_draw_radiant_rider {
     use super::*;
 
@@ -318,7 +317,7 @@ mod r1061_named_draw_radiant_rider {
     fn r1061_a_named_draw_s_radiant_rider_makes_the_card_radiant_in_the_hand_and_not_a_card_the_hand_cap_burns()
      {
         let mut state = new_game("r1061-radiant", None);
-        // A hand one short of the cap: the first named draw fits, the second burns.
+        // One short of the cap: the first fits, the second burns.
         state.players.p1.hand.clear();
         for _ in 0..HAND_CAP - 1 {
             in_hand_draw_filler(&mut state);
@@ -358,8 +357,7 @@ mod r1061_named_draw_radiant_rider {
     }
 }
 
-/// R3555002: a named draw's keywords rider gives the card its keywords in the hand, not one the hand
-/// cap burns.
+/// R3555002: a named draw's keywords rider gives the card its keywords in hand, not one the cap burns.
 mod r3555002_named_draw_keywords_rider {
     use super::*;
 
@@ -367,7 +365,7 @@ mod r3555002_named_draw_keywords_rider {
     fn r3555002_a_named_draw_s_keywords_rider_gives_the_card_its_keywords_in_the_hand_and_not_a_card_the_hand_cap_burns()
      {
         let mut state = new_game("r3555002-keywords", None);
-        // A hand one short of the cap: the first named draw fits, the second burns.
+        // One short of the cap: the first fits, the second burns.
         state.players.p1.hand.clear();
         for _ in 0..HAND_CAP - 1 {
             in_hand_draw_filler(&mut state);
@@ -419,7 +417,7 @@ mod r3553002_warhero_draws_m1_t7 {
     use crate::rules::fixtures::scripts::{warhero_draws, warhero_token};
     use jackioh_engine::draw::draws_this_turn;
 
-    /// The flag in p1's backrow, past setup: `state.turn` past `SETUP_TURN`.
+    /// The flag in p1's backrow, `state.turn` past `SETUP_TURN`.
     fn warhero_board(seed: &str) -> GameState {
         let mut state = new_game(seed, None);
         put(

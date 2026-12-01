@@ -2,7 +2,6 @@
 import type { SecretChoice } from "./SecretChoice";
 
 /**
- * ME-SECRET, R860: one secret of a side, as the viewer reads it — the choice only for its owner,
- * or for anyone once revealed (R864).
+ * ME-SECRET, R860: one secret of a side, its choice only for its owner or once revealed (R864).
  */
 export type SecretView = { id: string, choice?: SecretChoice, };

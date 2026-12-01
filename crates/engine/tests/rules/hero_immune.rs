@@ -1,7 +1,6 @@
-//! A hero immune to damage (`make_hero_immune`, `ModifierKind::HeroImmune`): every damage instance
-//! to that hero is 0 — combat, effects and fatigue alike — so Lifesteal against it heals nothing,
-//! while Lose health and Set health still apply. It lasts until its player's next turn begins.
-//! Meditative #48 Tranquility (MD-C21, R1021) is its user.
+//! A hero immune to damage (`make_hero_immune`, `ModifierKind::HeroImmune`): every damage instance to it is 0
+//! (combat, effects, fatigue), so Lifesteal against it heals nothing; Lose health and Set health still apply.
+//! It lasts until its player's next turn begins. Its user: Meditative #48 (MD-C21, R1021).
 
 use jackioh_engine::effects::{damage, draw, lose_health, make_hero_immune, set_health};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -62,7 +61,7 @@ mod r1021_a_hero_immune_to_damage {
             "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1"
         })));
         assert_eq!(hero_health(game.state(), P2), 30);
-        // Fatigue: an empty library draws nothing and takes no hit.
+        // Fatigue: an empty library draws nothing, takes no hit.
         let mut empty = game.state().clone();
         empty.players.p2.library.clear();
         let mut sink = sink_for(&mut empty);

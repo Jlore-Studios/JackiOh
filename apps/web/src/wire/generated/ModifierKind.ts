@@ -19,22 +19,18 @@ atEnd?: boolean, } | { "kind": "healToDamage", converterId: string, } | { "kind"
  */
 unitsOnly?: true, } | { "kind": "heroImmune" } | { "kind": "unitsImmune" } | { "kind": "spellDamage", amount: number, } | { "kind": "healthPrice", multiple: number, echo?: number, } | { "kind": "keywordNextSpell", keyword: Keyword, } | { "kind": "randomTargetsNextSpell" } | { "kind": "starshipLaunchCost", cost: number, } | { "kind": "playWatch", defIds: Array<string>, resume: Resume, label: string, } | { "kind": "deathWatch", tag: Tag, resume: Resume, label: string, } | { "kind": "launchWatch", resume: Resume, label: string, } | { "kind": "unitsHaveKeyword", keyword: Keyword, 
 /**
- * R4508000: set when a Spell made it (`restrictions::effect_is_from_spell`), so it passes a Unit
- * Immune to Spells by (§6.1, R4453000). Only ever `Some(true)`.
+ * R4508000: a Spell made it, so Immune to Spells blocks it (§6.1, R4453000).
  */
 fromSpell?: true, } | { "kind": "unitsAttack", amount: number, 
 /**
- * R4594002: set when a Spell made it (`restrictions::effect_is_from_spell`), so it passes a Unit
- * Immune to Spells by (§6.1, R4453000). Only ever `Some(true)`.
+ * R4594002: a Spell made it, so Immune to Spells blocks it (§6.1, R4453000).
  */
 fromSpell?: true, } | { "kind": "unitsStats", attack: number, health: number, tags?: Array<Tag>, 
 /**
- * Set when a Spell made it, so it passes a Unit Immune to Spells by (R4508000). Only ever
- * `Some(true)`.
+ * Set when a Spell made it, so it skips a Unit Immune to Spells (R4508000).
  */
 fromSpell?: true, } | { "kind": "cardsHaveKeyword", keyword: Keyword, 
 /**
- * Set when a Spell made it, so it passes a card Immune to Spells by (R4508000). Only ever
- * `Some(true)`.
+ * Set when a Spell made it, so it skips a card Immune to Spells (R4508000).
  */
 fromSpell?: true, } | { "kind": "fatigueImmune" };

@@ -1,7 +1,6 @@
-//! `drawWhile` (Classic #46 Divine Favor's "draw until"): one draw at a time while
-//! a condition holds, read again before each draw, ending at the first draw that adds no card to the
-//! hand — fatigue, a burn at the hand cap, a cast on draw, a draw a draw limit stops (§2.4, R58, B5 E3)
-//! — or that leaves a question open.
+//! `drawWhile` (Classic #46 Divine Favor's "draw until"): one draw at a time while a condition holds, re-read
+//! before each, ending at a draw adding no hand card (fatigue, a burn at the cap, a cast on draw, a draw
+//! limit; §2.4, R58, B5 E3) or leaving a question open.
 
 use jackioh_engine::effects::{DrawWhileArgs, damage, draw_while};
 use std::sync::Arc;
@@ -88,20 +87,19 @@ fn setup(seed: &str) -> GameState {
     register_scripts(registry);
     state.players[PlayerId::P1].hand = vec![];
     state.players[PlayerId::P2].hand = vec![];
-    // A main phase of p1's (a draw during setup is no player's turn and counts toward no limit, B5 E3).
+    // p1's main phase (a setup draw is no turn's, counting toward no limit, B5 E3).
     state.turn = 3;
     state.active = PlayerId::P1;
     state.phase = Phase::Main;
     state
 }
 
-/// Draw while p1's hand holds fewer than `mark` cards.
+/// Draw while p1 holds fewer than `mark` cards.
 fn below(mark: usize) -> impl Fn(&EffectContext<'_>) -> bool + Send + Sync + 'static {
     move |c: &EffectContext<'_>| c.state.players[PlayerId::P1].hand.len() < mark
 }
 
-/// Run `drawWhile` for p1 while `more` holds; returns the sink's events. The sink's rng starts at
-/// the state's cursor and is not written back.
+/// `drawWhile` for p1 while `more` holds; the sink's events (rng from the state's cursor, not written back).
 fn draw_to(
     state: &mut GameState,
     more: impl Fn(&EffectContext<'_>) -> bool + Send + Sync + 'static,
@@ -207,7 +205,7 @@ mod draw_while_classic_46_divine_favor_s_draw_until {
             .filter(|event| matches!(event, GameEvent::Damage { target_id, .. } if target_id == "hero-p2"))
             .count();
         assert_eq!(hero_hits, 1);
-        // The chain's repeat drew one card (§2.4), and the draws stop there.
+        // The chain's repeat drew one card (§2.4); drawing stops.
         assert_eq!(state.players[PlayerId::P1].hand.len(), 1);
         assert_eq!(state.players[PlayerId::P1].library.len(), 2);
     }

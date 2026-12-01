@@ -1,12 +1,9 @@
-//! Felinors vs Humans #100 Call to Chaos (Felinors vs. Humans Edition) (SPEC §8.14 row 100, FV2 #100, R28,
-//! R87, R423, R436, R5262000): its table of ten effects, which Core #95's subsystem (`call_to_chaos.rs`)
-//! rolls, announces and resolves as it does every other edition's, so one rule serves every edition. Every
-//! entry is built when it resolves (`lazy_part`), as the other editions' are (R87, R113), and reads the
-//! card's declared numbers with `param` as it resolves (CLAUDE.md rule 9).
+//! FvH #100 Call to Chaos (SPEC §8.14 row 100, FV2 #100, R28, R87, R423, R436, R5262000): its ten-effect
+//! table for `call_to_chaos.rs`, entries built as they resolve (`lazy_part`, R87, R113), numbers via `param`
+//! (CLAUDE.md rule 9).
 //!
-//! The pools are the non-token cards of every set, held ones included (`CATALOG_SETS`, as R3570000's), so a
-//! held set's Felinors and Humans are drawn as a shipped set's are; each summon is its own draw (R60), fewer
-//! with fewer open zones (R129), and none runs a Cry (R1).
+//! Pools: every set's non-token cards, held sets too (`CATALOG_SETS`, as R3570000's); each summon its own
+//! draw (R60), fewer with fewer zones (R129), no Cry (R1).
 
 use serde_json::{Value, json};
 
@@ -17,21 +14,20 @@ use crate::script::{Effect, EffectContext, EffectPart};
 use crate::subsystems::call_to_chaos::{ChaosEffectDef, cast_random_other_call_to_chaos};
 use crate::wire::{CATALOG_SETS, Keyword, KeywordKind, SetName, Tag};
 
-/// §8.14: the set whose indices the table names (B2.2).
+/// §8.14's set (B2.2).
 const SET: SetName = SetName::FelinorsVsHumans;
-/// Entry 8: FvH #115 Call to Chaos Vending Machine.
+/// Entry 8: FvH #115 Vending Machine.
 const VENDING_MACHINE_INDEX: &str = "115";
-/// Entry 9: FvH #100.1 Felinor Golem and #100.2 Human Golem.
+/// Entry 9: FvH #100.1 and #100.2 Golems.
 const FELINOR_GOLEM_INDEX: &str = "100.1";
 const HUMAN_GOLEM_INDEX: &str = "100.2";
 
-/// The card's declared numbers (`params` in `catalog.json`): entry 1's Felinors, entry 2's Humans and
-/// entry 4's Plagiarized casts.
+/// `params`: entries 1, 2, 4's counts.
 const FELINORS_KEY: &str = "felinors";
 const HUMANS_KEY: &str = "humans";
 const PLAGIARIZED_KEY: &str = "plagiarized";
 
-/// `callToChaosFvh:<name>`, the kind of an entry's part (an effect's kind is a static name).
+/// `callToChaosFvh:<name>`, a part kind.
 fn entry_kind(name: &str) -> &'static str {
     match name {
         "felinors" => "callToChaosFvh:felinors",
@@ -48,7 +44,7 @@ fn entry_kind(name: &str) -> &'static str {
     }
 }
 
-/// One entry, built as it resolves (`lazy_part`), kept by name across a pause like Core's (R87, R113).
+/// One entry, kept by name across a pause (R87, R113).
 fn entry(
     name: &'static str,
     build: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static,
@@ -59,17 +55,17 @@ fn entry(
     })
 }
 
-/// R5262000: the pool of every non-token card carrying `tag`, held sets included, as S+ #142's is.
+/// R5262000: non-token `tag` cards, held sets too (as S+ #142's).
 fn tag_pool(tag: Tag) -> Value {
     json!({ "tags": [tag], "set": CATALOG_SETS })
 }
 
-/// R5262000: the Units of `tag_pool(tag)`.
+/// R5262000: `tag_pool(tag)`'s Units.
 fn tribe_units(tag: Tag) -> Value {
     json!({ "type": "Unit", "tags": [tag], "set": CATALOG_SETS })
 }
 
-/// R5262000, R5239002: entry 1's pool, a Felinor Unit whose base face has a Death or prints Reborn.
+/// R5262000, R5239002: entry 1: Felinor Units with a base Death or Reborn.
 fn fvh_chaos_felinors_query() -> Value {
     let mut query = tribe_units(Tag::Felinor);
     query["anyOf"] = json!([
@@ -79,37 +75,36 @@ fn fvh_chaos_felinors_query() -> Value {
     query
 }
 
-/// R5262000, R5239002: entry 2's pool, a Human Unit whose base face has an Aura.
+/// R5262000, R5239002: entry 2: Human Units with a base Aura.
 fn fvh_chaos_humans_query() -> Value {
     let mut query = tribe_units(Tag::Human);
     query["hooks"] = json!([HookFilter::Aura]);
     query
 }
 
-/// `count` random summons of `query`, each its own draw (R60), placed per R64 with no Cry (R1).
+/// `count` summons, each its own draw (R60), per R64, no Cry (R1).
 fn summon_many(query: &Value, count: i32) -> Vec<Effect> {
     (0..count.max(0))
         .map(|_| crate::effects::summon_random(json_as(json!({ "query": query.clone() }))))
         .collect()
 }
 
-/// 1. R5262000: `felinors` random Felinor Units with a Death or Reborn.
+/// 1. R5262000: `felinors` Felinors with a Death or Reborn.
 fn build_felinors() -> Effect {
     entry("felinors", |ctx| {
         summon_many(&fvh_chaos_felinors_query(), param(&*ctx, FELINORS_KEY))
     })
 }
 
-/// 2. R5262000: `humans` random Human Units with an Aura.
+/// 2. R5262000: `humans` Humans with an Aura.
 fn build_humans() -> Effect {
     entry("humans", |ctx| {
         summon_many(&fvh_chaos_humans_query(), param(&*ctx, HUMANS_KEY))
     })
 }
 
-/// 3. R5262000, R5236010: every enemy Unit card on the field, in its owner's hand and in their deck gains
-///    Fragile, carried onto the field from a hand or a deck as `buffCards`' stats are (R440); a Field Spell
-///    gains none.
+/// 3. R5262000, R5236010: enemy Unit cards on the field, in hand and deck gain Fragile, kept onto the field
+///    (R440).
 fn build_fragile() -> Effect {
     entry("fragile", |_ctx| {
         vec![crate::effects::grant_keyword_cards(json_as(json!({
@@ -119,8 +114,8 @@ fn build_fragile() -> Effect {
     })
 }
 
-/// 4. R5262000, R5235002: `plagiarized` random casts of cards tagged Plagiarized (R452): a Spell resolves,
-///    a permanent is played free into a zone (R70), every choice random (R656).
+/// 4. R5262000, R5235002: `plagiarized` random Plagiarized casts (R452), permanents played free (R70),
+///    choices random (R656).
 fn build_plagiarized() -> Effect {
     entry("plagiarized", |ctx| {
         vec![crate::effects::cast::cast_random(json_as(json!({
@@ -130,8 +125,8 @@ fn build_plagiarized() -> Effect {
     })
 }
 
-/// 5 and 6. R5262000, R1080: each empty unit zone of its caster's filled with a Radiant Unit of `own`, then
-/// each of the enemy's with a base Unit of `theirs`, Units only.
+/// 5 and 6. R5262000, R1080: fills the caster's empty unit zones with Radiant `own` Units, then the enemy's
+/// with base `theirs`.
 fn fill_both_boards(own: Tag, theirs: Tag) -> Vec<Effect> {
     vec![
         crate::effects::fill_board_random(json_as(json!({
@@ -157,8 +152,8 @@ fn build_radiant_humans() -> Effect {
     entry("radiantHumans", |_ctx| fill_both_boards(Tag::Human, Tag::Felinor))
 }
 
-/// 7. R5262000, R3546002: every enemy Unit and Field Spell card in its owner's hand, deck and graveyard is
-///    made GIGA, entering the field GIGA; the field's cards are not.
+/// 7. R5262000, R3546002: enemy Unit and Field Spell cards in hand, deck and graveyard become GIGA; not the
+///    field's.
 fn build_giga() -> Effect {
     entry("giga", |_ctx| {
         vec![crate::effects::grant_keyword_cards(json_as(json!({
@@ -172,8 +167,7 @@ fn build_giga() -> Effect {
     })
 }
 
-/// 8. R5262000: a Radiant FvH #115 Call to Chaos Vending Machine, a Field Spell, into its caster's backrow
-///    (R64); a full backrow takes none.
+/// 8. R5262000: a Radiant FvH #115 into the caster's backrow (R64), if room.
 fn build_vending_machine() -> Effect {
     entry("vendingMachine", |_ctx| {
         match def_id_by_index(SET, VENDING_MACHINE_INDEX) {
@@ -186,7 +180,7 @@ fn build_vending_machine() -> Effect {
     })
 }
 
-/// 9. FvH #100.1 Felinor Golem, then #100.2 Human Golem, each placed per R64, on their base faces.
+/// 9. Both Golems, base faces, per R64.
 fn build_golems() -> Effect {
     entry("golems", |_ctx| {
         [FELINOR_GOLEM_INDEX, HUMAN_GOLEM_INDEX]
@@ -197,15 +191,13 @@ fn build_golems() -> Effect {
     })
 }
 
-/// 10. R5262000, R3570005: Core's recursion, the chain counting casts of every edition (R28, R87), that never
-///     draws this edition's own card.
+/// 10. R5262000, R3570005: Core's recursion (R28, R87), minus this card.
 fn build_recast() -> Effect {
     cast_random_other_call_to_chaos()
 }
 
-/// §8.14 row 100's ten entries, in the order the card prints them. Each `label` is the clause as the card
-/// prints it at its printed numbers, which `chaosRolled` names to both players (R436); a tuned `param` does
-/// not change it (as R3570000's).
+/// §8.14 row 100's entries in printed order, each `label` the printed clause `chaosRolled` names (R436),
+/// untouched by tuning (as R3570000's).
 pub const CHAOS_FVH_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "felinors",

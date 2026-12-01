@@ -1,12 +1,8 @@
-//! Reveal (Classic #88 Siphon Squad's "Start of Turn: Reveal", Classic #65 Ace in the Hole's Radiant
-//! "Revealed regardless of the coin flip"; R686): a backrow Trap or Field Trap whose identity is
-//! public while the card stays armed.
+//! Reveal (Classic #88 Siphon Squad, #65 Ace in the Hole's Radiant; R686): a backrow Trap made public while
+//! armed.
 //!
-//! A revealed card is no longer face-down (`preview::is_face_down`), so both players read its face —
-//! but it is NOT face-up: a Trap that has not fired still fires (`traps::is_spent` keys on `faceUp`
-//! alone, as do the replacement and text guards that read it), and a Field Trap keeps firing either
-//! way. R78's reset clears it with the card leaving the field. No event is emitted: the next view
-//! shows the card, which is the whole of the reveal.
+//! Revealed is not face-down (`preview::is_face_down`) but NOT face-up: an unfired Trap still fires
+//! (`traps::is_spent` keys on `faceUp`). R78's reset clears it. No event: the next view is the reveal.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -18,12 +14,12 @@ use crate::script::Effect;
 use crate::state::{find_instance, find_instance_mut};
 use crate::wire::{Row, Zone};
 
-/// `{ of: "self" }`, built from its JSON so this file names no variant of `TargetSpec`'s own.
+/// `{ of: "self" }`, from JSON to name no `TargetSpec` variant.
 fn self_spec() -> TargetSpec {
     json_as(json!({ "of": "self" }))
 }
 
-/// `reveal`'s arguments: the target defaults to the running card.
+/// `reveal`'s arguments (default target: the running card).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -32,7 +28,7 @@ pub struct RevealArgs {
     pub target: Option<TargetSpec>,
 }
 
-/// Show a backrow card's face to both players without firing it (default the running card).
+/// Show a backrow card's face to both players without firing it.
 pub fn reveal(args: RevealArgs) -> Effect {
     Effect::new("reveal", move |ctx| {
         let spec = args.target.clone().unwrap_or_else(self_spec);
@@ -56,7 +52,7 @@ pub fn reveal(args: RevealArgs) -> Effect {
             return;
         };
         shown.revealed = Some(true);
-        // R687: a printed Brittle a face-down arrival never started begins now that it shows.
+        // R687: a printed Brittle starts now that it shows.
         start_brittle_on_field(ctx.state, &mut shown, false);
         if let Some(live) = find_instance_mut(ctx.state, &card.id) {
             *live = shown;

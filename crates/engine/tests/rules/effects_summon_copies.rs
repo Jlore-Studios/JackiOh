@@ -1,5 +1,4 @@
-//! The three summon verbs that make a card out of something other than a fixed def id. Their fixture
-//! defs and scripts are registered here, so no shared fixture has to grow for them (BUILD §0).
+//! Summon verbs that make a card from something other than a fixed def id; fixtures live here (BUILD §0).
 
 use jackioh_engine::effects::{damage, summon, summon_copy, summon_random};
 use jackioh_engine::testkit::*;
@@ -30,12 +29,12 @@ fn body() -> CardDef {
     def_of_kind("body", 761, "Unit", json!({}))
 }
 
-/// #12-style: a Cry that pings the enemy hero, so "a copy fires no Cry" is observable (§6.2, R1).
+/// #12-style: a Cry pinging the enemy hero, so a copy's missing Cry shows (§6.2, R1).
 fn crier() -> CardDef {
     def_of_kind("crier", 762, "Unit", json!({}))
 }
 
-/// Two defs that can share a `summonRandom` pool, so the draw has something to choose between.
+/// Two defs in one `summonRandom` pool, so the draw has a choice.
 fn pool_a() -> CardDef {
     def_of_kind("pool-a", 763, "Unit", json!({}))
 }
@@ -44,7 +43,7 @@ fn pool_b() -> CardDef {
     def_of_kind("pool-b", 764, "Unit", json!({}))
 }
 
-/// §3.2: a Trap enters the backrow face-down, even when a random pool put it there (R33).
+/// §3.2: a Trap enters face-down, even from a random pool (R33).
 fn pool_trap() -> CardDef {
     def_of_kind(
         "pool-trap",
@@ -57,7 +56,7 @@ fn pool_trap() -> CardDef {
     )
 }
 
-/// §7's shared Rush Token from the fixture catalog: printed Rush, so R21 draws from the other ten.
+/// §7's Rush Token: printed Rush, so R21 draws from the other ten.
 const RUSH_TOKEN: &str = "fx-token-rush";
 
 fn defs() -> Vec<CardDef> {
@@ -101,7 +100,7 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// An effect list applied as a hook's list is: one context, one rng from the state's cursor, in order.
+/// Applies effects as one hook's list: one context, one rng from the state's cursor.
 fn run_all(state: &mut GameState, effects: &[Effect], options: RunOptions) -> Vec<GameEvent> {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -174,7 +173,7 @@ fn kinds_of(keywords: &[Keyword]) -> Vec<KeywordKind> {
     keywords.iter().map(Keyword::kind).collect()
 }
 
-// summon({ randomKeywords }) — R21, #80 Zao Gao
+// summon({ randomKeywords }): R21, #80 Zao Gao
 
 mod summon_with_random_keywords_r21_s7_80 {
     use super::*;
@@ -194,7 +193,7 @@ mod summon_with_random_keywords_r21_s7_80 {
         let kinds = keyword_kinds_at(&state, 1);
         assert_eq!(kinds.len(), 2);
         assert_eq!(kinds.iter().collect::<IndexSet<_>>().len(), 2);
-        // R21's pool, and never Rush, which the Rush Token already has.
+        // R21's pool, never Rush (the token has it).
         for kind in &kinds {
             assert!(
                 RANDOM_KEYWORD_POOL
@@ -203,7 +202,7 @@ mod summon_with_random_keywords_r21_s7_80 {
             );
             assert_ne!(*kind, KeywordKind::Rush);
         }
-        // The layers really see them (§10.4), so the grant landed on the summoned instance.
+        // The layers see them (§10.4): the grant is on the summoned instance.
         let token = token.expect("the summoned token");
         let view = unit_view(&state, &token);
         assert!(view.keywords.len() >= 3);
@@ -258,7 +257,7 @@ mod summon_with_random_keywords_r21_s7_80 {
     }
 }
 
-// summonCopy — §10.7, R57, #12 and #61
+// summonCopy: §10.7, R57, #12 and #61
 
 mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     use super::*;
@@ -283,7 +282,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
             RunOptions::default(),
         );
 
-        // R64: the leftmost free zone, and one `summoned` event for it.
+        // R64: the leftmost free zone, one `summoned` event.
         assert_eq!(summoned_lanes(&events), vec![1]);
         let copy = unit_in(&state, 1, PlayerId::P1).expect("the copy");
         let source = live(&state, &source.id);
@@ -299,12 +298,12 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
             vec![KeywordKind::Taunt, KeywordKind::Armor]
         );
 
-        // §10.4 reads the copy through the same layers: the override is the base face, buffs on top.
+        // §10.4: the copy reads through the same layers: override as base, buffs on top.
         let view = unit_view(&state, &copy);
         assert_eq!(view.attack, 9);
         assert_eq!(view.max_health, 12);
 
-        // The copy's state is its own: writing the source afterwards does not reach it.
+        // The copy's state is its own: later writes to the source miss it.
         {
             let card = live_mut(&mut state, &source.id);
             card.buffs = AttackHealth { attack: 0, health: 0 };
@@ -370,7 +369,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
         );
         assert_eq!(copy.counters, Counters::default());
         assert!(copy.memory.is_empty());
-        // §4.1: a new body enters in Attack Position and is summoning sick for this turn.
+        // §4.1: a new body enters in Attack Position, sick.
         assert_eq!(copy.position, Some(Position::Atk));
         assert_eq!(copy.summoned_turn, Some(state.turn));
         let source = live(&state, &source.id);
@@ -412,11 +411,11 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
         let copy = unit_in(&state, 1, PlayerId::P1).expect("the copy");
         assert!(copy.vanilla);
         assert!(copy.granted_keywords.is_empty());
-        // R781003: a copy made Vanilla is at its printed stats, so the buffs R57 carries go.
+        // R781003: a Vanilla copy is at printed stats, so R57's buffs go.
         assert_eq!(copy.buffs, AttackHealth { attack: 0, health: 0 });
         assert!(copy.radiant);
         assert_eq!(copy.damage, 0);
-        // The source keeps its own text and its own keyword: only the copy is textless (R23).
+        // The source keeps its text and keyword; only the copy is textless (R23).
         let source = live(&state, &source.id);
         assert!(!source.vanilla);
         assert_eq!(kinds_of(&source.granted_keywords), vec![KeywordKind::Taunt]);
@@ -449,7 +448,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
         assert!(events_of_type(&events, GameEventType::Damage).is_empty());
         assert_eq!(state.players.p2.hero.health, before);
 
-        // The fixture's Cry really does ping the enemy hero, so the assertion above means something.
+        // The fixture's Cry does ping, so the assertion above is not vacuous.
         let source = live(&state, &source.id);
         let mut events = Vec::new();
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -505,7 +504,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
         let mut state = game("copy-no-target");
         let ids_before = state.next_id;
 
-        // No selection carried, so `{ of: "chosen" }` names nothing; `{ of: "self" }` with no self too.
+        // No selection: `{ of: "chosen" }` names nothing, nor `{ of: "self" }` with no self.
         let mut events = run(
             &mut state,
             summon_copy(json_as(json!({ "of": { "of": "chosen" } }))),
@@ -528,7 +527,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     }
 }
 
-// summonRandom — §5.1, §10.7, R60, #67 Zoomerbin Oomen
+// summonRandom: §5.1, §10.7, R60, #67 Zoomerbin Oomen
 
 mod summon_random_s5_1_s10_7_r60_67 {
     use super::*;
@@ -555,7 +554,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
         for pick in &picks {
             assert!([Some(pool_a().id), Some(pool_b().id)].contains(pick));
         }
-        // A draw, not the first entry of the pool: both members come up across the seeds.
+        // A draw, not the pool's first entry: both come up across seeds.
         assert_eq!(picks.iter().collect::<IndexSet<_>>().len(), 2);
     }
 
@@ -629,7 +628,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
         );
         assert_eq!(occupied.next_id, before);
 
-        // A Lock refuses plays, never summons: the generic summon lands and the lock stays.
+        // A Lock refuses plays, not summons: the summon lands, the lock stays.
         let mut locked = game("random-locked");
         lock_zone(&mut locked, slot(PlayerId::P1, Row::Backrow, 2));
         assert!(
@@ -655,7 +654,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
         let mut events = Vec::new();
         let mut rng = Rng::new(&state.seed, state.rng_cursor);
 
-        // Building the effect touches no rng at all: a draw here would escape the reducer.
+        // Building the effect draws nothing (a draw would escape the reducer).
         let effect = summon_random(json_as(json!({ "query": pool() })));
         assert_eq!(rng.cursor(), state_cursor);
 
@@ -673,7 +672,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
         }
         assert!(rng.cursor() > state_cursor);
 
-        // Two contexts built at the same (seed, cursor) draw the same def (§9.3, R60).
+        // Same (seed, cursor), same def (§9.3, R60).
         let mut first = game("random-same");
         let mut second = game("random-same");
         run(

@@ -2,6 +2,6 @@
 import type { DuosTeamRules } from "./DuosTeamRules";
 
 /**
- * One team: its rules and its shared pool (B12), the pool every duel's copy is kept equal to (B15).
+ * A team's rules and shared pool (B12), equal in every duel (B15).
  */
 export type DuosTeam = { rules: DuosTeamRules, pool: number, };

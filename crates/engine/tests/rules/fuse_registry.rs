@@ -1,8 +1,7 @@
-//! A fused card's scripts are its own, whatever else the process has fused (R77, R179, §9.3). The
-//! registry is the process's (a server's matches, the AI's worlds), so two states can fuse into one
-//! `t-<n>` slot from different cards; R179's id names the ingredients, so they get two ids. A fused script
-//! is never registered: `scripts::script_of(state, def_id)` composes it from the state's definition and
-//! the state keeps it (`GameState::fused_scripts`). Surface contract: docs/v0.3.0/SURFACE.md §6.6, §17.
+//! A fused card's scripts are its own whatever else the process fused (R77, R179, §9.3). One `t-<n>` slot of
+//! the process-wide registry can hold two states' different fusions; R179's id names the ingredients, so they
+//! differ. `scripts::script_of(state, def_id)` composes an unregistered fused script from the state's
+//! definition; the state keeps it (`GameState::fused_scripts`). docs/v0.3.0/SURFACE.md §6.6, §17.
 
 use std::cell::Cell;
 use std::sync::Arc;
@@ -44,11 +43,11 @@ fn cards() -> [CardDef; 4] {
 }
 
 thread_local! {
-    /// The markers the last Cry run applied, in order; each `#[test]` runs on its own thread.
+    /// The last Cry run's markers, in order; each `#[test]` has its own thread.
     static SEEN: Cell<Vec<String>> = const { Cell::new(Vec::new()) };
 }
 
-/// A Cry whose one effect records its card, so the concatenated hook shows its ingredients.
+/// A Cry recording its card, showing the concatenated hook's ingredients.
 fn marked(name: &str) -> Script {
     let name = name.to_string();
     Script {
@@ -85,7 +84,7 @@ fn setup() {
     register_scripts(scripts);
 }
 
-/// p1 crafts `def_ids` into hand, in order: each call is the state's next fused definition.
+/// p1 crafts `def_ids` into hand, each the next fused definition.
 fn craft(state: &mut GameState, def_ids: &[String]) {
     let mut events = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -109,8 +108,8 @@ fn craft(state: &mut GameState, def_ids: &[String]) {
     state.rng_cursor = rng.cursor();
 }
 
-/// Fresh matches on p1's turn 3. `newGame` registers the fixture catalog and scripts afresh, which
-/// drops every fused entry, so every match a test needs is made before any of them fuses.
+/// Fresh matches on p1's turn 3, all made before any fuses: `newGame` re-registers the fixtures, dropping
+/// fused entries.
 fn games(seeds: &[&str]) -> Vec<GameState> {
     let states = seeds
         .iter()
@@ -137,7 +136,7 @@ fn only_fused(state: &GameState) -> String {
     ids[0].clone()
 }
 
-/// What `def_id`'s scripts do now: its Cry, run on a copy of `state`, as its ingredients' markers.
+/// `def_id`'s scripts now: the ingredient markers its Cry applies on a copy of `state`.
 fn markers(state: &GameState, def_id: &str) -> Vec<String> {
     let Some(cry) = script_of(state, def_id).base.cry.clone() else {
         return vec![];
@@ -164,7 +163,7 @@ fn markers(state: &GameState, def_id: &str) -> Vec<String> {
     SEEN.with(|seen| seen.take())
 }
 
-/// The registry without these entries, as a package re-registering its catalog scripts leaves it.
+/// The registry minus these entries, as re-registering a catalog's scripts leaves it.
 fn drop_scripts(def_ids: &[&str]) {
     let mut rest = registered_scripts().clone();
     for def_id in def_ids {
@@ -201,7 +200,7 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
         assert_eq!(markers(&first, &first_id), marker_list(&[&alpha, &beta]));
         assert_eq!(markers(&second, &second_id), marker_list(&[&gamma, &delta]));
 
-        // Entering the engine with either match, through every entry point, leaves both as they were.
+        // Every entry point leaves both matches as they were.
         let _ = legal_actions(&first, P1);
         let _ = view_for(&second, P1);
         let _ = reduce(&first, &Action::new(ActionBody::EndTurn, P1, "fuse-registry"));
@@ -216,8 +215,8 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
         let mut copy: GameState =
             serde_json::from_value(serde_json::to_value(&first).expect("a state serializes")).expect("JSON");
         let id = only_fused(&copy);
-        // The def carries a card's fields and the ingredient list its id spells out (R468); with the
-        // list taken off the def, the readable id alone rebuilds the same.
+        // The def holds a card's fields and the ingredient list its id spells out (R468); the readable id
+        // alone rebuilds it.
         let mut keys: Vec<String> = serde_json::to_value(&copy.transient_defs[&id])
             .expect("a def serializes")
             .as_object()
@@ -296,10 +295,10 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
 
     #[test]
     fn r179_reads_a_fused_id_back_one_way_the_parentheses_keep_a_nested_ingredient_whole() {
-        // A digest id's list is read off the state's definition; a readable id needs none: any state answers.
+        // A digest id's list comes off the state's definition; a readable id needs none.
         let state = new_game("fuse-registry-ids", None);
         let parts = |ids: &[&str]| Some(ids.iter().map(|id| id.to_string()).collect::<Vec<_>>());
-        // `t-1:a+b` fused with c and d, and `t-1:a+b+c` fused with d, are two different cards.
+        // `t-1:a+b` fused with c and d, and `t-1:a+b+c` fused with d, are different cards.
         assert_eq!(
             fused_ingredients(&state, "t-2:(t-1:a+b)+c+d"),
             parts(&["t-1:a+b", "c", "d"])
@@ -312,7 +311,7 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
             fused_ingredients(&state, "t-3:(t-2:(t-1:a+b)+c)+(t-1:d+e)"),
             parts(&["t-2:(t-1:a+b)+c", "t-1:d+e"])
         );
-        // Nothing a Fuse did not mint: a catalog id, a bare count, a single ingredient.
+        // Nothing a Fuse did not mint: a catalog id, a bare count, one ingredient.
         assert_eq!(fused_ingredients(&state, "core-085"), None);
         assert_eq!(fused_ingredients(&state, "t-1"), None);
         assert_eq!(fused_ingredients(&state, "t-1:a"), None);
@@ -328,22 +327,22 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
             ScriptRef::Static(_) => panic!("a fused id's script is composed"),
         };
 
-        // The Fuse composed them as it minted the id, so every lookup reads that one script.
+        // Composed as the id was minted, one script for every lookup.
         assert!(Arc::ptr_eq(&composed(&first), &composed(&first)));
         assert_eq!(markers(&first, &id), marker_list(&[&alpha, &beta]));
 
-        // A state that came through JSON holds none: each lookup composes its own, which runs the same.
+        // A state through JSON holds none; each lookup composes its own, alike.
         let copy: GameState =
             serde_json::from_value(serde_json::to_value(&first).expect("a state serializes")).expect("JSON");
         assert!(!Arc::ptr_eq(&composed(&copy), &composed(&copy)));
         assert_eq!(markers(&copy, &id), marker_list(&[&alpha, &beta]));
 
-        // Entering `reduce` (any action: here a concession) composes them, and its state keeps them.
+        // `reduce` (here a concession) composes them for its state to keep.
         let next = reduce(&copy, &Action::new(ActionBody::Concede, P1, "fuse-registry-kept"));
         assert_eq!(next.error, None);
         assert!(Arc::ptr_eq(&composed(&next.state), &composed(&next.state)));
 
-        // A registry replaced wholesale is not the one they were composed from: the lookup composes anew.
+        // A wholesale-replaced registry is not theirs: the lookup composes anew.
         drop_scripts(&[&id]);
         assert!(!Arc::ptr_eq(&composed(&next.state), &composed(&next.state)));
     }

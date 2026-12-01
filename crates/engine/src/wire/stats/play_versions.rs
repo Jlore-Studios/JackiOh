@@ -1,36 +1,18 @@
-//! R4675000: a card's play versions, the runs of shipped versions over which it plays the same
-//! (`jackioh_cards::play_versions` builds them from the compiled-in `patches.json`), and R4675001: each
-//! one's figures, R377's breakdowns summed over the versions it spans, read against a field of every
-//! play version's figures so versions far apart in time read on one scale.
+//! R4675000: a card's play versions, runs of shipped versions over which it plays the same
+//! (`jackioh_cards::play_versions`), and R4675001: each one's figures, R377's breakdowns summed over its span
+//! against one field of every play version.
 //!
-//! A play version is no window (R1367000): a major or a patch does not end it, only a change to how its
-//! card plays. Its figures count live games once the live games played on its span reach R654's gate,
-//! `PUBLIC_STATS_MIN_LIVE_GAMES`, and live and development games together below it, as a window short of
-//! the gate is padded; a play version never borrows another's games, as a window borrows its previous
-//! one's. No figure names its source (R661). A version string is compared for equality and never parsed
-//! or ordered (R105).
+//! No window (R1367000): only a change to its play ends one. It counts live games once they reach R654's
+//! gate, `PUBLIC_STATS_MIN_LIVE_GAMES`, else live and development, never another's. No figure names its
+//! source (R661); versions are compared, never parsed or ordered (R105).
 //!
-//! Its id is `<card>~<first version>` (`PLAY_VERSION_MARK`): `@` is a past version's (R3538002), and its
-//! last version moves at every ship while it is live, its first never.
+//! Id `<card>~<first version>` (`PLAY_VERSION_MARK`; `@` is a past version's, R3538002): its first never
+//! moves.
 //!
-//! R4678001: each row also counts the patches its span reaches, the windows every card shares
-//! (`patch_windows`, R1973002) as the statistics page's patch bar lists them, which the Experimental
-//! tab's Running view names beside the version a card's current play version began at. R5033000: and the
-//! position of its first version in the shipped history, which the Date sort reads.
-//!
-//! R5037000: each row also reads the Cards tab's Win rate (R3185000) and Play rate (R3950000), plain
-//! tallies summed over the span as the games are, never an average of its versions' rates.
-//!
-//! R5040000: `major_line_versions` cuts each live play version to the newest major's line;
-//! `play_version_figures` over the cut versions is the Major patch running view's table, its field read
-//! over the cut rows alone.
-//!
-//! R5035000: each play version's iteration, `v1`, `v1b`, `v2` (`jackioh_cards::play_versions_of` counts
-//! it over its card's whole shipped history), which each row sends as its label. R5479000: the row also
-//! sends its number-and-spreadsheet-letters sort key so the client never parses that label.
-//!
-//! R5036000: each row's Decisiveness (R4552001) over its span, against one baseline of every record the
-//! table counts.
+//! Rows also carry: R4678001, the patches reached (`patch_windows`, R1973002); R5033000, the first version's
+//! ship position; R5037000, Win rate (R3185000) and Play rate (R3950000) as summed tallies; R5035000, the
+//! iteration label, R5479000 with a sort key; R5036000, Decisiveness (R4552001) against one baseline.
+//! R5040000: `major_line_versions` cuts them to the newest major's line.
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -45,62 +27,59 @@ use super::{
 use crate::catalog::RULE_MADE_DEF_IDS;
 use crate::config::{PUBLIC_STATS_MIN_LIVE_GAMES, TIER_BAND_HIGH, TIER_BAND_LOW};
 
-/// R4675000: what joins a card's id to the first shipped version of a play version in its id.
+/// R4675000: joins a card's id to the first version.
 pub const PLAY_VERSION_MARK: char = '~';
 
-/// R5035000: what an iteration's label begins with: `v1`, `v1b`.
+/// R5035000: an iteration label's prefix.
 pub const ITERATION_MARK: char = 'v';
 
 /// R5035000: a card's first play version's iteration.
 pub const FIRST_ITERATION: u32 = 1;
 
-/// R5479000: an iteration's sortable number, letter count and lowercase ASCII letters. The count before
-/// the letters gives R3631000's spreadsheet order (`z` before `aa`) without bounding their length.
+/// R5479000: number, letter count, letters; the count first gives R3631000's order (`z` before `aa`).
 pub type IterationSortKey = (u32, usize, String);
 
-/// R4675000: the id of `card`'s play version that begins at `first`.
+/// R4675000: the id of `card`'s play version from `first`.
 pub fn play_version_id(card: &str, first: &str) -> String {
     format!("{card}{PLAY_VERSION_MARK}{first}")
 }
 
-/// R4675000: one run of shipped versions over which a card plays the same.
+/// R4675000: a run of shipped versions playing the same.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayVersion {
     /// `play_version_id(card, first)`.
     pub id: String,
     pub card: String,
-    /// The card's name at the last version it spans.
+    /// The card's name at its last version.
     pub name: String,
-    /// The shipped versions it spans, oldest first, in `patches.json`'s order.
+    /// Its shipped versions, oldest first.
     pub versions: Vec<String>,
-    /// Whether it is the card's version in the newest shipped catalog: its last version is still open.
+    /// Whether its last version is still open.
     pub live: bool,
-    /// R5035000: its number among its card's play versions, `FIRST_ITERATION` for the first: a new one
-    /// where its card's face changed.
+    /// R5035000: its number, from `FIRST_ITERATION`; a new one where the face changed.
     pub iteration: u32,
-    /// R5035000: its letters after the number (R3631000's, b to z, then aa), `""` for a number's first:
-    /// the next ones where only its card's play changed.
+    /// R5035000: its letters (R3631000's, b to z, then aa), `""` first: next where only play changed.
     pub iteration_letters: String,
 }
 
 impl PlayVersion {
-    /// The shipped version it begins at.
+    /// Its first shipped version.
     pub fn first(&self) -> &str {
         self.versions.first().map_or("", String::as_str)
     }
 
-    /// The last shipped version it spans: the newest shipped one while it is live.
+    /// Its last shipped version: the newest while live.
     pub fn last(&self) -> &str {
         self.versions.last().map_or("", String::as_str)
     }
 
-    /// R5035000: its iteration as the Experimental tab prints it: `v1`, `v1b`, `v2`.
+    /// R5035000: its label: `v1`, `v1b`, `v2`.
     pub fn iteration_label(&self) -> String {
         format!("{ITERATION_MARK}{}{}", self.iteration, self.iteration_letters)
     }
 
-    /// R5479000: the sortable key sent beside `iteration_label`; the client compares it and parses no label.
+    /// R5479000: the sort key sent beside `iteration_label`.
     pub fn iteration_sort_key(&self) -> IterationSortKey {
         (
             self.iteration,
@@ -113,16 +92,15 @@ impl PlayVersion {
 /// R4675001: what `play_version_figures` reads.
 #[derive(Clone, Debug)]
 pub struct PlayVersionQuery<'a> {
-    /// The play versions to read, in the order the table lists them.
+    /// The play versions, in table order.
     pub versions: &'a [PlayVersion],
-    /// R4678001: every shipped version, in `patches.json`'s order (`jackioh_cards::patch_history`), whose
-    /// shared windows (`patch_windows`) a row's `patches` counts.
+    /// R4678001: every shipped version in order, whose windows `patches` counts.
     pub history: &'a [PatchStep],
-    /// The seats of a live record counted (R807000); a development record always counts both (R378).
+    /// A live record's seats (R807000); a development record counts both (R378).
     pub live_pilot: PilotFilter,
-    /// R377: the match types counted. R654's gate counts every mode's live games whatever it names.
+    /// R377: match types counted; R654's gate counts every mode.
     pub mode: ModeFilter,
-    /// R654's floor: the games a tier needs, and the never-drawn games a drawn delta needs (R3070000).
+    /// R654's floor for a tier, and never-drawn games for a drawn delta (R3070000).
     pub min_sample: i64,
 }
 
@@ -136,54 +114,49 @@ pub struct PlayVersionFigures {
     pub first: String,
     pub last: String,
     pub live: bool,
-    /// R5035000: its play version's `iteration_label()`, the same however the table is read or cut.
+    /// R5035000: its `iteration_label()`, however read or cut.
     pub iteration: String,
-    /// R5479000: its play version's `iteration_sort_key()`, separate from the display label.
+    /// R5479000: its `iteration_sort_key()`.
     pub iteration_sort: IterationSortKey,
-    /// R4678001: the patches its versions reach: the windows every card shares (`patch_windows`,
-    /// R1973002, a gameless patch folded into the one before as R1973001 folds it), counted once each.
+    /// R4678001: shared windows reached (`patch_windows`, R1973002; gameless ones fold, R1973001), each once.
     pub patches: usize,
-    /// R5033000: the position of its first version in the shipped history (`PlayVersionQuery::history`,
-    /// `patches.json`'s order, which is ship order), or `None` when the history does not hold it. The
-    /// client sorts by it and never orders version names (R105).
+    /// R5033000: its first version's ship position, `None` if absent: the client sorts by it, not by name
+    /// (R105).
     pub first_shipped: Option<usize>,
-    /// The games its figures count: the decks that held it, under All Random the decks that saw it
-    /// (R2777002), and for a card only a rule makes the seats that made one (R3070000).
+    /// Games counted: decks holding it, under All Random decks seeing it (R2777002), rule-made the seats
+    /// making one (R3070000).
     pub games: i64,
-    /// R2777000, R3022000: its adjusted win rate, read against the table's field, and its 95% range (R2895000).
+    /// R2777000, R3022000: adjusted win rate against the field, 95% range (R2895000).
     pub adjusted_win_rate: Option<f64>,
     pub adjusted_low: Option<f64>,
     pub adjusted_high: Option<f64>,
-    /// R5036000: R4552001's Decisiveness over its span; none below the floor or with no turns.
+    /// R5036000: R4552001's Decisiveness; none below the floor or without turns.
     pub decisiveness: Option<f64>,
-    /// R3022000: its tier, only once it has the floor's games.
+    /// R3022000: its tier, at the floor.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
-    /// R5037000: its win rate over the `games` it counts, as R3185000 reads a card's; `None` with no
-    /// games, so a play version nobody held never reads as 0%. The floor (R654) is `has_enough_games`'s.
+    /// R5037000: win rate over `games`, as R3185000 reads it; `None`, not 0%, with none. Floor (R654):
+    /// `has_enough_games`.
     pub win_rate: Option<f64>,
-    /// R5037000: how often it was played when seen, its played games over its seen games (R3950000), a
-    /// card only a rule makes its used Created games over the games a seat made one (R3070000); `None`
-    /// when it was never seen, as 0% would say it was seen and never played.
+    /// R5037000: played over seen (R3950000), rule-made used over made (R3070000); `None` if unseen, not 0%.
     pub play_rate: Option<f64>,
 }
 
-/// R4675001: every play version's figures, and the field and band they are read against.
+/// R4675001: every play version's figures, field and band.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayVersionTable {
-    /// R3022000: read from every play version's figures, so each is read beside every other.
+    /// R3022000: read from every play version.
     pub field: StatsField,
     pub band_low: f64,
     pub band_high: f64,
-    /// R5036000: the typical play version's Decisiveness (R4552001's `m` over these rows), which the
-    /// tooltip names.
+    /// R5036000: the typical Decisiveness (R4552001's `m`), for the tooltip.
     pub decisiveness: f64,
     pub min_sample: i64,
     pub versions: Vec<PlayVersionFigures>,
 }
 
-/// One shipped version's figures from each source, and the live games R654's gate counts.
+/// One shipped version's figures per source, and R654's live games.
 struct VersionParts {
     live_games: i64,
     live: Part,
@@ -199,8 +172,7 @@ impl VersionParts {
     }
 }
 
-/// A play version's breakdowns over its span, its Created figures there (R2089000), and the record
-/// sources its span counts (`span_sources`).
+/// Breakdowns over a span, Created figures (R2089000), and sources.
 struct Summed {
     stats: Option<CardStats>,
     created: Option<CreatedStats>,
@@ -208,8 +180,7 @@ struct Summed {
 }
 
 impl Summed {
-    /// R5036000: the turns `card`'s Decisiveness is read off. A card only a rule makes reads its Created
-    /// copies' turns (R4552002), as its games are the seats that made one (R3070000).
+    /// R5036000: `card`'s Decisiveness turns; rule-made, its Created copies' (R4552002), as games (R3070000).
     fn swing_row<'a>(&'a self, card: &str, empty: &'a SwingTally) -> DecisivenessRow<'a> {
         match self.created.as_ref() {
             Some(created) if RULE_MADE_DEF_IDS.contains(&card) => DecisivenessRow {
@@ -224,8 +195,7 @@ impl Summed {
     }
 }
 
-/// The record sources a span counts: live alone once its live games reach R654's gate, else live and
-/// development together (R1367000's provisional figures).
+/// A span's sources: live once past R654's gate, else with development (R1367000).
 fn span_sources(live_games: i64) -> &'static [GameSource] {
     if live_games >= PUBLIC_STATS_MIN_LIVE_GAMES {
         &[GameSource::Live]
@@ -268,8 +238,8 @@ fn summed(version: &PlayVersion, parts: &IndexMap<&str, VersionParts>) -> Summed
     }
 }
 
-/// R5036000: every turn of the records the table counts: each (version, source) a row's span counts,
-/// once; in the modes `mode` reads; every pilot, as `windowed_swing_rows` reads a window's.
+/// R5036000: every counted record's turns, each (version, source) once, every pilot, as
+/// `windowed_swing_rows`.
 fn counted_swing_rows(
     totals: &StatsTotals,
     versions: &[PlayVersion],
@@ -295,12 +265,9 @@ fn counted_swing_rows(
     rows
 }
 
-/// R4675001: every play version's figures over `totals`: R377's breakdowns of its card summed over the
-/// versions it spans and the sources its span counts (`span_sources`), its adjusted win rate, range and
-/// tier read as `GET /api/stats/cards` reads a card's (R2777000, R2895000, R3022000, R3070000), against
-/// a field read from every play version the query names. A version no record was filed under, every
-/// one before the records began (R376), adds nothing: a play version wholly before them has no games
-/// and no figure.
+/// R4675001: every play version's figures over `totals`, read as `GET /api/stats/cards` reads a card's (R377,
+/// R2777000, R2895000, R3022000, R3070000), against a field of every queried version. Versions before R376
+/// add nothing.
 pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> PlayVersionTable {
     let parts: IndexMap<&str, VersionParts> = split_by_version(totals)
         .iter()
@@ -323,7 +290,7 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
         .collect();
     let floor = i32::try_from(query.min_sample).unwrap_or(i32::MAX);
     let field = stats_field(sums.iter().filter_map(|sum| sum.stats.as_ref()), floor);
-    // R5036000: one baseline for every row, as one field is.
+    // R5036000: one baseline for every row.
     let empty = SwingTally::default();
     let rows: Vec<DecisivenessRow> = query
         .versions
@@ -333,7 +300,7 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
         .collect();
     let baseline = swing_baseline(&counted_swing_rows(totals, query.versions, &sums, query.mode));
     let (decisive_field, decisive) = decisiveness_rows(&rows, &baseline);
-    // R4678001: each shipped version's window, as the patch bar lists them (R1973002).
+    // R4678001: each version's window (R1973002).
     let windows = patch_windows(
         query.history,
         |version| totals.games(version),
@@ -349,7 +316,7 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
                 .map(move |version| (version.as_str(), index))
         })
         .collect();
-    // R5033000: each shipped version's position, which is the order the versions shipped in.
+    // R5033000: each version's ship position.
     let position_of: IndexMap<&str, usize> = query
         .history
         .iter()
@@ -383,11 +350,8 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
     }
 }
 
-/// R5040000: the Major patch running view's play versions: the live ones of `versions`, each cut to its
-/// versions in the newest major's line, from the last `PatchTier::Major` step of `history` through its
-/// newest, in `history`'s order (R105: a version is matched, never parsed). A closed play version has no
-/// row; a cut one keeps its id, card, name and `live`, so it begins at the later of its own first version
-/// and the major. With no major in `history` the line is all of it.
+/// R5040000: the Major patch running view's live play versions, cut from the last `PatchTier::Major` of
+/// `history` (R105: matched, not parsed); closed ones go. No major: all of `history`.
 pub fn major_line_versions(versions: &[PlayVersion], history: &[PatchStep]) -> Vec<PlayVersion> {
     let from = history
         .iter()
@@ -412,8 +376,7 @@ pub fn major_line_versions(versions: &[PlayVersion], history: &[PatchStep]) -> V
         .collect()
 }
 
-/// R4678001: how many of the shared windows `window_of` names `version`'s versions reach. A play
-/// version's versions run in order and a window's are consecutive, so each window is a run of them.
+/// R4678001: shared windows `version` reaches; both run in order.
 fn patches_of(version: &PlayVersion, window_of: &IndexMap<&str, usize>) -> usize {
     let mut reached: Vec<usize> = version
         .versions
@@ -424,7 +387,7 @@ fn patches_of(version: &PlayVersion, window_of: &IndexMap<&str, usize>) -> usize
     reached.len()
 }
 
-/// One play version's row, as `get_cards` reads a card's.
+/// One row, as `get_cards` reads a card.
 fn figures_of(
     version: &PlayVersion,
     sum: &Summed,
@@ -435,12 +398,12 @@ fn figures_of(
     decisiveness: Option<f64>,
 ) -> PlayVersionFigures {
     let stats = sum.stats.as_ref();
-    // R3070000: a card only a rule makes is in no deck: it reads the seats that made one (R2089000).
+    // R3070000: rule-made, in no deck: seats that made one (R2089000).
     let made = RULE_MADE_DEF_IDS
         .contains(&version.card.as_str())
         .then(|| sum.created.as_ref().map(CreatedStats::made))
         .flatten();
-    // R2777002: under All Random, the decks that saw the card.
+    // R2777002: All Random counts decks that saw it.
     let counted: Tally = made.unwrap_or_else(|| {
         stats
             .map(|stats| match query.mode {
@@ -489,8 +452,7 @@ fn figures_of(
     }
 }
 
-/// R4675001: the table as text: the field and band, one line per play version, and how many have games
-/// and the floor's games, live and closed.
+/// R4675001: the table as text: field, band, a line per version, counts.
 pub fn format_play_versions(table: &PlayVersionTable) -> String {
     let field = &table.field;
     let mut lines = vec![format!(
@@ -538,7 +500,7 @@ pub fn format_play_versions(table: &PlayVersionTable) -> String {
     lines.join("\n")
 }
 
-// R4675001: figures over totals folded from records written by hand, so each sum can be read off the test.
+// R4675001: hand-written records, so each sum reads off the test.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -555,7 +517,7 @@ mod tests {
     const B: &str = "core-002";
     const C: &str = "core-003";
     const D: &str = "core-004";
-    /// The card the opponent holds, which no play version reads.
+    /// The opponent's card, no play version's.
     const OTHER: &str = "core-099";
 
     fn version(card: &str, versions: &[&str], live: bool) -> PlayVersion {
@@ -570,7 +532,7 @@ mod tests {
         }
     }
 
-    /// A game on `patch` holding `deck`, which p1 wins when `won`; the opponent holds `OTHER`.
+    /// A game on `patch` with `deck`, p1 winning when `won`.
     fn game(id: &str, source: GameSource, patch: &str, deck: &[&str], won: bool) -> GameRecord {
         let seat = |deck: &[&str]| SeatSummary {
             deck: deck.iter().map(|id| id.to_string()).collect(),
@@ -594,7 +556,7 @@ mod tests {
         }
     }
 
-    /// Live games on `patch` that hold no card, so only R654's gate reads them.
+    /// Card-less live games, for R654's gate.
     fn add_live(totals: &mut StatsTotals, patch: &str, games: i64) {
         *totals
             .records
@@ -615,7 +577,7 @@ mod tests {
         totals
     }
 
-    /// Every source, mode, patch and seat.
+    /// Every source, mode, patch, seat.
     fn all() -> CardStatsFilter {
         CardStatsFilter {
             source: SourceFilter::All,
@@ -625,7 +587,7 @@ mod tests {
         }
     }
 
-    /// `card`'s breakdowns over `records` alone, every source, mode and patch: a sum folded by hand.
+    /// `card`'s breakdowns over `records`, summed by hand.
     fn by_hand(records: &[GameRecord], card: &str) -> CardStats {
         card_stats_of(&folded(records), &all())
             .cards
@@ -671,7 +633,7 @@ mod tests {
         ];
         let every: Vec<GameRecord> = [&on_v1[..], &on_v2, &on_v3, &dev_v1, &dev_v3].concat();
         let mut totals = folded(&every);
-        // v1's games reach R654's gate: A1 and B1 count live games alone; A2's span, v3, is short.
+        // v1 reaches R654's gate: A1, B1 count live only; A2's v3 is short.
         add_live(&mut totals, "v1", PUBLIC_STATS_MIN_LIVE_GAMES);
 
         let table = play_version_figures(&totals, &query(&versions, 2));
@@ -683,11 +645,11 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["core-001~v1", "core-001~v3", "core-002~v1"]
         );
-        // A1: v1's and v2's live games, v1's development game left out.
+        // A1: v1's and v2's live games.
         let a1_sum = by_hand(&[&on_v1[..], &on_v2].concat(), A);
-        // A2: v3 is short, so its development games count beside its live one.
+        // A2: v3 is short, so development counts too.
         let a2_sum = by_hand(&[&on_v3[..], &dev_v3].concat(), A);
-        // B1 spans every version and clears the gate: live games alone, v3's development game left out.
+        // B1 clears the gate: v3's development game is out.
         let b1_sum = by_hand(&[&on_v1[..], &on_v2, &on_v3].concat(), B);
         assert_eq!(
             (a1_sum.in_deck.games, a2_sum.in_deck.games, b1_sum.in_deck.games),
@@ -695,7 +657,7 @@ mod tests {
         );
         let field = stats_field([&a1_sum, &a2_sum, &b1_sum], 2);
         assert_eq!(table.field, field);
-        // The field is read from every play version's sum: A2's losses move its baseline.
+        // A2's losses move the field.
         assert_ne!(table.field, stats_field([&a1_sum, &b1_sum], 2));
         for (play, sum) in [(&a1, &a1_sum), (&a2, &a2_sum), (&b1, &b1_sum)] {
             let row = row(&table, &play.id);
@@ -721,7 +683,7 @@ mod tests {
         }
         assert_eq!((table.band_low, table.band_high), (TIER_BAND_LOW, TIER_BAND_HIGH));
 
-        // Below the floor a play version keeps its rate and has no tier.
+        // Below the floor: a rate, no tier.
         let table = play_version_figures(&totals, &query(&versions, 4));
         let a1_row = row(&table, &a1.id);
         assert!(!a1_row.has_enough_games);
@@ -751,7 +713,7 @@ mod tests {
         assert_eq!(table.versions[1].games, 1);
     }
 
-    // R3070000: the Dormant Starship is in no deck, so its play version reads the seats that made one.
+    // R3070000: the Dormant Starship reads the seats that made one.
     #[test]
     fn r4675001_a_card_only_a_rule_makes_reads_the_seats_that_made_one() {
         let starship = version(DORMANT_STARSHIP_DEF_ID, &["v1"], true);
@@ -815,9 +777,7 @@ mod tests {
         );
     }
 
-    // R4678001: a row counts the shared windows its versions reach, as the patch bar lists them: a micro is
-    // no patch of its own, and a patch no game was played on before the next replaced it folds into the
-    // one before (R1973001).
+    // R4678001: shared windows reached: a micro is no patch, a gameless patch folds back (R1973001).
     #[test]
     fn r4678001_a_row_counts_the_patches_its_versions_reach() {
         let step = |version: &str, tier: PatchTier| PatchStep {
@@ -833,7 +793,7 @@ mod tests {
             step("v4", PatchTier::Patch),
             step("v4b", PatchTier::Micro),
         ];
-        // No game on v3 before v4 replaced it: the windows are v1–v1b, v2–v3 and v4–v4b.
+        // No game on v3: windows v1–v1b, v2–v3, v4–v4b.
         let totals = folded(&[
             game("m1", GameSource::Live, "v1", &[A, B], true),
             game("m2", GameSource::Live, "v2", &[A, B], false),
@@ -859,7 +819,7 @@ mod tests {
                 .collect()
         };
         assert_eq!(read(&history), [1, 3, 3, 2, 1, 0]);
-        // With a game on v3 it is a patch of its own, and every span across it reaches one more.
+        // A game on v3 makes it its own patch.
         let mut on_v3 = totals.clone();
         add_live(&mut on_v3, "v3", 1);
         let query = PlayVersionQuery {
@@ -876,8 +836,8 @@ mod tests {
         assert_eq!(read(&[]), [0; 6]);
     }
 
-    /// A live game on `patch` holding `deck`, which p1 wins when `won`, where p1 played `played` and, with
-    /// `seen` false, never had any card in hand.
+    /// A live game on `patch` with `deck`, p1 winning when `won`, playing `played`, holding cards when
+    /// `seen`.
     fn played_game(
         id: &str,
         patch: &str,
@@ -894,8 +854,7 @@ mod tests {
         record
     }
 
-    // R5037000: a one-version play version reads the Cards tab's figures for the same records: R3185000's
-    // win rate over the decks that held the card, R3950000's played over seen.
+    // R5037000: one version reads the Cards tab's R3185000 win rate and R3950000 play rate.
     #[test]
     fn r5037000_a_one_version_play_versions_win_rate_and_play_rate_are_the_cards_tabs() {
         let a = version(A, &["v1"], true);
@@ -909,14 +868,14 @@ mod tests {
         let row = row(&table, &a.id);
         assert_eq!(row.games, 4);
         assert_eq!(row.win_rate, Some(0.5));
-        // Played in two of the three games that saw it; the fourth never had it in hand.
+        // Played in two of three seen; one unseen.
         assert_eq!(row.play_rate, Some(2.0 / 3.0));
         let card = by_hand(&records, A);
         assert_eq!(row.win_rate, win_rate(&card.in_deck));
         assert_eq!(row.play_rate, play_rate(Some(&card), None, None));
     }
 
-    // R5037000: a span sums its versions' tallies, so its rates differ from the mean of theirs.
+    // R5037000: a span sums tallies, not rates.
     #[test]
     fn r5037000_a_two_version_span_reads_the_summed_tallies() {
         let span = version(A, &["v1", "v2"], true);
@@ -930,12 +889,12 @@ mod tests {
         ];
         let table = play_version_figures(&folded(&records), &query(&versions, 1));
         let row_a = row(&table, &span.id);
-        // One win in four games, and two plays in the three games that saw it.
+        // One win in four; two plays in three seen.
         assert_eq!(
             (row_a.games, row_a.win_rate, row_a.play_rate),
             (4, Some(0.25), Some(2.0 / 3.0))
         );
-        // v1 alone reads 100% and 100%, v2 alone 0% and 50%: the mean of the two would be 50% and 75%.
+        // v1 100%/100%, v2 0%/50%: the means would be 50%/75%.
         let v1 = row(&table, &first.id);
         assert_eq!((v1.win_rate, v1.play_rate), (Some(1.0), Some(1.0)));
         let card = by_hand(&records, A);
@@ -943,8 +902,7 @@ mod tests {
         assert_eq!(row_a.play_rate, play_rate(Some(&card), None, None));
     }
 
-    // R5037000, R3070000: the Dormant Starship is in no deck: it reads its used games over the games a
-    // seat made one.
+    // R5037000, R3070000: the Dormant Starship: used over made.
     #[test]
     fn r5037000_a_card_only_a_rule_makes_reads_its_used_games_over_its_made_games() {
         let starship = version(DORMANT_STARSHIP_DEF_ID, &["v1"], true);
@@ -971,8 +929,7 @@ mod tests {
         assert_eq!(row.play_rate, Some(1.0 / 3.0));
     }
 
-    // R5037000: a play version nobody saw has a win rate and no play rate, which 0% would misread as seen
-    // and never played; one wholly before the records has neither.
+    // R5037000: unseen has a win rate, no play rate; before the records, neither.
     #[test]
     fn r5037000_a_version_never_seen_reads_no_play_rate_and_one_before_the_records_reads_none() {
         let old = version(A, &["v0"], false);
@@ -990,8 +947,7 @@ mod tests {
         assert_eq!((before.games, before.win_rate, before.play_rate), (0, None, None));
     }
 
-    // R5033000: a row's `first_shipped` is its first version's position in the history, ship order and never
-    // name order: v0.6.12b shipped before v0.6.4d here.
+    // R5033000: ship order, not name order: v0.6.12b before v0.6.4d.
     #[test]
     fn r5033000_a_rows_first_shipped_is_its_first_versions_position_in_the_history() {
         let step = |version: &str, tier: PatchTier| PatchStep {
@@ -1055,7 +1011,7 @@ mod tests {
                 .map(|(first, position)| ((*first).to_string(), *position))
                 .collect()
         };
-        // Micros of one day are told apart by position, and the table keeps the query's order.
+        // Same-day micros by position; query order kept.
         assert_eq!(
             read(&history),
             owned(&[("v1c", Some(2)), ("v1b", Some(1)), ("v1", Some(0))])
@@ -1072,7 +1028,7 @@ mod tests {
         }
     }
 
-    /// R5040000: a history written by hand with two majors, v1 and v3.
+    /// R5040000: two majors, v1 and v3.
     fn two_majors() -> Vec<PatchStep> {
         vec![
             shipped("v1", PatchTier::Major),
@@ -1084,8 +1040,8 @@ mod tests {
         ]
     }
 
-    /// R5040000: A spans both lines; B changed at v2 and its live version crosses v3; C began after v3;
-    /// D's version closed inside the newer line.
+    /// R5040000: A spans both lines; B changed at v2, live across v3; C began after v3; D closed in the
+    /// newer.
     fn line_versions() -> [PlayVersion; 5] {
         [
             version(A, &["v1", "v1b", "v2", "v3", "v3b", "v4"], true),
@@ -1096,7 +1052,7 @@ mod tests {
         ]
     }
 
-    /// R5040000: the games before the newer major, and those from it on.
+    /// R5040000: games before the newer major, and after.
     fn line_games() -> (Vec<GameRecord>, Vec<GameRecord>) {
         let before = vec![
             game("m1", GameSource::Live, "v1", &[A, B], true),
@@ -1114,9 +1070,8 @@ mod tests {
         versions.iter().map(|version| version.id.as_str()).collect()
     }
 
-    // R5040000: Major patch running cuts each live play version to the newest major's line: one begun
-    // before the major counts from it, its games, first version and patches read off the cut span alone,
-    // and the field is read over the cut rows.
+    // R5040000: each live version cut to the newest major's line: games, first version, patches and field off
+    // the cut.
     #[test]
     fn r5040000_a_version_begun_before_the_newest_major_is_cut_to_start_at_it_and_read_off_the_cut_span_alone()
      {
@@ -1146,12 +1101,12 @@ mod tests {
             let row = row(table, id);
             (row.first.clone(), row.last.clone(), row.games, row.patches)
         };
-        // The windows are v1–v1b, v2, v3–v3b and v4: A reaches two of them from the major, four in all.
+        // Windows v1–v1b, v2, v3–v3b, v4: A reaches two of four.
         assert_eq!(span(&major, "core-001~v1"), ("v3".into(), "v4".into(), 3, 2));
         assert_eq!(span(&whole, "core-001~v1"), ("v1".into(), "v4".into(), 5, 4));
         assert_eq!(span(&major, "core-002~v2"), ("v3".into(), "v4".into(), 3, 2));
         assert_eq!(span(&whole, "core-002~v2"), ("v2".into(), "v4".into(), 4, 3));
-        // D's version closed: it has no row, nor has B's first.
+        // D closed: no row, nor B's first.
         assert_eq!(major.versions.len(), 3);
         assert_eq!(whole.versions.len(), 5);
 
@@ -1165,8 +1120,7 @@ mod tests {
         );
     }
 
-    // R5040000: a play version begun after the newest major spans its line already, so it is the same
-    // in both scopes, as it reads against each scope's field.
+    // R5040000: begun after the newest major, the same in both scopes, each against its field.
     #[test]
     fn r5040000_a_version_begun_after_the_newest_major_is_the_same_in_both_scopes() {
         let history = two_majors();
@@ -1197,7 +1151,7 @@ mod tests {
         }
     }
 
-    // R5040000: a new major starts every row again from it: no games on it yet, so no tier.
+    // R5040000: a new major restarts rows: no games, no tier.
     #[test]
     fn r5040000_a_third_major_restarts_every_row() {
         let mut history = two_majors();
@@ -1235,22 +1189,21 @@ mod tests {
                 row.id
             );
         }
-        // With no major in the history the line is all of it: only the closed versions go.
+        // No major: only closed versions go.
         let unmajored: Vec<PatchStep> = history
             .iter()
             .map(|step| shipped(&step.version, PatchTier::Patch))
             .collect();
         let live: Vec<PlayVersion> = every.iter().filter(|version| version.live).cloned().collect();
         assert_eq!(major_line_versions(&every, &unmajored), live);
-        // A live version none of whose versions the line holds has no row: C, against the history up to v2.
+        // C has no version in the line up to v2: no row.
         assert_eq!(
             ids(&major_line_versions(&line_versions(), &two_majors()[..3])),
             ["core-001~v1", "core-002~v2"]
         );
     }
 
-    /// R5036000: `game` on live `patch` whose p1 plays `played` on its first turn, its two turns read at
-    /// `evals`.
+    /// R5036000: `game` on live `patch`, p1 playing `played` turn one, turns read at `evals`.
     fn swung(
         id: &str,
         patch: &str,
@@ -1276,9 +1229,7 @@ mod tests {
         record
     }
 
-    /// R5036000: the Cards tab's Decisiveness at `at` (R4552001), as `GET /api/stats/cards` reads it: every
-    /// card a counted deck held and every Created card, beside the turns of the window every card shares,
-    /// over a history of `at` alone.
+    /// R5036000: the Cards tab's Decisiveness at `at` (R4552001), as `GET /api/stats/cards` reads it.
     fn cards_tab(totals: &StatsTotals, at: &str) -> SwingReport {
         let history = [PatchStep {
             version: at.to_string(),
@@ -1315,9 +1266,8 @@ mod tests {
         )
     }
 
-    // R5036000: over one version a play version's Decisiveness is its card's on the Cards tab over the same
-    // records; below the floor it has none, as it has no tier. Fewer rows than `ADJUSTED_FIELD_MIN_CARDS`,
-    // so both read the named priors and agree to the bit.
+    // R5036000: one version matches the Cards tab; below the floor, none. Under `ADJUSTED_FIELD_MIN_CARDS`
+    // rows, both read the priors and agree to the bit.
     #[test]
     fn r5036000_a_play_versions_decisiveness_over_one_version_is_the_cards_tabs() {
         let versions = [version(A, &["v1"], true), version(B, &["v1"], true)];
@@ -1347,8 +1297,7 @@ mod tests {
         }
     }
 
-    // R5036000: over two versions a play version reads its tallies summed over both (R1044000), against the
-    // baseline of every record the table counts, another card's span among them.
+    // R5036000: two versions sum (R1044000), against every counted record's baseline.
     #[test]
     fn r5036000_over_two_versions_a_play_version_reads_its_summed_tallies_against_one_baseline() {
         let a = version(A, &["v1", "v2"], true);
@@ -1363,7 +1312,7 @@ mod tests {
         let every = [&spanned[..], &on_v3].concat();
         let table = play_version_figures(&folded(&every), &query(&[a.clone(), b], 1));
         let empty = SwingTally::default();
-        // A's Decisiveness over `records`, beside the turns of `beside`.
+        // A's Decisiveness over `records`, beside `beside`.
         let read = |records: &[GameRecord], beside: &[GameRecord]| {
             let held = by_hand(records, A);
             swing_report(
@@ -1381,8 +1330,7 @@ mod tests {
         assert_ne!(decisiveness, read(&spanned, &spanned));
     }
 
-    // R5036000: records written before R4552000 carry no turns, so a span of them has its games and tier and
-    // no Decisiveness, and the table's typical value is the named prior's.
+    // R5036000: pre-R4552000 records carry no turns: no Decisiveness, the typical value the prior's.
     #[test]
     fn r5036000_a_span_with_no_swing_rows_has_no_decisiveness() {
         let versions = [version(A, &["v1"], true)];
@@ -1398,13 +1346,12 @@ mod tests {
         assert_eq!(table.decisiveness, DECISIVENESS_PRIOR_CENTER);
     }
 
-    // R5036000, R4552002: the Dormant Starship is in no deck, so its play version reads its Created copies'
-    // turns, as the Cards tab reads them.
+    // R5036000, R4552002: the Dormant Starship reads its Created copies' turns.
     #[test]
     fn r5036000_a_card_only_a_rule_makes_reads_its_created_copies_turns() {
         let starship = version(DORMANT_STARSHIP_DEF_ID, &["v1"], true);
         let mut made = swung("m1", "v1", &[A], true, &[], [0, 30_000]);
-        // p1 made one and played it on its first turn.
+        // p1 made one, played it turn one.
         let used = vec![CreatedUse {
             card: DORMANT_STARSHIP_DEF_ID.to_string(),
             turn: 1,
@@ -1442,8 +1389,7 @@ mod tests {
         );
     }
 
-    // R5035000: each row sends its play version's iteration as its label, and a cut row keeps it: the
-    // number is its card's own, whatever the table reads.
+    // R5035000: the label is kept when cut: the card's own number.
     #[test]
     fn r5035000_a_row_sends_its_play_versions_iteration_label() {
         let numbered =

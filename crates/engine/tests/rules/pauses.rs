@@ -1,11 +1,9 @@
-//! What survives a prompt (SPEC §9.3: "mid-action choices are state, not callbacks … identical in
-//! live play, replays and tests"): any sequence spanning a prompt must resume out of state alone.
+//! What survives a prompt (SPEC §9.3: "mid-action choices are state, not callbacks … identical in live play,
+//! replays and tests"): a sequence spanning a prompt resumes out of state alone.
 //!
-//!  1. a card's own effect list: the effects after the one that opened the prompt are parked as a
-//!     `WorkItem` naming the same continuation plus the index to continue from;
-//!  2. an engine sequence of named steps (the play pipeline of §10.5, the attack window of §4.2
-//!     step 4, the Death hooks of §4.5 step 3, the end of a turn of §2.2): only a step that pauses
-//!     owes the steps after it.
+//!  1. a card's effect list: the effects after the prompt's park as a `WorkItem` with the index to resume at;
+//!  2. an engine sequence of named steps (§10.5's play pipeline, §4.2 step 4's attack window, §4.5 step
+//!     3's Death hooks, §2.2's turn end): only a pausing step owes the rest.
 //!
 //! Both go on `state.work`, ordered by R113 with `state.workCursor`.
 //! Surface contract: docs/v0.3.0/SURFACE.md §17 on §8 (`testkit::register_work_handler`).
@@ -21,11 +19,11 @@ use crate::rules::fixtures::harness::{
     Bench, both, events_of_type, json_of, matches_object, new_game, put, sink_for, slot, spread,
 };
 
-// The handlers the engine registers, registered here too
+// The engine's handlers, registered here too
 
-/// A fixture engine sequence: three steps, the middle one of which asks (see `drive_sequence`).
+/// A fixture sequence of three steps, the middle asking (see `drive_sequence`).
 const SEQUENCE_HOOK: &str = "__pausesTestSequence";
-/// Where the fixture sequence's cursor sits inside `resume.data`, as a play run does (§10.5).
+/// The cursor's key in `resume.data`, as a play run's (§10.5).
 const AT_KEY: &str = "__at";
 
 #[derive(Clone, Copy)]
@@ -66,7 +64,7 @@ fn mode_option(option: &str) -> PromptOption {
     }
 }
 
-/// A prompt with two options whose answer does nothing: the pause itself is under test.
+/// A two-option prompt whose answer does nothing: the pause is under test.
 fn ask(sink: &mut EngineSink<'_>, player: PlayerId) {
     open_prompt(
         sink,
@@ -80,7 +78,7 @@ fn ask(sink: &mut EngineSink<'_>, player: PlayerId) {
             max: None,
             budget: None,
             owner: None,
-            // Nothing is registered under this step: the answer only closes the prompt (§10.6).
+            // No step is registered here: the answer only closes the prompt (§10.6).
             resume: resume_at(ResumeAtArgs {
                 def_id: String::new(),
                 step: "none".to_string(),
@@ -100,9 +98,8 @@ fn sequence_step(sink: &mut EngineSink<'_>, at: usize, run: SequenceRun) {
     }
 }
 
-/// The §10.5 discipline of `play_steps.rs`: owe the rest *only* when a step actually pauses (R113).
-/// A nested drain must not find the steps owed; the paused step's own tail has already parked at
-/// the cursor, so parking here lands behind it.
+/// `play_steps.rs`'s §10.5 discipline: owe the rest *only* when a step pauses (R113). The paused step's tail
+/// already parked at the cursor, so this parks behind it and a nested drain finds nothing owed.
 fn drive_sequence(sink: &mut EngineSink<'_>, run: SequenceRun) {
     for at in run.at..SEQUENCE_STEPS {
         sequence_step(sink, at, run);
@@ -154,17 +151,17 @@ fn choose(step: &str) -> Effect {
     choose_mode(json_as(json!({ "options": ["a", "b"], "step": step })))
 }
 
-/// Three effects, the middle one a prompt: the third is the one a lost tail would drop.
+/// Three effects, the middle a prompt: a lost tail would drop the third.
 fn middle_asker() -> CardDef {
     def("middle-asker", "Spell", 1401, json!({}))
 }
 
-/// The same, with a chain: the answered step also asks in the middle of its own list.
+/// The same, chained: the answered step also asks mid-list.
 fn chain_asker() -> CardDef {
     def("chain-asker", "Spell", 1402, json!({}))
 }
 
-/// A unit whose Cry asks in the middle, so a pause can be nested inside an owed sequence.
+/// A unit whose Cry asks mid-list, to nest a pause inside an owed sequence.
 fn crier() -> CardDef {
     def(
         "crier",
@@ -177,7 +174,7 @@ fn crier() -> CardDef {
     )
 }
 
-/// A Spell whose continuation "again" owes itself again (the spinning-sequence test).
+/// A Spell whose continuation "again" owes itself again.
 fn looper() -> CardDef {
     def("looper", "Spell", 1404, json!({}))
 }
@@ -248,7 +245,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
 }
 
 fn game(seed: &str) -> GameState {
-    // The seam is per thread, and each test is its own thread.
+    // The seam is per thread; each test is a thread.
     register_work_handler(SEQUENCE_HOOK, sequence_handler);
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -267,15 +264,14 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// A Spell mid-resolution, as §10.5 step 4 leaves one: its continuation still finds it (R98).
+/// A Spell mid-resolution, as §10.5 step 4 leaves it (R98).
 fn resolving(state: &mut GameState, def_id: &str) -> CardInstance {
     let card = new_instance(state, def_id, P1, Zone::Resolving { player: P1 });
     state.players.p1.resolving.push(card.clone());
     card
 }
 
-/// The enemy hero takes `amount` in a context of the sink's own (R136: its event window starts at
-/// the sink's current end).
+/// The enemy hero takes `amount` in the sink's own context (R136: its window starts at the sink's end).
 fn hit(sink: &mut EngineSink<'_>, amount: i32) {
     let effect = enemy_hero(amount);
     let mut ctx = make_context(
@@ -289,7 +285,7 @@ fn hit(sink: &mut EngineSink<'_>, amount: i32) {
     (effect.apply)(&mut ctx);
 }
 
-/// One action's worth of work, with its own event list, as `reduce` gives each action (§9.3).
+/// One action's work and events, as `reduce` runs each (§9.3).
 fn on_sink(state: &mut GameState, body: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let mut sink = sink_for(state);
     body(&mut sink);
@@ -329,7 +325,7 @@ fn enemy_health(state: &GameState) -> i32 {
     state.players.p2.hero.health
 }
 
-/// Anything in the state that does not survive a JSON round trip (Rust's state types hold no closure).
+/// Whatever fails a JSON round trip (the state types hold no closure).
 fn unserializable<T: Serialize + DeserializeOwned + PartialEq>(value: &T, path: &str) -> Vec<String> {
     let back: Option<T> = serde_json::to_value(value)
         .ok()
@@ -389,7 +385,7 @@ mod a_prompt_in_the_middle_of_an_effect_list_9_3_10_6 {
 
         let answered = answer(&mut state, "a");
 
-        // The answered step ran first (4 from `resume.picked`), then the parked tail (2).
+        // The answered step first (4 from `resume.picked`), then the parked tail (2).
         assert_eq!(amounts(&answered), vec![4, 2]);
         assert_eq!(enemy_health(&state), 23);
         assert!(state.work.is_empty());
@@ -407,8 +403,8 @@ mod a_prompt_in_the_middle_of_an_effect_list_9_3_10_6 {
         assert_eq!(amounts(&played), vec![1]);
         assert_eq!(owed_work(&state, None).len(), 1);
 
-        // The answered step asks again mid-list, so two tails are owed. Its pause happened *during* a
-        // resumption, so R113 puts it ahead of the Cry's tail (`""` is the Cry hook's own step label).
+        // The answered step asks again: two tails owed. It paused *during* a resumption, so R113 puts it
+        // ahead of the Cry's tail (`""` is the Cry hook's step).
         let first = answer(&mut state, "a");
         assert_eq!(amounts(&first), vec![3]);
         assert!(state.pending.is_some());
@@ -422,7 +418,7 @@ mod a_prompt_in_the_middle_of_an_effect_list_9_3_10_6 {
 
         let second = answer(&mut state, "b");
 
-        // 5 from the last step, then the inner tail's 4, then the outer tail's 2: innermost first.
+        // The last step's 5, the inner tail's 4, the outer tail's 2: innermost first.
         assert_eq!(amounts(&second), vec![5, 4, 2]);
         assert_eq!(enemy_health(&state), 30 - (1 + 3 + 5 + 4 + 2));
         assert!(state.work.is_empty());
@@ -441,7 +437,7 @@ mod a_prompt_in_the_middle_of_an_engine_sequence_10_3_10_5 {
             drive_sequence(sink, SequenceRun { at: 0, owner: P1 });
         });
 
-        // Step 2 asked, so step 3 is owed as a work item naming the sequence and its cursor.
+        // Step 2 asked, so step 3 is owed, naming the sequence and cursor.
         assert_eq!(amounts(&started), vec![1]);
         assert!(!owed_work(&state, Some(SEQUENCE_HOOK)).is_empty());
         assert_eq!(state.work.len(), 1);
@@ -462,21 +458,21 @@ mod a_prompt_in_the_middle_of_an_engine_sequence_10_3_10_5 {
         let mut state = game("sequence-nested");
         let unit = put(&mut state, &crier().id, slot(P1, Row::Units, 1), json!({}));
 
-        // The sequence pauses first, so its tail is owed while the board does something else.
+        // The sequence pauses first, so its tail is owed meanwhile.
         on_sink(&mut state, |sink| {
             drive_sequence(sink, SequenceRun { at: 0, owner: P1 });
         });
         assert_eq!(state.work.len(), 1);
 
-        // A trigger fires inside the open prompt's answer (§10.3) and its Cry asks mid-list, so its tail
-        // parks while the sequence's is still owed. Closing the prompt is the whole answer (§10.6).
+        // A trigger fires inside the answer (§10.3) and its Cry asks mid-list, so its tail parks while the
+        // sequence's is owed. Closing the prompt is the answer (§10.6).
         let answered = on_sink(&mut state, |sink| {
             close_prompt(sink);
             run_hook_resumable(sink, &unit, "cry", HookResumableOptions::default());
         });
         assert_eq!(amounts(&answered), vec![8]);
         assert!(state.pending.is_some());
-        // The Cry's pause happened during the answer, so R113 puts its tail in front of the sequence's.
+        // The Cry paused during the answer, so its tail goes first (R113).
         let hooks: Vec<String> = state.work.iter().map(|item| item.resume.hook.clone()).collect();
         assert_eq!(hooks, vec!["cry", SEQUENCE_HOOK]);
 
@@ -502,7 +498,7 @@ mod a_paused_state_is_plain_data_9_3_10_1 {
         let mut round = revive(&state);
         assert_eq!(round, state);
         assert_eq!(round.work, state.work);
-        // Nothing owed is a closure, anywhere in the state (§10.1).
+        // Nothing owed is a closure (§10.1).
         assert!(unserializable(&state, "state").is_empty());
         assert_eq!(hash_state(&round), hash_state(&state));
 
@@ -543,10 +539,10 @@ mod a_paused_state_is_plain_data_9_3_10_1 {
 
         assert_eq!(second.paused, first.paused);
         assert_eq!(second.done, first.done);
-        // Including the queue itself: ids and `seq`s come from state (R68), so a replay builds the live queue.
+        // The queue too: ids and `seq`s come from state (R68).
         assert_eq!(second.owed, first.owed);
         assert_eq!(first.owed.len(), 2);
-        // The queue is inside the hash, so a state with work owed is not the state that finished it.
+        // The queue is in the hash: owing work is a different state.
         assert_ne!(first.paused, first.done);
     }
 }
@@ -571,8 +567,7 @@ mod the_work_queue_9_3_r68 {
         let mut state = queue();
         let mut sink = sink_for(&mut state);
         let seq_before = sink.state.next_seq;
-        // One pause cascade, parked as R113 says: the scope that noticed the prompt parks first and the
-        // scope around it behind it, so taking from the front takes the innermost.
+        // One pause cascade per R113: the scope that noticed the prompt parks first, its outer scope behind.
         let inner = push_work(&mut sink, stub("inner"), None);
         let outer = push_work(&mut sink, stub("outer"), Some(P2));
 
@@ -604,7 +599,7 @@ mod the_work_queue_9_3_r68 {
 
         owe(&mut sink, item.clone());
         assert_eq!(sink.state.work, vec![item.clone()]);
-        // Same id and same `seq`: re-queueing is not a new piece of work (R68's order is kept).
+        // Same id and `seq`: re-queueing is no new work (R68's order kept).
         assert_eq!(
             sink.state.work.first().map(|owed| owed.id.clone()),
             Some(item.id.clone())
@@ -700,7 +695,7 @@ mod the_work_queue_9_3_r68 {
         assert!(!drain_work(&mut sink));
         assert_eq!(sink.state.work.len(), 1);
 
-        // Nor after the game has ended: what was owed stays owed and nothing resolves into a result.
+        // Nor after the game ended: owed stays owed, nothing resolves.
         close_prompt(&mut sink);
         sink.state.result = Some(json_as(json!({ "winner": "p1", "reason": "concede" })));
         assert!(paused(&sink));
@@ -720,8 +715,8 @@ mod the_work_queue_9_3_r68 {
             },
             None,
         );
-        // No handler registry (SURFACE §6.6): the default arm re-enters a card's own step only when its
-        // script has it; an item naming no card raises.
+        // No handler registry (SURFACE §6.6): the default arm re-enters a card's step only if its script has
+        // it; an item naming no card raises.
         panics_with(
             || {
                 run_work_item(&mut sink, &item);
@@ -734,9 +729,9 @@ mod the_work_queue_9_3_r68 {
     fn r3925000_a_sequence_that_keeps_owing_work_stops_at_the_cap() {
         let mut state = queue();
         let mut bench = Bench::new(&state);
-        // The looper card's continuation owes its own item again (see `scripts()`), emitting nothing: the
-        // drain goes round until the loop cap trips by its steps, and the item owed then runs with its
-        // text off, owing nothing more (R3925000), well before `MAX_WORK_STEPS`, an assertion behind it.
+        // The looper owes its item again (see `scripts()`), emitting nothing: the drain loops until the cap
+        // trips by its steps, then the owed item runs with its text off (R3925000), well before
+        // `MAX_WORK_STEPS`, an assertion behind it.
         let drained = bench.run(&mut state, |sink| {
             push_work(sink, looper_resume(), None);
             drain_work(sink)

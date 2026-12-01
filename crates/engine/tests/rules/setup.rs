@@ -39,7 +39,7 @@ mod setup_m1_t5 {
         assert_eq!(state.players.p1.library.len() as i32, DECK_SIZE - OPENING_DRAW[0]);
         assert_eq!(state.players.p2.library.len() as i32, DECK_SIZE - OPENING_DRAW[1]);
         assert_eq!(state.phase, Phase::Mulligan);
-        // §10.1's one prompt stays free: the two mulligans are their own step.
+        // §10.1's one prompt stays free: the mulligans are their own step.
         assert!(state.pending.is_none());
         assert_eq!(mulligan_owed(&state), vec![PlayerId::P1, PlayerId::P2]);
         for player in [PlayerId::P1, PlayerId::P2] {
@@ -72,7 +72,7 @@ mod setup_m1_t5 {
         assert!(hand.contains(&heroic_power().id));
         assert_eq!(hand.len() as i32, OPENING_DRAW[0]);
         assert_eq!(state.players.p1.library.len() as i32, DECK_SIZE - OPENING_DRAW[0]);
-        // Two Quickdraw cards out of the opening draw leave exactly two random draws.
+        // Two Quickdraw cards out of the opening draw leave two random draws.
         let others = hand
             .iter()
             .filter(|def_id| **def_id != going_long().id && **def_id != heroic_power().id)
@@ -94,7 +94,7 @@ mod setup_m1_t5 {
         deck.extend(vanilla_deck(DECK_SIZE - 1, 1));
         for seed in ["r635-a", "r635-b", "r635-c"] {
             let state = started(seed, Some((deck.clone(), vanilla_deck(DECK_SIZE, 21))));
-            // No cast asks during the deal: both mulligans open at once, on every seed.
+            // No cast asks during the deal: both mulligans open at once, every seed.
             assert!(state.pending.is_none(), "{seed}");
             assert_eq!(mulligan_owed(&state), vec![PlayerId::P1, PlayerId::P2], "{seed}");
             assert!(
@@ -102,8 +102,8 @@ mod setup_m1_t5 {
                 "{seed}"
             );
             assert_eq!(state.players.p1.hand.len() as i32, OPENING_DRAW[0], "{seed}");
-            // It waits at the bottom of the library, behind every drawable card, to be shuffled in once
-            // the mulligans are done (the all-cast-on-draw fallback is in `setup_aside.rs`).
+            // It waits under every drawable card until the mulligans end (all-cast-on-draw fallback:
+            // `setup_aside.rs`).
             let library: Vec<String> = state
                 .players
                 .p1
@@ -119,7 +119,7 @@ mod setup_m1_t5 {
     fn r9_replacements_are_drawn_before_the_returned_cards_are_shuffled_back() {
         for i in 0..100 {
             let state = started(&format!("mull-{i}"), None);
-            // p2's mulligan, so turn 1's draw (p1's) does not touch the hand under test.
+            // p2's mulligan, so turn 1's draw (p1's) leaves the tested hand alone.
             let hand = &state.players.p2.hand;
             let keep = vec![hand[0].id.clone()];
             let returned: Vec<String> = hand[1..].iter().map(|c| c.id.clone()).collect();
@@ -141,7 +141,7 @@ mod setup_m1_t5 {
             for id in &returned {
                 assert!(after.state.players.p2.library.iter().any(|c| c.id == *id));
             }
-            // R9's order, read off the events: every replacement is drawn before the first shuffle-back.
+            // R9's order: every replacement drawn before the first shuffle-back.
             let own: Vec<GameEventType> = after
                 .events
                 .iter()
@@ -179,7 +179,7 @@ mod setup_m1_t5 {
             &mulligan(hand_ids(&state, PlayerId::P1), PlayerId::P1, "m1"),
         )
         .state;
-        // p1's answer is sealed: nothing moves until p2 has answered too (R266).
+        // p1's answer is sealed: nothing moves until p2 answers too (R266).
         assert!(first.pending.is_none());
         assert_eq!(first.phase, Phase::Mulligan);
         assert_eq!(mulligan_owed(&first), vec![PlayerId::P2]);
@@ -200,9 +200,8 @@ mod setup_m1_t5 {
         assert_eq!(second.players.p1.mana.max, 1);
     }
 
-    // R43, R3134002: these two prove the engine's start-of-game clause (§2.1 step 4) with the M1/M3
-    // fixture card, whose clause still rolls. The shipped #98 no longer rolls at setup, since its Cry
-    // Discovers its power; `hero_power.rs` proves that for the card's stand-in.
+    // R43, R3134002: the start-of-game clause (§2.1 step 4), via the M1/M3 fixture card, which still rolls;
+    // the shipped #98 Discovers on Cry (`hero_power.rs`).
     #[test]
     fn r43_heroic_power_rolls_its_power_during_setup_deterministically_from_the_seed() {
         let mut deck = vec![heroic_power().id];
@@ -241,7 +240,7 @@ mod setup_m1_t5 {
         deck.extend(vanilla_deck(DECK_SIZE - 1, 1));
         let mut state = started("mulliganed-power", Some((deck, vanilla_deck(DECK_SIZE, 21))));
 
-        // Quickdraw put it in the opening hand; return it, so it is in the library at start of game.
+        // Quickdraw put it in the opening hand; return it to the library.
         let keep: Vec<String> = state
             .players
             .p1
@@ -275,7 +274,7 @@ mod setup_m1_t5 {
 mod the_coin_r244 {
     use super::*;
 
-    /// A stand-in for the catalog's The Coin: the engine deals the id and reads nothing else of it.
+    /// Stands in for The Coin: the engine deals the id and reads nothing else.
     fn coin() -> CardDef {
         json_as(json!({
             "id": COIN_DEF_ID,

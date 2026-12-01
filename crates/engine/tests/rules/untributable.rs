@@ -1,6 +1,5 @@
-//! The Untributable keyword (R1220, Meditative #80 Aluneth): no Tribute cost may take the card,
-//! and every Sacrifice of it does nothing. It stays out of the random keyword pool, and a Degrade
-//! never removes it.
+//! The Untributable keyword (R1220, Meditative #80): no Tribute takes it, a Sacrifice of it does nothing,
+//! it is out of the random keyword pool, and a Degrade never removes it.
 
 use jackioh_engine::config::{RANDOM_KEYWORD_POOL, TUNE_HARMFUL_KEYWORDS};
 use jackioh_engine::effects::{TuneDirection, TuneItem, TuneRow, menu_offers};
@@ -31,7 +30,7 @@ mod r1220_untributable {
         let dealt = in_hand(&mut state, &tribute_one().id, PlayerId::P1, 1);
         let card = live(&state, only(&dealt));
 
-        // The Untributable unit is never one of the Tribute's legal units, so no offered set holds it.
+        // No offered Tribute set holds it.
         let units = legal_tribute_units(&state, PlayerId::P1, &card);
         assert!(units.iter().any(|unit| unit.id == keeper.id));
         assert!(units.iter().all(|unit| unit.id != safe.id));
@@ -41,7 +40,7 @@ mod r1220_untributable {
                 .all(|set| !set.contains(&safe.id))
         );
 
-        // Naming it is refused as a unit the play cannot take.
+        // Naming it is refused.
         let play: PlayAction = json_as(json!({
             "type": "play",
             "instanceId": card.id,
@@ -58,7 +57,7 @@ mod r1220_untributable {
             "unexpected refusal: {refusal:?}",
         );
 
-        // Paying with the other unit works, and the safe one stands after.
+        // The other unit pays; the safe one stands.
         let after = act(
             &state,
             json!({

@@ -1,11 +1,6 @@
-//! "Draw until …" (Classic #46 Divine Favor, SPEC §8.6 row 46): one draw at a time while a condition the
-//! card reads holds, asked again before each draw, ending at the first draw that adds no card to the
-//! hand — a fatigue hit, a burn at the hand cap, a card cast on draw (R58), a draw a draw limit stops
-//! (§2.4) — so it never loops.
-//!
-//! A cast on draw ends it whatever its chain then draws, and a cast that asks a question leaves the
-//! rest of its chain owed to the answer (R113) and ends it too. The hand cap (`hand_cap_of`, R1143)
-//! bounds the loop.
+//! "Draw until …" (Classic #46, SPEC §8.6 row 46): draw while the condition holds, stopping at the first draw
+//! adding no card to the hand (fatigue, a burn, a cast on draw (R58), a draw limit (§2.4)) or a cast that
+//! asks (R113). The hand cap (`hand_cap_of`, R1143) bounds it.
 
 use std::sync::Arc;
 

@@ -37,202 +37,159 @@ import type { ZoneRef } from "./ZoneRef";
 
 export type GameEvent = { "type": "cardPlayed", player: PlayerId, instanceId: string, defId: string, costPaid: number, x?: number, embiggened?: boolean, 
 /**
- * R4672000: the play's declared choices (R81) in its card's option order; the game record's,
- * which no rule reads (`as_rules_read`) and no view forwards.
+ * R4672000: the declared choices (R81) in option order, for the game record only; never forwarded.
  */
 modes?: Array<string>, formerId?: string, 
 /**
- * B5 E11, R454: the card was played from its player's graveyard, not the hand. Public.
+ * B5 E11, R454: played from the graveyard, not the hand. Public.
  */
 from?: PlayedFrom, 
 /**
- * R119: the permanents that arrived on the field during this play before §10.5 step 4
- * announced it — a tributed unit's Death at step 2 (#22's copies) — which do not answer it, as
- * `cardResolved`'s field says for step 7. Engine bookkeeping: a view never forwards it.
+ * R119: permanents that arrived in this play before §10.5 step 4's announce, so do not answer it;
+ * never forwarded.
  */
 arrivedDuring?: Array<string>, 
 /**
- * R174, R212: the field's departures as the play was announced (the engine's exit mark), so a
- * response the loop hands this event later judges the played card's stay from the moment the
- * event happened. Engine bookkeeping: a view never forwards it.
+ * R174, R212: the exit mark at the announce, for a later response to judge the card's stay; never
+ * forwarded.
  */
 exitsFrom?: number, 
 /**
- * R2179002: the card was cast by the draw that drew it (Cast on draw), or from its deck
- * (R3920001), a cast that is no play: nothing that counts plays counted it, and no trigger
- * answers this event. Public, as the cast is. Only ever `Some(true)`.
+ * R2179002: a cast on draw or from its deck (R3920001), which no play count or trigger answers;
+ * never `false`.
  */
 onDraw?: true, 
 /**
- * R5237005: where in its player's hand the card was as it left it (`HandPlace`), on a play from
- * a hand only, in a game holding a Felinors vs Humans card (`recursion_log::fvh_kept`), so no
- * other game's hash moves; rules read it (`query::played_leftmost`). Public.
+ * R5237005: the card's `HandPlace`, only in a game holding a Felinors vs Humans card so no other
+ * hash moves; rules read it (`query::played_leftmost`). Public.
  */
 fromHand?: HandPlace, } | { "type": "cardResolved", player: PlayerId, instanceId: string, defId: string, permanent: boolean, costPaid: number, radiant?: boolean, 
 /**
- * R119: the permanents that arrived on the field while this play resolved, whatever put them
- * there — a Recruit by its Cry (#98), #95's backrow, a Reborn body its own Cry brought back, a
- * unit a trap answering the play summoned — which do not answer it, as the played card does not
- * answer its own play. Engine bookkeeping: a view never forwards it.
+ * R119: permanents that arrived while this play resolved, which do not answer it. Never forwarded.
  */
 arrivedDuring?: Array<string>, 
 /**
- * R174, R212: the field's departures as step 7 emitted this (the engine's exit mark). A cast's
- * `cardResolved` waits for the loop of the effect that cast it (R70), and the rest of that
- * effect's list, and the state check after it, can take the card off the field and Reborn put
- * a new body back before the event reaches a response — which judges the card's stay from
- * here, not from the dispatch, so that body is not "it". Engine bookkeeping: a view never
- * forwards it.
+ * R174, R212: the exit mark at step 7. A cast's `cardResolved` waits for its effect's loop (R70),
+ * which can remove the card and Reborn return a new body that, judged from here, is not "it". Never
+ * forwarded.
  */
 exitsFrom?: number, 
 /**
- * R1180005: the card in the player's hand or deck that answers this Spell, which targeted an
- * enemy, and the enemy it is cast at (Meditative+ #17 Dogpile). Engine bookkeeping, and it names
- * a hidden card: a view never forwards it.
+ * R1180005: the hand or deck card answering this enemy-targeting Spell, and the enemy; never
+ * forwarded (a hidden card).
  */
 answer?: SpellAnswer, 
 /**
- * R2179002: the card was cast by the draw that drew it, or from its deck (R3920001), a cast
- * that is no play: a card whose text answers a play ("after you play", "when your opponent
- * plays") passes this event by. Public, as the cast is. Only ever `Some(true)`.
+ * R2179002: a cast on draw or from its deck (R3920001), no play; never `false`.
  */
 onDraw?: true, } | { "type": "summoned", player: PlayerId, instanceId: string, defId: string, row: Row, lane: number, 
 /**
- * `formerId` (R227): as on `cardPlayed`, when this summon put an existing card face-down.
+ * `formerId` (R227): as on `cardPlayed`, when the summon put an existing card face-down.
  */
 formerId?: string, 
 /**
- * R1088: the card whose effect summoned it, for the client; no rule reads it.
+ * R1088: the summoning card, for the client; no rule reads it.
  */
 sourceId?: string, 
 /**
- * R119: on a played card's step-4 `summoned`, as on its `cardPlayed`. A view never forwards it.
+ * R119: on a played card's step-4 `summoned`, as on `cardPlayed`; never forwarded.
  */
 arrivedDuring?: Array<string>, 
 /**
- * R174, R212: on a played card's step-4 `summoned`, as on its `cardPlayed`. A view never forwards it.
+ * R174, R212: likewise, as on `cardPlayed`; never forwarded.
  */
 exitsFrom?: number, 
 /**
- * R2089000: as on `addedToHand`, the seat whose effect summoned the card, set only when that is
- * not `player`; the game record credits a Created card to it (§9.11). Engine bookkeeping: no
- * rule reads it and a view never forwards it.
+ * R2089000: as on `addedToHand`, the summoning seat when not `player`, for the game record (§9.11).
  */
 creator?: PlayerId, 
 /**
- * R2783001: the keyword behind this event — Reborn's return (§6.1) — for the client's cue; the
- * engine sets it where the keyword applies, never a card (CLAUDE.md rule 5). No rule reads it
- * (`as_rules_read`), and a view that hides the card hides it too (R97).
+ * R2783001: the client's cue (Reborn's return, §6.1), as on `damage`; hidden with the card (R97).
  */
 via?: KeywordKind, } | { "type": "damage", sourceId: string | null, targetId: string, amount: number, combat: boolean, absorbed?: number, 
 /**
- * R2783001: the keyword behind this event — Cleave's neighbour hit, a Trample excess, the strike
- * First Strike moved ahead, or a hit Pierce took past the Armor its target had — for the client's
- * cue; the engine sets it where the keyword applies, never a card (CLAUDE.md rule 5). No rule reads
- * it (`as_rules_read`), and a view that hides the card hides it too (R97).
+ * R2783001: the keyword behind it (Cleave, Trample, First Strike, Pierce), the client's cue, set by
+ * the engine, never a card (CLAUDE.md rule 5); hidden with the card (R97).
  */
 via?: KeywordKind, } | { "type": "healthLost", player: PlayerId, amount: number, } | { "type": "healed", targetId: string, amount: number, 
 /**
- * R2783001: the keyword behind this event — Lifesteal's heal (§4.4 step 8) — for the client's cue;
- * the engine sets it where the keyword applies, never a card (CLAUDE.md rule 5). No rule reads it
- * (`as_rules_read`), and a view that hides the card hides it too (R97).
+ * R2783001: the cue (Lifesteal's heal, §4.4 step 8), as on `damage`; hidden with the card (R97).
  */
 via?: KeywordKind, } | { "type": "divineShieldLost", instanceId: string, } | { "type": "destroyed", instanceId: string, defId: string, owner: PlayerId, 
 /**
- * The player who controlled it as it died. R172: a stolen unit dies as its controller's, though
- * it goes to its owner's graveyard — Classic #14 Shadowstep's "your Units" reads this.
+ * Its controller as it died (R172), though a stolen unit goes to its owner's graveyard.
  */
 controller: PlayerId, attack: number, maxHealth: number, killerId: string | null, 
 /**
- * R89: set when the unit died on its Radiant face (C+ #12.8 Frostspatula's memory, R409).
- * Only ever `Some(true)`.
+ * R89: set when the unit died Radiant (C+ #12.8, R409); never `false`.
  */
 radiant?: true, 
 /**
- * R4395001: set when a Field Spell, Trap or Field Trap died standing in a unit zone, as a Unit
- * (Animated, R383), which its definition alone does not tell. Only ever `Some(true)`; left out
- * of the events the trigger loop holds (`as_rules_read`), so a script reads it off the action's
- * own `events`.
+ * R4395001: a Field Spell, Trap or Field Trap that died as an Animated Unit (R383); never `false`.
+ * The trigger loop drops it, so a script reads the action's `events`.
  */
 animated?: true, 
 /**
- * R4423000: what the card was on the field as it died (`faces::card_type_of`), only when that is
- * not its face's printed type: a card set by its Cloaked dies as a Field Trap or a Trap (R3777000,
- * R783008), an Animated one standing in a unit zone as a Unit (R383). Unlike `animated`, the rules
- * read it (`as_rules_read` keeps it, `query::is_unit_death`), and a view that hides the card hides
- * it too (R97).
+ * R4423000: the card's on-field type as it died, if not its printed one (a Trap or Field Trap for a
+ * Cloaked set, R3777000, R783008; a Unit for an Animated one, R383). Rules read it; hidden with the
+ * card (R97).
  */
 diedAs?: CardType, 
 /**
- * R2783001: the keyword behind this event — Poisonous when a Poisonous hit marked the unit, else
- * First Strike when it fell to the strike §4.3 moved ahead and so struck nothing back — for the
- * client's cue; the engine sets it where the keyword applies, never a card (CLAUDE.md rule 5). No
- * rule reads it (`as_rules_read`), and a view that hides the card hides it too (R97).
+ * R2783001: the cue (Poisonous, else First Strike for §4.3's moved strike), as on `damage`; hidden
+ * with the card (R97).
  */
 via?: KeywordKind, } | { "type": "enteredGraveyard", instanceId: string, defId: string, owner: PlayerId, } | { "type": "exiled", instanceId: string, defId: string, owner: PlayerId, } | { "type": "bounced", instanceId: string, defId: string, owner: PlayerId, } | { "type": "burned", instanceId: string, defId: string, owner: PlayerId, 
 /**
- * R5355000: set when the burned card is Radiant (S #159 Faction: ETHICS's Radiant face adds six
- * Radiant cards), so the board's "Hand full" notice shows the face it burned with, as R316's
- * `libraryOverflow` does. It is the card's, so a view that hides the card hides this too (R97).
- * Only ever `Some(true)`.
+ * R5355000 (S #159): the burned card is Radiant, for the "Hand full" notice, as on R316's
+ * `libraryOverflow`; hidden with the card (R97), never `false`.
  */
 radiant?: true, } | { "type": "fatigue", player: PlayerId, count: number, amount: number, } | { "type": "libraryOverflow", player: PlayerId, instanceId: string, defId: string, outcome: LibraryOverflowOutcome, 
 /**
- * R316: set when the refused card is Radiant (#33's Radiant face makes every copy Radiant, a
- * Radiant Super-Virus copies Radiant), so the board shows the face it would have had. It is the
- * card's, so a view that hides the card hides this too (R97). Only ever `Some(true)`.
+ * R316: the refused card is Radiant, so the board shows that face; hidden with the card (R97),
+ * never `false`.
  */
 radiant?: true, 
 /**
- * R316: the card a `notCreated` copy was a copy of (#33 copies whatever its controller plays,
- * a Trap set face-down included; #90.1 copies itself), so a view judges the copy that was never
- * made by that card, and a face-down trap's copy does not name it (R97). Engine bookkeeping: a
- * view never forwards it.
+ * R316: the card a `notCreated` copy copied, by which a view judges it so a face-down trap's copy
+ * does not name it (R97); never forwarded.
  */
 copyOf?: string, } | { "type": "discarded", instanceId: string, defId: string, owner: PlayerId, 
 /**
- * R3536001: Temporary discarded it (`temporary::discard_temporary_cards`). Only ever
- * `Some(true)`.
+ * R3536001: Temporary discarded it; never `false`.
  */
 byTemporary?: true, } | { "type": "drawn", player: PlayerId, instanceId: string, defId: string, turnDraw?: number, 
 /**
- * B5 E33: this draw took the last card of the drawer's own library — Classic #90's quest 9, "a
- * draw of yours takes the last card of your deck". Present, and `true`, only then. Public: the
- * library count already says as much.
+ * B5 E33: the draw took the drawer's last library card; never `false`. Public, as the library count
+ * says as much.
  */
 emptied?: true, } | { "type": "addedToHand", player: PlayerId, instanceId: string, defId: string, creator?: PlayerId, } | { "type": "shuffledIn", player: PlayerId, instanceId: string, defId: string, position: number, creator?: PlayerId, } | { "type": "buffed", instanceId: string, attack: number, health: number, } | { "type": "keywordGranted", instanceId: string, keyword: Keyword, 
 /**
- * R46: set when the unit loses the keyword instead — the Taunt an Indestructible unit's
- * knock-down takes for the rest of the turn, which a unit already in Attack Position would
- * otherwise lose with no event (§10.3, R91). Absent on a grant. Only ever `Some(true)`.
+ * R46: the unit loses the keyword instead (the Taunt an Indestructible unit's knock-down takes for
+ * the turn), else no event (§10.3, R91); absent on a grant, never `false`.
  */
 lost?: true, } | { "type": "counterChanged", instanceId: string, counter: CounterKind, value: number, placed?: number, } | { "type": "costChanged", instanceId: string, cost: number, hiddenFrom?: Array<PlayerId>, } | { "type": "modifierChanged", player: PlayerId, modifierId: string, added: boolean, } | { "type": "radiantSet", instanceId: string, defId: string, zone: Zone, } | { "type": "transformed", instanceId: string, fromDefId: string, toDefId: string, newInstanceId: string, hiddenFrom?: Array<PlayerId>, creator?: PlayerId, } | { "type": "fused", instanceIds: Array<string>, resultInstanceId: string, defId: string, } | { "type": "positionSwitched", instanceId: string, position: Position, } | { "type": "controlChanged", instanceId: string, controller: PlayerId, row: Row, lane: number, formerId?: string, how?: ControlHow, } | { "type": "rotated", direction: RotationDirection, } | { "type": "swapped", what: SwapWhat, } | { "type": "locked", player: PlayerId, row: Row, lane: number, } | { "type": "trapFired", instanceId: string, defId: string, controller: PlayerId, row: Row, lane: number, 
 /**
- * R2657001: a face-up Field Trap firing again, which reveals nothing: a Field Trap reveals
- * once, the first time it fires, and each later firing is a plain trigger, so the client
- * plays no reveal and "when one of your Traps reveals" does not answer it. Only ever
- * `Some(true)`, so a first firing serializes and hashes as it did.
+ * R2657001: a face-up Field Trap firing again, a plain trigger no "when one of your Traps reveals"
+ * answers; never `false`, so a first firing hashes as before.
  */
 again?: boolean, 
 /**
- * R4586007: the attacker of the attack the firing answers (`traps::fire_trap` on an
- * `attackDeclared`), in a game holding an Infinite Assault card (`recursion_log::kept`), so a
- * trigger on a Figment's reveal can copy it. Absent otherwise, so no other game's firing
- * serializes otherwise than it did before the field existed.
+ * R4586007: the attacker the firing answers, for a Figment's reveal to copy; set only in a game
+ * holding an Infinite Assault card (`recursion_log::kept`), so no other game's firing changes.
  */
 attackerId?: string, } | { "type": "attackDeclared", attackerId: string, targetId: string, forced: boolean, 
 /**
- * ME-ATTACKSUMMON (R1202): the id of the card whose attack this replaces — Windfast's —
- * when a summoned substitute makes it. Absent otherwise.
+ * ME-ATTACKSUMMON (R1202): on a summoned substitute's attack, the card whose attack it replaces.
  */
 insteadOf?: string, } | { "type": "attackCancelled", attackerId: string, targetId: string, byInstanceId: string, } | { "type": "manaChanged", player: PlayerId, current: number, max: number, } | { "type": "turnStarted", player: PlayerId, turn: number, 
 /**
- * R845 (Meditative #19.1): set on an extra turn's banner turn. Only ever `Some(true)`,
- * so a normal turn serializes exactly as before.
+ * R845 (Meditative #19.1): an extra turn's banner turn; never `false`, so a normal turn serializes
+ * and hashes as before.
  */
 extra?: true, } | { "type": "turnEnded", player: PlayerId, turn: number, unspentMana: number, } | { "type": "turnAutoEnded", player: PlayerId, turn: number, } | { "type": "promptOpened", player: PlayerId, choiceId?: string, kind?: PromptKind, } | { "type": "promptAnswered", player: PlayerId, choiceId?: string, } | { "type": "drawOffered", player: PlayerId, } | { "type": "drawAnswered", player: PlayerId, accept: boolean, } | { "type": "emoted", player: PlayerId, emote: EmoteId, } | { "type": "gameOver", winner: Winner, reason: GameOverReason, } | { "type": "cardAnnounced", player: PlayerId, instanceId: string, defId: string, cardType: CardType, costPaid: number, targets: Array<string>, row?: Row, lane?: number, 
 /**
- * Only ever `Some(true)`.
+ * Never `false`.
  */
 faceDown?: true, } | { "type": "countered", player: PlayerId, instanceId: string, defId: string, byInstanceId: string | null, to: CounteredTo, } | { "type": "stolen", instanceId: string, defId: string, from: PlayerId, to: PlayerId, 
 /**
@@ -240,7 +197,7 @@ faceDown?: true, } | { "type": "countered", player: PlayerId, instanceId: string
  */
 zone: "hand" | "library" | "resolving" | "graveyard" | "exile" | "field", readableFrom?: Array<PlayerId>, } | { "type": "unlocked", player: PlayerId, row: Row, lane: number, } | { "type": "activated", player: PlayerId, instanceId: string, defId: string, ability: string, } | { "type": "animated", player: PlayerId, instanceId: string, defId: string, backrowLane: number, unitLane: number, 
 /**
- * Only ever `Some(true)`.
+ * Never `false`.
  */
 carried?: true, } | { "type": "deanimated", player: PlayerId, instanceId: string, defId: string, unitLane: number, backrowLane: number, } | { "type": "crumbled", instanceId: string, defId: string, owner: PlayerId, 
 /**
@@ -248,43 +205,37 @@ carried?: true, } | { "type": "deanimated", player: PlayerId, instanceId: string
  */
 zone: "field", } | { "type": "degraded", instanceId: string, defId: string, change: TuningChange, hiddenFrom?: Array<PlayerId>, } | { "type": "upgraded", instanceId: string, defId: string, change: TuningChange, hiddenFrom?: Array<PlayerId>, } | { "type": "numberChanged", instanceId: string, defId: string, key: string, value: number, hiddenFrom?: Array<PlayerId>, } | { "type": "redirected", what: RedirectWhat, fromId: string, toId: string, byInstanceId: string | null, } | { "type": "healthSet", player: PlayerId, health: number, sourceId: string | null, } | { "type": "questProgressed", player: PlayerId, instanceId: string, quest: string, progress: number, goal: number, } | { "type": "questCompleted", player: PlayerId, instanceId: string, quest: string, } | { "type": "rolledBack", player: PlayerId, turnsAgo: number, sides: Array<PlayerId>, } | { "type": "chaosRolled", player: PlayerId, instanceId: string, defId: string, effects: Array<string>, 
 /**
- * R4707000: each rolled effect's place in its card's table, beside `effects`; absent for a list
- * done whole, which drew nothing. The game record's: no rule reads it (`as_rules_read`), no view
- * forwards it.
+ * R4707000: each rolled effect's place in its card's table, absent for a list done whole; the
+ * record's, never forwarded.
  */
 indices?: Array<number>, 
 /**
- * R4707000: how many entries the table holds, set with `indices`; the game record's likewise.
+ * R4707000: the table's size, set with `indices`; the record's too.
  */
 tableSize?: number, } | { "type": "flickered", player: PlayerId, instanceId: string, defId: string, row: Row, lane: number, } | { "type": "drawLimited", player: PlayerId, } | { "type": "turnCutShort", player: PlayerId, byInstanceId: string | null, } | { "type": "glitched", player: PlayerId, outcome: GlitchOutcome, } | { "type": "fengShui", instanceId: string, sourceId: string, player: PlayerId, outcome: FengShuiOutcome, } | { "type": "marked", instanceId: string, mark: string, color: string, added: boolean, } | { "type": "translated", instanceId: string, } | { "type": "discardPrevented", player: PlayerId, count: number, } | { "type": "deradianted", instanceId: string, defId: string, zone: Zone, } | { "type": "manaSpent", player: PlayerId, amount: number, for: ManaSpentFor, } | { "type": "damageAbsorbed", sourceId: string | null, targetId: string, absorbed: number, combat: boolean, 
 /**
- * R2783001: the keyword behind this event — the route of the hit Armor took, as on `damage` — for
- * the client's cue; the engine sets it where the keyword applies, never a card (CLAUDE.md rule 5).
- * No rule reads it (`as_rules_read`), and a view that hides the card hides it too (R97).
+ * R2783001: the client's cue, as on `damage`, for the hit Armor took; hidden with the card (R97).
  */
 via?: KeywordKind, } | { "type": "damageNullified", instanceId: string, sourceId: string | null, targetId: string, amount: number, combat: boolean, } | { "type": "armorGained", player: PlayerId, amount: number, armor: number, } | { "type": "armorWorn", player: PlayerId, armor: number, } | { "type": "loopCapped", player: PlayerId, } | { "type": "jadeChanged", player: PlayerId, value: number, } | { "type": "secretChosen", player: PlayerId, secretId: string, } | { "type": "secretRevealed", player: PlayerId, secretId: string, choice: SecretChoice, } | { "type": "predicted", player: PlayerId, secretId: string, guess: SecretChoice, outcome: PredictOutcome, } | { "type": "curveDrawn", player: PlayerId, cells: Array<ZoneRef>, } | { "type": "lineDrawn", player: PlayerId, cells: Array<ZoneRef>, laser?: boolean, } | { "type": "autopilotEngaged", player: PlayerId, turn: number, } | { "type": "awakened", player: PlayerId, instanceId: string, defId: string, } | { "type": "evolved", player: PlayerId, instanceId: string, defId: string, } | { "type": "traded", player: PlayerId, } | { "type": "marketCreditsChanged", player: PlayerId, value: number, } | { "type": "marketBought", player: PlayerId, instanceId: string, defId: string, 
 /**
- * Set when the card bought is Radiant (a Radiant lot, R1853001). It is the card's, so a view
- * that hides the card hides this too (R97). Only ever `Some(true)`.
+ * The card bought is Radiant (R1853001); hidden with the card (R97), never `false`.
  */
 radiant?: true, credits: number, } | { "type": "marketSold", player: PlayerId, instanceId: string, defId: string, 
 /**
- * Set when the card sold is Radiant. Only ever `Some(true)`.
+ * The card sold is Radiant; never `false`.
  */
 radiant?: true, credits: number, } | { "type": "starshipFused", player: PlayerId, instanceId: string, pieceId: string, defId: string, pieces: number, } | { "type": "starshipLaunched", player: PlayerId, instanceId: string, defId: string, name: string, pieces: Array<string>, } | { "type": "voteCast", player: PlayerId, instanceId: string, defId: string, votes: number, needed: number, } | { "type": "votedOut", player: PlayerId, ballots: Array<Ballot>, } | { "type": "fled", player: PlayerId, opponent: FleeOpponent, } | { "type": "starscapeTravelled", player: PlayerId, node: number, reward: StarscapeReward, } | { "type": "held", player: PlayerId, instanceId: string, defId: string, holderId: string, } | { "type": "boardReplaced", player: PlayerId, 
 /**
- * R3337000: the code of the Stinkyscape Anomaly laid (`"WH"`, `"BF"`, …), set by Anomaly
- * Found! and Call to Chaos (Scape Edition); absent for any other replacement and in older
- * logs. Public, as the laid board is.
+ * R3337000: the laid Stinkyscape Anomaly's code (`"WH"`, `"BF"`, …), set by Anomaly Found! and Call
+ * to Chaos (Scape Edition). Public.
  */
 anomaly?: string, } | { "type": "rolled", player: PlayerId, instanceId: string, defId: string, kind: RollKind, sides: number, rolls: Array<RollResult>, faceDown?: true, 
 /**
- * R4707000: the faces the card checks its dice for, when it branches on them (Dice of Doom's 67).
- * The game record's: no view forwards it, and the trigger loop never holds a `rolled`.
+ * R4707000: the faces a branching card checks its dice for; the game record's, never forwarded.
  */
 hit?: RollHit, } | { "type": "hookResolving", sourceId: string, defId: string, controller: PlayerId, hook: HookKind, 
 /**
- * R2783000, R177: the seats that could not read the card where it stood as the hook began.
- * Engine bookkeeping: the view uses it and never forwards it.
+ * R2783000, R177: the seats that could not read the card where it stood as the hook began; never
+ * forwarded.
  */
 hiddenFrom?: Array<PlayerId>, };

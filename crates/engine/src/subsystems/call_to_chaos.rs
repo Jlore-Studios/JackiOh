@@ -1,11 +1,8 @@
-//! Call to Chaos (SPEC §8 #95, R28, R87, R423, R436): the ten effects, the roll that picks them, and the
-//! capped recursion the tenth one drives.
+//! Call to Chaos (SPEC §8 #95, R28, R87, R423, R436).
 //!
-//! Base: one random effect; Radiant: three different ones, in list order (R423, as Classic+ #73).
-//! Each effect reads the board when it *resolves*, building its sub-effects inside `apply` (R58). The
-//! chain length lives on the cast instance's `memory` (§10.1), so a paused game keeps its cap. What was
-//! rolled is told to both players before any of it resolves (`chaosRolled`, R436). Numbers:
-//! `crate::config` (CLAUDE.md rule 9, SURFACE §6.4).
+//! Base: one effect; Radiant: three different ones in list order (R423, as Classic+ #73), each reading the
+//! board as it resolves (R58). The chain length rides the cast instance's `memory` (§10.1); `chaosRolled`
+//! shows the roll first (R436). Numbers: `crate::config` (CLAUDE.md rule 9, SURFACE §6.4).
 
 use serde_json::{Value, json};
 
@@ -20,12 +17,12 @@ use crate::script::{Effect, EffectContext, EffectPart, EngineSink, Memo};
 use crate::state::{CardInstance, new_instance};
 use crate::wire::{GameEvent, Selection, SetName, Tag, Zone};
 
-/// §5, §8 #95: the tag the Call to Chaos family carries, and so the recursion's pool (§10.7).
+/// §5, §8 #95: the family's tag, the recursion's pool (§10.7).
 pub const CHAOS_TAG: Tag = Tag::CallToChaos;
-/// §7: the tokens #95 summons, by catalog index.
+/// §7: #95's tokens by catalog index.
 const RUSH_TOKEN_INDEX: &str = "T-rush";
 const CHAOS_GOLEM_INDEX: &str = "95.1";
-/// B2.2: the set whose indices those are, since an index is unique only within its set.
+/// B2.2: their set (indices are per set).
 const TOKEN_SET: SetName = SetName::Core;
 
 /// §5.1: the backrow half of the catalog (§8).
@@ -33,12 +30,11 @@ fn chaos_backrow_query() -> Value {
     json!({ "type": ["Field Spell", "Trap", "Field Trap"] })
 }
 
-/// R28: how many casts of the chain this instance is: the played #95 is 0, the card it casts 1, and
-/// so on. On the instance's `memory` (§10.1), so it serializes and is per chain.
+/// R28: this instance's place in the chain (the played #95 is 0), on its `memory` (§10.1).
 pub const CHAOS_CHAIN_KEY: &str = "chaosChain";
 
 pub fn chaos_chain_of(instance: Option<&CardInstance>) -> i32 {
-    // The bag came through JSON, so it is re-read defensively (SURFACE §4.4.10).
+    // Read defensively off JSON (SURFACE §4.4.10).
     let value = instance
         .and_then(|card| card.memory.get(CHAOS_CHAIN_KEY))
         .and_then(Value::as_f64);
@@ -57,12 +53,11 @@ fn sink_of<'c>(ctx: &'c mut EffectContext<'_>) -> EngineSink<'c> {
     ctx.sink.reborrow()
 }
 
-/// §7: a token's def id, from its Core catalog index.
+/// §7: a token's def id.
 fn token_def_id(index: &str) -> Option<String> {
     crate::catalog::def_id_by_index(TOKEN_SET, index)
 }
 
-/// An entry's part kind, spelled out since a kind is a `&'static str`.
 fn chaos_kind(name: ChaosEffectName) -> &'static str {
     match name {
         ChaosEffectName::Units => "callToChaos:units",
@@ -78,9 +73,8 @@ fn chaos_kind(name: ChaosEffectName) -> &'static str {
     }
 }
 
-/// One of the ten effects, built when it resolves, so it reads the board after the effects before
-/// it. A part of its list (`resolve.lazyPart`): an effect in it that asks pauses the rest (R113), so
-/// the mana waits for the draw, as the partner waits for the recursion (R87).
+/// One of the ten effects, built as it resolves, a part of its list (`resolve.lazyPart`): one that asks
+/// pauses the rest (R113), as the partner waits for the recursion (R87).
 fn chaos_effect(
     name: ChaosEffectName,
     build: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static,
@@ -91,8 +85,8 @@ fn chaos_effect(
     })
 }
 
-/// Point a library effect at one card by id, through the selections a play carries (R81), so no
-/// second targeting path opens and `setCostMod` stays the only place a cost change is written.
+/// Aims a library effect at one card through a play's selections (R81), so `setCostMod` stays the only cost
+/// writer.
 fn on_instance(effect: Effect, instance_id: String) -> Effect {
     let kind = effect.kind;
     Effect::new(kind, move |ctx| {
@@ -105,10 +99,9 @@ fn on_instance(effect: Effect, instance_id: String) -> Effect {
     })
 }
 
-// The ten effects, in the order §8 #95 lists them.
+// The ten effects (§8 #95).
 
-/// 1. "Summon 3 random 3-cost Units": three independent picks (R60; unique within the run, R3563000),
-///    placed per R64, each drawing only when its unit has a zone to go to (R129).
+/// 1. Independent picks (R60; unique within the run, R3563000), placed per R64, each only with a zone (R129).
 pub fn summon_random_three_cost_units() -> Effect {
     chaos_effect(ChaosEffectName::Units, |_ctx| {
         (0..CHAOS_UNIT_COUNT)
@@ -121,7 +114,7 @@ pub fn summon_random_three_cost_units() -> Effect {
     })
 }
 
-/// 2. "Heal your hero 30": §6.3 gives a hero heal no cap, so this may pass 30 health.
+/// 2. Uncapped (§6.3): it may pass 30 health.
 pub fn heal_hero_thirty() -> Effect {
     chaos_effect(ChaosEffectName::Heal, |_ctx| {
         vec![crate::effects::heal(json_as(json!({
@@ -131,8 +124,8 @@ pub fn heal_hero_thirty() -> Effect {
     })
 }
 
-/// 3. "Draw your whole library and gain 4 mana": R58 fixes the count when the effect starts, so a
-///    cast-on-draw card cannot lengthen it, and an empty library takes no fatigue (§2.4, R3).
+/// 3. The count is fixed at the start (R58) against cast-on-draw; an empty library takes no fatigue (§2.4,
+///    R3).
 pub fn draw_library_and_gain_mana() -> Effect {
     chaos_effect(ChaosEffectName::Draw, |ctx| {
         let count = ctx.sink.state.players[ctx.controller].library.len();
@@ -143,9 +136,8 @@ pub fn draw_library_and_gain_mana() -> Effect {
     })
 }
 
-/// 4. "Add 3 random cards to hand costing 0": three picks (R60) from the catalog, which §5.1 keeps
-///    free of tokens and the generating card. The 0 is a `costOverride` taken on reaching the hand
-///    (R65); a full hand burns the rest (§2.4, R4).
+/// 4. Three catalog picks (R60), no tokens or the generating card (§5.1), a 0 `costOverride` taken in hand
+///    (R65), a full hand burning the rest (§2.4, R4).
 pub fn add_random_zero_cost_cards() -> Effect {
     chaos_effect(ChaosEffectName::Add, |_ctx| {
         vec![crate::effects::add_random_from_catalog(json_as(json!({
@@ -155,7 +147,7 @@ pub fn add_random_zero_cost_cards() -> Effect {
     })
 }
 
-/// 5. "Your hand becomes Radiant": every card in hand now (§5.2; §6.3 Make Radiant).
+/// 5. Every card in hand now (§5.2; §6.3 Make Radiant).
 pub fn make_hand_radiant() -> Effect {
     chaos_effect(ChaosEffectName::Radiant, |ctx| {
         ctx.sink.state.players[ctx.controller]
@@ -166,8 +158,7 @@ pub fn make_hand_radiant() -> Effect {
     })
 }
 
-/// 6. "Summon five Radiant Rush Tokens": the §7 Rush Token's Radiant face, five separate summons,
-///    so a fuller board takes fewer (R64).
+/// 6. The §7 Rush Token's Radiant face, five summons (R64).
 pub fn summon_rush_tokens() -> Effect {
     chaos_effect(ChaosEffectName::Tokens, |_ctx| {
         let Some(def_id) = token_def_id(RUSH_TOKEN_INDEX) else {
@@ -179,8 +170,7 @@ pub fn summon_rush_tokens() -> Effect {
     })
 }
 
-/// 7. "Every card in your hand and library costs 2 less": the cards there when it resolves, each
-///    a `costMod` that travels with it (R78, R766), so a card drawn later pays full price.
+/// 7. Cards there as it resolves, each a travelling `costMod` (R78, R766).
 pub fn discount_hand_and_library() -> Effect {
     chaos_effect(ChaosEffectName::Discount, |ctx| {
         let side = &ctx.sink.state.players[ctx.controller];
@@ -196,7 +186,7 @@ pub fn discount_hand_and_library() -> Effect {
     })
 }
 
-/// 8. "Summon a Chaos Golem": the 10/10 token of §7 (index 95.1), placed per R64.
+/// 8. §7's 10/10 Chaos Golem (index 95.1), placed per R64.
 pub fn summon_chaos_golem() -> Effect {
     chaos_effect(ChaosEffectName::Golem, |_ctx| {
         match token_def_id(CHAOS_GOLEM_INDEX) {
@@ -206,9 +196,8 @@ pub fn summon_chaos_golem() -> Effect {
     })
 }
 
-/// 9. "Summon 5 random Field Spells or Traps into your backrow": five picks (R60; unique within the
-///    run, R3563000), Traps face-down and Field Spells public (§3.2, R33), each drawing only when it
-///    has a zone (R129).
+/// 9. Five backrow picks (R60; unique within the run, R3563000), Traps face-down, Field Spells public (§3.2,
+///    R33), each only with a zone (R129).
 pub fn summon_random_backrow() -> Effect {
     chaos_effect(ChaosEffectName::Backrow, |_ctx| {
         (0..CHAOS_BACKROW_CARDS)
@@ -217,17 +206,14 @@ pub fn summon_random_backrow() -> Effect {
     })
 }
 
-/// 10. "Cast a random Call to Chaos": a Cast per R70 from every set's (R380), always the *base* form
-///     (R28). At CALL_TO_CHAOS_CHAIN_CAP casts this resolves into nothing, with no re-roll (R87, R423).
-///     The cast card is a real generated card (R60) that §10.5 step 7 sends to the graveyard.
+/// 10. A Cast per R70 from every set's (R380), always *base* (R28); nothing at CALL_TO_CHAOS_CHAIN_CAP casts,
+///     no re-roll (R87, R423). The cast card is real (R60), to the graveyard at §10.5 step 7.
 pub fn cast_random_call_to_chaos() -> Effect {
     recast(false)
 }
 
-/// R3570005: `cast_random_call_to_chaos` that never draws the card casting it — S+ #142's tenth entry, "Cast a
-/// random Call to Chaos" in the Mindustrial-Swarm Edition, which a random pick of its own would loop through
-/// (R387's rule for a random pool, which this recursion's pool otherwise skips). Only the casting card's own
-/// definition is left out: another edition's recursion may still draw it, and each cast counts toward R28's cap.
+/// R3570005: `cast_random_call_to_chaos` minus the casting card's own definition (S+ #142), lest it loop
+/// (R387); each cast counts toward R28's cap.
 pub fn cast_random_other_call_to_chaos() -> Effect {
     recast(true)
 }
@@ -253,7 +239,7 @@ fn recast(exclude_self: bool) -> Effect {
         } else {
             crate::catalog::query(&asked)
         };
-        // R3563000: the pick draws through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
+        // R3563000: through the run's tally (`UNIQUE_RANDOM_DRAWS`).
         let Some(def_id) =
             crate::catalog::pick_generated_unique(&mut *ctx.sink.rng, &pool, None, &mut ctx.draw_tally)
                 .map(|def| def.id.clone())
@@ -276,7 +262,7 @@ fn recast(exclude_self: bool) -> Effect {
 
 // The roll (§8 #95, R28, R423).
 
-/// Core #95's ten entries by name. Another edition's list (Classic+ #73) names its own.
+/// Core #95's entries by name; Classic+ #73 names its own.
 #[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
 pub enum ChaosEffectName {
@@ -309,10 +295,10 @@ impl ChaosEffectName {
     }
 }
 
-/// One entry of an edition's list: plain data and a builder, so a list is a `const` slice.
+/// One list entry, plain data so a list is a `const` slice.
 #[derive(Clone, Copy)]
 pub struct ChaosEffectDef {
-    /// Unique within its list: what a roll a pause interrupted is kept by (the part's memo).
+    /// Unique within its list: a paused roll's memo key.
     pub name: &'static str,
     /// The printed clause `chaosRolled` names (R436).
     pub label: &'static str,
@@ -328,11 +314,10 @@ impl std::fmt::Debug for ChaosEffectDef {
     }
 }
 
-/// R28: the effect that drives the chain, "cast a random Call to Chaos" (R423: rolled like any other).
+/// R28: the recursion (R423: rolled like any other).
 pub const CHAOS_RECURSION: ChaosEffectName = ChaosEffectName::Recast;
 
-/// The ten effects of §8 #95, in card order. Each `label` is the printed clause (R432's cost words,
-/// R373's "deck").
+/// §8 #95's effects in card order, `label` printed (R432's cost words, R373's "deck").
 pub const CHAOS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "units",
@@ -386,9 +371,8 @@ pub const CHAOS_EFFECTS: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R28, R423: the base form rolls one entry; the Radiant form rolls
-/// `CALL_TO_CHAOS_RADIANT_EFFECTS` *different* ones, resolved in list order (R87). `table` is the
-/// edition's list, so one roll serves Core #95 and Classic+ #73.
+/// R28, R423: one entry, or `CALL_TO_CHAOS_RADIANT_EFFECTS` *different* ones Radiant, in list order (R87),
+/// from the edition's `table` (Core #95, Classic+ #73).
 pub fn roll_chaos_effects(
     rng: &mut Rng,
     radiant: bool,
@@ -406,7 +390,7 @@ pub fn roll_chaos_effects(
             drawn.push(one.name);
         }
     }
-    // Names are unique within a list, so "is this entry drawn" is a name match.
+    // Names are unique within a list.
     table
         .iter()
         .filter(|effect| drawn.contains(&effect.name))
@@ -414,10 +398,8 @@ pub fn roll_chaos_effects(
         .collect()
 }
 
-/// R436: tell both players the printed labels of what was rolled or picked, in resolve order, before
-/// any of it resolves. The card follows R97 (`viewFor.redactEvent`); what it rolled is public.
-/// R4707000: `roll` is the rolled entries' places in the table and the table's size, for the game record;
-/// `None` for a list done whole, which drew nothing.
+/// R436: tells both players the rolled labels in resolve order before any resolves (the card per R97).
+/// R4707000: `roll` is the places and table size for the game record, `None` for a whole list.
 pub(crate) fn announce_chaos(
     kind: &'static str,
     labels: Vec<String>,
@@ -444,25 +426,25 @@ pub(crate) fn announce_chaos(
     })
 }
 
-/// R4707000: an `i32` place or size for the record, which a table never outgrows.
+/// R4707000: an `i32`; no table outgrows it.
 fn place(at: usize) -> i32 {
     i32::try_from(at).unwrap_or(i32::MAX)
 }
 
-/// `callToChaos(args)`'s argument: `radiant` defaults to the context's face, `table` to Core #95's.
+/// `callToChaos(args)`: `radiant` defaults to the context's face, `table` to Core #95's.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct CallToChaosArgs {
     pub radiant: Option<bool>,
     pub table: Option<&'static [ChaosEffectDef]>,
 }
 
-/// The whole card as one effect, #95's Cry for both forms (CLAUDE.md rule 5). It rolls when it resolves, so
-/// the rng cursor moves with the resolution and a replay stopped on a prompt lines up (§10.7).
+/// The whole card as one effect, #95's Cry (CLAUDE.md rule 5), rolling as it resolves so a replay stopped on
+/// a prompt lines up (§10.7).
 pub fn call_to_chaos(args: CallToChaosArgs) -> Effect {
     let table: &'static [ChaosEffectDef] = args.table.unwrap_or(CHAOS_EFFECTS);
     crate::resolve::lazy_part("callToChaos", move |ctx, memo| {
-        // R87: a cast in the recursion can ask, so the roll is a part with its names as the memo: a
-        // resume rolls nothing twice. The announcement heads the part, so it never repeats (R436).
+        // R87: a recursion cast can ask, so the roll is a part memoizing its names; the announcement heads
+        // it, never repeating (R436).
         let kept = rolled_names(memo);
         let rolled: Vec<ChaosEffectDef> = match kept {
             None => {
@@ -474,7 +456,7 @@ pub fn call_to_chaos(args: CallToChaosArgs) -> Effect {
                 .filter_map(|name| table.iter().find(|effect| effect.name == name.as_str()).copied())
                 .collect(),
         };
-        // R4707000: each rolled entry's place in the table, for the game record.
+        // R4707000: for the game record.
         let indices: Vec<i32> = rolled
             .iter()
             .filter_map(|chosen| table.iter().position(|effect| effect.name == chosen.name))
@@ -494,7 +476,7 @@ pub fn call_to_chaos(args: CallToChaosArgs) -> Effect {
     })
 }
 
-/// A roll kept across a pause (`EffectPart.memo`), read back defensively: it came through JSON.
+/// A paused roll, read defensively off JSON.
 fn rolled_names(memo: &Memo) -> Option<Vec<String>> {
     let list = memo.as_ref()?.as_array()?;
     Some(

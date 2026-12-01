@@ -1,7 +1,6 @@
-//! Stinkyscape's Resources and Credits (#1840, R1840000–R1840006; #2250, R2250000, R2250001): a
-//! Resource is a card of its holder's hand, gained into it and burned by a full one, and it pays its
-//! player Credits as it is played or discarded from there. Proved on the fixtures of
-//! `fixtures/resources.rs`; the effect harness is `effects_jade.rs`'s.
+//! Stinkyscape's Resources and Credits (#1840, R1840000–R1840006; #2250, R2250000, R2250001): a hand
+//! card, gained into it and burned by a full one, paying Credits when played or discarded from it. On
+//! `fixtures/resources.rs`, with `effects_jade.rs`'s harness.
 
 use jackioh_engine::effects::{cast, discard_random, discard_resource, gain_market_credits, gain_resources};
 use jackioh_engine::testkit::*;
@@ -21,8 +20,8 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// Turn 9, `active`'s main phase. Each side holds a vanilla Unit and a library to draw, so no turn
-/// ends by itself (§2.5); `p1` and `p2` add to each side's setup.
+/// Turn 9, `active`'s main. Each side has a vanilla Unit and a library, so no turn ends by itself
+/// (§2.5); `p1` and `p2` add to it.
 fn board(seed: &str, active: &str, p1: Value, p2: Value) -> Scenario {
     register();
     let side = |extra: Value| {
@@ -38,7 +37,7 @@ fn gain(state: &mut GameState, player: PlayerId, args: Value) -> Vec<GameEvent> 
     run_effect(state, gain_resources(json_as(args)), player)
 }
 
-/// The Resources in `player`'s hand, oldest first (R2250000).
+/// `player`'s hand's Resources, oldest first (R2250000).
 fn held(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     resources_in_hand_of(state, player)
 }
@@ -110,7 +109,7 @@ fn r1840000_r2250000_a_gained_resource_joins_the_hand_and_a_full_hand_burns_it()
     assert!(hand_holds_any(&state, P1, &[COMMON_A]));
     assert!(!hand_holds_any(&state, P2, &[COMMON_A]));
 
-    // R4: a full hand burns it, and it pays nothing as it burns (R2250001).
+    // R4: a full hand burns it, unpaid (R2250001).
     fill_hand(&mut state, P1);
     let credits = state.players[P1].market_credits;
     let events = gain(&mut state, P1, json!({ "count": 1, "pool": [RARE] }));
@@ -167,7 +166,7 @@ fn r2250000_the_other_player_sees_a_hand_card_gained_not_which() {
     let count = state.players[P1].hand.len() as i32;
     assert_eq!(view_for(&state, P2).opponent.hand, HandView::Count { count });
 
-    // A game without a Credit carries the key nowhere.
+    // A game with no Credit carries no key.
     let fresh = board("r2250000-fresh", "p1", json!({}), json!({}));
     let state_json = serde_json::to_value(fresh.state()).expect("a state serializes");
     for player in ["p1", "p2"] {
@@ -206,7 +205,7 @@ fn r1840001_r2250001_a_resource_played_pays_credits_within_its_faces_range() {
             paid[0]
         );
         assert_eq!(market_credits_of(s.state(), P1), paid[0]);
-        // Right after its `cardPlayed`, before its Cry (§10.5 step 4).
+        // After its `cardPlayed`, before its Cry (§10.5 step 4).
         let kinds = types_of(&events);
         let at = |kind: GameEventType| {
             kinds
@@ -240,7 +239,7 @@ fn r2250001_a_discarded_resource_pays_and_a_cast_by_an_effect_pays_nothing() {
     assert!((BASE_SELL.0..=BASE_SELL.1).contains(&paid[0]));
     assert!(state.players[P1].graveyard.iter().any(|card| card.id == id));
 
-    // Cast by an effect, it is no play of its player's: no Credits.
+    // Cast by an effect, it is no play: no Credits.
     let s = board("r2250001-cast", "p1", json!({ "hand": [COMMON_A] }), json!({}));
     let mut state = s.state().clone();
     let id = held_ids(&state, P1).remove(0);
@@ -313,7 +312,7 @@ fn r1840002_a_restricted_pool_rolls_only_its_own_rarities() {
     seen.sort();
     assert_eq!(seen, vec![LEGENDARY.to_string(), MYTHIC.to_string()]);
 
-    // A pool that holds no Resource gains nothing and draws nothing.
+    // A pool with no Resource gains and draws nothing.
     for pool in [vec![], vec!["fx-1".to_string()]] {
         let mut rng = Rng::new("resource-pool", 7);
         assert_eq!(roll_resource(&state, &mut rng, Some(pool.as_slice())), None);
@@ -354,7 +353,7 @@ fn r1840003_r2250000_a_resource_is_played_from_the_hand_like_any_card() {
     )));
     s.expect_in_zone(id.as_str(), "graveyard");
 
-    // On p2's turn: p2 naming p1's card, and p1 playing its own, are neither listed nor allowed.
+    // On p2's turn, p2 naming p1's card and p1 playing its own are unlisted and refused.
     let s = board("r1840003-refuse", "p2", json!({ "hand": [COMMON_A] }), json!({}));
     let id = held_ids(s.state(), P1).remove(0);
     for (player, nonce) in [(P2, "theirs"), (P1, "off-turn")] {

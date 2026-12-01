@@ -1,15 +1,11 @@
-//! Prompts: `state.pending`, the kinds of SPEC §10.6 (B5 E18's included), and the serializable
-//! continuation that makes answering one re-enter the script that asked (BUILD M3-T3; SURFACE §4).
+//! Prompts (BUILD M3-T3; SURFACE §4): `state.pending`, §10.6's kinds (B5 E18's too) and the continuation an
+//! answer re-enters.
 //!
-//! §9.3: "Mid-action choices are state, not callbacks." A paused sequence is `state.pending.resume`
-//! (answering re-enters that step with the selection in `ctx.targets`) and, in `state.work`, the rest
-//! of the effect list it interrupted, parked through `work.rs`, which decides the order a cascade
-//! resumes in (R113's cursor). Option data lives only in `state.pending.options`, so §10.8's
-//! `view_for` has one place to hide from the opponent.
-//!
-//! This module runs no state check and dispatches no trigger (`triggers::settle` owns §10.3's loop,
-//! R59), but answering drains `state.work` (R113): a caller that answers without `reduce` would
-//! otherwise leave a Spell short of its graveyard.
+//! §9.3: "Mid-action choices are state, not callbacks": the paused step is `state.pending.resume`, the rest
+//! of its list parked in `state.work` (`work.rs`, R113's cursor). Options live only in
+//! `state.pending.options`, the one place §10.8's `view_for` hides. No state check or trigger here
+//! (`triggers::settle`, §10.3, R59), but answering drains `state.work` (R113), or a Spell would miss its
+//! graveyard.
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -29,14 +25,11 @@ use crate::work::{
     paused_of, run_marks_of, script_step_for,
 };
 
-/// Where a Death hook's context keeps the snapshot of the unit as it died (R89), so a continuation
-/// built from that context reads the card the hook did, not the instance R78 has reset since.
+/// R89: a Death hook's snapshot of the dying unit, read by its continuations, not R78's reset instance.
 pub const SELF_KEY: &str = "__self";
 
-/// The seventeen kinds of §10.6. B5 E18 adds `number`, `answer` (whose key never leaves the engine,
-/// R465), `cell`, `reward` and `pick`; ME-CRAFT adds `craft` (R880) and ME-MARKET `market` (R1000). This
-/// module reads the kind for the mulligan, which §2.1 answers with its own action, and for `pick`,
-/// whose answers it enumerates its own way.
+/// §10.6's seventeen kinds; B5 E18 adds `number`, `answer` (R465), `cell`, `reward`, `pick`; ME-CRAFT `craft`
+/// (R880); ME-MARKET `market` (R1000). The mulligan is §2.1's own action.
 pub const PROMPT_KINDS: &[PromptKind] = &[
     PromptKind::Discover,
     PromptKind::Target,
@@ -57,14 +50,12 @@ pub const PROMPT_KINDS: &[PromptKind] = &[
     PromptKind::Market,
 ];
 
-/// The `Script` key holding the step table a prompt answer re-enters (`resume: { picked: … }`).
+/// The `Script` key of the step table an answer re-enters.
 pub const RESUME_HOOK: &str = "resume";
 
-// Answers are bounded like `legal_actions`' other lists (R90): `MAX_PROMPT_ANSWERS` (CLAUDE.md rule 9).
+// R90: answers are bounded (`MAX_PROMPT_ANSWERS`) like `legal_actions`' other lists.
 
-/// `Resume` is §10.6's serializable continuation, never a closure (nothing here adds a field a JSON
-/// round-trip would lose); its `hook` names a step table (`resume`, whose entry `step` picks) or a hook
-/// of the card's own. A plan adds the player whose sequence it is.
+/// §10.6's serializable continuation (never a closure), plus whose sequence it is.
 pub type ResumePlan = WorkPlan;
 
 /// `open_prompt`'s argument (data: a test builds it with `json_as`).
@@ -73,30 +64,26 @@ pub type ResumePlan = WorkPlan;
 pub struct OpenPromptArgs {
     pub player: PlayerId,
     pub kind: PromptKind,
-    /// R656: whether a target prompt is beneficial or harmful, for targeting under targetEnemies.
+    /// R656: whether a target prompt is beneficial or harmful, for targetEnemies.
     pub aim: Option<TargetAim>,
     pub prompt: String,
     pub options: Vec<PromptOption>,
     /// Defaults to one pick (§10.6).
     pub min: Option<i32>,
     pub max: Option<i32>,
-    /// B5 E18: a `pick` prompt's budget, which the picked options' `cost`s may not exceed.
+    /// B5 E18: a `pick` prompt's budget for its picks' `cost`s.
     pub budget: Option<i32>,
-    /// B5 E18: whose sequence the answer continues, when that is not the player asked (Classic #8's mode
-    /// prompt, #9's hand pick). The answered step runs as this player, the card's controller, so "you
-    /// draw" is still the asking card's controller's draw. Absent is the player asked.
+    /// B5 E18: whose sequence the answer continues, if not the asked player's (Classic #8, #9), so "you draw"
+    /// stays theirs.
     pub owner: Option<PlayerId>,
     pub resume: Resume,
 }
 
-/// B5 E18: where a prompt held by a player other than the asking card's controller keeps that
-/// controller (`OpenPromptArgs.owner`), in its resume data. It belongs to that one prompt: a
-/// continuation built from the answered step (`resume_self`) drops it.
+/// B5 E18: the resume-data key holding `OpenPromptArgs.owner`; `resume_self` drops it (one prompt's).
 pub const PROMPT_OWNER_KEY: &str = "__owner";
 
-/// R465: where an `answer` prompt keeps the id of its correct option: in its resume data, which
-/// `view_for` never sends (§10.8) and the AI's redaction strips (R185). Like `PROMPT_OWNER_KEY` it
-/// belongs to the one prompt that asked, so `resume_self` drops it.
+/// R465: the resume-data key of an `answer` prompt's correct option, never sent (§10.8), stripped for the AI
+/// (R185); `resume_self` drops it.
 pub const ANSWER_KEY: &str = "__answerKey";
 
 /// The controller an answered prompt's step runs as (`PROMPT_OWNER_KEY`), else the player asked.
@@ -113,13 +100,11 @@ pub fn answer_key_of(data: &IndexMap<String, Value>) -> Option<String> {
     data.get(ANSWER_KEY).and_then(Value::as_str).map(str::to_string)
 }
 
-/// R1184000: the key of a sequence question's Stop option, a `none` pick as `choose_cell`'s Done and
-/// a night market's Leave are (R1000). It is listed after the lettered answers and is never the key.
+/// R1184000: a sequence question's Stop key, a `none` pick (as `choose_cell`'s Done, R1000's Leave).
 pub const ANSWER_STOP_KEY: &str = "none";
 
-/// R1184001: the answer that stops the question sequence open in `state` (Meditative+ #20), which a
-/// timeout gives instead of the AI policy's draw, as it leaves a night market (R1002): it draws
-/// nothing and summons the Kenny the right answers so far have earned.
+/// R1184001: the open sequence's Stop (Meditative+ #20), a timeout's answer, as at R1002, summoning the Kenny
+/// earned.
 pub fn stop_answer(state: &GameState) -> Option<ActionBody> {
     let pending = state.pending.as_ref()?;
     if pending.kind != PromptKind::Answer || pending.streak.is_none() {
@@ -135,9 +120,8 @@ pub fn stop_answer(state: &GameState) -> Option<ActionBody> {
         })
 }
 
-/// R1563006: a question of a sequence open in a state (Meditative+ #20 KY's Competition), as a host's
-/// sequence clock reads it: who answers it, the right answers so far, and the prompt's id. All public:
-/// the opponent's view shows that a prompt is open, and the streak rides the prompt (R1184000).
+/// R1563006: an open sequence's question (Meditative+ #20) for a host's clock; public, as the prompt is
+/// (R1184000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SequenceQuestion {
@@ -146,8 +130,7 @@ pub struct SequenceQuestion {
     pub prompt_id: String,
 }
 
-/// R1563006: the question of a sequence open in `state`, or `None` with none open. A sequence's first
-/// question has a streak of 0, so a host starts its clock there and stops it when none is open.
+/// R1563006: the open sequence's question, or `None`; a host's clock starts at streak 0 and stops at `None`.
 pub fn sequence_question_of(state: &GameState) -> Option<SequenceQuestion> {
     let pending = state.pending.as_ref()?;
     if pending.kind != PromptKind::Answer {
@@ -160,7 +143,7 @@ pub fn sequence_question_of(state: &GameState) -> Option<SequenceQuestion> {
     })
 }
 
-/// A card's data with the two one-prompt control keys taken out (`PROMPT_OWNER_KEY`, `ANSWER_KEY`).
+/// `data` without `PROMPT_OWNER_KEY` and `ANSWER_KEY`.
 pub fn without_prompt_keys(data: &IndexMap<String, Value>) -> IndexMap<String, Value> {
     let mut rest = data.clone();
     rest.shift_remove(PROMPT_OWNER_KEY);
@@ -168,7 +151,7 @@ pub fn without_prompt_keys(data: &IndexMap<String, Value>) -> IndexMap<String, V
     rest
 }
 
-/// The `answer` action of §10.2, without the parts the reducer has already checked.
+/// §10.2's `answer` action, minus what the reducer already checked.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AnswerInput {
     pub player_id: PlayerId,
@@ -182,21 +165,18 @@ pub struct ResumeOptions {
     pub controller: Option<PlayerId>,
     pub targets: Option<Vec<Selection>>,
     pub modes: Option<Vec<String>>,
-    /// R174, §10.6: when `targets` were picked — an answer's picks, as its prompt offered them.
+    /// R174, §10.6: when `targets` were picked (an answer's picks, as offered).
     pub chosen_from: Option<u32>,
-    /// R3182000: the card a hook that runs with no `self` belongs to, which only its `hookResolving`
-    /// marker names: a Unit's Cry triggered out of its graveyard (R467). `None` leaves the marker the
-    /// resume's own `instance_id`. Never stored, so no state carries it.
+    /// R3182000: a `self`-less hook's card (a graveyard Cry, R467), for `hookResolving`; `None` is
+    /// `instance_id`. Never stored.
     pub hook_card: Option<String>,
-    /// R5189000: the kind a run no hook name marks is marked with (a delayed effect's step, which its
-    /// `Resume` names by the step); never stored.
+    /// R5189000: the kind to mark a run no hook name marks (a delayed effect's step); never stored.
     pub mark: Option<HookKind>,
 }
 
 // The stored records
 
-/// The continuation a `PendingChoice`, `WorkItem`, `QueuedTrigger` or `DelayedEffect` carries, as every
-/// reader of a stored resume sees it; serde refuses a record without its fields, so it is a copy.
+/// A stored continuation, copied (serde refuses missing fields).
 pub fn resume_of(resume: &Resume) -> Resume {
     Resume {
         def_id: resume.def_id.clone(),
@@ -236,13 +216,11 @@ pub fn resume_at(args: ResumeAtArgs) -> Resume {
     }
 }
 
-/// The continuation of the script running now: the same card, face and captured data plus what this
-/// step adds. B5 E14, R546: its script is `ctx.def_id`, which a step with no instance still has (R127,
-/// R113), and the instance's only where that is unset: a copier (Classic #57 Echo) runs the copied
-/// Spell's text as `self`, and its continuation must come back to that text.
+/// The running script's continuation plus this step's data. B5 E14, R546: its script is `ctx.def_id` (set
+/// with no instance, R127, R113), so a copier (Classic #57 Echo) comes back to the copied text.
 pub fn resume_self(ctx: &EffectContext<'_>, step: &str, data: IndexMap<String, Value>) -> Resume {
     let self_ = ctx.self_.as_ref();
-    // B5 E18, R465: the owner and the answer key belong to the prompt that asked, not to the run.
+    // B5 E18, R465: the owner and answer key are the asking prompt's, not the run's.
     let mut merged = without_prompt_keys(&card_data(&ctx.data));
     for (key, value) in data {
         merged.insert(key, value);
@@ -259,14 +237,13 @@ pub fn resume_self(ctx: &EffectContext<'_>, step: &str, data: IndexMap<String, V
         instance_id: self_.map(|card| card.id.clone()),
         data: Some(merged),
     });
-    // R113, §10.6: the step re-entered is the same run, reading the stays it began with (R174) and the
-    // units it summoned (R136) in whichever action it resumes; a delayed effect is not and drops this.
+    // R113, §10.6: the same run, with its stays (R174) and summons (R136); a delayed effect isn't.
     let mut data = built.data.clone();
     data.insert(RUN_MARKS_KEY.to_string(), marks_json(&run_marks(ctx)));
     Resume { data, ..built }
 }
 
-/// R136: the units a run has summoned so far — those of earlier actions, then this action's.
+/// R136: the units a run has summoned, earlier actions' first.
 pub fn summoned_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     let mut out: Vec<String> = ctx.summoned.clone().unwrap_or_default();
     for event in ctx.events.iter().skip(ctx.events_from) {
@@ -277,10 +254,8 @@ pub fn summoned_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     out
 }
 
-/// R5239000 (FvH #64, #74.1): the cards this run has put into a hand, each once, in the order they
-/// arrived: every `addedToHand` of this script's own events (`events_from`, R136), whoever's hand it
-/// is, a card it drew included (a draw lands through `draw::add_to_hand`). A card a full hand burned
-/// never arrived (R4) and is not listed. A run split by a prompt reads from the step it resumed in.
+/// R5239000 (FvH #64, #74.1): cards this run put into any hand, once each, in order (`events_from`, R136),
+/// draws in, burns out (R4).
 pub fn added_to_hand_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for event in ctx.events.iter().skip(ctx.events_from) {
@@ -311,7 +286,7 @@ fn run_marks(ctx: &EffectContext<'_>) -> RunMarks {
     }
 }
 
-/// A `RunMarks` as the JSON block `RUN_MARKS_KEY` holds (only its present keys).
+/// A `RunMarks` as `RUN_MARKS_KEY`'s JSON (present keys only).
 fn marks_json(marks: &RunMarks) -> Value {
     serde_json::to_value(marks).expect("run marks are plain JSON (§9.3)")
 }
@@ -322,8 +297,7 @@ fn clamp(value: i32, low: i32, high: i32) -> i32 {
     low.max(high.min(value))
 }
 
-/// Open the one prompt §10.1 allows, or `None` with no options (the effect fizzles and the card still
-/// resolves, §6.3) or a prompt already open: a second ask never overwrites one, so a script chains steps.
+/// Open §10.1's one prompt; `None` with no options (it fizzles, §6.3) or one open (never overwritten).
 pub fn open_prompt(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<PendingChoice> {
     if sink.state.pending.is_some() {
         return None;
@@ -331,9 +305,9 @@ pub fn open_prompt(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<Pe
     if args.options.is_empty() {
         return None;
     }
-    // B5 E12, R452: a random cast's caster is answered for at once (`cast_prompt_shape`).
+    // B5 E12, R452: a random cast's caster is answered at once (`cast_prompt_shape`).
     let args = cast_prompt_shape(sink, args)?;
-    // B5 E5, R450: a `target` prompt never offers a card its chooser may not target (the targeting point).
+    // B5 E5, R450: a `target` prompt offers only what its chooser may target.
     let options: Vec<PromptOption> = crate::targeting_point::targetable_options(sink.state, &args);
     if options.is_empty() {
         return None;
@@ -412,8 +386,8 @@ fn same_selection(a: &Selection, b: &Selection) -> bool {
     }
 }
 
-/// §10.6, §10.8: an option's key, what the client sends back to answer it, built from the selection
-/// (unique among the options), never from a label: two cards of one name are two options (R177).
+/// §10.6, §10.8: an option's key, from its selection, never its label: same-named cards are two options
+/// (R177).
 pub fn option_key(selection: &Selection) -> String {
     match selection {
         Selection::Instance { instance_id } => format!("instance:{instance_id}"),
@@ -426,14 +400,13 @@ pub fn option_key(selection: &Selection) -> String {
     }
 }
 
-/// §10.6: a prompt names a hero to the player it is for as "Your" or "Enemy", never by seat id. Only
-/// that player is sent the options (R81), so "Your" is the reader's own; the client's pickers word a
-/// play's own choices the same way (`selectionLabel` in apps/web/src/game/Prompt.tsx).
+/// §10.6: "Your" or "Enemy" to the chooser, the only one sent options (R81), never a seat id; as the client's
+/// `selectionLabel` (apps/web/src/game/Prompt.tsx).
 pub fn hero_option_label(player: PlayerId, chooser: PlayerId) -> String {
     format!("{} hero", if player == chooser { "Your" } else { "Enemy" })
 }
 
-/// §10.6: a board cell, named to its chooser as `hero_option_label` names a hero ("Enemy Unit lane 3").
+/// §10.6: a board cell, named as `hero_option_label` names a hero ("Enemy Unit lane 3").
 pub fn cell_option_label(player: PlayerId, row: Row, lane: i32, chooser: PlayerId) -> String {
     format!(
         "{} {} lane {lane}",
@@ -453,9 +426,8 @@ fn name_of(selection: &Selection, chooser: PlayerId) -> String {
     }
 }
 
-/// Why an `answer` is not a legal answer to the open prompt, as `Err`'s text (SURFACE §4.4.9). Only what
-/// `options` offered may be picked, each at most once, and the count must sit inside `min`/`max`
-/// (M3-T3; R60: N picks are N different cards).
+/// Why an `answer` is refused (SURFACE §4.4.9): offered options only, each once, within `min`/`max` (M3-T3;
+/// R60).
 pub fn why_answer_refused(pending: &PendingChoice, answer: &AnswerInput) -> Result<(), EngineError> {
     if pending.kind == PromptKind::Mulligan {
         return Err(EngineError::new(
@@ -489,14 +461,12 @@ pub fn why_answer_refused(pending: &PendingChoice, answer: &AnswerInput) -> Resu
         }));
     }
 
-    // ME-CRAFT (R880): a `craft` prompt's answer is a recipe, not one of the options, so it is
-    // validated against the prompt's budget instead of the membership and spend checks below.
+    // ME-CRAFT (R880): a `craft` answer is a recipe, checked against the budget, not membership.
     if pending.kind == PromptKind::Craft {
         let Some(Selection::Craft { recipe }) = picks.first() else {
             return Err(EngineError::new("that prompt takes a crafted recipe"));
         };
-        // R1182000, R1182002: and in the frame the prompt's mode names, if any; R1563007: of the blocks
-        // its offer holds, if it has one.
+        // R1182000, R1182002: in the mode's frame; R1563007: of the offer's blocks.
         return match crate::subsystems::craft::validate_answer(
             recipe,
             pending.budget.unwrap_or(-1),
@@ -534,7 +504,7 @@ pub fn why_answer_refused(pending: &PendingChoice, answer: &AnswerInput) -> Resu
         };
         used.insert(free);
     }
-    // B5 E18: a `pick` prompt's picks may cost no more than its budget together (Classic #44).
+    // B5 E18: a `pick` prompt's picks together cost at most its budget (Classic #44).
     if let Some(budget) = pending.budget {
         let spent: i32 = used
             .iter()
@@ -555,10 +525,8 @@ pub fn why_answer_refused(pending: &PendingChoice, answer: &AnswerInput) -> Resu
     Ok(())
 }
 
-/// R122, R113: a prompt an engine sequence opened for itself (the play pipeline's own questions, an
-/// Echo repeat's fresh picks and a cast's choices, §10.5 steps 4 and 6) names that sequence as its
-/// `resume.hook`, which no card script holds, so re-entering it as a card's continuation would lose the
-/// selection and the rest of the play; `answer_owned` calls each owner directly (SURFACE §6.6).
+/// R122, R113: an engine sequence's own prompt (§10.5 steps 4 and 6) names it as `resume.hook`, which no card
+/// holds, so `answer_owned` calls that owner (SURFACE §6.6).
 fn has_answerer(hook: &str) -> bool {
     matches!(
         hook,
@@ -566,8 +534,7 @@ fn has_answerer(hook: &str) -> bool {
     )
 }
 
-/// The answer of the engine sequence a prompt's hook names, or `None` when no engine sequence owns
-/// it and the prompt re-enters a card's own script step.
+/// The answer of the engine sequence a prompt's hook names, or `None` when a card's own step owns it.
 fn answer_owned(
     sink: &mut EngineSink<'_>,
     hook: &str,
@@ -584,12 +551,9 @@ fn answer_owned(
     }
 }
 
-/// R450, R122 (#4815): the one way every answerer takes a prompt's answer (`answer_prompt` below,
-/// `play_steps::answer_play_prompt`, `cry_trigger::answer_cry_prompt`, `effects::plague::answer_placement`),
-/// so none skips the targeting point. The answer is validated, its picks put in the offered order (R221)
-/// and refused when they cost more discards than their chooser holds; only then is the prompt closed, the
-/// targeting cost paid in random discards (R682) and the interception run. Returns the picks as the
-/// targeting point left them; on `Err` nothing changed and the prompt stays open.
+/// R450, R122 (#4815): every answerer takes an answer here, through the targeting point: validated, put in
+/// offered order (R221), refused past the chooser's discards; then closed, paid in random discards (R682),
+/// intercepted. On `Err` nothing changed.
 pub fn take_answer(
     sink: &mut EngineSink<'_>,
     pending: &PendingChoice,
@@ -597,19 +561,17 @@ pub fn take_answer(
 ) -> Result<Vec<Selection>, EngineError> {
     why_answer_refused(pending, answer)?;
     let picks = in_offered_order(pending, &answer.selection);
-    // B5 E5, R450: picks that cost more discards than their chooser holds are no answer.
+    // B5 E5, R450: picks costing more discards than their chooser holds are no answer.
     crate::targeting_point::why_target_answer_refused(sink.state, pending, &picks)?;
     close_prompt(sink);
     // B5 E5, E9, R450: the cost first, then the pick an interception moves.
     Ok(crate::targeting_point::target_answer(sink, pending, &picks))
 }
 
-/// §10.6: "`answer` re-invokes the script with the selection." Validate, close the prompt, re-enter the step
-/// its `resume` names with the selection in `ctx.targets`, then drain what the prompt interrupted in R113's
-/// order (a pause inside this step lands ahead of everything older) up to the next prompt, so one answer
-/// finishes one sequence; the state check and triggers stay with `triggers::settle` (R59). A prompt an engine
-/// sequence opened goes to its answerer, so every caller answers every prompt through this one entry point
-/// (R122).
+/// §10.6: "`answer` re-invokes the script with the selection." Validate, close, re-enter the step with
+/// `ctx.targets`, then drain in R113's order to the next prompt, so one answer finishes one sequence; the
+/// state check and triggers stay with `triggers::settle` (R59). Every prompt is answered here, an engine
+/// sequence's by its answerer (R122).
 pub fn answer_prompt(sink: &mut EngineSink<'_>, answer: &AnswerInput) -> Result<(), EngineError> {
     let Some(pending) = sink.state.pending.clone() else {
         return Err(EngineError::new("no prompt is open"));
@@ -630,23 +592,20 @@ pub fn answer_prompt(sink: &mut EngineSink<'_>, answer: &AnswerInput) -> Result<
     Ok(())
 }
 
-/// The rest of an answer once its prompt is closed: re-enter the paused step with the picks, then drain
-/// what it interrupted (R113, R122). An answer the targeting point interrupted for a cost (R450) ends
-/// here too, as does a caller answering without the targeting point (a random pick targets nothing).
+/// After the prompt closes: re-enter the step with the picks, then drain (R113, R122); also R450's cost path.
 pub fn continue_answer(sink: &mut EngineSink<'_>, pending: &PendingChoice, picks: &[Selection]) {
-    // R113, R122: re-entering the paused step takes it up again, so the cursor resets and a pause inside
-    // it parks its own tail ahead of everything still owed, not where the last action left the cursor.
+    // R113, R122: the cursor resets, so a pause in the re-entered step parks its tail ahead of all owed work.
     begin_work_cascade(sink);
     let chosen_from = crate::stays::exit_mark(sink.state);
     run_resume(
         sink,
         &resume_of(&pending.resume),
         ResumeOptions {
-            // B5 E18: a prompt the other player held continues the asking card's sequence, as its controller.
+            // B5 E18: an answer to the other player's prompt continues as the asking card's controller.
             controller: Some(prompt_owner_of(pending)),
             targets: Some(picks.to_vec()),
             modes: None,
-            // R174, §10.6: the picks as the prompt offered them, on the stays they stand on now.
+            // R174, §10.6: the picks as offered, on their current stays.
             chosen_from: Some(chosen_from),
             hook_card: None,
             mark: None,
@@ -655,13 +614,10 @@ pub fn continue_answer(sink: &mut EngineSink<'_>, pending: &PendingChoice, picks
     drain_work(sink);
 }
 
-// The targeting point (B5 E5, E9, E35; R450): `targeting_point.rs`'s options, refusal and answer, which
-// `open_prompt` and `take_answer` call directly.
+// The targeting point (B5 E5, E9, E35; R450): `targeting_point.rs`.
 
-/// R221: an answer's picks are a set (R60's "N different cards"), taken in the order the prompt offered
-/// them: `legal_actions` offers each set once and `reduce` accepts any listing of it, so the listing must
-/// not change what the answer does (a radiant #26's Echo repeat makes its two picks Radiant in turn;
-/// R354 made #80 Zao Gao's discard random).
+/// R221: picks are a set (R60) taken in offered order, as `reduce` accepts any listing of a set
+/// `legal_actions` offers once (#26's Radiant Echo repeat; R354, #80 Zao Gao).
 pub fn in_offered_order(pending: &PendingChoice, selection: &[Selection]) -> Vec<Selection> {
     let mut used: IndexSet<usize> = IndexSet::new();
     let mut placed: Vec<(usize, Selection)> = Vec::with_capacity(selection.len());
@@ -691,8 +647,7 @@ fn answer_of(pending: &PendingChoice, indices: &[usize]) -> ActionBody {
     }
 }
 
-/// `prompt_answers`' walk: every set of `size` options from `start` on, in offered order. Returns false
-/// once the bound is reached.
+/// `prompt_answers`' walk over `size`-sets from `start`, in offered order; false at the bound.
 fn walk_answers(
     pending: &PendingChoice,
     start: usize,
@@ -715,9 +670,8 @@ fn walk_answers(
     true
 }
 
-/// Every answer the open prompt would accept, for `legal_actions` and the §10.7 policy that draws
-/// from it (M3-T3). Options are taken in offered order, so the list is the same on every machine; a
-/// mulligan has its own action and is not enumerated here.
+/// Every answer the open prompt accepts, for `legal_actions` and §10.7's policy (M3-T3), in offered order, so
+/// deterministic; not the mulligan.
 pub fn prompt_answers(pending: &PendingChoice) -> Vec<ActionBody> {
     if pending.kind == PromptKind::Mulligan {
         return Vec::new();
@@ -738,7 +692,7 @@ pub fn prompt_answers(pending: &PendingChoice) -> Vec<ActionBody> {
     out
 }
 
-/// `pick_answers`' state: the answers listed so far and the sets already listed.
+/// `pick_answers`' state: answers and sets listed so far.
 struct PickWalk<'a> {
     pending: &'a PendingChoice,
     out: Vec<ActionBody>,
@@ -789,10 +743,9 @@ impl PickWalk<'_> {
     }
 }
 
-/// B5 E18: a `pick` prompt's answers: every set of `min` to `max` options whose costs fit the budget, bounded
-/// by `MAX_PROMPT_ANSWERS` (R90). A pile can be long and a plain walk would leave most cards unpickable, so a
-/// cut drops sets, never a card: first, for each option, the fullest set that starts at it (wrapping round),
-/// then the ordinary walk, smallest sets first. Each set is listed once, in offered order (R221).
+/// B5 E18: a `pick` prompt's answers within budget, `min` to `max` options, at most `MAX_PROMPT_ANSWERS`
+/// (R90). A cut drops sets, never a card: each option's fullest set first (wrapping), then smallest first;
+/// once each, offered order (R221).
 fn pick_answers(pending: &PendingChoice) -> Vec<ActionBody> {
     let count = pending.options.len();
     let mut walk = PickWalk {
@@ -840,17 +793,13 @@ fn face_of(state: &GameState, def_id: &str, radiant: bool) -> crate::scripts::Sc
     crate::scripts::face_ref(state, def_id, radiant)
 }
 
-/// The hook a continuation names: a step out of a table (`resume: { picked: … }`), a hook of the
-/// card's own (`cry`, `delayed`), or an event trigger by its id. Nothing registered is not an error
-/// (the answer just closed the prompt, §10.6), so this answers `None`.
+/// A continuation's hook (table step, own hook or event trigger); `None` if unregistered, no error (§10.6).
 fn hook_for(script: &Script, resume: &Resume) -> Option<Hook> {
     script_step_for(script, resume)
 }
 
-/// R89: the card a continuation re-enters as, when the step was paused by a Death hook. R78 has
-/// reset the instance on the board by then (or a Reborn body stands under the same id), so the hook
-/// reads the snapshot taken as the unit died, which the Death pass puts in its context's data
-/// (`stateCheck.runDeathPass`) and every continuation built from that context carries on.
+/// R89: a Death-paused continuation's card: the Death pass's snapshot (`stateCheck.runDeathPass`), as R78
+/// reset the instance (or a Reborn holds the id).
 pub(crate) fn self_snapshot_of(data: &IndexMap<String, Value>) -> Option<CardInstance> {
     let raw = data.get(SELF_KEY)?;
     let card = raw.as_object()?;
@@ -862,9 +811,8 @@ pub(crate) fn self_snapshot_of(data: &IndexMap<String, Value>) -> Option<CardIns
     serde_json::from_value::<CardInstance>(raw.clone()).ok()
 }
 
-/// How an effect list ended: whole (`done`); stopped by a prompt with what was left of it parked on
-/// `state.work` (`parked`); stopped by a prompt at its very last effect, so nothing was left to park
-/// (`asked`); or cut short because the game ended inside it (`over`, R216).
+/// How an effect list ended: `done`; `parked` on `state.work` by a prompt; `asked` at its last effect,
+/// nothing parked; `over` (R216).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ListStatus {
     Done,
@@ -873,25 +821,22 @@ pub enum ListStatus {
     Over,
 }
 
-/// One list of the walk: a composed list's part is a list inside the list that holds it.
+/// One list of the walk; a composed list's part nests inside its holder.
 struct Frame {
     effects: Vec<Effect>,
     at: usize,
 }
 
-/// What a resumed part at `level` hands its rebuild (`PausedStep.memo`, level by level).
+/// What a resumed part at `level` hands its rebuild (`PausedStep.memo`).
 fn memo_at(step: &PausedStep, level: usize) -> Memo {
     step.memo.as_ref().and_then(|memo| memo.get(level)).cloned()
 }
 
-/// Apply an effect list so that a prompt in the middle of it pauses the list instead of being stepped over:
-/// the effects after the one that opened the prompt are parked as a work item naming this same continuation
-/// and where to continue from (§9.3, R113). Returns true when the whole list ran. A hook is a pure builder
-/// (CLAUDE.md rule 5), so re-entering it and skipping what already ran continues exactly; holding the
-/// remaining effects in state would hold closures, which §9.3 forbids. A composed list (a fused hook, R102)
-/// builds each part as the walk reaches it (`Effect.expand`), so an ingredient's list reads the board the
-/// ones before it left. A pause parks ONE item for the whole stack (`PausedStep.part`, `from`): parking once
-/// per level would owe a Death pass's remainder twice.
+/// Apply an effect list so a prompt pauses it, parking the rest as a work item naming this continuation and
+/// resume point (§9.3, R113); true when all ran. Hooks are pure builders (CLAUDE.md rule 5), so re-entering
+/// and skipping what ran continues exactly; parked effects would be closures (§9.3). A composed list (R102)
+/// builds each part when reached (`Effect.expand`). A pause parks ONE item for the stack (`PausedStep.part`,
+/// `from`), or a Death pass's rest is owed twice.
 pub fn apply_resumable(
     ctx: &mut EffectContext<'_>,
     plan: &ResumePlan,
@@ -911,8 +856,7 @@ pub fn run_resumable_list(
     let mut stack: Vec<Frame> = Vec::new();
     let mut memos: Vec<Memo> = Vec::new();
     let mut list = effects;
-    // A resumed walk builds again the parts the pause stood inside, and only those: each part was
-    // built as the walk reached it, and the ones before it have run.
+    // A resumed walk rebuilds only the parts the pause stood in; those before have run.
     if let Some(step) = &paused {
         for (level, &at) in step.part.iter().flatten().enumerate() {
             let part = list.get(at).and_then(|effect| effect.expand.clone());
@@ -936,7 +880,7 @@ pub fn run_resumable_list(
             return ListStatus::Done;
         };
         if top.at >= top.effects.len() {
-            // A part is done: the list that holds it goes on after it.
+            // A part is done: its holder goes on.
             stack.pop();
             memos.pop();
             let Some(parent) = stack.last_mut() else {
@@ -945,13 +889,11 @@ pub fn run_resumable_list(
             parent.at += 1;
             continue;
         }
-        // R216: the game ended inside this list (a state check a draw's cast ran), so the rest of it
-        // never resolves, and nothing is parked for a game that is over.
+        // R216: the game ended in this list (a draw's cast's state check): nothing more resolves or parks.
         if ctx.state.result.is_some() {
             return ListStatus::Over;
         }
-        // R3925000: at the loop cap card text is off, so the rest of the list never resolves either; it is
-        // done, not over, as the game goes on (a combat stops on `Over`).
+        // R3925000: at the loop cap card text is off: the rest is done, not over (a combat stops on `Over`).
         if crate::loop_cap::capped(&ctx.sink) {
             return ListStatus::Done;
         }
@@ -967,8 +909,7 @@ pub fn run_resumable_list(
             continue;
         }
 
-        // A prompt's id is minted from `next_id` as it opens, so a prompt this effect opened is one
-        // whose id differs from the one open before it.
+        // A prompt's id is minted from `next_id` as it opens, so this effect opened one if the id changed.
         let before = ctx.state.pending.as_ref().map(|pending| pending.id.clone());
         (effect.apply)(ctx);
         let last = stack.len() - 1;
@@ -1024,13 +965,11 @@ pub fn run_resumable_list(
     }
 }
 
-/// Re-enter the continuation a `Resume` names and apply what its step returns: the answered step of a prompt,
-/// a delayed effect at its R62 point, a queued trigger, or a parked tail. Returns true when the step ran to
-/// the end, false when a prompt paused it again. The face is the one the pause recorded (§5.2), so a chain of
-/// steps runs the text that started it; an instance that has ceased to exist resumes with no `self`, so a
-/// step carries what it needs in `data`.
+/// Re-enter a `Resume` and apply its step (an answered prompt, a delayed effect at R62, a queued trigger, a
+/// parked tail); false if paused again. It runs the pause's face (§5.2); a ceased instance has no `self`, so
+/// a step carries what it needs in `data`.
 pub fn run_resume(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOptions) -> bool {
-    // R1855001: a run whose caster's choices are random is random in every continuation of it too.
+    // R1855001: a random-choice run stays random in its continuations.
     let mode = crate::random_cast::random_choices_of(resume);
     crate::random_cast::with_cast_mode(sink, mode, |sink| run_resume_now(sink, resume, options))
 }
@@ -1038,13 +977,13 @@ pub fn run_resume(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
 /// `run_resume`, under whatever mode is in force.
 fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOptions) -> bool {
     let paused = paused_of(&resume.data);
-    // R113: an answered step (`resume_self`) and a parked tail (`PausedStep`) are the run continued.
+    // R113: an answered step (`resume_self`) and a parked tail (`PausedStep`) continue the run.
     let run = run_marks_of(&resume.data);
     let exits_from = paused
         .as_ref()
         .and_then(|step| step.exits_from)
         .or_else(|| run.as_ref().and_then(|marks| marks.exits_from));
-    // The picks a tail carries were chosen when its list's were; fresh picks, when the answer made them.
+    // A tail's picks were chosen with its list's; fresh ones, when an answer made them.
     let chosen_from = if options.targets.is_none() {
         paused.as_ref().and_then(|step| step.chosen_from)
     } else {
@@ -1054,11 +993,10 @@ fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
         .as_ref()
         .and_then(|step| step.summoned.clone())
         .or_else(|| run.as_ref().and_then(|marks| marks.summoned.clone()));
-    // R98: the run began with its card in the resolving zone, and the card is its self only while it
-    // is still there — a Spell its own list returned to a hand before it asked resumes with none.
+    // R98: self only while in the resolving zone (not a Spell returned to hand before asking).
     let resolving = paused.as_ref().is_some_and(|step| step.resolving == Some(true))
         || run.as_ref().is_some_and(|marks| marks.resolving == Some(true));
-    // R174, R212: a queued trigger's continuation still judges its event's cards from the event.
+    // R174, R212: a queued trigger's continuation judges its event's cards from the event.
     let event_stay = paused
         .as_ref()
         .and_then(|step| step.event_stay.clone())
@@ -1083,8 +1021,8 @@ fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
         }
     };
 
-    // R5237006: a card holding a granted End of turn runs its own End of turn and then each grant's, one
-    // list, rebuilt the same on a resume as a granted Death is (`grants::end_of_turn_hook_of`).
+    // R5237006: the card's own End of turn, then each grant's, one list, rebuilt alike on a resume
+    // (`grants::end_of_turn_hook_of`).
     let granted = match instance.as_ref() {
         Some(card)
             if resume.hook == crate::resolve::HookName::EndOfTurn.as_str()
@@ -1100,9 +1038,8 @@ fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
         return true;
     };
 
-    // R2783000: a hook's first run is marked before any of its effects, outside its run's R136 window
-    // (`make_context` opens it after). A parked tail or a named step is the same run continued: none.
-    // R5189000: but a delayed effect's step, re-entered at its R62 point, is a run of its own (`mark`).
+    // R2783000: a first run is marked before its effects, outside the R136 window (`make_context`); not a
+    // continued run. R5189000: but a delayed effect's step, re-entered at its R62 point, is its own (`mark`).
     let kind = match options.mark {
         Some(kind) => Some(kind),
         None if resume.step.is_empty() => crate::hook_marks::hook_kind_of(&resume.hook),
@@ -1118,8 +1055,7 @@ fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
             }
             None => {
                 if let Some(controller) = options.controller {
-                    // R3182000: named by the card it belongs to, where one exists, so the view hides it
-                    // with that card's other events (R97).
+                    // R3182000: named by its card when there is one, hidden with its events (R97).
                     let card = options.hook_card.as_deref().or(resume.instance_id.as_deref());
                     crate::hook_marks::mark_cardless_hook(sink, card, &resume.def_id, controller, kind);
                 }
@@ -1150,20 +1086,20 @@ fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
         },
     );
     ctx.radiant = resume.radiant;
-    // R127: the script this continuation named, which a step with no instance still asks again in.
+    // R127: the named script, asked again even with no instance.
     ctx.def_id = Some(resume.def_id.clone());
-    // R174, R113: a paused list is the same run continued, so it keeps the mark it began with.
+    // R174, R113: a paused list is the same run, so it keeps its mark.
     if let Some(exits_from) = exits_from {
         ctx.exits_from = Some(exits_from);
     }
     if let Some(chosen_from) = chosen_from {
         ctx.chosen_from = Some(chosen_from);
     }
-    // R136: and it reads the units its head summoned, in whichever action that happened.
+    // R136: and reads the units its head summoned, in any action.
     if let Some(summoned) = summoned.filter(|summoned| !summoned.is_empty()) {
         ctx.summoned = Some(summoned);
     }
-    // R98: and it stays the resolving card's run across a further pause, card or no card.
+    // R98: and stays the resolving card's run across a further pause, card or no card.
     if resolving {
         ctx.self_resolving = Some(true);
     }
@@ -1178,12 +1114,12 @@ fn run_resume_now(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOpt
         },
         ctx.controller,
     );
-    // A composed list (a fused hook, R102) continues in the part it stood in, then the rest.
+    // A composed list (a fused hook, R102) continues in its part, then the rest.
     let effects = hook(&mut ctx);
     apply_resumable(&mut ctx, &plan, effects, paused)
 }
 
-/// The card a hook is run for, which a caller may name without holding the instance (an activation).
+/// The card a hook runs for, nameable without the instance (an activation).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct HookInstance {
     pub id: String,
@@ -1213,14 +1149,13 @@ pub struct HookResumableOptions {
     pub targets: Option<Vec<Selection>>,
     pub modes: Option<Vec<String>>,
     pub data: Option<IndexMap<String, Value>>,
-    /// R174: the stays the hook's choices were made against, when they were made before the hook
-    /// runs — a play's declared targets, checked at §10.5 step 1 — so a card taken off the field
-    /// between the choice and the hook (a Tribute at step 2, a trap at step 4) is gone for it.
+    /// R174: the stays of a play's declared targets (§10.5 step 1), so a card that left the field by the hook
+    /// (step 2's Tribute, step 4's trap) is gone for it.
     pub exits_from: Option<u32>,
 }
 
-/// Run one of a card's own hooks the resumable way: the drop-in for `resolve::run_hook` on any path
-/// whose effects may open a prompt (a Cry, a trigger, an activate). Returns true when it all ran.
+/// `resolve::run_hook` for a card's own hook whose effects may open a prompt (a Cry, a trigger, an activate);
+/// true when all ran.
 pub fn run_hook_resumable(
     sink: &mut EngineSink<'_>,
     instance: impl Into<HookInstance>,
@@ -1259,13 +1194,11 @@ pub fn run_hook_resumable(
     )
 }
 
-/// R151, §9.3: a card's start-of-game clause (§6.2, R43), run as the card arrives somewhere it can be looked
-/// at (a hand, a library, the field) and at §2.1's start of the game. It may Choose (§10.9), so it runs the
-/// resumable way: a question pauses the effects after it (R113, R122), and a second one is asked in its turn
-/// instead of dropped. Returns false when it paused, which a caller running a sequence of its own (setup, a
-/// draw loop) owes its remainder behind.
+/// R151, §9.3: a card's start-of-game clause (§6.2, R43), run as it arrives where seen (hand, library, field)
+/// and at §2.1's game start. It may Choose (§10.9), so it pauses what follows (R113, R122); false when
+/// paused, the caller owing its rest behind.
 pub fn run_start_of_game(sink: &mut EngineSink<'_>, card: &CardInstance, controller: PlayerId) -> bool {
-    // A Vanilla card carries no text (§6.3), and a card without the clause has nothing to run.
+    // A Vanilla card has no text (§6.3); one without the clause, nothing to run.
     if crate::scripts::script_of(sink.state, card)
         .start_of_game
         .is_none()
@@ -1283,8 +1216,8 @@ pub fn run_start_of_game(sink: &mut EngineSink<'_>, card: &CardInstance, control
     )
 }
 
-/// R781004: a card's `fusedInto` hook, run on the card a Fuse keeps once the text that carries it is
-/// fused into it (`subsystems::fuse::fuse`). Resumable like the start-of-game clause beside it.
+/// R781004: a `fusedInto` hook, run once a Fuse fuses its text into a card (`subsystems::fuse::fuse`);
+/// resumable.
 pub fn run_fused_into(sink: &mut EngineSink<'_>, card: &CardInstance, controller: PlayerId) -> bool {
     if crate::scripts::script_of(sink.state, card).fused_into.is_none() {
         return true;
@@ -1300,8 +1233,7 @@ pub fn run_fused_into(sink: &mut EngineSink<'_>, card: &CardInstance, controller
     )
 }
 
-/// R1849001: a Unit's `evolve` hook ("Evolve: X", Stinkyscape #91), run when an effect evolves it
-/// (`effects::evolve`). Resumable like the `fusedInto` hook above. Returns true when the whole hook ran.
+/// R1849001: a Unit's `evolve` hook (Stinkyscape #91), run by `effects::evolve`; resumable.
 pub fn run_evolve(sink: &mut EngineSink<'_>, card: &CardInstance, controller: PlayerId) -> bool {
     if crate::scripts::script_of(sink.state, card).evolve.is_none() {
         return true;
@@ -1317,8 +1249,7 @@ pub fn run_evolve(sink: &mut EngineSink<'_>, card: &CardInstance, controller: Pl
     )
 }
 
-/// MD-B18, R925: a card's "When this enters your hand" clause, run as the card arrives in a hand,
-/// after R151's start-of-game clause (`draw::run_arrival_hooks`), and resumable like it.
+/// MD-B18, R925: "When this enters your hand", after R151's clause (`draw::run_arrival_hooks`); resumable.
 pub fn run_enters_hand(sink: &mut EngineSink<'_>, card: &CardInstance, controller: PlayerId) -> bool {
     if crate::scripts::script_of(sink.state, card).enters_hand.is_none() {
         return true;
@@ -1334,27 +1265,23 @@ pub fn run_enters_hand(sink: &mut EngineSink<'_>, card: &CardInstance, controlle
     )
 }
 
-// Prompts inside a cast (B5 E12, R452) — play pipeline B's random-answer mode
+// Prompts inside a cast (B5 E12, R452): play pipeline B's random-answer mode
 
-/// R452: what becomes of a prompt opened while a random cast, or a cast that targets enemies, is being
-/// driven. A prompt for the random cast's caster is answered at once, uniformly among `prompt_answers`, and
-/// nothing opens. A prompt a cast that targets enemies opens (or a random one that does answers) offers the
-/// enemies among its target options when there is one. Anything else is asked as it stands: the other
-/// player's prompts are theirs, and an engine sequence's own question makes its random picks itself
-/// (`play_steps`).
+/// R452: a prompt opened while driving a random or enemy-targeting cast: the random caster's is answered at
+/// once (uniform over `prompt_answers`), an enemy-targeting cast's offers only enemies when any; others open
+/// as they are.
 fn cast_prompt_shape(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<OpenPromptArgs> {
     if has_answerer(&args.resume.hook) {
         return Some(args);
     }
-    // R450, R452: a prompt opened inside a cast filters its options through the targeting point
-    // first, so a random answer is one a player could pick and an aimed cast counts only legal targets.
+    // R450, R452: targeting point first, so random answers are pickable and aimed casts count legal targets.
     let options = crate::targeting_point::targetable_options(sink.state, &args);
     if options.is_empty() {
         return None;
     }
     let args = OpenPromptArgs { options, ..args };
-    // R1200: while a Mayor acts a `target` prompt is answered at once at random, for whichever player
-    // it opened for, meeting no targeting point (as R452's picks). R1201: the opener's Lucky rolls again.
+    // R1200: under a Mayor a `target` prompt is answered at random for either player, past the targeting
+    // point (as R452); R1201: Lucky rerolls.
     if args.kind == PromptKind::Target && crate::random_targets::targets_random(sink.state) {
         let luck = crate::random_targets::mayor_luck(sink.state, args.player);
         answer_at_random(sink, &args, luck);
@@ -1368,8 +1295,7 @@ fn cast_prompt_shape(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<
     let max = clamp(args.max.unwrap_or(1), 0, args.options.len() as i32);
     let required = clamp(args.min.unwrap_or(1), 0, max);
     let options: Vec<PromptOption> = if mode.friends_only && args.kind == PromptKind::Target {
-        // R1850004: a cast for its caster's own side offers its targets there alone; with nothing
-        // there the question is passed, as a declaration with no legal option is.
+        // R1850004: a cast for its caster's side targets only there; with none there the question passes.
         let friends = crate::random_cast::friends_only(
             sink.state,
             args.player,
@@ -1409,12 +1335,10 @@ fn cast_prompt_shape(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<
     None
 }
 
-/// R452: answer a prompt that never opens with one of `prompt_answers`' answers, drawn uniformly from the
-/// match rng, and re-enter its step as `answer_prompt` does, inside the effect that asked: the step runs
-/// first and the rest of that effect's list after it, the order a parked tail would have kept (R113). Nothing
-/// is emitted, since no prompt was open. R1201: `luck` rolls again and keeps the answer with more picks on
-/// the prompt's aim side (Mayor Medinamogger's Radiant face). The step runs as the prompt's owner
-/// (`OpenPromptArgs.owner`), else the player asked (R4814000).
+/// R452: answer a never-opened prompt with a `prompt_answers` answer drawn uniformly from the match rng,
+/// re-entering its step inside the asking effect (a parked tail's order, R113); nothing is emitted. R1201:
+/// `luck` rerolls, keeping more picks on the aim side. Runs as `OpenPromptArgs.owner`, else the asked player
+/// (R4814000).
 fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32) {
     let max = clamp(args.max.unwrap_or(1), 0, args.options.len() as i32);
     let probe = PendingChoice {
@@ -1425,7 +1349,7 @@ fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32)
         options: args.options.clone(),
         min: clamp(args.min.unwrap_or(1), 0, max),
         max,
-        // B5 E18: the budget `open_prompt` gives the prompt, so a random answer is one a player could pick.
+        // B5 E18: `open_prompt`'s budget, so a random answer is one a player could pick.
         budget: args.budget.map(|budget| budget.max(0)),
         craft_mode: None,
         craft_offer: None,
@@ -1493,8 +1417,7 @@ fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32)
         sink,
         &resume_of(&probe.resume),
         ResumeOptions {
-            // R4814000: the pick is the holder's; the step continues the asking card's sequence as its
-            // controller, as `continue_answer` runs an answered prompt's (B5 E18).
+            // R4814000: the holder picks; the asking card's controller continues (`continue_answer`, B5 E18).
             controller: Some(args.owner.unwrap_or(args.player)),
             targets: Some(targets),
             modes: None,

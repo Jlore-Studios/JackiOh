@@ -1,7 +1,6 @@
-// The verbs Stinkyscape+ S18 (issue #3557) added, each through a fixture script before a card uses it:
-// Dormant applied by an effect (R3557002), a summon that takes the backrow first (R3557003) and a
-// Transform into a card that costs N more (R3557004). The cards' own tests play them in the real
-// scripts; these pin the verbs themselves, so the engine never imports `crates/cards`. Ids are `s18-`.
+// Stinkyscape+ S18's verbs on fixture scripts, as the engine never imports `crates/cards`: Dormant by an
+// effect (R3557002), a summon taking the backrow first (R3557003), a Transform into a card costing N more
+// (R3557004). Ids are `s18-`.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};

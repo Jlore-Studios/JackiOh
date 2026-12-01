@@ -1,8 +1,6 @@
-//! Test-only cards for Classic+ #62 KY's Papaya's curve targeting (SPEC §8.7 row 62, R422; B5 E32),
-//! running the card's engine half as the real script does (`papaya_begin_with`, then
-//! `papaya_answered_with`).
-//! `curve` runs the rules through v0.4.0f (`PAPAYA_RULES_V0_4_0F`: "done", the exiles), which most of
-//! the suite proves, and `curve_now` today's (R1704000: four Discovers, the destroys).
+//! Cards for Classic+ #62 KY's Papaya's curve targeting (SPEC §8.7 row 62, R422; B5 E32) via the real
+//! script's engine half: `curve` on the v0.4.0f rules most tests prove (`PAPAYA_RULES_V0_4_0F`: "done", the
+//! exiles), `curve_now` on today's (R1704000: four Discovers, the destroys).
 
 use std::sync::LazyLock;
 
@@ -32,17 +30,17 @@ fn def(id: &str, type_: &str, extra: Value) -> CardDef {
     ))
 }
 
-/// The curve Spell through v0.4.0f: both faces run one script, the running face deciding the rows (R422).
+/// The v0.4.0f curve: both faces one script, the running face picking the rows (R422).
 pub fn curve() -> CardDef {
     def("curve", "Spell", json!({}))
 }
 
-/// R1704000: the curve Spell as the card runs it now.
+/// R1704000: the curve Spell as it runs now.
 pub fn curve_now() -> CardDef {
     def("curve-now", "Spell", json!({}))
 }
 
-/// A plain 2/2 to stand on cells.
+/// A plain 2/2 for cells.
 pub fn body() -> CardDef {
     def(
         "body",
@@ -54,17 +52,17 @@ pub fn body() -> CardDef {
     )
 }
 
-/// A Trap with no text, set face-down.
+/// A textless face-down Trap.
 pub fn snare() -> CardDef {
     def("snare", "Trap", json!({}))
 }
 
-/// A Field Spell, face-up in the backrow.
+/// A face-up Field Spell in the backrow.
 pub fn field() -> CardDef {
     def("field", "Field Spell", json!({}))
 }
 
-/// A unit token, which ceases to exist rather than reach the exile pile (R11).
+/// A unit token, gone rather than exiled (R11).
 pub fn token() -> CardDef {
     def(
         "token",
@@ -79,7 +77,7 @@ pub fn token() -> CardDef {
     )
 }
 
-/// The curve with Quickdraw, for a replayable game whose opening hand holds it (R225).
+/// Quickdraw, for a replayable game's opening hand (R225).
 pub fn curve_quickdraw() -> CardDef {
     def("curve-qd", "Spell", json!({}))
 }

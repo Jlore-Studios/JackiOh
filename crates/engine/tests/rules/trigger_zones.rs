@@ -1,15 +1,13 @@
-//! R153: a card registers only the triggers its zone allows (SPEC §10.3's registry, §6.2's
-//! start-of-turn and end-of-turn hooks, §3.2 and R13 on a Stack, R68 on the graveyard return).
-//! The registry is keyed by hook AND by zone, and the zone half is what this file pins:
+//! R153: a card registers only the triggers its zone allows (SPEC §10.3's registry, §6.2's start- and
+//! end-of-turn hooks, §3.2 and R13 on a Stack, R68 on the graveyard return), keyed by hook AND zone:
 //!   * field or backrow: `triggers` plus `startOfTurn`, `endOfTurn`, `aura`, `setStat`, `onPlayHook`;
 //!   * hand: only `handTriggers` (#89 Corpse Eater);
 //!   * graveyard: only the end-of-turn return of a spell flagged when played (#23, #24, #31, R68);
 //!   * library, exile, resolving zone, dormant under a Stack: nothing (R13).
 //!
-//! A card in a hand or graveyard that answered every hook would change the board silently (#58 Rush
-//! Token Farm summoning from a hand, #64 Gifted Program making plays Radiant), so the tests assert the
-//! board, each with a second half: the same card on the field or in the backrow must fire. Fixtures are
-//! this file's own: `tz-` defs indexed above 2500 (BUILD §0).
+//! Else a hand or graveyard card would change the board silently (#58 Rush Token Farm summoning from hand,
+//! #64 Gifted Program making plays Radiant), so tests assert the board, and the same card fires on the
+//! field. `tz-` fixtures above index 2500 (BUILD §0).
 
 use jackioh_engine::testkit::*;
 
@@ -52,11 +50,11 @@ fn unit(name: &str, index: u32) -> CardDef {
     )
 }
 
-/// The note sink: a script-less Field Spell parked in p1's backrow lane 5.
+/// The note sink: a script-less Field Spell in p1's backrow lane 5.
 fn log_card() -> CardDef {
     def("log", 2501, "Field Spell", json!({}))
 }
-/// #58 Rush Token Farm's shape: a Field Spell that summons a token at every start of turn.
+/// #58 Rush Token Farm's shape: a Field Spell summoning a token every start of turn.
 fn farm() -> CardDef {
     def("farm", 2502, "Field Spell", json!({}))
 }
@@ -64,27 +62,27 @@ fn farm() -> CardDef {
 fn gifter() -> CardDef {
     def("gifter", 2503, "Field Spell", json!({}))
 }
-/// #23/#24/#31's shape: a Spell that comes back from the graveyard at the end of the turn.
+/// #23/#24/#31's shape: a Spell returning from the graveyard at end of turn.
 fn wanderer() -> CardDef {
     def("wanderer", 2504, "Spell", json!({}))
 }
-/// #13 Jlockeed Shredder-10's shape: a UNIT with an end-of-turn hook, which the graveyard denies.
+/// #13 Jlockeed Shredder-10's shape: a UNIT with an end-of-turn hook the graveyard denies.
 fn shredder() -> CardDef {
     unit("shredder", 2505)
 }
-/// A unit with a start-of-turn hook, to be buried under a Stack (§3.2, R13).
+/// A start-of-turn hook, to bury under a Stack (§3.2, R13).
 fn sleeper() -> CardDef {
     unit("sleeper", 2506)
 }
-/// Classic #65 Ace in the Hole's shape: a Trap whose end-of-turn hook answers while it is face-down.
+/// Classic #65 Ace in the Hole's shape: a Trap whose end-of-turn hook answers face-down.
 fn hidden_hook() -> CardDef {
     def("hidden-hook", 2507, "Trap", json!({}))
 }
-/// The same hook on a public card, a Field Spell, whose entry is numbered.
+/// The same hook on a public Field Spell, whose entry is numbered.
 fn shown_hook() -> CardDef {
     def("shown-hook", 2508, "Field Spell", json!({}))
 }
-/// A Spell with no hook at all: the fused Spell of R3806002 that a permanent lends its end-of-turn text.
+/// No hook at all: R3806002's fused Spell, lent a permanent's end-of-turn text.
 fn plain_spell() -> CardDef {
     def("plain-spell", 2509, "Spell", json!({}))
 }
@@ -103,12 +101,12 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The fixture catalog's Rush token, the thing #58's shape puts on the board.
+/// The fixture catalog's Rush token, which #58's shape summons.
 const TOKEN_ID: &str = "fx-token-rush";
-/// A plain 1-cost vanilla unit from the fixture catalog: the card the `onPlayHook` test plays.
+/// A 1-cost vanilla fixture unit: the `onPlayHook` test's play.
 const BAIT_ID: &str = "fx-1";
 
-// The note log: what fired, in the order it fired.
+// The note log: what fired, in order.
 
 const NOTE_LANE: usize = 5;
 
@@ -185,8 +183,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
                 ..Script::default()
             }),
         ),
-        // Both hooks, so the graveyard's "end-of-turn return and nothing else" is a real restriction and
-        // not just the only hook the card happens to carry.
+        // Both hooks, so the graveyard's "end-of-turn return only" truly restricts.
         (
             wanderer().id,
             both(Script {
@@ -234,7 +231,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
 
 // Harness.
 
-/// A fresh game whose catalog and script registry also carry this file's fixtures.
+/// A fresh game, its catalog and script registry carrying this file's fixtures.
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -250,7 +247,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past the mulligans, in p1's main phase, with the note log parked in p1's backrow lane 5.
+/// Past the mulligans, p1's main phase, the note log in p1's backrow lane 5.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     state = act(
@@ -270,7 +267,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Round the table once, so p1's turn starts and p1's `startOfTurn` hooks are offered (§6.2).
+/// Round the table once, so p1's `startOfTurn` hooks are offered (§6.2).
 fn round_to_p1_start(state: &GameState) -> GameState {
     act(
         &act(state, json!({ "type": "endTurn", "playerId": "p1" })),
@@ -278,14 +275,14 @@ fn round_to_p1_start(state: &GameState) -> GameState {
     )
 }
 
-/// A card put straight into a graveyard, the way a mill or a discard leaves one there.
+/// A card put straight into a graveyard, as a mill or discard leaves one.
 fn bury(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let card = new_instance(state, def_id, player, Zone::Graveyard { player });
     state.players[player].graveyard.push(card.clone());
     card
 }
 
-/// A Stack card pushed onto an occupied unit zone (§3.2); the harness's `put` fills empty ones.
+/// A Stack card pushed onto an occupied unit zone (§3.2); `put` fills empty ones.
 fn stack_onto(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
     assert!(place_on_field(
@@ -325,14 +322,14 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
 
     #[test]
     fn r153_a_start_of_turn_hook_in_a_hand_does_nothing_and_the_same_card_in_the_backrow_fires() {
-        // The hand half: #58's shape sits in p1's hand over a whole turn cycle and never acts.
+        // The hand half: #58's shape sits in p1's hand a whole turn cycle and never acts.
         let mut held = playing("tz-start-hand");
         let card = only(in_hand(&mut held, &farm().id, PlayerId::P1, 1));
         assert!(trigger_holders_with_hook(&held, HookName::StartOfTurn, Some(PlayerId::P1)).is_empty());
 
         let after_hand = round_to_p1_start(&held);
         assert!(notes(&after_hand).is_empty());
-        // The observable damage: a unit in a lane, from a card that was never on the board.
+        // The observable harm: a unit in a lane from a card never on the board.
         assert_eq!(tokens_of(&after_hand, PlayerId::P1), 0);
         assert!(
             after_hand
@@ -343,8 +340,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
                 .any(|in_hand_now| in_hand_now.id == card.id)
         );
 
-        // The backrow half, which is what stops the assertions above passing on a card that never
-        // fires: the same fixture, the same turn cycle, on the board.
+        // The backrow half, so the asserts above cannot pass on a card that never fires.
         let mut placed = playing("tz-start-field");
         put(
             &mut placed,
@@ -414,8 +410,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
     fn r153_r68_a_graveyard_spell_flagged_when_it_was_played_still_answers_its_end_of_turn_return() {
         let mut state = playing("tz-gy-flagged");
         let spell = bury(&mut state, &wanderer().id, PlayerId::P1);
-        // §5.1: "Spells with 'End of turn: add this back to your hand' are flagged
-        // `returnToHandAtEndOfTurn` when they are played". This is that flag, and nothing else.
+        // §5.1's `returnToHandAtEndOfTurn` flag, set when such a Spell is played, and nothing else.
         live_mut(&mut state, &spell.id).return_to_hand_at_end_of_turn = Some(true);
         assert_eq!(
             holder_ids(&trigger_holders_with_hook(
@@ -447,7 +442,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
 
     #[test]
     fn r155_the_flag_not_the_turn_log_is_what_lets_a_graveyard_spell_answer_its_return() {
-        // R155 gives §10.5 step 7 the setter, so the flag is the gate and the turn log is not consulted.
+        // R155 gives §10.5 step 7 the setter: the flag gates, not the turn log.
         let mut played = playing("tz-gy-log");
         let spell = bury(&mut played, &wanderer().id, PlayerId::P1);
         live_mut(&mut played, &spell.id).return_to_hand_at_end_of_turn = Some(true);
@@ -457,15 +452,14 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
             strings(&["wanderer:end"])
         );
 
-        // Being in the play log alone is not enough (R155); the flag is the gate.
+        // The play log alone is not enough (R155); the flag gates.
         let mut logged = playing("tz-gy-logonly");
         let via_log = bury(&mut logged, &wanderer().id, PlayerId::P1);
         logged.players.p1.turn_log.played_ids.push(via_log.id.clone());
         assert!(trigger_holders_with_hook(&logged, HookName::EndOfTurn, Some(PlayerId::P1)).is_empty());
         assert!(notes(&act(&logged, json!({ "type": "endTurn", "playerId": "p1" }))).is_empty());
 
-        // Unflagged and unplayed: a copy that was milled or discarded, or one left from an earlier
-        // turn, stays in the graveyard and answers nothing.
+        // Unflagged, unplayed (milled, discarded, or from an earlier turn): stays in the graveyard, inert.
         let mut stale = playing("tz-gy-stale");
         bury(&mut stale, &wanderer().id, PlayerId::P1);
         assert!(trigger_holders_with_hook(&stale, HookName::EndOfTurn, Some(PlayerId::P1)).is_empty());
@@ -475,15 +469,14 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
     #[test]
     fn r153_a_unit_that_died_on_the_turn_it_was_played_does_not_fire_its_end_of_turn_hook_from_the_graveyard()
     {
-        // #13 Jlockeed Shredder-10's shape. It is in the graveyard and in this turn's play log, so the
-        // log alone would let it shred from there; the §5.1 return belongs to spells.
+        // #13's shape: graveyard plus play log would let it shred, but §5.1's return is for spells.
         let mut dead = playing("tz-gy-unit");
         let corpse = bury(&mut dead, &shredder().id, PlayerId::P1);
         dead.players.p1.turn_log.played_ids.push(corpse.id.clone());
         assert!(trigger_holders_with_hook(&dead, HookName::EndOfTurn, Some(PlayerId::P1)).is_empty());
         assert!(notes(&act(&dead, json!({ "type": "endTurn", "playerId": "p1" }))).is_empty());
 
-        // On the field the same unit fires, so the assertion above is about the zone and not the card.
+        // On the field it fires: the assert above is about the zone, not the card.
         let mut alive = playing("tz-field-unit");
         put(
             &mut alive,
@@ -514,7 +507,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
             Some(vec![top.id.clone(), dormant.id.clone()])
         );
 
-        // §3.2: cards under a Stack are not on the field, so only the top of the pile is a holder.
+        // §3.2: cards under a Stack are off the field; only the pile's top is a holder.
         assert_eq!(
             holder_ids(&trigger_holders_with_hook(
                 &state,
@@ -547,7 +540,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
         assert_eq!(notes(&after_hidden), strings(&["hidden:end"]));
         assert_eq!(after_hidden.next_seq, bare.next_seq);
 
-        // The public half, so the count above measures something: the same hook on a Field Spell is numbered.
+        // The public half, so the count above measures something: a Field Spell's hook is numbered.
         let mut shown = playing("tz-hidden-hook");
         put(
             &mut shown,
@@ -561,7 +554,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
     }
 }
 
-// R3806002: a fused Spell answers its end-of-turn hook from the graveyard only when it is all Spell text.
+// R3806002: a fused Spell answers its end-of-turn hook from the graveyard only as all Spell text.
 
 mod r3806002_a_fused_spell_returns_by_its_end_of_turn_hook_only_when_it_is_a_spells_text {
     use jackioh_engine::effects::fuse_cards;
@@ -569,8 +562,7 @@ mod r3806002_a_fused_spell_returns_by_its_end_of_turn_hook_only_when_it_is_a_spe
 
     use super::*;
 
-    /// p1 fuses `def_ids` into hand, in order (no target, so the first ingredient's type, R77), and plays
-    /// the free result; the state after its play, with the fused card's id.
+    /// p1 fuses `def_ids` in hand (untargeted: the first's type, R77) and plays it free: state, fused id.
     fn fuse_and_play(seed: &str, def_ids: &[String]) -> (GameState, String) {
         let mut state = playing(seed);
         let before: Vec<String> = hand_ids(&state, PlayerId::P1);
@@ -631,7 +623,7 @@ mod r3806002_a_fused_spell_returns_by_its_end_of_turn_hook_only_when_it_is_a_spe
 
     #[test]
     fn r3806002_a_return_lent_by_a_spell_still_brings_its_fusion_back_but_not_beside_a_permanents_text() {
-        // All Spell text: the fusion is flagged as step 7 lands it and answers the return (R155).
+        // All Spell text: flagged as step 7 lands it, it answers the return (R155).
         let (played, fused) = fuse_and_play("tz-fused-spell", &[plain_spell().id, wanderer().id]);
         assert_eq!(
             in_graveyard(&played, &fused).return_to_hand_at_end_of_turn,
@@ -642,8 +634,7 @@ mod r3806002_a_fused_spell_returns_by_its_end_of_turn_hook_only_when_it_is_a_spe
             strings(&["wanderer:end"])
         );
 
-        // The same return beside a Field Spell's end-of-turn text: one hook runs both, so neither runs
-        // from the graveyard.
+        // Beside a Field Spell's end-of-turn text one hook runs both, so neither runs from the graveyard.
         let (mixed, fused) = fuse_and_play("tz-fused-mixed", &[wanderer().id, shown_hook().id]);
         assert_eq!(in_graveyard(&mixed, &fused).return_to_hand_at_end_of_turn, None);
         assert!(notes(&act(&mixed, json!({ "type": "endTurn", "playerId": "p1" }))).is_empty());

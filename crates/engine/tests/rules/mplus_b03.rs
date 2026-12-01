@@ -1,9 +1,8 @@
-// Meditative+ batch 03 (issue #1181): the engine systems of M+ #4 Supply Drop, #22 Mountaintop Garden
-// and #23 Enormous Elderberry, each through a fixture script: R1181000's effect made "in N turns" with
-// its countdown badge (`delay`'s `turns` and `label`), R1181002's aura over embiggen prices (the
-// `embiggenGarden` flag), R1181003's price for the Embiggened version alone (`embiggenCostOverride`, M+
-// #23's through v0.6.8d) and R4350000's no Embiggen premium (`noEmbiggenPremium`, M+ #23's since #4350),
-// and R5109000's Embiggened price, the normal one plus a premium, under all three.
+// Meditative+ batch 03 (issue #1181): the engine systems of M+ #4 Supply Drop, #22 Mountaintop Garden and #23
+// Enormous Elderberry, via fixture scripts: R1181000's "in N turns" effect and countdown badge (`delay`'s
+// `turns` and `label`), R1181002's Garden aura (`embiggenGarden`), R1181003's Embiggened-only price
+// (`embiggenCostOverride`, #23's to v0.6.8d), R4350000's `noEmbiggenPremium` (#23's since #4350), and
+// R5109000's Embiggened price, normal plus a premium, under all three.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -15,8 +14,7 @@ use crate::rules::fixtures::mplus_b03::{
     LATER_DAMAGE, LATER_LABEL, LATER_TURNS, SWELL, SWELL_BASE, SWELL_EMBIGGEN, register_b03_fixtures,
 };
 
-/// `p1`'s turn 9, its main phase (or `active`'s); each side's setup as given, with plain cards to
-/// draw and to hold so no turn ends by itself (§2.5).
+/// `p1`'s turn 9, main phase (or `active`'s), with cards to draw and hold so no turn ends itself (§2.5).
 fn board_on(seed: &str, active: PlayerId, p1: Value, p2: Value) -> Scenario {
     register_b03_fixtures();
     let mut p1 = p1;
@@ -36,7 +34,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     board_on(seed, P1, p1, p2)
 }
 
-/// The hits the delayed effect dealt in these events, as (target, amount).
+/// The delayed effect's hits, as (target, amount).
 fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
     events
         .iter()
@@ -49,7 +47,7 @@ fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
         .collect()
 }
 
-/// The labels of the badges `viewer` sees on `side`'s seat.
+/// The badge labels `viewer` sees on `side`'s seat.
 fn badges(s: &Scenario, viewer: PlayerId, side: PlayerId) -> Vec<String> {
     let view = s.view(viewer);
     let seat = if viewer == side { view.you } else { view.opponent };
@@ -60,7 +58,7 @@ fn countdown(left: &str) -> String {
     format!("{LATER_LABEL} {left}")
 }
 
-/// p1's hand card `id` as p1's view shows it.
+/// p1's hand card `id` in p1's view.
 fn shown(s: &Scenario, id: &str) -> CardView {
     match s.view(P1).you.hand {
         HandView::Cards(cards) => cards
@@ -89,7 +87,7 @@ fn offered(s: &Scenario, id: &str) -> Vec<Option<bool>> {
     flags
 }
 
-/// The last play's `cardPlayed`: what it paid and the version it was played as.
+/// The last `cardPlayed`: what it paid, the version played.
 fn played(s: &Scenario) -> (i32, Option<bool>) {
     s.last_events()
         .iter()
@@ -435,8 +433,7 @@ mod r1181002_mountaintop_garden_plays_embiggen_cards_embiggened_and_its_dearer_p
         assert!(!set.radiant, "a set card is not played Radiant");
     }
 
-    /// A set card is no play a Garden reaches, so a Radiant one keeps its Embiggened price set
-    /// face-down: the listing offers it and the play goes through (seed 5430 of the fuzz wave).
+    /// A set card is no play a Garden reaches, so a Radiant one keeps its Embiggened price (fuzz seed 5430).
     #[test]
     fn r1181002_a_radiant_card_set_face_down_keeps_its_embiggened_price() {
         let mut s = board(
@@ -566,8 +563,8 @@ mod r1181003_a_price_for_the_embiggened_version_alone {
 mod r4350000_an_added_card_with_no_embiggen_premium {
     use super::*;
 
-    /// R4350000: the card has no Embiggen premium: its Embiggened version costs its normal price, not
-    /// its printed dearer one and not (0), and both versions are offered.
+    /// R4350000: the Embiggened version costs the normal price, not the printed dearer one nor (0); both are
+    /// offered.
     #[test]
     fn r4350000_the_embiggened_version_costs_the_normal_price() {
         let mut s = board(
@@ -600,8 +597,7 @@ mod r4350000_an_added_card_with_no_embiggen_premium {
         );
     }
 
-    /// R4350000, R65: the Embiggened price is read live from the normal one, so a `costMod` and a
-    /// `costOverride` move both alike, whenever they come.
+    /// R4350000, R65: read live from the normal price, so a `costMod` or `costOverride` moves both.
     #[test]
     fn r4350000_every_change_to_the_normal_price_moves_the_embiggened_price_r65() {
         let mut s = board(
@@ -635,8 +631,7 @@ mod r4350000_an_added_card_with_no_embiggen_premium {
         assert_eq!(played(&s), (3, Some(true)));
     }
 
-    /// R4350000, R766: the mark is price-like, so a card that reaches a graveyard or an exile pile
-    /// loses it, and costs its printed prices again.
+    /// R4350000, R766: the mark is price-like, so the printed prices return.
     #[test]
     fn r4350000_a_graveyard_or_an_exile_pile_takes_it_off_r766() {
         for (zone, at) in [
@@ -657,9 +652,8 @@ mod r4350000_an_added_card_with_no_embiggen_premium {
         }
     }
 
-    /// R4350000, R1181002: under a Garden the mark zeroes the dearer choice's premium too: the
-    /// normal price plays the card Embiggened, and the dearer choice plays it Radiant and Embiggened
-    /// for that same normal price.
+    /// R4350000, R1181002: the normal price plays it Embiggened, the dearer choice Radiant and Embiggened, at
+    /// that same price.
     #[test]
     fn r4350000_under_the_garden_the_dearer_choice_costs_the_normal_price() {
         let mut s = board(
@@ -703,8 +697,7 @@ mod r4350000_an_added_card_with_no_embiggen_premium {
 mod r5109000_the_embiggened_price_is_the_normal_price_plus_the_premium {
     use super::*;
 
-    /// R5109000, R1181002: under a Garden the dearer choice costs the normal version's finished price,
-    /// floored at 0, plus the Garden's whole premium, so a discount past 0 takes none of the premium.
+    /// R5109000, R1181002: the normal version's finished price, floored at 0, plus the whole premium.
     #[test]
     fn r5109000_under_a_garden_a_discount_past_0_keeps_the_whole_premium() {
         let mut s = board(
@@ -727,7 +720,7 @@ mod r5109000_the_embiggened_price_is_the_normal_price_plus_the_premium {
         );
     }
 
-    /// R5109000, R4350000: no Embiggen premium makes the premium 0, under a Garden and past the floor too.
+    /// R5109000, R4350000: no Embiggen premium makes it 0, under a Garden and past the floor.
     #[test]
     fn r5109000_with_no_embiggen_premium_the_premium_is_0_past_the_floor_too() {
         let mut s = board(
@@ -744,8 +737,8 @@ mod r5109000_the_embiggened_price_is_the_normal_price_plus_the_premium {
         assert!(s.card(id.as_str()).radiant, "still the Garden's dearer choice");
     }
 
-    /// R5109000, R1181003: a card kept with an `embiggenCostOverride` (a game of v0.6.9 and before)
-    /// prices its Embiggened version from that override on R65's ladder, as it did, with no premium.
+    /// R5109000, R1181003: a kept `embiggenCostOverride` (a v0.6.9-or-older game) prices it on R65's ladder,
+    /// no premium.
     #[test]
     fn r5109000_a_kept_embiggen_cost_override_keeps_its_old_price() {
         let mut s = board(

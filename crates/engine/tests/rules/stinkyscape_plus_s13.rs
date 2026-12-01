@@ -1,7 +1,6 @@
-// The verbs Stinkyscape+ S13 (issue #3560) added, each through a fixture script before a card uses
-// it: once-a-game marks per player (R3560000), a card played from its own graveyard at a price
-// (R3560001), two board reads (R3560005, R3560006) and Ignores Taunt (R3560007). The cards' own
-// tests play them in the real scripts; these pin the verbs themselves. Ids are `s13-`.
+// The verbs Stinkyscape+ S13 (issue #3560) added, each pinned by a fixture script (the cards' tests play the
+// real ones): once-a-game marks per player (R3560000), a card played from its own graveyard at a price
+// (R3560001), two board reads (R3560005, R3560006), Ignores Taunt (R3560007). Ids are `s13-`.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -141,7 +140,7 @@ mod r3560001_graveyard_price_offers_and_prices_the_play {
         assert_eq!(play_cost(s.state(), card), 1);
     }
 
-    /// R4285000: a card that prices itself in the graveyard takes no Flashback floor, even holding Flashback.
+    /// R4285000: a card pricing itself in the graveyard takes no Flashback floor, even holding Flashback.
     #[test]
     fn r4285000_a_graveyard_price_play_takes_no_flashback_floor() {
         let mut s = graveyard_board(0);
@@ -299,7 +298,7 @@ mod r3560007_ignores_taunt_lets_the_attacker_past_a_taunt {
         let plain = s.unit_at(P1, 2);
         let taunt = s.unit_at(P2, 1);
         let enemy_plain = s.unit_at(P2, 2);
-        // The runner is Rush, so its summon turn still reaches.
+        // The runner is Rush: its summon turn still reaches.
         assert!(can_attack(s.state(), &runner, &DamageTarget::Hero { player: P2 }));
         assert!(can_attack(
             s.state(),
@@ -329,7 +328,7 @@ mod r3560007_ignores_taunt_lets_the_attacker_past_a_taunt {
             &plain,
             &DamageTarget::Unit { instance: taunt }
         ));
-        // `legal_actions` agrees: the runner is offered the hero, the plain attacker is not.
+        // `legal_actions` agrees: only the runner is offered the hero.
         let offered = offered_targets(&s, &runner.id);
         assert!(offered.contains(&"hero-p2".to_string()));
         assert!(offered.contains(&enemy_plain.id));

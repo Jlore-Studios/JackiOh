@@ -1,6 +1,5 @@
-//! Doubling a Unit's Attack and Health (SPEC §6.3, R4588005; Infinite Assault #96 Exponential
-//! Growth): the gains a `buff` of the doubled stats, capped at `MULTIPLIED_STAT_CAP` (R4079000), read
-//! off the Unit's shown stats (R1868001, R1867003).
+//! Doubling a Unit's shown Attack and Health (SPEC §6.3, R4588005; Infinite Assault #96; R1868001, R1867003),
+//! capped (R4079000).
 
 use serde::{Deserialize, Serialize};
 
@@ -21,15 +20,12 @@ pub struct DoubleStatsArgs {
     pub target: TargetSpec,
 }
 
-/// R4079000: what doubling a shown stat of `stat` adds, never lifting it above
-/// `MULTIPLIED_STAT_CAP` and never below what it is.
+/// R4079000: what doubling `stat` adds, capped at `MULTIPLIED_STAT_CAP`, never negative.
 fn doubling_gain(stat: i32) -> i32 {
     stat.max(0).min(MULTIPLIED_STAT_CAP - stat).max(0)
 }
 
-/// R4588005 (Infinite Assault #96 Exponential Growth): double the target Unit's Attack and Health —
-/// a `buff` of each stat's doubling gain (R4079000), read off what the Unit shows (R1868001,
-/// R1867003); a Unit already at the cap gains nothing.
+/// R4588005: a `buff` of each stat's doubling gain (R4079000), off shown stats (R1868001, R1867003).
 pub fn double_stats(args: DoubleStatsArgs) -> Effect {
     Effect::new("doubleStats", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = resolve_target(ctx, &args.target) else {

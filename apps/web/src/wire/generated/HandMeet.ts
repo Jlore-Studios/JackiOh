@@ -2,8 +2,7 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R3558002: two cards of one player's hand that become Radiant together the moment they sit side by
- * side ("when they meet"), each by its id, with the price they take then (`cost`, absent keeping
- * theirs).
+ * R3558002: two hand cards that become Radiant once side by side ("when they meet"), then at `cost` (absent,
+ * their own).
  */
 export type HandMeet = { player: PlayerId, left: string, right: string, cost?: number, };

@@ -1,9 +1,7 @@
-// R1852000–R1852007 (issue #1852): the Starship, Stinkyscape's mechanic ahead of its cards (SPEC §6.1
-// Starship Piece and Starship, §6.2 When launched, §6.3 Launch). A Starship Piece that dies fuses a copy
-// of itself into its owner's Dormant Starship, summoning one first (`starship::fuse_dead_piece`); the
-// Dormant Starship's one ability is the engine's launch, Activate: (4), whose awakening fires its fused
-// Cries and then its fused "When launched"; it remembers its pieces; and a Stack card played onto it is
-// exiled before it resolves. Proved on the fixtures of `fixtures/starship.rs`.
+// R1852000–R1852007 (issue #1852): the Starship (SPEC §6.1 Starship Piece and Starship, §6.2 When launched,
+// §6.3 Launch), on `fixtures/starship.rs`. A dying Piece fuses a copy into its owner's Dormant Starship,
+// summoned if need be (`starship::fuse_dead_piece`); Activate: (4) launches it, firing its fused Cries then
+// "When launched"; it remembers its pieces; a Stack card played onto it is exiled unresolved.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -13,13 +11,12 @@ use crate::rules::fixtures::harness::types_of;
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::starship::*;
 
-/// p1's or p2's turn 9, its main phase, with the given hands and fields; both libraries hold plain
-/// cards to draw, so no turn ends by itself (§2.5).
+/// p1's or p2's turn 9, main phase, given hands and fields; plain draws, so no turn auto-ends (§2.5).
 fn board(active: &str, p1_hand: Value, p1_field: Value, p2_hand: Value, p2_field: Value) -> Scenario {
     board_with_backrow(active, p1_hand, p1_field, json!([]), p2_hand, p2_field)
 }
 
-/// `board`, with p1's backrow set as given.
+/// `board`, p1's backrow as given.
 fn board_with_backrow(
     active: &str,
     p1_hand: Value,
@@ -44,14 +41,14 @@ fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
         .id
 }
 
-/// R2249000: the id of the card in `player`'s backrow zone `lane`, where a Dormant Starship stands first.
+/// R2249000: the id of the card in `player`'s backrow `lane`, a Dormant Starship first.
 fn backrow_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
     s.backrow(player, lane)
         .unwrap_or_else(|| panic!("nothing in {player:?}'s backrow lane {lane}"))
         .id
 }
 
-/// A countdown Trap in each of a backrow's zones, so a Starship finds none of them open (R2249000).
+/// A countdown Trap in each backrow zone: none open for a Starship (R2249000).
 fn full_backrow() -> Value {
     json!(
         (1..=BACKROW_ZONES)
@@ -60,8 +57,7 @@ fn full_backrow() -> Value {
     )
 }
 
-/// R2249000: the Starship `id` as `side` of a view shows it, a Unit in a unit zone or standing in a
-/// backrow zone.
+/// R2249000: the Starship `id` on `side`'s view, as a Unit in a unit zone or in a backrow zone.
 fn ship_unit<'a>(side: &'a SideView, id: &str) -> &'a jackioh_engine::wire::UnitView {
     side.units
         .iter()
@@ -123,13 +119,13 @@ fn launch(s: &mut Scenario, id: &str) {
     s.activate(id, json!({ "ability": STARSHIP_LAUNCH_ABILITY }));
 }
 
-/// p1's Dormant Starship holding the booster (its lane-1 piece, killed by a bolt) and the gunner (its
-/// lane-2 piece, killed by a quake that also nicks p2's plain); the Starship stands in lane 1.
+/// p1's Dormant Starship (lane 1) holds the booster (lane-1 piece, bolted) and gunner (lane-2, killed by a
+/// quake nicking p2's plain).
 fn built_ship(p1_hand: Value, mana: Option<i32>) -> Scenario {
     built_ship_with(p1_hand, mana, json!([]))
 }
 
-/// `built_ship`, with p2's backrow set (face-down) as given.
+/// `built_ship`, p2's backrow as given (face-down).
 fn built_ship_with(p1_hand: Value, mana: Option<i32>, p2_backrow: Value) -> Scenario {
     register_starship_fixtures();
     let library = json!([plain.id, plain.id, plain.id, plain.id, plain.id, plain.id]);
@@ -160,8 +156,8 @@ fn built_ship_with(p1_hand: Value, mana: Option<i32>, p2_backrow: Value) -> Scen
     s
 }
 
-/// `id`, taken out of p1's graveyard into their hand (`ZoneName::Hand`) or their library (anything else),
-/// as a return or a shuffle takes it: R97 judges a card by where it is now.
+/// `id` from p1's graveyard to hand (`ZoneName::Hand`) or library, as a return or shuffle takes it: R97
+/// judges a card where it is.
 fn out_of_the_graveyard(s: &mut Scenario, id: &str, to: ZoneName) {
     let side = &mut s.state_mut().players.p1;
     let at = side
@@ -179,7 +175,7 @@ fn out_of_the_graveyard(s: &mut Scenario, id: &str, to: ZoneName) {
     }
 }
 
-/// The `starshipFused` and `starshipLaunched` events on `viewer`'s view, as the wire carries them.
+/// The `starshipFused` and `starshipLaunched` events on `viewer`'s wire view.
 fn starship_events(s: &Scenario, viewer: PlayerId) -> Vec<Value> {
     s.view(viewer)
         .events
@@ -211,7 +207,7 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         assert!(!building_a_ship(s.state(), P1));
         bolt_at(&mut s, &piece);
         assert_eq!(s.card(&piece).zone.z(), ZoneName::Graveyard);
-        // The Starship stands in the middle of the backrow (R2249000), Dormant, holding the piece.
+        // The Starship stands mid-backrow (R2249000), Dormant, holding the piece.
         let ship = ship_of(&s, P1);
         assert_eq!(backrow_id(&s, P1, STARSHIP_LANE_ORDER[0]), ship.id);
         assert_eq!(
@@ -222,17 +218,17 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         assert_eq!(piece_defs(&ship), vec![booster.id.clone()]);
         assert!(building_a_ship(s.state(), P1));
         assert!(!building_a_ship(s.state(), P2));
-        // It starts 0/0, so its stats are the piece's, and it holds the piece's tag, not its keyword.
+        // 0/0 at first, so the stats are the piece's; it holds its tag, not its keyword.
         s.expect_stats(ship.id.as_str(), json!({ "attack": 2, "health": 3 }));
         assert!(!keywords_of(&s, &ship.id).contains(&KeywordKind::StarshipPiece));
         assert!(tags_of(s.state(), &ship).contains(&Tag::Human));
-        // It is no Unit for the rules that read Units (R1839000).
+        // No Unit to rules reading Units (R1839000).
         assert!(
             active_units_of(s.state(), P1)
                 .iter()
                 .all(|unit| unit.id != ship.id)
         );
-        // Reported in that order: the death, the graveyard, the summon, the Fuse and the fusion.
+        // Reported in order: death, graveyard, summon, Fuse, fusion.
         let events = types_of(s.last_events());
         let at = |kind: GameEventType| {
             events
@@ -244,7 +240,7 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         assert!(at(GameEventType::EnteredGraveyard) < at(GameEventType::Summoned));
         assert!(at(GameEventType::Summoned) < at(GameEventType::Fused));
         assert!(at(GameEventType::Fused) < at(GameEventType::StarshipFused));
-        // Both seats see the Starship and what is fused into it.
+        // Both seats see the Starship and its fusions.
         for viewer in [P1, P2] {
             let view = s.view(viewer);
             let side = if viewer == P1 { &view.you } else { &view.opponent };
@@ -313,9 +309,9 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         lock_zone(s.state_mut(), slot);
         let phoenix_id = id_at(&s, P1, 5);
         bolt_at(&mut s, &phoenix_id);
-        // Reborn brought the piece back to its zone first, so the row is full again.
+        // Reborn returned the piece to its zone first, refilling the row.
         assert_eq!(id_at(&s, P1, 5), phoenix_id);
-        // The Starship tops lane 3, Locked as it is, with the plain beneath it.
+        // The Starship tops lane 3, Locked, over the plain.
         let ship = ship_of(&s, P1);
         assert_eq!(id_at(&s, P1, STARSHIP_FULL_ROW_LANE), ship.id);
         assert!(is_locked(s.state(), slot));
@@ -360,7 +356,7 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         launch(&mut s, &first.id);
         let enemy = id_at(&s, P2, 1);
         s.answer(json!([{ "pick": "instance", "instanceId": enemy }]));
-        // The launched Starship stands awake; the next piece to die starts a new one.
+        // Launched, it is awake; the next dying piece starts another.
         s.play(booster.id.as_str(), json!({ "zone": 2 }));
         let piece = id_at(&s, P1, 2);
         bolt_at(&mut s, &piece);
@@ -368,7 +364,7 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         assert_ne!(second.id, first.id);
         assert_eq!(piece_defs(&second), vec![booster.id.clone()]);
         assert!(is_launched_starship(s.card(&first.id)));
-        // The launched Starship is no token: killed, it reaches its owner's graveyard.
+        // Launched, it is no token: killed, it goes to the graveyard.
         bolt_at(&mut s, &first.id);
         assert_eq!(s.card(&first.id).zone.z(), ZoneName::Graveyard);
     }
@@ -386,7 +382,7 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         bolt_at(&mut s, &piece);
         let ship = ship_of(&s, P1);
         out_of_the_graveyard(&mut s, &piece, ZoneName::Hand);
-        // The other seat reads the fusion, the Starship and its count, but not the piece now in a hand.
+        // The other seat reads fusion, Starship and count, not the piece in hand.
         assert_eq!(
             starship_events(&s, P2)[0],
             json!({
@@ -421,8 +417,8 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         bolt_at(&mut s, &piece);
         let ship = ship_of(&s, P1);
         out_of_the_graveyard(&mut s, &piece, ZoneName::Library);
-        // The log keeps the last NONCE_HISTORY actions (`reduce::remember_nonce`): once the fusion has
-        // left it, only the Starship's memory names the piece's definition.
+        // The log keeps NONCE_HISTORY actions (`reduce::remember_nonce`); past that only the Starship's
+        // memory names the piece's definition.
         s.state_mut().applied.clear();
         let view = s.view(P2);
         let unit = ship_unit(&view.opponent, &ship.id);
@@ -432,7 +428,7 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
             .as_ref()
             .expect("the Starship's memory is on the view");
         assert_eq!(memory.pieces[0].def_id, booster.id);
-        // The piece died face-up, so its definition is no secret, wherever the card went since.
+        // The piece died face-up: its definition is no secret wherever it went.
         assert_eq!(
             create_invariant_monitor(s.state()).hidden(s.state()),
             Vec::<String>::new()
@@ -479,15 +475,15 @@ mod r1852001_equip_does_not_pass_the_keyword_on {
         s.play(clamp.id.as_str(), json!({ "zone": 1, "equip": true }));
         assert!(keywords_of(&s, &host).contains(&KeywordKind::StarshipPiece));
         bolt_at(&mut s, &host);
-        // R2521000: the booster alone fuses, its base version, never the clamp equipped onto it.
+        // R2521000: the booster's base version alone fuses, never the clamp on it.
         let ship = ship_of(&s, P1);
         s.expect_stats(ship.id.as_str(), json!({ "attack": 2, "health": 3 }));
         assert!(!keywords_of(&s, &ship.id).contains(&KeywordKind::StarshipPiece));
     }
 }
 
-/// R1878001: an Embiggened version's lent Starship Piece follows R1852001 through a Fuse: the card kept
-/// keeps its own lend, as a grant, and an ingredient's reaches no other card.
+/// R1878001: an Embiggened version's lent Starship Piece follows R1852001 through a Fuse: the kept card keeps
+/// its lend as a grant; an ingredient's reaches no card.
 mod r1878001_a_lent_piece_through_a_fuse {
     use super::*;
 
@@ -554,7 +550,7 @@ mod r1852002_a_stolen_piece {
         assert_eq!(s.card(&piece).controller, P2);
         assert_eq!(s.card(&piece).owner, P1);
         s.play(bolt.id.as_str(), pick::targets(pick::id(&piece)));
-        // R2618000: it died on p2's side, into p2's graveyard as p2's own card.
+        // R2618000: it died on p2's side, into p2's graveyard as p2's.
         assert_eq!(s.card(&piece).zone, Zone::Graveyard { player: P2 });
         assert_eq!(s.card(&piece).owner, P2);
         assert!(!building_a_ship(s.state(), P1), "its old owner builds no ship");
@@ -593,8 +589,8 @@ mod r1852003_the_launch {
         let health = health_of(&s, P2);
         launch(&mut s, &ship.id);
         assert_eq!(s.state().players.p1.mana.current, mana - STARSHIP_LAUNCH_COST);
-        // Awake, it took a name and, by its Starship tag, Flying and Ranged — no Starship keyword
-        // (R3038000, R3038001) — and the launch is reported after the awakening.
+        // Awake, it has a name and its tag's Flying and Ranged (no keyword: R3038000, R3038001); the launch
+        // follows the awakening.
         let types = types_of(s.last_events());
         let awakened = types
             .iter()
@@ -617,7 +613,7 @@ mod r1852003_the_launch {
                 .and_then(|memory| memory.name.clone())
                 .is_some()
         );
-        // The gunner's fused Cry asks its controller for its target, and the When launched waits for it.
+        // The gunner's fused Cry asks for its target; When launched waits.
         let pending = s.state().pending.clone().expect("the Cry's target prompt");
         assert_eq!(pending.player_id, P1);
         assert_eq!(pending.kind, PromptKind::Target);
@@ -652,7 +648,7 @@ mod r1852003_the_launch {
 
     #[test]
     fn r1852003_legal_actions_the_refusal_and_the_view_agree_on_a_launch_it_cannot_pay_for() {
-        // A plain in hand keeps p1's turn from ending by itself (R82) once the launch is out of reach.
+        // A plain in hand keeps p1's turn from auto-ending (R82) once the launch is out of reach.
         let s = built_ship(json!([plain.id]), Some(2));
         let ship = ship_of(&s, P1);
         let mana = s.state().players.p1.mana.current;
@@ -698,7 +694,7 @@ mod r1852003_the_launch {
         launch(&mut s, &ship.id);
         let paused = s.state().clone();
         assert!(paused.pending.is_some());
-        // The random policy answers it with an action the reducer takes.
+        // The random policy answers it with a legal action.
         let mut rng = create_rng("r1852003-policy", 0);
         let action = subsystems::ai_policy::choose_action(&paused, P1, &mut rng).expect("an answer");
         assert!(matches!(action, ActionBody::Answer { .. }), "{action:?}");
@@ -712,7 +708,7 @@ mod r1852003_the_launch {
         );
         assert_eq!(answered.error, None);
         assert!(answered.state.pending.is_none());
-        // And the timeout answers it, then ends the turn.
+        // So does the timeout, then it ends the turn.
         let timed_out = reduce(
             &paused,
             &ActionInput {
@@ -734,7 +730,7 @@ mod r1852003_the_launch {
 
     #[test]
     fn r1852003_a_piece_on_the_field_and_a_launched_starship_do_nothing_when_another_starship_launches() {
-        // Each side's booster dies into a Starship; p1 also has a live booster on the field.
+        // Each side's booster dies into a Starship; p1 has a live booster too.
         let mut s = board(
             "p1",
             json!([bolt.id, booster.id]),
@@ -745,7 +741,7 @@ mod r1852003_the_launch {
         let mine = id_at(&s, P1, 1);
         bolt_at(&mut s, &mine);
         s.play(booster.id.as_str(), json!({ "zone": 2 }));
-        // The booster's (1) leaves p1 short of the launch's price, so p1 has it again.
+        // The booster's (1) leaves p1 short of the launch, so p1 refills.
         s.state_mut().players.p1.mana.current = STARSHIP_LAUNCH_COST;
         let p2_health = health_of(&s, P2);
         let ship = ship_of(&s, P1);
@@ -755,7 +751,7 @@ mod r1852003_the_launch {
             p2_health - LAUNCHED_DAMAGE,
             "only the booster fused into the Starship answers its launch"
         );
-        // p2 launches theirs: p1's live booster and p1's launched Starship answer nothing.
+        // p2 launches: p1's live booster and launched Starship answer nothing.
         s.end_turn();
         let theirs = id_at(&s, P2, 1);
         bolt_at(&mut s, &theirs);
@@ -811,8 +807,7 @@ mod r1852003_the_launch {
         );
         let from = s.events().len();
         launch(&mut s, &ship.id);
-        // R2259000: its awakening makes it sick for the rest of the turn, and the monitor's shadow reads
-        // it so (I4).
+        // R2259000: awakening makes it sick for the turn, as the monitor's shadow reads (I4).
         assert_eq!(s.card(&ship.id).summoned_turn, Some(s.state().turn));
         assert_eq!(
             monitor.after(&s.events()[from..], s.state()),
@@ -823,8 +818,7 @@ mod r1852003_the_launch {
             target_id: "hero-p2".to_string(),
         };
         assert!(!legal_actions(s.state(), P1).contains(&attack));
-        // I1 agrees no attack of it is offered; the scenario's own cards arrived with no event, which I3
-        // reports.
+        // I1 agrees no attack of it is offered; I3 reports the scenario's own eventless arrivals.
         let found: Vec<String> = monitor
             .before(s.state(), P1, &ActionBody::EndTurn)
             .into_iter()
@@ -848,7 +842,7 @@ mod r1852003_the_launch {
         launch(&mut s, &ship.id);
         s.play(recall.id.as_str(), json!({}));
         assert_eq!(s.card(&ship.id).zone.z(), ZoneName::Hand);
-        // The other seat reads both events, but not the Starship now in p1's hand.
+        // The other seat reads both events, not the Starship now in p1's hand.
         let theirs = starship_events(&s, P2);
         assert_eq!(theirs.len(), 2, "{theirs:?}");
         assert!(
@@ -888,8 +882,8 @@ mod r1852003_the_launch {
             "R78 takes the memory off with the card"
         );
         out_of_the_graveyard(&mut s, &piece, ZoneName::Library);
-        // The log keeps the last NONCE_HISTORY actions (`reduce::remember_nonce`): once the fusion has
-        // left it, only the launch names the piece's definition.
+        // The log keeps NONCE_HISTORY actions (`reduce::remember_nonce`); past that only the launch names the
+        // piece's definition.
         s.state_mut().applied.drain(..launched_at);
         let launched: Vec<Value> = starship_events(&s, P2)
             .into_iter()
@@ -920,7 +914,7 @@ mod r1852004_the_name {
             vec!["Ember of Departure", "The Silent Choir"],
             "a tag no name has is any ship's"
         );
-        // The booster is Human, so the Starship holding it launches as Frontier's Promise.
+        // The booster is Human, so its Starship launches as Frontier's Promise.
         let mut s = built_ship(json!([]), None);
         let ship = ship_of(&s, P1);
         launch(&mut s, &ship.id);
@@ -960,8 +954,8 @@ mod r1852004_the_name {
     }
 }
 
-/// R3038000–R3038001 (issue #3038): Starship is a tag, and every Starship has Flying and Ranged
-/// through the layers; the launch grants no keyword.
+/// R3038000–R3038001 (issue #3038): Starship is a tag giving Flying and Ranged through the layers; the launch
+/// grants none.
 mod r3038000_the_starship_tag {
     use super::*;
 
@@ -1015,7 +1009,7 @@ mod r3038000_the_starship_tag {
 
     #[test]
     fn r3038000_the_tag_alone_gives_flying_and_ranged_through_the_layers() {
-        // A plain Unit prints neither; given the tag, the layers list both, on both seats' views.
+        // A plain Unit prints neither; tagged, both seats' views list both.
         let mut s = board(
             "p1",
             json!([]),
@@ -1035,7 +1029,7 @@ mod r3038000_the_starship_tag {
             assert!(kinds.contains(&KeywordKind::Flying), "{viewer:?}");
             assert!(kinds.contains(&KeywordKind::Ranged), "{viewer:?}");
         }
-        // Each is listed once, the hull's printed pair and the tag's folding into one.
+        // Each is listed once: the hull's printed pair folds into the tag's.
         let s = built_ship(json!([]), None);
         let ship = ship_of(&s, P1);
         let listed = s.stats(&ship.id).keywords;
@@ -1097,7 +1091,7 @@ mod r1852005_the_memory_and_building_a_ship {
         let hand: Vec<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
         assert_eq!(hand.len(), held_before - 1 + 2);
         assert!(hand.contains(&booster.id) && hand.contains(&gunner.id));
-        // Both seats read the memory and the name on the view.
+        // Both seats read the memory and name.
         for viewer in [P1, P2] {
             let view = s.view(viewer);
             let side = if viewer == P1 { &view.you } else { &view.opponent };
@@ -1108,8 +1102,8 @@ mod r1852005_the_memory_and_building_a_ship {
         }
     }
 
-    /// R4816000: a Transform's new card arrives (S+ #103 making S+ #157 Phantom Shipyard), so a hull it
-    /// makes is Dormant with an empty memory and is judged by no health: it stays at 0/0.
+    /// R4816000: a Transform's new card arrives (S+ #103 making S+ #157 Phantom Shipyard): its hull is
+    /// Dormant, memory empty, judged by no health, so 0/0.
     #[test]
     fn r4816000_a_unit_a_transform_turns_into_a_dormant_starship_is_dormant_starts_its_memory_and_stays_at_0_0()
      {
@@ -1191,7 +1185,7 @@ mod r1852007_a_stack_card_onto_the_dormant_starship {
 
     #[test]
     fn r1852007_a_stack_card_played_onto_a_dormant_starship_is_exiled_before_it_resolves() {
-        // A full backrow puts the Starship in the unit row's middle (R2249000), where a Stack card lands.
+        // A full backrow puts the Starship mid unit row (R2249000), where a Stack card lands.
         let mut s = board_with_backrow(
             "p1",
             json!([bolt.id, lander.id]),
@@ -1229,9 +1223,9 @@ mod r1852007_a_stack_card_onto_the_dormant_starship {
     }
 }
 
-/// R1857001: the Dormant Starship is a card, not a token (R1852000), and still in no pool and no deck,
-/// as R674 keeps Glitch out of every pool: only a Starship Piece's death summons it. A pool that names
-/// it by id reaches it. Proved on this file's fixture hull, a shipped Core card under the engine's id.
+/// R1857001: the Dormant Starship is a card, not a token (R1852000), yet in no pool or deck, as R674 keeps
+/// Glitch out: only a Piece's death summons it, though a pool naming its id reaches it. On this file's hull,
+/// a Core card under the engine's id.
 mod r1857001_the_dormant_starship_is_in_no_pool_and_no_deck {
     use super::*;
 
@@ -1267,7 +1261,7 @@ mod r1857001_the_dormant_starship_is_in_no_pool_and_no_deck {
 mod r2249000_a_dormant_starship_arrives_in_the_middle_of_the_backrow {
     use super::*;
 
-    /// The zone p1's Dormant Starship stands in, and whether it tops a pile.
+    /// p1's Dormant Starship's zone, and whether it tops a pile.
     fn ship_zone(s: &Scenario) -> (Row, i32) {
         let ship = ship_of(s, P1);
         match ship.zone {
@@ -1276,8 +1270,8 @@ mod r2249000_a_dormant_starship_arrives_in_the_middle_of_the_backrow {
         }
     }
 
-    /// p1 with a booster in unit lane 1, `units` more plain Units and `backrow` countdown Traps in the
-    /// lanes given; the booster is bolted, so a Starship is summoned.
+    /// p1's booster in unit lane 1, `units` plain Units and `backrow` countdown Traps; the bolted booster
+    /// summons a Starship.
     fn summoned_with(units: &[i32], backrow: &[i32]) -> Scenario {
         let mut field = vec![json!({ "def": booster.id, "lane": 1 })];
         field.extend(units.iter().map(|lane| json!({ "def": plain.id, "lane": lane })));
@@ -1321,7 +1315,7 @@ mod r2249000_a_dormant_starship_arrives_in_the_middle_of_the_backrow {
         assert!(stands_in_backrow(s.state(), &ship));
         assert!(building_a_ship(s.state(), P1));
         assert_eq!(piece_defs(&ship), vec![booster.id.clone()]);
-        // Both seats see it, the Unit standing in that backrow zone, with its pieces.
+        // Both seats see it, in that backrow zone, with its pieces.
         for viewer in [P1, P2] {
             let view = s.view(viewer);
             let side = if viewer == P1 { &view.you } else { &view.opponent };
