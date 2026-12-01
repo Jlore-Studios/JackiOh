@@ -161,15 +161,11 @@ function usedEffects(): Set<string> {
  * The lightning ones wait for a card whose name or text names lightning (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Spell verbs").
  */
 const UNUSED_VERB_EFFECTS: readonly string[] = [
-  "fireWind", "fireTail", "frostWind", "frostRelease", "frostTail",
-  "lightningWind", "lightningRelease", "lightningTail", "arcaneWind", "arcaneTail",
-  "shadowWind", "shadowTail", "poisonWind", "poisonRelease", "poisonTail",
-  "holyWind", "holyRelease", "holyTail", "physicalWind", "physicalTail",
-  "calmWind", "surgeWind", "dreadWind", "twistWind", "snapWind",
-  "sparkleTail", "hushTail", "ringTail",
-  "discardRelease",
-  "bounceRelease", "stealRelease", "debuffRelease", "lockRelease", "armorRelease",
-  "counterRelease", "revealRelease",
+  "fireTail", "frostWind", "frostTail",
+  "lightningWind", "lightningRelease", "lightningTail", "arcaneTail",
+  "shadowWind", "shadowTail", "poisonWind", "poisonTail",
+  "holyWind", "holyRelease", "holyTail",
+  "bounceRelease",
 ];
 
 /** A voice and its words: one text, or (R5188000) a pool of lines. */
@@ -542,6 +538,21 @@ describe("every voice line is short, plain flavour (B34)", () => {
       .filter(({ text }) => typeof text === "string" && wordCount(text) > VOICE_NEW_LINE_MAX_WORDS)
       .map(({ key, text }) => `${key}: ${wordCount(String(text))} words > ${VOICE_NEW_LINE_MAX_WORDS}`);
     expect(long, "lines added since the baseline over four words").toEqual([]);
+  });
+
+  it("#5187 adds no line since census-baseline.json that repeats another line word for word, the card's own included", () => {
+    const baseline = baselineJson as Readonly<Record<string, readonly string[]>>;
+    const setOf = (defId: string): string => defId.split("-")[0] ?? defId;
+    const baselineSets = new Set(Object.keys(baseline).map(setOf));
+    const words = (text: string): string => text.toLowerCase().replace(/[^a-z' ]+/g, " ").trim().split(/\s+/).join(" ");
+    expect(words("Oops - Surf's up!")).toBe(words("oops, surf's UP"));
+    const lines = allLines().filter((line): line is Line & { text: string } => typeof line.text === "string");
+    const spoken = lines.map(({ key, text }) => ({ key, said: words(text) }));
+    const added = lines.filter(({ defId, line }) => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line));
+    const repeats = added.flatMap(({ key, text }) =>
+      spoken.filter((other) => other.key !== key && other.said === words(text)).map((other) => `${key} repeats ${other.key}: ${JSON.stringify(text)}`),
+    );
+    expect(repeats, "lines added since census-baseline.json that repeat another line").toEqual([]);
   });
 
   it("B34 passes a corpus with fewer than 2% of its lines restating rules vocabulary, and no more", () => {

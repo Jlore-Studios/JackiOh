@@ -190,6 +190,19 @@ export const CENSUS_SOUND_FLOOR: Readonly<Record<Rarity, number>> = {
   Legendary: 5,
   Mythic: 6,
 };
+/**
+ * R5198000: the census floor of a Spell, Field Spell, Trap or Field Trap, one below its rarity's: it has no
+ * `hurt`, and a list of effects is one sound, so one whose only hook is its cast adds at most that cast's
+ * effect and its ceiling of lines. A token's stays 1.
+ */
+export const CENSUS_SPELL_SOUND_FLOOR: Readonly<Record<Rarity, number>> = {
+  Token: 1,
+  Common: 1,
+  Rare: 2,
+  Epic: 3,
+  Legendary: 4,
+  Mythic: 5,
+};
 /** R5188001: and at most this many of them are voice lines, by its rarity. */
 export const CENSUS_VOICE_CEILING: Readonly<Record<Rarity, number>> = {
   Token: 0,
