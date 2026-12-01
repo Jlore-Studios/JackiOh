@@ -24160,12 +24160,17 @@
     "what": "revise #5601 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-01T19:10:49Z",
+    "at": "2026-12-01T19:22:19Z",
     "notes": [
-      "delivered revise #5599 on claude-4 (run 46709315081): approved",
-      "delivered revise #5601 on claude-6 (run 46706742666): approved",
-      "delivered revise #5612 on claude-6 (run 46706564307): approved",
-      "delivered revise #5606 on claude-8 (run 46706377940): approved"
+      "#5601: `rust`, `web`, `e2e smoke`, `db` red in CI run 46723796994; stopped the rest of it; queued a CI fix",
+      "delivered build #5634 on muse (run 46718258673): built",
+      "delivered revise #5597 on claude-1 (run 46709678213): approved",
+      "delivered revise #5598 on claude-4 (run 46709488332): approved",
+      "started review #5635 on muse (run 46726628031)",
+      "started revise #5601 on claude-6 (run 46726851796)",
+      "nothing more to start: nothing is queued",
+      "pruned 7 plan file(s) older than 7 days",
+      "runner gate: started 2 of 2 waiting run(s) (run 46726326964 on bot/issue-5194, run 46725904426 on bot/issue-5634)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24871,7 +24876,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T19:10:49Z",
+  "loop_tick": "2026-12-01T19:22:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
