@@ -114,8 +114,10 @@
 //!      replacement in it (R4599010, R4599014), and a `radiantSet` under Tears of the Kwzki Tree's world
 //!      (R4508003). A Unit is judged only while still on the field and immune after the step, or gone from
 //!      it with its own keywords immune until a `rolledBack` restores its side (R4604005), and not once it
-//!      has left the field (R4599015) or a Nerf took its immunity (R4604012). Reads the events, the record
-//!      and the catalog, never `restrictions::unaffected_by`; I14's branches and each Duos duel run it.
+//!      has left the field (R4599015), a Nerf took its immunity (R4604012) or a turn's start ended the
+//!      grants alone holding it immune, "this turn" or for its caster's N turns (R5575004). Reads the
+//!      events, the record and the catalog, never `restrictions::unaffected_by`; I14's branches and each
+//!      Duos duel run it.
 //!   I22 every `target` pick is one its source may aim at (§10.5 step 1, R450; #4540): no Dormant card,
 //!      whatever the source or none (R1839000); no face-up Evasive card in play from a Spell or Field
 //!      Spell, the source read as R781001 reads it (R4353002); no face-up card Immune to Spells from a
@@ -1514,6 +1516,50 @@ struct ImmuneMark {
     own: bool,
     /// R4604005: the side it stands on as the step begins, which a `rolledBack` may restore.
     side: PlayerId,
+    /// R5575004: when a turn's start inside the step ends the immunity, if only grants that end at one
+    /// hold it (`immunity_lapses`); empty when anything else holds it too.
+    lapses: Vec<Lapse>,
+}
+
+/// I21, R5575004: the turn's start that ends one grant of Immune to Spells, which no event marks.
+#[derive(Clone, Copy, Debug)]
+enum Lapse {
+    /// "This turn" (R4587000): the next turn's start, either player's.
+    Turn,
+    /// "For N turns" (R5237001): once `player`, the caster, has started `starts` more turns.
+    Started { player: PlayerId, starts: i32 },
+}
+
+/// I21, R5575004: the turn starts that end `unit`'s Immune to Spells on `state`, when each grant of it is
+/// one that ends at a turn's start ("this turn", R4587000; "for N turns", R5237001) and the Unit would be
+/// immune by nothing else without them; none otherwise.
+fn immunity_lapses(state: &GameState, unit: &CardInstance) -> Vec<Lapse> {
+    let mut lapses: Vec<Lapse> = Vec::new();
+    if crate::effects::turn_buff::turn_buff_of(state, unit)
+        .is_some_and(|held| has_keyword(&held.keywords, KeywordKind::ImmuneToSpells))
+    {
+        lapses.push(Lapse::Turn);
+    }
+    lapses.extend(
+        crate::effects::turn_buff::timed_buffs_of(state, unit)
+            .into_iter()
+            .filter(|held| has_keyword(&held.keywords, KeywordKind::ImmuneToSpells))
+            .map(|held| Lapse::Started {
+                player: held.player,
+                starts: held.until_turns_started - state.players[held.player].turns_started,
+            }),
+    );
+    if lapses.is_empty() {
+        return lapses;
+    }
+    let mut without = state.clone();
+    if let Some(card) = crate::state::find_instance_mut(&mut without, &unit.id) {
+        card.turn_buff = None;
+        card.timed_buffs = None;
+    }
+    let immune_without = find_instance(&without, &unit.id)
+        .is_some_and(|card| AuraTable::new(&without).unit_has(card, KeywordKind::ImmuneToSpells));
+    if immune_without { Vec::new() } else { lapses }
 }
 
 /// I21: the Units Immune to Spells a step begins with, by instance id, and the cards then set face-down
@@ -1547,6 +1593,7 @@ fn immune_step(state: &GameState) -> ImmuneStep {
                     Zone::Field { player, .. } => player,
                     _ => unit.controller,
                 },
+                lapses: immunity_lapses(state, unit),
             };
             (unit.id.clone(), mark)
         })
@@ -1613,9 +1660,10 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
 ///
 /// A card announced face-down in the step, or whose trap fired in it, runs as a Trap (R4599002); once an
 /// event moves a Unit off the field, no later one naming its id is judged (R4599015), nor once a Nerf
-/// takes its Immune to Spells away (R4604012); and a `rolledBack` releases the Units of the sides it
-/// restores that are off the field as the step ends, whose own keywords as it began no longer judge them
-/// (R4604005, R4524001).
+/// takes its Immune to Spells away (R4604012), nor once a `turnStarted` has ended every grant that alone
+/// held it immune, "this turn" or for its caster's N turns, whose end no event marks (`immunity_lapses`,
+/// R5575004); and a `rolledBack` releases the Units of the sides it restores that are off the field as
+/// the step ends, whose own keywords as it began no longer judge them (R4604005, R4524001).
 ///
 /// A Unit is judged only when it is still on the field and still immune after the step (an aura that
 /// dropped mid-step, or a step that first took its immunity away, makes no finding), or when it is gone
@@ -1674,7 +1722,30 @@ fn immune_reach_findings(
     // R4508001: the board move each card's list made so far, by its span's place in the log.
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
     let mut released: IndexSet<&str> = IndexSet::new();
+    // R5575004: the turns each player has started so far in the step, and whether any has.
+    let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     for (at, event) in events.iter().enumerate() {
+        // R5575004: a turn's start ends a grant held "this turn" or for the caster's N turns, which no
+        // event marks: a Unit immune by such grants alone is released once all of them have ended.
+        if let GameEvent::TurnStarted { player, .. } = event {
+            for (seat, count) in &mut started {
+                *count += i32::from(seat == player);
+            }
+            released.extend(
+                step.marks
+                    .iter()
+                    .filter(|(_, mark)| {
+                        !mark.lapses.is_empty()
+                            && mark.lapses.iter().all(|lapse| match *lapse {
+                                Lapse::Turn => true,
+                                Lapse::Started { player, starts } => started
+                                    .iter()
+                                    .any(|(seat, count)| *seat == player && *count >= starts),
+                            })
+                    })
+                    .map(|(id, _)| id.as_str()),
+            );
+        }
         let span = log.span_at(at);
         // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, the board's rule; the
         // `fused` itself is judged as any event is.

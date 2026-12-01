@@ -5971,6 +5971,117 @@ mod i21 {
         );
     }
 
+    /// R5575004 (handicapped fuzz seed 2603): p1's FvH #7 Whimsy! held p2's Unit Immune to Spells until
+    /// p1's next turn; that turn starts inside the step, which ends the grant though no event says so,
+    /// and a Spell then grants the Unit its keywords again: no reach. The same Spell before the turn's
+    /// start, after the other player's, or on a Unit immune by its own keyword too, is a reach; a "this
+    /// turn" grant ends at either player's turn start.
+    #[test]
+    fn r5575004_once_a_turn_s_start_ends_a_timed_grant_of_immune_to_spells_a_spell_s_reach_is_lawful() {
+        let immune = || vec![Keyword::ImmuneToSpells];
+        let timed = |state: &GameState, turns: i32| jackioh_engine::TimedBuff {
+            player: P1,
+            until_turns_started: state.players[P1].turns_started + turns,
+            attack: 0,
+            keywords: immune(),
+        };
+        let turn_started = |player: &str| -> GameEvent {
+            json_as(json!({ "type": "turnStarted", "player": player, "turn": 2 }))
+        };
+        let granted = |id: &str| -> GameEvent {
+            json_as(
+                json!({ "type": "keywordGranted", "instanceId": id, "keyword": { "kind": "Immune to Spells" } }),
+            )
+        };
+        let board = |def_id: &str, seed: &str| {
+            let mut state = playing(seed);
+            let id = put(&mut state, def_id, slot(P2, Row::Units, 1), json!({})).id;
+            let buff = timed(&state, 1);
+            find_instance_mut(&mut state, &id).expect("the Unit").timed_buffs = Some(vec![buff]);
+            // As the step ends, p1's turn has started and the Spell's new grant holds the Unit immune.
+            let mut after = state.clone();
+            after.players[P1].turns_started += 1;
+            let again = timed(&after, 1);
+            find_instance_mut(&mut after, &id).expect("the Unit").timed_buffs = Some(vec![again]);
+            (state, after, id)
+        };
+        let (before, after, id) = board(PLAIN, "r5575004");
+        assert!(
+            unit_has(
+                &before,
+                find_instance(&before, &id).expect("the Unit"),
+                KeywordKind::ImmuneToSpells
+            ),
+            "the timed grant holds the Unit immune as the step begins"
+        );
+        assert_eq!(
+            i21(
+                &before,
+                &[turn_started("p1"), marker(SPELL), granted(&id)],
+                &after
+            ),
+            Vec::<String>::new()
+        );
+        only(
+            &i21(
+                &before,
+                &[marker(SPELL), granted(&id), turn_started("p1")],
+                &after,
+            ),
+            &id,
+            &["I21", "keywordGranted"],
+        );
+        only(
+            &i21(
+                &before,
+                &[turn_started("p2"), marker(SPELL), granted(&id)],
+                &after,
+            ),
+            &id,
+            &["I21", "keywordGranted"],
+        );
+        let (before, after, id) = board(IMMUNE, "r5575004-own");
+        only(
+            &i21(
+                &before,
+                &[turn_started("p1"), marker(SPELL), granted(&id)],
+                &after,
+            ),
+            &id,
+            &["I21", "keywordGranted"],
+        );
+        // "This turn": either player's turn start ends it.
+        let (mut before, mut after, id) = board(PLAIN, "r5575004-turn");
+        for state in [&mut before, &mut after] {
+            let card = find_instance_mut(state, &id).expect("the Unit");
+            card.timed_buffs = None;
+        }
+        let this_turn = jackioh_engine::TurnBuff {
+            turn: before.turn,
+            attack: 0,
+            keywords: immune(),
+        };
+        find_instance_mut(&mut before, &id).expect("the Unit").turn_buff = Some(this_turn.clone());
+        after.turn = before.turn + 1;
+        find_instance_mut(&mut after, &id).expect("the Unit").turn_buff = Some(jackioh_engine::TurnBuff {
+            turn: after.turn,
+            ..this_turn
+        });
+        assert_eq!(
+            i21(
+                &before,
+                &[turn_started("p2"), marker(SPELL), granted(&id)],
+                &after
+            ),
+            Vec::<String>::new()
+        );
+        only(
+            &i21(&before, &[marker(SPELL), granted(&id)], &after),
+            &id,
+            &["I21", "keywordGranted"],
+        );
+    }
+
     // R5432000 (#5432): I21 reads the engine's run record, so it judges the runs no marker opens, and a
     // destroy a Spell's list marks is the Spell's though the state check pushes its `destroyed`. Each card
     // of `fixtures::run_record` reaches past the engine's own immunity check.
