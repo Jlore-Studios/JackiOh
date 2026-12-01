@@ -13029,15 +13029,8 @@
       "taken_asks": []
     },
     "5195": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46574773253",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-01T04:42:45Z",
-        "until": "2026-12-01T05:12:45Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -13049,10 +13042,9 @@
         "reason": "planned on opus",
         "trail": "_plus/*.rs training_grounds/*.rs | xargs grep -l \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5195/crates/cards/src/scripts; grep -lE \\\"\\\\b(damage|damage_all|damage_split|damage_random_enemies|burn|burn_all|chain_lightning|slash_board)\\\\(\\\" me\u2026\n- Bash: {\"command\": \"sed -n 150,185p /home/runner/work/_temp/work/item-5195/crates/engine/src/combat.rs\", \"description\": \"Check attack hook marking conditions\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5195; grep -n \\\"fn zone_registers_hook\\\" -A30 crates/engine/src/triggers.rs | head -45\", \"description\": \"Check graveyard end-of-turn registration\"}\n- Bash: {\"command\": \"grep -rn \\\"fn flagged_for_return\\\" -A15 crates/engine/src/ | head -25\", \"description\": \"Check flagged_for_return\"}\n- Bash: {\"command\": \"grep -rn \\\"return_to_hand_at_end_of_turn = \\\\|return_to_hand_at_end_of_turn: Some\\\" crates/engine/src | head -5\", \"description\": \"Find where return flag is set\"}\n- Bash: {\"command\": \"mkdir -p /tmp/plan5195 && cat > /tmp/plan5195/assign.py <<'EOF'\\nimport json,sys\\n# id -> list of (hook, effects(list) or None, line or None)\\nA = {\\n\\\"meditativeplus-001\\\": [(\\\"cast\\\",[\u2026\n- Bash: {\"command\": \"git show 4a7dad681f -- spec/rulings/R2783000.md spec/rulings/R3925000.md | head -40\", \"description\": \"See how an amended ruling note was edited\"}\n- Bash: {\"command\": \"grep -n -i \\\"order\\\" apps/web/src/audio/voiceData.ts | head; grep -n -i \\\"hook.*order\\\\|order.*hook\\\" apps/web/src/audio/voice-lines.test.ts apps/web/src/audio/voiceData.test.ts | head\",\u2026\n- Bash: {\"command\": \"sed -i 's/\\\"Hold fast.\\\"/\\\"Brace the floodwall.\\\"/; s/\\\"From the shadows!\\\"/\\\"Claws from nowhere!\\\"/; s/\\\"See you soon.\\\"/\\\"Back to dreaming.\\\"/; s/\\\"Fresh recruit!\\\"/\\\"New blood arrives\u2026\n- Bash: {\"command\": \"sed -n 456,481p apps/web/src/audio/voice-lines.test.ts; sed -n 386,396p apps/web/src/audio/voice-assets.test.ts\", \"description\": \"Check per-kind line count tests\"}\n- Bash: {\"command\": \"grep -n \\\"meditativeplus\\\\|traininggrounds\\\\|card-audio\\\" apps/web/src/audio/signatureSounds.test.ts apps/web/src/audio/signatureCues.ts apps/web/src/audio/signatureBeds.ts 2>/dev/null |\u2026\n- Bash: {\"command\": \"sed -n 1,30p apps/web/src/audio/signatureCues.ts; grep -n \\\"card-audio\\\\|effect\\\" apps/web/src/audio/setPieceBeds.test.ts | head -10; grep -n \\\"it(\\\" apps/web/src/audio/signatureCues.tes\u2026\n- Bash: {\"command\": \"sed -n 1,25p apps/web/src/audio/hooks.test.ts; grep -n \\\"it(\\\" apps/web/src/audio/hooks.test.ts | head\", \"description\": \"Check audio hooks test scope\"}\n- Bash: {\"command\": \"grep -rln \\\"meditativeplus-0\\\\|traininggrounds-0\\\" apps/web/src e2e --include=*.ts --include=*.tsx | head -30\", \"description\": \"Find tests referencing range ids\"}\n- Bash: {\"command\": \"grep -rln \\\"voice-text\\\\|card-audio\\\" --include=*.rs --include=*.sh --include=*.mjs --include=*.luau --include=*.lua . 2>/dev/null | grep -v node_modules | head; grep -n \\\"audio\\\" script\u2026\n- Bash: {\"command\": \"grep -n \\\"voice-text\\\\|card-audio\\\" crates/cards/src/scripts/meditative_plus/c016_jazakus.rs crates/cards/src/scripts/meditative_plus/c026_scratch_pad.rs | head; sed -n 130,142p scripts/\u2026\n- Bash: {\"command\": \"python3 -c \\\"\\nimport json;m=json.load(open('apps/web/src/audio/voice-manifest.json'))['files']\\nprint(sum(1 for k in m if k.startswith('traininggrounds-')), sum(1 for k in m if k.starts\u2026\n- Bash: {\"command\": \"timeout 120 node apps/web/scripts/gen-voice.mjs --check 2>&1 | tail -5; echo \\\"exit $?\\\"\", \"description\": \"Run gen-voice check on current tree\"}\n- Bash: {\"command\": \"timeout 120 node apps/web/scripts/gen-voice.mjs --check 2>&1 | head -8; ls node_modules 2>/dev/null | head -3; ls apps/web/node_modules 2>/dev/null | head -3\", \"description\": \"See gen-vo\u2026\n- Bash: {\"command\": \"sed -n 60,125p crates/tools/src/claims.rs\", \"description\": \"Read claims rules for fragments\"}\n- Bash: {\"command\": \"cd /tmp/plan5195 && sed -i 's/\\\\[\\\"rattle\\\",\\\"slotSpin\\\",\\\"gong\\\"\\\\]/[\\\"rattle\\\",\\\"slotSpin\\\",\\\"sparkleTail\\\"]/' assign.py && cd /home/runner/work/_temp/work/item-5195 && python3 - <<'EO\u2026\n- Bash: {\"command\": \"python3 - <<'EOF' > /tmp/plan5195/table.md\\nimport json\\nexec(open('/tmp/plan5195/assign.py').read().split(\\\"FLOOR=\\\")[0])\\nc=json.load(open('crates/cards/catalog.json'))\\nR=dict(Token='\u2026\n- Bash: {\"command\": \"cd /tmp/plan5195 && sed -i 's/^| /|/; s/ | /|/g; s/ |$/|/' table.md && wc -w -c table.md && sed -n 1,4p table.md && sed -n 60,96p table.md\", \"description\": \"Compact the table pipes and v\u2026\n- Bash: {\"command\": \"sed -n 20,60p /tmp/plan5195/table.md\", \"description\": \"View middle of the table\"}\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-5195/.bot-plan.md <<'EOF'\\n\\n## Status\\n- Assignment data (script) at /tmp/plan5195/assign.py, table at /tmp/plan5195/table.md (may be gone): 299\u2026\n- Bash: {\"command\": \"cat > /tmp/plan5195/head.md <<'EOF'\\n## Goal\\n\\nGive each of the 94 entries `meditativeplus-001`\\u2026`meditativeplus-026` and `traininggrounds-001`\\u2026`traininggrounds-060` (tokens in\u2026\n- Bash: {\"command\": \"cd /tmp/plan5195 && python3 - <<'EOF'\\nh=open('head.md').read(); t=open('tail.md').read()\\nrep_h=[\\n(\\\"Give each of the 94 entries `meditativeplus-001`\\u2026`meditativeplus-026` and `tra\u2026\n- Bash: {\"command\": \"cat /tmp/plan5195/table.md\", \"description\": \"Print full table for embedding\"}\n- Bash: {\"command\": \"cat > /tmp/plan5195/head.md <<'EOF'\\n## Goal\\n\\nThe 94 entries `meditativeplus-001`\\u2026`-026` and `traininggrounds-001`\\u2026`-060` get the sounds in Step 4's table:\\n- 299 new sounds \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'; s=open(p).read()\\na='- In its doc comment, change \\\"each hook\\\\'s effect, one or a list, as `fx:<hook>`\\\" to'\\nassert a in s\\ns=s.replace(a,'- In its\u2026\n- said: ## Goal The 94 entries `meditativeplus-001`\u2026`-026` and `traininggrounds-001`\u2026`-060` (tokens included) get the sounds in Step 4's table: - 299 new sounds (235 effects and 64 lines), within the budget of 199\u2013316 and under the limit of 123 lines; - every card at or above its census floor and within it\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-01T04:18:17Z",
       "owner_why": "it plans it",
@@ -13065,9 +13057,9 @@
       "provider": "claude-8",
       "queued_at": "2026-11-27T21:31:03Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46574773253",
+      "run_id": "pending:79739b1e-1796100252",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T04:18:17Z",
+      "started_at": "2026-12-01T04:44:42Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -21361,9 +21353,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T04:29:01Z",
+    "at": "2026-12-01T04:44:42Z",
     "url": "",
-    "what": "plan #5199 on claude-1"
+    "what": "build #5195 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-01T04:35:27Z",
