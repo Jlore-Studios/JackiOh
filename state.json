@@ -22566,13 +22566,8 @@
     "what": "build #5608 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T09:50:18Z",
-    "notes": [
-      "delivered plan #5608 on muse (run 46616639221): planned",
-      "started build #5608 on muse (run 46620921174)",
-      "nothing more to start: nothing is queued",
-      "pruned 6 plan file(s) older than 7 days"
-    ],
+    "at": "2026-12-01T09:59:23Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -23277,7 +23272,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T09:50:18Z",
+  "loop_tick": "2026-12-01T09:59:23Z",
   "machine_disk": {
     "issue": null,
     "reading": {
