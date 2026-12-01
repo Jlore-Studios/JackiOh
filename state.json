@@ -40221,42 +40221,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-5",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-12T00:19:54Z",
-        "every": 5,
-        "findings": 0,
-        "head": "3f9355d1efe2b7ba3192782f71bbb7714dc9be3d",
-        "issue": 3701,
-        "last_why": "interrupted: `claude-5` stops mid-call: 5-hour usage is 41%, at or over its 40% cap; it resets at 2026-11-12T02:00:00Z",
-        "merged_at": "2026-11-11T23:05:15Z",
-        "n": 215,
-        "pr": 3738,
-        "queued_at": "2026-11-11T23:05:15Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43125630332",
-        "sha": "a488aab6e05e58316fd5f8f024db8c0ddcf2aed9",
-        "started_at": "2026-11-12T00:12:51Z",
-        "status": "done",
-        "title": "Patch: the effects tests share one cue-end helper and one planning setup in place of 59 local copies",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -43741,7 +43705,10 @@
           "provider": "muse"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-01T00:44:39Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 5584,
         "head": "4b55ac890953ff2128b3fdaac748b09cb021e9d1",
         "issue": 5568,
         "merged_at": "2026-12-01T00:35:06Z",
@@ -43754,12 +43721,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:527bf1bd-1796085317",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46546484399",
         "sha": "fe371837e4f686e9fcf658ea7c5565e19fdf34f3",
         "started_at": "2026-12-01T00:35:41Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch (part 1 of 6): the pack tears along the player's finger",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 715
