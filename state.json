@@ -23076,6 +23076,13 @@
     "5616": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T11:08:30Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "none of the hard-rule lines holds: no engine rules, no AI search, no cross-crate design, no migration, 8 files \u2014 client attribute rename plus tests"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
