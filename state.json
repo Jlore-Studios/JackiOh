@@ -23649,16 +23649,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
         "reviews": [],
-        "sha": "d2375cb1b7ba055e92e5035e59c16d953a2a21c7",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "e3195fd51c04a7e53ac1c156ff6c53bcc68115f6",
+        "tiers": {}
       }
     },
     "5629": {
