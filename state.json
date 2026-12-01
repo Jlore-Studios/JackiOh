@@ -20872,6 +20872,8 @@
       }
     },
     "5588": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T01:20:49Z",
@@ -20885,8 +20887,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #5580 from the after-merge spot-check\"} -->\n- ## What changed and why\n- The issue held: after a short tracked touch drag on the sealed pack, `onPackUp` sets `suppressClick` but no click ever fires on touch (the drag passed the browser's tap slop), so the flag survived until the player's next real tap on the pack body \u2014 which `onPackClick` then swallowed without spendin\u2026\n- Added the touch-order test `it(\"R5568000 a touch short drag with no click leaves the next body tap unblocked\", \u2026)` in [PackOpening.test.tsx](apps/web/src/packs/PackOpening.test.tsx): short strip drag with no click, then body pointerdown/up plus click asserts `onTear` called exactly once and the pac\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/packs/PackOpening.test.tsx`: **80/80 pass** on the final files, all existing `R5568000` tests unmodified and green.\n- - Revert check: with the one-line fix temporarily removed, the new test fails with `expected \"vi.fn()\" to be called 1 times, but got 0 times` \u2014 the tap is swallowed, reproducing the reported bug. Fix then restored and the full file re-run green.\n- - `cargo jackioh spec check`: ok (2966 rulings, 7035 proofs, 86084 citations, 34909 links).\n- - `cargo fmt --check`: clean. ESLint on both files reports only the 2 pre-existing `react-hooks/set-state-in-effect` hits in untouched panel code, already covered by `eslint-suppressions.json` (count 2); the diff adds no new findings.\n- ## Decisions the issue did not settle\n- - Cleared the flag unconditionally at the top of `onPackDown`, ahead of the busy/spend guard, per the plan \u2014 a press during `busy` correctly leaves no stale suppression for after the spend resolves. Rejected the pointerId-tied alternative: clicks carry no reliable pointerId and the keyboard (`detai\u2026\n- - One thing to look at twice: clearing on every pointerdown means a second finger's press during an in-flight first drag would disarm that drag's suppression \u2014 negligible here since a second press either commits or abandons the first drag through the existing paths, and spending is single-shot (`co\u2026\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5584 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5584/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5584,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T02:19:33Z",
         "from_run": "46552607059",
         "gates": [
           {
@@ -20945,8 +20950,15 @@
         "source": "build",
         "until": "2026-12-01T02:47:41Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T02:17:41Z",
+      "run_id": "pending:ff48394e-1796091539",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T02:19:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -20960,9 +20972,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T02:08:54Z",
+    "at": "2026-12-01T02:19:33Z",
     "url": "",
-    "what": "review #5587 on claude-4"
+    "what": "review #5588 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T02:05:52Z",
