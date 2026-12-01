@@ -20085,6 +20085,14 @@
       "started_at": "2026-12-01T22:31:48Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5644": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-01T21:12:06Z",
+      "issue": 5369,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
