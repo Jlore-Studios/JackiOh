@@ -210,7 +210,9 @@ string_union! {
 }
 
 string_union! {
-    /// R2783000: the hook a `hookResolving` marks (a Spell's effect is a Cry).
+    /// R2783000: the hook a `hookResolving` marks (a Spell's effect is a Cry). R5189000 adds, each named as
+    /// its `Script` hook: `onPlayHook`, the attack and ally hooks, a start-of-game and an enters-hand clause,
+    /// and a delayed effect at its R62 point (`delayed`).
     pub enum HookKind {
         Cry = "cry",
         Death = "death",
@@ -218,6 +220,15 @@ string_union! {
         EndOfTurn = "endOfTurn",
         Whenever = "whenever",
         Activate = "activate",
+        OnPlayHook = "onPlayHook",
+        WhenAttacks = "whenAttacks",
+        AfterAttack = "afterAttack",
+        AfterAttacked = "afterAttacked",
+        AllyAttacked = "allyAttacked",
+        AllyAttack = "allyAttack",
+        StartOfGame = "startOfGame",
+        EntersHand = "entersHand",
+        Delayed = "delayed",
     }
 }
 
@@ -1949,9 +1960,35 @@ mod tests {
         );
         let names: Vec<&str> = HookKind::ALL.iter().map(|kind| kind.as_str()).collect();
         assert_eq!(
-            names,
-            vec!["cry", "death", "startOfTurn", "endOfTurn", "whenever", "activate"]
+            names[..6],
+            ["cry", "death", "startOfTurn", "endOfTurn", "whenever", "activate"]
         );
+    }
+
+    /// R5189000: each new hook is named as its `Script` hook, after R2783000's six, so the client keys its
+    /// sounds on the hook's own name.
+    #[test]
+    fn r5189000_hook_kind_names_each_new_hook_as_its_script_hook() {
+        let names: Vec<&str> = HookKind::ALL.iter().map(|kind| kind.as_str()).collect();
+        assert_eq!(
+            names[6..],
+            [
+                "onPlayHook",
+                "whenAttacks",
+                "afterAttack",
+                "afterAttacked",
+                "allyAttacked",
+                "allyAttack",
+                "startOfGame",
+                "entersHand",
+                "delayed",
+            ]
+        );
+        for kind in &HookKind::ALL[6..] {
+            let json = serde_json::to_string(kind).unwrap();
+            assert_eq!(json, format!("\"{}\"", kind.as_str()));
+            assert_eq!(serde_json::from_str::<HookKind>(&json).unwrap(), *kind);
+        }
     }
 
     /// R2783001: `via` is on the wire only when set, and the rules hold every event carrying one without it.

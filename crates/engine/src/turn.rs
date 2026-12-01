@@ -25,12 +25,17 @@ use crate::work::engine_resume;
 /// R846: the badge id of owed extra turns, shown while any is owed (R169).
 pub const EXTRA_TURN_MODIFIER_ID: &str = "extraTurns";
 
+/// R62's delayed stage: a delayed effect's step (one `effects::delay::run_engine_delayed` declined) or a
+/// rest-of-game effect (R458), re-entered as `controller`. R5189000: each is its own run, marked `delayed`;
+/// a rest-of-game effect's marker names only its definition, withheld where only a hidden card holds it
+/// (`hook_marks::mark_cardless_hook`). The engine's own delayed kinds never come here, so are never marked.
 fn run_resume_for(sink: &mut EngineSink, resume: &Resume, controller: PlayerId) {
     let _ = crate::prompts::run_resume(
         sink,
         resume,
         crate::prompts::ResumeOptions {
             controller: Some(controller),
+            mark: Some(crate::wire::HookKind::Delayed),
             ..Default::default()
         },
     );

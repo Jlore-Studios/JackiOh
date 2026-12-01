@@ -19,7 +19,9 @@ use crate::state::{
     CardInstance, DeclaredAttack, EngineError, Exertion, GameState, Position, Resume, WorkItem,
     find_instance, find_instance_mut,
 };
-use crate::wire::{GameEvent, Keyword, KeywordKind, PLAYER_IDS, PlayerId, has_keyword, opponent_of};
+use crate::wire::{
+    GameEvent, HookKind, Keyword, KeywordKind, PLAYER_IDS, PlayerId, has_keyword, opponent_of,
+};
 use crate::work::{PausedStep, WorkPlan, engine_resume, owe, paused as is_paused, paused_of};
 use crate::zones::live_or;
 
@@ -119,6 +121,8 @@ fn note_first_strike_kill(sink: &mut EngineSink<'_>, id: &str) {
 trait OwedHook: Serialize + DeserializeOwned {
     const WORK: &'static str;
     const KEY: &'static str;
+    /// R5189000: the kind the hook's `hookResolving` marker reports, its `Script` hook's name.
+    const MARK: HookKind;
 }
 
 /// The `WORK` item holding `owed`, which a pause owes and a hook's question parks under.
@@ -140,7 +144,7 @@ fn owed_of<T: OwedHook>(data: &IndexMap<String, Value>) -> Option<T> {
 
 /// R113: `card`'s attack hook as `controller`, `facts` as `ctx.data`; a question parks the rest beside
 /// `owed`, a split hook (`paused`) getting back only `exits_from` and `summoned`. Reported to the fuzz's I18
-/// (R5453000), as no marker shows it (R2783000).
+/// (R5453000), which reads that and not R5189000's marker (R2783000 keeps markers for presentation).
 fn run_engine_hook<T: OwedHook>(
     sink: &mut EngineSink<'_>,
     hook: Hook,
@@ -156,10 +160,16 @@ fn run_engine_hook<T: OwedHook>(
         &card.id,
         crate::testkit::seams::HookRunKind::AttackHook(T::WORK),
     );
+    // R5189000: a first run is marked before its effects, outside its R136 window (opened in
+    // `run_engine_hook_unreported`); a split hook (`paused`) is a continued run. Frenzy's step (R3543003)
+    // runs no hook of the card's and never comes here.
+    if paused.is_none() {
+        crate::hook_marks::mark_hook(sink, card, controller, T::MARK);
+    }
     run_engine_hook_unreported(sink, hook, card, controller, owed, facts, paused)
 }
 
-/// `run_engine_hook` unreported, for Frenzy's own step (R3543003).
+/// `run_engine_hook` unreported and unmarked, for Frenzy's own step (R3543003).
 fn run_engine_hook_unreported<T: OwedHook>(
     sink: &mut EngineSink<'_>,
     hook: Hook,
@@ -2010,6 +2020,7 @@ const ATTACK_STAGE: &str = "attack";
 impl OwedHook for OwedWhenAttacks {
     const WORK: &'static str = WHEN_ATTACKS_WORK;
     const KEY: &'static str = WHEN_ATTACKS_KEY;
+    const MARK: HookKind = HookKind::WhenAttacks;
 }
 
 fn has_when_attacks(state: &GameState, card: &CardInstance) -> bool {
@@ -2201,6 +2212,7 @@ const AFTER_ATTACK_KEY: &str = "attack";
 impl OwedHook for OwedAfterAttack {
     const WORK: &'static str = AFTER_ATTACK_WORK;
     const KEY: &'static str = AFTER_ATTACK_KEY;
+    const MARK: HookKind = HookKind::AfterAttack;
 }
 
 /// R113: the `resume.hook` of a combat's Radiant copies (MD-D20, R1123) a Death's question stopped.
@@ -2628,6 +2640,7 @@ const AFTER_ATTACKED_KEY: &str = "attacked";
 impl OwedHook for OwedAfterAttacked {
     const WORK: &'static str = AFTER_ATTACKED_WORK;
     const KEY: &'static str = AFTER_ATTACKED_KEY;
+    const MARK: HookKind = HookKind::AfterAttacked;
 }
 
 /// Whether this card still stands on its stay since the check's mark, as `run_after_attack` judges.
@@ -2742,6 +2755,7 @@ const ALLY_ATTACKED_KEY: &str = "allyAttacked";
 impl OwedHook for OwedAllyAttacked {
     const WORK: &'static str = ALLY_ATTACKED_WORK;
     const KEY: &'static str = ALLY_ATTACKED_KEY;
+    const MARK: HookKind = HookKind::AllyAttacked;
 }
 
 /// R1849008: cards acting on the attacked Unit's side with an `allyAttacked` hook, in R68's order; none for a
@@ -2908,6 +2922,7 @@ const ALLY_ATTACK_KEY: &str = "allyAttack";
 impl OwedHook for OwedAllyAttack {
     const WORK: &'static str = ALLY_ATTACK_WORK;
     const KEY: &'static str = ALLY_ATTACK_KEY;
+    const MARK: HookKind = HookKind::AllyAttack;
 }
 
 /// R2199000: cards acting on `player`'s side with an `allyAttack` hook, the attacker too, in R68's order.

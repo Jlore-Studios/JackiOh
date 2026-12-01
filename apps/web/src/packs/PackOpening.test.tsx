@@ -35,6 +35,7 @@ vi.mock("../fx/director.ts", async (importOriginal) => {
 });
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
+import { SFX } from "../audio/sfx.ts";
 import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
 import {
   DEFAULT_CARD_COSMETICS,
@@ -605,6 +606,69 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-flare");
   });
 
+  it("R5569000 each face-down back carries its rarity's glow, Common none", () => {
+    // The fixture's rarities: Mythic, Epic, Common (an Epic cosmetic), Rare (bars), Common.
+    const opened = openedPack();
+    torn({ opened });
+    for (const [index, slot] of opened.slots.entries()) {
+      const back = screen.getByTestId(T.flip(index));
+      if (slot.rarity === "Common") {
+        expect(back, `slot ${String(index)}`).not.toHaveAttribute("data-glow");
+      } else {
+        expect(back, `slot ${String(index)}`).toHaveAttribute("data-glow", slot.rarity);
+      }
+    }
+    // The glow reads the slot's card rarity, never its cosmetic roll.
+    expect(screen.getByTestId(T.flip(2))).not.toHaveAttribute("data-glow");
+  });
+
+  it("R5569000 hovering a sealed Legendary back hums once per visit", () => {
+    torn({ opened: singleRarity("Legendary") });
+    const back = screen.getByTestId(T.flip(0));
+    const hums = (): unknown[][] => engine.playSfx.mock.calls.filter(([id]) => id === "packHum");
+    fireEvent.pointerEnter(back);
+    expect(engine.playSfx).toHaveBeenCalledWith("packHum");
+    expect(hums()).toHaveLength(1);
+    fireEvent.pointerEnter(back);
+    expect(hums(), "still inside: no replay").toHaveLength(1);
+    fireEvent.pointerLeave(back);
+    advance(SFX.packHum.durationMs);
+    expect(hums(), "silence after the pointer leaves").toHaveLength(1);
+    fireEvent.pointerEnter(back);
+    expect(hums(), "re-entry replays").toHaveLength(2);
+    fireEvent.pointerLeave(back);
+    fireEvent.focus(back);
+    expect(hums(), "focus hums too").toHaveLength(3);
+    fireEvent.blur(back);
+    fireEvent.focus(back);
+    expect(hums(), "blur frees a refocus to replay").toHaveLength(4);
+  });
+
+  it("R5569000 a Rare back plays no hum", () => {
+    torn({ opened: singleRarity("Rare") });
+    const back = screen.getByTestId(T.flip(0));
+    fireEvent.pointerEnter(back);
+    fireEvent.pointerLeave(back);
+    fireEvent.focus(back);
+    fireEvent.blur(back);
+    expect(engine.playSfx.mock.calls.filter(([id]) => id === "packHum")).toHaveLength(0);
+  });
+
+  it("R5569000 the flip buttons' names include the localized rarity", async () => {
+    const given = props({ opened: openedPack() });
+    const { rerender } = render(<PackScene {...given} />);
+    advance(PACK_TEAR_MS);
+    // A Mythic pull tears into its takeover first; a tap moves on to the slots grid.
+    fireEvent.click(screen.getByTestId(T.takeover));
+    // The fixture's slot 1 is Epic (holds to flip), slot 4 Common.
+    expect(screen.getByTestId(T.flip(1))).toHaveAccessibleName("Hold to reveal Epic card 2");
+    expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("Reveal Common card 5");
+    await setLocale("zh-CN");
+    rerender(<PackScene {...given} />);
+    expect(screen.getByTestId(T.flip(1))).toHaveAccessibleName("按住以翻开史诗第 2 张卡");
+    expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("翻开普通第 5 张卡");
+  });
+
   /** The fixture with its slot 2, a Common duplicate of core-004, rolling `cosmeticId` at `cosmeticRarity`. */
   function rolling(cosmeticId: string, cosmeticRarity: "Rare" | "Epic" | "Legendary" | "Mythic"): OpenedPackResponse {
     const fixture = openedPack();
@@ -791,8 +855,8 @@ describe("#1308 the pack-opening scene", () => {
   it("Epic and above flip only after a hold", () => {
     torn();
     const epic = screen.getByTestId(T.flip(1));
-    expect(epic).toHaveAccessibleName("Hold to reveal card 2");
-    expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("Reveal card 5");
+    expect(epic).toHaveAccessibleName("Hold to reveal Epic card 2");
+    expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("Reveal Common card 5");
 
     fireEvent.click(epic, { detail: 1 });
     expect(revealed(1), "a click is not a hold").toBe(false);

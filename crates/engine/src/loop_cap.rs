@@ -3,8 +3,9 @@
 //! An *interaction* starts a resolution loop: a seat's action (`reduce`), each answer a `timeout` gives and
 //! its End turn (R79), each autopilot (R1183002) or AI (R44) action, a turn the engine ends for a seat (R82,
 //! R456), and the setup and a Glitch's reset (R676), no seat's. Each restarts a count of every `GameEvent`
-//! emitted since (`begin_interaction`). When it reaches `RESOLUTION_EVENT_CAP`, or one loop goes round that
-//! often (`halted`'s `passes`, for a loop that could spin eventless), the cap trips (`trip`):
+//! emitted since (`begin_interaction`) but R5189000's markers (`leave_uncounted`). When it reaches
+//! `RESOLUTION_EVENT_CAP`, or one loop goes round that often (`halted`'s `passes`, for a loop that could
+//! spin eventless), the cap trips (`trip`):
 //! - the trigger queue and every event not yet offered are dropped;
 //! - a public `loopCapped` names the interaction's seat;
 //! - a last state check collects the dead with no Death, Reborn, Starship fusion or "would die" replacement,
@@ -42,6 +43,12 @@ pub fn begin_interaction(sink: &mut EngineSink<'_>, by: Option<(PlayerId, Action
 pub fn skip_nested(sink: &mut EngineSink<'_>) {
     let from = sink.events.len();
     sink.frontier.get_mut().interaction_from = from;
+}
+
+/// R5189000: the marker just pushed, of a hook R5189000 added, takes no room in the count, so the cap
+/// trips where it did before.
+pub fn leave_uncounted(sink: &mut EngineSink<'_>) {
+    sink.frontier.get_mut().interaction_from += 1;
 }
 
 /// The last interaction of a `reduce` closes.

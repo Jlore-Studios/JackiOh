@@ -1373,22 +1373,15 @@ mod r4348000_block_push {
     //! one's open `/ws/social` sockets are sent its new unread count.
     use super::*;
 
-    /// `from` sends `to` a friend request and cancels it: the request goes, its row stays unread.
-    async fn ask_and_cancel(app: &Arc<App>, from: &Account, to: &Account) {
-        let (status, body) = api(
-            app,
-            "POST",
-            "/api/friends/requests",
-            &from.token,
-            json!({ "username": to.name }),
-        )
-        .await;
-        assert_eq!(status, 201, "{body}");
-        let request_id = body["requestId"].as_str().expect("a request id");
+    /// `from` befriends `to` and then unfriends them: `from` keeps `to`'s `friendAccepted` row
+    /// unread, and nothing is left between the two but rows. (A cancelled request's row would count
+    /// nowhere, R5535000.)
+    async fn befriend_and_unfriend(app: &Arc<App>, from: &Account, to: &Account) {
+        befriend(app, from, to).await;
         let (status, body) = api(
             app,
             "DELETE",
-            &format!("/api/friends/requests/{request_id}"),
+            &format!("/api/friends/{}", to.id),
             &from.token,
             Value::Null,
         )
@@ -1405,8 +1398,8 @@ mod r4348000_block_push {
         let ana = account(&app, 1, "Ana").await;
         let bob = account(&app, 2, "Bob").await;
         let cy = account(&app, 3, "Cy").await;
-        ask_and_cancel(&app, &ana, &bob).await;
-        ask_and_cancel(&app, &bob, &ana).await;
+        befriend_and_unfriend(&app, &ana, &bob).await;
+        befriend_and_unfriend(&app, &bob, &ana).await;
         let (status, body) = api(
             &app,
             "POST",
@@ -1434,5 +1427,140 @@ mod r4348000_block_push {
         assert_eq!(status, 204, "{body}");
         assert_eq!(next_social(&ana_ws, from_ana).await["notificationsUnread"], 1);
         assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
+    }
+}
+
+mod r5535000_gone {
+    //! R5535000: a friend request or daily challenge its sender cancels tells its recipient's open
+    //! `/ws/social` sockets that its toast is gone (`notificationGone`), then sends their social
+    //! frame with the count that no longer holds it; the sender is told no such thing.
+    use super::*;
+
+    /// `client` is sent `gone` from index `from` on, with no `social` frame before it, and then a
+    /// `social` frame counting `unread`.
+    async fn gone_then_count(client: &WsClient, from: usize, gone: Value, unread: i64, who: &str) {
+        let (at, _, frame) = client
+            .wait_for(from, PROMPTLY, |frame| frame["type"] == "notificationGone")
+            .await
+            .unwrap_or_else(|| panic!("{who}: no notificationGone frame: {:?}", client.frames()));
+        assert_eq!(frame, gone, "{who}");
+        let frames = client.frames();
+        assert!(
+            frames[from..at].iter().all(|frame| frame["type"] != "social"),
+            "{who} heard the count before the toast went: {frames:?}"
+        );
+        assert_eq!(
+            next_social(client, at).await["notificationsUnread"],
+            unread,
+            "{who}"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5535000_a_friend_request_cancel_sends_notification_gone_then_the_new_count() {
+        let app = empty_test_app().await;
+        let ana = account(&app, 1, "Ana").await;
+        let bob = account(&app, 2, "Bob").await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
+
+        // Ana asks Bob: his sockets hear the row and the count of one.
+        let from_bob = bob_ws.received();
+        let (status, body) = api(
+            &app,
+            "POST",
+            "/api/friends/requests",
+            &ana.token,
+            json!({ "username": bob.name }),
+        )
+        .await;
+        assert_eq!(status, 201, "{body}");
+        let request_id = body["requestId"].as_str().expect("a request id").to_string();
+        let (at, _, _) = bob_ws
+            .wait_for(from_bob, PROMPTLY, |frame| frame["type"] == "notification")
+            .await
+            .unwrap_or_else(|| panic!("Bob: no notification frame: {:?}", bob_ws.frames()));
+        assert_eq!(next_social(&bob_ws, at).await["notificationsUnread"], 1);
+
+        // Ana takes it back: Bob's toast goes, then his count of none.
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+        let (status, body) = api(
+            &app,
+            "DELETE",
+            &format!("/api/friends/requests/{request_id}"),
+            &ana.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        gone_then_count(
+            &bob_ws,
+            from_bob,
+            json!({ "type": "notificationGone", "kind": "friendRequest", "subject": request_id }),
+            0,
+            "Bob",
+        )
+        .await;
+        settle().await;
+        assert!(
+            ana_ws.of_type_since(from_ana, "notificationGone").is_empty(),
+            "Ana was told {:?}",
+            ana_ws.frames()
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5535000_a_daily_challenge_cancel_sends_notification_gone_then_the_new_count() {
+        let app = empty_test_app().await;
+        let ana = account(&app, 1, "Ana").await;
+        let bob = account(&app, 2, "Bob").await;
+        befriend(&app, &ana, &bob).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
+
+        // Ana challenges Bob: his sockets hear the row and the count of one (befriending marked
+        // his request's row read when he accepted).
+        let from_bob = bob_ws.received();
+        let (status, body) = api(
+            &app,
+            "POST",
+            "/api/daily/challenges",
+            &ana.token,
+            json!({ "friendId": bob.id, "mode": "random", "perMoveDays": 3 }),
+        )
+        .await;
+        assert_eq!(status, 201, "{body}");
+        let challenge_id = body["id"].as_str().expect("a challenge id").to_string();
+        let (at, _, _) = bob_ws
+            .wait_for(from_bob, PROMPTLY, |frame| frame["type"] == "notification")
+            .await
+            .unwrap_or_else(|| panic!("Bob: no notification frame: {:?}", bob_ws.frames()));
+        assert_eq!(next_social(&bob_ws, at).await["notificationsUnread"], 1);
+
+        // Ana takes it back: Bob's toast goes, then his count of none.
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+        let (status, body) = api(
+            &app,
+            "DELETE",
+            &format!("/api/daily/challenges/{challenge_id}"),
+            &ana.token,
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+        gone_then_count(
+            &bob_ws,
+            from_bob,
+            json!({ "type": "notificationGone", "kind": "dailyChallenge", "subject": challenge_id }),
+            0,
+            "Bob",
+        )
+        .await;
+        settle().await;
+        assert!(
+            ana_ws.of_type_since(from_ana, "notificationGone").is_empty(),
+            "Ana was told {:?}",
+            ana_ws.frames()
+        );
     }
 }

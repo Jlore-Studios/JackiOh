@@ -794,7 +794,8 @@ inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end gr
                         badge counts nothing (the social read's `notificationsUnread`); while the tab is
                         hidden its title carries the badge's count, except on a board or /daily (`title.ts`);
                         one toast for the newest row the socket pushes, none for a lobby invite (it has its
-                        own), held while a board is shown (`NotificationToast.tsx`, in `main.tsx`); and a
+                        own), held while a board is shown and dropped once its sender takes back the request
+                        or challenge it tells of (R5535000; `NotificationToast.tsx`, in `main.tsx`); and a
                         desktop notification for a daily move, a daily challenge, a lobby invite or a friend
                         request while the tab is hidden, when the player turned them on (`desktop.ts`)
 net/clientErrors.ts     #3619: a crash in this browser told to the owners: the route boundary's error, an
@@ -1455,7 +1456,9 @@ Every card's sounds are in `src/audio/card-audio.json5` (R655), a JSON5 file edi
 header explains it: a `voices` bank, an `effects` bank (a procedural recipe from `sfx.ts` at its own
 `pitch` and `gain`, which renders nothing), and `cards`, in catalog order with each card's name in a
 comment beside its id, where each hook (`play`, `attack`, `death`, `cast`, `trigger`, and R5188000's
-recurring `startOfTurn`, `endOfTurn`, `whenever`, `activate`, `hurt` and `hit`; `CARD_HOOKS` in
+recurring `startOfTurn`, `endOfTurn`, `whenever`, `activate`, `hurt` and `hit`, and R5189001's
+recurring `onPlayHook`, `whenAttacks`, `afterAttack`, `afterAttacked`, `allyAttacked`, `allyAttack`,
+`startOfGame`, `entersHand` and `delayed`, each sounding at its `hookResolving`; `CARD_HOOKS` in
 `constants.ts`) gives a voice line (its `voice`), an `effect` (or a list of effects, played in order,
 each `EFFECT_SEQUENCE_GAP_MS` after the last ends), or both — a `trigger` (R1088) gives a voice for a
 non-empty list of lines, one of which plays when the runner starts the `summoned` entry the card

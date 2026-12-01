@@ -2699,11 +2699,18 @@ fn redact_event(
         }
 
         // R2783000: a marker read at all (`withheld_rolls`) names its card as now (R97), never `hiddenFrom`.
+        // R5189000: one naming no card names its definition only while that is no hidden card's alone for
+        // this viewer now.
         GameEventType::HookResolving => {
             shown.remove("hiddenFrom");
             let source = text_at(&shown, "sourceId");
             if !source.is_empty() && hidden(&source) {
                 hide(&mut shown, &["sourceId", "defId"]);
+            } else if source.is_empty()
+                && crate::hook_marks::unread_definition(state, &text_at(&shown, "defId"))
+                    .contains(&viewer)
+            {
+                hide(&mut shown, &["defId"]);
             }
             rebuild(shown)
         }
