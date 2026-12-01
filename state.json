@@ -23087,6 +23087,14 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5618": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-01T09:12:28Z",
+      "issue": 5200,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
