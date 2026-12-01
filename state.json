@@ -24305,6 +24305,14 @@
         "sha": "5c0b2d468e9f547f5ebcbb0448dd0733e399a968",
         "tiers": {}
       }
+    },
+    "5640": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-01T18:17:47Z",
+      "issue": 5632,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
