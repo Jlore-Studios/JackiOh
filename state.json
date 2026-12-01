@@ -20540,6 +20540,14 @@
         "tiers": {}
       },
       "waiting_comment": 7294624902
+    },
+    "5583": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-11-30T20:32:53Z",
+      "issue": 5189,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
