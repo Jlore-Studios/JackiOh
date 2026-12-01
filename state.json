@@ -22090,12 +22090,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-01T12:29:26Z",
+        "at": "2026-12-01T15:00:57Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "carried_from": "f69b006ef756ac373178db5ad517b899da08b933",
-        "resolved_by": "`claude` (strong)",
-        "sha": "4daeac7a3e4cfefffcec91ab7e89a960330965c1"
+        "sha": "dd373345e89623ab963ead5c3a7dd7eabad7b61d"
       },
       "died": 0,
       "difficulty": "hard",
