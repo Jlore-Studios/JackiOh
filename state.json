@@ -23076,6 +23076,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5617": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47213,6 +47216,13 @@
         "at": "2026-12-01T10:55:04Z",
         "number": 5616,
         "title": "Patch: a card wearing the Set showcase look no longer freezes the practice AI or stops it waiting on the card it just played",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T10:55:13Z",
+        "number": 5617,
+        "title": "Patch: the full-screen card art closes when the game moves the player to another screen, such as a match found from the queue or an accepted rematch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
