@@ -22690,11 +22690,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-3",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T16:39:18Z",
+        "at": "2026-12-01T20:29:30Z",
         "provider": "claude-3",
-        "sha": "0e2000caf1c3b1e0e2d481aab7ae496a5c487b11"
+        "sha": "2f0b68952867688bf99a3c3db5e045ba7e95d89d"
       },
       "pending_request": false,
       "provider": "claude-4",
