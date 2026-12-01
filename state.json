@@ -22282,7 +22282,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-01T19:29:09Z",
+      "feedback_since": "2026-12-01T20:19:15Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-01T19:34:19Z",
@@ -22329,11 +22329,11 @@
         "provider": "claude-6",
         "run": "46726851796"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-01T20:19:15Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [
           "claude"
