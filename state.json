@@ -23832,6 +23832,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5633": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47997,6 +48000,13 @@
         "at": "2026-12-01T17:54:59Z",
         "number": 5632,
         "title": "Patch: card text agrees with its count, so Radi and Raven read \"Discover 1 Rare Weapon\" and a Nerfed Basket of Crawlers reads \"Add 1 Crawler\"",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T17:55:40Z",
+        "number": 5633,
+        "title": "Patch: a board's voice lines and booked sounds stop when the player leaves it, so a card never keeps talking over the menus or the next game",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
