@@ -163,7 +163,6 @@ function usedEffects(): Set<string> {
 const UNUSED_VERB_EFFECTS: readonly string[] = [
   "lightningWind", "lightningRelease", "lightningTail",
   "shadowWind", "shadowTail", "poisonWind", "poisonTail",
-  "lockRelease",
 ];
 
 /** A voice and its words: one text, or (R5188000) a pool of lines. */

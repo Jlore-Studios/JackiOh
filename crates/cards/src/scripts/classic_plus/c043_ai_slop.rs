@@ -9,6 +9,8 @@
 //! with the AI tag; its id names them, R179), into your hand at `costOverride` 0 (the hand cap burns
 //! it). Radiant picks go in on their Radiant face (R469). R582: tuned down to 1, "fuse 1 card" is no
 //! fusion (R77), so that one card, from the same pool, is added as it is, at (0).
+//! Since issue #5560 the fused picks are of their pool's simplest complexity level (`simplest`,
+//! R5560000), R582's one card still from the whole pool; `script_before_5560` is kept (R767000).
 
 use jackioh_engine::effects::{add_random_from_catalog, fuse_generated};
 use jackioh_engine::prelude::*;
@@ -28,8 +30,8 @@ fn ai_cards(cost: Option<i32>) -> Value {
 }
 
 /// The script of a face that fuses from the AI generated cards of printed cost `cost`, or from all of
-/// them when it is `None`.
-fn slop(cost: Option<i32>) -> Script {
+/// them when it is `None`, only their simplest with `simplest` (R5560000).
+fn slop(cost: Option<i32>, simplest: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let count = param(&*ctx, "cards");
@@ -41,7 +43,7 @@ fn slop(cost: Option<i32>) -> Script {
                     "radiant": ctx.radiant,
                 })))]
             } else {
-                vec![fuse_generated(json_as(json!({ "count": count, "query": ai_cards(cost), "radiant": ctx.radiant })))]
+                vec![fuse_generated(json_as(json!({ "count": count, "query": ai_cards(cost), "radiant": ctx.radiant, "simplest": simplest })))]
             }
         })),
         ..Script::default()
@@ -51,16 +53,24 @@ fn slop(cost: Option<i32>) -> Script {
 pub fn script() -> CardScripts {
     // The same script: the Radiant face's picks are Radiant through `ctx.radiant`.
     CardScripts {
-        base: slop(Some(POOL_COST)),
-        radiant: slop(Some(POOL_COST)),
+        base: slop(Some(POOL_COST), true),
+        radiant: slop(Some(POOL_COST), true),
     }
 }
 
 /// R767000: through v0.4.9 the pool was every AI generated card; `KEPT_SCRIPTS` keeps it.
 pub fn script_v0_4_9() -> CardScripts {
     CardScripts {
-        base: slop(None),
-        radiant: slop(None),
+        base: slop(None, false),
+        radiant: slop(None, false),
+    }
+}
+
+/// R767000: before issue #5560 the picks were any of the (1) Cost pool (R5560000); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_5560() -> CardScripts {
+    CardScripts {
+        base: slop(Some(POOL_COST), false),
+        radiant: slop(Some(POOL_COST), false),
     }
 }
 
@@ -151,6 +161,31 @@ mod tests {
         subsystems::fused_ingredient_specs(s.state(), &made(s).def_id).unwrap_or_default()
     }
 
+    /// R5560000: the (1) Cost pool's simplest level, and the pool's cards of it, which the fusion draws.
+    fn simplest() -> (Option<Complexity>, Vec<String>) {
+        crate::register_all();
+        let pool = crate::query::pool(SLOP, &json_as(super::ai_cards(Some(POOL_COST))));
+        let level = simplest_level(&pool);
+        let ids = pool
+            .iter()
+            .filter(|def| complexity_of(&def.id) == level)
+            .map(|def| def.id.clone())
+            .collect();
+        (level, ids)
+    }
+
+    /// R5560000: eight seeds' fused picks on the `radiant` face, each of the pool's simplest level, Simple.
+    fn all_simplest(radiant: bool) {
+        let (level, ids) = simplest();
+        assert_eq!(level, Some(Complexity::Simple));
+        for n in 0..8 {
+            for spec in specs(&played(&format!("slop-simplest-{n}"), radiant, None)) {
+                assert!(ids.contains(&spec.def_id), "slop-simplest-{n}: {}", spec.def_id);
+                assert_eq!(complexity_of(&spec.def_id), level, "slop-simplest-{n}: {}", spec.def_id);
+            }
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -200,8 +235,9 @@ mod tests {
             assert!(!card.radiant);
         }
 
-        #[test]
-        fn r102_a_token_with_the_ai_tag_of_the_shared_type_else_the_firsts_its_texts_joined() {
+        /// Twelve seeds' fusions, each a Token with the AI tag of the shared type, else the first's, its
+        /// texts joined: the shapes seen, "shared" or "mixed".
+        fn shapes() -> BTreeSet<&'static str> {
             let mut shapes: BTreeSet<&str> = BTreeSet::new();
             for n in 0..12 {
                 let s = played(&format!("slop-shape-{n}"), false, None);
@@ -218,18 +254,29 @@ mod tests {
                     assert!(fused.base.text.contains(&part.base.text));
                 }
             }
-            assert!(shapes.contains("mixed"));
+            shapes
+        }
+
+        /// R5560000: the simplest picks may all share a type, so the mixed shape is seen through the script
+        /// kept before issue #5560, whose picks are the whole (1) Cost pool.
+        #[test]
+        fn r102_a_token_with_the_ai_tag_of_the_shared_type_else_the_firsts_its_texts_joined() {
+            assert!(!shapes().is_empty());
+            let kept = crate::under_kept(SLOP, super::super::script_before_5560(), shapes);
+            assert!(kept.contains("mixed"), "{kept:?}");
         }
 
         /// R3563000: the picks of one fusion are different cards while the pool lasts (R60's repeats no longer
-        /// stand for a card an effect generates): three picks from the seventeen are three cards.
+        /// stand for a card an effect generates). R5560000: the pool is the (1) Cost cards of the simplest
+        /// level, so three picks are as many cards as it holds, up to three.
         #[test]
         fn r3563000_the_picks_are_distinct_until_the_pool_runs_out() {
+            let (_, pool) = simplest();
             for n in 0..40 {
                 let ids: Vec<String> =
                     specs(&played(&format!("slop-repeat-{n}"), false, None)).into_iter().map(|spec| spec.def_id).collect();
                 assert_eq!(ids.len(), 3, "slop-repeat-{n}");
-                assert_eq!(ids.iter().collect::<IndexSet<_>>().len(), ids.len(), "slop-repeat-{n}: {ids:?}");
+                assert_eq!(ids.iter().collect::<IndexSet<_>>().len(), ids.len().min(pool.len()), "slop-repeat-{n}: {ids:?}");
             }
         }
 
@@ -244,11 +291,11 @@ mod tests {
             assert!(serde_json::to_string(&s.view(P1)).expect("a view is JSON").contains(&made(&s).def_id));
         }
 
-        #[test]
-        fn s2_4_r11_a_full_hand_burns_it_a_fused_unit_token_ceases_to_exist_anything_else_is_in_the_graveyard() {
+        /// Up to `seeds` full-hand plays, until a Unit and another type have burned: the types seen.
+        fn burned_types(seeds: usize) -> Vec<&'static str> {
             let mut seen: BTreeSet<&str> = BTreeSet::new();
             let mut n = 0;
-            while n < 40 && seen.len() < 2 {
+            while n < seeds && seen.len() < 2 {
                 let mut s = played(&format!("slop-burn-{n}"), false, Some(vec![FILLER; 10]));
                 let burned = events_json(&s).into_iter().find(|event| event["type"] == "burned");
                 assert!(burned.is_some());
@@ -264,11 +311,26 @@ mod tests {
                 }
                 n += 1;
             }
-            assert_eq!(seen.into_iter().collect::<Vec<_>>(), vec!["Unit", "other"]);
+            seen.into_iter().collect()
         }
 
+        /// R5560000: the simplest picks may all share a type, so both outcomes are seen through the script
+        /// kept before issue #5560, whose picks are the whole (1) Cost pool.
+        #[test]
+        fn s2_4_r11_a_full_hand_burns_it_a_fused_unit_token_ceases_to_exist_anything_else_is_in_the_graveyard() {
+            assert!(!burned_types(4).is_empty());
+            let kept = crate::under_kept(SLOP, super::super::script_before_5560(), || burned_types(40));
+            assert_eq!(kept, vec!["Unit", "other"]);
+        }
+
+        /// R5560000: a fusion of three Spells is found through the script kept before issue #5560, whose
+        /// picks are the whole (1) Cost pool: the simplest picks may hold no Spell.
         #[test]
         fn played_it_counts_once_toward_the_ai_generated_cards_played_this_game_scaling_laws_count() {
+            crate::under_kept(SLOP, super::super::script_before_5560(), three_spells_count_once);
+        }
+
+        fn three_spells_count_once() {
             for n in 0..20 {
                 let mut s = played(&format!("slop-play-{n}"), false, None);
                 let fused = def_of(Some(s.state()), &made(&s).def_id).clone();
@@ -306,6 +368,28 @@ mod tests {
             let card = made(&s);
             assert!(in_pool(&card.def_id));
             assert_eq!(card.cost_override, Some(0));
+        }
+
+        /// R5560000: R582's one card is no fusion, so it is still drawn from the whole (1) Cost pool.
+        #[test]
+        fn r5560000_r582_tuned_to_one_card_it_is_drawn_from_the_whole_pool() {
+            let (level, _) = simplest();
+            let mut ones: Vec<String> = Vec::new();
+            for n in 0..20 {
+                let mut s = slop(&format!("slop-one-{n}"), false, None);
+                step_param(s.card_mut(SLOP), "cards", -1);
+                step_param(s.card_mut(SLOP), "cards", -1);
+                s.play(SLOP, json!({}));
+                ones.push(made(&s).def_id);
+            }
+            assert!(ones.iter().all(|id| in_pool(id)));
+            assert!(ones.iter().any(|id| complexity_of(id) > level), "{ones:?}");
+        }
+
+        /// R5560000: since issue #5560 the fused picks are of the (1) Cost pool's simplest level.
+        #[test]
+        fn r5560000_its_picks_are_of_the_simplest_level() {
+            all_simplest(false);
         }
 
         #[test]
@@ -356,6 +440,12 @@ mod tests {
             assert!(made(&s).radiant);
         }
 
+        /// R5560000: the Radiant face's fused picks are of the simplest level too.
+        #[test]
+        fn r5560000_radiant_picks_are_of_the_simplest_level() {
+            all_simplest(true);
+        }
+
         #[test]
         fn r582_tuned_to_one_card_the_card_is_radiant() {
             let mut s = slop("slop-radiant-one", true, None);
@@ -382,6 +472,25 @@ mod tests {
                     }
                 }
                 assert!(costs.iter().any(|cost| *cost != POOL_COST), "costs: {costs:?}");
+            });
+        }
+    }
+
+    mod before_5560 {
+        use super::*;
+
+        /// R767000, R5560000: the script kept before issue #5560 fuses from the whole (1) Cost pool, past its
+        /// simplest level, so the games played on it fold as they were.
+        #[test]
+        fn r5560000_the_script_kept_before_issue_5560_draws_past_the_simplest_level() {
+            let (level, _) = simplest();
+            crate::under_kept(SLOP, super::super::script_before_5560(), || {
+                let picks: Vec<String> = (0..12)
+                    .flat_map(|n| specs(&played(&format!("slop-kept-{n}"), false, None)))
+                    .map(|spec| spec.def_id)
+                    .collect();
+                assert!(picks.iter().all(|id| in_pool(id)), "{picks:?}");
+                assert!(picks.iter().any(|id| complexity_of(id) > level), "{picks:?}");
             });
         }
     }

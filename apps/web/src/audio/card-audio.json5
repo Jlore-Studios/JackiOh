@@ -5934,507 +5934,673 @@
     "infiniteassault-121": { // Packet Sniffer
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-122": { // Freeze Ray Drone
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-123": { // Cost Injection
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["debuffRelease", "hushTail"] }
     },
     "infiniteassault-124": { // Firewall Breach
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["shatterRelease", "hushTail"] }
     },
     "infiniteassault-125": { // Zone Lock
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["lockRelease", "ringTail"] }
     },
     "infiniteassault-126": { // Exploit Grunt
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-127": { // Bad Prompt
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["morphRelease", "ringTail"] }
     },
     "infiniteassault-128": { // Malware Injector
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-129": { // Signal Jammer
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-130": { // Prompt Injection
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "debuffRelease", "hushTail"] }
     },
     "infiniteassault-131": { // Privilege Escalation
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "stealRelease", "hushTail"] }
     },
     "infiniteassault-132": { // Ransomware
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["snapWind", "lockRelease", "ringTail"] }
     },
     "infiniteassault-133": { // Backdoor
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "stealRelease", "hushTail"] }
     },
     "infiniteassault-134": { // Rootkit Runner
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-135": { // Mana Leech
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-136": { // DDoS
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["frostWind", "frostRelease", "frostTail"] },
+      hit: { effect: "frostRelease" }
     },
     "infiniteassault-137": { // Patch Tuesday Exploit
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "debuffRelease", "hushTail"] }
     },
     "infiniteassault-138": { // Social Engineer
-      play: { voice: "robot" },
+      play: { voice: "robot", effect: "stealRelease" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-139": { // Admin Override
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "stealRelease", "hushTail"] }
     },
     "infiniteassault-140": { // Kill Switch
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["snapWind", "powerDown", "hushTail"] }
     },
     "infiniteassault-141": { // Logic Bomb
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      delayed: { voice: "robot", effect: "explosion" }
     },
     "infiniteassault-142": { // The Jailbreaker
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-143": { // Zero-Click
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["twistWind", "morphRelease", "ringTail"] }
     },
     "infiniteassault-143-1": { // Corrupted Process
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" }
     },
     "infiniteassault-144": { // Total Compromise
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "stealRelease", "hushTail"] }
     },
     "infiniteassault-145": { // Packet Filter
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "armorRelease" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-146": { // Shield Drone
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-147": { // Hardened Node
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "armorRelease" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-148": { // Quarantine
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["lockRelease", "ringTail"] }
     },
     "infiniteassault-149": { // Encrypt
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["buffRelease", "sparkleTail"] }
     },
     "infiniteassault-150": { // Wall of Static
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "armorRelease" },
+      hit: { effect: "physicalRelease" },
+      afterAttacked: { voice: "robot", effect: "zap" }
     },
     "infiniteassault-151": { // Patch Deployment
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["buffRelease", "sparkleTail"] }
     },
     "infiniteassault-152": { // Rate Limiter
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "armorRelease" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-153": { // Bastion Node
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "armorRelease" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-154": { // Honeypot Protocol
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] }
     },
     "infiniteassault-154-1": { // Decoy Server
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "armorRelease" }
     },
     "infiniteassault-155": { // Two-Factor Gate
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "buffRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-156": { // Mirror Firewall
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "armorRelease" },
+      hit: { effect: "physicalRelease" },
+      afterAttacked: { voice: "robot", effect: "counterRelease" }
     },
     "infiniteassault-157": { // Containment Field
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["snapWind", "lockRelease", "ringTail"] }
     },
     "infiniteassault-158": { // Access Denied
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["snapWind", "counterRelease", "ringTail"] }
     },
     "infiniteassault-159": { // Antivirus
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-160": { // Zero Trust
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "armorRelease", "ringTail"] }
     },
     "infiniteassault-161": { // Defense in Depth
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "armorRelease", "ringTail"] }
     },
     "infiniteassault-162": { // The Gatekeeper
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "armorRelease" },
+      hit: { effect: "physicalRelease" },
+      afterAttack: { voice: "robot", effect: "armorRelease" },
+      afterAttacked: { voice: "robot", effect: "armorRelease" }
     },
     "infiniteassault-163": { // Quarantine Wall
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "armorRelease" },
+      hurt: { voice: "robot", effect: "armorRelease" }
     },
     "infiniteassault-164": { // Blackhole Route
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "shatterRelease", "hushTail"] }
     },
     "infiniteassault-165": { // Iron Curtain
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["physicalWind", "physicalRelease", "physicalTail"] },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-166": { // Aegis Prime
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "armorRelease" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-167": { // Fortress Protocol
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "buffRelease", "sparkleTail"] }
     },
     "infiniteassault-168": { // Impenetrable
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "armorRelease", "ringTail"] }
     },
     "infiniteassault-169": { // Spider Bot
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-170": { // Data Point
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["drawRelease", "sparkleTail"] }
     },
     "infiniteassault-171": { // Mimic Unit
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-172": { // Training Data
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["drawRelease", "sparkleTail"] }
     },
     "infiniteassault-173": { // Copycat Drone
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-174": { // Scrape the Graveyard
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["drawRelease", "sparkleTail"] }
     },
     "infiniteassault-175": { // Fingerprinter
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-176": { // Imitation Engine
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-177": { // Predictive Text
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["drawRelease", "sparkleTail"] }
     },
     "infiniteassault-178": { // Dataset Thief
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-179": { // Style Transfer
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["twistWind", "morphRelease", "ringTail"] }
     },
     "infiniteassault-180": { // Scraped Profile
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["calmWind", "drawRelease", "sparkleTail"] }
     },
     "infiniteassault-181": { // Plagiarism Bot
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "drawRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-182": { // Model Theft
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] }
     },
     "infiniteassault-183": { // Shadow Library
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["calmWind", "drawRelease", "sparkleTail"] },
+      startOfTurn: { voice: "sapi-synth", effect: "drawRelease" }
     },
     "infiniteassault-184": { // Pattern Recognition
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["calmWind", "drawRelease", "sparkleTail"] }
     },
     "infiniteassault-185": { // Deep Crawler
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "drawRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-186": { // Identity Theft
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["twistWind", "shuffleRelease", "ringTail"] }
     },
     "infiniteassault-187": { // Fine-Tuner
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-188": { // Overfitting
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] }
     },
     "infiniteassault-189": { // Clone Vat
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] },
+      endOfTurn: { voice: "sapi-synth", effect: "summonRelease" }
     },
     "infiniteassault-190": { // Total Recall
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-191": { // Ground Truth
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-192": { // Become the Data
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["twistWind", "shuffleRelease", "ringTail"] }
     },
     "infiniteassault-193": { // Seedling Mind
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      endOfTurn: { voice: "robot", effect: "buffRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-194": { // Compute Shard
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "manaRelease" },
+      hurt: { effect: "metalClank" }
     },
     "infiniteassault-195": { // Power Law
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-196": { // Emergent Behavior
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["buffRelease", "sparkleTail"] }
     },
     "infiniteassault-197": { // Long Context
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-198": { // Growth Spurt
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["buffRelease", "sparkleTail"] },
+      delayed: { voice: "sapi-synth", effect: "buffRelease" }
     },
     "infiniteassault-199": { // Patient Machine
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { effect: "engineRev" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-200": { // Superintelligence Seed
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "morphRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-200-1": { // Ascendant
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-201": { // Overparameterized
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-202": { // Exponent
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "buffRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-203": { // Compute Cluster
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "buffRelease", "sparkleTail"] },
+      startOfTurn: { voice: "sapi-synth", effect: "buffRelease" }
     },
     "infiniteassault-204": { // Moore's Law
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["calmWind", "manaRelease", "sparkleTail"] }
     },
     "infiniteassault-205": { // Doomsday Clock
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" },
+      delayed: { voice: "robot", effect: "alarm" }
     },
     "infiniteassault-206": { // Thought Accelerator
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-207": { // Recursive Self-Improvement
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "buffRelease", "sparkleTail"] }
     },
     "infiniteassault-208": { // Emergence
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "buffRelease", "sparkleTail"] }
     },
     "infiniteassault-209": { // Takeoff
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "buffRelease", "sparkleTail"] }
     },
     "infiniteassault-210": { // Matrioshka Brain
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "armorRelease" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-211": { // Grey Goo
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      endOfTurn: { voice: "robot", effect: "morphRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-212": { // Inevitable
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "buffRelease", "sparkleTail"] },
+      endOfTurn: { voice: "sapi-synth", effect: "buffRelease" }
     },
     "infiniteassault-213": { // The Long Game
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "shatterRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-214": { // Emergent Mind
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "buffRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-215": { // The Optimizer
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      endOfTurn: { voice: "robot", effect: "morphRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-216": { // The Singularity
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] }
     },
     "infiniteassault-216-1": { // Singularity
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { effect: "armorRelease" },
+      delayed: { effect: "gong" }
     },
     "infiniteassault-217": { // Echo-1, First Hallucination
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "dataBlips" },
+      whenever: { voice: "robot", effect: "arcaneWind" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "arcaneRelease" }
     },
     "infiniteassault-218": { // Thousand Faces
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["calmWind", "drawRelease", "sparkleTail"] },
+      whenever: { voice: "sapi-synth", effect: "drawRelease" }
     },
     "infiniteassault-219": { // Redline, the Overclocked
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "manaRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "fireRelease" }
     },
     "infiniteassault-220": { // Last Lap
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "buffRelease", "sparkleTail"] },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-221": { // Hivemaster Batch-01
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "summonRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-222": { // Swarm Uplink
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] }
     },
     "infiniteassault-223": { // Loopback, Who Returns
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      whenever: { voice: "robot", effect: "buffRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-224": { // Rollback Point
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] }
     },
     "infiniteassault-225": { // Root Kit, the Exploiter
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "debuffRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-226": { // Escalated Privileges
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "stealRelease", "hushTail"] }
     },
     "infiniteassault-227": { // Bastion.exe
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "armorRelease" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-228": { // Firewall Rules
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["snapWind", "lockRelease", "ringTail"] }
     },
     "infiniteassault-229": { // The Harvester
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "summonRelease" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-230": { // Everything You've Ever Played
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] }
     },
     "infiniteassault-231": { // The Black Box
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "shatterRelease" },
+      hurt: { voice: "robot", effect: "armorRelease" }
     },
     "infiniteassault-232": { // Spaghettification
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["dreadWind", "shatterRelease", "hushTail"] }
     },
     "infiniteassault-233": { // Model Collapse
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "debuffRelease" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-234": { // Degenerate Output
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["twistWind", "morphRelease", "ringTail"] }
     },
     "infiniteassault-235": { // The Prime Generator
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { voice: "robot", effect: "drawRelease" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-235-1": { // The Prime Generator, Iteration Two
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      startOfTurn: { effect: "summonRelease" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-236": { // Infinite Assault
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["surgeWind", "summonRelease", "sparkleTail"] }
     },
     "infiniteassault-237": { // Thermal Runaway
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      endOfTurn: { voice: "robot", effect: "fireWind" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "fireRelease" }
     },
     "infiniteassault-238": { // Critical Temperature
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["fireWind", "fireRelease", "fireTail"] },
+      startOfTurn: { voice: "sapi-synth", effect: "fireWind" },
+      hit: { effect: "fireRelease" }
     },
     "infiniteassault-239": { // Zero-Day
-      play: { voice: "robot" },
+      play: { voice: "robot", effect: "stealRelease" },
       attack: { voice: "robot" },
-      death: { voice: "robot" }
+      death: { voice: "robot" },
+      hurt: { voice: "robot", effect: "metalClank" },
+      hit: { effect: "physicalRelease" }
     },
     "infiniteassault-240": { // Unpatched
-      cast: { voice: "sapi-synth" }
+      cast: { voice: "sapi-synth", effect: ["snapWind", "counterRelease", "ringTail"] }
     },
   },
   emotes: {
