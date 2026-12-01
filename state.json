@@ -22948,19 +22948,19 @@
             "apps/web/src/audio/sound-space.test.ts",
             "apps/web/src/audio/voice-lines.test.ts"
           ],
-          "from": "eb9d476b1d3863bfc51b0468b2bb42aa1c26fc2e",
-          "main": "3b8abbb160e5b4fe4a455e43688659e5571378ed"
+          "from": "09f4504b13dcd1e78637e7baeb790a74ca79b522",
+          "main": "d5c35eaacc07c846d5f3c4bf0e4499832c60eac4"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "46706564307",
+            "run": "46736061447",
             "tier": "strong"
           }
         ],
-        "sha": "09f4504b13dcd1e78637e7baeb790a74ca79b522",
+        "sha": "f41e978cdecea9b3f98a47bded34479141ab6c81",
         "tiers": {
           "claude": "strong"
         }
