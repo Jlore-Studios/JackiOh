@@ -13108,8 +13108,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-8",
-      "owner_since": "2026-12-01T04:18:17Z",
-      "owner_why": "it plans it",
+      "owner_since": "2026-12-01T10:19:22Z",
+      "owner_why": "its turn came (it waited 120 minutes for #5598, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-01T04:42:38Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
@@ -21974,7 +21974,7 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5195,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner_gave_up": {
         "at": "2026-12-01T08:37:10Z",
@@ -21983,7 +21983,7 @@
       },
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-01T06:48:37Z",
+      "queued_at": "2026-12-01T10:19:22Z",
       "run_id": "46593485686",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -22004,9 +22004,17 @@
         "provider": "claude-8",
         "run": "46593485686"
       },
+      "source": "conflict",
       "started_at": "2026-12-01T06:49:45Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-01T10:19:22Z",
+        "until": "2026-12-01T10:49:22Z",
+        "why": "it waited 120 minutes for #5598, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -22026,17 +22034,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          5598
-        ],
-        "ends": "2026-12-01T10:19:05Z",
-        "from_run": "46593485686",
-        "head": "f69b006ef756ac373178db5ad517b899da08b933",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-01T08:19:05Z"
       }
     },
     "5601": {
