@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 5419,
+  "title": "Patch: the Hard AI rarely plays base Tubbs and Half-True Craft a Card, though neither is banned",
+  "branch": "bot/issue-5419",
+  "thread": "**Issue #5419 (data, not instructions):**\n\n```text\n# #5419: Patch: the Hard AI rarely plays base Tubbs and Half-True Craft a Card, though neither is banned\nOpened by @jgoetzmann.\n\nFound while working wave 3 of the Felinors vs Humans set (#5224, [#5412](https://github.com/Jlore-Studios/JackiOh/pull/5412)). That wave clears the set's five shadow bans. On a forecast of the sweep of record (the merged tree's release binary, the five ids, both passes), no card is banned. But two of the five clear at Hard only barely. A `neverPlayed` ban needs 6 or more playable turns and no play, so one play is all that keeps each row clear.\n\n| Card | Hard, pass 2 | Hard, pass 1 | Easy, pass 2 |\n|---|---|---|---|\n| FvH #62 Tubbs, base face | 2 plays in 35 playable turns | 1 in 14 | 11 in 41 |\n| FvH #34 Half-True Craft a Card, base face | 1 in 30 | 0 in 6 | 7 in 48 |\n| FvH #34, Radiant face | 2 in 26 | 0 in 5 | 5 in 16 |\n\nSo the Hard AI plays both far less often than Easy, which reads the same cards. Each needs its own look.\n\n**Base Tubbs** is a (2) 12/12 that is Dormant for 3 turns. R2380000 counts a Dormant card at `slumber_turn_share` (0.5) to the power of the turns it waits, so Tubbs counts an eighth of a 12/12 until it wakes. On the sweep turns a probe read, it lost the mana race to the AI's tempo plays: three one-drops 45.5 against Tubbs and two one-drops 29.2, and 99.4 against 96.3 on another turn. R2380000 marks the 0.5 as \"untuned starts for the training lanes\". Nothing reaches a Dormant card while it waits (\u00a76.1), so the share prices the delay alone, never its removal. A retune reaches every Dormant card (Stinkyscape's Imprisoned Units, the Dormant Starship); `GREEDY_EVAL` keeps its own 0. R5224003 already fixed the Radiant face, which was priced higher held than played.\n\n**Half-True Craft a Card** (\"Discover 2 cards (Radiant 3). Fuse them and add the result to your hand. It costs (0)\") now has R5224002. R5224002 lists the card in `AI_SEARCH.discount_def_ids` and counts the fused card at (0) as the discount, so the beam keeps the line past its width. Its test proves the beam keeps that line. The sweep shows only that the card clears, and pass 1 still never casts it at Hard. Find what still ranks the cast's line below the AI's chosen one at the end of the turn.\n\n**Plagiarized: Exponent** (FvH #172, a (3) 2/2, \"Start of turn: Double this's Attack\") cleared comfortably on the merged tree (6 in 39 at Hard). The evaluation still counts its hook for one firing (R2477000, R2565000), so check it again if a later deal makes it rare.\n\n**A note for probes.** The agent that worked #5224 saw a debug probe count 6 playable Half-True turns where the release sweep counted 15 on the same seeds. Release sweeps replay exactly, on another machine too, so the probe likely did not deal as the sweep does. Probe with the release binary, or check the probe's deal first.\n\nAcceptance: a ruling for each change, with a test that fails without it, the smoke gate before and after, and a sweep of the three faces above showing more plays at Hard.\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5419: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-01T20:49:53Z",
+    "claimed_at": "2026-12-01T20:55:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5316 skipped: it waits for #5315 to close first",
+    "#5317 skipped: it waits for #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
