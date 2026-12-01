@@ -22226,7 +22226,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-01T19:22:40Z",
+      "queued_at": "2026-12-01T20:16:02Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "46726851796",
@@ -22249,7 +22249,7 @@
         "provider": "claude-6",
         "run": "46726851796"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-01T19:29:09Z",
       "stop_requested": false,
       "taken_asks": [],
