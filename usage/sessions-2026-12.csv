@@ -1,0 +1,2 @@
+subscription,started_at,reset_at,cap_min,cap_max,peak_util,util_last_read,unused_at_reset,hit_cap_at,minutes_capped,minutes_capped_with_work_queued,last_hour_used,runs,model_minutes,cut_offs,refusals,overshoot_max,readings
+claude-7,2026-11-30T19:10:00Z,2026-12-01T00:10:00Z,50,100,62,62,38,,17.4,17.4,17,4,131.8,0,0,-5,67
