@@ -178,3 +178,10 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-01T21:36:41Z,46736716017,claude-4,opus,revise,5598,hard,approved,,24.8,148,53620,14280468,13.3086,11,27,,,4.8,claude-4,resumed,,2
 2026-12-01T21:30:15Z,46736381771,claude-6,opus,revise,5601,hard,approved,,19.3,90,32391,5321393,4.8723,4,13,,,3.2,claude-6,resumed,,2
 2026-12-01T21:29:08Z,46713067139,muse,muse-spark-1.3-contributor,build,5632,medium,built,,150.1,0,0,0,,1,8,27,29,22.8,muse,none,,1
+2026-12-01T21:41:08Z,46739258107,claude-7,opus,revise,5597,hard,approved,,17.4,92,26753,3714379,2.5994,1,6,,,18.2,claude-1,fresh,other,2
+2026-12-01T21:37:18Z,46736544949,claude-8,opus,revise,5600,hard,approved,,21.2,72,28961,4402394,6.6988,67,3,,,4,claude-8,resumed,,2
+2026-12-01T21:59:37Z,46743066521,claude-3,opus,plan,5419,hard,planned,,59.9,268,166114,27858943,11.7387,27,65,,,5.2,,fresh,,1
+2026-12-01T22:11:42Z,46756199927,claude-8,opus,review,5637,medium,reviewed,,1.4,28,7953,698867,0.6733,5,7,,,,,none,,1
+2026-12-01T22:07:28Z,46752805381,claude-6,opus,build,5316,hard,interrupted,5-hour cap,15.5,60,38186,2073109,14.0265,13,50,,,4634.3,claude-3,fresh,other,1
+2026-12-01T22:12:47Z,46736219023,claude-8,opus,revise,5606,hard,approved,,26.3,162,62883,7941266,7.1823,64,7,,,2.5,claude-8,resumed,,4
+2026-12-01T22:10:03Z,46721988827,claude-3,opus,revise,5596,hard,approved,,73.7,150,46518,5291221,4.2068,4,68,,,81.5,claude-1,fresh,other,4
