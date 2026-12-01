@@ -5,25 +5,28 @@
 //!   Radiant: "There is Radiant X, Radiant Y and Radiant Z inside the smoothie." (SP5: the list's
 //!            "Radiant X, Radiant X, & Radiant X" means X, Y and Z.)
 //!
-//! Engine: #17 Smoothie's script with three Fruits (`c017_smoothie::smoothie`): as it is added to a hand,
+//! Engine: #17 Smoothie's script with three Fruits (`c017_smoothie::simplest_smoothie`): as it is added to a hand,
 //! three random Fruit Spells of the shipped sets, the Smoothies left out (R3566001), are drawn and it gains
 //! their text (R4440006): it stays a Large Smoothie, no fusion, at its own price; played, it does each
 //! Fruit's effect in turn, each asking its own targets (R77), and plays no Fruit; the Radiant face's go in
-//! Radiant (R469). Through v0.6.11d they were fused into it (`script_v0_6_11d`, R767000).
+//! Radiant (R469). Through v0.6.11d they were fused into it (`script_v0_6_11d`, R767000). Since issue
+//! #5560 the three are of the pool's simplest complexity level (`c017_smoothie::simplest_smoothie`,
+//! R5560000); the script before is kept as `history::large_smoothie_before_5560`, built there so this
+//! script's code lines stay Simple (R767000).
 
 use jackioh_engine::prelude::*;
 
-use super::c017_smoothie::{smoothie, smoothie_v0_6_11d};
+use super::c017_smoothie::{simplest_smoothie, smoothie_v0_6_11d};
 
 pub const ID: &str = "stinkyscapeplus-018";
 
 /// "select three random fruits".
-const FRUITS: i32 = 3;
+pub(crate) const FRUITS: i32 = 3;
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: smoothie(FRUITS, false),
-        radiant: smoothie(FRUITS, true),
+        base: simplest_smoothie(FRUITS, false),
+        radiant: simplest_smoothie(FRUITS, true),
     }
 }
 
@@ -44,8 +47,27 @@ mod tests {
 
     use super::ID;
     use crate::scripts::stinkyscape_plus::c017_smoothie::tests::{
-        assert_fruits, fruits_in, gained_text, handed,
+        all_simplest, assert_fruits, fruits_in, gained_text, handed, kept_draws_past_the_simplest_level,
     };
+
+    /// R5560000: since issue #5560 the three Fruits are of the pool's simplest level, from the one narrowed
+    /// pool, as #17's two.
+    #[test]
+    fn r5560000_its_picks_are_of_the_simplest_level() {
+        all_simplest(ID, false);
+    }
+
+    /// R5560000: the Radiant face's Fruits are of the simplest level too.
+    #[test]
+    fn r5560000_radiant_picks_are_of_the_simplest_level() {
+        all_simplest(ID, true);
+    }
+
+    /// R767000, R5560000: the script kept before issue #5560, built in `history.rs`, draws every Fruit Spell.
+    #[test]
+    fn r5560000_the_script_kept_before_issue_5560_draws_past_the_simplest_level() {
+        kept_draws_past_the_simplest_level(ID, crate::history::large_smoothie_before_5560());
+    }
 
     #[test]
     fn r3566001_r4440006_added_to_a_hand_it_stays_itself_gains_three_fruits_text_and_keeps_its_price() {

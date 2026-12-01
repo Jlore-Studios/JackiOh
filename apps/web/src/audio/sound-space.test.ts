@@ -33,6 +33,8 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
   ["stinkyscapeplus-091", "stinkyscapeplus-t-ai-07"],
   // #5200: Infinite Assault #1 to #120 and their tokens.
   ["infiniteassault-001", "infiniteassault-120"],
+  // #5201: the Infinite Assault's #121 to #240 and their five tokens.
+  ["infiniteassault-121", "infiniteassault-240"],
 ];
 
 /**
@@ -52,6 +54,15 @@ const CENSUS_CAST_ONLY: readonly string[] = [
   "stinkyscapeplus-094", "stinkyscapeplus-095", "stinkyscapeplus-098", "stinkyscapeplus-099", "stinkyscapeplus-100",
   "stinkyscapeplus-132", "stinkyscapeplus-133", "stinkyscapeplus-137", "stinkyscapeplus-138", "stinkyscapeplus-139",
   "stinkyscapeplus-142", "stinkyscapeplus-155", "stinkyscapeplus-158", "stinkyscapeplus-164",
+  // #5201: Infinite Assault #121 to #240.
+  "infiniteassault-130", "infiniteassault-131", "infiniteassault-132", "infiniteassault-133", "infiniteassault-137",
+  "infiniteassault-139", "infiniteassault-140", "infiniteassault-143", "infiniteassault-144", "infiniteassault-154",
+  "infiniteassault-157", "infiniteassault-158", "infiniteassault-160", "infiniteassault-161", "infiniteassault-164",
+  "infiniteassault-167", "infiniteassault-168", "infiniteassault-179", "infiniteassault-180", "infiniteassault-182",
+  "infiniteassault-184", "infiniteassault-186", "infiniteassault-188", "infiniteassault-192", "infiniteassault-204",
+  "infiniteassault-207", "infiniteassault-208", "infiniteassault-209", "infiniteassault-216", "infiniteassault-222",
+  "infiniteassault-224", "infiniteassault-226", "infiniteassault-228", "infiniteassault-230", "infiniteassault-232",
+  "infiniteassault-234", "infiniteassault-236", "infiniteassault-240",
 ];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;

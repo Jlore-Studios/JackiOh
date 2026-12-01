@@ -1407,7 +1407,7 @@ describe("R1655000 a card in context", () => {
     fireEvent.click(rung(VERSION_SET_SHOWCASE_ID));
     expect(readCardPicks(MAX)).toEqual({ fullArt: VERSION_SET_SHOWCASE_ID });
     expect(large().getAttribute("data-version")).toBe(VERSION_SET_SHOWCASE_ID);
-    expect(large().getAttribute("data-showcase")).toBe("classic");
+    expect(large().getAttribute("data-set-look")).toBe("classic");
     expect(large().querySelector(".card-text")).not.toBeNull();
     // Choosing Out of frame cuts its subject out over the frame, its words kept.
     fireEvent.click(rung(VERSION_OUT_OF_FRAME_ID));
