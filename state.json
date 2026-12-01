@@ -21999,6 +21999,14 @@
         "sha": "19b4355886d1a60dc7dd480e52096676fa7059b0",
         "tiers": {}
       }
+    },
+    "5599": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-01T04:57:01Z",
+      "issue": 5192,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
