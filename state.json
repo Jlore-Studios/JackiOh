@@ -20543,7 +20543,7 @@
       "waiting_comment": 7294624902
     },
     "5583": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 1,
@@ -20570,7 +20570,7 @@
       "interruptions": 0,
       "issue": 5189,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
@@ -20579,7 +20579,7 @@
       "requeued": {
         "531ad078c11263fd739a09e98d35be4d669ce9d1": "fe371837e4f686e9fcf658ea7c5565e19fdf34f3"
       },
-      "run_id": "46542204721",
+      "run_id": "pending:9b714b24-1796085989",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -20600,7 +20600,7 @@
         "run": "46507293838"
       },
       "source": "ci",
-      "started_at": "2026-12-01T00:05:02Z",
+      "started_at": "2026-12-01T00:47:05Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -20645,9 +20645,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T00:46:12Z",
+    "at": "2026-12-01T00:47:05Z",
     "url": "",
-    "what": "build #5572 on muse"
+    "what": "revise #5583 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-01T00:32:49Z",
