@@ -12920,15 +12920,8 @@
       "verdict_rounds": 1
     },
     "5191": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46574453364",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-01T04:56:02Z",
-        "until": "2026-12-01T05:26:02Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -12940,10 +12933,9 @@
         "reason": "planned on opus",
         "trail": "ps\\\" -A 16 apps/web/src/audio/voice-lines.test.ts | head -20\", \"description\": \"Read the census \u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfrom collections import Counter\\nids=[k for k in c if k.startswith('core-')]\\nprint(Counter(c[k].get('rarit\u2026\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-5191/.bot-plan.md <<'EOF'\\n\\n## Old-rule infeasible (36 of 67 non-Units): 014 016 017 018 026-029 034 036 038 041 046 047 049 051 060 064 071 072\u2026\n- Bash: {\"command\": \"grep -n \\\"B33 R1448 gives every unit\\\\|B33 gives every spell\\\" -A 11 apps/web/src/audio/voice-lines.test.ts | grep -n \\\"lines\\\\|isLine\\\\|text\\\" | head\", \"description\": \"Check B33 unit/sp\u2026\n- said: Most of the at-risk tests break only if the change turns a particular hook into a pool of lines. Two tests break whatever the per-card choices are: the `CORE_FILE_COUNT = 199` check and the `UNUSED_VERB_EFFECTS` check. Neither `hurt`/`hit` effects alone nor effect lists on `cast` break any exact cu\u2026\n- Bash: {\"command\": \"grep -n \\\"queue\\\" apps/web/src/audio/engine.ts | head -30\", \"description\": \"Check the voice queue's duplicate handling\"}\n- Bash: {\"command\": \"grep -n \\\"export function voiceKeysForView\\\" -A 45 apps/web/src/audio/voiceData.ts | head -70\", \"description\": \"Read voiceKeysForView to see which hooks it preloads\"}\n- Bash: {\"command\": \"sed -n '186,215p;642,692p' apps/web/src/audio/voice-assets.test.ts\", \"description\": \"Read the voice-rate test and splitKey helpers\"}\n- Bash: {\"command\": \"sed -n '706,722p;770,790p;820,832p;848,858p' apps/web/src/audio/director.test.ts; grep -n \\\"export function createSoundDirector\\\\|export function createDirector\\\\|rng?:\\\\|random?:\\\" apps\u2026\n- Bash: {\"command\": \"sed -n '85,118p' apps/web/src/audio/director.ts\", \"description\": \"Read createSoundDirector's signature\"}\n- Bash: {\"command\": \"sed '/#\\\\[cfg(test)\\\\]/,$d' crates/cards/src/scripts/core/c041_sheepish.rs | grep -v \\\"^//\\\" | head -50\", \"description\": \"Read Sheepish's script\"}\n- Bash: {\"command\": \"grep -n \\\"cheap20\\\\|SHEEPISH =\\\" apps/web/src/audio/director.test.ts | head -5\", \"description\": \"Find the cheap Unit the Sheepish scenario plays\"}\n- Bash: {\"command\": \"sed -n '724,768p' apps/web/src/audio/director.test.ts; grep -rn \\\"cheap20\\\" apps/web/src/game/*.ts apps/web/src/dev/*.ts 2>/dev/null | head -3\", \"description\": \"Read the Sheepish scenari\u2026\n- Bash: {\"command\": \"grep -rn \\\"cheap20\\\" apps/web/src --include=*.ts -l | head; grep -rn \\\"\\\\\\\"cheap20\\\\\\\"\\\" apps/web/src/dev apps/web/src/test 2>/dev/null | head -3\", \"description\": \"Locate the cheap20 dev\u2026\n- Bash: {\"command\": \"grep -rn \\\"cheap20\\\" crates/engine/src crates/tools/src crates/shared/src 2>/dev/null | head -5\", \"description\": \"Find where cheap20 is built\"}\n- Bash: {\"command\": \"grep -rn \\\"fn cheap\\\\|cheap\\\\b\\\" crates/engine/src/decks.rs 2>/dev/null | head; grep -rln \\\"fn resolve_decks\\\\|resolveDecks\\\" crates apps/web/src --include=*.rs --include=*.ts | head -3\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"cheap\\\" apps/web/src/game/devDecks.ts apps/web/src/game/*.ts 2>/dev/null | grep -v test | head -5; grep -rln \\\"cheap20\\\\|\\\\\\\"cheap\\\\\\\"\\\" apps/web/src --include=*.ts | grep -v \u2026\n- Bash: {\"command\": \"sed -n '30,110p' apps/web/src/game/decks.ts | grep -v \\\"^\\\\s*\\\\*\\\\s*$\\\" | head -60\", \"description\": \"Read the cheap20 deck rule\"}\n- Bash: {\"command\": \"grep -ln \\\"voice\\\\|playVoice\\\\|linesSent\\\" apps/web/src/game/comboIndex.real.test.ts apps/web/src/game/wipe.real.test.ts apps/web/src/game/animations.window.test.ts apps/web/src/tutorial\u2026\n- Bash: {\"command\": \"cd /tmp/plan5191 && sed -i 's/\\\"005\\\":(\\\"C\\\",2,1)/\\\"005\\\":(\\\"C\\\",2,0)/; s/\\\"016\\\":(\\\"C\\\",2,1)/\\\"016\\\":(\\\"C\\\",2,0)/; s/\\\"041\\\":(\\\"E\\\",4,1)/\\\"041\\\":(\\\"E\\\",4,0)/' count.py && python3 count.\u2026\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-5191/.bot-plan.md <<'EOF'\\n\\n## Agent findings (tests on the real table) -> adjustments\\n- No pools on: core-004 play/death, 005 cast, 006 cast, \u2026\n- Bash: {\"command\": \"sed -n '1022,1080p' apps/web/src/audio/engine.ts\", \"description\": \"Read queueOrPlayVoice for duplicate handling\"}\n- Bash: {\"command\": \"sed -n '560,600p' apps/web/src/audio/voice-assets.test.ts | head -30; grep -n \\\"BANNED\\\\|Degrade\\\\|Upgrade\\\" apps/web/src/i18n/wording.test.ts 2>/dev/null | head -3; find apps/web/src -n\u2026\n- Bash: {\"command\": \"grep -n \\\"voice\\\\|Degrade\\\\|Upgrade\\\" apps/web/src/wording.test.ts | head -8\", \"description\": \"Check what the wording test scans\"}\n- Write: {\"file_path\": \"/tmp/plan5191/plan.md\", \"content\": \"**Goal.** Core's 111 entries (`core-001` to `core-t-ghoul` in catalog order, tokens included) get new sounds on hooks their current `pub fn script()\u2026\n- Bash: {\"command\": \"wc -w /tmp/plan5191/plan.md; wc -c /tmp/plan5191/plan.md\", \"description\": \"Count the plan's words and characters\"}\n- Bash: {\"command\": \"cd /tmp/plan5191 && python3 - <<'EOF'\\np=open(\\\"plan.md\\\").read()\\np=p.replace(\\\"`[R]`, `[R,T]`, `[W,R,T]` = that row's effects as the cast's `effect` list.\\\",\\n \\\"`[R]`, `[R,T]`, `[W,R,\u2026\n- Bash: {\"command\": \"rm -f /home/runner/work/_temp/work/item-5191/.bot-plan.md.final; git -C /home/runner/work/_temp/work/item-5191 status --porcelain\", \"description\": \"Remove the stray copy and confirm a cl\u2026\n- Bash: {\"command\": \"cd /tmp/plan5191 && python3 - <<'EOF'\\np=open(\\\"plan.md\\\").read()\\nold=\\\"`+L` = a line on that hook; `L x` = a new line on hook x (`cast2`, `play2`, `death2` = append to that hook's pool\u2026\n- Read: {\"file_path\": \"/tmp/plan5191/plan.md\"}\n- Bash: {\"command\": \"cd /tmp/plan5191 && python3 - <<'EOF'\\np=open(\\\"plan.md\\\").read()\\nold=\\\"and #5187's deliverable counts `cast: 3-effect sequence`.\\\"\\nnew=\\\"and the card parts' deliverable (issue #5191) \u2026\n- said: **Goal.** All 111 Core entries (`core-001` to `core-t-ghoul` in catalog order, tokens included) get new sounds. Each sound goes on a hook the card's current `pub fn script()` really has, and every effect comes from #5190's verb bank, with no new bank entry and no new recipe: - a `hurt` effect and a\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-01T04:15:37Z",
       "owner_why": "it plans it",
@@ -12956,9 +12948,9 @@
       "provider": "claude-7",
       "queued_at": "2026-11-27T21:28:57Z",
       "requested_by": "jgoetzmann",
-      "run_id": "46574453364",
+      "run_id": "pending:9763ca7f-1796102237",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T04:15:37Z",
+      "started_at": "2026-12-01T05:17:46Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -21575,9 +21567,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T05:10:05Z",
+    "at": "2026-12-01T05:17:46Z",
     "url": "",
-    "what": "build #5199 on claude-1"
+    "what": "build #5191 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-01T05:06:21Z",
