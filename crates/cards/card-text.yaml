@@ -6582,7 +6582,6 @@ traininggrounds-009: # Ravager
     play: Nothing will be left standing.
     attack: Ravage!
     death: Ravaged at last.
-    whenever: More! Give me more!
   zh:
     name: 掠夺者
     base: "突袭\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"
@@ -6792,8 +6791,9 @@ traininggrounds-030: # Floodgates
 traininggrounds-031: # Level Up!
   flavour: Ding!
   voice:
-    cast: Level up!
-    allyAttack: Experience gained!
+    cast:
+      - Level up!
+      - The grind pays off.
   zh:
     name: 升级！
     base: 在你的一个单位攻击后，如果它消灭了一个敌方单位，它变为光辉。
@@ -7064,7 +7064,6 @@ traininggrounds-056: # Legacy: Corpse Eater
     play: Anyone gonna finish that?
     attack: Fresh meat.
     death: Finally... full.
-    whenever: Nom nom nom.
   zh:
     name: 传统：噬尸者
     base: 当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其攻击力和生命值。

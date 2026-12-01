@@ -3123,7 +3123,6 @@
       play: { voice: "sapi-villain" },
       attack: { voice: "sapi-villain" },
       death: { voice: "sapi-villain" },
-      whenever: { voice: "sapi-villain", effect: "buffRelease" },
       hurt: { effect: "sharpCrack" },
       hit: { effect: "heavySwing" },
     },
@@ -3238,7 +3237,6 @@
     },
     "traininggrounds-031": { // Level Up!
       cast: { voice: "sapi-announcer", effect: ["surgeWind", "buffRelease", "sparkleTail"] },
-      allyAttack: { voice: "sapi-announcer", effect: "bell" },
     },
     "traininggrounds-032": { // Selfless Protector
       play: { voice: "sapi-heroine" },
@@ -3371,10 +3369,9 @@
       cast: { voice: "storyteller", effect: ["calmWind", "drawRelease"] },
     },
     "traininggrounds-056": { // Legacy: Corpse Eater
-      play: { voice: "alien" },
+      play: { voice: "alien", effect: "wetDrain" },
       attack: { voice: "alien", effect: "squelch" },
-      death: { voice: "alien" },
-      whenever: { voice: "alien", effect: "wetDrain" },
+      death: { voice: "alien", effect: "hushTail" },
       hurt: { effect: "sporePuff" },
       hit: { effect: "shadowRelease" },
     },

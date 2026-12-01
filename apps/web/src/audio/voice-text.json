@@ -2836,8 +2836,7 @@
     "traininggrounds-009": {
       "play": "Nothing will be left standing.",
       "attack": "Ravage!",
-      "death": "Ravaged at last.",
-      "whenever": "More! Give me more!"
+      "death": "Ravaged at last."
     },
     "traininggrounds-010": {
       "cast": "Duck."
@@ -2939,8 +2938,10 @@
       "whenever": "Brace the floodwall."
     },
     "traininggrounds-031": {
-      "cast": "Level up!",
-      "allyAttack": "Experience gained!"
+      "cast": [
+        "Level up!",
+        "The grind pays off."
+      ]
     },
     "traininggrounds-032": {
       "play": "I'll protect you all.",
@@ -3092,8 +3093,7 @@
     "traininggrounds-056": {
       "play": "Anyone gonna finish that?",
       "attack": "Fresh meat.",
-      "death": "Finally... full.",
-      "whenever": "Nom nom nom."
+      "death": "Finally... full."
     },
     "traininggrounds-057": {
       "cast": "Reduce, reuse, replay!",
