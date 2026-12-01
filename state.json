@@ -22100,7 +22100,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-01T11:21:10Z",
+      "feedback_since": "2026-12-01T12:32:14Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5195,
@@ -22138,11 +22138,11 @@
         "provider": "claude-8",
         "run": "46593485686"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-01T12:32:14Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [
           "claude"
