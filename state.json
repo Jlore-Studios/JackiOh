@@ -23414,6 +23414,8 @@
       }
     },
     "5624": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T12:52:22Z",
@@ -23427,8 +23429,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a new card from a pack is stamped NEW and moves the set's progress (#5571)\"} -->\n- ## What changed\n- Every pulled card that is new to the account now gets a NEW stamp slammed onto its face as it flips, and the set's collection count moves under the slots.\n- - [PackOpening.tsx](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5571/apps/web/src/packs/PackOpening.tsx): card grants render a `NEW` stamp (`role=\"img\"`, `aria-label` \"New card\") instead of the plain line; cosmetic and bars grants keep `slotOutcome`. One `packStamp` sound per flipped ca\u2026\n- - [packs.ts](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5571/apps/web/src/packs/packs.ts): `PACK_STAMP_MS` (300), `PACK_STAMP_FROM_SCALE` (2.2), `PACK_STAMP_SFX`, `playStamp()`, `packTestid.stamp/progress/progressLine`, `PackSetProgress` + `packProgress()` + `progressWords()`.\n- - [packs.css](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5571/apps/web/src/packs/packs.css): `.pack-slot__stamp` + `@keyframes pack-stamp` (transform and opacity only), `.pack-progress` (tabular-nums, centered). The slot is now positioned so the stamp anchors to it.\n- - Audio: `packStamp` recipe in [sfx.ts](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5571/apps/web/src/audio/sfx.ts) (low sine thud gliding down plus one filtered noise snap, 220 ms, gain 0.35), union/`SFX_IDS`/table entries. No new haptic; the flip's `packFlipHeavy` covers the slam.\n- - [zh-CN.json](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5571/apps/web/src/i18n/zh-CN.json): `\"NEW\": \"NEW\"` (a printed stamp reads English in both locales, recorded in the ruling) plus the progress format string with identical tokens.\n- - Spec: new [R5571000.md](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5571/spec/rulings/R5571000.md) and [5571.md](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5571/spec/pending/5571.md) (pending paragraph only; no section-body edit, per the sibling parts' precedent).\n- - Tests: three `R5571000` cases in [PackOpening.test.tsx](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5571/apps/web/src/packs/PackOpening.test.tsx) (stamps on card grants only + one sound per flip; rejected collection read leaves stamps working and lines absent; set-pack and global-pack\u2026\n- ## How tested\n- - `pnpm --dir apps/web test src/packs/PackOpening.test.tsx`: 107 passed, including the three new tests.\n- - `pnpm --dir apps/web test` on sfx, i18n, PackObject, motion, palette, spacing, surfaces, typescale, typography, highlight: 161 passed (keyframe and all style-token contracts hold; `UNTOKENED_MOTION` stays at 2).\n- - `pnpm --dir apps/web typecheck`: clean (needed `NODE_OPTIONS=--max-old-space-size=8192`; the default heap OOMs on this shared machine \u2014 environmental, not a code issue).\n- - `pnpm --dir e2e typecheck` and `typecheck:component`: clean. ESLint on all touched TS/TSX files: 0 errors.\n- - `cargo jackioh spec check`: 2979 rulings, 7080 proofs, 86566 citations \u2014 ok.\n- - Cypress component specs could **not** run here: the runner binary installed, but the sandbox has no Xvfb and no root to install it (`spawn Xvfb ENOENT`). The new cases typecheck and mirror the passing jsdom assertions; CI runs them on the PR.\n- ## Decisions the issue did not settle\n- - `forgetRead` is imported from `../net/readCache.ts`, not `../net/api.ts` as the plan sketched: `api.ts` uses it internally but never re-exports it (first test run failed on exactly this). Alternative (re-export from `api.ts`) rejected: wider surface for one call site.\n- - Progress counts Reveal-all/reduced-motion as all-flipped via a derived set in the scene. The skip path never fills `flipped`, so reading `flipped` literally would leave Reveal all at before+already-flipped instead of before+distinct. Alternative (stuffing `flipped` in `skipAll`) rejected: it cann\u2026\n- - `audio-recipes.cy.tsx` gained `packStamp` in `EXPECTED_IDS`/`DURATION_MS` though the plan did not list it: that gate holds `SFX_IDS` equal to the list, so it would fail without the entry.\n- - Existing `nonTearCalls` assertions updated for the single stamp sound rather than exempted. Reduced motion shows stamps and final counts statically via the existing kill-switch; no extra rule added.\n- A reviewer should look twice at the `counted` derivation in `PackScene` and the `tear()` snapshot ordering (the collection fetch is fired before the spend, so the snapshot is in hand when the answer lands; a late or failed read leaves `null` and the lines are omitted).\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5571 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5571/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5571,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T13:38:48Z",
         "from_run": "46650495503",
         "gates": [
           {
@@ -23487,8 +23492,15 @@
         "source": "build",
         "until": "2026-12-01T14:06:59Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T13:36:59Z",
+      "run_id": "pending:b0def7d6-1796132290",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T13:38:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -23502,9 +23514,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T13:02:59Z",
+    "at": "2026-12-01T13:38:48Z",
     "url": "",
-    "what": "revise #5599 on claude-4"
+    "what": "review #5624 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T13:28:19Z",
