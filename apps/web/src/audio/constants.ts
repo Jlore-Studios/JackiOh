@@ -180,8 +180,8 @@ export const VOICE_NEW_LINE_MAX_WORDS = 4;
 export const SOUND_TABLES_GZIP_BUDGET_BYTES = 18 * 8192;
 /**
  * R5188001: the census (sound-space.test.ts): a card in a listed range has at least this many sounds
- * added since census-baseline.json (lines and effects, each line of a pool and, R5191000, each effect
- * of a list counted), by its rarity.
+ * added since census-baseline.json (lines and effects, each line of a pool and, R5192000, each effect of
+ * a list counted), by its rarity.
  */
 export const CENSUS_SOUND_FLOOR: Readonly<Record<Rarity, number>> = {
   Token: 1,

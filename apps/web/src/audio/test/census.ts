@@ -10,8 +10,10 @@ import { isRecord } from "../../wire/json.ts";
 const EFFECT_UNIT = "fx:";
 /** R5200000: the units a cast-only card may have: its cast's lines and its cast's effect. */
 const CAST_UNIT = /^(fx:)?cast\d*$/;
-/** R5200000: the one effect a cast-only card's floor counts, its cast's; a sequence's further effects count beyond it (R5191000). */
-const CAST_EFFECTS = 1;
+/** R5200000: a cast's effect units, its one effect or each effect of its list (R5192000). */
+const CAST_EFFECT_UNIT = /^fx:cast\d*$/;
+/** R5200000: the effects a cast can always hold, its one effect, when it has fewer. */
+const CAST_EFFECTS_MIN = 1;
 
 /** The name of a hook's `i`th line: a trigger's `trigger1` on (R1088), a pool's `play`, `play2` on (R5188000). */
 function lineName(hook: string, i: number): string {
@@ -22,9 +24,8 @@ function lineName(hook: string, i: number): string {
 /**
  * One card's sounds, as `census-baseline.json` keeps them, from its `card-audio.json5` entry with its
  * words joined in (`withVoiceText`): each line a voiced hook speaks by its line's name (a trigger's
- * `trigger1` on, a pool's `play`, `play2` on, a single line's `play`) and each hook's effect as
- * `fx:<hook>`, each effect of a list as `fx:<hook>`, `fx:<hook>2` on (R5191000), as a pool's lines
- * are. Sorted.
+ * `trigger1` on, a pool's `play`, `play2` on, a single line's `play`) and each effect of a hook as
+ * `fx:<hook>`, a list's next ones `fx:<hook>2` on (R5192000). Sorted.
  */
 export function soundUnits(entry: unknown): string[] {
   const units: string[] = [];
@@ -62,8 +63,9 @@ export function idsIn([first, last]: readonly [string, string], ids: readonly st
  * R5188001: one line per card of `ids` whose sounds added since `baseline` (a unit `now` has that the
  * baseline's entry does not) fall below its rarity's CENSUS_SOUND_FLOOR, or whose lines among them pass
  * its CENSUS_VOICE_CEILING; none when every card is within both. R5200000: a card in `castOnly` sounds on
- * its cast alone, so its floor is its cast's effect and its ceiling of lines when that is lower; it is
- * reported when its rarity's floor fits its cast already, or when it sounds on any other hook.
+ * its cast alone, so its floor is its cast's effects (each of a list's, R5192000, and one at least) and its
+ * ceiling of lines when that is lower; it is reported when its rarity's floor fits its cast already, or
+ * when it sounds on any other hook.
  */
 export function census(
   ids: readonly string[],
@@ -82,8 +84,9 @@ export function census(
     let floor = CENSUS_SOUND_FLOOR[rarity];
     let floorName = `the ${rarity} floor`;
     if (castOnly.has(id)) {
-      const cast = ceiling + CAST_EFFECTS;
-      if (floor <= cast) problems.push(`${id}: listed as cast-only, but a ${rarity}'s cast holds its floor`);
+      const effects = (now[id] ?? []).filter((unit) => CAST_EFFECT_UNIT.test(unit)).length;
+      const cast = ceiling + Math.max(effects, CAST_EFFECTS_MIN);
+      if (floor <= cast) problems.push(`${id}: listed as cast-only, but its cast holds the ${rarity} floor of ${floor}`);
       const other = (now[id] ?? []).filter((unit) => !CAST_UNIT.test(unit));
       if (other.length > 0) problems.push(`${id}: listed as cast-only, but it sounds on ${other.join(", ")}`);
       floor = Math.min(floor, cast);
