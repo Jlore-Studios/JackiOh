@@ -23359,6 +23359,14 @@
           "muse": "medium"
         }
       }
+    },
+    "5621": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-01T11:11:03Z",
+      "issue": 5617,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
