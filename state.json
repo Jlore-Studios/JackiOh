@@ -22478,11 +22478,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-8",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T16:16:45Z",
+        "at": "2026-12-01T19:33:53Z",
         "provider": "claude-8",
-        "sha": "d474292aeb928e3a182c7a18e2ccae0b7d6966c9"
+        "sha": "3c732ba95335e22838fe206cca1f3f5f4a849602"
       },
       "pending_request": false,
       "provider": "claude-8",
