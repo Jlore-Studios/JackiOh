@@ -1372,6 +1372,8 @@ struct ImmuneMark {
     side: PlayerId,
     /// R5575004: the turn starts ending its immunity (`immunity_lapses`).
     lapses: Vec<Lapse>,
+    /// R5560001: the aura cards giving it the immunity.
+    auras: Vec<String>,
 }
 
 /// I21, R5575004: the turn start ending one grant of Immune to Spells.
@@ -1424,10 +1426,18 @@ struct ImmuneStep {
 /// (§10.4).
 fn immune_step(state: &GameState) -> ImmuneStep {
     let table = AuraTable::new(state);
-    let marks = PLAYER_IDS
+    let immune: Vec<&CardInstance> = PLAYER_IDS
         .into_iter()
         .flat_map(|player| crate::zones::active_units_of(state, player))
         .filter(|unit| table.unit_has(unit, KeywordKind::ImmuneToSpells))
+        .collect();
+    let entries = if immune.is_empty() {
+        Vec::new()
+    } else {
+        crate::layers::aura_entries(state)
+    };
+    let marks = immune
+        .into_iter()
         .map(|unit| {
             let own = has_keyword(
                 &crate::layers::card_keywords(state, unit),
@@ -1436,6 +1446,19 @@ fn immune_step(state: &GameState) -> ImmuneStep {
                 &crate::layers::conditional_keywords_of(state, unit),
                 KeywordKind::ImmuneToSpells,
             );
+            let auras = entries
+                .iter()
+                .filter(|sourced| {
+                    sourced
+                        .entry
+                        .mod_
+                        .keywords
+                        .as_deref()
+                        .is_some_and(|keywords| has_keyword(keywords, KeywordKind::ImmuneToSpells))
+                        && (sourced.entry.applies)(unit)
+                })
+                .map(|sourced| sourced.source.to_string())
+                .collect();
             let mark = ImmuneMark {
                 label: name_of(unit),
                 own,
@@ -1444,6 +1467,7 @@ fn immune_step(state: &GameState) -> ImmuneStep {
                     _ => unit.controller,
                 },
                 lapses: immunity_lapses(state, unit),
+                auras,
             };
             (unit.id.clone(), mark)
         })
@@ -1499,7 +1523,8 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
 /// - a `radiantSet` under Tears of the Kwzki Tree (R4508003, R4454001).
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
-/// the field (R4599015), Nerfed out of its immunity (R4604012) or past its grants' turn start (R5575004); a
+/// the field (R4599015), Nerfed out of its immunity (R4604012), past its grants' turn start (R5575004) or
+/// every aura card giving it left (R5560001); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
 /// Draws nothing.
@@ -1556,6 +1581,7 @@ fn immune_reach_findings(
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
     let mut released: IndexSet<&str> = IndexSet::new();
     let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
+    let mut left: IndexSet<&str> = IndexSet::new();
     for (at, event) in events.iter().enumerate() {
         // R5575004: a Unit is released once every grant holding it has lapsed.
         if let GameEvent::TurnStarted { player, .. } = event {
@@ -1627,6 +1653,7 @@ fn immune_reach_findings(
         };
         let Some(source) = source else {
             released.extend(leaving);
+            left.extend(leaving);
             released.extend(unimmune);
             continue;
         };
@@ -1637,7 +1664,10 @@ fn immune_reach_findings(
                 continue;
             };
             let id = id.as_str();
-            if released.contains(id) || !judged.contains(id) {
+            let unaura = !mark.own
+                && !mark.auras.is_empty()
+                && mark.auras.iter().all(|aura| left.contains(aura.as_str()));
+            if released.contains(id) || !judged.contains(id) || unaura {
                 continue;
             }
             let lawful = match event {
@@ -1664,6 +1694,7 @@ fn immune_reach_findings(
             released.insert(id);
         }
         released.extend(leaving);
+        left.extend(leaving);
         released.extend(unimmune);
     }
     found

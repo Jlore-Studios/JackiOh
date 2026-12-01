@@ -38,7 +38,7 @@ import { useModalOverlay } from "../cards/inspect/store.ts";
 import { pointerFrames } from "../cards/pointerFrame.ts";
 import { CosmeticLook, hasLook } from "../collection/CosmeticLook.tsx";
 import EquipButton from "../collection/EquipButton.tsx";
-import { flightsOf } from "../economy/bars.ts";
+import { flightsOf, mergeOpeningBars } from "../economy/bars.ts";
 import OpeningBars from "../economy/OpeningBars.tsx";
 import "../economy/spend.css";
 import { EmptyState } from "../empty/EmptyState.tsx";
@@ -53,15 +53,17 @@ import { reducedMotionNow } from "../game/animations.ts";
 import { DialogClose } from "../game/Dialog.tsx";
 import { t } from "../i18n/i18n.ts";
 import {
+  getCollection,
   getPacks,
   keptPaths,
   openAllPacks,
   openPack,
   type BoughtPackResponse,
+  type CollectionResponse,
   type OpenedPackResponse,
   type PacksResponse,
 } from "../net/api.ts";
-import { cachedRead } from "../net/readCache.ts";
+import { cachedRead, forgetRead } from "../net/readCache.ts";
 import { spendOutNow, useSpendOut } from "../net/spending.ts";
 import { markNewLevels } from "../collection/newLevels.ts";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
@@ -80,6 +82,8 @@ import {
   PACK_MYTHIC_SWEEP_MS,
   PACK_SLOT_LIFT_MS,
   PACK_SLOT_LIFT_PX,
+  PACK_STAMP_FROM_SCALE,
+  PACK_STAMP_MS,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
@@ -94,12 +98,15 @@ import {
   holdsToFlip,
   legendaryFlareCues,
   packName,
+  packProgress,
   packTestid,
   playChargeRiser,
   playPackHum,
+  playStamp,
   playStinger,
   playTearFinish,
   playTearGrain,
+  progressWords,
   revealCues,
   slotOutcome,
   withOpening,
@@ -182,6 +189,11 @@ export type PackSceneProps = {
   opened: OpenedPackResponse | null;
   /** An open request is out. */
   busy: boolean;
+  /**
+   * R5571000: the collection as it stood when the cards were dealt, or null when the read was not
+   * in hand: the stamps still show and the progress lines are left out.
+   */
+  collection?: CollectionResponse | null;
   /** The server's words for a refused open. */
   error: string | null;
   /** The packs still to open after this one in the batch. */
@@ -196,7 +208,18 @@ export type PackSceneProps = {
   onClose: () => void;
 };
 
-export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNext, onClose }: PackSceneProps): ReactElement {
+export function PackScene({
+  pack,
+  opened,
+  busy,
+  error,
+  left,
+  batch,
+  collection = null,
+  onTear,
+  onNext,
+  onClose,
+}: PackSceneProps): ReactElement {
   const [fx] = useFxSettings();
   const panelReduces = useSetting("reduceMotion");
   const reduced = panelReduces || reducedMotionNow(fx);
@@ -218,6 +241,9 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
   // R5570000: the pack Skip to haul was pressed on; comparing by identity leaves haul mode on a
   // newly shown pack with no effect.
   const [haulFor, setHaulFor] = useState<OpenedPackResponse | null>(null);
+  // R5627000: Skip to haul pressed while the pack is still sealed: the shown opening lands
+  // straight into the haul, so the merged sweep starts at it.
+  const [sealedHaul, setSealedHaul] = useState(false);
   const spendOut = useSpendOut();
 
   const chargeTimer = useRef<number | null>(null);
@@ -347,7 +373,12 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
     if (opened === null || !(reduced || skipped) || stung.current) return;
     stung.current = true;
     playStinger(bestRarity(opened.slots));
-  }, [opened, reduced, skipped]);
+    // R5571000: Reveal all and reduced motion deal every slot face-up at once, so one stamp sound
+    // covers every NEW card, exactly as the single sting does. R5626000: only when a card slot is
+    // still face down; hand-flipped cards already played their own stamp in `reveal`, and reduced
+    // motion flips nothing so its one stamp stays.
+    if (opened.slots.some((slot, index) => slot.grant.kind === "card" && !flipped.has(index))) playStamp();
+  }, [opened, reduced, skipped, flipped]);
 
   useEffect(
     () => () => {
@@ -363,8 +394,21 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
   // R5570000: the haul an Open all ends on. A single-pack open (`batch` of at most one) never shows
   // one: Skip to haul, or the last pack of a batch once every slot shows, with no request and no effect.
   const isBatch = batch.length > 1;
-  const haulable = isBatch && opened !== null;
-  const haul = (haulFor !== null && haulFor === opened) || (isBatch && left === 0 && all);
+  // R5627000: Skip to haul is offered on any pack of the batch, sealed included, once the batch is
+  // in hand; before the first tear the batch is empty, so it stays hidden.
+  const haulable = isBatch;
+  const haul =
+    (haulFor !== null && haulFor === opened) || (sealedHaul && opened !== null) || (isBatch && left === 0 && all);
+  // R5627000: the haul sweeps one merged answer over the openings whose bars have not played yet:
+  // the shown pack onward, or the next pack when every card showed on its own screen (never a pack
+  // that landed straight into the haul), through the last pack. When that slice is empty (the haul
+  // on an already-played last pack) there is no merge, so the shown pack's bars rest where they are
+  // and nothing replays.
+  const unplayedBars =
+    haul && opened !== null
+      ? batch.slice(batch.indexOf(opened) + (all && !sealedHaul ? 1 : 0)).map((opening) => opening.bars)
+      : [];
+  const mergedBars = unplayedBars.length > 0 ? mergeOpeningBars(unplayedBars) : null;
   const entries = haul ? haulEntries(batch) : [];
   const tally = haul ? haulTally(batch) : null;
   // R3349000: a Mythic card pull tears the pack open into its takeover, with its own art, closing to
@@ -411,6 +455,19 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
 
   // R5572000: the pack's best rarity, told honestly by the server's answer and by nothing before it.
   const best = opened === null ? null : bestRarity(opened.slots);
+  // R5571000: the sets' progress from the collection snapshot, ticking up as each NEW card
+  // flips; Reveal all and reduced motion deal every slot face-up at once, so every NEW card counts.
+  const counted = skipped || reduced ? new Set(opened?.slots.keys() ?? []) : flipped;
+  // R5626000: the earlier packs of the batch left their `card` grants behind, so each pack's `before`
+  // counts them as owned. A reference miss (or no opening shown) passes none, keeping today's lines.
+  const shownIndex = opened === null ? -1 : batch.indexOf(opened);
+  const earlierCards =
+    shownIndex < 0
+      ? []
+      : batch
+          .slice(0, shownIndex)
+          .flatMap((opening) => opening.slots.flatMap((slot) => (slot.grant.kind === "card" ? [slot.cardId] : [])));
+  const progress = opened === null ? [] : packProgress(collection, opened.slots, counted, pack, earlierCards);
 
   // A new answer is a new opening with its own rays.
   useEffect(() => {
@@ -434,6 +491,8 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
     playStinger(slot.rarity);
     // R5573000: the flip lands heavier than the tear's spend point.
     sharedHaptics().moment("packFlipHeavy");
+    // R5571000: a new card's stamp slams with one stamp sound.
+    if (slot.grant.kind === "card") playStamp();
     // R3349000: a duplicate's roll reveals the card wearing its new level, by the level's own rarity.
     const item = revealOf(slot);
     if (item !== null) setReveals([item]);
@@ -494,9 +553,15 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
   };
 
   // R5570000: Skip to haul shows the batch's haul at once. It calls nothing else, so it sends no request.
+  // R5627000: on a sealed pack it takes the queued opening as `tear` does, landing straight into the haul.
   const goHaul = (): void => {
     cancelHold();
-    setHaulFor(opened);
+    if (opened !== null) {
+      setHaulFor(opened);
+      return;
+    }
+    setSealedHaul(true);
+    onTear();
   };
 
   const releasePackPointer = (event: PointerEvent<HTMLButtonElement>): void => {
@@ -595,6 +660,9 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
   const style = {
     "--pack-tear-ms": `${String(PACK_TEAR_MS)}ms`,
     "--pack-flip-ms": PACK_FLIP_MS,
+    // R5571000: the NEW stamp's slam length and start size.
+    "--pack-stamp-ms": `${String(PACK_STAMP_MS)}ms`,
+    "--pack-stamp-from": PACK_STAMP_FROM_SCALE,
     // R5573000: the held card's shake size and growth at full charge.
     "--pack-charge-shake-px": PACK_CHARGE_SHAKE_PX,
     "--pack-charge-scale": PACK_CHARGE_SCALE,
@@ -703,9 +771,22 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
                 {shown ? (
                   <>
                     <PackSlotFace slot={slot} look={look} />
-                    <p className="pack-slot__outcome" data-testid={packTestid.outcome(index)}>
-                      {slotOutcome(slot, opened.bars.slotPoints[index] ?? 0)}
-                    </p>
+                    {/* R5571000: a new card's NEW stamp slams onto its face; the plain line stays as
+                        the stamp's accessible text. Cosmetic and bars grants keep their lines. */}
+                    {slot.grant.kind === "card" ? (
+                      <span
+                        className="pack-slot__stamp"
+                        data-testid={packTestid.stamp(index)}
+                        role="img"
+                        aria-label={t("New card")}
+                      >
+                        {t("NEW")}
+                      </span>
+                    ) : (
+                      <p className="pack-slot__outcome" data-testid={packTestid.outcome(index)}>
+                        {slotOutcome(slot, opened.bars.slotPoints[index] ?? 0)}
+                      </p>
+                    )}
                     {/* R3015003: an out-of-order pull granted the levels below it too. */}
                     {cosmetic !== null && (cosmetic.below?.length ?? 0) > 0 ? (
                       <p className="pack-slot__below" data-testid={packTestid.below(index)}>
@@ -784,6 +865,18 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
         </div>
       ) : null}
 
+      {/* R5571000: the sets' progress under the slots, ticking up as each NEW card flips; absent
+          when the collection was not in hand when the cards were dealt. */}
+      {showSlots && progress.length > 0 ? (
+        <ul className="pack-progress" data-testid={packTestid.progress}>
+          {progress.map((line) => (
+            <li key={line.set} data-testid={packTestid.progressLine(line.set)}>
+              {progressWords(line)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       {/* R5570000: the haul an Open all ends on: every slot of every opening in the batch, rarest
           first and in pack order within a rarity, the best pull enlarged at the front, with the tally
           counted from the openings in hand. It makes no request; a haul card opens its detail as a
@@ -833,11 +926,17 @@ export function PackScene({ pack, opened, busy, error, left, batch, onTear, onNe
         </p>
       )}
 
+      {/* R5627000: on the haul the HUD sweeps the merged answer over the unplayed openings'
+          bars, with no slot flights, and plays at once; anywhere else it plays the shown opening's. */}
       {opened !== null ? (
         <OpeningBars
-          bars={opened.bars}
-          flights={flightsOf(opened.bars, opened.slots.map((slot) => slot.rarity), packTestid.slot)}
-          play={all}
+          bars={mergedBars ?? opened.bars}
+          flights={
+            mergedBars === null
+              ? flightsOf(opened.bars, opened.slots.map((slot) => slot.rarity), packTestid.slot)
+              : []
+          }
+          play={mergedBars === null ? all : true}
           testid={packTestid.bars}
         />
       ) : null}
@@ -931,6 +1030,10 @@ export default function PackOpening({
   // R5570000: every opening of the batch the server answered, in pack order; the haul counts and
   // orders these. It lives here so Next pack's remount of the scene keeps it.
   const [batch, setBatch] = useState<OpenedPackResponse[]>([]);
+  // R5571000: the collection as it stood when the cards were dealt, dealt to the scene with the
+  // answer; the opening never waits on its read.
+  const [dealtCollection, setDealtCollection] = useState<CollectionResponse | null>(null);
+  const collectionRef = useRef<CollectionResponse | null>(null);
   const spendOut = useSpendOut();
 
   useEffect(() => {
@@ -980,6 +1083,18 @@ export default function PackOpening({
     setBatch([]);
     begin({ pack, left: count - 1, all: count > 1 });
     setRound((before) => before + 1);
+    // R5571000: warm the collection read without waiting on it: a late landing never re-renders
+    // and a failure leaves null, so the opening never waits and the stamps always show.
+    collectionRef.current = cachedRead<CollectionResponse>(token, keptPaths.collection) ?? null;
+    setDealtCollection(null);
+    getCollection(token).then(
+      (value) => {
+        collectionRef.current = value;
+      },
+      () => {
+        collectionRef.current = null;
+      },
+    );
   };
 
   const tear = (): void => {
@@ -1017,6 +1132,8 @@ export default function PackOpening({
             ),
           );
           setOpened(first);
+          // R5571000: the scene's progress reads whatever the collection held when the cards were dealt.
+          setDealtCollection(collectionRef.current);
           // The last opening's counters are the account's; the panel and the page take them once.
           setInfo((before) => (before === null ? before : withOpening(before, last)));
           spent.current = true;
@@ -1048,6 +1165,8 @@ export default function PackOpening({
     begin(null);
     if (spent.current) {
       spent.current = false;
+      // R5571000: the opening granted cards, so the next collection read is fresh.
+      forgetRead(token, keptPaths.collection);
       onClosed?.();
     }
   };
@@ -1091,6 +1210,7 @@ export default function PackOpening({
           error={openError}
           left={left}
           batch={batch}
+          collection={dealtCollection}
           onTear={tear}
           onNext={next}
           onClose={close}
