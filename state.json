@@ -23655,9 +23655,11 @@
         "by": "`muse` (medium)",
         "sha": "ee329caa0e06b277309bbad1d3221fac3b817724"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T15:55:06Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-01T16:54:27Z",
         "family": "muse",
@@ -23667,6 +23669,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Skip to haul sweeps the token bars over the batch's unplayed openings, sealed packs included\"} -->\n- ## What changed and why\n- Skip to haul used to set only `haulFor`, so the haul's token-bars HUD sat at the shown pack's `before` and never revealed the card tokens, cosmetic tokens, or cosmetic packs the skipped packs paid. It was also missing on a sealed pack after Next pack. Now:\n- - `apps/web/src/economy/bars.ts`: new pure `mergeOpeningBars(openings)` beside `fillReward`. Per bar it runs from the first opening's `before` to the last's `after`/`size`, sums `pays`, joins `cosmeticPaid` in order, and joins `cosmeticSizes` as each opening's paid steps plus the last opening's res\u2026\n- - `apps/web/src/packs/PackOpening.tsx`: the haul's `OpeningBars` draws the merged answer over the unplayed openings' bars (shown pack onward, or the next pack when every card already showed on its own screen), with no flights and `play` true, so the sweep plays once and reveals each reward once. An\u2026\n- - Spec: new ruling `spec/rulings/R5627000.md`, `spec/pending/5627.md`, a pointer sentence in R5570000, and one `[[R5627000]]` sentence each in \u00a714.3 (sealed offer, sends nothing) and \u00a714.5 (merged sweep).\n- ## Tests\n- - `pnpm --dir apps/web test src/economy/bars.test.ts`: 17/17 pass, including `R5627000 merges three openings' bars\u2026` (before/after/pays/paid-steps/sizes match the three openings in turn, `slotPoints: []`, `fillReward` reveals all four rewards in order) and the missing-`cosmeticSizes` case.\n- - `pnpm --dir apps/web test src/packs/PackOpening.test.tsx`: 111/111 pass, including four new R5627000 tests: skip from pack 1 fills to the last `after` with all three rewards revealed; skip after reveal-all starts at pack 1's `after` with no double reveal; sealed pack after Next pack offers Skip t\u2026\n- - `cargo jackioh spec check`: ok (2981 rulings, 7083 proofs). `cargo fmt --check` clean. `pnpm exec eslint` clean on all four touched web files. Web typecheck clean (with `NODE_OPTIONS=--max-old-space-size=6144`; the default 2 GB heap OOMs `tsc` on this shared machine \u2014 environmental, unrelated to \u2026\n- ## Decisions the issue did not settle\n- - Departed from the plan's `barsPlayedRef` + `haulPending`-effect design: the sealed press now sets `sealedHaul` state in the click handler and lands straight into the haul in the same commit, and the merge start is pure render logic (`all && !sealedHaul`). The plan's ref would wrongly exclude a fr\u2026\n- - The reveal-all-then-instantly-skip window can cut off the shown pack's in-flight sweep; the haul then covers only later packs, matching the plan's slice definition.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5627 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5627/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5627,
       "kind": "review",
       "live": "reviewing",
