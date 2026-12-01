@@ -22277,7 +22277,9 @@
     },
     "46580892683": {
       "at": "2026-12-01T05:25:19Z",
+      "done": true,
       "ref": "53beebeb-1796101737",
+      "status": "interrupted",
       "tries": 1
     }
   },
