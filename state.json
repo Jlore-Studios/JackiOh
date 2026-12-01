@@ -22742,11 +22742,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-7",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T11:07:16Z",
-        "provider": "claude-3",
-        "sha": "7962cc26ce93eda7bb692fe4cc7c6f62dae6150d"
+        "at": "2026-12-01T13:20:34Z",
+        "provider": "claude-7",
+        "sha": "eb9d476b1d3863bfc51b0468b2bb42aa1c26fc2e"
       },
       "pending_request": false,
       "provider": "claude-7",
