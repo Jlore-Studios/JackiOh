@@ -23509,15 +23509,8 @@
       "taken_asks": []
     },
     "5627": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46681136319",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T15:46:04Z",
-        "until": "2026-12-01T16:16:04Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T15:45:52Z",
         "difficulty": "medium",
@@ -23536,10 +23529,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- | File | New or change | What changes |\n- |---|---|---|\n- | `apps/web/src/economy/bars.ts` | change | Add pure `mergeOpeningBars` beside `fillReward` |\n- | `apps/web/src/economy/bars.test.ts` | change | R5627000 unit tests for the merge, both sizes cases |\n- | `apps/web/src/packs/PackOpening.tsx` | change | `PackScene`: haul bars from merged answer, sealed-pack Skip to haul |\n- | `apps/web/src/packs/PackOpening.test.tsx` | change | Three R5627000 scene tests plus a reduced-motion case |\n- | `spec/rulings/R5627000.md` | new | The ruling note (issue block 5627\u00d71000, lowest free) |\n- | `spec/pending/5627.md` | new | The \u00a711 paragraph for this issue |\n- | `spec/rulings/R5570000.md` | change | One pointer sentence to R5627000 |\n- | `spec/14-economy.md` | change | One sentence each in \u00a714.3 (haul offer) and \u00a714.5 (merged sweep) |\n- Do not touch: `crates/*`, `apps/web/src/wire/`, `.github/`, `.harness/`, `.squishy/`, `bot/`, `spec/history/`, `spec/INDEX.md`, `spec/CARDS.md`. Governing spec: \u00a714.3, \u00a714.5; rulings R5570000, R2728000, R1953000, R1999000.\n- ## Steps\n- 1. **`economy/bars.ts`: add `mergeOpeningBars`.** Beside `fillReward`, add `export function mergeOpeningBars(openings: readonly OpeningBarsAnswer[]): OpeningBarsAnswer` (caller guarantees at least one). For each of the card and cosmetic bars: `before` is the first opening's `before`, `after` is the\u2026\n- 2. **`PackOpening.tsx` `PackScene`: offer Skip to haul on a sealed pack.** Change `haulable` (line 392) to `isBatch` alone: before the first tear the batch is empty so it stays hidden, and after Next pack the batch is still in hand so it shows. Extend `goHaul` (lines 529-532): with an opening in ha\u2026\n- 3. **`PackScene`: track whether the shown pack's bars already played.** Add `barsPlayedRef = useRef(false)` plus an effect setting it once `all` (line 388) is true. The scene remounts per round (`key={round}`), so the ref is per shown pack with no reset code.\n- 4. **`PackScene`: draw the merged bars on the haul.** Keep the single `OpeningBars` instance (same `packTestid.bars`) but choose its props: when `haul`, `bars` is the merged answer, `flights` is `[]`, `play` is `true`; otherwise today's `opened.bars`, `flightsOf(\u2026)`, `play={all}`. The merged answer\u2026\n- 5. **`economy/bars.test.ts`: unit tests.** Extend the existing `answer()`-style fixture to three openings: one crossing a cosmetic step (distinct `cosmeticSizes`), one paying a card token. `it(\"R5627000 merges three openings' bars \u2026\")` asserts merged card/cosmetic `before`/`after`/`size`/`pays`, co\u2026\n- 6. **`PackOpening.test.tsx`: scene tests.** Build on `threePackServer`/`threePackBatch` with per-opening `bars` that pay distinct, non-overlapping rewards (e.g. pack 1 a Rare token, pack 2 a Legendary token, pack 3 a card token plus a cosmetic pack). `it(\"R5627000 Skip to haul from pack 1 fills the\u2026\n- 7. **Spec.** Write `spec/rulings/R5627000.md` (front matter `id: R5627000`, title, `cards` naming \u00a714.3, \u00a714.5, R5570000, R2728000, R1953000, R1999000 and issue #5627, `proven_in` listing both test files; body: merged semantics, no-flights, sealed offer with no request, presentation-only rule 7 not\u2026\n- ## Tests\n- - `apps/web/src/economy/bars.test.ts`: the two R5627000 merge tests from step 5. Command: `pnpm --dir apps/web test src/economy/bars.test.ts`.\n- - `apps/web/src/packs/PackOpening.test.tsx`: the three R5627000 scene tests plus the reduced-motion case from step 6. Command: `pnpm --dir apps/web test src/packs/PackOpening.test.tsx`.\n- - `cargo jackioh spec check` (new/cited R5627000, pending paragraph, `proven_in` names), plus `cargo fmt --check`.\n- ## Done when\n- - [ ] Merged bars equal the three openings played in turn (both `cosmeticSizes` cases pinned).\n- - [ ] Skip to haul from pack 1 fills to the last opening's `after` with every paid reward revealed.\n- - [ ] Skip after the shown pack's bars played starts at its `after`; no reward reveals twice.\n- - [ ] A sealed pack after Next pack offers Skip to haul; pressing it hauls with no request.\n- - [ ] Reduced motion / effects off fill the merged bars at once.\n- - [ ] Both web test files pass and `cargo jackioh spec check` passes.\n- ## Risks\n- - Remount-vs-replay: the merged answer must remount `OpeningBars` (fresh key via emptied `slotPoints`) while the empty-slice fallback keeps the same instance (same key, no replay). If a test shows double rewards or a missing sweep, the key/fallback boundary is the bug.\n- - `batch.indexOf(opened)` relies on the server's answer objects being shared by reference between `batch` and `opened` (as `tear` sets them); if a future change copies them, match by position instead.\n- - Hidden-information rule 7: the merge must read only `bars` answers already in hand, never derive anything the server did not send.\n- ## Open questions\n- None. Every choice is settled by the task or the code it cites.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5627 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5627/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T15:36:34Z",
       "owner_why": "it plans it",
@@ -23552,9 +23544,9 @@
       "provider": "muse",
       "queued_at": "2026-12-01T15:32:24Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46681136319",
+      "run_id": "pending:af9b1c62-1796140439",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T15:36:34Z",
+      "started_at": "2026-12-01T15:55:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23710,9 +23702,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T15:53:44Z",
+    "at": "2026-12-01T15:55:06Z",
     "url": "",
-    "what": "build #5626 on muse"
+    "what": "build #5627 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T15:30:26Z",
