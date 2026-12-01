@@ -1,7 +1,5 @@
-//! Two verbs of the Classic+ #1–#39 workstream: `damageRoundsUntilDeath` (SPEC §8.7 C+ #32.3 Blade
-//! Storm, §4.5, R59, R113, R283) and `chooseFromHand`'s `where` (C+ #31 Fusion Lab's end of turn, R23).
-//!
-//! Fixtures are this file's own: defs are `pcv-`, indexed from 5900.
+//! Classic+ verbs `damageRoundsUntilDeath` (SPEC §8.7 C+ #32.3 Blade Storm, §4.5, R59, R113, R283) and
+//! `chooseFromHand`'s `where` (C+ #31 Fusion Lab, R23). Fixtures `pcv-`, from index 5900.
 
 use std::sync::Arc;
 
@@ -70,7 +68,7 @@ fn armored() -> CardDef {
 fn unbreakable() -> CardDef {
     unit("unbreakable", 5907, 1, 2, json!([{ "kind": "Indestructible" }]))
 }
-/// Survives every round of a 30-round storm, so its hits count the rounds.
+/// Survives a 30-round storm: its hits count the rounds.
 fn tank() -> CardDef {
     unit("tank", 5908, 1, BLADE_STORM_ROUNDS + 1, json!([]))
 }
@@ -89,11 +87,11 @@ fn spell_damage() -> CardDef {
         json!([{ "kind": "Spell Damage", "n": 1 }]),
     )
 }
-/// Death: its controller chooses "left" or "right" — a Death hook that asks inside a round's check.
+/// Death: its controller picks "left" or "right", inside a round's check.
 fn ask_on_death() -> CardDef {
     unit("ask-on-death", 5912, 1, 1, json!([]))
 }
-/// End of turn: choose a hand card that is not Immutable; remembers the pick.
+/// End of turn: choose a non-Immutable hand card; remembers it.
 fn picker() -> CardDef {
     def("picker", "Field Spell", 5913, json!({}))
 }
@@ -228,7 +226,7 @@ struct StormOptions {
     radiant: bool,
 }
 
-/// p1 casts a storm onto the board `setup` builds (a spare hand card keeps the turn going).
+/// p1 storms `setup`'s board (a spare hand card keeps the turn going).
 fn stormed<T>(
     seed: &str,
     setup: impl FnOnce(&mut GameState) -> T,

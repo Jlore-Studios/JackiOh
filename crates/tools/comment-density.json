@@ -4,7 +4,7 @@
   "apps/web": 165572,
   "crates/ai": 240915,
   "crates/cards": 180893,
-  "crates/engine": 196823,
+  "crates/engine": 135610,
   "crates/run": 181483,
   "crates/server": 187998,
   "crates/shared": 218589,

@@ -2,9 +2,7 @@
 import type { Ballot } from "./Ballot";
 
 /**
- * R1843000: one player's votes to remove them from the game, on turn `turn` (`PlayerState.votes`).
- * A tally kept for an earlier turn counts nothing: the first vote of a later turn starts it again.
- * `ballots` holds one card per definition, in the order they voted; `VOTE_TALLY_SIZE` of them remove
- * the player at the state check's game-end point (`win_conditions::vote_check`).
+ * R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
+ * definition; `VOTE_TALLY_SIZE` remove the player at the game-end check (`win_conditions::vote_check`).
  */
 export type VoteTally = { turn: number, ballots: Array<Ballot>, };

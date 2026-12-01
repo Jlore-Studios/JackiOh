@@ -1,7 +1,6 @@
-//! Stinkyscape #150 Call to Chaos (Stinky Edition)'s table (`subsystems/call_to_chaos_stinky.rs`), rolled
-//! by Core #95's subsystem (R28, R87, R423, R436): the ten entries in the card's order, those that add or
-//! summon the set's cards by index against `fixtures::call_to_chaos_stinkyscape`, the freeze (R1882003),
-//! and the rest-of-game death watch with its cap (R1882004) and its casts a turn (R2176001).
+//! Stinkyscape #150's table (`subsystems/call_to_chaos_stinky.rs`) via Core #95's subsystem (R28, R87, R423,
+//! R436): ten entries in order, set cards added or summoned by index (`fixtures::call_to_chaos_stinkyscape`),
+//! the freeze (R1882003), rest-of-game death watch, its cap (R1882004), casts a turn (R2176001).
 
 use jackioh_engine::config::{
     CHAOS_STINKY_DEATH_WATCH_CAP, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN, CHAOS_STINKYSCAPE_COST,
@@ -47,7 +46,7 @@ fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     events
 }
 
-/// p1's hand, as `(def, radiant, costOverride)`.
+/// p1's hand as `(def, radiant, costOverride)`.
 fn hand(state: &GameState) -> Vec<(String, bool, Option<i32>)> {
     state
         .players

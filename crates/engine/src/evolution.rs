@@ -1,30 +1,26 @@
-//! Evolve and Evolves (SPEC §6.2, §6.3; R1849001, R3536000–R3536005): a permanent's `Evolve:`
-//! text runs once, the first time it evolves; `Evolves when …` is a standing condition the settled
-//! state check reads, or the card's own trigger evolving itself; "evolve all cards in your deck"
-//! marks library cards to evolve as they enter the field.
+//! Evolve and Evolves (§6.2, §6.3; R1849001, R3536000–R3536005): `Evolve:` text runs on first evolving;
+//! `Evolves when …` is a state-check condition or the card's trigger; "evolve all cards in your deck" marks
+//! library cards.
 
 use crate::multipliers::{Multiplied, extra_runs};
 use crate::script::{EngineSink, HookArgs};
 use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{GameEvent, PlayerId};
 
-/// R3536000: whether `card` can evolve now: it has not evolved yet and its text prints an Evolve
-/// hook. A Vanilla card's script is empty, so it never evolves. R5236030: a card with Endless Evolve
-/// (`StaticFlags.endless_evolve`) evolves however often it has before.
+/// R3536000: unevolved, with an Evolve hook (Vanilla never). R5236030: Endless Evolve
+/// (`StaticFlags.endless_evolve`) evolves repeatedly.
 pub fn can_evolve(state: &crate::state::GameState, card: &CardInstance) -> bool {
     let script = crate::scripts::script_of(state, card);
     script.evolve.is_some() && (card.evolved != Some(true) || evolves_endlessly(state, card))
 }
 
-/// R5236030: whether the card's text has Endless Evolve.
+/// R5236030: whether the text has Endless Evolve.
 pub fn evolves_endlessly(state: &crate::state::GameState, card: &CardInstance) -> bool {
     crate::scripts::flags_of(state, card).endless_evolve == Some(true)
 }
 
-/// R3536000, R3536003, R3536004, R3536005: mark `card` evolved, count it for its controller and
-/// report it; returns how many times its Evolve text runs in all — once, plus the highest acting
-/// evolution multiplier (R3536003). The mark lands before anything runs, so a holding condition
-/// fires once and the once-only rule counts evolvings, not repeats.
+/// R3536000, R3536003, R3536004, R3536005: mark, count and report; returns the runs, one plus the highest
+/// multiplier (R3536003). Marked first, so a holding condition fires once.
 fn begin(sink: &mut EngineSink<'_>, card: &CardInstance) -> usize {
     if let Some(live) = find_instance_mut(sink.state, &card.id) {
         live.evolved = Some(true);
@@ -40,10 +36,8 @@ fn begin(sink: &mut EngineSink<'_>, card: &CardInstance) -> usize {
     1 + extra_runs(sink.state, card.controller, Multiplied::Evolutions).max(0) as usize
 }
 
-/// R1849001, R3536000: the `evolve` verb's body: evolve `card` — mark it, run its Evolve text once
-/// inline now (the resumable run, so a question in it pauses the list that evolved it) and queue
-/// the multiplier's extra runs. A card with no Evolve text, one that already evolved, or one
-/// neither acting on the field nor lying in a graveyard evolves into nothing.
+/// R1849001, R3536000: the `evolve` verb: mark, run the Evolve text inline (resumable, so a question pauses
+/// the list), queue extra runs. Only on the field or in a graveyard.
 pub fn evolve_now(sink: &mut EngineSink<'_>, card: &CardInstance) {
     if !crate::zones::acts_on_field(sink.state, card) && card.zone.z() != crate::wire::ZoneName::Graveyard {
         return;
@@ -60,8 +54,8 @@ pub fn evolve_now(sink: &mut EngineSink<'_>, card: &CardInstance) {
     }
 }
 
-/// R3536002: "Evolve all cards in your deck": mark every library card of `player` that prints an
-/// Evolve text to enter the field evolved. No event: the library is hidden (CLAUDE.md rule 7).
+/// R3536002: mark `player`'s Evolve library cards to enter evolved; no event, the library is hidden
+/// (CLAUDE.md rule 7).
 pub fn mark_library(sink: &mut EngineSink<'_>, player: PlayerId) {
     let ids: Vec<String> = sink.state.players[player]
         .library
@@ -76,9 +70,8 @@ pub fn mark_library(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R3536001, R3536002: the settled board's evolutions, read in R68's order: a marked card evolves
-/// as it entered, and a card whose `evolves_when` holds evolves. A face-down or Dormant card keeps
-/// its mark until its text acts (`lasting_text_off`).
+/// R3536001, R3536002: settled-board evolutions in R68's order; face-down or Dormant cards keep their mark
+/// until their text acts.
 pub fn evolve_standing(sink: &mut EngineSink<'_>) {
     for card in crate::state_check::permanents_in_play(sink.state) {
         if !crate::zones::acts_on_field(sink.state, &card) {
@@ -91,8 +84,7 @@ pub fn evolve_standing(sink: &mut EngineSink<'_>) {
         if marked && let Some(live) = find_instance_mut(sink.state, &card.id) {
             live.enters_evolved = None;
         }
-        // R5236030: a standing condition is met once while it holds, so an Endless Evolve card it holds
-        // for evolves by it once a stay, as any card does; its own trigger's `evolve` evolves it again.
+        // R5236030: a condition fires once a stay; the card's own `evolve` trigger repeats.
         let holds = !marked
             && card.evolved != Some(true)
             && can_evolve(sink.state, &card)

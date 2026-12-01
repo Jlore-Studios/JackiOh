@@ -1,7 +1,6 @@
-//! R446: a Unit a carrier holds is a Unit for every rule, so a hit lands on it — targeted
-//! or swept — as on any acting Unit (`zones::acts_on_field`, which knows carried Units; the damage
-//! pipeline asks it rather than "the top of its unit zone"). And R53,
-//! R446: it can't attack or be attacked, so a forced attack on "a random enemy" never draws it.
+//! R446: a carried Unit is a Unit for every rule, so a hit, targeted or swept, lands on it as on any acting
+//! Unit (`zones::acts_on_field` knows carried Units). R53, R446: it can't attack or be attacked, so a forced
+//! attack on "a random enemy" never draws it.
 
 use jackioh_engine::effects::combat::forced_attack_random;
 use jackioh_engine::effects::damage::damage_all;
@@ -12,7 +11,7 @@ use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::{flush, playing, tower};
 use crate::rules::fixtures::harness::{act_result, by, in_hand, input, live, put, sink_for, slot};
 
-/// p1 plays a plain body on top of a Tower in backrow lane 2; the state after, and the carried Unit.
+/// p1 plays a plain body onto a Tower in backrow lane 2: the state after and the carried Unit.
 fn carried(seed: &str) -> (GameState, CardInstance) {
     let mut state = playing(seed);
     put(

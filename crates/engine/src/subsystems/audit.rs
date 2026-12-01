@@ -1,20 +1,17 @@
-//! C+ #44 Simplicity Audit and #45 Complexity Audit (SPEC §8.7 rows 44, 45; docs/classic-sets.md E36):
-//! the permanents whose card has fewer (or more) lines of code than the Audit's own. `loc` is frozen
-//! card data in `catalog.json` (E36, SURFACE §7.5) that nothing in Rust recomputes; a fused card's is
-//! its ingredients' sum (R77). The cards keep their own wiring: their own `loc` is what they compare.
+//! C+ #44 Simplicity and #45 Complexity Audit (SPEC §8.7 rows 44, 45; docs/classic-sets.md E36): permanents
+//! with less (or more) code than the Audit by frozen `loc` (E36, SURFACE §7.5; a fusion's is the sum, R77).
 
 use serde::{Deserialize, Serialize};
 
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PlayerId, Row, opponent_of};
 
-/// E36: a definition's lines of code. A card with no script file yet has none, and reads 0.
+/// E36: a definition's lines of code (0 unscripted).
 pub fn lines_of_code(state: &GameState, def_id: &str) -> i32 {
     crate::catalog::def_of(Some(state), def_id).loc.unwrap_or(0)
 }
 
-/// Who runs the Audit, who is active (R68), the `loc` compared against, the comparison's direction and
-/// whether only the opponent's side counts.
+/// Runner, active player (R68), `loc`, direction, opponent-only or not.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AuditArgs {
@@ -25,9 +22,8 @@ pub struct AuditArgs {
     pub enemy_only: bool,
 }
 
-/// The permanents an Audit run by `controller` exiles now: the cards acting on the field (never one
-/// dormant under a Stack, §3.2), `active`'s side first (R68; a preview never reads `state.active`,
-/// R280) or the opponent's only, whose `loc` is strictly below `loc`, or above it when `more`.
+/// What an Audit by `controller` exiles: cards acting on the field (§3.2), `active`'s side first (R68; a
+/// preview never reads `state.active`, R280) or the opponent's only, `loc` below (or, `more`, above) `loc`.
 pub fn audit_targets(state: &GameState, args: AuditArgs) -> Vec<CardInstance> {
     let enemy = opponent_of(args.controller);
     let sides = if args.enemy_only {
@@ -43,7 +39,7 @@ pub fn audit_targets(state: &GameState, args: AuditArgs) -> Vec<CardInstance> {
                 .cloned()
                 .collect::<Vec<_>>();
             for slot in crate::zones::slots_of(player, Row::Backrow) {
-                // R1081000: a Unit standing in the backrow is among the active units already; scan it once.
+                // R1081000: a backrow Unit is scanned once.
                 let extra: Option<CardInstance> = crate::zones::card_at(state, slot)
                     .filter(|card| !cards.iter().any(|held| held.id == card.id))
                     .cloned();

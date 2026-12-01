@@ -1,11 +1,8 @@
-//! SPEC §11's rulings whose ruling is a number or a named switch, asserted against `config.rs`
-//! (CLAUDE.md rule 9): the "decide" rows R1, R4, R5, R14, R26 and R39 among them, and R2's turn cap.
-//! One test per row, named after it (#133). A ruling's proofs are its note's `proven_in`
-//! (`spec/rulings/R<nnnn>.md`, held by `cargo jackioh spec check`); the rulings the server owns are
-//! proved by the server's own tests, and the notes name them.
+//! SPEC §11's rulings that are a number or a named switch, held to `config.rs` (CLAUDE.md rule 9): the
+//! "decide" rows R1, R4, R5, R14, R26 and R39 among them, and R2's turn cap. One test per row, named after it
+//! (#133); its note's `proven_in` lists it. The server's rulings are proved by its own tests.
 //!
-//! Every value is compared through its JSON form where its Rust type is a struct or an enum (the
-//! form `export_config` hands the web, SURFACE §5.1).
+//! A struct or enum is compared through its JSON form (what `export_config` hands the web, SURFACE §5.1).
 
 use std::collections::BTreeSet;
 
@@ -202,9 +199,9 @@ fn r290_gives_the_tutorial_opponent_a_handicap_below_easy_12_cards_3_mana_a_hero
             "extraOpeningCards": 0,
             "extraDrawsPerTurn": 0,
             "heroHealth": 20,
-            // R2533000: it plays only Training Grounds cards that are not Legendary or Mythic.
+            // R2533000: only Training Grounds cards that are not Legendary or Mythic.
             "tutorialCardsOnly": true,
-            // R2533001: its deck may hold copies, as a lesson's human's does.
+            // R2533001: its deck may hold copies, like a lesson's human's.
             "deckCopies": 4
         })
     );
@@ -239,7 +236,7 @@ fn r349_doubles_the_stats_of_a_unit_that_becomes_radiant_with_no_radiant_form() 
 
 #[test]
 fn r389_doubles_the_turn_cap_and_the_match_ceiling_with_it() {
-    // The match ceiling's half (MATCH_CEILING_MINUTES, 120) is the server's config, proved by its
-    // own clock tests (spec/rulings/R0389.md).
+    // The match ceiling's half (MATCH_CEILING_MINUTES, 120) is the server's, proved by its clock tests
+    // (spec/rulings/R0389.md).
     assert_eq!(config::TURN_CAP_PLAYER_TURNS, 60);
 }

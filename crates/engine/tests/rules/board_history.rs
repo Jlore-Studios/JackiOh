@@ -1,7 +1,6 @@
-//! E29 board snapshots (docs/classic-sets.md B5 E29; SPEC §2.2, §10.1; R419, R562, R563, R566): the record
-//! at each turn's start, the restore's three steps (`restore_board`), the R227 rename keeping the history
-//! naming a card by its current id, R563's Reborn hold, the views, and a Rollback folded back from its log.
-//! The card itself: C+ #35's test file.
+//! E29 board snapshots (docs/classic-sets.md B5 E29; SPEC §2.2, §10.1; R419, R562, R563, R566): turn-start
+//! records, `restore_board`'s steps, R227's rename keeping history on the current id, R563's Reborn hold,
+//! views, a Rollback folded from its log. Card tests: C+ #35's.
 
 use jackioh_engine::subsystems::board_history::{record_board_snapshot, restore_board, snapshot_for};
 use jackioh_engine::testkit::*;
@@ -15,7 +14,7 @@ use crate::rules::fixtures::harness::{
     setup_catalog, slot,
 };
 
-/// p1's main phase of turn 1 with the field fixtures and this file's registered, the history emptied.
+/// p1's turn 1 main phase, fixtures registered, history emptied.
 fn board(seed: &str) -> GameState {
     let mut state = playing(seed);
     register_board_history_fixtures();
@@ -142,7 +141,7 @@ mod e29_the_restore_r419 {
             PlaceOnFieldOptions::default(),
         );
         let trap = put(&mut state, &watcher.id, slot(P2, Row::Backrow, 3), json!({}));
-        // A backrow pile (B5 E21): a face-up Field Spell over a face-down trap.
+        // A B5 E21 pile: face-up Field Spell over face-down trap.
         let under = put(&mut state, &watcher.id, slot(P1, Row::Backrow, 2), json!({}));
         let mut over = new_instance(&mut state, &banner.id, P1, Zone::Hand { player: P1 });
         place_on_field(
@@ -224,7 +223,7 @@ mod e29_the_restore_r419 {
             card_at(&state, slot(P2, Row::Backrow, 3)).map(|card| card.id.clone()),
             Some(trap.id.clone())
         );
-        // The pile is rebuilt; the trap beneath never left the field face-down, so it keeps its id (R227).
+        // Rebuilt; the trap beneath never left the field face-down, so keeps its id (R227).
         assert_eq!(
             ids_of(&zone_contents(&state, slot(P1, Row::Backrow, 2))),
             vec![over.id.clone(), under.id.clone()]
@@ -264,7 +263,7 @@ mod e29_the_restore_r419 {
             OffFieldZone::Hand,
             MoveToZoneOptions::default(),
         );
-        // Out of the hand first, so it is "a card that is in no pile" as `fresh_face_down_id` asks.
+        // Out of hand first: "a card in no pile" (`fresh_face_down_id`).
         let at = state
             .players
             .p1
@@ -380,7 +379,7 @@ mod e29_the_restore_r419 {
         });
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p2" })));
-        // Turn 3, p1's: recorded first, then the tick (R62) took the live count down.
+        // Turn 3, p1's: recorded before R62's tick lowered the live count.
         assert_eq!(
             live(&state, &unit.id).brittle.map(|brittle| brittle.count),
             Some(2)
@@ -429,7 +428,7 @@ mod e29_the_restore_r419 {
             OffFieldZone::Hand,
             MoveToZoneOptions::default(),
         );
-        // Since, in the hand (B3.4, §6.3): what R78 leaves alone on the way out, the restore takes back.
+        // Since, in hand (B3.4, §6.3): what R78 keeps on leaving, the restore takes back.
         {
             let live = live_mut(&mut state, &unit.id);
             live.tuning = Some(json_as(json!({ "attack": -1, "health": -1 })));
@@ -457,7 +456,7 @@ mod e29_the_restore_r419 {
             PlaceOnFieldOptions::default(),
         );
         record_board_snapshot(&mut state);
-        // Since: both went back to the hand, and the carrier is being played again (§10.5's resolving zone).
+        // Since: both in hand, the carrier replayed (§10.5's resolving zone).
         move_to_zone(
             &mut state,
             &mut rider,
@@ -591,13 +590,13 @@ mod e29_through_reduce_s9_3 {
     #[test]
     fn r419_a_game_that_rolls_back_survives_json_and_folds_to_the_same_hash_from_its_log() {
         const SEED: &str = "bh-fold-0";
-        // Each test starts on a fresh thread, so it registers the vanilla fixtures itself first.
+        // Tests run on fresh threads: register first.
         setup_catalog();
         register_board_history_fixtures();
         let mut first_deck = vec![rewind.id.clone()];
         first_deck.extend(vanilla_deck(DECK_SIZE - 1, 1));
         let decks = (first_deck, vanilla_deck(DECK_SIZE, 21));
-        // A seed whose deal brings the fixture to p1's hand before a full board burns it (R1705000's decks).
+        // A seed dealing p1 the fixture before a full board burns it (R1705000).
         let mut state = begin_game(&create_game(&CreateGameOptions {
             seed: SEED.into(),
             decks: decks.clone(),
@@ -689,8 +688,8 @@ mod e29_through_reduce_s9_3 {
 mod r227_e29_a_restore_into_a_void_zone {
     use super::*;
 
-    /// p2's face-down trap in backrow lane 3 at the snapshot, then exiled publicly and lane 3 voided (S+ #78's
-    /// slash, R3554002), then both sides rolled back one turn (R419). With `full_hand`, p2's hand holds 10 first.
+    /// p2's face-down trap in backrow lane 3 at the snapshot, publicly exiled as lane 3 is voided (S+ #78's
+    /// slash, R3554002), then a turn's rollback (R419); `full_hand` first gives p2 10.
     fn rolled_back_into_the_void(seed: &str, full_hand: bool) -> (GameState, String, Vec<GameEvent>) {
         let mut state = board(seed);
         if full_hand {

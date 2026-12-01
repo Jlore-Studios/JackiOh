@@ -2,8 +2,7 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R30: a spell's pending Echo repeats. A repeat waits here while a prompt from the first
- * resolution is still open, so the sequence survives the pause (§10.6, `work.rs`).
+ * R30: a spell's pending Echo repeats, waiting out a prompt from the first resolution (§10.6, `work.rs`).
  */
 export type EchoItem = { id: string, seq: number, instanceId: string, controller: PlayerId, 
 /**

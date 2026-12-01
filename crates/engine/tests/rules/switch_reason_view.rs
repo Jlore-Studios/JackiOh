@@ -1,8 +1,7 @@
-// R3821000 (issue #3821): the view says why the viewer's own unit cannot make its own switch of
-// position now (`UnitView.switchReason`, §4.1, §10.8), in the words `combat::why_cannot_switch_in`
-// refuses with, in its controller's main phase whether or not the unit may still act, so a unit
-// that has attacked says it has already acted. The web shows it and works none of it out (CLAUDE.md
-// rule 7); the golden view text leaves it out, so no recorded hash moves.
+// R3821000 (#3821): the view says why the viewer's own unit cannot switch position now
+// (`UnitView.switchReason`, §4.1, §10.8), in `combat::why_cannot_switch_in`'s words, all through its
+// controller's main phase, so a unit that attacked says it has already acted. The web only shows it
+// (CLAUDE.md rule 7); the golden view text leaves it out, so no recorded hash moves.
 
 mod r3821000_the_view_says_why_your_own_unit_cannot_switch {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -14,8 +13,8 @@ mod r3821000_the_view_says_why_your_own_unit_cannot_switch {
     const NO_DEFENSE: &str = "that unit cannot be in Defense Position";
     const ALREADY_ACTED: &str = "that unit has already acted this turn";
 
-    /// Each side has an Indestructible unit in lane 1 and a plain one in lane 5, both from an earlier
-    /// turn and in Attack Position. It is p1's main phase.
+    /// Each side: an Indestructible unit in lane 1, a plain one in lane 5, both from an earlier turn and in
+    /// Attack Position; p1's main phase.
     fn board(seed: &str) -> Scenario {
         setup_catalog();
         let field = json!([
@@ -35,7 +34,7 @@ mod r3821000_the_view_says_why_your_own_unit_cannot_switch {
             .id
     }
 
-    /// The unit as `viewer` reads it, on either side of the board.
+    /// The unit as `viewer` reads it, on either side.
     fn unit_of(s: &Scenario, viewer: PlayerId, id: &str) -> wire::UnitView {
         let view = s.view(viewer);
         view.you
@@ -52,7 +51,7 @@ mod r3821000_the_view_says_why_your_own_unit_cannot_switch {
         unit_of(s, viewer, id).switch_reason
     }
 
-    /// Whether `legal_actions` offers `player` the unit's own switch.
+    /// Whether `player` is offered the unit's own switch.
     fn switch_offered(s: &Scenario, player: PlayerId, id: &str) -> bool {
         s.offered(player)
             .iter()
@@ -106,12 +105,11 @@ mod r3821000_the_view_says_why_your_own_unit_cannot_switch {
         );
 
         assert_eq!(switch_reason(&s, P1, &free), None);
-        // p1's turn: p2's Indestructible unit would be refused, and p1 is told nothing of it, nor is
-        // p2, whose turn it is not.
+        // p1's turn: p2's Indestructible unit would be refused, but no seat is told so.
         assert_eq!(switch_reason(&s, P1, &their_wall), None);
         assert_eq!(switch_reason(&s, P2, &their_wall), None);
 
-        // p2's turn: p2 reads the refusal on its own unit, and p1 reads none on either side.
+        // p2's turn: p2 reads its own unit's refusal; p1 reads none.
         s.end_turn();
         assert_eq!(switch_reason(&s, P2, &their_wall).as_deref(), Some(NO_DEFENSE));
         assert_eq!(switch_reason(&s, P1, &my_wall), None);

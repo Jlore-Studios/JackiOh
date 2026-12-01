@@ -1,26 +1,16 @@
-//! Stand-in cards (#3486): a card test that wants "some 3-cost 9/9" names it by an id that spells it
-//! out, `"stand-in (3) 9/9"`, and `catalog::find_def` builds the card from the id on a miss, under
-//! `testkit` alone. A test that borrowed a real card for its numbers broke, or quietly changed, when a
-//! balance patch moved them; a stand-in's numbers are its id, so there is nothing to keep in sync.
+//! Stand-in cards (#3486): a test wanting "some 3-cost 9/9" names `"stand-in (3) 9/9"`, which
+//! `catalog::find_def` builds under `testkit`, so no balance patch moves its numbers.
 //!
-//! THE GRAMMAR (`STAND_IN_GRAMMAR`): a Unit is `stand-in (<cost>) <attack>/<health>[ <keywords>]` and
-//! then, for its Radiant face, `[ R<attack>/<health>[ <keywords>]]`; any other card is
-//! `stand-in (<cost>) Spell`, `Field Spell`, `Trap` or `Field Trap`, with no text. Numbers are ASCII
-//! digits. Keywords are joined by `", "`, each as `keyword_key` writes it (`Armor 7`, `Spell Damage 1`,
-//! `Temporary` or `Temporary 2`). The Radiant part starts at the first word that is `R` and a digit. A
-//! Unit with no Radiant part takes R349's fallback (`spec/05-card-types.md`): its base face with the
-//! attack and health multiplied by `RADIANT_FALLBACK_FACTOR`, the same keywords, `radiantFallback`
-//! set. A Radiant part with no keywords keeps the base face's. `+`, `*`, `#`, `@` and `:` are refused:
-//! a fused id splits at `+` (R179) and marks a Radiant ingredient with `*` (R469), a digest id reads `#`
-//! (R468), a versioned one `@` (R388) and a crafted one `:`. A malformed id panics with the grammar.
+//! THE GRAMMAR (`STAND_IN_GRAMMAR`): `stand-in (<cost>) <attack>/<health>[ <keywords>][ R<attack>/<health>[
+//! <keywords>]]` for a Unit, else `stand-in (<cost>) Spell`, `Field Spell`, `Trap` or `Field Trap`. Keywords
+//! are joined by `", "` as `keyword_key` writes them. No Radiant part: R349's fallback
+//! (`RADIANT_FALLBACK_FACTOR`); one without keywords keeps the base face's. `+ * # @ :` are refused, marking
+//! fused (R179, R469), digest (R468), versioned (R388) and crafted ids. A malformed id panics with the
+//! grammar.
 //!
-//! IDENTITY: the id is its id, its index and its name; a Common Core card with no tags, no token, no
-//! text but its keyword line, and no script, so it plays as a Vanilla card of its numbers.
-//!
-//! The cache is a thread-local list beside the scenario's overrides, each card leaked as
-//! `register_catalog` leaks (a test builds a handful) and never cleared, since a card is a pure
-//! function of its id. It stays out of `registered()`, which every random pool, `query`, `def_by_index`
-//! and the deck validator read (§5.1), so no pool gains a member and no seeded draw moves.
+//! The card is a textless Common Core Vanilla named by its id, cached on this thread (leaked like
+//! `register_catalog`'s) and kept out of `registered()`, which pools, `query`, `def_by_index` and the deck
+//! validator read (§5.1), so no seeded draw moves.
 
 use std::cell::Cell;
 
@@ -29,16 +19,16 @@ use crate::wire::{
     CardCost, CardDef, CardFace, CardType, Keyword, KeywordKind, Rarity, SetName, keyword_key,
 };
 
-/// What every stand-in id starts with; no catalog id does (`its_prefix_is_no_catalog_id…`).
+/// What every stand-in id starts with, and no catalog id.
 pub const STAND_IN_PREFIX: &str = "stand-in";
 
-/// The grammar a malformed stand-in id's panic gives.
+/// The grammar a malformed id's panic gives.
 pub const STAND_IN_GRAMMAR: &str = "A stand-in id is `stand-in (<cost>) <attack>/<health>[ <keywords>][ R<attack>/<health>[ <keywords>]]` for a Unit (\"stand-in (3) 9/9\", \"stand-in (1) 4/4 R12/12\", \"stand-in (4) 7/7 Armor 7\", \"stand-in (1) 3/3 Rush, First Strike\"), its keywords joined by \", \" as `keyword_key` writes them, a Radiant face left out being R349's fallback and one with no keywords keeping the base face's; or `stand-in (<cost>) Spell`, `Field Spell`, `Trap` or `Field Trap`, a card with no text. Numbers are digits; `+ * # @ :` are refused.";
 
-/// The characters a fused (`+`, `*`), digest (`#`), versioned (`@`) or crafted (`:`) id reads.
+/// Fused (`+`, `*`), digest (`#`), versioned (`@`) and crafted (`:`) ids' marks.
 const REFUSED: [char; 5] = ['+', '*', '#', '@', ':'];
 
-/// Where the Radiant part of a Unit's id starts: a word that is this and a digit.
+/// A word of this and a digit starts a Unit's Radiant part.
 const RADIANT_MARK: char = 'R';
 
 thread_local! {
@@ -49,8 +39,8 @@ pub fn is_stand_in(def_id: &str) -> bool {
     def_id.starts_with(STAND_IN_PREFIX)
 }
 
-/// The card a stand-in id spells out, built (and cached on this thread) the first time it is asked
-/// for; `None` for an id that is no stand-in. Panics, giving the grammar, on a malformed one.
+/// The card a stand-in id spells out, built and cached on this thread on first ask; `None` for a non-stand-in
+/// id. Panics with the grammar on a malformed one.
 pub fn stand_in_def(def_id: &str) -> Option<&'static CardDef> {
     if !is_stand_in(def_id) {
         return None;
@@ -114,7 +104,7 @@ pub fn parse_stand_in(def_id: &str) -> Result<CardDef, String> {
     }
 }
 
-/// A Unit's faces from `<attack>/<health>[ <keywords>][ R<attack>/<health>[ <keywords>]]`.
+/// A Unit's faces from the rest of its id.
 fn unit(def_id: &str, cost: i32, rest: &str) -> Result<CardDef, String> {
     let words: Vec<&str> = rest.split(' ').collect();
     let radiant_at = words.iter().position(|word| {
@@ -147,7 +137,7 @@ fn unit(def_id: &str, cost: i32, rest: &str) -> Result<CardDef, String> {
     Ok(card(def_id, cost, CardType::Unit, base, radiant, None))
 }
 
-/// One Unit face's stats and keywords from its words, `<attack>/<health>` and then its keyword line.
+/// One Unit face's stats and keywords from its words.
 fn unit_face(words: &[&str], which: &str) -> Result<((i32, i32), Vec<Keyword>), String> {
     let Some((stats, line)) = words.split_first() else {
         return Err(format!("{which} gives no stats"));
@@ -170,8 +160,8 @@ fn unit_face(words: &[&str], which: &str) -> Result<((i32, i32), Vec<Keyword>), 
     Ok((stats, keywords))
 }
 
-/// A keyword as `keyword_key` writes it: its kind, then its number for a numbered kind (and, if
-/// written, for Temporary, whose number is optional, R2179001).
+/// A keyword as `keyword_key` writes it: its kind, then its number if numbered (optional for Temporary,
+/// R2179001).
 fn keyword(written: &str) -> Result<Keyword, String> {
     let (kind, n) = match written.parse::<KeywordKind>() {
         Ok(kind) => (kind, None),
@@ -195,7 +185,7 @@ fn keyword(written: &str) -> Result<Keyword, String> {
     }
 }
 
-/// A number written in ASCII digits alone.
+/// A number in ASCII digits alone.
 fn number(written: &str, what: &str) -> Result<i32, String> {
     if written.is_empty() || !written.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err(format!("its {what} {written:?} is not a number"));

@@ -1,5 +1,5 @@
-//! Board geometry (issue #3554, R3554000–R3554004): the Black Hole, the slashed board and the
-//! halves they leave, proved on the fixtures of `fixtures/board_geometry.rs`, with no card yet.
+//! Board geometry (R3554000–R3554004): the Black Hole, the slashed board and its halves, on
+//! `fixtures/board_geometry.rs`.
 
 use jackioh_engine::effects;
 use jackioh_engine::geometry::BlackHole;
@@ -13,8 +13,7 @@ use jackioh_engine::testkit::*;
 use super::fixtures::board_geometry::*;
 use super::fixtures::harness::{live, put, run_effect, run_on_sink as run, slot};
 
-/// p1's main phase with `p1` and `p2` as given, plain cards to draw, and no turn that ends by
-/// itself, so each test ends every turn it means to.
+/// p1's main phase, `p1` and `p2` as given, plain cards to draw, so no turn ends itself.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_geometry_fixtures();
     let mut p1 = p1;
@@ -39,14 +38,13 @@ fn backrow_card(def: &str, lane: i32) -> Value {
     json!({ "def": def, "lane": lane, "row": "backrow" })
 }
 
-/// The id of the unit at `player`'s lane.
 fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
     s.unit(player, lane)
         .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
         .id
 }
 
-/// Every zone a play of `id` is offered, as (row, lane) pairs.
+/// Each zone offered to a play of `id`, as (row, lane).
 fn play_zones(s: &Scenario, id: &str) -> Vec<(Row, i32)> {
     plays_in(s.state(), P1, id)
         .into_iter()
@@ -58,7 +56,7 @@ fn play_zones(s: &Scenario, id: &str) -> Vec<(Row, i32)> {
         .collect()
 }
 
-/// The damage the `Damage` events dealt to `id`, in order.
+/// What the `Damage` events dealt `id`, in order.
 fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
     events
         .iter()
@@ -71,12 +69,11 @@ fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
         .collect()
 }
 
-/// The damage on the card `id` now.
 fn damage_on(state: &GameState, id: &str) -> i32 {
     find_instance(state, id).map_or(0, |card| card.damage)
 }
 
-/// Where a card sits now, as "p2 units 5", for readable assertions.
+/// Where a card sits, as "p2 units 5".
 fn where_is(state: &GameState, id: &str) -> String {
     match find_instance(state, id).map(|found| &found.zone) {
         None => "gone".to_string(),
@@ -85,7 +82,7 @@ fn where_is(state: &GameState, id: &str) -> String {
     }
 }
 
-/// Whether `legal_actions` offers `player` an attack of `attacker` on `target_id`.
+/// Whether `legal_actions` offers `player` `attacker`'s attack on `target_id`.
 fn offers_attack(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bool {
     legal_actions(s.state(), player).iter().any(|action| {
         matches!(
@@ -96,7 +93,7 @@ fn offers_attack(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str
     })
 }
 
-/// Declare `attacker`'s attack on the unit `target`, answering the refusal's text or `None`.
+/// Declare `attacker` on unit `target`: the refusal's text or `None`.
 fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String> {
     let attacker = live(state, attacker);
     let target = AttackTarget::Unit {
@@ -110,7 +107,7 @@ fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String
     .0
 }
 
-/// Every `Answer` body `legal_actions` offers `player`.
+/// Each `Answer` body `legal_actions` offers `player`.
 fn answers(state: &GameState, player: PlayerId) -> Vec<ActionBody> {
     legal_actions(state, player)
         .into_iter()
@@ -148,7 +145,7 @@ mod r3554000_black_hole {
         let pile = id_at(&s, P1, 3);
         s.play(HOLE, json!({}));
         let state = s.state();
-        // Five cards stood in the midlane; the pile counted once: four swallowed.
+        // Five cards in the midlane, the pile counted once: four swallowed.
         assert_eq!(where_is(state, &pile), "exile");
         for (player, row, lane) in [
             (P1, Row::Units, 3),
@@ -189,7 +186,7 @@ mod r3554000_black_hole {
             "no play enters the hole: {:?}",
             play_zones(&s, &plain)
         );
-        // A rotation into the hole lands, then the check swallows it.
+        // A rotation into the hole lands; the check swallows it.
         let at_lane_2 = id_at(&s, P1, 2);
         run(s.state_mut(), |sink| {
             rotate_rings(
@@ -221,7 +218,7 @@ mod r3554000_black_hole {
         let first = id_at(&s, P1, 3);
         let second = id_at(&s, P2, 3);
         run(s.state_mut(), state_check);
-        // At 9 swallowed with two cards in the lane, only one goes, and the hole closes.
+        // At 9 swallowed, two cards in the lane: one goes, the hole closes.
         assert_eq!(where_is(s.state(), &first), "exile");
         assert_eq!(where_is(s.state(), &second), "p2 units 3");
         assert_eq!(s.state().black_hole, None);
@@ -250,7 +247,7 @@ mod r3554000_black_hole {
         let mine = put(s.state_mut(), PLAIN, slot(P1, Row::Units, 3), json!({})).id;
         let theirs = put(s.state_mut(), PLAIN, slot(P2, Row::Units, 3), json!({})).id;
         run(s.state_mut(), state_check);
-        // One swallowed closes it: the second card in the lane stays.
+        // One swallowed closes it; the lane's second card stays.
         assert_eq!(where_is(s.state(), &mine), "exile");
         assert_eq!(where_is(s.state(), &theirs), "p2 units 3");
         assert_eq!(s.state().black_hole, None);
@@ -284,7 +281,7 @@ mod r3554001_pull {
         );
         s.end_turn();
         s.end_turn();
-        // p1's turn began again: lanes 2 and 4 were swallowed, 1 stepped to 2 and 5 to 4.
+        // p1's turn began again: lanes 2 and 4 swallowed, 1 stepped to 2, 5 to 4.
         assert_eq!(where_is(s.state(), &two), "exile");
         assert_eq!(where_is(s.state(), &four), "exile");
         assert_eq!(where_is(s.state(), &one), "p1 units 2");
@@ -306,8 +303,7 @@ mod r3554001_pull {
         let mine = id_at(&s, P1, 2);
         let (near, far) = (id_at(&s, P2, 1), id_at(&s, P2, 4));
         s.end_turn();
-        // The opponent's turn began: only their permanents stepped — lane 1 moved up, lane 4
-        // was swallowed.
+        // The opponent's turn began: only theirs stepped, lane 1 up, lane 4 swallowed.
         assert_eq!(where_is(s.state(), &mine), "p1 units 2");
         assert_eq!(where_is(s.state(), &near), "p2 units 2");
         assert_eq!(where_is(s.state(), &far), "exile");
@@ -317,8 +313,8 @@ mod r3554001_pull {
         assert_eq!(where_is(s.state(), &near), "p2 units 2");
     }
 
-    /// R4440050: a hole opened `atEnd` pulls each player's permanents at the end of their turn, after the
-    /// Burn tick, and never at a start.
+    /// R4440050: an `atEnd` hole pulls each player's permanents at their turn's end, after the Burn tick,
+    /// never at a start.
     #[test]
     fn r4440050_a_hole_opened_at_end_pulls_at_each_turns_end_never_its_start() {
         let mut s = board(
@@ -335,12 +331,12 @@ mod r3554001_pull {
         let (one, five) = (id_at(&s, P1, 1), id_at(&s, P1, 5));
         let theirs = id_at(&s, P2, 4);
         s.end_turn();
-        // p1's turn ended: theirs stepped; p2's began and pulled nothing.
+        // p1's turn ended: theirs stepped; p2's began, pulling nothing.
         assert_eq!(where_is(s.state(), &one), "p1 units 2");
         assert_eq!(where_is(s.state(), &five), "p1 units 4");
         assert_eq!(where_is(s.state(), &theirs), "p2 units 4");
         s.end_turn();
-        // p2's turn ended: its lane 4 unit was swallowed; p1's began and pulled nothing.
+        // p2's turn ended: its lane 4 unit swallowed; p1's began, pulling nothing.
         assert_eq!(where_is(s.state(), &theirs), "exile");
         assert_eq!(where_is(s.state(), &one), "p1 units 2");
         assert_eq!(where_is(s.state(), &five), "p1 units 4");
@@ -357,7 +353,7 @@ mod r3554001_pull {
             }),
             json!({}),
         );
-        // A Dormant card beside the hole: stamped Slumber by hand (white-box).
+        // A Dormant card beside the hole, Slumber stamped by hand (white-box).
         let at = slot(P1, Row::Units, 4);
         let dormant = put(s.state_mut(), PLAIN, at, json!({}));
         find_instance_mut(s.state_mut(), &dormant.id)
@@ -375,8 +371,8 @@ mod r3554001_pull {
         );
     }
 
-    /// R4524000: a Stack card may top a Dormant one (R1839003), and the hole passes that whole pile by:
-    /// neither card steps or goes, while the lane on the hole's other side is swallowed.
+    /// R4524000: a Stack card may top a Dormant one (R1839003); the hole passes that pile by untouched and
+    /// swallows the lane beyond.
     #[test]
     fn r4524000_pull_passes_a_pile_holding_a_dormant_card_by() {
         let mut s = board(
@@ -387,7 +383,7 @@ mod r3554001_pull {
             }),
             json!({}),
         );
-        // A Dormant card in lane 2, stamped Slumber by hand (white-box), then topped by a Stack card.
+        // A Dormant card in lane 2 (Slumber stamped by hand), topped by a Stack card.
         let at = slot(P1, Row::Units, 2);
         let dormant = put(s.state_mut(), PLAIN, at, json!({}));
         find_instance_mut(s.state_mut(), &dormant.id)
@@ -461,7 +457,7 @@ mod r3554002_slash {
         assert_eq!(where_is(s.state(), &mine), "exile");
         assert_eq!(where_is(s.state(), &theirs), "exile");
         assert_eq!(s.state().slashed_lane, Some(3));
-        // No play, summon or GIGA can enter the void lane, and a rotation bounces.
+        // No play, summon or GIGA enters the void lane; a rotation bounces.
         let plain = s
             .hand(P1)
             .iter()
@@ -492,7 +488,7 @@ mod r3554002_slash {
             card_at(s.state(), slot(P1, Row::Units, 3)).is_none(),
             "a GIGA into the void places nothing"
         );
-        // A rotation into the void bounces home instead of panicking.
+        // A rotation into the void bounces home, no panic.
         let at_lane_2 = put(s.state_mut(), PLAIN, slot(P1, Row::Units, 2), json!({}));
         run(s.state_mut(), |sink| {
             rotate_rings(
@@ -510,8 +506,8 @@ mod r3554002_slash {
         assert_eq!(s.state().slashed_lane, Some(3));
     }
 
-    /// R4221001: a Stack card, which may enter an occupied zone (§6.1), is offered no zone the slash
-    /// voided either, since the void takes nothing (`zones::accepts_stack_card`, as `place_on_field`).
+    /// R4221001: a Stack card, though it may enter an occupied zone (§6.1), is offered no voided zone
+    /// (`zones::accepts_stack_card`).
     #[test]
     fn r4221001_a_stack_card_is_offered_no_zone_the_slash_voided() {
         let mut s = board("r4221001-stack", json!({ "hand": [SLASH, PLAIN] }), json!({}));
@@ -544,7 +540,7 @@ mod r3554002_slash {
         );
         s.play(SLASH, json!({}));
         assert!(s.state().pending.is_some(), "the lane pick is open");
-        // The options are in `legal_actions` and the AI policy answers too.
+        // The options are in `legal_actions`; the AI policy answers too.
         assert_eq!(answers(s.state(), P1).len(), 3);
         assert!(
             policy_actions(s.state(), P1, Default::default())
@@ -552,7 +548,7 @@ mod r3554002_slash {
                 .any(|action| matches!(action, ActionBody::Answer { .. })),
             "the AI policy answers the pick"
         );
-        // The clock answers the pick through the AI policy.
+        // The clock answers by the AI policy.
         let timed_out = reduce(s.state(), &Action::new(ActionBody::Timeout, P1, "srv-t"));
         assert_eq!(timed_out.error, None);
         assert!(
@@ -602,18 +598,18 @@ mod r3554002_slash {
             }),
         );
         s.play(SLASH, json!({}));
-        // A Cleave within its half still splashes its neighbour.
+        // A Cleave within its half still splashes.
         let (cleaver, first, second) = (id_at(&s, P1, 1), id_at(&s, P2, 1), id_at(&s, P2, 2));
         s.attack(cleaver.as_str(), first.as_str());
         assert_eq!(damage_on(s.state(), &first), 3);
         assert_eq!(damage_on(s.state(), &second), 3, "the Cleave crossed no slash");
-        // A GIGA still meets a lane from either of its lanes, and not a farther one.
+        // A GIGA meets a lane from either of its lanes, no farther.
         let giga = live(s.state(), id_at(&s, P1, 4));
         let near = live(s.state(), id_at(&s, P2, 5));
         let far = live(s.state(), id_at(&s, P2, 2));
         assert!(lanes_meet(&giga, &near));
         assert!(!lanes_meet(&giga, &far));
-        // A summoned Crater Locks the zone it arrives in.
+        // A summoned Crater Locks its arrival zone.
         run_effect(
             s.state_mut(),
             effects::summon(json_as(json!({ "defId": CRATER, "lane": 4 }))),
@@ -629,8 +625,7 @@ mod r3554002_slash {
 mod r3554003_halves {
     use super::*;
 
-    /// Force `attacker` onto the unit `target`: the damage events it emitted (none across the slash,
-    /// which a forced attack passes over in silence).
+    /// Force `attacker` onto unit `target`: the damage events (none across the slash).
     fn force(state: &mut GameState, attacker: &str, target: &str) -> Vec<GameEvent> {
         let attacker = live(state, attacker);
         let target = AttackTarget::Unit {
@@ -661,22 +656,22 @@ mod r3554003_halves {
         s.play(SLASH, json!({}));
         let (mine_left, foe_left) = (id_at(&s, P1, 1), id_at(&s, P2, 1));
         let (mine_right, foe_right) = (id_at(&s, P1, 5), id_at(&s, P2, 5));
-        // Attacks across the slash are refused; within a half they are offered.
+        // Attacks across the slash refused; within a half, offered.
         assert_eq!(
             declare(s.state_mut(), &mine_left, &foe_right),
             Some("that unit is across the slash".to_string())
         );
         assert!(!offers_attack(&s, P1, &mine_left, &foe_right));
         assert!(offers_attack(&s, P1, &mine_left, &foe_left));
-        // A Taunt across the slash walls nothing on this half.
+        // A Taunt across the slash walls nothing here.
         assert!(offers_attack(&s, P1, &mine_left, &foe_left));
-        // A forced attack obeys too: silence across the slash, damage within the half.
+        // Forced attacks too: silent across the slash, damage within.
         assert!(force(s.state_mut(), &mine_left, &foe_right).is_empty());
         assert!(!force(s.state_mut(), &mine_left, &foe_left).is_empty());
-        // The aura reaches its own half only: +1 beside it, none across.
+        // The aura reaches its own half: +1 beside, none across.
         assert_eq!(unit_view(s.state(), &live(s.state(), &mine_left)).attack, 2);
         assert_eq!(unit_view(s.state(), &live(s.state(), &mine_right)).attack, 1);
-        // A scope from one half takes nothing of the other: the crier played on the right.
+        // A scope from one half takes nothing of the other: the crier, on the right.
         s.play(CRIER, json!({ "zone": 4 }));
         assert_eq!(dealt_to(s.last_events(), &foe_right), vec![1]);
         assert!(dealt_to(s.last_events(), &foe_left).is_empty());
@@ -690,7 +685,7 @@ mod r3554003_halves {
             json!({}),
         );
         s.play(SLASH, json!({}));
-        // The summoner's half is full: nothing lands, though the other half stands open.
+        // The summoner's half is full: nothing lands, the other open or not.
         let first = s
             .hand(P1)
             .iter()
@@ -704,7 +699,7 @@ mod r3554003_halves {
             2,
             "the summon fizzled on its full half"
         );
-        // With room on its half, the summon lands there.
+        // With room on its half, the summon lands.
         let before: Vec<String> = s.state().players[P1]
             .units
             .iter()
@@ -723,12 +718,11 @@ mod r3554003_halves {
         assert_eq!(where_is(s.state(), &newest_plain(&s, &before)), "p1 units 2");
     }
 
-    /// How many cards stand in `player`'s unit zones.
     fn unit_count(state: &GameState, player: PlayerId) -> usize {
         state.players[player].units.iter().flatten().flatten().count()
     }
 
-    /// The id of the plain summoned since `before`: the summon's.
+    /// The plain summoned since `before`: the summon's.
     fn newest_plain(s: &Scenario, before: &[String]) -> String {
         s.state().players[P1]
             .units
@@ -756,7 +750,7 @@ mod r3554004_spell_half {
         s.play(SLASH, json!({}));
         s.play(BLAST, json!({}));
         assert!(s.state().pending.is_some(), "the half pick is open");
-        // The prompt is answerable by `legal_actions`, the policy and the timeout.
+        // `legal_actions`, the policy and the timeout can each answer.
         assert_eq!(answers(s.state(), P1).len(), 2);
         assert!(
             policy_actions(s.state(), P1, Default::default())

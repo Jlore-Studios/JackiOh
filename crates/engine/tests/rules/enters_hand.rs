@@ -1,7 +1,6 @@
-//! The `enters_hand` hook (docs/meditative-set.md, group B's Systems; MD-B18, R925): "When this
-//! enters your hand" runs on every arrival in a hand through §2.4's add-to-hand, after R151's
-//! start-of-game clause; a card a full hand burns never entered it, and a deck arrival never runs it.
-//! The `arrives` rider on `transform_random` runs the replacement's own arrival hooks (Meditative #37).
+//! The `enters_hand` hook (docs/meditative-set.md, group B's Systems; MD-B18, R925): "When this enters your
+//! hand" runs on each arrival via §2.4's add-to-hand, after R151's start-of-game clause, never for a burn or
+//! a deck arrival; `transform_random`'s `arrives` rider runs the replacement's (Meditative #37).
 
 use jackioh_engine::effects::{add_to_hand, bounce, draw, shuffle_into, transform_random};
 use jackioh_engine::testkit::*;
@@ -28,7 +27,6 @@ mod r925_enters_hand_md_b18 {
 
     #[test]
     fn r925_a_draw_an_add_and_a_bounce_run_the_clause() {
-        // A draw.
         let mut state = game("enters-draw");
         set_library(&mut state, P1, &[greeter.id.as_str()]);
         run(&mut state, draw(json_as(json!({ "count": 1 }))));
@@ -36,14 +34,12 @@ mod r925_enters_hand_md_b18 {
         assert_eq!(drawn.def_id, greeter.id);
         assert!(is_chinese(&state, &drawn.id));
 
-        // An add.
         let mut state = game("enters-add");
         run(&mut state, add_to_hand(json_as(json!({ "defId": greeter.id }))));
         let added = state.players.p1.hand.last().cloned().expect("the added card");
         assert_eq!(added.def_id, greeter.id);
         assert!(is_chinese(&state, &added.id));
 
-        // A bounce.
         let mut state = game("enters-bounce");
         let fielded = put(&mut state, &greeter.id, slot(P1, Row::Units, 1), json!({}));
         assert!(!is_chinese(&state, &fielded.id));
@@ -77,7 +73,7 @@ mod r925_enters_hand_md_b18 {
         assert_eq!(shuffled.def_id, greeter.id);
         assert!(!is_chinese(&state, &shuffled.id));
 
-        // A burn never entered the hand: the card reaches the graveyard as printed.
+        // A burned card reaches the graveyard as printed.
         let mut state = game("enters-burn");
         in_hand(&mut state, &plain.id, P1, HAND_CAP);
         run(&mut state, add_to_hand(json_as(json!({ "defId": greeter.id }))));
@@ -121,7 +117,7 @@ mod r925_enters_hand_md_b18 {
 
     #[test]
     fn r925_arrives_runs_the_new_card_s_arrival_hooks() {
-        // Adding the bottle replaces it in place with the opener, its start-of-game clause run (R151).
+        // Adding the bottle swaps in the opener; its start-of-game clause runs (R151).
         let mut state = game("enters-arrives");
         let hand_before = state.players.p1.hand.len();
         run(&mut state, add_to_hand(json_as(json!({ "defId": bottle.id }))));
@@ -133,7 +129,7 @@ mod r925_enters_hand_md_b18 {
         assert_eq!(new_card.cost_override, Some(0));
         assert_eq!(new_card.memory.get("opened"), Some(&Value::Bool(true)));
 
-        // Without `arrives`, the same replacement lands but its own clauses do not run.
+        // Without `arrives` the replacement's clauses don't run.
         let mut state = game("enters-no-arrives");
         let held = first(in_hand(&mut state, &bottle.id, P1, 1));
         run(

@@ -1,9 +1,6 @@
-//! B5 E34, the perfect-hand scorer (SPEC §8.7 C+ #27 Zephrys Zealotism, §10.7, R29, R387, R416, R1446).
-//!
-//! "Replace your hand with the perfect hand." The scoring is the Zephyrs scorer's own (R29): a dry run
-//! on one copy of the state from a seed of its own, never the match rng, so the same state gives the
-//! same hand, over `perfect_pool`. This adds only the face, the order (score, then card id, since an
-//! index repeats across sets) and the hand.
+//! B5 E34, the perfect-hand scorer (SPEC §8.7 C+ #27, §10.7, R29, R387, R416, R1446): the Zephyrs dry run
+//! (R29) on a state copy with its own seed, not the match rng; this adds the face, the order (score, then id:
+//! indices repeat across sets) and the hand.
 
 use std::cmp::Ordering;
 
@@ -37,7 +34,7 @@ pub struct ReplaceHandWithPerfectArgs {
     pub radiant: Option<bool>,
 }
 
-/// R416, R1446: the perfect pool but `selfDefId`'s ids (R387), best first, ties by id.
+/// R416, R1446: the perfect pool less `selfDefId`'s (R387), best first.
 pub fn rank_perfect_hand(
     state: &GameState,
     viewer: PlayerId,
@@ -49,13 +46,13 @@ pub fn rank_perfect_hand(
     let scorer_options = ScorerOptions {
         radiant: Some(radiant),
     };
-    // #892: one aura table for every candidate.
+    // #892: one aura table.
     let auras = AuraTable::new(state);
     let mut ranked: Vec<Scored> = pool
         .into_iter()
         .map(|def| score_def_in(&auras, viewer, def, &scorer_options, base.as_mut()))
         .collect();
-    // A NaN difference ties, and ties go by card id.
+    // NaN ties; ties go by id.
     ranked.sort_by(|a, b| match b.score.partial_cmp(&a.score) {
         Some(Ordering::Equal) | None => a.def.id.cmp(&b.def.id),
         Some(order) => order,
@@ -63,9 +60,8 @@ pub fn rank_perfect_hand(
     ranked
 }
 
-/// R416: each other card in the controller's hand goes to their graveyard — a replace, not a discard
-/// (a unit-token card ceases to exist, R11) — and the top N of the ranking, made on the state before
-/// anything moves, arrive in rank order at their printed cost, N being the hand's size.
+/// R416: other hand cards to the graveyard (a replace; tokens cease, R11), then the top N (hand size),
+/// ranked first, at printed cost.
 pub fn replace_hand_with_perfect(args: ReplaceHandWithPerfectArgs) -> Effect {
     Effect::new("replaceHandWithPerfect", move |ctx| {
         let hand: Vec<CardInstance> = ctx.sink.state.players[ctx.controller].hand.clone();

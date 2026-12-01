@@ -2,9 +2,6 @@
 import type { Tally } from "./Tally";
 
 /**
- * R2089000: a Created card's figures, by its catalog id: over the seats that made a Created copy of
- * it, each seat once per game however many copies it made. `createdPlayed` against its baseline,
- * `createdNotPlayed`, makes the Created played delta (`created_played_delta`), and the used are split
- * by the face at first use as R1147000 splits a deck's plays.
+ * R2089000: a Created card's figures over its makers once a game, by face at first use (R1147000).
  */
 export type CreatedStats = { card: string, createdPlayed: Tally, createdNotPlayed: Tally, createdPlayedRadiant: Tally, createdPlayedNormal: Tally, };

@@ -1,7 +1,6 @@
-//! Test-only cards for Starships a card makes (SPEC §6.3 Summon Starships, Launch a random
-//! Starship, Exile a whole board; R3539000–R3539004): a sealed hull with no launch by hand, a priced
-//! one, a shipyard, two Stinkyscape-set pieces and the spells that summon, launch and exile them.
-//! Ids `sm-…` from 35390, so they collide with no other fixture file's.
+//! Test-only cards for card-made Starships (SPEC §6.3 Summon Starships, Launch a random Starship, Exile a
+//! whole board; R3539000–R3539004): sealed and priced hulls, a shipyard, two Stinkyscape pieces and spells
+//! that summon, launch and exile them. Ids `sm-…` from 35390, clear of other fixtures'.
 
 #![expect(
     non_upper_case_globals,
@@ -13,14 +12,13 @@ use std::sync::LazyLock;
 use jackioh_engine::effects;
 use jackioh_engine::effects::StarshipBlueprint;
 use jackioh_engine::prelude::starship_pieces_of;
-// The verbs and reads as a card script names them, through the prelude (CLAUDE.md rule 5).
+// As a card script names them (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{condition_hook, hook, launch_as_starship};
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 use super::starship::{booster, gunner, register_starship_fixtures};
 
-/// `kind` is the card's set and type.
 fn def(
     id: &str,
     index: u32,
@@ -66,7 +64,7 @@ fn spell(id: &str, index: u32) -> CardDef {
     def(id, index, ("Core", "Spell"), 0, (0, 0), json!([]), json!([]))
 }
 
-/// A sealed hull: "Dormant until launched. It can't be launched by hand." (R3539000).
+/// "Dormant until launched. It can't be launched by hand." (R3539000).
 pub static sealed: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "sm-sealed",
@@ -76,11 +74,11 @@ pub static sealed: LazyLock<CardDef> = LazyLock::new(|| {
         json!(["Starship"]),
     )
 });
-/// A shipyard: "Start of turn: Fuse a random Starship Piece into this. Dormant until launched.
-/// Activate 3: Exile the shipyard and launch as a Starship." (R3539004).
+/// "Start of turn: Fuse a random Starship Piece into this. Dormant until launched. Activate 3: Exile the
+/// shipyard and launch as a Starship." (R3539004).
 pub static yard: LazyLock<CardDef> =
     LazyLock::new(|| unit("sm-yard", 35391, (0, 0), json!([]), json!(["Starship"])));
-/// A Stinkyscape Starship Piece, (1, 2).
+/// A Stinkyscape Starship Piece.
 pub static cell_a: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "sm-cell-a",
@@ -92,7 +90,7 @@ pub static cell_a: LazyLock<CardDef> = LazyLock::new(|| {
         json!([]),
     )
 });
-/// A Stinkyscape Starship Piece, (2, 1).
+/// Another Stinkyscape Starship Piece.
 pub static cell_b: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "sm-cell-b",
@@ -104,9 +102,8 @@ pub static cell_b: LazyLock<CardDef> = LazyLock::new(|| {
         json!([]),
     )
 });
-/// An Immutable Starship Piece, (1, 1), as S #177 Cloaking Module is (R5344000). A Core card, so the
-/// shipyard's random Stinkyscape piece is never it; its index is clear of the `sm-…` run above, as
-/// 35400 on is `burn_toxic.rs`'s.
+/// An Immutable Starship Piece, (1, 1), as S #177 Cloaking Module (R5344000). Core, so the shipyard's random
+/// Stinkyscape piece is never it; its index clears the `sm-…` run and `burn_toxic.rs`'s 35400 on.
 pub static cell_immutable: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "sm-cell-immutable",
@@ -126,7 +123,7 @@ pub static vagabond: LazyLock<CardDef> = LazyLock::new(|| spell("sm-vagabond", 3
 pub static voyage: LazyLock<CardDef> = LazyLock::new(|| spell("sm-voyage", 35396));
 /// "Exile your board." (R3539002).
 pub static wipe: LazyLock<CardDef> = LazyLock::new(|| spell("sm-wipe", 35397));
-/// A Unit with Immune to Spells.
+/// Immune to Spells.
 pub static shield: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "sm-shield",
@@ -139,7 +136,7 @@ pub static shield: LazyLock<CardDef> = LazyLock::new(|| {
 /// "Your Starship launch costs (1)."
 pub static cheap: LazyLock<CardDef> = LazyLock::new(|| spell("sm-cheap", 35399));
 
-/// What `maker` and `vagabond` summon: a sealed hull holding a booster and a gunner.
+/// What `maker` and `vagabond` summon.
 fn made_blueprints() -> Vec<StarshipBlueprint> {
     vec![StarshipBlueprint {
         def_id: sealed.id.clone(),
@@ -168,8 +165,7 @@ fn yard_text() -> Option<StaticFlags> {
     })
 }
 
-/// R3539004: the shipyard's Activate, as S+ #157 prints it: three uses a turn, refused while the
-/// shipyard holds no piece, exiling it to launch as a Starship holding its pieces.
+/// R3539004: the shipyard's Activate, as S+ #157 prints it.
 fn yard_activate() -> ActivationDecl {
     ActivationDecl {
         id: "yard".to_string(),

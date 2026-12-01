@@ -1,4 +1,4 @@
-//! The BUILD §2 constants and the SPEC §11 "decide" rows at their stated values (CLAUDE.md rule 9).
+//! BUILD §2's constants and SPEC §11's "decide" rows as stated (CLAUDE.md rule 9).
 
 use jackioh_engine::testkit::*;
 

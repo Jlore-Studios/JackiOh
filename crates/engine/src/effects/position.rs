@@ -1,4 +1,4 @@
-//! Switch position as an effect: 5pek Controller and friends spend no exertion (R20).
+//! Switch position, spending no exertion (R20).
 
 use serde::{Deserialize, Serialize};
 
@@ -37,7 +37,7 @@ pub fn switch_position_of(args: SwitchPositionOfArgs) -> Effect {
     })
 }
 
-/// `switchAllPositions`' `side`: `PlayerSpec | "both"`.
+/// `switchAllPositions`' `side`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum SwitchAllPositionsSide {
@@ -49,7 +49,7 @@ pub enum SwitchAllPositionsSide {
     Both,
 }
 
-/// `switchAllPositions`' argument; TS's default is `{ side: "both" }`.
+/// `switchAllPositions`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -65,8 +65,7 @@ impl Default for SwitchAllPositionsArgs {
     }
 }
 
-/// #48: switch every unit, or only one side's, spending no exertion (R20); a Spell's passes a Unit
-/// Immune to Spells by (R4453000).
+/// #48: switch every unit, or one side's (R20); a Spell's passes Spell-immune Units (R4453000).
 pub fn switch_all_positions(args: SwitchAllPositionsArgs) -> Effect {
     Effect::new("switchAllPositions", move |ctx| {
         let players = match args.side {
@@ -78,10 +77,10 @@ pub fn switch_all_positions(args: SwitchAllPositionsArgs) -> Effect {
             SwitchAllPositionsSide::Enemy => vec![player_of(ctx, PlayerSpec::Enemy)],
         };
         for player in players {
-            // The list as it stands before the first switch.
+            // The list before the first switch.
             let units: Vec<CardInstance> = active_units_of(ctx.state, player).into_iter().cloned().collect();
             for unit in units {
-                // R4453000: a Spell's "every Unit" passes a Unit Immune to Spells by (§6.1).
+                // R4453000 (§6.1).
                 if crate::restrictions::unaffected_by(ctx, &unit) {
                     continue;
                 }

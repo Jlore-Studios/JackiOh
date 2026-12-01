@@ -1,9 +1,6 @@
-//! R4595000: a game's setup may name, per seat, the sets its deck is dealt from (`deckSets`). The
-//! state keeps them, the view shows them on both seats, a fold and a Glitch reset keep them, a deck
-//! with a card of another set is refused, and a game that names none stores nothing and hashes as
-//! before.
-//!
-//! Fixtures: the vanilla decks `fx-1`… and `fx-21`…, Core Units.
+//! R4595000: setup may name each seat's deck sets (`deckSets`), kept by the state, a fold and a Glitch reset
+//! and shown in both views; a deck with another set's card is refused; naming none stores nothing, hashing as
+//! before. Fixtures: vanilla decks `fx-1`… and `fx-21`…, Core Units.
 
 use jackioh_engine::subsystems::glitch::reset_match;
 use jackioh_engine::testkit::*;
@@ -30,7 +27,7 @@ fn on_p2(list: Vec<SetName>) -> Sets {
     }
 }
 
-/// R4595000: a seat's named sets are kept in the state and shown to both seats; the other seat's are not
+/// R4595000: a seat's sets are kept and shown to both; the other seat's are not
 #[test]
 fn r4595000_named_sets_are_kept_and_shown_to_both_seats() {
     let state = begin_game(&create_game(&options(
@@ -51,7 +48,7 @@ fn r4595000_named_sets_are_kept_and_shown_to_both_seats() {
     assert_eq!(view_for(&state, PlayerId::P2).opponent.deck_sets, None);
 }
 
-/// R4595000: a fold handed the same sets is the game played; one handed none is not
+/// R4595000: a fold given the same sets is the game played; one given none is not
 #[test]
 fn r4595000_a_fold_keeps_the_named_sets() {
     let sets = on_p2(vec![SetName::Core]);
@@ -66,7 +63,7 @@ fn r4595000_a_fold_keeps_the_named_sets() {
     assert_ne!(hash_state(&fold(&input(None)).state), hash_state(&live));
 }
 
-/// R4595000: a Glitch reset deals the game again with the sets it named
+/// R4595000: a Glitch reset deals again with the named sets
 #[test]
 fn r4595000_a_glitch_reset_keeps_the_named_sets() {
     let mut state = begin_game(&create_game(&options(
@@ -82,7 +79,7 @@ fn r4595000_a_glitch_reset_keeps_the_named_sets() {
     assert_eq!(state.players.p2.deck_sets, Some(vec![SetName::Core]));
 }
 
-/// R4595000: a deck holding a card of a set its seat does not name is refused, with the reason
+/// R4595000: a deck holding an unnamed set's card is refused, with the reason
 #[test]
 fn r4595000_a_card_outside_the_named_sets_is_refused() {
     let opts = options("ds-refused", Some(on_p2(vec![SetName::Classic])));
@@ -92,7 +89,7 @@ fn r4595000_a_card_outside_the_named_sets_is_refused() {
     assert!(error.message.starts_with("p2:"), "{}", error.message);
 }
 
-/// R4595000: a game that names no sets, or an empty list, stores nothing and hashes as before
+/// R4595000: naming no sets, or an empty list, stores nothing and hashes as before
 #[test]
 fn r4595000_no_named_sets_store_nothing_and_hash_as_before() {
     let plain = create_game(&options("ds-none", None));

@@ -1,7 +1,6 @@
-// Meditative+ batch 07 (issue #1185): the engine systems of M+ #1.1 Base Camp, #21 Harmony Spirit and
-// #24 Bob, each through a fixture script: R1185001's play count raised (`raise_times_played`),
-// R1185002's set stats (`set_stats_all`) and `fill_board`'s `chinese` rider, R1185003's card on the
-// field taken into a hand (`take_to_hand`), and R1185004's draw that fills the hand with copies.
+// Meditative+ batch 07 (issue #1185): the engine systems of M+ #1.1 Base Camp, #21 Harmony Spirit and #24
+// Bob, via fixture scripts: R1185001's `raise_times_played`, R1185002's `set_stats_all` and `fill_board`'s
+// `chinese` rider, R1185003's `take_to_hand`, and R1185004's draw that fills the hand with copies.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -13,8 +12,7 @@ use crate::rules::fixtures::mplus_b07::{
     snatch, spark, stoic, summit, xerox,
 };
 
-/// `p1`'s turn 9, its main phase; each side's setup as given, with plain cards to draw so no turn ends
-/// by itself (§2.5).
+/// `p1`'s turn 9, main phase, with plain cards to draw so no turn ends itself (§2.5).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_b07_fixtures();
     let mut p1 = p1;
@@ -38,7 +36,7 @@ fn stats_of(s: &Scenario, id: &str) -> (i32, i32, i32) {
     (view.attack, view.max_health, view.health)
 }
 
-/// The `numberChanged` events of the last step, as (instance, key, value).
+/// The last step's `numberChanged` events, as (instance, key, value).
 fn numbers_changed(events: &[GameEvent]) -> Vec<(String, String, i32)> {
     events
         .iter()
@@ -91,7 +89,7 @@ mod r1185002_set_stats_sets_attack_and_health_outright_its_damage_and_buffs_gone
         // Harmony itself is not "another" Unit.
         let spirit = id_at(&s, P1, 3);
         assert_eq!(stats_of(&s, &spirit), (2, 4, 4));
-        // Each Unit set reports its two numbers, as it wears them now; the active side first (R68).
+        // Each set Unit reports its two numbers as it now wears them, active side first (R68).
         assert_eq!(
             numbers_changed(s.last_events()),
             vec![
@@ -117,7 +115,7 @@ mod r1185002_set_stats_sets_attack_and_health_outright_its_damage_and_buffs_gone
         let immutable = id_at(&s, P1, 2);
         let body = id_at(&s, P1, 3);
         s.play(harmony.id.as_str(), json!({ "zone": 4 }));
-        // The banner is set too, and its aura lifts the others it reaches after the set (§10.4).
+        // The banner is set too; its aura then lifts the others it reaches (§10.4).
         assert_eq!(stats_of(&s, &flag), (SET_TO, SET_TO, SET_TO));
         assert_eq!(stats_of(&s, &body), (SET_TO + 1, SET_TO + 1, SET_TO + 1));
         assert_eq!(
@@ -153,8 +151,7 @@ mod r1185002_set_stats_sets_attack_and_health_outright_its_damage_and_buffs_gone
         assert_eq!(stats_of(&s, &token), (SET_TO, SET_TO, SET_TO));
     }
 
-    /// R175, R444: a set Radiant Ghoul that returns as it was summoned wears its doubled X/X again, with
-    /// no tuning left of the set that made it wear 3/3.
+    /// R175, R444: it wears its doubled X/X again, no tuning left from the set that made it 3/3.
     #[test]
     fn r1185002_a_set_radiant_ghoul_flickered_wears_its_doubled_summoned_face() {
         let mut s = board(
@@ -178,7 +175,7 @@ mod r1185002_set_stats_sets_attack_and_health_outright_its_damage_and_buffs_gone
         assert_eq!(s.card(token.as_str()).tuning, None);
     }
 
-    /// R175: the same through Reborn, whose body is the card as it left, reset.
+    /// R175: Reborn's body is the card as it left, reset.
     #[test]
     fn r1185002_a_set_radiant_ghoul_returns_through_reborn_wearing_its_doubled_summoned_face() {
         let mut s = board(
@@ -298,7 +295,7 @@ mod r1185003_a_unit_on_the_field_is_taken_into_your_hand_as_yours {
         assert!(events.contains(&GameEventType::Stolen));
         assert!(events.contains(&GameEventType::AddedToHand));
         assert!(!events.contains(&GameEventType::Destroyed), "no death");
-        // It is p1's card from now on: its graveyard is p1's.
+        // p1's card now: its graveyard is p1's.
         s.play(body.as_str(), json!({ "zone": 2 }));
         assert_eq!(s.unit(P1, 2).expect("played").id, body);
     }
@@ -570,8 +567,8 @@ mod r1185004_draw_1_then_fill_the_hand_with_copies_of_it {
             health - 1,
             "the spark was cast (R58)"
         );
-        // R596: the draw's own card never reached the hand, so nothing is copied; the card its chain
-        // brought next is that repeat's, not this draw's.
+        // R596: the draw's own card never reached the hand, so nothing is copied; the card its chain drew
+        // next belongs to that repeat.
         let bodies = s
             .hand(P1)
             .iter()

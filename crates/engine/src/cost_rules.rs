@@ -1,15 +1,9 @@
-//! Cost rules (docs/classic-sets.md B5 E15, SPEC §6.3 Cost, R65, R363, R455): the rungs a card's price
-//! climbs past on its way through `mana::effective_cost`, where they come from, and the plays a price
-//! rule forbids outright.
+//! Cost rules (docs/classic-sets.md B5 E15, SPEC §6.3 Cost, R65, R363, R455): price rungs and bans.
 //!
-//! A price rule (`CostRule`) comes from a player modifier (`kind: "costRule"`; AI Alignment Tax's is
-//! R48's timing turned outward) or an aura (`Script.cost_aura`, Classic #68, #77) on a card acting on
-//! the field; the aura is a hook, so a Degrade or Upgrade of its declared numbers (B3.4) moves it.
-//! The ladder (R455): flat changes first (R65's player discounts, then every `amount` with no
-//! threshold), then the threshold rules on the number those left (R363), then "costs (N)" sets, then a
-//! card's floor (Classic+ #14 Forever&), then 0. A ban reads the finished price (`why_play_banned`); a
-//! cast pays nothing and is never refused (R70). This module imports nothing from `mana.rs`, which
-//! imports it: a modifier's liveness is the caller's (`mana::modifier_is_live`), so they never cycle.
+//! A `CostRule` comes from a player modifier (AI Alignment Tax's is R48's timing turned outward) or a field
+//! aura (`Script.cost_aura`, Classic #68, #77), which Degrade and Upgrade move (B3.4). The ladder (R455):
+//! flat changes (R65's first), thresholds (R363), "costs (N)" sets, floors, 0. A cast is never refused (R70).
+//! `mana.rs` imports this, never the reverse.
 
 use indexmap::IndexSet;
 
@@ -18,8 +12,7 @@ use crate::script::{CostAura, CostAuraWhose, HookArgs};
 use crate::state::{CardInstance, CostRule, GameState, ModifierExpiry, ModifierKind, PlayerModifier};
 use crate::wire::{CardType, Enchantment, PLAYER_IDS, PlayerId, opponent_of};
 
-/// A `costRule` modifier (`state.rs`), named so the readers here can take one: the modifier's id, its
-/// expiry and the rule it carries.
+/// A `costRule` modifier: id, expiry, rule.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CostRuleModifier {
     pub id: String,
@@ -28,7 +21,7 @@ pub struct CostRuleModifier {
 }
 
 impl CostRuleModifier {
-    /// The modifier as a `costRule` one, or `None` when it is of another kind.
+    /// The modifier as a `costRule` one, if it is.
     pub fn of(modifier: &PlayerModifier) -> Option<CostRuleModifier> {
         match &modifier.kind {
             ModifierKind::CostRule { rule } => Some(CostRuleModifier {
@@ -41,14 +34,14 @@ impl CostRuleModifier {
     }
 }
 
-/// `price_rules_for`'s answer: the live `costRule` modifiers and the aura rules that reach a card.
+/// `price_rules_for`'s answer: the live modifiers and aura rules reaching a card.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct PriceRules {
     pub mods: Vec<CostRuleModifier>,
     pub auras: Vec<CostAura>,
 }
 
-/// `climb_price_rules`'s answer: the price, and the ids of the modifiers whose rule changed it.
+/// `climb_price_rules`'s answer: the price and the modifiers that changed it.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct ClimbedPrice {
     pub price: i32,
@@ -57,14 +50,13 @@ pub struct ClimbedPrice {
 
 // Matching
 
-/// Whether a rule's type list reaches this card (all types when it names none), and, for a rule of
-/// Created cards, whether the card is Created (R4577003).
+/// Whether a rule reaches this card: its types (none: all), Created only if it says (R4577003).
 pub fn rule_reaches(state: &GameState, rule: &CostRule, card: &CardInstance) -> bool {
-    // R4577003: a rule for Created cards passes a dealt one by.
+    // R4577003: a Created-cards rule skips a dealt card.
     if rule.created == Some(true) && !crate::query::is_created(card) {
         return false;
     }
-    // R4592002: a rule for cards that started in the opponent's deck passes others by.
+    // R4592002: likewise for cards from the opponent's deck.
     if rule.from_opponents_deck == Some(true) && !crate::origin::started_in_opponents_deck(card) {
         return false;
     }
@@ -75,7 +67,7 @@ pub fn rule_reaches(state: &GameState, rule: &CostRule, card: &CardInstance) -> 
     }
 }
 
-/// Whether an aura laid by a card `source` controls reaches a card `player` would play.
+/// Whether an aura `source` controls reaches a card `player` would play.
 fn whose_reaches(whose: CostAuraWhose, source: PlayerId, player: PlayerId) -> bool {
     if whose == CostAuraWhose::All {
         return true;
@@ -87,10 +79,8 @@ fn whose_reaches(whose: CostAuraWhose, source: PlayerId, player: PlayerId) -> bo
     }
 }
 
-/// Every card acting on the field, both sides, in R68's walk (`zones::acting_on`, the active side
-/// first): the tops of the unit piles, a carried Unit (R446, R1824000) and the backrow cards. A card
-/// dormant under a Stack pile is not on the field for effects (§3.2, R13), so its aura is off, as
-/// §10.4 layer 5 reads, and so is a face-down card's (R1487000).
+/// Field cards acting in R68's walk: pile tops, carried Units (R446, R1824000), backrow; none dormant under a
+/// Stack (§3.2, R13) or face-down (R1487000), §10.4 layer 5.
 fn acting_permanents(state: &GameState) -> Vec<&CardInstance> {
     let order: [PlayerId; 2] = if state.active == PlayerId::P1 {
         PLAYER_IDS
@@ -100,13 +90,12 @@ fn acting_permanents(state: &GameState) -> Vec<&CardInstance> {
     order
         .into_iter()
         .flat_map(|player| crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane))
-        // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+        // R1487000: face-down text sleeps.
         .filter(|card| !crate::preview::lasting_text_off(state, card))
         .collect()
 }
 
-/// E15: the aura rules on the field that reach a card `player` would play, in R68's walk. A Vanilla
-/// card lays none (`script_of` runs no script for it, §6.3, R115).
+/// E15: the field's aura rules reaching `player`'s card, in R68's walk; Vanilla lays none (§6.3, R115).
 pub fn cost_auras_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<CostAura> {
     let mut out: Vec<CostAura> = Vec::new();
     for source in acting_permanents(state) {
@@ -131,9 +120,7 @@ pub fn cost_auras_for(state: &GameState, player: PlayerId, card: &CardInstance) 
     out
 }
 
-/// R455: the price rules on a card `player` would play — the live `costRule` modifiers of that player
-/// that reach it (`live` is `mana::modifier_is_live`) and the aura rules of the field — the bans left
-/// out, since a ban prices nothing (`why_play_banned` reads them).
+/// R455: a card's price rules, `player`'s live `costRule` modifiers and the field's auras; bans aside.
 pub fn price_rules_for(
     state: &GameState,
     player: PlayerId,
@@ -156,9 +143,8 @@ pub fn price_rules_for(
     PriceRules { mods, auras }
 }
 
-/// R455: walk the rungs over a price that has had R65's own player discounts, and return the price and
-/// the modifiers whose rule changed it (a threshold rule counts only when it met its threshold). The
-/// caller applies R363's Curvature at `before_thresholds` itself, since that discount is R65's.
+/// R455: climb the rungs past R65's discounts; return the price and the modifiers that changed it (a
+/// threshold only when met). The caller applies R363's Curvature, being R65's.
 pub fn climb_price_rules(price: i32, rules: &PriceRules, curvature: impl Fn(i32) -> i32) -> ClimbedPrice {
     let mut used: IndexSet<String> = IndexSet::new();
     let mut all: Vec<(&CostRule, Option<&str>)> = Vec::new();
@@ -169,7 +155,7 @@ pub fn climb_price_rules(price: i32, rules: &PriceRules, curvature: impl Fn(i32)
         all.push((&aura.rule, None));
     }
     let mut cost = price;
-    // Flat rungs: every add with no threshold and no floor.
+    // Flat rungs: adds with no threshold or floor.
     for (rule, id) in &all {
         let Some(amount) = rule.amount else {
             continue;
@@ -182,7 +168,7 @@ pub fn climb_price_rules(price: i32, rules: &PriceRules, curvature: impl Fn(i32)
             used.insert((*id).to_string());
         }
     }
-    // Threshold rungs, each reading the one number the flat rungs left (R363).
+    // Threshold rungs, each on what the flat rungs left (R363).
     let before = cost;
     cost -= curvature(before);
     for (rule, id) in &all {
@@ -197,9 +183,8 @@ pub fn climb_price_rules(price: i32, rules: &PriceRules, curvature: impl Fn(i32)
             used.insert((*id).to_string());
         }
     }
-    // R4577003: floored rungs ("but not less than (N)"), each on the number the rungs before it
-    // left, in the walk's order, so a second one stops at the same floor; a card already below its
-    // floor keeps its price.
+    // R4577003: floored rungs in walk order, so a second stops at the same floor; a price already below
+    // stays.
     for (rule, id) in &all {
         let (Some(floor), Some(amount)) = (rule.floor, rule.amount) else {
             continue;
@@ -212,7 +197,7 @@ pub fn climb_price_rules(price: i32, rules: &PriceRules, curvature: impl Fn(i32)
         }
         cost = after;
     }
-    // "Costs (N)": the lowest set wins over every add.
+    // "Costs (N)": the lowest set beats every add.
     let mut set: Option<i32> = None;
     for (rule, id) in &all {
         let Some(set_to) = rule.set_to else {
@@ -242,8 +227,8 @@ pub fn climb_price_rules(price: i32, rules: &PriceRules, curvature: impl Fn(i32)
 
 // The floor a card carries (E39 via E15)
 
-/// Classic+ #14 Forever&: "This can't cost less than (N)" — the `returnAfterResolve` enchantment's
-/// floor, applied after every discount (E15, R455). Several floors: the highest holds. 0 without one.
+/// Classic+ #14's floor ("can't cost less than (N)"), after every discount (E15, R455); the highest holds,
+/// else 0.
 pub fn cost_floor_of(card: &CardInstance) -> i32 {
     card.enchantments
         .iter()
@@ -256,10 +241,8 @@ pub fn cost_floor_of(card: &CardInstance) -> i32 {
 
 // Bans (E15, R455)
 
-/// E15, R455: why a play of this card at this price is forbidden, or `Ok` when it is not. Classic #68
-/// Radiant's "your opponent can't play Cost (3)+ cards" reads the finished price of this very play (an
-/// X card's X included), so `legal_actions` never offers it and §10.5 step 1 refuses it; a cast is not
-/// asked (R70).
+/// E15, R455: why this play at this price is banned. Classic #68 Radiant reads its finished price (X
+/// included), so §10.5 step 1 refuses it; a cast is not asked (R70).
 pub fn why_play_banned(
     state: &GameState,
     player: PlayerId,
@@ -297,7 +280,7 @@ fn types_text(types: Option<&[CardType]>, plural: bool) -> String {
             };
         }
     };
-    // "Trap" says "Field Trap" too, so a list holding both is read as the one word.
+    // "Trap" covers "Field Trap", so a list of both says one word.
     let shown: Vec<CardType> = types
         .iter()
         .copied()
@@ -321,7 +304,7 @@ fn types_text(types: Option<&[CardType]>, plural: bool) -> String {
     format!("{} or {}", head.join(", "), last)
 }
 
-/// The sentence a rule says, for one card ("next") or for every card it reaches.
+/// A rule's sentence, for one card ("next") or every card it reaches.
 pub fn cost_rule_text(rule: &CostRule, next: bool) -> String {
     let plural = !next;
     let threshold = match rule.min_cost {

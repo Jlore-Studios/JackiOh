@@ -1,13 +1,12 @@
-// The seeded rng (M1-T2). To prove a resumed cursor reproduces the sequence anywhere, the test asks
-// `fixtures/rng_child.rs` for its JSON — `{ draws, cursor }` from `(seed, cursor, count)`, its argv — so
-// the draws cross a serialized boundary built from nothing but the seed and the cursor (see the
-// spec-gaps note).
+// The seeded rng (M1-T2). `fixtures/rng_child.rs` prints `{ draws, cursor }` as JSON for argv
+// `(seed, cursor, count)`, so a resumed cursor's draws cross a serialized boundary built from seed and
+// cursor alone (see the spec-gaps note).
 
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::rng_child;
 
-/// What the child prints for `(seed, cursor, count)`, parsed.
+/// The child's parsed output for `(seed, cursor, count)`.
 fn child_draws(seed: &str, cursor: u32, count: u32) -> (Vec<f64>, u32) {
     let out = rng_child::rng_child(&[seed, &cursor.to_string(), &count.to_string()]);
     let parsed: Value = serde_json::from_str(&out).expect("the child prints JSON");

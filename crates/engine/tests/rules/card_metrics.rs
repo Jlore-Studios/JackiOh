@@ -1,7 +1,6 @@
-//! R1846000 and R1846001 (issue #1846, Stinkyscape's card metrics): the BUSTED and complicated pools, which
-//! `crates/cards/build.rs` compiles in from every script's code lines; `everySet` (Stinkyscape #109's).
-//! R5558000: the complexity levels those code lines make, the `complexity` filter and its two aliases.
-//! Fixtures only (CLAUDE.md: the engine does not depend on crates/cards); the real lists are proved in
+//! R1846000, R1846001 (Stinkyscape's card metrics): the BUSTED and complicated pools `crates/cards/build.rs`
+//! compiles from script code lines, and Stinkyscape #109's `everySet`. R5558000: the complexity levels, the
+//! `complexity` filter and its two aliases. Fixtures only (the engine takes no crates/cards); the real lists:
 //! `crates/cards/tests/cross/card_metrics.rs`.
 
 use jackioh_engine::testkit::*;
@@ -26,8 +25,8 @@ fn card(id: &str, set: &str, index: &str, token: bool) -> CardDef {
     }))
 }
 
-/// Core cards on each side of both thresholds, a long Core token, a long card of each single-player
-/// set and one of the held single-player set (R4577000).
+/// Core cards either side of both thresholds, a long Core token, a long card per single-player set and the
+/// held set (R4577000).
 fn defs() -> CardDefs {
     [
         card("core-001", "Core", "1", false),
@@ -73,7 +72,7 @@ fn pool(args: Value) -> Vec<String> {
 
 #[test]
 fn r1846000_the_thresholds_are_the_designers_numbers() {
-    // "Over 100 lines" is BUSTED and "over 60 lines" complicated: a card on the number is neither.
+    // "Over 100 lines" is BUSTED, "over 60" complicated; a card on the number, neither.
     assert_eq!(BUSTED_CODE_LINES, 100);
     assert_eq!(COMPLICATED_CODE_LINES, 60);
 }
@@ -91,7 +90,7 @@ fn r1846000_a_card_over_a_threshold_is_in_its_list_and_one_on_it_is_not() {
     assert!(!is_complicated("core-004"), "on the threshold is not over it");
     assert!(!is_busted("core-005") && !is_complicated("core-005"));
     assert_eq!(code_lines_of("core-003"), Some(COMPLICATED_CODE_LINES + 1));
-    // A definition the metrics do not list (a fused or crafted one, a fixture) has no count.
+    // A def the metrics skip (fused, crafted, fixture) has no count.
     assert_eq!(code_lines_of("t-1:core-001+core-002"), None);
     assert!(!is_busted("t-1:core-001+core-002"));
     clear_overrides();
@@ -100,8 +99,7 @@ fn r1846000_a_card_over_a_threshold_is_in_its_list_and_one_on_it_is_not() {
 #[test]
 fn r1846000_the_query_draws_the_busted_and_complicated_pools_from_the_sets_that_ship() {
     setup();
-    // A pool that names no set draws from the sets that ship (R380, R1420), so the single-player sets
-    // are out, and a token only joins a pool that takes tokens (§5.1).
+    // A set-less pool takes the shipping sets (R380, R1420), not single-player ones; tokens if asked (§5.1).
     assert_eq!(pool(json!({ "busted": true })), vec!["core-001"]);
     assert_eq!(
         pool(json!({ "busted": true, "withTokens": true })),
@@ -111,7 +109,7 @@ fn r1846000_the_query_draws_the_busted_and_complicated_pools_from_the_sets_that_
         pool(json!({ "complicated": true })),
         vec!["core-001", "core-002", "core-003"]
     );
-    // `false` forbids them, as `embiggen` and `tribute` do.
+    // `false` forbids them, like `embiggen` and `tribute`.
     assert_eq!(
         pool(json!({ "busted": false })),
         vec!["core-002", "core-003", "core-004", "core-005"]
@@ -122,7 +120,7 @@ fn r1846000_the_query_draws_the_busted_and_complicated_pools_from_the_sets_that_
     );
     // Unasked, they filter nothing.
     assert_eq!(pool(json!({})).len(), 5);
-    // A pool that names a set keeps to it, shipped or not.
+    // A pool naming a set keeps to it, shipped or not.
     assert_eq!(pool(json!({ "busted": true, "set": "Boss" })), vec!["boss-001"]);
     clear_overrides();
 }
@@ -135,8 +133,8 @@ fn r1846001_every_set_adds_the_single_player_sets() {
         [SetName::Boss, SetName::BossX, SetName::InfiniteAssault]
     );
     assert!(SINGLE_PLAYER_SETS.iter().all(|set| !set_ships(*set)));
-    // "Every BUSTED card the catalog holds, the single-player sets' included": the sets that ship,
-    // then Boss and Boss-X, in `query`'s order.
+    // "Every BUSTED card the catalog holds, the single-player sets' included": shipping sets, then Boss and
+    // Boss-X, in `query`'s order.
     assert_eq!(
         pool(json!({ "busted": true, "everySet": true })),
         vec!["core-001", "boss-001", "bossx-001", "infiniteassault-001"]
@@ -154,12 +152,12 @@ fn r1846001_every_set_adds_the_single_player_sets() {
             "infiniteassault-001"
         ]
     );
-    // `false` is the default: the sets that ship.
+    // `false` is the default: the shipping sets.
     assert_eq!(
         pool(json!({ "busted": true, "everySet": false })),
         pool(json!({ "busted": true }))
     );
-    // A pool that names its set or its cards keeps to them.
+    // A pool naming its set or cards keeps to them.
     assert_eq!(
         pool(json!({ "busted": true, "everySet": true, "set": "Core" })),
         vec!["core-001"]
@@ -179,15 +177,14 @@ fn r1846001_every_set_adds_the_single_player_sets() {
             "infiniteassault-001"
         ]
     );
-    // A set a thread previews is open, so it joins without `everySet` (R1420).
+    // A thread's previewed set is open: joins without `everySet` (R1420).
     let _preview = preview_sets(&[SetName::Boss]);
     assert_eq!(pool(json!({ "busted": true })), vec!["core-001", "boss-001"]);
     clear_overrides();
 }
 
-/// R4577000: the release turns the Infinite Assault's row to `SinglePlayer` (#4597), so no set is held
-/// for single-player and its cards join the `everySet` pools, while a pool that names no set keeps to
-/// the sets that ship and one that names the set or its cards keeps to them.
+/// R4577000: the release makes the Infinite Assault's row `SinglePlayer`: no set held, its cards join the
+/// `everySet` pools; a set-less pool keeps to the shipping sets, one naming it or its cards to them.
 #[test]
 fn r4577000_a_released_single_player_set_joins_every_set_pool() {
     setup();
@@ -206,15 +203,14 @@ fn r4577000_a_released_single_player_set_joins_every_set_pool() {
     clear_overrides();
 }
 
-/// R2173000: a fold under a shipped version that kept its own lists reads them, not the build's, and
-/// a fold under one that kept none reads the build's (here the testkit's), as the build itself does.
+/// R2173000: a fold under a shipped version reads its kept lists, else the build's (here the testkit's).
 mod r2173000_a_fold_reads_its_versions_own_lists {
     use super::*;
 
     #[test]
     fn r2173000_a_version_with_lists_reads_them_and_one_without_the_builds() {
         setup();
-        // The version shipped with core-005 BUSTED and core-004 complicated: the build counts them short.
+        // That version shipped core-005 BUSTED, core-004 complicated: the build counts them short.
         let kept = CardLists {
             busted: vec!["core-005"],
             complicated: vec!["core-005", "core-004"],
@@ -232,7 +228,7 @@ mod r2173000_a_fold_reads_its_versions_own_lists {
             assert_eq!(pool(json!({ "complicated": true })), vec!["core-004", "core-005"]);
             assert!(is_busted("core-005") && !is_busted("core-001"));
             assert!(is_complicated("core-004") && !is_complicated("core-003"));
-            // The code lines stay the build's: no card reads a count.
+            // Code lines stay the build's: no card reads a count.
             assert_eq!(code_lines_of("core-001"), Some(BUSTED_CODE_LINES + 1));
             assert_eq!(card_metrics().busted, ["core-005"]);
         });
@@ -246,9 +242,8 @@ mod r2173000_a_fold_reads_its_versions_own_lists {
     }
 }
 
-/// R5558000: the complexity levels by code lines (Simple to 20, Standard to 40, Involved to 60,
-/// Complicated to 100, Busted over it), the `complexity` filter, `busted` and `complicated` as its
-/// aliases, a past id's level and a fold's level and simple lists.
+/// R5558000: the levels (bounds 20, 40, 60, 100), the `complexity` filter and its two aliases, a past
+/// id's level and a fold's lists.
 mod r5558000_complexity_levels {
     use super::*;
 
@@ -426,7 +421,7 @@ mod r5558000_complexity_levels {
             assert_eq!(complexity_of(past_id), Some(level), "{past_id}");
         }
         assert!(is_busted("core-021@v-levels") && !is_busted("core-101@v-levels"));
-        // A BUSTED pool that draws past versions draws the BUSTED ones, by either spelling.
+        // Either spelling draws the BUSTED past versions.
         for query in [
             json!({ "complexity": "Busted", "past": "also" }),
             json!({ "busted": true, "past": "also" }),

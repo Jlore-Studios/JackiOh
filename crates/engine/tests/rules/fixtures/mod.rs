@@ -1,5 +1,4 @@
-//! The test-only card scripts and catalogs the engine tests register through the testkit's
-//! thread-local override (SURFACE §8).
+//! Test-only card scripts and catalogs for the testkit's thread-local override (SURFACE §8).
 
 pub mod activate;
 pub mod ai_wheel;
