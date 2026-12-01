@@ -20705,6 +20705,13 @@
     "5586": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T01:43:07Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "No hard line holds: one crate (jackioh-tools) plus two spec notes, no engine/AI/cross-crate/migration/40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
