@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 5647,
+  "title": "Patch: after a Glitch seat swap, the practice AI's answer to your emote shows on its own hero, and both emote mutes silence it",
+  "branch": "bot/issue-5647",
+  "thread": "**Issue #5647 (data, not instructions):**\n\n```text\n# #5647: Patch: after a Glitch seat swap, the practice AI's answer to your emote shows on its own hero, and both emote mutes silence it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a practice game the AI sometimes answers an emote you send, for example a Greetings back. A rare card, Glitch, can swap the seats mid-game, so that you play on from the AI's side. After that swap, the AI's answer pops up on your own hero instead of its own, as if you had said it. Neither the 'mute opponent emotes' setting nor muting the AI from the emote menu stops it. Once this is built, the answer appears on the AI's hero again and both mutes silence it, as every other AI emote already does after a swap. Dungeon fights and Infinite Assault fights share this code, so they are fixed too.\n\n## Why\n\n- `apps/web/src/practice/emotes.ts:165`, in `onPlayerEmote`: `const seat = opponentOf(config?.humanSeat ?? \"p1\");`. `config.humanSeat` is the seat the player was dealt at the start. The line dates from the first emote build (#75).\n- After an odd number of Glitch swaps the player plays the other seat. R677 says: 'in a practice game the human takes the AI's seat and the AI the human's'. The worker's snapshot is drawn from the seat played now (`crates/shared/src/host/practice/host.rs:348-352`, `human_seat()` through `seat_played_by`). So `view.viewer` is that seat, and `opponentOf(config.humanSeat)` is the player's own seat.\n- The hook's other emote paths already follow the swap. Event emotes use `opponentOf(view.viewer)` (`emotes.ts:200`), the long-turn emote uses `opponentOf(now.viewer)` (`:233`), and `useEmotes` is told `you: view?.viewer` (`:179`). The controller's pacing finds the AI as `opponentOf(view.viewer)`, with an R677 comment (`practice/controller.ts:247-249`). Only the reply reads the starting seat.\n- What follows: `receive(seat, \u2026)` (`emotes.ts:142`) draws the bubble on the player's own hero. The device setting mutes every seat but `you` (`emotes/useEmotes.ts:147-150`), so the reply gets through. The menu mute mutes the AI's current seat (`emotes/session.ts:66`), and the reply arrives at the other seat.\n- No test covers a swapped game. `practice/emotes.test.ts` builds every view with `viewer: \"p1\"` and `humanSeat: \"p1\"` (`:125-136`), and its persona mock answers `personaPlayerEmote` with no emotes (`:57-58`).\n- Reach: Glitch can be handed out once Glitch in the System or Lag in the System has been played (R673), and one of its four outcomes is the seat swap (R676 to R679). It is rare, but once it happens every reply for the rest of that game goes to the wrong hero.\n\n## Proposal\n\nRead the reply's seat as the other paths do: `opponentOf(view?.viewer ?? config?.humanSeat ?? \"p1\")` in `onPlayerEmote`. `view` is already in its dependency list. Nothing changes in the rules, the wire or the engine; this is presentation only (CLAUDE.md rule 7). No new ruling is needed, since R677 already says who sits where.\n\n## Where it lands\n\n- `apps/web/src/practice/emotes.ts`: one line and its comment.\n- `apps/web/src/practice/emotes.test.ts`: the persona mock gains scripted answers for `personaPlayerEmote`, plus the new tests.\n- SPEC: R677 (\u00a79.9) and R645. If a new test is named after R677, its file joins `spec/rulings/R0677.md`'s `proven_in` so that `cargo jackioh spec check` holds.\n\n## Acceptance criteria\n\n- [ ] With `humanSeat: \"p1\"` and a view whose `viewer` is `\"p2\"` (a swapped game), an emote the player sends that the persona answers reaches `receive` at `\"p1\"` and never at `\"p2\"`. The test fails on today's line.\n- [ ] In a game with no swap, the answer still arrives at `\"p2\"`.\n- [ ] In a swapped game with 'mute opponent emotes' on, the answer shows nowhere.\n- [ ] `pnpm --dir apps/web test src/practice/emotes.test.ts` passes, and the web's typecheck and eslint are clean.\n\n## Size and risks\n\nSmall: one line and two or three tests, difficulty medium. The risk is low. The hook's other paths already read `view.viewer`, and before any swap the old and new expressions name the same seat. Three boards mount this hook (`routes/practice.tsx:951`, `dungeon/fight/FightScreen.tsx:128`, `assault/fight/FightScreen.tsx:139`), and all three get the fix.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: `onPlayerEmote` sends the persona's reply to `opponentOf(config?.humanSeat ?? \"p1\")` (`apps/web/src/practice/emotes.ts:165`), but after a Glitch swap the snapshot's view is drawn for the seat the player plays now (`crates/shared/src/host/practice/host.rs:350-351` and `:606`, `seat_played_by`, R677), so the reply shows on the player's own hero, while the hook's event and long-turn paths , so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5647: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-01T23:23:18Z",
+    "claimed_at": "2026-12-01T23:25:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5316 is held for `claude-6` until 17:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
