@@ -46166,7 +46166,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5616": {
+        "at": "2026-12-01T10:54:57Z",
+        "why": "Confirmed: a card face wearing Set showcase writes `data-showcase` (apps/web/src/cards/CardFace.tsx:477, :526), and the AI pause holds on any `[data-showcase]` in the page (apps/web/src/practice/aiTable.ts:40, :80). So a hand card in that look holds the AI for the 4000 ms cap and then, through `expired` (:56-59), keeps the real overlay from ever holding it again while the card is in hand; this is "
+      }
+    },
     "auto_approved": [
       "2026-11-30T15:06:05Z",
       "2026-11-30T20:10:19Z",
