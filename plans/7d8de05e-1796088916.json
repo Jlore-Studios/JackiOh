@@ -1,0 +1,83 @@
+{
+  "action": "plan",
+  "number": 5586,
+  "title": "Patch: classify reads a TypeScript file's comments as TypeScript does, so the client code it reads as comment today counts as a change",
+  "branch": "bot/issue-5586",
+  "thread": "**Issue #5586 (data, not instructions):**\n\n```text\n# #5586: Patch: classify reads a TypeScript file's comments as TypeScript does, so the client code it reads as comment today counts as a change\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery pull request is sorted by a tool that decides whether it changes the game client. That decision also picks which changes get a line on the in-game Patch notes page. The tool tells code from comments by reading every file as if it were Rust, and in the client's TypeScript files that goes wrong in two ways. First, a doc comment that mentions a path with a wildcard never ends as far as the tool can tell, so everything below it reads as comment. Second, a web address inside a single-quoted or backtick string looks to the tool like the start of a comment.\n\nToday the tool cannot see more than half of the code that loads the game engine in the browser, nor parts of the static pages and the build setup. A fix made only there would be filed as internal work, and its note would never reach the players' Patch notes. Once this is built, the tool reads TypeScript comments the way TypeScript does, and those edits count again. The maintainer notices correct labels; players notice the notes that are no longer dropped.\n\n## Why\n\n- `classify` (R1365000, SPEC \u00a79.4) skips every file whose `code_changed` is false (`crates/tools/src/classify.rs:651`). Its `diff.app` and `diff.visual` (`:669-670`) then stay false, so its kind falls to Internal (`:780-788`) and a card-visual change gets no Micro tier (`:771`). `patches log` classifies each promoted commit the same way (`crates/tools/src/technical.rs:6`), and the Patch notes page drops every Internal entry (`apps/web/src/patches/releases.ts:313`).\n- For a `.ts` or `.tsx` file, `code_changed` (`classify.rs:338`) compares `code_lines_with_uses` (`crates/tools/src/catalog.rs:1671`), which is `jackioh_cards::code_lines::without_comments` (`crates/cards/src/code_lines.rs:147`). That is Rust's reading, and it fails on TypeScript in three ways:\n  - It nests `/* */` (`:159-164`: a `/*` inside a block raises the depth), so a `/*` inside a JSDoc (`/api/*`, `@jackioh/*`) leaves the block open to the end of the file.\n  - It knows only `\"` strings and Rust raw strings, and reads `'` as a char literal (`:227`). In `'https://\u2026'` or `` `\u2026//\u2026` `` the `//` therefore ends the line (`:204`).\n  - A `\"` inside a regex literal opens a string whose state carries across lines.\n- I measured this with a probe that compiles `code_lines.rs` alone and compares `without_comments`'s output, white space removed, before and after an edit (what `code_changed` does to a TypeScript file):\n  - `apps/web/src/wasm/index.ts`: 485 of its 909 lines read as comment, from line 100 on (the template literal at line 99 holds `/assets/*.wasm-*.br`). Changing `BOOT_MODULE_FETCH_PRIORITY` (`:128`) from `\"low\"` to `\"high\"` reads as no code changed. So does putting `throw 1;` at the top of `startWasmLoad` (`:159`).\n  - `apps/web/static-pages.ts`: every code line from 242 on reads as comment (the JSDoc at line 238 holds `/api/*`). Changing `ROOT_OPEN`'s `id=\"root\"` (`:254`) reads as no change.\n  - `apps/web/vite.config.ts`: every line from 27 on (`@jackioh/*` in the JSDoc at line 21). A new entry in `jackiohAliases` reads as no change.\n  - The same blindness outside the App area: `apps/edge/src/routing.ts` (108 of 250 lines, from 36 on), `e2e/support/config.ts` (84 lines, from 52 on) and `apps/admin/headers.ts` (31 lines).\n  - Small cases: changing `'https://a.example/x'` to `/y`, changing `` `https://b.example/${id}` `` to `/v2/${id}`, and changing `export const A = 1` to 2 under `/** Reads `fixtures/decks/*.json`. */` each read as no change.\n- Since #5574 (2026-11-30), `e2e smoke`'s pick of edited specs uses the same `code_changed` (`crates/tools/src/changed.rs:275`). An edit below such a doc comment in an e2e spec would leave that spec to the daily run. No spec in `e2e/cypress/e2e/` has such a comment today.\n- This function's reading keeps getting the same kind of fix:\n  - R5302000 (#5304, 2026-11-28) fixed this very shape in Rust: everything after a file's first `#[cfg(test)]` read as no code, which hid the cards crate's registry.\n  - R5313000 (#5523, 2026-11-30) rejected reading stylesheets \"through the Rust and TypeScript stripping, because a change to only a `url(https://\u2026)` would read as no change at all\". TypeScript still has that problem.\n  - R2050000 (2026-10-28) and R3836000 (2026-11-15) were earlier fixes to the same reading.\n- What has not happened yet: none of the 567 Internal entries in `crates/cards/patches/technical.json` is a client change misread this way. Five of them touch App-area code outside tests, and each of those is comment-only, test-only or generated. The plain-Rust TypeScript lexer this fix needs already exists in `comments.rs`.\n\n## Proposal\n\n- Have `comments.rs`'s TypeScript scanner (`ts_comment_bytes`, `crates/tools/src/comments.rs:587`, with `string_end` at `:461` and `template_text` at `:569`) yield each comment's byte range. `ts_comment_bytes` sums them as it does now, and a new `ts_without_comments` drops them. That scanner already reads block comments without nesting, strings in all three quotes, template literals with `${ }` and regular expressions. It is plain Rust, so it runs in `rust (classify)`, which has no `node_modules` for `comments diff`'s TypeScript digest.\n- `code_changed` reads `.ts` and `.tsx` through `ts_without_comments`, then removes white space and applies R3836000's trailing-comma rule as it does now. Rust files keep `code_lines_with_uses`, card scripts keep `code_lines`, and stylesheets (R5313000) and byte-compared files stay as they are.\n- Add a ruling note in the issue's block that refines R2050000 for TypeScript, with its proving tests in `classify.rs`. Its \u00a711 paragraph goes in `spec/pending/<issue>.md`.\n\n## Where it lands\n\n- `crates/tools/src/classify.rs`: `code_changed` (`:338`), and its tests beside `r3836000_a_typescript_comma_before_a_closing_bracket_is_layout` (`:2616`)\n- `crates/tools/src/comments.rs`: `ts_comment_bytes` and its helpers; its `ts_comment_bytes_cases` test (`:1123`) stays green\n- `crates/tools/src/changed.rs`: no change, since it calls `code_changed`\n- `spec/rulings/` (a new note refining R2050000) and `spec/pending/<issue>.md`; R1365000 (\u00a79.4), R1369000\n\n## Acceptance criteria\n\n- [ ] In a `.ts` or `.tsx` file, an edit to a code line below a block comment that holds `/*` (for example `/** Reads `a/*.json`. */`) reads as code changed.\n- [ ] An edit after a `//` or `/*` inside a single-quoted string or a template literal, on the same line, reads as code changed.\n- [ ] A comment-only edit below a regex literal that holds a `\"` (`/\"/`) reads as no change.\n- [ ] A test built on the shape of `apps/web/src/wasm/index.ts` (a template literal holding `/assets/*.wasm-*.br`, then an exported constant whose value changes) reads as code changed.\n- [ ] The existing tests for R3836000, R2050000, R5302000 and R5313000 pass unchanged, and Rust files and card scripts read exactly as before.\n- [ ] `comments report` gives the same counts as before the refactor.\n- [ ] The new ruling's proving test is named after it, and `cargo jackioh spec check` passes.\n- [ ] `cargo test -p jackioh-tools` (the classify, changed and comments tests), `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall and of medium difficulty, all inside `crates/tools`: one shared scanner of about 40 lines, one branch in `code_changed`, and about six tests. No player-facing code changes.\n\n- Later pull requests that edit these files will read as App, or as Micro for a card-visual edit, where they would have read as Internal or as no change. That is the intended reading.\n- `comments.rs` says its TypeScript reading can still be wrong in JSX text that holds an apostrophe or `//`. That error stops at the end of its line, where today's errors run to the end of the file.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: `code_changed` (crates/tools/src/classify.rs:348-366) reads .ts/.tsx through Rust's `without_comments` (crates/cards/src/code_lines.rs:159-164 nests `/*`, :227 reads `'` as a char literal), and a probe of that function shows 485 of 909 lines of apps/web/src/wasm/index.ts read as comment from line 100 on, so changing `BOOT_MODULE_FETCH_PRIORITY`, static-pages.ts's `ROOT_OPEN` or , so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5586: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-01T01:34:48Z",
+    "claimed_at": "2026-12-01T01:35:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5586 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5191 skipped: it waits for #5189 to close first",
+    "#5192 skipped: it waits for #5189 to close first",
+    "#5193 skipped: it waits for #5189 to close first",
+    "#5194 skipped: it waits for #5189 to close first",
+    "#5195 skipped: it waits for #5189 to close first",
+    "#5196 skipped: it waits for #5189 to close first",
+    "#5197 skipped: it waits for #5189 to close first",
+    "#5198 skipped: it waits for #5189 to close first",
+    "#5199 skipped: it waits for #5189 to close first",
+    "#5200 skipped: it waits for #5189 to close first",
+    "#5201 skipped: it waits for #5189 to close first",
+    "#5315 skipped: it waits for #5314 to close first",
+    "#5316 skipped: it waits for #5314, #5315 to close first",
+    "#5317 skipped: it waits for #5314, #5315, #5316 to close first",
+    "#5318 skipped: it waits for #5314, #5315, #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5314, #5315, #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5314, #5315, #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5369 skipped: it waits for #5368 to close first",
+    "#5559 skipped: it waits for #5558 to close first",
+    "#5560 skipped: it waits for #5558, #5559 to close first",
+    "#5561 skipped: it waits for #5558, #5559, #5560 to close first",
+    "#5569 skipped: it waits for #5572 to close first",
+    "#5570 skipped: it waits for #5569, #5572, #5573 to close first",
+    "#5571 skipped: it waits for #5569, #5570, #5572, #5573 to close first",
+    "#5573 skipped: it waits for #5569, #5572 to close first"
+  ]
+}
