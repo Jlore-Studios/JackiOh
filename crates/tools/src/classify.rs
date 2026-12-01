@@ -41,6 +41,7 @@ use serde_json::Value;
 
 use crate::card_lists::{self, CardLists, Scripts};
 use crate::catalog::{code_lines, code_lines_with_uses};
+use crate::comments::ts_without_comments;
 use crate::golden::{record_seeds, text_at};
 use crate::patches::patches_io::{Catalog, ChangeKind, diff_catalogs};
 use crate::patches::{git, repo_root};
@@ -327,9 +328,11 @@ fn area(path: &str) -> Area {
 
 /// Whether a file's code changed, all white space removed (so a reflow is no change): for a card
 /// script the lines `catalog loc` counts, so its `use` lines are no code (R1365000); for any other
-/// Rust or TypeScript file the same lines with its `use` declarations kept, since moving an import
+/// Rust file the same lines with its `use` declarations kept, since moving an import
 /// can change which code runs (R2050000), and each `#[cfg(test)]` item left out with what follows it
-/// read (R5302000); for a stylesheet its rules with its `/* */` comments taken out, since those
+/// read (R5302000); for a TypeScript file its lines with TypeScript comments taken out, block
+/// comments unnested and strings, templates and regular expressions read as such (R5586000);
+/// for a stylesheet its rules with its `/* */` comments taken out, since those
 /// draw nothing, and each run of white space outside strings collapsed to one space, so a reflow
 /// is no change but a space that selects or prints differently still is (R5313000); any other file
 /// byte for byte. In TypeScript a comma just
@@ -345,20 +348,27 @@ pub(crate) fn code_changed(path: &str, before: Option<&str>, after: Option<&str>
         };
         return code(before) != code(after);
     }
+    let typescript = path.ends_with(".ts") || path.ends_with(".tsx");
+    if typescript {
+        // R5586000: strip TypeScript comments the way TypeScript reads them, so an edit below a
+        // JSDoc holding `/*`, or after a `//` inside a string or a template, still counts.
+        let code = |text: Option<&str>| {
+            text.map(|text| {
+                let joined: String = ts_without_comments(text).concat().split_whitespace().collect();
+                without_trailing_commas(&joined)
+            })
+        };
+        return code(before) != code(after);
+    }
     let lines: fn(&str) -> Vec<String> = if area(path) == Area::Script {
         code_lines
     } else {
         code_lines_with_uses
     };
-    let typescript = path.ends_with(".ts") || path.ends_with(".tsx");
     let code = |text: Option<&str>| {
         text.map(|text| {
             let joined: String = lines(text).concat().split_whitespace().collect();
-            if typescript {
-                without_trailing_commas(&joined)
-            } else {
-                joined
-            }
+            joined
         })
     };
     if path.ends_with(".rs") || typescript {
@@ -2695,6 +2705,88 @@ mod tests {
         ));
         assert_eq!(without_trailing_commas("f(a,);[b,];{c,}"), "f(a);[b];{c}");
         assert_eq!(without_trailing_commas("f(a,b)"), "f(a,b)");
+    }
+
+    // R5586000: a block comment holding an opener ends where it closes, so an edit to the code
+    // below it is a change; rewording only the comment still is none.
+    #[test]
+    fn r5586000_a_block_comment_holding_an_opener_ends_where_it_closes() {
+        let path = "apps/web/src/x.ts";
+        let before = "/** Reads `fixtures/decks/*.json`. */\nexport const A = 1;\n";
+        let after = before.replace("A = 1", "A = 2");
+        assert!(code_changed(path, Some(before), Some(&after)));
+        assert!(!code_changed(
+            path,
+            Some(before),
+            Some("/** Reads `fixtures/decks/*.json` twice. */\nexport const A = 1;\n")
+        ));
+    }
+
+    // R5586000: a `//` or `/*` inside a single-quoted string or a template literal is code, so an
+    // edit after one on the same line is a change.
+    #[test]
+    fn r5586000_a_url_in_a_single_quoted_string_or_template_is_code() {
+        let path = "apps/web/src/x.ts";
+        assert!(code_changed(
+            path,
+            Some("const u = 'https://a.example/x';\n"),
+            Some("const u = 'https://a.example/y';\n")
+        ));
+        assert!(code_changed(
+            path,
+            Some("const t = `https://b.example/${id}`;\n"),
+            Some("const t = `https://b.example/v2/${id}`;\n")
+        ));
+    }
+
+    // R5586000: a `"` inside a regex literal opens no string, so a comment-only edit below one is
+    // no change, while an edit to the code below it still is.
+    #[test]
+    fn r5586000_a_comment_only_edit_below_a_regex_holding_a_quote_is_no_code() {
+        let path = "apps/web/src/x.ts";
+        let before = "const r = /\"/;\n// note\n";
+        assert!(!code_changed(
+            path,
+            Some(before),
+            Some("const r = /\"/;\n// a longer note\n")
+        ));
+        assert!(code_changed(
+            path,
+            Some(before),
+            Some("const r = /\"/;\n// note\nexport const A = 2;\n")
+        ));
+    }
+
+    // R5586000: the `apps/web/src/wasm/index.ts` shape — a template literal holding a glob, then an
+    // exported constant whose value changes — reads as code changed.
+    #[test]
+    fn r5586000_a_change_below_a_template_holding_a_glob_is_code() {
+        let path = "apps/web/src/x.ts";
+        let before = "const t = `prefix /assets/*.wasm-*.br suffix`;\nexport const BOOT = \"low\";\n";
+        let after = before.replace("\"low\"", "\"high\"");
+        assert!(code_changed(path, Some(before), Some(&after)));
+    }
+
+    // R5586000: Rust files and card scripts read exactly as before — a nested block comment still
+    // nests, and a `use`-only change in a card script is still no code.
+    #[test]
+    fn r5586000_rust_and_card_script_readings_are_unchanged() {
+        let rust = "/* outer /* inner */ still comment */\npub fn go() {}\n";
+        assert!(!code_changed(
+            "crates/engine/src/combat.rs",
+            Some(rust),
+            Some("/* outer /* inner, reworded */ still comment */\npub fn go() {}\n")
+        ));
+        let script = "use jackioh_engine::prelude::*;\n\npub fn script() {}\n";
+        let moved = script.replace(
+            "use jackioh_engine::prelude::*;",
+            "use jackioh_engine::prelude::{CardScripts, *};",
+        );
+        assert!(!code_changed(
+            "crates/cards/src/scripts/core/c001.rs",
+            Some(script),
+            Some(&moved)
+        ));
     }
 
     // R2050000: outside a card script a `use` line is code, so a moved import is checked.
