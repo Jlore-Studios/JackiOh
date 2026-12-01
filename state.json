@@ -22918,6 +22918,9 @@
         "sha": "7962cc26ce93eda7bb692fe4cc7c6f62dae6150d",
         "tiers": {}
       }
+    },
+    "5613": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -47037,6 +47040,13 @@
         "at": "2026-12-01T08:12:17Z",
         "number": 5604,
         "title": "Patch: a replay share taken back, or ended by an unfriending or the log's purge, stops lighting the friend's bell, and the sharer's take-back drops the friend's toast",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T10:39:28Z",
+        "number": 5613,
+        "title": "Patch: the e2e component specs take the deck pool from the client's own poolFrom, and a lint stops a spec copying its rule again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
