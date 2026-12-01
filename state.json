@@ -21837,11 +21837,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-4",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T08:37:12Z",
+        "at": "2026-12-01T13:54:52Z",
         "provider": "claude-4",
-        "sha": "bf558a21e7d8dfe85a415a2a16b427d40d3bbc19"
+        "sha": "dc90f929098ae8fce348fa0ef106b73bfbac7638"
       },
       "pending_request": false,
       "provider": "claude-4",
