@@ -24168,6 +24168,13 @@
     "5638": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T20:44:09Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "One store method plus call sites and tests in one crate with spec notes: no engine rules, no AI, no migration, about ten files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
