@@ -20326,14 +20326,26 @@
       "verdict_rounds": 1
     },
     "5573": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse",
+      "owner_since": "2026-12-01T06:06:24Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-11-30T20:59:00Z",
       "requested_by": "MaxGoetzmann",
-      "stop_requested": false
+      "run_id": "pending:776e426f-1796105157",
+      "runs_on": "night-vm-muse",
+      "started_at": "2026-12-01T06:06:24Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "5574": {
       "action": "review",
@@ -21488,9 +21500,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T05:52:09Z",
+    "at": "2026-12-01T06:06:24Z",
     "url": "",
-    "what": "review #5595 on muse"
+    "what": "plan #5573 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T05:58:36Z",
