@@ -21222,9 +21222,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T03:52:12Z",
+    "at": "2026-12-01T04:07:45Z",
     "url": "",
-    "what": "build #5591 on muse"
+    "what": "suggestions (ai) on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-01T03:58:30Z",
@@ -46241,13 +46241,23 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-01T04:00:47Z",
-    "last_area": "rules",
-    "last_run": "2026-12-01T03:18:29Z",
+    "idle_since": "2026-12-01T04:07:45Z",
+    "last_area": "ai",
+    "last_run": "2026-12-01T04:07:45Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 2,
+        "last_run": "2026-12-01T04:07:45Z",
+        "provider": "claude-1",
+        "rejudge": [],
+        "run_id": "pending:0da217d6-1796098037",
+        "taken_asks": []
+      }
+    },
     "taken_asks": []
   },
   "usage": null,
