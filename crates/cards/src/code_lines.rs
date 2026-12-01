@@ -19,10 +19,19 @@ const LIST_READS: [&str; 10] = [
     "is_simple(",
 ];
 
+/// R5560000: a random fuse that draws its pool's simplest cards names `simplest` (the verbs' flag, a
+/// builder's parameter, S+ #18's `simplest_smoothie`)…
+const SIMPLEST_READ: &str = "simplest";
+/// R5560000: …on a line that does not set it off, as M+ #2 NA Tech's does.
+const SIMPLEST_OFF: &str = "\"simplest\": false";
+
 /// R2173000, R1846000, R5558000: whether a card script's code (above its tests, without comments)
-/// spells one of `LIST_READS`.
+/// spells one of `LIST_READS`; R5560000: or `SIMPLEST_READ` on a line without `SIMPLEST_OFF`.
 pub fn reads_card_lists(source: &str) -> bool {
-    script_code(source).any(|code| LIST_READS.iter().any(|read| code.contains(read)))
+    script_code(source).any(|code| {
+        LIST_READS.iter().any(|read| code.contains(read))
+            || (code.contains(SIMPLEST_READ) && !code.contains(SIMPLEST_OFF))
+    })
 }
 
 /// R3882000: what code spells when it reads the win rates of record (R3538000): a query's `tier`

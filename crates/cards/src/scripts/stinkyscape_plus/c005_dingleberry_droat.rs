@@ -3,6 +3,8 @@
 //! this card (R387), are drawn until their printed costs reach 5 (at least two, at most
 //! `FUSED_CARDS_CAP`) and fused into one card (R77) that goes to hand costing 2 (`costOverride`, as
 //! NA Tech's, R1183001); a full hand burns it (§2.4). The Radiant face fuses Radiant faces (R469).
+//! The Fruits come from the pool's simplest level, narrowed once (`simplest`, R5560000);
+//! `script_before_5560` drew every Fruit (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -11,7 +13,7 @@ pub const ID: &str = "stinkyscapeplus-005";
 const UNTIL_COST: i32 = 5;
 const HAND_COST: i32 = 2;
 
-fn droat(radiant: bool) -> Script {
+fn droat(radiant: bool, simplest: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             vec![fuse_generated(json_as(json!({
@@ -20,6 +22,7 @@ fn droat(radiant: bool) -> Script {
                 "costOverride": HAND_COST,
                 "toHand": "self",
                 "radiant": radiant,
+                "simplest": simplest,
             })))]
         })),
         ..Script::default()
@@ -28,8 +31,16 @@ fn droat(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: droat(false),
-        radiant: droat(true),
+        base: droat(false, true),
+        radiant: droat(true, true),
+    }
+}
+
+/// R767000: before issue #5560 the Fruits were any of the pool (R5560000); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_5560() -> CardScripts {
+    CardScripts {
+        base: droat(false, false),
+        radiant: droat(true, false),
     }
 }
 
@@ -68,6 +79,52 @@ mod tests {
             assert_ne!(id, ID);
         }
         ingredients
+    }
+
+    /// R5560000: the Fruits' simplest level, which the Droat draws from.
+    fn simplest() -> Option<Complexity> {
+        crate::register_all();
+        simplest_level(&crate::query::pool(ID, &json_as(json!({ "tags": ["Fruit"] }))))
+    }
+
+    /// R5560000: six seeds' Fruits on the `radiant` face, each of the pool's simplest level, Simple.
+    fn all_simplest(radiant: bool) {
+        let level = simplest();
+        assert_eq!(level, Some(Complexity::Simple));
+        for n in 0..6 {
+            let (s, fused) = played(&format!("r5560000-droat-{n}"), radiant);
+            for id in fruits(&s, &fused) {
+                assert_eq!(complexity_of(&id), level, "r5560000-droat-{n}: {id}");
+            }
+        }
+    }
+
+    /// R5560000: since issue #5560 every Fruit is of the pool's simplest level, the pool narrowed once.
+    #[test]
+    fn r5560000_its_picks_are_of_the_simplest_level() {
+        all_simplest(false);
+    }
+
+    /// R5560000: the Radiant face's Fruits are of the simplest level too.
+    #[test]
+    fn r5560000_radiant_picks_are_of_the_simplest_level() {
+        all_simplest(true);
+    }
+
+    /// R767000, R5560000: the script kept before issue #5560 draws every Fruit, past the simplest level, so
+    /// the games played on it fold as they were.
+    #[test]
+    fn r5560000_the_script_kept_before_issue_5560_draws_past_the_simplest_level() {
+        let level = simplest();
+        crate::under_kept(ID, super::script_before_5560(), || {
+            let picks: Vec<String> = (0..8)
+                .flat_map(|n| {
+                    let (s, fused) = played(&format!("r5560000-droat-kept-{n}"), false);
+                    fruits(&s, &fused)
+                })
+                .collect();
+            assert!(picks.iter().any(|id| complexity_of(id) > level), "{picks:?}");
+        });
     }
 
     #[test]

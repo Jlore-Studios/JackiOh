@@ -4,6 +4,8 @@
 //! no fusion. Played, each Fruit's effect runs in turn, each asking its own targets (R77). The pool
 //! excludes both Smoothies (R3566001) and this card (R387); a filled one is not refilled, and its record
 //! resets on landing (R215). Radiant Fruits go in Radiant (R469). `script_v0_6_11d` fused them (R767000).
+//! The Fruits are of the pool's simplest level, both from the one narrowed pool (`simplest`, R5560000);
+//! `script_before_5560` drew every Fruit Spell (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -20,8 +22,9 @@ pub(crate) fn fruit_pool() -> Value {
     })
 }
 
-/// `count` random Fruits: their text it gains (R4440006), or, `as_text` false, fused (R3558003).
-fn filled(count: i32, radiant: bool, as_text: bool) -> Script {
+/// `count` random Fruits: their text it gains (R4440006), or, `as_text` false, fused (R3558003); only the
+/// pool's simplest with `simplest` (R5560000).
+fn filled(count: i32, radiant: bool, as_text: bool, simplest: bool) -> Script {
     Script {
         enters_hand: Some(hook(move |_ctx| {
             let mut args = json!({
@@ -30,6 +33,7 @@ fn filled(count: i32, radiant: bool, as_text: bool) -> Script {
                 "count": count,
                 "unfusedOnly": true,
                 "radiant": radiant,
+                "simplest": simplest,
             });
             if as_text {
                 args["asText"] = json!(true);
@@ -40,19 +44,32 @@ fn filled(count: i32, radiant: bool, as_text: bool) -> Script {
     }
 }
 
-pub(crate) fn smoothie(count: i32, radiant: bool) -> Script {
-    filled(count, radiant, true)
+pub(crate) fn simplest_smoothie(count: i32, radiant: bool) -> Script {
+    filled(count, radiant, true, true)
+}
+
+/// R767000: the whole pool's Fruits, as before R5560000.
+pub(crate) fn smoothie_before_5560(count: i32, radiant: bool) -> Script {
+    filled(count, radiant, true, false)
 }
 
 /// R767000: through v0.6.11d, `count` Fruits fused into the card (R3558003).
 pub(crate) fn smoothie_v0_6_11d(count: i32, radiant: bool) -> Script {
-    filled(count, radiant, false)
+    filled(count, radiant, false, false)
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: smoothie(FRUITS, false),
-        radiant: smoothie(FRUITS, true),
+        base: simplest_smoothie(FRUITS, false),
+        radiant: simplest_smoothie(FRUITS, true),
+    }
+}
+
+/// R767000: before issue #5560 its Fruits were any of the pool (R5560000); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_5560() -> CardScripts {
+    CardScripts {
+        base: smoothie_before_5560(FRUITS, false),
+        radiant: smoothie_before_5560(FRUITS, true),
     }
 }
 
@@ -129,6 +146,66 @@ pub(crate) mod tests {
                 "{fruit}: never a Smoothie"
             );
         }
+    }
+
+    /// R5560000: the Fruit Spells' simplest level, which a Smoothie draws from, and the Fruits of it.
+    pub(crate) fn simplest() -> (Option<Complexity>, Vec<String>) {
+        crate::register_all();
+        let pool = crate::query::query(&json_as(super::fruit_pool()));
+        let level = simplest_level(&pool);
+        let ids = pool
+            .iter()
+            .filter(|def| complexity_of(&def.id) == level)
+            .map(|def| def.id.clone())
+            .collect();
+        (level, ids)
+    }
+
+    /// R5560000: six seeds' Fruits of the Smoothie `id` on the `radiant` face, each of the pool's simplest
+    /// level, Simple.
+    pub(crate) fn all_simplest(id: &str, radiant: bool) {
+        let (level, ids) = simplest();
+        assert_eq!(level, Some(Complexity::Simple));
+        for n in 0..6 {
+            let (s, card) = handed(&format!("r5560000-{id}-{n}"), id, radiant);
+            for fruit in fruits_in(&s, &card, id) {
+                assert!(ids.contains(&fruit), "r5560000-{id}-{n}: {fruit}");
+                assert_eq!(complexity_of(&fruit), level, "r5560000-{id}-{n}: {fruit}");
+            }
+        }
+    }
+
+    /// R767000, R5560000: under `kept`, the Smoothie `id`'s script before issue #5560, some Fruit is past the
+    /// simplest level, so the games played on it fold as they were.
+    pub(crate) fn kept_draws_past_the_simplest_level(id: &str, kept: CardScripts) {
+        let (level, _) = simplest();
+        crate::under_kept(id, kept, || {
+            let picks: Vec<String> = (0..8)
+                .flat_map(|n| {
+                    let (s, card) = handed(&format!("r5560000-{id}-kept-{n}"), id, false);
+                    fruits_in(&s, &card, id)
+                })
+                .collect();
+            assert!(picks.iter().any(|fruit| complexity_of(fruit) > level), "{picks:?}");
+        });
+    }
+
+    /// R5560000: since issue #5560 both Fruits are of the pool's simplest level, from the one narrowed pool.
+    #[test]
+    fn r5560000_its_picks_are_of_the_simplest_level() {
+        all_simplest(ID, false);
+    }
+
+    /// R5560000: the Radiant face's Fruits are of the simplest level too.
+    #[test]
+    fn r5560000_radiant_picks_are_of_the_simplest_level() {
+        all_simplest(ID, true);
+    }
+
+    /// R767000, R5560000: the script kept before issue #5560 draws every Fruit Spell.
+    #[test]
+    fn r5560000_the_script_kept_before_issue_5560_draws_past_the_simplest_level() {
+        kept_draws_past_the_simplest_level(ID, super::script_before_5560());
     }
 
     #[test]

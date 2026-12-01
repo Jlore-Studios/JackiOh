@@ -237,17 +237,21 @@ export type PackSetProgress = { set: string; before: number; after: number; tota
  * global pack pulled a card of, in catalog order. Empty when the collection is not in hand: the
  * opening never waits on that read, so the stamps still show and the lines are left out. Unknown
  * card ids are ignored. `MAX_COPIES` is 1, so a `card` grant is always the account's first copy.
+ * R5626000: `earlier` is the batch's earlier openings' `card` `cardId`s, counted as owned in
+ * `before`; empty for a single open, whose lines are unchanged.
  */
 export function packProgress(
   collection: CollectionResponse | null,
   slots: readonly PackSlot[],
   flipped: ReadonlySet<number>,
   pack: string,
+  earlier: readonly string[] = [],
 ): PackSetProgress[] {
   if (collection === null) return [];
   // As `quantitiesOf` (shop.ts) folds them, without importing it: packs.ts is what it imports from.
   const quantities = new Map(collection.entries.map((entry) => [entry.cardId, entry.quantity]));
-  const owned = (cardId: string): boolean => (quantities.get(cardId) ?? 0) > 0;
+  const granted = new Set(earlier);
+  const owned = (cardId: string): boolean => (quantities.get(cardId) ?? 0) > 0 || granted.has(cardId);
   const defs = Object.values(CATALOG);
   const sets =
     pack === GLOBAL_PACK_NAME

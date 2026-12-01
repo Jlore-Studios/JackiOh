@@ -326,6 +326,28 @@ fn r5558000_a_script_reads_the_levels_once_its_code_spells_one() {
     }
 }
 
+/// R5560000: code naming `simplest` reads the levels unless the line sets it off (M+ #2 NA Tech's); a
+/// mention in a comment or its tests is no read.
+#[test]
+fn r5560000_a_script_reads_the_levels_once_a_random_fuse_names_simplest() {
+    for read in [
+        r#"json!({ "simplest": true })"#,
+        r#"json!({ "simplest": simplest })"#,
+        "simplest_smoothie(3, false)",
+    ] {
+        let source = format!(
+            "pub fn script() -> CardScripts {{\n    let _ = {read};\n    CardScripts::default()\n}}\n"
+        );
+        assert!(reads_card_lists(&source), "{read}");
+        let commented = format!(
+            "// {read}\npub fn script() -> CardScripts {{\n    CardScripts::default()\n}}\n#[cfg(test)]\nmod tests {{\n    fn reads() {{ let _ = {read}; }}\n}}\n"
+        );
+        assert!(!reads_card_lists(&commented), "{read} in a comment and its tests");
+    }
+    let off = "pub fn script() -> CardScripts {\n    let _ = json!({\n        \"simplest\": false,\n    });\n    CardScripts::default()\n}\n";
+    assert!(!reads_card_lists(off), "a fuse that sets it off reads nothing");
+}
+
 /// R846: M #19.1's and S #4.3's cries and S #4.4's Trap step are listed, not S #4.1 Farewell, a
 /// Terminus Spell beside them.
 #[test]

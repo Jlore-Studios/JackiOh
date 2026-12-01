@@ -1922,6 +1922,43 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:xxfreshjack-reads-the-busted-complexity-level",
         c109_xxfreshjack::script_v0_6_6h,
     ),
+    // #5560 (R5560000): the seven random fuses before they drew only their pools' simplest cards, each
+    // kept until the fragment that ships the change does (R4779000).
+    (
+        crate::scripts::classic_plus::c031_fusion_lab::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        crate::scripts::classic_plus::c031_fusion_lab::script_before_5560,
+    ),
+    (
+        c043_ai_slop::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        c043_ai_slop::script_before_5560,
+    ),
+    (
+        crate::scripts::meditative::c059_permanent_upperclassman::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        crate::scripts::meditative::c059_permanent_upperclassman::script_before_5560,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::script_before_5560,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c006_1_fine_fermented_grape::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        crate::scripts::stinkyscape_plus::c006_1_fine_fermented_grape::script_before_5560,
+    ),
+    (
+        c017_smoothie::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        c017_smoothie::script_before_5560,
+    ),
+    (
+        c018_large_smoothie::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        large_smoothie_before_5560,
+    ),
 ];
 
 /// R767000, R5236006: Core #79 Twinspell before Durability 1 (#5222), built here so its script's code
@@ -1930,6 +1967,16 @@ fn twinspell_before_durability() -> CardScripts {
     CardScripts {
         base: c079_twinspell::twinspell(false, false),
         radiant: c079_twinspell::twinspell(true, false),
+    }
+}
+
+/// R767000, R5560000: S+ #18 Large Smoothie before its three Fruits came from its pool's simplest
+/// cards. Built here, as Twinspell's above: in its file the kept function would carry the script across
+/// the 20-line level, Simple, and every pool that draws the simplest cards with it (R5558000).
+pub(crate) fn large_smoothie_before_5560() -> CardScripts {
+    CardScripts {
+        base: c017_smoothie::smoothie_before_5560(c018_large_smoothie::FRUITS, false),
+        radiant: c017_smoothie::smoothie_before_5560(c018_large_smoothie::FRUITS, true),
     }
 }
 

@@ -219,8 +219,11 @@ an engine rule) changed how it plays with no catalog change is claimed with `--p
 game meets with `--rule`: `cargo jackioh classify --base origin/main --parent-bin <main's jackioh>`
 names them, and CI's `rust (classify)` fails a pull request whose fragments claim less or more than it
 finds (R1370000). A script edit that crosses 10, 20, 40, 60 or 100 code lines plays the cards that read
-the complexity levels or the simple cards (FvH #114, S #109, S #111) differently, so `classify` asks a
-fragment to claim them with `--plays` (R5558000). It never changes the shipped
+the complexity levels or the simple cards (FvH #114, S #109, S #111, and the random fuses that name
+`simplest`, R5560000) differently, so `classify` asks a fragment to claim them with `--plays` (R5558000).
+A new script that calls `fuse_random_into` or `fuse_generated` names `simplest`, `true` to draw only its
+pool's simplest cards or `false` with a comment saying why, and `crates/tools/tests/acceptance.rs` fails
+one that does not (R5560000). It never changes the shipped
 history, its snapshots or the catalog version. The player note, `player` (R724001), is what the Patch
 notes page shows of the patch: no flag sets it, so write it into the fragment by hand, a short title
 and one fact per line under `new`, `balance`, `changes`, `text` and `fixes`
