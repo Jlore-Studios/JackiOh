@@ -4,6 +4,7 @@
 //! face reads as it always has.
 
 use indexmap::IndexMap;
+use jackioh_engine::catalog::Complexity;
 use jackioh_engine::wire::{
     CardDef, CardElement, CardMark, CardType, Enchantment, Keyword, KeywordKind, PreviewValue, PrintedRarity,
     QuestView, Rarity, SetName, Tag, Tuning,
@@ -894,6 +895,8 @@ pub struct FaceModel {
     pub created_by: Option<String>,
     /// E36: the lines of code of the card's script.
     pub loc: Option<i32>,
+    /// R5558000: the card's complexity level by R1846000's code lines, live from complexity_of; None where it is None.
+    pub complexity: Option<Complexity>,
     /// R2521009: a Resource's sale prices.
     pub credits: Option<FaceCredits>,
     /// R2521009: "Credits: 2–5"; empty on any other face.
