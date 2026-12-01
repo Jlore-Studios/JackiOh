@@ -43375,12 +43375,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5647": {
-        "at": "2026-12-01T23:23:09Z",
-        "why": "Confirmed: `onPlayerEmote` sends the persona's reply to `opponentOf(config?.humanSeat ?? \"p1\")` (`apps/web/src/practice/emotes.ts:165`), but after a Glitch swap the snapshot's view is drawn for the seat the player plays now (`crates/shared/src/host/practice/host.rs:350-351` and `:606`, `seat_played_by`, R677), so the reply shows on the player's own hero, while the hook's event and long-turn paths "
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-01T01:34:43Z",
       "2026-12-01T03:41:28Z",
@@ -43394,7 +43389,8 @@
       "2026-12-01T17:55:36Z",
       "2026-12-01T18:13:43Z",
       "2026-12-01T20:30:12Z",
-      "2026-12-01T23:22:22Z"
+      "2026-12-01T23:22:22Z",
+      "2026-12-01T23:23:11Z"
     ],
     "decided": [
       {
