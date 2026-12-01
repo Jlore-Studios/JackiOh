@@ -23121,15 +23121,8 @@
       "taken_asks": []
     },
     "5617": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46632037099",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T11:07:51Z",
-        "until": "2026-12-01T11:37:51Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T11:07:42Z",
         "difficulty": "medium",
@@ -23148,10 +23141,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- ## Steps\n- 1. Re-read `spec/rulings/R3345000.md` (lines 23-27, the close rules), `spec/README.md` \"Adding a ruling\", and `apps/web/src/cards/FullScreenArt.tsx` lines 307-322 (the host). Plan from that code, not from names.\n- 2. Write `spec/rulings/R5617000.md` (R5617000 is the lowest free number in issue #5617's block; verified no `R5617*` note exists). Front matter exactly:\n- - `id: R5617000`\n- - `title: \"An open full-screen card view closes when the game moves the player to another screen (issue #5617)\"`\n- - `cards: \"\u00a710.10, R3345000, issue #5617\"`\n- - `proven_in:` with one entry, `apps/web/src/cards/fullscreen.test.tsx`\n- Body: presentation only (CLAUDE.md rule 7); a view open when the pathname changes closes, whether tap-opened (`heldPointerId: null`) or held; a move that changes only the query or hash keeps it open (`usePathname` reads the pathname alone); the browser's Back button is covered because a `popstate` \u2026\n- 3. Write `spec/pending/5617.md` with one paragraph: `**[[R5617000]] <title> (issue #5617, 2026-12-01)**:` followed by what asked for it (an open view stranded over an auto-loaded match while the mulligan clock runs), that it amends R3345000, touches `\u00a710.10` with no section-text edit (`\u00a710.10` neve\u2026\n- 4. Edit `FullScreenArtHost` in `apps/web/src/cards/FullScreenArt.tsx`. Add to the existing `../net/navigate.ts`-style import (copy `apps/web/src/routes/CommandMenu.tsx:20`'s form, from `cards/` it is `\"../net/navigate.ts\"`): `usePathname`. `useEffect`, `useId`, `useRef` are already imported (line 1\u2026\n- - `const path = usePathname();` and `const prevPath = useRef(path);`\n- - an effect on `[path]` that returns early when `prevPath.current === path` (mount or same screen), else sets `prevPath.current = path` and calls `closeFullScreenArt()`.\n- Above the effect put a comment starting `// R5617000:` saying a move to another screen closes the view as the path-keyed command menu beside it does (`main.tsx`). The ref guard (not a bare `[path]` effect) is what keeps \"opened and left on the same screen behaves as today\": a bare effect also close\u2026\n- 5. Add the proving test to `apps/web/src/cards/fullscreen.test.tsx`, copying the button-open pattern at lines 134-163 (`InspectSheet` + `faceModel` + `CATALOG[\"core-100\"]` + `FullScreenArtHost`, click `fullscreen-art-open`). New imports only: `navigate, paths` from `\"../net/navigate.ts\"` and `at` f\u2026\n- ```\n- describe(\"R5617000 an open full-screen view and a screen move\", () => {\n- it(\"R5617000 a tap-opened view closes on a move to another path, as the \u2715 does, and stays on the same path\", () => {\n- ```\n- Body: `at(paths.collection);` render sheet + host; click the Full screen button; assert `fullscreen-art` is in the document; `act(() => { navigate(paths.collection); })` (same screen: `navigate` returns early, dispatches nothing) and assert it is still in the document; `act(() => { navigate(paths.d\u2026\n- 6. Run the checks in Tests, then `cargo fmt --check` only if any `.rs` file changed (none should).\n- ## Tests\n- - `apps/web/src/cards/fullscreen.test.tsx`, `it(\"R5617000 a tap-opened view closes on a move to another path, as the \u2715 does, and stays on the same path\")`: button-opened view survives same-path `navigate`, is removed by other-path `navigate`. Fails on main (no close on path change). Command: `pnpm \u2026\n- - `cargo jackioh spec check`: the R5617000 note, its `proven_in` test, and the `// R5617000` code comment agree.\n- - `pnpm --dir apps/web typecheck` (vitest does not typecheck the edited `.tsx`) and `pnpm exec eslint apps/web/src/cards/FullScreenArt.tsx apps/web/src/cards/fullscreen.test.tsx`.\n- ## Done when\n- - [ ] Button-opened view removed by `navigate()` to another path, proven by the R5617000 test, which fails on main.\n- - [ ] Same-screen view (including after release) behaves as R3345000 says; all existing tests in `fullscreen.test.tsx` pass.\n- - [ ] R5617000 note lists its proving test, `spec/pending/5617.md` holds its paragraph, nothing added to `spec/11-rulings.md`, and `spec check` passes.\n- - [ ] Web test file, typecheck, and eslint on both touched web files pass.\n- ## Risks\n- - Two `FullScreenArtHost` mounts (`main.tsx:976`, `Game.tsx:1193`): the `hosts` leader election keeps the root host leading; both instances subscribing is harmless because `closeFullScreenArt` no-ops on null state.\n- - `at()` (replaceState, no event) does not notify `usePathname` subscribers; the test must move with `navigate()` inside `act`, never `at()`, or the effect never runs.\n- - No engine, server, wire, or hidden-information surface changes: the store holds only presentation state (rule 7), and no number is added (rule 9 needs no constant).\n- - No `\u00a710.10` text edit: `spec check` requires only that `cards` names existing sections, not a backlink, so the note plus pending paragraph satisfy rule 3.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5617 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5617/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T10:59:22Z",
       "owner_why": "it plans it",
@@ -23164,9 +23156,9 @@
       "provider": "muse",
       "queued_at": "2026-12-01T10:55:16Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46632037099",
+      "run_id": "pending:57946ca6-1796123421",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T10:59:22Z",
+      "started_at": "2026-12-01T11:11:03Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23322,9 +23314,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T11:10:02Z",
+    "at": "2026-12-01T11:11:03Z",
     "url": "",
-    "what": "build #5616 on muse"
+    "what": "build #5617 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T10:51:33Z",
