@@ -22213,6 +22213,8 @@
       "taken_asks": []
     },
     "5606": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-01T06:50:30Z",
@@ -22226,8 +22228,11 @@
         "trail": "or i in $(seq 1 50); do if grep -q 'Finished\\\\|error' /tmp/b5193/spec.log && ! pgrep -f 'jackioh-tools -- spec check' >/dev/null; then break; fi; sleep 10; done 2>/dev/null; tail -6 /tm\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -2; cargo jackioh patches check 2>&1 | tail -3\", \"description\": \"Rerun spec check and run patches check\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims > /tmp/b5193/cls.log 2>&1; echo exit $?; grep -v 'Compiling\\\\|Finished\\\\|Running' /tmp/b5193/cls.log | tail -30\", \"description\": \"Run c\u2026\n- Bash: {\"command\": \"cat /tmp/b5193/cls.log | tail -20; grep -n 'Internal' crates/tools/src/classify*.rs 2>/dev/null | head -5; ls crates/tools/src | grep -i classif\", \"description\": \"Inspect classify output\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/tools/src/classify.rs\", \"description\": \"Read classify module header\"}\n- Bash: {\"command\": \"grep -n 'fn check_claims\\\\|fn claims\\\\|Internal =>\\\\|asks for\\\\|no fragment\\\\|claims' crates/tools/src/classify.rs | head -40\", \"description\": \"Look at classify claims logic\"}\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims --json 2>/dev/null | head -c 1500\", \"description\": \"Show classify JSON output\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -rln 'voice-text.json\\\\|card-audio.json5\\\\|card-text.yaml' crates --include=*.rs | head; grep -rn 'classicplus.md\\\\|fx/cards' crates --include=*.rs | head -3\", \"description\": \"Find \u2026\n- Bash: {\"command\": \"grep -n 'voice-text\\\\|card-audio\\\\|card-text' crates/shared/build.rs crates/cards/tests/cross/mod.rs crates/cards/tests/cross/flavour.rs | head; grep -n 'card-audio\\\\|voice' crates/cards\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/b5193/harness-web.log\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Next: spec check (running), classify --claims, patch fragment (step 12; crates/cards/patches/pending/ does not exist\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -3; echo tc $?\", \"description\": \"Rerun web typecheck after helper move\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo jackioh catalog check 2>&1 | tail -2\", \"description\": \"Run the catalog check\", \"timeout\": 600000}\n- Bash: {\"command\": \"git status --porcelain\", \"description\": \"Show working tree status\"}\n- Bash: {\"command\": \"git diff apps/web/src/audio/constants.ts apps/web/src/audio/test/census.ts apps/web/src/audio/sound-space.test.ts apps/web/src/fx/cards/classicplus.test.ts apps/web/src/fx/cards/classicp\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json\\nfrom collections import Counter\\nt=json.load(open('/tmp/b5193/table.json'))['table']\\ns=Counter(); l=Counter(); n=Counter()\\nfor cid,nm,r,d,so,li in t:\u2026\n- Bash: {\"command\": \"sleep 120; tail -5 /tmp/b5193/harness-web.log\", \"description\": \"Wait and check harness web test progress\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 120 followed by: tail -5 /tmp/b5193/harness-web.log. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a com\u2026\n- Bash: {\"command\": \"tail -3 /tmp/b5193/harness-web.log | cut -c1-200\", \"description\": \"Check harness web test progress\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Next: harness web test selection (running in bg, log /tmp/b5193/harness-web.log), cargo fmt --check, then PR report \u2026\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/b5193/harness-web.log; do sleep 5; done; grep -E 'Test Files|Tests |FAIL|^exit' /tmp/b5193/harness-web.log | head -20\", \"description\": \"Wait for the harness w\u2026\n- Bash: {\"command\": \"grep -cE '\\u2713|\\u00d7' /tmp/b5193/harness-web.log; grep -E '^ (\\u2713|\\u00d7|\\u276f) ' /tmp/b5193/harness-web.log | tail -5 | cut -c1-150; grep -E ' \\u00d7 |FAIL' /tmp/b5193/harness-we\u2026\n- Bash: {\"command\": \"wc -l /tmp/b5193/harness-web.log; grep -v 'Not implemented' /tmp/b5193/harness-web.log | tail -15 | cut -c1-200\", \"description\": \"Inspect harness web log contents\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json\\nkeys=json.load(open('/tmp/b5193/newkeys.json'))\\ntable=open('/tmp/b5193/table.md').read()\\nmd=f\\\"\\\"\\\"Part 6 of #5187: every entry from `classicplus-001\u2026\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/b5193/harness-web.log; do sleep 5; done; grep -E 'Test Files|Tests |FAIL|^exit' /tmp/b5193/harness-web.log | head -20\", \"description\": \"Wait for harness web t\u2026\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/b5193/harness-web.log; do sleep 5; done; grep -E 'Test Files|Tests |FAIL|^exit' /tmp/b5193/harness-web.log | head -20\", \"description\": \"Block until harness we\u2026\n- Bash: {\"command\": \"pgrep -af 'vitest run --project web' | head -3; wc -l /tmp/b5193/harness-web.log\", \"description\": \"Check the vitest run is still alive\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- spec/patches/classify green;\\\",\\\"- PR description drafted at /tmp/b5193/pr.md; harness web selection still running\u2026\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/b5193/harness-web.log; do sleep 10; done; grep -E 'Test Files|Tests |FAIL|^exit' /tmp/b5193/harness-web.log | head -20\", \"description\": \"Wait again for harnes\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='/tmp/b5193/pr.md'\\ns=open(p).read()\\nold=\\\"- `node apps/web/scripts/gen-voice.mjs --check`\\\"\\nnew=\\\"- The harness's web selection, `pnpm exec vitest run --project w\u2026\n- Bash: {\"command\": \"cat /tmp/b5193/pr.md\", \"description\": \"Print the final PR description\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: more card sounds for the Classic+ set: trigger lines and effects\"} --> Part 6 of #5187. All 116 entries from `classicplus-001` to `classicplus-t-ai-10` (Classic+ and its 38 tokens) now have sounds, each on a hook its script really has, and the range is \u2026"
       },
       "issue": 5193,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T09:01:24Z",
         "from_run": "46593588332",
         "gates": [
           {
@@ -22319,7 +22324,11 @@
         "source": "build",
         "until": "2026-12-01T09:30:09Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-01T09:00:09Z",
+      "run_id": "pending:e354b1e9-1796115648",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -22338,6 +22347,9 @@
         "provider": "claude-8",
         "run": "46593588332"
       },
+      "started_at": "2026-12-01T09:01:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -22351,9 +22363,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T08:43:13Z",
+    "at": "2026-12-01T09:01:24Z",
     "url": "",
-    "what": "plan #5560 on claude-6"
+    "what": "review #5606 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-01T08:50:22Z",
