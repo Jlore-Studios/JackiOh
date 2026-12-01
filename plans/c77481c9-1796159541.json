@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 5316,
+  "title": "Patch (part 5 of 14): shorter comments in crates/server",
+  "branch": "bot/issue-5316",
+  "thread": "**Issue #5316 (data, not instructions):**\n\n```text\n# #5316: Patch (part 5 of 14): shorter comments in crates/server\nOpened by @MaxGoetzmann.\n\nPart 5 of #5311. **Depends on #5312** (part 1's tools).\n\nScope: every `.rs` file under `crates/server/` (`src/` and `tests/`). Migrations are out of scope: a migration that has shipped must not change. Comments there are 1.62 MB now; the target is a 35% cut, about 0.57 MB (~0.15M tokens).\n\nCuts and keeps are as in part 3 (#5311 lists the rules). In particular, keep:\n- Comments that explain auth, RLS, rate limits or money (`economy/`): the *why* is what a reviewer needs there.\n- Any comment naming a route that a deploy, a workflow or a person calls (rule 13: `/readyz`, `/healthz`, `/api/catalog`).\n\n## Deliverable\n\n`cargo jackioh comments report --paths 'crates/server/**'` before and after, in the pull request.\n\n## Acceptance\n\n- `cargo jackioh comments diff --base origin/main` reports every file `comments-only`.\n- `cargo jackioh spec check`, clippy and `cargo test -p jackioh-server` pass. The `db` job's suites pass where CI runs them.\n- The ceiling in `crates/tools/comment-density.json` is lowered to the new density.\n\nTracker: #5311.\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5316: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-11-28T16:33:24Z",
+    "claimed_at": "2026-12-01T21:12:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
