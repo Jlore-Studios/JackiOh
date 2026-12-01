@@ -20703,15 +20703,8 @@
       }
     },
     "5586": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46554589214",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T01:43:16Z",
-        "until": "2026-12-01T02:13:16Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T01:43:07Z",
         "difficulty": "medium",
@@ -20730,10 +20723,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "ranges`, collect unmasked bytes, convert with `String::from_utf8` (comment ranges start/end at ASCII delimiters, so multibyte code chars are \u2026\n- 4. In `crates/tools/src/classify.rs`, add `use crate::comments::ts_without_comments;` next to the existing `use crate::catalog::{code_lines, code_lines_with_uses};` (`:43`). In `code_changed` (`:338`), after the `.css` branch (`:339-347`) and before the `lines` closure (`:348`), insert the TypeScri\u2026\n- 5. Add five `#[test]` functions in the `classify.rs` tests module right after `r3836000_a_typescript_comma_before_a_closing_bracket_is_layout` (`:2616`), all calling `code_changed` with an `apps/web/src/\u2026` path that is not a test path (e.g. `apps/web/src/x.ts`; never `*.test.ts`, which `is_test` ma\u2026\n- - `fn r5586000_a_block_comment_holding_an_opener_ends_where_it_closes`: `before = \"/** Reads `a/*.json`. */\\nexport const A = 1;\\n\"`, `after` with `A = 2` \u2192 `assert!(code_changed(...))`; plus a comment-only pair (`A = 1` both sides, JSDoc reworded) \u2192 `assert!(!code_changed(...))`.\n- - `fn r5586000_a_url_in_a_single_quoted_string_or_template_is_code`: `const u = 'https://a.example/x';` \u2192 `.../y` is changed; `` const t = `https://b.example/${id}`; `` \u2192 `` `https://b.example/v2/${id}` `` is changed.\n- - `fn r5586000_a_comment_only_edit_below_a_regex_holding_a_quote_is_no_code`: `before = \"const r = /\\\"/;\\n// note\\n\"`, `after` rewords only `// note` \u2192 not changed; plus a pair changing the line after the regex \u2192 changed.\n- - `fn r5586000_a_change_below_a_template_holding_a_glob_is_code`: `before = \"const t = `prefix /assets/*.wasm-*.br suffix`;\\nexport const BOOT_MODULE_FETCH_PRIORITY = \\\"low\\\";\\n\"`, `after` with `\"high\"` \u2192 changed (the `apps/web/src/wasm/index.ts` shape from the issue).\n- - `fn r5586000_rust_and_card_script_readings_are_unchanged`: a `.rs` pair where only a nested block comment is reworded stays unchanged (Rust still nests); a `crates/cards/src/scripts/core/c001.rs` pair changing only a `use` line stays unchanged (copy the assertion style of `r2050000_a_use_only_cha\u2026\n- 6. Write `spec/rulings/R5586000.md` with front matter `id: R5586000`, title `` \"`classify` reads TypeScript comments as TypeScript does (issue #5586, refines R2050000)\" ``, `cards: \"\u00a79.4, R1365000, R2050000, R1369000\"`, `proven_in: [crates/tools/src/classify.rs]`. Body (short, following `R5313000.m\u2026\n- 7. Write `spec/pending/5586.md` as one paragraph in the style of `spec/pending/5568.md`: `**[[R5586000]] <title> (issue #5586, 2026-12-01)**: \u2026` naming what asked for it (\u00a79.4 classification of App-area `.ts` files misread through Rust's stripper), which sections it touches ([[\u00a79.4]]), and that it \u2026\n- ## Tests\n- - `crates/tools/src/classify.rs`: the five new `r5586000_\u2026` tests above. Each asserts the exact `code_changed` boolean for its pair; the first four fail on the current Rust-based reading (block never closes / `//` ends the line / `\"` opens a string) and pass after the fix.\n- - `crates/tools/src/comments.rs`: existing `ts_comment_bytes_cases` (`:1123`) must pass unchanged \u2014 it is the proof the refactor kept `comments report` counts identical.\n- - `crates/tools/src/classify.rs`: existing `r3836000_\u2026`, `r2050000_\u2026` (three tests, `:2647-2699`), `r5302000_\u2026` (three tests, `:2705-2771`), `r5313000_\u2026` (`:2116`) must pass unchanged \u2014 the proof Rust files, card scripts and stylesheets read as before.\n- - Commands: `cargo test -p jackioh-tools classify`, `cargo test -p jackioh-tools comments`, `cargo test -p jackioh-tools changed`, `cargo test -p jackioh-tools catalog`, then `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, then `cargo jackioh spec check`.\n- ## Done when\n- - [ ] An edit to a code line below a block comment holding `/*` in a `.ts`/`.tsx` file reads as code changed.\n- - [ ] An edit after a `//` or `/*` inside a single-quoted string or template literal on the same line reads as code changed.\n- - [ ] A comment-only edit below a regex literal holding `\"` reads as no change.\n- - [ ] The `wasm/index.ts` shape (template holding `/assets/*.wasm-*.br`, then a constant whose value changes) reads as code changed.\n- - [ ] Existing R3836000, R2050000, R5302000, R5313000 tests pass unchanged; Rust files and card scripts read exactly as before.\n- - [ ] `ts_comment_bytes_cases` passes unchanged (same `comments report` counts).\n- - [ ] The new ruling's proving tests are named after it and `cargo jackioh spec check` passes.\n- - [ ] `cargo test -p jackioh-tools`, `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n- ## Risks\n- - `ts_without_comments` byte-mask vs `char` splitting: ranges always start/end at ASCII comment delimiters, so masking bytes never splits a multibyte char; converting the kept bytes with `from_utf8` is safe, but the builder must not reimplement with `char` indices that could misalign ranges. If `fr\u2026\n- - JSX text holding an apostrophe or `//` is still misread one line at a time (documented in `comments.rs`); that is strictly narrower than today's to-end-of-file blindness and is the accepted residual from the issue.\n- - Later pull requests touching these `.ts` files will now classify as App (or Micro for card-visual edits) where they read as Internal before \u2014 that is the intended fix, not a regression; `changed.rs` needs no edit since it calls `code_changed`.\n- ## Open questions\n- None. Every decision the task leaves open is settled above (scanner reuse, function shape, test list, ruling number R5586000); no person-only step (dashboard, secret, account, forbidden path) is required.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5586 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5586/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T01:35:44Z",
       "owner_why": "it plans it",
@@ -20746,9 +20738,9 @@
       "provider": "muse",
       "queued_at": "2026-12-01T01:34:48Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46554589214",
+      "run_id": "pending:6c0e59a0-1796089430",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T01:35:44Z",
+      "started_at": "2026-12-01T01:44:19Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20756,9 +20748,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T01:35:44Z",
+    "at": "2026-12-01T01:44:19Z",
     "url": "",
-    "what": "plan #5586 on muse"
+    "what": "build #5586 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T01:33:51Z",
