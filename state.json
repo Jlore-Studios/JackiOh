@@ -21374,6 +21374,14 @@
         "sha": "2bebde165b267a206e2aae4bcc6b01ac559e3455",
         "tiers": {}
       }
+    },
+    "5595": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-01T03:52:12Z",
+      "issue": 5591,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
