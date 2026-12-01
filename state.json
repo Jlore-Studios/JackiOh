@@ -20012,15 +20012,8 @@
       "verdict_rounds": 1
     },
     "5560": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46609533013",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-01T09:10:14Z",
-        "until": "2026-12-01T09:40:14Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -20032,10 +20025,9 @@
         "reason": "planned on opus",
         "trail": "rep -h \\\"^cards:\\\" spec/rulings/R1183001.md spec/rulings/R3558004.md spec/rulings/R1828001.md spec/rulings/R3558005.md\", \"description\": \"Check\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5560/8f61b858-86d7-415d-9751-7eff0d98fcf4/tasks/bs7xyo9p4.output | tail -3; ls /home/runner/work/_temp/work/item-5560/target/releas\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import sys,json; print(json.load(sys.stdin)['target_directory'])\\\"; ps a\u2026\n- Bash: {\"command\": \"ls -la /home/runner/work/JackiOh/JackiOh/target/release/jackioh 2>&1; tail -2 /tmp/claude-1001/-home-runner-work--temp-work-item-5560/8f61b858-86d7-415d-9751-7eff0d98fcf4/tasks/bs7xyo9p4\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; grep -rn \\\"the_shipped_readers_are_kethspiracy\\\\|r1846003_the_readers_are_derived\\\" --include=*.rs --include=*.md --include=*.yml --include=*.s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; /home/runner/work/JackiOh/JackiOh/target/release/jackioh catalog levels 2>&1 | head -20 | cut -c1-300\", \"description\": \"Run catalog levels to s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/JackiOh/JackiOh/target/release/build; f=$(ls -t jackioh-cards-*/out/*.rs 2>/dev/null | head -5); echo \\\"$f\\\"; for id in classicplus-031 classicplus-043 meditative-05\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; ls crates/wasm/ 2>/dev/null; grep -rli \\\"fuse_generated\\\\|fuseGenerated\\\\|untilCost\\\" crates/wasm 2>/dev/null | head\", \"description\": \"Check wh\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; grep -n \\\"fn runtime_reads\\\\|fn read_at_run_time\\\\|outside its crate\\\\|fn joined_reads\\\\|repo()\\\\.join\\\" crates/tools/tests/acceptance.rs | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; grep -n \\\"LIST_READERS\\\\|reads_card_lists\\\\|complexity\\\" crates/cards/README.md crates/tools/README.md | cut -c1-300 | head\", \"description\": \"C\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"content\": \"(draft superseded by the final plan in the planner's last message; same content)\\n\\nVerified on base e1ec066: compiled\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"content\": \"## Goal\\n\\nRandom fuses gain an opt-in `simplest` flag. When it is set, the engine narrows each pool, after every othe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Count words in the plan draft\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; ls crates/cards/tests/ | head; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A 3 crates/cards/Cargo.toml | head -12\", \"description\": \"Check cards integration t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; grep -n \\\"mod cross\\\\|#\\\\[path\\\\|mod card_metrics\\\" crates/cards/tests/cards.rs crates/cards/tests/cross/mod.rs 2>/dev/null | head\", \"descripti\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"content\": \"## Goal\\n\\nRandom fuses gain an opt-in `simplest` flag. When it is set, the engine narrows each pool, after every othe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; wc -w .bot-plan.md\", \"description\": \"Recount plan words\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"old_string\": \"Random fuses gain an opt-in `simplest` flag. When it is set, the engine narrows each pool, af\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"old_string\": \"Governing rules: \\u00a76.3 Fuse, \\u00a78.7, \\u00a78.8, \\u00a78.12, R77, R142, R387, R767000, \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"old_string\": \"- **Level lines.** If a touched script crosses 10, 20, 40, 60 or 100 lines, classify claims e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; wc -w .bot-plan.md\", \"description\": \"Recount plan words\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"old_string\": \" - Compiled code lines on base: Fusion Lab 43, AI Slop 41, Upperclassman 43, Droat 24, Grape \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"old_string\": \" - No kept fn here: 16 lines must stay \\u2264 20.\\n - The header names `simplest_smoothie` an\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"old_string\": \"- Any other failing test is rebased onto the narrowed pool, never deleted.\", \"new_string\": \"-\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"old_string\": \" - Run `cargo jackioh classify --base origin/main --parent-bin /tmp/jackioh-base --claims`. S\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; wc -w .bot-plan.md\", \"description\": \"Recount plan words\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"old_string\": \"Leave these alone: `.github/`, `.harness/`, `.squishy/`, `bot/` and `.claude/`; `spec/INDEX.m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5560; wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Recount plan words\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5560/.bot-plan.md\", \"old_string\": \" Complexity::ALL\\n .iter()\\n .find(|level| holding(level) >= crate::config::FUSE_SIMPLEST_MIN\u2026\n- said: ## Goal Random fuses gain an opt-in `simplest` flag. When it is set, each pool narrows, after every other filter, to its lowest complexity level holding at least `FUSE_SIMPLEST_MIN_POOL` (1) cards. The seven cards set it and keep their old scripts in `KEPT_SCRIPTS`; NA Tech names it `false`. A rule\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-01T08:43:13Z",
       "owner_why": "it plans it",
@@ -20048,9 +20040,9 @@
       "provider": "claude-6",
       "queued_at": "2026-11-30T19:56:13Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "46609533013",
+      "run_id": "pending:bd91b039-1796116361",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T08:43:13Z",
+      "started_at": "2026-12-01T09:13:23Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -22366,9 +22358,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T09:12:28Z",
+    "at": "2026-12-01T09:13:23Z",
     "url": "",
-    "what": "build #5200 on claude-1"
+    "what": "build #5560 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-01T08:58:18Z",
