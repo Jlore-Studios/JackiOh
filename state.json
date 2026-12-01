@@ -23552,6 +23552,13 @@
     "5626": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-01T15:47:00Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "The hard rule needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is client-only presentation plus one ruling note (two web source files, one test file, three spec files)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
