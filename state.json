@@ -22188,25 +22188,9 @@
     "what": "plan #5560 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-01T08:36:16Z",
+    "at": "2026-12-01T08:50:22Z",
     "notes": [
-      "#5560 needs a plan",
-      "#5197: `claude-3` can start again, so its hold is lifted",
-      "#5198: `claude-3` can start again, so its hold is lifted",
-      "#5200: `claude-3` can start again, so its hold is lifted",
-      "#5201: `claude-3` can start again, so its hold is lifted",
-      "#5600: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
-      "#5598: green and waiting for a person to merge it, so `claude-4` gives up its claim on it",
-      "delivered review #5602 on muse (run 46597144546): approved",
-      "delivered review #5590 on claude-1 (run 46565470160): interrupted",
-      "started review #5590 on claude-1 (run 46608943255)",
-      "started build #5197 on claude-3 (run 46609055395)",
-      "started build #5198 on claude-3 (run 46609173164)",
-      "started plan #5200 on claude-1 (run 46609292743)",
-      "started build #5201 on claude-6 (run 46609417458)",
-      "started plan #5560 on claude-6 (run 46609533013)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered review #5601 on claude-7 (run 46594870520): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -22912,7 +22896,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T08:36:16Z",
+  "loop_tick": "2026-12-01T08:50:22Z",
   "machine_disk": {
     "issue": null,
     "reading": {
