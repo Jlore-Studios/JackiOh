@@ -289,8 +289,13 @@ pub const CENSUS: &[SetCensus] = &[
 /// R1178000, R1857000, R2194000); Token is the census's token total.
 pub fn tag_count(tag: Tag) -> usize {
     match tag {
-        // Core's and Classic's, then Meditative+ #7 to #16.1, Stinkyscape, Training Grounds (with its
-        // Legacy cards) and Felinors vs Humans (R5222000: #46 and #99 joined, #15 left in #5382).
+        // Meditative+ #7, #8, #10, #16 and #16.1. Stinkyscape #6, #14, #15, #17, #26, #37, #42, #45, #88,
+        // #94, #96, #103, #109, #110, #111, #113, #114, #115, #137, #147 and #147.1. Training Grounds #1,
+        // #2, #3, #5, #8, #9, #18, #25, #28, #32, #38 and Legacy #41, #43, #53, #54. Stinkyscape+ #61, #4.1.
+        // Felinors vs Humans #1, #2, #5, #6, #10, #12, #13, #18, #22, #35, #40, #41, #42, #46, #47, #48,
+        // #49, #52, #53, #54, #59, #60, #63, #64, #67, #68, #69, #73, #74, #74.1, #75, #76, #78, #78.1, #79,
+        // #83, #90, #95, #99, #100.2, #101, #103, #106, #107, #108, #109, #110 and #113 (R5222000; #15 left
+        // in #5382).
         Tag::Human => {
             39 + meditative(16)
                 + meditative_plus(5)
@@ -300,7 +305,8 @@ pub fn tag_count(tag: Tag) -> usize {
                 + felinors_vs_humans(48)
         }
         // Not Core #62 nor Classic #32 (R1837000). Stinkyscape #87; Training Grounds #17, #22, #23, #33,
-        // Legacy #44 and #51; Stinkyscape+ #4 and #4.1; Felinors vs Humans from its brief.
+        // Legacy #44 and #51; Stinkyscape+ #4 and #4.1; Felinors vs Humans #44, #57.4, #57.5, #57.6, #62,
+        // #65, #69, #70, #71, #81, #83, #84, #88, #89, #94, #96, #97, #98, #98.1, #100.1 and #105.
         Tag::Felinor => {
             9 + meditative(11)
                 + stinkyscape(1)

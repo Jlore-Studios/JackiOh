@@ -1,6 +1,7 @@
 //! SPEC §8.11 Training Grounds #49 Legacy: Reoccurring Dream (R1420, R2194000, R2195003, R2511000, R2511001).
 //! A copy of Core #23's code (SPEC §8.2, §8, R60, R68, §5.1), not a re-export. The roll reads the declared
-//! `chance` (R1748003); `script_kept_5414` keeps the roll that read no Unlucky (R767000, R5414000).
+//! `chance` (R1748003); `script_kept_5414` keeps the roll that read no Unlucky (R767000, R5414000). The
+//! snapshot has no shipped history, so it copies neither Core's `script_v0_4_4b` nor its printed odds.
 //! The pick is `setRadiantRandom` (R60); the spell is in `resolving` (§10.5), so it never picks itself.
 //! Rolls go through the seeded `ctx.rng` (CLAUDE.md rule 4): base one roll, Radiant `lucky(1, …)` (§6.1, D14).
 //! X is the printed Lucky plus any given (`given_lucky_on`, R1438) less the Unlucky (R5236021, R5414000).

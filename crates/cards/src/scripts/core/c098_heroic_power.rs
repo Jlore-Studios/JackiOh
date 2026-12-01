@@ -1472,10 +1472,13 @@ mod tests {
             );
             assert_eq!(crate::upgrade_number(&mut s, HEROIC, "ping"), 2);
             let insect = set_power(&mut s, &card, "insect");
+            // Book of Buff Buffs 3 times since issue #4154: a step back to its old 4 keeps this game's draws.
             step_param(s.card_mut(BOOK_OF_BUFF), "times", 1);
             s.play(BOOK_OF_BUFF, json!({ "targets": pick::instance(&insect) }));
             let drawn = drawn_numbers(&s);
             let live = s.card(card.id.as_str()).clone();
+            // Upgrades the Number row drew are each a step of Die Insect's 8 (step 2); the others raised its
+            // Activate count (B3.2 rule 9). Ping's 2 is untouched.
             assert!(!drawn.is_empty() && drawn.iter().all(|key| key == "insect"), "{drawn:?}");
             let insect_now = 8 + 2 * drawn.len() as i32;
             assert_eq!(param_value(s.state(), Some(&live), "insect", Default::default()), insect_now);

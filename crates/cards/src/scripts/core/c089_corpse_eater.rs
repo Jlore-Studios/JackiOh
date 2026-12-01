@@ -44,6 +44,7 @@ fn feed(factor: i32, kept: bool) -> TriggerDef {
         if !unit {
             return vec![];
         }
+        // R11: a unit token ceases to exist and never reaches a graveyard, so it never died for this.
         if dead.token {
             return vec![];
         }

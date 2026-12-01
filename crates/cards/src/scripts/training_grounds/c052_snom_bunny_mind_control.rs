@@ -1,14 +1,16 @@
 //! SPEC §8.11 Training Grounds #52 Legacy: Snom Bunny Mind Control (R1420, R2194000, R2195003, R2511000, R2511001, R767000).
-//! Its own card, not Core #49's re-export (§8.2, §8 Conventions). The target is DECLARED at play time in
-//! `targets` (R81, R90): the enemy's Units only, and only the top card of a Stack pile (R13); no enemy Unit
-//! fizzles it and it counts as played. Placement is §6.3 Steal and R15; control is field-only (R12), so the
-//! steal moves `controller` only (R78 is about leaving). The radiant clause is `set_radiant` by instance id
-//! (R74, §5.2), so the steal moving the card cannot make it miss; damage and buffs stay, no Cry re-fires (R22).
-//! Overload: the loss is `next_turn_mana` on the caster (R1848004), paid whatever the steal does (R3996101):
-//! both effects run in one list, so a steal with no free zone (R15), which destroys the Unit (R4205000),
-//! still costs the mana. With no enemy Unit the Spell fizzles whole and nothing is lost.
+//! The Legacy card of Core #49 (§8.2, §8 Conventions): a copy of its code at the foundation's commit, not a
+//! re-export, so a Core patch does not move it (R2195003). Both faces steal an enemy Unit with Overload. The
+//! target is DECLARED at play time in `targets` (R81, R90): the enemy's Units only, and only the top card of a
+//! Stack pile (R13). Placement is §6.3 Steal and R15; control is field-only (R12), so the steal moves
+//! `controller` only (R78 is about leaving). The loss is `next_turn_mana` on the caster (R1848004), paid
+//! whatever the steal does (R3996101): both effects run in one list, so a steal with no free zone (R15), which
+//! destroys the Unit (R4205000), still costs the mana. With no enemy Unit the Spell fizzles whole and nothing
+//! is lost.
 //! Kept for replays (R767000): `script_v0_6_5b` and `script_v0_6_4c` set the stolen Unit to 2/2 (4/4) and
-//! steal any enemy permanent on the Radiant face (R3139002); `script_v0_5_11o` is the earlier Unit-only steal.
+//! steal any enemy permanent on the Radiant face (R3139002); `script_v0_5_11o` is the earlier Unit-only steal,
+//! whose Radiant clause is `set_radiant` by instance id (R74, §5.2), so the steal moving the card cannot make
+//! it miss; damage and buffs stay, no Cry re-fires (R22).
 
 use jackioh_engine::prelude::*;
 
@@ -75,12 +77,12 @@ fn mind_control(set_to: i32) -> CardScripts {
     }
 }
 
-/// R767000: v0.6.5b and before (sets 2/2); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: after v0.6.4c through v0.6.5b (sets 2/2); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_5b() -> CardScripts {
     mind_control(SET_TO_V0_6_5B)
 }
 
-/// R767000: v0.6.4c and before (sets 4/4); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.5.12 to v0.6.4c (sets 4/4); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_4c() -> CardScripts {
     mind_control(SET_TO_V0_6_4C)
 }
@@ -353,7 +355,7 @@ mod tests {
         }
     }
 
-    /// R767000, R3139002: through v0.6.5b the base face set 2/2 and the Radiant face stole any enemy permanent, a face-down Trap by id alone (R177); no mana.
+    /// R767000, R3139002: after v0.6.4c through v0.6.5b the base face set 2/2 and the Radiant face stole any enemy permanent, a face-down Trap by id alone (R177); no mana.
     #[test]
     fn r767000_r3139002_the_script_kept_for_v0_6_5b_sets_a_unit_to_2_2_and_its_radiant_face_steals_any_enemy_permanent() {
         crate::under_kept(super::ID, script_v0_6_5b(), || {

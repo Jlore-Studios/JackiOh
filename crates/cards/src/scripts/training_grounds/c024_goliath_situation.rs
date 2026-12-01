@@ -1,6 +1,6 @@
-//! SPEC §8.11 TG #24 Goliath Situation (§5.1, §10.5, R33, R56, R61, R65, R70, R96, R97, R99, R396, R2199005).
+//! SPEC §8.11 TG #24 Goliath Situation (§5.1, §10.5, R33, R56, R61, R65, R70, R97, R99, R396, R2199005).
 //! A Field Trap stays after firing (§5.1, R33), so each Unit the opponent plays fires it ("On reveal",
-//! R2199005). Core #10's trigger: §10.5's announce, the condition in `when` (R99, R61), "that Unit's cost"
+//! R2199005). C #10 Exile's trigger: §10.5's announce, the condition in `when` (R99, R61), "that Unit's cost"
 //! the cost paid (R56, R70). Then `set_cost_override` on each hand card whose cost now (R65, R396: an X
 //! card in hand costs 0) is under it (Radiant: at or under). A later discount adds to the override, never
 //! below (0) (R65). The opponent never reads the new costs (R97).

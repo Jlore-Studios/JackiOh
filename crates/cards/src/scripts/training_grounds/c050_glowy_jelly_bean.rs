@@ -1,10 +1,11 @@
 //! SPEC §8.11 Training Grounds #50 Legacy: Glowy Jelly Bean (R1420, R2194000, R2195003, R2511000, R2511001, R4665006, R767000).
-//! A copy of Core #26 (SPEC §8.2, §8), patched alone (R4665006); `script_v0_6_12c` keeps the earlier copy.
-//! The pick is a DECLARED `hand` choice in the play's `targets` (R81). R90: it offers only the chooser's own
-//! hand (§9.1), never the bean or a card twice, so a missing second pick fizzles and the spell still counts
-//! as played. R74: the radiant flag is the whole model, so the swap happens in hand (§5.2); an already Radiant
-//! card is untouched (§6.3). The base face's pick takes `setCostMod` of the declared `surcharge` (R386), as
-//! #72 Reminisce prices a chosen hand card.
+//! A copy of Core #26 (SPEC §8.2, §8) at the foundation's commit, patched alone (R4665006): each face makes one
+//! card in hand Radiant, and the base face's pick then takes `setCostMod` of the declared `surcharge` (R386),
+//! as #72 Reminisce prices a chosen hand card. The pick is a DECLARED `hand` choice in the play's `targets`
+//! (R81). R90: it offers only the chooser's own hand (§9.1), never the bean or a card twice. R74: the radiant
+//! flag is the whole model, so the swap happens in hand (§5.2); an already Radiant card is untouched (§6.3).
+//! `script_v0_6_12c` keeps the earlier copy, whose Radiant face picks two: with one other card in hand its
+//! second pick fizzles and the spell still counts as played.
 
 use jackioh_engine::effects::set_cost_mod;
 use jackioh_engine::prelude::*;

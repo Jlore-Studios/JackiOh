@@ -165,7 +165,8 @@ pub fn register_all() {
 
 /// R767000, R2657000: `scripts` with "Can't be in Defense Position" as the static flag
 /// `never_defense` it was through v0.5.9f, on the faces that print it: the kept script of each Can't
-/// Defend card, built on the current script (which differs in that flag alone).
+/// Defend card, built on the current script (which differs in that flag alone); a later change to one of
+/// those scripts keeps v0.5.9f's whole first.
 pub(crate) fn never_defense_kept(mut scripts: CardScripts, base: bool, radiant: bool) -> CardScripts {
     for (face, printed) in [(&mut scripts.base, base), (&mut scripts.radiant, radiant)] {
         if printed {

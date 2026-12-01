@@ -215,6 +215,7 @@ mod tests {
             let first = p2_units(&s)[0].clone();
             s.play(CUTS, json!({ "targets": pick::id(&first) }));
 
+            // 2 left: X = 2 × 2 = 4, plus the grant's 1: the play and 5 repeats, all on the first pick.
             assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1; 6]);
             assert_eq!(damage_targets(s.events()), vec![first; 6]);
@@ -250,6 +251,7 @@ mod tests {
             let menace = s.card(MENACE).id.clone();
             s.play(CUTS, json!({ "targets": pick::id(&vanilla) }));
 
+            // X = 4 repeats of 2: the 4/4 dies on the first, the rest fizzle unprompted; the 9/9 is never hit.
             assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![2, 2]);
             assert_eq!(damage_targets(s.events()), vec![vanilla.clone(); 2]);
@@ -265,10 +267,12 @@ mod tests {
                 "p2": { "hand": [FILLER], "field": [MENACE, MENACE] },
             }));
             let ids = p2_units(&s);
+            // 1 left: X = 2, three hits on the first Unit, which makes Death by 1000 cuts the last Spell.
             s.play(CUTS, json!({ "targets": pick::id(&ids[0]) }));
             assert_eq!(damage_targets(s.events()), vec![ids[0].clone(); 3]);
             s.state_mut().players.p1.mana.current = 3;
 
+            // Echo's own (1) is paid first, 2 left: X = 4, five hits on the one Unit it picks.
             s.play(ECHO, json!({ "targets": pick::id(&ids[1]) }));
             assert!(s.state().pending.is_none());
             assert_eq!(damage_targets(s.events())[3..].to_vec(), vec![ids[1].clone(); 5]);
@@ -286,6 +290,7 @@ mod tests {
             let first = p2_units(&s)[0].clone();
             s.play(CUTS, json!({ "targets": pick::id(&first) }));
 
+            // Echo 3 × 1 mana left: the play and 3 repeats of 2, all on the first pick.
             assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![2; 4]);
             assert_eq!(damage_targets(s.events()), vec![first; 4]);

@@ -47,7 +47,7 @@ fn target_checks() -> IndexMap<&'static str, TargetCheck> {
     )])
 }
 
-/// R831005, R1421: a this-turn modifier the next play spends.
+/// R831005: a this-turn modifier the next play spends (it added AI generated cards before, R1421).
 fn next_play(ctx: &EffectContext<'_>) -> Effect {
     add_player_modifier(json_as(json!({
         "mod": {
