@@ -784,6 +784,17 @@ mod tests {
         assert!(problems.is_empty(), "{}", problems.join("\n"));
     }
 
+    /// R5575000: the Felinors vs Humans reprints whose eras panicked on v0.7.0, each making a token of
+    /// Infinite Assault, a set no snapshot holds: Swarm Shield on its random Worker, Phantom Army on
+    /// its Phantom.
+    #[test]
+    fn r5575000_a_reprint_that_makes_a_held_sets_token_plays_and_folds_on_v0_7_0() {
+        register_all();
+        for card in ["felinorsvshumans-136", "felinorsvshumans-178"] {
+            play_era(&Era::one("v0.7.0", card)).unwrap_or_else(|failure| panic!("{}", failure.report()));
+        }
+    }
+
     #[test]
     fn the_script_plays_a_plain_card_and_folds_it() {
         register_all();
