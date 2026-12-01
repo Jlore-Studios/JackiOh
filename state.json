@@ -21530,6 +21530,14 @@
         "sha": "488c6dea2c5d77ae2d70e49613864a88757a21d0",
         "tiers": {}
       }
+    },
+    "5596": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-01T04:58:23Z",
+      "issue": 5196,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
