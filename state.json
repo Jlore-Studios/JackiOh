@@ -22105,11 +22105,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-8",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T08:37:10Z",
+        "at": "2026-12-01T15:21:14Z",
         "provider": "claude-8",
-        "sha": "f69b006ef756ac373178db5ad517b899da08b933"
+        "sha": "dd373345e89623ab963ead5c3a7dd7eabad7b61d"
       },
       "pending_request": false,
       "provider": "claude-8",
