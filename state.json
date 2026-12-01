@@ -48933,15 +48933,6 @@
         "run_id": "46703592212",
         "taken_asks": []
       },
-      "4": {
-        "area": "tests",
-        "count": 2,
-        "last_run": "2026-12-01T17:29:48Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "46703815603",
-        "taken_asks": []
-      },
       "5": {
         "area": "rules",
         "count": 2,
