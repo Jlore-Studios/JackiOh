@@ -24,12 +24,22 @@ const LIST_READS: [&str; 10] = [
     "is_simple(",
 ];
 
+/// R5560000: a random fuse that draws its pool's simplest cards reads the levels: its code names
+/// `simplest` (the verbs' flag, a builder's parameter, S+ #18's `simplest_smoothie`)…
+const SIMPLEST_READ: &str = "simplest";
+/// R5560000: …on a line that does not set it off, as M+ #2 NA Tech's does.
+const SIMPLEST_OFF: &str = "\"simplest\": false";
+
 /// R2173000: whether a card script reads the BUSTED or complicated lists (R1846000), R5558000: or the
 /// complexity levels or the simple cards: its code, above its tests and without its comments, spells
 /// one of `LIST_READS`. Stinkyscape #109 xxFreshJack and #111 Shockwave447 do, and FvH #114 Kethspiracy
-/// (`is_simple`).
+/// (`is_simple`). R5560000: or it names `SIMPLEST_READ` on a line without `SIMPLEST_OFF`: the seven
+/// random fuses that draw their pool's simplest cards.
 pub fn reads_card_lists(source: &str) -> bool {
-    script_code(source).any(|code| LIST_READS.iter().any(|read| code.contains(read)))
+    script_code(source).any(|code| {
+        LIST_READS.iter().any(|read| code.contains(read))
+            || (code.contains(SIMPLEST_READ) && !code.contains(SIMPLEST_OFF))
+    })
 }
 
 /// R3882000: what a script's code spells when it reads the win rates of record (R3538000): a catalog

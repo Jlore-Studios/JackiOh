@@ -31,6 +31,8 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
 const CENSUS_RANGES: readonly (readonly [string, string])[] = [
   // #5200: Infinite Assault #1 to #120 and their tokens.
   ["infiniteassault-001", "infiniteassault-120"],
+  // #5201: the Infinite Assault's #121 to #240 and their five tokens.
+  ["infiniteassault-121", "infiniteassault-240"],
   // #5193: Classic+ and its 38 tokens.
   ["classicplus-001", "classicplus-t-ai-10"],
 ];
@@ -48,6 +50,15 @@ const CENSUS_CAST_ONLY: readonly string[] = [
   "infiniteassault-083", "infiniteassault-085", "infiniteassault-087", "infiniteassault-088", "infiniteassault-090",
   "infiniteassault-091", "infiniteassault-095", "infiniteassault-096", "infiniteassault-108", "infiniteassault-111",
   "infiniteassault-113", "infiniteassault-116", "infiniteassault-117", "infiniteassault-120",
+  // #5201: Infinite Assault #121 to #240.
+  "infiniteassault-130", "infiniteassault-131", "infiniteassault-132", "infiniteassault-133", "infiniteassault-137",
+  "infiniteassault-139", "infiniteassault-140", "infiniteassault-143", "infiniteassault-144", "infiniteassault-154",
+  "infiniteassault-157", "infiniteassault-158", "infiniteassault-160", "infiniteassault-161", "infiniteassault-164",
+  "infiniteassault-167", "infiniteassault-168", "infiniteassault-179", "infiniteassault-180", "infiniteassault-182",
+  "infiniteassault-184", "infiniteassault-186", "infiniteassault-188", "infiniteassault-192", "infiniteassault-204",
+  "infiniteassault-207", "infiniteassault-208", "infiniteassault-209", "infiniteassault-216", "infiniteassault-222",
+  "infiniteassault-224", "infiniteassault-226", "infiniteassault-228", "infiniteassault-230", "infiniteassault-232",
+  "infiniteassault-234", "infiniteassault-236", "infiniteassault-240",
 ];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;

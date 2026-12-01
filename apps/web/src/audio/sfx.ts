@@ -51,6 +51,8 @@ export const SFX_IDS: readonly SfxId[] = [
   "packHum",
   // R5573000
   "packCharge",
+  // R5571000: a new card's stamp slam.
+  "packStamp",
   // #5190
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ];
@@ -5107,6 +5109,19 @@ const packCharge: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
+// R5571000: a new card's stamp slam: a low sine thud gliding down plus one short filtered noise
+// snap, gone within its bound.
+const packStamp: SfxRecipe = (ctx, out, at) => {
+  const len = 0.22;
+  const k = kit(ctx, out, at, len);
+  const thud = tone(k, out, "sine", 160, 0, 0.004, 0.6, len);
+  glide(k, thud.frequency, 70, len);
+  const snap = noiseSource(k);
+  chain(snap, biquad(k, "bandpass", 2800, 1.5), envelope(k, 0.01, 0.002, 0.4, 0.09), out);
+  run(k, snap, 0.01, 0.09);
+  return len;
+};
+
 export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   draw: { recipe: draw, durationMs: 180, gain: 1 },
   play: { recipe: play, durationMs: 260, gain: 0.82 },
@@ -5337,6 +5352,8 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   // R5573000: one rising riser grain per charge tick, quiet beside the stingers (150 ms,
   // mirroring packs.ts's PACK_CHARGE_GRAIN_MS; this file keeps literals per its header).
   packCharge: { recipe: packCharge, durationMs: 150, gain: 0.2 },
+  // R5571000: a new card's stamp slam, quiet beside the stingers.
+  packStamp: { recipe: packStamp, durationMs: 220, gain: 0.35 },
 };
 
 /** R655: runs `id`'s recipe shifted by `pitch` (a frequency ratio, 1 as written); returns the unshifted length in seconds. */
