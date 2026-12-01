@@ -22494,15 +22494,13 @@
     "what": "suggestions (server) on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-01T07:55:35Z",
+    "at": "2026-12-01T08:03:33Z",
     "notes": [
       "#5197 is held for `claude-3` until 02:30 (it refused a call)",
       "#5198 is held for `claude-3` until 02:30 (it refused a call)",
       "#5200 is held for `claude-3` until 02:30 (it refused a call)",
       "#5201 is held for `claude-3` until 02:30 (it refused a call)",
-      "started suggest on claude-1 (run 46602618459)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-01T08:30:00Z; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 129h 33m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5197 held for `claude-3` until 02:30 (it refused a call); #5198 held for `claude-3` until 02:30 (it refused a call); #5200 held for `claude-3` until 02:30 (it refused a call); #5201 held for `claude-3` until 02:30 (it refused a call)",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered review #5555 on claude-7 (run 46601491609): reviewed"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -23208,7 +23206,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T07:55:35Z",
+  "loop_tick": "2026-12-01T08:03:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
