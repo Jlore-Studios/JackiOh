@@ -41295,42 +41295,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-12T03:55:40Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 3751,
-        "head": "a300ec84dfe411ba21126d77eec9e8fcd7634315",
-        "issue": 3696,
-        "merged_at": "2026-11-12T03:42:45Z",
-        "n": 220,
-        "pr": 3745,
-        "queued_at": "2026-11-12T03:42:45Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-2",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43150457889",
-        "sha": "db28caaa66d03f1fe574396f006d44370ad2c941",
-        "started_at": "2026-11-12T03:46:45Z",
-        "status": "done",
-        "title": "Patch: the AI's search keeps room for a plan whose payoff lands next turn",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -44815,7 +44779,9 @@
           "provider": "muse"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-01T06:34:02Z",
         "every": 5,
+        "findings": 0,
         "head": "720d950e1bc032eff54e89180fb6e8545ca44258",
         "issue": 5569,
         "merged_at": "2026-12-01T06:02:16Z",
@@ -44828,12 +44794,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:714271ef-1796106347",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46590428142",
         "sha": "b188bac47b9a4020a509add8c32a0db298736a72",
         "started_at": "2026-12-01T06:26:14Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch (part 3 of 6): face-down pack cards glow their rarity, and Legendary and Mythic ones hum under the pointer",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 720
