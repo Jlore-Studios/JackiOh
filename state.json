@@ -20263,15 +20263,8 @@
       "taken_asks": []
     },
     "5647": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46769574631",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-01T23:44:30Z",
-        "until": "2026-12-02T00:14:30Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T23:44:20Z",
         "difficulty": "medium",
@@ -20290,10 +20283,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: I'll start by reading the code the issue names.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5647/apps/web/src/practice/emotes.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5647/apps/web/src/practice/emotes.test.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5647/apps/web/src/emotes/useEmotes.ts\"}\n- Bash: {\"command\": \"ls apps/web/src/emotes/ && sed -n 1,140p apps/web/src/emotes/session.ts\"}\n- Bash: {\"command\": \"cd apps/web/src && sed -n 1,80p emotes/useEmotes.test.tsx; grep -n \\\"muteOpponentEmotes\\\" -r . | head -30; grep -n \\\"export function baseView\\\" -A40 test/fixtures.ts | head -80; grep -n \u2026\n- Bash: {\"command\": \"grep -rn \\\"R677\\\\|R645\\\\|R676\\\\|R678\\\\|R679\\\" spec/rulings/R0677.md spec/rulings/R0645.md spec/rulings/R0676.md 2>/dev/null | head -20; ls spec/rulings | grep -E \\\"R06(45|77)\\\"; cat spec\u2026\n- tool error: Exit code 1 ls: cannot access 'spec/rulings': No such file or directory cat: spec/rulings/R0677.md: No such file or directory cat: spec/rulings/R0645.md: No such file or directory\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5647 && cat spec/rulings/R0677.md; echo ------; cat spec/rulings/R0645.md; echo -----; cat apps/web/src/practice/emotesMatch.test.ts\"}\n- Bash: {\"command\": \"grep -n \\\"usePracticeEmotes\\\\|aiSeat\\\\|emotes.send\\\\|\\\\.send(\\\" apps/web/src/routes/practice.tsx | head -30; grep -n \\\"usePracticeEmotes\\\" -r apps/web/src --include=*.ts --include=*.tsx \u2026\n- Bash: {\"command\": \"grep -rn \\\"emotes\\\\.send\\\\|\\\\.send(\\\" apps/web/src --include=*.tsx --include=*.ts | grep -v \\\"test\\\\.\\\" | grep -i emote | head; sed -n 940,960p apps/web/src/routes/practice.tsx; grep -n \u2026\n- Bash: {\"command\": \"sed -n 985,1006p apps/web/src/game/Game.tsx; grep -rn \\\"export function opponentOf\\\" -A4 packages 2>/dev/null | head; grep -rn \\\"opponentOf\\\" crates/shared/ts 2>/dev/null | head -3; ls p\u2026\n- tool error: Exit code 2 hand: emotes.handOf(shown.viewer), show: emotes.visible(player), menu: emoteMenu?.side === side ? (side === \"you\" ? \"emotes\" : \"mute\") : null, inspect: emoteMenu?.side === side && emoteMe\u2026\n- Bash: {\"command\": \"git log --oneline -3 -- apps/web/src/practice/emotes.ts; grep -n \\\"R677\\\\|R645\\\\|R643\\\" apps/web/src/practice/*.ts | head -20\"}\n- Bash: {\"command\": \"grep -n \\\"proven_in\\\\|Adding a ruling\\\" spec/README.md | head -20\"}\n- Bash: {\"command\": \"grep -rln \\\"R677\\\\|R0677\\\" apps/web/src | head -20; grep -rn \\\"R645\\\" apps/web/src --include=*.test.* | head -5\"}\n- Bash: {\"command\": \"git show --stat --format='%s' 495cf22c06 | head -30; git show --stat --format='%s' 78519c163a | head -20\"}\n- Bash: {\"command\": \"cat spec/rulings/R0643.md | head -20; grep -n \\\"R677\\\" apps/web/src/practice/claim.test.ts | head -3; sed -n 1,60p apps/web/src/settings/store.ts | grep -n \\\"export\\\" \"}\n- Bash: {\"command\": \"sed -n 1,80p apps/web/src/emotes/play.ts; cat apps/web/src/emotes/config.ts | head -30\"}\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/practice/protocol.ts | head -5; grep -n \\\"export type PracticeSnapshot\\\" -A12 apps/web/src/practice/protocol.ts; grep -n \\\"humanSeat\\\" apps/web/src/practice/pro\u2026\n- Bash: {\"command\": \"grep -n \\\"aiSeat\\\" apps/web/src/practice/controller.ts | head -20\"}\n- Bash: {\"command\": \"grep -rn \\\"aiSeat\\\" crates/shared/src/host/practice/*.rs | head -8; grep -n \\\"aiSeat\\\" apps/web/src/practice/worker.ts apps/web/src/practice/driver.ts 2>/dev/null | head -8\"}\n- Bash: {\"command\": \"ls spec | head -30; grep -rln \\\"AI emote\\\\|persona\\\" spec/*.md spec/09* 2>/dev/null | head; grep -n \\\"noUncheckedIndexedAccess\\\" apps/web/tsconfig*.json tsconfig*.json 2>/dev/null\"}\n- Bash: {\"command\": \"grep -n -i \\\"emote\\\\|persona\\\" spec/09-architecture/9.9-practice-ai.md | head -20\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5647/.bot-plan.md\", \"content\": \"# Draft plan #5647 (planner notes)\\n\\nFound: `apps/web/src/practice/emotes.ts:164` `opponentOf(config?.humanSeat ?? \\\"\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is one presentation-only line in apps/web/src/practice/emotes.ts, three tests in two web test files and one ruling note's proven_in; it touches no engine, AI, migration or second crate, and is far under 40 file\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-01T23:25:08Z",
       "owner_why": "it plans it",
@@ -20306,9 +20298,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-01T23:23:18Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46769574631",
+      "run_id": "pending:dc8b88f2-1796168766",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T23:25:08Z",
+      "started_at": "2026-12-01T23:46:42Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20316,9 +20308,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T23:36:09Z",
+    "at": "2026-12-01T23:46:42Z",
     "url": "",
-    "what": "plan #5646 on claude-8"
+    "what": "build #5647 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-01T23:31:48Z",
