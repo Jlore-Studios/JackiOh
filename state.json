@@ -20360,6 +20360,13 @@
     "5570": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46614613882",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse",
+        "since": "2026-12-01T09:23:28Z",
+        "until": "2026-12-01T09:53:28Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
