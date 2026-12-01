@@ -1,5 +1,4 @@
 //! Postgres store tests (`Db::Pg`, `src/db/pg.rs`, §9.4, §9.5).
-//! Verifies role permissions, SET LOCAL scoping, app functions, and schema invariants.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
@@ -16,8 +15,7 @@ use sqlx::postgres::{PgPool, PgPoolOptions};
 
 use super::contract::{CATALOG_VERSION, playable_ids, seed_cards};
 
-/// One transaction around one store call: begin (the role switch and the subject), the call,
-/// commit. Answers the call's value, or the first error's text; an error drops the transaction.
+/// One store call in its own transaction.
 macro_rules! once {
     ($db:expr, $sub:expr, |$tx:ident| $call:expr) => {
         async {
@@ -32,11 +30,10 @@ macro_rules! once {
 
 // The fixture catalog and the database setup
 
-/// The database suite's fixture catalog is `contract.rs`'s (`CATALOG_VERSION`, `playable_ids`,
-/// `seed_cards`, which also seeds its two tokens).
+/// The fixture catalog is `contract.rs`'s.
 const DECK_SIZE: usize = jackioh_engine::config::DECK_SIZE as usize;
 
-/// R1310000: how many of the fixture cards are starter cards, what R111's launch grant gives.
+/// R1310000: the fixture's starter cards (R111's launch grant).
 fn starter_count() -> usize {
     playable_ids()
         .iter()
@@ -52,7 +49,6 @@ const TRUNCATE: &str = "truncate
   public.code_attempts, public.invite_codes, public.profiles, auth.users
   restart identity cascade";
 
-/// `DATABASE_URL`, or `None` when it is unset: then there is no Postgres to prove anything against.
 fn database_url() -> Option<String> {
     std::env::var("DATABASE_URL").ok().filter(|url| !url.is_empty())
 }
@@ -63,7 +59,7 @@ fn uuid() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-/// An id as the `uuid` Postgres holds: sqlx binds a `String` as `text`, which `uuid = text` refuses.
+/// An id as a `uuid`: sqlx binds a `String` as `text`, which `uuid = text` refuses.
 fn uid(id: &str) -> uuid::Uuid {
     uuid::Uuid::parse_str(id).unwrap_or_else(|error| panic!("{id:?} is not a uuid: {error}"))
 }
@@ -76,12 +72,10 @@ fn must<T>(value: Option<T>, what: &str) -> T {
     value.unwrap_or_else(|| panic!("expected {what}"))
 }
 
-/// A row from its JSON; the store method's parameter names the type.
 fn de<T: DeserializeOwned>(value: Value) -> T {
     serde_json::from_value(value.clone()).unwrap_or_else(|error| panic!("{error}: {value}"))
 }
 
-/// A row as the JSON it serializes to.
 fn js<T: Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a store row serializes")
 }
@@ -97,7 +91,7 @@ fn assert_refused<T>(result: Result<T, String>, wanted: &str) {
     }
 }
 
-/// Every future started before any is awaited, as `Promise.all` starts them; the answers in order.
+/// Starts every future before awaiting any.
 async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
     let mut futures: Vec<Pin<Box<F>>> = futures.into_iter().map(Box::pin).collect();
     let mut outputs: Vec<Option<F::Output>> = futures.iter().map(|_| None).collect();
@@ -120,7 +114,7 @@ async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
         .collect()
 }
 
-/// Trigger probe on `public.code_attempts` recording `current_user` and `auth.uid()` in store transaction.
+/// Records each `public.code_attempts` row's `current_user` and `auth.uid()`.
 const PROBE_SETUP: &str = "
 create schema if not exists probe;
 create table if not exists probe.session_log (
@@ -161,7 +155,6 @@ struct Ctx {
 
 async fn setup() -> Option<Ctx> {
     let url = database_url()?;
-    // A raw superuser connection, for the setup and teardown the store deliberately cannot do.
     let admin = PgPool::connect(&url).await.expect("the admin connection");
     sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate");
     seed_cards(&admin).await;
@@ -175,7 +168,7 @@ async fn setup() -> Option<Ctx> {
         .await
         .expect("truncate the probe");
     // One pooled connection, so "the role and the claim do not leak" is measured on the SAME
-    // physical connection rather than on a lucky second one.
+    // connection, not a lucky second one.
     let pool = PgPoolOptions::new()
         .max_connections(1)
         .connect(&url)
@@ -195,7 +188,7 @@ impl Ctx {
         self.admin.close().await;
     }
 
-    /// A second store over its own pool of `max` connections, for calls that really run at once.
+    /// A store over its own pool of `max` connections, for calls at once.
     async fn racing(&self, max: u32) -> PgPool {
         PgPoolOptions::new()
             .max_connections(max)
@@ -221,7 +214,7 @@ impl Ctx {
             .collect()
     }
 
-    /// #3208: each probed row's `auth.uid()`, by the attempt's `ip_hash`, which names the call.
+    /// Each probed row's `auth.uid()`, by `ip_hash`, which names the call.
     async fn probe_uids_by_ip(&self) -> BTreeMap<String, Option<String>> {
         let rows = sqlx::query("select ip_hash, uid from probe.session_log")
             .fetch_all(&self.admin)
@@ -239,7 +232,7 @@ impl Ctx {
             .collect()
     }
 
-    /// A signed-up, email-verified managed-auth identity, with the profile row 0001's trigger makes.
+    /// A signed-up, email-verified identity and its profile (0001's trigger).
     async fn sign_up(&self) -> String {
         self.sign_up_as(&format!("{}@example.test", uuid())).await
     }
@@ -277,7 +270,7 @@ async fn log_attempt(db: &Db, attempt: Value) {
     .expect("codes.logAttempt");
 }
 
-/// `store.redeemInviteCode` (`Store.redeem`): one of `app.redeem_invite_code`'s seven strings.
+/// `Store.redeem`: one of `app.redeem_invite_code`'s seven strings.
 async fn redeem(db: &Db, profile_id: &str, code_hash: Option<&str>, ip_hash: &str) -> Value {
     let input = json!({ "profileId": profile_id, "codeHash": code_hash, "ipHash": ip_hash });
     js(&once!(db, Some(profile_id), |tx| tx.redeem(&de(input.clone()))).expect("redeem"))
@@ -319,7 +312,7 @@ async fn create_match(db: &Db, row: Value) {
     once!(db, None, |tx| tx.matches_create(&de(row.clone()))).expect("matches.create");
 }
 
-// The thing that bit this project before: SET LOCAL outside a transaction
+// SET LOCAL outside a transaction, which bit this project before
 
 mod the_acting_role {
     use super::*;
@@ -382,16 +375,14 @@ mod the_acting_role {
         }
         let rows = ctx.probe_rows().await;
         assert_eq!(rows.len(), 2);
-        // One `begin`, one role switch, two subjects: `auth.uid()` follows the profile each statement
-        // is about rather than being stuck on whoever opened the transaction.
+        // `auth.uid()` follows each statement's profile, not whoever opened the transaction.
         let uids: BTreeSet<Option<String>> = rows.iter().map(|row| row.uid.clone()).collect();
         assert_eq!(uids, BTreeSet::from([Some(a.clone()), Some(b.clone())]));
         assert!(rows.iter().all(|row| row.who == "service_role"));
         ctx.finish().await;
     }
 
-    /// #3208: `run_as` sends the stamp only when a method's subject differs from the one the transaction
-    /// holds, so a repeated subject is not stamped again, and a changed one, back included, always is.
+    /// `run_as` stamps a subject only when it differs from the transaction's, back included.
     #[tokio::test]
     async fn stamps_a_methods_subject_only_when_it_changes_and_again_when_it_changes_back() {
         let Some(ctx) = setup().await else { return };
@@ -429,8 +420,6 @@ mod the_acting_role {
         ctx.finish().await;
     }
 
-    /// #3208: `begin` writes only a uuid subject into its statement's text; any other is bound, and reads
-    /// back exactly as given.
     #[tokio::test]
     async fn a_subject_that_is_no_uuid_is_bound_never_written_into_the_statement() {
         let Some(ctx) = setup().await else { return };
@@ -458,7 +447,7 @@ mod the_acting_role {
     async fn acts_inside_one_transaction_per_call_a_failed_write_leaves_nothing_behind() {
         let Some(ctx) = setup().await else { return };
         let user_id = ctx.sign_up().await;
-        // `profiles.current_match_id` is a foreign key into `public.matches`, so this raises.
+        // `profiles.current_match_id` references `public.matches`, so this raises.
         let missing = uuid();
         let refused = once!(ctx.db, Some(user_id.as_str()), |tx| tx
             .profiles_set_in_match(&user_id, Some(missing.as_str())));
@@ -475,8 +464,7 @@ mod the_acting_role {
             .try_get("current_match_id")
             .expect("current_match_id");
         assert_eq!(current, None);
-        // And the connection is still usable: the rollback happened, rather than the client being
-        // left in a failed transaction.
+        // The connection is still usable: no failed transaction is left.
         let again = once!(ctx.db, Some(user_id.as_str()), |tx| tx
             .profiles_get_by_id(&user_id))
         .expect("getById");
@@ -514,7 +502,7 @@ mod triggers_the_application_never_sees {
 
         let owned =
             once!(ctx.db, Some(user_id.as_str()), |tx| tx.collection_get(&user_id)).expect("collection.get");
-        // R1310000: the starter cards among the fixture's.
+        // R1310000: the fixture's starter cards.
         assert_eq!(owned.len(), starter_count());
 
         let rows = sqlx::query(
@@ -534,12 +522,11 @@ mod triggers_the_application_never_sees {
     }
 }
 
-// SPEC §9.4's redemption, as the one database transaction the spec describes
+// SPEC §9.4's redemption, one database transaction
 
 mod app_redeem_invite_code {
     use super::*;
 
-    /// A code inserted straight through `codes.insert`, answered as the row's JSON.
     async fn mint(db: &Db, max_uses: i64, expires_at: Option<i64>, revoked: bool) -> Value {
         let code = json!({
             "id": uuid(),
@@ -574,8 +561,7 @@ mod app_redeem_invite_code {
             code_by_hash(&ctx.db, &hash_of(&code)).await["uses"].as_i64(),
             Some(1)
         );
-        // §9.4 step 4, and R111's trigger on the way past: both ledgers were written too, the
-        // starter cards (R1310000).
+        // §9.4 step 4, and R111's trigger: both ledgers written, the starter cards (R1310000).
         let owned =
             once!(ctx.db, Some(user_id.as_str()), |tx| tx.collection_get(&user_id)).expect("collection.get");
         assert_eq!(owned.len(), starter_count());
@@ -672,7 +658,7 @@ mod app_redeem_invite_code {
 mod r250_r252_app_upsert_deck_and_app_upsert_trio {
     use super::*;
 
-    /// A saved deck of five fixture cards; `over` replaces any of its fields.
+    /// Five fixture cards; `over` replaces any of its fields.
     fn deck(profile_id: &str, over: Value) -> Value {
         let at = now_ms();
         let mut deck = json!({
@@ -693,7 +679,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         deck
     }
 
-    /// `decks.upsert`, in its own transaction: the outcome's JSON, or the refusal's text.
+    /// `decks.upsert` in its own transaction.
     async fn upsert(db: &Db, deck: Value, cap: i64) -> Result<Value, String> {
         let profile_id = deck["profileId"].as_str().unwrap_or_default().to_string();
         once!(db, Some(profile_id.as_str()), |tx| tx
@@ -740,7 +726,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         ctx.finish().await;
     }
 
-    /// R256: a retried save of one new deck, sent twice at once, makes one deck.
+    /// R256: a retried save, sent twice at once.
     #[tokio::test]
     async fn r256_turns_two_simultaneous_saves_of_one_new_id_into_one_create_and_one_update() {
         let Some(ctx) = setup().await else { return };
@@ -772,7 +758,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         ctx.finish().await;
     }
 
-    /// The database's own cap (0007's `max_saved_decks`) holds even for a caller that asks for more.
+    /// 0007's `max_saved_decks`.
     #[tokio::test]
     async fn r250_applies_app_settings_cap_when_the_callers_is_larger() {
         let Some(ctx) = setup().await else { return };
@@ -830,7 +816,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         ctx.finish().await;
     }
 
-    /// §9.4's gate: a pending account has no collection, deck, queue or match.
+    /// §9.4's gate.
     #[tokio::test]
     async fn r250_refuses_a_deck_or_a_trio_for_a_profile_that_is_not_active() {
         let Some(ctx) = setup().await else { return };
@@ -850,7 +836,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         ctx.finish().await;
     }
 
-    /// The composite foreign key, not only the function's check, keeps a slot inside its profile.
+    /// The composite foreign key, not just the function, keeps a slot inside its profile.
     #[tokio::test]
     async fn r252_refuses_a_raw_trio_row_naming_another_profiles_deck() {
         let Some(ctx) = setup().await else { return };
@@ -955,7 +941,7 @@ mod r263_matches_discard_open {
             .await
             .expect("read the matches");
         assert_eq!(rows.len(), 0);
-        // `tickets.match_id` is `on delete set null` (0004): the tickets stay matched and forget the id.
+        // `tickets.match_id` is `on delete set null` (0004): the tickets stay matched.
         let after = js(&must(
             once!(ctx.db, None, |tx| tx.tickets_get(&ta_id)).expect("tickets.get"),
             "ticket a",
@@ -965,7 +951,7 @@ mod r263_matches_discard_open {
         ctx.finish().await;
     }
 
-    /// R110: a code is free again once its room is gone.
+    /// R110.
     #[tokio::test]
     async fn r263_frees_a_claimed_rooms_code_for_the_next_room() {
         let Some(ctx) = setup().await else { return };
@@ -1045,8 +1031,8 @@ mod r672_profiles_current_match_id {
         let (a, b) = (ctx.active_profile().await, ctx.active_profile().await);
         let match_id = uuid();
         let now = now_ms();
-        // Flagging before the row exists violates the foreign key (0004): this is why a rematch
-        // starts its game before it flags the seats (`src/api/rematch.rs`).
+        // Flagging before the row exists breaks the foreign key (0004), so a rematch starts its game
+        // first (`src/api/rematch.rs`).
         assert_refused(
             once!(ctx.db, Some(a.as_str()), |tx| tx
                 .profiles_set_in_match(&a, Some(match_id.as_str()))),
@@ -1178,7 +1164,7 @@ mod app_append_match_action {
     }
 }
 
-// The two atomic claims (§9.5), under genuine concurrency
+// §9.5's two atomic claims, under real concurrency
 
 mod concurrency {
     use super::*;
@@ -1214,7 +1200,7 @@ mod concurrency {
         .expect("quests.replace")
     }
 
-    /// R2210000: two simultaneous replaces of one account land at most one.
+    /// R2210000.
     #[tokio::test]
     async fn r2210000_two_simultaneous_replaces_land_at_most_one() {
         let Some(ctx) = setup().await else { return };
@@ -1253,8 +1239,8 @@ mod concurrency {
         }
 
         let racing_pool = ctx.racing(2).await;
-        // Both connections open before the race: a replace that waited on a connect would start
-        // after the other had committed, and prove nothing.
+        // Both connections open before the race: a replace waiting on a connect would start after
+        // the other committed.
         let warm = (
             racing_pool.acquire().await.expect("a racing connection"),
             racing_pool.acquire().await.expect("a second racing connection"),
@@ -1289,7 +1275,7 @@ mod concurrency {
         ctx.finish().await;
     }
 
-    /// R1304000: two simultaneous top-ups bring a quest that fell due once.
+    /// R1304000.
     #[tokio::test]
     async fn r1304000_two_simultaneous_top_ups_bring_a_quest_that_fell_due_once() {
         let Some(ctx) = setup().await else { return };
@@ -1301,8 +1287,7 @@ mod concurrency {
         .expect("economy.quests.setNextDue");
 
         let racing_pool = ctx.racing(2).await;
-        // Both connections open before the race: a top-up that waited on a connect would start
-        // after the other had committed, and prove nothing.
+        // Both connections open before the race, as above.
         let warm = (
             racing_pool.acquire().await.expect("a racing connection"),
             racing_pool.acquire().await.expect("a second racing connection"),
@@ -1416,16 +1401,14 @@ mod concurrency {
         ctx.finish().await;
     }
 
-    /// How long the second claim and the first's commit may take together: far past a claim's own
-    /// time, far short of a wait that never ends.
+    /// The second claim and the first's commit together: far past a claim's time, short of a hang.
     const SEEK_CLAIM_PATIENCE: std::time::Duration = std::time::Duration::from_secs(10);
 
-    /// How long the first claim's transaction stays open before it commits, while the second claim
-    /// of the same seek is waiting on its row.
+    /// How long the first claim stays open while the second waits on its row.
     const SEEK_CLAIM_HOLD: std::time::Duration = std::time::Duration::from_millis(300);
 
-    /// R5440000, §9.13: of two claims of one seek by id at once, the second waits for the first's row
-    /// and is then refused (the seek is no longer open); the next seek is still claimable.
+    /// R5440000, §9.13: the second waits on the first's row, then is refused as no longer open; the
+    /// next seek is still claimable.
     #[tokio::test]
     async fn r5440000_the_second_of_two_seek_claims_by_id_at_once_is_refused() {
         use jackioh_server::db::store::{DailyInviteKind, DailyInviteRow, DailyInviteState, QueueMode};
@@ -1540,7 +1523,7 @@ async fn app_live_matches_backs_matches_live_and_an_open_room_is_not_one() {
     once!(ctx.db, Some(guest.as_str()), |tx| tx
         .rooms_claim("ABC234", &guest, &match_id, now))
     .expect("rooms.claim");
-    // Claimed but not yet created by the registry: still not a match anyone can fold.
+    // Claimed but not created by the registry: not a match anyone can fold.
     assert!(
         once!(ctx.db, None, |tx| tx.matches_live())
             .expect("matches.live")
@@ -1565,8 +1548,7 @@ mod r1435_seed_accounts {
     use super::*;
     use jackioh_server::cli::seed_accounts::name_seeded_account;
 
-    /// One profile's username columns as the database holds them: base, key, tag, whether the
-    /// prompt is answered, and whether no change has started a cooldown.
+    /// One profile's username columns: base, key, tag, prompt answered, no cooldown started.
     async fn username_row(admin: &PgPool, profile_id: &str) -> (String, String, Option<i32>, bool, bool) {
         let row = sqlx::query(
             "select username_base, username_key, username_tag, username_prompted,
@@ -1618,7 +1600,7 @@ mod r1435_seed_accounts {
             username_row(&ctx.admin, &second).await,
             ("Fixture2".to_string(), "fixture2".to_string(), None, true, true)
         );
-        // And the store reads it as `/api/auth/me` does: no prompt owed, a change allowed at once.
+        // Read as `/api/auth/me` does: no prompt owed, a change allowed.
         let profile = once!(ctx.db, Some(first.as_str()), |tx| tx.profiles_get_by_id(&first))
             .expect("profiles.getById");
         let profile = must(profile, "the seeded profile");
@@ -1629,10 +1611,8 @@ mod r1435_seed_accounts {
     }
 }
 
-/// A wake with nothing pending (#2926): the runner reads the ledger once, and a pending or edited
-/// file still takes the locked, per-file way. The transactions are counted by Postgres itself
-/// (`pg_stat_database.xact_commit`) in a database of this case's own, so no other case's work is in
-/// the number.
+/// A wake with nothing pending reads the ledger once; a pending or edited file takes the locked way.
+/// The case counts commits in a database of its own.
 mod migrate_on_a_wake {
     use std::time::Duration;
 
@@ -1642,8 +1622,7 @@ mod migrate_on_a_wake {
     use sqlx::postgres::PgConnection;
 
     const BOOTSTRAP: &str = include_str!("../db/bootstrap.sql");
-    /// The database the case migrates, made at its start and dropped at its end. Its statements are
-    /// literals, as `raw_sql` takes only those.
+    /// The case's database, made and dropped.
     macro_rules! probe {
         () => {
             "jackioh_wake_probe"
@@ -1653,12 +1632,11 @@ mod migrate_on_a_wake {
     const DROP_STALE_PROBE: &str = concat!("drop database if exists ", probe!(), " with (force)");
     const CREATE_PROBE: &str = concat!("create database ", probe!());
     const DROP_PROBE: &str = concat!("drop database ", probe!(), " with (force)");
-    /// A migration whose header says it is safe to re-apply: the one the case takes out of the ledger.
+    /// Safe to re-apply, so the case takes it out of the ledger.
     const REAPPLIED: &str = "0077_news_claims.sql";
     const REWRITTEN_FILE: &str = "0013_retention_purge.sql";
     const EDITED_FILE: &str = "0001_profiles_and_invites.sql";
 
-    /// `url` with its database name (the last path segment, before any `?query`) put as `database`.
     fn url_for(url: &str, database: &str) -> String {
         let (base, query) = match url.split_once('?') {
             Some((base, query)) => (base, format!("?{query}")),
@@ -1668,10 +1646,8 @@ mod migrate_on_a_wake {
         format!("{server}/{database}{query}")
     }
 
-    /// The probe database's committed transactions once nothing is connected to it and the count has
-    /// stopped moving (a backend's counters reach the view when it exits). Only a server with
-    /// autovacuum off measures cleanly, as tests/db/run.sh starts it: a worker's visit commits in the
-    /// probe too, and one counted 28 of them into a second migrate on 2026-11-04.
+    /// The probe database's commits, once idle and settled. It needs autovacuum off (tests/db/run.sh):
+    /// a worker's visit commits too.
     async fn commits(admin: &PgPool) -> i64 {
         let mut last = None;
         for _ in 0..100 {
@@ -1724,13 +1700,11 @@ mod migrate_on_a_wake {
             .expect("the Supabase-managed pieces");
         probe.close().await.expect("the probe connection closes");
 
-        // A first run applies every file.
         let mut every_file: Vec<String> = MIGRATIONS.iter().map(|(name, _)| name.to_string()).collect();
         every_file.sort();
         assert_eq!(migrate(&probe_url).await.expect("a first migrate"), every_file);
 
-        // What opening and closing a connection costs, and then a second run with nothing pending: its
-        // ledger transaction and one read, so no more than two transactions beyond the connection's.
+        // A connection's own cost, then a second run with nothing pending: at most two more.
         let before = commits(&admin).await;
         PgConnection::connect(&probe_url)
             .await
@@ -1753,8 +1727,7 @@ mod migrate_on_a_wake {
             MIGRATIONS.len() + 1
         );
 
-        // A file rewritten after some database applied it keeps its earlier checksum, and the fast path
-        // accepts it as the loop does.
+        // A file rewritten after it was applied keeps its checksum, as the loop accepts it.
         let mut probe = PgConnection::connect(&probe_url)
             .await
             .expect("the probe connection");
@@ -1766,8 +1739,8 @@ mod migrate_on_a_wake {
             Vec::<String>::new()
         );
 
-        // A file missing from the ledger is applied under the lock: a runner holding it makes the next
-        // one wait, and it applies that file alone once the lock is free.
+        // A file missing from the ledger is applied under the lock: a second runner waits, then
+        // applies that file alone.
         sqlx::query("delete from app.migrations where filename = $1")
             .bind(REAPPLIED)
             .execute(&mut probe)

@@ -1,11 +1,9 @@
-//! The persistence port (SPEC §9.1, §9.2; `docs/v0.3.0/SURFACE.md` §4.3, §11.2, §11.3).
-//! Everything under `api` and `actor` reads and writes the database through the methods below, never
-//! through a driver, so the same handlers run against Postgres (`pg`) and against the in-memory fake
-//! (`fake`) that the unit tests and `E2E=1` use.
+//! The persistence port (SPEC §9.1, §9.2; `docs/v0.3.0/SURFACE.md` §4.3, §11.2, §11.3). `api` and `actor`
+//! reach the database only through these methods, so the same handlers run on Postgres (`pg`) and on the
+//! in-memory fake (`fake`) the unit tests and `E2E=1` use.
 //!
-//! No traits: `Db` and `Tx` are enums with one variant per implementation, and every store method is
-//! one method on `Tx`, named `<substore>_<method>`, dispatching to `pg::<name>` or `fake::<name>`. A
-//! transaction is
+//! No traits: `Db` and `Tx` are enums, one variant per implementation, and each store method is one `Tx`
+//! method `<substore>_<method>` dispatching to `pg::<name>` or `fake::<name>`. A transaction is
 //!
 //! ```ignore
 //! let mut tx = app.db.begin(Some(profile_id)).await?;
@@ -13,11 +11,11 @@
 //! tx.commit().await?;
 //! ```
 //!
-//! and a `Tx` dropped without `commit` rolls back (Postgres: sqlx's `Transaction` drop; the fake: `FakeTx`
-//! restores its `begin` snapshot). A `Tx` is passed down, so nothing nests.
+//! and a `Tx` dropped without `commit` rolls back (Postgres: sqlx's `Transaction` drop; the fake: its
+//! `begin` snapshot). A `Tx` is passed down, so nothing nests.
 //!
-//! Clocks and limits: `config.rs` (R79; §9.4, §9.5). Integers: epoch milliseconds, counts, caps and sequence
-//! numbers are `i64`; ratings, deviations and volatilities are `f64` (migration 0022: `double precision`).
+//! Clocks and limits: `config.rs` (R79; §9.4, §9.5). Epoch ms, counts, caps and sequence numbers are `i64`;
+//! ratings, deviations and volatilities `f64` (migration 0022: `double precision`).
 
 use std::ops::{Index, IndexMut};
 use std::sync::Arc;
@@ -50,31 +48,30 @@ pub use jackioh_engine::wire::Pilot;
 
 // Errors
 
-/// What a store method can fail with. A refusal the port answers as a value (`RedeemResult`,
-/// `UpsertOutcome`, a `false`, a `None`) is never an error.
+/// A store method's failure. A refusal answered as a value (`RedeemResult`, `UpsertOutcome`, a `false`,
+/// a `None`) is never one.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
-    /// `results_insert`'s refusal of a second row for one match (§9.5), its own variant so the writer can
-    /// tell it from a real failure: a transaction whose `results_get_by_match` ran before a concurrent
-    /// first writer committed meets the duplicate only here, and `results.rs` retries and finds the
-    /// winner's row. Postgres: `unique_violation` (23505) on `results_pkey`. The field is the match id.
+    /// `results_insert`'s refusal of a second row for one match (§9.5), its own variant because a writer
+    /// whose `results_get_by_match` ran before a concurrent first writer committed meets the duplicate
+    /// only here, and `results.rs` retries and finds the winner's row. Postgres: `unique_violation`
+    /// (23505) on `results_pkey`.
     #[error("result for match {0} is already recorded")]
     Duplicate(String),
-    /// R776000: `matches_append_actions` was handed a seq the log already holds under another nonce, or
-    /// a nonce it already holds at another seq, so the log has moved past the actor that wrote it (a
-    /// write that committed and whose answer was lost, or a second writer). A nonce at its own seq is
-    /// no clash: the log answers it with that row. The field is the message.
+    /// R776000: `matches_append_actions` met a seq the log holds under another nonce, or a nonce it holds
+    /// at another seq: the log has moved past the actor (a commit whose answer was lost, or a second
+    /// writer). A nonce at its own seq is no clash: the log answers it with that row.
     #[error("{0}")]
     SeqClash(String),
-    /// R1523000: `seats_fence` found the seat epoch moved past the one this process booted on, so a newer
-    /// server holds the seats. The claiming transaction writes nothing, and its door answers 503.
+    /// R1523000: `seats_fence` found the seat epoch past the one this process booted on. The claiming
+    /// transaction writes nothing, and its door answers 503.
     #[error("the seat ledger's epoch has moved on: a newer server holds the seats")]
     Fenced,
     /// The driver's own failure: a lost connection, a constraint, a function's `raise`.
     #[error(transparent)]
     Db(#[from] sqlx::Error),
-    /// Anything else: a row that does not read back as the port's shape, or the fake's refusal of what
-    /// Postgres refuses by constraint.
+    /// Anything else: a row not in the port's shape, or the fake's refusal of what Postgres refuses by
+    /// constraint.
     #[error("{0}")]
     Other(String),
 }
@@ -101,12 +98,11 @@ pub type StoreResult<T> = Result<T, StoreError>;
 
 // Serde helpers and the string unions
 
-// `jackioh-shared`'s since #3098: its frozen decks are the one that uses it.
+// From `jackioh-shared`, whose frozen decks use it.
 pub(crate) use jackioh_shared::absent_or_null;
 
-/// A string-literal union as a Rust enum: one unit variant per literal, serialized as exactly that
-/// literal, with `as_str` (the text the wire, a SQL column or a function holds), `FromStr`, `Display`
-/// and `ALL` (declaration order).
+/// A string-literal union as a Rust enum: one unit variant per literal, serialized as it, with `as_str`
+/// (the text the wire, a column or a function holds), `FromStr`, `Display` and `ALL` (declaration order).
 macro_rules! store_union {
     (
         $(#[$meta:meta])*
@@ -164,9 +160,8 @@ store_union! {
 }
 
 store_union! {
-    /// R1452: who holds a profile: a person, or a ladder bot. Server-only (`profiles.kind`, migration
-    /// 0032, which no client role may read): no response carries it, so no read tells a bot's seat
-    /// from a person's.
+    /// R1452: a person, or a ladder bot. Server-only (`profiles.kind`, migration 0032, which no client role
+    /// may read): no response carries it, so no read tells a bot's seat from a person's.
     #[derive(Default)]
     pub enum ProfileKind {
         #[default]
@@ -179,31 +174,30 @@ store_union! {
 #[serde(rename_all = "camelCase")]
 pub struct Profile {
     pub id: String,
-    /// R1452: a person's profile, or a ladder bot's. Server-only, like the rating.
+    /// R1452: a person's or a ladder bot's. Server-only, like the rating.
     #[serde(default)]
     pub kind: ProfileKind,
     pub user_id: String,
     pub email: String,
-    /// R1432, R1434: the username's base name, stored NFKC-normalized (`Max` of `Max#3`); written only
-    /// through the username routes, and every read that shows a player joins it in from here (R1436).
+    /// R1432, R1434: the base name, NFKC-normalized (`Max` of `Max#3`); written only by the username
+    /// routes, and every read that shows a player joins it from here (R1436).
     pub username_base: String,
     /// R1434: the key two base names clash on, `username::username_key` of the base.
     pub username_key: String,
     /// R1434: the tag, 1 or more, when the base was taken; none for a bare name.
     pub username_tag: Option<i64>,
-    /// R1435: epoch ms of the last change of username, which starts the cooldown. None while the
-    /// account still holds the default it was given.
+    /// R1435: epoch ms of the last username change, which starts the cooldown; none while the default holds.
     pub username_changed_at: Option<i64>,
     /// R1435: whether the prompt after activation has been answered, by a pick or a skip.
     pub username_prompted: bool,
     pub status: ProfileStatus,
-    /// R603: the hidden Glicko-2 rating, its deviation and its volatility. Server-side only: no
-    /// response carries any of the three (R612), the queue's rating window reads the first.
+    /// R603: the hidden Glicko-2 rating, deviation and volatility. Server-only: no response carries them
+    /// (R612); the queue's rating window reads the first.
     pub rating: f64,
     pub rating_deviation: f64,
     pub rating_volatility: f64,
     /// R2778000: the All Random ladder's hidden Glicko-2 triple (migration 0076); the three above are
-    /// the Constructed ladder's. Server-side only, as they are (R612).
+    /// Constructed's. Server-only (R612).
     #[serde(default = "rating_start")]
     pub random_rating: f64,
     #[serde(default = "rating_deviation_start")]
@@ -252,8 +246,7 @@ fn rating_volatility_start() -> f64 {
     crate::config::RATING_VOLATILITY_START
 }
 
-/// R2778000: the ladder a ranked game of `mode` moves: Best of 1 and Conquest the Constructed one,
-/// All Random its own.
+/// R2778000: the ladder a ranked game of `mode` moves: All Random its own, the rest Constructed.
 pub fn ladder_of_mode(mode: QueueMode) -> Ladder {
     match mode {
         QueueMode::Bo1 | QueueMode::Bo3 => Ladder::Constructed,
@@ -269,8 +262,7 @@ pub struct SeatedProfile {
     pub match_id: String,
 }
 
-/// `profiles_create`'s argument. The new profile's username is the store's to give, the lowest
-/// free `Player#n` (R1434).
+/// `profiles_create`'s argument; the store gives the username, the lowest free `Player#n` (R1434).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileCreateInput {
@@ -280,17 +272,16 @@ pub struct ProfileCreateInput {
     pub at: i64,
 }
 
-/// R1434, R1435: one claim of a username, `profiles_claim_username`'s argument. `base` is the
-/// stored (NFKC) form `username::normalize_username` answered and `key` its `username_key`;
-/// `expected_tag` is the tag the player's preview showed, so a claim whose outcome has changed
-/// since is refused rather than handing the player a tag they were not shown.
+/// R1434, R1435: `profiles_claim_username`'s argument. `base` is `username::normalize_username`'s (NFKC)
+/// form and `key` its `username_key`; `expected_tag` is the tag the preview showed, so a claim whose
+/// outcome changed since is refused rather than give a tag the player was not shown.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UsernameClaim {
     pub profile_id: String,
     pub base: String,
     pub key: String,
     pub expected_tag: Option<i64>,
-    /// Epoch ms: when the claim is made, the time the cooldown runs from.
+    /// Epoch ms of the claim, which the cooldown runs from.
     pub at: i64,
     /// How long after a change the next is allowed (`USERNAME_CHANGE_COOLDOWN_MS`).
     pub cooldown_ms: i64,
@@ -340,26 +331,24 @@ pub struct CodeAttempt {
     pub at: i64,
 }
 
-/// §9.8's invite-cluster watch: what the attempt log holds for one IP hash in a window. `ip_hash` is
-/// the stored (peppered) hash in full; only `jackioh-server invite-clusters` shortens it, and
-/// nothing returns it to a client.
+/// §9.8's invite-cluster watch: one IP hash's attempts in a window. `ip_hash` is the stored (peppered)
+/// hash in full; only `jackioh-server invite-clusters` shortens it, and no client sees it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct InviteCluster {
     pub ip_hash: String,
-    /// Distinct profiles that made an attempt from this hash; attempts with no profile are not counted.
+    /// Distinct profiles that tried from this hash; attempts with no profile are not counted.
     pub accounts: i64,
-    /// Every attempt from this hash, whoever made it and however it ended.
+    /// Every attempt from this hash, by anyone, however it ended.
     pub attempts: i64,
 }
 
 store_union! {
     /// Exactly the strings `app.redeem_invite_code(uuid, text, text)` returns (migration 0001 §6).
-    /// `not_pending` covers no such profile, banned and already active together: `codes.rs` tells
-    /// them apart first (R145), so here it is a race, answered as a conflict (R170).
-    /// `email_unverified` is the database's second opinion (R159); `circuit_open` is the
-    /// operator's pause, `app.settings.redemption_enabled` off (R4131000). Missing, revoked, expired and exhausted codes
-    /// all answer `invalid_code` (§9.4).
+    /// `not_pending` covers no such profile, banned and already active: `codes.rs` tells them apart first
+    /// (R145), so here it is a race, answered as a conflict (R170). `email_unverified` is the database's
+    /// second opinion (R159); `circuit_open` the operator's pause, `app.settings.redemption_enabled` off
+    /// (R4131000). Missing, revoked, expired and exhausted codes all answer `invalid_code` (§9.4).
     pub enum RedeemResult {
         Ok = "ok",
         NotPending = "not_pending",
@@ -375,10 +364,10 @@ store_union! {
 #[serde(rename_all = "camelCase")]
 pub struct RedeemInviteCodeInput {
     pub profile_id: String,
-    /// The keyed hash of the normalized code (`api::crypto`'s code hash); the store never sees plaintext.
-    /// `None` when the string could never be a code (R104): it is passed down, not refused early, because
-    /// §9.4 logs the attempt (step 4) before the lookup (step 5), so a malformed code still costs a row in
-    /// `code_attempts`. Both implementations answer `invalid_code` for it.
+    /// The keyed hash of the normalized code (`api::crypto`'s); the store never sees plaintext. `None`
+    /// when the string could never be a code (R104), passed down, not refused, because §9.4 logs the
+    /// attempt (step 4) before the lookup (step 5), so it still costs a `code_attempts` row. Both stores
+    /// answer `invalid_code` for it.
     pub code_hash: Option<String>,
     pub ip_hash: String,
 }
@@ -397,12 +386,11 @@ pub struct CollectionEntry {
 pub struct CollectionGrant {
     pub profile_id: String,
     pub card_id: String,
-    /// The signed change this grant applied, not the resulting total (`collection_grants.delta`,
-    /// constrained `<> 0`). Not named `quantity`: `CollectionEntry.quantity` is an absolute total, and
-    /// an adapter reading the ledger as a total would double every grant.
+    /// The signed change this grant applied, not a total (`collection_grants.delta`, `<> 0`). Not
+    /// `quantity`: `CollectionEntry.quantity` is a total, and reading the ledger as totals doubles grants.
     pub delta: i64,
-    /// Constrained to a closed set in the schema: pack, craft, reward, refund, admin, launch, and
-    /// dev (migration 0046, R1300000), which is written only with `dev` set.
+    /// A closed set in the schema: pack, craft, reward, refund, admin, launch, and dev (migration 0046,
+    /// R1300000), written only with `dev` set.
     pub reason: String,
     /// §14.10: a row a dev tool wrote for a dev account itself (migration 0045's
     /// `collection_grants.dev`). Written only when true; absent reads as false.
@@ -411,9 +399,8 @@ pub struct CollectionGrant {
     pub at: i64,
 }
 
-// Saved decks and trios (SPEC §9.4, R250–R256): a profile keeps up to `MAX_SAVED_DECKS` named decks
-// and builds up to `MAX_SAVED_TRIOS` trios from them. Both are drafts (R250, R252): a save checks
-// structure only, and legality is judged when a deck or a trio is queued (R253).
+// Saved decks and trios (SPEC §9.4, R250–R256): up to `MAX_SAVED_DECKS` named decks and `MAX_SAVED_TRIOS`
+// trios of them. Both are drafts (R250, R252): a save checks structure only; queueing judges legality (R253).
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -427,8 +414,8 @@ pub struct SavedDeck {
     pub cards: Vec<String>,
     /// R641: the deck's hero portrait, or `null` — the default, `vanilla` (D5).
     pub portrait: Option<String>,
-    /// R1297000: the deck's playmat, a `table` id of the cosmetics registry, or absent — the
-    /// account's choice, then the kind's default. Cosmetic only, never part of `PlayerView`.
+    /// R1297000: the deck's playmat, a `table` cosmetics id, or absent (the account's choice, then the
+    /// kind's default). Cosmetic only, never in `PlayerView`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub table_cosmetic: Option<String>,
     /// R1297000: the deck's ambient backdrop, a `field` id, or absent.
@@ -437,13 +424,13 @@ pub struct SavedDeck {
     /// R1297000: the deck's card back, a `cardBack` id, or absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card_back_cosmetic: Option<String>,
-    /// The catalog version the client held at the last save. Informational: the queue re-validates (R253).
+    /// The catalog version at the last save; informational, as the queue re-validates (R253).
     pub catalog_version: String,
     pub created_at: i64,
     pub updated_at: i64,
 }
 
-/// #4510: a match id and its portrait pair, `None` when the match carries none (`matches_portraits`).
+/// A match id and its portrait pair, `None` when the match carries none (`matches_portraits`).
 pub type MatchPortraits = (String, Option<(PortraitId, PortraitId)>);
 
 /// A trio's three slots, in order. `None` is an empty slot, which a saved trio may have (R252).
@@ -462,10 +449,9 @@ pub struct SavedTrio {
 }
 
 store_union! {
-    /// What an upsert did: `created` / `updated` wrote the row. `limit`: creating would take the profile past
-    /// its cap (`MAX_SAVED_DECKS` or `MAX_SAVED_TRIOS`). `not_owner`: the id is another profile's deck or
-    /// trio; the caller answers it exactly as for a missing id, so an id reveals nothing about anyone else.
-    /// Neither of the last two wrote anything.
+    /// What an upsert did: `created` / `updated` wrote the row; `limit`: creating would pass the cap
+    /// (`MAX_SAVED_DECKS` or `MAX_SAVED_TRIOS`); `not_owner`: the id is another profile's, answered as a
+    /// missing id so an id reveals nothing about anyone else. The last two write nothing.
     pub enum UpsertOutcome {
         Created = "created",
         Updated = "updated",
@@ -475,8 +461,7 @@ store_union! {
 }
 
 store_union! {
-    /// `UpsertOutcome`, and `unknown_deck` when a slot names a deck that is not this profile's (or
-    /// none at all).
+    /// `UpsertOutcome`, and `unknown_deck` when a slot names no deck of this profile's.
     pub enum TrioUpsertOutcome {
         Created = "created",
         Updated = "updated",
@@ -497,8 +482,8 @@ impl From<UpsertOutcome> for TrioUpsertOutcome {
     }
 }
 
-/// R2100000: one earlier version of a saved deck (migration 0066): the name and cards one save
-/// wrote, and when. The deck's portrait and cosmetic picks are no part of it.
+/// R2100000: one earlier version of a saved deck (migration 0066): one save's name and cards, and when;
+/// not its portrait or cosmetics.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeckVersion {
@@ -513,10 +498,9 @@ pub struct DeckVersion {
 }
 
 store_union! {
-    /// R2100000: what keeping a save's version did: `added`, a new version, the deck's newest (the oldest
-    /// past the cap were dropped); `merged`, the save came within the window of the newest version, which now
-    /// holds it; `unchanged`, the newest version already holds this name and these cards; `missing`, the
-    /// profile has no deck with this id. Neither of the last two wrote anything.
+    /// R2100000: what keeping a save's version did: `added`, a new newest version (the oldest past the cap
+    /// dropped); `merged`, the save fell in the newest's window, which now holds it; `unchanged`, the newest
+    /// already holds this name and these cards; `missing`, no such deck. The last two write nothing.
     pub enum DeckVersionOutcome {
         Added = "added",
         Merged = "merged",
@@ -525,8 +509,8 @@ store_union! {
     }
 }
 
-/// R2100000: what keeping `save` does, given the deck's newest version. A `debounce_ms` of `None`
-/// (a restore) never merges, so the version it replaced stays.
+/// R2100000: what keeping `save` does, given the newest version. A `None` `debounce_ms` (a restore) never
+/// merges, so the replaced version stays.
 pub fn deck_version_step(
     newest: Option<&DeckVersion>,
     save: &DeckVersion,
@@ -584,8 +568,8 @@ impl<T> IndexMut<QueueMode> for PerMode<T> {
     }
 }
 
-/// A deck and a trio as a match or a series freezes them (R259, R642, R1834002): `jackioh-shared`'s
-/// since #3098, which the series rules read.
+/// A deck and a trio as a match or a series freezes them (R259, R642, R1834002), in `jackioh-shared` for
+/// the series rules.
 pub use jackioh_shared::deck::{FrozenDeck, FrozenTrio};
 
 // Matches
@@ -607,17 +591,17 @@ pub struct MatchRow {
     /// The decks frozen into the tickets or the room (§9.4, §9.5).
     pub decks: (Vec<String>, Vec<String>),
     pub catalog_version: String,
-    /// R604: a match the queue paired (or a game of a series it paired) is ranked; a room challenge is
-    /// not. Only a ranked game moves a rating or a rank. The store reads a false flag back as an absent
-    /// one (`matches.ranked`, migration 0022).
+    /// R604: a match the queue paired (or a game of a series it paired) is ranked, a room challenge not;
+    /// only a ranked game moves a rating or rank. A false flag reads back absent (`matches.ranked`,
+    /// migration 0022).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ranked: Option<bool>,
-    /// R672: the mode a rematch or a match between two bots (R1555000) was made in (migration 0023);
-    /// absent on every other row, whose mode `matches_mode_of` derives from tickets, room or series.
+    /// R672: the mode of a rematch or a bot-vs-bot match (R1555000) (migration 0023); absent elsewhere,
+    /// where `matches_mode_of` derives it from tickets, room or series.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<QueueMode>,
-    /// R672: a double-or-nothing rematch's stakes (migration 0023). Absent reads as 1, a normal
-    /// game; only 2 is ever written, and only on a ranked rematch.
+    /// R672: a double-or-nothing rematch's stakes (migration 0023): absent reads as 1; only 2 is written,
+    /// only on a ranked rematch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stake: Option<i64>,
     pub status: MatchStatus,
@@ -625,43 +609,37 @@ pub struct MatchRow {
     pub finished_at: Option<i64>,
     /// Deadlines the clients render (§9.5: the grace countdown is stored on the match).
     pub clocks: MatchClocks,
-    /// R417: each seat's last board as this match started (seat order, like `decks`), a
-    /// `create_game` input frozen on the row so a rebuilt actor folds the same game. Absent when
-    /// both are empty.
+    /// R417: each seat's last board at the start (seat order), a `create_game` input frozen on the row so a
+    /// rebuilt actor folds the same game. Absent when both are empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_boards: Option<(Vec<LastBoardEntry>, Vec<LastBoardEntry>)>,
-    /// R678: the boards of two other players' last server games a Glitch may put on the field
-    /// (seat order), sampled when the match is created and frozen on the row like `last_boards`, so
-    /// a rebuilt actor folds the same game. Absent when no other player had a board to sample.
+    /// R678: two other players' last server boards a Glitch may put on the field (seat order), sampled at
+    /// creation and frozen like `last_boards`. Absent when no other player had a board.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub glitch_boards: Option<(Vec<LastBoardEntry>, Vec<LastBoardEntry>)>,
-    /// R642: the hero portraits dealt to the seats, seat order like `decks`. Cosmetic only — it is
-    /// sent in the `portraits` frame, never part of `PlayerView`. Absent on matches started before
-    /// portraits existed; both seats then read as `vanilla`.
+    /// R642: the hero portraits dealt to the seats, seat order. Cosmetic only: sent in the `portraits`
+    /// frame, never in `PlayerView`. Absent before portraits existed, reading as `vanilla`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portraits: Option<(PortraitId, PortraitId)>,
-    /// R1834002: the loadouts the seats froze as the match began, seat order like `decks`
-    /// (`matches.loadouts`, migration 0061). Cosmetic only: sent in the `loadouts` and `cardLoadouts`
-    /// frames and on a replay's pages, never part of `PlayerView`, the log, a replay hash or a game
-    /// record. Absent before them, reading as `Loadout::defaults`.
+    /// R1834002: the seats' loadouts frozen at the start, seat order (`matches.loadouts`, migration 0061).
+    /// Cosmetic only: sent in the `loadouts` and `cardLoadouts` frames and replay pages, never in
+    /// `PlayerView`, the log, a replay hash or a game record. Absent before them: `Loadout::defaults`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loadouts: Option<(Loadout, Loadout)>,
     /// R768: `hash_state` of the final state, written with the result (`matches_record_final_hash`,
-    /// migration 0035) and never by `matches_create`. Absent on a match that ended before it, on one
-    /// the reaper resolved (R112) and on one not over yet.
+    /// migration 0035), never by `matches_create`. Absent before it, on a reaped match (R112) and a live one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub final_hash: Option<String>,
-    /// R3049000: the win-rate snapshot the match was handed as it started, as the game kept it
-    /// (`GameState.winRates`), a `create_game` input frozen on the row (`matches.win_rates`, migration
-    /// 0085) so every rebuild and replay folds the same picks. Absent on every match started before
-    /// it, which folds against its version's frozen table (R1266000).
+    /// R3049000: the win-rate snapshot handed to the match at its start (`GameState.winRates`), a
+    /// `create_game` input frozen on the row (`matches.win_rates`, migration 0085) so every rebuild and
+    /// replay folds the same picks. Absent before it: such a match folds its version's table (R1266000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rates: Option<WinRateTable>,
 }
 
 store_union! {
-    /// R768: where a match stands, whatever its row's status: `open` while a claimed room or a queue
-    /// pair holds its id and no actor plays it yet, `live` while one does, `over` once it ended.
+    /// R768: where a match stands, whatever its status: `open` while a claimed room or queue pair holds its
+    /// id and no actor plays it, `live` while one does, `over` once ended.
     pub enum MatchPhase {
         Open = "open",
         Live = "live",
@@ -669,19 +647,18 @@ store_union! {
     }
 }
 
-/// R768: a match's phase and who holds a seat in it, an `open` one included (`matches_get` reads
-/// only live and finished matches).
+/// R768: a match's phase and who is seated, an `open` one included (`matches_get` reads only live and
+/// finished ones).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchSeats {
     pub phase: MatchPhase,
-    /// The profiles seated so far, seat order; a seat not filled yet and a deleted account's are
-    /// left out.
+    /// The profiles seated so far, seat order, without unfilled or deleted seats.
     pub players: Vec<String>,
 }
 
-/// R768: a finished match with a result, as its replay reads it: the row, the result and how many
-/// actions its log still holds (none once the retention purge has taken it).
+/// R768: a finished match with a result as its replay reads it: the row, the result and its log's length
+/// (none once purged).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayRow {
@@ -691,16 +668,13 @@ pub struct ReplayRow {
     pub actions: i64,
 }
 
-/// R768: one row of the replays list as `replays_list_with_modes` reads it in one query, for the
-/// replays list (`GET /api/replays`) and the recently played list (`GET /api/friends/recent`): the
-/// match's seats, catalog version, ranked flag and portraits, its result, its log's length and what
-/// `matches_mode_of` answers for it. The decks, boards, loadouts and win-rate snapshot a replay's fold
-/// reads are left out (#4712): a list opens no replay, and `replays_get` reads the whole row of the one
-/// opened.
+/// R768: one row of the replays list (`GET /api/replays`) and the recently played list (`GET
+/// /api/friends/recent`), read in one query: seats, catalog version, ranked flag, portraits, result, log
+/// length and `matches_mode_of`'s answer. Without the decks, boards, loadouts and win rates a fold reads:
+/// a list opens no replay, and `replays_get` reads the opened one whole.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayListRow {
-    /// The match's id.
     pub id: String,
     /// Seat order, as `MatchRow.players` reads them: a deleted seat is the empty id.
     pub players: (String, String),
@@ -732,8 +706,7 @@ impl ReplayListRow {
     }
 }
 
-// The deadlines both clients render and `matches.clocks` stores: the match host's (#3101), whose clock
-// states them.
+// The deadlines both clients render and `matches.clocks` stores, the match host clock's.
 pub use jackioh_shared::host::clock::MatchClocks;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -746,9 +719,9 @@ pub struct MatchActionRow {
     pub at: i64,
 }
 
-/// #1169: a live match's checkpoint (`public.match_checkpoints`, migration 0042), the state its actor
-/// held after the log row `seq`, which a rebuild resumes from when it passes `actor::checkpoint`'s
-/// checks. `body` is the serialized `CheckpointBody` and `body_hash` its FNV-1a.
+/// A live match's checkpoint (`public.match_checkpoints`, migration 0042): its actor's state after log row
+/// `seq`, which a rebuild resumes from if it passes `actor::checkpoint`'s checks. `body` is the serialized
+/// `CheckpointBody`, `body_hash` its FNV-1a.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchCheckpointRow {
@@ -780,15 +753,14 @@ pub struct Room {
     /// R642: the host deck's portrait, frozen with it.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "absent_or_null")]
     pub host_portrait: Option<Option<String>>,
-    /// R1834002: the host deck's slots, frozen with it (`matches.room_deck_cosmetics`); absent for
-    /// none and in the other two modes.
+    /// R1834002: the host deck's slots, frozen with it (`matches.room_deck_cosmetics`); absent for none
+    /// and in other modes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host_deck_slots: Option<DeckSlots>,
     /// The host's frozen trio in a Conquest room; null otherwise.
     pub host_trio: Option<FrozenTrio>,
-    /// R1372, R924000: an All Random host's "More cards from" pick, for the deck dealt to their seat
-    /// when the room is joined (`matches.room_lean_set`, migrations 0027 and 0036). None in the other
-    /// modes.
+    /// R1372, R924000: an All Random host's "More cards from" pick for their dealt deck
+    /// (`matches.room_lean_set`, migrations 0027 and 0036); none in other modes.
     #[serde(rename = "hostLeanSet", default, skip_serializing_if = "Option::is_none")]
     pub host_lean: Option<LeanPick>,
     pub catalog_version: String,
@@ -815,20 +787,20 @@ pub struct Ticket {
     pub rating: f64,
     /// R257: pairs only with a ticket of the same mode.
     pub mode: QueueMode,
-    /// §9.4, §9.5: the Best-of-1 deck is frozen into the ticket; editing a saved deck later cannot
-    /// change it. `[]` for a Conquest or an All Random ticket.
+    /// §9.4, §9.5: the Best-of-1 deck frozen into the ticket, which a later edit cannot change; `[]` for
+    /// Conquest and All Random.
     pub deck: Vec<String>,
     /// R642: the Bo1 deck's portrait, frozen with it (R641's `null` — `vanilla` — otherwise).
     #[serde(default, skip_serializing_if = "Option::is_none", with = "absent_or_null")]
     pub portrait: Option<Option<String>>,
-    /// R1834002: the Bo1 deck's slots, frozen with it (`tickets.deck_cosmetics`); absent for none
-    /// and in the other two modes.
+    /// R1834002: the Bo1 deck's slots, frozen with it (`tickets.deck_cosmetics`); absent for none and in
+    /// other modes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deck_slots: Option<DeckSlots>,
     /// R259: a Conquest ticket's frozen trio; null in the other two modes.
     pub trio: Option<FrozenTrio>,
-    /// R1372, R924000: an All Random ticket's "More cards from" pick, for the deck dealt to its seat
-    /// when it is paired (`tickets.lean_set`, migrations 0027 and 0036). None in the other modes.
+    /// R1372, R924000: an All Random ticket's "More cards from" pick for its dealt deck (`tickets.lean_set`,
+    /// migrations 0027 and 0036); none in other modes.
     #[serde(rename = "leanSet", default, skip_serializing_if = "Option::is_none")]
     pub lean: Option<LeanPick>,
     pub catalog_version: String,
@@ -862,9 +834,8 @@ pub struct ResultRow {
     pub rating_after: (f64, f64),
 }
 
-/// A profile's finished-match record, counted from `results`. A draw is a row with no winner (the
-/// ceiling, a mutual hero death and an accepted draw, §9.5), so wins + losses + draws is every match
-/// the profile has finished.
+/// A profile's finished-match record from `results`. A draw is a row with no winner (the ceiling, a mutual
+/// hero death, an accepted draw, §9.5), so wins + losses + draws is every finished match.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileRecord {
@@ -886,14 +857,12 @@ pub struct GameRecordQuery {
     pub patch: Option<String>,
 }
 
-/// R1044000: which totals a read returns: the sources, mode and patch a `GameRecordQuery` names,
-/// and, with `drills`, each card's turn and co-played counts too, which only the current patch's
-/// drill-down reads. R5366000: in Postgres a read without them reads `card_tallies` alone, and one
-/// with them `card_totals` as well. R5368000: beside them, the versions rolled up: a read of every
-/// patch that files each play version under its first version or merges every patch
-/// (`CardRows::reads_rollups`) reads `card_rollups`, each play version's rows with its drills; any other
-/// read (one patch, a list, or every total under its own patch) reads `card_thin_tallies`, each rolled
-/// version's breakdowns alone (`thin_stats`).
+/// R1044000: which totals a read returns: a `GameRecordQuery`'s sources, mode and patch and, with
+/// `drills`, each card's turn and co-played counts, which only the current patch's drill-down reads.
+/// R5366000: Postgres reads `card_tallies` alone without them, and `card_totals` too with them. R5368000:
+/// a read of every patch that files each play version under its first or merges every patch
+/// (`CardRows::reads_rollups`) also reads `card_rollups`, each play version's rows with drills; any other
+/// read takes `card_thin_tallies`, each rolled version's breakdowns alone (`thin_stats`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct StatsTotalsQuery {
@@ -903,8 +872,8 @@ pub struct StatsTotalsQuery {
     /// One patch, or null for every patch.
     pub patch: Option<String>,
     pub drills: bool,
-    /// R4965000: which card totals the read keeps, and under which patch. Records and game totals, one
-    /// row per key and none per card, are read whole whatever it says.
+    /// R4965000: which card totals the read keeps, and under which patch; records and game totals (one row
+    /// per key, none per card) are read whole.
     #[serde(default)]
     pub cards: CardRows,
 }
@@ -918,11 +887,10 @@ pub enum CardRows {
     All,
     /// No card total: the records and game totals alone.
     None,
-    /// Every card total under one patch, `MERGED_PATCH`: a read that sums every patch alike (R1583000's
-    /// play rates) holds one total per card and key, however many patches there are.
+    /// Every card total under `MERGED_PATCH`: a read summing every patch alike (R1583000's play rates)
+    /// holds one total per card and key.
     Merged,
-    /// As `CardFiling::file` files them: the kept snapshot's (R3067000) and a dev account's older
-    /// patch's.
+    /// As `CardFiling::file` files them: the kept snapshot's (R3067000) and a dev account's older patch's.
     Filed(CardFiling),
 }
 
@@ -940,9 +908,8 @@ impl CardRows {
         }
     }
 
-    /// SPEC §11 R5174000: the patches whose card totals the read keeps, when that is a list: none for no card
-    /// total, and a filing's own (`CardFiling::patches`). `None` when it may keep a total of any patch, so a
-    /// store reads every patch's rows. Postgres reads only the listed patches' rows, by the primary key.
+    /// SPEC §11 R5174000: the patches whose card totals the read keeps, if a list (none for no card total, a
+    /// filing's `CardFiling::patches`); `None` reads every patch's rows. Postgres reads the listed ones by key.
     pub fn patches(&self) -> Option<Vec<String>> {
         match self {
             CardRows::All | CardRows::Merged => None,
@@ -951,12 +918,11 @@ impl CardRows {
         }
     }
 
-    /// SPEC §11 R5368000: whether a read of `patch` (`None` for every patch) takes the versions rolled up from
-    /// `card_rollups`, each play version whole under its first version: only a read of every patch that files
-    /// them so, `Merged`'s (one total per card) and a filing's that folds play versions (`patches` is `None`).
-    /// Any other read of card totals takes each rolled version's breakdowns from `card_thin_tallies`, under its
-    /// own patch: `All`'s keeps every total under its own patch, so a rolled play version's later versions are
-    /// never filed under its first.
+    /// SPEC §11 R5368000: whether a read of `patch` (`None`: every patch) takes the rolled-up versions from
+    /// `card_rollups`, each play version whole under its first: only a read of every patch that files them
+    /// so, `Merged`'s and a filing's that folds play versions (`patches` is `None`). Other card-total reads
+    /// take each rolled version's breakdowns from `card_thin_tallies` under its own patch, as `All` never
+    /// files a rolled play version's later versions under its first.
     pub fn reads_rollups(&self, patch: Option<&str>) -> bool {
         patch.is_none()
             && match self {
@@ -967,10 +933,9 @@ impl CardRows {
     }
 }
 
-/// R4965000: the card totals a read keeps by the shipped version they are filed under: a run of
-/// versions kept as filed, and before it each card's play versions (R4675000) folded into one total
-/// apiece, filed under the play version's first version, so the play versions' table (R4675001) sums
-/// what it summed. Every other total is dropped.
+/// R4965000: the card totals a read keeps by their filed version: a run kept as filed, and before it each
+/// card's play versions (R4675000) folded into one total under the play version's first version, so the
+/// play versions' table (R4675001) sums what it summed. Every other total is dropped.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CardFiling {
@@ -981,14 +946,13 @@ pub struct CardFiling {
     pub kept_to: usize,
     /// Versions `versions` lacks whose totals are kept too: the build's own, when it is none of them.
     pub also_kept: Vec<String>,
-    /// Each card's play versions that begin before `kept_from`, as the places of their first and last
-    /// versions.
+    /// Each card's play versions beginning before `kept_from`, as their first and last versions' places.
     pub folded: IndexMap<String, Vec<(usize, usize)>>,
 }
 
 impl CardFiling {
-    /// The patch a total of `card` filed under `patch` is kept under: its own inside the kept run, its
-    /// play version's first before it, or `None`.
+    /// Where a total of `card` filed under `patch` is kept: its own in the run, its play version's first
+    /// before it, or `None`.
     pub fn file<'a>(&'a self, patch: &'a str, card: &str) -> Option<&'a str> {
         if self.also_kept.iter().any(|kept| kept == patch) {
             return Some(patch);
@@ -1008,9 +972,8 @@ impl CardFiling {
         self.versions.get_index(*first).map(String::as_str)
     }
 
-    /// SPEC §11 R5174000: every patch `file` keeps a total of, when it folds no play version: the run kept as
-    /// filed and `also_kept`. `None` while it folds any, since a folded total may come from any patch before
-    /// the run.
+    /// SPEC §11 R5174000: every patch `file` keeps a total of, when it folds no play version (the run and
+    /// `also_kept`); `None` while it folds any, as a folded total may come from any earlier patch.
     pub fn patches(&self) -> Option<Vec<String>> {
         if !self.folded.is_empty() {
             return None;
@@ -1024,8 +987,8 @@ impl CardFiling {
     }
 }
 
-/// R4965000: `totals`' card totals as `rows` files them, two filed under one patch added together. The
-/// fake store's read; Postgres files each row as it arrives, so no dropped row is ever held.
+/// R4965000: `totals`' card totals as `rows` files them, two under one patch summed. The fake's read;
+/// Postgres files each row as it arrives, holding no dropped row.
 pub fn file_card_totals(totals: StatsTotals, rows: &CardRows) -> StatsTotals {
     if *rows == CardRows::All {
         return totals;
@@ -1061,9 +1024,9 @@ pub fn add_card_total(cards: &mut IndexMap<String, CardTotal>, card: String, tot
     }
 }
 
-/// SPEC §11 R5368000: whether `version`'s card totals may be rolled up under `filing`, the kept snapshot's
-/// (`api::stats::snapshot_filing`): only a shipped version before the run it keeps as filed. Any other is an
-/// error, so no store deletes a row a reader still reads per version.
+/// SPEC §11 R5368000: whether `version`'s card totals may be rolled up under `filing` (the kept snapshot's,
+/// `api::stats::snapshot_filing`): only a shipped version before its kept run. Any other is an error, so
+/// no store deletes a row a reader still reads per version.
 pub fn rollable(version: &str, filing: &CardFiling) -> Result<(), StoreError> {
     if filing
         .versions
@@ -1078,8 +1041,7 @@ pub fn rollable(version: &str, filing: &CardFiling) -> Result<(), StoreError> {
 }
 
 /// SPEC §11 R5368000: what `card_thin_tallies` keeps of a card's tallies, its fourteen breakdowns: `stats`
-/// without its swing tallies (R4552001, R4552002) and its choices (R4672003, R4707001), which a rolled-up
-/// version keeps in `card_rollups` alone.
+/// without the swing tallies (R4552001, R4552002) and choices (R4672003, R4707001), only in `card_rollups`.
 pub fn thin_stats(stats: &CardStats) -> CardStats {
     CardStats {
         swing: Sparse::default(),
@@ -1089,9 +1051,8 @@ pub fn thin_stats(stats: &CardStats) -> CardStats {
     }
 }
 
-/// R1715000: what a fold of the records written before the totals did: how many it folded, and each
-/// record it set aside because its detail does not read (marked folded, its detail emptied, counted
-/// in no total), in id order.
+/// R1715000: what a fold of the records written before the totals did: how many it folded, and in id
+/// order each it set aside as unreadable (marked folded, detail emptied, in no total).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FoldedRecords {
     pub folded: usize,
@@ -1105,17 +1066,16 @@ pub struct UnreadableGameRecord {
     pub message: String,
 }
 
-/// R1976000: what `game_record_batch_fold` did with a file whose batch it claimed: how many of its
-/// records it folded into the totals, and how many it left out.
+/// R1976000: what `game_record_batch_fold` did with a claimed file: records folded into totals, and left out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BatchFolded {
     pub folded: usize,
     pub left_out: usize,
 }
 
-/// R5364000 (migration 0105's `public.stats_answers`): one public answer of the card statistics as kept: the
-/// route and query it answers (`key`), the totals' generation read before the load that built it, the catalog
-/// version and build of the server that built it, when (epoch ms), and the bytes the route sends.
+/// R5364000 (migration 0105's `public.stats_answers`): one kept public answer of the card statistics: its
+/// route and query (`key`), the totals' generation read before building it, the builder's catalog version
+/// and build, when (epoch ms), and the bytes sent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StatsAnswerRow {
     pub key: String,
@@ -1126,20 +1086,18 @@ pub struct StatsAnswerRow {
     pub body: Vec<u8>,
 }
 
-// The Conquest series (SPEC §9.5, R330–R338, R262–R264). One row per series, persisted so a series
-// survives a server restart. The row types and every transition over them are `jackioh_shared::series`'s
-// (#3098); `series_update` writes each next row back.
+// The Conquest series (SPEC §9.5, R330–R338, R262–R264), one row per series so it survives a restart. Its
+// types and transitions are `jackioh_shared::series`'s; `series_update` writes each next row.
 
 pub use jackioh_shared::series::{SeriesEnd, SeriesGame, SeriesRow, SeriesSeat, SeriesSide, SeriesStatus};
-// A ladder bot's decks and a new bot are `jackioh-shared`'s (#3103): the pool's decisions draw them, pure.
+// A ladder bot's decks and a new bot: `jackioh-shared`'s, which the pool's pure decisions draw.
 pub use jackioh_shared::bots::pool::{BotDeck, NewBot};
 
-// The ranked ladder (SPEC §9.12, R603–R612): seasons, each player's season on the ladder, the bots'
-// ratings, and the record of every rated game. The rules are `ranked/*`, pure; `api/ranked.rs`
-// reads and writes through this port.
+// The ranked ladder (SPEC §9.12, R603–R612): seasons, players' season rows, bots' ratings and every rated
+// game's record. The rules are `ranked/*`, pure; `api/ranked.rs` uses this port.
 
-/// R609: a season and the patch that opened it, and one player's season row with their current hidden
-/// rating (what percentiles and Jlorious read): `jackioh-shared`'s (#3105), which decides over them.
+/// R609: a season and the patch that opened it, and a player's season row with their hidden rating (what
+/// percentiles and Jlorious read): `jackioh-shared`'s, which decides over them.
 pub use jackioh_shared::ranked::board::SeasonStanding;
 pub use jackioh_shared::ranked::season::Season;
 
@@ -1155,8 +1113,8 @@ pub struct BotRating {
     pub glicko: Glicko,
     pub games: i64,
     pub updated_at: i64,
-    /// R1560000: the AI generation (`crates/ai/generation.json`) the bot was last rated on; `None`
-    /// for a row not rated since R1560000 (migration 0052).
+    /// R1560000: the AI generation (`crates/ai/generation.json`) the bot was last rated on; `None` if not
+    /// rated since (migration 0052).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ai_generation: Option<i64>,
 }
@@ -1209,8 +1167,7 @@ pub struct BotRow {
     pub cosmetics: Option<BotCosmetics>,
 }
 
-/// R1555000: what the kickoff reads of a bot before it loads any (no decks, trio or cosmetics).
-/// Server-only.
+/// R1555000: what the kickoff reads of a bot before loading any (no decks, trio or cosmetics). Server-only.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct BotState {
@@ -1235,9 +1192,8 @@ impl From<&BotRow> for BotState {
     }
 }
 
-/// R1834006: one person's seat of a match, as `cosmetics-fit` reads what people wear: the loadout
-/// it froze, the deck it played, when the match began and when the person's account was made
-/// (epoch ms). Never a bot's.
+/// R1834006: one person's seat of a match as `cosmetics-fit` reads it: the frozen loadout, the deck played,
+/// the match's start and the account's creation (epoch ms). Never a bot's.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct LoadoutSample {
@@ -1271,12 +1227,11 @@ store_union! {
     }
 }
 
-/// How a rated game ended: the match's reason, or the series' (R334): `jackioh-shared`'s (#3105).
+/// How a rated game ended: the match's reason, or the series' (R334): `jackioh-shared`'s.
 pub use jackioh_shared::ranked::game::RatedReason;
 
-/// R611: the record of one rated game: a ranked match, or a ranked series, which is rated once as
-/// a whole (R262). Kept for good (account deletion empties a side's `profile_id`, as for
-/// `results`).
+/// R611: the record of one rated game: a ranked match, or a ranked series rated once as a whole (R262).
+/// Kept for good (account deletion empties a side's `profile_id`, as for `results`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RatedGameRow {
@@ -1296,11 +1251,11 @@ pub struct RatedGameRow {
     pub ended_at: i64,
 }
 
-// Tutorial progress on the account (SPEC §9.10, R320). The device keeps its own copy (R294) and the
-// client merges the two (R321); this is the account's half, which only ever grows.
+// Tutorial progress on the account (SPEC §9.10, R320): the account's half, which only grows; the client
+// merges it with the device's (R294, R321).
 
-/// R320, R322: the player's newest explicit choice to hide or show the lesson path, and when it
-/// was made (epoch ms, the choosing device's clock, never later than the server's when it arrived).
+/// R320, R322: the player's newest explicit choice to hide or show the lesson path, and when (epoch ms,
+/// the choosing device's clock, never later than the server's on arrival).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TutorialHiddenChoice {
@@ -1326,13 +1281,13 @@ pub struct TutorialMergeInput {
     /// Already checked by the handler: lesson-id slugs, each once.
     pub completed: Vec<String>,
     pub hidden_choice: Option<TutorialHiddenChoice>,
-    /// The server's clock when the write arrived. Postgres stamps it as the row's `updated_at`
-    /// (and `created_at` for a new row), for operators; nothing reads it back through the port.
+    /// The server's clock on arrival, which Postgres stamps as `updated_at` (and a new row's `created_at`)
+    /// for operators; never read back.
     pub at: i64,
 }
 
-/// `merged` with the row as it now stands, or `limit` when the union would pass the cap (nothing
-/// written). Reachable only by a client that sends ids no lesson has.
+/// `merged` with the row as it now stands, or `limit` (nothing written) when the union would pass the cap,
+/// which only ids no lesson has can reach.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum TutorialMergeOutcome {
@@ -1340,11 +1295,11 @@ pub enum TutorialMergeOutcome {
     Limit,
 }
 
-// Player settings on the account (SPEC §9.1, R633, R634). The device keeps its own copy and the
-// client merges the two; this is the account's half, where a group is replaced only by a newer one.
+// Player settings on the account (SPEC §9.1, R633, R634): the account's half, merged by the client with the
+// device's; a group is replaced only by a newer one.
 
-/// One setting's value. The server does not know the settings: it keeps flat booleans, numbers and
-/// short texts. A number stays the JSON number it arrived as (`1` stays `1`, never `1.0`).
+/// One setting's value. The server keeps flat booleans, numbers and short texts without knowing them; a
+/// number stays the JSON it arrived as (`1`, never `1.0`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(untagged)]
 pub enum PlayerSettingValue {
@@ -1353,9 +1308,8 @@ pub enum PlayerSettingValue {
     Text(String),
 }
 
-/// R633: one group of settings (the gameplay switches, the audio volumes, the effects, the card
-/// display) and when it last changed on the device that wrote it (epoch ms, the writing device's
-/// clock, never later than the server's when it arrived).
+/// R633: one group of settings (gameplay switches, audio volumes, effects, card display) and when it last
+/// changed on the writing device (epoch ms, its clock, never later than the server's on arrival).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerSettingsGroup {
@@ -1390,8 +1344,8 @@ pub struct PlayerSettingsLimits {
     pub max_bytes: i64,
 }
 
-/// `merged` with the row as it now stands, or `limit` when the result would pass a cap (nothing
-/// written). Reachable only by a client that sends groups no client has.
+/// `merged` with the row as it now stands, or `limit` (nothing written) when the result would pass a cap,
+/// which only groups no client has can reach.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum PlayerSettingsMergeOutcome {
@@ -1475,8 +1429,7 @@ pub struct FunStats {
 #[serde(rename_all = "camelCase")]
 pub struct PublicPlayerSummary {
     pub profile_id: String,
-    /// The player's username as shown (R1436), joined in from `profiles`, so a rename shows here
-    /// at once with no stats row rewritten.
+    /// The username as shown (R1436), joined from `profiles` so a rename shows at once, rewriting no row.
     pub username: String,
     pub games: i64,
     pub wins: i64,
@@ -1521,8 +1474,8 @@ pub struct RetentionPurgeResult {
     pub game_records: i64,
 }
 
-// Play telemetry (R1442, migration 0029). Server-only, keyed by match and seat, naming no profile.
-// `seat` is always the seat the account BEGAN the match in (R677), the one `MatchRow.players` names.
+// Play telemetry (R1442, migration 0029): server-only, by match and seat, naming no profile. `seat` is the
+// seat the account BEGAN in (R677), the one `MatchRow.players` names.
 
 /// R1442: one move a seat made, and how long it took (`public.action_timings`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -1536,7 +1489,7 @@ pub struct ActionTimingRow {
     /// How many actions the seat could have taken instead (`legal_actions` before the move).
     pub legal_count: i32,
     pub turn: i32,
-    /// From the push of the view that made it the seat's move to the move, epoch ms apart.
+    /// From the push of the view that made it the seat's move to the move, in ms.
     pub think_ms: i64,
     /// The seat's clock as the move arrived; absent when no clock was read (a backfilled row).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1588,21 +1541,21 @@ pub struct MatchSignalRow {
     pub pilot: Pilot,
 }
 
-/// R639000: one seat's signals beside how its match ended, what `timing-fit` fits the concessions,
-/// draws, timeouts and rematches on.
+/// R639000: one seat's signals beside its match's end, which `timing-fit` fits concessions, draws, timeouts
+/// and rematches on.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SignalOutcomeRow {
     pub signal: MatchSignalRow,
-    /// Whether the account that began in the seat won (the match's seat, as the signals row's is,
-    /// not the result's credited one after a Glitch's swap, R677); `None` when the match had no winner.
+    /// Whether the account that began in the seat won (the match's seat, as the signals row's is, not the one
+    /// credited after a Glitch's swap, R677); `None` without a winner.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub won: Option<bool>,
     pub reason: GameOverReason,
     /// The match's last turn, as its result holds it.
     pub turns: i64,
-    /// Whether a rematch could be offered from the match (R672): it was ranked, as every match a
-    /// ladder bot plays is, and no Conquest series holds it.
+    /// Whether a rematch could be offered (R672): it was ranked, as every ladder bot's match is, and no
+    /// Conquest series holds it.
     pub rematchable: bool,
 }
 
@@ -1615,8 +1568,7 @@ pub struct PlayTelemetry {
     pub match_signals: Vec<MatchSignalRow>,
 }
 
-// Live matches: what `queue.rs`, the room endpoints, the series and the rematch hand
-// `actor::registry::Registry::start`.
+// Live matches: what `queue.rs`, rooms, the series and the rematch hand `actor::registry::Registry::start`.
 
 pub use jackioh_shared::deck::MatchSeat;
 
@@ -1629,24 +1581,22 @@ pub struct StartMatchInput {
     /// R604: true when the queue paired it, for the match row.
     pub ranked: bool,
     pub seats: (MatchSeat, MatchSeat),
-    /// R672: the mode of a rematch or of a match between two bots (R1555000), which no ticket, room or
-    /// series made, carried onto the match row. Absent elsewhere: `matches_mode_of` derives it.
+    /// R672: the mode of a rematch or a bot-vs-bot match (R1555000), which no ticket, room or series made,
+    /// for the match row; absent elsewhere (`matches_mode_of` derives it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<QueueMode>,
     /// R672: a double-or-nothing rematch's stakes, carried onto the match row. Absent reads as 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stake: Option<i64>,
-    /// R3049000: the win-rate snapshot to start with, in place of the one the server takes from its
-    /// cached card stats (`api::stats::win_rate_snapshot`). Absent, as every caller leaves it but a
-    /// test, the server takes the cache's.
+    /// R3049000: the win-rate snapshot to start with instead of the cached card stats'
+    /// (`api::stats::win_rate_snapshot`); absent (every caller but a test), the cache's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rates: Option<WinRateTable>,
 }
 
 // The store: Db (a pool or the fake's tables) and Tx (one transaction)
 
-/// The store: Postgres behind a pool, or the fake's tables behind one lock (unit tests and
-/// `E2E=1`). Cloning shares the pool or the tables.
+/// Postgres behind a pool, or the fake's tables behind one lock (unit tests and `E2E=1`). Clones share them.
 #[derive(Clone)]
 pub enum Db {
     Pg(sqlx::PgPool),
@@ -1660,16 +1610,15 @@ pub enum Tx<'a> {
 }
 
 impl Db {
-    /// An empty fake store: the in-memory tables the unit tests and `E2E=1` run on.
+    /// An empty fake store (the unit tests' and `E2E=1`'s).
     pub fn fake() -> Db {
         Db::Fake(Arc::new(tokio::sync::Mutex::new(fake::FakeData::default())))
     }
 
     /// Opens one transaction, the only way to a `Tx`. Postgres (`pg::begin`): `BEGIN`, switched to
-    /// `service_role` with `request.jwt.claim.sub` set to `claim_sub`, the profile the call is about, or
-    /// `""` for a call about nobody; in one round trip for a uuid subject or none (#3208), and with the
-    /// subject bound, after `BEGIN`, for any other. The fake: takes the tables' lock and a snapshot to
-    /// restore if the transaction is dropped uncommitted.
+    /// `service_role` with `request.jwt.claim.sub` set to `claim_sub`, the profile the call is about (`""`
+    /// for nobody); one round trip for a uuid subject or none, else the subject bound after `BEGIN`. The
+    /// fake: takes the tables' lock and a snapshot to restore if dropped uncommitted.
     pub async fn begin(&self, claim_sub: Option<&str>) -> Result<Tx<'_>, StoreError> {
         match self {
             Db::Pg(pool) => Ok(Tx::Pg(pg::begin(pool, claim_sub).await?)),
@@ -1677,16 +1626,15 @@ impl Db {
         }
     }
 
-    /// Lets the pool's connections go, for a CLI about to exit, and for `app::serve_until`'s
-    /// drain. A no-op on the fake.
+    /// Lets the pool's connections go, for an exiting CLI and `app::serve_until`'s drain; a no-op on the fake.
     pub async fn close(&self) {
         if let Db::Pg(pool) = self {
             pg::close(pool).await;
         }
     }
 
-    /// `/readyz`'s question (#861): whether the store answers. The pool connects lazily, so this is
-    /// what finds a database that died after boot. The fake answers once its tables' lock is free.
+    /// `/readyz`'s question: whether the store answers. The pool connects lazily, so this finds a database
+    /// that died after boot; the fake answers once its lock is free.
     pub async fn ping(&self) -> Result<(), StoreError> {
         match self {
             Db::Pg(pool) => {
@@ -1701,9 +1649,8 @@ impl Db {
     }
 }
 
-/// One method body: the same call against whichever store this transaction is on. Postgres's
-/// methods are async over the open transaction (`pg::PgTx`); the fake's are plain functions over the
-/// locked tables.
+/// One method body: the same call on whichever store this is: Postgres's async over the open transaction
+/// (`pg::PgTx`), the fake's plain functions over the locked tables.
 macro_rules! dispatch {
     ($self:ident, $name:ident ( $($arg:expr),* $(,)? )) => {
         match $self {
@@ -1724,22 +1671,19 @@ impl Tx<'_> {
         }
     }
 
-    /// SPEC §9.4's redemption, whole: one transaction over `profiles`, `invite_codes` and `code_attempts`; in
-    /// Postgres one statement, `app.redeem_invite_code` (migration 0001 §6). Steps 2 and 3's limits run in
-    /// the database (`config.rs` has the fake's copy; `pg.rs`'s KNOWN DIVERGENCES, "redemption limits") and
-    /// reject BEFORE step 4, so a caller over the limit cannot pin their own counter by retrying; a rejection
-    /// is RETURNED, never thrown, so step 4's attempt row stays. §9.4's "identical time" is R107's floor in
-    /// `codes.rs`.
+    /// SPEC §9.4's redemption, whole: one transaction over `profiles`, `invite_codes` and `code_attempts`
+    /// (Postgres: `app.redeem_invite_code`, migration 0001 §6). Steps 2 and 3's limits run in the database
+    /// (`config.rs` has the fake's copy; `pg.rs`'s KNOWN DIVERGENCES, "redemption limits") and reject
+    /// BEFORE step 4, so retrying over the limit cannot pin one's own counter; a rejection is RETURNED,
+    /// never thrown, so step 4's attempt row stays. §9.4's "identical time" is R107's floor in `codes.rs`.
     pub async fn redeem(&mut self, input: &RedeemInviteCodeInput) -> StoreResult<RedeemResult> {
         dispatch!(self, redeem(input))
     }
 
-    /// The retention purge (`api/retention.rs`): deletes `code_attempts` made before `code_attempts_before`,
-    /// the action log of matches ended before `match_actions_ended_before` (epoch ms), the play telemetry of
-    /// those ended before `play_telemetry_ended_before` (R1442), and the detail of folded game records
-    /// written before `game_records_recorded_before`, keeping their ids (R1044001). Results, and so ratings,
-    /// are kept. Answers how many rows of each went. Postgres: `app.purge_expired_rows`, the one path the
-    /// append-only guard on `match_actions` lets a delete through.
+    /// The retention purge (`api/retention.rs`): deletes code attempts, the action log and play telemetry
+    /// (R1442) of ended matches, and folded game records' detail (keeping ids, R1044001), each before its
+    /// input's cutoff (epoch ms). Results, and so ratings, stay. Answers each table's count. Postgres:
+    /// `app.purge_expired_rows`, the one delete `match_actions`'s append-only guard lets through.
     pub async fn purge_expired(&mut self, input: &RetentionPurgeInput) -> StoreResult<RetentionPurgeResult> {
         dispatch!(self, purge_expired(input))
     }
@@ -1758,8 +1702,8 @@ impl Tx<'_> {
         dispatch!(self, profiles_get_many(profile_ids))
     }
 
-    /// R1443: the one profile whose username has this key (`username::username_key` of its base)
-    /// and tag, the pair R1434 holds unique, or none. A sign-in by username reads it for the address.
+    /// R1443: the profile with this key (`username::username_key` of its base) and tag, unique by R1434;
+    /// a sign-in by username reads its address.
     pub async fn profiles_get_by_username(
         &mut self,
         key: &str,
@@ -1787,8 +1731,8 @@ impl Tx<'_> {
         dispatch!(self, profiles_set_glicko(profile_id, ladder, glicko))
     }
 
-    /// R1434: the tag a claim of the base whose key is `key` would carry now: none when no other profile
-    /// holds the bare name, else the lowest tag from 1 no other profile holds. A read: nothing is reserved.
+    /// R1434: the tag a claim of base key `key` would carry now: none while no other profile holds the
+    /// bare name, else the lowest free tag from 1. Reserves nothing.
     pub async fn profiles_username_tag_for(
         &mut self,
         profile_id: &str,
@@ -1797,10 +1741,10 @@ impl Tx<'_> {
         dispatch!(self, profiles_username_tag_for(profile_id, key))
     }
 
-    /// R1434, R1435: claims a username for `claim.profile_id`, under a transaction-level lock on the key, so
-    /// two claims of one name at the same moment get different tags. Refused while the cooldown runs (the
-    /// first change away from the default never is), and when the tag the name would carry is not
-    /// `claim.expected_tag`. A claim that lands starts the cooldown and answers the prompt.
+    /// R1434, R1435: claims a username for `claim.profile_id` under a transaction lock on the key, so two
+    /// simultaneous claims of one name get different tags. Refused during the cooldown (never on the first
+    /// change from the default) and when the tag would not be `claim.expected_tag`. A landed claim starts
+    /// the cooldown and answers the prompt.
     pub async fn profiles_claim_username(
         &mut self,
         claim: &UsernameClaim,
@@ -1813,10 +1757,9 @@ impl Tx<'_> {
         dispatch!(self, profiles_answer_username_prompt(profile_id))
     }
 
-    /// Seats the profile in `match_id`, compare-and-set (R890000): setting `Some` writes only while the
-    /// seat is free and answers `false` without writing when another match holds it, so a queue pair,
-    /// room join, rematch or series game can never seat a player twice — the first writer wins. `Err`
-    /// only when the profile is missing. Clearing with `None` is unconditional.
+    /// Seats the profile in `match_id`, compare-and-set (R890000): `Some` writes only while the seat is
+    /// free, else answers `false`, so no queue pair, room join, rematch or series game seats a player
+    /// twice: the first writer wins. `Err` only for a missing profile. `None` clears unconditionally.
     pub async fn profiles_set_in_match(
         &mut self,
         profile_id: &str,
@@ -1826,40 +1769,38 @@ impl Tx<'_> {
     }
 
     /// Clears the seat only while it points at `match_id` (R890000), so neither a start-failure cleanup
-    /// nor a late result (every ending clears both players' flags through it, §9.5) wipes a newer match's
-    /// (R1896000). Always `Ok`, even when the seat points elsewhere or the profile is missing.
+    /// nor a late result (every ending clears both flags through it, §9.5) wipes a newer match's
+    /// (R1896000). Always `Ok`, even when it points elsewhere or the profile is missing.
     pub async fn profiles_clear_in_match(&mut self, profile_id: &str, match_id: &str) -> StoreResult<()> {
         dispatch!(self, profiles_clear_in_match(profile_id, match_id))
     }
 
-    /// R1523000: every profile whose in-match flag is set, with its match, by profile id: the seat
-    /// ledger's boot and reconcile read it.
+    /// R1523000: every profile with its in-match flag set, with its match, by profile id, for the seat
+    /// ledger's boot and reconcile.
     pub async fn profiles_seated(&mut self) -> StoreResult<Vec<SeatedProfile>> {
         dispatch!(self, profiles_seated())
     }
 
-    /// Deletes the profile and everything only its own: collection and ledger, decks, trios, tutorial
-    /// progress, age check and terms acceptances (R757000, R757001), queue tickets, rooms it opened
-    /// that nobody joined, and its invite-code attempts' link to it. Finished matches,
-    /// results and series stay for the other player, its seat left empty (migration 0012), as finished
-    /// co-op matches do for the teammate (migration 0051, R1497000). False when there was no such profile.
-    /// The caller refuses a profile in a live match, series or co-op match first.
+    /// Deletes the profile and all only its own: collection and ledger, decks, trios, tutorial progress,
+    /// age check and terms acceptances (R757000, R757001), tickets, unjoined rooms it opened, and its code
+    /// attempts' link. Finished matches, results and series stay for the other player, the seat emptied
+    /// (migration 0012), as finished co-op matches do for the teammate (migration 0051, R1497000). False
+    /// for no such profile. The caller first refuses a profile in a live match, series or co-op match.
     pub async fn profiles_remove(&mut self, profile_id: &str) -> StoreResult<bool> {
         dispatch!(self, profiles_remove(profile_id))
     }
 
     // seats (R1523000, migration 0054): the seat ledger's epoch
 
-    /// The fence every claiming transaction runs before it writes a seat: `Err(Fenced)` unless
-    /// `app.seat_epoch` still holds `epoch`, the one this process booted on. In Postgres it takes
-    /// the row `for share`, which never blocks another claim but makes a newer process's
-    /// `seats_bump_epoch` wait until this transaction ends.
+    /// The fence every claiming transaction runs before writing a seat: `Err(Fenced)` unless
+    /// `app.seat_epoch` still holds this process's boot `epoch`. Postgres takes the row `for share`, which
+    /// blocks no claim but makes a newer process's `seats_bump_epoch` wait for this transaction.
     pub async fn seats_fence(&mut self, epoch: i64) -> StoreResult<()> {
         dispatch!(self, seats_fence(epoch))
     }
 
-    /// Moves the epoch on by one and answers it: a booting process's first write, which fences every
-    /// claim an older process makes from then on.
+    /// Moves the epoch on by one and answers it: a booting process's first write, fencing every later
+    /// claim of an older one.
     pub async fn seats_bump_epoch(&mut self) -> StoreResult<i64> {
         dispatch!(self, seats_bump_epoch())
     }
@@ -1874,17 +1815,15 @@ impl Tx<'_> {
         dispatch!(self, codes_find_by_hash(code_hash))
     }
 
-    /// §9.4 step 6: one atomic statement. Increments `uses` only while the code is unrevoked,
-    /// unexpired and unexhausted; returns false otherwise. Two concurrent callers cannot both win
-    /// the last use. Redemption does not call it (`redeem` is the whole transaction); it stays because
-    /// the fake builds step 6 out of it and the contract suite drives it.
+    /// §9.4 step 6, one atomic statement: increments `uses` only while the code is unrevoked, unexpired
+    /// and unexhausted, else false, so two concurrent callers cannot both win the last use. `redeem` does
+    /// not call it; it stays because the fake builds step 6 from it and the contract suite drives it.
     pub async fn codes_claim(&mut self, code_id: &str, now: i64) -> StoreResult<bool> {
         dispatch!(self, codes_claim(code_id, now))
     }
 
-    /// Sets `revoked_at` on the code carrying `code_hash`, so §9.4 step 5 rejects it exactly as
-    /// an exhausted one. True when a live row was newly revoked; false when no row carries the
-    /// hash or it is already revoked.
+    /// Sets `revoked_at` on the code carrying `code_hash`, so §9.4 step 5 rejects it as an exhausted one.
+    /// True when a live row was newly revoked; false for no such row or one already revoked.
     pub async fn codes_revoke_by_hash(&mut self, code_hash: &str) -> StoreResult<bool> {
         dispatch!(self, codes_revoke_by_hash(code_hash))
     }
@@ -1902,9 +1841,8 @@ impl Tx<'_> {
         dispatch!(self, codes_count_attempts_by_profile(profile_id, since))
     }
 
-    /// When this profile's oldest attempt at or after `since` was made (epoch ms), or `None` when it
-    /// made none. R192: `GET /api/codes/status` adds the window to it to say when an account that
-    /// has used up §9.4 step 2's tries gets one back.
+    /// When this profile's oldest attempt at or after `since` was made (epoch ms), or `None`. R192: `GET
+    /// /api/codes/status` adds the window to say when §9.4 step 2's used-up tries give one back.
     pub async fn codes_oldest_attempt_at_by_profile(
         &mut self,
         profile_id: &str,
@@ -1917,28 +1855,27 @@ impl Tx<'_> {
         dispatch!(self, codes_count_attempts_by_ip(ip_hash, since))
     }
 
-    /// §9.8: one row per IP hash with an attempt at or after `since`, ordered by `ip_hash`: how many
-    /// distinct accounts and attempts it made. Read only by the operator's `invite-clusters` report.
+    /// §9.8: one row per IP hash with an attempt at or after `since`, by `ip_hash`: its distinct accounts
+    /// and attempts. Only the operator's `invite-clusters` report reads it.
     pub async fn codes_invite_clusters(&mut self, since: i64) -> StoreResult<Vec<InviteCluster>> {
         dispatch!(self, codes_invite_clusters(since))
     }
 
-    /// Flips the operator's redemption pause (R4131000) (`app.settings.redemption_enabled`), which step 5's
-    /// lookup reads and `Tx::redeem` answers `CircuitOpen` from. Answers the previous value.
+    /// Flips the operator's redemption pause (R4131000, `app.settings.redemption_enabled`), which step 5's
+    /// lookup reads and `Tx::redeem` answers `CircuitOpen` from; answers the previous value.
     pub async fn redemption_set_enabled(&mut self, enabled: bool) -> StoreResult<bool> {
         dispatch!(self, redemption_set_enabled(enabled))
     }
 
-    // collection (§9.4: an entitlement ledger. `collection_upsert_quantities` and
-    // `collection_append_grants` are the two writes every mutation makes, and callers must make
-    // them inside one transaction.)
+    // collection (§9.4: an entitlement ledger): every mutation makes both writes,
+    // `collection_upsert_quantities` and `collection_append_grants`, in one transaction.
 
     pub async fn collection_get(&mut self, profile_id: &str) -> StoreResult<Vec<CollectionEntry>> {
         dispatch!(self, collection_get(profile_id))
     }
 
-    /// SETS each card's quantity to the absolute value given, never adds to it: the caller read the
-    /// total in this transaction and computed the new one (`set quantity = excluded.quantity`).
+    /// SETS each card's quantity to the absolute value given, never adds: the caller read the total in
+    /// this transaction and computed the new one (`set quantity = excluded.quantity`).
     pub async fn collection_upsert_quantities(
         &mut self,
         profile_id: &str,
@@ -1964,24 +1901,22 @@ impl Tx<'_> {
         dispatch!(self, decks_get(deck_id))
     }
 
-    /// Inserts a deck whose id is new, or replaces `name`, `cards`, `catalog_version` and
-    /// `updated_at` of the profile's own deck (its `created_at` is kept). The cap is checked under a
-    /// lock on the profile, so two concurrent creates cannot both pass it (`app.upsert_deck`,
-    /// migration 0007).
+    /// Inserts a deck with a new id, or replaces the profile's own deck's `name`, `cards`,
+    /// `catalog_version` and `updated_at` (keeping `created_at`). The cap is checked under a lock on the
+    /// profile, so two concurrent creates cannot both pass it (`app.upsert_deck`, migration 0007).
     pub async fn decks_upsert(&mut self, deck: &SavedDeck, max_decks: i64) -> StoreResult<UpsertOutcome> {
         dispatch!(self, decks_upsert(deck, max_decks))
     }
 
-    /// Deletes the profile's own deck; every trio slot that named it becomes `null` in the same
-    /// statement (R252). False when the profile has no deck with this id.
+    /// Deletes the profile's own deck, nulling every trio slot naming it in the same statement (R252).
+    /// False when the profile has no such deck.
     pub async fn decks_remove(&mut self, profile_id: &str, deck_id: &str) -> StoreResult<bool> {
         dispatch!(self, decks_remove(profile_id, deck_id))
     }
 
     // deck versions (R2100000, migration 0066)
 
-    /// R2100000: the profile's own deck's versions, newest first: `saved_at` descending, then `id`
-    /// descending. Another profile's deck has none.
+    /// R2100000: the profile's own deck's versions, newest first by `saved_at` then `id`; none of another's.
     pub async fn deck_versions_list(
         &mut self,
         profile_id: &str,
@@ -1990,9 +1925,8 @@ impl Tx<'_> {
         dispatch!(self, deck_versions_list(profile_id, deck_id))
     }
 
-    /// R2100000: keeps `save` as its deck's newest version, by `deck_version_step`, dropping the oldest
-    /// past `max_versions`. Two saves of one deck run one after the other (Postgres locks the deck's
-    /// row).
+    /// R2100000: keeps `save` as its deck's newest version by `deck_version_step`, dropping the oldest
+    /// past `max_versions`. Two saves of one deck run in turn (Postgres locks the deck's row).
     pub async fn deck_versions_keep(
         &mut self,
         save: &DeckVersion,
@@ -2013,9 +1947,8 @@ impl Tx<'_> {
         dispatch!(self, trios_get(trio_id))
     }
 
-    /// As `decks_upsert`, plus `unknown_deck` when a non-null slot names a deck that is not this
-    /// profile's. The caller has already checked T1–T3 (`check_trio_draft`); the store refuses a
-    /// deck twice as well, by constraint.
+    /// As `decks_upsert`, plus `unknown_deck` when a slot names a deck not this profile's. The caller
+    /// checked T1–T3 (`check_trio_draft`); a constraint also refuses a deck twice.
     pub async fn trios_upsert(&mut self, trio: &SavedTrio, max_trios: i64) -> StoreResult<TrioUpsertOutcome> {
         dispatch!(self, trios_upsert(trio, max_trios))
     }
@@ -2034,9 +1967,8 @@ impl Tx<'_> {
         dispatch!(self, matches_get(match_id))
     }
 
-    /// #4510: the portrait pair of each asked `live` or `over` match, in one read, through the primary key.
-    /// An unknown id, a non-uuid and an `open` reservation are left out. The order is unspecified. A match
-    /// that carries no portrait has `None`, as `MatchRow::portraits` does.
+    /// The portrait pair of each asked `live` or `over` match, in one primary-key read, in no set order;
+    /// unknown ids, non-uuids and `open` reservations are left out, and a match without portraits has `None`.
     pub async fn matches_portraits(&mut self, match_ids: &[String]) -> StoreResult<Vec<MatchPortraits>> {
         dispatch!(self, matches_portraits(match_ids))
     }
@@ -2050,14 +1982,13 @@ impl Tx<'_> {
         dispatch!(self, matches_actions(match_id))
     }
 
-    /// #1825: whether the match's log holds any action, asked without reading the log: false once
-    /// the retention purge has taken it, and for an unknown id.
+    /// Whether the match's log holds any action, without reading it: false once purged and for an unknown id.
     pub async fn matches_has_actions(&mut self, match_id: &str) -> StoreResult<bool> {
         dispatch!(self, matches_has_actions(match_id))
     }
 
-    /// #1169: stores the match's checkpoint, only while the match is live and its log holds `row.seq`
-    /// under `row.nonce`, and in place of an earlier seq's only. Answers whether it was stored.
+    /// Stores the checkpoint only while the match is live and its log holds `row.seq` under `row.nonce`,
+    /// and only over an earlier seq's. Answers whether it was stored.
     pub async fn matches_put_checkpoint(&mut self, row: &MatchCheckpointRow) -> StoreResult<bool> {
         dispatch!(self, matches_put_checkpoint(row))
     }
@@ -2070,64 +2001,60 @@ impl Tx<'_> {
         dispatch!(self, matches_set_clocks(match_id, clocks))
     }
 
-    /// Ends the match, and drops its checkpoint (#1169).
+    /// Ends the match and drops its checkpoint.
     pub async fn matches_finish(&mut self, match_id: &str, at: i64) -> StoreResult<()> {
         dispatch!(self, matches_finish(match_id, at))
     }
 
-    /// Every `live` match but a daily game's (§9.5). The reaper reads `matches_past_ceiling` instead
-    /// (#4712), and a restart rebuilds a match when its first socket comes (R744), so no server path
-    /// reads the whole set today; the store suites read it as the live set.
+    /// Every `live` match but a daily game's (§9.5). No server path reads the whole set (the reaper reads
+    /// `matches_past_ceiling`; a restart rebuilds a match on its first socket, R744); the store suites do.
     pub async fn matches_live(&mut self) -> StoreResult<Vec<MatchRow>> {
         dispatch!(self, matches_live())
     }
 
-    /// The reaper's read (§9.5, R112): the `live` matches `matches_live` answers whose
-    /// `clocks.ceiling_at` is at or before `now`, and no other (#4712).
+    /// The reaper's read (§9.5, R112): `matches_live`'s matches whose `clocks.ceiling_at` is at or before `now`.
     pub async fn matches_past_ceiling(&mut self, now: i64) -> StoreResult<Vec<MatchRow>> {
         dispatch!(self, matches_past_ceiling(now))
     }
 
-    /// R257, R376: the mode a match was made in, read off what made it: `bo3` for a game of a
-    /// Conquest series (`series_with_game`), else the room's mode, else the mode of the queue
-    /// tickets it paired. `None` for a match none of them made. The match row itself does not
-    /// record it (a rematch's row does, R672, and that is read first).
+    /// R257, R376: the mode a match was made in, from what made it: `bo3` for a Conquest series' game
+    /// (`series_with_game`), else the room's, else its paired tickets'; `None` if none did. A rematch's
+    /// row records it (R672), read first; no other row does.
     pub async fn matches_mode_of(&mut self, match_id: &str) -> StoreResult<Option<QueueMode>> {
         dispatch!(self, matches_mode_of(match_id))
     }
 
-    /// R263: forget a match id that was reserved and never started: the first game of a Conquest series that
-    /// ended (forfeit, abandoned) before it was played. In Postgres the reservation is an `open` row
-    /// (`tickets_claim_pair`'s skeleton, or a claimed room), and dropping it frees a room code (R110). A
-    /// no-op for an id with no such row; it never touches a live or finished match.
+    /// R263: forgets a reserved match id never started: a Conquest series' first game when the series
+    /// ended (forfeit, abandoned) before it. In Postgres it is an `open` row (`tickets_claim_pair`'s
+    /// skeleton, or a claimed room), dropping which frees a room code (R110). A no-op for any other id;
+    /// never touches a live or finished match.
     pub async fn matches_discard_open(&mut self, match_id: &str) -> StoreResult<()> {
         dispatch!(self, matches_discard_open(match_id))
     }
 
-    /// R679: a Glitch voided this live match, so it is removed as if it never existed: the row and
-    /// its action log go, and any profile whose in-match flag points at it is let go (both players
-    /// can queue again). Never touches a finished match or one with a result; a no-op for an
-    /// unknown id.
+    /// R679: a Glitch voided this live match, so it goes as if it never existed: the row, its action log,
+    /// and any in-match flag pointing at it (both players can queue again). Never touches a finished
+    /// match or one with a result; a no-op for an unknown id.
     pub async fn matches_forget_voided(&mut self, match_id: &str) -> StoreResult<()> {
         dispatch!(self, matches_forget_voided(match_id))
     }
 
-    /// R1450: the reaper's open-row sweep. Deletes every `open` row whose `ceiling_at` is before `before`
-    /// (a room past its expiry, claimed or not, and a queue pairing's reservation claimed before it) whose
-    /// match never started, freeing its room code (R110) and letting go of the in-match flags and ticket
-    /// links that pointed at it. Never touches a live or finished match. Answers how many rows went.
+    /// R1450: the reaper's open-row sweep: deletes every never-started `open` row whose `ceiling_at` is
+    /// before `before` (an expired room, claimed or not, and a queue pair's reservation claimed before
+    /// then), freeing its room code (R110) and the in-match flags and ticket links naming it. Never touches
+    /// a live or finished match. Answers how many went.
     pub async fn matches_reap_open(&mut self, before: i64) -> StoreResult<u64> {
         dispatch!(self, matches_reap_open(before))
     }
 
-    /// R768: the final state's hash, written with the result and only once: a no-op on a match
-    /// that has one already, and on an unknown id.
+    /// R768: the final state's hash, written once with the result: a no-op on a match that has one and on
+    /// an unknown id.
     pub async fn matches_record_final_hash(&mut self, match_id: &str, final_hash: &str) -> StoreResult<()> {
         dispatch!(self, matches_record_final_hash(match_id, final_hash))
     }
 
-    /// R768: the match's phase and its seated profiles, in every status, an `open` reservation
-    /// included; `None` for an id no match, room or queue pair holds.
+    /// R768: the match's phase and seated profiles in every status, an `open` reservation included; `None`
+    /// for an id no match, room or queue pair holds.
     pub async fn matches_seats(&mut self, match_id: &str) -> StoreResult<Option<MatchSeats>> {
         dispatch!(self, matches_seats(match_id))
     }
@@ -2139,11 +2066,9 @@ impl Tx<'_> {
         dispatch!(self, replays_get(match_id))
     }
 
-    /// R768: the finished matches `profile_id` held a seat in that have a result and a log the
-    /// retention purge has not taken, newest ended first (the id breaking a tie), `limit` of them from
-    /// `offset`, each as the list reads it (`ReplayListRow`, no deck, board, loadout or win-rate
-    /// snapshot) with what `matches_mode_of` answers for its match, in one query rather than one per
-    /// row.
+    /// R768: the finished matches with a result and an unpurged log that `profile_id` sat in, newest ended
+    /// first (the id breaks ties), `limit` from `offset`, each as `ReplayListRow` with `matches_mode_of`'s
+    /// answer, in one query rather than one per row.
     pub async fn replays_list_with_modes(
         &mut self,
         profile_id: &str,
@@ -2164,8 +2089,8 @@ impl Tx<'_> {
         dispatch!(self, rooms_get(code))
     }
 
-    /// Atomic single-claim: sets guest and match id only while the room is unclaimed and unexpired.
-    /// Returns the claimed room, or `None` when someone else got there first.
+    /// Atomic single claim: sets guest and match id only while the room is unclaimed and unexpired; `None`
+    /// when someone else got there first.
     pub async fn rooms_claim(
         &mut self,
         code: &str,
@@ -2176,14 +2101,14 @@ impl Tx<'_> {
         dispatch!(self, rooms_claim(code, guest_profile_id, match_id, at))
     }
 
-    /// Counts the host's unclaimed unexpired open rooms (R890000): the advisory half of the
-    /// per-host open-room cap; the seat compare-and-set is the guard.
+    /// The host's unclaimed unexpired open rooms (R890000), the advisory half of the per-host cap; the seat
+    /// compare-and-set is the guard.
     pub async fn rooms_count_open_by_host(&mut self, host_profile_id: &str, at: i64) -> StoreResult<i64> {
         dispatch!(self, rooms_count_open_by_host(host_profile_id, at))
     }
 
-    /// R1075000: the host's unclaimed unexpired open rooms, newest first (`created_at`, then the
-    /// code): the rows `rooms_count_open_by_host` counts, so at most `MAX_OPEN_ROOMS_PER_HOST`.
+    /// R1075000: the rooms `rooms_count_open_by_host` counts (at most `MAX_OPEN_ROOMS_PER_HOST`), newest
+    /// first (`created_at`, then the code).
     pub async fn rooms_open_by_host(&mut self, host_profile_id: &str, at: i64) -> StoreResult<Vec<Room>> {
         dispatch!(self, rooms_open_by_host(host_profile_id, at))
     }
@@ -2210,14 +2135,14 @@ impl Tx<'_> {
         dispatch!(self, tickets_count_open())
     }
 
-    /// R640002: the wait of every ticket claimed at or after `since` (epoch ms), whether a person's
-    /// or a bot's claim, oldest claim first, ties on ticket id.
+    /// R640002: the wait of every ticket claimed at or after `since` (epoch ms), by a person or a bot,
+    /// oldest claim first, ties by ticket id.
     pub async fn tickets_recent_waits(&mut self, since: i64) -> StoreResult<Vec<TicketWait>> {
         dispatch!(self, tickets_recent_waits(since))
     }
 
-    /// §9.5: "both tickets are claimed in one atomic statement". Returns false unless both were
-    /// still open, so two concurrent matchers cannot pair the same ticket twice.
+    /// §9.5: "both tickets are claimed in one atomic statement". False unless both were still open, so two
+    /// concurrent matchers cannot pair one ticket twice.
     pub async fn tickets_claim_pair(
         &mut self,
         a_id: &str,
@@ -2232,17 +2157,16 @@ impl Tx<'_> {
         dispatch!(self, tickets_cancel(ticket_id, at))
     }
 
-    /// R4446000: deletes every cancelled ticket enqueued before `cutoff` (epoch ms), each a copy of its
-    /// player's deck that nothing reads again, and answers how many. A queued ticket and a claimed one
-    /// stay: the claimed one is where `matches_mode_of` reads its match's mode.
+    /// R4446000: deletes every cancelled ticket enqueued before `cutoff` (epoch ms), a deck copy nothing
+    /// reads again, answering how many. Queued and claimed ones stay: `matches_mode_of` reads a match's
+    /// mode from its claimed tickets.
     pub async fn tickets_purge(&mut self, cutoff: i64) -> StoreResult<i64> {
         dispatch!(self, tickets_purge(cutoff))
     }
 
     // results
 
-    /// One row per match (§9.5). Rejects a second row for the same match with
-    /// `StoreError::Duplicate`.
+    /// One row per match (§9.5); a second is `StoreError::Duplicate`.
     pub async fn results_insert(&mut self, row: &ResultRow) -> StoreResult<()> {
         dispatch!(self, results_insert(row))
     }
@@ -2266,21 +2190,19 @@ impl Tx<'_> {
         dispatch!(self, series_get(series_id))
     }
 
-    /// Compare-and-set: writes `next` only when the stored row's `version` is `next.version - 1`.
-    /// False when another writer got there first; the caller re-reads and re-applies its
-    /// transition.
+    /// Compare-and-set: writes `next` only when the stored `version` is `next.version - 1`; false when
+    /// another writer got there first, and the caller re-reads and re-applies.
     pub async fn series_update(&mut self, next: &SeriesRow) -> StoreResult<bool> {
         dispatch!(self, series_update(next))
     }
 
-    /// The series whose game in play is this match (`status = 'playing'` and `next_match_id`), or
-    /// `None`.
+    /// The series whose game in play is this match (`status = 'playing'`, `next_match_id`), or `None`.
     pub async fn series_by_match(&mut self, match_id: &str) -> StoreResult<Option<SeriesRow>> {
         dispatch!(self, series_by_match(match_id))
     }
 
-    /// The series one of whose `games` was played (or is being played) as this match, whatever the
-    /// series' status, or `None`. The board's series banner reads it after a game has ended.
+    /// The series one of whose `games` is or was this match, in any status, or `None`; the board's series
+    /// banner reads it after a game ends.
     pub async fn series_with_game(&mut self, match_id: &str) -> StoreResult<Option<SeriesRow>> {
         dispatch!(self, series_with_game(match_id))
     }
@@ -2298,9 +2220,9 @@ impl Tx<'_> {
     // ranked
 
     /// Serializes season opens: `open_season_in_tx` takes it before reading `ranked_seasons()`, so two
-    /// opens racing in different transactions, even under different season ids, run one after the other
-    /// and the second sees the first's row (never soft-resetting off a snapshot that predates it).
-    /// Released when the transaction ends; a no-op where one process owns the store.
+    /// racing opens, even under different season ids, run in turn and the second sees the first's row
+    /// (never soft-resetting off an older snapshot). Released at the transaction's end; a no-op where one
+    /// process owns the store.
     pub async fn ranked_lock_seasons(&mut self) -> StoreResult<()> {
         dispatch!(self, ranked_lock_seasons())
     }
@@ -2315,9 +2237,9 @@ impl Tx<'_> {
         dispatch!(self, ranked_create_season(season))
     }
 
-    /// R609: every profile that has played a rated game, with its hidden rating on `ladder`: the
-    /// soft reset's input. Bots are not profiles and are never in it. R2778000: a rated game on
-    /// either ladder makes a rated player of both, whose two triples each reset.
+    /// R609: every profile that has played a rated game, with its hidden rating on `ladder`: the soft
+    /// reset's input, never a bot. R2778000: a rated game on either ladder makes a rated player of both,
+    /// each triple reset.
     pub async fn ranked_rated_players(&mut self, ladder: Ladder) -> StoreResult<Vec<ResetPlayer>> {
         dispatch!(self, ranked_rated_players(ladder))
     }

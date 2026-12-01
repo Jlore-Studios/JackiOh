@@ -1,7 +1,5 @@
-//! The card catalog the server checks loadouts and queue requests against (SPEC §9.4: a stale
-//! catalog version is rejected at save and queue). It is `crates/cards/catalog.json`, compiled in
-//! through `jackioh_cards`, so a deployment cannot ship a server and a catalog that disagree.
-//! SPEC §9.4 and R388: `GET /api/catalog/:version` serves the exact snapshot for any shipped patch.
+//! The card catalog the server checks loadouts and queue requests against (SPEC §9.4), compiled in
+//! from `crates/cards/catalog.json` so a deploy cannot ship a server and a catalog that disagree.
 
 use std::sync::Arc;
 
@@ -17,11 +15,9 @@ use crate::app::App;
 use crate::bug_reports::BUG_REPORTS_HEADER;
 use crate::config::CATALOG_SNAPSHOT_MAX_AGE_SECONDS;
 
-/// The patch list (R388, B4.2): `patches.json`, the list of patches in the order they were made.
-/// Compiled in from the cards crate's copy, like the catalog itself.
+/// The patch list in the order made (R388, B4.2).
 pub(crate) const PATCHES_JSON: &str = include_str!("../../../cards/patches/patches.json");
 
-/// Where the compiled-in catalog came from, for the error messages.
 const CATALOG_SOURCE: &str = "crates/cards/catalog.json";
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -42,22 +38,22 @@ impl CatalogUnavailableError {
     }
 }
 
-/// The catalog with the git commit this deploy runs, so `App` holds both in one place (SURFACE §11.2).
+/// The catalog and the deploy's git commit (SURFACE §11.2).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Catalog {
-    /// The version the client must match at save and at queue (§9.4).
+    /// What the client must match at save and queue (§9.4).
     pub version: String,
     pub defs: CardDefs,
     pub card_ids: Vec<String>,
-    /// `env.deployed_commit`: reported by `GET /api/catalog` in `x-deployed-commit`.
+    /// `env.deployed_commit`, sent as `x-deployed-commit`.
     pub commit: Option<String>,
-    /// R164: the ban list, server state beside the catalog data. Empty: nothing is banned at launch.
+    /// R164: the ban list, server state. Empty at launch.
     pub banned: Vec<String>,
     pub defs_json: String,
 }
 
 impl Catalog {
-    /// The catalog as the shared validator reads it (§9.4): its version, cards and ban list.
+    /// The catalog as the shared validator reads it (§9.4).
     pub fn snapshot(&self) -> CatalogSnapshot {
         CatalogSnapshot {
             version: self.version.clone(),
@@ -73,8 +69,7 @@ impl Catalog {
         }
     }
 
-    /// R1857001, R5497000: whether the card is one only a rule makes (Glitch, the Dormant Starship),
-    /// which no deck holds. An id the catalog lacks is not one.
+    /// R1857001, R5497000: whether only a rule makes the card (Glitch, the Dormant Starship).
     pub fn is_rule_made(&self, card_id: &str) -> bool {
         match self.defs.get(card_id) {
             None => false,
@@ -82,9 +77,8 @@ impl Catalog {
         }
     }
 
-    // §9.4 L6, R164: a ban is server state, not catalog data (nothing in §8 is banned at launch): a
-    // flag on the card would make a ban a new R105 version, and §9.4's stale-version rejection would
-    // void every saved loadout. The shared validator reads bans through `Catalog`, never a `CardDef`.
+    // §9.4 L6, R164: bans are server state, not catalog data: a card flag would make a ban a new R105
+    // version, and the stale-version rejection would void every saved loadout.
     pub fn is_banned(&self, card_id: &str) -> bool {
         self.banned.iter().any(|banned| banned == card_id)
     }
@@ -104,10 +98,8 @@ fn is_card_def(value: &Value) -> bool {
         && def.get("base").is_some_and(Value::is_object)
 }
 
-/// The FALLBACK version, for a caller that configures none (R105: an opaque string, compared for
-/// equality only). `CATALOG_VERSION` is a required variable (`env.rs`) and `app.rs` always passes it;
-/// this hash serves a direct `load_catalog` with no version (tests, tooling). Its `c1-` prefix cannot
-/// collide with a configured one, and being derived from the bytes it cannot drift from them.
+/// The version when none is configured (R105), for tests and tooling (`app.rs` always passes
+/// `CATALOG_VERSION`). Its `c1-` prefix cannot collide with a configured one.
 pub fn version_of(json: &str) -> String {
     let digest = Sha256::digest(json.as_bytes());
     let hex = crate::api::crypto::hex(&digest);
@@ -117,7 +109,7 @@ pub fn version_of(json: &str) -> String {
 /// `Catalog` over a `defId -> CardDef` map.
 pub fn catalog_from(defs: CardDefs, version: &str) -> Catalog {
     let card_ids = defs.keys().cloned().collect();
-    // CardDef's serde shape is the catalog's own (field order and absences included).
+    // `CardDef`'s serde shape is the catalog's, field order and absences included.
     let defs_json =
         serde_json::to_string(&defs).unwrap_or_else(|error| panic!("CardDefs serialize: {error}"));
     Catalog {
@@ -130,8 +122,7 @@ pub fn catalog_from(defs: CardDefs, version: &str) -> Catalog {
     }
 }
 
-/// `json` is the catalog text to read instead of the compiled-in `catalog.json` (tests hand it a
-/// broken one).
+/// Catalog text in place of the compiled-in one (tests pass a broken one).
 #[derive(Clone, Debug, Default)]
 pub struct LoadCatalogOptions {
     pub version: Option<String>,
@@ -144,7 +135,7 @@ pub async fn load_catalog(options: LoadCatalogOptions) -> Result<Catalog, Catalo
         .json
         .unwrap_or_else(|| jackioh_cards::catalog_json().to_string());
 
-    // Read as an ordered map first, so a bad entry is named and the catalog's own order survives.
+    // An ordered map first, so a bad entry is named and the catalog's order survives.
     let parsed: Value =
         serde_json::from_str(&json).map_err(|cause| CatalogUnavailableError::new(CATALOG_SOURCE, cause))?;
     if !parsed.is_object() {
@@ -172,8 +163,7 @@ pub async fn load_catalog(options: LoadCatalogOptions) -> Result<Catalog, Catalo
         let def: CardDef = serde_json::from_value(value).map_err(|_| {
             CatalogUnavailableError::new(CATALOG_SOURCE, format!("\"{key}\" is not a CardDef"))
         })?;
-        // R1420: a set the catalog holds that has not shipped is no card the server knows of: it is
-        // in no deck, no statistic and no `GET /api/catalog` until `SHIPPED_SETS` lists it.
+        // R1420: an unshipped set's card is unknown to the server until `SHIPPED_SETS` lists it.
         if !set_ships(def.set) {
             continue;
         }
@@ -191,7 +181,7 @@ fn patch_list() -> Result<Value, String> {
         .map_err(|cause| format!("the patch list could not be read from patches.json: {cause}"))
 }
 
-/// All patch versions from patches.json in release order.
+/// Every patch version in `patches.json`, in release order.
 pub async fn load_patch_versions() -> Vec<String> {
     let Ok(Value::Array(list)) = patch_list() else {
         return Vec::new();
@@ -205,15 +195,13 @@ pub async fn load_patch_versions() -> Vec<String> {
 
 // Routes
 
-/// The response header `GET /api/catalog` carries the deployed git commit in, when it is known.
+/// The header `GET /api/catalog` sends the deployed commit in, when known.
 pub const DEPLOYED_COMMIT_HEADER: &str = "x-deployed-commit";
 
-/// `GET /api/catalog`. R163: the catalog whole, since §9.4 shares one validator between client and
-/// server and a trimmed card would be a weaker copy; unauthenticated, as it is the same bytes for
-/// everybody, with R105's version. No screen reads it since #1378; it stays for the deploy workflows'
-/// live check and the e2e runs (CLAUDE.md rule 13). `commit` goes in a header so the body stays the
-/// same bytes for everybody (R163); the live check after `wrangler deploy` (promote-production.yml,
-/// deploy-staging.yml) polls this route until it names the deployed commit.
+/// `GET /api/catalog`, unauthenticated: the whole catalog and R105's version (R163, §9.4).
+/// CLAUDE.md rule 13: it stays for the e2e runs and the deploy workflows (promote-production.yml,
+/// deploy-staging.yml), whose check after `wrangler deploy` polls it for the deployed commit. The
+/// commit goes in a header so the body is the same bytes for everybody (R163).
 pub async fn get_catalog(app: &Arc<App>, _req: Req) -> ApiResult {
     let catalog = &app.catalog;
     let version = serde_json::to_string(&catalog.version).unwrap_or_else(|_| "\"\"".to_string());
@@ -231,11 +219,9 @@ pub async fn get_catalog(app: &Arc<App>, _req: Req) -> ApiResult {
         .unwrap_or_else(|error| panic!("a catalog response: {error}")))
 }
 
-/// `GET /api/catalog/:version` (SPEC §9.4, R388, B4.2).
-/// Public: the snapshot patch `version` left, as `{ version, defs }`, from compiled card history
-/// (`jackioh_cards::catalog_defs_at`), `public` for `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (R4691002), or
-/// `app.catalog` when it matches its version, `no-store` as the live catalog is. An unknown,
-/// malformed or traversal-shaped version is 404, with no file read the request selects.
+/// `GET /api/catalog/:version` (SPEC §9.4, R388, B4.2), public: patch `version`'s `{ version, defs }`
+/// from `jackioh_cards::catalog_defs_at`, cached `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (R4691002), or
+/// `app.catalog` (`no-store`) when it matches. Any other version is 404, reading no file it names.
 pub async fn get_catalog_version(app: &Arc<App>, req: Req) -> ApiResult {
     let version = req.params.get("version").map(String::as_str).unwrap_or_default();
     if let Some(defs) = jackioh_cards::catalog_defs_at(version) {
@@ -243,8 +229,7 @@ pub async fn get_catalog_version(app: &Arc<App>, req: Req) -> ApiResult {
         let defs_json =
             serde_json::to_string(defs).unwrap_or_else(|error| panic!("CardDefs serialize: {error}"));
         let body = format!("{{\"version\":{version_json},\"defs\":{defs_json}}}");
-        // R4691002: a shipped snapshot is the same bytes for everybody, kept a while by the browser and
-        // the Worker's edge cache, so a repeat read never reaches (or wakes) the server.
+        // R4691002: the same bytes for everybody, so browser and edge caches keep it.
         let response = Response::builder()
             .status(200)
             .header("content-type", "application/json; charset=utf-8")

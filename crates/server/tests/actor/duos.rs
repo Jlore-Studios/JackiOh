@@ -1,5 +1,5 @@
-//! B35–B42 (#936, `.fullsend/SPEC.md` S6) through `GET /ws/duos`: views, clocks, replay (§13.9).
-//! Router served over in-memory pipes; bearer subprotocol (R1379000).
+//! B35–B42 (`.fullsend/SPEC.md` S6) through `GET /ws/duos`: views, clocks, replay (§13.9), over
+//! in-memory pipes with the bearer subprotocol (R1379000).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -35,33 +35,30 @@ use crate::support::deps::{add_user, call, empty_test_app, record_logs};
 use crate::support::engine::{PANIC_TEXT, install_panicking_plays};
 use crate::support::store::{Account, account, fake, record_calls, uuid};
 
-/// S6's socket.
 const DUOS_PATH: &str = "/ws/duos";
 
-/// The pipe's buffer each way. A reader task drains it continuously; the size only spares a burst
-/// of views a wait.
+/// Each way; a reader drains it, so the size only spares a burst of views a wait.
 const PIPE_BYTES: usize = 1 << 20;
-/// How many times `settle` yields: enough for a frame to cross the pipe, the pump, the actor and back.
+/// `settle`'s yields: enough for a frame to cross the pipe, the pump, the actor and back.
 const SETTLE_YIELDS: usize = 256;
-/// How far `wait_for` moves the paused clock between two looks.
+/// `wait_for`'s clock step between looks.
 const WAIT_STEP: Duration = Duration::from_millis(50);
-/// How long a test waits for a frame the server answers at once (no timer stands between). Found
-/// at the first look when all is well, so the clock does not move.
+/// The wait for a frame answered at once (no timer between); found at the first look, so the clock stays.
 pub(super) const PROMPTLY: Duration = Duration::from_secs(1);
 
 const TEXT: u8 = 0x1;
 const CLOSE: u8 = 0x8;
 const PING: u8 = 0x9;
 const PONG: u8 = 0xA;
-/// The close code a transport reports when the stream ends without a close frame.
+/// A stream ended without a close frame.
 const ABNORMAL_CLOSE: u16 = 1006;
 /// R148's close for a match the socket may not have.
 const CLOSE_NOT_FOUND: u16 = 4404;
-/// The epoch-ms stamp a saved deck carries; nothing reads it back.
+/// A saved deck's stamp (epoch ms); nothing reads it.
 const SAVED_AT: i64 = 1_700_000_000_000;
-/// A close frame that carried no code.
+/// A close frame with no code.
 const NO_STATUS: u16 = 1005;
-/// RFC 6455's policy violation: what a socket past its malformed budget is closed with (R835002).
+/// RFC 6455's policy violation: a socket past its malformed budget (R835002).
 const CLOSE_POLICY_VIOLATED: u16 = 1008;
 
 // Time and numbers
@@ -73,7 +70,7 @@ pub(super) async fn settle() {
     }
 }
 
-/// A config duration, whichever integer type `config.rs` gives it.
+/// A config duration, of whichever integer type.
 pub(super) fn ms<T>(value: T) -> Duration
 where
     u64: TryFrom<T>,
@@ -82,7 +79,7 @@ where
     Duration::from_millis(u64::try_from(value).expect("a duration fits a u64"))
 }
 
-/// A config number as an `i64`, whichever integer type `config.rs` gives it.
+/// A config number as an `i64`.
 fn int<T>(value: T) -> i64
 where
     i64: TryFrom<T>,
@@ -111,7 +108,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 // The app served over in-memory pipes
 
-/// The listener `axum::serve` accepts from: each pipe a test sends is a connection.
+/// `axum::serve`'s listener: each pipe a test sends is a connection.
 struct MemoryListener(mpsc::UnboundedReceiver<DuplexStream>);
 
 impl axum::serve::Listener for MemoryListener {
@@ -154,15 +151,14 @@ pub(super) fn serve(app: &Arc<App>) -> Served {
 }
 
 impl Served {
-    /// The upgrade of `path` over a new pipe, `token` offered as a subprotocol beside `jackioh.v1`
-    /// (R1379000); panics unless the server answers 101.
+    /// Upgrades `path`, `token` offered beside `jackioh.v1` (R1379000); panics unless 101.
     pub(super) async fn connect(&self, path: &str, token: &str) -> WsClient {
         self.connect_offering(path, &[WS_SUBPROTOCOL, &bearer_protocol(token)])
             .await
             .0
     }
 
-    /// Upgrades path_and_query over new pipe, asserting 101 response.
+    /// Upgrades with these offers, panics unless 101; answers the protocol chosen.
     pub(super) async fn connect_offering(
         &self,
         path_and_query: &str,
@@ -182,7 +178,7 @@ impl Served {
         (WsClient::start(stream), protocol)
     }
 
-    /// The status the server answers the upgrade of `path_and_query` with; the pipe is dropped after.
+    /// The upgrade's status; the pipe is dropped after.
     pub(super) async fn upgrade_status(&self, path_and_query: &str, protocols: &[&str]) -> u16 {
         let (_stream, head) = self.handshake(path_and_query, protocols).await;
         head.split_whitespace()
@@ -191,7 +187,7 @@ impl Served {
             .unwrap_or_else(|| panic!("no status in {head}"))
     }
 
-    /// Writes the upgrade of `path_and_query` over a new pipe and reads the head of the answer.
+    /// Writes the upgrade over a new pipe and reads the answer's head.
     async fn handshake(&self, path_and_query: &str, protocols: &[&str]) -> (DuplexStream, String) {
         let (mut stream, server_end) = tokio::io::duplex(PIPE_BYTES);
         self.streams.send(server_end).expect("the listener is serving");
@@ -225,15 +221,15 @@ impl Served {
 
 #[derive(Default)]
 struct Inbox {
-    /// Every text frame, parsed, with the paused clock's instant it arrived at.
+    /// Every text frame, parsed, with its arrival instant.
     frames: Vec<(Instant, Value)>,
-    /// The server's close code, or 1006 once the stream ended without one.
+    /// The close code, or 1006 once the stream ended without one.
     close: Option<u16>,
 }
 
 type Writer = Arc<tokio::sync::Mutex<Option<WriteHalf<DuplexStream>>>>;
 
-/// One client connection. Its reader task records every frame and answers every ping.
+/// One connection; its reader records every frame and answers every ping.
 pub(super) struct WsClient {
     writer: Writer,
     inbox: Arc<Mutex<Inbox>>,
@@ -246,7 +242,7 @@ impl Drop for WsClient {
     }
 }
 
-/// One masked frame, as a client must send them. False when the pipe is gone.
+/// Masked, as a client's must be; false once the pipe is gone.
 async fn write_frame(write: &mut WriteHalf<DuplexStream>, opcode: u8, payload: &[u8]) -> bool {
     let mask = [0x12u8, 0x34, 0x56, 0x78];
     let mut frame = vec![0x80 | opcode];
@@ -266,7 +262,7 @@ async fn write_frame(write: &mut WriteHalf<DuplexStream>, opcode: u8, payload: &
     write.write_all(&frame).await.is_ok()
 }
 
-/// The next frame as it stands on the wire (server frames are unmasked), or `None` at the end.
+/// The next frame (server frames are unmasked), or `None` at the end.
 async fn read_frame<R: AsyncRead + Unpin>(read: &mut R) -> Option<(u8, Vec<u8>)> {
     let mut head = [0u8; 2];
     read.read_exact(&mut head).await.ok()?;
@@ -342,7 +338,7 @@ impl WsClient {
         self.send_text(&value.to_string()).await;
     }
 
-    /// How many text frames have arrived: an index to read on from.
+    /// The text frames so far: an index to read on from.
     pub(super) fn received(&self) -> usize {
         lock(&self.inbox).frames.len()
     }
@@ -359,7 +355,6 @@ impl WsClient {
         lock(&self.inbox).frames.clone()
     }
 
-    /// The frames of one `type` from index `from` on.
     pub(super) fn of_type_since(&self, from: usize, kind: &str) -> Vec<Value> {
         self.frames()
             .into_iter()
@@ -372,13 +367,12 @@ impl WsClient {
         self.of_type_since(0, kind)
     }
 
-    /// The server's close code, `Some(1006)` once the stream ended without one, `None` while open.
+    /// `Some(1006)` once the stream ended with no code, `None` while open.
     pub(super) fn close_code(&self) -> Option<u16> {
         lock(&self.inbox).close
     }
 
-    /// The first frame from index `from` on that `pred` takes, waiting up to `within` on the paused
-    /// clock: `(index, instant it arrived, frame)`.
+    /// The first frame from `from` on that `pred` takes, within `within`: `(index, arrival, frame)`.
     pub(super) async fn wait_for(
         &self,
         from: usize,
@@ -406,7 +400,6 @@ impl WsClient {
         }
     }
 
-    /// Waits up to `within` for the connection to end.
     pub(super) async fn wait_closed(&self, within: Duration) -> Option<u16> {
         let deadline = Instant::now() + within;
         loop {
@@ -422,7 +415,7 @@ impl WsClient {
         }
     }
 
-    /// The transport drops: no close frame, the server reads the end of the stream.
+    /// Drops the transport: no close frame, just the stream's end.
     pub(super) async fn hang_up(&self) {
         self.reader.abort();
         *self.writer.lock().await = None;
@@ -443,8 +436,7 @@ fn hello(match_id: &str) -> Value {
     json!({ "type": "hello", "matchId": match_id })
 }
 
-/// R1379000: offers that carry no usable credential: none at all, the name alone, one that does not
-/// decode, an empty one, and one the auth refuses.
+/// R1379000: none, the name alone, one that does not decode, an empty one, one the auth refuses.
 pub(super) fn offers_without_a_credential() -> Vec<Vec<String>> {
     vec![
         vec![],
@@ -455,8 +447,7 @@ pub(super) fn offers_without_a_credential() -> Vec<Vec<String>> {
     ]
 }
 
-/// R1379000, R148: what a socket with no usable credential gets: the one `forbidden` frame, "sign
-/// in first", then 4401, no view, and `token` in no frame.
+/// R1379000, R148: one `forbidden` frame, "sign in first", then 4401; no view, `token` in no frame.
 pub(super) async fn assert_refused_for_its_sign_in(client: &WsClient, token: &str) {
     let (_, _, refusal) = client
         .wait_for(0, PROMPTLY, |frame| {
@@ -494,7 +485,6 @@ fn duel(body: Value) -> Value {
     json!({ "kind": "duel", "body": body })
 }
 
-/// Whether a legal entry is the duel action of `ty`.
 fn is_duel(entry: &Value, ty: &str) -> bool {
     entry["kind"] == "duel" && entry["body"]["type"] == ty
 }
@@ -512,12 +502,10 @@ fn round_of(frame: &Value) -> i64 {
     }
 }
 
-/// The cards in a `PlayerView`'s own hand.
 fn hand_len(player_view: &Value) -> usize {
     player_view["you"]["hand"].as_array().map_or(0, Vec::len)
 }
 
-/// The instance ids of a `PlayerView`'s own hand.
 fn hand_ids(player_view: &Value) -> Vec<String> {
     player_view["you"]["hand"]
         .as_array()
@@ -530,7 +518,7 @@ fn hand_ids(player_view: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The first `DECK_SIZE` playable catalog cards `wanted` takes, in `catalog.json` order: a legal deck.
+/// The first `DECK_SIZE` playable cards `wanted` takes, in catalog order: a legal deck.
 fn deck_where(wanted: impl Fn(&Value) -> bool) -> Vec<String> {
     jackioh_cards::register_all();
     let size = count(DECK_SIZE);
@@ -551,7 +539,7 @@ fn deck_where(wanted: impl Fn(&Value) -> bool) -> Vec<String> {
     cards
 }
 
-/// `owner` owns every card of `cards` and keeps them as their saved deck `deck_id`.
+/// Grants `owner` every card and saves them as deck `deck_id`.
 async fn save_deck(app: &Arc<App>, owner: &Account, deck_id: &str, cards: &[String]) {
     let rows: Vec<Value> = cards
         .iter()
@@ -579,7 +567,7 @@ async fn save_deck(app: &Arc<App>, owner: &Account, deck_id: &str, cards: &[Stri
     t.commit().await.expect("the commit");
 }
 
-/// The text frames a test socket was sent since it was last drained, parsed.
+/// The text frames sent since the last drain, parsed.
 fn drain(frames: &mut mpsc::Receiver<SocketFrame>) -> Vec<Value> {
     let mut out = Vec::new();
     while let Ok(frame) = frames.try_recv() {
@@ -602,9 +590,8 @@ fn keep_whole_hand(frame: &Value) -> Option<Value> {
         .max_by_key(|entry| entry["body"]["keep"].as_array().map_or(0, Vec::len))
 }
 
-/// Whether a duel's `PlayerView` shows its viewer's mulligan answered: still in the mulligan with
-/// `youReady`, or past it. B1: each duel is a normal 1v1 setup, so a duel whose two players have
-/// answered leaves its mulligan at once; B2 holds back only main-phase actions until all four have.
+/// In the mulligan with `youReady`, or past it. B1: a duel both of whose players answered leaves its
+/// mulligan at once; B2 holds back only main-phase actions until all four have.
 fn mulligan_answered(player_view: &Value) -> bool {
     player_view["mulligan"]["youReady"] == json!(true)
         || (player_view["phase"].is_string() && player_view["phase"] != "mulligan")
@@ -626,7 +613,7 @@ fn first_view(client: &WsClient) -> Value {
         .expect("a view frame has arrived")
 }
 
-/// Sends an action and answers the frame that settled it: its `ack` or its `error`.
+/// Sends an action; answers its `ack` or `error`.
 async fn act(client: &WsClient, nonce: &str, body: Value) -> Value {
     let from = client.received();
     client.send_json(action(nonce, body)).await;
@@ -653,9 +640,8 @@ async fn duos(difficulty: &str) -> Duos {
     duos_with(difficulty, None, None, None).await
 }
 
-/// A Duos match whose host brings `host_deck` and whose guest brings `guest_deck` as saved decks
-/// (each dealt at random when `None`), dealt from `seed` when one is given (R143: the test app is in
-/// end-to-end mode, which takes a room's seed), else from a fresh one.
+/// Each deck saved, or dealt at random when `None`; dealt from `seed` if given (R143: the test app is
+/// in end-to-end mode, which takes a room's seed).
 async fn duos_with(
     difficulty: &str,
     host_deck: Option<Vec<String>>,
@@ -722,8 +708,7 @@ impl Duos {
         client
     }
 
-    /// Waits for the quiet window: both AI seats have answered their mulligans, before the
-    /// mulligan clock could have answered them. Answers the instant the human saw it.
+    /// Both AI seats' mulligans answered before the mulligan clock could; answers when the human saw it.
     async fn ai_mulligans_answered(&self, human: &WsClient) -> Instant {
         let within = ms(DUOS_MULLIGAN_CLOCK_MS) - Duration::from_millis(1);
         let (_, at, _) = human
@@ -743,14 +728,12 @@ impl Duos {
         at
     }
 
-    /// The human keeps their whole opening hand.
     async fn keep(&self, human: &WsClient, nonce: &str) {
         let keep = keep_whole_hand(&last_view(human)).expect("the human owes a mulligan");
         let answer = act(human, nonce, keep).await;
         assert_eq!(answer["type"], "ack", "{answer}");
     }
 
-    /// The match's log as the store holds it.
     async fn logged(&self) -> Vec<DuosActionRow> {
         let mut t = self.app.db.begin(None).await.expect("a transaction");
         let log = t.duos_actions(&self.match_id).await.expect("the log");
@@ -758,7 +741,7 @@ impl Duos {
         log
     }
 
-    /// Both people concede (B11), which ends the game: its replay opens (§13.9).
+    /// B11: ends the game, so its replay opens (§13.9).
     async fn concede_both(&self, a1: &WsClient, a2: &WsClient) {
         for (client, nonce) in [(a1, "a1-concede"), (a2, "a2-concede")] {
             let answer = act(client, nonce, concede()).await;
@@ -794,7 +777,6 @@ impl Duos {
     }
 }
 
-// B35 — hello, applied and refused actions
 
 mod b35_the_socket {
     use super::*;
@@ -863,7 +845,7 @@ mod b35_the_socket {
             // B23: what the enemy team has ended and passed is not shown.
             assert_eq!(enemy["ended"], json!([false, false]), "{difficulty}: {enemy}");
             assert_eq!(enemy["passesLeft"], json!([0, 0]), "{difficulty}: {enemy}");
-            // The humans' rules do not move with the difficulty.
+            // Not moved by the difficulty.
             assert_eq!(view["team"]["pool"], json!(DUOS_POOL_HEALTH), "{difficulty}");
             assert_eq!(view["team"]["passCost"], json!(DUOS_PASS_COST), "{difficulty}");
         }
@@ -1066,12 +1048,11 @@ mod b35_the_socket {
     }
 }
 
-// B36 — the AI seats act
 
 mod b36_the_ai_seats {
     use super::*;
 
-    /// The deal the AI team's round is played on: one fixed game, so a run can be played again.
+    /// One fixed deal, so a run can be played again.
     const B36_SEED: &str = "seed-b36";
 
     #[tokio::test(start_paused = true)]
@@ -1187,7 +1168,6 @@ mod b36_the_ai_seats {
     }
 }
 
-// B37 — a human gone past the grace
 
 mod b37_the_disconnect_takeover {
     use super::*;
@@ -1268,7 +1248,6 @@ mod b37_the_disconnect_takeover {
     }
 }
 
-// B38 — the round clock
 
 mod b38_the_round_clock {
     use super::*;
@@ -1333,7 +1312,6 @@ mod b38_the_round_clock {
     }
 }
 
-// B39 — pings
 
 mod b39_pings {
     use super::*;
@@ -1583,7 +1561,6 @@ mod b39_pings {
     }
 }
 
-// B40, B41, B42, B11 — the log and the replay, the end of a game and the live route
 
 mod b40_b42_the_log_the_replay_and_the_end {
     use super::*;
@@ -1732,12 +1709,11 @@ mod b40_b42_the_log_the_replay_and_the_end {
     }
 }
 
-// R1483000 — a capped co-op seat is told on its own view
 
 mod r1483000_a_capped_coop_seat_is_told_on_its_own_view {
     use super::*;
 
-    /// The `jloreCapped` of each `view` frame a client was sent, in order (`None`: no such key).
+    /// Each `view` frame's `jloreCapped`, in order (`None`: no such key).
     fn flags(client: &WsClient) -> Vec<Option<bool>> {
         client
             .of_type("view")
@@ -1843,7 +1819,6 @@ mod r1483000_a_capped_coop_seat_is_told_on_its_own_view {
     }
 }
 
-// #4982 — a fresh co-op result's caps come off its own payout, with no second read of the ledger
 
 mod a_fresh_coop_results_caps_come_off_its_payout {
     use super::*;
@@ -1851,7 +1826,7 @@ mod a_fresh_coop_results_caps_come_off_its_payout {
     #[tokio::test(start_paused = true)]
     async fn the_end_reads_each_persons_day_totals_once_and_never_the_match_row_again() {
         let h = duos("easy").await;
-        // Today's games have already paid the host the cap; the guest has played none.
+        // As above: the host is at the cap, the guest at none.
         let earlier = JloreGrant {
             profile_id: h.host.id.clone(),
             delta: JLORE_GAMES_DAILY_CAP,
@@ -1894,12 +1869,11 @@ mod a_fresh_coop_results_caps_come_off_its_payout {
         let calls = calls.lock().expect("the call log").clone();
         let count = |method: &str| calls.iter().filter(|call| *call == method).count();
         assert_eq!(count("duos.matches.finish"), 1, "{calls:?}");
-        // Once per person, in the write's own payout (R1483000's cap); before #4982 the actor read
-        // them again in a second transaction, with the match row.
+        // Once per person, in the write's own payout (R1483000's cap), not again with the match row.
         assert_eq!(count("economy.wallets.gameTotals"), 2, "{calls:?}");
         assert_eq!(count("duos.matches.get"), 0, "{calls:?}");
 
-        // The views are the same as when the ledger was read: the capped seat is told, its teammate not.
+        // The capped seat is told, its teammate not, as when the ledger was read.
         let (host, guest) = (last_view(&a1), last_view(&a2));
         assert_eq!(host.get("jloreCapped"), Some(&json!(true)), "{host}");
         assert!(guest.get("jloreCapped").is_none(), "{guest}");
@@ -1908,12 +1882,11 @@ mod a_fresh_coop_results_caps_come_off_its_payout {
     }
 }
 
-// #1657 — a co-op seat's view carries what the result paid its own person
 
 mod a_coop_seat_is_sent_its_own_pay {
     use super::*;
 
-    /// The `economy` of each `view` frame a client was sent, in order (`None`: no such key).
+    /// Each `view` frame's `economy`, in order (`None`: no such key).
     fn economies(client: &WsClient) -> Vec<Option<Value>> {
         client
             .of_type("view")
@@ -1925,8 +1898,7 @@ mod a_coop_seat_is_sent_its_own_pay {
     #[tokio::test(start_paused = true)]
     async fn each_coop_seat_is_sent_its_own_pay_and_a_rebuilt_actor_none() {
         let h = duos("easy").await;
-        // Today's games have already paid the host the cap, so the two are paid apart: the host no
-        // game Jlore, the guest the co-op rate.
+        // The host is at the cap, so the two are paid apart: the host no game Jlore, the guest the co-op rate.
         let earlier = JloreGrant {
             profile_id: h.host.id.clone(),
             delta: JLORE_GAMES_DAILY_CAP,
@@ -2022,18 +1994,18 @@ mod a_coop_seat_is_sent_its_own_pay {
     }
 }
 
-// §13.2, R268 — the mulligan clock keeps a person's hand
+// §13.2, R268: the mulligan clock keeps a person's hand
 
 mod r268_the_mulligan_clock {
     use super::*;
 
-    /// The deal the clock runs out on: one fixed game, so a run can be played again.
+    /// One fixed deal, so a run can be played again.
     const R268_SEED: &str = "seed-r268";
 
     #[tokio::test(start_paused = true)]
     async fn r268_the_mulligan_clock_keeps_each_owing_persons_whole_hand_never_the_ais_mulligan() {
-        // Every card costs 4 or more: the AI's own mulligan, which keeps the cheap ones, would send
-        // nearly all of the host's opening hand back.
+        // Every card costs 4+: the AI's mulligan, which keeps cheap ones, would send nearly all of the
+        // host's hand back.
         let costly = deck_where(|def| def["cost"].as_i64().is_some_and(|cost| cost >= 4));
         let h = duos_with("easy", Some(costly), None, Some(R268_SEED)).await;
         let a1 = h.seat(&h.host).await;
@@ -2051,11 +2023,9 @@ mod r268_the_mulligan_clock {
             .await
             .unwrap_or_else(|| panic!("round 1 never opened: {:?}", a1.frames()));
 
-        // Each person's answer is the one mulligan that keeps every card dealt: nothing goes back, as the
-        // AI's own mulligan would send back nearly all of the host's. The hand is not read once round 1
-        // is open: the last answer opens it, and turn 1's draws and what they set off may already have
-        // moved a kept card on (#3564: a Cognitive Offloading drawn there played A2's turn, summoning the
-        // EU Striker A2 kept).
+        // Each answer keeps every card dealt, where the AI's mulligan would send back nearly all of the
+        // host's. The hand is not read once round 1 opens: turn 1's draws may already have moved a kept card
+        // on (#3564: a Cognitive Offloading drawn there played A2's turn, summoning the EU Striker A2 kept).
         let log = h.logged().await;
         for (seat, dealt) in [("a1", &dealt_a1), ("a2", &dealt_a2)] {
             let answer = log
@@ -2082,7 +2052,6 @@ mod r268_the_mulligan_clock {
     }
 }
 
-// B37, B38 — a move the AI decided under one hold is not played under another
 
 mod b37_b38_the_ais_hold {
     use super::*;
@@ -2193,7 +2162,7 @@ mod hello_coalescing {
     }
 }
 
-// R2686000 — a person's later hellos are answered once per interval, as a watcher's are
+// R2686000: later hellos answered once per interval, as a watcher's are
 
 mod r2686000_player_hello_limit {
     use super::*;
@@ -2211,9 +2180,8 @@ mod r2686000_player_hello_limit {
         let interval = ms(WATCH_HELLO_INTERVAL_MS);
         let from = a1.received();
 
-        // Ten hellos on one socket, each sent after the last had been run and answered, so each would
-        // cost its own view were only R835001's coalescing of queued hellos holding them: one is
-        // answered, and the socket stays open.
+        // Each hello waits for the last one's answer, so R835001's coalescing alone would answer each:
+        // one is answered, and the socket stays open.
         let started = Instant::now();
         for _ in 0..HELLO_BURST {
             a1.send_json(hello(&h.match_id)).await;
@@ -2247,8 +2215,7 @@ mod r2686000_player_hello_limit {
         h.keep(&a1, "keep-r2686000").await;
         assert_eq!(Instant::now(), before, "the ack came without the clock moving");
 
-        // A reattach is a new socket generation: its first later hello is answered at once, however
-        // recent the old socket's last answer, and its second, so soon after, is not.
+        // A reattach is a new generation: its first later hello is answered at once, its second not.
         let revived = h.seat(&h.host).await;
         settle().await;
         let seen = revived.received();
@@ -2271,7 +2238,6 @@ mod r2686000_player_hello_limit {
     }
 }
 
-// B40, §9.1 — a rebuild, and none for a socket that holds no seat
 
 mod b40_the_rebuild {
     use super::*;
@@ -2306,11 +2272,11 @@ mod b40_the_rebuild {
     }
 }
 
-// R1398000 — a finished co-op match's socket reopens only inside the rematch window
+// R1398000: the rematch window
 
-/// With no actor in memory, a seat's hello reopens a finished match only within
-/// `REMATCH_OFFER_TTL_MS` of its `ended_at` (R1285000's window): past it the seat is not found
-/// and nothing is folded, so no report is filed for an old log; inside it the match folds back.
+/// With no actor in memory, a seat's hello reopens a finished match only within `REMATCH_OFFER_TTL_MS`
+/// of its `ended_at` (R1285000's window): past it the seat is not found and nothing folds, so no report
+/// is filed for an old log.
 mod r1398000_the_end_screen_window {
     use super::*;
 
@@ -2326,7 +2292,6 @@ mod r1398000_the_end_screen_window {
         h
     }
 
-    /// Moves the row's `ended_at` to `ago_ms` before now.
     async fn ended_ago(h: &Duos, ago_ms: i64) {
         let store = fake(&h.app);
         let mut data = store.lock().await;
@@ -2341,8 +2306,7 @@ mod r1398000_the_end_screen_window {
         row.ended_at = Some(now_ms() - ago_ms);
     }
 
-    /// Logs an action after the end, which the engine refuses ("the game is over"): the log no
-    /// longer folds.
+    /// Logs an action the engine refuses ("the game is over"), so the log no longer folds.
     async fn log_after_the_end(h: &Duos) {
         let last = h
             .logged()
@@ -2363,7 +2327,7 @@ mod r1398000_the_end_screen_window {
         t.commit().await.expect("the commit");
     }
 
-    /// The host's hello is closed not found with no view, and nothing is folded.
+    /// The host's hello: closed not found, no view, nothing folded.
     async fn refused(h: &Duos) {
         let late = h.served.connect(DUOS_PATH, &h.host.token).await;
         late.send_json(hello(&h.match_id)).await;
@@ -2421,10 +2385,8 @@ mod r1398000_the_end_screen_window {
     }
 }
 
-// R3694000 — a finished co-op match's sockets close once its window ends
 
-/// Past `REMATCH_OFFER_TTL_MS` from its end a finished co-op game's sockets still open are closed
-/// with `MATCH_OVER_CLOSE_CODE`, and its actor leaves memory with them.
+/// Closed with `MATCH_OVER_CLOSE_CODE` once `REMATCH_OFFER_TTL_MS` past the end.
 mod r3694000_a_finished_coop_match_lets_its_sockets_go_with_its_window {
     use super::*;
     use jackioh_server::config::MATCH_OVER_CLOSE_CODE;
@@ -2447,7 +2409,7 @@ mod r3694000_a_finished_coop_match_lets_its_sockets_go_with_its_window {
         settle().await;
         assert_eq!((a1.close_code(), a2.close_code()), (None, None));
 
-        // Past it, both are closed for good and the actor goes with them.
+        // Past it, both close for good and the actor goes.
         assert_eq!(
             held.reap_finished(ended + REMATCH_OFFER_TTL_MS + 1).await,
             vec![h.match_id.clone()]
@@ -2468,8 +2430,7 @@ mod r1047000_the_ceiling {
     async fn r1047000_a_co_op_match_reaching_the_ceiling_ends_as_a_ceiling_draw_and_writes_its_result() {
         let h = duos("easy").await;
         let actor = registry(&h.app).get(&h.match_id).expect("the live actor");
-        // A held channel, not a WebSocket: a WebSocket the clock jumps over would be dropped as idle
-        // (R1441).
+        // A held channel: a WebSocket the clock jumps over would be dropped as idle (R1441).
         let (socket, mut frames) = Socket::channel();
         actor.attach(DuosSeat::A1, socket);
         actor.idle().await;
@@ -2515,14 +2476,13 @@ mod r1047000_the_ceiling {
     }
 }
 
-// R1253000 — a live action the engine panics on
 
 /// R1253000: live co-op action panic handling (R1047001).
 mod r1253000_a_live_coop_action_the_engine_panics_on {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    /// Round 1 open with both people seated, and first play by A1 panicking (M+ #18, R1183002).
+    /// Round 1 open, both people seated, A1's first play panicking (M+ #18, R1183002).
     async fn opened() -> (Duos, WsClient, WsClient, Arc<AtomicUsize>, Value) {
         let cheap =
             deck_where(|def| def["type"] == "Unit" && def["cost"].as_i64().is_some_and(|cost| cost <= 1));
@@ -2637,8 +2597,7 @@ mod r1253000_a_live_coop_action_the_engine_panics_on {
         assert_eq!(h.app.bug_reports.recorded().len(), 1);
     }
 
-    /// R1523000: the ceiling's draw is a co-op result like any other, so both people leave the
-    /// match's seats once it lands, not a reaper tick later.
+    /// R1523000: a co-op result like any other, so the seats free once it lands, not a reaper tick later.
     #[tokio::test(start_paused = true)]
     async fn r1523000_a_ceiling_draw_from_a_panicked_server_action_releases_both_seats() {
         let (h, _a1, _a2, _runs, play) = opened().await;
@@ -2682,9 +2641,8 @@ mod r835000_r835002_the_abuse_guards {
     /// §9.8's alert, one name for both modes.
     const UNUSUAL: &str = "match.rejections.unusual";
 
-    /// Sends the one action a co-op seat is always refused (B10: a duel concede) and answers the
-    /// code it was refused with: the reducer's `illegal_action`, or `rate_limited` past the flood
-    /// limit.
+    /// Sends a duel concede, always refused a co-op seat (B10); answers the code: the reducer's
+    /// `illegal_action`, or `rate_limited` past the flood limit.
     async fn refuse(client: &WsClient, nonce: &str) -> String {
         let answer = act(client, nonce, duel(json!({ "type": "concede" }))).await;
         assert_eq!(answer["type"], "error", "{nonce}: {answer}");
@@ -2696,8 +2654,7 @@ mod r835000_r835002_the_abuse_guards {
         code
     }
 
-    /// `refusals` refusals that never trip the flood limit: the clock moves a flood window on
-    /// before every `MATCH_ACTIONS_PER_SECOND`th. Every one is the reducer's.
+    /// Under the flood limit: a window passes before every `MATCH_ACTIONS_PER_SECOND`th; all the reducer's.
     async fn refuse_unflooded(client: &WsClient, prefix: &str, refusals: usize) {
         for i in 0..refusals {
             if i > 0 && i % MATCH_ACTIONS_PER_SECOND == 0 {
@@ -2708,7 +2665,7 @@ mod r835000_r835002_the_abuse_guards {
         }
     }
 
-    /// A match with both people seated and the AI's mulligans answered.
+    /// Both people seated, the AI's mulligans answered.
     async fn seated() -> (Duos, WsClient, WsClient) {
         let h = duos("easy").await;
         let a1 = h.seat(&h.host).await;
@@ -2847,7 +2804,6 @@ mod r835000_r835002_the_abuse_guards {
     }
 }
 
-// R1379000 — the credential on the handshake
 
 mod r1379000_the_credential_on_the_handshake {
     //! R1379000: co-op seat offers token as `jackioh.bearer.` subprotocol; answered `jackioh.v1`.
@@ -2946,9 +2902,8 @@ mod r2478000_co_op_and_watch_upgrades_count_against_the_accounts_budget {
 }
 
 mod an_account_that_is_not_active_is_refused_the_co_op_and_watch_sockets {
-    //! §9.4's gate on `/ws/duos` and `/ws/watch`, as on `/ws/match` (`ws_server.rs`): a pending or
-    //! banned account's upgrade is answered `forbidden` with the gate's own words and closed with
-    //! R148's 4403, before any hello is read.
+    //! §9.4's gate on `/ws/duos` and `/ws/watch`, as on `/ws/match`: a pending or banned account's upgrade
+    //! is answered `forbidden` in the gate's words and closed with R148's 4403 before any hello.
     use jackioh_server::actor::ws_server::WATCH_PATH;
 
     use super::*;
@@ -2992,12 +2947,11 @@ mod an_account_that_is_not_active_is_refused_the_co_op_and_watch_sockets {
     }
 }
 
-// R2881000 — a friend watches a live co-op game as a 1v1 game is watched
 
 mod r2881000_watching_a_coop_game {
-    //! `/ws/watch` for a co-op game (R2881000, §9.5): a friend of either person watches that person's
-    //! seat, `SPECTATE_DELAY_MS` behind and offered nothing; whom a 1v1 watch refuses, and the friend's
-    //! own teammate, are refused; both seats hear the count; the watch ends after the result's view.
+    //! `/ws/watch` for a co-op game (R2881000, §9.5): a friend of either person watches that person's seat,
+    //! `SPECTATE_DELAY_MS` behind and offered nothing; whom a 1v1 watch refuses, and the friend's teammate,
+    //! are refused; both seats hear the count; the watch ends after the result's view.
     use jackioh_server::actor::ws_server::WATCH_PATH;
     use jackioh_server::config::{SPECTATE_DELAY_MS, SPECTATOR_EMOTE_HAND_SIZE, SPECTATORS_PER_MATCH};
 
@@ -3007,7 +2961,7 @@ mod r2881000_watching_a_coop_game {
     /// How late past `SPECTATE_DELAY_MS` a delayed view may still arrive.
     const DELAY_SLACK: Duration = Duration::from_secs(1);
 
-    /// `who` says hello to watch `friend` in the co-op game.
+    /// `who` says hello to watch `friend`.
     async fn watch(h: &Duos, who: &Account, friend: &Account) -> WsClient {
         let client = h.served.connect(WATCH_PATH, &who.token).await;
         client
@@ -3035,7 +2989,7 @@ mod r2881000_watching_a_coop_game {
         assert_eq!(status, 204, "{body}");
     }
 
-    /// `forbidden`, then the socket closes, and no view ever arrived: what a 1v1 watch's refusal is.
+    /// `forbidden`, then the close, with no view ever: a 1v1 watch's refusal.
     async fn assert_forbidden(client: &WsClient) {
         let refusal = client
             .wait_for(0, PROMPTLY, |frame| {
@@ -3068,7 +3022,6 @@ mod r2881000_watching_a_coop_game {
         );
     }
 
-    /// The counts a seat's socket was told, in order.
     fn counts(client: &WsClient) -> Vec<Value> {
         client
             .of_type("watchers")
@@ -3269,9 +3222,8 @@ mod r2881000_watching_a_coop_game {
         assert!(counts(&a1).is_empty(), "{:?}", a1.frames());
     }
 
-    /// A watcher of one seat is shown its teammate's duel (§13.6), so a block between the watcher and
-    /// the friend's teammate, either way, refuses the hello and ends a watch already running (§9.4);
-    /// the teammate ending a friendship with the watcher does not, as no friendship with them was asked.
+    /// A watcher sees the teammate's duel (§13.6), so a block between it and the friend's teammate, either
+    /// way, refuses the hello and ends a running watch (§9.4); the teammate unfriending it does not.
     #[tokio::test(start_paused = true)]
     async fn r2881000_a_block_with_the_friends_teammate_forbids_the_watch_and_ends_one_running() {
         let h = duos("easy").await;
@@ -3404,7 +3356,6 @@ mod r2881000_watching_a_coop_game {
             assert_eq!(counts(seat).last(), Some(&json!(1)), "{:?}", seat.frames());
         }
 
-        // The guest's friend blocks the guest.
         block(&h.app, &guests_friend, &h.guest).await;
         settle().await;
         assert_let_go(&second).await;
@@ -3412,7 +3363,6 @@ mod r2881000_watching_a_coop_game {
             assert_eq!(counts(seat).last(), Some(&json!(0)), "{:?}", seat.frames());
         }
 
-        // A third watcher deletes their account.
         let leaver = account(&h.app, 6, "Ida").await;
         befriend(&h.app, &leaver, &h.host).await;
         let third = watch(&h, &leaver, &h.host).await;
@@ -3463,8 +3413,8 @@ mod r2881000_watching_a_coop_game {
         assert!(watcher.close_code().is_none(), "within its malformed budget");
     }
 
-    /// R2990000: a co-op watcher's emote, from its own hand (R2990001), goes live to both people's
-    /// sockets and the other watcher, of either seat, and never back to its sender or into the game.
+    /// R2990000: from its own hand (R2990001), live to both people and the other watcher, never back to
+    /// its sender.
     #[tokio::test(start_paused = true)]
     async fn r2990000_a_coop_watchers_emote_reaches_both_people_and_the_other_watcher_and_never_the_game() {
         let h = duos("easy").await;
@@ -3591,7 +3541,7 @@ mod seat_states_3678 {
 
     const HELLO: &str = r#"{"type":"hello"}"#;
 
-    /// Lets a fake socket's frames cross to the actor and the actor's queue drain.
+    /// Lets a fake socket's frames reach the actor and its queue drain.
     async fn quiet(actor: &jackioh_server::duos::actor::DuosActor) {
         settle().await;
         actor.idle().await;
@@ -3602,7 +3552,7 @@ mod seat_states_3678 {
         socket.of_type("view").len()
     }
 
-    /// S9, S10: a stopped actor closes the sockets it held with 1001, and one handed to it later the same.
+    /// S9, S10: 1001 for the sockets it held, and for one handed to it later.
     #[tokio::test(start_paused = true)]
     async fn a_socket_handed_to_a_stopped_duos_actor_is_closed_going_away() {
         let h = duos("easy").await;
@@ -3620,9 +3570,8 @@ mod seat_states_3678 {
         assert_eq!(views(&late), 0);
     }
 
-    /// S10, R3694000: once the reaper let a finished co-op game go past its window, a socket handed to
-    /// its actor through a held handle hears `MATCH_OVER_CLOSE_CODE`, as the sockets it held did, and no
-    /// view: a 1001 would send its client back into R1285000's refusal.
+    /// S10, R3694000: a socket handed through a held handle after the reaper let the game go hears
+    /// `MATCH_OVER_CLOSE_CODE` and no view: a 1001 would send its client back into R1285000's refusal.
     #[tokio::test(start_paused = true)]
     async fn r3694000_a_socket_handed_to_a_coop_actor_the_reaper_let_go_hears_the_match_is_over() {
         use jackioh_server::config::MATCH_OVER_CLOSE_CODE;
@@ -3646,9 +3595,8 @@ mod seat_states_3678 {
         assert_eq!(views(&late), 0);
     }
 
-    /// S12, R3767000: a second socket for one seat takes it; the first is closed with
-    /// `SEAT_TAKEN_CLOSE_CODE`, which its client does not reconnect on, and no grace starts: the seat was
-    /// never empty (R744).
+    /// S12, R3767000: the first is closed with `SEAT_TAKEN_CLOSE_CODE`, which its client does not
+    /// reconnect on, and no grace starts: the seat was never empty (R744).
     #[tokio::test(start_paused = true)]
     async fn r3767000_a_second_socket_for_one_duos_seat_replaces_the_first_with_seat_taken() {
         let h = duos("easy").await;
@@ -3674,8 +3622,8 @@ mod seat_states_3678 {
         }
     }
 
-    /// S7: a Hello queued as its socket drops runs on an empty seat and greets no one; the next
-    /// socket's Hello is a new generation (R835001), answered beside the attach's own view.
+    /// S7: it runs on an empty seat and greets no one; the next socket's Hello is a new generation
+    /// (R835001), answered beside the attach's own view.
     #[tokio::test(start_paused = true)]
     async fn a_hello_queued_as_its_duos_socket_drops_answers_no_one_and_the_next_socket_is_greeted() {
         let h = duos("easy").await;
@@ -3696,8 +3644,8 @@ mod seat_states_3678 {
         assert_eq!(actor.presence(), [true, false]);
     }
 
-    /// S13: an AI seat holds no socket. The routes never name one (`DuosActor::seat_of` answers a1 or
-    /// a2), and a socket handed to one is closed with 1000 and never greeted.
+    /// S13: the routes never name one (`DuosActor::seat_of` answers a1 or a2); a socket handed to one is
+    /// closed with 1000.
     #[tokio::test(start_paused = true)]
     async fn a_socket_handed_to_an_ai_seat_is_closed_and_never_greeted() {
         let h = duos("easy").await;
@@ -3711,8 +3659,8 @@ mod seat_states_3678 {
         assert_eq!(actor.presence(), [false, false]);
     }
 
-    /// A dropped socket takes no co-op seat: the running grace is left alone, so the AI takes the
-    /// seat over once it ends, and no held socket is pushed out (R744, R3767000, B37).
+    /// The running grace is left alone, so the AI takes over once it ends, and no held socket is pushed
+    /// out (R744, R3767000, B37).
     #[tokio::test(start_paused = true)]
     async fn a_dropped_socket_takes_no_coop_seat_so_the_grace_runs_and_the_ai_takes_over() {
         let h = duos("easy").await;
@@ -3750,25 +3698,23 @@ mod seat_states_3678 {
     }
 }
 
-// R3731002, R3731003: a 2v2 between people, made in a private lobby (R3731000), team B two more
-// sockets.
+// R3731002, R3731003: a 2v2 between people from a private lobby (R3731000); team B is two more sockets.
 
 mod two_v_two {
     use super::*;
     use jackioh_server::config::JLORE_COOP_WIN;
 
     const SEATS: [&str; 4] = ["a1", "a2", "b1", "b2"];
-    /// The seed every 2v2 here starts from (R143: the test app is in end-to-end mode, which takes a
-    /// lobby's seed). A random pick freezes only its lean, so a fresh seed dealt fresh decks, and about
-    /// one in a hundred drew a Cognitive Offloading in round 1 or 2, whose autopilot ended that seat's
-    /// turn before the test could (#3564's flake, in `versus`).
+    /// R143: the test app is in end-to-end mode, which takes a lobby's seed. A random pick freezes only
+    /// its lean, so a fresh seed dealt fresh decks, and about one in a hundred drew a Cognitive Offloading
+    /// in round 1 or 2, whose autopilot ended that seat's turn before the test could (#3564's flake).
     const VERSUS_SEED: &str = "seed-r3731002";
 
     /// A 2v2 started from a four-account lobby over HTTP; nobody connected yet.
     struct Versus {
         app: Arc<App>,
         served: Served,
-        /// The lobby's four accounts, host first.
+        /// Host first.
         lobby: Vec<Account>,
         /// Which of them sits at a1, a2, b1 and b2, as the seed's coin seated them (R3731001).
         at: [usize; 4],
@@ -3842,12 +3788,12 @@ mod two_v_two {
     }
 
     impl Versus {
-        /// The person at `slot` (a1, a2, b1, b2).
+        /// `slot`: a1, a2, b1, b2.
         fn person(&self, slot: usize) -> &Account {
             &self.lobby[self.at[slot]]
         }
 
-        /// Every seat's socket, said hello, each with its first view in, by slot.
+        /// Every seat's socket by slot, said hello, its first view in.
         async fn seat_all(&self) -> Vec<WsClient> {
             let mut clients = Vec::new();
             for (slot, seat) in SEATS.into_iter().enumerate() {
@@ -3863,7 +3809,6 @@ mod two_v_two {
             clients
         }
 
-        /// Team B's two people concede, which ends the game for team A.
         async fn team_b_concedes(&self, clients: &[WsClient]) {
             for (client, nonce) in [(&clients[2], "b1-concede"), (&clients[3], "b2-concede")] {
                 let answer = act(client, nonce, concede()).await;
@@ -4170,8 +4115,7 @@ mod two_v_two {
     }
 }
 
-// #4114 (`docs/implicit-states.md`, state 8, A10 and A10b): a co-op rebuild that lands after the
-// restart drain, in flight across it or begun after it
+// `docs/implicit-states.md` state 8, A10 and A10b (#4114): a co-op rebuild landing after the restart drain
 
 mod registry_states_4114 {
     use super::*;
@@ -4179,9 +4123,9 @@ mod registry_states_4114 {
     use crate::support::store::fake_ref;
     use jackioh_server::actor::ws_server::CLOSE_GOING_AWAY;
 
-    /// A10: the drain stops every co-op actor in memory (#936). A rebuild already reading the store
-    /// when it runs lands after it, and is stopped too, never left live to write its log after the
-    /// store closes; a socket handed to it hears 1001 and no view.
+    /// A10: the drain stops every co-op actor in memory. A rebuild reading the store when it runs lands
+    /// after it and is stopped too, never left live to write its log after the store closes; its socket
+    /// hears 1001 and no view.
     #[tokio::test(start_paused = true)]
     async fn a_coop_rebuild_in_flight_across_the_restart_drain_is_stopped_too() {
         let h = duos("easy").await;
@@ -4210,9 +4154,8 @@ mod registry_states_4114 {
         assert!(late.of_type("view").is_empty());
     }
 
-    /// A10b: a socket upgraded before the drain whose sign-in is still being read when it runs says
-    /// hello after it, so its rebuild begins after the drain. It is stopped too: the socket hears 1001
-    /// and no view, and nothing is left live.
+    /// A10b: a socket whose sign-in is still being read when the drain runs says hello after it, so its
+    /// rebuild begins after the drain; it is stopped too: 1001, no view, nothing left live.
     #[tokio::test(start_paused = true)]
     async fn a_coop_rebuild_begun_after_the_restart_drain_is_stopped_too() {
         let h = duos("easy").await;
@@ -4227,10 +4170,9 @@ mod registry_states_4114 {
         assert!(!held.has(&h.match_id), "left live after the drain");
     }
 
-    /// A10c: a co-op match a join starts once the drain has begun has its row written and its actor
-    /// stopped at once, never kept live; its people's sockets hear 1001 and reconnect to the next
-    /// process. Every co-op `start` is a request's, which the drain waits for, so this guards the order
-    /// rather than a path found in production.
+    /// A10c: a match a join starts once the drain has begun has its row written and its actor stopped at
+    /// once; its people hear 1001 and reconnect to the next process. Every co-op `start` is a request's,
+    /// which the drain waits for, so this guards the order, not a path seen in production.
     #[tokio::test(start_paused = true)]
     async fn a_coop_match_started_after_the_restart_drain_is_stopped_too() {
         let h = duos("easy").await;

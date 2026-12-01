@@ -1,76 +1,49 @@
 //! Public card and player statistics page API (SPEC §9.11, R654).
 //!
-//! R1367000 (amends R654): `GET /api/stats/cards` reads each card over its own window, through the
-//! engine's `windowed_card_stats`; the drill-down's per-patch rates stay per patch.
-//!
-//! R978000: the card figures are read off a patch's totals once and kept for
+//! R1367000 (amends R654): `GET /api/stats/cards` reads each card over its own window
+//! (`windowed_card_stats`); the drill-down's rates stay per patch. R978000: figures are kept
 //! `CARD_STATS_CACHE_TTL_SECONDS`, one report per patch, `?source=`, `?pilot=` and `?mode=` (`KeptReports`).
 //! R1044000: the totals are the records folded as written (`db::store::Tx::stats_totals_load`). R2491000
-//! (amends R978000): the drill-down's patch history is one kept history per `?pilot=` and `?mode=`
-//! (`KeptHistory`), shared by every card's page.
+//! (amends R978000): one drill-down history per `?pilot=` and `?mode=` (`KeptHistory`). R3067000 (amends
+//! R978000, R1367000, R2491000): all are cut from one snapshot of every patch's totals (`kept_snapshot`);
+//! a patch the server does not ship reads its own totals, never kept.
 //!
-//! R3067000 (amends R978000, R1367000, R2491000): every kept window and history is cut from one
-//! snapshot of every patch's totals (`kept_snapshot`), kept `CARD_STATS_CACHE_TTL_SECONDS` and loaded once
-//! however many keys miss it, and a patch the server does not ship reads its own totals alone, never kept.
+//! R1583000: `GET /api/stats/play-rates`, each card's play rate among the human seats of every live game,
+//! kept `PLAY_RATES_REFRESH_SECONDS`. R1771000: `PUT /api/stats/player` keeps R1142000's summary inputs for
+//! catalog cards alone (`account_copy`). R1994000: `GET /api/stats/games`, the patch's game figures
+//! (R1256000's counts) over the cards' shared window (`windowed_game_figures` off `StatsTotals.game_totals`,
+//! which outlive R1044001's purge), kept with the cards' report.
 //!
-//! R1583000: `GET /api/stats/play-rates` is each card's play rate among the human seats of every live
-//! game, kept for `PLAY_RATES_REFRESH_SECONDS`. R1771000: `PUT /api/stats/player` keeps R1142000's summary
-//! inputs alone, for catalog cards, and drops every other key, id and value (`account_copy`).
+//! R4673000, R4673001: both card routes take `?face=all|normal|radiant` (All by default): on a face, a
+//! card's figures are the seats that played it on that face, against that face's field and band
+//! (`face_fields`, `card_figures`). The drill-down also answers the Normal and Radiant rates and their gap.
 //!
-//! R1994000: `GET /api/stats/games` is the patch's game figures (R1256000's counts) over the window every
-//! card shares, read through the engine's `windowed_game_figures` off `StatsTotals.game_totals` (which
-//! outlive R1044001's purge), kept with the cards' windowed report and cached as long.
+//! R4677000: anyone but a dev account reads the newest patches alone (`public_patch_count`); an older one is
+//! 403 `patch_dev_only` on `GET /api/stats/cards` and `GET /api/stats/games`. Kept figures are the same for
+//! everyone; only what an answer lists is the caller's (`Reader`), and no cache keeps a dev's (`reader_ok`).
 //!
-//! R4673000, R4673001: both card routes take `?face=all|normal|radiant`, All when missing or unrecognized:
-//! on Normal or Radiant each card's figures are the seats that played it on that face, read against that
-//! face's own field and band (`face_fields`, `card_figures`), and the drill-down's history and drills follow
-//! the face. The drill-down also answers the card's Normal and Radiant rates and the gap between them, at
-//! the page's `?patch=`.
+//! R4675001: `GET /api/stats/versions`, every play version's figures (R4675000, `play_version_figures`), one
+//! table per `?pilot=` and `?mode=`; a client reads a version's definition from its catalog at `last`.
+//! R5040000: `?scope=major` sends the live play versions cut to the newest major's line
+//! (`major_line_versions`), one table per scope too.
 //!
-//! R4677000: anyone but a dev account reads the newest patches alone (`public_patch_count`): a patch
-//! beyond them is 403 `patch_dev_only` on `GET /api/stats/cards` and `GET /api/stats/games`, and the
-//! patch list, the patch before and the drill-down's history stop at them. The kept figures are the same
-//! for every caller; only what an answer lists of them is the caller's (`Reader`), and a dev account's
-//! answer is kept by no cache (`reader_ok`).
+//! R5186000: the snapshot loads on its own task, so a read that gives up leaves it for the next, and
+//! `GET /api/stats/loading` reports the load for the page's progress bar, never waiting, never cached.
+//! R5225000: the CPU-bound work runs off the runtime's worker threads (`blocking`). R5245000 (amends
+//! R978000, R1583000, R3067000, R5186000): once a value is held no read waits on the next: one past its
+//! time gets the held value and starts one refresh beside it (`kept_value`); one snapshot is held at a time.
 //!
-//! R4675001: `GET /api/stats/versions` is every play version's figures (R4675000), through the engine's
-//! `play_version_figures`, one table per `?pilot=` and `?mode=` cut from the same snapshot and cached as
-//! long. It sends figures only: a client reads a version's definition from its catalog at `last`.
-//! R5186000: the kept snapshot loads on a task of its own, so a read that gives up leaves the load to
-//! finish for the next read, and `GET /api/stats/loading` answers what that load is doing (its step, how
-//! long it has run, and how long the last one took), never waiting and kept by no cache, for the page's
-//! progress bar.
-//! R5225000: the CPU-bound work of the statistics (`Snapshot::new`, `window_over`) runs off the runtime's
-//! worker threads (`blocking`), so the runtime keeps answering other requests while it runs, and a window's
-//! figures are cut on a task of its own, counted as the load's last step.
-//! R5245000 (amends R978000, R1583000, R3067000, R5186000): a kept snapshot lasts from when its load
-//! finished, and a load under way is joined whatever its age. Once a value is held, no read waits on its
-//! next: a read past its time gets the held value and starts one refresh beside it (`kept_value`). The
-//! snapshot past its time is let go as its next loads, so one is held at a time, and the figures cut from it
-//! answer meanwhile (`kept_snapshot`).
-//! R5040000: `?scope=major` sends the live play versions alone, each cut to the newest major's line
-//! (`major_line_versions`) and read against those rows' own field, one table per scope too.
+//! R5174000 (amends R4965000): the snapshot the cards, games, drill-down and win-rate snapshot read loads
+//! the card totals of the versions it keeps as filed alone (`Reach::Kept`); the play versions' table and the
+//! Hall of Fame also read the older ones folded (`Reach::Folded`), only when asked for.
 //!
-//! R5174000 (amends R4965000): the snapshot the cards, the game figures, the drill-down and the win-rate
-//! snapshot read loads the card totals of the versions it keeps as filed alone (`Reach::Kept`), a read of
-//! those patches' rows. The play versions' table and the Hall of Fame read the older play versions folded
-//! too (`Reach::Folded`), the one read that goes over every version's card totals, made only when one of
-//! them is asked for.
+//! R5364000 (amends R3067000, R5174000): each snapshot load keeps the public answers it built in the
+//! database (`answers_of`, migration 0105's `stats_answers`). A non-dev read while the server holds none of
+//! its figures (`holds_figures`) answers the kept row at once, refreshing beside it when the totals'
+//! generation or the build changed (`stored_response`). Fetch live drops every row.
 //!
-//! R5364000 (amends R3067000, R5174000): each load of the snapshot reads the totals' generation first and, at its
-//! end, keeps the public answers it built in the database (`answers_of`, migration 0105's `stats_answers`): the
-//! Cards tab's and the game figures' at `?mode=all`, built by `cards_body` and `games_body`, and, when it folds
-//! the older play versions in, the Versions tab's two tables; the play rates' load keeps theirs. A read of one by
-//! anyone but a dev account, while the server holds none of its figures (`holds_figures`), answers the row kept
-//! under its catalog version at once, and starts one refresh beside it when the generation moved or the build
-//! changed since (`stored_response`). Fetch live drops every row.
-//!
-//! R5368000 (amends R4965000, R5174000): the retention loop rolls up the card totals of every shipped version
-//! before the run the snapshot keeps as filed (`roll_up_totals`): each card's row is added into one per play
-//! version, filed under its first version, which `Reach::Folded` and the play rates read in its place, and into
-//! a thin row of its breakdowns, which a dev account's older patch and a read of every total under its own
-//! patch read (`CardRows::reads_rollups`); then its rows are deleted. A version
-//! never re-enters the run once it leaves it, so no row is rolled up twice.
+//! R5368000 (amends R4965000, R5174000): the retention loop rolls up the card totals of every shipped
+//! version before the run kept as filed (`roll_up_totals`, `CardRows::reads_rollups`), then deletes them.
 
 use std::cmp::Ordering;
 use std::future::Future;
@@ -139,24 +112,22 @@ pub struct PublicCardStat {
     pub set: String,
     pub games: i64,
     pub win_rate: Option<f64>,
-    // R3185000: no drawn, played, face (R1147000), drawn-not-played or never-drawn (R2427000) breakdown and
-    // no played or drawn delta: no client reads them. The adjusted rate, its range and the tier below are
-    // still read off those tallies.
-    /// R2777000: the drawn delta kept as far as its games back it, read from an even game
-    /// (`adjusted_win_rate`): the page's headline rate and its default order.
+    // R3185000: no client reads the drawn, played, face (R1147000), drawn-not-played or never-drawn
+    // (R2427000) breakdowns or the played and drawn deltas; the adjusted rate, range and tier use them.
+    /// R2777000: the drawn delta, kept as far as its games back it, read from an even game: the page's
+    /// headline rate and default order.
     pub adjusted_win_rate: Option<f64>,
-    /// R2895000: the 95% Wilson interval of `win_rate`, over the games it counts; null where it is.
+    /// R2895000: `win_rate`'s 95% Wilson interval; null where it is.
     pub win_rate_low: Option<f64>,
     pub win_rate_high: Option<f64>,
-    /// R2895000: the 95% interval of `adjusted_win_rate` (`adjusted_interval`); null where it is.
+    /// R2895000: `adjusted_win_rate`'s 95% interval (`adjusted_interval`); null where it is.
     pub adjusted_low: Option<f64>,
     pub adjusted_high: Option<f64>,
-    /// R4552001, R4552003: how far a play of the card typically moves its player's chance of winning,
-    /// either way, as a fraction, shrunk toward the typical card's (`swing_report`); null with no turn
-    /// rows. The only figure of R4552001's a client reads: no Swing and no Board swing.
+    /// R4552001, R4552003: how far a play typically moves its player's chance of winning, either way, as a
+    /// fraction shrunk toward the typical card's (`swing_report`); null with no turn rows. Swing and Board
+    /// swing are not sent.
     pub decisiveness: Option<f64>,
-    /// R3022000: the card's balance tier (`tier_of` its adjusted rate and range); null below R654's
-    /// floor, as its rate is shown only from it.
+    /// R3022000: the balance tier (`tier_of` the adjusted rate and range); null below R654's floor.
     pub tier: Option<CardTier>,
     /// R3950000: how often the card was played when seen (`play_rate_of`), in every mode.
     pub play_rate: f64,
@@ -165,11 +136,9 @@ pub struct PublicCardStat {
     pub window: PublicCardWindow,
 }
 
-/// R2089000: a Created card's figures, apart from the deck table: the seats that made a Created copy
-/// of it, each once a game. `games` is every one of them, used or not.
-///
-/// R4083000: only what `/stats` reads; the used and unused figures stay in the totals for `stats-cards`
-/// and `stats report`.
+/// R2089000: a Created card's figures apart from the deck table: the seats that made a Created copy, once
+/// a game; `games` counts them all, used or not. R4083000: only what `/stats` reads; the rest stays in the
+/// totals for `stats-cards` and `stats report`.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicCreatedStat {
@@ -179,25 +148,23 @@ pub struct PublicCreatedStat {
     pub rarity: String,
     pub set: String,
     pub games: i64,
-    /// R4082000: the made games' win rate read against the Created cards (`created_adjusted`): an
-    /// average Created card reads an even game. R4673000: on a face, the seats that used a copy on it,
-    /// against that face's Created field.
+    /// R4082000: the made games' win rate against the Created cards (`created_adjusted`), an average one
+    /// reading even. R4673000: on a face, the seats that used a copy on it, against that face's field.
     pub adjusted_win_rate: Option<f64>,
-    /// R4082000: the 95% range of `adjusted_win_rate`, R2895000's.
+    /// R4082000: `adjusted_win_rate`'s 95% range (R2895000).
     pub adjusted_low: Option<f64>,
     pub adjusted_high: Option<f64>,
-    /// R4552002, R4552004: its Decisiveness, read against the Created cards' (`PublicCardStat`'s).
+    /// R4552002, R4552004: its Decisiveness, against the Created cards'.
     pub decisiveness: Option<f64>,
-    /// R4082000: the card's balance tier (`tier_of` its adjusted rate and range, R3022000); null below
-    /// R654's floor, as its rate is shown only from it.
+    /// R4082000: the balance tier (`tier_of`, R3022000); null below R654's floor.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
     pub window: PublicCardWindow,
 }
 
 impl PublicCreatedStat {
-    /// `created` the Created field and `deck` the deck cards' (R4082000). R4673000: on `face`, the seats
-    /// that used a copy on it (`created_face_side`), `created` that face's Created field.
+    /// `created` is the face's Created field, `deck` the deck cards' (R4082000). R4673000: on `face`, the
+    /// seats that used a copy on it (`created_face_side`).
     fn of(
         def: &CardDef,
         row: &WindowedCreated,
@@ -236,7 +203,7 @@ impl PublicCreatedStat {
 pub struct PublicCardWindow {
     /// The version that opened the window: its X's start, or the last micro that played the card.
     pub from: String,
-    /// The live games played on the window's versions, which R654's gate counts.
+    /// The live games on the window's versions, which R654's gate counts.
     pub live_games: i64,
     pub source: PublicStatsSource,
     /// The versions whose games the figures count, oldest first.
@@ -260,13 +227,13 @@ impl PublicCardWindow {
 pub enum PublicStatsSource {
     Provisional,
     Live,
-    /// R1367000: the live games of the previous window, the window's own being short.
+    /// R1367000: the previous window's live games, the window's own being short.
     Previous,
     Dev,
 }
 
 impl PublicStatsSource {
-    /// The label the cards response shows beside the source.
+    /// The cards response's label for the source.
     pub fn label(self) -> &'static str {
         match self {
             PublicStatsSource::Provisional => "AI games + live games (provisional)",
@@ -286,8 +253,8 @@ impl PublicStatsSource {
     }
 }
 
-/// `?source=` as `get_cards` reads it below R654's gate: both sources unless the query names one
-/// (`live`, or `dev`/`ai`). At or above the gate the live games count whatever it says.
+/// `?source=` below R654's gate: both unless the query names `live`, or `dev`/`ai`. At or above it the
+/// live games count whatever it says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum SourceParam {
     Default,
@@ -314,8 +281,8 @@ impl SourceParam {
     }
 }
 
-/// Which seats the public figures count (R807000): merged counts every counted seat, human and
-/// bot alike, and is what the endpoint displays; human and ai split the two sides.
+/// Which seats the figures count (R807000): merged (every seat, human and bot) is what the endpoint shows;
+/// human and ai split the two.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum PublicStatsPilot {
@@ -351,8 +318,8 @@ impl PublicStatsPilot {
     }
 }
 
-/// SPEC §11 R5040000: which play versions `GET /api/stats/versions` sends: every one over its whole span
-/// (`?scope=` missing or unrecognized), or the live ones cut to the newest major's line (`?scope=major`).
+/// SPEC §11 R5040000: which play versions `GET /api/stats/versions` sends: each over its whole span, or with
+/// `?scope=major` the live ones cut to the newest major's line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PublicStatsScope {
     All,
@@ -360,7 +327,7 @@ pub enum PublicStatsScope {
 }
 
 impl PublicStatsScope {
-    /// `?scope=`: `major`, or every play version when missing or unrecognized.
+    /// `?scope=`: `major`, else every play version.
     pub fn parse(raw: Option<&str>) -> PublicStatsScope {
         match raw.map(|value| value.trim().to_lowercase()).as_deref() {
             Some("major") => PublicStatsScope::Major,
@@ -369,9 +336,8 @@ impl PublicStatsScope {
     }
 }
 
-/// Which match type the public figures count (SPEC §9.11 Queries, R377): every mode, one of R257's
-/// three modes, or (R2777001) Constructed, Best of 1 and Conquest together. `All` counts what the
-/// endpoint always counted.
+/// Which match type the figures count (SPEC §9.11 Queries, R377): every mode (`All`, what the endpoint
+/// always counted), one of R257's three, or (R2777001) Constructed, Best of 1 and Conquest together.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum PublicStatsMode {
@@ -414,9 +380,8 @@ impl PublicStatsMode {
         }
     }
 
-    /// R2777002: the games a card's own figures count: under All Random, whose decks are dealt, only the
-    /// decks that saw it (its drawn games, `seen`); a card dealt and never drawn is no game of its. In
-    /// every other mode, every deck that held it.
+    /// R2777002: the games a card's figures count: under All Random (dealt decks) the decks that drew it
+    /// (`seen`); in every other mode every deck that held it.
     pub fn counted(self, stats: &CardStats) -> Tally {
         match self {
             PublicStatsMode::Random => seen(stats),
@@ -424,8 +389,8 @@ impl PublicStatsMode {
         }
     }
 
-    /// R4673000: the games a card's own figures count on `face`: All's `counted`, or on Normal or Radiant
-    /// the seats that played it on that face (`face_side`), in every mode.
+    /// R4673000: `counted` on `face`: All's, or on Normal or Radiant the seats that played it on that face
+    /// (`face_side`), in every mode.
     pub fn counted_on(self, stats: &CardStats, face: StatsFace) -> Tally {
         match face {
             StatsFace::All => self.counted(stats),
@@ -434,7 +399,7 @@ impl PublicStatsMode {
     }
 }
 
-/// R4673001: `?face=`: one face of each card, or All when missing or unrecognized.
+/// R4673001: `?face=`: one face, or All when missing or unrecognized.
 fn face_of(req: &Req) -> StatsFace {
     req.query
         .get("face")
@@ -493,27 +458,23 @@ pub struct PublicStatsCardsResponse {
     pub summary: PublicStatsSummary,
     /// R3022000: the field the adjusted rates and tiers are read against, and the band.
     pub tiers: PublicStatsTiers,
-    /// R1973002: every patch the page can show, newest first: the window the cards share, its
-    /// versions oldest first (ask for its figures at the last), its games and its live games.
-    /// R4677000: only those the caller may read.
+    /// R1973002: every patch the page can show, newest first: the cards' shared window, its versions oldest
+    /// first (ask for figures at the last), its games and live games. R4677000: only those the caller reads.
     pub patches: Vec<PatchWindow>,
-    /// R4677000: the caller is no dev account, so the patches older than `patches` lists are for dev
-    /// accounts alone.
+    /// R4677000: the caller is no dev account, and patches older than `patches` lists are dev-only.
     pub older_patches_for_devs: bool,
 }
 
-/// R3070000: the seats that made a copy of `id` during their games, used or not (R2089000): the games of a
-/// card only a rule makes. R4673000: on a face, those that used one on it. `None` when no counted seat made
-/// one.
+/// R3070000: the seats that made a copy of `id`, used or not (R2089000): the games of a card only a rule
+/// makes. R4673000: on a face, those that used one on it. `None` when no counted seat made one.
 fn made_games(report: &WindowedReport, id: &str, face: StatsFace) -> Option<Tally> {
     let row = report.created.iter().find(|row| row.stats.card == id)?;
     Some(created_face_side(&row.stats, face))
 }
 
-/// R3022000, R4082000, R4673000: the fields a face's figures are read against: All's deck field (`all`,
-/// whose average deck a card a rule makes is read against on every face), the face's deck field (`deck`,
-/// All's on All) and the face's Created field (`created`). Each reads every card of the report the catalog
-/// holds, whatever the page's filters show, so a set's page reads its cards as the whole page does.
+/// R3022000, R4082000, R4673000: a face's fields: All's deck field (`all`, the average deck a card a rule
+/// makes is read against on every face), the face's deck field (`deck`) and Created field (`created`). Each
+/// reads every catalog card of the report, whatever the filters, so a set's page reads as the whole page.
 struct FaceFields {
     all: StatsField,
     deck: StatsField,
@@ -521,9 +482,9 @@ struct FaceFields {
 }
 
 fn face_fields(defs: &CardDefs, report: &WindowedReport, face: StatsFace) -> FaceFields {
-    // R3022000: every deckable card of the report, its centre and spread from the cards whose drawn delta
-    // the page shows (R2427000's floor on both its sides). R3070000: every card counts toward the average
-    // deck's win rate, which a card with fewer never-drawn games than the floor is read against.
+    // R3022000: every deckable card, its centre and spread from the cards whose drawn delta the page shows
+    // (R2427000's floor on both sides). R3070000: every card counts toward the average deck's win rate,
+    // which a card with fewer never-drawn games than the floor is read against.
     let floor = i32::try_from(CARD_STATS_MIN_SAMPLE).unwrap_or(i32::MAX);
     let deck_cards = || {
         defs.iter()
@@ -561,8 +522,8 @@ struct CardFigures {
     has_enough_games: bool,
 }
 
-/// R654, R2777000, R3022000, R4673000: a deck card's figures on `face` over the windowed report, read
-/// against `fields` (`face_fields` of the same face).
+/// R654, R2777000, R3022000, R4673000: a deck card's figures on `face`, read against `fields`
+/// (`face_fields` of the same face).
 fn card_figures(
     report: &WindowedReport,
     id: &str,
@@ -573,20 +534,19 @@ fn card_figures(
 ) -> CardFigures {
     let stat = report.card(id).map(|card| &card.stats);
     // R3070000: a card only a rule makes, the Dormant Starship (R1857001), is in no deck: its row reads
-    // the seats that made one, its Created games (R2089000).
+    // the seats that made one (R2089000).
     let made = made_by_a_rule(def)
         .then(|| made_games(report, id, face))
         .flatten();
-    // R2777002: the games the card's own figures count: under All Random, the decks that saw it.
+    // R2777002: under All Random, the decks that saw it.
     let counted = made.unwrap_or_else(|| stat.map(|stat| mode.counted_on(stat, face)).unwrap_or_default());
     let (games, wins) = tally_of(&counted);
     let rate = win_rate(&counted);
     // R2895000: the rate's 95% range, over the same games.
     let win_range = rate.map(|_| wilson_interval(wins, games));
     let has_enough_games = games >= CARD_STATS_MIN_SAMPLE;
-    // R2777000: shrunk by its own games, so it needs no floor of its own; the page shows it from R654's.
-    // R3022000: read against the field. R3070000: a card a rule makes, against the average deck, as its
-    // Created row reads it (R4082000).
+    // R2777000: shrunk by its own games, so it needs no floor beyond R654's. R3022000: against the field;
+    // R3070000: a card a rule makes, against the average deck, as its Created row (R4082000).
     let adjusted = match made {
         Some(made) => held_adjusted(&made, &fields.all),
         None => stat.and_then(|stat| face_adjusted(stat, face, &fields.deck)),
@@ -605,9 +565,9 @@ fn card_figures(
     }
 }
 
-/// R3950000: a card's play rate, how often it was played when seen: its played games over its seen
-/// games (played, or drawn and never played; the engine's `seen`), in every mode. A card only a rule
-/// makes (R3070000) reads its used Created games over the games a seat made one. 0 when it was never seen.
+/// R3950000: a card's play rate: played games over seen games (played, or drawn and never played; the
+/// engine's `seen`), in every mode. A card only a rule makes (R3070000): used Created games over games a
+/// seat made one. 0 when never seen.
 fn play_rate_of(report: &WindowedReport, id: &str, stat: Option<&CardStats>, made: Option<&Tally>) -> f64 {
     let created = report
         .created
@@ -618,25 +578,24 @@ fn play_rate_of(report: &WindowedReport, id: &str, stat: Option<&CardStats>, mad
 }
 
 /// R3022000: what `GET /api/stats/cards`' tiers are read against: the field (`stats_field`) of every card
-/// in the report, whatever the page's filters show, and the balance band.
+/// in the report, whatever the filters, and the balance band.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicStatsTiers {
-    /// The field's mean drawn delta, as a fraction: what an average card shows, read as an even game.
+    /// The field's mean drawn delta, as a fraction: an average card, read as an even game.
     pub center: f64,
     /// The spread (one standard deviation) of real card lifts, as a fraction.
     pub spread: f64,
-    /// The cards the field was read from; 0 when too few were, and R2777000's centre and prior are kept.
+    /// The cards read; 0 when too few were, and R2777000's centre and prior are kept.
     pub cards: usize,
-    /// R3070000: the average deck's win rate, which a card with too few never-drawn games, and the Dormant
-    /// Starship, is read against.
+    /// R3070000: the average deck's win rate, which the Dormant Starship and a card with too few
+    /// never-drawn games are read against.
     pub baseline: f64,
-    /// The band: tier S is above `band_high`, tier F below `band_low` (`TIER_BAND_HIGH`, `TIER_BAND_LOW`;
-    /// R4673000: on a face, that face's own band and field).
+    /// Tier S is above `band_high`, F below `band_low` (`TIER_BAND_HIGH`, `TIER_BAND_LOW`; R4673000: on a
+    /// face, that face's own band and field).
     pub band_low: f64,
     pub band_high: f64,
-    /// R4552001: the typical deck card's Decisiveness (`DecisivenessField::typical`), which the page
-    /// names beside each card's.
+    /// R4552001: the typical deck card's Decisiveness (`DecisivenessField::typical`), shown by each card's.
     pub decisiveness: f64,
     /// R4082000: the field the Created cards a card's text makes are read against.
     pub created: PublicCreatedTiers,
@@ -646,15 +605,15 @@ pub struct PublicStatsTiers {
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicCreatedTiers {
-    /// How much more often the seats that make an average Created card win than the average deck, as a
-    /// fraction; 0 when too few Created cards were read, and each is read against the average deck.
+    /// How much more often the seats making an average Created card win than the average deck, as a
+    /// fraction; 0 when too few Created cards were read, each then read against the average deck.
     pub center: f64,
     /// The spread (one standard deviation) of real Created cards' lifts; the deck cards' when too few.
     pub spread: f64,
-    /// The Created cards the field was read from; 0 when too few were.
+    /// The Created cards read; 0 when too few were.
     pub cards: usize,
-    /// The win rate of the seats that make an average Created card, which reads an even game: the average
-    /// deck's plus `center`.
+    /// The win rate of the seats making an average Created card, read as an even game: the average deck's
+    /// plus `center`.
     pub baseline: f64,
     /// R4552002: the typical Created card's Decisiveness.
     pub decisiveness: f64,
@@ -665,14 +624,14 @@ pub struct PublicCreatedTiers {
 #[serde(rename_all = "camelCase")]
 pub struct PublicStatsGamesResponse {
     pub patch: String,
-    /// The window every card shares, as `GET /api/stats/cards`' `source` reads it.
+    /// The cards' shared window, as `GET /api/stats/cards`' `source` reads it.
     pub source: PublicStatsSource,
     pub source_label: String,
     pub mode: PublicStatsMode,
     pub mode_label: String,
-    /// The games below which the page shows none of the figures.
+    /// The games below which the page shows no figure.
     pub min_sample: i64,
-    /// Every record the window counts, its whole game kept or, folded before migration 0063, not.
+    /// Every record the window counts, its whole game kept or (folded before migration 0063) not.
     pub total_games: i64,
     /// The counted records' whole games, or null when none is kept.
     pub figures: Option<GameFigures>,
@@ -728,8 +687,8 @@ pub struct PublicFaceFigures {
 
 impl PublicFaceFigures {
     /// R4082000, R4673000: a Created card's figures on `face`, the seats that used a copy on it
-    /// (`created_face_side`), read against `created`, that face's Created field, and `deck`, All's deck
-    /// field: its Created row's on that face (`PublicCreatedStat::of`) and the drill-down's face line alike.
+    /// (`created_face_side`), against `created` (the face's Created field) and `deck` (All's deck field):
+    /// its Created row's (`PublicCreatedStat::of`) and the drill-down's face line alike.
     fn created(
         stats: &CreatedStats,
         face: StatsFace,
@@ -751,15 +710,14 @@ impl PublicFaceFigures {
         }
     }
 
-    /// The rate and its range, `(rate, (low, high))`, from R654's floor, as the page shows it.
+    /// `(rate, (low, high))` from R654's floor, as the page shows it.
     fn shown(&self) -> Option<(f64, (f64, f64))> {
         let rate = self.adjusted_win_rate.filter(|_| self.has_enough_games)?;
         Some((rate, (self.adjusted_low?, self.adjusted_high?)))
     }
 }
 
-/// R4673000: the Radiant gap, the card's Radiant adjusted rate less its Normal one (`radiant_gap`), and its
-/// 95% range.
+/// R4673000: the Radiant gap (Radiant adjusted rate less Normal, `radiant_gap`) and its 95% range.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicRadiantGap {
@@ -768,8 +726,8 @@ pub struct PublicRadiantGap {
     pub high: f64,
 }
 
-/// R4673001: the drill-down's face line: the card's Normal and Radiant figures, each read against its own
-/// face's field, and the gap between them; null when either face is below R654's floor.
+/// R4673001: the drill-down's face line: Normal and Radiant figures, each against its face's field, and
+/// their gap; null when either face is below R654's floor.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicCardFaces {
@@ -787,16 +745,14 @@ pub struct CardDrillDownResponse {
     pub co_played: Vec<CoPlayedRate>,
     /// R4673001: the face `patches`, `byTurn` and `coPlayed` read.
     pub face: StatsFace,
-    /// R4673001: the card's Normal and Radiant figures and their gap, at the page's patch, on every face.
+    /// R4673001: Normal and Radiant figures and their gap at the page's patch, on every face.
     pub faces: PublicCardFaces,
-    /// R4676000: the card's choices at the page's patch on the face asked, one group per kind it has; empty
-    /// for a card that offers none.
+    /// R4676000: the card's choices at the page's patch on the face asked, a group per kind; empty for none.
     pub variants: Vec<PublicVariantGroup>,
-    /// R4679000: each card it made or offered at the page's patch on the face asked, best adjusted first;
-    /// empty for a card that made and offered none.
+    /// R4679000: each card it made or offered at the page's patch on the face, best adjusted first.
     pub outputs: Vec<PublicOutputRow>,
-    /// R4707001: each outcome its plays rolled at the page's patch on the face asked, one group per kind it
-    /// has (its table's effects, its coins, its dice), best adjusted first; empty for a card that rolls none.
+    /// R4707001: each outcome its plays rolled at the page's patch on the face, a group per kind (table
+    /// effects, coins, dice), best adjusted first.
     pub rolled: Vec<PublicRolledGroup>,
 }
 
@@ -806,12 +762,12 @@ pub struct CardDrillDownResponse {
 pub struct PublicVariantRow {
     pub key: String,
     pub label: String,
-    /// A `mode` row's options as recorded (`VariantRow::options`), for the page to name in the card's own
-    /// words; absent for the other kinds.
+    /// A `mode` row's options as recorded (`VariantRow::options`), for the page to name in the card's
+    /// words; absent for other kinds.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<String>,
     pub games: i64,
-    /// The row's games over the card's played games on the face: how often players choose it.
+    /// The row's games over the card's played games on the face: how often it is chosen.
     pub share: f64,
     pub adjusted_win_rate: Option<f64>,
     pub adjusted_low: Option<f64>,
@@ -845,7 +801,7 @@ pub struct PublicOutputRow {
     pub adjusted_high: Option<f64>,
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
-    /// A Discover-like card's: the seat-games the output was offered in; absent for a card that offers none.
+    /// A Discover-like card's: the seat-games it was offered in; absent for one that offers none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offered: Option<i64>,
     /// Picked over offered; absent when it was never offered.
@@ -880,9 +836,9 @@ pub struct PublicRolledGroup {
     pub rows: Vec<PublicRolledRow>,
 }
 
-/// R4676000: a card's baseline, the games a variant is read against, and its played games on `face`, a
-/// variant's share's denominator: a deck card's never-drawn games and plays, or a Created card no deck held
-/// its copies made and never used (R2089000) and its used ones.
+/// R4676000: on `face`, a card's baseline (the games a variant is read against) and its played games (a
+/// share's denominator): a deck card's never-drawn games and plays, or a deckless Created card's copies
+/// made and never used (R2089000) and its used ones.
 fn variant_sides(report: &WindowedReport, id: &str, face: StatsFace) -> Option<(Tally, Tally)> {
     if let Some(card) = report.card(id) {
         let played = match face {
@@ -900,9 +856,9 @@ fn variant_sides(report: &WindowedReport, id: &str, face: StatsFace) -> Option<(
     Some((row.stats.created_not_played, used))
 }
 
-/// R4676000: the card's choices on `face` over the windowed report, each read against the variant field of
-/// every card of the report the catalog holds, whatever the page filters (`variant_field`). A row with no
-/// games on the face is left out, and so is a kind left with none.
+/// R4676000: the card's choices on `face`, each against the variant field of every catalog card in the
+/// report, whatever the filters (`variant_field`). Rows with no games on the face, and kinds left with
+/// none, are left out.
 fn card_variants(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -> Vec<PublicVariantGroup> {
     let Some(choices) = report.choices.get(id) else {
         return Vec::new();
@@ -958,10 +914,9 @@ fn card_variants(app: &App, report: &WindowedReport, id: &str, face: StatsFace) 
     groups
 }
 
-/// R4679000: each card the card made or offered on `face` over the windowed report, read against its other
-/// outputs and the output field of every source of the report the catalog holds, whatever the page filters
-/// (`output_field`), in `output_figures`' order. A card the catalog lacks is left out, so every row's
-/// drill-down opens.
+/// R4679000: each card the card made or offered on `face`, against its other outputs and the output field
+/// of every catalog source in the report, whatever the filters (`output_field`), in `output_figures`'
+/// order. A card the catalog lacks is left out, so every row's drill-down opens.
 fn card_outputs(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -> Vec<PublicOutputRow> {
     let Some(choices) = report.choices.get(id) else {
         return Vec::new();
@@ -999,10 +954,10 @@ fn card_outputs(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -
         .collect()
 }
 
-/// R4707001: each outcome the card's plays rolled on `face` over the windowed report, read against its
-/// group's other outcomes and the rolled field of every card of the report the catalog holds, whatever the
-/// page filters (`rolled_field`), one group per kind in `RolledKind`'s order, each in `rolled_figures`'
-/// order. An outcome of another edition's table (a Recursion's cast, R28) names that edition first.
+/// R4707001: each outcome the card's plays rolled on `face`, against its group's other outcomes and the
+/// rolled field of every catalog card in the report, whatever the filters (`rolled_field`): a group per
+/// kind in `RolledKind`'s order, each in `rolled_figures`' order. Another edition's table's outcome (a
+/// Recursion's cast, R28) names that edition first.
 fn card_rolled(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -> Vec<PublicRolledGroup> {
     let Some(choices) = report.choices.get(id) else {
         return Vec::new();
@@ -1048,17 +1003,16 @@ fn card_rolled(app: &App, report: &WindowedReport, id: &str, face: StatsFace) ->
 
 /// A `public, max-age=…` answer for a route that knows nothing about its caller.
 ///
-/// Only an `AuthLevel::None` route whose handler never reads the caller may use this: no
-/// `req.caller`, `caller_of`/`caller_profile`, `Authorization`, `Cookie`, `Accept-Language`,
-/// `X-Forwarded-*`, `X-Original-URL`/`X-Rewrite-URL`, or any other caller-carried header, and
-/// unknown query parameters must stay ignored. Shared caches key on the URL alone, so anything
-/// caller-shaped in the body would be served to every later caller (cache poisoning). A route that
-/// reads whether its caller is a dev account answers through `reader_ok` instead (R4677000).
+/// Only for an `AuthLevel::None` handler that never reads the caller: no `req.caller`,
+/// `caller_of`/`caller_profile`, `Authorization`, `Cookie`, `Accept-Language`, `X-Forwarded-*`,
+/// `X-Original-URL`/`X-Rewrite-URL` or other caller-carried header, and unknown query parameters ignored.
+/// Shared caches key on the URL alone, so anything caller-shaped would reach every later caller (cache
+/// poisoning). A route that reads whether its caller is a dev account uses `reader_ok` (R4677000).
 pub(crate) fn cached_ok(body: Value, max_age_seconds: i64) -> Response {
     cached_bytes_ok(Bytes::from(body.to_string()), max_age_seconds)
 }
 
-/// `cached_ok` over a body already written out: R5364000's kept answers are sent as the bytes they were kept as.
+/// `cached_ok` over bytes already written: R5364000's kept answers go as kept.
 fn cached_bytes_ok(body: Bytes, max_age_seconds: i64) -> Response {
     let mut response = Response::new(Body::from(body));
     *response.status_mut() = StatusCode::OK;
@@ -1073,8 +1027,8 @@ fn cached_bytes_ok(body: Bytes, max_age_seconds: i64) -> Response {
     response
 }
 
-/// SPEC §11 R4677000: who asks for `/stats`' patches: a dev account (`api::dev::is_dev`) reads every patch
-/// back to v0.1.0, anyone else, signed in or not, the newest (`public_patch_count`).
+/// SPEC §11 R4677000: who reads `/stats`' patches: a dev account (`api::dev::is_dev`) every patch back to
+/// v0.1.0, anyone else, signed in or not, the newest (`public_patch_count`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Reader {
     Anyone,
@@ -1100,9 +1054,9 @@ fn patch_line(version: &str) -> &str {
 }
 
 /// SPEC §11 R4677000: how many of `patches`, newest first as `GET /api/stats/cards` lists them, anyone but
-/// a dev account may read: the longer of two newest-first runs, every patch of the newest patch's line
-/// and then the `PUBLIC_STATS_PATCHES_LINE_BEFORE` newest of the line before it, or the
-/// `PUBLIC_STATS_PATCHES_NEWEST` newest. Both are prefixes of the list, so the longer is their union.
+/// a dev account may read: the longer of every patch of the newest's line then the
+/// `PUBLIC_STATS_PATCHES_LINE_BEFORE` newest of the line before, or the `PUBLIC_STATS_PATCHES_NEWEST`
+/// newest. Both are prefixes, so the longer is their union.
 pub fn public_patch_count(patches: &[PatchWindow]) -> usize {
     fn line(window: &PatchWindow) -> Option<&str> {
         window.versions.first().map(|version| patch_line(version))
@@ -1129,8 +1083,8 @@ fn readable_count(patches: &[PatchWindow], reader: Reader) -> usize {
     }
 }
 
-/// R4677000: whether `version` is one of a listed patch's past the first `readable` of `patches`. A
-/// version no listed patch holds is no shipped patch, and reads its own totals as before (R3067000).
+/// R4677000: whether `version` is a listed patch's past the first `readable`. A version no listed patch
+/// holds is no shipped patch and reads its own totals (R3067000).
 fn past_readable(patches: &[PatchWindow], readable: usize, version: &str) -> bool {
     patches
         .iter()
@@ -1138,7 +1092,7 @@ fn past_readable(patches: &[PatchWindow], readable: usize, version: &str) -> boo
         .is_some_and(|at| at >= readable)
 }
 
-/// R4677000: what a patch past the caller's answers, 403 `patch_dev_only`, before any figure is read.
+/// R4677000: the 403 `patch_dev_only` for a patch past the caller's, before any figure is read.
 const PATCH_DEV_ONLY_MESSAGE: &str = "Older patches are for dev accounts.";
 
 /// R4677000: `patch`, refused when it is past the first `readable` of `patches`.
@@ -1149,8 +1103,8 @@ fn refuse_past_readable(patches: &[PatchWindow], readable: usize, patch: &str) -
     Ok(())
 }
 
-/// R1973002: every patch the page can show, newest first: the current patch's kept window lists them, as
-/// every kept window does (`kept_window`).
+/// R1973002: every patch the page can show, newest first, as the current patch's kept window lists them
+/// (`kept_window`).
 async fn listed_patches(app: &App, history: &[PatchStep]) -> Result<Arc<KeptWindow>, ApiError> {
     shipped_window(
         app,
@@ -1163,9 +1117,9 @@ async fn listed_patches(app: &App, history: &[PatchStep]) -> Result<Arc<KeptWind
     .await
 }
 
-/// R4677000: a statistics answer that depends on who asks. Anyone's is `cached_ok`'s, public for
-/// `CARD_STATS_MAX_AGE_SECONDS` (R5274000); a dev account's is kept by no cache (`private, no-store`); and each
-/// varies by `Authorization`, so no cache hands one caller's answer to another.
+/// R4677000: an answer that depends on who asks: anyone's is `cached_ok`'s, public for
+/// `CARD_STATS_MAX_AGE_SECONDS` (R5274000), a dev account's `private, no-store`; each varies by
+/// `Authorization`, so no cache hands one caller's answer to another.
 fn reader_ok(body: Value, reader: Reader) -> Response {
     reader_bytes_ok(Bytes::from(body.to_string()), reader)
 }
@@ -1198,13 +1152,12 @@ fn locale_compare(a: &str, b: &str) -> Ordering {
     a.to_lowercase().cmp(&b.to_lowercase()).then_with(|| a.cmp(b))
 }
 
-/// A tally's games and wins as `i64`s.
 fn tally_of(tally: &Tally) -> (i64, i64) {
     (tally.games as i64, tally.wins as i64)
 }
 
-/// R1044000: one patch's totals (every patch's with `None`) over both sources and every mode, each
-/// card's turn and co-played counts only with `drills`, and (R4965000) the card totals `cards` keeps.
+/// R1044000: one patch's totals (`None`: every patch's) over both sources and every mode, turn and
+/// co-played counts only with `drills`, and (R4965000) the card totals `cards` keeps.
 async fn totals_for(
     app: &App,
     patch: Option<&str>,
@@ -1214,7 +1167,7 @@ async fn totals_for(
     totals_in(&app.db, patch, drills, cards).await
 }
 
-/// `totals_for` on the store `db`, which a load on a task of its own owns (R5186000).
+/// `totals_for` on `db`, owned by a load on its own task (R5186000).
 async fn totals_in(
     db: &Db,
     patch: Option<&str>,
@@ -1235,17 +1188,15 @@ async fn totals_in(
     Ok(totals)
 }
 
-/// R3067000: every patch's totals as kept: one load when none was made in the last
-/// `CARD_STATS_CACHE_TTL_SECONDS`, once however many requests miss it together. A load that fails is
-/// kept for no one: the next request makes it again. R4965000: the records and game totals are read
-/// first, and the card totals then as `snapshot_filing` files them by those records. R5174000: only the
-/// versions kept as filed unless `reach` asks for the older play versions too, which only the play
-/// versions' table does, so the page's own read costs the patches it shows and not every version filed.
-/// R5186000: the load runs on a task of its own, so a read that gives up (the client's timeout, a proxy
-/// closing the connection) leaves it running for the next read to join. R5245000: the snapshot is kept
-/// from when its load finished. The one past its time is let go as its next begins to load, so one is held
-/// at a time; meanwhile the figure `held` finds, cut from the one let go, answers at once
-/// (`CutFrom::Held`), and only a read with none waits for the load.
+/// R3067000: every patch's totals as kept: one load when none finished in the last
+/// `CARD_STATS_CACHE_TTL_SECONDS`, however many requests miss it together; a failed load is kept for no
+/// one. R4965000: the records and game totals first, then the card totals as `snapshot_filing` files them.
+/// R5174000: only the versions kept as filed unless `reach` asks for the older play versions too (only the
+/// versions' table does), so the page's read costs the patches it shows. R5186000: the load runs on its
+/// own task, so a read that gives up (client timeout, proxy close) leaves it for the next read to join.
+/// R5245000: kept from when its load finished; the one past its time is let go as its next loads, so one
+/// is held at a time, and meanwhile the figure `held` finds answers at once (`CutFrom::Held`); only a read
+/// with none waits.
 async fn kept_snapshot<T>(
     app: &App,
     reach: Reach,
@@ -1279,8 +1230,8 @@ enum CutFrom<T> {
     Held(T),
 }
 
-/// R5245000: a kept value: its cell, filled by the first read that needs it while the others wait on it;
-/// the value it replaced, served while the cell fills; and whether a refresh is filling it.
+/// R5245000: a kept value: its cell, filled by the first read needing it while others wait; the value it
+/// replaced, served while the cell fills; and whether a refresh is filling it.
 #[derive(Clone)]
 struct Keep<T> {
     cell: Arc<OnceCell<T>>,
@@ -1298,10 +1249,9 @@ impl<T> Keep<T> {
     }
 }
 
-/// R5245000: `keep`'s value. The one its cell holds; else, when it replaced one, that one at once, its
-/// cell then filled by `fill` on a task of its own, one refresh at a time, which a failure leaves for the
-/// next read to start again; else `fill`'s, on a task of its own (R5186000: a read that gives up leaves it
-/// to finish for the next), joined by every read that misses it together.
+/// R5245000: `keep`'s value: its cell's; else the one it replaced, at once, the cell then filled by `fill`
+/// on its own task, one refresh at a time (a failure leaves it for the next read); else `fill`'s on its
+/// own task (R5186000), joined by every read that misses it together.
 async fn kept_value<T, F>(keep: Keep<T>, fill: F) -> Result<T, ApiError>
 where
     T: Clone + Send + Sync + 'static,
@@ -1320,8 +1270,8 @@ where
         .map_err(|error| ApiError::internal(format!("the card statistics stopped: {error}")))?
 }
 
-/// R5245000: fills `keep`'s cell with `fill` on a task of its own, unless a refresh fills it already. One
-/// that fails leaves the cell empty for the next read to fill.
+/// R5245000: fills `keep`'s cell with `fill` on its own task unless a refresh already is; a failure
+/// leaves the cell empty for the next read.
 fn refresh<T, F>(keep: Keep<T>, fill: F)
 where
     T: Send + Sync + 'static,
@@ -1338,24 +1288,22 @@ where
     });
 }
 
-/// R5186000: the steps of a load of the kept snapshot, in order, which `GET /api/stats/loading` numbers
-/// from 1.
+/// R5186000: a kept-snapshot load's steps, in order, numbered from 1 by `GET /api/stats/loading`.
 #[derive(Clone, Copy)]
 enum LoadStep {
     /// The records and game totals.
     Records = 1,
-    /// The card totals, as `snapshot_filing` files them by the records.
+    /// The card totals, as `snapshot_filing` files them.
     CardTotals = 2,
     /// The snapshot every kept window and history is cut from.
     Snapshot = 3,
 }
 
-/// R5186000: how many steps a load of the kept snapshot takes.
+/// R5186000: how many steps a load takes.
 const LOAD_STEPS: u32 = LoadStep::Snapshot as u32;
 
-/// R5186000: what the kept snapshot's loads are doing, which `GET /api/stats/loading` answers: how many
-/// are under way, the step the newest is on and when it began, and how long the last one that finished
-/// took.
+/// R5186000: what the snapshot's loads are doing, as `GET /api/stats/loading` answers: how many run, the
+/// newest's step and when it began, and how long the last finished one took.
 #[derive(Default)]
 struct SnapshotLoad {
     running: u32,
@@ -1364,8 +1312,8 @@ struct SnapshotLoad {
     last_ms: Option<i64>,
 }
 
-/// R5186000: one load of the kept snapshot as `SnapshotLoad` counts it: under way from `begin`, at each
-/// `step`, and over when dropped, its time kept as the last load's only once it is `done`.
+/// R5186000: one load as `SnapshotLoad` counts it: under way from `begin`, at each `step`, over when
+/// dropped; its time is the last load's only once `done`.
 struct LoadTicket {
     load: Arc<Mutex<SnapshotLoad>>,
     started_at: i64,
@@ -1377,8 +1325,8 @@ impl LoadTicket {
         LoadTicket::begin_at(load, LoadStep::Records)
     }
 
-    /// A load under way from `step`. R5225000: a load that begins while another runs (a window's figures
-    /// cut beside the snapshot's load) keeps the first one's start, so the time shown never runs backwards.
+    /// A load under way from `step`. R5225000: one that begins while another runs (a window cut beside
+    /// the snapshot's load) keeps the first's start, so the time shown never runs backwards.
     fn begin_at(load: Arc<Mutex<SnapshotLoad>>, step: LoadStep) -> LoadTicket {
         let started_at = now_ms();
         {
@@ -1414,19 +1362,18 @@ impl Drop for LoadTicket {
     }
 }
 
-/// R3067000, R5186000: what a load of the kept snapshot reads from, owned, so the load can run on a task
-/// of its own.
+/// R3067000, R5186000: what a snapshot load reads from, owned, so it can run on its own task.
 struct SnapshotSource {
     db: Db,
     version: String,
     load: Arc<Mutex<SnapshotLoad>>,
     folds: bool,
-    /// R5364000: what the public answers the load keeps in the database are built with.
+    /// R5364000: what the load builds its kept public answers with.
     answers: Arc<AnswerSource>,
 }
 
 impl SnapshotSource {
-    /// The source of `app`'s snapshot, folding the older play versions in when `folds` (R5174000).
+    /// `app`'s snapshot source, folding the older play versions in when `folds` (R5174000).
     fn of(app: &App, folds: bool) -> SnapshotSource {
         SnapshotSource {
             db: app.db.clone(),
@@ -1437,13 +1384,12 @@ impl SnapshotSource {
         }
     }
 
-    /// R4965000, R5174000: the records and game totals, then the card totals as `snapshot_filing` files
-    /// them by those records, then the snapshot, each a step `GET /api/stats/loading` reports (R5186000).
-    /// R5364000: the totals' generation is read first, and the public answers the snapshot gives are written
-    /// with it at the end, inside the last step.
+    /// R4965000, R5174000: the records and game totals, the card totals as `snapshot_filing` files them,
+    /// then the snapshot, each a step `GET /api/stats/loading` reports (R5186000). R5364000: the totals'
+    /// generation is read first and the public answers written with it at the end, in the last step.
     async fn load(&self) -> Result<Arc<Snapshot>, ApiError> {
         let mut ticket = LoadTicket::begin(Arc::clone(&self.load));
-        // R5364000: before any totals, so a kept answer never claims a fold its figures lack. One that fails
+        // R5364000: before any totals, so a kept answer never claims a fold its figures lack. A failure
         // keeps no answer and fails no load.
         let generation = generation_in(&self.db)
             .await
@@ -1460,10 +1406,10 @@ impl SnapshotSource {
         ticket.step(LoadStep::CardTotals);
         let totals = totals_in(&self.db, None, false, CardRows::Filed(filing.clone())).await?;
         ticket.step(LoadStep::Snapshot);
-        // R5245000: the snapshot is kept from when its load finished, its totals read.
+        // R5245000: kept from when its load finished, its totals read.
         let mut snapshot = blocking(|| Snapshot::new(&history, totals, filing, now_ms()));
-        // R5271001: the window every first read asks for is cut here, inside the load and its last step, so a
-        // read that gave up before the snapshot landed leaves no cut for the next read to wait on.
+        // R5271001: the window every first read asks for is cut here, in the load's last step, so a read
+        // that gave up before the snapshot landed leaves no cut for the next to wait on.
         let key = shared_key(&self.version);
         if snapshot.holds(&key.patch) {
             let window = blocking(|| {
@@ -1485,8 +1431,8 @@ impl SnapshotSource {
         Ok(Arc::new(snapshot))
     }
 
-    /// R5364000: the public answers `snapshot` gives (`answers_of`), written over the kept ones in one
-    /// transaction. One that fails is logged and fails no load: the figures held answer as before.
+    /// R5364000: `snapshot`'s public answers (`answers_of`), written over the kept ones in one
+    /// transaction. A failure is logged and fails no load: the held figures answer as before.
     async fn keep_answers(&self, snapshot: &Snapshot, generation: i64) {
         let versions = load_patch_versions().await;
         let rows = blocking(|| {
@@ -1509,8 +1455,8 @@ impl SnapshotSource {
     }
 }
 
-/// SPEC §11 R5364000: the public answers kept in the database, one per route and query `/stats` reads first:
-/// the Cards tab's and the game figures' (`?mode=all`), the Versions tab's two tables, and the play rates.
+/// SPEC §11 R5364000: the public answers kept in the database, one per route and query `/stats` reads
+/// first: the Cards tab's and game figures' (`?mode=all`), the Versions tab's two tables, the play rates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum StatsAnswer {
     Cards,
@@ -1521,7 +1467,7 @@ enum StatsAnswer {
 }
 
 impl StatsAnswer {
-    /// Its row's key in `stats_answers`: the route and the query it answers.
+    /// Its `stats_answers` key: the route and query it answers.
     fn key(self) -> &'static str {
         match self {
             StatsAnswer::Cards => "cards?mode=all&face=all",
@@ -1532,8 +1478,8 @@ impl StatsAnswer {
         }
     }
 
-    /// The kept versions' table that answers `GET /api/stats/versions` for `pilot`, `mode` and `scope`: both
-    /// seats merged and every match type, on either scope.
+    /// The kept table answering `GET /api/stats/versions` for `pilot`, `mode` and `scope`: merged seats
+    /// and every match type, either scope.
     fn versions_of(
         pilot: PublicStatsPilot,
         mode: PublicStatsMode,
@@ -1550,7 +1496,7 @@ impl StatsAnswer {
         }
     }
 
-    /// How long the server keeps what it read of the row: as long as it keeps the figures the row answers.
+    /// How long the server keeps what it read of the row: as long as the figures it answers.
     fn kept_seconds(self) -> i64 {
         match self {
             StatsAnswer::PlayRates => PLAY_RATES_REFRESH_SECONDS,
@@ -1558,7 +1504,7 @@ impl StatsAnswer {
         }
     }
 
-    /// The kept bytes answered with the headers the route answers anyone with.
+    /// The kept bytes, with the headers the route answers anyone with.
     fn respond(self, body: Bytes) -> Response {
         match self {
             StatsAnswer::Cards | StatsAnswer::Games => reader_bytes_ok(body, Reader::Anyone),
@@ -1570,15 +1516,15 @@ impl StatsAnswer {
     }
 }
 
-/// R5364000: a kept answer as read: its bytes, and whether the totals moved (their generation) or the build
-/// changed since it was built.
+/// R5364000: a kept answer as read: its bytes, and whether the totals' generation or the build changed
+/// since.
 struct StoredAnswer {
     body: Bytes,
     stale: bool,
 }
 
-/// R5364000: what a load builds its kept answers with: the catalog's cards, copied once per server so the
-/// load, on a task of its own, owns them, and the build.
+/// R5364000: what a load builds kept answers with: the build and the catalog's cards, copied once per
+/// server so the load on its own task owns them.
 struct AnswerSource {
     defs: CardDefs,
     build: Option<String>,
@@ -1603,10 +1549,9 @@ async fn write_answers(db: &Db, rows: &[StatsAnswerRow]) -> Result<(), ApiError>
     Ok(())
 }
 
-/// SPEC §11 R5364000: the public answers a load's `snapshot` gives at `generation`, each built by its route's
-/// own builder: the Cards tab's and the game figures' off the window the load cut (`Snapshot::shared`, the one
-/// those reads are answered from), and, when the snapshot folds the older play versions in, the Versions tab's
-/// two tables.
+/// SPEC §11 R5364000: the public answers a load's `snapshot` gives at `generation`, each by its route's
+/// builder: the Cards tab's and game figures' off the load's window (`Snapshot::shared`, which those reads
+/// answer from), and with the older play versions folded in, the Versions tab's two tables.
 fn answers_of(
     answers: &AnswerSource,
     version: &str,
@@ -1645,8 +1590,8 @@ fn answers_of(
     Ok(rows)
 }
 
-/// R5364000: whether the server holds figures `answer`'s route is answered from: a snapshot it would be cut
-/// from, or the figure itself, past its time or not, until it is let go (R5245000, `held`).
+/// R5364000: whether the server holds figures for `answer`'s route: a snapshot to cut them from, or the
+/// figure itself, past its time or not, until let go (R5245000, `held`).
 fn holds_figures(app: &App, answer: StatsAnswer) -> bool {
     let kept = &app.card_stats;
     let now = now_ms();
@@ -1666,9 +1611,8 @@ fn holds_figures(app: &App, answer: StatsAnswer) -> bool {
     }
 }
 
-/// R5364000: `answer`'s kept row under this catalog version, as read, and whether it is stale; none when no
-/// row is kept. What was read is kept as long as the figures it answers are (`StatsAnswer::kept_seconds`),
-/// read once however many reads miss it together.
+/// R5364000: `answer`'s row under this catalog version as read, and whether it is stale; none when no row
+/// is kept. Kept as long as its figures are (`StatsAnswer::kept_seconds`), read once however many miss it.
 async fn stored_answer(app: &App, answer: StatsAnswer) -> Result<Option<Arc<StoredAnswer>>, ApiError> {
     let keep = app.card_stats.stored_cell(answer, now_ms());
     let db = app.db.clone();
@@ -1689,8 +1633,8 @@ async fn stored_answer(app: &App, answer: StatsAnswer) -> Result<Option<Arc<Stor
     .await
 }
 
-/// R5364000, R5245000: one load of the snapshot `reach` needs, started beside the read unless one is held or
-/// already loading, which it joins.
+/// R5364000, R5245000: one load of the snapshot `reach` needs, started beside the read unless one is held
+/// or loading, which it joins.
 fn refresh_snapshot(app: &App, reach: Reach) {
     let (keep, folds) = app.card_stats.totals_cell(now_ms(), reach);
     if keep.cell.get().is_some() {
@@ -1700,8 +1644,7 @@ fn refresh_snapshot(app: &App, reach: Reach) {
     refresh(keep, async move { source.load().await });
 }
 
-/// R5364000: the one refresh a stale kept answer starts: the snapshot its figures are cut from, or the play
-/// rates. Its load writes the answer again.
+/// R5364000: a stale kept answer's one refresh: its snapshot, or the play rates, whose load rewrites it.
 fn refresh_answer(app: &Arc<App>, answer: StatsAnswer) {
     match answer {
         StatsAnswer::Cards | StatsAnswer::Games => refresh_snapshot(app, Reach::Kept),
@@ -1713,10 +1656,10 @@ fn refresh_answer(app: &Arc<App>, answer: StatsAnswer) {
     }
 }
 
-/// SPEC §11 R5364000: `answer`'s route answered from the database, when the server holds no figures for it and
-/// a row is kept under this catalog version: at once, and beside it one refresh when the totals moved or the
-/// build changed since the row was built. None, and the route reads its figures as before, when the server
-/// holds them, no row is kept, or the store cannot answer.
+/// SPEC §11 R5364000: `answer`'s route answered from the database when the server holds no figures for it
+/// and a row is kept under this catalog version: at once, with one refresh beside it when the totals or
+/// the build moved since. None (the route reads its figures as before) when it holds them, no row is
+/// kept, or the store cannot answer.
 async fn stored_response(app: &Arc<App>, answer: StatsAnswer) -> Option<Response> {
     if holds_figures(app, answer) {
         return None;
@@ -1734,9 +1677,8 @@ async fn stored_response(app: &Arc<App>, answer: StatsAnswer) -> Option<Response
     Some(answer.respond(stored.body.clone()))
 }
 
-/// R5271001: the key of the window `/stats`'s first read (`?mode=all`), the patch list (`listed_patches`) and
-/// every match's win rates (`win_rate_snapshot`) ask for: the build's version, the default sources, both seats
-/// merged and every match type.
+/// R5271001: the key of the window `/stats`' first read (`?mode=all`), `listed_patches` and
+/// `win_rate_snapshot` ask for: the build's version, default sources, merged seats, every match type.
 fn shared_key(version: &str) -> ReportKey {
     ReportKey {
         patch: version.to_string(),
@@ -1747,11 +1689,10 @@ fn shared_key(version: &str) -> ReportKey {
 }
 
 /// R5225000: CPU-bound work kept off the runtime's worker threads, so they keep answering other requests
-/// (`GET /api/stats/loading` among them) while it runs. Run in async code, the statistics' work held them:
-/// on staging's quarter of a processor every request waited behind it. On a multi-thread runtime, the
-/// server's, `block_in_place` hands the worker's other tasks to another thread for the work's length. A
-/// one-thread runtime (a test's paused clock) has no other thread, so the work runs in place there and the
-/// test's turns stay its own: the blocking pool's real threads would race a paused clock's yields.
+/// (`GET /api/stats/loading` among them): on staging's quarter of a processor every request waited
+/// behind it. On the server's multi-thread runtime `block_in_place` hands the worker's other tasks to
+/// another thread; a one-thread runtime (a test's paused clock) runs the work in place, as the blocking
+/// pool's threads would race the paused clock's yields.
 fn blocking<T>(work: impl FnOnce() -> T) -> T {
     match Handle::try_current().map(|runtime| runtime.runtime_flavor()) {
         Ok(RuntimeFlavor::MultiThread) => tokio::task::block_in_place(work),

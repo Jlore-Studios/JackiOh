@@ -1,23 +1,13 @@
-//! Migration runner. Applies every file in `crates/server/migrations` in lexical order over
-//! DATABASE_URL and records what it applied in `app.migrations`, so bring-up is one command against
-//! a fresh Supabase project (docs/architecture.md, step 4 of the bring-up checklist).
-//!
-//! Not the Supabase CLI: `supabase db push` reads only `supabase/migrations/<timestamp>_<name>.sql`, and
-//! the canonical SQL lives at `crates/server/migrations/` (docs/architecture.md has the CLI variant).
-//!
-//! The files are compiled into the binary with `include_str!` (SURFACE §11.3), so the Docker image
-//! needs no migrations directory at run time. `tests/store/migrations_pinned.rs` proves that every
-//! `.sql` file in the directory is in [`MIGRATIONS`] and that none of them changed.
-//!
-//! A boot with nothing pending (every wake from sleep, the image's `release`) costs one transaction,
-//! the one that ensures the ledger and reads it, not a locked transaction per file (#2926).
+//! Migration runner: applies `crates/server/migrations` in lexical order over DATABASE_URL, recording each
+//! file in `app.migrations` (docs/architecture.md, bring-up step 4); not `supabase db push`, which reads
+//! only `supabase/migrations/`. The files are compiled in (`include_str!`, SURFACE §11.3), and
+//! `tests/store/migrations_pinned.rs` proves each is in [`MIGRATIONS`] and unchanged.
 
 use anyhow::{anyhow, bail};
 use sqlx::{Connection, PgConnection, Postgres, Transaction};
 
-/// Every migration, `(filename, contents)`, in lexical order of the filename. A new migration adds
-/// its line here and its checksum to `tests/store/migrations_pinned.rs`; that test fails on a file
-/// in the directory that this list does not name.
+/// Every migration, `(filename, contents)`, sorted. A new one also adds its checksum to
+/// `tests/store/migrations_pinned.rs`.
 pub const MIGRATIONS: &[(&str, &str)] = &[
     (
         "0001_profiles_and_invites.sql",
@@ -446,15 +436,11 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
     ),
 ];
 
-/// One advisory lock id for the whole runner, so two deploys cannot interleave migrations. It is
-/// taken with `pg_advisory_xact_lock` inside each transaction, never as a session lock: behind a
-/// transaction-mode pooler a session lock stays held on whichever pooled backend took it, so the next
-/// deploy's lock could wait forever and the server never boot (the image's `release` runs this runner
-/// on every boot of its container).
+/// The runner's advisory lock, so two deploys cannot interleave. Taken per transaction, never per session:
+/// behind a transaction-mode pooler a session lock stays on its backend, and the next boot could hang.
 pub const LOCK_ID: i64 = 0x6a61636b; // "jack"
 
-/// The ledger, created (if missing) under the lock before any file runs. `comment on` re-runs every
-/// time, so an older database's table comment is brought up to date.
+/// The ledger, ensured under the lock before any file runs; `comment on` re-runs to update older ones.
 pub const LEDGER: &str = "
 create schema if not exists app;
 create table if not exists app.migrations (
@@ -466,20 +452,11 @@ comment on table app.migrations is
   'Which files in crates/server/migrations have been applied. Written by crates/server/src/db/migrate.rs.';
 ";
 
-/// Files rewritten after some database had applied them, each with the checksums of its earlier versions.
-/// A database that applied an earlier version keeps it (the ledger is not rewritten); any other edit to an
-/// applied file is still refused. Add an entry only when the earlier version can stay where it was applied
-/// and the new one is what every database that has not applied it needs.
-///
-/// 0013_retention_purge.sql: its first version's `set jackioh.retention_purge` clause on
-/// app.purge_expired_rows needs a superuser since Postgres 15, so it failed on Supabase.
-/// 0068_v0_5_retcon.sql (R2532000): its first version's PL/pgSQL call per renamed record id ran for
-/// minutes, past Render's `release` boot window. Where applied, 0013 works as written and 0068's renames
-/// are the same.
-/// 0037_custom_cards.sql (#3095): its first version's comments cited three of the custom cards'
-/// rulings, whose notes go with their removal, and `cargo jackioh spec check` refuses a citation with
-/// no note. Only comments changed (`comment on` texts among them), so what the file does is
-/// the same, and 0082 drops what it made.
+/// Files rewritten after some database applied them, with the earlier versions' checksums, which an
+/// applied database keeps; any other edit to an applied file is refused. Only for a rewrite the applied
+/// databases can do without: 0013's first `set` clause needs a superuser since Postgres 15 (it failed on
+/// Supabase); 0068's (R2532000) per-id PL/pgSQL call ran past Render's `release` window; 0037's (#3095)
+/// comments, only, cited rulings whose notes were removed, which `cargo jackioh spec check` refuses.
 pub const REWRITTEN: &[(&str, &[&str])] = &[
     ("0013_retention_purge.sql", &["16b93e4d"]),
     ("0037_custom_cards.sql", &["f1bfd2c3"]),
@@ -495,15 +472,13 @@ pub fn rewritten(filename: &str) -> &'static [&'static str] {
         .unwrap_or(&[])
 }
 
-/// Whether a ledger row's `previous` checksum stands for `filename`, whose text now sums to `sum`:
-/// its own, or one of its `rewritten` earlier versions.
+/// Whether a ledger row's `previous` sum stands for `filename`: its current `sum`, or a `rewritten` one.
 fn accepted(filename: &str, previous: &str, sum: &str) -> bool {
     previous == sum || rewritten(filename).contains(&previous)
 }
 
-/// FNV-1a, so a changed file that was already applied is reported instead of silently skipped.
-/// Over the UTF-16 code units of the text, as 8 lower-case hex digits: the same function as the
-/// state hash's (SURFACE §5.2), so every checksum an existing ledger holds matches.
+/// FNV-1a, so an edited applied file is reported: over UTF-16 code units, as 8 lower-case hex digits, the
+/// state hash's function (SURFACE §5.2), which every existing ledger holds.
 pub fn checksum(text: &str) -> String {
     jackioh_engine::replay::fnv1a32_utf16(text)
 }
@@ -519,9 +494,8 @@ fn list_migrations() -> Vec<(&'static str, &'static str)> {
     entries
 }
 
-/// Whether `ledger` (every `(filename, checksum)` row of `app.migrations`) holds each listed
-/// migration with an `accepted` checksum: nothing pending, nothing edited. Rows for files this binary
-/// does not list are ignored, as the per-file loop ignores them.
+/// Whether `ledger` holds every listed migration with an `accepted` sum; rows for unlisted files are
+/// ignored, as the loop ignores them.
 pub fn fully_applied(ledger: &[(String, String)]) -> bool {
     list_migrations().into_iter().all(|(filename, sql)| {
         ledger
@@ -531,8 +505,7 @@ pub fn fully_applied(ledger: &[(String, String)]) -> bool {
     })
 }
 
-/// The message of a database error without sqlx's "error returned from database: " prefix; any
-/// other error as it displays.
+/// A database error's message without sqlx's prefix; any other error as it displays.
 fn error_message(error: &sqlx::Error) -> String {
     match error {
         sqlx::Error::Database(db) => db.message().to_string(),
@@ -540,8 +513,7 @@ fn error_message(error: &sqlx::Error) -> String {
     }
 }
 
-/// One transaction under the lock. The caller commits it; a `?` that leaves before the commit drops
-/// the transaction, and sqlx rolls a dropped transaction back.
+/// One transaction under the lock; dropped uncommitted (a `?`), sqlx rolls it back.
 async fn locked(client: &mut PgConnection) -> anyhow::Result<Transaction<'_, Postgres>> {
     let mut tx = client.begin().await.map_err(|e| anyhow!(error_message(&e)))?;
     sqlx::query("select pg_advisory_xact_lock($1)")
@@ -552,7 +524,7 @@ async fn locked(client: &mut PgConnection) -> anyhow::Result<Transaction<'_, Pos
     Ok(tx)
 }
 
-/// Apply every pending migration over `connection_string`; answers the files it applied, in order.
+/// Applies every pending migration; answers the files applied, in order.
 pub async fn migrate(connection_string: &str) -> anyhow::Result<Vec<String>> {
     let mut client = PgConnection::connect(connection_string)
         .await
@@ -560,23 +532,19 @@ pub async fn migrate(connection_string: &str) -> anyhow::Result<Vec<String>> {
     let mut applied: Vec<String> = Vec::new();
 
     let result = run_migrations(&mut client, &mut applied).await;
-    // The connection closes whether or not a file failed.
+    // Closes whether or not a file failed.
     let _ = client.close().await;
     result?;
 
     Ok(applied)
 }
 
-/// The ledger, read in the same locked transaction, then, only when a file is pending or edited, one locked
-/// transaction per file.
+/// The ledger read in one locked transaction, then one per pending or edited file.
 async fn run_migrations(client: &mut PgConnection, applied: &mut Vec<String>) -> anyhow::Result<()> {
-    // The fast path (#2926): a boot with nothing new (every wake from sleep) reads the ledger once, in the
-    // transaction that ensures it, instead of taking the lock again for each of the files. With the lock
-    // held no other runner is applying a file, and a file's ledger row is inserted in the transaction that
-    // runs its SQL, so a file in this read has landed. One that is not (pending), or whose checksum
-    // differs (edited), falls through to the loop below, which applies it or raises the error: it stays
-    // the only path that applies anything. The read is inside the transaction because a lone statement
-    // over sqlx's prepared protocol commits twice, and a wake's cost is round trips.
+    // Fast path: a boot with nothing new reads the ledger once. Under the lock no runner is mid-file, and
+    // a file's row is inserted with its SQL, so a file in this read has landed; a pending or edited one
+    // falls to the loop, the only path that applies. Read inside the transaction: a lone statement over
+    // sqlx's prepared protocol commits twice, and a wake's cost is round trips.
     let ledger: Vec<(String, String)> = {
         let mut tx = locked(client).await?;
         sqlx::raw_sql(LEDGER)
@@ -597,8 +565,8 @@ async fn run_migrations(client: &mut PgConnection, applied: &mut Vec<String>) ->
     for (filename, sql) in list_migrations() {
         let sum = checksum(sql);
 
-        // One transaction per file: a migration either lands whole or not at all. The ledger is
-        // read under the lock, so a runner that waited on another sees what that one applied.
+        // One transaction per file, so it lands whole or not at all. Reading the ledger under the lock
+        // shows what a runner this one waited on applied.
         let mut tx = locked(client).await?;
         let previous: Option<String> =
             sqlx::query_scalar("select checksum from app.migrations where filename = $1")
