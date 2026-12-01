@@ -23960,13 +23960,17 @@
     "what": "revise #5628 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-01T16:48:08Z",
+    "at": "2026-12-01T16:58:34Z",
     "notes": [
-      "delivered suggest on claude-8 (run 46691862188): suggested",
-      "delivered suggest on claude-8 (run 46691555369): suggested",
-      "started review #5628 on claude-7 (run 46696254066)",
+      "delivered review #5628 on claude-7 (run 46696254066): reviewed",
+      "delivered build #5627 on muse (run 46684870267): built",
+      "delivered build #5626 on muse (run 46684596592): built",
+      "delivered revise #5615 on claude-6 (run 46678441930): approved",
+      "started review #5629 on muse (run 46698875668)",
+      "started review #5630 on muse (run 46699121774)",
+      "started revise #5628 on claude-7 (run 46699351181)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24672,7 +24676,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T16:48:08Z",
+  "loop_tick": "2026-12-01T16:58:34Z",
   "machine_disk": {
     "issue": null,
     "reading": {
