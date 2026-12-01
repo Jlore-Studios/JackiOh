@@ -22028,10 +22028,10 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-01T19:26:27Z",
+        "at": "2026-12-01T21:39:45Z",
         "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "a18729ac22c8a497b5b533bfc9b2bab03c0f5830"
+        "sha": "e16ef5dcfd42c7ee7c1f925f7203da05cb315fda"
       },
       "died": 0,
       "difficulty": "hard",
@@ -22043,6 +22043,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "claude-4",
       "merge_owner_gave_up": {
         "at": "2026-12-01T19:53:30Z",
         "provider": "claude-4",
