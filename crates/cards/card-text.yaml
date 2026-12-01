@@ -2899,10 +2899,11 @@ meditative-002: # Rampaging Rhino
 meditative-003: # Jlockwork Machine
   flavour: Built to watch the other side of the table, and to panic accordingly.
   voice:
-    play: Tick tock. I am watching you.
+    play:
+      - Tick tock. I am watching you.
+      - Surveillance protocol online.
     attack: Tick. Tock. Strike.
     death: Gears grinding to a halt.
-    whenever: Alert. Purging memory.
   zh:
     name: Jlockwork机器
     base: "突袭\n每当你的对手打出一张牌，放逐你牌库顶的{exiles}张牌。"
@@ -2995,7 +2996,7 @@ meditative-011: # Double Header
       - Two games, one ticket!
       - Doubleheader tonight, folks!
       - Twice the action!
-    whenever: Instant replay!
+      - Instant replay!
   zh:
     name: 一日双赛
     base: "可交易，不可摧毁\n光环：你每回合打出的第一张牌会将它的一张复制置入你的手牌。该复制不是光辉牌，其法力值消耗为({setCost})。"

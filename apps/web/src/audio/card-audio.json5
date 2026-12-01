@@ -1497,7 +1497,6 @@
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
-      whenever: { voice: "robot", effect: "shatterRelease" },
       hurt: { effect: "powerDown" },
       hit: { effect: "zap" },
     },
@@ -1531,7 +1530,6 @@
     },
     "meditative-011": { // Double Header
       cast: { voice: "announcer", effect: ["calmWind", "drawRelease", "sparkleTail"] },
-      whenever: { voice: "announcer", effect: "drawRelease" },
     },
     "meditative-012": { // Fear Mongerer
       play: { voice: "hustler" },
@@ -1593,7 +1591,6 @@
     },
     "meditative-022-1": { // Fortify Mind
       cast: { voice: "sapi-trickster", effect: "counterRelease" },
-      whenever: { effect: "discardRelease" },
     },
     "meditative-023": { // Golly Bob Howdy
       play: { voice: "elder" },
@@ -1838,7 +1835,6 @@
     "meditative-060": { // Eschews
       cast: { voice: "snob", effect: ["twistWind", "slotSpin", "ringTail"] },
       endOfTurn: { voice: "snob", effect: "slotSpin" },
-      whenever: { effect: "tickTock" },
     },
     "meditative-061": { // Joon Juicer
       play: { voice: "hustler" },
@@ -1887,7 +1883,6 @@
       play: { voice: "posh" },
       attack: { voice: "posh" },
       death: { voice: "posh" },
-      whenever: { effect: "tickTock" },
       activate: { voice: "posh", effect: "shatterRelease" },
       hurt: { effect: "sporePuff" },
       hit: { effect: "poisonRelease" },
@@ -2083,7 +2078,6 @@
       play: { voice: "brute-golem" },
       attack: { voice: "brute-golem", effect: "heavyStomp" },
       death: { voice: "brute-golem" },
-      whenever: { effect: "shuffleRelease" },
       hurt: { effect: "crumble" },
       hit: { effect: "stoneThud" },
     },

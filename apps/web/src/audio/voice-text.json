@@ -1190,10 +1190,12 @@
       "whenever": "Ouch! Lost my lunch!"
     },
     "meditative-003": {
-      "play": "Tick tock. I am watching you.",
+      "play": [
+        "Tick tock. I am watching you.",
+        "Surveillance protocol online."
+      ],
       "attack": "Tick. Tock. Strike.",
-      "death": "Gears grinding to a halt.",
-      "whenever": "Alert. Purging memory."
+      "death": "Gears grinding to a halt."
     },
     "meditative-004": {
       "cast": [
@@ -1250,9 +1252,9 @@
       "cast": [
         "Two games, one ticket!",
         "Doubleheader tonight, folks!",
-        "Twice the action!"
-      ],
-      "whenever": "Instant replay!"
+        "Twice the action!",
+        "Instant replay!"
+      ]
     },
     "meditative-012": {
       "play": [
