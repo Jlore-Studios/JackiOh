@@ -367,7 +367,7 @@
   },
   "apps/web/src/packs/PackOpening.tsx": {
     "react-hooks/set-state-in-effect": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/web/src/patches/PatchNotes.tsx": {

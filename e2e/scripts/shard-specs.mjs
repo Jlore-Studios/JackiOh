@@ -1,7 +1,8 @@
 // `node scripts/shard-specs.mjs [--smoke | --component] <k> <K>` (from e2e/): the e2e specs shard k of K runs in
 // CI, as one comma-separated `--spec` list (.github/actions/e2e-shard). The daily super run
 // (.github/workflows/super.yml) splits every spec over K jobs; a pull request's `e2e smoke`
-// (.github/workflows/ci.yml) runs SMOKE plus the specs its changed cards reach (#5099), with `--smoke`. Each job boots its own client and
+// (.github/workflows/ci.yml) runs SMOKE plus the specs its changed cards reach (#5099) and the
+// specs it adds or code-changes (#5562), with `--smoke`. Each job boots its own client and
 // server, so R144's reseed at boot still gives every shard a fresh server.
 //
 // The split balances measured time: longest spec first, each to the shard with the least so far
@@ -128,17 +129,28 @@ export function reachedSpecs(ids, specs, { sources, decks, names }) {
   return reached;
 }
 
-/** SMOKE, then the reached specs, "names" before "deals", each lightest first (ties by file name), while their weights total at most SMOKE_EXTRA_BUDGET_S * count. The first spec past the budget and all after it are `left` to the daily run. */
-export function smokeSelection(every, ids, count, world) {
+/** SMOKE, then the edited specs (#5562), then the reached specs, "names" before "deals", each lightest first (ties by file name), while their weights total at most SMOKE_EXTRA_BUDGET_S * count. The first spec past the budget and all after it are `left` to the daily run, as is an edited spec heavier than one shard's SMOKE_EXTRA_BUDGET_S. */
+export function smokeSelection(every, ids, edited, count, world) {
   const smoke = smokeSpecs(every);
   const reached = reachedSpecs(ids, every.filter((spec) => !smoke.includes(spec)), world);
-  const rank = (spec) => (reached.get(spec).how === "names" ? 0 : 1);
+  const known = new Set(every);
+  for (const spec of edited ?? []) {
+    if (!known.has(spec) || smoke.includes(spec) || NEVER_ADDED.includes(spec.slice(0, 2))) continue;
+    reached.set(spec, { how: "edited", cards: [] });
+  }
+  const rank = (spec) => {
+    const how = reached.get(spec).how;
+    return how === "edited" ? 0 : how === "names" ? 1 : 2;
+  };
   const order = [...reached.keys()].sort((a, b) => rank(a) - rank(b) || specWeight(a) - specWeight(b) || (a < b ? -1 : 1));
+  const overweight = order.filter((spec) => reached.get(spec).how === "edited" && specWeight(spec) > SMOKE_EXTRA_BUDGET_S);
+  const heavy = new Set(overweight);
   const budget = SMOKE_EXTRA_BUDGET_S * count;
   const added = [];
   const left = [];
   let load = 0;
   for (const spec of order) {
+    if (heavy.has(spec)) continue;
     if (left.length === 0 && load + specWeight(spec) <= budget) {
       added.push(spec);
       load += specWeight(spec);
@@ -146,6 +158,7 @@ export function smokeSelection(every, ids, count, world) {
       left.push(spec);
     }
   }
+  left.push(...overweight);
   return { specs: [...smoke, ...added], added, left, load, budget, reached };
 }
 
@@ -182,6 +195,7 @@ function changedCards(root) {
     });
     const changed = JSON.parse(out);
     if (!Array.isArray(changed.ids) || !Array.isArray(changed.notes)) throw new Error("no ids and notes in its output");
+    if (changed.specs !== undefined && !Array.isArray(changed.specs)) throw new Error("no ids and notes in its output");
     return changed;
   } catch (error) {
     log(`${bin} changed-cards failed (${error.message}); the list stays SMOKE`);
@@ -193,10 +207,14 @@ function logSelection(changed, { added, left, load, budget, reached }) {
   log(`${changed.ids.length} changed cards: ${changed.ids.join(", ")}`);
   for (const spec of added) {
     const { how, cards } = reached.get(spec);
-    log(`+ ${spec} (${specWeight(spec)} s) ${how} ${cards.join(", ")}`);
+    log(`+ ${spec} (${specWeight(spec)} s) ${how === "edited" ? "edited" : `${how} ${cards.join(", ")}`}`);
   }
   log(`${added.length} extra specs, ${load} of ${budget} s (${SMOKE_EXTRA_BUDGET_S} s a shard)`);
   if (left.length > 0) log(`left to the daily run: ${left.join(", ")}`);
+  const leftEdited = left.filter((spec) => reached.get(spec)?.how === "edited");
+  if (leftEdited.length > 0) {
+    log(`edited specs left to the daily run (${leftEdited.join(", ")}): prove one on a branch with the ci.yml e2e: all dispatch`);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -222,8 +240,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exit(1);
     }
     const changed = changedCards(root);
-    if (changed !== undefined && changed.ids.length > 0) {
-      const selection = smokeSelection(every, changed.ids, count, readWorld(root, changed.ids));
+    const specsEdited = Array.isArray(changed?.specs) ? changed.specs : [];
+    if (changed !== undefined && (changed.ids.length > 0 || specsEdited.length > 0)) {
+      const selection = smokeSelection(every, changed.ids, specsEdited, count, readWorld(root, changed.ids));
       specs = selection.specs;
       logSelection(changed, selection);
     } else if (changed !== undefined) {
