@@ -22,6 +22,7 @@ import { closeInspect, isInspectKey, useInspectTrigger, type InspectOptions, typ
 import { CardDetail } from "./CardDetail.tsx";
 import {
   INSPECT_CLOSE,
+  INSPECT_COMPLEXITY,
   INSPECT_DETAIL,
   INSPECT_FACE,
   INSPECT_FACE_BASE,
@@ -301,11 +302,42 @@ describe("hover preview (B22)", () => {
     advance(HOVER_DELAY_MS);
     expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
     expect(screen.queryByTestId(INSPECT_LOC)).toBeNull();
+    // R5558000: the level hides with the lines of code.
+    expect(screen.queryByTestId(INSPECT_COMPLEXITY)).toBeNull();
     leave(screen.getByTestId("a"), "mouse");
 
     enter(screen.getByTestId("b"), "mouse");
     advance(HOVER_DELAY_MS);
     expect(screen.getByTestId(INSPECT_LOC)).toHaveTextContent(/lines of code/);
+    // R5558000: the level shows beside the lines of code by default.
+    expect(screen.getByTestId(INSPECT_COMPLEXITY).textContent).not.toBe("");
+    expect(screen.getByTestId(INSPECT_COMPLEXITY)).toHaveAttribute("title", "From the card's current script");
+  });
+
+  it("R5558000 the hover preview prints a Simple card's and a Complicated card's level", () => {
+    // core-006, not core-008: a vanilla card with no text, keywords or flavour in view renders no side
+    // panel, so the hover preview shows no LocLine for it at all (the sheet and the detail still do).
+    render(
+      <Scene>
+        <Trigger id="a" subject={subjectOf("lvl-a", "core-006")} />
+        <Trigger id="b" subject={subjectOf("lvl-b", "meditative-053")} />
+      </Scene>,
+    );
+
+    enter(screen.getByTestId("a"), "mouse");
+    advance(HOVER_DELAY_MS);
+    expect(screen.getByTestId(INSPECT_LOC)).toHaveTextContent(/lines of code/);
+    const simple = screen.getByTestId(INSPECT_COMPLEXITY);
+    expect(simple).toHaveTextContent("Simple");
+    expect(simple).toHaveAttribute("title", "From the card's current script");
+    leave(screen.getByTestId("a"), "mouse");
+
+    enter(screen.getByTestId("b"), "mouse");
+    advance(HOVER_DELAY_MS);
+    const complicated = screen.getByTestId(INSPECT_COMPLEXITY);
+    expect(complicated).toHaveTextContent("Complicated");
+    expect(complicated).toHaveAttribute("title", "From the card's current script");
+    leave(screen.getByTestId("b"), "mouse");
   });
 
   for (const row of [
