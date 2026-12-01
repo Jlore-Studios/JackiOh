@@ -33,6 +33,8 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
   ["classic-001", "classic-t-glitch"],
   // #5200: Infinite Assault #1 to #120 and their tokens.
   ["infiniteassault-001", "infiniteassault-120"],
+  // #5201: the Infinite Assault's #121 to #240 and their five tokens.
+  ["infiniteassault-121", "infiniteassault-240"],
 ];
 
 /**
@@ -47,6 +49,8 @@ const CENSUS_CAST_ONLY: readonly string[] = [
   "infiniteassault-012", "infiniteassault-013", "infiniteassault-016", "infiniteassault-034", "infiniteassault-036",
   "infiniteassault-037", "infiniteassault-039", "infiniteassault-083", "infiniteassault-085", "infiniteassault-087",
   "infiniteassault-088", "infiniteassault-108", "infiniteassault-111",
+  // #5201: Infinite Assault #121 to #240 lists none; counted effect by effect (R5192000), each of its casts, a
+  // wind-up, a release and a tail, holds its floor.
 ];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
