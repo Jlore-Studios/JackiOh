@@ -21996,6 +21996,7 @@
     "5599": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -22011,7 +22012,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-01T04:57:01Z",
+      "feedback_since": "2026-12-01T13:02:59Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5192,
@@ -22025,8 +22026,9 @@
       },
       "pending_request": false,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-01T11:37:45Z",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "46652309172",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -22047,11 +22049,11 @@
         "provider": "claude-6",
         "run": "46579419204"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-01T13:02:59Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [
           "claude"
