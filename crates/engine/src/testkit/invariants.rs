@@ -1038,8 +1038,7 @@ fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
     prints || find_instance(after, result_instance_id).is_some_and(crate::giga::is_giga)
 }
 
-/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past a GIGA growth's `bounced` and
-/// each bounced card's landing (`bounce_landing`, R5575003), where a hull's `starshipFused` follows.
+/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past a GIGA growth's bounces (R5575003).
 fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Option<&'e GameEvent> {
     let grows = events.get(at).is_some_and(|event| grows_giga(after, event));
     let mut bounced: IndexSet<&str> = IndexSet::new();
@@ -1055,8 +1054,7 @@ fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Opt
     })
 }
 
-/// I19 (R5575003): the card a bounce's own landing names, as `bounce_card` pushes it after the `bounced`:
-/// its `addedToHand`, or a full hand's `burned` and where the burned card then landed.
+/// I19 (R5575003): the card a bounce's landing (`bounce_card`) names.
 fn bounce_landing(event: &GameEvent) -> Option<&str> {
     match event {
         GameEvent::AddedToHand { instance_id, .. }
@@ -1202,9 +1200,7 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// - a `controlChanged` or `bounced` after a board `swapped` or `rotated` in the same list (R4454000; R73,
 ///   R14, R88, R3554002);
 /// - a board restore's in the same list (`rolledBack`, R4454002, R4524001);
-/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001), a hull's
-///   `starshipFused` past the bounces' landings (R5575003); an unspanned `fused`, an Equip's on its own
-///   play (R1086), opens the window until a span begins (R5575002);
+/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001, R5575003, R5575002);
 /// - a `radiantSet` under Tears of the Kwzki Tree (`radiantWorld`, R3569000, R4454001).
 ///
 /// A board replacement carries nothing (R4599014 is I21's); an event no span covers is no card's (R5432000).
@@ -1230,8 +1226,7 @@ fn slumber_reach_findings(
     let mut carried: IndexSet<&str> = IndexSet::new();
     // R4454000, R4454002, R5359001: the board move each list made so far, by span (R5500000).
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
-    // R5575002: a growth no span covers (an Equip's fuse on the play itself), over the events after it until
-    // a span begins.
+    // R5575002: an unspanned growth's window, until a span begins.
     let mut unspanned_grow = false;
     // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
     let radiant_world = after.radiant_world == Some(true);
@@ -1375,23 +1370,20 @@ struct ImmuneMark {
     own: bool,
     /// R4604005: the side it stands on as the step begins, which a `rolledBack` may restore.
     side: PlayerId,
-    /// R5575004: when a turn's start inside the step ends the immunity, if only grants that end at one
-    /// hold it (`immunity_lapses`); empty when anything else holds it too.
+    /// R5575004: the turn starts ending its immunity (`immunity_lapses`).
     lapses: Vec<Lapse>,
 }
 
-/// I21, R5575004: the turn's start that ends one grant of Immune to Spells, which no event marks.
+/// I21, R5575004: the turn start ending one grant of Immune to Spells.
 #[derive(Clone, Copy, Debug)]
 enum Lapse {
-    /// "This turn" (R4587000): the next turn's start, either player's.
+    /// "This turn" (R4587000).
     Turn,
-    /// "For N turns" (R5237001): once `player`, the caster, has started `starts` more turns.
+    /// "For N turns" (R5237001): the caster's `starts`-th.
     Started { player: PlayerId, starts: i32 },
 }
 
-/// I21, R5575004: the turn starts that end `unit`'s Immune to Spells on `state`, when each grant of it is
-/// one that ends at a turn's start ("this turn", R4587000; "for N turns", R5237001) and the Unit would be
-/// immune by nothing else without them; none otherwise.
+/// I21, R5575004: when `unit`'s Immune to Spells lapses, if only timed grants hold it.
 fn immunity_lapses(state: &GameState, unit: &CardInstance) -> Vec<Lapse> {
     let mut lapses: Vec<Lapse> = Vec::new();
     if crate::effects::turn_buff::turn_buff_of(state, unit)
@@ -1507,10 +1499,10 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
 /// - a `radiantSet` under Tears of the Kwzki Tree (R4508003, R4454001).
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
-/// the field (R4599015), Nerfed out of its immunity (R4604012) or left by a `turnStarted` with no grant
-/// still holding it immune, "this turn" or for N turns (`immunity_lapses`, R5575004); a `rolledBack` releases its sides' Units
-/// off the field at the end (R4604005, R4524001). Judged only if still on the field and immune after the
-/// step, or gone with its own keywords immune; nothing without a `before`. Draws nothing.
+/// the field (R4599015), Nerfed out of its immunity (R4604012) or past its grants' turn start (R5575004); a
+/// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
+/// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
+/// Draws nothing.
 fn immune_reach_findings(
     step: &ImmuneStep,
     events: &[GameEvent],
@@ -1563,11 +1555,9 @@ fn immune_reach_findings(
     // R4508001: the board move each list made so far, by span.
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
     let mut released: IndexSet<&str> = IndexSet::new();
-    // R5575004: the turns each player has started so far in the step, and whether any has.
     let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     for (at, event) in events.iter().enumerate() {
-        // R5575004: a turn's start ends a grant held "this turn" or for the caster's N turns, which no
-        // event marks: a Unit immune by such grants alone is released once all of them have ended.
+        // R5575004: a Unit is released once every grant holding it has lapsed.
         if let GameEvent::TurnStarted { player, .. } = event {
             for (seat, count) in &mut started {
                 *count += i32::from(seat == player);

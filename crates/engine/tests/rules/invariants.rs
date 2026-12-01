@@ -3163,10 +3163,8 @@ mod i19 {
         );
     }
 
-    /// R5575003 (issue #5575, Duos fuzz seed 1388): a piece docking into a Dormant hull that the fusion
-    /// grows GIGA bounces what the hull now covers, each bounced card landing in its hand (`addedToHand`)
-    /// or burning on a full one, before the hull's `starshipFused`: I19 passes those landings to find it,
-    /// and a landing of a card no growth bounced still hides the fuse's `starshipFused`.
+    /// R5575003 (Duos fuzz seed 1388): a hull's GIGA growth bounces what it covers before its
+    /// `starshipFused`; I19 passes the bounces' landings, not another card's.
     #[test]
     fn r5575003_a_hull_s_fuse_frees_it_past_its_growth_s_bounces_and_their_landings() {
         let (before, hull) = dormant_board("r5575003-i19-hull");
@@ -3203,7 +3201,7 @@ mod i19 {
             .collect();
             assert_eq!(i19(&before, &grown, &after), Vec::<String>::new());
         }
-        // A card no growth bounced landing in a hand stands between the fuse and its `starshipFused`.
+        // Another card's landing hides the `starshipFused`.
         let stray = [
             fused_event("i19-piece", &hull, "fx-21"),
             bounced_event(&other, "fx-2", "p1"),
@@ -3217,10 +3215,8 @@ mod i19 {
         );
     }
 
-    /// R5575002 (issue #5575, fuzz seed 11151): an Equip's fuse into its host runs on the play itself,
-    /// which no span covers (FvH #11 Ban Hammer onto FvH #37 Old Grum), and when it grows the host GIGA,
-    /// I19 allows the bounce of a Dormant card it covers in the events after it, as in a list's; a span
-    /// that begins ends the window, and with no growth before it the bounce is still a reach.
+    /// R5575002 (fuzz seed 11151): an Equip's unspanned fuse growing its host GIGA may bounce a Dormant
+    /// card until a span begins.
     #[test]
     fn r5575002_a_giga_growth_no_span_covers_bounces_a_dormant_card_and_i19_allows_it() {
         let (before, id) = dormant_board("r5575002-i19");
@@ -3245,13 +3241,13 @@ mod i19 {
             i19(&before, &[grows.clone(), added.clone(), bounce.clone()], &after),
             Vec::<String>::new()
         );
-        // A span between the growth and the bounce ends the growth's window.
+        // A span ends the window.
         only(
             &i19(&before, &[grows.clone(), marker("fx-1"), bounce.clone()], &after),
             &id,
             &["I19 reached Dormant", "bounced", "in fx-1's run"],
         );
-        // A fuse no span covers that grows nothing opens none.
+        // A fuse growing nothing opens none.
         find_instance_mut(&mut after, &kept).expect("the kept card").giga = None;
         only(
             &i19(&before, &[grows, bounce], &after),
@@ -5928,11 +5924,8 @@ mod i21 {
         );
     }
 
-    /// R5575004 (handicapped fuzz seed 2603): p1's FvH #7 Whimsy! held p2's Unit Immune to Spells until
-    /// p1's next turn; that turn starts inside the step, which ends the grant though no event says so,
-    /// and a Spell then grants the Unit its keywords again: no reach. The same Spell before the turn's
-    /// start, after the other player's, or on a Unit immune by its own keyword too, is a reach; a "this
-    /// turn" grant ends at either player's turn start.
+    /// R5575004 (handicapped fuzz seed 2603): a Spell after the turn start ending a timed grant of Immune to
+    /// Spells (FvH #7 Whimsy!) is no reach; before it, or on a Unit immune by its own keyword, it is.
     #[test]
     fn r5575004_once_a_turn_s_start_ends_a_timed_grant_of_immune_to_spells_a_spell_s_reach_is_lawful() {
         let immune = || vec![Keyword::ImmuneToSpells];
@@ -5955,7 +5948,7 @@ mod i21 {
             let id = put(&mut state, def_id, slot(P2, Row::Units, 1), json!({})).id;
             let buff = timed(&state, 1);
             find_instance_mut(&mut state, &id).expect("the Unit").timed_buffs = Some(vec![buff]);
-            // As the step ends, p1's turn has started and the Spell's new grant holds the Unit immune.
+            // The Spell's new grant holds the Unit immune.
             let mut after = state.clone();
             after.players[P1].turns_started += 1;
             let again = timed(&after, 1);
