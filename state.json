@@ -19875,6 +19875,10 @@
       "runs_on": "night-vm-muse",
       "started_at": "2026-12-01T02:20:18Z",
       "stop_requested": false,
+      "strike_log": [
+        "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
+      ],
+      "strikes": 1,
       "taken_asks": []
     },
     "5560": {
