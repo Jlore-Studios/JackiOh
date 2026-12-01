@@ -146,6 +146,52 @@ describe("#1308 the pack-opening scene", () => {
     cy.get(ts(packTestid.slot(0))).should("have.attr", "data-rarity", "Mythic");
   });
 
+  it("R5572000 a Common pack and a Mythic pack carry their best on the scene and the seam", () => {
+    cy.clock();
+    const common: OpenedPackResponse = {
+      ...openedPack(),
+      slots: openedPack().slots.map((slot) => ({ ...slot, rarity: "Common" as const, grant: { kind: "card" } as const })),
+    };
+    cy.mount(
+      <PackScene
+        pack="Core"
+        opened={common}
+        busy={false}
+        error={null}
+        left={0}
+        onTear={() => undefined}
+        onNext={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    cy.get(ts(packTestid.scene)).should("have.attr", "data-best", "Common");
+    cy.get(ts(packTestid.object)).should(($object) => {
+      const win = $object[0]!.ownerDocument.defaultView!;
+      expect(win.getComputedStyle($object[0]!).getPropertyValue("--tear-glow").trim()).to.equal("var(--rarity-common)");
+    });
+    // No takeover for a Common best: the tear deals the grid.
+    cy.tick(PACK_TEAR_MS);
+    cy.get(ts(packTestid.slots)).should("exist");
+
+    cy.mount(
+      <PackScene
+        pack="Core"
+        opened={openedPack()}
+        busy={false}
+        error={null}
+        left={0}
+        onTear={() => undefined}
+        onNext={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    cy.get(ts(packTestid.scene)).should("have.attr", "data-best", "Mythic");
+    cy.get(ts(packTestid.object)).should(($object) => {
+      const win = $object[0]!.ownerDocument.defaultView!;
+      expect(win.getComputedStyle($object[0]!).getPropertyValue("--tear-glow").trim()).to.contain("linear-gradient");
+    });
+  });
+
   it("R5568000 dragging the top strip past commit opens the pack", () => {
     const progress = PACK_TEAR_COMMIT_FRACTION + PACK_TEAR_FEEDBACK_STEP;
     cy.clock();

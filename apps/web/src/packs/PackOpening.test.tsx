@@ -4,11 +4,35 @@
 // opening of `POST /api/packs/open-all`'s, R3212000) answer, and the audio engine is the recording fake the audio suite's own wiring test uses.
 
 import { CATALOG } from "@jackioh/cards";
+import type { PrintedRarity } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_MAX } from "@jackioh/server-config";
+
+/** R5572000: the scene's fx director, recording every cue it is asked to play. */
+const { playSpy } = vi.hoisted(() => ({ playSpy: vi.fn() }));
+vi.mock("../fx/director.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../fx/director.ts")>();
+  return {
+    ...actual,
+    createFxDirector: () => ({
+      play: playSpy,
+      clear: () => undefined,
+      cut: () => undefined,
+      dismissBanner: () => undefined,
+      release: () => undefined,
+      pause: () => undefined,
+      resume: () => undefined,
+      active: () => 0,
+      particles: () => 0,
+      capacity: () => 0,
+      shedLevel: () => 0,
+      dispose: () => undefined,
+    }),
+  };
+});
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
@@ -25,6 +49,7 @@ import { hasUnseen, unseenForCard } from "../collection/newLevels.ts";
 import { flightsMs } from "../economy/bars.ts";
 import { grantTestid } from "../economy/GrantReveal.tsx";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
+import type { FxCue, FxRaysCue } from "../fx/types.ts";
 import { HAPTIC_MIN_GAP_MS, HAPTIC_PATTERNS, resetSharedHapticsForTests } from "../haptics/haptics.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { keptPaths, type OpenedPackResponse, type PacksResponse } from "../net/api.ts";
@@ -44,6 +69,7 @@ import {
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
   bestRarity,
+  bestRaysCues,
   cosmeticName,
   holdsToFlip,
   legendaryFlareCues,
@@ -71,6 +97,7 @@ beforeEach(() => {
   __resetSettingsForTests();
   resetFxSettingsForTests();
   resetSharedHapticsForTests();
+  playSpy.mockClear();
 });
 
 afterEach(() => {
@@ -229,6 +256,21 @@ describe("#1308 the pack model", () => {
     expect(flare[0]).toMatchObject({ kind: "rays", tone: "legendary", at });
     expect(flare[1]).toMatchObject({ kind: "burst", preset: "gold" });
   });
+
+  it("R5572000 only a Legendary or Mythic best plays its rays at the scene", () => {
+    const at = { kind: "testid", testid: "pack-scene" };
+    expect(bestRaysCues("Common", "pack-scene")).toEqual([]);
+    expect(bestRaysCues("Rare", "pack-scene")).toEqual([]);
+    expect(bestRaysCues("Epic", "pack-scene")).toEqual([]);
+    for (const [best, tone] of [
+      ["Legendary", "legendary"],
+      ["Mythic", "mythic"],
+    ] as const) {
+      const cues = bestRaysCues(best, "pack-scene");
+      expect(cues, best).toHaveLength(1);
+      expect(cues[0], best).toMatchObject({ kind: "rays", tone, at, delayMs: 0 });
+    }
+  });
 });
 
 function props(over: Partial<PackSceneProps> = {}): PackSceneProps {
@@ -279,6 +321,22 @@ function torn(over: Partial<PackSceneProps> = {}): PackSceneProps {
 }
 
 const revealed = (index: number): boolean => screen.queryByTestId(T.outcome(index)) !== null;
+
+/** R5572000: one opening whose every slot rolled `rarity`, so it is also the pack's best. */
+function singleRarity(rarity: PrintedRarity): OpenedPackResponse {
+  const fixture = openedPack();
+  return {
+    ...fixture,
+    slots: fixture.slots.map((slot) => ({ ...slot, rarity, grant: { kind: "card" } as const })),
+  };
+}
+
+/** R5572000: every rays cue the scene's director has been asked to play so far. */
+function playedRays(): FxRaysCue[] {
+  return playSpy.mock.calls
+    .flatMap((call: unknown[]) => call[0] as FxCue[])
+    .filter((cue): cue is FxRaysCue => cue.kind === "rays");
+}
 
 describe("#1308 the pack-opening scene", () => {
   beforeEach(() => {
@@ -434,6 +492,59 @@ describe("#1308 the pack-opening scene", () => {
       expect(screen.getByTestId(T.flip(index))).toBeInTheDocument();
     }
     expect(screen.getByTestId(T.slot(0))).toHaveAttribute("data-rarity", "Mythic");
+  });
+
+  it("R5572000 the scene carries the best rarity only once the answer arrives", () => {
+    for (const rarity of ["Common", "Rare", "Epic", "Legendary", "Mythic"] as const) {
+      const { rerender } = render(<PackScene {...props()} />);
+      expect(screen.getByTestId(T.scene), `${rarity} before the answer`).not.toHaveAttribute("data-best");
+      expect(screen.getByTestId(T.object), `${rarity} seam before the answer`).not.toHaveAttribute("data-best");
+
+      rerender(<PackScene {...props({ opened: singleRarity(rarity) })} />);
+      expect(screen.getByTestId(T.scene), `${rarity} after the answer`).toHaveAttribute("data-best", rarity);
+      expect(screen.getByTestId(T.object), `${rarity} seam after the answer`).toHaveAttribute("data-best", rarity);
+      cleanup();
+    }
+  });
+
+  it("R5572000 only a Legendary or Mythic pack plays its rays through the director", () => {
+    // An ambient layer, not a set-piece beat: `bigMoments` off does not gate it.
+    setFxSettings({ bigMoments: "off" });
+    for (const rarity of ["Common", "Rare", "Epic", "Legendary", "Mythic"] as const) {
+      playSpy.mockClear();
+      render(<PackScene {...props({ opened: singleRarity(rarity) })} />);
+      expect(playedRays(), `${rarity} before the tear`).toEqual([]);
+      advance(PACK_TEAR_MS);
+
+      const atScene = playedRays().filter((cue) => cue.at.kind === "testid" && cue.at.testid === T.scene);
+      if (rarity === "Legendary" || rarity === "Mythic") {
+        expect(atScene.map((cue) => cue.tone), `${rarity} rays`).toEqual([rarity.toLowerCase()]);
+        advance(PACK_TEAR_MS);
+        expect(
+          playedRays().filter((cue) => cue.at.kind === "testid" && cue.at.testid === T.scene),
+          `${rarity} plays once`,
+        ).toHaveLength(1);
+      } else {
+        expect(playedRays(), `${rarity} plays no rays`).toEqual([]);
+      }
+      cleanup();
+    }
+  });
+
+  it("R5572000 no rays at intensity off", () => {
+    setFxSettings({ intensity: "off" });
+    render(<PackScene {...props({ opened: singleRarity("Mythic") })} />);
+    advance(PACK_TEAR_MS);
+    expect(screen.getByTestId(T.scene), "the tint still applies").toHaveAttribute("data-best", "Mythic");
+    expect(playSpy, "no cue at intensity off").not.toHaveBeenCalled();
+  });
+
+  it("R5572000 reduced motion tints statically with no rays", () => {
+    writeSettings({ reduceMotion: true });
+    render(<PackScene {...props({ opened: singleRarity("Mythic") })} />);
+    expect(screen.getByTestId(T.scene), "the tint still applies").toHaveAttribute("data-best", "Mythic");
+    for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
+    expect(playSpy, "no cue under reduced motion").not.toHaveBeenCalled();
   });
 
   /** A hold's slot turns after its hold; any other turns on a click. */

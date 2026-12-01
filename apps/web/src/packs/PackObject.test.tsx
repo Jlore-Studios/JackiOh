@@ -18,6 +18,7 @@ import {
   PACK_TEAR_SHIVER_MS,
   PACK_TEAR_SHIVER_PX,
   PACK_TEAR_SPRING_MS,
+  PACK_TEARGLOW_SWEEP_MS,
   PACK_TILT_DEG,
 } from "./packs.ts";
 import PackObject, { type PackObjectState } from "./PackObject.tsx";
@@ -143,6 +144,30 @@ describe("#1663 the pack object", () => {
     render(<PackObject pack="Core" size="shelf" testid={ID} />);
     expect(object()).toHaveAttribute("data-motion", "reduce");
   });
+
+  it("R5572000 the seam glows only when a best rarity is given", () => {
+    const { rerender } = render(<PackObject pack="Core" size="scene" testid={ID} />);
+    expect(object(), "dark before the answer").not.toHaveAttribute("data-best");
+    expect(object().style.getPropertyValue("--tear-glow")).toBe("");
+    expect(object().querySelector(".pack-object__tearlight")).not.toBeNull();
+
+    for (const [glow, token] of [
+      ["Common", "--rarity-common"],
+      ["Rare", "--rarity-rare"],
+      ["Epic", "--rarity-epic"],
+      ["Legendary", "--rarity-legendary"],
+    ] as const) {
+      rerender(<PackObject pack="Core" size="scene" testid={ID} glow={glow} />);
+      expect(object(), glow).toHaveAttribute("data-best", glow);
+      expect(object().style.getPropertyValue("--tear-glow"), glow).toBe(`var(${token})`);
+    }
+
+    rerender(<PackObject pack="Core" size="scene" testid={ID} glow="Mythic" />);
+    expect(object()).toHaveAttribute("data-best", "Mythic");
+    expect(object().style.getPropertyValue("--tear-glow")).toContain("linear-gradient");
+    expect(object().style.getPropertyValue("--tear-glow")).toContain("var(--rarity-mythic)");
+    expect(object().style.getPropertyValue("--pack-tearglow-ms")).toBe(`${String(PACK_TEARGLOW_SWEEP_MS)}ms`);
+  });
 });
 
 /* the stylesheets */
@@ -213,11 +238,12 @@ describe("#1663 the pack's stylesheets", () => {
     });
   }
 
-  it("the pack object's shiver, swell and flash are among them, and the check would catch a shadow", () => {
+  it("the pack object's shiver, swell, flash and R5572000 tearlight breathe are among them, and the check would catch a shadow", () => {
     expect([...keyframeProperties(readSheet("pack-object.css")).keys()].sort()).toEqual([
       "pack-object-flash",
       "pack-object-shiver",
       "pack-object-swell",
+      "pack-tearglow-breathe",
     ]);
     const bad = keyframeProperties("@keyframes x { from { transform: none; box-shadow: none } to { opacity: 0 } }");
     expect(bad.get("x")).toEqual(["transform", "box-shadow", "opacity"]);

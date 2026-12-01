@@ -32,6 +32,8 @@ export const PACK_HOLD_MS = 600;
 export const PACK_FLIP_MS = 350;
 /** How long a Legendary's or Mythic's rays last. */
 export const PACK_RAYS_MS = 1200;
+/** R5572000: how long the torn seam's Mythic light takes to breathe in and out. */
+export const PACK_TEARGLOW_SWEEP_MS = 1600;
 /** How far, in degrees, a pack object leans toward the pointer at the edge of its face. */
 export const PACK_TILT_DEG = 8;
 /** The pack object's name for the cosmetic pack; a card pack is a shipped set's name or `GLOBAL_PACK_NAME`. */
@@ -249,6 +251,15 @@ export function orderGrantsRarestLast<T extends { rarity: CosmeticRarity }>(item
 export function legendaryFlareCues(testid: string, intensity: number): FxCue[] {
   const at = tid(testid);
   return [raysCue(PACK_RAYS_MS, "legendary", at, 0), tunedBurst(intensity, "gold", at, "area", 0, PACK_BURSTS.Legendary)];
+}
+
+/**
+ * R5572000: the slow light-ray fan behind a torn pack whose best pull is Legendary or Mythic,
+ * played once through the scene's fx director; any other best plays no cue.
+ */
+export function bestRaysCues(best: PrintedRarity, testid: string): FxCue[] {
+  if (best !== "Legendary" && best !== "Mythic") return [];
+  return [raysCue(PACK_RAYS_MS, best === "Legendary" ? "legendary" : "mythic", tid(testid), 0)];
 }
 
 export function revealCues(rarity: PrintedRarity, testid: string, intensity: number): FxCue[] {
