@@ -1,25 +1,14 @@
-//! SPEC §8.14 FvH #159 Plagiarized: Ransomware, a frozen copy of IA #132 Ransomware (R2195003, FV4), a card
-//! of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Ransomware`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #132: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #132 Ransomware ((2) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when your opponent plays a Unit: Freeze it. They lose ({mana}) mana next turn."
-//!   Radiant: "Reveals when your opponent plays a Unit: Freeze it. They lose ({mana}) mana next turn."
-//!
-//! S T-AI-9 Honeypot's shape on an opponent's Unit play (R61, R99): the played Unit is Frozen from
-//! where it stands and the opponent's next refresh loses the card's declared `mana` (§6.3 Mana).
-//! A Spell play, and the controller's own plays, leave it armed.
+//! SPEC §8.14 FvH #159 Plagiarized: Ransomware, a frozen copy of IA #132 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! S T-AI-9 Honeypot's shape on an opponent's Unit play (R61, R99): the Unit is Frozen where it stands and
+//! the opponent's next refresh loses the declared `mana` (§6.3). A Spell play and the controller's own
+//! plays leave it armed.
 
 use jackioh_engine::effects::{freeze, next_turn_mana};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-159";
 
-/// "They lose ({mana}) mana next turn" — 1 on the base face, 2 Radiant (its declared `mana`).
 fn ransomware() -> Script {
     Script {
         triggers: vec![
@@ -56,7 +45,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #159 Plagiarized: Ransomware — SPEC §8.14 row 159; IA #132's tests (SPEC §8.13 row 132), on this card.
+// IA #132's tests, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,15 +1,8 @@
-//! S #106 Warpfield Amplifier (SPEC §8.10 row 106; R20, R91, R1852000, R1852003, R1859001, R1859002,
-//! R4334000):
-//! (1) Unit, Rare, 2/3 → 4/6, Starship Piece, a card of the Stinkyscape set.
-//!
-//! Base and Radiant: "Starship Piece\nWhen launched, switch each of your Units to Attack Position and
-//! give it +{attackGain} Attack." AttackGain 2, Radiant 4.
-//! Engine: its death fuses a copy into its owner's Dormant Starship (R1852000); When launched
-//! (`when_launched`, R1852003) runs only as part of that Starship. Then, for each Unit its controller
-//! has as the Starship launches, the Starship among them, in lane order: `switch_position_of` to Attack,
-//! a Unit already there staying (R91), an effect's switch spending no exertion (R20); then
-//! `buff_all_units` +N Attack on each, lasting (R1859002). Its `attackGain` is read through `param` on
-//! the face the piece fused on (R4334000).
+//! S #106 Warpfield Amplifier (SPEC §8.10 row 106; R20, R91, R1852000, R1852003, R1859001, R1859002, R4334000).
+//! When launched (`when_launched`) runs only as part of the Starship. Then for each of its controller's
+//! Units, the Starship among them, in lane order: `switch_position_of` to Attack (an effect's switch
+//! spends no exertion), then `buff_all_units` +N Attack, lasting. `attackGain` is read through `param`
+//! on the face the piece fused on.
 
 use std::sync::Arc;
 
@@ -51,7 +44,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #106 Warpfield Amplifier — SPEC §8.10 row 106, BUILD M12 row S 106 (R1859001, R20).
 #[cfg(test)]
 mod tests {
     use super::ID;

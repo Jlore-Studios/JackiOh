@@ -1,21 +1,13 @@
-//! SPEC §8.12 S+ #151 Volcanic Rounds (Unit 6/1 → 12/2, 5/1 → 10/2 until issue #4783, 3/1 → 6/2 through
-//! v0.6.7k (issue #4285), cost 4, Epic), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base and Radiant: "Starship Piece
-//!            Damage dealt also Burns."
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001):
-//! Equipped onto one of your Units it fuses into it (R1086), which then carries the rider. R4783001: each
-//! hit this card deals lands as damage, and then, if its target survived it, adds Burn equal to the damage
-//! it dealt (§4.4 step 7, beside R3540002's riders); a hit that dealt nothing or killed its target adds
-//! none. The flag holds on both faces, so an Equip carries it to its host and a launched Starship carries
-//! it. Through v0.6.13h its text was "Damage dealt Burns": each hit turned into its target's Burn and dealt
-//! nothing (R3540003), which `script_v0_6_13h` keeps (R767000).
+//! SPEC §8.12 S+ #151 Volcanic Rounds (§4.4, R1420, R3535000, R4285001, R4783001).
+//! Equip fuses a piece into a Unit (R1086), which carries the rider. R4783001: the hit lands as damage, then
+//! a surviving target gains Burn equal to the damage dealt (§4.4 step 7, beside R3540002's riders); none if it
+//! dealt none or killed. `script_v0_6_13h` keeps the old "Damage dealt Burns" (the hit becomes Burn, no
+//! damage, R3540003) for replays through v0.6.13h (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-151";
 
-/// R4783001: "Damage dealt also Burns".
 fn rounds() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -33,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R3540003: "Damage dealt Burns", the conversion v0.6.13h and before printed.
 fn rounds_v0_6_13h() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -44,8 +35,7 @@ fn rounds_v0_6_13h() -> Script {
     }
 }
 
-/// R767000: through v0.6.13h each hit it dealt turned into its target's Burn and dealt nothing (R3540003,
-/// issue #4783); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.13h fold under it (`KEPT_SCRIPTS`).
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: rounds_v0_6_13h(),
@@ -53,7 +43,6 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-// S+ #151 Volcanic Rounds — SPEC §8.12 row 151 (R4783001, R3540003, R1086).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -64,21 +53,14 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A target that takes the hit and lives, striking nothing back.
     const TARGET: &str = "stand-in (1) 0/30";
-    /// A target whose Armor takes 2 of the hit.
     const ARMORED: &str = "stand-in (1) 0/30 Armor 2";
-    /// A target the hit kills.
     const DOOMED: &str = "stand-in (1) 0/1";
-    /// An equipped host.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The printed attack, and the Radiant face's (5 and 10 until issue #4783).
     const ATTACK: i32 = 6;
     const RADIANT_ATTACK: i32 = 12;
-    /// What `ARMORED`'s Armor takes off a hit.
     const ARMOR: i32 = 2;
-    /// `TARGET`'s health.
     const TARGET_HEALTH: i32 = 30;
 
     fn rounds_on(radiant: bool, p2: Value) -> Scenario {
@@ -93,7 +75,6 @@ mod tests {
         burn_on(s.card(id))
     }
 
-    /// Whether any Burn was gained in `events`.
     fn burned(events: &[GameEvent]) -> bool {
         events.iter().any(|event| {
             matches!(
@@ -106,7 +87,6 @@ mod tests {
         })
     }
 
-    /// R4783001: the attack hits for its attack and then Burns as much, the target surviving.
     fn strikes(radiant: bool, attack: i32) {
         let mut s = rounds_on(radiant, json!({ "field": [TARGET] }));
         let target = s.unit_at(P2, 1).id;
@@ -116,7 +96,7 @@ mod tests {
         s.expect_stats(target.as_str(), json!({ "health": TARGET_HEALTH - attack }));
     }
 
-    /// R3540003, the script kept for v0.6.13h: the attack deals nothing and Burns the attack's attack.
+    /// R3540003: the attack deals nothing and Burns the attack.
     fn converts(radiant: bool, attack: i32) {
         let mut s = rounds_on(radiant, json!({ "field": [TARGET] }));
         let target = s.unit_at(P2, 1).id;

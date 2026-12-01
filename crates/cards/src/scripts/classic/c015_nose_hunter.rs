@@ -1,15 +1,9 @@
-//! C #15 Nose Hunter (SPEC §8.6 row 15). Unit 3/1 → 6/2, Human, cost 1, Common.
-//!   Base:    "Activate ♾️: Discard a random card. Exile the bottom {exile|card|cards} of your opponent's deck."
-//!   Radiant: "… Exile the bottom {exile|card|cards} of your opponent's deck and a random card from their hand."
-//!
-//! R392: the designer's "Discard a random card: Exile …" is an Activate ♾️ ability (R384), so the random
-//! discard is its cost, paid as it is activated (`cost.discardRandom`): with an empty hand it cannot be
-//! activated and `legalActions` never lists it. An ordinary discard (§6.3), so C #64 Malzahar's Recycler
-//! sees it. "Each opponent" is Heroic Power's multiplayer phrasing (R45): with two players, the opponent.
-//! Activating is neither an attack nor a play: usable the turn it arrives, no exertion (R384).
-//! The exile takes the deck's bottom (last) card; an empty deck exiles nothing and deals no fatigue, as it
-//! is no draw. Radiant's hand card is `exileRandomFromHand` (R60; empty hand: nothing). Exiled cards are
-//! public (§3.2); no event names a deck position.
+//! C #15 Nose Hunter (SPEC §8.6 row 15; R386).
+//! R392: the random discard is the Activate ♾️ ability's cost (R384, `cost.discardRandom`), paid as it
+//! activates, so an empty hand cannot activate it; an ordinary discard (§6.3), so C #64 sees it. "Each
+//! opponent" is the multiplayer phrasing (R45). Neither an attack nor a play: usable the turn it arrives,
+//! no exertion (R384). An empty deck exiles nothing and deals no fatigue, being no draw. Radiant's hand card
+//! is `exileRandomFromHand` (R60). Exiled cards are public (§3.2); no event names a deck position.
 
 use jackioh_engine::prelude::*;
 
@@ -49,10 +43,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #15 Nose Hunter — SPEC §8.6 row 15, BUILD M9 Classic row C 15: Activate Infinity (R392, R384): its
-// cost, a random discard, is paid as it activates, so an empty hand can't activate it; then exile the
-// bottom card of the opponent's deck (empty: nothing); usable the turn it is played, not a play (R384);
-// `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,7 +55,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const NOSE: &str = "classic-015";
-    const FILLER: &str = "core-005"; // Stockpile: a card to discard, or to keep a hand from auto-ending (§2.5).
+    const FILLER: &str = "core-005"; // Stockpile: filler to discard, or to keep a hand from auto-ending (§2.5).
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const TIMMY: &str = "core-011"; // Tempo Timmy
     const MENACE: &str = "core-019"; // Midrange Menace

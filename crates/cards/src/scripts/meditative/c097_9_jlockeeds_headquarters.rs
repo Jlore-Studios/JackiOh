@@ -1,18 +1,14 @@
-//! M #97.9 Jlockeed's Headquarters (SPEC §8.8 row 97.9, R1261). (4) Unit, Jlockeed, Token (printed
-//! Mythic), 0/20 → 0/40.
-//!   Base:    "Tribute 5, Indestructible, Can't attack\nActivate: Fill your board with random Jlockeed Units."
-//!   Radiant: "Tribute 5, Indestructible, Can't attack\nActivate 2: Fill your board with random Radiant Jlockeed Units."
-//!   Engine:  "Activate (R384; Activate 2 on the Radiant face). C+ #2 Groom Shroom's fill: each empty,
-//!            unreserved unit zone, a Locked one included, left to right (R64, R1136000), gets a random
-//!            `crate::query::jlockeed_units` (R278, R380; this token is out, §5.1, R387), repeats allowed
-//!            (R60), summoned, so with no Cry (R1); the Radiant face's second activation in a turn fills
-//!            what the first left empty (R1261). Indestructible (R46; never Taunt, R347)."
+//! M #97.9 Jlockeed's Headquarters (SPEC §8.8 row 97.9, §5.1; R1, R46, R60, R64, R278, R347, R380, R384,
+//! R387, R1136000, R1261).
+//! C+ #2 Groom Shroom's fill: each empty, unreserved unit zone, a Locked one included, left to right
+//! (R64, R1136000), gets a random `crate::query::jlockeed_units` (R278, R380; this token is out, §5.1,
+//! R387), repeats allowed (R60), summoned, so with no Cry (R1); the Radiant face's second activation
+//! in a turn fills what the first left empty (R1261, R384). Indestructible (R46), never Taunt (R347).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-097-9";
 
-/// §8.8: "Activate" is once a turn, the Radiant face's "Activate 2" twice.
 const BASE_USES: i32 = 1;
 const RADIANT_USES: i32 = 2;
 
@@ -62,8 +58,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M 97.9 Jlockeed's Headquarters — SPEC §8.8 row 97.9, BUILD M10 row M 97.9 (MD-F17). Every scenario keeps
-// spare cards in each hand and library, so R82 does not end the turn after a use.
+// Every scenario keeps spare cards in each hand and library, so R82 does not end the turn.
 #[cfg(test)]
 mod tests {
     use super::{BASE_USES, ID, RADIANT_USES, TRIBUTE_COST, script};
@@ -75,9 +70,8 @@ mod tests {
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    /// The expected Jlockeed Units, straight from the pool the script draws from
-    /// (`crate::query::jlockeed_units`): every non-token Jlockeed Unit of the sets that ship, in
-    /// catalog order (R278, R380, R1420).
+    /// The pool the script draws from (`crate::query::jlockeed_units`): non-token Jlockeed Units of the
+    /// sets that ship, in catalog order (R278, R380, R1420).
     fn expected_jlockeed_units() -> Vec<String> {
         crate::query::pool_ids(&crate::query::jlockeed_units())
     }
@@ -90,7 +84,6 @@ mod tests {
         }
     }
 
-    /// The Headquarters in lane 1 with `others` beside it, spares keeping R82 away.
     fn setup(seed: &str, radiant: bool, others: &[Value]) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant, "lane": 1 })];
         field.extend(others.iter().cloned());
@@ -101,7 +94,6 @@ mod tests {
         }))
     }
 
-    /// The Units the last events summoned, in order.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -165,8 +157,7 @@ mod tests {
             })
             .map(|def| def.id.clone())
             .collect();
-        // #3117: the pool probe rotates `pool_ids` and not the catalog's own order, so the two are
-        // held as sets.
+        // #3117: the pool probe rotates `pool_ids` but not the catalog order, so compare as sets.
         let mut expected = expected_jlockeed_units();
         let mut pool = pool;
         pool.sort();
@@ -216,8 +207,7 @@ mod tests {
         }
 
         /// R3563000: one Activate is one run, so its four picks are four different Jlockeed Units while the
-        /// pool of nine lasts (R60's repeats no longer stand for a card an effect generates), and over the
-        /// seeds all nine come.
+        /// pool of nine lasts (R60's repeats no longer stand for generated cards), over the seeds all nine.
         #[test]
         fn r1261_r3563000_the_picks_are_distinct_until_the_pool_runs_out_and_all_nine_reached() {
             let mut seen: Vec<String> = Vec::new();

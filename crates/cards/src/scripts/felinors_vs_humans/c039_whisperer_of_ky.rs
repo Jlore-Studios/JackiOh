@@ -1,26 +1,19 @@
-//! SPEC §8.14 FvH #39 Whisperer of KY ((4) Unit, KY, Legendary; 5/8 → 10/16), a card of the Felinors vs
-//! Humans set (R5235000).
-//!   Base and Radiant: "Cry: Shuffle {copies} of each Spell in your deck into your deck, with Cast on
-//!   draw." (1; Radiant 3)
-//!
-//! Cry (R1), FV2 #39's reading (R5256001): the Spells in its controller's deck as the Cry runs, read once
-//! (`for_each_card`, R113: the copies are Spells too), one `shuffle_into` each with `copy_of` (a copy, its
-//! tuning riding, R57, and its face kept), `count` the declared `copies` and `enchantments: [castOnDraw]`
-//! (R5238004); the deck cap holds, so copies past it are not added (R80), and cast-on-draw chains stop at
-//! the engine's cap (R58). A deck with no Spell gets nothing.
+//! SPEC §8.14 FvH #39 Whisperer of KY (R5235000, R1748000).
+//! Cry (R1, R5256001): the Spells in its controller's deck, read once (`for_each_card`, R113: the copies
+//! are Spells too), one `shuffle_into` each with `copy_of` (tuning riding, R57, face kept) and
+//! `enchantments: [castOnDraw]` (R5238004); the deck cap holds (R80), and cast-on-draw chains stop at the
+//! engine's cap (R58).
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, shuffle_into};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-039";
 
-/// One Spell of the deck as the read keeps it: "<instanceId> <radiant> <defId>", the def id last since a
-/// stand-in's holds spaces.
+/// "<instanceId> <radiant> <defId>", the def id last since a stand-in's holds spaces.
 fn entry(card: &CardInstance) -> String {
     format!("{} {} {}", card.id, card.radiant, card.def_id)
 }
 
-/// The Spells in the controller's deck now, as entries.
 fn spells_in_deck(ctx: &mut EffectContext<'_>) -> Vec<String> {
     zone_cards(&*ctx.state, ctx.controller, OffFieldZone::Library)
         .iter()
@@ -29,7 +22,6 @@ fn spells_in_deck(ctx: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// `copies` copies of the Spell an entry names, each with Cast on draw.
 fn shuffle_copies(entry: &str, copies: i32) -> Effect {
     let mut parts = entry.splitn(3, ' ');
     let id = parts.next().unwrap_or_default();
@@ -60,7 +52,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #39 Whisperer of KY — SPEC §8.14 row 39 (R5238004, R57, R80, R1748000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -69,11 +60,11 @@ mod tests {
 
     use crate::weapon_board;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
+    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (1) 1/1";
 
-    /// p1 plays the Whisperer (`radiant` its face) over `library`.
+    /// p1 plays the Whisperer over `library`.
     fn whispered(seed: &str, radiant: bool, library: Value) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -88,7 +79,7 @@ mod tests {
         card.enchantments.as_ref().is_some_and(|all| all.contains(&Enchantment::CastOnDraw))
     }
 
-    /// The copies the Cry shuffled in: p1's deck cards with Cast on draw, by def id and face.
+    /// p1's deck cards with Cast on draw, by def id and face.
     fn copies(s: &Scenario) -> Vec<(String, bool)> {
         let mut found: Vec<(String, bool)> = s
             .pile(P1, "library")

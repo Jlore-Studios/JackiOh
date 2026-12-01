@@ -1,27 +1,16 @@
-//! IA #216.1 Singularity (SPEC §8.13 row 216.1), the token IA #216 The Singularity
-//! summons, a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Can't attack, Taunt\nIn {turns|turn|turns}: If this is still on the field, you win
-//!            the game."
-//!   Radiant: "Can't attack, Taunt\nIn {turns|turn|turns}: If this is still on the field, you win
-//!            the game."
-//!
-//! Engine: Taunt and Can't attack are the catalog's. "In N turns" starts when the token arrives
-//! on the field (R4593005): the arrival's `Summoned` names it, and the trigger plants the
-//! arrival controller's watched `delay` (R1181000) of the declared `turns` with its badge, so it
-//! drops when the token leaves the field (R174); due, its controller wins the game. Built by C9
-//! (#4593).
+//! IA #216.1 Singularity (SPEC §8.13 row 216.1, R4577000, R4593005).
+//! "In N turns" starts when the token arrives: its `Summoned` plants the arrival controller's
+//! watched `delay` (R1181000) with a badge (R169), so it drops when the token leaves the field
+//! (R174); due, its controller wins.
 
 use jackioh_engine::effects::{delay, win_game};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-216-1";
 
-/// The countdown's badge (R169).
 const BADGE: &str = "Singularity: you win the game";
-/// The delayed step, which the `delayed` hook runs.
 const STEP: &str = "singularity";
 
-/// This card arrived on the field: its `Summoned` names its own id.
 fn arrived(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = ctx.live_self() else {
         return false;
@@ -61,7 +50,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #216.1 Singularity — SPEC §8.13 row 216.1 (R4593005).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -88,7 +76,6 @@ mod tests {
         s
     }
 
-    /// How many of p1's own turns pass after the summon before the game is won, and the winner.
     fn turns_to_win(s: &mut Scenario, bound: usize) -> (usize, Option<Winner>) {
         for turns in 1..=bound {
             next_turn_of(s, P1);

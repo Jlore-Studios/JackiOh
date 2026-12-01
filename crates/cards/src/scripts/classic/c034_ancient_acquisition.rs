@@ -1,16 +1,8 @@
-//! C #34 Ancient Acquisition (SPEC §8.6 row 34, §6.3 Add to hand; R4, R70, R97, R317, R684).
-//! Spell, cost 1, Rare.
-//!   Base:    "Return {cards|random card|random cards} from your graveyard to hand." (2)
-//!   Radiant: "Return {cards|random card|random cards} from your graveyard or exile to hand." (4)
-//!   Engine:  "That many random cards from the pile or piles, drawn uniformly through the match rng
-//!            (balance patch 1: no pick prompt; R684); fewer cards than asked ends it; the hand cap
-//!            applies (R4). C #47 Recurring Felinor casts it. Tunes: cards 2 ↑."
-//!
-//! Each return moves through §2.4's pipeline: a full hand burns it into
-//! your graveyard (R4, R317). A card in your hand is yours to read alone again (R97). The Spell
-//! itself is resolving (§10.5), in no pile, so it is never one of its own returns.
-//!
-//! Cast by C #47 Recurring Felinor, the returns are still its caster's (R70).
+//! C #34 Ancient Acquisition (SPEC §8.6 row 34, §6.3 Add to hand; R4, R70, R97, R317, R386, R684).
+//! Uniform match-rng picks from the pile or piles, no prompt (R684); fewer cards than asked ends it.
+//! Each return runs §2.4's pipeline: a full hand burns it into the graveyard (R4, R317); in hand it
+//! is its owner's alone to read again (R97). The resolving Spell (§10.5) is in no pile, so never its
+//! own return; cast by C #47 Recurring Felinor (B5 E12), the returns are its caster's (R70).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::add_random_from_graveyard;
@@ -38,8 +30,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #34 Ancient Acquisition — SPEC §8.6 row 34, BUILD M9 Classic row C 34 (R684, R317, R97, R386).
-// The C #47 case casts this card from C #47 Recurring Felinor's Cry (B5 E12).
 #[cfg(test)]
 mod tests {
     use super::{script, ID};
@@ -49,15 +39,15 @@ mod tests {
     use crate::scenario;
 
     const ACQUIRE: &str = "classic-034";
-    const RECURRING: &str = "classic-047"; // Recurring Felinor: "Cry: Cast Ancient Acquisition."
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a spare card (§2.5).
+    const RECURRING: &str = "classic-047"; // Recurring Felinor
+    const FILLER: &str = "core-005"; // Stockpile: a spare card (§2.5)
     const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const FELINORS: &str = "core-012"; // Duplicating Felinors
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse: a Spell
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const REPLENISH: &str = "core-010"; // Rapid Replenish
+    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const MANA_WELL: &str = "core-006"; // Mana Well
 
     use crate::js;
 

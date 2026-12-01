@@ -1,19 +1,11 @@
-//! S #139 Wormhole (SPEC §8.10 row 139; R448, R1850004, R1875007): (2) Trap, Rare, of the
-//! Stinkyscape set.
-//!   Base:    "Reveals when your opponent plays a Spell aimed only at their hero or permanents they
-//!            control: Counter it and cast it for yourself, aimed only at your hero or permanents you
-//!            control."
-//!   Radiant: the same, "Counter it, make it Radiant and cast it for yourself, …".
-//! Engine: set face-down, it answers in §10.5 step 3a's announce window an opponent's Spell whose chosen
-//! targets, one at least, are all that player's own hero or cards they control on the field
-//! (`query::beneficial_on_own_side`, R1850004; R1875007: a Spell that chose no target is not one, nor one
-//! aimed at Wormhole's own side). The Spell is countered into Wormhole's controller's hand, its owner
-//! becoming them (`counter_play` to the thief, R448), and cast by them (R70) with `friendsOnly`: every
-//! target pick of the cast, and every one its text asks for while it is cast, is its caster's own hero or
-//! a card they control on the field, a declaration with none passed (R90). Radiant: `set_radiant` on the
-//! countered card before the cast, so it resolves Radiant and lands Radiant in its new owner's graveyard.
-//! Fused into a card that stands in a unit zone and is no trap there, its text never fires (R2226000).
-//! Declares no numbers.
+//! S #139 Wormhole (SPEC §8.10 row 139; R448, R1850004, R1875007).
+//! Set face-down, it answers in §10.5 step 3a's announce window an opponent's Spell whose chosen targets
+//! (one at least) are all that player's own side (`query::beneficial_on_own_side`, R1850004; R1875007: no
+//! chosen target is not one). The Spell is countered into Wormhole's controller's hand, its owner becoming
+//! them (`counter_play`, R448), and cast by them (R70) with `friendsOnly`: every target pick, also those
+//! its text asks for, is its caster's own hero or a card they control, a declaration with none passed
+//! (R90). Radiant: `set_radiant` before the cast. Fused into a card in a unit zone that is no trap there,
+//! its text never fires (R2226000).
 
 use jackioh_engine::effects::{cast, counter_play, set_radiant};
 use jackioh_engine::prelude::*;
@@ -21,7 +13,6 @@ use jackioh_engine::query::beneficial_on_own_side;
 
 pub const ID: &str = "stinkyscape-139";
 
-/// R1875007: an opponent's Spell aimed only at their own side.
 fn answers(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::CardAnnounced { player, .. } if *player != ctx.controller)
         && beneficial_on_own_side(&*ctx.state, event).is_some()
@@ -54,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #139 Wormhole — SPEC §8.10 row 139, BUILD M12 row S 139.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -62,10 +52,10 @@ mod tests {
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, draws, aims at nothing
+    const FILLER: &str = "core-005"; // Stockpile: a Spell that aims at nothing
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
-    const BOOK: &str = "classicplus-057"; // Book of Stats: a Spell, gives a Unit +attack/+health (more when Radiant)
+    const BOOK: &str = "classicplus-057"; // Book of Stats: a Spell, +attack/+health on a Unit
     const BUFF: i32 = 5;
     const RADIANT_BUFF: i32 = 10;
 
@@ -91,7 +81,7 @@ mod tests {
         s
     }
 
-    // Differs from Scenario::last_count: whether any trap fired in the last step (a bool), not how many.
+    // Whether any trap fired in the last step (a bool), unlike Scenario::last_count.
     fn fired(s: &Scenario) -> bool {
         s.last_events().iter().any(|event| event.event_type() == GameEventType::TrapFired)
     }
@@ -141,9 +131,8 @@ mod tests {
         }
     }
 
-    /// R102, R1884003, R2226000: Wormhole's text fused onto a Unit stands in a unit zone on a card that is
-    /// no trap, so it never fires there: its controller's own Spell aimed at their own Unit resolves, and
-    /// so does the opponent's, which R1884003's reading of its condition countered before.
+    /// R102, R1884003, R2226000: Wormhole's text fused onto a Unit never fires in a unit zone: its
+    /// controller's own Spell at their own Unit resolves, and so does the opponent's, which R1884003 countered.
     #[test]
     fn r1884003_r2226000_fused_onto_a_unit_it_answers_no_spell_from_its_unit_zone() {
         use jackioh_engine::prelude::*;

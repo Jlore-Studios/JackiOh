@@ -1,11 +1,6 @@
-//! SPEC §8.13 IA #96 Exponential Growth ((2) Spell, Mythic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Summon a copy of each friendly Unit. Then double the Attack and Health of your Units."
-//!   Radiant: "Summon a copy of each friendly Unit. The copies have Rush. Then double the Attack and Health of your Units."
-//!
-//! IA #90 Mass Production's copies of every friendly Unit there as it resolves (R4588005), the
-//! Radiant face's with Rush, then a `doubleStats` over its controller's Units read once the copies
-//! have landed — copies among them — each capped (R4079000). Its intro (row 10 of
-//! `docs/ADDING_CARDS.md`) is the release's.
+//! SPEC §8.13 IA #96 Exponential Growth (R4577000).
+//! IA #90 Mass Production's copies (R4588005), then a `doubleStats` over its controller's Units
+//! read once the copies have landed, each capped (R4079000).
 
 use jackioh_engine::prelude::*;
 
@@ -64,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #96 Exponential Growth — SPEC §8.13 row 96 (R4588005).
 #[cfg(test)]
 mod tests {
     use super::ID;

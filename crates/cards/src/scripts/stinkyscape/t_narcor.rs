@@ -1,14 +1,8 @@
-//! SPEC §7 Stinkyscape T-narcor Narcor, a Resource token of the Stinkyscape set (§7's token table).
-//!   Base:    "Add a random Legendary card to your hand."
-//!   Radiant: "Add a random Radiant Legendary card to your hand."
-//!
-//! A Legendary Resource (R1840000), tagged Resource and Token (§5's tags, issue #2521), played from its
-//! owner's hand at (0), which pays its quote in Credits (R2250000, R2250001); S #39 The Narcor Project
-//! makes them. The pool is every non-token Legendary card of the sets that ship (R380, R1420): the
-//! query's `rarity` is that rarity alone, so never a Mythic, and a pool that names no token never
-//! holds one (§5.1). Drawn uniformly (R60); a full hand burns the card (§2.4, R4). Radiant: the card is
-//! added on its Radiant face. Issue #2521 raised the pool from Rare to Legendary; the Rare pool v0.5.11
-//! and every version before it drew from is `script_v0_5_11`'s (R767000).
+//! S T-narcor Narcor (SPEC §7; §2.4, §5, §5.1; R1840000, R2250000, R2250001, R380, R1420, R60, R4, R767000).
+//! A Legendary Resource (R1840000) played from hand at (0), paying its quote in Credits (R2250000, R2250001);
+//! S #39 makes them. The pool is every non-token Legendary card of the shipping sets (R380, R1420): `rarity`
+//! is that rarity alone, never a Mythic, and a pool naming no token holds none (§5.1). Drawn uniformly
+//! (R60); a full hand burns the card (§2.4, R4). The Rare pool of v0.5.11 and before is `script_v0_5_11`'s (R767000).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -55,7 +49,6 @@ pub fn script_v0_5_11() -> CardScripts {
     }
 }
 
-// S T-narcor — SPEC §7, BUILD M12 row S T-narcor (issue #2521).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -76,7 +69,7 @@ mod tests {
         s
     }
 
-    /// The one card the play added, after checking it is a non-token Legendary of a set that ships.
+    /// The card the play added, checked as a non-token Legendary of a shipping set.
     fn added(seed: &str, s: &Scenario) -> CardInstance {
         let hand = s.hand(P1);
         assert_eq!(hand.len(), 2, "{seed}: one card added");
@@ -117,7 +110,7 @@ mod tests {
         assert_eq!(card_def(&burned[0].def_id).rarity, Rarity::Legendary);
     }
 
-    /// R767000: the script kept for the replays of v0.5.11 and before added a non-token Rare card.
+    /// R767000: the kept v0.5.11 script added a non-token Rare card.
     #[test]
     fn r767000_the_script_kept_for_v0_5_11_adds_a_rare() {
         crate::under_kept(ID, super::script_v0_5_11(), || {

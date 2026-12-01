@@ -1,20 +1,15 @@
-//! SPEC §8.12 S+ #60 Radi (Unit 1/1 → 2/2, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Cry: Discover 1 Rare Weapon; Equip it into this."
-//!   Radiant: "Cry: Discover 1 Epic Weapon; Equip it into this."
-//!
-//! R1862002: the Cry is `equip_picks` (R1841002), one Discover of three from the Weapon-tagged cards of the
-//! printed rarity (the readings: Rare, Radiant Epic), the pool naming its set so that it reaches them while
-//! the set is held (R1420). The pick is a fresh copy, not made Radiant, fused into this with its Activate
-//! (R1751000): no Cry, no hand. The fusion wears the face its kept host wears (R77), so a Radiant Radi
-//! wields its Weapon's Radiant face. The Weapons it takes, each a Starship Piece, leave it none (R1852001).
-//! The count is the declared `rare` (R386, `param`).
+//! SPEC §8.12 S+ #60 Radi (R1420, R3535000; R1862002, R101, R1841002, R1751000, R1852001, R77, R386).
+//! The Cry is `equip_picks` (R1841002): one Discover of three from the Weapon-tagged cards of the
+//! printed rarity, the pool naming its set so it reaches them while held (R1420). The pick is a fresh
+//! copy fused into this with its Activate (R1751000): no Cry, no hand. The fusion wears the face its
+//! kept host wears (R77). The Weapons it takes, each a Starship Piece, leave it none (R1852001). The
+//! count is the declared `rare` (R386).
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-060";
 
-/// R1862002: "Discover `rare` `rarity` Weapons; Equip them into this".
 fn arm(rarity: Rarity) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -34,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #60 Radi — SPEC §8.12 row 60 (R1862002; R101, R1841002, R1751000, R1852001).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,11 +40,9 @@ mod tests {
 
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The S+ Rare and Epic Weapons (§8.12): each rarity's pool is these three.
     const RARE: [&str; 3] = ["stinkyscapeplus-008", "stinkyscapeplus-143", "stinkyscapeplus-146"];
     const EPIC: [&str; 3] = ["stinkyscapeplus-009", "stinkyscapeplus-144", "stinkyscapeplus-147"];
 
-    /// Plays the card and answers its one Discover with the first offer.
     fn arms(radiant: bool, pool: &[&str]) -> (Scenario, String, String) {
         let mut s = weapon_board(
             "s060",

@@ -1,17 +1,14 @@
-//! SPEC §8.13 IA #131 Privilege Escalation ((3) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Steal an enemy Unit that costs (2) or less."
-//!   Radiant: "Steal an enemy Unit that costs (3) or less."
-//!
-//! A declared enemy Unit under the face's cost cap (#49 Snom Bunny's shape, §6.3 Steal, R15, R65),
-//! stolen as it is picked. The caps are fixed prices (`tests/cross/params.rs`, R1748003); the text is
-//! reworded to "(N) Cost or less" (R432, IA11 rule 7).
+//! SPEC §8.13 IA #131 Privilege Escalation (R4577000).
+//! A declared enemy Unit under the cost cap (#49 Snom Bunny's shape, §6.3 Steal, R15, R65), stolen as
+//! picked. The caps are fixed prices (`tests/cross/params.rs`, R1748003); the text is reworded to
+//! "(N) Cost or less" (R432, IA11 rule 7).
 
 use jackioh_engine::effects::steal;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-131";
 
-/// "Costs (2) or less" (base) or "(3) or less" (Radiant): R65's cost where the Unit stands.
+/// R65's cost where the Unit stands.
 const CAP: i32 = 2;
 const RADIANT_CAP: i32 = 3;
 
@@ -37,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #131 Privilege Escalation — SPEC §8.13 row 131 (R432).
 #[cfg(test)]
 mod tests {
     use super::ID;

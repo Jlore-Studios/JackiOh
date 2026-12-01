@@ -1,14 +1,7 @@
-//! SPEC §8.12 S+ #153 Noxious Rounds (Unit 3/1 → 6/2, 1/1 → 2/2 until issue #4440 and 3/1 → 6/1 in v0.6.11d,
-//! R4440005; cost 3, 4 until issue #4353, Epic), a card of the
-//! Stinkyscape+ set (R1420, R3535000).
-//!   Base and Radiant: "Starship Piece
-//!            Damage dealt is Toxic."
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then carries the conversion. R3540003: each hit this card deals turns into its
-//! target's Toxic after Armor, equal to what the hit would have dealt, and deals nothing; a hit of 0 after
-//! Armor converts nothing. The flag holds on both faces, so an Equip converts its host's hits and a
-//! launched Starship carries it.
+//! SPEC §8.12 S+ #153 Noxious Rounds (R1420, R3535000, R4285001, R4440005).
+//! Equip fuses a piece into a Unit (R1086), which carries the conversion. R3540003: each hit turns into its
+//! target's Toxic after Armor, equal to what it would have dealt, and deals nothing; a hit of 0 after Armor
+//! converts nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -31,7 +24,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #153 Noxious Rounds — SPEC §8.12 row 153 (R3540003, R1086).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -42,12 +34,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A target that takes the hit and lives, striking nothing back.
     const TARGET: &str = "stand-in (1) 0/30";
-    /// An equipped host.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The printed attack, and the Radiant face's (issue #4440: 3/1, Radiant 6/2).
     const ATTACK: i32 = 3;
     const RADIANT_ATTACK: i32 = 6;
 
@@ -63,7 +52,6 @@ mod tests {
         toxic_on(s.card(id))
     }
 
-    /// R3540003: the attack deals nothing and applies the attack's attack as Toxic, the target surviving.
     fn converts(radiant: bool, attack: i32) {
         let mut s = rounds_on(radiant, json!({ "field": [TARGET] }));
         let target = s.unit_at(P2, 1).id;

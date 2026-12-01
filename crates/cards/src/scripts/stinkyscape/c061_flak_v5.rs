@@ -1,43 +1,30 @@
-//! Stinkyscape #61 Flak mk5 (SPEC §8.10 row 61; R2521001, R4665004). Unit 0/4 → 0/8, Weapon, cost 4, Legendary.
-//!   Base:    "Starship Piece
-//!            Activate: Deal a random {least} to {most} damage to each enemy Unit, three times." — 1 to 3
-//!   Radiant: "Starship Piece, Lucky 1
-//!            Activate 3: Deal a random {least} to {most} damage to each enemy Unit, three times."
-//!            — 1 to 3, the base range since issue #4292 (2 to 4 before)
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it
-//! fuses into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one
-//! (R1852001); played alone, its death fuses its base version into its owner's Dormant Starship
-//! (R1852000, R2521000).
-//! "each enemy Unit" is every enemy Unit and no hero (#2657), one hit each before one state check
-//! (`damage_all`, R59), and "three times" is three such rounds, each after the last one's check, so a
-//! Unit a round destroyed is not hit again. Each hit of each round is its own roll, made just before it
-//! lands (R2521001). Lucky is the card's Lucky now plus its controller's Luck, as S #145 Fortify Flesh
-//! reads it (R1438, R987). Once a turn (R384); the Radiant face's Activate 3 is three uses a turn
-//! (R1751000, R1857003). Both ends are declared numbers (R386), read through `param`.
-//! Issue #4665 made the top roll rarer: 60%, 33% and 7% (`ODDS`), 60%, 30% and 10% before, which
-//! `script_v0_6_12c` keeps (R4665004, R767000).
+//! Stinkyscape #61 Flak mk5 (SPEC §8.10 row 61; R2521001, R4665004, R4285001, R1086, R1751000, R1852001, R1852000, R2521000).
+//! "Each enemy Unit" is every enemy Unit and no hero (#2657), one hit each before one state check
+//! (`damage_all`, R59); "three times" is three such rounds, each after the last one's check, so a Unit
+//! a round destroyed is not hit again. Each hit is its own roll, made just before it lands (R2521001).
+//! Lucky is the card's Lucky plus its controller's Luck, as S #145 reads it (R1438, R987). Once a turn
+//! (R384); the Radiant face's Activate 3 is three uses a turn (R1857003). Both ends are declared
+//! (R386), read through `param`. Death fuses the base version. `script_v0_6_12c` keeps the older odds
+//! (R4665004, R767000).
 
 use jackioh_engine::effects::{DamageOdds, after_state_check, damage_all};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-061";
 
-/// "three times".
 const ROUNDS: i32 = 3;
 
-/// "Activate" is once a turn, the Radiant face's "Activate 3" three times (R1857003).
+/// Once a turn, the Radiant face's Activate 3 three times (R1857003).
 const BASE_USES: i32 = 1;
 const RADIANT_USES: i32 = 3;
 
-/// R2521001, R4665004: "60%, 33%, 7%, lowest first" since issue #4665.
+/// R2521001, R4665004: "60%, 33%, 7%, lowest first".
 const ODDS: [i32; 3] = [60, 33, 7];
-/// R767000, R4665004: "60%, 30%, 10%", the odds through v0.6.12c.
+/// R767000, R4665004: the odds through v0.6.12c.
 const ODDS_V0_6_12C: [i32; 3] = [60, 30, 10];
 
-/// R2521001: `weights` (`ODDS`, or `ODDS_V0_6_12C` for a kept script) over `least..=most`, the low end
-/// first; a value past the third is weighted as the third, and a Nerf that crossed the two ends rolls
-/// between them.
+/// R2521001: `weights` over `least..=most`, the low end first; a value past the third is weighted as
+/// the third, and a Nerf that crossed the ends rolls between them.
 fn odds(least: i32, most: i32, weights: [i32; 3]) -> Vec<DamageOdds> {
     let (lo, hi) = if least <= most { (least, most) } else { (most, least) };
     (lo..=hi)
@@ -49,9 +36,8 @@ fn odds(least: i32, most: i32, weights: [i32; 3]) -> Vec<DamageOdds> {
         .collect()
 }
 
-/// R1862001, R2521001: `left` rounds of "deal a random `least` to `most` damage to each enemy", each
-/// after the last one's check, every target rolling its own each round, `lucky` more kept at the
-/// highest. `heroes`: the enemy hero too, as `script_v0_5_9f` runs it.
+/// R1862001, R2521001: `left` rounds, each after the last one's check, every target rolling its own,
+/// `lucky` more kept at the highest. `heroes`: the enemy hero too, as `script_v0_5_9f` runs it.
 fn rounds(least: i32, most: i32, lucky: i32, left: i32, heroes: bool, weights: [i32; 3]) -> Vec<Effect> {
     let mut round = vec![damage_all(json_as(json!({
         "amount": least.min(most),
@@ -96,7 +82,7 @@ fn scripts(heroes: bool, weights: [i32; 3]) -> CardScripts {
         activations: vec![flak(BASE_USES, heroes, weights)],
         ..Script::default()
     };
-    // The Radiant face's range and its printed Lucky 1 are its catalog data; its Activate 3 is here.
+    // Radiant's range and Lucky 1 are catalog data; its Activate 3 is here.
     let radiant = Script {
         activations: vec![flak(RADIANT_USES, heroes, weights)],
         ..Script::default()
@@ -108,19 +94,19 @@ pub fn script() -> CardScripts {
     scripts(false, ODDS)
 }
 
-/// R767000, R4665004: through v0.6.12c its rolls were 60%, 30% and 10%; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000, R4665004: through v0.6.12c the odds were 60/30/10; `KEPT_SCRIPTS` folds those replays
+/// under it.
 pub fn script_v0_6_12c() -> CardScripts {
     scripts(false, ODDS_V0_6_12C)
 }
 
-/// R767000: through v0.5.9f its rolls hit the enemy hero too, after each enemy Unit; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: through v0.5.9f the rolls hit the enemy hero too, after each Unit; `KEPT_SCRIPTS` folds
+/// those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     scripts(true, ODDS_V0_6_12C)
 }
 
-/// R767000: `left` rounds of "deal `amount` damage to all enemies", each after the last one's check.
+/// R767000: `left` rounds of `amount` damage to all enemies, each after the last one's check.
 fn rounds_v0_5_11(amount: i32, left: i32) -> Vec<Effect> {
     let mut round = vec![damage_all(json_as(
         json!({ "amount": amount, "side": "enemy", "heroes": true }),
@@ -131,7 +117,6 @@ fn rounds_v0_5_11(amount: i32, left: i32) -> Vec<Effect> {
     round
 }
 
-/// R767000: the Activate as v0.5.11 ran it, `uses` a turn.
 fn flak_v0_5_11(uses: i32) -> ActivationDecl {
     ActivationDecl {
         id: "flak".into(),
@@ -146,8 +131,8 @@ fn flak_v0_5_11(uses: i32) -> ActivationDecl {
     }
 }
 
-/// R767000: through v0.5.11 its Activate dealt its declared `damage` to all enemies, with no roll and
-/// no Lucky; `KEPT_SCRIPTS` folds those replays under it, the definitions they carry declaring `damage`.
+/// R767000: through v0.5.11 the Activate dealt its declared `damage` to all enemies, no roll, no
+/// Lucky; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11() -> CardScripts {
     let base = Script {
         activations: vec![flak_v0_5_11(BASE_USES)],
@@ -160,13 +145,11 @@ pub fn script_v0_5_11() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #61 Flak mk5 — SPEC §8.10 row 61, BUILD M12 row S 61 (#2657, R2521001).
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::stinkyscape_family as fam;
 
-    /// How many seeds a sweep of seeds walks.
     const SEEDS: usize = 60;
 
     mod base {

@@ -1,8 +1,5 @@
-//! SPEC §8.11 Training Grounds 5 Midlane Menace: (2) Unit, Human, Common, 2/2 → 4/4 (3/3 → 6/6 until issue #4154), a card of the held
-//! Training Grounds set (R1420, R2194000).
-//! Base:    "Cry: If this is in midlane, it gains +5/+5 and Rush."
-//! Radiant: "Cry: If this is in midlane, it gains +10/+10 and Rush."
-//! Midlane test (C #22, R685; backrow counts, R1081000). Permanent buff and granted Rush on itself (§6.1; on play only, R1).
+//! SPEC §8.11 TG #5 Midlane Menace (R1420, R2194000).
+//! Midlane test (R685; backrow counts, R1081000). Permanent buff and granted Rush on itself (§6.1; on play only, R1).
 
 use jackioh_engine::prelude::*;
 
@@ -31,12 +28,11 @@ pub fn script() -> CardScripts {
         cry: Some(hook(cry)),
         ..Script::default()
     };
-    // The same script: the Radiant face's 10 is its declared `buff`, which `param` reads.
+    // Same script on both faces; `param` reads the declared `buff`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #5 Midlane Menace — SPEC §8.11 row 5, BUILD M13 row TG 5 (R1).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -157,8 +153,7 @@ mod tests {
 
         #[test]
         fn r1_a_copy_of_it_summoned_into_lane_3_gains_nothing() {
-            // The source stands unbuffed in lane 1 (a copy keeps buffs and granted keywords, R57), so an
-            // 8/8 or a Rush on the copy could only come from a Cry it must not have.
+            // The source stands unbuffed in lane 1 (a copy keeps buffs, R57): an 8/8 or Rush could only come from a Cry.
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [FILLER],

@@ -1,14 +1,7 @@
-//! IA #44 The Lie Detector (SPEC §8.13 row 44), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Cry: Destroy every enemy face-down card. Set a Figment for each."
-//!   Radiant: "Cry: Destroy every enemy face-down card. Set two Figments for each."
-//!
-//! Every face-down card of the enemy's is marked first, then one plain Figment is set per card
-//! the destroy marked — two on the Radiant face — as many as fit (§3.2, R4586001). A ward the
-//! opponent's destroy passes over leaves no mark, so no Figment (R4586004); unmarked cards are
-//! passed by.
-//!
-//! Engine: `destroy`, a Figment `summon` (R4586001). Built by C2 (#4586).
+//! IA #44 The Lie Detector (SPEC §8.13 row 44) (R4577000).
+//! The `destroy` marks every enemy face-down card first, then one plain Figment is set per card marked,
+//! two on the Radiant face, as many as fit (§3.2, R4586001). A ward the destroy passes over leaves no
+//! mark, so no Figment (R4586004).
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +9,6 @@ use crate::scripts::infinite_assault::c025_1_figment::ID as FIGMENT_ID;
 
 pub const ID: &str = "infiniteassault-044";
 
-/// The enemy's face-down cards, by id.
 fn facedown_enemy(c: &mut EffectContext<'_>) -> Vec<String> {
     let enemy = opponent_of(c.controller);
     face_down_cards(&*c.state, enemy)
@@ -25,7 +17,6 @@ fn facedown_enemy(c: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// The enemy's face-down cards the destroy marked, by id.
 fn marked_enemy(c: &mut EffectContext<'_>) -> Vec<String> {
     let enemy = opponent_of(c.controller);
     face_down_cards(&*c.state, enemy)
@@ -69,7 +60,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #44 The Lie Detector — SPEC §8.13 row 44 (R4586001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -79,8 +69,8 @@ mod tests {
     use crate::scenario;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const TRAP: &str = "core-060"; // Bear Honeypot: a Trap.
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const TRAP: &str = "core-060"; // Bear Honeypot
 
     fn cried(radiant: bool, seed: &str, enemy_backrow: Value) -> Scenario {
         let mut s = scenario(json!({
@@ -129,7 +119,7 @@ mod tests {
 
         #[test]
         fn r4586001_face_up_cards_are_passed_by() {
-            const WELL: &str = "core-006"; // Mana Well: a Field Spell.
+            const WELL: &str = "core-006"; // Mana Well
             let s = cried(false, "detector-faceup", json!([WELL, TRAP]));
             assert_eq!(p2_backrow_defs(&s), vec![WELL], "the face-up Field Spell stands");
             assert_eq!(p1_figments(&s).len(), 1, "one Figment for the marked Trap");

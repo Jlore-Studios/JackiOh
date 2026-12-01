@@ -1,40 +1,24 @@
-//! SPEC §8.12 S+ #61.1 Shawarma Law, a card of the Stinkyscape+ set (R1420, R3535000). (2) Field Spell,
-//! Token (printed Epic).
-//!   Base:    "End of turn: Every Unit eats a Shawarma, with one of these effects. First Shawarma: It gains
-//!            +{health} Health. Second Shawarma: It gains Can't attack. Third Shawarma: It gains Can't
-//!            Defend and Brittle {brittle2}. A Unit eats at most three Shawarmas."
-//!   Radiant: the same, then "Your Units stop at one Shawarma." and "Activate: Tribute this."
-//!   Both faces print Brittle 4 first since issue #5347.
-//!
-//! R3566006: at its controller's End of turn (R62) every non-Dormant Unit of both sides eats a Shawarma.
-//! The count is the Unit's own, in its `memory` under `shawarmasEaten` (`remember_onto`), so every Law
-//! shares it and R78 clears it when the Unit leaves the field. The count read at the start is the one
-//! served: the Units are all read before the first effect. On the Radiant face the controller's Units that
-//! have eaten one eat no more; the enemy's go on. The numbers are the declared `health` and `brittle2`
-//! (R386); the rung each count serves is below. R4154302: a Unit that has eaten three eats no more, its
-//! count staying at three; through v0.6.6h (`script_v0_6_6h`, R767000) every Shawarma after the third
-//! froze it.
-//!
-//! R5347003: issue #5347 gave both faces Brittle 4, a catalog keyword (R638): the Law crumbles at the start
-//! of its controller's fourth turn after it lands. The Radiant face also has "Activate: Tribute this."
-//! (once a turn, R384, no cost), which sacrifices it from its backrow zone (R403); `script_kept_5347`
-//! keeps the Radiant face without it for the replays before (R767000).
+//! SPEC §8.12 S+ #61.1 Shawarma Law (R1420, R3535000; R3566006, R62, R78, R386, R4154302, R5347003, R638, R384, R403, R767000).
+//! At its controller's end of turn (R62) every non-Dormant Unit of both sides eats a Shawarma. The
+//! count lives in the Unit's `memory` (`shawarmasEaten`, `remember_onto`), shared by every Law; R78
+//! clears it when the Unit leaves. Counts are read before the first effect. Radiant: the controller's
+//! Units that ate one eat no more. R4154302: a Unit that ate three eats no more; `script_v0_6_6h`
+//! (R767000) froze it on every one after. R5347003: both faces print Brittle 4 (R638, catalog); the
+//! Radiant "Activate: Tribute this." (R384, no cost) sacrifices it from its zone (R403);
+//! `script_kept_5347` keeps the Radiant face without it.
 
 use jackioh_engine::effects::sacrifice;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-061-1";
 
-/// The memory key a Unit counts the Shawarmas it has eaten under.
 const EATEN: &str = "shawarmasEaten";
 
-/// The rungs of the ladder: the Shawarma a Unit eats as its first, second and third. R4154302: the third is
-/// the last a Unit eats.
+/// The Shawarma a Unit eats as its first, second and third. R4154302: the third is the last.
 const FIRST: i64 = 1;
 const SECOND: i64 = 2;
 const THIRD: i64 = 3;
 
-/// A Unit that will eat: its id, its controller and the Shawarmas it has eaten so far.
 struct Eater {
     id: String,
     controller: PlayerId,
@@ -53,7 +37,7 @@ fn eaters(ctx: &EffectContext<'_>) -> Vec<Eater> {
         .collect()
 }
 
-/// What the Shawarma a Unit eats as its `n`th does: past the third, which only the v0.6.6h face serves, Freeze.
+/// The `n`th Shawarma's effect; past the third, which only the v0.6.6h face serves, Freeze.
 fn serving(ctx: &EffectContext<'_>, id: &str, n: i64) -> Vec<Effect> {
     let at = json!({ "of": "instance", "instanceId": id });
     match n {
@@ -73,7 +57,6 @@ fn serving(ctx: &EffectContext<'_>, id: &str, n: i64) -> Vec<Effect> {
     }
 }
 
-/// R5347003: the Radiant face's "Activate: Tribute this.", its id.
 const TRIBUTE: &str = "tribute";
 
 /// R5347003: the Radiant face's "Activate: Tribute this.", once a turn.
@@ -91,8 +74,7 @@ fn tribute_this() -> ActivationDecl {
     }
 }
 
-/// The face: today's when `through_v0_6_6h` is false, else the one v0.6.6h and before ran, whose Units ate
-/// on past the third and froze; with `tributes`, the Radiant face's Activate (R5347003, since issue #5347).
+/// Today's face when `through_v0_6_6h` is false, else v0.6.6h's; `tributes` adds the Radiant Activate (R5347003).
 fn law(radiant: bool, through_v0_6_6h: bool, tributes: bool) -> Script {
     Script {
         activations: if radiant && tributes {
@@ -130,8 +112,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5347 the Radiant face had no Activate; `KEPT_SCRIPTS` folds those replays under
-/// it. Its Brittle 4 is catalog data, which the replays' catalogs lack.
+/// R767000: before #5347 the Radiant face had no Activate; `KEPT_SCRIPTS` folds those replays. Its Brittle 4 is catalog data the replays' catalogs lack.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: law(false, false, false),
@@ -139,7 +120,7 @@ pub fn script_kept_5347() -> CardScripts {
     }
 }
 
-/// R767000: what it ran through v0.6.6h, before issue #4154: every Shawarma after the third froze the Unit.
+/// R767000: through v0.6.6h, before #4154: every Shawarma after the third froze the Unit.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: law(false, true, false),
@@ -147,7 +128,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// S+ #61.1 Shawarma Law — SPEC §8.12 row 61.1 (R3566006).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
@@ -171,7 +151,6 @@ mod tests {
         }))
     }
 
-    /// p1's turn ends (the Law serves), then p2's.
     fn round(s: &mut Scenario) {
         s.end_turn().end_turn();
     }
@@ -188,8 +167,7 @@ mod tests {
         has_keyword(&s.stats(unit).keywords, kind)
     }
 
-    /// R5347003, R638: both faces print Brittle 4, so the Law crumbles at the fourth tick of its count,
-    /// the start of its controller's turn, two turns after it lands at the soonest.
+    /// R5347003, R638: both faces print Brittle 4, so the Law crumbles at the fourth tick of its count.
     #[test]
     fn r5347003_both_faces_crumble_at_their_brittle_4() {
         for radiant in [false, true] {
@@ -206,8 +184,7 @@ mod tests {
         }
     }
 
-    /// R5347003: the Radiant face's "Activate: Tribute this." sacrifices it from its zone; the base face
-    /// has no Activate.
+    /// R5347003: the Radiant "Activate: Tribute this." sacrifices it from its zone; base has no Activate.
     #[test]
     fn r5347003_the_radiant_face_tributes_itself_and_the_base_face_cannot() {
         let mut s = board(true, 1);
@@ -275,7 +252,7 @@ mod tests {
         assert_eq!(eaten(&s, &mine), 1);
     }
 
-    /// R767000: through v0.6.6h every Shawarma after the third froze the Unit (issue #4154).
+    /// R767000: through v0.6.6h every Shawarma after the third froze the Unit.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_freezes_from_the_fourth() {
         crate::under_kept(ID, script_v0_6_6h(), || {

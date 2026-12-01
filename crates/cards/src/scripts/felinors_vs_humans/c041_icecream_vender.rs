@@ -1,13 +1,8 @@
-//! FvH #41 Icecream Vendor (SPEC §8.14 row 41): (2) Unit, Human, Rare, 2/8 → 4/16.
-//!   Base:    "Durability 2\nActivate: Choose one: Vanilla a Unit, or Freeze a Unit."
-//!   Radiant: "Durability 4\nActivate 2: Choose one: Vanilla a Unit, or Freeze a Unit."
-//!
-//! Engine: Activate, once a turn on the base face and twice on the Radiant (R384), its mode and its
-//! target, any Unit on either side, declared in the action (R81): `vanilla` of the chosen Unit, or
-//! `freeze` of it (R1174000). Durability 2 (Radiant 4) is the engine's keyword, one counter both a turn's
-//! uses share (R5236000); at 0 the Activate is refused and the Unit lives on with none it may use
-//! (R5236001); Refresh restores none (R5236003). Its Durability is a keyword count (R5236005); it
-//! declares no numbers.
+//! FvH #41 Icecream Vendor (SPEC §8.14 row 41).
+//! Activate (R384), its mode and its target, any Unit, declared in the action (R81): `vanilla` or `freeze`
+//! (R1174000). Durability is the engine's keyword, one counter a turn's uses share (R5236000); at 0 the
+//! Activate is refused and the Unit lives on (R5236001); Refresh restores none (R5236003). Its Durability
+//! is a keyword count (R5236005).
 
 use jackioh_engine::prelude::*;
 
@@ -15,12 +10,9 @@ pub const ID: &str = "felinorsvshumans-041";
 
 const VANILLA_MODE: &str = "Vanilla a Unit";
 const FREEZE_MODE: &str = "Freeze a Unit";
-/// "Activate": once a turn (R384).
 const USES: i32 = 1;
-/// "Activate 2": twice a turn (R384).
 const RADIANT_USES: i32 = 2;
 
-/// "Choose one: Vanilla a Unit, or Freeze a Unit", the mode and the Unit both declared (R81).
 fn scoop(ctx: &EffectContext<'_>) -> Vec<Effect> {
     let chosen = json!({ "target": { "of": "chosen" } });
     match ctx.modes.first().map(String::as_str) {
@@ -58,7 +50,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #41 Icecream Vendor — SPEC §8.14 row 41 (R384, R81, R1174000, R5236000, R5236001, R5236003).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,11 +59,10 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
+    /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const GUARD: &str = "stand-in (1) 3/3 Taunt";
     const FRIEND: &str = "stand-in (2) 2/2 Rush";
-    /// Its printed Durability, base and Radiant.
     const DURABILITY: i32 = 2;
     const RADIANT_DURABILITY: i32 = 4;
 

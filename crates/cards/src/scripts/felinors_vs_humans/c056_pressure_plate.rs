@@ -1,21 +1,14 @@
-//! FvH #56 Pressure Plate (SPEC §8.14 row 56): (1) Trap, Common, of the Felinors vs Humans set.
-//!   Base:    "Reveals when your opponent plays a Spell while they control a Unit: Destroy a random enemy
-//!            Unit."
-//!   Radiant: "… Destroy a random enemy Unit and the Units adjacent to it."
-//!
-//! A trigger on the opponent's `cardAnnounced` of a Spell, in §10.5's window, as IA #37 Bluff Called's
-//! (R70); its `when` holds only while the opponent controls a Unit on the field (a Dormant card is none,
-//! R1839000), so it stays set otherwise (R99). Then one random enemy Unit (R60) is `destroy`ed; the
-//! Radiant face adds `destroy_adjacent_to`, the designer's Cleave read as Core #16 Hit Job's Radiant face,
-//! the marks collected together (R59). Nothing in that list can open a prompt, so the pick is drawn as the
-//! list is built. A Trap's destroy is no Spell's, so Immune to Spells does not stop it. The Spell played
-//! still resolves. Declares no numbers.
+//! FvH #56 Pressure Plate (SPEC §8.14 row 56; R59, R60, R70, R99, R1839000).
+//! Triggers on the opponent's `cardAnnounced` of a Spell in §10.5's window, as IA #37's (R70); `when`
+//! needs an opponent Unit on the field (Dormant is none, R1839000), else it stays set (R99). One random
+//! enemy Unit (R60) is `destroy`ed; Radiant adds `destroy_adjacent_to`, read as Core #16's Radiant Cleave,
+//! the marks collected together (R59), the pick drawn as the list is built (no prompt). A Trap's destroy
+//! is no Spell's, so Immune to Spells does not stop it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-056";
 
-/// The enemy Units that may be picked: the opponent's Units on the field, lane by lane.
 fn enemy_units(ctx: &EffectContext<'_>) -> Vec<String> {
     active_units_of(&*ctx.state, opponent_of(ctx.controller))
         .into_iter()
@@ -73,9 +66,7 @@ mod tests {
 
     use crate::{filler, scenario};
 
-    /// Stockpile: the opponent's Spell, "Draw 2. Heal your hero 2."
     const STOCKPILE: &str = "core-005";
-    /// A sturdy vanilla Unit.
     const WALL: &str = "stand-in (1) 1/5";
 
     /// p1's Pressure Plate is set; p2, active, holds Stockpile and a Wall, with `field` on its side.
@@ -88,12 +79,10 @@ mod tests {
         }))
     }
 
-    /// p2's Units on the field.
     fn enemy_count(s: &Scenario) -> usize {
         (1..=UNIT_ZONES).filter(|lane| s.unit(P2, *lane).is_some()).count()
     }
 
-    /// p2 plays its Stockpile.
     fn cast_stockpile(s: &mut Scenario) {
         let spell = must(
             s.hand(P2).into_iter().find(|card| card.def_id == STOCKPILE),

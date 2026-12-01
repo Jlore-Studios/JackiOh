@@ -1,15 +1,8 @@
-//! SPEC §8.12 S+ #75 J-lease S-Space EX-plorer (Unit 5/5 → 10/10, cost 3, Legendary), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Cloaked / Evolves when you launch a Starship. / Evolve: Put a J-lease S-Space EX-plorer Pack on
-//!            top of your deck."
-//!   Radiant: "Cloaked / Evolves when you launch a Starship. / Evolve: Put a Radiant J-lease S-Space EX-plorer
-//!            Pack on top of your deck."
-//!
-//! R3536001: "Evolves when you launch a Starship" is the card's own trigger on `starshipLaunched`, evolving
-//! itself when the launcher is its controller (an opponent's launch evolves nothing). Its Evolve text puts
-//! one fresh Pack on top of its controller's library (`shuffle_into` at the top, so the next draw is the
-//! Pack, which casts itself on draw); the Radiant face's Pack is Radiant. The card evolves once (R3536000),
-//! but a multiplier such as High Evolutionary's runs the text again for another Pack. Cloaked is catalog
-//! data (R783004).
+//! SPEC §8.12 S+ #75 J-lease S-Space EX-plorer (R1420, R3535000).
+//! R3536001: its own trigger on `starshipLaunched`, evolving itself when the launcher is its controller.
+//! Evolve puts one fresh Pack on top of the library (`shuffle_into` at the top, so the next draw is the
+//! Pack, which casts on draw); the Radiant face's is Radiant. It evolves once (R3536000), but a multiplier
+//! such as High Evolutionary's reruns the text for another Pack. Cloaked is catalog data (R783004).
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +11,6 @@ pub const ID: &str = "stinkyscapeplus-075";
 /// The Pack its Evolve text puts on top of the deck (S+ #75.1).
 const PACK: &str = "stinkyscapeplus-075-1";
 
-/// How many Packs one run of its Evolve text puts on top ("a Pack").
 const PACKS: i32 = 1;
 
 fn explorer(radiant: bool) -> Script {

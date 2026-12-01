@@ -1,13 +1,7 @@
-//! SPEC §8.14 FvH #44 Felinor Converter ((2) Unit, Felinor, Rare, 5/4 → 10/8), a card of the held Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Rush\nCry: Transform another friendly Unit into a copy of this."
-//!   Radiant: "Rush\nCry: Summon a copy of this."
-//!
-//! Cry (R1). Base: one other friendly Unit declared with the play (R81), aimed as help, transformed into a
-//! copy of this (`transform_into_copy`, R4592007, R57) in the same zone, keeping its place, running no Cry
-//! (R691); with no other friendly Unit nothing is offered and the Cry does nothing (R90). Radiant:
-//! `summon_copy` of itself into the leftmost open unit zone (R64, R57), running no Cry (R1). Rush is catalog
-//! data. Declares no numbers. Built by S07 (#5257).
+//! SPEC §8.14 FvH #44 Felinor Converter (R5235000).
+//! Cry (R1). Base: one other friendly Unit declared with the play (R81), aimed as help, `transform_into_copy`
+//! (R4592007, R57) in place, running no Cry (R691); none, and nothing is offered (R90). Radiant:
+//! `summon_copy` of itself into the leftmost open unit zone (R64), running no Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -35,7 +29,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #44 Felinor Converter — SPEC §8.14 row 44.
 #[cfg(test)]
 mod tests {
     use super::ID;

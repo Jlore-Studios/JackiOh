@@ -1,33 +1,24 @@
-//! M #102 Catboy Maid SSR+ (SPEC §8.8 row 102): (1) Unit, CN, Felinor, Common, 1/1 → 2/2. The
-//! designer's #99.
+//! M #102 Catboy Maid SSR+ (SPEC §8.8 row 102, §2.4; R386, R767000, R962, R987, R1438, R1439).
+//! - Two rolls: the Cry rolls how many cards to draw, 1 or 2, as C+ #53 Book of Tokens rolls its
+//!   count, then how much to add, uniform over 1-2 (1-4 Radiant). Each is its own `rng.lucky` roll,
+//!   with the card's Lucky as it stands (printed, as moved by Nerf or Buff, plus given, R386, R1438:
+//!   `lucky_on`) and its controller's Luck (R987).
+//! - The draws are §2.4's: the hand cap burns the extra card and an empty deck deals fatigue.
+//! - The amount goes through `add_jade` (MD-C2): reaching 5 summons a Jade Beauty, 10 makes it
+//!   Radiant (MD-C3, R962).
 //!
-//! Base:    "Lucky 1\nCry: Draw 1-2. Add 1-2 to your Jade Counter."
-//! Radiant: "Lucky 2\nCry: Draw 1-2. Add 1-4 to your Jade Counter."
-//! Engine (MD-G3, R1439):
-//! - **Two rolls:** the Cry rolls how many cards to draw, 1 or 2, as C+ #53 Book of Tokens rolls its
-//!   count, then how much to add, uniform over 1–2 (1–4 on the Radiant face). Each is its own
-//!   `rng.lucky` roll, higher better, with the card's Lucky as it stands (printed, as a Nerf or a
-//!   Buff has moved it, plus any given, R386, R1438: `lucky_on`) and its controller's Luck (R987).
-//! - **The draws** are §2.4's: the hand cap burns the extra card and an empty deck deals fatigue.
-//! - **The amount** goes through ME-JADE's `add_jade` (MD-C2), so reaching 5 summons a Jade Beauty
-//!   and reaching 10 makes it Radiant (MD-C3, R962).
-//!
-//! The ranges are the printed text's, not declared numbers (as Book of Tokens' count is not), so a
-//! Nerf or a Buff moves only the Lucky.
+//! The ranges are the printed text's, not declared numbers, so a Nerf or Buff moves only the Lucky.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-102";
 
-/// The printed "Draw 1-2": the fewest and most cards one Cry draws.
 const MIN_DRAWS: i32 = 1;
 const MAX_DRAWS: i32 = 2;
 
-/// The printed "Add 1-2" (base) and "Add 1-4" (Radiant): the least and most one Cry adds (#2179, #831).
 pub const MIN_JADE: i32 = 1;
 pub const MAX_JADE: i32 = 2;
 pub const MAX_JADE_RADIANT: i32 = 4;
-/// Through v0.5.2: "Add 1-3" and "Add 1-6".
 pub const MAX_JADE_V0_5_2: i32 = 3;
 pub const MAX_JADE_RADIANT_V0_5_2: i32 = 6;
 
@@ -66,7 +57,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 it added 1-3 (Radiant 1-6); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.2 it added 1-3 (Radiant 1-6).
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: catboy_maid(MAX_JADE_V0_5_2),
@@ -74,7 +65,6 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// M #102 Catboy Maid SSR+ — SPEC §8.8 row 102, BUILD M10 row M 102.
 #[cfg(test)]
 mod tests {
     use super::{ID, MAX_DRAWS, MAX_JADE, MAX_JADE_RADIANT, MAX_JADE_V0_5_2, MIN_DRAWS, MIN_JADE};
@@ -87,7 +77,6 @@ mod tests {
     const BEAUTY: &str = "meditative-039-5";
     const FENG_SHUI: &str = "meditative-040";
 
-    /// p1 holds the Maid (Radiant on `radiant`) and one filler, with three cards to draw.
     fn holding(seed: &str, radiant: bool) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
@@ -99,18 +88,15 @@ mod tests {
         }))
     }
 
-    /// One Cry: `(cards drawn, Jade Counter after, match-rng draws taken)`.
     fn cry(mut s: Scenario) -> (i32, i32, u32) {
         let hand = s.hand(P1).len() as i32;
         let before = s.state().rng_cursor;
         s.play(ID, json!({}));
-        // The Maid left the hand; what came back is what the Cry drew.
         let drawn = s.hand(P1).len() as i32 - (hand - 1);
         let jade = s.view(P1).you.jade.unwrap_or(0);
         (drawn, jade, s.state().rng_cursor - before)
     }
 
-    /// The roll `rng.lucky` makes with Lucky `lucky` over `low..=high`, replayed from `cursor`.
     fn replayed(seed: &str, cursor: u32, lucky: i32, ranges: [(i32, i32); 2]) -> [i32; 2] {
         let mut rng = create_rng(seed, cursor);
         ranges.map(|(low, high)| rng.lucky(lucky, |rng| low + rng.int(high - low + 1), |a, b| a.max(b)))
@@ -129,7 +115,7 @@ mod tests {
         );
         assert_eq!(def.base.keywords, vec![Keyword::Lucky { n: 1 }]);
         assert_eq!(def.radiant.keywords, vec![Keyword::Lucky { n: 2 }]);
-        // R1444: it prints Lucky, so it is a Luck-based card.
+        // R1444: Luck-based.
         assert!(is_luck_based(&def));
     }
 
@@ -164,7 +150,6 @@ mod tests {
                 let s = holding(&seed, false);
                 let cursor = s.state().rng_cursor;
                 let (drawn, jade, taken) = cry(s);
-                // Lucky 1: each of the two rolls is two draws of the match rng.
                 assert_eq!(taken, 4);
                 let [draws, amount] = replayed(&seed, cursor, 1, [(MIN_DRAWS, MAX_DRAWS), (MIN_JADE, MAX_JADE)]);
                 assert_eq!([drawn, jade], [draws, amount]);
@@ -187,8 +172,8 @@ mod tests {
 
         #[test]
         fn r1439_r987_a_given_lucky_2_beside_the_printed_one_reaches_both_rolls() {
-            // Lucky 2 given beside the printed Lucky 1: each roll keeps the best of four draws, the best-of
-            // path Feng Shui's Luck 1 took through v0.5.11r (R3140000: no card gives Luck now).
+            // Lucky 2 given beside the printed 1: each roll keeps the best of four draws, the path Feng
+            // Shui's Luck 1 took through v0.5.11r (R3140000: no card gives Luck now).
             for n in 0..12 {
                 let seed = format!("catboy-maid-luck-{n}");
                 let mut s = holding(&seed, false);
@@ -203,8 +188,8 @@ mod tests {
 
         #[test]
         fn r3140000_feng_shui_standing_adds_no_draw_to_either_roll() {
-            // The Maid is p1's first play, which Feng Shui judges neutral (R981): nothing else draws, and the
-            // two rolls stay two draws each.
+            // The Maid is p1's first play, which Feng Shui judges neutral (R981): the two rolls stay
+            // two draws each.
             for n in 0..12 {
                 let seed = format!("catboy-maid-no-luck-{n}");
                 let s = crate::scenario(json!({
@@ -230,8 +215,8 @@ mod tests {
             crate::register_all();
             let mut burned = 0;
             for n in 0..20 {
-                // The Maid and nine fillers: once it is played the hand holds nine, so a draw of 2
-                // fills it with the first and burns the second (§2.4).
+                // The Maid and nine fillers: once played the hand holds nine, so a draw of 2 fills it
+                // and burns the second (§2.4).
                 let mut hand = vec![json!(ID)];
                 hand.extend((0..HAND_CAP - 1).map(|_| json!(FILLER)));
                 let mut s = crate::scenario(json!({
@@ -277,8 +262,8 @@ mod tests {
                 let mut s = holding(&format!("catboy-maid-beauty-{n}"), false);
                 s.state_mut().players.p1.jade = Some(4);
                 s.play(ID, json!({}));
-                // Any add from 4 reaches 5. The Maid takes lane 1, so the Beauty lands beside it
-                // (R64), on its base face: the base face adds at most 2, short of 10.
+                // Any add from 4 reaches 5. The Beauty lands beside the Maid (R64), on its base face
+                // (the base face adds at most 2, short of 10).
                 assert!(s.view(P1).you.jade.is_some_and(|jade| (5..10).contains(&jade)));
                 let beauty = s.unit(P1, 2);
                 assert_eq!(beauty.as_ref().map(|unit| unit.def_id.as_str()), Some(BEAUTY));
@@ -313,8 +298,7 @@ mod tests {
 
         #[test]
         fn r1439_r962_reaching_10_summons_a_radiant_jade_beauty() {
-            // From 6 the Radiant face's 1 to 4 reaches 10 only on a 4, which summons a Radiant Jade
-            // Beauty, as you control none (MD-C3).
+            // From 6 the Radiant 1 to 4 reaches 10 only on a 4: a Radiant Jade Beauty, as you control none.
             let mut ascended = 0;
             for n in 0..40 {
                 let mut s = holding(&format!("catboy-maid-ascend-{n}"), true);
@@ -341,7 +325,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.5.2 and before, which added 1 to 3.
     mod v0_5_2 {
         use super::*;
 

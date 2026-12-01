@@ -1,12 +1,7 @@
-//! C+ #38.1 Solarius Prime (SPEC §8.7 row 38.1): (4) Unit, Token (printed Epic), 9/5 → 18/10.
-//!   Base:    "Spell Damage +3. Cry: Cast {casts} random Spells. Each aims at enemies when it harms
-//!            and at your side when it helps."
-//!   Radiant: "Spell Damage +6. Cry: Cast {casts} random Radiant Spells. Each aims at enemies when it
-//!            harms and at your side when it helps."
-//! E12's random casts (R452, R656): non-token Spells of every set (R380), repeats allowed (R60), every
-//! choice random, each target pick aimed by its declaration — enemies when it harms, friends when it
-//! helps; X is the current mana, at least 1 (R348). Its own Spell Damage (the catalog keyword) raises
-//! their hits, since it is on the field during its Cry.
+//! C+ #38.1 Solarius Prime (SPEC §8.7 row 38.1).
+//! E12's random casts (R452, R656): non-token Spells of every set (R380), repeats allowed (R60), every choice
+//! random, each target pick aimed by its declaration (enemies when it harms, friends when it helps); X is the
+//! current mana, at least 1 (R348). Its own Spell Damage raises their hits: it is on the field during its Cry.
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
@@ -59,9 +54,8 @@ mod tests {
 
     use crate::scenario;
 
-    /// Whether a cast ended the game, which stops the rest of the chain and shows every hand to both seats.
-    /// A test of what a whole chain does reads the seeds where it ran on: which ones end the game moves
-    /// with every card that joins the pool (#848), and `a_game_that_ends_midway…` tests the ones that do.
+    /// Whether a cast ended the game, stopping the chain and showing every hand. Which seeds end it moves with
+    /// every card joining the pool (#848); `a_game_that_ends_midway…` tests those.
     fn game_over(s: &Scenario) -> bool {
         s.state().result.is_some()
     }
@@ -74,13 +68,11 @@ mod tests {
         value[key].as_str().unwrap_or_default().to_string()
     }
 
-    /// One `cardAnnounced` made during the Prime's play, and how deep in nested casts it was made.
     struct Cast {
         event: Value,
         depth: usize,
     }
 
-    /// Everything announced during the Prime's play.
     fn casts_during(s: &Scenario, prime_id: &str) -> Vec<Cast> {
         let mut open: Vec<String> = Vec::new();
         let mut out: Vec<Cast> = Vec::new();
@@ -109,15 +101,14 @@ mod tests {
         out
     }
 
-    /// What each of the Prime's casts dealt the enemy hero in all, by cast: a Spell's damage is raised by
-    /// the Spell Damage on its side, a split's total once (each of its hits is 1) and a single hit whole.
-    /// A Trample excess is left out: it is the rest of a hit on a unit, which the Spell Damage raised there,
-    /// and which cast tramples into which unit moves with every Spell joining the pool (#848).
+    /// What each cast dealt the enemy hero, by cast: Spell Damage raises a Spell's damage, a split's total once
+    /// and a single hit whole. Trample excess is left out: which cast tramples into which unit moves with
+    /// every Spell joining the pool (#848).
     fn hero_damage_by_cast(s: &Scenario, prime: &str) -> Vec<i64> {
         let casts: IndexSet<String> = casts_during(s, prime).iter().map(|cast| text(&cast.event, "instanceId")).collect();
         let mut totals: IndexMap<String, i64> = IndexMap::new();
-        // Only while the Prime stands as it was played: the first event that names it after its own play
-        // (a destroy, a bounce, a Transform, a Vanilla, a keyword change …) ends what its Spell Damage covers.
+        // Only while the Prime stands as played: the first event naming it after its play (destroy, bounce,
+        // Transform, …) ends what its Spell Damage covers.
         let own = ["cardAnnounced", "cardPlayed", "summoned", "cardResolved"];
         let events = events_json(s);
         let changed = events.iter().position(|event| {
@@ -152,7 +143,7 @@ mod tests {
         casts: Option<i32>,
     }
 
-    /// Play a Prime; returns the game and the Prime's id (a token: a Flood it casts can end it, R11).
+    /// Play a Prime; returns the game and its id (a token: a Flood it casts can end it, R11).
     fn play_prime(seed: &str, opts: PrimeOptions) -> (Scenario, String) {
         let mut p2 = json!({ "hand": [FILLER], "field": [MENACE], "library": [FILLER, FILLER, FILLER] });
         if let Some(health) = opts.p2_health {
@@ -173,8 +164,8 @@ mod tests {
             step_param(live, "casts", casts);
         }
         s.play(PRIME, json!({}));
-        // A cast Spell may hand the opponent a choice of their own (C #8 Pickle's modes): theirs to make,
-        // never answered at random (R452 drives only the caster's). Answer it so the casts can go on.
+        // A cast Spell may hand the opponent a choice (C #8 Pickle's modes): never answered at random (R452
+        // drives only the caster's), so answer it.
         let mut guard = 0;
         while guard < 20 {
             let Some(pending) = s.state().pending.clone() else {
@@ -226,8 +217,7 @@ mod tests {
                     sets.insert(def_of(Some(s.state()), &text(&event, "defId")).set.to_string());
                 }
             }
-            // Every shipped set (Meditative+ #1187, Stinkyscape #1884, Training Grounds #2204, Stinkyscape+ #3573,
-            // Felinors vs Humans #5222).
+            // Every shipped set.
             assert_eq!(
                 sets.into_iter().collect::<Vec<_>>(),
                 vec![
@@ -246,8 +236,7 @@ mod tests {
 
         #[test]
         fn r656_each_pick_aims_by_its_declaration_harm_never_at_your_hero_help_never_at_an_enemy() {
-            // The helpful Spells a random cast can pick (M #35 RCTA (CN) among them): their target
-            // declarations aim "help".
+            // The helpful Spells a random cast can pick (M #35 RCTA (CN) among them) aim "help".
             let help: IndexSet<&str> = [
                 "classic-003",
                 "classicplus-010",
@@ -278,8 +267,8 @@ mod tests {
                 foe.insert("hero-p2".to_string());
                 foe.extend(s.state().players.p2.units.iter().flatten().flatten().map(|card| card.id.clone()));
                 foe.extend(s.pile(P2, "graveyard").into_iter().map(|card| card.id));
-                // Only the Prime's own picks aim (depth 1): a Jogg's Box among them casts truly at random,
-                // with no `targetEnemies` (R656), so its casts may hit your hero.
+                // Only the Prime's own picks aim (depth 1): a Jogg's Box casts truly at random (no
+                // `targetEnemies`, R656), so it may hit your hero.
                 for Cast { event, .. } in casts_during(&s, &prime).into_iter().filter(|cast| cast.depth == 1) {
                     let def_id = text(&event, "defId");
                     for target in event["targets"].as_array().cloned().unwrap_or_default() {
@@ -300,9 +289,8 @@ mod tests {
 
         #[test]
         fn r70_each_cast_is_a_play_the_turns_log_counts_all_of_them() {
-            // The log is the turn's, so it is read on the seeds whose casts leave p1's turn running: a
-            // Twisting Nether and a discard among them can leave p1 nothing to do, and R82 then ends the
-            // turn and its log with it.
+            // Read on seeds whose casts leave p1's turn running: a Twisting Nether and a discard can leave p1
+            // nothing to do, and R82 then ends the turn and its log.
             let mut checked = 0;
             for seed in seeds() {
                 let (s, prime) = play_prime(&seed, PrimeOptions::default());
@@ -322,8 +310,7 @@ mod tests {
 
         #[test]
         fn its_own_spell_damage_raises_the_casts_hits_each_cast_deals_the_enemy_hero_at_least_4_in_all() {
-            // Which seeds cast a Spell that hits the enemy hero moves with every card joining the pool
-            // (#848), so a searched one that does joins the fixed ones.
+            // Which seeds hit the enemy hero moves with every card joining the pool (#848): a searched one joins.
             let hits = seed_where("prime-hits", |seed| {
                 let (s, prime) = play_prime(seed, PrimeOptions::default());
                 !hero_damage_by_cast(&s, &prime).is_empty()
@@ -341,8 +328,7 @@ mod tests {
 
         #[test]
         fn a_game_that_ends_midway_stops_the_rest_nothing_is_announced_after_the_game_is_over() {
-            // Which seeds end the game moves with every card joining the pool (#848), so a searched one
-            // that does joins the fixed ones.
+            // Likewise the seeds that end the game (#848).
             let ends = seed_where("prime-ends", |seed| {
                 let (s, _) = play_prime(seed, PrimeOptions { p2_health: Some(1), ..PrimeOptions::default() });
                 events_json(&s).iter().any(|event| event["type"] == "gameOver")
@@ -431,7 +417,6 @@ mod tests {
 
         #[test]
         fn its_spell_damage_6_raises_the_casts_each_deals_the_enemy_hero_at_least_7_in_all() {
-            // A searched seed whose casts hit the enemy hero joins the fixed ones (#848).
             let hits = seed_where("prime-radiant-hits", |seed| {
                 let (s, prime) = play_prime(seed, PrimeOptions { radiant: true, ..PrimeOptions::default() });
                 !hero_damage_by_cast(&s, &prime).is_empty()

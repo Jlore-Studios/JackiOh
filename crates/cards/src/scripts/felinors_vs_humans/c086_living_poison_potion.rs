@@ -1,17 +1,12 @@
-//! FvH #86 Living Poison Potion (SPEC §8.14 row 86): (1) Unit, Potion, Rare, 4/2 → 8/4.
-//!   Base:    "Activate: Tribute this. Toxic {toxic} all enemy Units." (2)
-//!   Radiant: "Activate: Toxic {toxic} all enemy Units." (2)
-//!
-//! M+ #11 Living Mana Potion's shape. Activate (R384), tributing itself as its cost on the base face (C #84),
-//! paid first: `toxic_all` of `toxic` on every enemy Unit, no hero, ticking at the start of each poisoned
-//! Unit's controller's turn past Armor (R3540001). Radiant: no cost, once a turn, the potion staying.
-//! Tunes: toxic 2 ↑.
+//! FvH #86 Living Poison Potion (SPEC §8.14 row 86).
+//! M+ #11's shape. Activate (R384), tributing itself as its cost on the base face (C #84), paid first:
+//! `toxic_all` on every enemy Unit, no hero, ticking at the start of each poisoned Unit's controller's turn
+//! past Armor (R3540001). Radiant: no cost, once a turn, the potion staying.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-086";
 
-/// "Activate" is once a turn (R384).
 const USES: i32 = 1;
 
 fn potion(radiant: bool) -> Script {
@@ -63,7 +58,6 @@ mod tests {
     const FRIEND: &str = "stand-in (1) 4/4";
     const ENEMY: &str = "stand-in (2) 5/5";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
-    /// Its printed `toxic`.
     const TOXIC: i32 = 2;
 
     fn brewed(radiant: bool) -> Scenario {
@@ -77,7 +71,6 @@ mod tests {
         }))
     }
 
-    /// Every enemy Unit carries `toxic`; the enemy hero and p1's side carry none.
     fn enemy_units_toxic(s: &Scenario, toxic: i32) {
         for unit in [ENEMY, ARMORED] {
             assert_eq!(toxic_on(s.card(unit)), toxic, "{unit}");

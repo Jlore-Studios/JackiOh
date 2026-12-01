@@ -1,13 +1,7 @@
-//! Every Activate ability, used the way a client uses it (#491, SPEC §6.2, R384, R752): the
-//! `activate` is found in `legal_actions`, the controller's own view lists the ability as usable,
-//! and the very action listed goes through `reduce` and does what the card's text says, on the base
-//! face and on the Radiant one.
-//! The per-card tests mostly drive an ability through the testkit's `activate` verb, which builds its
-//! own action (the `activatePower` alias when it names no ability, R752). A client never builds one:
-//! it sends back an action `legal_actions` listed, and online that action is sent over the socket
-//! (`crates/server/tests/actor/match_actor.rs`, `r384_activate_over_the_socket`). This file is the
-//! engine half of that path for every Activate card at once, and `activate_census` keeps it whole:
-//! a card whose text gains an Activate must gain a case here.
+//! Every Activate ability used the way a client uses it (#491, SPEC §6.2, R384, R752): found in
+//! `legal_actions`, listed usable in the controller's view, and the listed action goes through `reduce`,
+//! on both faces. The per-card tests use the testkit's `activate` verb, which builds its own action
+//! (online: `r384_activate_over_the_socket`); `activate_census` keeps this file whole.
 
 use jackioh_engine::config::LIFE_TAP_DAMAGE;
 use jackioh_engine::testkit::*;
@@ -169,7 +163,7 @@ const ACTIVATE_CARDS: [&str; 119] = [
     "stinkyscapeplus-148",
     "stinkyscapeplus-157",
     "stinkyscapeplus-160",
-    // The Felinors vs Humans set's, from its release (#5222, R5222000).
+    // FvH set's (R5222000).
     "felinorsvshumans-019",
     "felinorsvshumans-020",
     "felinorsvshumans-020-1",
@@ -184,16 +178,16 @@ const ACTIVATE_CARDS: [&str; 119] = [
     "felinorsvshumans-115",
 ];
 
-const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2. A spare that keeps R82's auto-end away.
-const MANA_WELL: &str = "core-006"; // Mana Well: a backrow card of p1's to hold a Plague Counter
+const STOCKPILE: &str = "core-005"; // Stockpile: a spare that keeps R82's auto-end away
+const MANA_WELL: &str = "core-006"; // Mana Well
 const VANILLA: &str = "core-008"; // Mr. Vanilla
-const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
-const MENACE: &str = "core-019"; // Midrange Menace: Taunt Unit
-const X: &str = "core-020"; // Pointmaster: library filler
-const CONJURE_KY: &str = "core-057"; // Conjure KY: Add 3 random KY cards to your hand
-const APPLE: &str = "classicplus-059"; // All Purpose Apple: Doctors Orders' card
-const THE_COIN: &str = "core-t-coin"; // The Coin: Money Machine's card
-const AUSPICIOUS_ROCK: &str = "meditative-039-1"; // Auspicious Rock: Feng Shui's card
+const FILLER: &str = "core-010"; // Rapid Replenish
+const MENACE: &str = "core-019"; // Midrange Menace
+const X: &str = "core-020"; // Pointmaster
+const CONJURE_KY: &str = "core-057"; // Conjure KY
+const APPLE: &str = "classicplus-059"; // All Purpose Apple
+const THE_COIN: &str = "core-t-coin"; // The Coin
+const AUSPICIOUS_ROCK: &str = "meditative-039-1"; // Auspicious Rock
 
 fn on(def: &str, radiant: bool) -> Value {
     json!({ "def": def, "radiant": radiant })
@@ -298,17 +292,15 @@ fn units(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
     (1..=5).filter_map(|lane| s.unit(player, lane)).collect()
 }
 
-/// The Activates the engine gives a card rather than its script: the Dormant Starship's launch
-/// (R1852003) and Alteran Reach's travel (`subsystems::starscape_abilities`, R1847001).
+/// Activates the engine gives a card, not its script: the Dormant Starship's launch (R1852003) and Alteran
+/// Reach's travel (R1847001).
 const ENGINE_ACTIVATES: [&str; 2] = ["stinkyscape-t-dormant-starship", "stinkyscape-148"];
 
-/// The cards whose text names an Activate without printing one: S+ #43 Segment counters "the first enemy
-/// Ranged attack or Activate per turn" (SPEC §8.12 row 43), an answer to other cards' abilities.
+/// Cards whose text names an Activate without printing one: S+ #43 Segment counters one (SPEC §8.12 row 43).
 const NAMES_AN_ACTIVATE: [&str; 1] = ["stinkyscapeplus-043"];
 
-/// The census: the cards this file covers are exactly the cards whose text has an Activate, which are
-/// exactly the cards whose script declares one, among the sets that ship (a held set's join at its
-/// release, R1857000).
+/// The census: the cards covered here are exactly those whose text has an Activate and whose script declares
+/// one, among shipped sets (R1857000).
 #[test]
 fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_has_a_case_here() {
     jackioh_cards::register_all();
@@ -316,7 +308,6 @@ fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_h
     let mut by_text: Vec<String> = Vec::new();
     let mut by_script: Vec<String> = Vec::new();
     for (id, def) in jackioh_cards::CATALOG.iter() {
-        // R1857000: held until the release (#1884)
         if !set_ships(def.set) {
             continue;
         }
@@ -347,7 +338,6 @@ fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_h
     );
 }
 
-/// Issue #3951: Core #33's Activate (both faces), once a turn with no price, as a client uses it: draw 1.
 mod c_n33_unstable_clone_machine {
     use super::*;
 
@@ -383,7 +373,6 @@ mod c_n33_unstable_clone_machine {
     }
 }
 
-/// Issue #3139: Core #59's Activate (both faces), once a turn with no price, as a client uses it.
 mod c_n59_unbiased_immigration {
     use super::*;
 
@@ -425,8 +414,7 @@ mod c_n59_unbiased_immigration {
     }
 }
 
-/// Issue #3139: Classic #62's Radiant face Activates a Plague Counter (R689's prompt), once a turn; the base
-/// face has the Cry instead and lists no Activate.
+/// Classic #62: only the Radiant face has the Activate (R689's prompt).
 mod c_n62_living_bomb {
     use super::*;
 
@@ -498,7 +486,6 @@ mod c_n98_heroic_power {
         assert_eq!(s.hand(P1).len(), hand + 2);
         assert_eq!(s.pile(P2, "library").len(), theirs - 1);
         assert_eq!(health(&s, P1), life);
-        // R3551002: Life Tap costs (0), so the 3 mana stays.
         s.expect_mana(P1, 3);
     }
 
@@ -728,7 +715,7 @@ mod c_n23_devils_pact {
         let mut s = pact(true);
         activate_listed(&mut s, DEVILS_PACT, any);
         play_vanilla_as_a_book(&mut s);
-        // A base Book since #2179: 4, raised by its Spell Damage +2 (R1563002).
+        // 4, raised by Spell Damage +2 (R1563002).
         s.expect_health(P2, 24);
     }
 }
@@ -980,8 +967,6 @@ mod c_plus_n7_the_house {
 mod c_plus_n78_claudes_datacenter {
     use super::*;
 
-    /// Its controller uses the listed `activate` (an Activate since #2179, R384): free, one AI generated
-    /// card into p1's hand costing (0), Radiant on the Radiant face, the Datacenter staying, once a turn.
     fn adds_an_ai_card(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "backrow": [on(CLAUDES_DATACENTER, radiant)], "hand": [STOCKPILE], "library": [X, X] },
@@ -1094,8 +1079,6 @@ mod c_n60_doctors_orders {
 mod c_n42_1_kys_gift {
     use super::*;
 
-    /// Patch v0.3.10 (#831): the Gift's start-of-turn effects became its Activate. Used once, it gains
-    /// its controller the declared mana and adds the four cards, which cost (0).
     fn opens(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "backrow": [on(KYS_GIFT, radiant)], "hand": [STOCKPILE], "library": [X, X] },
@@ -1163,8 +1146,7 @@ mod c_n76_1_brother_ping {
     }
 }
 
-/// The Meditative buildings (#97, MB25): p1's one on its field with a spare in hand and a library each,
-/// so R82's auto-end stays away after its use.
+/// p1's building (#97, MB25) with a spare in hand and a library each, so R82's auto-end stays away.
 fn building(card: &str, radiant: bool) -> Scenario {
     scenario(json!({
         "p1": { "field": [on(card, radiant)], "hand": [FILLER], "library": [X, X] },
@@ -1339,7 +1321,7 @@ mod m_n97_9_jlockeeds_headquarters {
 mod m_n40_feng_shui {
     use super::*;
 
-    /// R384, R3140000: the listed `activate` adds an Auspicious Rock, Radiant on the Radiant face, once a turn.
+    /// R384, R3140000: adds an Auspicious Rock, once a turn.
     fn adds_a_rock(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "backrow": [on(FENG_SHUI, radiant)], "hand": [STOCKPILE], "library": [X, X] },
@@ -1386,11 +1368,10 @@ mod m_n40_feng_shui {
     }
 }
 
-/// Issue #3837: CN Jade Well's Start of turn became an Activate (R3837005), Feng Shui's Rock.
+/// CN Jade Well (R3837005).
 mod m_n44_cn_jade_well {
     use super::*;
 
-    /// R384, R3837005: the listed `activate` adds an Auspicious Rock, Radiant on the Radiant face, once a turn.
     fn adds_a_rock(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "backrow": [on(CN_JADE_WELL, radiant)], "hand": [STOCKPILE], "library": [X, X] },
@@ -1437,8 +1418,7 @@ mod m_n44_cn_jade_well {
     }
 }
 
-/// Issue #4154: Disruptive Disruptor's Activate, once a turn and free: the opponent discards a random card
-/// (R4154207).
+/// R4154207: free once a turn; the opponent discards at random.
 mod m_n1_disruptive_disruptor {
     use super::*;
 
@@ -1467,8 +1447,7 @@ mod m_n1_disruptive_disruptor {
     }
 }
 
-/// Issue #4154: Double Counting's Activate, once a turn: a Discover of a Cry or Death card, free on both
-/// faces since issue #4440 ((1) on the base face before it, R4154211).
+/// R4154211: once a turn, free; a Discover of a Cry or Death card.
 mod m_n10_double_counting {
     use super::*;
 
@@ -1497,8 +1476,7 @@ mod m_n10_double_counting {
     }
 }
 
-/// Issue #4440: Joint Filing's Activate in its Cry's place, once a turn and free on both faces: a Discover
-/// of a card with a Start of turn or End of turn effect, the pick to the hand (R4440055).
+/// R4440055: once a turn, free; a Discover of a Start or End of turn card.
 mod m_n9_joint_filing {
     use super::*;
 
@@ -1533,9 +1511,8 @@ mod m_n9_joint_filing {
 mod m_n54_money_machine {
     use super::*;
 
-    /// R3551001, R767000: since S01 the Machine prints its card with its Cry and has no Activate (so the
-    /// census holds it no more); the script kept for the versions before it still lists one, which this
-    /// module drives, folding under that script.
+    /// R3551001, R767000: the kept pre-S01 script (the Machine now has a Cry, no Activate) still lists one;
+    /// driven under it.
     fn under_kept<T>(run: impl FnOnce() -> T) -> T {
         jackioh_cards::register_all();
         let (_, _, kept) = jackioh_cards::KEPT_SCRIPTS
@@ -1584,8 +1561,6 @@ mod m_n54_money_machine {
         shuffles_a_coin_in(true);
     }
 
-    /// Patch v0.3.13: on p2's own turn, p2's `legal_actions` lists no `activate` off p1's Machine
-    /// (R384: only its controller activates it).
     #[test]
     fn r1105_the_opponent_is_not_listed_it_on_their_own_turn() {
         let s = scenario(json!({
@@ -1636,8 +1611,6 @@ mod m_n101_gachaholic {
     }
 }
 
-/// Issue #4353: M #83's "End of turn" became "Activate": Buff every card in your hand, once a turn
-/// (Radiant: three times).
 mod m83_medina_enforcer {
     use super::*;
 
@@ -1702,8 +1675,7 @@ mod m80_aluneth {
     }
 }
 
-/// R3996002: M #47 饕餮's Activate (both faces), once a turn with no price, as a client uses it: it eats the
-/// enemy Unit, keeping its instance, and the base face then freezes itself.
+/// R3996002: M #47 eats the enemy Unit, keeping its instance; the base face then freezes itself.
 mod m_n47_taotie {
     use super::*;
 
@@ -1836,8 +1808,7 @@ mod m_n69_the_maestro {
 mod m_n75_ever_growing_tree {
     use super::*;
 
-    /// p1's Tree in its backrow with a spare in hand. Fused, its def id is the fusion's (R102), so
-    /// the instance is followed by its id.
+    /// p1's Tree in its backrow with a spare in hand; fused, its def id is the fusion's (R102), so the id follows.
     fn planted(radiant: bool) -> (Scenario, String) {
         let s = scenario(json!({
             "p1": { "backrow": [on(EVER_GROWING_TREE, radiant)], "hand": [STOCKPILE], "library": [X, X] },
@@ -1855,8 +1826,8 @@ mod m_n75_ever_growing_tree {
         s.last_events().to_vec()
     }
 
-    /// The abilities the card lists. The fused card may list its pick's own Activate (Classic #74's
-    /// `plant`), a different ability from the Tree's, so "once a turn" is read on the Tree's own.
+    /// The card's listed abilities; a fused card may list its pick's own Activate (Classic #74's `plant`), so
+    /// "once a turn" is read on the Tree's own.
     fn abilities(s: &Scenario, id: &str) -> Vec<String> {
         listed(s, id).iter().filter_map(ability_of).collect()
     }
@@ -1913,8 +1884,7 @@ mod m_n75_ever_growing_tree {
 mod m_plus_n11_living_mana_potion {
     use super::*;
 
-    /// The listed `activate`: p1 has Spell Damage +5 this turn (R1180001); the base face Tributes the
-    /// potion, the Radiant face keeps it, once a turn.
+    /// R1180001: Spell Damage +5; base Tributes the potion, Radiant keeps it.
     fn activates(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "field": [on(LIVING_MANA_POTION, radiant)], "hand": [STOCKPILE] },
@@ -1945,8 +1915,7 @@ mod m_plus_n11_living_mana_potion {
 mod m_plus_n12_living_armor_potion {
     use super::*;
 
-    /// The listed `activate`: p1's hero has 5 Armor (R757); the base face Tributes the potion,
-    /// the Radiant face keeps it, once a turn.
+    /// R757: 5 Armor; base Tributes the potion, Radiant keeps it.
     fn activates(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "field": [on(LIVING_ARMOR_POTION, radiant)], "hand": [STOCKPILE] },
@@ -1977,8 +1946,7 @@ mod m_plus_n12_living_armor_potion {
 mod m_plus_n13_living_health_potion {
     use super::*;
 
-    /// The listed `activate`: p1's hero heals 5 (R1179002); the base face Tributes the potion,
-    /// the Radiant face keeps it, once a turn.
+    /// R1179002: heals 5; base Tributes the potion, Radiant keeps it.
     fn activates(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "health": 20, "field": [on(LIVING_HEALTH_POTION, radiant)], "hand": [STOCKPILE] },
@@ -2006,13 +1974,10 @@ mod m_plus_n13_living_health_potion {
     }
 }
 
-/// The Stinkyscape set's Activate cards, from its release (#1884, R1857000): each Activate is found in
-/// `legal_actions`, shown usable on its controller's view and sent through `reduce` as listed, on both
-/// faces.
 mod stinkyscape {
     use super::*;
 
-    /// A card's declared number on a face (R386), as the catalog prints it.
+    /// Declared number on a face (R386).
     fn printed(def: &str, key: &str, radiant: bool) -> i32 {
         let card = &jackioh_cards::CATALOG[def];
         let param = card
@@ -2062,7 +2027,6 @@ mod stinkyscape {
         move |action: &ActionBody| targets_of(action) == vec![instance(&menace)]
     }
 
-    /// R1862000: a weapon that hits one chosen enemy deals its declared damage to the Menace.
     fn shoots_one(def: &str, radiant: bool) {
         let mut s = armed(def, radiant);
         let menace = s.card(MENACE).id.clone();
@@ -2076,8 +2040,7 @@ mod stinkyscape {
         );
     }
 
-    /// R1862000, R2521001: a Flak weapon hits every enemy Unit, never the hero since #2657, `times` times,
-    /// each hit a roll of its own between its declared least and most.
+    /// R1862000, R2521001: Flak hits every enemy Unit `times` times, not the hero, each hit its own roll.
     fn shoots_all(def: &str, radiant: bool, times: usize) {
         let mut s = armed(def, radiant);
         let events = activate_listed(&mut s, def, any);
@@ -2322,8 +2285,7 @@ mod stinkyscape {
         assert_eq!(s.hand(P1).len(), hand - 1, "the resume left the hand");
     });
 
-    // R3044000: Twinspell's Activate grants its controller's next Spell this turn Echo +1, a rider
-    // with no source; the base face then goes to the graveyard and the Radiant one stays.
+    // R3044000: Twinspell grants the next Spell this turn Echo +1; base goes to the graveyard, Radiant stays.
     both_faces!(c079_twinspell, |radiant: bool| {
         let mut s = scenario(json!({
             "p1": { "backrow": [on(TWINSPELL, radiant)], "hand": [STOCKPILE], "library": [X, X] },
@@ -2368,8 +2330,7 @@ mod stinkyscape {
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let mana = s.state().players.p1.mana.current;
-        // A travel costs (1), but the first each turn is free on both faces since #4154, the Radiant
-        // face's first two (R1847001, R4154203).
+        // A travel costs (1); the first each turn is free (Radiant: two; R1847001, R4154203).
         activate_listed(&mut s, "stinkyscape-148", any);
         assert_eq!(s.state().players.p1.mana.current, mana);
     });
@@ -2377,8 +2338,8 @@ mod stinkyscape {
     mod s_t_dormant_starship {
         use super::*;
 
-        /// R1852003: a Starship Piece's death summons the Dormant Starship, whose launch is an Activate
-        /// the engine gives it (no script declares it), at `STARSHIP_LAUNCH_COST`.
+        /// R1852003: a Piece's death summons the Dormant Starship, whose engine-given launch costs
+        /// `STARSHIP_LAUNCH_COST`.
         #[test]
         fn r384_its_launch_through_the_listed_activate() {
             const HIT_JOB: &str = "core-016";
@@ -2414,7 +2375,6 @@ mod stinkyscape {
         s
     }
 
-    /// R2250000: the Resources in p1's hand.
     fn tray_len(s: &Scenario) -> usize {
         resources_in_hand_of(s.state(), PlayerId::P1).len()
     }
@@ -2497,9 +2457,6 @@ mod stinkyscape {
         assert_eq!(tray_len(&s), held - 1, "a Narcor discarded");
     });
 
-    /// The Stinkyscape+ set's Activate cards, from its release (#3573): each ability is the action
-    /// `legal_actions` lists, shown usable on its controller's view and sent through `reduce` as listed, on
-    /// both faces (the cards' own tests drive them through the testkit's `activate`, which builds its own).
     mod plus {
         use super::*;
 
@@ -2531,13 +2488,11 @@ mod stinkyscape {
         const SHIPYARD: &str = "stinkyscapeplus-157";
         const ICARUS: &str = "stinkyscapeplus-160";
 
-        /// What the abilities make: the drone, a Crawler, a Radi and a Warhero Token.
         const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
         const CRAWLER: &str = "stinkyscapeplus-120";
         const RADI: &str = "stinkyscapeplus-060";
         const WARHERO: &str = "stinkyscapeplus-t-warhero-token";
 
-        /// What the boards are built of.
         const TOUGH: &str = "stand-in (1) 2/30"; // survives every hit and tick below
         const BODY: &str = "stand-in (1) 4/4 R12/12"; // a 4-health Unit: Trample's excess goes past it
         const TEXTED: &str = "stand-in (1) 3/5 Taunt, Rush"; // two keywords for Vanilla to strip
@@ -2555,7 +2510,6 @@ mod stinkyscape {
             s
         }
 
-        /// p1's `own` cards on the field against p2's `enemy` Units, each seat holding a spare card.
         fn facing(own: Value, enemy: Value) -> Scenario {
             open(scenario(json!({
                 "p1": { "field": own, "hand": [STOCKPILE], "library": [X, X] },
@@ -2567,14 +2521,11 @@ mod stinkyscape {
             json!({ "def": def, "radiant": radiant, "lane": lane })
         }
 
-        /// The listed `activate` that names `target` alone.
         fn aimed_at(target: &str) -> impl Fn(&ActionBody) -> bool + use<> {
             let target = instance(target);
             move |action: &ActionBody| targets_of(action) == vec![target.clone()]
         }
 
-        /// "Activate N" (R384): the card has spent one of its `uses` a turn, so its view shows `uses - 1`
-        /// left and it still lists an `activate` only when it had more than one.
         fn uses_left(s: &Scenario, id: &str, uses: i32) {
             assert_eq!(
                 !listed(s, id).is_empty(),
@@ -2588,15 +2539,13 @@ mod stinkyscape {
             assert_eq!(shown, vec![json!(uses - 1)], "{id}: the uses its view shows left");
         }
 
-        /// A token's printed attack on a face.
         fn token_attack(def: &str, radiant: bool) -> i32 {
             let card = &jackioh_cards::CATALOG[def];
             let face = if radiant { &card.radiant } else { &card.base };
             face.attack.unwrap_or_else(|| panic!("{def} prints an attack"))
         }
 
-        /// R3537001: a Drone Assembler's Activate aimed at one enemy Unit summons its drone, which makes one
-        /// forced attack on that Unit alone: the hit is the drone's own attack on its face.
+        /// R3537001: a Drone Assembler's Activate at an enemy Unit summons a drone that forces one attack on it.
         fn assembles(def: &str, drone: &str, uses: i32, radiant: bool) {
             let mut s = facing(json!([on(def, radiant)]), json!([TOUGH, TOUGH]));
             let id = s.card(def).id.clone();
@@ -2622,9 +2571,8 @@ mod stinkyscape {
             1,
             radiant
         ));
-        // R3996001: mk4 once a turn and mk5 twice, each with an extra turn cooldown that leaves this turn's
-        // uses alone. R5347002: since issue #5347 mk4 has a second Activate, once a turn with no cooldown:
-        // each lists, each summons an Interceptor at the named Unit, and with both spent none is listed.
+        // R3996001: mk4 once a turn, mk5 twice, each with an extra-turn cooldown. R5347002: mk4's second
+        // Activate has no cooldown; each summons an Interceptor, and with both spent none is listed.
         both_faces!(sp_n9_drone_assembler_v4, |radiant: bool| {
             let mut s = facing(json!([on(ASSEMBLER_V4, radiant)]), json!([TOUGH, TOUGH]));
             let id = s.card(ASSEMBLER_V4).id.clone();
@@ -2650,8 +2598,7 @@ mod stinkyscape {
             radiant
         ));
 
-        // R3548003: Refresh gives back this turn's uses of every other Activate, and is never given back
-        // itself: 1 use on the base face, 2 on the Radiant one.
+        // R3548003: Refresh restores every other Activate's uses, never its own: 1 use, Radiant 2.
         both_faces!(sp_n11_energy_booster, |radiant: bool| {
             let mut s = facing(json!([on(BOOSTER, radiant), ASSEMBLER_V3]), json!([TOUGH, TOUGH]));
             let (booster, assembler) = (s.card(BOOSTER).id.clone(), s.card(ASSEMBLER_V3).id.clone());
@@ -2668,7 +2615,7 @@ mod stinkyscape {
             uses_left(&s, &booster, if radiant { 2 } else { 1 });
         });
 
-        // R3552002: Vanilla strips the named Unit's keywords; 1 use on the base face, 2 on the Radiant one.
+        // R3552002: Vanilla strips the named Unit's keywords; 1 use, Radiant 2.
         both_faces!(sp_n19_normalization_module, |radiant: bool| {
             let mut s = facing(json!([on(NORMALIZER, radiant)]), json!([TEXTED]));
             let (module, enemy) = (s.card(NORMALIZER).id.clone(), s.unit_at(P2, 1).id);
@@ -2678,8 +2625,7 @@ mod stinkyscape {
             uses_left(&s, &module, if radiant { 2 } else { 1 });
         });
 
-        // R3553001: the Felinor to discard is the controller's pick, asked as the Activate resolves; each
-        // Warhero Token it adds wears the card's face.
+        // R3553001: the Felinor to discard is the controller's pick; each Warhero Token wears the card's face.
         both_faces!(sp_n29_grinder_veteran, |radiant: bool| {
             let mut s = open(scenario(json!({
                 "p1": { "field": [on(VETERAN, radiant)], "hand": [FELINOR, KITTEN, STOCKPILE], "library": [X, X] },
@@ -2708,8 +2654,8 @@ mod stinkyscape {
             uses_left(&s, &id, 1);
         });
 
-        // R3559000: every enemy Unit, then the enemy hero, rolls its own amount in the face's range (0~2,
-        // Radiant 1~3; a 0 is no hit), and a Flying Unit takes `damage2` instead; 1 use, Radiant 2.
+        // R3559000: every enemy Unit, then the hero, rolls its own amount (0~2, Radiant 1~3; 0 is no hit); a
+        // Flying Unit takes `damage2`.
         both_faces!(sp_n35_scatter, |radiant: bool| {
             let mut s = facing(json!([on(SCATTER, radiant)]), json!([TOUGH, FLIER]));
             let (id, ground, flier) = (
@@ -2738,8 +2684,8 @@ mod stinkyscape {
             uses_left(&s, &id, if radiant { 2 } else { 1 });
         });
 
-        // R3559001, R3554006: the Unit named takes `damage2`, then the chain hits each Unit beside a hit one
-        // once; its label's uses a turn, "Activate 2:" and on the Radiant face "Activate 5:" (R482).
+        // R3559001, R3554006: the named Unit takes `damage2`, the chain hits each Unit beside a hit one once;
+        // label "Activate 2:", Radiant "Activate 5:" (R482).
         both_faces!(sp_n38_arc, |radiant: bool| {
             let mut s = facing(
                 json!([at_lane(ARC, radiant, 5)]),
@@ -2766,8 +2712,7 @@ mod stinkyscape {
             uses_left(&s, &id, if radiant { 5 } else { 2 });
         });
 
-        // R3556005: the Activate discards a chosen Thorium from hand to skip this turn's blow-up roll; with
-        // no Thorium in hand it is not offered.
+        // R3556005: discards a chosen Thorium from hand to skip this turn's blow-up roll; not offered with none.
         both_faces!(sp_n55_thorium_reactor, |radiant: bool| {
             let reactor = |hand: Value| {
                 open(scenario(json!({
@@ -2793,8 +2738,7 @@ mod stinkyscape {
             uses_left(&s, &id, 1);
         });
 
-        // R5382007: since issue #5382 the Radiant face's Activate, once a turn, adds a Radiant Phase Fabric at (0);
-        // the base face prints none.
+        // R5382007: the Radiant face's Activate, once a turn, adds a Radiant Phase Fabric at (0); base prints none.
         #[test]
         fn r5382007_sp_n57_phase_weaver() {
             let weaver = |radiant: bool| {
@@ -2820,8 +2764,8 @@ mod stinkyscape {
             uses_left(&s, &id, 1);
         }
 
-        // R3556007: the Activate queues a delivery: at the start of its controller's `count`th own turn, two
-        // Minerals of its face at (0) (and a Resource).
+        // R3556007: queues a delivery at the start of its controller's `count`th own turn: two Minerals (and a
+        // Resource).
         both_faces!(sp_n59_mass_driver, |radiant: bool| {
             let mut s = open(scenario(json!({
                 "p1": { "backrow": [on(MASS_DRIVER, radiant)], "hand": [STOCKPILE], "library": [X, X, X] },
@@ -2871,8 +2815,8 @@ mod stinkyscape {
             uses_left(&s, &id, if radiant { 2 } else { 1 });
         });
 
-        // R3560008, R3550003: Pierce Trample: what the Unit cannot bear goes on to its controller's hero; the
-        // use is spent and, with its 3-turn cooldown, listed again no sooner than the third turn.
+        // R3560008, R3550003: Pierce Trample: the excess goes to the hero; the 3-turn cooldown relists it no
+        // sooner than the third turn.
         both_faces!(sp_n125_omura, |radiant: bool| {
             let mut s = facing(json!([on(OMURA, radiant)]), json!([BODY]));
             let (id, body) = (s.card(OMURA).id.clone(), s.unit_at(P2, 1).id);
@@ -2889,8 +2833,8 @@ mod stinkyscape {
             assert_eq!(sits_out, vec![json!(2)], "a 3-turn cooldown sits out two turns");
         });
 
-        /// R3554005: Vela, Corvus and Lancer ask for an enemy tile and hit every Unit on the line to it with
-        /// Pierce; `cleaves`, each Unit beside the one hit too (Vela's and Corvus's Radiant face). `uses` a turn.
+        /// R3554005: Vela, Corvus, Lancer Pierce every Unit on the line to an enemy tile; `cleaves` also each
+        /// Unit beside.
         fn draws_a_line(def: &str, radiant: bool, cleaves: bool, uses: i32) {
             let mut s = facing(
                 json!([at_lane(def, radiant, 1)]),
@@ -2903,8 +2847,7 @@ mod stinkyscape {
             let id = s.card(def).id.clone();
             let lanes = [1, 2, 3].map(|lane| s.unit_at(P2, lane).id);
             activate_listed(&mut s, def, any);
-            // The tile at the enemy Units in lane 1, as the card's own tests aim at it: forced into the
-            // offer when the offer's own cells name it otherwise.
+            // The tile at the enemy Units in lane 1, forced in when the offer's cells name it otherwise.
             let wanted = "0,2".to_string();
             let pending = s.state_mut().pending.as_mut().expect("a tile prompt is open");
             if !pending.options.iter().any(|option| option.key == wanted) {
@@ -2939,7 +2882,7 @@ mod stinkyscape {
         both_faces!(sp_n127_corvus, |radiant: bool| draws_a_line(
             CORVUS, radiant, radiant, 1
         ));
-        // R3554005: Lancer's line never Cleaves; 1 use on the base face, 2 on the Radiant one.
+        // R3554005: Lancer never Cleaves; 1 use, Radiant 2.
         both_faces!(sp_n109_lancer, |radiant: bool| draws_a_line(
             LANCER,
             radiant,
@@ -2963,8 +2906,7 @@ mod stinkyscape {
             uses_left(&s, &id, 1);
         });
 
-        /// R3544001: a Fire Beam puts its Burn on the Unit aimed at and each Unit beside it, no other, and
-        /// deals no damage.
+        /// R3544001: a Fire Beam burns the Unit aimed at and each beside it, no damage.
         fn burns(def: &str, uses: i32, radiant: bool) {
             let mut s = facing(json!([on(def, radiant)]), json!([TOUGH, TOUGH, TOUGH, TOUGH]));
             let id = s.card(def).id.clone();
@@ -2993,15 +2935,13 @@ mod stinkyscape {
             1,
             radiant
         ));
-        // Once a turn on the base face, twice on the Radiant one.
         both_faces!(sp_n145_fire_beam_v5, |radiant: bool| burns(
             FIRE_BEAM_V5,
             if radiant { 2 } else { 1 },
             radiant
         ));
 
-        /// R3544000: a Scourge Mortar puts its Toxic on the Unit aimed at alone and deals no damage; 1 use on
-        /// the base face, 2 on the Radiant one.
+        /// R3544000: a Scourge Mortar Toxics the Unit aimed at alone, no damage; 1 use, Radiant 2.
         fn toxes(def: &str, radiant: bool) {
             let mut s = facing(json!([on(def, radiant)]), json!([TOUGH, TOUGH]));
             let id = s.card(def).id.clone();
@@ -3027,7 +2967,6 @@ mod stinkyscape {
             MORTAR_V5, radiant
         ));
 
-        /// R3539004: a Starship's pieces as (card, whether Radiant).
         fn pieces_of(s: &Scenario, id: &str) -> Vec<(String, bool)> {
             jackioh_engine::prelude::starship_pieces_of(s.card(id))
                 .into_iter()
@@ -3035,8 +2974,8 @@ mod stinkyscape {
                 .collect()
         }
 
-        // R3539004: the shipyard fuses a piece at the start of its turn (a Radiant one on the Radiant face);
-        // its Activate exiles it and launches a Starship holding that piece.
+        // R3539004: the shipyard fuses a piece at its turn start; its Activate exiles it and launches a
+        // Starship holding it.
         both_faces!(sp_n157_phantom_shipyard, |radiant: bool| {
             let mut s = open(scenario(json!({
                 "seed": "listed-s157",
@@ -3089,9 +3028,6 @@ mod stinkyscape {
     }
 }
 
-/// The Felinors vs Humans set's Activate cards, from its release (#5222, R5222000): each Activate is found
-/// in `legal_actions`, shown usable on its controller's view and sent through `reduce` as listed, on both
-/// faces, and does what its text says (each card's own file tests the rest of it).
 mod fvh_activates {
     use super::*;
     use jackioh_engine::afflictions::{hero_burn_of, toxic_on};
@@ -3109,7 +3045,6 @@ mod fvh_activates {
     const LIVING_FIRE_POTION: &str = "felinorsvshumans-085";
     const LIVING_POISON_POTION: &str = "felinorsvshumans-086";
     const VENDING_MACHINE: &str = "felinorsvshumans-115";
-    /// The hero health every scene starts at.
     const HERO: i32 = 30;
 
     macro_rules! fvh_both_faces {
@@ -3130,7 +3065,6 @@ mod fvh_activates {
         };
     }
 
-    /// `def`'s printed `key` on the face asked for.
     fn printed(def: &str, key: &str, radiant: bool) -> i32 {
         let param = jackioh_cards::CATALOG[def]
             .params

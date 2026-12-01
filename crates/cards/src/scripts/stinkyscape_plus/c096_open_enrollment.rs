@@ -1,26 +1,18 @@
-//! S+ #96 Open Enrollment (SPEC §8.12 row 96). (0) embiggen (2) Spell, Common.
-//!   Base:    "Fill your hand with random F tier cards (or D tier if none exist).
-//!            Embiggened (+2): They cost (1) less."
-//!   Radiant: "Fill your hand with random Radiant F tier cards (or D tier if none exist).
-//!            Embiggened (+2): They cost (0)."
-//!
-//! Cry (R1): add F-tier cards (D-tier when no F card exists, R3538001) until the hand is full,
-//! Radiant on the Radiant face. Issue #4353 gave it its Embiggened price, (2) (R1175000, the play's
-//! `embiggen`, which the Cry reads as `ctx.embiggened`): played so, every card it adds costs `DISCOUNT`
-//! less, a `costMod` on each (R65, never below (0)), or on the Radiant face costs `EMBIGGENED_COST`, a
-//! `costOverride` (R4353023); at its base price it fills the hand as before. Through v0.6.8b it had no
-//! Embiggened price, so no play of it could be embiggened and its script needs no keeping (R767000).
+//! S+ #96 Open Enrollment (SPEC §8.12 row 96).
+//! Cry (R1): add F-tier cards (D-tier when no F card exists, R3538001) until the hand is full, Radiant on the
+//! Radiant face. Played Embiggened (R1175000, `ctx.embiggened`), every added card costs `DISCOUNT` less, a
+//! `costMod` (R65, never below (0)), or on the Radiant face costs `EMBIGGENED_COST`, a `costOverride`
+//! (R4353023). Through v0.6.8b it had no Embiggened price, so no script needs keeping (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-096";
 
-/// "Embiggened (+2): They cost (1) less", the base face's (R1748003: a price, printed, declared nowhere).
+/// The base face's Embiggened discount (R1748003: a price, printed, declared nowhere).
 const DISCOUNT: i32 = 1;
-/// "Embiggened (+2): They cost (0)", the Radiant face's (R1748003: a price, printed, declared nowhere).
+/// The Radiant face's Embiggened cost (R1748003).
 const EMBIGGENED_COST: i32 = 0;
 
-/// R3538001: `first` unless its pool is empty, then `then`.
 fn tier_or(first: CardTier, then: CardTier) -> CardTier {
     if query(&json_as::<CatalogQueryArgs>(json!({ "tier": first }))).is_empty() {
         then
@@ -64,7 +56,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #96 Open Enrollment — SPEC §8.12 row 96 (R3538001).
 #[cfg(test)]
 mod tests {
     use super::*;

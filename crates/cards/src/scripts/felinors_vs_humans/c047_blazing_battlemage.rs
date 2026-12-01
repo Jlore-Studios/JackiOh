@@ -1,12 +1,7 @@
-//! SPEC §8.14 FvH #47 Blazing Battlemage ((0) Unit, Human, Common, 1/1 → 3/3), a card of the held Felinors
-//! vs Humans set (R5235000).
-//!   Base:    "Cry: Make this Radiant."
-//!   Radiant: the same Cry (R5263001).
-//!
-//! Engine: the Cry (R1) is `set_radiant` of itself (R22), so the base face turns to its Radiant face on the
-//! field, a 3/3, its damage kept (§5.2), as M #74 Montana Giant does. The designer left the Radiant face
-//! blank; it prints the same Cry (R276, R5263001), which finds it Radiant already and does nothing (§6.3
-//! Make Radiant), so it plays as his 3/3 with no ability. Declares no numbers. Built by S01 (#5251).
+//! SPEC §8.14 FvH #47 Blazing Battlemage (R5235000).
+//! The Cry (R1) is `set_radiant` of itself (R22): the base face turns Radiant on the field, damage kept
+//! (§5.2). The designer left the Radiant face blank; it prints the same Cry (R276, R5263001), which finds it
+//! Radiant already and does nothing (§6.3 Make Radiant).
 
 use jackioh_engine::prelude::*;
 
@@ -19,12 +14,10 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // R5263001: the same Cry, a Make Radiant of a card Radiant already.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #47 Blazing Battlemage — SPEC §8.14 row 47 (R1, R22).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -33,9 +26,9 @@ mod tests {
     use super::ID;
     use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
+    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
-    /// p1 plays the Battlemage (`radiant` its face) into lane 1: the Unit there.
+    /// The Unit p1 plays into lane 1.
     fn played(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },

@@ -1,24 +1,16 @@
-//! SPEC §8.12 S+ #57 Phase Weaver (R62, R384, R1420, R5382007):
-//! (2) Field Spell ((0) from issue #3996 through issue #5382, (1) before), Mindustrial, Epic, a card of the
-//! Stinkyscape+ set.
-//!   Base:    "End of turn: Add a Radiant Phase Fabric to your hand."
-//!   Radiant: "Activate: Add a Radiant Phase Fabric to your hand. It costs (0)."
-//!
-//! Since issue #5382 (R5382007): at the end of its controller's turn (R62) the base face adds a Radiant S+ #46
-//! Phase Fabric to its controller's hand (`add_to_hand`); the Radiant face has no end-of-turn text, and its
-//! Activate, once a turn (R384), adds a Radiant one at (0) (`costOverride`). Through v0.7.0 both faces added
-//! one at the end of turn, a plain Phase Fabric, the Radiant face's at (0) (`script_before_5382`, R767000).
+//! SPEC §8.12 S+ #57 Phase Weaver (R62, R384, R1420, R5382007, R767000).
+//! The base face adds a Radiant S+ #46 Phase Fabric at its controller's end of turn (R62,
+//! `add_to_hand`); the Radiant face has no end-of-turn text, its Activate once a turn (R384) adds a
+//! Radiant one at (0) (`costOverride`). `script_before_5382` (R767000) kept: both faces added one at
+//! end of turn, plain, the Radiant at (0).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-057";
 
-/// S+ #46 Phase Fabric, the card it adds.
 const PHASE_FABRIC: &str = "stinkyscapeplus-046";
-/// "It costs (0)".
 const FREE: i32 = 0;
 
-/// "Add a [Radiant] Phase Fabric to your hand[. It costs (0)]".
 fn add_fabric(radiant: bool, free: bool) -> Vec<Effect> {
     let mut args = json!({ "defId": PHASE_FABRIC });
     if radiant {
@@ -30,7 +22,6 @@ fn add_fabric(radiant: bool, free: bool) -> Vec<Effect> {
     vec![add_to_hand(json_as(args))]
 }
 
-/// R5382007: the base face, a Radiant Phase Fabric at its controller's end of turn.
 fn at_end_of_turn() -> Script {
     Script {
         end_of_turn: Some(hook(|_ctx| add_fabric(true, false))),
@@ -38,7 +29,6 @@ fn at_end_of_turn() -> Script {
     }
 }
 
-/// R5382007: the Radiant face, an Activate once a turn for a Radiant Phase Fabric at (0).
 fn on_activate() -> Script {
     Script {
         activations: vec![ActivationDecl {
@@ -56,7 +46,7 @@ fn on_activate() -> Script {
     }
 }
 
-/// Through v0.7.0: a plain Phase Fabric at the end of turn, the Radiant face's at (0).
+/// Through v0.7.0: a plain Phase Fabric at end of turn, the Radiant's at (0).
 fn phase_weaver_before_5382(radiant: bool) -> Script {
     Script {
         end_of_turn: Some(hook(move |_ctx| add_fabric(false, radiant))),
@@ -71,7 +61,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0. `KEPT_SCRIPTS` folds those replays.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: phase_weaver_before_5382(false),
@@ -79,7 +69,6 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #57 Phase Weaver — SPEC §8.12 row S+ 57 (R62).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,7 +79,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// p1 holds the Weaver; `"mana": 10` plays it from hand.
     fn weaver(radiant: bool, seed: &str) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -133,8 +121,7 @@ mod tests {
         assert_eq!(fabrics(&s).len(), 1, "the opponent's end of turn adds nothing");
     }
 
-    /// R5382007: the Radiant face adds none at the end of turn; its Activate adds a Radiant one at (0), once
-    /// a turn.
+    /// R5382007: the Radiant face adds none at end of turn; its Activate adds a Radiant one at (0), once a turn.
     #[test]
     fn r5382007_radiant_activates_once_a_turn_for_a_free_radiant_phase_fabric() {
         let mut s = weaver(true, "s57-radiant");
@@ -149,8 +136,7 @@ mod tests {
         assert_eq!(fabrics(&s).len(), 1, "no end-of-turn text on the Radiant face");
     }
 
-    /// R767000: the script kept for v0.7.0 and before adds a plain Phase Fabric at the end of turn, the
-    /// Radiant face's at (0).
+    /// R767000: the script kept for v0.7.0 and before adds a plain Phase Fabric at end of turn, the Radiant's at (0).
     #[test]
     fn r767000_the_kept_script_adds_a_plain_phase_fabric_at_the_end_of_turn() {
         crate::under_kept(ID, script_before_5382(), || {

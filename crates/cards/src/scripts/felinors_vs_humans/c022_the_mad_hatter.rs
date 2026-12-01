@@ -1,14 +1,9 @@
-//! FvH #22 The Mad Hatter (SPEC §8.14 row 22): (2) Unit, Human, Epic, 2/4 → 4/8, of the Felinors vs
-//! Humans set.
-//!   Base:    "Cry: Cast a Scandalous Top Hat at each Unit."
-//!   Radiant: "Cry: Cast a Radiant Scandalous Top Hat at each of your Units."
-//!
-//! Cry (R1): the Units on the field are read once as the Cry begins (R113), the Hatter itself among them:
-//! its controller's in lane order, then on the base face the opponent's. For each, a `cast_new` of FvH #21
-//! aimed at it alone (`aim_only`, R946, R1180005): each a cast (R70) that resolves before the next, so a
-//! Unit the cast cannot aim at (Immune to Spells) gets none, and a Dormant card is no Unit (R1839000). The
-//! base face's Hats on enemy Units feed the enemy's hand as those Units die (R1107); the Radiant face casts
-//! Radiant Hats at its controller's Units only. Declares no numbers.
+//! FvH #22 The Mad Hatter (SPEC §8.14 row 22).
+//! Cry (R1): the Units are read once as it begins (R113), the Hatter among them: its controller's in lane
+//! order, then on the base face the opponent's. For each a `cast_new` of FvH #21 aimed at it alone
+//! (`aim_only`, R946, R1180005), each a cast (R70) resolved before the next: one the cast cannot aim at
+//! (Immune to Spells) gets none, and a Dormant card is no Unit (R1839000). Base face Hats on enemy Units
+//! feed the enemy's hand as they die (R1107).
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +11,6 @@ use crate::scripts::felinors_vs_humans::c021_scandalous_top_hat::ID as TOP_HAT;
 
 pub const ID: &str = "felinorsvshumans-022";
 
-/// The Units a Hat is cast at: the controller's in lane order, then, with `enemies_too`, the opponent's.
 fn hat_stands(ctx: &EffectContext<'_>, enemies_too: bool) -> Vec<String> {
     let mut sides = vec![ctx.controller];
     if enemies_too {
@@ -55,7 +49,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #22 The Mad Hatter — SPEC §8.14 row 22 (R946, R1180005).
 #[cfg(test)]
 mod tests {
     use super::{ID, TOP_HAT};
@@ -65,9 +58,8 @@ mod tests {
     use crate::scripts::felinors_vs_humans::c021_scandalous_top_hat::HAT_DEATH;
     use crate::{filler, scenario};
 
-    /// A sturdy vanilla Unit for each side's lane 1.
     const WALL: &str = "stand-in (1) 1/5";
-    /// Stockpile: a Spell each hand keeps, so no turn ends by itself.
+    /// Stockpile: kept in hand, so no turn ends by itself.
     const FILLER: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
@@ -78,7 +70,7 @@ mod tests {
         }))
     }
 
-    /// The Hat grants the card wears, and the face of each.
+    /// The face of each Hat grant the card wears.
     fn hats_worn(s: &Scenario, id: &str) -> Vec<bool> {
         s.card(id)
             .grants
@@ -89,7 +81,7 @@ mod tests {
             .collect()
     }
 
-    /// The Top Hats cast this play, which land in p1's graveyard.
+    /// Counted in p1's graveyard, where each cast Hat lands.
     fn hats_cast(s: &Scenario) -> usize {
         s.pile(P1, "graveyard")
             .iter()

@@ -1,16 +1,11 @@
 //! R1846000: a card script's code lines, counted alike by `build.rs` (which `#[path]`-includes this
-//! file, so the BUSTED and complicated lists it compiles in come from here) and by the tools, which
-//! count a version's lists for `patches ship` and a change's for `classify` (R2173000; R5558000: the
-//! level and simple lists too). #3116: and
-//! whether a script owes an extra turn, which `build.rs` lists for the AI's hand prices (R846).
-//! R3882000: and whether a script reads the win rates of record, which a refresh of them claims. #4609:
-//! and whether a script calls a verb that rewrites a card's text, which `build.rs` lists for the sweep at
-//! Immutable cards (R4609000). Pure string work, so the cards crate may hold it (CLAUDE.md rule 4).
+//! file) and the tools (`patches ship`, `classify`; R2173000, R5558000), plus the flags `build.rs`
+//! lists: extra turn (#3116, R846), reads win rates of record (R3882000), rewrites text (#4609,
+//! R4609000). Pure string work (CLAUDE.md rule 4).
 
-/// R2173000: what a script's code spells when it reads the BUSTED or complicated lists: a catalog
-/// query's `busted` or `complicated` field (in JSON or as a Rust field) or the engine's readers.
-/// R5558000: or the complexity levels or the simple cards: a query's `complexity` field, or the
-/// engine's `complexity_of` and `is_simple` (R5239009).
+/// R2173000: what code spells when it reads the BUSTED or complicated lists (a catalog query's
+/// `busted` or `complicated` field, or the engine's readers); R5558000: or the complexity levels or
+/// simple cards (`complexity`, `complexity_of`, `is_simple`, R5239009).
 const LIST_READS: [&str; 10] = [
     "\"busted\"",
     "\"complicated\"",
@@ -24,17 +19,14 @@ const LIST_READS: [&str; 10] = [
     "is_simple(",
 ];
 
-/// R5560000: a random fuse that draws its pool's simplest cards reads the levels: its code names
-/// `simplest` (the verbs' flag, a builder's parameter, S+ #18's `simplest_smoothie`)…
+/// R5560000: a random fuse that draws its pool's simplest cards names `simplest` (the verbs' flag, a
+/// builder's parameter, S+ #18's `simplest_smoothie`)…
 const SIMPLEST_READ: &str = "simplest";
 /// R5560000: …on a line that does not set it off, as M+ #2 NA Tech's does.
 const SIMPLEST_OFF: &str = "\"simplest\": false";
 
-/// R2173000: whether a card script reads the BUSTED or complicated lists (R1846000), R5558000: or the
-/// complexity levels or the simple cards: its code, above its tests and without its comments, spells
-/// one of `LIST_READS`. Stinkyscape #109 xxFreshJack and #111 Shockwave447 do, and FvH #114 Kethspiracy
-/// (`is_simple`). R5560000: or it names `SIMPLEST_READ` on a line without `SIMPLEST_OFF`: the seven
-/// random fuses that draw their pool's simplest cards.
+/// R2173000, R1846000, R5558000: whether a card script's code (above its tests, without comments)
+/// spells one of `LIST_READS`; R5560000: or `SIMPLEST_READ` on a line without `SIMPLEST_OFF`.
 pub fn reads_card_lists(source: &str) -> bool {
     script_code(source).any(|code| {
         LIST_READS.iter().any(|read| code.contains(read))
@@ -42,8 +34,8 @@ pub fn reads_card_lists(source: &str) -> bool {
     })
 }
 
-/// R3882000: what a script's code spells when it reads the win rates of record (R3538000): a catalog
-/// query's `tier` (R3538001), a scope's `winRateBelow` (R3538007), or the engine's readers.
+/// R3882000: what code spells when it reads the win rates of record (R3538000): a query's `tier`
+/// (R3538001), a scope's `winRateBelow` (R3538007), or the engine's readers.
 const RECORD_READS: [&str; 5] = [
     "\"tier\"",
     "\"winRateBelow\"",
@@ -52,30 +44,24 @@ const RECORD_READS: [&str; 5] = [
     "lower_win_rate(",
 ];
 
-/// R3882000: whether a card script reads the win rates of record: its code, above its tests and
-/// without its comments, spells one of `RECORD_READS`. A refresh of the record changes how these
-/// cards play, so its fragment claims them (`cargo jackioh winrates --refresh`).
+/// R3882000: whether code spells one of `RECORD_READS`; a refresh of the record claims these cards
+/// (`cargo jackioh winrates --refresh`).
 pub fn reads_win_rate_record(source: &str) -> bool {
     script_code(source).any(|code| RECORD_READS.iter().any(|read| code.contains(read)))
 }
 
-/// #3116, R846: the engine's verb that owes a player an extra turn (`effects::take_extra_turn`), the
-/// only one that does.
+/// #3116, R846: the engine's only verb that owes an extra turn (`effects::take_extra_turn`).
 const EXTRA_TURN_VERB: &str = "take_extra_turn";
 
-/// #3116, R846: whether a card script owes an extra turn: its code, above its tests and without its
-/// comments, names `take_extra_turn` as a whole word (a call, or the `use` bringing it in), in any
-/// hook: a cry (M #19.1 Temporal Rift, S #4.3 Event Horizon) or a Trap's resumed reveal step (S #4.4
-/// Last Word). A turn owed through another file's helper or another card's cast is not seen.
+/// #3116, R846: whether code names `take_extra_turn` as a whole word, in any hook (M #19.1, S #4.3,
+/// S #4.4's resumed reveal step). A turn owed through another file's helper or card is not seen.
 pub fn owes_extra_turn(source: &str) -> bool {
     script_code(source).any(|code| names_word(&code, EXTRA_TURN_VERB))
 }
 
-/// #4609, R4609000: the engine's verbs that rewrite a card's text, the ones Immutable stops (§6.1, §6.3;
-/// R23, R386): a Transform's (a Replace, a random one, the cards beneath a Stack, a cost step, a book
-/// swap), a Vanilla's, a Nerf's and a Buff's (a hidden one, a keyword lost, a number set or picked), a
-/// Set stats' (§6.3, R1185002: on one Unit or a board's) and a Fuse's onto a card (a Weapon Equipped from
-/// a pick among them, R1841002).
+/// #4609, R4609000: the engine's verbs that rewrite a card's text, the ones Immutable stops (§6.1,
+/// §6.3; R23, R386): Transform's, Vanilla's, Nerf's and Buff's, Set stats' (R1185002) and a Fuse's
+/// onto a card (R1841002).
 const TEXT_REWRITE_VERBS: [&str; 19] = [
     "transform",
     "transform_random",
@@ -98,15 +84,12 @@ const TEXT_REWRITE_VERBS: [&str; 19] = [
     "equip_picks",
 ];
 
-/// #4609, R4609000: whether a card script calls a verb that rewrites a card's text
-/// (`TEXT_REWRITE_VERBS`): its code, above its tests and without its comments, names one as a call,
-/// `verb(`, so a `"vanilla": true` field or the `use` bringing a verb in is not one. The cross test that
-/// plays each such card at Immutable stand-ins reads the list `build.rs` makes of them.
+/// #4609, R4609000: whether code calls one of `TEXT_REWRITE_VERBS` as `verb(`, so a `"vanilla": true`
+/// field or a `use` is not one.
 pub fn rewrites_text(source: &str) -> bool {
     script_code(source).any(|code| TEXT_REWRITE_VERBS.iter().any(|verb| names_call(&code, verb)))
 }
 
-/// Whether `code` calls `word`: the word with no identifier character before it, and `(` after it.
 fn names_call(code: &str, word: &str) -> bool {
     code.match_indices(word).any(|(at, _)| {
         !code[..at].chars().next_back().is_some_and(is_ident_char)
@@ -114,7 +97,6 @@ fn names_call(code: &str, word: &str) -> bool {
     })
 }
 
-/// Whether `code` holds `word` with no identifier character on either side.
 fn names_word(code: &str, word: &str) -> bool {
     code.match_indices(word).any(|(at, _)| {
         !code[..at].chars().next_back().is_some_and(is_ident_char)
@@ -122,7 +104,6 @@ fn names_word(code: &str, word: &str) -> bool {
     })
 }
 
-/// A character a Rust identifier may hold.
 fn is_ident_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
@@ -152,9 +133,8 @@ pub fn script_code(source: &str) -> impl Iterator<Item = String> {
         .filter(|code| !code.is_empty())
 }
 
-/// R1846000: a card script's code lines: the lines above its `#[cfg(test)]` (its tests are not its
-/// code) that hold code once its comments are taken out (`without_comments`), so neither a comment
-/// nor a blank line counts and every other line does, a `use` declaration's included.
+/// R1846000: a script's code lines: those above `#[cfg(test)]` that hold code once comments are out,
+/// `use` declarations included.
 pub fn code_lines(source: &str) -> usize {
     script_code(source).count()
 }
@@ -233,9 +213,8 @@ pub fn without_comments(source: &str) -> Vec<String> {
                 i += 1;
                 continue;
             }
-            // A raw string (`r"…"`, `r#"…"#`, `br"…"`, `cr"…"`), never one a name runs into: Rust 2021
-            // reserves that, but `classify` reads TypeScript through here too (R2050000), where `bar"…"`
-            // is a name and a string.
+            // A raw string, never one a name runs into: `classify` reads TypeScript through here too
+            // (R2050000), where `bar"…"` is a name and a string.
             if let Some((length, hashes)) = raw_string_open(&chars, i) {
                 code.extend(&chars[i..i + length]);
                 quote = Some(hashes + 1);

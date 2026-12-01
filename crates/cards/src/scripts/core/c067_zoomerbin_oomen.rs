@@ -1,15 +1,10 @@
 //! #67 Zoomerbin Oomen (SPEC §8.3, §3.1, §3.2, §5.1, R1, R33, R47, R60, R97, R177, R275).
-//! Unit, Human, cost 1, 1/2 → 2/4.
-//!   Base:    "Cry: Summon a random Cost (1) Trap face-down into your backrow zone in this lane."
-//!   Radiant: "Cry: Summon a random Radiant Trap face-down into your backrow zone in this lane." —
-//!            any Trap, summoned Radiant, the face's raise (R275); the rest is the base's.
-//! §3.1: "this lane" is the Cry's own unit's lane (`slot_of`); `summon` derives the row from the
-//! def's type. R47: an occupied zone fizzles the summon and the unit still enters; a Locked zone
-//! takes it (R688); `summon` already does both, so this card must not grow a check. §3.2, R33: the
-//! trap is face-down; R1: a summon pays nothing. Radiant's pool includes #85, with §5.2's flag set.
-//! `TRAP_TYPES` is "Trap" and "Field Trap" because filters match `def.type` exactly while SPEC
-//! reads "Field Trap counts as Trap" (§8 #51, R35, R61). `summon_random` draws the def (§5 index
-//! order, §5.1, §9.3, R60); a card file never picks it (CLAUDE.md rules 4 and 5).
+//! §3.1: "this lane" is the Cry unit's lane (`slot_of`). R47: an occupied zone fizzles the summon and the
+//! unit still enters; a Locked zone takes it (R688); `summon` does both, so this card grows no check. §3.2,
+//! R33: the trap is face-down; R1: a summon pays nothing. Radiant's pool includes #85, flag set (§5.2, R275).
+//! `TRAP_TYPES` is "Trap" and "Field Trap": filters match `def.type` exactly, SPEC reads "Field Trap counts
+//! as Trap" (§8 #51, R35, R61). `summon_random` draws the def (§5 index order, §5.1, §9.3, R60), never a
+//! card file (rules 4, 5).
 
 use jackioh_engine::effects::summon_random;
 use jackioh_engine::prelude::*;
@@ -18,7 +13,7 @@ use crate::query::{CardQuery, TRAP_TYPES};
 
 pub const ID: &str = "core-067";
 
-/// §8.3: the base text names 1-cost traps; §5.1's `cost` reads a def's cost out of play (R65).
+/// §5.1's `cost` reads a def's cost out of play (R65).
 const TRAP_COST: i32 = 1;
 
 fn one_cost_traps() -> CardQuery {
@@ -29,17 +24,15 @@ fn any_trap() -> CardQuery {
     json_as(json!({ "type": TRAP_TYPES }))
 }
 
-/// One factory for both faces, which differ in the pool and in whether the trap comes Radiant.
-/// §10.9: the hook's one read is the engine's own `slot_of`.
+/// One factory for both faces (the pool; whether the trap comes Radiant). §10.9: the hook's one read is `slot_of`.
 fn oomen(pool: CardQuery, radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // The live `ctx.self`: its zone is what `slot_of` reads.
             let Some(self_) = ctx.live_self() else {
                 return vec![];
             };
             let at = slot_of(ctx.state, self_);
-            // Off the field there is no "this lane" to summon into, so nothing happens (§3.1).
+            // Off the field there is no "this lane" (§3.1).
             let Some(at) = at else {
                 return vec![];
             };
@@ -61,7 +54,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #67 Zoomerbin Oomen — SPEC §8.3, BUILD M4-T4 (R47).
 // Radiant: every trap of every set, summoned Radiant, hidden face and all (R33, R97, R177).
 #[cfg(test)]
 mod tests {
@@ -76,11 +68,8 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well: something to occupy a backrow zone with
     const SIPHON_SQUAD: &str = "classic-088"; // Siphon Squad: Field Trap that Tributes itself while the opponent has no Units (R403).
 
-    /// The base face's pool, by catalog id: the Cost (1) traps of every set (R380), Core #18, #41,
-    /// #60, #71, #96, Classic #63, Meditative #64 and #68, Stinkyscape (#1884) #5, #131, #135, #138
-    /// and #144, Training Grounds (#2204) #13, #14 and #24, Stinkyscape+ #31 Soul Read (#3573), and Felinors
-    /// vs Humans #56, #117, #124, #129, #133, #136 and #142 (#5222). Classic #10 Exile, Classic+ #22 Blood
-    /// Moon (#2179) and Stinkyscape+ #43 Segment cost (2).
+    /// The base pool: the Cost (1) traps of every set (R380); Classic #10, Classic+ #22 (#2179) and
+    /// Stinkyscape+ #43 cost (2).
     const TRAP_POOL: [&str; 25] = [
         "core-018",
         "core-041",
@@ -114,8 +103,7 @@ mod tests {
         crate::query::query(&json_as::<CardQuery>(args)).iter().map(|def| def.id.clone()).collect()
     }
 
-    /// `query_ids` of a pool as it is, not as the pool probe (#3117) rotates it, for a test of a pool's
-    /// content and order.
+    /// `query_ids` as it is, not as the pool probe (#3117) rotates it.
     fn unshifted_query_ids(args: Value) -> Vec<String> {
         jackioh_engine::testkit::with_pool_shift(0, || query_ids(args))
     }
@@ -125,11 +113,9 @@ mod tests {
         query_ids(json!({ "type": TRAP_TYPES }))
     }
 
-    /// R82: a turn left with only end, concede and offer-draw auto-ends after every action, so each
-    /// scenario keeps this free Spell in p1's hand, never played, as one legal action on the turn.
+    /// R82: a free Spell kept unplayed so the turn never auto-ends.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
-    /// `scenario(opts)` with ANCHOR appended to p1's hand.
     fn board(opts: Value) -> Scenario {
         crate::register_all();
         let mut opts = opts;
@@ -143,7 +129,6 @@ mod tests {
 
     const LANE: i32 = 3;
 
-    /// Every backrow zone p1 holds, by catalog id, with `None` for an empty one.
     fn backrow_ids(s: &Scenario) -> Vec<Option<String>> {
         (1..=5).map(|lane| s.backrow(P1, lane).map(|card| card.def_id)).collect()
     }
@@ -163,7 +148,7 @@ mod tests {
 
         #[test]
         fn build_row_67_r380_the_base_pool_is_every_sets_cost_1_traps_and_the_radiant_pool_every_trap() {
-            // #85 costs 3 (and Classic #14 Shadowstep 1 since issue #3136), so only the radiant query reaches #85.
+            // #85 costs 3, so only the radiant query reaches it.
             assert_eq!(unshifted_query_ids(json!({ "type": TRAP_TYPES, "cost": 1 })), TRAP_POOL);
             let every_trap = unshifted_query_ids(json!({ "type": TRAP_TYPES }));
             for id in TRAP_POOL.iter().chain(["core-085"].iter()) {
@@ -199,7 +184,7 @@ mod tests {
             assert!(trap.is_some());
             let def_id = trap.as_ref().map(|card| card.def_id.clone());
             assert!(in_pool(&TRAP_POOL, def_id.as_deref()));
-            // §3.1: only that column, never the leftmost free zone (R64's fallback is not what this says).
+            // §3.1: only that column, never the leftmost free zone (R64).
             assert_eq!(backrow_ids(&s), vec![None, None, def_id, None, None]);
         }
 
@@ -209,16 +194,16 @@ mod tests {
             s.play(OOMEN, json!({ "zone": LANE }));
 
             assert_ne!(s.backrow(P1, LANE).and_then(|card| card.face_up), Some(true));
-            // The base face makes an ordinary trap: "Radiant" is the radiant face's word (R275).
+            // The base face makes an ordinary trap (R275).
             assert_eq!(s.backrow(P1, LANE).map(|card| card.radiant), Some(false));
-            // Only Oomen's own cost of 1 was paid: a summon pays nothing (R1, §6.3 Summon).
+            // Only Oomen's own cost 1 was paid (R1, §6.3 Summon).
             s.expect_mana(P1, 3).expect_events(json!(["cardPlayed", "summoned", "summoned"]));
         }
 
         #[test]
         fn r60_the_seeded_pick_stays_inside_the_pool_and_reaches_every_member_of_it() {
             let mut seen: IndexSet<String> = IndexSet::new();
-            // 200 seeds over the pool of 25: a member is missed by all of them about one time in 3,500.
+            // 200 seeds over 25: a member is missed by all about 1 time in 3,500.
             for seed in 0..200 {
                 let mut s = board(json!({ "seed": format!("oomen-{seed}"), "p1": { "hand": [OOMEN] } }));
                 s.play(OOMEN, json!({ "zone": LANE }));
@@ -260,8 +245,7 @@ mod tests {
         #[test]
         fn r688_a_locked_backrow_zone_takes_the_summon_a_lock_refuses_only_plays_and_this_text_names_none() {
             let mut s = board(json!({ "p1": { "hand": [OOMEN] } }));
-            // The harness cannot lock a zone and #36 Magic Jammed locks only a zone it destroys a card
-            // in, so §3.2's Lock flag is set here directly.
+            // The harness cannot lock a zone, so §3.2's Lock flag is set directly.
             s.state_mut().players.p1.locks.backrow[(LANE - 1) as usize] = true;
             s.play(OOMEN, json!({ "zone": LANE }));
 
@@ -327,7 +311,7 @@ mod tests {
                 back["cost"] = cost;
             }
             assert_eq!(js(&theirs.opponent.backrow[at]), back);
-            // Nowhere in their view — the board, the events, a prompt — is the card named or its face shown.
+            // Nowhere in their view is the card named or its face shown.
             let serialized = serde_json::to_string(&theirs).expect("a view serializes");
             assert!(!serialized.contains(&format!("\"{}\"", trap.id)));
             assert!(!serialized.contains(&format!("\"{}\"", trap.def_id)));
@@ -349,8 +333,8 @@ mod tests {
                     "p1": { "hand": [{ "def": OOMEN, "radiant": true }] }
                 }));
                 s.play(OOMEN, json!({ "zone": LANE }));
-                // The pick is read off its `summoned` event: R403 makes C #88 Siphon Squad live once
-                // set, and with p2 holding no Units the state check right after the summon Tributes it.
+                // The pick is read off its `summoned` event: R403 makes Siphon Squad live once set, and with p2
+                // holding no Units it Tributes at once.
                 let picks: Vec<String> = s
                     .events()
                     .iter()
@@ -362,7 +346,6 @@ mod tests {
                 let trap = s.card(picks.first().map(String::as_str).unwrap_or("")).clone();
                 assert!(trap.radiant);
                 assert!(radiant_pool.contains(&trap.def_id));
-                // Every other pick stays where §3.1 put it.
                 if trap.def_id == SIPHON_SQUAD {
                     s.expect_in_zone(trap.id.as_str(), "graveyard");
                 } else {

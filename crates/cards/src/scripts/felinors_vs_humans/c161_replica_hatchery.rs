@@ -1,24 +1,13 @@
-//! SPEC §8.14 FvH #161 Plagiarized: Replica Hatchery, a frozen copy of IA #86 Replica Hatchery (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Replica Hatchery`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #86: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #86 Replica Hatchery ((2) Field Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "End of turn: Summon a copy of your cheapest Unit. Give it Brittle 1."
-//!   Radiant: "End of turn: Summon a copy of your cheapest Unit."
-//!
-//! `forExtremeUnit` over the cheapest Unit (R4588001: the lowest `cost_now`, one match-rng pick of a
-//! tie, nothing with no Unit), copied as R57 copies (the face that was cheapest); the base face then
-//! gives what it summoned Brittle 1, read off `summoned_so_far` as IA #15 reads its Drones.
+//! SPEC §8.14 FvH #161 Plagiarized: Replica Hatchery, a frozen copy of IA #86 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! `forExtremeUnit` over the cheapest Unit (R4588001: lowest `cost_now`, one match-rng pick of a tie, nothing
+//! with no Unit), copied as R57 copies; the base face then gives the copy Brittle 1, read off
+//! `summoned_so_far` as IA #15 reads its Drones.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-161";
 
-/// "Give it Brittle 1".
 const BRITTLE: i32 = 1;
 
 fn replica_hatchery(gives_brittle: bool) -> Script {
@@ -55,8 +44,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #161 Plagiarized: Replica Hatchery — SPEC §8.14 row 161; IA #86's tests (SPEC §8.13 row 86, R4588001),
-// on this card.
+// IA #86's tests (R4588001), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

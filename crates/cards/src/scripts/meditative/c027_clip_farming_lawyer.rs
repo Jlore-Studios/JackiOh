@@ -1,12 +1,6 @@
-//! M #27 Clip-Farming Lawyer (SPEC §8.8 row 27): (2) Unit, Human, Common, 6/5 → 12/10.
-//!
-//! Base:    "End of turn: Unlock a random zone. If you do, add {coins|Coin|Coins} to your hand."
-//! Radiant: "End of turn: Unlock a random zone. If you do, add {coins|Coin|Coins} to your hand. If
-//! no zone is Locked, Lock a random enemy zone."
-//! Engine: the end-of-turn hook first reads the Locked zones on both sides and in both rows. With
-//! one, it unlocks one at random and adds `coins` Coins; with none, only the Radiant face acts.
-//!
-//! The card's `refs` are `[core-t-coin]`; "Coin" names The Coin ([[R903]]).
+//! M #27 Clip-Farming Lawyer (SPEC §8.8 row 27; R903).
+//! The end-of-turn hook reads the Locked zones on both sides and rows first: with one it unlocks one at
+//! random and adds `coins` Coins; with none only the Radiant face acts. "Coin" names The Coin (R903).
 
 use jackioh_engine::prelude::*;
 
@@ -50,8 +44,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #27 Clip-Farming Lawyer — SPEC §8.8 row 27, BUILD M10 row M 27 (MD-B4); with no Locked zone no
-// random number is drawn (R129).
+// MD-B4: with no Locked zone no random number is drawn (R129).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -64,10 +57,9 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const LAWYER: &str = "meditative-027";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: no text: the R129 comparison
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
     const FILLER: &str = "core-005";
 
-    /// p1 plays the Lawyer (base unless `radiant_face`).
     fn lawyered(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -148,9 +140,7 @@ mod tests {
                 assert_eq!(first.len(), 2);
                 assert_eq!(first_events.len(), 1);
                 assert_eq!(first_draws, 1);
-                // The same seed replays to the same zone.
                 assert_eq!(locked("lawyer-pick").0, first);
-                // Another seed may open another one.
                 let mut opened = vec![first];
                 for n in 0..8 {
                     let (zones, _, _) = locked(&format!("lawyer-pick-{n}"));
@@ -286,7 +276,6 @@ mod tests {
                 assert_eq!(locked_zones(&s), Vec::<String>::new());
                 assert_eq!(unlocked(s.events()).len(), 1);
                 assert!(locked(s.events()).is_empty());
-                // The Radiant face adds two Coins per Unlock.
                 assert_eq!(coins_in_hand(&s).len(), 2);
             }
         }

@@ -1,38 +1,28 @@
-//! SPEC §8.12 S+ #146 Scourge Mortar mk3 (Unit 0/2 → 0/4, Weapon, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            Activate: Toxic {toxic} an enemy Unit" — toxic 2
-//!   Radiant: "Starship Piece
-//!            Activate 2: Toxic {toxic} an enemy Unit" — toxic 2
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one (R1852001).
-//! The Activate is 1 use a turn on the base face, 2 on the Radiant face (R384, R1857003). R3544000: its
-//! target is a declared enemy Unit, never a hero (R81, R1862000); the verb adds its Toxic and deals no
-//! damage (R3540000). The number is the declared `toxic` (R386), read through `param`.
+//! SPEC §8.12 S+ #146 Scourge Mortar mk3 (R1420, R3535000, R4285001).
+//! Equip fuses a piece into a Unit (R1086), which then takes the Activate (R1751000), a piece only if it was
+//! one (R1852001). 1 use a turn on the base face, 2 on the Radiant (R384, R1857003); the target is a declared
+//! enemy Unit, never a hero (R81, R1862000); the verb adds Toxic, no damage (R3540000, R3544000). The number
+//! is the declared `toxic` (R386).
 
 use jackioh_engine::effects::{AfflictArgs, TargetSpec, toxic};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-146";
 
-/// "Activate": 1 use a turn on the base face (R384, R1857003).
 const USES: i32 = 1;
 
-/// "Activate 2": 2 uses a turn on the Radiant face (R384, R1857003).
 const RADIANT_USES: i32 = 2;
 
-/// R3544000: "Toxic N an enemy unit" puts N Toxic on the chosen enemy Unit alone.
 fn mortar(uses: i32) -> Script {
     let activation = ActivationDecl {
         id: "toxic".into(),
         label: "Toxic an enemy Unit".into(),
         uses: ActivationUses::Count(uses),
         cost: None,
-        // "an enemy Unit": enemy Units only, never a hero.
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
         modes: vec![],
         can_activate: Some(condition_hook(|c| {
-            // R430: "Toxic N an enemy unit" needs an enemy Unit to name.
+            // R430: needs an enemy Unit to name.
             !active_units_of(c.state, opponent_of(c.controller)).is_empty()
         })),
         has: None,
@@ -56,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #146 Scourge Mortar mk3 — SPEC §8.12 row 146 (R3544000; R81, R384, R1086, R1751000, R3540000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,12 +57,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A durable enemy: it survives any Toxic's tick.
     const TOUGH: &str = "stand-in (1) 2/30";
-    /// An equipped host.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The printed Toxic, and the Radiant face's Radiant health.
     const TOXIC: i32 = 2;
     const RADIANT_HEALTH: i32 = 4;
 
@@ -93,7 +79,6 @@ mod tests {
         )
     }
 
-    /// The Activate's offers: one per enemy Unit it may name.
     fn offers(s: &Scenario) -> usize {
         activate_actions_for(s.state(), P1, s.card(ID)).len()
     }
@@ -113,7 +98,6 @@ mod tests {
             s.activate(ID, at(&target));
             assert_eq!(toxic_of(&s, &target), TOXIC);
             assert_eq!(toxic_of(&s, &beside), 0);
-            // A verb, no damage, and none on the enemy hero.
             assert!(hits(s.last_events()).is_empty());
             assert_eq!(hero_toxic_of(s.state(), P2), 0);
         }
@@ -128,7 +112,6 @@ mod tests {
             let mine = s.unit_at(P1, 2).id;
             s.expect_refused(|s| s.activate(ID, at(&mine)));
             s.expect_refused(|s| s.activate(ID, at_hero()));
-            // One offer for each enemy Unit it may name.
             assert_eq!(offers(&s), 2);
         }
 

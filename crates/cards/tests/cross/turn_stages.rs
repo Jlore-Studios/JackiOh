@@ -1,27 +1,27 @@
-//! The stages of the turn loop, each settled before the next (SPEC §2.2, §6.2, §10.3, R44, R62, R68,
-//! R152). Found by the polish-4 edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lens L8).
-//!  - R62, §10.3: what a stage's events wake resolves before the next stage: the end-of-turn trap
-//!    window, the start-of-turn delayed effects, and cleanup, ahead of the turn-cap check (R68, §4.5).
+//! The stages of the turn loop, each settled before the next (SPEC §2.2, §4.5, §6.2, §6.3, §10.3, R44, R62, R68,
+//! R152; also R2657000). From the polish-4 edge-case hunt (lens L8).
+//!  - R62, §10.3: what a stage's events wake resolves before the next stage: the end-of-turn trap window,
+//!    the start-of-turn delayed effects, and cleanup, ahead of the turn-cap check (R68, §4.5).
 //!  - R44, R152: the AI turn #96 My Pawn hands over goes on after the other player answers a question.
 //!  - R155, R241: a Spell's end-of-turn clause belongs to the turn it was played on (§2.2, §6.2).
-//!  - R169, R240, R1362: the refresh's rider is a badge the view lists (§6.3 Mana), and a fatigue
-//!    draw Armor absorbs is still reported.
+//!  - R169, R240, R1362: the refresh's rider is a badge the view lists (§6.3 Mana), and a fatigue draw
+//!    Armor absorbs is still reported.
 //!
-//! No Core card answers a summon or a change of control, and no Core trap asks its controller
-//! anything, so the card that makes each case observable is a fixture (a transient def).
+//! No Core card answers a summon or a change of control, and no Core trap asks its controller anything, so
+//! the card that makes each case observable is a fixture (a transient def).
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-const VANILLA: &str = "core-008"; // Mr. Vanilla: no Cry
-const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: radiant: debuffs enemy units
-const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse: 3 damage; the next Spell you play this turn costs 1 less
-const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy: Rush, First Strike
+const VANILLA: &str = "core-008"; // Mr. Vanilla
+const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura
+const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
+const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
 const BREAD_AND_BUTTER: &str = "core-018"; // Bread and Butter: Field Trap in the end-of-turn window (R62)
-const ECHOES: &str = "core-040"; // Echoes of the Forgotten: Start of your turn: damage to the enemy hero = cards in your exile
-const KPOP_FANATIC: &str = "core-050"; // K-Pop Fanatic: Cry: at the start of your next turn, steal the chosen permanent
+const ECHOES: &str = "core-040"; // Echoes of the Forgotten
+const KPOP_FANATIC: &str = "core-050"; // K-Pop Fanatic
 const RENO: &str = "core-053";
-const MASOCHISM_MASK: &str = "core-065"; // Masochism Mask: Start of turn: a mode prompt
+const MASOCHISM_MASK: &str = "core-065"; // Masochism Mask
 const MY_PAWN: &str = "core-096";
 const GARY: &str = "core-004";
 const SEVEN_SEVEN: &str = "core-025";
@@ -106,10 +106,8 @@ mod r62_10_3_a_stage_of_the_turn_loop_settles_its_events_before_the_next_stage {
 
         s.end_turn();
 
-        // §10.3: the window's firing is an effect like any other, so the trigger its summon wakes
-        // resolves before R62 moves on to the delayed effects, cleanup and the turn cap; p2 is at 0 in
-        // that check and loses (§4.5 step 2) at the end of p1's turn. p2's turn never starts, so
-        // Echoes never fires (R216).
+        // §10.3: the trigger the window's summon wakes resolves before R62 moves on; p2 is at 0 in the turn-cap
+        // check and loses at the end of p1's turn (§4.5 step 2), so Echoes never fires (R216).
         assert!(any_event(&s, |event| matches!(
             event,
             GameEvent::TrapFired { .. }
@@ -161,9 +159,7 @@ mod r62_10_3_a_stage_of_the_turn_loop_settles_its_events_before_the_next_stage {
 
         s.start_turn();
 
-        // §6.2 and R62: the delayed effects first, then the trigger queue. The steal's trigger is queued
-        // by the steal, before the start-of-turn stage begins, and by R68 a unit's trigger comes before a
-        // backrow card's anyway: p2 is at 0 in the check after it and loses before the Mask asks.
+        // §6.2, R62: the delayed effects first, then the trigger queue: p2 is at 0 and loses before the Mask asks.
         assert!(any_event(&s, |event| matches!(
             event,
             GameEvent::ControlChanged { instance_id, .. } if *instance_id == timmy.id
@@ -179,8 +175,6 @@ mod r44_r152_my_pawn_s_ai_plays_the_rest_of_the_turn {
     #[test]
     fn r44_r152_the_ai_turn_goes_on_after_the_other_player_answers_a_prompt_one_of_its_actions_opened_10_3_8_96()
      {
-        // p1's 3/3 Timmy swings at p2's hero at 3: lethal, so p2's My Pawn cancels it and hands the
-        // rest of p1's turn to the AI (R44). p2's fixture trap asks p2 something when p1 plays a card.
         let mut s = scenario(json!({
             "p1": { "field": [TEMPO_TIMMY], "hand": [VANILLA, VANILLA, VANILLA], "mana": 4 },
             "p2": { "health": 3, "backrow": [{ "def": MY_PAWN, "faceUp": false }], "hand": [RENO], "library": [RENO, RENO] },
@@ -226,10 +220,7 @@ mod r44_r152_my_pawn_s_ai_plays_the_rest_of_the_turn {
 
         s.answer(json!("ok"));
 
-        // §10.3: the trap resolves to completion, its prompt included, and then the action it
-        // interrupted continues — here the AI turn (§8 #96: "an AI plays the rest of their turn"). The
-        // AI goes on until it ends p1's turn, which is where R152 ends the lockout; p1's own client is
-        // never handed the turn back.
+        // §10.3: the trap resolves to completion, then the AI turn (§8 #96) goes on until p1's turn ends (R152).
         assert!(s.state().turn > turn);
         assert!(!s.state().players.p1.ai_turn);
     }
@@ -241,8 +232,7 @@ mod r44_r152_a_locked_out_player_is_never_handed_back_the_turn_my_pawn_gave_the_
     #[test]
     fn r44_r152_once_the_other_player_answers_a_prompt_the_ai_turn_ran_into_the_rest_of_the_turn_is_still_the_ai_s_8_96()
      {
-        // The seed only fixes which of p1's actions the AI draws: here it attacks the fixture unit with
-        // one of its 1/1s early in the playout, with plays and position switches (§4.1) still left to take.
+        // The seed fixes which of p1's actions the AI draws: it attacks the fixture unit early (§4.1).
         let mut s = scenario(json!({
             "seed": "edge-r6-pawn-1",
             "p1": {
@@ -274,7 +264,6 @@ mod r44_r152_a_locked_out_player_is_never_handed_back_the_turn_my_pawn_gave_the_
         );
         place_fixture(&mut s, "edge-r6-asking-death", PlayerId::P2, Row::Units, 3);
 
-        // A lethal swing: My Pawn cancels it, and the AI plays out the rest of p1's turn (R44).
         s.attack("4-mana 7/7", "hero");
         assert!(s.state().players.p1.ai_turn);
         assert_eq!(
@@ -284,8 +273,6 @@ mod r44_r152_a_locked_out_player_is_never_handed_back_the_turn_my_pawn_gave_the_
 
         s.answer(json!("keep"));
 
-        // R44: "it plays out the turn while the opponent is locked out", and R152 ends the lockout only
-        // at the cleanup of that turn.
         let offered: Vec<ActionBody> = legal_actions(s.state(), PlayerId::P1)
             .into_iter()
             .filter(|action| TURN_ACTIONS.contains(&action.action_type()))
@@ -313,12 +300,8 @@ mod r68_10_3_a_trap_answers_a_delayed_effect_before_the_next_delayed_effect_runs
     #[test]
     fn r68_r59_r76_a_trap_answering_the_first_of_two_start_of_turn_delayed_steals_fires_before_the_second_steal_10_3()
      {
-        // Both steals are due at the start of p1's next turn, in that order (R68); p2's fixture trap
-        // returns all of p2's units to hand when the opponent takes one of p2's permanents.
         let mut s = scenario(json!({
-            // A (0) Spell keeps p1's turn open after the plays (R82), whether or not the Fanatics offer a
-            // switch to Defense Position (Can't Defend took it from R2657000 until #4154). The two (3)
-            // Fanatics (#4154) cost 6, past the 4 mana a turn gives.
+            // A (0) Spell keeps p1's turn open (R82); the two (3) Fanatics cost 6, past a turn's 4 mana.
             "p1": { "hand": [KPOP_FANATIC, KPOP_FANATIC, RENO, "core-010"], "mana": 6, "library": [RENO, RENO, RENO] },
             "p2": { "field": [VANILLA, TEMPO_TIMMY], "hand": [RENO], "library": [RENO, RENO, RENO] },
         }));
@@ -355,9 +338,7 @@ mod r68_10_3_a_trap_answers_a_delayed_effect_before_the_next_delayed_effect_runs
         s.end_turn();
         assert_eq!(s.state().active, PlayerId::P1);
 
-        // §10.3: the first steal's event goes to the traps at once (a delayed effect is a whole effect,
-        // R59, and a trap a response), so Timmy is back in hand before the second steal, which fizzles on
-        // a target that has left the field (R76, R174).
+        // §10.3: the first steal's event goes to the traps at once (R59), so the second steal fizzles (R76, R174).
         assert!(any_event(&s, |event| matches!(
             event,
             GameEvent::TrapFired { .. }
@@ -380,8 +361,6 @@ mod r62_10_3_cleanup_s_events_are_answered_before_the_turn_cap_check_and_the_nex
     #[test]
     fn r62_r152_a_trigger_answering_my_pawn_reaching_the_graveyard_at_cleanup_resolves_before_the_next_turn_starts_10_3()
      {
-        // A lethal swing: My Pawn cancels it and the AI ends p1's turn (R44), and R152 sends My Pawn to
-        // p2's graveyard at that cleanup, which p2's fixture unit answers with 1 damage to p1, at 1.
         let mut s = scenario(json!({
             "p1": { "field": [TEMPO_TIMMY], "health": 1, "library": [RENO, RENO] },
             "p2": { "health": 3, "backrow": [{ "def": MY_PAWN, "faceUp": false }], "hand": [RENO], "library": [RENO, RENO] },
@@ -417,8 +396,6 @@ mod r62_10_3_cleanup_s_events_are_answered_before_the_turn_cap_check_and_the_nex
             GameEvent::EnteredGraveyard { instance_id, .. } if *instance_id == pawn.id
         )));
         assert_eq!(winner(&s), Some(Winner::P2));
-        // §10.3, R62: cleanup is a stage of p1's turn like the window and the delayed effects, so what
-        // its events wake resolves there — p1 loses at the end of p1's turn, and p2's turn never starts.
         assert!(
             !any_event(&s, |event| matches!(
                 event,
@@ -438,12 +415,10 @@ mod r68_4_5_a_delayed_effect_s_check_is_answered_before_the_next_delayed_effect 
     #[test]
     fn r68_a_trap_answering_a_death_the_first_start_of_turn_delayed_effect_caused_fires_before_the_second_delayed_effect_10_3_4_5()
      {
-        // p2's radiant Suppressive Aura shrinks p2's enemies by -2/-2, so Timmy (3/3 with 1 damage), the
-        // first of p1's two K-Pop Fanatics' steals (R68), dies in the check after it. p2's fixture trap
-        // answers a Tempo Timmy dying by returning p2's units to hand: it names it by definition, since
-        // Timmy dies on p1's side as p1's card (R2618000).
+        // p2's radiant Suppressive Aura kills Timmy (3/3 with 1 damage) after the first steal (R68); p2's fixture
+        // trap names Tempo Timmy by definition, since it dies as p1's card (R2618000).
         let mut s = scenario(json!({
-            // Two (3) Fanatics (#4154) and the 3 mana kept for Reno.
+            // Two (3) Fanatics and 3 mana for Reno.
             "p1": { "hand": [KPOP_FANATIC, KPOP_FANATIC, RENO], "mana": 9, "library": [RENO, RENO, RENO] },
             "p2": {
                 "field": [{ "def": TEMPO_TIMMY, "damage": 1 }, VANILLA],
@@ -482,13 +457,10 @@ mod r68_4_5_a_delayed_effect_s_check_is_answered_before_the_next_delayed_effect 
             json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }),
         );
 
-        // p1 keeps 3 mana for Reno, so the turn does not end by itself (R82); p2 passes.
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, PlayerId::P1);
 
-        // §10.3, R68: Timmy dies in the check after the first steal (§4.5), and the trap, a response,
-        // returns Mr. Vanilla before the second steal, which fizzles (R76).
         assert!(any_event(&s, |event| matches!(
             event,
             GameEvent::Destroyed { instance_id, .. } if *instance_id == timmy.id
@@ -514,10 +486,7 @@ mod r62_2_2_a_this_turn_effect_made_after_cleanup_ends_with_that_turn {
     #[test]
     fn r62_a_this_turn_discount_made_while_cleanup_s_events_are_answered_ends_with_that_turn_instead_of_lasting_for_good_2_2()
      {
-        // p1 plays Lunar Eclipse on turn N and plays no Spell after it, so cleanup expires its discount
-        // (§2.2) and reports the removal. p1's fixture unit answers one of p1's modifiers ending, on turn
-        // N only, with "this turn your cards cost 1 less" (/fullsend's rider) for the turn that is ending.
-        // Cleanup's events are answered at the end of turn N (R62), which is where it lands.
+        // Cleanup expires p1's Lunar Eclipse discount (§2.2); p1's fixture unit answers that, on turn N only (R62).
         let mut s = scenario(json!({
             "p1": { "hand": [LUNAR_ECLIPSE, RENO, RENO], "library": [RENO, RENO, RENO] },
             "p2": { "hand": [RENO], "library": [RENO, RENO, RENO] },
@@ -565,8 +534,6 @@ mod r62_2_2_a_this_turn_effect_made_after_cleanup_ends_with_that_turn {
         s.end_turn();
         assert_eq!((s.state().turn, s.state().active), (turn_n + 2, PlayerId::P1));
 
-        // §2.2: "Cleanup expires every 'this turn' effect". Whatever was made for turn N lasts at most
-        // to the end of turn N — two turns on, p1's Reno costs its printed 3, and no turn-N rider is left.
         let leftover: Vec<PlayerModifier> = s
             .state()
             .players
@@ -597,8 +564,8 @@ mod r62_2_2_a_this_turn_effect_made_after_cleanup_ends_with_that_turn {
 
 // A Spell's clauses belong to the turn it was played on (R155, R241, §6.2, R62)
 
-const PREM_PANTHER: &str = "core-032"; // Prem Panther: Rush; after it attacks and survives, draw 2 per Unit destroyed
-const MOTHS: &str = "core-009"; // Moths to the Flame: start of turn: every enemy Unit attacks this
+const PREM_PANTHER: &str = "core-032"; // Prem Panther
+const MOTHS: &str = "core-009"; // Moths to the Flame
 
 /// Put a fresh instance of `defId` on top of a player's library (index 0 is the top, §3).
 fn on_top_of_library(s: &mut Scenario, def_id: &str, player: PlayerId) -> CardInstance {
@@ -613,17 +580,15 @@ mod r155_a_return_spell_cast_after_cleanup_does_not_come_back_on_a_later_turn {
     #[test]
     fn r155_r62_a_spell_with_an_end_of_turn_return_cast_while_cleanup_s_events_are_answered_stays_in_the_graveyard_at_the_end_of_its_caster_s_next_turn_5_1()
      {
-        // p1 plays Lunar Eclipse on turn N and no Spell after it, so cleanup expires its discount and
-        // reports the removal (§2.2). p1's fixture unit answers that, on turn N only, by drawing a Spell
-        // cast on draw (§2.4, R70) with #23's "End of turn: returns from the GY to your hand". It is played
-        // after turn N's end-of-turn triggers have run (R62), so R155 keeps it in the graveyard.
+        // Cleanup expires Lunar Eclipse's discount (§2.2); p1's fixture unit answers by drawing a Spell cast on
+        // draw (§2.4, R70) with #23's "End of turn: returns from the GY", played after turn N's end (R62).
         let mut s = scenario(json!({
             "p1": { "hand": [LUNAR_ECLIPSE, RENO, RENO], "library": [RENO, RENO, RENO] },
             "p2": { "hand": [RENO], "library": [RENO, RENO, RENO] },
         }));
         let turn_n = s.state().turn;
 
-        // #23's return, verbatim in shape: the flag §10.5 step 7 writes, or a play this turn (R155).
+        // #23's return in shape: the flag §10.5 step 7 writes (R155).
         fixture(
             &mut s,
             "edge-r9-boomerang",
@@ -705,9 +670,7 @@ mod r241_r155_r71_a_spell_s_end_of_turn_clause_belongs_to_the_turn_it_was_played
     #[test]
     fn r241_r155_r70_a_spell_cast_on_the_opponent_s_turn_with_78_s_at_end_of_turn_exile_your_hand_does_not_exile_its_caster_s_hand_at_the_end_of_the_caster_s_next_turn_6_2()
      {
-        // p2's #9 Moths makes p1's Panther attack and kill it, so p1 draws 2 on p2's turn (#32, R426): a
-        // cast-on-draw Spell whose `delay` at the end of its controller's turn re-enters an `exileHand`
-        // step, cast on p2's turn (§2.4, R70).
+        // p2's #9 Moths makes p1's Panther kill it, so p1 draws 2 on p2's turn (R426): a cast-on-draw Spell (§2.4, R70).
         let mut s = scenario(json!({
             "p1": { "field": [PREM_PANTHER], "hand": [RENO], "library": [RENO, RENO, RENO, RENO] },
             "p2": { "field": [{ "def": MOTHS, "damage": 10 }], "hand": [RENO], "library": [RENO, RENO, RENO, RENO] },
@@ -752,10 +715,8 @@ mod r241_r155_r71_a_spell_s_end_of_turn_clause_belongs_to_the_turn_it_was_played
             "the card p1 drew at the start of its turn",
         );
 
-        // p1's own turn ends. §6.2 makes "End of turn" the controller's turn end, and R155 reads it for
-        // a Spell cast on the other player's turn: that turn's end is not its controller's, so the clause
-        // does not run at the end of a later turn it was not played on. Its "this turn" riders ended with
-        // p2's turn (§2.2), and #39's "every other card you played this turn" reads no log of its own (R71).
+        // §6.2 makes "End of turn" the controller's turn end, and R155 reads it for a Spell cast on the other
+        // player's turn: the clause does not run later. Its riders ended with p2's turn (§2.2); #39 reads no log (R71).
         s.end_turn();
         assert_eq!(s.state().active, PlayerId::P2);
         assert_eq!(
@@ -768,10 +729,10 @@ mod r241_r155_r71_a_spell_s_end_of_turn_clause_belongs_to_the_turn_it_was_played
 
 // The start of a turn reports what it changes (R169, R240, §10.3)
 
-const HINDER: &str = "core-021"; // Hinder: Cast on draw: the opponent's next mana refresh is 1 lower
-const HIT_JOB: &str = "core-016"; // Hit Job: a Spell with no hand trigger
-const STOCKPILE: &str = "core-005"; // Stockpile: likewise
-const GOING_LONG: &str = "core-084"; // Going Long: your hero has Armor 2
+const HINDER: &str = "core-021"; // Hinder
+const HIT_JOB: &str = "core-016"; // Hit Job
+const STOCKPILE: &str = "core-005"; // Stockpile
+const GOING_LONG: &str = "core-084"; // Going Long
 
 fn hits_on_p2_hero(events: &[GameEvent]) -> Vec<GameEvent> {
     events
@@ -786,7 +747,6 @@ fn hits_on_p2_hero(events: &[GameEvent]) -> Vec<GameEvent> {
         .collect()
 }
 
-/// R240's report in R1362's form: the whole of the 1st fatigue hit, taken by the Armor.
 fn absorbed_fatigue_report() -> GameEvent {
     GameEvent::DamageAbsorbed {
         source_id: None,
@@ -808,20 +768,18 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
     fn r169_every_modifier_a_modifier_changed_event_announces_is_on_the_view_s_badge_list_and_is_reported_gone_when_hinder_s_refresh_spends_it_10_3_6_3_mana()
      {
         let mut s = scenario(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test.
             "seed": "r9-inv-hinder",
             "p1": { "hand": [HIT_JOB], "field": [TEMPO_TIMMY], "library": [HINDER, TEMPO_TIMMY, TEMPO_TIMMY, TEMPO_TIMMY] },
             "p2": { "hand": [STOCKPILE], "field": [TEMPO_TIMMY], "library": [STOCKPILE, STOCKPILE, STOCKPILE] },
         }));
         s.end_turn(); // p2's turn
         s.end_turn(); // p1's draw casts Hinder: p2's next refresh is 1 lower (§8 #21)
-        // R431: the base face then discards 1 at random with no prompt — here p1's only card left in
-        // hand, HIT_JOB.
+        // R431: the base face discards 1 at random with no prompt.
         let hit_job = s.card(HIT_JOB).id.clone();
         s.expect_in_zone(&hit_job, "graveyard");
 
-        // BUILD M5-T4: `modifierChanged` is the badge by the hero appearing or fading, and "badge list
-        // equals the view's modifiers"; R169 puts that list on both seats under the id the event names.
+        // BUILD M5-T4: `modifierChanged` badges the hero appearing or fading; R169 puts it on both seats.
         let announced: Vec<String> = s
             .events()
             .iter()
@@ -847,7 +805,6 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
 
         s.end_turn(); // p2's refresh spends the rider
         s.expect_mana(PlayerId::P2, 3);
-        // Whatever was announced as added and is not on the list any more was reported gone (§10.3).
         let listed = modifier_ids(&s.view(PlayerId::P2).you.modifiers);
         for id in announced.iter().filter(|added| !listed.contains(added)) {
             assert!(
@@ -873,14 +830,11 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
 
         s.end_turn(); // p2's turn: its draw meets an empty library, and the 1st fatigue deals 1 (R3)
 
-        // Armor 2 takes the whole 1 (§4.4 step 2), and the hit is no damage instance (R63), but the
-        // fatigue still happened.
+        // Armor 2 takes the whole 1 (§4.4 step 2); the hit is no damage instance (R63).
         assert_eq!(s.state().players.p2.hero.health, 30);
         assert_eq!(s.state().players.p2.fatigue_count, 1);
         assert_eq!(s.view(PlayerId::P1).opponent.fatigue_count, 1);
-        // §10.3: "every visible state change emits an event", so the draw reports itself — R1362: by
-        // the pipeline's `damageAbsorbed` from no source on p2's hero, once, the whole 1 absorbed, and
-        // by nothing else: no `damage`, and R3 draws no card, so there is no `drawn` for p2.
+        // §10.3: R1362: `damageAbsorbed` from no source on p2's hero, once, and no `damage` or `drawn` (R3).
         assert_eq!(hits_on_p2_hero(s.last_events()), vec![absorbed_fatigue_report()]);
         assert!(!s.last_events().iter().any(|event| matches!(
             event,

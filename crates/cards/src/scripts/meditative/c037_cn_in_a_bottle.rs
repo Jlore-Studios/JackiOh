@@ -1,42 +1,29 @@
-//! M #37 CN in a Bottle (SPEC §8.8 row 37): (1) Spell, CN, Epic.
-//!
-//! Base:    "Cast on draw: Add a random Radiant card to your hand. It costs (2) more."
-//! Radiant: "Cast on draw: Add a random Radiant card to your hand. It costs (0)."
-//! Engine:
-//! - **Cast on draw** is the static flag §2.4's draw reads (R58): drawn, it casts itself at once and
-//!   the draw repeats, so its owner draws again. Setup never deals it (R635, R748).
-//! - **The card:** `add_random_from_catalog` of one non-token card of every open set but this one
-//!   (R380, R387), Radiant, `chinese` (ME-CN), on the base face `costMod` of the declared `surcharge`,
-//!   2 since issue #4783 (1 until then, a catalog number), with no cap since issue #5347 (R5347006; up
-//!   to (4) before it, R1704003, which `script_kept_5347` keeps for those replays, R767000), and on the
-//!   Radiant face `costOverride: 0`. R673's Glitch roll and its own arrival hooks (R151)
-//!   apply. Only the owner sees it (R97). A full hand burns it (§2.4, R4).
-//! - **The (1) and the play** are R1149001's: a bottle that reaches a hand any other way (an add, a
-//!   bounce, a steal, a draw past R58's chain cap) stays there as a (1) Spell, and played from it, it
-//!   does the same.
-//!
-//! Tunes: surcharge 2 ↓, on the base face only; setCost 0 ↓, on the Radiant face only (R1431, R824000,
-//! R1748003). The cap of (4) was printed until issue #5347 took it off (R1704003, R5347006).
+//! M #37 CN in a Bottle (SPEC §8.8 row 37, §2.4; R4, R58, R97, R151, R380, R387, R635, R673, R748, R767000, R824000, R1149001, R1431, R1704003, R1748003, R5347006).
+//! - Cast on draw: §2.4's draw reads the static flag (R58); it casts itself and the draw repeats. Setup never
+//!   deals it (R635, R748).
+//! - `add_random_from_catalog` of one non-token card of every open set but this one (R380, R387), Radiant,
+//!   `chinese` (ME-CN); base face `costMod` of the declared `surcharge`, uncapped (R5347006; `script_kept_5347`
+//!   keeps the (4) cap, R1704003, R767000); Radiant face `costOverride: 0`. R673's Glitch roll and arrival hooks
+//!   (R151) apply. Only the owner sees it (R97); a full hand burns it (§2.4, R4).
+//! - The (1) and the play are R1149001's: a bottle reaching a hand any other way stays there as a (1) Spell and
+//!   does the same when played.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-037";
 
-/// R1704003: "It costs (1) more (up to (4))", the printed raise `script_v0_4_4b` keeps (R1748003).
+/// R1704003: the printed raise `script_v0_4_4b` keeps (R1748003).
 const RAISE: i32 = 1;
 const RAISE_UP_TO: i32 = 4;
-/// R5347006: since issue #5347 the raise has no cap, so the rider's cap is past any price: it takes nothing
-/// back from a priced card, and still the whole raise from an X-cost card, whose X no number moves
-/// (R1704003).
+/// R5347006: no cap, so the rider's cap is past any price: it takes nothing back from a priced card, and the
+/// whole raise from an X-cost card (R1704003).
 const NO_CAP: i32 = i32::MAX;
 
-/// The Radiant face's printed "It costs (0)", which `script_v0_4_4b` keeps.
 const FREE: i32 = 0;
 
-/// The bottle; `raised`, the base face's card costs more, up to (4) when `capped` (before issue #5347,
-/// R5347006); `declared`, its numbers are the declared `surcharge` and `setCost`, else the printed (1)
-/// and (0).
+/// `raised`: the base face's card costs more, up to (4) when `capped`; `declared`: its numbers are the declared
+/// `surcharge` and `setCost`, else the printed (1) and (0).
 fn bottle(radiant: bool, raised: bool, declared: bool, capped: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -64,8 +51,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R1704003: before issue #5347 the raise stopped at (4); `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000, R1704003: the raise stopped at (4); `KEPT_SCRIPTS` folds those replays.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: bottle(false, true, true, true),
@@ -73,8 +59,7 @@ pub fn script_kept_5347() -> CardScripts {
     }
 }
 
-/// R767000: through v0.4.4b its raise and its Radiant face's (0) were printed; `KEPT_SCRIPTS` folds
-/// those replays, back to v0.4.0f's, under it.
+/// R767000: through v0.4.4b the raise and Radiant (0) were printed; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
         base: bottle(false, true, false, true),
@@ -82,8 +67,7 @@ pub fn script_v0_4_4b() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.4.0f and the versions before it back to `script_v0_3_7b`'s ran, the base
-/// face's card at its own cost; `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: v0.4.0f and before (to `script_v0_3_7b`'s): the base card at its own cost.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
         base: bottle(false, false, false, true),
@@ -91,8 +75,7 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-/// v0.3.7b's bottle: on every arrival in a hand it was replaced in place (R925), and a cast of it did
-/// nothing (R926).
+/// v0.3.7b's bottle: replaced in place on arrival in a hand (R925); a cast did nothing (R926).
 fn bottle_v0_3_7b(radiant: bool) -> Script {
     Script {
         enters_hand: Some(hook(move |_ctx| {
@@ -111,8 +94,7 @@ fn bottle_v0_3_7b(radiant: bool) -> Script {
     }
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, the replacement on arrival in a hand
-/// (R925); `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: v0.3.7b and before, the replacement on arrival in a hand (R925).
 pub fn script_v0_3_7b() -> CardScripts {
     CardScripts {
         base: bottle_v0_3_7b(false),
@@ -120,7 +102,6 @@ pub fn script_v0_3_7b() -> CardScripts {
     }
 }
 
-// M #37 CN in a Bottle — SPEC §8.8 row 37, BUILD M10 row M 37.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,13 +115,10 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BOTTLE: &str = "meditative-037";
-    /// The base face's declared `surcharge`: "It costs (2) more" (1 until issue #4783, up to (4) until
-    /// issue #5347).
     const SURCHARGE: i32 = 2;
     const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2
     const FILLER: &str = "core-005";
 
-    /// `effects` applied for p1 on a sink over the scenario's state, then settled; their events.
     fn apply_for_p1(s: &mut Scenario, effects: &[Effect]) -> Vec<GameEvent> {
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);
         let mut events: Vec<GameEvent> = Vec::new();
@@ -163,7 +141,6 @@ mod tests {
         events
     }
 
-    /// p1 with a filler in hand and room for more; p2 holds a filler.
     fn quiet(seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -172,8 +149,7 @@ mod tests {
         }))
     }
 
-    /// A bottle cast for p1 (as its draw would cast it); the card it added, which it then takes back
-    /// out of the hand and the bottle out of the graveyard, so the next cast starts from the same piles.
+    /// A bottle cast for p1; the card it added is taken back out of the hand and the bottle out of the
     fn cast_bottle(s: &mut Scenario, radiant: bool) -> CardInstance {
         let _ = apply_for_p1(
             s,
@@ -189,7 +165,6 @@ mod tests {
         new_card
     }
 
-    /// The decks of a dealt game: p1's holds one bottle.
     fn decks() -> (Vec<String>, Vec<String>) {
         let rest = [
             "core-001", "core-002", "core-003", "core-004", "core-005", "core-006", "core-007", "core-008",
@@ -203,9 +178,8 @@ mod tests {
         (mine, theirs)
     }
 
-    /// R1704003, R5347006: the `costMod` a raise of `by` leaves on a card the bottle added: all of it,
-    /// or with `capped` (before issue #5347) what takes its price up to (4) at most; nothing on an X-cost
-    /// card either way.
+    /// R1704003, R5347006: the `costMod` a raise of `by` leaves on an added card; with `capped`, up to (4); none
+    /// on an X-cost card.
     fn raise_on(card: &CardInstance, by: i32, capped: bool) -> i32 {
         let def = crate::card_def(&card.def_id);
         if def.cost == CardCost::X {
@@ -235,8 +209,7 @@ mod tests {
 
             #[test]
             fn r1149001_drawing_it_casts_it_and_adds_a_random_radiant_chinese_card() {
-                // Stockpile draws the bottle on top of the library: it is cast, adds its card, and the
-                // draw repeats (R58), so Stockpile's two draws bring two fillers besides.
+                // Stockpile draws the bottle: it casts, adds its card, and the draw repeats (R58): two fillers follow.
                 let mut s = scenario(json!({
                     "seed": "bottle-draw",
                     "p1": {
@@ -370,8 +343,7 @@ mod tests {
                 }
             }
 
-            /// The cards `casts` bottles add, each with its price out of play (R65: an embiggen card's
-            /// base; `None` for an X-cost card) and the `costMod` it reached the hand with.
+            /// The cards `casts` bottles add: price out of play (R65; `None` for X-cost) and `costMod`.
             fn raised(seed: &str, casts: usize) -> Vec<(Option<i32>, i32)> {
                 let mut s = quiet(seed);
                 (0..casts)
@@ -384,8 +356,6 @@ mod tests {
                     .collect()
             }
 
-            /// R5347006: every card with a price costs the surcharge, (2), more, a card at (4) or more
-            /// too, and an X-cost card takes no raise.
             #[test]
             fn r5347006_every_priced_card_costs_2_more_with_no_cap() {
                 let seen = raised("bottle-raise-low", 80);
@@ -397,8 +367,7 @@ mod tests {
                 }
             }
 
-            /// R1704003, R767000: the script kept for the replays before issue #5347 stops the raise at (4):
-            /// a card at (3) costs (1) more, and one at (4) or more what it did.
+            /// R1704003, R767000: the kept script stops the raise at (4): (3) costs (1) more, (4) or more as before.
             #[test]
             fn r1704003_r767000_the_kept_script_raises_up_to_4() {
                 crate::under_kept(BOTTLE, super::super::super::script_kept_5347(), || {
@@ -418,8 +387,7 @@ mod tests {
                 let mut sets: Vec<SetName> = Vec::new();
                 for _ in 0..60 {
                     let new_card = cast_bottle(&mut s, false);
-                    // The card may fuse as it arrives (S+ #17 Smoothie takes two Fruits, its own arrival hook,
-                    // R151), a definition the state holds.
+                    // The card may fuse as it arrives (S+ #17 Smoothie, R151); a definition the state holds.
                     let def = def_of(Some(s.state()), &new_card.def_id);
                     assert_ne!(def.id, BOTTLE, "never itself (R387)");
                     assert!(!def.token, "{} is a token", def.id);
@@ -457,9 +425,8 @@ mod tests {
 
             #[test]
             fn r151_r3134002_a_heroic_power_a_bottle_adds_has_no_power_until_it_is_played() {
-                // A Heroic Power rolled its power as it arrived (R43, R151) through v0.5.11r; since issue #3134
-                // its Cry Discovers it, so one a bottle adds holds none (R3134002), and no card's arrival
-                // clause is left in a hand for this test to see run.
+                // A Heroic Power rolled its power on arrival (R43, R151) through v0.5.11r; now its Cry Discovers it
+                // (R3134002), so none is left to run in a hand.
                 const HEROIC_POWER: &str = "core-098";
                 let mut s = quiet("bottle-arrives");
                 let mut found = None;
@@ -489,7 +456,6 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": filler(4) },
                 }));
                 s.play(STOCKPILE, json!({}));
-                // Replaced where it arrived (R925), not cast: two draws, no repeat.
                 assert_eq!(s.hand(P1).len(), 3);
                 assert_eq!(in_graveyard(&s, BOTTLE), 0);
                 assert!(s.events().iter().any(|event| matches!(
@@ -501,9 +467,8 @@ mod tests {
 
         #[test]
         fn r1748003_surcharge_moves_with_a_buff_or_a_nerf() {
-            // A Buff in the hand lowers it to its floor of 1 (an amount never drops below 1, R386), where
-            // a second Buff finds nothing to move; a Nerf makes the card it adds cost (3) more, still up
-            // to (4).
+            // A Buff in hand lowers it to its floor of 1 (R386), a second finds nothing; a Nerf makes the added
+            // card cost (3) more, up to (4).
             for (buffed, surcharge) in [(true, SURCHARGE - 1), (false, SURCHARGE + 1)] {
                 let mut s = quiet("bottle-surcharge");
                 let _ = apply_for_p1(

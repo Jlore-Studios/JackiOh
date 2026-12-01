@@ -1,24 +1,19 @@
-//! C #45 Nature Titan (SPEC §8.6 row 45). (2) Unit, Legendary, 6/6 → 12/12.
-//!   Base:    "Tribute 1\nCry and when this attacks: Draw {draw} and heal your hero {heal}." — 1, 3
-//!   Radiant: "Tribute 1\nCry and when this attacks: Draw {draw} and heal your hero {heal}." — 2, 6
-//!
-//! Tribute 1 (§6.3, R101) is the play validator's, read off `staticFlags.tribute` as #66 The Rock's
-//! is: the units travel in the play action's `tributes` (R81, R90), a Sheep Token pays it alone, and
-//! whether a full board may play into the zone the Tribute empties (§3.2, R391) is the validator's
-//! too. The 1 is the printed keyword's, not a declared number.
-//!
-//! `titan` is one effect list for the Cry and for its `when_attacks` hook, as #22 Carnivorous Cube's Cry
-//! and Death share one: "when this attacks" resolves before any damage of the attack (R2285000, R2396000), so
-//! a Titan that dies in the combat has already drawn and healed. Forced attacks count (R53, #9 Moths to
-//! the Flame), and defending does nothing, since the hook is the attacker's alone. "Heal your hero" is
-//! §6.3 Heal on a hero: no cap (§3); `draw` and `heal` are declared numbers read through `param` (R386).
+//! C #45 Nature Titan (SPEC §8.6 row 45; §6.3, R101, R391, R2285000, R386).
+//! Tribute 1 (§6.3, R101) is the play validator's, read off `staticFlags.tribute` as #66 The Rock's is:
+//! the units travel in the play action's `tributes` (R81, R90), a Sheep Token pays it alone, and whether
+//! a full board may play into the emptied zone (§3.2, R391) is the validator's too. The 1 is the printed
+//! keyword's, not a declared number.
+//! `titan` is one effect list for the Cry and `when_attacks`, as #22 Carnivorous Cube's Cry and Death
+//! share one: it resolves before any damage of the attack (R2285000, R2396000), so a Titan that dies in
+//! the combat has already drawn and healed. Forced attacks count (R53, #9 Moths to the Flame); defending
+//! does nothing. "Heal your hero" is §6.3 Heal on a hero: no cap (§3); `draw` and `heal` read through
+//! `param` (R386).
 
 use jackioh_engine::effects::{draw, heal};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-045";
 
-/// "Tribute 1" (§6.3): one of your units, or one Sheep Token.
 const TRIBUTE_COST: i32 = 1;
 
 fn titan(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
@@ -37,7 +32,6 @@ pub fn script() -> CardScripts {
             ..StaticFlags::default()
         }),
         cry: Some(hook(titan)),
-        // "When this attacks": before any damage of each attack it makes, forced ones included.
         when_attacks: Some(hook(titan)),
         ..Script::default()
     };
@@ -48,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #45 Nature Titan — SPEC §8.6 row 45, BUILD M9 Classic row C 45 (§6.3, R101, R391, R2285000, R386).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -61,11 +54,11 @@ mod tests {
 
     const TITAN: &str = "classic-045";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const SHEEP: &str = "core-t-sheep"; // Sheep Token: worth 2 Tributes
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack.
-    const MOTHS: &str = "core-009"; // Moths to the Flame: Start of turn: every enemy Unit attacks this.
+    const DEFENDER: &str = "core-003"; // Right-house defender
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const MOTHS: &str = "core-009"; // Moths to the Flame
     const TEMPO: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const ANCHOR: &str = "core-010";
     const A: &str = "core-020";

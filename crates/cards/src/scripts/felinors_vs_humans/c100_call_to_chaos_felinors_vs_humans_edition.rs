@@ -1,29 +1,19 @@
 //! FvH #100 Call to Chaos (Felinors vs. Humans Edition) (SPEC §8.14 row 100, FV2 #100; R28, R87, R423,
-//! R436, R5262000), a card of the held Felinors vs Humans set (R5235000). (4) Spell, Call to Chaos, Legendary.
-//!   Base:    "One random effect: summon {felinors} random Felinors with Death or Reborn; summon {humans}
-//!            random Humans with an Aura; give enemy Units on the field, in their hand and in their deck
-//!            Fragile; cast {plagiarized} random Plagiarized cards; fill your board with random Radiant
-//!            Felinors and your opponent's with random Humans; fill your board with random Radiant Humans
-//!            and your opponent's with random Felinors; make enemy Units and Field Spells in their hand, deck
-//!            and graveyard GIGA; summon a Radiant Call to Chaos Vending Machine; summon a Felinor Golem and a
-//!            Human Golem; cast a random Call to Chaos."
-//!   Radiant: "Three different random effects, resolved in the order listed: …" (the same ten).
-//!
+//! R436, R5262000, R5235000, R3570005, R3869001).
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_FVH_EFFECTS`,
-//! `subsystems/call_to_chaos_fvh.rs`): the roll, the announcement both players read (R436), the chain cap
-//! counting every edition's casts (R28) and the Radiant's order (R423) are shared by every edition. The
-//! face is passed explicitly, as S+ #142's file does. R5262000 reads the ten entries: the pools are the
-//! non-token cards of every set, held ones included; entry 3 reaches enemy Units only, entry 7 enemy Units
-//! and Field Spells off the field; entry 10 never draws this card (as R3570005). It carries the Call to
-//! Chaos tag, as every edition does, so the `call-to-chaos` pool draws it (R3869001). Its Golems are
-//! FvH #100.1 and #100.2.
+//! `subsystems/call_to_chaos_fvh.rs`): the roll, the announcement (R436), the chain cap counting every
+//! edition's casts (R28) and the Radiant's order (R423) are shared. The face is passed explicitly, as S+
+//! #142's file does. R5262000 reads the ten entries: the pools are the non-token cards of every set, held
+//! ones included; entry 3 reaches enemy Units only, entry 7 enemy Units and Field Spells off the field;
+//! entry 10 never draws this card (as R3570005). It carries the Call to Chaos tag, so the `call-to-chaos`
+//! pool draws it (R3869001). Its Golems are FvH #100.1 and #100.2.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-100";
 
 pub fn script() -> CardScripts {
-    // §8.14: "One random effect".
+    // "One random effect".
     let base = Script {
         cry: Some(hook(|_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
@@ -34,7 +24,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // §8.14, R423: three different random effects of the ten, resolved in the order the list writes them.
+    // R423: three different random effects of the ten, resolved in the order listed.
     let radiant = Script {
         cry: Some(hook(|_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
@@ -48,7 +38,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #100 Call to Chaos (Felinors vs. Humans Edition) — SPEC §8.14 row 100, R5262000.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,8 +48,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human Unit
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const STOCKPILE: &str = "core-005"; // Stockpile
     /// A sturdy Unit with no tag.
     const BODY: &str = "stand-in (1) 2/9";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
@@ -69,11 +58,8 @@ mod tests {
     const HUMAN_GOLEM: &str = "felinorsvshumans-100-2";
 
     const SEED: &str = "chaos-fvh";
-    /// How many cursors the sweeps of the table walk.
     const SWEEP: u32 = 800;
-    /// How many games the pool sweeps play.
     const GAMES: u32 = 8;
-    /// The printed count of entries 1, 2 and 4.
     const PRINTED_COUNT: i32 = 5;
 
     fn rolled_names(seed: &str, cursor: u32, radiant: bool) -> Vec<&'static str> {
@@ -98,7 +84,7 @@ mod tests {
             .unwrap_or_else(|| panic!("no entry {name}"))
     }
 
-    /// p1 holds this card and a spare Vanilla (which keeps §2.5's auto-end away), with 10 mana.
+    /// p1 holds this card and a spare Vanilla (keeping §2.5's auto-end away), with 10 mana.
     fn side(radiant: bool) -> Value {
         json!({
             "hand": [{ "def": ID, "radiant": radiant }, VANILLA],
@@ -118,7 +104,6 @@ mod tests {
         s
     }
 
-    /// The base face, rolling `entry`.
     fn chaos(entry: &str, p1: Value, p2: Value) -> Scenario {
         chaos_in(SEED, cursor_in(SEED, entry), p1, p2)
     }
@@ -137,12 +122,11 @@ mod tests {
         jackioh_engine::layers::unit_has(s.state(), card, kind)
     }
 
-    /// Whether a card was given `kind` (`granted_keywords`, as S+ #100 Plesiosize's tests read it off the field).
+    /// Whether a card was given `kind` (`granted_keywords`).
     fn granted(card: &CardInstance, kind: KeywordKind) -> bool {
         card.granted_keywords.iter().any(|keyword| keyword.kind() == kind)
     }
 
-    /// The definitions summoned since setup, in order.
     fn summoned(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
@@ -153,7 +137,6 @@ mod tests {
             .collect()
     }
 
-    /// The definitions played since setup but this card, in order.
     fn played_after(s: &Scenario) -> Vec<String> {
         s.events_of("cardPlayed")
             .iter()
@@ -339,7 +322,7 @@ mod tests {
             }
         }
 
-        /// The unit-row summons onto `player`'s side since setup: each one's lane, definition and instance.
+        /// The unit-row summons onto `player`'s side since setup: lane, definition and instance.
         fn summons_onto(s: &Scenario, player: PlayerId) -> Vec<(i32, String, String)> {
             s.events()
                 .iter()
@@ -362,11 +345,10 @@ mod tests {
         }
 
         /// R1080, R5262000: every unit zone of each side is filled as the entry resolves, read off the
-        /// summons, since a summoned card's own Aura may clear a side once it stands (an exiling Aura).
-        /// R3546000: a GIGA covers the zone beside its own, and one drawn for the last zone fits nowhere
-        /// there, so its summon fails and that zone alone may stay open.
+        /// summons, since a summoned card's own Aura may clear a side. R3546000: a GIGA covers the zone beside
+        /// its own, so one drawn for the last zone fails and that zone alone may stay open.
         fn fills(entry: &str, own: Tag, theirs: Tag) {
-            // Whether each side's last zone took a summon in some game: the GIGA case is rare, never the rule.
+            // Whether each side's last zone took a summon in some game (the GIGA case is rare).
             let mut last_filled = [false; 2];
             for n in 0..GAMES {
                 let s = chaos_seeded(&format!("{SEED}-{entry}-{n}"), entry);
@@ -552,9 +534,7 @@ mod tests {
             }
         }
 
-        /// The most actions one play's prompts may take before the test gives up on it.
         const ANSWER_BOUND: usize = 200;
-        /// How many seeded Radiant plays the loop sweep makes.
         const LOOP_GAMES: u32 = 20;
 
         #[test]

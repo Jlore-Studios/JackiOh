@@ -1,75 +1,39 @@
-//! SPEC §8.12 S+ #121 Toxopid, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! **Float** reduces mana.
-//! **Cry:** Summon 3 **Toxopid Legs** in random zones on either side of the field, destroying the Units
-//! there. Legs avoid Dormant cards.
-//! **Crater**
-//! **Immutable**
-//! **Indestructible** while **Toxopid Legs** are on the field
-//! 10/10
-//! **Rush**
-//! **End of turn: Toxic 2** all enemies
-//! \~\~\~
-//! **Float** reduces mana.
-//! **Cry:** Summon 4 **Radiant Toxopid Legs** in random zones on your opponent's field, destroying the
-//! Units there. Legs avoid Dormant cards.
-//! **Crater**
-//! **Immutable**
-//! **Indestructible** while **Toxopid Legs** are on the field
-//! 20/20
-//! **Rush**
-//! **End of turn: Toxic 4** all enemies
-//!
-//! R5048000: the Legs are Flexible, so the Cry draws its Legs' zones together as it resolves from every
-//! unit and backrow zone of both sides (the Radiant face: the opponent's) that holds nothing or only
-//! Units, the Toxopid's own excepted, no zone twice. Each drawn zone is crushed (the engine's `crush`:
-//! every Unit there destroyed), one state check collects the deaths, and then a Leg is summoned into
-//! each drawn zone that is free, standing in a backrow zone (`summon`'s `backrow`); with fewer zones
-//! fewer Legs land, and no prompt opens. A Leg
-//! belongs to the side it lands on and Craters. R3560006: Indestructible while any Leg stands. Float
-//! and Toxic are the engine's. R4783021: a Taunt binds it as it binds any attacker. R5347009: issue #5347
-//! asked that the Legs avoid Dormant cards and may land on the opponent's side; the draw already passed
-//! every zone holding a Dormant card by and the base face's already reached both sides, so the text says
-//! both and the script is unchanged.
-//!
-//! Issue #5048 made the Legs Flexible and let them crush; before it (`script_before_crushing_legs`,
-//! R767000) the Cry landed them in random empty unit zones only (R4154300). Issue #4783 (Stinkyscape+
-//! Balance Changes VIII) took "Ignores Taunt" off both faces; through v0.6.13h (`script_v0_6_13h`,
-//! R767000) it carried the `ignoresTaunt` flag, so no Taunt bound it (R3560007). Issue #4154 placed the
-//! Legs at random and took out its first-hand-arrival Crawler and the discount each friendly Crawler
-//! death gave it. Through v0.6.6h (`script_v0_6_6h`, R767000) its first hand arrival each game added a
-//! Crawler (R3560000), each friendly Crawler death took 1 off it in hand and deck (R3560004), and its
-//! Cry opened one Mode prompt per Leg, each Leg exiling the pile below (R3560005).
+//! SPEC §8.12 S+ #121 Toxopid (R1420, R3535000, R5048000, R3560006, R4783021, R5347009, R767000).
+//! R5048000: the Legs are Flexible, so the Cry draws its Legs' zones together as it resolves from every unit
+//! and backrow zone of both sides (Radiant: the opponent's) holding nothing or only Units, the Toxopid's own
+//! excepted, no zone twice. Each drawn zone is crushed (the engine's `crush`), one state check collects the
+//! deaths, then a Leg is summoned into each drawn zone that is free, in a backrow zone via `summon`'s
+//! `backrow`; with fewer zones fewer Legs land, and no prompt opens. A Leg belongs to the side it lands on.
+//! R3560006: Indestructible while any Leg stands. R4783021: a Taunt binds it. R5347009: the draw already
+//! passes every zone holding a Dormant card by and the base face already reaches both sides, so the text
+//! changed and the script did not. `script_before_crushing_legs` (random empty unit zones only, R4154300),
+//! `script_v0_6_13h` (ignores Taunt, R3560007) and `script_v0_6_6h` (first-hand-arrival Crawler R3560000,
+//! Crawler-death discount R3560004, a Mode prompt per Leg R3560005) are the replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-121";
 
-/// The Crawler its arrival added through v0.6.6h.
 const CRAWLER: &str = "stinkyscapeplus-120";
-/// The Leg its Cry summons.
 const LEG: &str = "stinkyscapeplus-121-1";
 /// R3560000: the once-a-game hand-arrival mark (through v0.6.6h).
 const HAND_KEY: &str = "stinkyscapeplus-121:hand";
 /// R3560004: what each friendly Crawler death took off (through v0.6.6h).
 const DISCOUNT: i32 = 1;
-/// The v0.6.6h Cry's resume step.
 const LEG_STEP: &str = "toxopidLeg";
-/// The v0.6.6h Cry's data keys.
 const LEFT_KEY: &str = "legsLeft";
 const TAKEN_KEY: &str = "legsTaken";
-/// A unit zone's key, `own-<lane>` or `enemy-<lane>`: the v0.6.6h Cry's Mode options and the zones
-/// R4154300's draw names. R5048000's zones add their row: `own-units-<lane>`, `enemy-backrow-<lane>`.
+/// A unit zone's key, `own-<lane>` or `enemy-<lane>` (v0.6.6h Mode options, R4154300's draw); R5048000's add
+/// their row: `own-units-<lane>`, `enemy-backrow-<lane>`.
 const OWN: &str = "own";
 const ENEMY: &str = "enemy";
-/// R5048000: a zone key's row.
 const UNITS: &str = "units";
 const BACKROW: &str = "backrow";
-/// R5048000: the Cry's part keys: each zone it crushes, then the zones its Legs land in.
 const CRUSH: &str = "crush:";
 const LAND: &str = "land:";
 
-/// Which Cry a face runs: R5048000's, which crushes; R4154300's, into random empty unit zones (before
-/// issue #5048); or R3560005's prompts (through v0.6.6h), with its hand and deck hooks.
+/// Which Cry a face runs: R5048000's (crushes), R4154300's (random empty unit zones), or R3560005's prompts
+/// (through v0.6.6h), with its hand and deck hooks.
 #[derive(Clone, Copy, PartialEq)]
 enum Era {
     Crushing,
@@ -77,8 +41,7 @@ enum Era {
     Prompts,
 }
 
-/// The sides a Leg may land on, each with its zone keys' prefix: both on the base face, the opponent's
-/// on the Radiant face.
+/// The sides a Leg may land on, each with its zone keys' prefix: both on the base face, the opponent's on Radiant.
 fn sides(ctx: &EffectContext<'_>) -> Vec<(PlayerId, &'static str)> {
     let enemy = opponent_of(ctx.controller);
     if ctx.radiant {
@@ -88,9 +51,8 @@ fn sides(ctx: &EffectContext<'_>) -> Vec<(PlayerId, &'static str)> {
     }
 }
 
-/// R5048000: the zones a Leg may land in, each keyed by its side, row and lane: every unit and backrow
-/// zone of `sides` a summon may land in, holding nothing or only Units (a GIGA covering it among them,
-/// the engine's `crushed_in`), never one the Toxopid itself fills.
+/// R5048000: the zones a Leg may land in, keyed by side, row and lane: every unit and backrow zone of `sides`
+/// holding nothing or only Units (a covering GIGA among them, the engine's `crushed_in`), never the Toxopid's own.
 fn landing_zones(ctx: &EffectContext<'_>) -> Vec<String> {
     let Some(me) = ctx.live_self().cloned().or_else(|| ctx.self_.clone()) else {
         return vec![];
@@ -118,7 +80,6 @@ fn landing_zones(ctx: &EffectContext<'_>) -> Vec<String> {
     zones
 }
 
-/// A zone key's side, row and lane (`own-units-<lane>`, `enemy-backrow-<lane>`, …).
 fn zone_parts(zone: &str) -> (&'static str, Row, i32) {
     let mut parts = zone.splitn(3, '-');
     let side = if parts.next() == Some(OWN) { "self" } else { "enemy" };
@@ -131,8 +92,6 @@ fn zone_parts(zone: &str) -> (&'static str, Row, i32) {
     (side, row, lane)
 }
 
-/// R5048000: a Leg into the zone `zone` names, standing there in a backrow zone, Radiant on the Radiant
-/// face.
 fn leg_onto(zone: &str, radiant: bool) -> Effect {
     let (side, row, lane) = zone_parts(zone);
     summon(json_as(json!({
@@ -144,8 +103,6 @@ fn leg_onto(zone: &str, radiant: bool) -> Effect {
     })))
 }
 
-/// R5048000: one key of the Cry's part: crush the zone a `crush:` key names (the engine's `crush`), or,
-/// once the state check has collected every crush, land a Leg in each zone the `land:` key names.
 fn crush_or_land(key: &str, radiant: bool) -> Effect {
     if let Some(zone) = key.strip_prefix(CRUSH) {
         let (side, row, lane) = zone_parts(zone);
@@ -161,8 +118,7 @@ fn crush_or_land(key: &str, radiant: bool) -> Effect {
     after_state_check(move |_| zones.iter().map(|zone| leg_onto(zone, radiant)).collect())
 }
 
-/// R5048000: `legs` different zones of `landing_zones`, drawn together as the Cry reaches them; each is
-/// crushed (the deaths collected together, R59), and after the state check a Leg lands in each.
+/// R5048000: `legs` different zones of `landing_zones`, crushed together (deaths collected together, R59), then a Leg in each.
 fn crush_and_land(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let legs = param(ctx, "legs").max(0) as usize;
     let radiant = ctx.radiant;
@@ -181,8 +137,6 @@ fn crush_and_land(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })]
 }
 
-/// R4154300 (before issue #5048): the empty unit zones a Leg may land in, each keyed by its side and
-/// lane: both sides' on the base face, the opponent's on the Radiant face.
 fn empty_zones(ctx: &EffectContext<'_>) -> Vec<String> {
     let Some(me) = ctx.live_self().cloned().or_else(|| ctx.self_.clone()) else {
         return vec![];
@@ -203,8 +157,6 @@ fn empty_zones(ctx: &EffectContext<'_>) -> Vec<String> {
     zones
 }
 
-/// R4154300 (before issue #5048): a Leg into the zone `zone` names (`own-<lane>` or `enemy-<lane>`),
-/// Radiant on the Radiant face.
 fn leg_into(zone: &str, radiant: bool) -> Effect {
     let (side, lane) = zone.split_once('-').unwrap_or((ENEMY, "0"));
     let player = if side == OWN { "self" } else { "enemy" };
@@ -216,8 +168,6 @@ fn leg_into(zone: &str, radiant: bool) -> Effect {
     })))
 }
 
-/// R4154300 (before issue #5048): `legs` different empty unit zones, drawn together as the Cry reaches
-/// them, a Leg into each.
 fn summon_legs(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let legs = param(ctx, "legs").max(0) as usize;
     let radiant = ctx.radiant;
@@ -230,7 +180,6 @@ fn summon_legs(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })]
 }
 
-/// R3560004 (through v0.6.6h): a friendly Crawler death cheapens this in hand and deck.
 fn crawler_died(id: &str) -> TriggerDef {
     TriggerDef::new(id, &[GameEventType::Destroyed], move |ctx, event| {
         let GameEvent::Destroyed {
@@ -249,7 +198,6 @@ fn crawler_died(id: &str) -> TriggerDef {
     })
 }
 
-/// R3560005 (through v0.6.6h): the prompt for one more Leg, `left` to go, `taken` already chosen.
 fn ask_leg(ctx: &EffectContext<'_>, left: i32, taken: Vec<String>) -> Vec<Effect> {
     if left <= 0 {
         return vec![];
@@ -303,7 +251,7 @@ fn ask_leg(ctx: &EffectContext<'_>, left: i32, taken: Vec<String>) -> Vec<Effect
     })]
 }
 
-/// R3560007 (through v0.6.13h): "Ignores Taunt", the attacker's flag no Taunt binds.
+/// R3560007 (through v0.6.13h): "Ignores Taunt".
 fn ignoring_taunt(mut script: Script) -> Script {
     script.static_flags = Some(StaticFlags {
         ignores_taunt: Some(true),
@@ -312,9 +260,8 @@ fn ignoring_taunt(mut script: Script) -> Script {
     script
 }
 
-/// The face, its Cry `era`'s: today's crushes (R5048000), `EmptyZones` ran before issue #5048 and
-/// `Prompts` through v0.6.6h; none ignores Taunt (`ignoring_taunt` gives the kept scripts through
-/// v0.6.13h the flag).
+/// The face, its Cry `era`'s: today's crushes (R5048000), `EmptyZones` or `Prompts` (through v0.6.6h); none
+/// ignores Taunt (`ignoring_taunt` gives the kept scripts through v0.6.13h the flag).
 fn toxopid(era: Era) -> Script {
     let mut script = Script {
         hand_triggers: vec![float_reduces_cost("toxopid-float")],
@@ -393,8 +340,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: what it ran before issue #5048: its Cry landed the Legs in random empty unit zones only
-/// (R4154300), crushing nothing.
 pub fn script_before_crushing_legs() -> CardScripts {
     CardScripts {
         base: toxopid(Era::EmptyZones),
@@ -402,8 +347,6 @@ pub fn script_before_crushing_legs() -> CardScripts {
     }
 }
 
-/// R767000: what it ran through v0.6.13h, before issue #4783: the Cry before issue #5048's, ignoring
-/// Taunt (R3560007).
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: ignoring_taunt(toxopid(Era::EmptyZones)),
@@ -411,8 +354,6 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-/// R767000: what it ran through v0.6.6h, before issue #4154: the first-hand-arrival Crawler, the
-/// Crawler-death discount and the Leg prompts, ignoring Taunt (R3560007).
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: ignoring_taunt(toxopid(Era::Prompts)),
@@ -420,7 +361,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// S+ #121 Toxopid — SPEC §8.12 row 121.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -440,7 +380,6 @@ mod tests {
     const BODY: &str = "stand-in (0) 1/1";
     const TAUNT: &str = "stand-in (1) 2/30 Taunt";
     const TRAP: &str = "stand-in (1) Trap";
-    /// How many seeds the random placement is watched over.
     const SEEDS: usize = 16;
 
     fn crawler_count(s: &Scenario) -> usize {
@@ -450,21 +389,18 @@ mod tests {
             .count()
     }
 
-    /// The lanes of `player`'s side a Leg stands in.
     fn legs_of(s: &Scenario, player: PlayerId) -> Vec<i32> {
         (1..=UNIT_ZONES)
             .filter(|lane| s.unit(player, *lane).is_some_and(|unit| unit.def_id == LEG))
             .collect()
     }
 
-    /// The lanes of `player`'s backrow a Leg stands in (R5048000).
     fn backrow_legs_of(s: &Scenario, player: PlayerId) -> Vec<i32> {
         (1..=BACKROW_ZONES)
             .filter(|lane| s.backrow(player, *lane).is_some_and(|card| card.def_id == LEG))
             .collect()
     }
 
-    /// Every Leg on the field, either side, either row.
     fn all_legs(s: &Scenario) -> usize {
         [P1, P2]
             .iter()
@@ -472,7 +408,6 @@ mod tests {
             .sum()
     }
 
-    /// `player`'s units in `lanes`, each `def` (R5048000's boards).
     fn units_in(def: &str, lanes: std::ops::RangeInclusive<i32>) -> Value {
         json!(lanes.map(|lane| json!({ "def": def, "lane": lane })).collect::<Vec<_>>())
     }
@@ -495,7 +430,7 @@ mod tests {
             assert!(s.state().pending.is_none(), "seed {n}: no prompt opens");
             assert_eq!(s.unit_at(P1, 1).def_id, ID, "seed {n}: never its own zone");
             assert_eq!(all_legs(&s), 3, "seed {n}: three Legs");
-            // A Leg stands where a Unit stood only once that Unit was destroyed; every other Unit stands.
+            // A Leg stands where a Unit stood only once it was destroyed; every other Unit stands.
             for (player, lane, id) in &before {
                 if legs_of(&s, *player).contains(lane) {
                     s.expect_in_zone(id.as_str(), "graveyard");
@@ -505,7 +440,7 @@ mod tests {
                 }
             }
             assert!(s.pile(P1, "exile").is_empty() && s.pile(P2, "exile").is_empty(), "seed {n}: destroyed");
-            // A Leg in the backrow stands there as a Unit (it is Flexible) and Craters that zone.
+            // A backrow Leg is a Unit (Flexible) and Craters that zone.
             for player in [P1, P2] {
                 for lane in backrow_legs_of(&s, player) {
                     let leg = s.backrow(player, lane).expect("a Leg");
@@ -528,8 +463,7 @@ mod tests {
         assert!(crushed > 0, "a Leg crushes a Unit on some seed");
     }
 
-    /// R5347009: a Leg never lands on a Dormant card, on either side and in either row, so a Dormant Unit
-    /// stands through the Cry; the other zones take the Legs, the opponent's among them.
+    /// R5347009: a Leg never lands on a Dormant card, so a Dormant Unit stands through the Cry.
     #[test]
     fn r5347009_legs_avoid_dormant_cards_and_land_on_the_opponents_side_too() {
         let mut theirs = 0;
@@ -555,8 +489,7 @@ mod tests {
         assert!(theirs > 0, "the opponent's side takes Legs over the seeds");
     }
 
-    /// R5347009: with fewer zones free of Dormant cards than Legs, fewer Legs land, none on a Dormant
-    /// card (R129).
+    /// R5347009: with fewer zones free of Dormant cards than Legs, fewer land, none on a Dormant card (R129).
     #[test]
     fn r5347009_with_too_few_zones_fewer_legs_land_and_none_on_a_dormant_card() {
         let mut s = weapon_board(
@@ -747,13 +680,11 @@ mod tests {
         s.play(ID, json!({ "zone": 1 }));
         assert_eq!(all_legs(&s), 3);
         assert!(unit_has(s.state(), s.card(ID), KeywordKind::Indestructible));
-        // Without a Leg it is destructible: a fresh board has none.
         let s = weapon_board("s121-mortal", json!({ "field": [ID] }), json!({}));
         assert!(!unit_has(s.state(), s.card(ID), KeywordKind::Indestructible));
     }
 
-    /// A Toxopid of `radiant`'s face against a Taunt in lane 1 and a plain Unit beside it:
-    /// whether it may attack the hero, the plain Unit and the Taunt.
+    /// A Toxopid against a Taunt in lane 1 and a plain Unit beside it: whether it may attack the hero, the plain Unit and the Taunt.
     fn past_taunt(seed: &str, radiant: bool) -> (bool, bool, bool) {
         let s = weapon_board(
             seed,
@@ -771,7 +702,6 @@ mod tests {
 
     #[test]
     fn r4783021_a_taunt_binds_it_on_both_faces() {
-        // Neither the hero nor the plain Unit: the Taunt alone.
         for radiant in [false, true] {
             assert_eq!(past_taunt("s121-taunt", radiant), (false, false, true), "radiant {radiant}");
         }
@@ -835,8 +765,6 @@ mod tests {
         assert!(crushed > 0, "a Unit not immune is crushed on some seed");
     }
 
-    /// R767000: the script kept for the replays from before issue #5048, whose Cry landed its Legs in
-    /// random empty unit zones only (R4154300).
     mod kept_before_crushing_legs {
         use super::*;
 
@@ -931,7 +859,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.6.13h and before (issue #4783).
     mod kept_v0_6_13h {
         use super::*;
 
@@ -959,7 +886,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.6.6h and before (issue #4154).
     mod kept_v0_6_6h {
         use super::*;
 

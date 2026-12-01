@@ -1,16 +1,11 @@
-//! S #147.1 IN33DH3 Prime (SPEC §7 row 147.1, §8.10 row 147.1): (4) Unit, Prime, Human, Token (printed
-//! Legendary), 9/5 → 18/10, a token of the Stinkyscape set.
-//!   Base:    "Cry: Summon a Wardrum Blob."
-//!   Radiant: "Cry: Summon a Radiant Wardrum Blob."
-//! Engine: Cry (R1), played or cast (R70): a summon of S #147.2 Wardrum Blob, a Field Spell, into its
-//!   controller's leftmost open backrow zone (R64), as M #71's The Cane is; with no open zone nothing.
-//!   S #147's Death puts it in the deck (R1421). Radiant: a Radiant Blob.
+//! S #147.1 IN33DH3 Prime (SPEC §7 row 147.1, §8.10 row 147.1).
+//! Cry (R1), played or cast (R70): summons S #147.2 Wardrum Blob into the leftmost open backrow zone (R64),
+//! as M #71's The Cane does; no open zone, nothing. S #147's Death puts it in the deck (R1421).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-147-1";
 
-/// S #147.2 Wardrum Blob.
 const BLOB: &str = "stinkyscape-147-2";
 
 fn face(radiant: bool) -> Script {
@@ -29,7 +24,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #147.1 IN33DH3 Prime — SPEC §7 row 147.1, BUILD M12 row S 147.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::cast_new;
@@ -41,7 +35,7 @@ mod tests {
 
     const PRIME: &str = "stinkyscape-147-1";
     const BLOB: &str = "stinkyscape-147-2";
-    const RESERVES: &str = "core-075"; // Infinite Reserves: a Field Spell
+    const RESERVES: &str = "core-075"; // Infinite Reserves
     const FILLER: &str = "core-005";
 
     fn played(radiant: bool, backrow: Value) -> Scenario {

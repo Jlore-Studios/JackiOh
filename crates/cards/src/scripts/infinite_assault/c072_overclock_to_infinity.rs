@@ -1,24 +1,18 @@
-//! SPEC §8.13 IA #72 Overclock to Infinity ((4) Spell, Mythic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Your cards cost (0) this turn. End of turn: Deal {damage} damage to your hero." (damage 10)
-//!   Radiant: "Your cards cost (0) this turn. End of turn: Deal {damage} damage to your hero." (damage 5)
-//!
-//! Classic #2 The Trickster's price rule set to (0) (`addCostRule` with `setTo`, lasting this
-//! turn), reaching every card its controller plays — the (0) is the script's, never a declared
-//! number. Like IA #65 Overdrive's, a `delay` to its controller's end of turn (R62) carries the
-//! declared `damage` in its data (§10.6), and the resume deals it to its controller's hero.
+//! SPEC §8.13 IA #72 Overclock to Infinity (R4577000).
+//! Classic #2's price rule set to (0) for this turn (`addCostRule` with `setTo`), reaching every card its
+//! controller plays. Like IA #65, a `delay` to its controller's end of turn (R62) carries `damage` in its
+//! data (§10.6), and the resume deals it to its controller's hero.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-072";
 
-/// "Your cards cost (0)": the price the rule sets, a structure of the text, never a declared
-/// number (R1748003's price).
+/// A structure of the text, never a declared number (R1748003).
 const SET_COST: i32 = 0;
 
-/// The delayed end-of-turn step the Cry names; it labels the pause.
 const BLOWBACK_STEP: &str = "overclocked";
 
-/// §10.6's data carried across the boundary, or the printed value when it is missing.
+/// The data carried, or the printed value when it is missing.
 fn carried(ctx: &EffectContext<'_>, key: &str) -> i32 {
     match ctx.data.get(key).and_then(Value::as_i64) {
         Some(value) => value as i32,
@@ -26,7 +20,6 @@ fn carried(ctx: &EffectContext<'_>, key: &str) -> i32 {
     }
 }
 
-/// The blowback, at its R62 end-of-turn point: the carried `damage` to its controller's hero.
 fn blowback(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![damage(json_as(
         json!({ "to": { "of": "selfHero" }, "amount": carried(ctx, "damage") }),
@@ -57,7 +50,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #72 Overclock to Infinity — SPEC §8.13 row 72.
 #[cfg(test)]
 mod tests {
     use super::ID;

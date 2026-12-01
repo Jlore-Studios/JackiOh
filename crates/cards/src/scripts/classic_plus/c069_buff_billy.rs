@@ -1,20 +1,13 @@
-//! C+ #69 Buff Billy (SPEC §8.7 row 69, R348, R386, R396; BUILD M9 row C+ 69). (X) Unit, Human, Rare.
-//!   Base:    "This is a 2X/2X. / Cry: Buff this X times." (2X/3X through v0.6.7k, issue #4285; 3X/3X
-//!            until issue #3138)
-//!   Radiant: "This is a 4X/4X. / Cry: Buff this 2X times." (4X/6X through v0.6.7k; 7X/7X until patch
-//!            v0.3.10, #831; 6X/6X until issue #3138)
-//!
-//! The 2X/2X (4X/4X) is the catalog's `xStats` (E40), read by the engine's layer 1 off the X the card
-//! was played for (at least 1, R348); a Recruit or a summon has no X and arrives 0/0 to die at the
-//! state check. The Cry is X (2X) separate Upgrades of itself (R386), each drawn from what fits it on
-//! the field: its X has resolved there, so only the stats and keyword rows remain (R396).
+//! C+ #69 Buff Billy (SPEC §8.7 row 69, R348, R386, R396, R21, R57).
+//! The stats are the catalog's `xStats` (E40), read by layer 1 off the X played (at least 1, R348); a Recruit
+//! or summon has no X and arrives 0/0. The Cry is X (2X) separate Upgrades of itself (R386), each drawn from
+//! what fits it on the field: only the stats and keyword rows remain (R396).
 
 use jackioh_engine::effects::upgrade;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-069";
 
-/// The Radiant face's "2X times".
 const RADIANT_UPGRADES_PER_X: i32 = 2;
 
 pub fn script() -> CardScripts {
@@ -33,7 +26,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #69 Buff Billy — SPEC §8.7 row 69, BUILD M9 row C+ 69 (R21, R57).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -110,8 +102,7 @@ mod tests {
         })
     }
 
-    /// Issue #4285: 2X/2X, Radiant 4X/4X (2X/3X and 4X/6X through v0.6.7k, from issue #3138's 3X/3X and
-    /// 6X/6X): X = 2 and X = 4 before the Cry's Buffs.
+    /// 2X/2X, Radiant 4X/4X: X = 2 and X = 4 before the Cry's Buffs.
     #[test]
     fn issue_4285_x_2_and_x_4_are_a_4_4_and_an_8_8_radiant_an_8_8_and_a_16_16_before_the_buffs() {
         crate::register_all();

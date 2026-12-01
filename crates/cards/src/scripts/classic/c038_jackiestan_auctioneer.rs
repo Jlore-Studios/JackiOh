@@ -1,19 +1,11 @@
-//! C #38 Jackiestan Auctioneer (SPEC §8.6 row 38). Field Trap, Human, cost 2, Rare, 4/4 → 8/8 (its unit face).
-//!   Both faces: "Animated
-//!                Reveals when you have played {plays|card|cards} in a turn.
-//!                Then, whenever you play a card, draw {draw} and deal {damage} damage to the
-//!                enemy hero." — plays 3 on the base face and 2 on the Radiant, damage 2 and 4.
-//!
-//! R395: face-down only the reveal condition is live. It answers the `cardPlayed` that takes its
-//! controller's per-turn count (only its controller's plays since patch v0.3.10, #831; any player's before) (already counting the play under way; a cast counts, R70, but not a cast on draw, R2179002; a countered card was never played,
-//! R448) to {plays}, then animates (Animated, B3.1, R383) in Attack Position into its own lane, else the
-//! leftmost open, unlocked, unreserved zone (R64), summoning sick; with none it stays face-up in the backrow.
-//! From its controller's next play on (a permanent never answers its own arrival, R119) every one of their
-//! plays draws {draw} and hits the
-//! enemy hero once for {damage} ("each enemy hero" is the multiplayer phrasing, R45), animated or not; a later
-//! firing animates it once a unit zone opens (B3.1 rule 4) and a Unit stays put (R383).
-//! One trigger carries both texts, so one event is never answered by both the reveal and the "whenever" (R395);
-//! the conditions live in `when` (R99). A Field Trap is never consumed.
+//! C #38 Jackiestan Auctioneer (SPEC §8.6 row 38; R395, R99).
+//! Face-down only the reveal condition is live: the `cardPlayed` that takes its controller's per-turn
+//! count to {plays} (counting the play under way; a cast counts, R70, a cast on draw not, R2179002; a
+//! countered card was never played, R448) animates it (B3.1, R383) into its own lane, else the leftmost
+//! open zone (R64), summoning sick; with none it stays in the backrow. From the next play on (a
+//! permanent never answers its own arrival, R119) every play draws and hits the enemy hero once ("each
+//! enemy hero" is the multiplayer phrasing, R45). One trigger carries both texts, so one event never
+//! answers both (R395); the conditions live in `when` (R99). A Field Trap is never consumed.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::{animate, damage, draw, remember};
@@ -36,7 +28,7 @@ fn answer(ctx: &EffectContext, event: &GameEvent) -> Option<Answer> {
     let GameEvent::CardPlayed { player, .. } = event else {
         return None;
     };
-    // Only its controller's plays count and sell (patch v0.3.10, #831).
+    // Only its controller's plays count and sell.
     if *player != ctx.controller {
         return None;
     }
@@ -56,8 +48,7 @@ fn run(ctx: &mut EffectContext, event: &GameEvent) -> Vec<Effect> {
         ];
     }
     if kind == Some(Answer::Sale) {
-        // B3.1 rule 4: every firing of an Animated trap ends with its animating, so one stuck in the
-        // backrow for want of a zone steps into a unit zone as soon as one is open; a Unit stays put.
+        // B3.1 rule 4: every firing ends by animating, so a stuck trap steps into an open zone.
         return vec![
             draw(json_as(json!({ "count": param(ctx, "draw") }))),
             damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": param(ctx, "damage") }))),
@@ -67,9 +58,8 @@ fn run(ctx: &mut EffectContext, event: &GameEvent) -> Vec<Effect> {
     vec![]
 }
 
-/// R2476000: "Reveals when you have played 3 cards in a turn" — the cards its controller has played
-/// this turn so far, after "in a turn", until it has activated; then nothing, as the count is spent.
-/// In hand and, face-down, to its controller alone. Plays are public (Core #38's count).
+/// R2476000: the cards its controller has played this turn until it has activated, then nothing.
+/// Hand and face-down, to its controller alone; plays are public (Core #38's count).
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.self_.memory.get(ACTIVATED).and_then(Value::as_bool) == Some(true) {
@@ -96,10 +86,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #38 Jackiestan Auctioneer — SPEC §8.6 row 38, BUILD M9 Classic row C 38: face-down only its reveal
-// condition is live (R395); animated it is a Unit for every rule and keeps its trigger; the opponent's view
-// never names it while face-down (R33); radiant 8/8: the 2nd card, 4 damage; its tuned numbers (trigger
-// play, never below 2; draw; damage) read through `param()` (R386).
+// R395, R33, R386: face-down only its reveal is live; animated it keeps its trigger; the opponent's
+// view never names it face-down.
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -108,14 +96,14 @@ mod tests {
     use crate::scenario;
 
     const AUCTION: &str = "classic-038";
-    const COUNTER: &str = "classic-017"; // Counterspell: counters the opponent's Spell.
+    const COUNTER: &str = "classic-017"; // Counterspell
     const FILLER: &str = "core-039"; // Recycling Initiative: exiles itself; its effect waits for the turn's end
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2, heal 2
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const TIMMY: &str = "core-011"; // Tempo Timmy
     const MENACE: &str = "core-019"; // Midrange Menace
-    const HINDER: &str = "core-021"; // Hinder: cast on draw
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
+    const HINDER: &str = "core-021"; // Hinder
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
@@ -172,8 +160,8 @@ mod tests {
         mod base {
             use super::*;
 
-            /// R2476000: face-down, its controller reads the plays this turn after "in a turn", 0 then 2;
-            /// the opponent reads nothing; once it has activated it shows nothing.
+            /// R2476000: face-down, its controller reads the plays this turn (0 then 2); the opponent
+            /// nothing; once it has activated, nothing.
             #[test]
             fn r2476000_it_previews_your_plays_this_turn_until_it_activates() {
                 crate::register_all();
@@ -249,7 +237,7 @@ mod tests {
 
             #[test]
             fn r395_your_opponents_plays_never_count_nor_answer() {
-                // Patch v0.3.10 (#831): only its controller's plays reveal it and sell.
+                // Only its controller's plays reveal it and sell.
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": { "hand": [VANILLA], "backrow": [set_auction(false, 2)], "library": [TIMMY, TIMMY] },
@@ -284,8 +272,7 @@ mod tests {
 
                 let first = fillers(&s, P1).first().map(|card| card.id.clone()).unwrap_or_else(|| FILLER.to_string());
                 s.play(&first, json!({}));
-                // Stockpile is the 2nd play; its first draw casts Hinder, which is no play (through
-                // v0.5.2 it was, R70, and the 3rd).
+                // Stockpile is the 2nd play; its first draw casts Hinder, which is no play.
                 s.play(STOCKPILE, json!({}));
                 assert_eq!(s.count("trapFired"), 0);
                 assert_eq!(s.card(AUCTION).face_up, Some(false));

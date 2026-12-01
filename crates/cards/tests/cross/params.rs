@@ -1,5 +1,5 @@
 //! B3.4 rule 5, R277, R482: numbers Degrade/Upgrade move are declared as `params` (docs/classic-sets.md
-//! B6–B7, B8). `fill_params` turns `{key}` into player-facing text.
+//! B6–B7, B8).
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_cards::{CATALOG, card_def};
@@ -32,10 +32,9 @@ fn is_word(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
 
-/// `\b<number> <noun>\b` for a number `accept` takes and a noun of `nouns`: a run of digits that starts at a
-/// word boundary, one space, the noun, and a word boundary after it (the hand-written form of the two regular
-/// expressions R482's last check uses; there is no regex crate). A number after a slash is a stat pair's
-/// health ("random 1/1 Units", M #51 Devin Bot's since issue #5347 declared its Overload), never a count.
+/// `\b<number> <noun>\b` for a number `accept` takes and a noun of `nouns` (the hand-written form of
+/// R482's last check's two regexes; no regex crate). A number after a slash is a stat pair's health
+/// ("random 1/1 Units"), never a count.
 fn number_then_noun(text: &str, accept: impl Fn(&str) -> bool, nouns: &[&str]) -> bool {
     let bytes = text.as_bytes();
     let mut at = 0;
@@ -171,9 +170,8 @@ mod b3_4_params_the_numbers_a_card_declares {
 
     #[test]
     fn r482_reads_the_numbers_lines_as_the_brief_writes_them_on_cards_that_show_one_of_each_kind() {
-        // A Radiant-only number: Bread and Butter's multiplier ("X = 3 × the Float") exists on its Radiant
-        // face only, so it is tuned there alone (R824000). (Cloaked Toe Cracker's "gain 1 mana" was the
-        // example until issue #4440 took it.)
+        // A Radiant-only number: Bread and Butter's multiplier exists on its Radiant face only, so it
+        // is tuned there alone (R824000).
         let multiplier = card_def("core-018")
             .params
             .into_iter()
@@ -185,8 +183,7 @@ mod b3_4_params_the_numbers_a_card_declares {
             json!({ "key": "multiplier", "base": 1, "radiant": 3, "better": "up", "step": 1, "min": 1, "tunedOn": "radiant" })
         );
         assert!(!card_def("core-018").base.text.contains("{multiplier}"));
-        // A base-only number: Cloaked Toe Cracker's discount since issue #4440, its Radiant face's Traps
-        // costing (0).
+        // A base-only number: Cloaked Toe Cracker's discount.
         assert_eq!(
             serde_json::to_value(&card_def("classic-006").params).expect("params serialize"),
             json!([{ "key": "discount", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1, "tunedOn": "base" }])
@@ -241,15 +238,12 @@ mod b3_4_params_the_numbers_a_card_declares {
                 assert!(!named_like_a_keyword, "{} {}", card.id, param.key);
             }
         }
-        // An Activate's use count is its label, `Activate:` or `Activate N:`, which Upgrade and Degrade move
-        // through the "Activate" tuning key: a `{param}` there would be a number a Buff moves while the uses
-        // stay, so no face prints one (Stinkyscape+ #8–#11, #35, #38 and #109 among others, #3596).
+        // An Activate's use count is its label, which Upgrade and Degrade move through the "Activate"
+        // tuning key: a `{param}` there would be a number a Buff moves while the uses stay, so no face prints one.
         for card in entries() {
             for face in [&card.base, &card.radiant] {
                 for line in face.text.lines() {
-                    // `Activate: {key}:` or `Activate {key}:`: a param standing as the label. A param in the
-                    // effect after the label (Meditative #97.2's "Activate: {chance}% chance…") is the
-                    // effect's own number.
+                    // A param standing as the label; one in the effect after it is the effect's own number.
                     let label = line
                         .strip_prefix("Activate")
                         .map(|rest| rest.trim_start().trim_start_matches(':').trim_start())
@@ -264,7 +258,7 @@ mod b3_4_params_the_numbers_a_card_declares {
 
     #[test]
     fn r482_writes_a_count_with_the_words_that_agree_with_it_so_the_text_reads_right_at_every_value() {
-        // Pickle: "they discard {discard|random card|random cards}" (#911 says the discard is random).
+        // Pickle: #911 says the discard is random.
         let pickle = card_def("classic-008");
         assert!(pickle.base.text.contains("{discard|random card|random cards}"));
         assert!(fill_params(&pickle, FaceKind::Base, None).contains("they discard 1 random card,"));
@@ -297,8 +291,7 @@ mod b3_4_params_the_numbers_a_card_declares {
 
     #[test]
     fn r482_declares_no_params_on_the_ten_ai_generated_cards_b8_gives_them_no_numbers_line() {
-        // Meditative+ #1.1 Base Camp and #1.2 Spa Day, the AI cards the Meditative+ brief defines for Bob's
-        // Plan, tune their numbers as their §8.9 rows say (R1185000).
+        // Meditative+ #1.1 Base Camp and #1.2 Spa Day tune their numbers as their §8.9 rows say (R1185000).
         let with_params: Vec<String> = entries()
             .into_iter()
             .filter(|card| {
@@ -323,8 +316,8 @@ mod b3_4_params_the_numbers_a_card_declares {
 }
 
 /// Which declared numbers a Degrade, an Upgrade or KY's Constant reaches (`param_in_reach`): a number
-/// only one face prints is tuned on that face alone (R749, R1431, R824000), and a number that belongs to a
-/// power is tuned only while the card has that power (R1430).
+/// only one face prints is tuned on that face alone (R749, R1431, R824000), one that belongs to a
+/// power only while the card has that power (R1430).
 mod r1430_r1431_the_numbers_a_change_reaches {
     use super::*;
     use jackioh_engine::effects::TuneDirection;
@@ -394,13 +387,12 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 assert_ne!(read(&s, &plain), param.base, "{} {}", card.id, param.key);
             }
         }
-        // The thirteen numbers issue #556 marked and issue #1748's two (#21's discards and #42's chance,
-        // R1748003), C #37's `flashback`, the base face's alone since issue #4440 (R4154202), and the
-        // Meditative set's own, which §8.8 tunes "on the base face only": M #14's draws, M #37's surcharge
-        // (R1748003), M #49.1's picks (#529) and M #76's marks (and M #10's price from issue #4154,
-        // R4154211, until issue #4440 took it away), and M #6's bonus since issue #5347 (R5347005). The held sets join batch by batch (Meditative+, R1178000; Stinkyscape, R1857000;
-        // Training Grounds, R2194000, its snapshots' among them, R2195003): each number is held to the rule
-        // above; the pinned lists are the shipped.
+        // The base face's alone: the numbers of #556 and #1748 (#21's discards, #42's chance, R1748003),
+        // C #37's `flashback` (R4154202), and the Meditative set's, which §8.8 tunes "on the base face
+        // only": M #14's draws, M #37's surcharge (R1748003), M #49.1's picks, M #76's marks, M #6's
+        // bonus (R5347005); M #10's price is gone (R4154211). The held sets join batch by batch
+        // (Meditative+, R1178000; Stinkyscape, R1857000; Training Grounds, R2194000, its snapshots'
+        // among them, R2195003): each is held to the rule; the pinned lists are the shipped.
         base_only.retain(|entry| {
             !entry.starts_with("meditativeplus-")
                 && !entry.starts_with("stinkyscape-")
@@ -411,9 +403,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         let (meditative, shipped): (Vec<String>, Vec<String>) = base_only
             .into_iter()
             .partition(|entry| entry.starts_with("meditative-"));
-        // #2657's Bear Honeypot `tokens`, the base face's "Summon 2" (its Radiant face fills the board),
-        // #3140's C+ #16 Conjure Rush Token+ `tails`, the base face's coin flip, "2 on tails", and C #6's
-        // `discount`, the base face's "(2) less" since issue #4440 (its Radiant face's Traps cost (0)).
+        // #2657's Bear Honeypot `tokens`, #3140's C+ #16 `tails`, and C #6's `discount`.
         assert_eq!(shipped.len(), 19, "{shipped:#?}");
         assert_eq!(
             meditative,
@@ -479,22 +469,16 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 assert_ne!(read(&s, &shining), param.radiant, "{} {}", card.id, param.key);
             }
         }
-        // Core, Classic and Classic+: the thirty-one numbers issue #824 marked and the thirteen before
-        // (C #46's and C #54's among them, R749), less C #59's tokens and C #75's draw, which both faces
-        // print (#2020), and C+ #68's `setCost`, which both faces print since issue #3951, and C #37's
-        // `flashback`, the Radiant face's alone from issue #4154 (R4154201) until issue #4440 made it the
-        // base face's; and the Meditative set's
-        // nineteen (twenty until issue #4154 took M #1's Cry and its `mana` away, R4154207; twenty-three
-        // until #3140 made M #81's draw both faces', twenty-two until issue #3951 made M #19.1's `mana`
-        // both faces', twenty-one until issue #3996 took M #78's `discount` away), less M #1's draw (both
-        // faces), with M #37's and M #38's `setCost` (R1748003).
+        // Core, Classic and Classic+: the numbers #824 marked and the thirteen before (C #46's and
+        // C #54's among them, R749), less those both faces print (C #59's tokens, C #75's draw, C+ #68's
+        // `setCost`); C #37's `flashback` is the base face's (R4154201); and the Meditative set's
+        // nineteen (R4154207), less M #1's draw (both faces), with M #37's and M #38's `setCost` (R1748003).
         let meditative = radiant_only
             .iter()
             .filter(|entry| entry.starts_with("meditative-"))
             .count();
-        // The held sets (Meditative+, R1178000; Stinkyscape, R1857000; Training Grounds, R2194000; the
-        // single-player Infinite Assault, R4577000) join the count batch by batch: each number is held to
-        // the rule above; the pinned counts are the shipped.
+        // The held sets (Meditative+, R1178000; Stinkyscape, R1857000; Training Grounds, R2194000;
+        // Infinite Assault, R4577000) join the count batch by batch; the pinned counts are the shipped.
         let held = radiant_only
             .iter()
             .filter(|entry| {
@@ -506,10 +490,8 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     || entry.starts_with("felinorsvshumans-")
             })
             .count();
-        // #2657's Anti-oneshot Armor `armor`, its Radiant face's "Your hero has Armor 1", and less
-        // M #49.1's `radiants`, gone with its start-of-turn text, and C #6's `mana`, gone with its Radiant
-        // face's gain since issue #4440; M #48's `refresh` joins the Meditative set's, its Radiant face's
-        // "Replenish 2 mana" since issue #4665 (R4665007).
+        // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's
+        // `refresh` joins the Meditative set's (R4665007).
         assert_eq!(
             (radiant_only.len() - meditative - held, meditative),
             (41, 20),
@@ -542,7 +524,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 }
             }
         }
-        // Only #98 Heroic Power's numbers belong to a power, all eleven of them (R3551002).
+        // Only #98 Heroic Power's numbers belong to a power, all eleven (R3551002).
         assert_eq!(owned.len(), 11, "{owned:#?}");
         assert!(
             owned.iter().all(|entry| entry.starts_with("core-098 ")),
@@ -551,38 +533,36 @@ mod r1430_r1431_the_numbers_a_change_reaches {
     }
 }
 
-/// R1748003 (issue #1748): every number a Spell or a Field Spell prints is a declared number, written
-/// `{key}`, or is fixed for one of the reasons below, each card's reason named here.
+/// R1748003: every number a Spell or a Field Spell prints is a declared `{key}` number, or is fixed
+/// for one of the reasons below, each card's reason named here.
 mod r1748003_the_numbers_a_spell_or_field_spell_prints {
     use super::*;
     use jackioh_engine::CardType;
 
     /// A numbered keyword's count (Lucky, Spell Damage, Echo, …), which the X row tunes (R482).
     const KEYWORD: &str = "a numbered keyword's count, which the X row tunes";
-    /// A price: a cost a filter or a threshold names, an Embiggened or other dearer play's price, or a
-    /// cap on a cost, which the cost row and R65 own.
+    /// A price: a cost a filter or threshold names, a dearer play's price, or a cap on a cost (R65).
     const PRICE: &str = "a price a filter, a threshold, a dearer play or a cap names";
     const ENGINE: &str = "a table the engine holds, not one number the card declares";
     const FORMULA: &str = "a term of a formula, which no step moves as one number";
     const STRUCTURE: &str = "what the card's text is built on, not an amount";
     const TARGETS: &str = "how many cards the play declares";
-    /// A number whose better way hangs on the target, so neither a Buff nor a Nerf has a way to move it:
-    /// a hero's health set to 13, Malzahar's Recycler's discard that draws as many, CN Peptides' 50%
-    /// (Buffs on your Unit, a destroy on an enemy's, R902).
+    /// A number whose better way hangs on the target, so neither a Buff nor a Nerf can move it: a
+    /// hero's health set to 13, Malzahar's Recycler's discard, CN Peptides' 50% (R902).
     const EITHER_WAY: &str = "a number whose better way hangs on the target";
-    /// An AI generated card's printed number: B8 gives them no Numbers line (R482).
+    /// An AI generated card's printed number (R482).
     const AI_PRINTED: &str = "an AI generated card's printed number (R482)";
-    /// An Immutable card's number: neither a Buff nor a Nerf reaches it (R386).
+    /// An Immutable card's number (R386).
     const IMMUTABLE: &str = "an Immutable card's number, which nothing tunes";
     const CARD_NAME: &str = "a digit in a card name the text names";
 
     const FIXED: &[(&str, &str)] = &[
         ("core-023", KEYWORD),
-        // R5236006: Core #79 Twinspell's base face prints Durability 1 since issue #5236.
+        // R5236006: Core #79 Twinspell's Durability 1.
         ("core-079", KEYWORD),
-        // R5347003: S+ #61.1 Shawarma Law's Brittle 4, both faces' since issue #5347.
+        // R5347003: S+ #61.1 Shawarma Law's Brittle 4.
         ("stinkyscapeplus-061-1", KEYWORD),
-        // R2195003: the snapshot of Core #23, TG #49 (TG #50's numbers are declared since issue #4665).
+        // R2195003: the snapshot of Core #23, TG #49.
         ("traininggrounds-049", KEYWORD),
         ("classic-023", KEYWORD),
         ("classic-057", KEYWORD),
@@ -610,8 +590,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscape-t-korrelite", KEYWORD),
         ("stinkyscape-t-axnit", KEYWORD),
         ("traininggrounds-010", KEYWORD),
-        // R3535001: the held Stinkyscape+ set's numbered-keyword counts (S+ #6.1's Woozy,
-        // #20's Lucky, #55's Armor) and #6.2's Temporary 2 (R3566004).
+        // R3535001: the held Stinkyscape+ numbered-keyword counts, and #6.2's Temporary 2 (R3566004).
         ("stinkyscapeplus-006-1", KEYWORD),
         ("stinkyscapeplus-006-2", KEYWORD),
         ("stinkyscapeplus-020", KEYWORD),
@@ -646,14 +625,11 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscape-004", PRICE),
         ("stinkyscape-012-3", PRICE),
         ("stinkyscape-149", PRICE),
-        // Issue #4154: S #18's and M #7's Tribute 1, a count R3535001 lists the same way for the
-        // Stinkyscape+ set's Tributes.
+        // S #18's and M #7's Tribute 1 (R3535001 lists S+'s Tributes the same way).
         ("stinkyscape-018", PRICE),
         ("meditative-007", PRICE),
-        // R3535001: the held Stinkyscape+ set's costs, thresholds and launch prices, which no
-        // Buff or Nerf moves (S+ #24's and #138's and #139's embiggen lines; #39's, #52's, #53's,
-        // #57's, #59's, #68's, #69.1's, #75.1's, #82's, #97's, #98's, #103's, #104's, #128's,
-        // #129's Tribute counts, #142's, #155's and #166's; #130 and #131 print no Tribute since issue #5382).
+        // R3535001: the held Stinkyscape+ costs, thresholds and launch prices no Buff or Nerf moves
+        // (embiggen lines, Tribute counts; #130 and #131 print no Tribute).
         ("stinkyscapeplus-024", PRICE),
         ("stinkyscapeplus-039", PRICE),
         ("stinkyscapeplus-052", PRICE),
@@ -664,14 +640,13 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscapeplus-069-1", PRICE),
         ("stinkyscapeplus-075-1", PRICE),
         ("stinkyscapeplus-082", PRICE),
-        // R4353023: S+ #96's Embiggened price and the (1) less and (0) it gives the cards it adds.
+        // R4353023: S+ #96's Embiggened price and the cards it adds.
         ("stinkyscapeplus-096", PRICE),
         ("stinkyscapeplus-097", PRICE),
         ("stinkyscapeplus-098", PRICE),
         ("stinkyscapeplus-103", PRICE),
         ("stinkyscapeplus-104", PRICE),
-        // R4589000: the held Infinite Assault set's numbered-keyword counts (IA #98's Echo,
-        // #104's Echo) and #103's tax (a price, R65).
+        // R4589000: the held Infinite Assault's numbered-keyword counts and #103's tax (R65).
         ("infiniteassault-098", KEYWORD),
         ("infiniteassault-104", KEYWORD),
         ("infiniteassault-103", PRICE),
@@ -682,12 +657,11 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscapeplus-142", PRICE),
         ("stinkyscapeplus-155", PRICE),
         ("stinkyscapeplus-166", PRICE),
-        // R4577000: the held Infinite Assault's set-named pools by price, IA #5's (1) Cost Units,
-        // #21's (2) Cost or less and #24's Costs from (1) to (3).
+        // R4577000: the held Infinite Assault's set-named pools by price.
         ("infiniteassault-005", PRICE),
         ("infiniteassault-021", PRICE),
         ("infiniteassault-024", PRICE),
-        // C6 (#4590): IA #123's hike, #131's and #144's Cost caps and #144's hike.
+        // C6: IA #123's, #131's and #144's Cost hikes and caps.
         ("infiniteassault-123", PRICE),
         ("infiniteassault-131", PRICE),
         ("infiniteassault-144", PRICE),
@@ -697,7 +671,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("infiniteassault-036", KEYWORD),
         ("infiniteassault-045", KEYWORD),
         ("infiniteassault-189", KEYWORD),
-        // IA #52's Brittle 1 and IA #72's "cost (0)" (issue #4587).
+        // IA #52's Brittle 1 and IA #72's "cost (0)".
         ("infiniteassault-052", KEYWORD),
         // R4588001: IA #86's Brittle 1.
         ("infiniteassault-086", KEYWORD),
@@ -727,8 +701,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("classicplus-053", FORMULA),
         // R5482001: C+ #54 Book of Books' "1-2", one roll of the count, and its Radiant face's Lucky 1.
         ("classicplus-054", FORMULA),
-        // R3535001: S+ #87's 3X stats, a term of a formula (#162's Combo X gains are on a
-        // Unit, which R1748003 does not hold to this).
+        // R3535001: S+ #87's 3X stats, a formula term (#162's Combo X gains are on a Unit, outside R1748003).
         ("stinkyscapeplus-087", FORMULA),
         ("core-082", STRUCTURE),
         ("classic-074", STRUCTURE),
@@ -760,7 +733,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscape-t-ai-03", AI_PRINTED),
         ("stinkyscape-t-ai-05", AI_PRINTED),
         ("stinkyscape-t-ai-06", AI_PRINTED),
-        // R3535001: the held Stinkyscape+ set's AI cards print their numbers (ST15).
+        // R3535001: the held Stinkyscape+ AI cards print their numbers (ST15).
         ("stinkyscapeplus-t-ai-01", AI_PRINTED),
         ("stinkyscapeplus-t-ai-02", AI_PRINTED),
         ("stinkyscapeplus-t-ai-06", AI_PRINTED),
@@ -768,8 +741,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscape-095", CARD_NAME),
         ("stinkyscape-159", CARD_NAME),
         ("stinkyscape-160", CARD_NAME),
-        // R5235000: the held Felinors vs Humans set's fixed numbers (issue #5235): prices, numbered-keyword
-        // counts, formula terms and an engine table its stage A entries print (docs/felinors-vs-humans-set.md).
+        // R5235000: the held Felinors vs Humans fixed numbers: prices, keyword counts, formula terms,
+        // an engine table (docs/felinors-vs-humans-set.md).
         ("felinorsvshumans-016", PRICE),
         ("felinorsvshumans-031", PRICE),
         ("felinorsvshumans-032", KEYWORD),
@@ -853,8 +826,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         assert!(FIXED.iter().all(|(_, reason)| distinct.contains(reason)));
     }
 
-    /// R3535001: the Stinkyscape+ set's fixed numbers are listed, each on a card of the set that prints
-    /// one, with the reason its number is no param.
+    /// R3535001: the Stinkyscape+ fixed numbers are listed, each on a card of the set with its reason.
     #[test]
     fn r3535001_the_stinkyscape_plus_numbers_are_listed() {
         jackioh_cards::register_all();

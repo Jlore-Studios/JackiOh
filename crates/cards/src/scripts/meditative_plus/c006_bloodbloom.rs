@@ -1,17 +1,12 @@
-//! M+ #6 Bloodbloom (SPEC §8.9 row 6, BUILD M11 row M+ 6): (0) Spell, Epic.
-//!   Base:    "Your next Spell costs Health equal to {multiple|time|times} its Cost instead of mana."
-//!   Radiant: "Your next Spell costs Health equal to {multiple|time|times} its Cost instead of mana,
-//!            and has Echo 1."
-//!
-//! Health as price via price_next_spell_in_health (R1180004): HealthPrice modifier on caster (R65, R18, R70).
-//! Radiant price gives that Spell Echo 1 (R30).
+//! M+ #6 Bloodbloom (SPEC §8.9 row 6, BUILD M11 row M+ 6).
+//! Health as price via price_next_spell_in_health (R1180004): HealthPrice modifier on caster (R65, R18,
+//! R70). Radiant gives that Spell Echo 1 (R30).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-006";
 
-/// The Radiant face's "and has Echo 1": a printed keyword number (§6.2 Echo X), as a card's
-/// printed Echo is.
+/// The Radiant face's Echo 1 (§6.2 Echo X).
 const RADIANT_ECHO: i32 = 1;
 
 fn bloodbloom(radiant: bool) -> Script {
@@ -33,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #6 Bloodbloom — SPEC §8.9 row 6, BUILD M11 row M+ 6 (R65).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -43,8 +37,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const INJECTION: &str = "core-090";
-    /// A Super-Virus Injection at (2), the price these cases are written at: it costs (1) since #2657, and
-    /// a `costMod` of 1 puts it back.
+    /// A Super-Virus Injection at (2): it costs (1), and a `costMod` of 1 puts it back.
     fn injection() -> Value {
         json!({ "def": INJECTION, "costMod": 1 })
     }

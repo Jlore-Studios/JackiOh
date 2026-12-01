@@ -1,12 +1,7 @@
-//! M #23 Golly Bob Howdy (SPEC §8.8 row 23, §3.1, §3.2, §7, R11, R13, R23, R691): (1) Unit, Human, Common,
-//! 3/5 → 6/10.
-//!
-//! Base:    "Cry: Transform the Units adjacent to this into Sheep Tokens."
-//! Radiant: "Cry: Transform the Units adjacent to this into Radiant Sheep Tokens."
-//! Engine: `for_each_card` over the Units adjacent to it (§3.1: lanes N − 1 and N + 1 on its own side and
-//! row, the tops of piles, R13), listed once before the first transform. Each becomes a Sheep Token in
-//! place (R691): its Cry does not fire, an Immutable one is left alone (R23), and the Unit token it
-//! replaces ceases to exist (R11). A Sheep is worth 2 Tributes, a Radiant one 3 (§3.2, §7).
+//! M #23 Golly Bob Howdy (SPEC §8.8 row 23, §3.1, §3.2, §7, R11, R13, R23, R691).
+//! `for_each_card` over the adjacent Units (lanes N ± 1, same side and row, pile tops, R13), listed once
+//! before the first transform. Each becomes a Sheep in place (R691): no Cry, an Immutable one is left
+//! alone (R23), the replaced token ceases to exist (R11). A Sheep is worth 2 Tributes, Radiant 3 (§3.2, §7).
 
 use jackioh_engine::prelude::*;
 
@@ -41,10 +36,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #23 Golly Bob Howdy — SPEC §8.8 row 23, BUILD M10 row M 23: "Cry (played, R1; no shipped effect casts a
-// Unit)". Fixtures: #8 Mr. Vanilla (4/4) and #4 Gary the Gambler (1/1) are the neighbours, #66 The Rock
-// (Radiant, Immutable) the one that stays, #10 Rapid Replenish the spare card that keeps the turn open
-// (R82). The harness places Units rather than playing them, so none of their Cries fire (R1).
+// M #23 Golly Bob Howdy: #8 Vanilla and #4 Gary are the neighbours, #66 The Rock (Immutable) stays, #10
+// is the spare that keeps the turn open (R82). The harness places Units, so no Cry fires (R1).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -59,7 +52,6 @@ mod tests {
     const FILLER: &str = "core-010";
     const SHEEP: &str = "core-t-sheep";
 
-    /// p1 holds Golly Bob and a spare card, with `field` on its side and a Vanilla and a Gary on p2's.
     fn board(radiant: bool, field: Value) -> Scenario {
         crate::scenario(json!({
             "p1": {
@@ -71,7 +63,6 @@ mod tests {
         }))
     }
 
-    /// Vanilla in lane 1 (damaged) and Gary in lane 3, with lane 2 free for Golly Bob.
     fn around_lane_2() -> Value {
         json!([{ "def": VANILLA, "lane": 1, "damage": 2 }, { "def": GARY, "lane": 3 }])
     }
@@ -96,7 +87,6 @@ mod tests {
                 assert!(!sheep.radiant);
                 s.expect_stats(&sheep, json!({ "attack": 1, "health": 1, "maxHealth": 1 }));
             }
-            // In place, with Golly Bob between them, and a Transform for each.
             assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(ID.to_string()));
             let transformed = s
                 .last_events()
@@ -142,7 +132,6 @@ mod tests {
         #[test]
         fn s3_1_enemy_units_are_never_touched() {
             let mut s = board(false, around_lane_2());
-            // p2's Vanilla and Gary stand in lanes 1 and 3, as p1's neighbours do.
             let theirs: Vec<String> = [1, 3].iter().filter_map(|lane| s.unit(P2, *lane)).map(|unit| unit.id).collect();
             s.play(ID, json!({ "zone": 2 }));
             let after: Vec<String> = [1, 3].iter().filter_map(|lane| s.unit(P2, *lane)).map(|unit| unit.id).collect();

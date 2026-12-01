@@ -1,29 +1,20 @@
-//! SPEC §8.14 FvH #2 M.O.T.H.E.R ((4) Unit, Human, Legendary, 9/7 → 18/14), a card of the held Felinors vs
-//! Humans set (R5235000). Built by S09 (#5259).
-//!   Base:    "Tribute 2. Cry: Reduce the Cost of a card in your hand by ({discount}), and of the cards outward
-//!            from it on both sides by (1) less at each step." (3)
-//!   Radiant: the same (5)
-//!
-//! Engine: Tribute 2 (`StaticFlags.tribute`, R101). The Cry (R1) asks its controller for one card of their
-//! hand as it resolves (`choose_from_hand`, C #81 The Power to Thrive's prompt), the hand read then, with
-//! M.O.T.H.E.R out of it; the answer's step takes `discount` off the chosen card and `discount − d` off each
-//! card d places to its left and to its right, while that stays above 0 and the hand lasts (FV2 #2): 3, 2, 1
-//! (Radiant 5, 4, 3, 2, 1), each a `costMod` on the card in hand (R78). No price falls below (0) and an X
-//! cost is left alone (R65); an empty hand asks nothing and does nothing (R90, R831009). Tunes: discount
-//! 3 ↑ (Radiant 5), read by its Cry (R1748000).
+//! SPEC §8.14 FvH #2 M.O.T.H.E.R (R5235000).
+//! Tribute 2 (`StaticFlags.tribute`, R101). The Cry (R1) asks for one hand card as it resolves
+//! (`choose_from_hand`), the hand read then, without M.O.T.H.E.R; the answer puts a `costMod` (R78) of
+//! `discount − d` on each card d places out from it while above 0. No price falls below (0), an X cost is
+//! left alone (R65); an empty hand asks nothing (R90, R831009). `discount` is read by its Cry (R1748000).
 
 use jackioh_engine::effects::{choose_from_hand, set_cost_mod};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-002";
 
-/// §6.3 "Tribute 2": two of your Units.
+/// §6.3.
 const TRIBUTE_COST: i32 = 2;
 
-/// The resume step the hand prompt's answer comes back to (§10.6).
+/// §10.6 resume step.
 const REDUCE: &str = "reduce";
 
-/// FV2 #2: each card's reduction, `discount` on the chosen card and one less a place outward, none at 0.
 fn reductions(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(Selection::Instance { instance_id }) = ctx.targets.first().cloned() else {
         return vec![];
@@ -68,13 +59,12 @@ fn mother() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face's (5) is its declared `discount`, which `param` reads off the running face.
+    // `param` reads the running face's `discount`, so both faces share one script.
     let base = mother();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #2 M.O.T.H.E.R — SPEC §8.14 row 2 (R101, R65, R78, R831009, R1748000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -85,9 +75,9 @@ mod tests {
 
     const BODY: &str = "stand-in (1) 1/1"; // a Tribute
     const CARD: &str = "stand-in (9) 1/1"; // a hand card priced above every reduction
-    const FILLER: &str = "core-005"; // Stockpile: a card kept in p2's hand
+    const FILLER: &str = "core-005"; // Stockpile: kept in p2's hand
 
-    /// M.O.T.H.E.R first in p1's hand with `others` copies of `CARD` after it, two Units to tribute.
+    /// M.O.T.H.E.R first in p1's hand, `others` copies of `CARD` after it, two Units to tribute.
     fn board(radiant: bool, others: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend((0..others).map(|_| json!(CARD)));
@@ -98,13 +88,12 @@ mod tests {
         }))
     }
 
-    /// Plays M.O.T.H.E.R, tributing both Units, by instance id.
     fn play(s: &mut Scenario) {
         let tributes = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];
         s.play(ID, json!({ "tributes": tributes }));
     }
 
-    /// Plays it and answers its prompt with the hand card at `at`; returns each hand card's `costMod`.
+    /// Answers the prompt with the hand card at `at`; returns each hand card's `costMod`.
     fn reduced(radiant: bool, others: usize, at: usize) -> Vec<i32> {
         let mut s = board(radiant, others);
         play(&mut s);

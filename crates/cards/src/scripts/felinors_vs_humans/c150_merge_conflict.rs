@@ -1,19 +1,8 @@
-//! SPEC §8.14 FvH #150 Plagiarized: Merge Conflict, a frozen copy of IA #85 Merge Conflict (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Merge Conflict`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #85: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #85 Merge Conflict ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Fuse two friendly Units."
-//!   Radiant: "Fuse two friendly Units. The result has Rush and Divine Shield."
-//!
-//! Two declared friendly Units (R703: the play needs both), aimed to help (R656). The first one
-//! chosen is kept and the second fused into it (R77, R4588003): the fused-in card ceases to exist
-//! with no Death, and its Cry never runs. The Radiant face then grants the result Rush and Divine
-//! Shield.
+//! SPEC §8.14 FvH #150 Plagiarized: Merge Conflict (R2195003, R4577000, R703, R656, R77, R4588003).
+//! A copy of IA #85 as of the set's founding (FV4), not a re-export; no change. Two declared friendly Units
+//! (R703: the play needs both), aimed to help (R656). The first is kept and the second fused into it (R77,
+//! R4588003): the fused-in card ceases to exist with no Death, and its Cry never runs. Radiant then grants Rush
+//! and Divine Shield.
 
 use jackioh_engine::prelude::*;
 
@@ -62,8 +51,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #150 Plagiarized: Merge Conflict — SPEC §8.14 row 150; IA #85's tests (SPEC §8.13 row 85, R4588003), on
-// this card.
+// FvH #150 — SPEC §8.14 row 150; IA #85's tests (SPEC §8.13 row 85, R4588003), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -82,7 +70,6 @@ mod tests {
         }))
     }
 
-    /// Fuse p1's lanes 1 and 2, in that order.
     fn fuse(s: &mut Scenario) {
         let (first, second) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
         s.play(

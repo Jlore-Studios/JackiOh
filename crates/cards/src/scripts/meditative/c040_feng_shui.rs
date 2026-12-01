@@ -1,27 +1,19 @@
-//! Meditative #40 Feng Shui (SPEC §8.8 row 40, R980–R987, R3140000, BUILD M10 row M 40). (3) Field
-//! Spell ((2) from issue #3837 until issue #3996), CN, Legendary.
-//!   Base:    "Aura: Cards have elements (水, 木, 火, 金, 土); good feng shui is rewarded, bad punished.
-//!            Cry: Add an Auspicious Rock to your hand. / Activate: Add an Auspicious Rock to your hand.
-//!            / Your last element, your opponent's last element."
-//!   Radiant: line 1's "good feng shui is rewarded, bad punished" becomes "good feng shui rewards you,
-//!            bad hurts your opponent heavily", and the Cry and the Activate add a Radiant Auspicious Rock.
-//!   Engine:  ME-ELEMENT (`engine/src/subsystems/feng_shui.rs`): the card judges every face-up play at
-//!            §10.5 step 3 by its element against its player's last (R981–R984), shows elements on
-//!            readable cards while it acts (R980), and shows both records through `preview` (R982).
-//!            The Cry (a Field Spell's, as Core #73's, run as it is played, R1) and the Activate (R384,
-//!            once a turn, its controller's alone, no cost) are each one `add_to_hand` of Meditative #39.1
-//!            Auspicious Rock, Radiant on the Radiant face as every other Rock source has it (M #39, #43,
-//!            #44), and the Feng Shui stays. It declares no number. Through v0.6.5b it had no Cry (issue
-//!            #3996), which `script_v0_6_5b` keeps for those replays (R767000).
-//!   Luck:    through v0.5.11r the card also read "You have Luck {luck}" (ME-LUCK, R987), the `luck` static
-//!            flag and its tuned param; no card gives Luck now (R3140000), the engine keeping `luck_of`,
-//!            the flag and its fixture (`script_v0_5_11o`, R767000).
+//! Meditative #40 Feng Shui (SPEC §8.8 row 40, §10.5; R980–R987, R981–R984, R3140000).
+//! ME-ELEMENT (`engine/src/subsystems/feng_shui.rs`): the card judges every face-up play at §10.5 step 3 by
+//! its element against its player's last (R981–R984), shows elements on readable cards while it acts
+//! (R980), and shows both records through `preview` (R982). The Cry (a Field Spell's, as Core #73's, run as
+//! it is played, R1) and the Activate (R384, once a turn, its controller's alone, no cost) are each one
+//! `add_to_hand` of Meditative #39.1 Auspicious Rock, Radiant on the Radiant face as every other Rock source
+//! has it (M #39, #43, #44); the Feng Shui stays. It declares no number. `script_v0_6_5b`, with no Cry, is
+//! kept for those replays (R767000).
+//! Luck: `script_v0_5_11o` keeps the "You have Luck {luck}" it gave through v0.5.11r (ME-LUCK, R987, R767000);
+//! no card gives Luck now (R3140000), the engine keeping `luck_of`, the flag and its fixture.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-040";
 
-/// R767000: the declared number `luck` the card read through v0.5.11r (R987): "Aura: You have Luck {luck}".
+/// R767000: the declared number `luck` the card read through v0.5.11r (R987).
 const LUCK_V0_5_11O: i32 = 1;
 
 /// Meditative #39.1 Auspicious Rock (§7), the card its Cry and its Activate add.
@@ -48,7 +40,6 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// The judge both faces share: the element judging, the elements shown and the two records.
 fn judge() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -60,8 +51,7 @@ fn judge() -> Script {
     }
 }
 
-/// "Activate: Add an Auspicious Rock to your hand." (R384, R3140000): once a turn, free, Radiant on the
-/// Radiant face.
+/// "Activate: Add an Auspicious Rock to your hand." (R384, R3140000): once a turn, free.
 fn rock(radiant: bool) -> ActivationDecl {
     ActivationDecl {
         id: "rock".to_string(),
@@ -80,12 +70,10 @@ fn rock(radiant: bool) -> ActivationDecl {
     }
 }
 
-/// One Auspicious Rock to its controller's hand, Radiant on the Radiant face.
 fn add_rock(radiant: bool) -> Effect {
     add_to_hand(json_as(json!({ "defId": ROCK, "radiant": radiant })))
 }
 
-/// The judge and the Activate, as v0.6.5b had them.
 fn face_v0_6_5b(radiant: bool) -> Script {
     Script {
         activations: vec![rock(radiant)],
@@ -93,7 +81,6 @@ fn face_v0_6_5b(radiant: bool) -> Script {
     }
 }
 
-/// Issue #3996: "Cry: Add an Auspicious Rock to your hand." beside them.
 fn face(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| vec![add_rock(radiant)])),
@@ -108,8 +95,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.5.12 to v0.6.5b ran, the Activate with no Cry (issue #3996); `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: the scripts v0.5.12 to v0.6.5b ran, the Activate with no Cry; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: face_v0_6_5b(false),
@@ -138,7 +124,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// Meditative #40 Feng Shui — SPEC §8.8 row 40, R980–R987, BUILD M10 row M 40.
 // The Meditative set ships: the record is written only while it is open (R982).
 #[cfg(test)]
 mod tests {
@@ -160,7 +145,6 @@ mod tests {
     /// (2) Unit, index 32: 火.
     const FIRE: &str = "core-032";
 
-    /// Lane 1 of p1's backrow as `viewer` sees it, failing unless it is the public Feng Shui.
     fn feng_shui_in(s: &Scenario, viewer: PlayerId) -> PublicBackrowView {
         let view = s.view(viewer);
         let side = if viewer == P1 { view.you } else { view.opponent };
@@ -173,7 +157,6 @@ mod tests {
         }
     }
 
-    /// A hand card's element as `viewer` reads it, or `None` for no chip.
     fn hand_element(s: &Scenario, viewer: PlayerId, def_id: &str) -> Option<CardElement> {
         match s.view(viewer).you.hand {
             HandView::Cards(cards) => cards
@@ -230,10 +213,8 @@ mod tests {
             "p1": { "mana": 10, "backrow": [ID], "hand": [WOOD, FIRE] },
             "p2": { "hand": ["core-005"] },
         }));
-        // Wood first: a first play is neutral, and writes the record.
         s.play(WOOD, json!({}));
         assert_eq!(judged(&s), 0);
-        // Wood generates Fire: auspicious, rewarded.
         s.play(FIRE, json!({}));
         assert!(s.card(FIRE).radiant);
         assert_eq!(judged(&s), 1);
@@ -247,7 +228,6 @@ mod tests {
             "p2": { "hand": ["core-005"] },
         }));
         s.play(WOOD, json!({}));
-        // Wood is overcome by Earth: inauspicious, punished.
         s.play(EARTH, json!({}));
         let earth = s.card(EARTH).clone();
         assert!(!earth.radiant);
@@ -386,7 +366,6 @@ mod tests {
         }
     }
 
-    /// The card as v0.5.11r and before printed it: (2), "You have Luck {luck}" on both faces.
     fn as_printed_through_v0_5_11o(def: &mut CardDef) {
         def.cost = CardCost::Fixed(2);
         def.params = Some(vec![json_as(json!({
@@ -409,7 +388,6 @@ mod tests {
         });
     }
 
-    /// `effects` applied for p1 on a sink over the scenario's state, then settled; their events.
     fn apply_for_p1(s: &mut Scenario, effects: &[Effect]) -> Vec<GameEvent> {
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);
         let mut events: Vec<GameEvent> = Vec::new();
@@ -436,7 +414,6 @@ mod tests {
         jackioh_engine::subsystems::feng_shui::last_element(s.state(), player)
     }
 
-    /// p1 holds `hand` with Feng Shui (base) standing in its backrow, mana 10.
     fn judged_game(seed: &str, hand: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -632,7 +609,6 @@ mod tests {
         assert_eq!((FENG_SHUI_DAMAGE.base, FENG_SHUI_DAMAGE.radiant), (10, 20));
         assert_eq!(FENG_SHUI_BRITTLE, 2);
         assert_eq!(HETU_ELEMENTS.len(), 10);
-        // The card's text states none of them: its only number is `luck`.
         crate::register_all();
         let def = crate::card_def(ID);
         for text in [&def.base.text, &def.radiant.text] {
@@ -679,10 +655,8 @@ mod tests {
         assert_eq!(judged(&s), 0, "the opponent's generating play goes unrewarded");
         assert!(!s.card(FIRE).radiant);
     }
-    /// Auspicious Rock (M #39.1), the card its Activate adds.
     const ROCK_ID: &str = "meditative-039-1";
 
-    /// p1 has Feng Shui (Radiant on `radiant`) standing, `hand` in hand and a library to draw from.
     fn standing(seed: &str, radiant: bool, hand: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -696,12 +670,10 @@ mod tests {
         }))
     }
 
-    /// The Rocks `player` holds.
     fn rocks_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.hand(player).into_iter().filter(|card| card.def_id == ROCK_ID).collect()
     }
 
-    /// Whether `legal_actions` offers `player` an activation of Feng Shui.
     fn listed_for(s: &Scenario, player: PlayerId) -> bool {
         let id = s.card(ID).id.clone();
         legal_actions(s.state(), player)
@@ -723,11 +695,9 @@ mod tests {
         assert_eq!(s.hand(P1).len(), hand + 1);
         assert_eq!(s.view(P1).you.mana.current, mana, "the Activate is free");
         s.expect_in_zone(&id, "field");
-        // R384: once a turn.
         assert!(!listed_for(&s, P1));
         let refused = why_cannot_activate_ability(s.state(), P1, &id, None).err().map(|error| error.message);
         assert_eq!(refused.as_deref(), Some("that ability has already been used this turn"));
-        // And again on its controller's next turn.
         s.end_turn();
         s.end_turn();
         assert!(listed_for(&s, P1));
@@ -744,7 +714,6 @@ mod tests {
         assert!(rocks[0].radiant);
     }
 
-    /// p1 plays Feng Shui (Radiant on `radiant`) from a hand that keeps a card besides.
     fn played(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -759,8 +728,7 @@ mod tests {
         s
     }
 
-    /// Issue #3996: "Cry: Add an Auspicious Rock to your hand.", a Radiant one on the Radiant face; the
-    /// Activate still adds another the turn it is played.
+    /// The Cry adds a Rock, a Radiant one on the Radiant face; the Activate still adds another the turn it is played.
     #[test]
     fn played_its_cry_adds_an_auspicious_rock_and_the_activate_still_adds_one_that_turn() {
         for radiant in [false, true] {
@@ -776,7 +744,7 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.6.5b it had no Cry (issue #3996): played, it adds no Rock until it is activated.
+    /// R767000: through v0.6.5b it had no Cry: played, it adds no Rock until it is activated.
     #[test]
     fn r767000_the_script_kept_for_v0_6_5b_adds_no_rock_as_it_is_played() {
         crate::under_kept(ID, super::script_v0_6_5b(), || {
@@ -819,7 +787,6 @@ mod tests {
         s.activate(ID, json!({}));
         assert_eq!(last(&s, P1), None);
         assert_eq!(judged(&s), 0);
-        // The record starts with the first play, as before.
         s.play(WOOD, json!({}));
         assert_eq!(last(&s, P1), Some(CardElement::Wood));
     }

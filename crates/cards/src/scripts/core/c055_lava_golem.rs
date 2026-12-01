@@ -1,21 +1,15 @@
-//! #55 Lava Golem (SPEC §8.3, §6.3 Tribute/Sacrifice, §3.2; R4, R11, R65, R81, R90, R101, R360).
-//! Unit 10/5 → 20/10, cost 3, Rare.
-//!   Base:    "Taunt, Tribute 3. Can use enemy Units as Tributes. If any are used, summon this for your
-//!            opponent."
-//!   Radiant: "Taunt, Tribute 3. Can use enemy Units as Tributes."
-//! Tribute targets chosen at play time (§10.5, R81, R90); enemy tributes sacrifice enemy units (R360; control is field-only, R15).
-//! If any enemy tribute chosen, summons for opponent (R101; leftmost open zone, R64; §3.2, R4, R11, R65);
-//! made GIGA in the hand, only where all four of its zones are open there, else where named (R4990000).
-//! A face-down play by a lent Cloaked (M #45) is set on the player's own side whatever it tributed (R4265000).
+//! #55 Lava Golem (SPEC §8.3, §6.3 Tribute/Sacrifice, §3.2; R4, R11, R65, R81, R90, R101, R360, R171; §8, §10.4).
+//! Tribute targets chosen at play time (§10.5, R81, R90); enemy tributes sacrifice enemy units (R360; control
+//! is field-only, R15). Any enemy tribute summons it for the opponent (R101; leftmost open zone, R64; §3.2, R4,
+//! R11, R65); made GIGA in hand, only where all four of its zones are open there, else where named (R4990000).
+//! A face-down play by a lent Cloaked (M #45) is set on the player's own side (R4265000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-055";
 
-/// §8: "Tribute 3", counted with the Sheep Token worth 2 (§3.2).
 const TRIBUTE_COST: i32 = 3;
 
-/// The Radiant face: its Tribute, and the permission to pay it with opposing units (R101).
 fn radiant_flags() -> StaticFlags {
     StaticFlags {
         tribute: Some(TRIBUTE_COST),
@@ -45,10 +39,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #55 Lava Golem (SPEC §8.3, §6.3 Tribute/Sacrifice, §3.2, §6.1, §4.2; R11, R12, R65, R81, R90,
-// R101, R360).
-// BUILD M4-T4 row 55: Tribute 3 counts enemy units and Sheep as 2; Taunt; an opposing unit in the
-// Tribute summons the base face for the opponent (R360); Sheepish's free copy still needs tributes.
+// #55 (§6.1, §4.2; R12): Sheepish's free copy still needs tributes.
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -63,7 +54,6 @@ mod tests {
         lanes.iter().map(|&lane| s.unit_at(player, lane).id).collect()
     }
 
-    /// Three of an inert 4/6 unit: keywords none, a Cry that never fires because it is placed, not played.
     fn fodder() -> Value {
         json!([
             { "def": "core-053", "lane": 1 },
@@ -74,12 +64,10 @@ mod tests {
 
     use crate::matches_object;
 
-    /// The keyword kinds a unit has now (§10.4), in layer order.
     fn keyword_kinds(s: &Scenario, card: &str) -> Vec<KeywordKind> {
         s.stats(card).keywords.iter().map(|keyword| keyword.kind()).collect()
     }
 
-    /// The hand card #41 Sheepish's radiant creates: a `cost_override` of 0.
     fn set_cost_override(s: &mut Scenario, card: &str, cost: i32) {
         let id = s.card(card).id.clone();
         match find_instance_mut(s.state_mut(), &id) {
@@ -134,7 +122,6 @@ mod tests {
             s.play("core-055", json!({ "tributes": [sheep, other] }));
 
             s.expect_in_zone("core-055", "field");
-            // R11: a unit token that leaves the field ceases to exist and never reaches a graveyard.
             s.expect_in_zone(&sheep, "gone");
             s.expect_in_zone(&other, "graveyard");
         }
@@ -213,7 +200,6 @@ mod tests {
             assert_eq!(s.unit(P2, 3).map(|unit| unit.id), Some(golem.id.clone()));
             assert!(s.unit(P1, 3).is_none());
             assert_eq!(golem.controller, P2);
-            // Control, not ownership (§3.2): it is still p1's card, and it was p1's play.
             assert_eq!(golem.owner, P1);
             let played = s
                 .events()
@@ -225,8 +211,8 @@ mod tests {
             assert_eq!(golem.summoned_turn, Some(turn));
         }
 
-        /// R4265000: set by the Cloaked M #45.1 lends (M #45's did through v0.6.13h), the Golem paid with an opposing
-        /// unit stays in p1's backrow (fuzz handicapped seed 6928).
+        /// R4265000: set by the Cloaked M #45.1 lends, the Golem paid with an opposing unit stays in p1's
+        /// backrow (fuzz handicapped seed 6928).
         #[test]
         fn r4265000_a_cloaked_play_paid_with_an_opposing_unit_is_set_in_the_player_s_own_backrow() {
             let mut s = scenario(json!({
@@ -279,7 +265,6 @@ mod tests {
 
             s.play("core-055", json!({ "zone": 5, "tributes": theirs }));
 
-            // p2's lane 5 is taken, so the Golem takes p2's leftmost open zone, lane 1.
             assert_eq!(s.unit(P2, 1).map(|unit| unit.def_id).as_deref(), Some("core-055"));
             assert_eq!(s.card("core-055").controller, P2);
         }
@@ -314,16 +299,14 @@ mod tests {
         }
     }
 
-    /// R4990000: a base Golem made GIGA in the hand (S+ #100 Plesiosize, S+ #23 GIGA-ify) and paid for
-    /// with an opposing unit takes the opponent's anchor in the named lane only when all four of its zones
-    /// are open, else their leftmost such anchor, else it lands where the play named (R360), never in a
-    /// graveyard.
+    /// R4990000: a base Golem made GIGA in hand (S+ #100, S+ #23) and paid with an opposing unit takes the
+    /// opponent's anchor in the named lane only when all four of its zones are open, else their leftmost such
+    /// anchor, else where the play named (R360).
     mod r4990000_a_giga_golem_handed_over {
         use super::*;
 
-        /// p1's GIGA Golem in hand and two of p1's units in lanes 4 and 5; p2's units in `p2_lanes`.
-        /// Plays the Golem into p1's zone 1 paid with p1's two units and p2's lane-1 unit; returns the
-        /// scenario and the Golem's id.
+        /// p1's GIGA Golem in hand, p1's units in lanes 4 and 5, p2's in `p2_lanes`; plays it into zone 1
+        /// paid with both of p1's and p2's lane 1; returns the scenario and the Golem's id.
         fn handed_over(p2_lanes: &[i32]) -> (Scenario, String) {
             let p2_field: Vec<Value> =
                 p2_lanes.iter().map(|lane| json!({ "def": "core-053", "lane": lane })).collect();
@@ -373,8 +356,6 @@ mod tests {
 
         const ROD: &str = "stinkyscape-016"; // Rod of Ages: lends Equip (R1869000)
 
-        /// Rod of Ages face-up in p1's backrow zone 1, the Golem in hand, three of p2's units to pay with;
-        /// the Golem's and Rod's ids, and p2's three units.
         fn onto_rod(golem: Value) -> (Scenario, String, String, Vec<String>) {
             let s = scenario(json!({
                 "p1": { "mana": 10, "hand": [golem], "backrow": [{ "def": ROD, "lane": 1, "faceUp": true }] },
@@ -400,7 +381,6 @@ mod tests {
 
             s.play("core-055", json!({ "zone": 1, "row": "backrow", "equip": true, "tributes": theirs }));
 
-            // R360: summoned for p2 in the lane the play named, and no card stood on Rod to fuse.
             assert_eq!(s.unit(P2, 1).map(|unit| unit.id), Some(golem.clone()));
             assert_eq!(s.card("core-055").controller, P2);
             let rod_after = s.backrow(P1, 1).expect("Rod of Ages, left as it was");
@@ -448,7 +428,6 @@ mod tests {
 
             s.end_turn();
             s.expect_refused_with(|s| s.attack("core-t-rush", "hero"), "Taunt");
-            // The same attack aimed at the Taunt unit is legal.
             s.attack("core-t-rush", "core-055");
             s.expect_health(P1, 30);
         }
@@ -470,7 +449,6 @@ mod tests {
 
             // Straaza (#54) is a 6/6 since issue #4154: its 6 lands on the 20/10.
             s.expect_stats("core-055", json!({ "health": 4, "attack": 20, "maxHealth": 10 }));
-            // The 20-attack retaliation still kills the 6/6 attacker.
             s.expect_in_zone("core-054", "graveyard");
         }
 

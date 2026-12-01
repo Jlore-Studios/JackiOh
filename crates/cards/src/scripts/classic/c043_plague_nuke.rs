@@ -1,21 +1,12 @@
-//! C #43 Plague Nuke (SPEC §8.6 row 43). (3) Spell, Epic.
-//!   Base:    "Destroy all Units. Gain {mana} mana for each Plague Counter that was on them." — 1
-//!   Radiant: "Destroy all Units. Gain {mana} mana for each Plague Counter that was on them. Then summon
-//!            each that had one from its owner's graveyard, under your control." — 1
-//!   Engine:  "Count the tokens on every unit first, destroy all (one state check, §4.5), then the
-//!            temporary mana. An Indestructible unit survives, but its tokens count ("on them" is every
-//!            Unit the Spell hit). Radiant: after that check, each non-token unit card that had a token
-//!            and is now in a graveyard is summoned to your side (control yours, owner unchanged, §3.2;
-//!            no Cry, R1), into your leftmost open zones in lane order (R64); a Reborn unit already
-//!            back on the field is not summoned again; tokens are gone (R11). Tunes: mana per token 1 ↑."
-//!
-//! "Them" is the top of each unit pile on both sides, never a card dormant under a Stack (R13), read
-//! once, first. The one §4.5 check runs where `afterStateCheck` sits in the list (R59), so an
-//! Indestructible survivor's tokens still count; the temporary mana follows (§2.3). Radiant summons
-//! (§6.3) in R68's order (the active side first, lane order) and skips a unit a replacement exiled as it
-//! died (R4207000), which is in no graveyard; it runs on a stay that begins after the check (R174), which
-//! lets it name a card in its graveyard. R280: the preview is the mana it would give now, off public
-//! counters (§10.8). The number is the declared `mana` (R386), read through `param`.
+//! C #43 Plague Nuke (SPEC §8.6 row 43; §4.5, R1, R11, R13, R59, R64, R68, R174, R280, R386, R4207000).
+//! Tokens are counted on every unit first, then all are destroyed in one §4.5 check, then the temporary
+//! mana (§2.3). "Them" is each unit pile's top on both sides (R13). The check runs where
+//! `afterStateCheck` sits in the list (R59), so an Indestructible survivor's tokens still count.
+//! Radiant summons (§6.3) each non-token unit card that had a token and is now in a graveyard to your
+//! side (control yours, owner unchanged, §3.2; no Cry, R1) into your leftmost open zones (R64) in R68's
+//! order, skipping one a replacement exiled as it died (R4207000) and a Reborn one already back; tokens
+//! are gone (R11). It runs on a stay that begins after the check (R174). R280: the preview is the mana
+//! it would give now, off public counters (§10.8).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::{after_state_check, destroy_all, gain_mana, summon};
@@ -70,7 +61,6 @@ fn plague_nuke(resummons: bool) -> Script {
                 }),
             ]
         })),
-        // R280: the mana it would give now.
         preview: Some(condition_hook(|c: ConditionContext| -> Vec<PreviewValue> {
             vec![PreviewValue {
                 label: MANA_LABEL.into(),
@@ -91,9 +81,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #43 Plague Nuke — SPEC §8.6 row 43, BUILD M9 Classic row C 43 (§4.5, R11, R386). The preview's proofs
-// (R280) are in `tests/cross/preview.rs`. The C #50 cases use Voidwalker's real script, whose Aura exiles
-// what would go to a graveyard; a Voidwalker the Nuke kills exiles none of them (R398, R463).
+// §4.5, R11, R386. Preview proofs (R280): `tests/cross/preview.rs`. The C #50 cases use Voidwalker's
+// real script, which exiles what would go to a graveyard; a Voidwalker the Nuke kills exiles none (R398, R463).
 #[cfg(test)]
 mod tests {
     use super::{script, ID};
@@ -103,15 +92,15 @@ mod tests {
     use crate::scenario;
 
     const NUKE: &str = "classic-043";
-    const STATE: &str = "classic-041"; // State of the Game: Indestructible
-    const VOIDWALKER: &str = "classic-050"; // Voidwalker: Aura: cards that would go to a graveyard are exiled instead
+    const STATE: &str = "classic-041"; // State of the Game
+    const VOIDWALKER: &str = "classic-050"; // Voidwalker
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: Cry: summon a copy of this
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn.
+    const FELINORS: &str = "core-012"; // Duplicating Felinors
+    const DEFENDER: &str = "core-003"; // Right-house defender
     const RUSH_TOKEN: &str = "core-t-rush";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: under the Stack pile below.
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack.
+    const FIENDER: &str = "core-092"; // Felinor Fiender
     const ANCHOR: &str = "core-010";
 
     use crate::js;
@@ -131,7 +120,7 @@ mod tests {
     }
 
     fn mana_gained(s: &Scenario) -> i32 {
-        // The cast paid (4) from 4; anything above 0 is the Spell's gain (read off p1's own view, §10.8).
+        // The cast paid (4) from 4; anything above 0 is the Spell's gain (p1's view, §10.8).
         s.view(PlayerId::P1).you.mana.current
     }
 
@@ -374,9 +363,8 @@ mod tests {
             #[test]
             fn c_50_a_unit_exiled_instead_of_dying_into_a_graveyard_is_not_summoned() {
                 crate::register_all();
-                // C #50 Voidwalker's Aura (SPEC §8.6 row 50) exiles what would go to a graveyard; an Indestructible
-                // one survives the Nuke (R46), so the plagued Vanilla beside it is exiled (R4207000: it died into
-                // exile, not a graveyard).
+                // Voidwalker's Aura exiles what would go to a graveyard; an Indestructible one survives
+                // (R46), so the plagued Vanilla beside it is exiled (R4207000).
                 let mut s = scenario(json!({
                     "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [plagued(VANILLA, 1), VOIDWALKER] },

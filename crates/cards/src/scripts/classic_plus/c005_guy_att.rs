@@ -1,8 +1,7 @@
-//! C+ #5 Guy Att (SPEC §8.7 row 5). (2) Unit, Human, Common, 6/8 → 12/16.
-//! Cry: destroy every backrow card you control (Radiant: every backrow card), face-down ones included,
-//! tops of backrow piles only; one state check (R59), Indestructible ones staying (R46). An Animated
-//! card standing in a unit zone is a Unit and is not hit (R383); an Ivory Tower is, whatever it has fused
-//! (R418), and a Unit standing on it while its play resolves is not (R446, R653).
+//! C+ #5 Guy Att (SPEC §8.7 row 5, §4.5, R97).
+//! Face-down backrow cards included, tops of piles only; one state check (R59), Indestructible ones
+//! staying (R46). An Animated card in a unit zone is a Unit and is not hit (R383); an Ivory Tower is,
+//! whatever it has fused (R418), and a Unit standing on it while its play resolves is not (R446, R653).
 
 use jackioh_engine::prelude::*;
 
@@ -21,9 +20,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #5 Guy Att — SPEC §8.7 row 5, BUILD M9 Classic+ row C+ 5 (§4.5, R97).
-// The "prints Death" clause is proved with C+ #12.8 Frostspatula, a Field Spell whose Death fires when
-// it is destroyed in the backrow (C+ #61 proves it again in its own file).
+// The "prints Death" clause is proved with C+ #12.8, a Field Spell whose Death fires when it is destroyed
+// in the backrow.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -32,15 +30,15 @@ mod tests {
     use crate::scenario;
 
     const GUY: &str = "classicplus-005";
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const MY_PAWN: &str = "core-096"; // My Pawn: fires only on a lethal attack, so a play never sets it off
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const HEROIC_POWER: &str = "core-098"; // Heroic Power: Indestructible Field Spell
-    const FROSTSPATULA: &str = "classicplus-012-8"; // Frostspatula: Field Spell token: Animated on your turn, Rush.
-    const TOWER: &str = "classicplus-033"; // Ivory Tower: the first Unit stacked onto it is fused into it.
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const COOKIE_GUILD: &str = "classic-031"; // Cookie Guild: Cry: Recruit 1 cheap Unit.
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
+    const SHEEPISH: &str = "core-041";
+    const MY_PAWN: &str = "core-096"; // My Pawn: a play never sets it off
+    const MANA_WELL: &str = "core-006";
+    const HEROIC_POWER: &str = "core-098";
+    const FROSTSPATULA: &str = "classicplus-012-8";
+    const TOWER: &str = "classicplus-033";
+    const VANILLA: &str = "core-008";
+    const COOKIE_GUILD: &str = "classic-031";
+    const MR_TOKEN: &str = "core-015";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
@@ -89,7 +87,7 @@ mod tests {
             assert_eq!(s.count("destroyed"), 2);
         }
 
-        /// R1081000: a Unit standing in a backrow zone is no backrow card (§6.1 Animated): it stays.
+        /// R1081000, §6.1 Animated.
         #[test]
         fn r1081000_a_unit_of_yours_standing_in_the_backrow_is_no_backrow_card_and_stays() {
             crate::register_all();
@@ -127,7 +125,7 @@ mod tests {
                 false,
             );
             let spatula = s.card(FROSTSPATULA).clone();
-            s.start_turn(); // B3.1: it animates at its controller's start of turn, into its lane's unit zone.
+            s.start_turn(); // B3.1: it animates into its lane's unit zone
             assert_eq!(s.unit(P1, 3).map(|unit| unit.id), Some(spatula.id.clone()));
 
             s.play(GUY, json!({ "zone": 1 }));
@@ -253,9 +251,9 @@ mod tests {
                 "p2": { "hand": [FROSTSPATULA, FILLER], "library": [STOCKPILE, STOCKPILE], "mana": 8 },
             }));
             let victim = s.card(MR_TOKEN).clone();
-            s.play(FROSTSPATULA, json!({ "zone": 2 })); // R383: it animates into p2's unit zone 2 at once
-            s.attack(FROSTSPATULA, &victim); // its Rush reaches units: the 1/1 dies, remembered (R42)
-            s.end_turn(); // it returns to p2's backrow zone 2 at their cleanup
+            s.play(FROSTSPATULA, json!({ "zone": 2 })); // R383: it animates at once
+            s.attack(FROSTSPATULA, &victim); // the 1/1 dies, remembered (R42)
+            s.end_turn(); // back to the backrow at cleanup
             assert_eq!(s.backrow(P2, 2).map(|card| card.def_id), Some(FROSTSPATULA.to_string()));
 
             s.play(GUY, json!({ "zone": 2 }));
@@ -265,7 +263,7 @@ mod tests {
             assert_eq!(copy.as_ref().map(|card| card.def_id.as_str()), Some(MR_TOKEN));
             assert_ne!(copy.as_ref().map(|card| card.id.clone()), Some(victim.id.clone()));
             assert_eq!(copy.as_ref().map(|card| card.controller), Some(P2));
-            // A summon, not a play: the copy's Cry (a Rush Token) never runs (R1).
+            // A summon: the copy's Cry never runs (R1).
             assert!(s.unit(P2, 2).is_none());
         }
 

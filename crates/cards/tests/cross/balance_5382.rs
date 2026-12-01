@@ -1,10 +1,10 @@
-//! Issue #5382, "Humans vs Felinors Balance Patch I": the card data it changes that no script reads, held to
-//! the catalog (R5382015). Each changed script's own file holds its tests (R5382001 to R5382014).
+//! Issue #5382's card data that no script reads, held to the catalog (R5382015); the changed scripts' own
+//! files test the rest (R5382001 to R5382014).
 
 use jackioh_cards::card_def;
 use jackioh_engine::testkit::*;
 
-/// R5382015: the seven names the patch fixed a typo in, by id.
+/// R5382015: the names the patch fixed a typo in, by id.
 const RENAMED: [(&str, &str); 8] = [
     ("felinorsvshumans-041", "Icecream Vendor"),
     ("felinorsvshumans-043", "Dragon's Bane"),

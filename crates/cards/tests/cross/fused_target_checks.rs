@@ -1,10 +1,6 @@
-//! R102, §10.6: a fused card carries every ingredient's declared targets, and a declaration's filter
-//! may name a predicate (`TargetFilter.check`) in its card's `targetChecks`. Those are pure reads asked
-//! with the candidate, not hooks that return lists, so the fused card must answer them with a boolean.
-//! Found by the fuzz gate: a fused card of two ingredients that each define `targetChecks` (here Classic
-//! #48 Hired Shrimp and a fusion holding C+ #41 KY's Constant) broke `legalActions` for as long as it
-//! sat in a hand, and `reduce` with it, because every action ends by asking whether the turn is over
-//! (R82). A bare `legal_actions` call is a test of its own: a panic fails it. Test paths: SURFACE §4.1, §8.
+//! R102, §10.6: a fused card carries every ingredient's declared targets, and a filter's `TargetFilter.check` predicate is a
+//! pure read, so the fused card must answer it with a boolean. Fuzz-gate find: a fusion of two ingredients that each define
+//! `targetChecks` (Classic #48, C+ #41) broke `legalActions` and `reduce` in a hand (R82). A panic fails it. SURFACE §4.1, §8.
 
 use jackioh_engine::PlayerId::P1;
 use jackioh_engine::subsystems::fuse::FuseArgs;
@@ -43,7 +39,7 @@ mod r102_a_fused_cards_declared_targets_keep_working_when_two_ingredients_define
     fn r102_a_crafted_rewind_kys_constant_offers_plays_that_pick_for_both_declarations_instead_of_throwing_from_legalactions()
      {
         let mut s = scenario(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test (#848).
             "seed": "fused-target-checks",
             "p1": { "hand": [REWIND, KYS_CONSTANT, HIT_JOB, ANCHOR], "field": [{ "def": SHRIMP, "lane": 1 }], "mana": 10 },
         }));

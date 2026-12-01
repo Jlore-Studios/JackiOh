@@ -1,13 +1,8 @@
-//! SPEC §8.14 FvH #33 Unstoppable Force ((10) Unit, Epic, 50/50 → 100/100), a card of the held Felinors vs
-//! Humans set (R5235000). A Unit (FV0's call; the designer's list says Field Spell).
-//!   Base:    "Indestructible, Immune to Spells\nFloat reduces cost."
-//!   Radiant: "Indestructible, Immune to Spells, Windfury\nFloat reduces cost."
-//!
-//! Engine: the keywords are catalog data: Indestructible, so Immutable innately and never in Defense
-//! Position nor Taunt (R4353000, R2179000); Immune to Spells; the Radiant face's Windfury attacks twice a
-//! turn (R636). "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost` hand trigger, S
-//! #34 Drone Core VIII's: each Float of its owner's lowers its cost by that much, so at (10), past the mana
-//! cap, it is played only so. Declares no numbers. Built by S01 (#5251).
+//! SPEC §8.14 FvH #33 Unstoppable Force (R5235000).
+//! A Unit (FV0's call; the designer's list says Field Spell). Keywords are catalog data: Indestructible, so
+//! Immutable innately and never in Defense Position nor Taunt (R4353000, R2179000); Radiant's Windfury
+//! (R636). "Float reduces cost" (§6.2, R1563000) is the engine's hand trigger: at (10), past the mana cap,
+//! it is played only so.
 
 use jackioh_engine::prelude::*;
 
@@ -28,7 +23,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #33 Unstoppable Force — SPEC §8.14 row 33 (R1563000, R4353000, R636).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -38,15 +32,14 @@ mod tests {
     use crate::stinkyscape_family as fam;
     use crate::{filler, scenario};
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit, the Spell it is immune to
+    const HIT_JOB: &str = "core-016"; // Hit Job: the Spell it is immune to
     const VANILLA: &str = "stand-in (1) 4/4";
     const SMALL: &str = "stand-in (1) 1/1";
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
+    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
-    /// The printed price the Float lowers.
     const PRINTED: i32 = 10;
 
-    /// The Force (`radiant` its face) and a Vanilla stand on p1's side; p2 holds a Hit Job on its turn.
+    /// The Force and a Vanilla on p1's side; p2 holds a Hit Job on its turn.
     fn facing_a_hit_job(radiant: bool) -> Scenario {
         scenario(json!({
             "active": "p2",
@@ -59,8 +52,7 @@ mod tests {
         }))
     }
 
-    /// Immune to Spells: the Hit Job may aim at the Vanilla and never at the Force; Indestructible is
-    /// on it.
+    /// The Hit Job may aim at the Vanilla, never the Force.
     fn spells_pass_it_by(radiant: bool) {
         let s = facing_a_hit_job(radiant);
         let force = s.unit_at(P1, 1);

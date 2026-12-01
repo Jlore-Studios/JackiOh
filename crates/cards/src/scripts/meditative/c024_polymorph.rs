@@ -1,12 +1,8 @@
-//! M #24 Polymorph (SPEC §8.8 row 24, §3.1, §7, R11, R23, R81, R691): (3) Spell, Common.
-//!
-//! Base:    "Transform a Unit into a Sheep Token."
-//! Radiant: "Transform a Unit and the Units adjacent to it into Sheep Tokens."
-//! Engine: a declared target, any Unit on either side (R81), then `transform` of it into a Sheep Token
-//! (Core #41 Sheepish's verb): in place, no Cry (R691); an Immutable Unit, an Indestructible one included (R4353000), may be the target (R4353001) and is left alone, as is one beside the target (R23). The Radiant
-//! face first lists the Units next to the target, on the target's side and row (§3.1), and transforms
-//! each into a base Sheep, as Core #34 Collateral Damage reaches its neighbours before its target. The
-//! neighbours change whether or not the target does. A Spell's unlabeled one-time text is its Cry.
+//! M #24 Polymorph (SPEC §8.8 row 24, §3.1, §7, R11, R23, R81, R691, R4353000, R4353001).
+//! Declared target, any Unit (R81), then `transform` into a Sheep in place, no Cry (R691). An Immutable Unit
+//! (Indestructible too, R4353000) may be targeted (R4353001) and is left alone, as is a neighbour (R23).
+//! Radiant first lists the target's neighbours (§3.1) and transforms each into a base Sheep, as Core #34
+//! does; they change whether or not the target does. A Spell's unlabeled text is its Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -52,10 +48,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #24 Polymorph — SPEC §8.8 row 24, BUILD M10 row M 24.
-//
-// Fixtures: #8 Mr. Vanilla (4/4) fills the lanes, #66 The Rock (Radiant, Immutable) is the target that
-// stays, and #10 Rapid Replenish is the spare card that keeps the turn open (R82).
+// M #24 Polymorph: #8 Vanilla fills the lanes, #66 The Rock stays, #10 keeps the turn open (R82).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -70,7 +63,6 @@ mod tests {
     const FILLER: &str = "core-010";
     const SHEEP: &str = "core-t-sheep";
 
-    /// p1 holds Polymorph (Radiant or not) with mana for it; each side's lanes 1 to 3 hold `field`.
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         crate::scenario(json!({
             "p1": {
@@ -183,7 +175,6 @@ mod tests {
             for lane in [1, 2, 3] {
                 assert_base_sheep(&mut s, P2, lane);
             }
-            // Its own side is another side: nothing there is next to the target.
             for lane in [1, 2, 3] {
                 assert_eq!(lane_def(&s, P1, lane), Some(VANILLA.to_string()));
             }
@@ -217,7 +208,6 @@ mod tests {
             assert_eq!(s.unit(P2, 1).map(|unit| unit.id), Some(rock.id.clone()));
             assert_base_sheep(&mut s, P2, 2);
             assert_base_sheep(&mut s, P2, 3);
-            // A Spell may target it in play too (R4353001): it is left as it is, its neighbour changes.
             s.play(ID, pick::targets(pick::instance(&rock)));
             assert_eq!(s.unit(P2, 1).map(|unit| unit.id), Some(rock.id));
             assert_base_sheep(&mut s, P2, 2);

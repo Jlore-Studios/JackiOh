@@ -1,20 +1,15 @@
-//! SPEC §8.13 IA #125 Zone Lock ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Lock an empty enemy unit zone. Draw a card."
-//!   Radiant: "Lock two empty enemy unit zones. Draw a card."
-//!
+//! SPEC §8.13 IA #125 Zone Lock (R4577000).
 //! Declared zone picks on the enemy's side (R81): only an open unit zone is offered, so an occupied
-//! zone and a backrow zone never are (§3.2 Lock, R15). Each pick locks where it stands, then a draw.
+//! or backrow zone never is (§3.2 Lock, R15). Each pick locks where it stands, then a draw.
 
 use jackioh_engine::effects::{LockArgs, ZoneSpec, draw, lock};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-125";
 
-/// "An empty enemy unit zone": the check is data the script's `target_checks` reads — only an open
-/// unit zone is offered at all, so the check keeps the unit row's.
+/// The check is data `target_checks` reads; only an open unit zone is offered, so it keeps the row's.
 const UNIT_ZONE: &str = "unitZone";
 
-/// "Draw a card" on both faces.
 const DRAWS: i32 = 1;
 
 fn targets(count: i32) -> Vec<TargetDecl> {
@@ -60,7 +55,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #125 Zone Lock — SPEC §8.13 row 125.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,15 +1,10 @@
-//! SPEC §8.13 IA #80 Hive Ganger ((2) Unit, Common, 3/3 → 6/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Has +{attack} Attack for each other friendly Unit." (attack 1)
-//!   Radiant: "Has +{attack} Attack for each other friendly Unit." (attack 2)
-//!
-//! An aura over itself alone, read live (§10.4 layer 5, R4588004): the declared `attack` for every
-//! other Unit its controller controls, so its Attack falls as Units leave.
+//! SPEC §8.13 IA #80 Hive Ganger (R4577000).
+//! An aura over itself alone, read live (§10.4 layer 5, R4588004), so its Attack falls as Units leave.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-080";
 
-/// "Has +N Attack for each other friendly Unit".
 fn hive_ganger() -> AuraHook {
     aura_hook(move |ctx| {
         let per = param(&ctx, "attack");
@@ -39,7 +34,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #80 Hive Ganger — SPEC §8.13 row 80.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -49,7 +43,7 @@ mod tests {
     use crate::scenario;
 
     const UNIT: &str = "stand-in (1) 2/2";
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn board(p1_field: Value) -> Scenario {
         scenario(json!({

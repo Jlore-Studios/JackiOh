@@ -1,12 +1,7 @@
-//! A fused card's scripts across matches in one process (SPEC §9.2, §9.3, R77, R102, R179). Found by
-//! the polish-4 edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lens L7).
-//! A fused definition is match state, but its scripts are code the process registers under the
-//! definition's id. A server runs every match in one process and folds a match's log to rebuild it,
-//! so two matches that fused different pairs into the same slot must not share an id: R179 has the id
-//! name its ingredients, so the later fusion can no longer replace the earlier match's scripts.
-//! Test paths: SURFACE §4.1, §8.
-//! scripts are built on lookup from the state (SURFACE §6.6), so this holds by construction; the test
-//! still proves it end to end.
+//! A fused card's scripts across matches in one process (SPEC §9.2, §9.3, R77, R102, R179; SURFACE §4.1, §8, §6.6).
+//! A server runs every match in one process and folds a log to rebuild it, so two matches that fused different
+//! pairs into the same slot must not share an id: R179 has the id name its ingredients. Scripts are built on
+//! lookup from the state, so this holds by construction; the test proves it end to end.
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -59,8 +54,7 @@ mod r179_a_fused_definitions_id_names_its_ingredients {
     #[test]
     fn r179_r77_a_fused_card_keeps_its_own_scripts_when_another_match_in_the_same_process_fuses_a_different_pair_into_the_same_slot_9_3()
      {
-        // Match A fuses Pointmaster onto Jlockeed Shredder-10 ("End of turn: deal 2 damage to each
-        // enemy unit and the enemy hero"); only its JSON is kept, as a match actor keeps it (§9.3).
+        // Match A fuses Pointmaster onto Shredder-10; only its JSON is kept, as a match actor keeps it (§9.3).
         let a = fused_onto(SHREDDER);
         let fused_a = a.card(&a.unit_at(P2, 1).id).def_id.clone();
         assert!(a.state().transient_defs.contains_key(&fused_a));

@@ -1,22 +1,14 @@
-//! SPEC §8.12 S+ #152 Venomous Rounds (Unit 1/4 → 2/8, 2/1 → 4/2 until issue #4783, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            Damage also applies Toxic {toxic}." — toxic 2
-//!   Radiant: the same text — toxic 4
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then carries the rider. R3540002: each hit this card deals that its target
-//! survives adds N Toxic after the hit; a hit that dealt nothing or killed its target adds nothing. N is
-//! the declared `toxic` (R386): each face's flag holds that face's number, so an Equip adds its N to its
-//! host's and a launched Starship carries it.
+//! SPEC §8.12 S+ #152 Venomous Rounds (R1420, R3535000, R4285001).
+//! Equip fuses a piece into a Unit (R1086), which carries the rider. R3540002: each hit its target survives
+//! adds N Toxic after the hit; none if it dealt nothing or killed. N is the declared `toxic` (R386) per face,
+//! so an Equip adds it to the host's and a launched Starship carries it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-152";
 
-/// "Damage also applies Toxic 2": the base face's rider (R3540002).
 const TOXIC: i32 = 2;
 
-/// "Damage also applies Toxic 4": the Radiant face's rider (R3540002).
 const RADIANT_TOXIC: i32 = 4;
 
 fn rounds(toxic: i32) -> Script {
@@ -36,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #152 Venomous Rounds — SPEC §8.12 row 152 (R3540002, R1086).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -47,14 +38,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A target that takes the hit and lives, striking nothing back.
     const TARGET: &str = "stand-in (1) 0/30";
-    /// A target the hit kills.
     const DOOMED: &str = "stand-in (1) 0/1";
-    /// An equipped host.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The printed attack, and the Radiant face's (2 and 4 until issue #4783).
     const ATTACK: i32 = 1;
     const RADIANT_ATTACK: i32 = 2;
 
@@ -70,7 +57,6 @@ mod tests {
         toxic_on(s.card(id))
     }
 
-    /// Whether any Toxic was gained in `events`.
     fn toxified(events: &[GameEvent]) -> bool {
         events.iter().any(|event| {
             matches!(
@@ -83,7 +69,6 @@ mod tests {
         })
     }
 
-    /// R3540002: the attack hits for its attack and applies N Toxic, the target surviving.
     fn strikes(radiant: bool, attack: i32, toxic: i32) {
         let mut s = rounds_on(radiant, json!({ "field": [TARGET] }));
         let target = s.unit_at(P2, 1).id;

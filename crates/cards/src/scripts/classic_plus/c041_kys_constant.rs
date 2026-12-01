@@ -1,21 +1,17 @@
-//! C+ #41 KY's Constant (SPEC §8.7 row 41, B3.4, R60, R81, R129, R386). (1) Spell, KY, Rare.
-//!   Choose a card in your hand. Change a random number on it to 3.
-//!   Radiant: Choose a card in your hand. Discover a number on it and change that number to 3.
-//!
-//! "A number on a card" is Degrade and Upgrade's (R386): its own cost (never an X), its attack and health, a
+//! C+ #41 KY's Constant (SPEC §8.7 row 41, B3.4, R60, R81, R129, R386).
+//! "A number on a card" is Degrade and Upgrade's (R386): its own cost (never an X), attack and health, a
 //! numbered keyword's value, a declared number; an Immutable card has none. The card is a declared hand pick
 //! (R81) among your other hand cards with such a number not already 3, the Spell fizzling with none. Base: one
-//! of them at random (R60; one choice draws nothing, R129). Radiant: a Discover of up to 3, shown to you only.
-//! The change is `tuning` (the cost through `cost_mod`), kept in every zone and by a copy.
-//! R2739000: the Radiant face sets `secret_option_counts`, since how many numbers its Discover offers is
-//! read off a hand card, so the other seat is never told it.
+//! at random (R60; one choice draws nothing, R129). Radiant: a Discover of up to 3, shown to you only. The
+//! change is `tuning` (the cost through `cost_mod`), kept in every zone and by a copy.
+//! R2739000: the Radiant face sets `secret_option_counts`, so the other seat is never told how many numbers
+//! its Discover offers.
 
 use jackioh_engine::effects::{chosen_tuning_number, discover_number, set_number};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-041";
 
-/// "change … to 3".
 const CONSTANT: i32 = 3;
 /// §6.3 Discover: up to 3 options.
 const OFFERED: i32 = 3;
@@ -34,7 +30,6 @@ fn target_checks() -> IndexMap<&'static str, TargetCheck> {
     )])
 }
 
-/// The Radiant face's continuation: the number picked off the Discover becomes 3.
 fn picked(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     match chosen_tuning_number(ctx) {
         None => vec![],
@@ -73,7 +68,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #41 KY's Constant — SPEC §8.7 row 41, BUILD M9 row C+ 41, R97.
+// C+ #41 KY's Constant (SPEC §8.7 row 41, R97).
 #[cfg(test)]
 mod tests {
     use std::collections::{BTreeMap, BTreeSet};
@@ -86,14 +81,14 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const CONSTANT: &str = "classicplus-041";
-    const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // its cost is the one number that differs
+    const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // its cost is the one differing number
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const DUPLICATING: &str = "core-012"; // Duplicating Felinors: Cry: summon a copy of this
+    const DUPLICATING: &str = "core-012"; // Duplicating Felinors
     const HIT_JOB: &str = "core-016"; // Hit Job: its cost is its only number
     const CHALICE: &str = "classic-087"; // Plague Chalice: an X is never a number
-    const GIFT: &str = "classicplus-042-1"; // KY's Gift: Field Spell with mana 1, discards 1, heal 5
+    const GIFT: &str = "classicplus-042-1"; // KY's Gift
     const FILLER: &str = "core-005";
 
     use crate::scenario;
@@ -116,7 +111,6 @@ mod tests {
         entries.iter().map(|(key, value)| (key.to_string(), *value)).collect()
     }
 
-    /// The hand cards `legal_actions` offers as the Constant's pick.
     fn offered(s: &Scenario) -> Vec<String> {
         pick::instance_ids(&s.play_targets(CONSTANT)).iter().map(|id| s.card(id).def_id.clone()).collect()
     }
@@ -153,7 +147,6 @@ mod tests {
         #[test]
         fn r386_an_immutable_card_has_no_number_to_change_so_it_is_never_offered() {
             let mut s = constant(&[VANILLA, TIMMY], false, None);
-            // As E38's grantKeywordCards leaves a hand card it makes Immutable.
             let vanilla = s.card(VANILLA).id.clone();
             find_instance_mut(s.state_mut(), &vanilla).expect("Mr. Vanilla in hand").granted_keywords.push(Keyword::Immutable);
             assert!(numbers_on(s.state(), s.card(VANILLA)).is_empty());

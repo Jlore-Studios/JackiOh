@@ -1,22 +1,15 @@
-//! M #63 Skull of J'Nari (SPEC §8.8 row 63, R1083): (3) Field Spell, Legendary.
-//!
-//! Base:    "End of turn: Summon {units|random Unit|random Units} from your hand."
-//! Radiant: "End of turn: Summon {units|random Unit|random Units} from your hand. Make it Radiant."
-//! Engine: `end_of_turn` returns `param("units")` copies of `summon_random_from_hand` (R1083),
-//! Radiant with `radiant: true`. It runs at its controller's end of turn alone (R62), in the order the
-//! turn's other end-of-turn hooks come; through v0.5.11r it was a `start_of_turn` hook (`script_v0_5_11o`,
-//! R767000).
-//! Voice: the `trigger` hook in `card-audio.json5`, its lines in `card-text.yaml` ("This one will
-//! prove very useful! ...Probably.", "There IS a method to my madness!", "Good units are hard to
-//! find."), picked by the client's own rng when the runner starts the `summoned` entry this card
-//! caused (`sourceId`, R1088).
+//! M #63 Skull of J'Nari (SPEC §8.8 row 63, R1083, R129).
+//! `end_of_turn` returns `param("units")` copies of `summon_random_from_hand`, Radiant on the Radiant
+//! face; it runs at its controller's end of turn alone (R62), in the order of the turn's other end hooks.
+//! `script_v0_5_11o` keeps the start-of-turn version (R767000).
+//! Voice: the `trigger` hook in `card-audio.json5`, lines in `card-text.yaml`, picked by the client's
+//! own rng when the `summoned` entry this card caused starts (`sourceId`, R1088).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-063";
 
-/// The summon of {units} random Units from the hand (R1083), Radiant on the Radiant face, which the Skull
-/// runs at the end of its controller's turn since #3140 and ran at the start before.
+/// Summon {units} random Units from the hand (R1083), Radiant on the Radiant face.
 fn summons(radiant: bool) -> Hook {
     hook(move |ctx| {
         (0..param(&*ctx, "units"))
@@ -43,8 +36,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r the Skull summoned at the start of its controller's turn; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: v0.5.11r and before summoned at the start of the turn; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     let at_start = |radiant: bool| Script {
         start_of_turn: Some(summons(radiant)),
@@ -56,7 +48,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// M #63 Skull of J'Nari — SPEC §8.8 row 63, BUILD M10 row M 63 (R129, R1083, R767000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,13 +60,12 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const SKULL: &str = "meditative-063";
-    /// (1) 4/4 Unit with no hooks.
+    /// Unit with no hooks.
     const VANILLA: &str = "core-008";
-    /// (1) Spell.
+    /// Spell.
     const FILLER: &str = "core-005";
 
-    /// p1 holds the Skull (`radiant_face`) on the backrow with `hand` cards in hand, a library to draw from
-    /// and nothing run yet.
+    /// p1 holds the Skull on the backrow with `hand` cards, a library and nothing run yet.
     fn skull_before(seed: &str, radiant_face: bool, hand: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -123,7 +113,7 @@ mod tests {
                 s.start_turn();
                 assert!(s.unit(P1, 1).is_none());
                 assert!(def_ids(&s.hand(P1)).contains(&VANILLA.to_string()));
-                // The summon comes when the turn ends, after the plays the Unit could not have waited for.
+                // The summon comes when the turn ends.
                 s.end_turn();
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(VANILLA.to_string()));
             }
@@ -196,7 +186,7 @@ mod tests {
                 assert_eq!(sources[0], Some(skull.id.clone()));
             }
 
-            /// Me and Mr Token (Core #15): (1) Unit, "Cry: Summon a Rush Token".
+            /// Me and Mr Token (Core #15): its Cry summons a Rush Token.
             const MR_TOKEN: &str = "core-015";
             /// Anti-oneshot Armor (Core #73): a Field Spell, so never picked.
             const FIELD_SPELL: &str = "core-073";
@@ -345,7 +335,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.11r and before, which summoned at the start.
+        /// R767000: kept for the replays of v0.5.11r and before.
         mod v0_5_11o {
             use super::*;
 
