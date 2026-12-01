@@ -19948,6 +19948,8 @@
       }
     },
     "5640": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T18:17:47Z",
@@ -19961,8 +19963,11 @@
         "trail": "- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5632 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5632/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- received SIGTERM; flushed session logs"
       },
       "issue": 5632,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T21:46:49Z",
         "from_run": "46713067139",
         "gates": [
           {
@@ -20021,8 +20026,15 @@
         "source": "build",
         "until": "2026-12-01T22:11:57Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T21:41:57Z",
+      "run_id": "pending:032e4d42-1796161356",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T21:46:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -20036,9 +20048,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T21:12:57Z",
+    "at": "2026-12-01T21:46:49Z",
     "url": "",
-    "what": "plan #5316 on claude-3"
+    "what": "review #5640 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T21:28:17Z",
