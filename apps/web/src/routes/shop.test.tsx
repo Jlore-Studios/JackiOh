@@ -528,7 +528,7 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
 
     fireEvent.click(screen.getByTestId(packTestid.open("Core")));
     fireEvent.click(screen.getByTestId(packTestid.skipAll));
-    await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
+    await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
     expect(account.reads(), "nothing is read while the scene is open").toEqual([]);
 
     fireEvent.click(screen.getByTestId(packTestid.close));
@@ -554,15 +554,15 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     for (let pack = 1; pack <= 10; pack += 1) {
       fireEvent.click(await screen.findByTestId(packTestid.skipAll, undefined, SLOW));
       if (pack < 10) {
-        await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
+        await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
         fireEvent.click(screen.getByTestId(packTestid.next));
         await waitFor(() => {
-          expect(screen.queryByTestId(packTestid.outcome(0))).toBeNull();
+          expect(screen.queryByTestId(packTestid.stamp(0))).toBeNull();
         }, SLOW);
       } else {
         // R5570000: the last pack's reveal-all ends on the haul, not the slots grid.
         await screen.findByTestId(packTestid.haul, undefined, SLOW);
-        expect(screen.queryByTestId(packTestid.outcome(0)), "the haul replaces the grid").toBeNull();
+        expect(screen.queryByTestId(packTestid.stamp(0)), "the haul replaces the grid").toBeNull();
         expect(
           screen.getByTestId(packTestid.haul).querySelectorAll(".pack-haul__face"),
           "every pull of the batch",
@@ -621,7 +621,7 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
 
     fireEvent.click(screen.getByTestId(packTestid.open("Core")));
     fireEvent.click(screen.getByTestId(packTestid.skipAll));
-    await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
+    await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
     // The open's answer holds 2 unopened, and the bars it settled: the shelf, the opening and the picker take them.
     await waitFor(() => {
       expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("Core pack: 2 unopened");
@@ -674,7 +674,7 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
 
     fireEvent.click(screen.getByTestId(packTestid.open("Core")));
     fireEvent.click(screen.getByTestId(packTestid.skipAll));
-    await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
+    await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
     await readOwnedFullArt(TOKEN, fetchOwned);
     expect(fetchOwned, "the scene is open: nothing forgot the ledger").toHaveBeenCalledTimes(1);
 
@@ -692,7 +692,7 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
 
     fireEvent.click(screen.getByTestId(packTestid.open("Core")));
     fireEvent.click(screen.getByTestId(packTestid.skipAll));
-    await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
+    await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
     fireEvent.click(screen.getByTestId(packTestid.close));
     await readOwnedFullArt(TOKEN, fetchOwned);
     expect(fetchOwned).toHaveBeenCalledTimes(1);
