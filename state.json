@@ -23466,15 +23466,8 @@
       }
     },
     "5626": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46680931126",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T15:47:12Z",
-        "until": "2026-12-01T16:17:12Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T15:47:00Z",
         "difficulty": "medium",
@@ -23493,10 +23486,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- ## Files to touch\n- | Path | New / change | What changes there |\n- |---|---|---|\n- | `apps/web/src/packs/packs.ts` | change | `packProgress`: one new optional parameter, its `before` count, its doc comment |\n- | `apps/web/src/packs/PackOpening.tsx` | change | `PackScene`: earlier-cards computation plus the `packProgress` call; the Reveal-all stamp effect's condition plus its dep array |\n- | `apps/web/src/packs/PackOpening.test.tsx` | change | Three new `it(\"R5626000 \u2026\")` tests, nothing else |\n- | `spec/rulings/R5626000.md` | new | The ruling note (lowest free number in issue #5626's block; no R5626* note exists) |\n- | `spec/pending/5626.md` | new | The \u00a711 paragraph, one paragraph in `spec/pending/5571.md`'s shape |\n- | `spec/rulings/R5571000.md` | change | One sentence gains the `[[R5626000]]` pointer |\n- Governing spec: \u00a714.3, R3212000, R5570000, R5571000. Do not touch anything else: no Rust crate, no e2e spec, no `spec/14-economy.md` body text (precedent: R5571000 cites \u00a714.3 in its `cards` only), no `spec/history/`, `INDEX.md` or `CARDS.md` (the daily fold writes those), no wire output, nothing u\u2026\n- ## Steps\n- 1. Write `spec/rulings/R5626000.md` with front matter `id: R5626000`, title `An Open all chains each pack's progress from the pack before it, and Reveal all stamps only a card still face down`, `cards: \"\u00a714.3; R3212000, R5571000, issue #5626\"`, `proven_in: [\"apps/web/src/packs/PackOpening.test.tsx\"\u2026\n- 2. Write `spec/pending/5626.md`, one paragraph: `**[[R5626000]] An Open all chains each pack's progress from the pack before it, and Reveal all stamps only a card still face down (issue #5626, 2026-12-01)**: the presentation asked for by issue #5626 edits [[\u00a714.3]] and takes R5626000.`\n- 3. In `spec/rulings/R5571000.md`, change `An Open all shows each pack's lines in turn, and no haul is changed ([[R3212000]]).` to `An Open all shows each pack's lines in turn, each from where the pack before it left it ([[R3212000]], [[R5626000]]), and no haul is changed.` (Decision: the proposal s\u2026\n- 4. In `apps/web/src/packs/packs.ts`, extend `packProgress` with a fifth trailing parameter `earlier: readonly string[] = []` (optional, so the single-open call passes nothing and its lines are byte-identical). Add `const granted = new Set(earlier);` beside `quantities`, change the `before` line to \u2026\n- 5. In `apps/web/src/packs/PackOpening.tsx`, replace line 443's call with an earlier-cards computation directly above it: `const shownIndex = opened === null ? -1 : batch.indexOf(opened);` then `earlierCards` as `shownIndex < 0 ? [] : batch.slice(0, shownIndex).flatMap((opening) => opening.slots.fla\u2026\n- 6. In the same file's sting/stamp effect (lines 368\u2013376), change the stamp line to `if (opened.slots.some((slot, index) => slot.grant.kind === \"card\" && !flipped.has(index))) playStamp();` with an R5626000 comment (hand-flipped cards already played theirs in `reveal`; reduced motion flips nothing s\u2026\n- 7. Add the three tests below, then run the two commands under Tests.\n- ## Tests\n- All in `apps/web/src/packs/PackOpening.test.tsx`. `coreTotal` is computed as the existing progress test does (`Object.values(CATALOG).filter((def) => def.set === \"Core\" && !def.token).length`); all named card ids below are verified real catalog cards (Core holds 100 non-token cards).\n- - In the `#1308 the card packs panel` describe, after the R5571000 progress test: `it(\"R5626000 an Open all starts each pack's line where the pack before it left it\")`. Collection owns `core-001`, `core-003`; info holds 3 Core packs; stub `open` returns three openings with distinct new Core cards (\u2026\n- - In the same describe: `it(\"R5626000 a global pack in an Open all counts the earlier packs' cards on each set line\")`. Collection owns `core-001`, `core-003`; info holds 2 global packs. Pack 1 grants `core-010` + `classic-001` as cards; pack 2 grants `core-011` + `classic-002`; remaining slots fix\u2026\n- - In the `#1308 the pack-opening scene` describe, near the skip-all tests (uses that describe's `flipSlot` and fake timers): `it(\"R5626000 Reveal all plays no stamp when every card was flipped by hand, and one when a card is face down\")`. Part 1: `torn({ opened })`, hand-flip card slots 0, 1, 4 (3 \u2026\n- - Run `pnpm --dir apps/web test src/packs/PackOpening.test.tsx` and `cargo jackioh spec check`.\n- ## Done when\n- - [ ] Pack 2's line starts at pack 1's final `after` and pack 3's at pack 2's, each ending at its `before` plus its distinct new cards; the new ruling's test holds this.\n- - [ ] A global pack in an Open all counts earlier packs' cards on every set line it shows.\n- - [ ] Single-open lines are unchanged: all existing R5571000 tests pass untouched.\n- - [ ] All-flipped-then-Reveal-all plays no further `packStamp`; one face-down card plays exactly one.\n- - [ ] The web pack test file passes and `cargo jackioh spec check` passes.\n- ## Risks\n- - Reference identity: if a future change copies openings between queue and batch, `indexOf` misses and lines fall back to snapshot-only (the guard), silently losing chaining; today's code hands out the same objects and the test pins it.\n- - Overlap between `earlier` and the shown pack's own pulls would double-count in `after`; omitted deliberately, since R3212000 rolls each pack on what the pack before left and `MAX_COPIES` is 1, so the server never grants the same card twice in a batch.\n- - No `spec/14-economy.md` body edit: R5571000's precedent cites \u00a714.3 in `cards` only, and the section carries no presentation text to amend.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5626 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5626/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T15:35:32Z",
       "owner_why": "it plans it",
@@ -23509,9 +23501,9 @@
       "provider": "muse",
       "queued_at": "2026-12-01T15:32:14Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46680931126",
+      "run_id": "pending:e22bb47e-1796140355",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T15:35:32Z",
+      "started_at": "2026-12-01T15:53:44Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -23718,9 +23710,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T15:52:19Z",
+    "at": "2026-12-01T15:53:44Z",
     "url": "",
-    "what": "review #5628 on claude-3"
+    "what": "build #5626 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T15:30:26Z",
