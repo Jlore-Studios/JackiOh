@@ -122,6 +122,7 @@ describe("R3349000 grant reveals", () => {
           busy={false}
           error={null}
           left={0}
+          batch={[]}
           onTear={() => undefined}
           onNext={() => undefined}
           onClose={() => undefined}
