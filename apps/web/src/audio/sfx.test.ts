@@ -69,6 +69,8 @@ const UNION_ORDER: SfxId[] = [
   "packHum",
   // R5573000: a held pack card's charge grain.
   "packCharge",
+  // R5571000: a new card's stamp slam.
+  "packStamp",
   // #5190: the spell verbs' recipes.
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ];
@@ -296,6 +298,8 @@ const DURATION_MS: Record<SfxId, number> = {
   packHum: 700,
   // R5573000: packs.ts's PACK_CHARGE_GRAIN_MS, held equal below.
   packCharge: 150,
+  // R5571000: a new card's stamp slam.
+  packStamp: 220,
   elementWindUp: 600,
   elementBolt: 700,
   elementTail: 900,
@@ -497,6 +501,22 @@ describe("B14 the SFX table", () => {
     }
     expect(startFreqOf(high) ?? 0).toBeGreaterThan(startFreqOf(low) ?? 0);
     expect(endFreqOf(high) ?? 0).toBeGreaterThan(endFreqOf(low) ?? 0);
+  });
+
+  it("R5571000 packStamp is a short bounded slam", () => {
+    expect(SFX.packStamp.durationMs).toBe(220);
+    const run = runRecipe("packStamp {}", SFX.packStamp.recipe, SFX.packStamp.durationMs, {});
+    expect(run.threw).toBeNull();
+    expect(run.returned).toBe(0.22);
+    expect(run.audio.violations).toEqual([]);
+    const thud = run.made.find((node) => node.kind === "oscillator" && node.type === "sine");
+    expect(thud).toBeDefined();
+    const glide = thud
+      ?.param("frequency")
+      .events.find((event) => event.method === "exponentialRampToValueAtTime");
+    expect(glide?.value ?? 0).toBeLessThan(
+      thud?.param("frequency").events.find((event) => event.method === "setValueAtTime")?.value ?? 0,
+    );
   });
 
   it("gives Big and GIGA impacts different escalating low-end recipes", () => {
