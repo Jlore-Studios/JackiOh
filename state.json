@@ -23315,6 +23315,7 @@
       "run_id": "46644016947",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "spot_check_n": 730,
       "started_at": "2026-12-01T12:13:31Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -46608,9 +46609,33 @@
         "title": "Patch (part 4 of 6): holding to flip a pack card builds up a charge",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "6f34034c9ff3bfa54fc777353a4b3ab81e863514",
+        "issue": 5617,
+        "merged_at": "2026-12-01T13:48:37Z",
+        "n": 730,
+        "pr": 5621,
+        "queued_at": "2026-12-01T13:48:37Z",
+        "sha": "31af624929426a2f4d878d083769c47ae00e804f",
+        "status": "queued",
+        "title": "Patch: the full-screen card art closes when the game moves the player to another screen, such as a match found from the queue or an accepted rematch",
+        "tries": 0
       }
     ],
-    "count": 729
+    "count": 730
   },
   "statistics": {
     "at": "2026-12-01T13:46:32Z"
