@@ -20645,7 +20645,7 @@
       "started_at": "2026-12-01T01:20:49Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "5585": {
       "action": "review",
