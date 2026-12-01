@@ -21510,7 +21510,7 @@
       "started_at": "2026-12-01T14:06:52Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
