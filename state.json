@@ -20352,10 +20352,15 @@
     "what": "review #5645 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-01T22:33:27Z",
+    "at": "2026-12-01T22:38:31Z",
     "notes": [
       "#5316 is held for `claude-6` until 17:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "#5606: green and waiting for a person to merge it, so `claude-8` gives up its claim on it"
+      "delivered build #5369 on claude-3 (run 46746213081): built",
+      "delivered build #5638 on muse (run 46741293586): built",
+      "started review #5644 on claude-3 (run 46762531964)",
+      "started review #5645 on muse (run 46762672876)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-02T00:30:00Z; it can start a build or a plan again in 46m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is idle, but nothing queued is for it; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 114h 47m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5316 held for `claude-6` until 17:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21061,7 +21066,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T22:27:58Z",
+  "loop_tick": "2026-12-01T22:38:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
