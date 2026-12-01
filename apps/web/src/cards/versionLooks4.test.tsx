@@ -1,6 +1,6 @@
 // R2943001 (#2943): the faces of the Set showcase and Out of frame versions: every card each is offered draws it, base
 // and Radiant, apart from its normal face and every other version; each keeps every part of the normal face. Set
-// showcase wears its set's own look (`data-showcase`): its picture in its set's treatment and, on a base face, its
+// showcase wears its set's own look (`data-set-look`): its picture in its set's treatment and, on a base face, its
 // set's edge, bezel, ring and name banner; Out of frame draws its picture's backdrop in a smaller window and its subject
 // cut out over the frame, inside the card's rim and under the gem, crest, name, stats and rules box. R2943002: a foil,
 // a finish and a border layer on each. R2725004 holds under each: a Radiant face keeps every Radiant mark, a base face
@@ -199,7 +199,7 @@ describe("R2943001 every card offered a part 4 version draws it", () => {
         const where = `${id} ${radiant ? "Radiant" : "base"}`;
         writeCardLevel(id, null);
         const normal = faceIn(id, radiant);
-        expect(normal.getAttribute("data-showcase"), where).toBeNull();
+        expect(normal.getAttribute("data-set-look"), where).toBeNull();
         expect(cutoutOf(normal), where).toBeNull();
         const faces = new Map<string, { markup: string; picture: string }>([["normal", { markup: normal.outerHTML, picture: pictureOf(normal) }]]);
         cleanup();
@@ -224,12 +224,12 @@ describe("R2943001 every card offered a part 4 version draws it", () => {
             // Its set's own look, its picture under its set's filter.
             const family = showcaseFamilyOf(set);
             expect(family, at).not.toBeNull();
-            expect(cf.getAttribute("data-showcase"), at).toBe(family);
+            expect(cf.getAttribute("data-set-look"), at).toBe(family);
             expect(art?.getAttribute("data-art-picture"), at).toBe(artPictureOf(version, set));
             expect(drawn, at).toContain(`filter="url(#${FILTER[family ?? "core"]})"`);
             expect(cutoutOf(cf), at).toBeNull();
           } else {
-            expect(cf.getAttribute("data-showcase"), at).toBeNull();
+            expect(cf.getAttribute("data-set-look"), at).toBeNull();
           }
           if (version === VERSION_OUT_OF_FRAME_ID) {
             // The window draws the backdrop, and the subject is cut out over it inside the art frame.
@@ -352,7 +352,7 @@ describe("R2943001 Set showcase's name banners", () => {
 
   it("R2943001 each Set showcase name banner keeps its name at AA contrast", () => {
     for (const family of FAMILIES) {
-      const body = bodyOf(cardsCss, `.cf[data-showcase="${family}"]:not([data-radiant-face="true"]) .card-name`);
+      const body = bodyOf(cardsCss, `.cf[data-set-look="${family}"]:not([data-radiant-face="true"]) .card-name`);
       const background = colourOf(body, /(?:^|[;\s])background:([^;]*);/);
       const ink = colourOf(body, /(?:^|[;\s])color:([^;]*);/);
       expect(background, family).toMatch(/^#[0-9a-f]{6}$/i);
@@ -360,10 +360,10 @@ describe("R2943001 Set showcase's name banners", () => {
       const [light, dark] = [luminance(background ?? ""), luminance(ink ?? "")].sort((a, b) => b - a);
       expect(((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05), family).toBeGreaterThanOrEqual(AA_TEXT_CONTRAST);
       // The banner's shape and lettering are the set's on either face; its colours a base face's alone.
-      expect(rulesMatching(cardsCss, new RegExp(`^\\.cf\\[data-showcase="${family}"\\] \\.card-name$`)), family).toHaveLength(1);
+      expect(rulesMatching(cardsCss, new RegExp(`^\\.cf\\[data-set-look="${family}"\\] \\.card-name$`)), family).toHaveLength(1);
     }
     // Nothing sets the type's panel colour or a size of its own: the name's fitting stands.
-    for (const rule of rulesMatching(cardsCss, /\[data-showcase=|\[data-version="version-out-of-frame"\]/)) {
+    for (const rule of rulesMatching(cardsCss, /\[data-set-look=|\[data-version="version-out-of-frame"\]/)) {
       expect(rule.body, rule.selector).not.toMatch(/--cf-frame\s*:|--cf-type\s*:|font-size\s*:/);
     }
   });
@@ -422,7 +422,7 @@ describe("R2943002 R3015000 the levels of part 4's variants", () => {
 
   it("R2943002 a worn border keeps its edge and bezel on Set showcase, and Out of frame sets neither", () => {
     for (const family of FAMILIES) {
-      const frames = rulesMatching(cardsCss, new RegExp(`\\[data-showcase="${family}"\\]`));
+      const frames = rulesMatching(cardsCss, new RegExp(`\\[data-set-look="${family}"\\]`));
       const setting = frames.filter((rule) => /--cf-(bezel|edge)\s*:/.test(rule.body));
       expect(setting, family).toHaveLength(1);
       for (const rule of setting) {
