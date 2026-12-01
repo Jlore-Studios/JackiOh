@@ -33,6 +33,9 @@ use crate::patches::{git, repo_root};
 /// Where the card scripts live, whose diff names a card.
 const SCRIPTS_DIR: &str = "crates/cards/src/scripts";
 
+/// Where the e2e specs live, whose diff names a spec for the smoke run (#5562).
+const SPECS_DIR: &str = "e2e/cypress/e2e";
+
 /// The characters of a commit's name a note shows.
 const SHORT_SHA: usize = 7;
 
@@ -42,6 +45,9 @@ pub(crate) struct Changed {
     /// The changed catalog ids, sorted, none twice. Some may be no card a deck can hold (a token, a
     /// card the change removed): `Forcing::from_changed` leaves those out.
     pub ids: Vec<String>,
+    /// The sorted file names under `e2e/cypress/e2e/` (e.g. `56-board-notices-overlay.cy.ts`)
+    /// whose `.cy.ts` the pull request adds or code-changes (#5562).
+    pub specs: Vec<String>,
     /// Where they came from, one line each.
     pub notes: Vec<String>,
     /// Set when the base could not be read, so the diff's cards are missing.
@@ -58,12 +64,16 @@ pub(crate) fn changed_cards(root: &Path) -> Changed {
     let mut ids = BTreeSet::new();
     if let Some(base) = merge_base(root) {
         let short = &base[..base.len().min(SHORT_SHA)];
-        match ensure_commit(root, &base).and_then(|()| since_base(root, &base)) {
-            Ok(diffed) => {
+        match ensure_commit(root, &base)
+            .and_then(|()| since_base(root, &base))
+            .and_then(|diffed| specs_since_base(root, &base).map(|specs| (diffed, specs)))
+        {
+            Ok((diffed, specs)) => {
                 changed
                     .notes
                     .push(format!("the base {short}: {} cards changed", diffed.len()));
                 ids.extend(diffed);
+                changed.specs = specs.into_iter().collect();
                 if let Ok(held) = fragments_at(root, &base) {
                     fragments.retain(|fragment| !held.contains(fragment));
                 }
@@ -130,6 +140,11 @@ fn render(changed: &Changed, json: bool) -> anyhow::Result<String> {
     } else {
         format!("changed cards: {}", changed.ids.join(", "))
     }];
+    lines.push(if changed.specs.is_empty() {
+        "changed specs: none".to_string()
+    } else {
+        format!("changed specs: {}", changed.specs.join(", "))
+    });
     lines.extend(changed.notes.iter().cloned());
     lines.extend(
         changed
@@ -227,6 +242,41 @@ fn since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
         }
     }
     Ok(ids)
+}
+
+/// The file names under `e2e/cypress/e2e/` whose `.cy.ts` the pull request adds or whose
+/// code changed between `base` and `HEAD` (#5562). `--diff-filter=AM` already leaves deletions
+/// out, and `code_changed` leaves edits that only touch comments out. Matched by full file
+/// name, never by two-letter prefix: two `56-` specs exist.
+fn specs_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
+    let listing = git(
+        root,
+        &[
+            "diff",
+            "--no-renames",
+            "--name-only",
+            "--diff-filter=AM",
+            base,
+            "HEAD",
+            "--",
+            SPECS_DIR,
+        ],
+        &[],
+    )?;
+    let mut specs = BTreeSet::new();
+    for path in listing.lines() {
+        if !path.ends_with(".cy.ts") {
+            continue;
+        }
+        let Some(name) = path.rsplit('/').next() else {
+            continue;
+        };
+        let (before, after) = (show(root, base, path), show(root, "HEAD", path));
+        if code_changed(path, before.as_deref(), after.as_deref()) {
+            specs.insert(name.to_string());
+        }
+    }
+    Ok(specs)
 }
 
 /// The catalog entries `after` adds or changes in a field that plays, as `classify`'s stage 1 reads
@@ -568,6 +618,54 @@ mod tests {
     }
 
     #[test]
+    fn a_merge_commit_names_added_and_code_changed_specs_but_not_comment_only_or_deleted_ones() {
+        const SPEC_56: &str = "e2e/cypress/e2e/56-board-notices-overlay.cy.ts";
+        const SPEC_17: &str = "e2e/cypress/e2e/17-card-showcase-and-hovers.cy.ts";
+        const SPEC_02: &str = "e2e/cypress/e2e/02-prompts.cy.ts";
+        const SPEC_99: &str = "e2e/cypress/e2e/99-online-smoke.cy.ts";
+        fn spec(seed: &str) -> String {
+            format!(
+                "import {{ seedFor }} from '../support/seed';\n\ndescribe('spec', () => {{\n  it('plays', () => {{\n    seedFor('{seed}');\n  }});\n}});\n"
+            )
+        }
+        let repo = TempRepo::new();
+        repo.write(SPEC_56, &spec("56-board-notices"));
+        repo.write(SPEC_17, &spec("17-showcase"));
+        repo.write(SPEC_02, &spec("02-prompts"));
+        repo.commit("base");
+        assert_eq!(
+            pull_request_cards(repo.path()).specs,
+            Vec::<String>::new(),
+            "HEAD with one parent names no specs"
+        );
+        repo.git(&["checkout", "-q", "-b", "topic"]);
+        repo.write(SPEC_99, &spec("99-smoke"));
+        repo.write(SPEC_56, &spec("32-tribute-18"));
+        repo.write(SPEC_17, &(spec("17-showcase") + "// a note about the showcase\n"));
+        fs::remove_file(repo.path().join(SPEC_02)).expect("remove the deleted spec");
+        repo.commit("topic");
+        repo.git(&["checkout", "-q", "main"]);
+        repo.git(&["merge", "-q", "--no-ff", "-m", "merge", "topic"]);
+        let cards = pull_request_cards(repo.path());
+        assert_eq!(
+            cards.specs,
+            ["56-board-notices-overlay.cy.ts", "99-online-smoke.cy.ts"],
+            "an added spec and a code-changed one, not a comments-only edit or a deletion"
+        );
+        assert!(
+            render(&cards, false)
+                .expect("renders text")
+                .contains("changed specs: 56-board-notices-overlay.cy.ts, 99-online-smoke.cy.ts")
+        );
+        let rendered = render(&cards, true).expect("renders json");
+        let parsed: serde_json::Value = serde_json::from_str(&rendered).expect("valid json");
+        assert_eq!(
+            parsed["specs"],
+            serde_json::json!(["56-board-notices-overlay.cy.ts", "99-online-smoke.cy.ts"])
+        );
+    }
+
+    #[test]
     fn a_commit_that_is_no_merge_names_no_card_even_with_pending_patches() {
         let (repo, _base) = base_repo();
         repo.write(&pending("a.json"), &fragment(r#""core-002""#, ""));
@@ -578,6 +676,7 @@ mod tests {
             pull_request_cards(repo.path()),
             Changed {
                 ids: vec![],
+                specs: vec![],
                 notes: vec![NOT_A_MERGE.to_string()],
                 warning: None,
             }
@@ -609,13 +708,17 @@ mod tests {
     fn plain_output_lists_the_ids_the_notes_and_the_warning() {
         let changed = Changed {
             ids: vec!["core-077".to_string()],
+            specs: vec!["56-board-notices-overlay.cy.ts".to_string()],
             notes: vec!["n".to_string()],
             warning: Some("w".to_string()),
         };
         assert_eq!(
             render(&changed, false).unwrap(),
-            "changed cards: core-077\nn\nwarning: w"
+            "changed cards: core-077\nchanged specs: 56-board-notices-overlay.cy.ts\nn\nwarning: w"
         );
-        assert_eq!(render(&Changed::default(), false).unwrap(), "changed cards: none");
+        assert_eq!(
+            render(&Changed::default(), false).unwrap(),
+            "changed cards: none\nchanged specs: none"
+        );
     }
 }

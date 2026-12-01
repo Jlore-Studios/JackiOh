@@ -1717,5 +1717,7 @@
   {"version":"v0.7.2","commit":"f41428bc085116228fafb7cd12f5743a5860d7c0","pr":5541,"title":"exclude a filter chip by clicking it twice","kind":"app"},
   {"version":"v0.7.2","commit":"7698e81401347e7c8705adc6e69e0b5c46fdfd94","pr":5545,"title":"patches ship: v0.7.1f","kind":"app"},
   {"version":"v0.7.2","commit":"219ab2cf132bb01cc3e31db741844391a8dd47ab","pr":5546,"title":"bot: build pass 1 for #5543","kind":"internal"},
-  {"version":"v0.7.2","commit":"4a14b97b4a499e221d3c694496413e48631c52e3","pr":5547,"title":"patches cut: v0.7.2","kind":"app"}
+  {"version":"v0.7.2","commit":"4a14b97b4a499e221d3c694496413e48631c52e3","pr":5547,"title":"patches cut: v0.7.2","kind":"app"},
+  {"version":"v0.7.2","commit":"3cd72145309a3c8d61a5beac935635b8c0edc588","pr":5549,"title":"bot: build pass 1 for #5548","kind":"app"},
+  {"version":"v0.7.2","commit":"371e71ac32c9fb3d8751dbad3fd3ed9d89f672ad","pr":5550,"title":"cutover's dev-stats copies card_tallies too, and a test holds its tables to the migrations (#5367)","kind":"internal"}
 ]

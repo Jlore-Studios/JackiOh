@@ -13,7 +13,7 @@ const E2E = join(HERE, "../../../../e2e");
 const SCRIPT = join(E2E, "scripts/shard-specs.mjs");
 
 interface ReachedInfo {
-  how: "names" | "deals";
+  how: "names" | "deals" | "edited";
   cards: string[];
 }
 
@@ -38,7 +38,7 @@ interface Script {
   specWeight: (spec: string) => number;
   shardSpecs: (specs: string[], k: number, count: number, weight?: (spec: string) => number) => string[];
   smokeSpecs: (specs: string[]) => string[];
-  smokeSelection: (every: string[], ids: string[], count: number, world: World) => Selection;
+  smokeSelection: (every: string[], ids: string[], edited: string[], count: number, world: World) => Selection;
   reachedSpecs: (ids: string[], specs: string[], world: World) => Map<string, ReachedInfo>;
   readWorld: (root: string, ids: string[]) => World;
 }
@@ -68,8 +68,8 @@ describe("e2e-smoke-selection", () => {
     return stubPath;
   }
 
-  function select(ids: string[], count = 4): Selection {
-    return script.smokeSelection(every, ids, count, script.readWorld(E2E, ids));
+  function select(ids: string[], edited: string[] = [], count = 4): Selection {
+    return script.smokeSelection(every, ids, edited, count, script.readWorld(E2E, ids));
   }
 
   it("#5099 with core-077 changed, selection includes 29 and 03 alongside SMOKE specs", () => {
@@ -117,7 +117,7 @@ describe("e2e-smoke-selection", () => {
 
   it.each([1, 4, 8])("#5099 partitions specs into %i shards without duplicates", (count) => {
     for (const ids of [["core-077"], ["core-025"]]) {
-      const res = select(ids, count);
+      const res = select(ids, [], count);
       const partitioned: string[] = [];
       for (let k = 1; k <= count; k++) {
         partitioned.push(...script.shardSpecs(res.specs, k, count));
@@ -151,7 +151,7 @@ describe("e2e-smoke-selection", () => {
     expect(reached.has("47-tap-areas.cy.ts")).toBe(false);
     expect(reached.has("29-animated-trap.cy.ts")).toBe(true);
 
-    const res = script.smokeSelection(every, [changedCard], 4, world);
+    const res = script.smokeSelection(every, [changedCard], [], 4, world);
     expect(res.reached.has("46-menus-fit-one-screen.cy.ts")).toBe(false);
     expect(res.reached.has("47-tap-areas.cy.ts")).toBe(false);
     expect(res.added).not.toContain("46-menus-fit-one-screen.cy.ts");
@@ -163,6 +163,110 @@ describe("e2e-smoke-selection", () => {
 
     expect(res.reached.has("29-animated-trap.cy.ts")).toBe(true);
     expect(res.added).toContain("29-animated-trap.cy.ts");
+  });
+
+  it("#5562 an edited daily-only spec joins SMOKE even with no changed cards", () => {
+    const editedSpec = "27-account-tutorial-and-email-link.cy.ts";
+    const res = select([], [editedSpec]);
+    expect(res.reached.get(editedSpec)?.how).toBe("edited");
+    expect(res.added).toContain(editedSpec);
+    expect(res.specs).toContain(editedSpec);
+    for (const smoke of script.smokeSpecs(every)) {
+      expect(res.specs).toContain(smoke);
+    }
+  });
+
+  it("#5562 edited specs rank before names before deals within the budget", () => {
+    const smokeFiles = script.smokeSpecs(every);
+    const editedSpec = "27-account-tutorial-and-email-link.cy.ts";
+    const namesSpec = "33-almanac.cy.ts";
+    const dealsSpec = "32-tribute-full-board.cy.ts";
+    const mini = [...smokeFiles, editedSpec, namesSpec, dealsSpec];
+    const changedCard = "core-077";
+    const deckId = "fixture-deck";
+    const base = script.readWorld(E2E, [changedCard]);
+    const world: World = {
+      sources: {
+        ...base.sources,
+        [editedSpec]: "nothing a card check quotes",
+        [namesSpec]: `"${changedCard}"`,
+        [dealsSpec]: `"${deckId}"`,
+      },
+      decks: {
+        ...base.decks,
+        [deckId]: [changedCard],
+      },
+      names: base.names,
+    };
+    const res = script.smokeSelection(mini, [changedCard], [editedSpec], 4, world);
+    expect(res.reached.get(editedSpec)?.how).toBe("edited");
+    expect(res.reached.get(namesSpec)?.how).toBe("names");
+    expect(res.reached.get(dealsSpec)?.how).toBe("deals");
+    expect(res.added).toEqual([editedSpec, namesSpec, dealsSpec]);
+    expect(res.left).toEqual([]);
+  });
+
+  it("#5562 edited specs 46 and 47 never join", () => {
+    const banned = ["46-menus-fit-one-screen.cy.ts", "47-tap-areas.cy.ts"];
+    const res = select([], banned);
+    for (const spec of banned) {
+      expect(res.reached.has(spec)).toBe(false);
+      expect(res.added).not.toContain(spec);
+      expect(res.left).not.toContain(spec);
+      expect(res.specs).not.toContain(spec);
+    }
+    expect(res.specs).toEqual(script.smokeSpecs(every));
+  });
+
+  it("#5562 an edited spec over the per-shard budget is left to the daily run", () => {
+    const heavy = "08-turn-cap-draw.cy.ts";
+    expect(script.specWeight(heavy)).toBeGreaterThan(script.SMOKE_EXTRA_BUDGET_S);
+    const res = select([], [heavy]);
+    expect(res.reached.get(heavy)?.how).toBe("edited");
+    expect(res.added).not.toContain(heavy);
+    expect(res.left).toContain(heavy);
+    expect(res.specs).toEqual(script.smokeSpecs(every));
+  });
+
+  it("#5562 CLI with specs but no ids still adds the edited spec on every shard", () => {
+    const stub = makeStub(`#!/bin/sh\necho '{"ids":[],"notes":[],"warning":null,"specs":["27-account-tutorial-and-email-link.cy.ts"]}'\n`);
+    const run = (k: number) =>
+      spawnSync(process.execPath, [SCRIPT, "--smoke", String(k), "4"], {
+        cwd: E2E,
+        env: { ...process.env, JACKIOH_BIN: stub },
+        encoding: "utf8",
+      });
+
+    const res1 = run(1);
+    expect(res1.status).toBe(0);
+    expect(res1.stderr).toContain("smoke: + 27-account-tutorial-and-email-link.cy.ts");
+    expect(res1.stderr).toContain("edited");
+
+    const all = [1, 2, 3, 4].flatMap((k) => run(k).stdout.trim().split(","));
+    const edited = "cypress/e2e/27-account-tutorial-and-email-link.cy.ts";
+    expect(all.filter((s) => s === edited).length).toBe(1);
+    const smokeFiles = script.smokeSpecs(every).map((s) => `cypress/e2e/${s}`);
+    expect(all.sort()).toEqual([...smokeFiles, edited].sort());
+  });
+
+  it("#5562 CLI with an overweight edited spec stays SMOKE-only and names the daily run", () => {
+    const stub = makeStub(`#!/bin/sh\necho '{"ids":[],"notes":[],"warning":null,"specs":["08-turn-cap-draw.cy.ts"]}'\n`);
+    const run = (k: number) =>
+      spawnSync(process.execPath, [SCRIPT, "--smoke", String(k), "4"], {
+        cwd: E2E,
+        env: { ...process.env, JACKIOH_BIN: stub },
+        encoding: "utf8",
+      });
+
+    const res1 = run(1);
+    expect(res1.status).toBe(0);
+    expect(res1.stderr).toContain("08-turn-cap-draw.cy.ts");
+    expect(res1.stderr).toContain("daily run");
+    expect(res1.stderr).toContain("e2e: all");
+
+    const all = [1, 2, 3, 4].flatMap((k) => run(k).stdout.trim().split(","));
+    const smokeFiles = script.smokeSpecs(every).map((s) => `cypress/e2e/${s}`);
+    expect(all.sort()).toEqual(smokeFiles.sort());
   });
 
   it("#5099 CLI without binary prints SMOKE shard 1 and shards together are SMOKE", () => {
@@ -203,6 +307,11 @@ describe("e2e-smoke-selection", () => {
     for (const smoke of script.smokeSpecs(every)) {
       expect(all).toContain(`cypress/e2e/${smoke}`);
     }
+
+    const expected = script
+      .smokeSelection(every, ["core-077"], [], 4, script.readWorld(E2E, ["core-077"]))
+      .specs.map((s) => `cypress/e2e/${s}`);
+    expect(all.sort()).toEqual(expected.sort());
   });
 
   it("#5099 CLI with empty ids stub or failing stub stays SMOKE", () => {
