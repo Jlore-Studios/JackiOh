@@ -20260,6 +20260,9 @@
         "sha": "fc36dbf540126b125a28143e145e406a1beb397f",
         "tiers": {}
       }
+    },
+    "5646": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -44446,6 +44449,13 @@
         "at": "2026-12-01T20:30:16Z",
         "number": 5638,
         "title": "Patch: opening a daily game's board clears the \"accepted your daily challenge\" notice of the challenge that started it, as it clears that game's move and end notices",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-01T23:22:25Z",
+        "number": 5646,
+        "title": "Patch: the fuzz monitor checks each extra attack against what the attacker had when it declared the attack, recorded by the engine, instead of rebuilding it from the board the action left",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
