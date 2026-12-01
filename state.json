@@ -23239,6 +23239,8 @@
       }
     },
     "5619": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T11:10:02Z",
@@ -23252,8 +23254,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a card wearing the Set showcase look no longer freezes the practice AI or stops it waiting on the card it just played\"} -->\n- ## What changed\n- The Set showcase cosmetic look no longer shares the `data-showcase` page marker with the card-showcase overlay. The face now wears `data-set-look`:\n- - [CardFace.tsx](/home/agent-muse/actions-runner/_work/_temp/work/item-5616/apps/web/src/cards/CardFace.tsx) \u2014 the DOM attribute on the face (`data-set-look={showcase ?? undefined}`) and its `R2943001` comment.\n- - [cards.css](/home/agent-muse/actions-runner/_work/_temp/work/item-5616/apps/web/src/cards/cards.css) \u2014 all 20 `.cf[data-set-look=\"\u2026\"]` selectors plus the section comment; rule bodies byte-identical (`grep -c data-showcase` returns 0, `data-set-look` 21).\n- - [R2943001.md](/home/agent-muse/actions-runner/_work/_temp/work/item-5616/spec/rulings/R2943001.md) \u2014 attribute name corrected in place; title, cards, and `proven_in` unchanged.\n- - Look tests updated mechanically to the new name: `versionLooks4.test.tsx`, `cosmetics.test.tsx`, `collection.test.tsx`, and `e2e/cypress/component/card-versions.cy.tsx` (expected families, counts, and titles unchanged).\n- - New regression test in `routes/practice.test.tsx`: a real `CardFace` for core-083 wearing Set showcase sits in the page while the practice AI is to act \u2014 the AI steps once past the gap (holds nothing), then the overlay's `data-showcase` mark still holds it until dropped.\n- Nothing under `crates/`, `spec/pending/`, the overlay, or either reader (`aiTable.ts`, `Coach.tsx`) was touched. Remaining `[data-showcase]` hits are overlay-only, confirmed by grep.\n- ## How it was tested\n- - `pnpm --dir apps/web test src/cards/versionLooks4.test.tsx` \u2014 pass.\n- - `pnpm --dir apps/web test src/cards/cosmetics.test.tsx src/collection/collection.test.tsx` \u2014 119 passed.\n- - `pnpm --dir apps/web test src/routes/practice.test.tsx` \u2014 152 passed; new test also run alone (1 passed).\n- - Fail-on-main proof: with only `CardFace.tsx:526` flipped back to `data-showcase`, the new test fails (`AssertionError: expected null to be 'core'`); restored, it passes. No stash or branch operations were used.\n- - `pnpm --dir apps/web test src/game/showcase/CardShowcase.test.tsx src/tutorial/Coach.test.tsx` \u2014 44 passed (readers unaffected).\n- - `cargo fmt --check` clean; `cargo jackioh spec check` ok (2976 rulings, 7075 proofs); web `typecheck` clean; `eslint` clean on all touched files; e2e `typecheck:component` clean.\n- ## Decisions and notes for the reviewer\n- - Kept the local variable name `showcase` (it comes from `showcaseFamilyOf`); renaming it widens the diff for nothing. No new ruling number and no `pending/5616.md` \u2014 a DOM disambiguation under the existing ruling, not a Hearthstone-semantics decision. Base face only in the new test; Radiant covera\u2026\n- - Two small additions to the plan's test sketch: `faceModel` needs `radiant: false` (`FaceSource` requires it), and a microtask flush after setting the overlay mark so `useMarkHold`'s observer engages before `releaseAiStep`.\n- - Environment notes, not code issues: web `typecheck` OOMs under node's default ~2 GB heap on this box and passes with `NODE_OPTIONS=--max-old-space-size=6144`; the Cypress component runner cannot run here (binary not installed), so the edited `card-versions.cy.tsx` is covered by typecheck plus the\u2026\n- - Worth a second look: the new test's overlay half (set mark \u2192 still 1 step \u2192 remove \u2192 2 steps) exercises the `expired`/cap path only indirectly; the neighboring stuck-mark test owns the cap itself.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5616 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5616/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5616,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T11:51:11Z",
         "from_run": "46633799623",
         "gates": [
           {
@@ -23312,8 +23317,15 @@
         "source": "build",
         "until": "2026-12-01T12:19:00Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-01T11:49:00Z",
+      "run_id": "pending:d598f524-1796125828",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-01T11:51:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -23413,9 +23425,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T11:40:09Z",
+    "at": "2026-12-01T11:51:11Z",
     "url": "",
-    "what": "revise #5612 on claude-7"
+    "what": "review #5619 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T11:36:24Z",
