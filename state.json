@@ -22822,11 +22822,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-6",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T13:20:34Z",
-        "provider": "claude-7",
-        "sha": "eb9d476b1d3863bfc51b0468b2bb42aa1c26fc2e"
+        "at": "2026-12-01T19:33:48Z",
+        "provider": "claude-6",
+        "sha": "09f4504b13dcd1e78637e7baeb790a74ca79b522"
       },
       "pending_request": false,
       "provider": "claude-6",
