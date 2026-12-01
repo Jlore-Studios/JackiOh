@@ -1,0 +1,17 @@
+{
+  "title": "Full-screen card view closes on a screen move",
+  "sources": "issue #5617",
+  "notes": "R5617000: an open full-screen card view closes when the pathname changes, as its close button closes it; a move changing only the query or hash keeps it open. How cards look only: nothing plays differently.",
+  "player": {
+    "title": "Full-screen card view closes on a screen move",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "An open full-screen card view now closes when the game moves to another screen, instead of staying over the new match."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}
