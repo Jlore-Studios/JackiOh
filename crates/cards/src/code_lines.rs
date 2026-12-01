@@ -1,6 +1,7 @@
 //! R1846000: a card script's code lines, counted alike by `build.rs` (which `#[path]`-includes this
 //! file, so the BUSTED and complicated lists it compiles in come from here) and by the tools, which
-//! count a version's lists for `patches ship` and a change's for `classify` (R2173000). #3116: and
+//! count a version's lists for `patches ship` and a change's for `classify` (R2173000; R5558000: the
+//! level and simple lists too). #3116: and
 //! whether a script owes an extra turn, which `build.rs` lists for the AI's hand prices (R846).
 //! R3882000: and whether a script reads the win rates of record, which a refresh of them claims. #4609:
 //! and whether a script calls a verb that rewrites a card's text, which `build.rs` lists for the sweep at
@@ -8,18 +9,25 @@
 
 /// R2173000: what a script's code spells when it reads the BUSTED or complicated lists: a catalog
 /// query's `busted` or `complicated` field (in JSON or as a Rust field) or the engine's readers.
-const LIST_READS: [&str; 6] = [
+/// R5558000: or the complexity levels or the simple cards: a query's `complexity` field, or the
+/// engine's `complexity_of` and `is_simple` (R5239009).
+const LIST_READS: [&str; 10] = [
     "\"busted\"",
     "\"complicated\"",
     "busted:",
     "complicated:",
     "is_busted(",
     "is_complicated(",
+    "\"complexity\"",
+    "complexity:",
+    "complexity_of(",
+    "is_simple(",
 ];
 
-/// R2173000: whether a card script reads the BUSTED or complicated lists (R1846000): its code, above
-/// its tests and without its comments, spells one of `LIST_READS`. Stinkyscape #109 xxFreshJack and
-/// #111 Shockwave447 do.
+/// R2173000: whether a card script reads the BUSTED or complicated lists (R1846000), R5558000: or the
+/// complexity levels or the simple cards: its code, above its tests and without its comments, spells
+/// one of `LIST_READS`. Stinkyscape #109 xxFreshJack and #111 Shockwave447 do, and FvH #114 Kethspiracy
+/// (`is_simple`).
 pub fn reads_card_lists(source: &str) -> bool {
     script_code(source).any(|code| LIST_READS.iter().any(|read| code.contains(read)))
 }

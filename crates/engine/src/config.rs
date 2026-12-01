@@ -122,6 +122,15 @@ pub const BUSTED_CODE_LINES: usize = 100;
 /// Shockwave447's pool). `crates/cards/build.rs` reads this line to compile the list in.
 pub const COMPLICATED_CODE_LINES: usize = 60;
 
+/// R5558000: the most code lines a Simple card's script has (`catalog::Complexity`), counted as
+/// `COMPLICATED_CODE_LINES` counts them: the first complexity level's upper bound. The tools' card lists
+/// (`crates/tools/src/card_lists.rs`) read this line.
+pub const SIMPLE_LEVEL_CODE_LINES: usize = 20;
+
+/// R5558000: the most code lines a Standard card's script has, the second level's upper bound. Involved
+/// runs to `COMPLICATED_CODE_LINES`, Complicated to `BUSTED_CODE_LINES`, and Busted is over it.
+pub const STANDARD_LEVEL_CODE_LINES: usize = 40;
+
 /// R5239009 (FvH #114 Kethspiracy): a card is simple when its script has at most this many code lines,
 /// counted as `COMPLICATED_CODE_LINES` counts them (`catalog::is_simple`).
 pub const SIMPLE_CODE_LINES: usize = 10;

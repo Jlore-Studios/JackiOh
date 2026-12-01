@@ -2073,10 +2073,17 @@ struct History {
 }
 
 /// R2173000: a `card_metrics/<version>.json`: the BUSTED and complicated lists a version shipped with.
+/// R5558000: and its Involved, Standard and simple lists, where it kept them.
 #[derive(Deserialize, Default)]
 struct ListsFile {
     busted: Vec<String>,
     complicated: Vec<String>,
+    #[serde(default)]
+    involved: Option<Vec<String>>,
+    #[serde(default)]
+    standard: Option<Vec<String>>,
+    #[serde(default)]
+    simple: Option<Vec<String>>,
 }
 
 /// What turns a catalog entry back into a snapshot's: top-level keys set to the snapshot's values,
@@ -2123,6 +2130,11 @@ static HISTORY: LazyLock<History> = LazyLock::new(|| {
 /// Each carried version's catalog, in `HISTORY.versions`' order, built on first use.
 static BUILT: LazyLock<Vec<OnceLock<ShippedCatalog>>> =
     LazyLock::new(|| HISTORY.versions.iter().map(|_| OnceLock::new()).collect());
+
+/// R5558000: each of `HISTORY.card_lists`, sorted, read on first use, which a version's catalog and its
+/// past ids' levels share.
+static LISTS_BUILT: LazyLock<Vec<OnceLock<CardLists>>> =
+    LazyLock::new(|| HISTORY.card_lists.iter().map(|_| OnceLock::new()).collect());
 
 /// R767000: every shipped version this build carries, oldest first: all but the newest.
 pub fn carried_versions() -> Vec<&'static str> {
@@ -2222,6 +2234,15 @@ pub fn catalog_at(version: &str) -> Option<&'static ShippedCatalog> {
     Some(BUILT[at].get_or_init(|| build(&HISTORY.versions[at])))
 }
 
+/// R5558000: the card lists `version` kept (R2173000), sorted, without building its catalog: what a
+/// past id of it reads its complexity level off. `None` for a version this build does not carry or
+/// one that kept no lists.
+pub fn card_lists_at(version: &str) -> Option<&'static CardLists> {
+    let delta = HISTORY.versions.iter().find(|delta| delta.version == version)?;
+    let at = delta.card_lists?;
+    Some(LISTS_BUILT[at].get_or_init(|| lists_of(&HISTORY, delta).unwrap_or_default().sorted()))
+}
+
 /// R388: the card definitions of a shipped catalog version: the carried snapshot for any version
 /// in `patches.json`. `None` for any version `patches.json` does not hold.
 pub fn catalog_defs_at(version: &str) -> Option<&'static CardDefs> {
@@ -2250,8 +2271,8 @@ fn build(delta: &VersionDelta) -> ShippedCatalog {
         .collect();
     let shipped =
         ShippedCatalog::new(&delta.version, defs, scripts).with_win_rates(table_of(&HISTORY, delta));
-    match lists_of(&HISTORY, delta) {
-        Some(lists) => shipped.with_card_lists(lists),
+    match card_lists_at(&delta.version) {
+        Some(lists) => shipped.with_card_lists(lists.clone()),
         None => shipped,
     }
 }
@@ -2310,13 +2331,18 @@ fn table_of(history: &History, delta: &VersionDelta) -> WinRateTable {
 
 /// R2173000: the BUSTED and complicated lists `delta`'s version shipped with: the ones its
 /// `card_metrics/<version>.json` holds, or none with no file, as every version shipped before the
-/// first card that reads them, whose folds read the build's.
+/// first card that reads them, whose folds read the build's. R5558000: and its level and simple
+/// lists, each none where its file kept none.
 fn lists_of(history: &'static History, delta: &VersionDelta) -> Option<CardLists> {
     let file = &history.card_lists[delta.card_lists?];
     let ids = |list: &'static Vec<String>| list.iter().map(String::as_str).collect();
+    let kept = |list: &'static Option<Vec<String>>| list.as_ref().map(ids);
     Some(CardLists {
         busted: ids(&file.busted),
         complicated: ids(&file.complicated),
+        involved: kept(&file.involved),
+        standard: kept(&file.standard),
+        simple: kept(&file.simple),
     })
 }
 
@@ -3145,6 +3171,64 @@ mod tests {
                 "{version}"
             );
         }
+    }
+
+    /// R5558000: a version's file carries its Involved, Standard and simple lists beside the two, and a
+    /// file that kept only the two carries none of them; `card_lists_at` reads a carried version's
+    /// lists, sorted, as its catalog does.
+    #[test]
+    fn r5558000_a_versions_file_carries_its_level_and_simple_lists() {
+        let history: &'static History = Box::leak(Box::new(
+            serde_json::from_value(serde_json::json!({
+                "order": ["v1", "v2"],
+                "cardLists": [
+                    { "busted": ["core-009"], "complicated": ["core-009"] },
+                    {
+                        "busted": ["core-009"],
+                        "complicated": ["core-009", "core-008"],
+                        "involved": ["core-007"],
+                        "standard": ["core-006", "core-005"],
+                        "simple": ["core-002", "core-001"],
+                    },
+                ],
+                "versions": [
+                    { "version": "v1", "cardLists": 0 },
+                    { "version": "v2", "cardLists": 1 },
+                ],
+            }))
+            .expect("a history"),
+        ));
+        let lists: Vec<CardLists> = history
+            .versions
+            .iter()
+            .map(|delta| lists_of(history, delta).expect("each kept its lists"))
+            .collect();
+        assert_eq!(
+            (&lists[0].involved, &lists[0].standard, &lists[0].simple),
+            (&None, &None, &None),
+            "a file of the two lists alone keeps no level"
+        );
+        assert_eq!(lists[1].involved, Some(vec!["core-007"]));
+        assert_eq!(lists[1].standard, Some(vec!["core-006", "core-005"]));
+        assert_eq!(lists[1].simple, Some(vec!["core-002", "core-001"]));
+        let sorted = lists[1].clone().sorted();
+        assert_eq!(sorted.standard, Some(vec!["core-005", "core-006"]));
+        assert_eq!(sorted.simple, Some(vec!["core-001", "core-002"]));
+        assert_eq!(sorted.complicated, vec!["core-008", "core-009"]);
+
+        crate::register_all();
+        // v0.3.1 kept none; v0.7.0, the first holding FvH #114, keeps its simple list (the cross test
+        // holds every carried version).
+        for version in ["v0.3.1", "v0.7.0"] {
+            assert_eq!(
+                card_lists_at(version),
+                catalog_at(version).and_then(ShippedCatalog::card_lists),
+                "{version}: its catalog's lists"
+            );
+        }
+        assert!(card_lists_at("v0.3.1").is_none());
+        assert!(card_lists_at("v0.7.0").is_some_and(|lists| lists.simple.is_some()));
+        assert_eq!(card_lists_at("no-such-version"), None);
     }
 
     #[test]

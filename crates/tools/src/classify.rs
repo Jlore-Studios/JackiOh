@@ -565,10 +565,10 @@ impl Side {
     }
 
     /// R2173001: this side's BUSTED and complicated lists, of the cards that can join a pool.
+    /// R5558000: and its level and simple lists, where its `config.rs` states their bounds.
     fn pooled_lists(&self) -> CardLists {
         let mut lists = self.scripts.lists();
-        lists.busted.retain(|id| self.pooled(id));
-        lists.complicated.retain(|id| self.pooled(id));
+        lists.retain(|id| self.pooled(id));
         lists
     }
 
@@ -673,14 +673,15 @@ pub(crate) fn read_diff(before: &Side, after: &Side, files: &[FileChange]) -> Di
     }
     // R2173001: while a card that reads the BUSTED or complicated lists ships on both sides, a change
     // that moves a card across a threshold (a script edit, a card added or removed, a threshold
-    // moved) plays every such reader differently: its pool is not what it was.
+    // moved) plays every such reader differently: its pool is not what it was. R5558000: a level's
+    // line (20, 40) and the simple cards' (10) too, wherever both sides state the line.
     let readers: Vec<&String> = after
         .scripts
         .readers
         .iter()
         .filter(|id| after.ships(id) && before.ships(id) && before.scripts.readers.contains(*id))
         .collect();
-    if !readers.is_empty() && before.pooled_lists() != after.pooled_lists() {
+    if !readers.is_empty() && after.pooled_lists().moved_from(&before.pooled_lists()) {
         diff.play.extend(readers.into_iter().map(|id| family(id)));
     }
     diff.wording.retain(|family| !diff.play.contains(family));
@@ -1959,11 +1960,67 @@ mod tests {
 
     /// R2173001: a side whose catalog holds `ids`, its scripts counted from `scripts`.
     fn side_with_scripts(ids: &[(&str, &str)], sets: &[SetName], scripts: &[String]) -> Side {
-        let mut side = side(ids.iter().map(|(id, set)| card(id, set, 1, "x")).collect(), sets);
         let config =
             "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\n";
+        side_with_config(ids, sets, scripts, config)
+    }
+
+    /// R5558000: a side as `side_with_scripts` makes it, its bounds read off `config`.
+    fn side_with_config(ids: &[(&str, &str)], sets: &[SetName], scripts: &[String], config: &str) -> Side {
+        let mut side = side(ids.iter().map(|(id, set)| card(id, set, 1, "x")).collect(), sets);
         side.scripts = Scripts::read(scripts, &side.catalog, config).expect("the scripts");
         side
+    }
+
+    /// R5558000: the bounds a tree states once the levels are in: the simple cards' 10, the levels' 20
+    /// and 40, and R1846000's 60 and 100.
+    const LEVELS_CONFIG: &str = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\npub const SIMPLE_LEVEL_CODE_LINES: usize = 20;\npub const STANDARD_LEVEL_CODE_LINES: usize = 40;\n";
+
+    /// R5558000: while a reader ships on both sides, an edit that moves a card across a level's line (20,
+    /// 40) or the simple cards' (10) plays the readers differently, as one across 60 or 100 does; an edit
+    /// within a level moves none, and a line only one side states is not compared, so the change that
+    /// brings the levels in moves no reader.
+    #[test]
+    fn r5558000_an_edit_across_a_level_line_plays_the_readers_differently() {
+        use crate::card_lists::tests::script;
+        let ids = [("core-001", "Core"), ("stinkyscape-109", "Stinkyscape")];
+        let shipping = [SetName::Core, SetName::Stinkyscape];
+        let reader = script("stinkyscape-109", 30, true);
+        let with = |lines: usize, config: &str| {
+            side_with_config(
+                &ids,
+                &shipping,
+                &[script("core-001", lines, false), reader.clone()],
+                config,
+            )
+        };
+        let edit = |before: &Side, after: &Side| {
+            let files = [file(
+                "crates/cards/src/scripts/core/c001_x.rs",
+                &script("core-001", 1, false),
+                &script("core-001", 2, false),
+            )];
+            read_diff(before, after, &files)
+        };
+        let readers = BTreeSet::from(["stinkyscape-109".to_string()]);
+        for (from, to) in [(20, 21), (21, 20), (40, 41), (10, 11), (60, 61), (100, 101)] {
+            let diff = edit(&with(from, LEVELS_CONFIG), &with(to, LEVELS_CONFIG));
+            assert_eq!(diff.play, readers, "{from} to {to} lines");
+        }
+        for (from, to) in [(21, 39), (11, 20), (41, 60)] {
+            let diff = edit(&with(from, LEVELS_CONFIG), &with(to, LEVELS_CONFIG));
+            assert!(diff.play.is_empty(), "{from} to {to} lines: {diff:?}");
+        }
+        // The base states no level: its lists keep none, so only the lines both sides state compare.
+        let old_config = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\n";
+        let diff = edit(&with(30, old_config), &with(30, LEVELS_CONFIG));
+        assert!(diff.play.is_empty(), "the levels coming in: {diff:?}");
+        let diff = edit(&with(20, old_config), &with(21, LEVELS_CONFIG));
+        assert!(diff.play.is_empty(), "a line the base lacks: {diff:?}");
+        let diff = edit(&with(10, old_config), &with(11, LEVELS_CONFIG));
+        assert_eq!(diff.play, readers, "the simple cards' line, which both state");
+        let classification = classify(&edit(&with(20, LEVELS_CONFIG), &with(21, LEVELS_CONFIG)), None);
+        assert!(classification.cards.contains(&"stinkyscape-109".to_string()));
     }
 
     #[test]
