@@ -23814,10 +23814,12 @@
     "what": "suggestions (rules) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-01T16:15:13Z",
+    "at": "2026-12-01T16:24:49Z",
     "notes": [
-      "#5606: green and waiting for a person to merge it, so `claude-8` gives up its claim on it",
-      "delivered revise #5610 on claude-3 (run 46660181858): approved"
+      "started suggest on claude-8 (run 46691555369)",
+      "started suggest on claude-8 (run 46691862188)",
+      "nothing more to start: nothing is queued",
+      "pruned 3 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24523,7 +24525,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T16:15:13Z",
+  "loop_tick": "2026-12-01T16:24:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
