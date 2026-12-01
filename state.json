@@ -24049,12 +24049,12 @@
     "what": "revise #5596 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-01T19:01:12Z",
+    "at": "2026-12-01T19:10:49Z",
     "notes": [
-      "delivered review #5630 on claude-3 (run 46720165432): reviewed",
-      "started revise #5596 on claude-3 (run 46721988827)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "delivered revise #5599 on claude-4 (run 46709315081): approved",
+      "delivered revise #5601 on claude-6 (run 46706742666): approved",
+      "delivered revise #5612 on claude-6 (run 46706564307): approved",
+      "delivered revise #5606 on claude-8 (run 46706377940): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24760,7 +24760,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T19:01:12Z",
+  "loop_tick": "2026-12-01T19:10:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
