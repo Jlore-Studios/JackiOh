@@ -22119,6 +22119,8 @@
     "5602": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "ba464b4b6b821e873ec42ad055a2d03635634447",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T06:15:16Z",
