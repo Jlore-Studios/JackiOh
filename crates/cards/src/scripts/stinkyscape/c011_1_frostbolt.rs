@@ -1,21 +1,14 @@
-//! S #11.1 Frostbolt (SPEC §8.10 row S 11.1; §3.1, §4.4, R81, R1867004): (1) Spell,
-//! Other-Origins, Token (printed Epic).
-//!   Base:    "Deal {damage} damage and Freeze it." — 3.
-//!   Radiant: "Deal {damage} damage and Freeze it. Deal {damage} damage to the Units adjacent to it."
-//!            — 5.
-//!
-//! Engine: a declared target, any Unit or hero on either side (§8 Conventions, R81); one hit of the
-//! declared damage (§4.4: Armor, Divine Shield and Spell Damage all apply), then `freeze` on the
-//! target — a hero passed by, since heroes are never Frozen (§6.1), and a Unit the hit destroyed
-//! passed by with it. The Radiant face also hits each Unit beside the target in its row on its side
-//! (Cleave's adjacency, §3.1; none beside a hero) with its own instance of the declared damage,
-//! all before one state check (R59); the neighbours are never Frozen (R1867004).
+//! S #11.1 Frostbolt (SPEC §8.10 row S 11.1; §3.1, §4.4, R81, R1867004).
+//! One hit on the target (§4.4: Armor, Divine Shield and Spell Damage apply), then `freeze`, which
+//! passes by a hero (never Frozen, §6.1) and a Unit the hit destroyed. The Radiant face also hits each
+//! Unit beside the target in its row on its side (§3.1; none beside a hero), all before one state check
+//! (R59); the neighbours are never Frozen (R1867004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-011-1";
 
-/// §8 Conventions: any Unit or hero, either side.
+/// §8 Conventions.
 fn targets() -> Vec<TargetDecl> {
     vec![json_as(json!({
         "kind": "target",
@@ -25,7 +18,7 @@ fn targets() -> Vec<TargetDecl> {
     }))]
 }
 
-/// The Units beside the chosen target, in its row on its side (§3.1); none beside a hero.
+/// None beside a hero (§3.1).
 fn neighbours(ctx: &mut EffectContext<'_>) -> Vec<String> {
     adjacent_to(ctx, &json_as(json!({ "of": "chosen" })), &BoardScope::default())
         .into_iter()
@@ -66,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #11.1 Frostbolt — SPEC §8.10 row S 11.1, BUILD M12 row S 11.1 (R1867004).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

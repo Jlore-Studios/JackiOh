@@ -1,10 +1,5 @@
-//! #11 Tempo Timmy (SPEC §8.1): 3/3 → 6/6 Unit, Human, cost 1. Base "Rush, First Strike", radiant
-//! "Charge, First Strike". §8's Engine cell is "Keywords only", so there is nothing to script.
-//!
-//! The radiant cell lists keywords without "Plus", so it is the radiant form's COMPLETE keyword list
-//! (§8 Conventions, "Reading a Radiant cell"): Charge replaces Rush (§4.1). Both faces' lists are
-//! printed in `catalog.json` and §10.4 layer 1 reads them off the running face, so re-granting them
-//! here would double them up.
+//! #11 Tempo Timmy (SPEC §8.1).
+//! Keywords only: each face's complete list (§8) is read by §10.4 layer 1; Charge replaces Rush (§4.1).
 
 use jackioh_engine::prelude::*;
 
@@ -16,16 +11,12 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #11 Tempo Timmy (SPEC §8.1, BUILD M4-T4 row 11).
-//
-// The card scripts nothing, so every clause is a keyword: §4.1's Rush and Charge, §4.3's First Strike.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// Makes the hand copy radiant, then plays it.
     fn play_radiant<'a>(s: &'a mut Scenario, card: &str) -> &'a mut Scenario {
         let id = s.card(card).id.clone();
         match find_instance_mut(s.state_mut(), &id) {
@@ -59,8 +50,7 @@ mod tests {
             fn kills_a_3_health_unit_unharmed_first_strike_s4_3_step_1() {
                 let mut s = scenario(json!({
                     "p1": { "hand": ["core-011", "core-005"], "library": ["core-005"] },
-                    // Mr. Vanilla, a 4/4 at 3 health with no First Strike, falls to Timmy's 3 first and
-                    // deals nothing back (§4.3 step 1).
+                    // A damaged 4/4 with no First Strike falls to Timmy's 3 first and deals nothing back (§4.3 step 1).
                     "p2": { "field": [{ "def": "core-008", "damage": 1 }], "library": ["core-005"] }
                 }));
                 s.play("core-011", json!({}));

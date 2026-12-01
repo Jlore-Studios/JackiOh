@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #57 Speed Demon ((3) Unit, Common, 6/5 → 12/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Charge"
-//!   Radiant: "Charge, Windfury"
-//!
-//! Keywords only: Charge and, on the Radiant face, Windfury are the catalog's, so there is nothing
-//! to run (`Script::default` on both faces, as C+ #6 Wrong-House Attacker's).
+//! SPEC §8.13 IA #57 Speed Demon (R4577000).
+//! Keywords only: catalog data (`Script::default`).
 
 use jackioh_engine::prelude::*;
 
@@ -11,12 +7,10 @@ pub const ID: &str = "infiniteassault-057";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds Windfury and doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #57 Speed Demon — SPEC §8.13 row 57.
 #[cfg(test)]
 mod tests {
     use super::ID;

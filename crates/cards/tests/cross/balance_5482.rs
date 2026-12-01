@@ -1,10 +1,10 @@
-//! Issue #5482, "Felinors vs Humans Balance Changes II": the card data it changes that no script reads, held to
-//! the catalog (R5482008). Each changed script's own file holds its tests (R5482000 to R5482007).
+//! Issue #5482's card data no script reads, held to the catalog (R5482008); the scripts hold their own
+//! tests (R5482000 to R5482007).
 
 use jackioh_cards::card_def;
 use jackioh_engine::testkit::*;
 
-/// A declared number's printed value on the base and Radiant faces.
+/// A declared number, base and Radiant.
 fn number(id: &str, key: &str) -> (i32, i32) {
     let def = card_def(id);
     let found = def
@@ -15,7 +15,7 @@ fn number(id: &str, key: &str) -> (i32, i32) {
     (found.base, found.radiant)
 }
 
-/// The base and Radiant faces' Attack and Health.
+/// Both faces' Attack and Health.
 fn stats(id: &str) -> [Option<i32>; 4] {
     let def = card_def(id);
     [

@@ -1,11 +1,7 @@
-//! SPEC §8.13 IA #61 Meltdown Charge ((3) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Deal {damage} damage to every Unit and both heroes. Repeat once for each mana you have left." (damage 2)
-//!   Radiant: "Deal {damage} damage to every enemy. Repeat once for each mana you have left." (damage 2)
-//!
-//! Rounds are 1 plus the mana its controller holds as it resolves, after its price: the count is
-//! read once and the mana is not spent (R4587001). The rounds are one list, with no state check
-//! between them (R59). The base face sweeps every Unit and both heroes (`damageAll` over any side
-//! with `heroes`); the Radiant face sweeps the enemy side alone.
+//! SPEC §8.13 IA #61 Meltdown Charge (R4577000).
+//! Rounds are 1 plus the mana its controller holds as it resolves, after its price, read once and never
+//! spent (R4587001). The rounds are one list, with no state check between them (R59). The base face
+//! sweeps every Unit and both heroes (`damageAll` with `heroes`), the Radiant face the enemy side alone.
 
 use jackioh_engine::prelude::*;
 
@@ -14,7 +10,6 @@ pub const ID: &str = "infiniteassault-061";
 fn meltdown(enemy_only: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // R4587001: 1 plus the mana held as it resolves, read once, never spent.
             let rounds = 1 + unspent_mana_of(ctx.state, ctx.controller);
             (0..rounds)
                 .map(|_| {
@@ -37,7 +32,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #61 Meltdown Charge — SPEC §8.13 row 61 (R4587001).
 #[cfg(test)]
 mod tests {
     use super::ID;

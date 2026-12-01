@@ -1,19 +1,14 @@
-//! SPEC §8.13 IA #23 The Generator ((3) Unit, Legendary, 4/6 → 8/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Start of turn: Add a random Infinite Assault card to your hand. It costs ({setCost})." (setCost 0)
-//!   Radiant: "Start of turn: Add two random Infinite Assault cards to your hand. They cost ({setCost})." (setCost 0)
-//!
-//! M #38 H1B Printer's start-of-turn add at a set price (R386), from the set-named pool (R1846001,
-//! R4577000; this card and the tokens left out, R387, §5.1); a full hand burns what it cannot hold (§2.4).
+//! SPEC §8.13 IA #23 The Generator (R4577000).
+//! M #38's start-of-turn add at a set price (R386) from the set-named pool (R1846001; this card and the
+//! tokens left out, R387, §5.1); a full hand burns what it cannot hold (§2.4).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-023";
 
-/// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
-/// "a random … card", Radiant "two random … cards".
 const CARDS: i32 = 1;
 const RADIANT_CARDS: i32 = 2;
 
@@ -37,7 +32,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #23 The Generator — SPEC §8.13 row 23.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -47,7 +41,7 @@ mod tests {
 
     use crate::scenario;
 
-    const DEALT: &str = "core-010"; // Rapid Replenish: the library's cards
+    const DEALT: &str = "core-010"; // Rapid Replenish
 
     fn added_at_its_start(radiant: bool, active: &str) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({

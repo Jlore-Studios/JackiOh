@@ -1,24 +1,12 @@
-//! C #35 Prep (SPEC §8.6 row 35). (0) Spell, Common; Embiggened (2) since issue #2179.
-//!   Base:    "Your next Spell this turn costs ({discount}) less.
-//!             Embiggened (+2): Also draw a random Spell from your deck." — discount 2
-//!   Radiant: "… Embiggened (+2): Also draw the highest cost Spell from your deck." — discount 4
-//!   Engine:  "#35 Lunar Eclipse's modifier (`costDiscount`, `onlyType: "Spell"`, this turn, consumed
-//!            on use or at cleanup; Cost, §6.3, R65). Tunes: discount 2 ↑."
-//!
+//! C #35 Prep (SPEC §8.6 row 35).
 //! Core #35 Lunar Eclipse's player modifier: `onlyType: "Spell"` (a Unit, Field Spell or Trap play
 //! neither pays less nor spends it), `oncePerTurn` (§10.5 step 2 removes it on the first Spell it
-//! priced) and `{ until: "thisTurn" }` (§2.2's cleanup takes it unused). R65 floors the price at (0).
-//! R70: a cast pays nothing and never uses a discount, so it is left for the next Spell played.
-//! The amount is the declared `discount` (R386), read through `param`; both faces run this script.
-//!
-//! The Embiggened version (§6.3 Embiggen, R81: `instance.embiggened`) then draws a Spell (the card
-//! type, not a Field Spell) from its controller's library by §6.3's `drawFromLibrary`, so it is a draw:
-//! R55's counter, the hand cap, the cast-on-draw path. The base face's is a random one, one uniform pick
-//! of the match rng over the library's Spells (R60; one Spell draws nothing, R129), since #2657; the
-//! Radiant face's the one of the highest current cost, as #30 Archivist draws its highest card (R24:
-//! R65's costs, ties to the card nearest the top), as both faces did through v0.5.9f
-//! (`script_v0_5_9f`). A library with no Spell draws nothing. Through v0.5.2 it had one price and no
-//! draw, which `script_v0_5_2` keeps (R767000).
+//! priced), `{ until: "thisTurn" }` (§2.2's cleanup takes it unused); R65 floors the price at (0). A
+//! cast pays nothing and leaves the discount for the next Spell played (R70). The Embiggened version
+//! (§6.3 Embiggen, R81: `instance.embiggened`) then draws a Spell (not a Field Spell) by §6.3's
+//! `drawFromLibrary`, so it is a draw (R55's counter, the hand cap, cast on draw): the base face one
+//! uniform match-rng pick (R60), the Radiant face the highest current cost one, as #30 Archivist does
+//! (R24). `script_v0_5_9f` and `script_v0_5_2` keep the old faces for replays (R767000).
 
 use jackioh_engine::effects::{add_player_modifier, draw_from_library};
 use jackioh_engine::prelude::*;
@@ -33,13 +21,12 @@ fn discount(ctx: &EffectContext<'_>) -> Effect {
             "amount": param(ctx, "discount"),
             "onlyType": "Spell",
             "oncePerTurn": true,
-            // "this turn": §2.2's cleanup takes it if unused.
             "expiry": { "until": "thisTurn", "turn": ctx.state.turn },
         },
     })))
 }
 
-/// R24: the library Spell with the highest current cost (R65), ties going to the card nearest the top.
+/// R24: highest current cost (R65), ties to the card nearest the top.
 fn highest_spell(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     let mut best: Option<CardInstance> = None;
     let mut best_cost = 0;
@@ -48,7 +35,7 @@ fn highest_spell(ctx: &EffectContext<'_>) -> Option<CardInstance> {
             continue;
         }
         let cost = effective_cost(ctx.state, &card, Default::default());
-        // Strict, and top down, so a tie keeps the card already held — the one nearer the top (R24).
+        // Strict and top down: a tie keeps the card nearer the top.
         if best.is_none() || cost > best_cost {
             best = Some(card.clone());
             best_cost = cost;
@@ -57,7 +44,7 @@ fn highest_spell(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     best
 }
 
-/// R60, R129: a library Spell picked uniformly by the match rng, none drawn from a library with one.
+/// R60: one uniform match-rng pick; a lone Spell takes no draw (R129).
 fn random_spell(ctx: &mut EffectContext<'_>) -> Option<CardInstance> {
     let spells: Vec<CardInstance> = zone_cards(ctx.state, ctx.controller, OffFieldZone::Library)
         .into_iter()
@@ -69,8 +56,6 @@ fn random_spell(ctx: &mut EffectContext<'_>) -> Option<CardInstance> {
     ctx.rng.pick(&spells).cloned()
 }
 
-/// Which Spell the Embiggened version draws: none (v0.5.2), the highest cost one, or a random one (the
-/// base face's since #2657).
 #[derive(Clone, Copy)]
 enum Draws {
     Nothing,
@@ -100,27 +85,25 @@ fn prep(draws: Draws) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face's 4 is its declared `discount`, which `param` reads off the running face.
+    // The Radiant face's 4 is its declared `discount`, read by `param` (R386).
     CardScripts {
         base: prep(Draws::Random),
         radiant: prep(Draws::Highest),
     }
 }
 
-/// R767000: through v0.5.9f both faces drew the highest cost Spell; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: v0.5.9f's replays, both faces drawing the highest cost Spell.
 pub fn script_v0_5_9f() -> CardScripts {
     let base = prep(Draws::Highest);
     CardScripts { radiant: base.clone(), base }
 }
 
-/// R767000: through v0.5.2 it had one price and drew nothing; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.5.2's replays: one price, no draw.
 pub fn script_v0_5_2() -> CardScripts {
     let base = prep(Draws::Nothing);
     CardScripts { radiant: base.clone(), base }
 }
 
-// C #35 Prep — SPEC §8.6 row 35, BUILD M9 Classic row C 35 (R65, R70, R386).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -128,13 +111,13 @@ mod tests {
     use crate::scenario;
 
     const PREP: &str = "classic-035";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const FLOOD: &str = "core-017"; // Flood
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor: Cry: Draw 1
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw: take 1 damage.
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, Combo 3 — a free play that keeps a turn open
+    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
+    const SHEEPISH: &str = "core-041"; // Sheepish
+    const VIRUS: &str = "core-090-1"; // Super-Virus
+    const ANCHOR: &str = "core-010"; // Rapid Replenish: a free play that keeps a turn open
     const MENACE: &str = "core-019";
 
     use crate::js;
@@ -256,7 +239,7 @@ mod tests {
                 s.play(ARMOR, json!({}));
 
                 assert_eq!(paid_for(&s, ARMOR), vec![2]);
-                // The Field Spell's Cry drew the Super-Virus, which cast itself for free (R70) and drew again.
+                // The Armor's Cry drew the Super-Virus, cast for free (R70).
                 assert_eq!(paid_for(&s, VIRUS), vec![0]);
                 s.expect_health(PlayerId::P1, 29);
 
@@ -352,7 +335,7 @@ mod tests {
         }
     }
 
-    /// Issue #2179's Embiggened version: the discount, and the highest cost Spell from the deck (R24).
+    /// The Embiggened version (R24).
     mod c_35_prep_embiggened {
         use super::*;
 
@@ -383,7 +366,7 @@ mod tests {
                 assert!(spells.contains(&got[0]), "{n}: a Spell, never a Unit or a Field Spell");
                 let def = s.card(got[0].as_str()).def_id.clone();
                 if def == FLOOD {
-                    // The (4) Flood is the next Spell: it costs (2) less.
+                    // The (4) Flood is the next Spell: (2) less.
                     s.play(got[0].as_str(), json!({}));
                     assert_eq!(paid_for(&s, FLOOD), vec![2]);
                 }
@@ -444,8 +427,7 @@ mod tests {
             assert_eq!(paid_for(&s, FLOOD), vec![0]);
         }
 
-        /// R767000: the script kept for the replays of v0.5.9f and before, whose base face drew the
-        /// highest cost Spell.
+        /// R767000.
         #[test]
         fn r767000_a_game_on_v0_5_9f_draws_the_highest_cost_spell_on_the_base_face() {
             crate::under_kept(PREP, crate::scripts::classic::c035_prep::script_v0_5_9f(), || {
@@ -459,7 +441,7 @@ mod tests {
             });
         }
 
-        /// R767000: the script kept for the replays of v0.5.2 and before, which drew nothing.
+        /// R767000.
         #[test]
         fn r767000_a_game_on_v0_5_2_draws_nothing() {
             crate::under_kept(PREP, crate::scripts::classic::c035_prep::script_v0_5_2(), || {

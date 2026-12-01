@@ -1,20 +1,14 @@
-//! SPEC §8.14 FvH #17 Jlockeed Shredder-14 ((8) Unit, Jlockeed, Epic; 16/22 → 32/44), a card of the
-//! Felinors vs Humans set (R5235000).
-//!   Base:    "Float reduces cost.\nEnd of turn: Deal {damage} damage to all enemies, four times." (2)
-//!   Radiant: "Pierce\nFloat reduces cost.\nEnd of turn: Deal {damage} damage to all enemies, four times." (4)
-//!
-//! "Float reduces cost" is the engine's hand trigger (`float_reduces_cost`, R1563000). The end of turn is
-//! its controller's (R62) and S+ #21 Shredder-12's shape (R3553000): one `damage_all` per pass, each
-//! reading its targets afresh, every enemy Unit then the enemy hero, no state check between one pass's
-//! hits (R59); "four times" is four passes. The Radiant face's Pierce and doubled stats are catalog
-//! data, so both faces run one script.
+//! SPEC §8.14 FvH #17 Jlockeed Shredder-14 (R5235000).
+//! "Float reduces cost" is the engine's hand trigger (`float_reduces_cost`, R1563000). End of its
+//! controller's turn (R62), S+ #21's shape (R3553000): one `damage_all` per pass, each reading its targets
+//! afresh, enemy Units then hero, no state check between one pass's hits (R59). One script for both faces.
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-017";
 
-/// "four times": the end-of-turn passes over every enemy, a printed word (R1748003).
+/// A printed word (R1748003).
 const FOUR_TIMES: i32 = 4;
 
 pub fn script() -> CardScripts {
@@ -33,7 +27,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #17 Jlockeed Shredder-14 — SPEC §8.14 row 17 (R1563000, R3553000, R59, R62).
 #[cfg(test)]
 mod tests {
     use super::{FOUR_TIMES, ID};
@@ -42,12 +35,12 @@ mod tests {
 
     use crate::{filler, hits, scenario};
 
-    /// A 0/40, so four passes of either face leave it standing and Pierce has no overkill to carry.
+    /// Four passes of either face leave it standing, so Pierce has no overkill to carry.
     const WALL: &str = "stand-in (1) 0/40";
     const VANILLA: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
+    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
 
-    /// p1's Shredder (`radiant` its face) on the field, two enemy WALLs across.
+    /// p1's Shredder out, two enemy WALLs across.
     fn shredder_board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": [FILLER], "library": filler(2) },
@@ -59,7 +52,7 @@ mod tests {
         }))
     }
 
-    /// The pass shape: `amount` per hit, two Units then the hero, four times over.
+    /// `amount` per hit, two Units then the hero, four times over.
     fn expect_four_passes(s: &mut Scenario, amount: i32) {
         let hits = hits(s.last_events());
         assert_eq!(hits.len(), 3 * FOUR_TIMES as usize);

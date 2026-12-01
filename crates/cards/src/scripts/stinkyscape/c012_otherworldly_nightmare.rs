@@ -1,21 +1,14 @@
-//! S #12 Otherworldly Nightmare (SPEC §8.10 row S 12; §2.4, ST8, R1837000): (4) Spell ((3) until issue
-//! #4440), Otherworldly, Epic.
-//!   Base:    "Add a Shadow Word Death, a Shadow Word Pain and a Psychic Scream to your hand."
-//!   Radiant: "Add a Radiant Shadow Word Death, a Radiant Shadow Word Pain and a Radiant Psychic
-//!            Scream to your hand."
-//!
-//! Engine: three `add_to_hand`, S #12.1 Shadow Word Death, S #12.2 Shadow Word Pain and S #12.3
-//! Psychic Scream, in that order (C+ #32 Otherworldly Removal's pattern), a full hand burning what
-//! does not fit (§2.4). Radiant: each `radiant: true` — ST8's fix of the designer's copy of C+ #32's
-//! line: never Execute, Brawl or Blade Storm (R275: the three Radiant).
+//! S #12 Otherworldly Nightmare (SPEC §8.10 row S 12; §2.4, ST8, R1837000).
+//! Three `add_to_hand`s in `TOKENS` order, a full hand burning what does not fit (§2.4); the Radiant face
+//! adds all three Radiant, ST8's fix of the designer's copy of C+ #32's line, never Execute, Brawl or
+//! Blade Storm (R275).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-012";
 
-/// S #12.1 Shadow Word Death, S #12.2 Shadow Word Pain, S #12.3 Psychic Scream — the order they are
-/// added in.
+/// S #12.1, #12.2 and #12.3, in the order added.
 const TOKENS: [&str; 3] = ["stinkyscape-012-1", "stinkyscape-012-2", "stinkyscape-012-3"];
 
 fn otherworldly_nightmare(radiant: bool) -> Script {
@@ -43,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #12 Otherworldly Nightmare — SPEC §8.10 row S 12, BUILD M12 row S 12.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -58,7 +50,6 @@ mod tests {
     const SCREAM: &str = "stinkyscape-012-3";
     const FILLER: &str = "core-005";
 
-    /// #4440: it costs (4) on both faces, where it cost (3) (#3142's, up from (2)).
     #[test]
     fn it_costs_4_on_both_faces() {
         for radiant in [false, true] {

@@ -1,22 +1,16 @@
-//! SPEC §8.13 IA #21 Endless Production Line ((4) Field Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "End of turn: Summon a random (2) Cost or less Infinite Assault Unit."
-//!   Radiant: "End of turn: Summon two random (2) Cost or less Infinite Assault Units."
-//!
-//! M #16 Trenful Trickster's end-of-turn `summonRandom` over the set-named pool of Units printed at
-//! (2) or less (R65, R1846001, R4577000; this card and the tokens left out, R387, §5.1), one draw per summon; a full board
-//! takes fewer (§3.2). The (2) is a price the pool's filter names (R1748003).
+//! SPEC §8.13 IA #21 Endless Production Line (R4577000).
+//! M #16's end-of-turn `summonRandom` over the set-named pool of Units printed at (2) or less (R65,
+//! R1846001; this card and the tokens left out, R387, §5.1), one draw per summon; a full board takes
+//! fewer (§3.2). The (2) is a price the pool's filter names (R1748003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-021";
 
-/// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
-/// "costs (2) or less".
 const MAX_COST: i32 = 2;
 
-/// "a random … Unit", Radiant "two random … Units".
 const SUMMONS: usize = 1;
 const RADIANT_SUMMONS: usize = 2;
 
@@ -43,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #21 Endless Production Line — SPEC §8.13 row 21.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,15 +1,7 @@
-//! §10.5 steps 6 and 7: an Echo repeat, the state check after a card's last resolution, and the traps
-//! that answer it (SPEC §4.5, §10.5, R17, R59, R61, R174).
-//!  - §10.5 step 6 is "repeat step 5", and step 5 is the granted Combo parts (#38, #78) and then the
-//!    card's own script, so a repeat runs all three.
-//!  - §4.5, R59: the check runs after a card's whole Cry or spell, before step 7's `cardResolved`, so
-//!    #60 and #85 meet the board the card left.
-//!  - R174, R61: the traps answering one play fire one after another; once an earlier one has taken
-//!    the played card off the field, the next meets a play that is no longer in play.
-//!  - §4.5, R118: step 4's loop runs no state check before anything has resolved, so a card that
-//!    arrives at 0 or less health still resolves its Cry and dies in the check after it.
-//!  - R174: the play follows the stay step 4 put the card on (a unit back through Reborn is a new
-//!    arrival, not in play at step 7; R1, R118, R61), and its targets the stays step 1 checked.
+//! SPEC §10.5 steps 6 and 7 and §4.5: an Echo repeat, the state check after a card's last resolution,
+//! and the traps answering the play (R17, R59, R61, R174). Step 6 repeats step 5, granted Combo parts
+//! (#38, #78) included; the check comes before step 7's `cardResolved`, so #60 and #85 meet the board
+//! the card left. A Reborn unit is a new arrival, not the play (R1, R118).
 
 use jackioh_engine::testkit::*;
 
@@ -100,7 +92,6 @@ mod s10_5_step_6_an_echo_repeat_is_step_5_again_granted_combo_parts_included {
     }
 }
 
-/// §4.5: the check after a card's whole Cry or spell, before step 7's traps
 mod s4_5_the_check_after_a_cards_whole_cry_or_spell_before_step_7s_traps {
     use super::*;
 
@@ -162,7 +153,7 @@ mod s4_5_the_check_after_a_cards_whole_cry_or_spell_before_step_7s_traps {
         }));
         let victim = g.unit_at("p2", 3);
 
-        // "summon 2 Rush Tokens" takes that one zone and the second summon fails in silence (§3.2).
+        // The one empty zone takes the first Rush Token; the second summon fails in silence (§3.2).
         g.play(LUNAR_ECLIPSE, json!({ "targets": pick::instance(&victim) }));
 
         g.expect_in_zone(&victim, "graveyard");
@@ -171,7 +162,6 @@ mod s4_5_the_check_after_a_cards_whole_cry_or_spell_before_step_7s_traps {
     }
 }
 
-/// R174: a trap after Bear Honeypot's run meets the played unit the run killed as gone
 mod r174_a_trap_after_bear_honeypots_run_meets_the_played_unit_the_run_killed_as_gone {
     use super::*;
 
@@ -192,9 +182,8 @@ mod r174_a_trap_after_bear_honeypots_run_meets_the_played_unit_the_run_killed_as
             },
         }));
 
-        // Me and Mr Token (1/1, cost 1) resolves; step 7's `cardResolved` reaches p2's traps in lane
-        // order (R68). Bear Honeypot's first Rush Token kills it, so when Unlicensed Experimentation is
-        // asked, the play it would fuse onto p2's side is in p1's graveyard.
+        // Step 7's `cardResolved` reaches p2's traps in lane order (R68): Bear Honeypot's first Rush Token
+        // kills Mr Token, so Unlicensed Experimentation meets the play in p1's graveyard.
         g.play(MR_TOKEN, json!({ "zone": 1 }));
 
         assert!(
@@ -243,16 +232,15 @@ mod s4_5_r118_a_played_unit_that_does_not_survive_its_own_arrival_still_resolves
         let prey = g.unit_at("p2", 1);
         let speciesist = g.card(SPECIESIST).clone();
 
-        // No trap answered it and nothing took it off the field at step 4, so step 5 resolves its Cry (R118:
-        // the Cry is lost only where a trap has taken the card off the field), and the check after the play
-        // collects it (§4.5).
+        // Nothing took it off the field at step 4, so step 5 resolves its Cry (R118), and the check after the
+        // play collects it (§4.5).
         g.play(SPECIESIST, json!({ "targets": pick::instance(&prey) }));
         g.expect_in_zone(&prey, "graveyard");
         g.expect_in_zone(&speciesist, "graveyard");
     }
 }
 
-// The play follows the stay step 4 put the card on, and its choices the stays step 1 checked (R174)
+// Fixtures for the R174 tests below.
 
 const POINTMASTER: &str = "core-020";
 const COLLATERAL_DAMAGE: &str = "core-034";
@@ -316,7 +304,7 @@ fn face_down_trap(state: &mut GameState, def_id: &str, player: PlayerId, lane: i
     live.clone()
 }
 
-/// A trap that destroys the Unit its controller's opponent plays, at §10.5 step 4 as Sheepish answers it.
+/// Destroys the Unit the opponent plays, at §10.5 step 4 as Sheepish does.
 fn slay_on_play() -> Script {
     Script {
         triggers: vec![
@@ -332,7 +320,7 @@ fn slay_on_play() -> Script {
     }
 }
 
-/// A Field Trap that answers every play of the opponent's by destroying every unit (step 4, R17).
+/// A Field Trap destroying every unit on each opposing play (step 4, R17).
 fn wipe_on_play() -> Script {
     Script {
         triggers: vec![
@@ -375,10 +363,9 @@ mod r174_r118_r61_the_play_follows_the_stay_step_4_put_the_card_on_not_a_reborn_
 
         g.play(&unit, json!({ "zone": 3 }));
 
-        // The trap killed the played unit at step 4 and Reborn brought it straight back (§4.5 step 4): a
-        // reset instance that entered the field again (R78, R83). R118, R17: the trap took the played
-        // card off the field, so its Cry is lost. R61: a Reborn result never sets #85 off, which meets
-        // the play as no longer in play (R174), so the body stays the fixture on p1's side, not fused.
+        // Reborn brought step 4's victim back as a reset instance (§4.5 step 4, R78, R83). The trap took the
+        // card off the field, so its Cry is lost (R118, R17); #85 meets the play as gone (R61, R174), so the
+        // body stays on p1's side, unfused.
         let body = find_instance(g.state(), &unit.id).map(|body| {
             format!(
                 "{}:{}:{}",
@@ -409,11 +396,9 @@ mod r174_r118_r61_the_play_follows_the_stay_step_4_put_the_card_on_not_a_reborn_
     fn r174_r53_r83_bear_honeypots_tokens_do_not_attack_the_reborn_body_of_a_played_unit_that_died_in_its_own_resolution_s10_5_step_7()
      {
         // Step 6's check collects it and Reborn brings a new arrival back at 1 health (§4.5 step 4, R83)
-        // before step 7. p2's Bear Honeypot answers the play: "if it was a Unit, they attack it" — but the
-        // unit that was played has left the field, so the tokens attack nothing and the Reborn body is left
-        // standing.
+        // before step 7, so Bear Honeypot's tokens meet the played unit gone and attack nothing.
         let mut s = setup(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test.
             "seed": "edge-r7-honeypot-martyr",
             "p1": { "hand": [STOCKPILE], "library": LIBRARY },
             "p2": { "backrow": [{ "def": HONEYPOT, "faceUp": false }], "hand": [STOCKPILE], "library": LIBRARY },
@@ -478,13 +463,13 @@ mod r174_a_target_a_trap_answering_the_play_took_off_the_field_is_gone_for_the_p
 
         s.play(PLASTIC_SURGERY, json!({ "targets": pick::instance(&target) }));
 
-        // The trap fired at step 4 and its check collected the Pointmaster (§4.5, R17).
+        // Step 4's trap fired and its check collected the Pointmaster (§4.5, R17).
         assert!(s.last_events().iter().any(
             |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == target.id)
         ));
         assert!(s.pile("p2", "graveyard").iter().any(|card| card.id == target.id));
-        // §8 Conventions: the spell's target is gone, so its text fizzles on it; R78: a card in a
-        // graveyard is the printed card, with no buffs and no granted keywords.
+        // §8 Conventions: the target is gone, so the text fizzles on it; R78: a graveyard card is the printed
+        // card, with no buffs or granted keywords.
         let dead = s.card(&target.id).clone();
         assert_eq!(dead.buffs, AttackHealth { attack: 0, health: 0 });
         assert_eq!(dead.granted_keywords, Vec::<Keyword>::new());
@@ -524,7 +509,7 @@ mod r174_a_target_a_trap_answering_the_play_took_off_the_field_is_gone_for_the_p
 
         s.play(COLLATERAL_DAMAGE, json!({ "targets": pick::instance(&target) }));
 
-        // The trap's wipe put the Pointmaster in its owner's graveyard (§4.5, R17), and there it stays:
+        // The wipe put the Pointmaster in its owner's graveyard (§4.5, R17), and there it stays:
         assert!(s.last_events().iter().any(
             |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == target.id)
         ));

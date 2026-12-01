@@ -1,8 +1,5 @@
-//! SPEC §8.13 IA #64 Crash Test Dummy ((1) Unit, Rare, 1/6 → 2/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt. Death: Deal {damage} damage to the enemy hero." (damage 5)
-//!   Radiant: "Taunt. Death: Deal {damage} damage to the enemy hero." (damage 10)
-//!
-//! Taunt is the catalog's. Its Death deals the declared `damage` to the enemy hero (§4.4).
+//! SPEC §8.13 IA #64 Crash Test Dummy (R4577000).
+//! Its Death hits the enemy hero (§4.4).
 
 use jackioh_engine::prelude::*;
 
@@ -22,7 +19,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #64 Crash Test Dummy — SPEC §8.13 row 64.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -31,7 +27,7 @@ mod tests {
 
     use crate::scenario;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

@@ -1,24 +1,17 @@
-//! C #3 Book of Heal (SPEC §8.6 row 3). (1) Spell, Book, Epic.
-//!   Base:    "Heal a target {heal}." — heal 9
-//!   Radiant: "Heal a target {heal}." — heal 18
-//!
-//! R19 and §8's Conventions: "a target" is any unit or hero on either side, so the declaration names
-//! both kinds with `side: "any"` (a bare `target` is units only, R90). The pick is declared, so it
-//! travels in the play action (R81) and resolution never pauses. What heal does is §6.3's row: a
-//! unit heals up to its max health, a hero with no cap (§3).
-//!
-//! The amount is the declared number `heal` (R386), read through `param`: 9 on the base face, 18 on
-//! the Radiant one, two at a time per Degrade or Upgrade. Both faces run this one script.
+//! C #3 Book of Heal (SPEC §8.6 row 3).
+//! "A target" is any unit or hero on either side (R19, §8's Conventions), so it declares `side: "any"`
+//! with both kinds (a bare `target` is units only, R90); declared, the pick rides the play action (R81).
+//! §6.3's heal caps a unit at its max health, a hero not at all (§3). The amount is `heal` (R386).
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-003";
 
-/// R19: any unit or hero, either side.
+/// R19.
 fn targets() -> Vec<TargetDecl> {
     vec![
-        // R656: a heal helps, so a random cast that targets enemies aims this at friends.
+        // R656: a heal helps, so a random cast aims it at friends.
         TargetDecl {
             aim: Some(TargetAim::Help),
             ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))
@@ -40,7 +33,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #3 Book of Heal — SPEC §8.6 row 3, BUILD M9 Classic row C 3 (R19, R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,11 +44,10 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BOOK: &str = "classic-003";
-    const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
-    // Classic+ #26 Tommy Tempo, a Radiant Taunt set to 18/18 (`statsOverride`; it prints 8/8 since issue
-    // #3138, 10/10 from patch v0.3.10): a big body with no Immutable, which kept a Spell off until R4353001.
+    const MENACE: &str = "core-019"; // Midrange Menace
+    // Tommy Tempo: a Radiant Taunt grown big by `statsOverride`, without Immutable (R4353001).
     const TEMPO: &str = "classicplus-026";
-    const FILLER: &str = "core-005"; // Stockpile: a card that keeps a hand from auto-ending the turn (§2.5).
+    const FILLER: &str = "core-005"; // Stockpile: keeps a hand from auto-ending the turn (§2.5).
 
     use crate::js;
 

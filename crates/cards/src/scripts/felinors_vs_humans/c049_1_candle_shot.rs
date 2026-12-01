@@ -1,21 +1,14 @@
-//! FvH #49.1 Candle Shot (SPEC §8.14 row 49.1): (1) Field Spell, Token (printed Common), the token FvH #49
-//! Candle Master summons.
-//!   Base:    "Pierce, Durability 3\nActivate: Deal {damage} damage to an enemy." (1)
-//!   Radiant: "Pierce, Durability 3\nActivate: Deal {damage} damage to an enemy." (2; FV2 #49.1, the list
-//!            prints no Radiant face)
-//!
-//! Engine: Activate, once a turn (R384): one declared enemy, Unit or hero (R81), `damage` of the declared
-//! `damage`, its printed Pierce read off the source (R346). Durability 3 is the engine's keyword
-//! (R5236000): at 0, after the use resolves, it goes to its owner's graveyard by a plain move, no Death
-//! (R5236002), and stays there as a Spell token does (R11). `dealsDamage` (R1748001); its 3 is a keyword
-//! count (R1748003). The Radiant face differs only in its declared `damage`, so it runs the same script.
-//! Tunes: damage 1 ↑ (Radiant 2).
+//! FvH #49.1 Candle Shot (SPEC §8.14 row 49.1).
+//! Activate once a turn (R384): one declared enemy, Unit or hero (R81), takes `damage`, its Pierce read off
+//! the source (R346). Durability is the engine's keyword (R5236000): at 0, after the use resolves, it goes to
+//! the graveyard by a plain move, no Death (R5236002), and stays there as a Spell token does (R11); Refresh
+//! restores none (R5236003). `dealsDamage` (R1748001); its 3 is a keyword count (R1748003). One script:
+//! the faces differ only in their declared `damage` (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-049-1";
 
-/// "Activate" is once a turn (R384).
 const USES: i32 = 1;
 
 fn face() -> Script {
@@ -40,12 +33,10 @@ fn face() -> Script {
 
 pub fn script() -> CardScripts {
     let base = face();
-    // The Radiant face's 2 damage is its declared number: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #49.1 Candle Shot — SPEC §8.14 row 49.1 (R384, R81, R346, R5236000, R5236002, R5236003, R11, R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,16 +47,14 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
+    /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
     const FRIEND: &str = "stand-in (1) 4/4";
-    /// The heroes' health before any hit (§2.1).
+    /// Starting hero health (§2.1).
     const HERO: i32 = 30;
-    /// Its printed `damage`, base and Radiant.
     const DAMAGE: i32 = 1;
     const RADIANT_DAMAGE: i32 = 2;
-    /// Its printed Durability.
     const DURABILITY: i32 = 3;
 
     fn lit(radiant: bool) -> Scenario {

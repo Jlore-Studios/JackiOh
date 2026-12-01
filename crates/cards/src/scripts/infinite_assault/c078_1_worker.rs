@@ -1,8 +1,5 @@
-//! SPEC §8.13 IA #78.1 Worker ((1) Unit token, 1/2 → 2/4), a token of the held Infinite Assault set (R4577000).
-//!   Base:    ""
-//!   Radiant: ""
-//!
-//! A vanilla token. IA #78 Batch Job and #87 Swarm Shield summon it.
+//! SPEC §8.13 IA #78.1 Worker (R4577000).
+//! A vanilla token (§7).
 
 use jackioh_engine::prelude::*;
 
@@ -10,12 +7,10 @@ pub const ID: &str = "infiniteassault-078-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #78.1 Worker — SPEC §7 (the Infinite Assault's tokens), §8.13 row 78.1.
 #[cfg(test)]
 mod tests {
     use super::ID;

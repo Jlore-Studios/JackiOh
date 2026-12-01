@@ -1,17 +1,12 @@
-//! SPEC §8.14 FvH #29 Book of Legends. (1) Spell, Book, Epic. Built by S03 (#5253).
-//!   Base:    "Add {cards|random Radiant Acclaimed card|random Radiant Acclaimed cards} to your hand." — 1
-//!   Radiant: "Add {cards|random Radiant Acclaimed card|random Radiant Acclaimed cards} to your hand." — 3
-//!
-//! S #124's add of the declared `cards` (R386) from the Acclaimed tag: any type, tokens left out (§5.1,
-//! so M #49.1 YileGPT Prime is not in it), from the sets that ship (R380), each draw of one cast a
-//! different card while `UNIQUE_RANDOM_DRAWS` holds (R3563000). Both faces add Radiant cards and differ
-//! only in the number, which is catalog data, so they run one script. A full hand burns the rest (§2.4).
+//! SPEC §8.14 FvH #29 Book of Legends (R60).
+//! S #124's add of `cards` (R386) from the Acclaimed tag: any type, tokens left out (§5.1, so M #49.1 is not
+//! in it), from the sets that ship (R380), one cast's draws different while `UNIQUE_RANDOM_DRAWS` holds
+//! (R3563000). Both faces add Radiant cards and run one script. A full hand burns the rest (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-029";
 
-/// The Acclaimed cards, tokens left out.
 fn acclaimed() -> CatalogQueryArgs {
     json_as(json!({ "tags": ["Acclaimed"] }))
 }
@@ -28,14 +23,12 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The Radiant face adds 3 to the base face's 1: the declared number, read off the catalog.
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// FvH #29 Book of Legends — SPEC §8.14 row 29 (R60, R3563000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -57,7 +50,7 @@ mod tests {
         }))
     }
 
-    /// The cards the last step added to p1's hand: `(def id, radiant)`.
+    /// Added to p1's hand by the last step: `(def id, radiant)`.
     fn added(s: &Scenario) -> Vec<(String, bool)> {
         s.last_events()
             .iter()

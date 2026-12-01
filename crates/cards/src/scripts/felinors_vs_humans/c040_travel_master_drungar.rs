@@ -1,25 +1,18 @@
-//! SPEC §8.14 FvH #40 Travel Master Drungar ((4) Unit, Human, Legendary, 3/3 → 6/6), a card of the held
-//! Felinors vs Humans set (R5235000). Built by S09 (#5259).
-//!   Base:    "Tribute 1. Cry: Recruit a Unit from each set. Overload ({mana})." (4)
-//!   Radiant: "Tribute 1. Cry: Recruit a Unit from each set and make them Radiant. Overload ({mana})." (2)
-//!
-//! Engine: Tribute 1 (`StaticFlags.tribute`, R101, R2261000). The Cry (R1) runs one `recruit` per set that
-//! ships (`SHIPPED_SETS`, Core included, in that order), each with `RecruitFilter { type: Unit, set }`
-//! (R5238005), each scan reading the board the last left; a set with no Unit in the deck, or a full row,
-//! recruits nothing (R129, R4238000). The Radiant face makes each one Radiant as it lands. Then the
-//! designer's standalone "Overload" line, folded into the Cry as Core #2's (FV2, R4353021, R4751000):
-//! `next_turn_mana` of minus the declared `mana`, its controller's next refresh, which a summon (no Cry)
-//! never pays. Tunes: mana 4 ↓ (Radiant 2), read by its Cry (R1748000).
+//! SPEC §8.14 FvH #40 Travel Master Drungar (R5235000).
+//! Tribute 1 (`StaticFlags.tribute`, R101, R2261000). The Cry (R1) runs one `recruit` per shipped set
+//! (`SHIPPED_SETS`, Core included, in that order) with `RecruitFilter { type: Unit, set }` (R5238005), each
+//! scan reading the board the last left; no Unit of the set in the deck, or a full row, recruits nothing
+//! (R129, R4238000). Then the Overload, folded into the Cry (R4353021, R4751000): `next_turn_mana` of minus
+//! `mana`, which a summon (no Cry) never pays. `mana` is read by its Cry (R1748000).
 
 use jackioh_engine::effects::{next_turn_mana, recruit};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-040";
 
-/// §6.3 "Tribute 1": one of your Units.
+/// §6.3.
 const TRIBUTE_COST: i32 = 1;
 
-/// R5238005: one Recruit of a Unit of `set`, Radiant on the Radiant face.
 fn recruit_from(set: SetName, radiant: bool) -> Effect {
     let mut filter: RecruitFilter = json_as(json!({ "type": "Unit" }));
     filter.set = Some(OneOrMany::One(set));
@@ -57,7 +50,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #40 Travel Master Drungar — SPEC §8.14 row 40 (R101, R5238005, R129, R4353021, R1748000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -66,7 +58,7 @@ mod tests {
 
     use crate::scenario;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell kept in hand and the deck's filler
+    const FILLER: &str = "core-005"; // Stockpile: kept in hand and the deck's filler
     const BODY: &str = "stand-in (1) 1/1"; // the Tribute
     const CORE_UNIT: &str = "core-008"; // Mr. Vanilla: a Core Unit with no text
     const CORE_OTHER: &str = "stand-in (1) 2/2"; // a second Core Unit
@@ -89,7 +81,6 @@ mod tests {
         }))
     }
 
-    /// Plays Drungar, tributing the Unit on the field.
     fn play(s: &mut Scenario) {
         let tribute = s.unit_at(P1, 1).id;
         s.play(ID, json!({ "tributes": [tribute] }));

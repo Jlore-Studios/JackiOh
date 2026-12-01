@@ -1,24 +1,17 @@
-//! SPEC §8.14 FvH #18 Villa-D Moneybags ((4) Unit, Human, Epic; 4/4 → 8/8; (3) until issue #5482, card
-//! data), a card of the Felinors vs Humans set (R5235000).
-//!   Base:    "Cry: Raise your max mana's cap by {cap} for the rest of the game. Add {cards} random cards of
-//!            (5) Cost or more to your hand." (2, 2)
-//!   Radiant: the same with {cap} 4 and random Radiant cards.
-//!
-//! Cry (R1): `raise_mana_cap` of the declared `cap` (R5237003): the cap goes 4 → 6 (Radiant 8), so max mana
-//! keeps growing a crystal a turn past 4, no mana now; two Moneybags stack, and a handicapped seat's cap
-//! rises from its own (FV2 #18). Then `add_random_from_catalog` of `cards` non-token cards of any type
-//! printed (5) or more, Radiant on the Radiant face; a full hand burns the rest (R317). Both numbers are
-//! read at the Cry (R1748000).
+//! SPEC §8.14 FvH #18 Villa-D Moneybags (R5235000).
+//! Cry (R1): `raise_mana_cap` of `cap` (R5237003), so max mana keeps growing a crystal a turn past 4, no mana
+//! now; two Moneybags stack, and a handicapped seat's cap rises from its own. Then `add_random_from_catalog`
+//! of `cards` non-token cards printed (5) or more, Radiant on the Radiant face; a full hand burns the rest
+//! (R317). Both numbers are read at the Cry (R1748000).
 
 use jackioh_engine::effects::{add_random_from_catalog, raise_mana_cap};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-018";
 
-/// "of (5) Cost or more": the pool's printed price floor, a printed threshold (R1748003).
+/// The pool's printed price floor (R1748003).
 const MIN_COST: i32 = 5;
 
-/// One face; `radiant` is the face the added cards arrive on.
 fn face(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -42,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #18 Villa-D Moneybags — SPEC §8.14 row 18 (R5237003, R1748000, R317).
 #[cfg(test)]
 mod tests {
     use super::{ID, MIN_COST};
@@ -51,11 +43,11 @@ mod tests {
 
     use crate::{next_turn_of, weapon_board};
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
-    /// The Moneybags' own (4), (3) until issue #5482 (R5482008).
+    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
+    /// The Moneybags' own price (R5482008).
     const COST: i32 = 4;
 
-    /// p1 holds the Moneybags (`radiant` its face) and nothing else; `mana` p1's current mana.
+    /// p1 holds only the Moneybags, with `mana` current mana.
     fn moneybags(seed: &str, radiant: bool, mana: i32) -> Scenario {
         weapon_board(
             seed,
@@ -74,7 +66,7 @@ mod tests {
             .collect()
     }
 
-    /// The cards the Cry added: p1's whole hand, each a non-token printed (5) or more, on `radiant`.
+    /// p1's whole hand, each a non-token printed (5) or more, on `radiant`.
     fn expect_added(s: &Scenario, count: usize, radiant: bool) {
         let added = s.hand(P1);
         assert_eq!(added.len(), count);

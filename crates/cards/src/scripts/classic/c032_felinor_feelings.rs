@@ -1,23 +1,11 @@
-//! C #32 Felinor Feelings (SPEC §8.6 row 32). Spell, Felinor, cost 3 (2 until issue #3996), Rare.
-//!   Base:    "Steal an enemy Unit in a lane where you control a (1) Cost Unit."
-//!   Radiant: "Summon a Felinor Token. Then steal an enemy Unit in a lane where you control a (1) Cost
-//!             Unit."
-//!
-//! A lane (§3.1) counts when the top of its unit pile (a card dormant under a Stack is not on the
-//! field, R13) is yours and costs exactly (1): R396's `costNow`, R65's cost where it stands, an X Unit
-//! at the X it was played for (0 with none chosen). The enemy Unit is the top of their pile there, or a
-//! Unit standing in their backrow zone there (R1081000); an option carries only its id (R177).
-//!
-//! Base: a declared target (R81), filtered by `targetChecks` (§10.6). With no such target the play is
-//! still legal and the steal fizzles (§8's conventions, R90). The steal is §6.3's (R15: its own lane
-//! if free, else the first free zone; none, and it is destroyed instead, R4205000), an entry that leaves
-//! it summoning sick (R171).
-//!
-//! Radiant: first a Felinor Token in your leftmost open unit zone (R64), then the steal is a prompt, so
-//! the token's lane counts. A full board summons no token; with no such Unit no prompt opens.
-//!
-//! Through v0.4.0f it stole any enemy permanent, their backrow card too, face-down included (the thief
-//! reading it from then on, R33); `script_v0_4_0f` keeps that for those versions' replays (R767000).
+//! C #32 Felinor Feelings (SPEC §8.6 row 32).
+//! A lane (§3.1) counts when the top of your unit pile there (not a card dormant under a Stack, R13)
+//! costs exactly (1) by R396's `costNow` (R65; an X Unit its X). The enemy Unit is the top of their
+//! pile there or one standing in their backrow zone (R1081000); an option carries only its id (R177).
+//! Base: a declared target (R81) filtered by `targetChecks` (§10.6); with none the play stays legal
+//! and fizzles (§8, R90). The steal is §6.3's (R15; no free zone destroys it, R4205000), summoning
+//! sick (R171). Radiant: the Felinor Token first (R64), then the steal is a prompt, so the token's lane
+//! counts. `script_v0_4_0f` keeps the old any-permanent steal (face-down too, R33) for replays (R767000).
 
 use indexmap::IndexSet;
 use jackioh_engine::prelude::*;
@@ -29,7 +17,7 @@ const FELINOR_TOKEN: &str = "core-t-felinor";
 const LANE_RULE: &str = "felinorLane";
 const STEAL: &str = "feelings-steal";
 
-/// The lanes where `player` controls a Unit that costs exactly (1) (R396).
+/// Lanes where `player`'s Unit costs exactly (1) (R396).
 fn feeling_lanes(state: &GameState, player: PlayerId) -> IndexSet<i32> {
     let mut lanes = IndexSet::new();
     for unit in active_units_of(state, player).iter() {
@@ -59,9 +47,9 @@ fn steal_chosen() -> Effect {
     steal(json_as(json!({ "target": { "of": "chosen" } })))
 }
 
-/// R81: what the steal may take, an enemy Unit (R1081000: on the field or standing in their backrow).
+/// R81; a Unit standing in the backrow counts (R1081000).
 const UNITS: &[&str] = &["unit"];
-/// R767000: through v0.4.0f, any enemy permanent, a backrow card too.
+/// R767000: the old face's targets.
 const PERMANENTS: &[&str] = &["unit", "backrow"];
 
 fn feelings(of: &'static [&'static str]) -> Script {
@@ -103,7 +91,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.4.0f and every version before it ran, stealing any enemy permanent.
+/// R767000: replays of v0.4.0f and before.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
         base: feelings(PERMANENTS),
@@ -129,8 +117,8 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
-    const FIELD: &str = "core-006"; // Mana Well: a Field Spell
+    const BEAR: &str = "core-060"; // Bear Honeypot
+    const FIELD: &str = "core-006"; // Mana Well
     const BILLY: &str = "classicplus-069"; // Buff Billy
     const TOKEN: &str = "core-t-felinor";
     const FILLER: &str = "core-010";
@@ -155,7 +143,7 @@ mod tests {
         }
     }
 
-    /// The instance ids among Felinor Feelings's play targets, in offer order.
+    /// Play targets' instance ids, in offer order.
     fn offered(s: &Scenario) -> Vec<String> {
         pick::instance_ids(&s.play_targets(FEELINGS))
     }
@@ -459,7 +447,7 @@ mod tests {
                 assert_eq!(pending_selections(&s), Some(at_selection(&must_unit(&s, P2, 3))));
                 let menace = must_unit(&s, P2, 3);
                 s.answer(pick::instance(&menace));
-                // No free zone: it is destroyed where it stands (R15, R4205000).
+                // No free zone: destroyed where it stands (R15, R4205000).
                 assert_eq!(s.unit(P2, 3), None);
                 s.expect_in_zone(&menace, "graveyard");
             }
@@ -509,7 +497,6 @@ mod tests {
                 let menace = must_unit(&s, P2, 1);
                 s.card_mut(&menace).granted_keywords.push(Keyword::Evasive);
 
-                // Cast Radiant Felinor Feelings at random.
                 let mut events = Vec::new();
                 let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
                 {
@@ -534,13 +521,12 @@ mod tests {
                 }
                 s.state_mut().rng_cursor = rng.cursor();
 
-                // Felinor token was summoned in lane 1, but the evasive menace in lane 1 was not stolen and no prompt opened.
+                // The evasive Menace is no legal steal: no prompt opens.
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(TOKEN.to_string()));
                 assert!(s.state().pending.is_none());
                 assert_eq!(must_unit(&s, P2, 1).controller, P2);
 
-                // With an evasive enemy in lane 1 and a non-evasive enemy in lane 2 (where P1 also controls a (1)-cost unit),
-                // a random cast steals only the legal non-evasive enemy.
+                // A random cast steals the non-evasive enemy in lane 2, never the evasive one in lane 1.
                 let mut s2 = setup(
                     json!({ "field": [{ "def": TIMMY, "lane": 2 }] }),
                     json!({ "field": [{ "def": MENACE, "lane": 1 }, { "def": VANILLA, "lane": 2 }] }),
@@ -581,7 +567,7 @@ mod tests {
             }
         }
 
-        /// R767000: the scripts kept for the replays of v0.4.0f and before, which stole any permanent.
+        /// R767000: the v0.4.0f replays' scripts.
         mod v0_4_0f {
             use super::*;
 

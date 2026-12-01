@@ -1,19 +1,9 @@
-//! IA #42 Paranoia Engine (SPEC §8.13 row 42), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Aura: Your opponent's cards can't destroy or reveal your face-down cards.
-//!            End of turn: Set a Figment."
-//!   Radiant: "Aura: Your opponent's cards can't destroy or reveal your face-down cards.
-//!            End of turn: Set two Figments."
-//!
-//! The ward is a static flag, read while this acts on its controller's field: `destroy`,
-//! `destroyAll` and `reveal` run by an effect the opponent controls pass over its controller's
-//! face-down cards — never its own controller's, and never Exile, bounce, steal or transform
-//! (R4586004). Several wards are one. The end of its controller's turn sets face-down Figments
-//! (`set_figments`); with no open backrow zone, nothing happens (R4586000). Radiant ones on the
-//! Radiant face (§7).
-//!
-//! Engine: `StaticFlags.face_down_ward`, `summon` of a Trap, `setCostOverrideRandom` (R4586004,
-//! R4586000). Built by C2 (#4586).
+//! IA #42 Paranoia Engine (SPEC §8.13 row 42) (R4577000).
+//! The ward is a static flag (`face_down_ward`) read while this acts on its controller's field: `destroy`,
+//! `destroyAll` and `reveal` run by an effect the opponent controls pass over its controller's face-down
+//! cards; never its own controller's, and never Exile, bounce, steal or transform (R4586004). Several
+//! wards are one. Its controller's end of turn sets face-down Figments (`set_figments`), Radiant on the
+//! Radiant face (§7); with no open backrow zone, nothing happens (R4586000).
 
 use jackioh_engine::prelude::*;
 
@@ -39,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #42 Paranoia Engine — SPEC §8.13 row 42 (R4586004, R4586000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -49,8 +38,8 @@ mod tests {
     use crate::scenario;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const JAMMED: &str = "core-036"; // Magic Jammed: Destroy a backrow card. Lock its zone.
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const JAMMED: &str = "core-036"; // Magic Jammed: a destroy
 
     fn standing(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

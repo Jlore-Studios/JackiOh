@@ -1,24 +1,14 @@
 //! C #14 Shadowstep (SPEC §8.6 row 14, §4.5, §6.2 Replacement, §6.3 Flicker; R4, R11, R12, R33, R57,
-//! R61, R64, R69, R78, R97, R99, R317, R4395000, R4395001, R4423000). Trap, cost 1 (2 until issue #3136), Common.
-//!   Base:    "Activates when any of your Units die: Return them to your hand. They cost ({setCost})."
-//!   Radiant: "Activates when any of your Units would die: Flicker them instead, so they survive. Add a
-//!            copy of each to your hand. The copies cost ({setCost})."
-//!
-//! BASE: a `destroyed` of a Unit of yours, read by what the card was on the field as it died (R4423000,
-//! `is_unit_death`; R4395000: a Field Spell, Trap or Field Trap of yours is none, alone or beside Units, unless
-//! it died standing as a Unit, Animated, R4395001; a Unit standing in the backrow is one, R1081000; a Unit set
-//! face-down by its Cloaked and destroyed before it reveals died as a Field Trap, none; `script_v0_6_9i` keeps
-//! v0.6.9h's to v0.6.9i's read, the definition's type unless the action's own `destroyed` says Animated,
-//! R767000). R99: the condition is its `when`, so an enemy's death leaves it
-//! set. One firing reads the whole §4.5 step 1 pass it stands in and takes every Unit of yours (the
-//! event's `controller`, R172). A token is gone by then (R11), a Reborn unit is back; the cards still in
-//! a graveyard go to their owner's hand (§3.2, R12, §2.4; a full hand burns, R4, R317) at `setCost` (R78),
-//! which is yours: a Unit you stole died into your graveyard as yours (R2618000).
-//! RADIANT: a replacement at "would die" (B5 E5): your collected units Flicker (E22: reset, full health,
-//! no Cry, no Death), then a definition-remade copy of each joins your hand with what R57 gives a copy
-//! in a hand (its radiant flag, `statsOverride` and `tuning`, and R175's `armorOverride` with the size:
-//! a token summoned at a size is still that size, #1803), but not its Chinese flag (R1300), unread by
-//! them (R97).
+//! R61, R64, R69, R78, R97, R99, R317, R386, R4395000, R4395001, R4423000).
+//! Base: answers a Unit of yours that died as one (`is_unit_death`, R4423000): a Field Spell or Trap is
+//! none unless it died as an Animated Unit (R4395000, R4395001), a Unit in the backrow is one (R1081000), a
+//! set Cloaked Unit destroyed before it reveals is not. R99: the condition is its `when`, so an enemy's
+//! death leaves it set. One firing takes every Unit of yours (the event's `controller`, R172) in its §4.5
+//! step 1 pass; a token is gone by then (R11), and each card still in a graveyard goes to its owner's hand
+//! (§3.2, R12, §2.4; a full hand burns, R4, R317) at your `setCost` (R78): a stolen Unit died as yours
+//! (R2618000). Radiant: a "would die" replacement Flickers your units, then a definition-remade copy of each
+//! joins your hand with R57's copy fields (radiant, `statsOverride`, `tuning`, R175's `armorOverride`) but
+//! not its Chinese flag (R1300), unread by them (R97).
 
 use jackioh_engine::prelude::*;
 
@@ -49,10 +39,9 @@ fn pass_of(ctx: &EffectContext<'_>, answered: &GameEvent, answered_id: &str) -> 
         .collect()
 }
 
-/// R4423000: a `destroyed` event whose card died as a Unit (`is_unit_death`). `by_print` is the read of
-/// v0.6.9l and before (R767000): R4395000, by its definition's type on the face it died on, or, R4395001, an
-/// Animated Field Spell or Trap that died standing in a unit zone. The trigger loop holds the event without
-/// its `animated`, so that is read off the action's own `destroyed` of the same card.
+/// R4423000. `by_print` is the kept scripts' read (R767000): the face's definition type (R4395000) or an
+/// Animated Field Spell or Trap in a unit zone (R4395001), read off the action's own `destroyed`, since the
+/// trigger loop holds the event without its `animated`.
 fn is_unit(ctx: &EffectContext<'_>, died: &GameEvent, by_print: bool) -> bool {
     if !by_print {
         return is_unit_death(ctx.state, died);
@@ -66,8 +55,7 @@ fn is_unit(ctx: &EffectContext<'_>, died: &GameEvent, by_print: bool) -> bool {
     animated || card_type_of_face(ctx.state, def_id, *radiant == Some(true)) == CardType::Unit
 }
 
-/// `units_only` is R4395000's trigger; off, it is what v0.6.9g and before ran: any card of yours destroyed.
-/// `by_print`: as `is_unit`'s.
+/// `units_only` is R4395000's trigger; off, any card of yours destroyed answers it. `by_print`: as `is_unit`'s.
 fn shadowstep(units_only: bool, by_print: bool) -> TriggerDef {
     TriggerDef::new("shadowstep", &[GameEventType::Destroyed], move |ctx, event| {
         let GameEvent::Destroyed { instance_id: answered_id, .. } = event else {
@@ -153,27 +141,22 @@ pub fn script() -> CardScripts {
     scripts(true, true, false)
 }
 
-/// R767000: v0.4.12b and every version before it made Shadowstep's hand card from only its definition
-/// and Radiant flag; `KEPT_SCRIPTS` folds those replays under that script.
+/// R767000: v0.4.12b's replays, whose hand card took only the definition and Radiant flag.
 pub fn script_v0_4_12b() -> CardScripts {
     scripts(false, false, true)
 }
 
-/// R4395000: v0.6.9g and every version before it answered every card of yours that was destroyed;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R4395000: v0.6.9g's replays, which answered every card of yours destroyed.
 pub fn script_v0_6_9g() -> CardScripts {
     scripts(true, false, true)
 }
 
-/// R4423000: v0.6.9i and the versions before it back to v0.6.9h read a death by the definition's type unless
-/// the action's own `destroyed` said Animated, so a Unit set face-down by its Cloaked and destroyed before it
-/// reveals answered it; `KEPT_SCRIPTS` folds those replays under it (R767000).
+/// R4423000: v0.6.9h-v0.6.9i's replays (R767000), which read a death by the definition's type unless the
+/// action's `destroyed` said Animated, so a set Cloaked Unit answered it.
 pub fn script_v0_6_9i() -> CardScripts {
     scripts(true, true, true)
 }
 
-// C #14 Shadowstep — SPEC §8.6 row 14, BUILD M9 Classic row C 14 (R33, §4.5, §3.2, R78, R317, R11, R69,
-// R57, R97, R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,24 +169,24 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const SHADOWSTEP: &str = "classic-014";
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor: "Cry: Destroy all non-Felinor Units."
-    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control: "Float reduces cost. Steal an enemy card."
+    const BIG_FELINOR: &str = "core-043"; // Big Felinor
+    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const MENACE: &str = "core-019";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const DEFENDER: &str = "core-003"; // Right-house defender: Unit Taunt, Divine Shield, Reborn
-    const STATE_OF_GAME: &str = "classic-041"; // State of the Game: Unit Indestructible
-    const SAINTESS: &str = "core-081"; // Radiant Saintess: "Death: Make your other Units Radiant."
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: "Cry: Summon a Rush Token."
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: Unit token
+    const DEFENDER: &str = "core-003"; // Right-house defender
+    const STATE_OF_GAME: &str = "classic-041"; // State of the Game
+    const SAINTESS: &str = "core-081"; // Radiant Saintess
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
     const FELINORS: &str = "core-012"; // Duplicating Felinors: a Felinor Big Felinor spares
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell, a spare card (§2.5)
-    const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: "Aura: All Units get a stat penalty."
-    const WALLS: &str = "classicplus-024"; // Crushing Walls: destroy every card in two lanes
-    const FIRE: &str = "classicplus-t-ai-06"; // Datacenter Fire: destroy all Field Spells
+    const STOCKPILE: &str = "core-005"; // Stockpile: a spare card (§2.5)
+    const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura
+    const WALLS: &str = "classicplus-024"; // Crushing Walls
+    const FIRE: &str = "classicplus-t-ai-06"; // Datacenter Fire
     const FIELD_SPELL: &str = "core-064"; // Gifted Program: a Field Spell
     const TRAP: &str = "core-060"; // Bear Honeypot: a Trap
-    const TESLA: &str = "classic-005"; // Tesla: a Field Trap, Animated
+    const TESLA: &str = "classic-005"; // Tesla: an Animated Field Trap
 
     fn wipe(radiant_face: bool, mine: Value, opts: Value) -> Scenario {
         scenario(json!({
@@ -222,7 +205,6 @@ mod tests {
         }))
     }
 
-    /// p1 holds a Field Spell and a face-down base Shadowstep; p2 holds Datacenter Fire.
     fn datacenter() -> Scenario {
         scenario(json!({
             "active": "p2",
@@ -238,7 +220,6 @@ mod tests {
         }))
     }
 
-    /// p1 holds `field` and `backrow` (a face-down base Shadowstep among them); p2 holds Crushing Walls.
     fn walled(field: Value, backrow: Value) -> Scenario {
         scenario(json!({
             "active": "p2",
@@ -280,7 +261,6 @@ mod tests {
         assert_eq!(moments, vec![ReplacementMoment::WouldDie]);
     }
 
-    /// Issue #3136: it costs (1), from (2), on both faces.
     #[test]
     fn issue_3136_costs_1_refused_with_0_mana_on_both_faces() {
         for radiant in [false, true] {
@@ -367,8 +347,7 @@ mod tests {
             assert_eq!(s.count(GameEventType::TrapFired), 0);
         }
 
-        /// R5113000: an Indestructible Unit is Immutable (R4353000), so Suppressive Aura's −1/−1 never
-        /// reaches it: it does not die, and Shadowstep stays set.
+        /// R5113000: Indestructible is Immutable (R4353000), so the Aura's −1/−1 never reaches it.
         #[test]
         fn r5113000_an_indestructible_unit_takes_no_aura_so_it_neither_dies_nor_fires_it() {
             let mut s = scenario(json!({
@@ -390,8 +369,7 @@ mod tests {
 
         #[test]
         fn your_unit_the_opponent_controls_is_theirs_while_it_is_on_the_field_its_death_leaves_it_set() {
-            // "Your Units" on the field are the ones you control (§3.2, R12): a Menace of yours they stole
-            // dies under their control, so it is not one of your Units dying.
+            // "Your Units" are the ones you control (§3.2, R12): a stolen Menace dies under their control.
             let mut s = scenario(json!({
                 "active": "p2",
                 "p1": {
@@ -470,7 +448,7 @@ mod tests {
             assert_eq!(s.card(&menace).cost_override, Some(1));
         }
 
-        /// R4395000: the trigger answers a Unit of yours that dies, not a Field Spell of yours destroyed.
+        /// R4395000.
         #[test]
         fn r4395000_a_field_spell_of_yours_destroyed_alone_leaves_it_set() {
             let mut s = datacenter();
@@ -517,10 +495,10 @@ mod tests {
             assert_eq!(def_ids(&s.hand(P1)), [STOCKPILE, VANILLA]);
         }
 
-        /// R383, R4395001: an Animated Field Trap standing in a unit zone is a Unit, so its death answers it.
+        /// R383, R4395001.
         #[test]
         fn r4395001_an_animated_field_trap_of_yours_that_dies_standing_as_a_unit_comes_back() {
-            // Tesla fires on the Unit p2 plays and animates into lane 1; Crushing Walls then kills it there.
+            // Tesla animates into lane 1 on p2's Unit; Crushing Walls then kills it there.
             let mut s = scenario(json!({
                 "active": "p2",
                 "p1": {
@@ -543,7 +521,7 @@ mod tests {
             assert_eq!(s.card(&tesla).cost_override, Some(0));
         }
 
-        /// R1081000: a Unit standing in the backrow is a Unit, whatever its zone.
+        /// R1081000.
         #[test]
         fn r4395000_a_unit_of_yours_standing_in_the_backrow_still_comes_back_beside_a_destroyed_field_spell() {
             let mut s = walled(
@@ -571,11 +549,10 @@ mod tests {
             s.hand(P1).into_iter().filter(|card| card.def_id != STOCKPILE).collect()
         }
 
-        /// Core #89 Corpse Eater: Rush, Brittle 1 on its base face.
+        /// Core #89 Corpse Eater, Brittle 1 on its base face.
         const EATER: &str = "core-089";
 
-        /// p1's Corpse Eater in lane 1 beside a face-down Radiant Shadowstep, p2's `theirs`, p1 to act;
-        /// the Eater's id, which reads it, since Shadowstep also puts a copy of it in the hand.
+        /// Returns the Eater's id, since a copy of it also reaches the hand.
         fn crumbling(theirs: Value) -> (Scenario, String) {
             let s = scenario(json!({
                 "p1": {
@@ -590,16 +567,14 @@ mod tests {
             (s, id)
         }
 
-        /// The Eater's count as (count, the turn its cycle started, printed).
+        /// (count, the turn its cycle started, printed).
         fn brittle_of(s: &Scenario, id: &str) -> Option<(i32, i32, bool)> {
             s.card(id)
                 .brittle
                 .map(|count| (count.count, count.since, count.printed == Some(true)))
         }
 
-        /// R441, B3.3 rule 1: the crumble is a death, which the Radiant face answers with a Flicker; the
-        /// Unit re-enters the field, so its spent count starts afresh from the printed Brittle 1 and it
-        /// crumbles again after a whole round.
+        /// R441: the crumble is a death the Radiant face Flickers, so the Unit re-enters with a fresh count.
         #[test]
         fn r441_radiant_shadowstep_saving_a_crumbling_eater_restarts_its_printed_brittle() {
             let (mut s, eater) = crumbling(json!([]));
@@ -622,8 +597,7 @@ mod tests {
             s.expect_in_zone(eater.as_str(), "graveyard");
         }
 
-        /// R441: a count still running is kept through the Flicker, its turn cycle restarting then, so the
-        /// Eater's next turn start, which would have crumbled it, leaves it standing.
+        /// R441: so the turn start that would have crumbled it leaves it standing.
         #[test]
         fn r441_an_eater_with_1_left_saved_from_a_combat_death_keeps_1_and_restarts_its_cycle() {
             let (mut s, eater) = crumbling(json!([VANILLA]));
@@ -772,8 +746,7 @@ mod tests {
             assert_eq!(copy.and_then(|card| card.cost_override), Some(1));
         }
 
-        /// R4205000: nothing prevents the destroy of a card a steal had no room for, so no "would die"
-        /// replacement is offered it: the Radiant flicker does not fire and stays set.
+        /// R4205000: a steal's no-room destroy is not preventable, so no "would die" replacement is offered it.
         #[test]
         fn r4205000_a_unit_a_steal_has_no_room_for_dies_past_the_radiant_flicker() {
             let mut s = scenario(json!({
@@ -813,8 +786,7 @@ mod tests {
         });
     }
 
-    /// p1 sets a Cloaked Toe Cracker face-down beside its face-down base Shadowstep, and on p2's turn p2
-    /// destroys it with Magic Jammed before it reveals; the set card's id.
+    /// p2 destroys p1's set Cloaked Toe Cracker with Magic Jammed before it reveals; the set card's id.
     fn cloaked_jammed() -> (Scenario, String) {
         const MAGIC_JAMMED: &str = "core-036";
         let mut s = scenario(json!({
@@ -832,8 +804,7 @@ mod tests {
         (s, set)
     }
 
-    /// R4423000: a Unit set face-down by its Cloaked and destroyed before it reveals died as a Field Trap,
-    /// none of your Units, so the base face stays set and the card stays in your graveyard.
+    /// R4423000: it died as a Field Trap, none of your Units.
     #[test]
     fn r4423000_a_set_cloaked_unit_destroyed_before_it_reveals_is_no_unit_death_for_it() {
         let (s, set) = cloaked_jammed();
@@ -843,7 +814,7 @@ mod tests {
         assert!(s.pile(P1, "graveyard").iter().any(|card| card.id == set));
     }
 
-    /// R767000: v0.6.9i's script read the set card by its definition's type, a Unit, and handed it back.
+    /// R767000: the kept script reads the set card by its definition's type, a Unit.
     #[test]
     fn r767000_the_script_kept_for_v0_6_9i_answers_a_set_cloaked_unit_s_death() {
         crate::under_kept(SHADOWSTEP, script_v0_6_9i(), || {
@@ -854,8 +825,7 @@ mod tests {
         });
     }
 
-    /// R4395000: v0.4.12b's and v0.6.9g's scripts answer every card of yours that was destroyed, a
-    /// Field Spell included: they hand it back at cost 0 and are spent.
+    /// R4395000: they hand a destroyed Field Spell back at cost 0 and are spent.
     #[test]
     fn r4395000_the_kept_scripts_still_answer_a_destroyed_field_spell_of_yours() {
         for (version, kept) in [("v0.4.12b", script_v0_4_12b()), ("v0.6.9g", script_v0_6_9g())] {
@@ -870,8 +840,7 @@ mod tests {
         }
     }
 
-    /// R1081000: a Unit of yours standing in the backrow that would die is one of your Units in the
-    /// would-die window: the Radiant face flickers it where it stands.
+    /// R1081000: a backrow Unit is one of your Units in the would-die window.
     #[test]
     fn r1081000_radiant_flickers_your_unit_standing_in_the_backrow_where_it_stands() {
         let mut s = wipe(true, json!([VANILLA]), json!({}));

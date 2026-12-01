@@ -1,8 +1,5 @@
-//! SPEC §8.13 IA #74 Parallel Instance ((2) Unit, Common, 2/2 → 4/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Summon an Instance."
-//!   Radiant: "Cry: Summon a Radiant Instance."
-//!
-//! One summon of IA #74.1 into R64's leftmost free zone; the Radiant face's is Radiant (a 4/4).
+//! SPEC §8.13 IA #74 Parallel Instance (R4577000).
+//! One summon of IA #74.1 into R64's leftmost free zone; the Radiant face's is Radiant.
 
 use jackioh_engine::prelude::*;
 
@@ -31,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #74 Parallel Instance — SPEC §8.13 row 74.
 #[cfg(test)]
 mod tests {
     use super::{ID, INSTANCE};

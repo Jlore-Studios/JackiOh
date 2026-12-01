@@ -1,10 +1,5 @@
-//! IA #34.1 Husk (SPEC §8.13 row 34.1, §7), a token of the held Infinite Assault set
-//! (R4577000).
-//!
-//! A textless (1) 1/1 → Radiant (1) 2/2: catalog data only, so both faces run the default
-//! script. Mass Hallucination makes a plain Husk on both faces.
-//!
-//! Built by C2 (#4586).
+//! IA #34.1 Husk (SPEC §8.13 row 34.1, §7) (R4577000).
+//! Vanilla: catalog data only. IA #34 makes a plain Husk on both faces.
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +11,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #34.1 Husk — SPEC §8.13 row 34.1.
 #[cfg(test)]
 mod tests {
     use super::ID;

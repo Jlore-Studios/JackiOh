@@ -1,11 +1,7 @@
-//! SPEC §8.14 FvH #23 Book of Excavation. (1) Spell, Book, Epic. Built by S03 (#5253).
-//!   Base:    "Add {resources|random Stinkyscape Resource|random Stinkyscape Resources} to your hand." — 3
-//!   Radiant: "Add {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources} to
-//!            your hand." — 3
-//!
-//! S #62 Miner mk1's gain, the declared `resources` times (R386): each Resource rolled by the rarity table
-//! as it is gained (R1840002) into its caster's hand, a Resource being a hand card (R2250000); a full
-//! hand burns the rest, each still rolled. The Radiant face's are Radiant.
+//! SPEC §8.14 FvH #23 Book of Excavation.
+//! S #62 Miner mk1's gain, `resources` times (R386): each Resource rolled by the rarity table as it is gained
+//! (R1840002) into the hand, a Resource being a hand card (R2250000); a full hand burns the rest, each still
+//! rolled.
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
 use jackioh_engine::prelude::*;
@@ -32,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #23 Book of Excavation — SPEC §8.14 row 23 (R1840002, R2250000).
 #[cfg(test)]
 mod tests {
     use super::ID;

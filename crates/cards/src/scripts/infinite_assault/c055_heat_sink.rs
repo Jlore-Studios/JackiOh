@@ -1,18 +1,11 @@
-//! SPEC §8.13 IA #55 Heat Sink ((2) Unit, Common, 2/6 → 4/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt. Whenever your hero takes damage on your turn, this gains +{attack} Attack." (attack 1)
-//!   Radiant: "Taunt. Whenever your hero takes damage on your turn, this gains +{attack} Attack." (attack 2)
-//!
-//! Taunt is the catalog's. The trigger answers the `Damage` event, as S #5 Masochism Unmasked's does:
-//! a hit on its controller's hero while they are the active player (R1875000), and only when Health
-//! gets through (`amount > 0`, R4587005; armor and no-damage hits give nothing). Each such hit gains
-//! the declared `attack` as a permanent buff.
+//! SPEC §8.13 IA #55 Heat Sink (R4577000).
+//! S #5's `Damage` reader: a hit on its controller's hero while they are the active player (R1875000)
+//! that gets through to Health (`amount > 0`, R4587005; armor and no-damage hits give nothing).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-055";
 
-/// R4587005, R1875000: a hit on its controller's hero, on their own turn, that gets through to
-/// Health — the S #5 Masochism Unmasked reader, narrowed to hits with `amount > 0`.
 fn hit_on_own_turn(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::Damage { target_id, amount, .. } = event else {
         return false;
@@ -43,7 +36,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #55 Heat Sink — SPEC §8.13 row 55 (R4587005).
 #[cfg(test)]
 mod tests {
     use super::ID;

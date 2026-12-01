@@ -1,24 +1,16 @@
-//! SPEC §8.13 IA #62 Burnout ((1) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when your opponent ends their turn with unspent mana: Deal twice that much damage to their hero."
-//!   Radiant: "Reveals when your opponent ends their turn with unspent mana: Deal four times that much damage to their hero."
-//!
-//! Core #18 Bread and Butter's end-of-turn trap window (§4.2 step 4, R62, R68): the Float straight
-//! off the `turnEnded` event (`float_of`), but only when the turn that ended is the opponent's.
-//! The hit is the Float times the face's multiplier, to the opponent's hero. Any other event, a
-//! turn that ends with nothing unspent, and its controller's own turn leave it set (R61).
+//! SPEC §8.13 IA #62 Burnout (R4577000).
+//! Core #18's end-of-turn trap window (§4.2 step 4, R62, R68): the Float off the `turnEnded` event
+//! (`float_of`), only at the end of the opponent's turn, times the face's multiplier to their hero. Any
+//! other event, nothing unspent, or its controller's own turn leaves it set (R61).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-062";
 
-/// The base face's "twice that much".
 const BASE_MULTIPLIER: i32 = 2;
 
-/// The Radiant face's "four times that much".
 const RADIANT_MULTIPLIER: i32 = 4;
 
-/// The opponent's unspent mana on this event, else 0: Core #18's reader, narrowed to the turn its
-/// controller did not take.
 fn opponents_float(ctx: &EffectContext<'_>, event: &GameEvent) -> i32 {
     float_of(event).map_or(0, |(player, float)| {
         if player == opponent_of(ctx.controller) {
@@ -54,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #62 Burnout — SPEC §8.13 row 62.
 #[cfg(test)]
 mod tests {
     use super::ID;

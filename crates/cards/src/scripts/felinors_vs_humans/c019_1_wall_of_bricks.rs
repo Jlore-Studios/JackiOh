@@ -1,11 +1,5 @@
-//! FvH #19.1 Wall of Bricks (SPEC §8.14 row 19.1): (1) Unit, Token (printed Common), 0/5 → 0/10, the token
-//! FvH #19 Trowel summons.
-//!   Base:    "Can't attack, Brittle 1, Taunt"
-//!   Radiant: "Can't attack, Brittle 2, Taunt"
-//!
-//! Every word is a catalog keyword (§6.1; Brittle R385, R638), so there is no script to run: the Radiant
-//! face differs only in its catalog data (Brittle 2 and its stats) and runs the same empty script.
-//! Declares no numbers.
+//! FvH #19.1 Wall of Bricks (SPEC §8.14 row 19.1).
+//! Keywords only: catalog data (§6.1; Brittle R385, R638).
 
 use jackioh_engine::prelude::*;
 
@@ -13,13 +7,11 @@ pub const ID: &str = "felinorsvshumans-019-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face's Brittle 2 and 0/10 are catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #19.1 Wall of Bricks — SPEC §8.14 row 19.1 (R385, R638). The keywords' own rule matrices live in
-// the engine's rules tests; each face shows here that its printed keywords reach play.
+// The engine's rules tests hold the keywords' matrices; these show each face's keywords reach play.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -29,7 +21,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
+    /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const ATTACKER: &str = "stand-in (1) 3/3";
 
@@ -44,7 +36,6 @@ mod tests {
         (s, wall)
     }
 
-    /// The Wall can never attack, and an enemy must attack it before the hero.
     fn cant_attack_and_taunts(s: &mut Scenario, wall: &str) {
         assert!(s.attacks_of(wall).is_empty(), "Can't attack");
         s.end_turn();

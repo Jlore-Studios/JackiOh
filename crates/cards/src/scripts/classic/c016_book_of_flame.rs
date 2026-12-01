@@ -1,25 +1,17 @@
-//! C #16 Book of Flame (SPEC §8.6 row 16). (1) Spell, Book, Epic.
-//!   Base:    "Trample\nDeal {damage} damage." — damage 4
-//!   Radiant: "Trample\nDeal {damage} damage." — damage 8
-//!   Engine:  "One targeted hit ("deal N damage" with no target named is targeted, as #68 Twisted
-//!            Sorcerer's is). This is the Book of Flame that C #23 Devil's Pact and C #29 Book of
-//!            Vital Kill name; C #55 Book of Wildfire is a different card with its own name (R381).
-//!            Tunes: damage 4 ↑."
-//!
-//! §8's Conventions: "target" is any unit or hero on either side, and a bare `target` declaration is
-//! units only (R90), so the heroes are named. The pick travels in the play action (R81). The hit is
-//! one §4.4 instance, so Armor, Divine Shield, the anti-oneshot cap and Indestructible all apply.
-//! Trample (patch v0.3.10) is printed on the Spell, as on C #83 Flame Lance: a Unit's excess goes on
-//! to its hero (§4.4 step 9).
-//! The amount is the declared `damage` (R386), read through `param`; both faces run this one script.
+//! C #16 Book of Flame (SPEC §8.6 row 16; R381, R386).
+//! One targeted hit: an untargeted "deal N damage" is targeted, as #68's is, and §8's "target" takes any
+//! unit or hero (a bare `target` is units only, R90, so the heroes are named); the pick rides the play
+//! action (R81). One §4.4 instance, so Armor, Divine Shield, the anti-oneshot cap and Indestructible apply;
+//! Trample spills a Unit's excess to its hero (§4.4 step 9). C #23 names this card; C #55 Book of Wildfire
+//! is another (R381). Both faces run this script: the Radiant difference is its declared `damage` (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-016";
 
-/// §8 Conventions: any unit or hero, either side.
+/// §8 Conventions.
 fn targets() -> Vec<TargetDecl> {
-    // R3869003: a harmful Book, its aim declared (R656 reads an unset one as harm too).
+    // R3869003: its harm aim declared (R656 reads an unset one as harm too).
     vec![json_as(json!({ "kind": "target", "min": 1, "max": 1, "filter": { "side": "any", "of": ["unit", "hero"] }, "aim": "harm" }))]
 }
 
@@ -36,7 +28,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #16 Book of Flame — SPEC §8.6 row 16, BUILD M9 Classic row C 16 (#23, #29, R381, R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,7 +39,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BOOK: &str = "classic-016";
-    const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const FILLER: &str = "core-005";
 
@@ -79,7 +70,7 @@ mod tests {
 
     #[test]
     fn r279_r381_c_23_devil_s_pact_names_this_card_and_no_entry_names_book_of_wildfire_for_it() {
-        // C #29 Book of Vital Kill named it too until patch v0.3.10 (#831) took its Radiant add away.
+        // C #29 lost its Radiant add, and with it the name (#831).
         assert!(refs_of("classic-023").contains(&BOOK.to_string()));
         assert!(!refs_of("classic-029").contains(&BOOK.to_string()));
         assert!(!refs_of("classic-023").contains(&"classic-055".to_string()));

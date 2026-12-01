@@ -1,9 +1,5 @@
-//! S #8.1 Rosemary Triscuit (SPEC §7 token; §6.3 Replenish X, R364): (0) Spell, Token (printed Rare).
-//!   Base and Radiant: "Replenish {refresh} mana." — 2, 4 on the Radiant face.
-//!
-//! Engine: `refresh_mana` by the declared number (R364: the caster's current mana rises by up to
-//! that much, never above max mana; at or above max, nothing happens). Both faces run this one
-//! script: the Radiant face's 4 is its declared `refresh`, which `param` reads off the running face.
+//! S #8.1 Rosemary Triscuit (SPEC §7 token; §6.3 Replenish X, R364).
+//! `refresh_mana` by the declared `refresh`, never above max mana (R364).
 
 use jackioh_engine::prelude::*;
 
@@ -21,7 +17,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #8.1 Rosemary Triscuit — SPEC §7 token, BUILD M12 row S 8.1 (R364).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

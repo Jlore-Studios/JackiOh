@@ -1,9 +1,6 @@
-//! SPEC §8.13 IA #7 Bulk Order ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Summon three Drones."
-//!   Radiant: "Summon three Radiant Drones with Rush."
-//!
-//! Three summons of IA #4.1, each into R64's leftmost free zone; a full board takes fewer (§3.2). The
-//! Radiant face's Drones are Radiant and given Rush as they land (S T-AI-8 Drone Uplink's `keywords`).
+//! SPEC §8.13 IA #7 Bulk Order (R4577000).
+//! Three summons of IA #4.1 into R64's leftmost free zone; a full board takes fewer (§3.2). The Radiant
+//! face's are Radiant and given Rush as they land (S T-AI-8's `keywords`).
 
 use jackioh_engine::prelude::*;
 
@@ -12,7 +9,6 @@ pub const ID: &str = "infiniteassault-007";
 /// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
-/// "three Drones".
 const DRONES: usize = 3;
 
 fn bulk_order(radiant: bool) -> Script {
@@ -40,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #7 Bulk Order — SPEC §8.13 row 7.
 #[cfg(test)]
 mod tests {
     use super::{DRONE, ID};

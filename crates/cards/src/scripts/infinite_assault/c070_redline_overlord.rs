@@ -1,11 +1,6 @@
-//! SPEC §8.13 IA #70 Redline Overlord ((3) Unit, Legendary, 6/6 → 12/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: While your hero has {health} or less Health, your Units have Charge and +{attack} Attack." (health 15, attack 2)
-//!   Radiant: "Aura: While your hero has {health} or less Health, your Units have Charge and +{attack} Attack." (health 15, attack 4)
-//!
-//! IA #58 Overclocked Core's controller's-Units aura with a threshold: while its controller's hero
-//! sits at the declared `health` or less, read as the aura reads, its controller's Units on the
-//! field — itself included — have Charge and the declared `attack` (layer 5, §10.4). Above that
-//! Health the aura contributes nothing.
+//! SPEC §8.13 IA #70 Redline Overlord (R4577000).
+//! IA #58's controller's-Units aura with a threshold: while its hero sits at `health` or less, read as the
+//! aura reads, its Units on the field, itself included, have Charge and `attack` (layer 5, §10.4).
 
 use jackioh_engine::prelude::*;
 
@@ -37,7 +32,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #70 Redline Overlord — SPEC §8.13 row 70.
 #[cfg(test)]
 mod tests {
     use super::ID;

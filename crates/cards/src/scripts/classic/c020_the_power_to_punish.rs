@@ -1,19 +1,11 @@
-//! C #20 The Power to Punish (SPEC §8.6 row 20). Field Spell, cost 3 (2 through v0.5.2), Rare.
-//!   Base:    "Activate: Choose one: Deal {damage} Pierce damage; your opponent discards {discards|random card|random cards};
-//!             or choose a Unit, which is destroyed at the start of your next turn."
-//!   Radiant: "Activate: Choose one: Deal {damage} Pierce damage; your opponent discards {discards|random card|random cards};
-//!             or all enemy Units are destroyed at the start of your next turn."
-//!
-//! Issue #2179: the damage is Pierce (R346: Armor is skipped at §4.4 step 2); through v0.5.2 it was
-//! not, which `script_v0_5_2` keeps (R767000).
-//!
-//! Activate (R384): once per turn, and not a play. The mode and its targets travel in the `activate`
-//! action (R81), each target bound to its mode (`forModes`, R90). The discard is random (R682), so no
-//! prompt opens. The delayed destroy (§10.1, `destroyAtNextTurnStart`) is keyed to the Unit's stay: it
-//! fizzles if the Unit left, even if it came back (R174). The Radiant face takes every enemy Unit on the
-//! field when it resolves. Either face resolves with the start-of-turn effects (R62, R68) even if this card
-//! left (as R76), and as a destroy it spares an Indestructible Unit (R46). Units wear the red mark while it
-//! waits (R437; Radiant, every enemy Unit, R750).
+//! C #20 The Power to Punish (SPEC §8.6 row 20; R386).
+//! The damage is Pierce (R346: Armor is skipped at §4.4 step 2); `script_v0_5_2` keeps the unpierced face
+//! for replays (R767000). Activate (R384): once per turn, not a play; the mode and its targets travel in
+//! the `activate` action (R81), each target bound to its mode (`forModes`, R90). The discard is random
+//! (R682), so no prompt opens. The delayed destroy (§10.1) is keyed to the Unit's stay: it fizzles if the
+//! Unit left, even if it came back (R174); the Radiant face takes the enemy Units on the field when it
+//! resolves. Either resolves with the start-of-turn effects (R62, R68) even if this card left (as R76), and
+//! spares an Indestructible Unit (R46). Units wear the red mark while it waits (R437, R750).
 
 use jackioh_engine::effects::{damage, destroy_at_next_turn_start, discard_random};
 use jackioh_engine::prelude::*;
@@ -52,7 +44,7 @@ fn punish(ctx: &EffectContext<'_>, radiant: bool, pierce: bool) -> Vec<Effect> {
             json!({ "count": param(ctx, "discards"), "player": "enemy" }),
         ))],
         Some(DOOM_MODE) => {
-            // The unit marked for death wears #50 K-Pop Fanatic's aura, in red (R437).
+            // R437: the marked unit wears #50's aura, in red.
             if radiant {
                 vec![]
             } else {
@@ -112,7 +104,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 its damage did not pierce; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.5.2's replays, whose damage did not pierce.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -120,9 +112,6 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// BUILD M9 Classic row C 20: 2 damage; the opponent discards 1 at random (an empty hand: nothing); or a
-// Unit, either side, is destroyed at the start of your next turn; radiant: 4 damage; discards 2; or every
-// enemy Unit there then. Tuned numbers (damage, discards) read through `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -141,15 +130,15 @@ mod tests {
     const DOOM: &str = "destroy a Unit at the start of your next turn";
     const DOOM_ALL: &str = "destroy all enemy Units at the start of your next turn";
 
-    const FILLER: &str = "core-005"; // Stockpile: draw 2, heal 2
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const MENACE: &str = "core-019"; // Midrange Menace
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const ROCK: &str = "core-066"; // The Rock: Indestructible
     const BIG: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const CUBE: &str = "core-022"; // Carnivorous Cube: Cry: Tribute one of your other Units.
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: Exile target permanent and a random card from their deck.
+    const CUBE: &str = "core-022"; // Carnivorous Cube
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -270,7 +259,7 @@ mod tests {
                 s.expect_stats(&big, json!({ "health": 5, "maxHealth": 7 }));
             }
 
-            /// R767000: the script kept for the replays of v0.5.2 and before, whose damage met Armor.
+            /// R767000.
             #[test]
             fn r767000_a_game_on_v0_5_2_deals_damage_armor_takes() {
                 crate::under_kept(PUNISH, script_v0_5_2(), || {

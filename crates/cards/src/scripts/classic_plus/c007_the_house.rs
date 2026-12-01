@@ -1,31 +1,23 @@
-//! C+ #7 The House (SPEC §8.7 row 7, R406, R1704002, R5380002). (3) Field Spell, Plague, Rare.
-//!   Base:    "Cry: Place {tokens|Plague Counter|Plague Counters} on this.
-//!             Activate: Spend a Plague Counter from this to summon a Right-house defender or a
-//!             Wrong-House Attacker."
-//!   Radiant: "… to summon a Radiant Right-house defender or a Radiant Wrong-House Attacker."
-//!
-//! The Cry is one placement of `tokens`, 2 (3 through v0.6.7k, issue #4285, catalog data), on itself (§6.3 Plague Counter, R689; R471's multiplier applies). The
-//! Activate is once per turn (§6.2, R384), its twin the controller's choice, a mode declared in the
-//! `activate` action (R81): "defender" summons a Right-house defender (Core #3, R406), "attacker" a
-//! Wrong-House Attacker (C+ #6), fresh cards, yours, no Cry (R1), R64's placement, on their Radiant faces
-//! on the Radiant face. With no counter on it, or no unit zone free, it cannot be activated (R1704002);
-//! an empty Locked zone is free, as the summon enters it (R688, R5380002; until issue #5380 it was not).
+//! C+ #7 The House (SPEC §8.7 row 7, R406, R1704002, R5380002).
+//! The Cry is one placement of `tokens` on itself (§6.3 Plague Counter, R689; R471's multiplier applies).
+//! The Activate is once per turn (§6.2, R384), its twin chosen by a mode declared in the `activate` action
+//! (R81): fresh cards, yours, no Cry (R1), R64's placement. With no counter on it, or no unit zone free, it
+//! cannot be activated (R1704002); an empty Locked zone is free, as the summon enters it (R688, R5380002).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-007";
 
-/// R406: "Right-House Protector" is Core #3, the Wrong-House Attacker's twin.
+/// R406: "Right-House Protector" is Core #3.
 const RIGHT_HOUSE: &str = "core-003";
 const WRONG_HOUSE: &str = "classicplus-006";
-/// R406: "(2 in 3)" — the odds of the Right-house defender, through v0.4.0f.
+/// R406: "(2 in 3)", the kept v0.4.0f script's odds.
 const RIGHT_HOUSE_ODDS: f64 = 2.0 / 3.0;
-/// R1704002: the Activate's modes, the Right-house defender's and the Wrong-House Attacker's.
+/// R1704002: the Activate's modes.
 const DEFENDER: &str = "defender";
 const ATTACKER: &str = "attacker";
 
-/// R1704002: "Activate: Spend a Plague Counter from this to summon a Right-house defender or a
-/// Wrong-House Attacker", the twin named by the mode the action declares; `room` finds the twin's zone.
+/// R1704002: the twin named by the mode the action declares; `room` finds its zone.
 fn house(radiant: bool, room: Room) -> ActivationDecl {
     ActivationDecl {
         id: "house".to_string(),
@@ -76,8 +68,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts before issue #5380, the Activate refused while only a Locked unit zone stood
-/// empty; `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: kept for replays: the Activate refused while only a Locked unit zone stood empty.
 pub fn script_kept_5380() -> CardScripts {
     CardScripts {
         base: the_house(false, first_free_zone),
@@ -102,8 +93,7 @@ fn summon_both() -> Hook {
     })
 }
 
-/// R767000: the scripts v0.4.0f and every version before it ran, the Cry and start-of-turn summons
-/// (R406); `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: kept for v0.4.0f's replays: the Cry and start-of-turn summons (R406).
 pub fn script_v0_4_0f() -> CardScripts {
     let one = summon_one();
     let both = summon_both();
@@ -121,17 +111,16 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-// C+ #7 The House — SPEC §8.7 row 7, BUILD M9 Classic+ row C+ 7.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
     use jackioh_engine::testkit::*;
 
     const HOUSE: &str = "classicplus-007";
-    const RIGHT: &str = "core-003"; // Right-house defender
-    const WRONG: &str = "classicplus-006"; // Wrong-House Attacker
+    const RIGHT: &str = "core-003";
+    const WRONG: &str = "classicplus-006";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
+    const HIT_JOB: &str = "core-016";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
@@ -156,7 +145,7 @@ mod tests {
         scenario(options)
     }
 
-    /// The Units summoned, in order — not The House's own arrival in its backrow zone.
+    /// Not The House's own arrival in its backrow zone.
     fn summoned(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
@@ -171,7 +160,7 @@ mod tests {
         plague_on(s.card(HOUSE))
     }
 
-    /// The House played into backrow zone 1, then a turn each, so its controller may activate it again.
+    /// A turn each, so its controller may activate it again.
     fn next_turn(s: &mut Scenario) {
         s.end_turn();
         s.end_turn();
@@ -327,7 +316,7 @@ mod tests {
         }
     }
 
-    /// R767000: the scripts kept for the replays of v0.4.0f and before: the Cry and start-of-turn summons.
+    /// R767000: v0.4.0f's kept scripts.
     mod v0_4_0f {
         use super::*;
 
@@ -335,7 +324,7 @@ mod tests {
             crate::under_kept(HOUSE, super::super::script_v0_4_0f(), run);
         }
 
-        /// The defs The House summoned with its Cry, under a seed.
+        /// The defs its Cry summoned under `seed`.
         fn cry_roll(seed: &str) -> Vec<String> {
             let mut s = setup(json!({}), false, Some(seed));
             s.play(HOUSE, json!({ "zone": 1 }));

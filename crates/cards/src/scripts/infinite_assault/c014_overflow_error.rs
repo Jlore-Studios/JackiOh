@@ -1,26 +1,17 @@
-//! SPEC §8.13 IA #14 Overflow Error ((1) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when your opponent plays their third card in a turn: Deal {damage} damage to their
-//!             hero. They discard a random card." (damage 3)
-//!   Radiant: "Reveals when your opponent plays their third card in a turn: Deal {damage} damage to their
-//!             hero. They discard two random cards." (damage 6)
-//!
-//! C+ T-AI-8 Rate Limit's condition (R99, R456: it fires as their third play is played, before that
-//! play resolves) and its preview (R2476000), with a hit on the enemy hero and a random discard from
-//! their hand (§6.3) for its effect. The third card is already out of their hand, so it is never the
-//! one discarded.
+//! SPEC §8.13 IA #14 Overflow Error (R4577000).
+//! C+ T-AI-8's condition (R99, R456: it fires as their third play is played, before it resolves) and
+//! preview (R2476000), with a hit on their hero and a random discard (§6.3). The third card has already
+//! left their hand, so it is never the one discarded.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-014";
 
-/// "their third card in a turn".
 const NTH_PLAY: i32 = 3;
 
-/// "a random card", Radiant "two random cards".
 const DISCARDS: i32 = 1;
 const RADIANT_DISCARDS: i32 = 2;
 
-/// The trap's `TriggerDef`: its `when` is the condition (R99).
 fn overflow(discards: i32) -> TriggerDef {
     TriggerDef::new("overflow-error", &[GameEventType::CardPlayed], move |ctx, _event| {
         vec![
@@ -38,8 +29,7 @@ fn overflow(discards: i32) -> TriggerDef {
     })
 }
 
-/// R2476000: the opponent's plays this turn, after "card in a turn", as Rate Limit shows them: on their
-/// turn, and 0 on its controller's. Face-down, so its controller alone reads it (R33).
+/// R2476000, as Rate Limit shows it; face-down, so its controller alone reads it (R33).
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         let played = if ctx.your_turn { 0 } else { cards_played_this_turn(ctx.state, opponent_of(ctx.controller)) };
@@ -62,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #14 Overflow Error — SPEC §8.13 row 14 (R99, R456).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -73,7 +62,6 @@ mod tests {
 
     const SPELL: &str = "stand-in (0) Spell";
 
-    /// p2's turn, p1's Overflow Error face-down, p2 holding six textless Spells.
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "active": "p2",

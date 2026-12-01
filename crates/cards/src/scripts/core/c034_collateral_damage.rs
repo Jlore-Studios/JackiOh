@@ -1,17 +1,15 @@
-//! #34 Collateral Damage (SPEC §8.2 row 34): "Exile target permanent and a random card from the
-//! opponent's library", radiant "Also the permanents adjacent to the target in its row".
+//! #34 Collateral Damage (SPEC §8.2 row 34).
 //! "Also …" keeps every base clause (§8 Conventions). Exile (§6.3) bypasses Indestructible and bumps
-//! the exile counter in the engine's verb (R55); a unit token ceases to exist instead (R11).
-//! R81: the target is declared and carried in the `play` action; resolution never pauses.
-//! §3.1: adjacent is lane N−1 and N+1 on the SAME side and row, no wrap (`zones.adjacent`). Exile
-//! moves the card at once, so the neighbours go FIRST, while the target still stands in its lane.
+//! the exile counter in the engine's verb (R55); a unit token ceases to exist instead (R11). R81: the
+//! target comes with the `play` action. §3.1: adjacent is the same side and row, no wrap; exile moves
+//! the card at once, so the neighbours go first, while the target still stands in its lane.
 
 use jackioh_engine::effects::{exile, exile_adjacent_to, exile_random_from_library};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-034";
 
-/// R81: "target permanent" — a unit or a backrow card, either side (§8 Conventions, §5.1).
+/// R81: a unit or backrow card, either side (§8 Conventions, §5.1).
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "backrow"] }))]
 }
@@ -32,7 +30,7 @@ pub fn script() -> CardScripts {
             targets: targets(),
             cry: Some(hook(|_ctx| {
                 vec![
-                    // First, while the target is still in its lane for `adjacent` to read (see the header).
+                    // First: `adjacent` reads the target's lane.
                     exile_adjacent_to(json_as(json!({ "target": { "of": "chosen" } }))),
                     exile(json_as(json!({ "target": { "of": "chosen" } }))),
                     exile_random_from_library(json_as(json!({ "count": 1, "player": "enemy" }))),
@@ -43,9 +41,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #34 Collateral Damage — SPEC §8.2 row 34, BUILD M4-T4 must-pass row 34.
-// #66 The Rock is a 10/10 with printed Indestructible, so it is the must-pass's Indestructible
-// permanent (placed by the setup, so its Tribute cost is not in the way).
+// #66 is printed Indestructible; the setup places it, so its Tribute cost is not in the way.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -125,7 +121,7 @@ mod tests {
             // The permanent and exactly one library card.
             assert_eq!(s.pile("p2", "exile").len(), 2);
 
-            // §9.3: the pick comes from the seeded rng, so the same seed exiles the same card every time.
+            // §9.3: the seeded rng picks, so the same seed exiles the same card.
             let exiled = |scene: &Scenario| -> Vec<String> {
                 def_ids(&scene.pile("p2", "library"))
             };

@@ -1,25 +1,16 @@
-//! IA #26 Phantom Lancer (SPEC §8.13 row 26), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Cloaked. When this is revealed, deal {damage} damage to an enemy Unit." (3)
-//!   Radiant: "Cloaked. When this is revealed, deal {damage} damage to an enemy Unit." (6)
-//!
-//! Cloaked is catalog data. The reveal fires as a trap firing (R4586002): a trigger on its own
-//! `trapFired` opens the enemy-Unit pick as it resolves, and the resume deals the declared
-//! `damage`. A face-up play never fires it, and with no target nothing happens (R61). A later firing of
-//! a face-up Field Trap holding its text (`trapFired.again`, a fused one) is no reveal (R2657001), so it
-//! answers nothing; answering it fed each firing the next (R5344004).
-//!
-//! Engine: `chooseTarget` + `damage` (R4586002). Built by C2 (#4586).
+//! IA #26 Phantom Lancer (SPEC §8.13 row 26) (R4577000).
+//! Cloaked is catalog data. The reveal fires as a trap firing (R4586002): a trigger on its own `trapFired`
+//! opens the enemy-Unit pick, and the resume deals `damage`. A face-up play never fires it, and with no
+//! target nothing happens (R61). A Field Trap's later firing of this text (`trapFired.again`) is no reveal
+//! (R2657001), so it answers nothing; answering it fed each firing the next (R5344004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-026";
 
-/// The resume step answering the reveal's pick.
 const LANCER: &str = "lancer";
 
-/// Its own Cloaked reveal's firing: a firing again of a face-up Field Trap holding this text is no
-/// reveal (R2657001, R5344004).
+/// Its own reveal only: a firing again is no reveal (R2657001).
 fn own_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = &ctx.self_ else {
         return false;
@@ -68,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #26 Phantom Lancer — SPEC §8.13 row 26 (R4586002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -77,7 +67,7 @@ mod tests {
     use super::{ID, LANCER, own_reveal};
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     /// A body that outlives the Radiant face's 6.
     const VANILLA: &str = "stand-in (1) 4/10";
 
@@ -146,9 +136,7 @@ mod tests {
             assert!(s.state().pending.is_none(), "no target, no prompt (R61)");
         }
 
-        /// R5344004 (issue #5344, fuzz seed 3736): a face-up Field Trap that fused this text in fired
-        /// again on its own firing, each pick opening the next, forever. A firing again is no reveal
-        /// (R2657001), so the trigger answers the reveal alone.
+        /// R5344004: a fused Field Trap's firing again opened a pick each time, forever (fuzz seed 3736).
         #[test]
         fn r5344004_a_firing_again_is_no_reveal_and_answers_nothing() {
             let s = revealed(false, "lancer-again");

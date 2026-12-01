@@ -1,20 +1,14 @@
-//! FvH #20 Bomb (SPEC §8.14 row 20): (2) Field Spell, Roblox-Tool, Common.
-//!   Base:    "Activate: Summon a Ticking Time Bomb."
-//!   Radiant: "Activate: Summon a Radiant Ticking Time Bomb."
-//!
-//! Engine: Activate, once a turn (R384), its controller's, in their main phase. It prints no Durability
-//! (FV2 #20), so its uses have no lifetime cap: it serves every turn it stays. The use is a `summon` of
-//! FvH #20.1 Ticking Time Bomb into its controller's leftmost open unit zone (R64), summoned so no Cry;
-//! with no open unit zone nothing is summoned (R129) and the use is spent all the same. Radiant: a
-//! Radiant Ticking Time Bomb. Declares no numbers.
+//! FvH #20 Bomb (SPEC §8.14 row 20).
+//! Activate once a turn (R384), in its controller's main phase; no Durability, so no lifetime cap on uses. A
+//! `summon` of #20.1 into the leftmost open unit zone (R64), so no Cry; with none open nothing is summoned
+//! (R129) and the use is spent all the same.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-020";
 
-/// FvH #20.1 Ticking Time Bomb, the token it summons.
+/// FvH #20.1 Ticking Time Bomb.
 const TICKING_TIME_BOMB: &str = "felinorsvshumans-020-1";
-/// "Activate" is once a turn (R384).
 const USES: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -48,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #20 Bomb — SPEC §8.14 row 20 (R384, R64, R129; FV2 #20).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,7 +51,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
+    /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const BODY: &str = "stand-in (1) 1/1";
 
@@ -74,7 +67,6 @@ mod tests {
         }))
     }
 
-    /// How many Ticking Time Bombs have been summoned so far.
     fn bombs_summoned(s: &Scenario) -> usize {
         s.events()
             .iter()

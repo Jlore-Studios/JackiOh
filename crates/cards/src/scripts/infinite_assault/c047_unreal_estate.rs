@@ -1,27 +1,17 @@
-//! IA #47 Unreal Estate (SPEC §8.13 row 47), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks: {chance}% chance to cancel the attack." (50)
-//!   Radiant: "Lucky 1. Reveals when an enemy Unit attacks: {chance}% chance to cancel the
-//!            attack."
-//!
-//! Lucky 1 on the Radiant face is catalog data. Every firing — the first reveal and every later
-//! one (`again`, R2657001) — rolls a d100 at the card's Lucky plus its controller's Luck (R987,
-//! R1438) and cancels the attack at or below the declared `chance`. A forced attack declares
-//! nothing and springs nothing (R53); its own controller's attacks never do. The die is reported
-//! as it lands (R2652001).
-//!
-//! Engine: `roll_die`, `cancel_attack` (R4586010). Built by C2 (#4586).
+//! IA #47 Unreal Estate (SPEC §8.13 row 47) (R4577000).
+//! Lucky 1 is catalog data. Every firing, the first reveal and every later one (`again`, R2657001), rolls
+//! a d100 (`roll_die`, R4586010) at the card's Lucky plus its controller's Luck (R987, R1438) and cancels
+//! the attack at or below `chance`. A forced attack springs nothing (R53), nor do its controller's own.
+//! The die is reported as it lands (R2652001).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-047";
 
-/// The die: 1 to 100.
 const SIDES: i32 = 100;
-/// R4707000: a die's lowest face, where the faces that cancel begin (1 to `chance`).
+/// R4707000: where the faces that cancel begin.
 const LOWEST_FACE: i32 = 1;
 
-/// A declared enemy attack's attacker, if this answers it.
 fn answered_attacker(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -53,8 +43,7 @@ fn estate() -> Script {
                     + luck_of(&*ctx.state, ctx.controller);
                 let die = roll_die(ctx, SIDES, lucky, |face| face <= chance);
                 let hit = die.kept_face() <= chance;
-                // R2652001: the die is shown before anything it decided; R4707000: with the faces that
-                // cancel, which the game record splits it by.
+                // R2652001: shown before anything it decided, with the faces that cancel (R4707000).
                 let cancels = RollHit {
                     from: LOWEST_FACE,
                     to: chance,
@@ -81,7 +70,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #47 Unreal Estate — SPEC §8.13 row 47 (R4586010).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -91,7 +79,7 @@ mod tests {
 
     const ATTACKER: &str = "core-008"; // Mr. Vanilla
     const VANILLA: &str = "core-001"; // Big D-fender
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
 
     fn health_of(s: &Scenario, lane: i32) -> i32 {
@@ -137,7 +125,6 @@ mod tests {
             s.expect_in_zone(ID, "field");
         }
 
-        /// R4707000: the die names the faces that cancel, 1 to the declared chance, for the game record.
         #[test]
         fn r4707000_its_die_names_the_faces_that_cancel() {
             let seed = seed_where("estate-hit", |probe| canceled(&{

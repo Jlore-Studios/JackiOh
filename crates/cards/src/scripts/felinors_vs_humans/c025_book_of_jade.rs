@@ -1,13 +1,7 @@
-//! SPEC §8.14 FvH #25 Book of Jade. (1) Spell, Book, Epic. Built by S03 (#5253).
-//!   Base:    "Add an Auspicious Rock to your hand. {chance}% chance: Add another." — 66
-//!   Radiant: "Add a Radiant Auspicious Rock to your hand. {chance}% chance: Add another." — 66
-//!
-//! R5253001 (FV2 #25): the designer's "1-2 Rocks {33% 1, 66% 2}" read as one Rock (M #39.1, as M #40
-//! Feng Shui adds it), then one roll of the declared `chance` (R386) for a second. The roll is a luck
-//! roll, drawn in the hook as C+ #53 Book of Tokens rolls its count (nothing pauses this list): the
-//! card's net Lucky (R1438, R5236020) and its controller's Luck (R987) roll it again, a net above 0
-//! keeping a success and one below keeping a miss. The Radiant face's Rocks are Radiant. A full hand
-//! burns what does not fit (R317).
+//! SPEC §8.14 FvH #25 Book of Jade.
+//! R5253001: one Rock (M #39.1), then one roll of `chance` (R386) for a second, drawn in the hook (nothing
+//! pauses this list). A luck roll: the card's net Lucky (R1438, R5236020) plus its controller's Luck (R987)
+//! rolls it again, a net above 0 keeping a success, below 0 a miss. A full hand burns the rest (R317).
 
 use jackioh_engine::prelude::*;
 
@@ -24,12 +18,10 @@ fn rock(radiant: bool) -> Effect {
     })
 }
 
-/// R1438, R5236020, R987: the running card's net Lucky plus its controller's Luck.
 fn net_luck(ctx: &EffectContext<'_>) -> i32 {
     ctx.live_self().map_or(0, |card| lucky_on(&*ctx.state, card)) + luck_of(&*ctx.state, ctx.controller)
 }
 
-/// R5253001: one Rock, and a second on a `chance` roll.
 fn jade(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -53,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #25 Book of Jade — SPEC §8.14 row 25 (R5253001, R1438, R987, R5236020, R317).
 #[cfg(test)]
 mod tests {
     use super::{ID, ROCK};
@@ -75,7 +66,7 @@ mod tests {
         }))
     }
 
-    /// p1's Auspicious Rocks in hand: whether each is Radiant.
+    /// Whether each Rock in p1's hand is Radiant.
     fn rocks(s: &Scenario) -> Vec<bool> {
         s.hand(P1)
             .into_iter()
@@ -84,8 +75,7 @@ mod tests {
             .collect()
     }
 
-    /// One cast on `seed`, with `extra` keywords given to the Book first: the Rocks it added and the
-    /// draws it took.
+    /// The Rocks added and the draws taken, `extra` keywords given to the Book first.
     fn cast(radiant: bool, seed: &str, extra: &[Keyword]) -> (usize, u32) {
         let mut s = holding(radiant, seed, 1);
         s.card_mut(ID).granted_keywords.extend(extra.iter().cloned());

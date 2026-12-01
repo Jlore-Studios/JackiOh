@@ -1,16 +1,9 @@
 //! S #4.2 KY's Last Exam (SPEC §8.10 row S 4.2, SPEC §7; §4.4, §6.2 Echo, R79, R185, R420, R465,
-//! R1857002, R1870002): (4) Spell, Terminus, KY, Token (printed Mythic), one of Olivian Expanse's picks.
-//!   Base:    "Solve an impossible problem. If you get it right, deal {damage} damage to the enemy hero,
-//!            and this gains Echo +1." (30)
-//!   Radiant: "Solve an impossible problem. You snuck in a cheat sheet: the right answer is marked. …"
-//!
-//! Engine: C+ #42's `answer` prompt (R420) for its caster: one problem drawn from the bank of
-//! impossible ones (`ky_last_exam_bank.rs`), its right option drawn with it, the four shown under
-//! letters in an rng order and the key kept in the engine (R465). No answerer can work it out, so
-//! each guesses: the player, the AI, the random policy and a timeout (R79). Right: one hit of
-//! `damage` on the enemy hero (§4.4, its caster's Spell Damage raising it), then `gain_echo`: the card
-//! is owed one more resolution (§6.2 Echo), which asks a new problem, the repeats a play gives itself
-//! capped at `SELF_ECHO_GAIN_CAP`.
+//! R1857002, R1870002).
+//! C+ #42's `answer` prompt (R420): one problem drawn from `ky_last_exam_bank.rs` with its right option,
+//! the four shown in an rng order and the key kept in the engine (R465). No answerer can work it out, so
+//! each guesses (R79). Right: one `damage` on the enemy hero (§4.4, Spell Damage raising it), then
+//! `gain_echo` owes one more resolution with a new problem (§6.2 Echo), capped at `SELF_ECHO_GAIN_CAP`.
 
 use jackioh_engine::effects::{ChooseAnswerArgs, answered_correctly, choose_answer, damage, gain_echo};
 use jackioh_engine::prelude::*;
@@ -19,10 +12,9 @@ use crate::ky_last_exam_bank::{KY_LAST_EXAM_BANK, KY_LAST_EXAM_OPTIONS};
 
 pub const ID: &str = "stinkyscape-004-2";
 
-/// The cheat sheet: what the Radiant face writes after the right option's label.
+/// What the Radiant face writes after the right option's label.
 pub const CHEAT_SHEET_MARK: &str = " ✓";
 
-/// "This gains Echo +1."
 const ECHO_GAIN: i32 = 1;
 
 /// The answer comes back here (§10.6).
@@ -75,7 +67,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #4.2 KY's Last Exam — SPEC §8.10 row S 4.2, BUILD M12 row S 4.2 (R1870002).
 #[cfg(test)]
 mod tests {
     use super::{CHEAT_SHEET_MARK, ID};
@@ -91,8 +82,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: a Unit with Spell Damage +2.
+    const FILLER: &str = "core-005"; // Stockpile
+    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
     const SOLARIUS_SPELL_DAMAGE: i32 = 2;
     const DAMAGE: i32 = 30;
 

@@ -1,16 +1,10 @@
-//! S #13 Asphyxiants Cloud (SPEC §8.10 row S 13; §4.4, §6.1, §6.2, §10.5, R59, R783012, R1848002, R3041000):
-//! (2) Spell, Rare.
-//!   Base:    "Flashback / Deal {damage} damage to all enemies. Your next Spell this turn has Poisonous." — 1.
-//!   Radiant: the same words with 2.
-//!
-//! Engine: Flashback is the catalog's keyword: the card in its owner's graveyard may be played from there
-//! at its cost (R783012). The Cry deals `damage` to every enemy Unit and the enemy hero in one effect
-//! (R59), then `give_next_spell_keyword` puts a `keywordNextSpell` modifier on its caster for this turn:
-//! the next Spell they play face-up takes Poisonous at §10.5 step 4 for that resolution alone, a Unit,
-//! Field Spell or Trap played meanwhile leaving it waiting, and the turn's cleanup ending it (R1848002).
-//! The damage comes first, as the words read (R3041000). Its own damage has no Poisonous and the Radiant
-//! face no Echo, and it draws nothing: until #3041 (`script_v0_5_11o`, kept, R767000) it had Poisonous
-//! itself, drew {draw}, gave the modifier first and, Radiant, resolved twice (Echo 1).
+//! S #13 Asphyxiants Cloud (SPEC §8.10 row S 13; §4.4, §6.1, §6.2, §10.5, R59, R783012, R1848002, R3041000).
+//! Flashback is the catalog's keyword: playable from its owner's graveyard at its cost (R783012). The Cry
+//! deals `damage` to every enemy in one effect (R59), then `give_next_spell_keyword` gives its caster a
+//! `keywordNextSpell` modifier for the turn: the next Spell they play face-up takes Poisonous at §10.5
+//! step 4 for that resolution alone, other plays leave it waiting, and the turn's cleanup ends it
+//! (R1848002). `script_v0_5_11o` keeps the old face (Poisonous, a draw, the modifier first, a Radiant
+//! Echo) for replays (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -41,8 +35,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r the Cloud had Poisonous of its own, gave the modifier first, dealt its
-/// damage and drew `draw`, and its Radiant face had Echo 1; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the old face, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_v0_5_11o() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {
@@ -70,7 +63,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #13 Asphyxiants Cloud — SPEC §8.10 row S 13, BUILD M12 row S 13 (R1848002, R3041000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -102,7 +94,7 @@ mod tests {
         }))
     }
 
-    /// The Cloud as `legalActions` offers it from p1's graveyard (R783012): the play actions naming it.
+    /// R783012: the play actions `legalActions` offers naming it.
     fn offered_from_the_graveyard(s: &Scenario, id: &str) -> usize {
         plays_in(s.state(), P1, id).len()
     }
@@ -256,8 +248,6 @@ mod tests {
             assert_eq!(hero_health(&s, P2), HERO_HEALTH - 2);
         }
 
-        /// R767000: through v0.5.11r the Cloud had Poisonous of its own, drew 1 and gave the modifier
-        /// first. Its definition then had `draw` and Poisonous in place of Flashback.
         #[test]
         fn r767000_the_kept_script_hits_poisonously_and_draws() {
             crate::under_kept_as(ID, script_v0_5_11o(), old_definition, || {
@@ -294,7 +284,7 @@ mod tests {
         }
     }
 
-    /// The Cloud's definition through v0.5.11r: Poisonous, `draw` 1 and `damage` 1 on both faces.
+    /// `script_v0_5_11o`'s definition.
     fn old_definition(def: &mut CardDef) {
         for face in [&mut def.base, &mut def.radiant] {
             face.keywords = vec![Keyword::Poisonous];
@@ -352,7 +342,6 @@ mod tests {
             assert_eq!(hero_health(&s, P2), HERO_HEALTH - 4);
         }
 
-        /// R767000: through v0.5.11r it all happened twice (Echo 1) and drew 1 each time.
         #[test]
         fn r767000_the_kept_script_all_happens_twice() {
             crate::under_kept_as(ID, script_v0_5_11o(), old_definition, || {

@@ -1,25 +1,20 @@
-//! #13 Jlockeed Shredder-10 (SPEC §8.1): 4/6 → 8/12 Unit, cost 3 (5/7 → 10/14 until issue #3996, 6/8 →
-//! 12/16 until issue #3837, 6/10 → 12/20 until issue #3136). Base "End of turn: deal 2 damage to each
-//! enemy unit and the enemy hero", radiant "4 damage" — a radiant cell that changes only a number changes
-//! only that number (§8 Conventions).
-//! §8's Engine cell: "One damage instance per target, controller's end of turn".
-//!
-//! R51: ONE damage instance per target, each meeting that target's Armor, Divine Shield and
-//! Anti-oneshot cap (§4.4). R59: `damage_all` is one effect, and no state check runs between its hits,
-//! so a unit the first hit kills stays while the rest land. `end_turn` scans only the ending player's
-//! `endOfTurn` hooks, so this card needs no check of its own.
+//! #13 Jlockeed Shredder-10 (SPEC §8.1).
+//! The Radiant face changes only the number (§8). R51: one damage instance per target, each meeting its
+//! Armor, Divine Shield and Anti-oneshot cap (§4.4). R59: `damage_all` is one effect with no state check
+//! between hits, so a unit the first hit kills stays while the rest land. `end_turn` scans only the
+//! ending player's hooks, so no check here.
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-013";
 
-/// R51: every enemy unit and the enemy hero, one instance each, in one effect (R59).
+/// R51: one instance each, in one effect (R59).
 fn shred(amount: i32) -> Effect {
     damage_all(json_as(json!({ "side": "enemy", "amount": amount, "heroes": true })))
 }
 
-/// The amount is the declared number `damage` (R386): 2, 4 on the Radiant face.
+/// The amount is the declared `damage` (R386).
 pub fn script() -> CardScripts {
     let base = Script {
         end_of_turn: Some(hook(|ctx| vec![shred(param(&*ctx, "damage"))])),
@@ -29,15 +24,14 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #13 Jlockeed Shredder-10 (SPEC §8.1, BUILD M4-T4 row 13, R59, R51, §2.4, §2.5).
-// End of turn damage to enemy units and hero; deaths collected after all hits (R59).
+// Each side holds a hand card (no auto-end) and a library card (no fatigue, §2.4, §2.5).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// Every `damage` event of the most recent step, as `(targetId, amount)`.
+    /// The last step's `damage` events as `(targetId, amount)`.
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
         s.last_events()
             .iter()
@@ -78,9 +72,9 @@ mod tests {
                 s.end_turn();
 
                 s.expect_in_zone(&pointmaster, "graveyard"); // 6/1 took 2
-                s.expect_stats("core-008", json!({ "health": 2, "maxHealth": 4 })); // Mr. Vanilla took 2
+                s.expect_stats("core-008", json!({ "health": 2, "maxHealth": 4 })); // took 2
                 s.expect_health(PlayerId::P2, 28);
-                s.expect_health(PlayerId::P1, 30); // "each ENEMY unit and the enemy hero": nothing of its own
+                s.expect_health(PlayerId::P1, 30); // nothing of its own
             }
 
             #[test]
@@ -90,7 +84,7 @@ mod tests {
 
                 s.end_turn();
 
-                // Three instances, not one area effect: two units in lane order, then the hero.
+                // Three instances: two units in lane order, then the hero.
                 assert_eq!(hits(&s).iter().map(|hit| hit.1).collect::<Vec<_>>(), vec![2, 2, 2]);
                 assert_eq!(hits(&s).get(2).map(|hit| hit.0.as_str()), Some("hero-p2"));
             }
@@ -115,7 +109,7 @@ mod tests {
             fn does_nothing_on_the_opponent_s_end_of_turn_s6_2_its_controller_s_turn_alone() {
                 let mut s = scenario(json!({
                     "p1": { "field": ["core-008"], "hand": ["core-005"], "library": ["core-005"] },
-                    // The Shredder belongs to the player who is NOT ending a turn here.
+                    // The Shredder's controller is NOT ending a turn here.
                     "p2": { "field": ["core-013"], "hand": ["core-005"], "library": ["core-005"] }
                 }));
 

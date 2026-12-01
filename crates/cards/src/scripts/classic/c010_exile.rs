@@ -1,20 +1,13 @@
-//! C #10 Exile (SPEC §8.6 row 10). Trap, cost 2, Common.
-//!   Base:    "Reveals when your opponent plays a ({threshold}) Cost or less card: Counter and exile it."
-//!   Radiant: "Reveals when your opponent plays a ({threshold}) Cost or less card: Counter and exile it,
-//!             then random enemy permanents that together cost up to ({threshold}) minus its cost."
-//!
-//! Counter (§6.3, B5 E1, R448), in §10.5's announce window (`cardAnnounced`), before the card moves:
-//! the countered card never resolves or enters the field and goes to exile, not the graveyard. "Costs"
-//! is the cost paid (`costPaid`), as #60 Bear Honeypot reads it (R56), so a free cast (R70) always
-//! qualifies. The condition lives in `when` (R99, R61), so a dearer play, or its controller's own,
-//! leaves it set.
-//!
-//! Radiant: budget = threshold minus the countered card's cost paid. One at a time, pick a random
-//! enemy permanent (unit-pile top or backrow, face-down included) whose cost now fits the budget left
-//! (R396: R65's cost, an X card at its X, 0 with none; `costNow`), exile it and take its cost off; stop
-//! at 0 or when nothing fits. The picks are drawn as the clause resolves and kept (`forEachCard`), so a
-//! pause never re-rolls them (R113). The name is a rules word, so a mention of it is no reference unless
-//! `refs` lists it (R381).
+//! C #10 Exile (SPEC §8.6 row 10, R33, R386).
+//! A Counter (§6.3, B5 E1, R448) in §10.5's announce window (`cardAnnounced`, step 3a), before the card
+//! moves: it never resolves and goes to exile. "Costs" is `costPaid`, as #60 Bear Honeypot reads it
+//! (R56), so a free cast (R70) always qualifies; the condition is in `when` (R99, R61). A face-down set
+//! is announced by zone and cost only, so their `cardAnnounced` names no card. Radiant: the budget is
+//! the threshold minus the cost paid; one at a time a random enemy permanent (unit-pile top or backrow,
+//! face-down included) whose cost now fits (R396: R65's, an X card at its X; `costNow`) is exiled and
+//! its cost taken off, till 0 or nothing fits. The picks are drawn as the clause resolves and kept
+//! (`forEachCard`), so a pause never re-rolls them (R113). The name is a rules word: a mention is no
+//! reference unless `refs` lists it (R381).
 
 use jackioh_engine::prelude::*;
 
@@ -25,7 +18,7 @@ struct Announced {
     cost_paid: i32,
 }
 
-/// "When your opponent plays a card that costs ({threshold}) or less": the cost paid (R56, R70).
+/// The cost paid (R56, R70).
 fn cheap_play(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Announced> {
     let GameEvent::CardAnnounced { player, instance_id, cost_paid, .. } = event else {
         return None;
@@ -40,8 +33,7 @@ fn cheap_play(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Announced> {
     }
 }
 
-/// The Radiant face's picks, drawn as the clause resolves: random enemy permanents, each costing no
-/// more than the budget left (R396), until the budget is spent or nothing fits.
+/// The Radiant picks (R396), drawn as the clause resolves.
 fn budget_picks(ctx: &mut EffectContext<'_>, budget: i32) -> Vec<CardInstance> {
     let mut picked: Vec<CardInstance> = Vec::new();
     let mut left = budget;
@@ -94,10 +86,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #10 Exile — SPEC §8.6 row 10, BUILD M9 Classic row C 10: face-down (R33); a face-down set is
-// announced to the opponent by zone and cost only (§10.5 step 3a), so their `cardAnnounced` names no
-// card and the exile then shows it; radiant: (3) or less, budget 3 minus the cost paid (R65, R396);
-// its tuned number (threshold) reads through `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,7 +99,7 @@ mod tests {
 
     const EXILE: &str = "classic-010";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const TOKEN_MAN: &str = "core-015"; // Me and Mr Token: "Cry: Summon a Rush Token."
+    const TOKEN_MAN: &str = "core-015"; // Me and Mr Token: a Cry summon
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
@@ -119,7 +107,7 @@ mod tests {
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
     const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
     const SLIME: &str = "classic-027"; // Pestilent Slime
-    const CHALICE: &str = "classic-087"; // Plague Chalice: a Field Spell, Plague Chalice
+    const CHALICE: &str = "classic-087"; // Plague Chalice: a Field Spell
     const ROCK: &str = "core-066"; // The Rock: Tribute 1, Indestructible
 
     fn armed(radiant_face: bool, lane: i32) -> Value {

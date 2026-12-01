@@ -1,18 +1,13 @@
-//! SPEC §8.14 FvH #27 Book of Monstruo. (1) Spell, Book, Epic. Built by S03 (#5253).
-//!   Base:    "Add a random Chaos Golem to your hand."
-//!   Radiant: "Add a random Radiant Chaos Golem to your hand."
-//!
-//! "a random Chaos Golem" is any Call to Chaos edition's Golem token: Core #95.1, C+ #73.1, M #95.1,
-//! S #150.1, TG #39.1, S+ #142.1 and #142.2, and FvH #100.1 and #100.2. No tag names them, so the
-//! pool names them by id (`defId`, with `withTokens`, R60): a pool that names its cards reaches them
-//! whether or not their set ships (R1420), so the set's own two Golems are in it while it is held.
-//! One card, Radiant on the Radiant face; a full hand burns it (§2.4). Declares no numbers.
+//! SPEC §8.14 FvH #27 Book of Monstruo.
+//! "a random Chaos Golem" is any Call to Chaos edition's Golem token. No tag names them, so the pool names
+//! them by id (`defId`, `withTokens`, R60): such a pool reaches them whether or not their set ships (R1420),
+//! so the set's own two are in it while it is held. A full hand burns it (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-027";
 
-/// The Golem tokens of every Call to Chaos edition, in catalog order.
+/// Every Call to Chaos edition's Golem tokens, in catalog order.
 const CHAOS_GOLEMS: [&str; 9] = [
     "core-095-1",
     "classicplus-073-1",
@@ -25,7 +20,6 @@ const CHAOS_GOLEMS: [&str; 9] = [
     "felinorsvshumans-100-2",
 ];
 
-/// R60, R1420: the Golems by id, tokens as they are.
 fn golems() -> CatalogQueryArgs {
     json_as(json!({ "defId": CHAOS_GOLEMS, "withTokens": true }))
 }
@@ -51,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #27 Book of Monstruo — SPEC §8.14 row 27.
 #[cfg(test)]
 mod tests {
     use super::{CHAOS_GOLEMS, ID, golems};
@@ -73,7 +66,7 @@ mod tests {
         }))
     }
 
-    /// The cards the last step added to p1's hand: `(def id, radiant)`.
+    /// Added to p1's hand by the last step: `(def id, radiant)`.
     fn added(s: &Scenario) -> Vec<(String, bool)> {
         s.last_events()
             .iter()

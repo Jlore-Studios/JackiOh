@@ -1,16 +1,8 @@
-//! IA #29 False Positive (SPEC §8.13 row 29), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker."
-//!   Radiant: "Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker.
-//!            Then set a Figment."
-//!
-//! Any declared enemy attack springs it — on a Unit or the hero — but a forced one declares
-//! nothing (R53), and its own controller's attacks never do. The cancel lands first, then the
-//! Freeze, then the Radiant face's Figment (`set_figments`). Every condition is in `when`, so any
-//! other attack leaves it set (R61).
-//!
-//! Engine: §4.2 step 4's trap window on `attackDeclared`, `cancel_attack` (R44), `freeze`, and a
-//! Figment `summon` (R4586000). Built by C2 (#4586).
+//! IA #29 False Positive (SPEC §8.13 row 29) (R4577000).
+//! It answers §4.2 step 4's trap window on any declared enemy attack, on a Unit or the hero; a forced one
+//! declares nothing (R53), and its controller's own never spring it. The cancel (R44) lands first, then
+//! the Freeze, then the Radiant face's Figment (`set_figments`, R4586000). Every condition is in `when`,
+//! so any other attack leaves it set (R61).
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +10,6 @@ use crate::scripts::infinite_assault::c025_1_figment::set_figments;
 
 pub const ID: &str = "infiniteassault-029";
 
-/// A declared enemy attack's attacker, if this trap answers it.
 fn answered_attacker(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -68,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #29 False Positive — SPEC §8.13 row 29 (R4586000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -80,7 +70,7 @@ mod tests {
     const FIGMENT: &str = "infiniteassault-025-1";
     const ATTACKER: &str = "core-008";
     const VANILLA: &str = "core-001";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn armed(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

@@ -1,11 +1,7 @@
-//! SPEC §8.13 IA #8 Firing Solution ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Deal {damage} damage to a Unit. If it dies, add a random Infinite Assault Spell to your hand." (damage 3)
-//!   Radiant: "Deal {damage} damage to a Unit. If it dies, add a random Infinite Assault Spell to your hand." (damage 6)
-//!
-//! The hit, then the state check (R59) and the question the Radiant Ping asks after it: whether the
-//! Unit has left the field since the Spell began (`left_field_after` against the run's own mark,
-//! R174), a Reborn body put back included. If it has, one pick from the set-named pool of Spells
-//! (R1846001, R4577000; this card and the tokens left out, R387, §5.1).
+//! SPEC §8.13 IA #8 Firing Solution (R4577000).
+//! The hit, the state check (R59), then the Radiant Ping's question: has the Unit left the field since the
+//! Spell began (`left_field_after` against the run's own mark, R174), a Reborn body put back included? If
+//! so, one pick from the set-named pool of Spells (R1846001; this card and the tokens left out, R387, §5.1).
 
 use jackioh_engine::effects::{add_random_from_catalog, after_state_check};
 use jackioh_engine::prelude::*;
@@ -13,7 +9,6 @@ use jackioh_engine::stays::{exit_mark, left_field_after};
 
 pub const ID: &str = "infiniteassault-008";
 
-/// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
 fn targets() -> Vec<TargetDecl> {
@@ -52,7 +47,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #8 Firing Solution — SPEC §8.13 row 8 (R59, R174).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -76,7 +70,6 @@ mod tests {
         enemy
     }
 
-    /// The card the kill added, which must be an Infinite Assault Spell.
     fn expect_one_spell(s: &Scenario) {
         let hand = s.hand(P1);
         assert_eq!(hand.len(), 1);

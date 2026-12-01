@@ -1,20 +1,14 @@
 //! #24 Efficiency Dividend (SPEC §8.2, R65, R81, R68, §5.1).
-//!
-//! Base: "Choose one: Deal X damage, heal a target 3X, or gain X mana next turn. End of turn: Return
-//! this to hand". Radiant: "Deal 2X damage, heal a target 6X, or gain X+1 mana next turn" (4X and 8X
-//! through v0.5.2, declared numbers, so no script is kept, issue #2179), the modes,
-//! target and return to hand kept (§8 Conventions). Patch v0.3.14 (#1220) dropped the +1s that v0.3.10
-//! (#831) set. The price is still X, bounded by the play validator, so nothing here re-checks it (R65; #23).
-//! X, mode, and target travel in play action (R81; chosenOptions, R65; #2179, #1220, #831).
-//! End of turn return to hand (§6.2, R68; graveyard_triggers, §2.2, §5.1).
+//! The Radiant face keeps the modes, target and return (§8). X, the mode and the target travel in the
+//! play action (R81); the play validator bounds X, so nothing here re-checks it (R65). The return runs
+//! at end of turn (§6.2, §2.2).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-024";
 
-// The three §8.2 modes, in the order the cell lists them. A card file exports only
-// `{ ID, script }` (§10.9), so the mode names live in the declaration below and the test
-// reads them back off `base.modes`.
+// In the cell's order. A card file exports only `{ ID, script }` (§10.9), so the test reads them back
+// off `base.modes`.
 const MODE_DAMAGE: &str = "damage";
 const MODE_HEAL: &str = "heal";
 const MODE_MANA: &str = "mana";
@@ -26,10 +20,9 @@ fn modes() -> Vec<ModeDecl> {
     }]
 }
 
-/// R81: the target travels with the play, for the damage and heal modes alone (`forModes`). §8's
-/// Conventions pick "a target" from every legal unit and hero and only an EMPTY set fizzles; a hero
-/// always stands, so those modes always name one and the mana mode names none (R90). With `min: 0`
-/// for every mode, a damage or heal play could name nobody and pay its X for nothing.
+/// R81: for the damage and heal modes alone (`forModes`). A hero always stands, so those modes always
+/// name one and the mana mode none (R90); `min: 0` would let a damage or heal play name nobody and pay
+/// X for nothing.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl {
         for_modes: Some(vec![MODE_DAMAGE.to_string(), MODE_HEAL.to_string()]),
@@ -37,18 +30,16 @@ fn targets() -> Vec<TargetDecl> {
     }]
 }
 
-/// The Radiant mana mode's +1, a constant of the card.
+/// Not declared: a constant of the card.
 const DIVIDEND_RADIANT_MANA: i32 = 1;
 
-/// The damage and heal modes' multiples are the declared numbers `damage` and `heal` (R386): X and 3X,
-/// 2X and 6X on the Radiant face, where `damage` is tuned alone (R749: the base face's "Deal X
-/// damage" prints no multiple and is always 1X). `bonus_mana` is the mana mode's Radiant difference.
+/// `damage` and `heal` are declared (R386), `damage` tuned on the Radiant face alone (R749: the base
+/// prints no multiple). `bonus_mana` is the Radiant mana mode's difference.
 fn dividend(bonus_mana: i32) -> Script {
     Script {
         modes: modes(),
         targets: targets(),
         cry: Some(hook(move |ctx| {
-            // The X paid, never below 0.
             let paid = ctx.x.max(0);
             let mode = chosen_options(ctx).into_iter().next();
             match mode.as_deref() {
@@ -63,12 +54,11 @@ fn dividend(bonus_mana: i32) -> Script {
                 Some(MODE_MANA) => {
                     vec![next_turn_mana(json_as(json!({ "amount": paid + bonus_mana, "player": "self" })))]
                 }
-                // No mode named: nothing to resolve, and the spell still counts as played (§8 Conventions).
+                // No mode named: the spell still counts as played.
                 _ => vec![],
             }
         })),
         end_of_turn: Some(hook(|ctx| {
-            // The live `ctx.self`: the card as it stands now.
             let Some(self_) = ctx.live_self() else {
                 return vec![];
             };
@@ -89,10 +79,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #24 Efficiency Dividend — SPEC §8.2, BUILD M4-T4 row 24 (R81, R275). X = 0 is refused (R348).
-// Nothing prompts (R81), so `state.pending` stays null. Both sides keep a unit and a card in hand so no turn
-// auto-ends. The default board is turn 9: 4 mana now and a MAX_MANA 4 refresh, so a positive
-// `mana.nextTurnMod` shows as current mana above 4 while max mana stays 4 (§2.3: temporary mana).
+// R275. X = 0 is refused (R348). Nothing prompts (R81). Each side keeps a unit and a hand card so no
+// turn auto-ends. Turn 9 refreshes to MAX_MANA 4, so a positive `mana.nextTurnMod` shows as current
+// mana above 4 while max stays 4 (§2.3).
 #[cfg(test)]
 mod tests {
     use super::script;
@@ -101,7 +90,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: a Spell
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // the unit target.
     const FILLER: &str = "core-005";
 
@@ -120,10 +109,10 @@ mod tests {
         }))
     }
 
-    /// p1's mana at their next refresh, two turn hand-overs away; max mana is untouched (§2.3).
+    /// p1's mana at their next refresh; max is untouched (§2.3).
     fn next_refresh(s: &mut Scenario) -> i32 {
-        s.end_turn(); // p2's turn.
-        s.end_turn(); // p1's turn: the refresh.
+        s.end_turn();
+        s.end_turn(); // p1's refresh
         assert_eq!(s.state().players.p1.mana.max, MAX_MANA);
         s.state().players.p1.mana.current
     }
@@ -142,15 +131,14 @@ mod tests {
             assert_eq!(base.targets.len(), 1);
             let decl = &base.targets[0];
             assert_eq!(decl.kind, PromptKind::Target);
-            // The target belongs to the damage and heal modes, which must name one (§8 Conventions: a hero
-            // is always a legal target); the mana mode names none (R90).
+            // The damage and heal modes must name one (a hero is always legal); the mana mode none (R90).
             assert_eq!(decl.for_modes, Some(vec!["damage".to_string(), "heal".to_string()]));
             assert_eq!(decl.min, 1);
             assert_eq!(decl.max, 1);
             let filter = decl.filter.as_ref().expect("the target's filter");
             assert_eq!(filter.side, Some(FilterSide::Any));
             assert_eq!(filter.of, Some(vec![FilterOf::Unit, FilterOf::Hero]));
-            // "Uses 2X" restates the arithmetic only, so both declarations are kept (§8 Conventions).
+            // "Uses 2X" restates the arithmetic only, so both declarations are kept.
             assert_eq!(scripts.radiant.modes, base.modes);
             assert_eq!(scripts.radiant.targets, base.targets);
         }
@@ -419,7 +407,7 @@ mod tests {
             assert!(!crate::can_degrade_number(&s, DIVIDEND, "damage"));
         }
 
-        /// R77: p1's hand Dividend fused onto `kept`, the Unit on the field the fusion keeps.
+        /// R77: fuses p1's hand Dividend onto `kept`.
         fn fuse_onto(s: &mut Scenario, kept: &CardInstance) {
             let dividend = s.card(DIVIDEND).clone();
             let mut rng = Rng::new(&s.state().seed.clone(), s.state().rng_cursor);
@@ -432,8 +420,7 @@ mod tests {
             assert_eq!(fused.map(|card| card.id), Some(kept.id.clone()));
         }
 
-        /// R77, §5.1: fused onto a Unit, "End of turn: returns to hand" runs on the field, on the turn
-        /// the card was played alone: a Unit already on the field stays.
+        /// R77, §5.1: the return runs on the field, only on the turn the card was played.
         #[test]
         fn r77_fused_onto_a_unit_already_on_the_field_it_returns_nothing_at_the_end_of_the_turn() {
             crate::register_all();
@@ -446,8 +433,7 @@ mod tests {
             s.expect_in_zone(&body, "field");
         }
 
-        /// R77, §5.1: fused onto a Unit played this turn, it returns that Unit to its hand at the end of
-        /// the turn, with no graveyard flag to read (R155 flags a Spell alone).
+        /// R77, §5.1: no graveyard flag to read (R155 flags a Spell alone).
         #[test]
         fn r77_fused_onto_a_unit_played_this_turn_it_returns_it_to_hand_at_the_end_of_the_turn() {
             let mut s = crate::scenario(json!({

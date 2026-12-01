@@ -1,19 +1,18 @@
-//! C+ #2 Groom Shroom (SPEC §8.7 row 2, R405). (3) Trap, Felinor, Epic.
-//! Fires in C+ #1's window (an enemy Unit's declared attack on your hero) and fills every empty,
-//! unreserved unit zone of yours, a Locked one included (R1136000), with a random non-token Felinor Unit
-//! of any set (R64, R380, R60), each summoned with no Cry (R1) and granted Taunt; Radiant, on their
-//! Radiant faces. The attack still hits your hero (R405).
+//! C+ #2 Groom Shroom (SPEC §8.7 row 2, R405).
+//! Fires in C+ #1's window. Fills every empty, unreserved unit zone of yours, a Locked one included
+//! (R1136000), with a random non-token Felinor Unit of any set (R64, R380, R60), summoned with no Cry (R1)
+//! and granted Taunt. The attack still hits your hero (R405).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-002";
 
-/// R405: "Felinors" are Felinor-tagged Units; a pool names no set, so every set (R380).
+/// R405: Felinor-tagged Units; the pool names no set, so every set (R380).
 fn felinor_units() -> Value {
     json!({ "type": "Unit", "tags": ["Felinor"] })
 }
 
-/// A declared attack (a forced one opens no window, R121) by an enemy Unit on this trap's controller's hero.
+/// R121: a forced attack opens no window.
 fn attacks_your_hero(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::AttackDeclared { attacker_id, target_id, forced, .. } = event else {
         return false;
@@ -26,12 +25,10 @@ fn attacks_your_hero(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
         && matches!(target, Some(AttackTarget::Hero { player }) if player == ctx.controller)
 }
 
-/// `forEachCard`'s `cards`, typed: instance ids.
 fn cards_of(f: impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static) -> ForEachCardCards {
     Arc::new(f)
 }
 
-/// `forEachCard`'s `each`, typed.
 fn each_of(f: impl Fn(&str) -> Effect + Send + Sync + 'static) -> ForEachCardEach {
     Arc::new(f)
 }
@@ -48,7 +45,7 @@ fn groom_shroom(radiant: bool) -> Script {
                         summon_random(json_as(json!({ "query": felinor_units(), "lane": lane, "radiant": radiant })))
                     })
                     .collect();
-                // "Give them Taunt": the Units now standing in the zones the fill took.
+                // Taunt to the Units now standing in the zones the fill took.
                 effects.push(for_each_card(ForEachCardArgs {
                     cards: cards_of(move |now| {
                         let player = now.controller;
@@ -81,9 +78,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #2 Groom Shroom — SPEC §8.7 row 2, BUILD M9 Classic+ row C+ 2 (§4.2 step 3, R129, R33).
-// The engine setups `lock_zone` and `reserve_zone` put a Lock and a Reborn reservation on a zone,
-// which no Core card can do to a unit zone.
+// §4.2 step 3, R129, R33. `lock_zone` and `reserve_zone` set up what no Core card can do to a unit zone.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -91,15 +86,13 @@ mod tests {
 
     const GROOM: &str = "classicplus-002";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
-    /// M #25 Blue-Eyes White Felinor: a Felinor Unit whose Radiant face is Immutable (R23).
+    /// M #25: its Radiant face is Immutable (R23).
     const BLUE_EYES: &str = "meditative-025";
-    /// Every non-token Felinor-tagged Unit of every set (R405, R380): Meditative's are §8.8 #25, #30,
-    /// #67, #87 (all tribes), #93, #94 and #102 (whose card the catalog does not hold yet); Stinkyscape's
-    /// #87 Siva 1 (#1884); Training Grounds' #17, #22, #23 and #33 and the snapshots #44 (of Core #12)
-    /// and #51 (of Core #43) (#2204); Stinkyscape+'s #4 Profe Yates (#3573).
+    /// Every non-token Felinor-tagged Unit of every set (R405, R380); §8.8 #102's card is not in the
+    /// catalog yet.
     const FELINOR_UNITS: &[&str] = &[
         "core-012",
         "core-043",
@@ -122,7 +115,7 @@ mod tests {
         "traininggrounds-044",
         "traininggrounds-051",
         "stinkyscapeplus-004",
-        // The Felinors vs Humans set's, since its release (#5222, R5222000).
+        // FvH's (R5222000).
         "felinorsvshumans-044",
         "felinorsvshumans-062",
         "felinorsvshumans-065",
@@ -140,7 +133,7 @@ mod tests {
         "felinorsvshumans-098",
         "felinorsvshumans-105",
     ];
-    /// FvH #89 GIGA Felinor, which stands in two zones (R3546001).
+    /// FvH #89 stands in two zones (R3546001).
     const GIGA_FELINOR: &str = "felinorsvshumans-089";
 
     use crate::merged;
@@ -209,7 +202,7 @@ mod tests {
                 assert!(kinds(&card.granted_keywords).contains(&KeywordKind::Taunt));
                 assert!(kinds(&s.stats(&card).keywords).contains(&KeywordKind::Taunt));
             }
-            // R1: summoned, not played — no Cry (a Duplicating Felinors' copy, a Big Felinor's sweep).
+            // R1: summoned, not played, so no Cry.
             assert_eq!(s.count("cardPlayed"), 0);
             assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(VANILLA.to_string()));
             s.expect_in_zone(&groom, "graveyard");
@@ -231,21 +224,19 @@ mod tests {
         fn r3563000_r380_draws_from_every_set_with_distinct_picks_and_never_a_felinor_spell_or_token() {
             crate::register_all();
             let mut seen: IndexSet<String> = IndexSet::new();
-            // R3563000: the five fills of one run are five different Felinors (the pool holds 21), so it
-            // takes this many seeds to bring every Felinor with a Cry to light.
+            // R3563000: one run's five fills are five different Felinors, so it takes this many seeds to draw every
+            // Felinor with a Cry.
             for seed in 1..=40 {
                 let mut s = setup(json!({}), false, Some(&format!("groom-{seed}")));
                 let attacker = s.unit(P2, 1).unwrap();
                 s.attack(&attacker, "hero");
                 let defs: Vec<String> = summoned_ids(&s).iter().map(|id| s.card(id).def_id.clone()).collect();
-                // A GIGA Felinor fills two of the five zones, or, drawn for a zone with no room beside it,
-                // none (R3546001), so a run that draws it summons one fewer.
+                // A GIGA Felinor takes two zones, or none when drawn for a zone with no room beside it (R3546001).
                 assert!((4..=5).contains(&defs.len()), "seed {seed}: {defs:?}");
                 if defs.iter().any(|id| id == GIGA_FELINOR) {
                     assert_eq!(defs.len(), 4, "seed {seed}: {defs:?}");
                 }
-                // R1: no Cry ran — Big Felinor's would destroy the attacker, Felinor Fuser's would open a
-                // Discover, Felinor Flagbearer's would give armor.
+                // R1: no Cry ran (Big Felinor's would destroy, Felinor Fuser's open a Discover, Flagbearer's give armor).
                 assert_eq!(s.count("destroyed"), 0);
                 assert!(s.state().pending.is_none());
                 assert_eq!(s.state().players.p1.hero.armor, 0);
@@ -260,9 +251,9 @@ mod tests {
             }
             assert!(seen.iter().all(|id| FELINOR_UNITS.contains(&id.as_str())));
             assert!(seen.iter().any(|id| !id.starts_with("core-")));
-            // The no-Cry checks above bit: the Felinors whose Cries would show were among those summoned.
+            // The no-Cry checks bit: the Felinors with those Cries were summoned.
             assert!(["core-043", "classicplus-030", "classicplus-046"].iter().all(|id| seen.contains(*id)));
-            assert!(!seen.contains("core-062")); // Friend of Felinors, a Felinor Spell
+            assert!(!seen.contains("core-062")); // a Felinor Spell
             assert!(!seen.contains("core-t-felinor"));
         }
 
@@ -284,7 +275,7 @@ mod tests {
         #[test]
         fn r129_a_full_board_summons_nothing_and_draws_no_random_number_the_trap_is_still_consumed() {
             crate::register_all();
-            // Five Mr. Vanilla, no Taunt among them, so the attack on the hero is legal.
+            // No Taunt among them, so the attack on the hero is legal.
             let mut s = setup(json!({ "field": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA] }), false, None);
             let before = s.state().rng_cursor;
 
@@ -328,7 +319,7 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// The Radiant trap fired on the first seed of `prefix` (#848) whose five Felinors `accept` takes.
+        /// The Radiant trap fired on the first seed of `prefix` whose five Felinors `accept` takes.
         fn fired_where(prefix: &str, accept: impl Fn(&Scenario, &[String]) -> bool) -> Scenario {
             let fire = |seed: &str| {
                 let mut s = setup(json!({}), true, Some(seed));
@@ -346,8 +337,8 @@ mod tests {
         #[test]
         fn the_felinors_are_summoned_on_their_radiant_faces_each_granted_taunt() {
             crate::register_all();
-            // R5113000: an Immutable Felinor takes no Taunt (`r5113000_…` below), so the five here are
-            // searched for, none of them Immutable, and not pinned to a seed's roll (R380).
+            // R5113000: an Immutable Felinor takes no Taunt, so this searches for five with none Immutable rather than
+            // pin a seed's roll (R380).
             let mut s = fired_where("groom-radiant", |s, ids| ids.iter().all(|id| !is_immutable(s.state(), s.card(id))));
 
             let ids = summoned_ids(&s);
@@ -362,7 +353,7 @@ mod tests {
         #[test]
         fn r5113000_an_immutable_felinor_takes_no_taunt_and_the_others_do() {
             crate::register_all();
-            // M #25's Radiant face is Immutable, which keeps another card's keyword off it (R5113000).
+            // M #25's Radiant face is Immutable (R5113000).
             let s = fired_where("groom-immutable", |s, ids| ids.iter().any(|id| s.card(id).def_id == BLUE_EYES));
             let ids = summoned_ids(&s);
             assert_eq!(ids.len(), 5);
@@ -374,7 +365,7 @@ mod tests {
                 assert_eq!(kinds(&card.granted_keywords).contains(&KeywordKind::Taunt), !immutable, "{}", card.def_id);
                 assert_eq!(kinds(&s.stats(id).keywords).contains(&KeywordKind::Taunt), !immutable, "{}", card.def_id);
             }
-            // The kept-off grant reports nothing (R5113000): one `keywordGranted` for each of the other four.
+            // The kept-off grant reports nothing (R5113000).
             assert_eq!(s.count("keywordGranted"), 4);
         }
     }

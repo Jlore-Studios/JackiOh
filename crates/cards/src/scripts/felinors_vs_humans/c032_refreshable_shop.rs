@@ -1,30 +1,19 @@
-//! FvH #32 Refreshable Shop (SPEC §8.14 row 32): (2) Field Spell, Epic.
-//!   Base:    "Durability 3\nActivate: Replace each card in your hand with a different random card. Make one
-//!            of them Radiant."
-//!   Radiant: "Durability 3\nActivate: Replace each card in your hand with a different random Radiant
-//!            card."
-//!
-//! Engine: Activate, once a turn (R384). Durability 3 is the engine's keyword (R5236000): each use spends
-//! 1 of the card's one counter; at 0 its Activate is refused (R5236001) and, at the settled state check
-//! after the use resolves, it goes to its owner's graveyard by a plain move, no Death (R5236002); Refresh
-//! restores none (R5236003). The use is `replace_hand_with_random` with `exclude_replaced` (R5238006),
-//! FV2's reading of "a different one": each hand card goes to the graveyard by a move, no discard, and a
-//! random card of a pool naming no set takes its place, never the card it replaces nor this card (R387,
-//! R380). Base: then `set_radiant_random` over the hand, count 1, one uniform pick among the new cards
-//! (R60); Radiant: every new card Radiant. An empty hand replaces nothing, the use and the Durability
-//! spent all the same. Its 3 is a keyword count (R1748003); it declares no numbers.
+//! FvH #32 Refreshable Shop (SPEC §8.14 row 32).
+//! Activate once a turn (R384). Durability is the engine's keyword (R5236000): each use spends 1; at 0 the
+//! Activate is refused (R5236001) and, at the state check after the use resolves, it goes to the graveyard
+//! by a plain move, no Death (R5236002); Refresh restores none (R5236003). The use is
+//! `replace_hand_with_random` with `exclude_replaced` (R5238006): each hand card moved to the graveyard, no
+//! discard, and a random card of a pool naming no set takes its place, never the one it replaces nor this
+//! card (R387, R380). Base: then `set_radiant_random`, one uniform pick among the new cards (R60). An empty
+//! hand replaces nothing, the use and Durability spent all the same. Its 3 is a keyword count (R1748003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-032";
 
-/// "Activate" is once a turn (R384).
 const USES: i32 = 1;
-/// "Make one of them Radiant."
 const MADE_RADIANT: i32 = 1;
 
-/// "Replace each card in your hand with a different random [Radiant] card", then on the base face one of
-/// the new cards made Radiant.
 fn restock(radiant: bool) -> Vec<Effect> {
     let mut args = json!({ "query": {}, "excludeReplaced": true });
     if radiant {
@@ -66,7 +55,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #32 Refreshable Shop — SPEC §8.14 row 32 (R384, R5236000–R5236003, R5238006, R387, R380, R60).
 // The hand turns random, so every game is built with the turn's auto-end off (`weapon_board`).
 #[cfg(test)]
 mod tests {
@@ -78,11 +66,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    /// Its printed Durability.
     const DURABILITY: i32 = 3;
-    /// How many seeds a random replacement is drawn under.
+    /// Seeds a random replacement is drawn under.
     const SEEDS: usize = 8;
-    /// The cards in the hand it replaces.
     const HAND: usize = 3;
 
     fn shop(seed: &str, radiant: bool, hand: Value) -> Scenario {

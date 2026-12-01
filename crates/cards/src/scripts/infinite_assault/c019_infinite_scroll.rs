@@ -1,19 +1,13 @@
-//! SPEC §8.13 IA #19 Infinite Scroll ((3) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Draw {draw|card|cards}. Shuffle a copy of this into your deck." (draw 3)
-//!   Radiant: "Draw {draw|card|cards}. Shuffle a copy of this into your deck. It costs ({discount}) less."
-//!             (draw 4, discount 1)
-//!
-//! The draws, then Core #90.1 Super-Virus's fresh copy of the face that was cast (R57), so the copy is
-//! never one of the cards drawn. The Radiant face's copy carries `shuffleInto`'s `costMod`; a fresh copy
-//! carries no discount of the card copied, so a copy of a copy costs (1) less again, never (2)
-//! (R4577002). A full library refuses the copy (R80, R316).
+//! SPEC §8.13 IA #19 Infinite Scroll (R4577000).
+//! The draws, then Core #90.1's fresh copy of the face cast (R57), so the copy is never drawn. The Radiant
+//! copy carries `shuffleInto`'s `costMod`, never the copied card's discount, so a copy of a copy costs (1)
+//! less again, never (2) (R4577002). A full library refuses the copy (R80, R316).
 
 use jackioh_engine::effects::{draw, shuffle_into};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-019";
 
-/// "a copy of this".
 const COPIES: i32 = 1;
 
 fn scroll(radiant: bool) -> Script {
@@ -39,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #19 Infinite Scroll — SPEC §8.13 row 19 (R57, R4577002).
 #[cfg(test)]
 mod tests {
     use super::ID;

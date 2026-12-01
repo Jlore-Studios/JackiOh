@@ -1,15 +1,13 @@
-//! #27 Blood Ridden Glowy Jelly Bean (SPEC §8.2): "Cast on draw: a random card in your hand becomes
-//! Radiant; you lose 7 health", radiant "2 random cards".
-//! staticFlags.castOnDraw casts on draw up to CAST_ON_DRAW_CHAIN_CAP (R58; R40, R2179002, R70; §8 Conventions, #73).
-//! Makes random hand card Radiant (R60; R74, §5.2); deals 7 damage to self hero (§4.4).
+//! #27 Blood Ridden Glowy Jelly Bean (SPEC §8.2).
+//! `castOnDraw` casts it on draw up to CAST_ON_DRAW_CHAIN_CAP (R58, R40, R2179002, R70, §8). R60's random
+//! hand pick sets the flag (R74, §5.2).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-027";
 
-/// §8.2: the blood price is the same on both faces; only the number of cards changes. Both are
-/// declared numbers (R386): `loss`, 7, less being better, and `cards`, 2 on the Radiant face and tuned
-/// there alone (R749: the base face's "a random card" prints no number and is always 1).
+/// §8.2: both faces pay the same blood price. `loss`, less being better, and `cards` are declared
+/// (R386), `cards` tuned on the Radiant face alone (R749: the base prints no number).
 fn blood_ridden() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -32,7 +30,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #27 Blood Ridden Glowy Jelly Bean (SPEC §8.2, BUILD M4-T4 row 27) (R60, R18).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -41,7 +38,7 @@ mod tests {
 
     const SEED: &str = "core-027";
 
-    /// The hand cards the random pick reached. R60 narrows the pool to the non-Radiant ones.
+    /// The Radiant hand cards; R60 narrows the pool to the non-Radiant ones.
     fn radiant_hand(state: &GameState) -> Vec<String> {
         state
             .players
@@ -53,9 +50,8 @@ mod tests {
             .collect()
     }
 
-    /// A game whose next draw is the Blood Ridden Glowy Jelly Bean. `library[0]` is the top, so one
-    /// `startTurn()` draws exactly this card, which casts itself (§2.4). #5 Stockpile sits under it as
-    /// the card R58's repeated draw brings up.
+    /// `library[0]` is the top, so one `startTurn()` draws this card, which casts itself (§2.4); #5 sits
+    /// under it for R58's repeated draw.
     fn drawing(hand: Value, radiant: bool, armor: Option<i32>) -> Scenario {
         let mut p1 = json!({
             "hand": hand,
@@ -94,7 +90,7 @@ mod tests {
                 &json!({ "defId": "core-027", "costPaid": 0, "onDraw": true })
             ));
             assert_eq!(s.state().players.p1.turn_log.cards_played, 0);
-            // R58: the draw repeats after the cast, so the card under it reaches the hand.
+            // R58: the card under it reaches the hand.
             assert_eq!(
                 s.state().players.p1.hand.iter().filter(|card| card.def_id == "core-005").count(),
                 2
@@ -127,9 +123,8 @@ mod tests {
 
             s.start_turn();
 
-            // The pool was empty at resolution, so nothing was flagged; the card R58's repeated draw brings
-            // up arrives afterwards and is untouched. R177: the hidden hand is still cued once, on a card that
-            // was Radiant already, so p2 cannot tell this hand from one the pick changed.
+            // The pool was empty, so nothing was flagged; the card R58's repeated draw brings is untouched. R177:
+            // the hidden hand is still cued once, on a card already Radiant, so p2 cannot tell it from a changed one.
             for id in &already {
                 assert!(s.card(id).radiant);
             }

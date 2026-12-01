@@ -1,12 +1,7 @@
-//! SPEC §8.13 IA #58 Overclocked Core ((2) Unit, Rare, 1/5 → 2/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your Spells cost ({discount}) less. End of turn: Deal {damage} damage to your hero." (discount 1, damage 1)
-//!   Radiant: "Aura: Your Spells cost ({discount}) less and your Units have +{attack} Attack. End of turn: Deal {damage} damage to your hero." (discount 1, attack 1, damage 1)
-//!
-//! The cost aura is IA #18 Prompt Engineer's shape narrowed to Spells (C #77 Anti-Magic Monkey's
-//! `costAura`, R4577003's floor left off: no floor is printed). The Radiant face adds IA #22
-//! Assault Mainframe's aura over its controller's Units on the field, itself included (as IA #18's
-//! Radiant face includes itself). Its end of turn deals the declared `damage` to its controller's
-//! hero (§2.2, R68).
+//! SPEC §8.13 IA #58 Overclocked Core (R4577000).
+//! IA #18's cost aura narrowed to Spells, without R4577003's floor (none is printed). The Radiant face
+//! adds IA #22's aura over its controller's Units on the field, itself included. Its end of turn hits
+//! its controller's hero (§2.2, R68).
 
 use jackioh_engine::prelude::*;
 
@@ -26,7 +21,6 @@ fn spell_discount() -> CostAuraHook {
     })
 }
 
-/// "your Units have +N Attack": its controller's Units on the field, itself included.
 fn units_attack() -> AuraHook {
     aura_hook(|ctx| {
         let amount = param(&ctx, "attack");
@@ -62,7 +56,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #58 Overclocked Core — SPEC §8.13 row 58.
 #[cfg(test)]
 mod tests {
     use super::ID;

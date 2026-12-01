@@ -1,33 +1,15 @@
 //! C #33 Joro (SPEC §8.6 row 33, §6.2 Replacement, §6.3 Redirect; R64, R97, R121,
-//! R177, R275, R347, R394, R450, R651). Unit, cost 0, Legendary, 1/1 → 2/2.
-//!   Base:    "While this is in your hand: When your opponent targets one of your Units with a Spell,
-//!            summon this and make it the new target."
-//!   Radiant: "Indestructible\nWhile this is in your hand: …" (the same).
-//!   Engine:  "A hand trigger (§6.2 hand and deck triggers) on the replacement point "a friendly unit is
-//!            targeted" (§6.2 Replacement): an enemy Spell played or cast whose declared target, or a
-//!            Spell's prompt answer, picks one of your units (R651). Joro is summoned (the leftmost open
-//!            zone, R64; with none, nothing happens), no Cry, summoning sick, and the pick is redirected
-//!            to it (Redirect, §6.3). "Targeted" means chosen by a Spell: a Spell's declared target or a
-//!            Spell's prompted pick; random picks, "all" effects, attacks and forced attacks (R121)
-//!            summon nothing. One Joro answers one targeting; a Spell that names several of your units
-//!            redirects the first. Joro answers from the hand only, a Yu-Gi-Oh hand trap (R394). Its
-//!            Radiant face doubles to 2/2 and adds Indestructible, an endless decoy. Tunes: none."
-//!
-//! The whole card is one replacement, declared as data (B5 E5, `Script.replacements`): at "targeted",
-//! from its controller's hand (`where: "hand"`), answering only a Spell's targeting (`by: "spell"`,
-//! R651), the engine summons it into the leftmost empty, unlocked, unreserved unit zone (R64; made GIGA
-//! in the hand, the leftmost anchor whose four zones are free, R4990000), with no Cry and summoning
-//! sick, and moves the pick to it (`redirected`). It is asked only for the
-//! opponent's Spell picks (declared target, §10.5 step 1, or prompt answer) of a unit of its
-//! controller's on the field: never an attack, Cry pick, activation, Trap pick, random pick, "all"
-//! effect, forced attack (R121) or its controller's own pick. With no open zone it stays in hand.
-//! In a deck, graveyard or on the field it answers nothing; one Joro answers one targeting.
-//!
-//! Nothing shows while it waits (R97, R177): a hand card is its owner's to read, and a replacement
-//! is decided in the engine, not offered, so the opponent's view and `legalActions` don't change.
-//!
-//! The Radiant face's Indestructible is the catalog's (2/2, holding R275's doubling), so the script
-//! is the same; it survives the hit it draws, and R347 keeps Taunt off it.
+//! R177, R275, R347, R394, R450, R651).
+//! One replacement declared as data (B5 E5, `Script.replacements`) at "a friendly unit is targeted":
+//! from its controller's hand only (`where: "hand"`, a Yu-Gi-Oh hand trap, R394), for an enemy Spell's
+//! declared target (§10.5 step 1) or prompt answer (`by: "spell"`, R651), the engine summons it into
+//! the leftmost open unit zone (R64; made GIGA, the leftmost anchor whose four zones are free,
+//! R4990000), no Cry, summoning sick, and moves the pick to it (`redirected`). Attacks (§4.2 step 2),
+//! Cry picks, activations, Trap picks, random picks, "all" effects and forced attacks (R121) draw none;
+//! with no open zone it stays in hand; one Joro answers one targeting, the first unit a Spell names.
+//! Nothing shows while it waits (R97, R177): the engine decides a replacement, never offers it, so the
+//! opponent's view and `legalActions` don't change. The Radiant face's Indestructible is catalog data
+//! (R275's doubling), so the script is the same; R347 keeps Taunt off it.
 
 use jackioh_engine::prelude::*;
 
@@ -50,11 +32,6 @@ pub fn script() -> CardScripts {
     CardScripts { radiant: base.clone(), base }
 }
 
-// C #33 Joro — SPEC §8.6 row 33, BUILD M9 Classic row C 33 (R394, R651, §10.5, §4.2, R97, R347).
-// "A friendly unit is targeted" is one replacement point, run for an attack (§4.2 step 2), a play's
-// declared targets (§10.5 step 1) and every target prompt; each carries the targeting card's type,
-// and `by: "spell"` answers only a Spell's. The Cry case uses C #76 Plague Bringer, the activation
-// case C #20 The Power to Punish, the Trap case C #5 Tesla.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -62,23 +39,23 @@ mod tests {
     use crate::scenario;
 
     const JORO: &str = "classic-033";
-    const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const TIMMY: &str = "core-011"; // Tempo Timmy
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse: "Deal 3 damage to a target."
-    const STAB: &str = "core-070"; // Spiteful Stab: "Deal 2 damage to a target, +1 per..."
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor: "Cry: Destroy all non-Felinor Units."
-    const MOTHS: &str = "core-009"; // Moths to the Flame: "Start of turn: Every enemy Unit attacks this."
-    const TWINSPELL: &str = "core-079"; // Twinspell: Activate: your next Spell this turn gains Echo +1.
-    const TOXINS: &str = "classic-042"; // Transmutable Toxins: "Activate: Place a Plague Counter on each of 2 random Units."
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell, a spare card (§2.5)
-    const SPECIESIST: &str = "core-002"; // Speciesist: "Cry: Destroy an enemy non-Human Unit.", a declared target.
-    const BRINGER: &str = "classic-076"; // Plague Bringer: "Cry: Place 2 Plague Counters; draw 1."
-    const BOOK: &str = "classic-070"; // Book of Plague: "Choose one: Place 5 Plague Counters, or add 3 random Plague cards."
-    const PUNISH: &str = "classic-020"; // The Power to Punish: "Activate: Choose one: Deal 2 damage..."
-    const TESLA: &str = "classic-005"; // Tesla: "Activates when your opponent summons a Unit: Deal 4 damage to it."
+    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const STAB: &str = "core-070"; // Spiteful Stab
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const BIG_FELINOR: &str = "core-043"; // Big Felinor
+    const MOTHS: &str = "core-009"; // Moths to the Flame
+    const TWINSPELL: &str = "core-079"; // Twinspell
+    const TOXINS: &str = "classic-042"; // Transmutable Toxins
+    const STOCKPILE: &str = "core-005"; // Stockpile: a spare card (§2.5)
+    const SPECIESIST: &str = "core-002"; // Speciesist: a declared target
+    const BRINGER: &str = "classic-076"; // Plague Bringer
+    const BOOK: &str = "classic-070"; // Book of Plague
+    const PUNISH: &str = "classic-020"; // The Power to Punish
+    const TESLA: &str = "classic-005"; // Tesla
 
     use crate::js;
 
@@ -215,7 +192,7 @@ mod tests {
                     "p1": { "hand": [JORO, STOCKPILE], "field": [MOTHS], "library": [STOCKPILE] },
                     "p2": { "hand": [STOCKPILE], "field": [VANILLA], "library": [STOCKPILE] },
                 }));
-                s.end_turn(); // p1's start of turn: p2's Vanilla is forced to attack the Moths
+                s.end_turn(); // p1's start: Moths forces p2's Vanilla to attack
                 assert!(s.events().iter().map(js).any(|event| event["type"] == "attackDeclared"));
                 assert!(redirects(&s).is_empty());
                 s.expect_in_zone(JORO, "hand");
@@ -311,7 +288,6 @@ mod tests {
 
             #[test]
             fn r651_a_units_declared_cry_pick_draws_no_joro_speciesists_destroy() {
-                // C #53 Plague Crawler's pick made this case until patch v0.3.10 made it a prompt.
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": { "hand": [JORO, STOCKPILE], "field": [MENACE] },
@@ -333,7 +309,7 @@ mod tests {
                 }));
                 let menace = s.card(MENACE).id.clone();
                 s.play(BRINGER, json!({}));
-                // R689: one `target` prompt names the single permanent both placements land on.
+                // R689: one `target` prompt for both placements.
                 assert_eq!(js(&s.state().pending)["kind"], "target");
                 s.answer(json!([{ "pick": "instance", "instanceId": menace }]));
                 assert!(redirects(&s).is_empty());
@@ -343,7 +319,7 @@ mod tests {
 
             #[test]
             fn r651_a_spells_placement_prompt_answer_naming_your_unit_moves_to_joro_book_of_plagues_counters() {
-                // R689's placement prompt is a Spell's prompt answer, so it meets the targeting point (R450, #4815).
+                // R689's placement prompt is a Spell's prompt answer: the targeting point (R450).
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": { "hand": [JORO, STOCKPILE], "field": [MENACE] },
@@ -454,8 +430,7 @@ mod tests {
         }
     }
 
-    /// R1081000: a Unit of yours standing in the backrow is a unit acting on the field: a Spell's pick
-    /// of it summons Joro and moves to it, as one of a unit in a unit zone does.
+    /// R1081000: a Unit standing in the backrow acts on the field.
     #[test]
     fn r1081000_a_spells_pick_of_your_unit_standing_in_the_backrow_summons_joro() {
         crate::register_all();
@@ -470,13 +445,12 @@ mod tests {
         s.expect_in_zone(vanilla.as_str(), "field");
     }
 
-    /// R4990000: a Joro made GIGA in the hand (S+ #100 Plesiosize, S+ #23 GIGA-ify) is summoned only
-    /// where all four of its zones are free, at its side's leftmost such anchor; with none it stays in
-    /// hand and the next card there that interposes and has room answers instead.
+    /// R4990000: a Joro made GIGA in the hand (S+ #100 Plesiosize, S+ #23 GIGA-ify) needs four free
+    /// zones; with none, the next interposer with room answers instead.
     mod r4990000_giga {
         use super::*;
 
-        /// Lanes 1 to 4 taken leave lane 5, the last, which no GIGA anchors in.
+        /// Only lane 5 is free, and no GIGA anchors there.
         fn no_fit() -> Value {
             json!([VANILLA, TIMMY, VANILLA, TIMMY])
         }

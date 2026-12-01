@@ -1,13 +1,6 @@
-//! IA #32 Glitch Specter (SPEC §8.13 row 32), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Evasive while you have a face-down card."
-//!   Radiant: "Lifesteal. Evasive while you have a face-down card."
-//!
-//! Lifesteal on the Radiant face is catalog data. The conditional Evasive reads the board as the
-//! layers do: a face-down card of its controller's — one set by its Cloaked counts, a Revealed
-//! one does not (R4586001) — lends it Evasive, and none takes it away.
-//!
-//! Engine: `conditional_keywords` over `face_down_count` (R4586001). Built by C2 (#4586).
+//! IA #32 Glitch Specter (SPEC §8.13 row 32) (R4577000).
+//! Lifesteal is catalog data. The conditional Evasive reads the board as the layers do: any face-down card
+//! of its controller's lends it, one its Cloaked set included, a Revealed one not (R4586001).
 
 use jackioh_engine::prelude::*;
 
@@ -29,12 +22,10 @@ fn specter() -> Script {
 pub fn script() -> CardScripts {
     CardScripts {
         base: specter(),
-        // The same condition: the Radiant face's Lifesteal is catalog data.
         radiant: specter(),
     }
 }
 
-// IA #32 Glitch Specter — SPEC §8.13 row 32 (R4586001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -43,7 +34,7 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

@@ -1,13 +1,6 @@
-//! IA #27 Decoy Projector (SPEC §8.13 row 27), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Taunt. Cry: Set a Figment."
-//!   Radiant: "Taunt, Divine Shield. Cry: Set a Figment."
-//!
-//! Taunt and the Radiant face's Divine Shield are catalog data. The Cry sets one face-down
-//! Figment on both faces (`c025_1_figment::set_figments`); with no open backrow zone, nothing
-//! happens (R4586000).
-//!
-//! Engine: `summon` of a Trap, `setCostOverrideRandom` (R4586000). Built by C2 (#4586).
+//! IA #27 Decoy Projector (SPEC §8.13 row 27) (R4577000).
+//! Keywords are catalog data. The Cry sets one plain face-down Figment on both faces (§7,
+//! `c025_1_figment::set_figments`); with no open backrow zone, nothing happens (R4586000).
 
 use jackioh_engine::prelude::*;
 
@@ -25,12 +18,10 @@ fn projector() -> Script {
 pub fn script() -> CardScripts {
     CardScripts {
         base: projector(),
-        // The same Cry: a plain Figment on both faces (§7).
         radiant: projector(),
     }
 }
 
-// IA #27 Decoy Projector — SPEC §8.13 row 27 (R4586000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -40,7 +31,7 @@ mod tests {
     use crate::scenario;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

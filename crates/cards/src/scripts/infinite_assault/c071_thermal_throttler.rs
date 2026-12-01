@@ -1,12 +1,7 @@
-//! SPEC §8.13 IA #71 Thermal Throttler ((2) Unit, Legendary, 3/6 → 6/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Start of turn: Gain {mana} mana this turn for each {health} Health your hero is missing." (mana 1, health 10)
-//!   Radiant: "Start of turn: Gain {mana} mana this turn for each {health} Health your hero is missing." (mana 1, health 5)
-//!
-//! Core #6 Mana Well's shape with a count: at its controller's start of turn (§2.2, §6.2, R68) the
-//! declared `mana` for each declared `health` its hero is missing — missing from the hero's
-//! starting health (R290, a handicap's `heroHealth`, R4587004; a Duos seat's own HP at setup,
-//! R4831000), floored at 0, so a hero above its
-//! start gives nothing. The gain is this turn's mana (`gain_mana`, §2.3).
+//! SPEC §8.13 IA #71 Thermal Throttler (R4577000).
+//! Core #6's shape with a count: at its controller's start of turn (§2.2, §6.2, R68) `mana` per `health`
+//! its hero is missing from its starting health (R290, a handicap's `heroHealth`, R4587004; a Duos seat's
+//! own HP at setup, R4831000), floored at 0. The gain is this turn's mana (`gain_mana`, §2.3).
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +10,7 @@ pub const ID: &str = "infiniteassault-071";
 pub fn script() -> CardScripts {
     let base = Script {
         start_of_turn: Some(hook(|ctx| {
-            // R4587004: missing from the starting health, floored at 0; rejected: R72's fixed 30.
+            // R4587004: the starting health, not R72's fixed 30.
             let missing =
                 (starting_health_of(ctx.state, ctx.controller) - hero_of(ctx.state, ctx.controller).health)
                     .max(0);
@@ -32,7 +27,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #71 Thermal Throttler — SPEC §8.13 row 71 (R4587004).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -42,7 +36,6 @@ mod tests {
 
     use crate::scenario;
 
-    /// The Throttler on p1's field, and p1's turn started.
     fn turn_starts(radiant: bool, health: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

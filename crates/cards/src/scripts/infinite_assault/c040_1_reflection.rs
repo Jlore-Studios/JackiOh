@@ -1,11 +1,5 @@
-//! IA #40.1 Reflection (SPEC §8.13 row 40.1, §7), a token of the held Infinite Assault set
-//! (R4577000).
-//!
-//! A (1) 1/3, Taunt → Radiant (1) 2/6, Taunt: Taunt is the designer's printed word on both
-//! faces, kept by the token rule, so both faces run the default script. Hall of Mirrors
-//! summons a plain Reflection on its base face and a Radiant one on its Radiant face.
-//!
-//! Built by C2 (#4586).
+//! IA #40.1 Reflection (SPEC §8.13 row 40.1, §7) (R4577000).
+//! Taunt is printed on both faces, kept by the token rule: catalog data only.
 
 use jackioh_engine::prelude::*;
 
@@ -17,7 +11,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #40.1 Reflection — SPEC §8.13 row 40.1.
 #[cfg(test)]
 mod tests {
     use super::ID;

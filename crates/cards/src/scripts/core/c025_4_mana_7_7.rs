@@ -1,8 +1,5 @@
-//! #25 4-mana 7/7 (SPEC §8.2): a 7/7 → 14/14 Unit, base "Armor 7", radiant "Indestructible" (R275:
-//! the Radiant body doubles, and the keyword is the stronger one). The Engine cell is "Keywords
-//! only", so there is no script: both keywords are printed on the catalog faces and §10.4 layer 1
-//! reads them from the def; granting them here would double the Armor, which sums across sources.
-//! Keywords on catalog defs (§10.4 layer 1): Armor 7 (§4.4 step 2, R63), Indestructible (§4.4 step 4, §4.5 step 1, R46, R69). Empty Script.
+//! #25 4-mana 7/7 (SPEC §8.2, R46, R69, R275).
+//! Keywords only: printed, read by §10.4 layer 1 (a granted Armor would sum on top).
 
 use jackioh_engine::prelude::*;
 
@@ -15,10 +12,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #25 4-mana 7/7 — SPEC §8.2, BUILD M4-T4 row 25.
-// Both scripts are empty, so these fixtures prove the catalog faces' keywords do the work (§4.4, §4.5).
-// The Tribute is #22 Carnivorous Cube (§6.3 Tribute, R428), the exile #34 Collateral Damage (both
-// fixtures depend on those scripts too).
+// Both scripts are empty, so these prove the catalog faces' keywords do the work (§4.4, §4.5). The
+// fixtures lean on #22's Tribute (§6.3, R428) and #34's exile too.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -29,8 +24,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BIG: &str = "core-025";
-    const CUBE: &str = "core-022"; // Carnivorous Cube: Cry: Tribute one of your other Units (R428).
-    const EXILER: &str = "core-034"; // Collateral Damage: exile target permanent, cost 3.
+    const CUBE: &str = "core-022"; // Carnivorous Cube
+    const EXILER: &str = "core-034"; // Collateral Damage
     const FILLER: &str = "core-005";
 
     fn unit_view_of(s: &Scenario, player: PlayerId, lane: usize) -> Option<jackioh_engine::wire::view::UnitView> {
@@ -119,7 +114,7 @@ mod tests {
                     "seed": "big-radiant-reborn",
                     "active": "p2",
                     "p1": { "hand": [FILLER], "field": [{ "def": BIG, "radiant": true, "damage": 10 }], "library": [FILLER] },
-                    // A radiant 18/18 Midrange Menace hits for 18: 11 through the Armor, which kills the 4 left.
+                    // A radiant #19 hits for 18: 11 through the Armor, which kills the 4 left.
                     "p2": { "hand": [FILLER], "field": [{ "def": "core-019", "radiant": true }], "library": [FILLER] },
                 }));
                 let big = s.card(BIG).clone();

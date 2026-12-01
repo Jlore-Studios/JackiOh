@@ -1,11 +1,7 @@
-//! FvH #38 Short Term Loan (SPEC §8.14 row 38): (0) Spell, Epic, of the Felinors vs Humans set.
-//!   Base:    "Gain {mana} mana. Overload ({loss})." (mana 3, loss 4)
-//!   Radiant: the same, loss 1.
-//!
-//! `gain_mana` of the declared `mana`, this turn's mana, which may pass the cap (§2.3), then
-//! `next_turn_mana` of minus the declared `loss`: the printed Overload, paid as the Spell resolves
-//! (R4751000, R1848004) and floored at 0 by the next refresh. IA #50 Burst Clock's shape. Both faces run
-//! one script: the Radiant face's 1 is its declared `loss`, read through `param` (R386).
+//! FvH #38 Short Term Loan (SPEC §8.14 row 38).
+//! `gain_mana`, which may pass the cap (§2.3), then `next_turn_mana` of minus `loss`: Overload, paid as the
+//! Spell resolves (R4751000, R1848004), floored at 0 by the next refresh. One script: `param` reads `loss`
+//! (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -26,7 +22,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #38 Short Term Loan — SPEC §8.14 row 38 (R4751000, R1848004).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -35,9 +30,9 @@ mod tests {
 
     use crate::{filler, next_turn_of, scenario};
 
-    /// Stockpile: a Spell each hand keeps.
+    /// Stockpile: kept in hand.
     const FILLER: &str = "core-005";
-    /// A free Spell, so p1's next turn has a play at (0) mana and does not end by itself.
+    /// Free, so p1's next turn has a play at (0) mana and does not end by itself.
     const FREE: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool) -> Scenario {

@@ -1,24 +1,15 @@
-//! IA #34 Mass Hallucination (SPEC §8.13 row 34), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Transform every enemy (1) Cost or less Unit into a Husk."
-//!   Radiant: "Transform every enemy (2) Cost or less Unit into a Husk."
-//!
-//! Every enemy Unit it can reach (R4453000) costing the cap or less as it resolves (R65) becomes
-//! a plain Husk on both faces; costlier Units and unreachable ones are passed by (R61, R129).
-//! (The wording is C2's tune: "(N) Cost or less" for the pool the price names, R1748003.)
-//!
-//! Engine: `transform` (R4586009). Built by C2 (#4586).
+//! IA #34 Mass Hallucination (SPEC §8.13 row 34) (R4577000).
+//! Every enemy Unit it can reach (R4453000) costing the cap or less as it resolves (R65) is `transform`ed
+//! into a plain Husk on both faces (R4586009); the rest are passed by (R61, R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-034";
 
-/// What the transformed Units become (§7).
+/// IA #34.1 Husk (§7).
 const HUSK: &str = "infiniteassault-034-1";
 
-/// The cap the pool's price filter names.
-/// A Spell declares no number it prints unless the cross test names why it is fixed
-/// (`tests/cross/params.rs`, R1748003): the two caps are that file's `FIXED` price rows.
+/// Not declared: `tests/cross/params.rs` lists them as `FIXED` price rows (R1748003).
 const BASE_CAP: i32 = 1;
 const RADIANT_CAP: i32 = 2;
 
@@ -49,7 +40,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #34 Mass Hallucination — SPEC §8.13 row 34 (R4586009).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P2;
@@ -58,9 +48,9 @@ mod tests {
     use super::{HUSK, ID};
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const CHEAP: &str = "core-008"; // Mr. Vanilla: the cheap one
-    const PRICEY: &str = "core-001"; // Big D-fender: the dear one
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const CHEAP: &str = "core-008"; // Mr. Vanilla
+    const PRICEY: &str = "core-001"; // Big D-fender
 
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

@@ -1,21 +1,14 @@
-//! SPEC §8.14 FvH #10 Shadow Judge ((2) Unit, Human, Epic, 4/3 → 6/4), a card of the held Felinors vs Humans
-//! set (R5235000). Built by S09 (#5259).
-//!   Base:    "Cry: Make a permanent Dormant for {turns|turn|turns}." (2)
-//!   Radiant: "Cry: Make a permanent and the permanents adjacent to it Dormant for {turns|turn|turns}." (2)
-//!
-//! Engine: the Cry (R1) takes one Unit of either side picked with the play, "a permanent" read as a Unit
-//! (R3557002, FV2 #10; R81), and `dormant_target` puts it to sleep for the declared `turns` of its
-//! controller's turns (R1839001), summoning sick the turn it awakens (R2259000). A Unit already Dormant is
-//! passed by. The Radiant face (the designer's ", Cleave") first sleeps the Units beside the pick in its row
-//! and on its side, read while it stands awake (`adjacent_to`, Cleave's reading, R2198003), then the pick.
-//! The turns are the Cry's number (R1748000).
+//! SPEC §8.14 FvH #10 Shadow Judge (R5235000).
+//! The Cry (R1) takes one Unit of either side picked with the play, "a permanent" read as a Unit (R3557002,
+//! R81); `dormant_target` sleeps it for `turns` of its controller's turns (R1839001), summoning sick the turn
+//! it awakens (R2259000); one already Dormant is passed by. Radiant first sleeps the Units beside it in its
+//! row and side, read while it is awake (`adjacent_to`, R2198003). `turns` is the Cry's number (R1748000).
 
 use jackioh_engine::effects::dormant_target;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-010";
 
-/// R81, R3557002: one Unit of either side, picked with the play.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
@@ -27,8 +20,8 @@ fn judge(radiant: bool) -> Script {
             let turns = param(ctx, "turns");
             let mut effects = Vec::new();
             if radiant {
-                // Read once as the clause begins, while the pick still stands awake (a Dormant Unit is no
-                // neighbour), so the neighbours sleep before the pick does.
+                // Read as the clause begins, while the pick is awake (a Dormant Unit is no neighbour),
+                // so the neighbours sleep first.
                 effects.push(for_each_card(ForEachCardArgs {
                     cards: Arc::new(|ctx: &mut EffectContext<'_>| {
                         adjacent_to(ctx, &json_as(json!({ "of": "chosen" })), &BoardScope::default())
@@ -58,7 +51,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #10 Shadow Judge — SPEC §8.14 row 10 (R3557002, R1839001, R2198003, R1748000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -68,7 +60,7 @@ mod tests {
     use crate::{filler, scenario};
 
     const BODY: &str = "stand-in (1) 2/2";
-    const FILLER: &str = "core-005"; // Stockpile: a card kept in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 
     /// p1 holds the Judge; each side has a Unit in lanes 1 to 4.
     fn board(radiant: bool) -> Scenario {

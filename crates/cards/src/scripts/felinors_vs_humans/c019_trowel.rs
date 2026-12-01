@@ -1,20 +1,14 @@
-//! FvH #19 Trowel (SPEC §8.14 row 19): (2) Field Spell, Roblox-Tool, Common.
-//!   Base:    "Activate: Summon a Wall of Bricks."
-//!   Radiant: "Activate: Summon a Radiant Wall of Bricks."
-//!
-//! Engine: Activate, once a turn (R384), its controller's, in their main phase. It prints no Durability
-//! (FV2 #19), so its uses have no lifetime cap: it serves every turn it stays. The use is a `summon` of
-//! FvH #19.1 Wall of Bricks into its controller's leftmost open unit zone (R64), summoned so no Cry; with
-//! no open unit zone nothing is summoned (R129) and the use is spent all the same. Radiant: a Radiant
-//! Wall. Declares no numbers.
+//! FvH #19 Trowel (SPEC §8.14 row 19).
+//! Activate once a turn (R384), in its controller's main phase; no Durability, so no lifetime cap on uses. A
+//! `summon` of #19.1 into the leftmost open unit zone (R64), so no Cry; with none open nothing is summoned
+//! (R129) and the use is spent all the same.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-019";
 
-/// FvH #19.1 Wall of Bricks, the token it summons.
+/// FvH #19.1 Wall of Bricks.
 const WALL: &str = "felinorsvshumans-019-1";
-/// "Activate" is once a turn (R384).
 const USES: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -46,7 +40,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #19 Trowel — SPEC §8.14 row 19 (R384, R64, R129; FV2 #19).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,7 +49,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
+    /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const BODY: &str = "stand-in (1) 1/1";
 
@@ -72,7 +65,6 @@ mod tests {
         }))
     }
 
-    /// How many Walls of Bricks have been summoned so far.
     fn walls_summoned(s: &Scenario) -> usize {
         s.events()
             .iter()

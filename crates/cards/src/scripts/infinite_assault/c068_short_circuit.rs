@@ -1,26 +1,17 @@
-//! SPEC §8.13 IA #68 Short Circuit ((2) Trap, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks: Destroy it. Deal damage equal to its Attack to your hero."
-//!   Radiant: "Reveals when an enemy Unit attacks: Destroy it. Deal damage equal to half its Attack, rounded down, to your hero."
-//!
-//! S T-AI-4 Predictive Shield's window (§4.2 step 4) on `attackDeclared`: any declared enemy attack
-//! answers it, whatever it targets, forced attacks excepted (R1881002), and its controller's own
-//! attacks leave it set. The Attack is read as it reveals, before the destroy (R4587003), then the
-//! attacker is destroyed and its controller's hero takes that Attack — half of it, rounded down,
-//! on the Radiant face. The hero is hit even if the destroy fails (Indestructible), and the
-//! destroy stops the fight (R220).
+//! SPEC §8.13 IA #68 Short Circuit (R4577000).
+//! S T-AI-4's window (§4.2 step 4) on `attackDeclared`: any declared enemy attack, whatever its target,
+//! forced ones excepted (R1881002); its controller's own leave it set. The Attack is read as it reveals,
+//! before the destroy (R4587003); the hero takes it, halved and rounded down on the Radiant face, even if
+//! the destroy fails (Indestructible), and the destroy stops the fight (R220).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-068";
 
-/// The base face hits back the whole Attack.
 const BASE_DIVISOR: i32 = 1;
 
-/// The Radiant face hits back half the Attack, rounded down.
 const RADIANT_DIVISOR: i32 = 2;
 
-/// The attacker and its Attack of a declared enemy attack this trap answers: S T-AI-4's guarded
-/// attacker with no guarded target — any target counts — and the Attack read up front (R4587003).
 fn short_circuit_attacker(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(String, i32)> {
     let GameEvent::AttackDeclared {
         attacker_id, forced, ..
@@ -52,8 +43,7 @@ fn short_circuit(divisor: i32) -> Script {
                     let mut effects = vec![destroy(json_as(json!({
                         "target": { "of": "instance", "instanceId": attacker_id },
                     })))];
-                    // R4587003: the hero is hit even if the destroy fails — the hit is its own
-                    // effect, after the destroy; R220 stops the fight either way.
+                    // The hit is its own effect, so it lands even if the destroy fails.
                     let back = attack / divisor;
                     if back > 0 {
                         effects.push(damage(json_as(json!({
@@ -77,7 +67,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #68 Short Circuit — SPEC §8.13 row 68 (R4587003).
 #[cfg(test)]
 mod tests {
     use super::ID;

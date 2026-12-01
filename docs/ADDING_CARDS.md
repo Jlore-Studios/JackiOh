@@ -108,6 +108,14 @@ writes it reads it at one time or in one place: `"cry"`, `"combo"`, `"castOnDraw
 }
 ```
 
+**Header.** A script opens with a `//!` header ([cards README §1](../crates/cards/README.md#1-the-card-file)): its § row, the card's name and
+the rulings it cites, then any line on how the script does it that the code does not show, never the card's text, cost, stats or rarity (#5315):
+
+```rust
+//! SPEC §8.13 IA #74 Parallel Instance (R4577000).
+//! One summon of IA #74.1 into R64's leftmost free zone; the Radiant face's is Radiant.
+```
+
 **Script, keywords only** (`src/scripts/classic_plus/c006_wrong_house_attacker.rs`, its header comment left out). Keywords are catalog
 data, so there is nothing to run:
 

@@ -1,34 +1,23 @@
-//! IA #25.1 Figment (SPEC §8.13 row 25.1, §7), a token of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Set at a random cost from ({low}) to ({high}). Reveals when an enemy Unit attacks:
-//!            Nothing happens." (1 to 4)
-//!   Radiant: the same, from ({low}) to ({high}). (2 to 4)
-//!
-//! Setting one is a fresh summon, face-down, into the leftmost open backrow zone; with none open,
-//! nothing happens (§3.2). Its `start_of_game` rolls `costOverride` uniformly from `low` to `high`
-//! as it arrives (`set_cost_override_random`). It reveals on a declared enemy attack — a forced
-//! attack declares nothing (R53) — does nothing (R61), then ceases to exist (R11). A Figment is
-//! never offered as anything but its zone (R177); its cost shows anyway (R351).
-//!
-//! Engine: `summon` of a Trap (face-down), `setCostOverrideRandom` (R4586000), one `trapFired`
-//! answered by nothing. Built by C2 (#4586).
+//! IA #25.1 Figment (SPEC §8.13 row 25.1, §7) (R4577000).
+//! Setting one is a fresh summon, face-down, into the leftmost open backrow zone, or nothing with none
+//! open (§3.2). Its `start_of_game` rolls `costOverride` uniformly from `low` to `high` as it arrives
+//! (`set_cost_override_random`, R4586000). It reveals on a declared enemy attack (a forced one declares
+//! nothing, R53), does nothing (R61), then ceases to exist (R11). It is only ever offered as its zone
+//! (R177); its cost shows anyway (R351).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::preview::is_face_down;
 
 pub const ID: &str = "infiniteassault-025-1";
 
-/// Set `count` Figments face-down, Radiant ones when `radiant`: the shared Cry, Death and
-/// end-of-turn half of the Hallucination cards. Figments are Radiant only where §7 says so: the
-/// Radiant faces of #25, #38 and #42.
+/// The Hallucination cards' shared Cry, Death and end-of-turn half. Figments are Radiant only where §7
+/// says: the Radiant faces of #25, #38 and #42.
 pub fn set_figments(count: i32, radiant: bool) -> Vec<Effect> {
     (0..count.max(0))
         .map(|_| summon(json_as(json!({ "defId": ID, "radiant": radiant }))))
         .collect()
 }
 
-/// A declared enemy attack: the attack names its attacker, is not forced, and its controller is
-/// the other seat.
 fn enemy_attack(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -58,8 +47,7 @@ fn figment() -> Script {
                 "high": param(&*ctx, "high"),
             })))]
         })),
-        // It reveals on a declared enemy attack and does nothing (R61): an empty answer still
-        // consumes the trap, so every condition lives in `when`.
+        // An empty answer still consumes the trap, so every condition lives in `when`.
         triggers: vec![TriggerDef::new("figment", &[GameEventType::AttackDeclared], |_, _| vec![])
             .with_when(enemy_attack)],
         ..Script::default()
@@ -74,7 +62,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #25.1 Figment — SPEC §8.13 row 25.1, §7 (R4586000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -83,11 +70,10 @@ mod tests {
     use super::ID;
     use crate::{filler, scenario};
 
-    const WEAVER: &str = "infiniteassault-025"; // Mirage Weaver: Cry sets Figments.
-    const MOTHS: &str = "core-009"; // Moths to the Flame: Start of turn forces every enemy Unit to attack it.
+    const WEAVER: &str = "infiniteassault-025"; // Mirage Weaver
+    const MOTHS: &str = "core-009"; // Moths to the Flame: a forced attack
     const ATTACKER: &str = "core-008";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    /// A Trap that fills a backrow zone.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const SET_TRAP: &str = "stand-in (1) Trap";
 
     fn figments(s: &Scenario) -> Vec<CardInstance> {

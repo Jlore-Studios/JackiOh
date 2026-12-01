@@ -1,25 +1,18 @@
-//! S #10.2 Divine Spirit (SPEC §8.10 row S 10.2; §10.4, R1867003): (2) Spell, Other-Origins,
-//! Token (printed Epic).
-//!   Base:    "Double a Unit's Health."
-//!   Radiant: "Triple a Unit's Health."
-//!
-//! Engine: Hearthstone's Divine Spirit — a declared target, any Unit (R81); `buff` its Health by its
-//! Health now, read through the layers as the Cry resolves (§10.4), current and maximum rising
-//! together, so a damaged Unit doubles what it has left (R1867003). Radiant: twice that much, for
-//! three times the total. R4079000: the multiplied Health goes no higher than `MULTIPLIED_STAT_CAP`,
-//! and a Unit at or above it gains none.
+//! S #10.2 Divine Spirit (SPEC §8.10 row S 10.2; §10.4, R1867003).
+//! `buff` the target's Health (R81) by its Health now, read through the layers (§10.4), current and
+//! maximum together, so a damaged Unit doubles what it has left (R1867003); the Radiant face twice that.
+//! R4079000: no higher than `MULTIPLIED_STAT_CAP`, and a Unit at or above it gains none.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-010-2";
 
-/// R81: any Unit on either side, picked with the play.
-/// R656: doubling Health helps, so a random cast that targets enemies aims this at friends.
+/// R656: it helps, so a random cast that targets enemies aims it at friends.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
-/// `capped` (R4079000): the multiplied Health stops at `MULTIPLIED_STAT_CAP`.
+/// `capped`: R4079000's cap.
 fn divine_spirit(radiant: bool, capped: bool) -> Script {
     Script {
         targets: targets(),
@@ -49,8 +42,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.6d the multiplying had no cap (R4079000, issue #4079); `KEPT_SCRIPTS` folds
-/// those replays under it. The target declared no aim then either (issue #4844 read it as Harm).
+/// R767000: the kept scripts' target, with no aim; `script_v0_6_6d` is also uncapped (R4079000).
 fn old_targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
@@ -62,8 +54,7 @@ pub fn script_v0_6_6d() -> CardScripts {
     }
 }
 
-/// R767000: until its help aim shipped, the target declared no aim (issue #4844); `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: no help aim, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_before_help_aim() -> CardScripts {
     CardScripts {
         base: Script { targets: old_targets(), ..divine_spirit(false, true) },
@@ -71,7 +62,6 @@ pub fn script_before_help_aim() -> CardScripts {
     }
 }
 
-// S #10.2 Divine Spirit — SPEC §8.10 row S 10.2, BUILD M12 row S 10.2 (R1867003).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -185,7 +175,6 @@ mod tests {
         }
     }
 
-    /// p1's Unit at `health`, Divine Spirit on `radiant`'s face in hand, cast on it.
     fn spirited(radiant: bool, health: i32) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": {
@@ -212,8 +201,7 @@ mod tests {
         s.expect_stats(&unit, json!({ "health": 900, "maxHealth": 900 }));
     }
 
-    /// P1 holds the Spell and a Unit, P2 a Unit and a face-up Palantir: P1 plays it on their own
-    /// Unit, Palantir steals it and casts it at enemies.
+    /// P1 plays it on their own Unit; P2's face-up Palantir steals it and casts it at enemies.
     fn stolen_rig(spell: Value) -> (Scenario, CardInstance, CardInstance) {
         let mut s = scenario(json!({
             "seed": "audit-aim",
@@ -249,7 +237,6 @@ mod tests {
         use super::*;
         use crate::scripts::stinkyscape::c010_2_divine_spirit::{ID, script_v0_6_6d};
 
-        /// R767000: a game on v0.6.6d, before the cap, doubled past it.
         #[test]
         fn r767000_a_game_on_v0_6_6d_doubles_health_past_the_cap() {
             crate::under_kept(ID, script_v0_6_6d(), || {
@@ -263,7 +250,6 @@ mod tests {
         use super::*;
         use crate::scripts::stinkyscape::c010_2_divine_spirit::{ID, script_before_help_aim};
 
-        /// R767000: a game from before the help aim doubles the caster's enemy with a stolen Spirit.
         #[test]
         fn r767000_a_game_before_the_help_aim_doubles_the_casters_enemy_with_a_stolen_spirit() {
             crate::under_kept(ID, script_before_help_aim(), || {

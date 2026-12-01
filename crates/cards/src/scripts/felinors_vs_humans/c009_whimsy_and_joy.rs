@@ -1,9 +1,5 @@
-//! FvH #9 Whimsy and Joy! (SPEC §8.14 row 9): (1) Spell, Common, of the Felinors vs Humans set.
-//!   Base:    "Add a Whimsy! and a Joy! to your hand."
-//!   Radiant: "Add a Radiant Whimsy! and a Radiant Joy! to your hand."
-//!
-//! Two `add_to_hand`s, FvH #7 Whimsy! and then FvH #8 Joy!, each on the running face: a full hand burns
-//! what does not fit (R317). Declares no numbers.
+//! FvH #9 Whimsy and Joy! (SPEC §8.14 row 9).
+//! Two `add_to_hand`s on the running face, Whimsy! then Joy!: a full hand burns what does not fit (R317).
 
 use jackioh_engine::prelude::*;
 
@@ -31,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #9 Whimsy and Joy! — SPEC §8.14 row 9.
 #[cfg(test)]
 mod tests {
     use super::{ID, JOY, WHIMSY};
@@ -40,10 +35,10 @@ mod tests {
 
     use crate::{filler, scenario};
 
-    /// Stockpile: a Spell the hand keeps, so the turn does not end by itself.
+    /// Stockpile: kept in hand, so the turn does not end by itself.
     const FILLER: &str = "core-005";
 
-    /// p1 plays Whimsy and Joy! on `radiant`'s face: the hand's cards after, by def id and face.
+    /// The hand's cards after p1 plays it, by def id and face.
     fn added(radiant: bool) -> Vec<(String, bool)> {
         let mut s = scenario(json!({
             "seed": "whimsy-and-joy",

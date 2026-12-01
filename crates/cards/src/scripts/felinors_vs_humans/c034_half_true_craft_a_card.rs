@@ -1,34 +1,26 @@
-//! SPEC §8.14 FvH #34 Half-True Craft a Card ((4) Spell, Mythic), a card of the held Felinors vs Humans set
-//! (R5235000). Built by S09 (#5259).
-//!   Base:    "Discover 2 cards. Fuse them and add the result to your hand. It costs (0)."
-//!   Radiant: "Discover 3 cards. Fuse them and add the result to your hand. It costs (0)."
-//!
-//! Engine: Core #99 Craft a Card's chain (§10.6) with a pool of any type: each Discover a
-//! `discover_from_catalog` with an empty query, the non-token cards of every shipped set (R380), never this
-//! card (R387, the Discover's own rule), three options each, one Discover after another, the picks riding the
-//! resume data. The last answer fuses them (`fuse_cards`, R102) into one transient definition, to the
-//! caster's hand at (0) (R77, R352). A Spell fused with a Unit takes the first pick's type (`subsystems/
-//! fuse.rs`' fallback). Its 2, 3 and (0) are the engine's Discover and Fuse table, as Core #99's, fixed
-//! (R1748003, `tests/cross/params.rs`). Tunes: none.
+//! SPEC §8.14 FvH #34 Half-True Craft a Card (R5235000).
+//! Core #99's chain (§10.6) with a pool of any type: each a `discover_from_catalog` of an empty query, the
+//! non-token cards of every shipped set (R380), never this card (R387), one Discover after another, the
+//! picks riding the resume data. The last answer fuses them (`fuse_cards`, R102) into one transient
+//! definition, to the hand at (0) (R77, R352); a Spell fused with a Unit takes the first pick's type. Its
+//! 2, 3 and (0) are the engine's Discover and Fuse table, fixed (R1748003, `tests/cross/params.rs`).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-034";
 
-/// One resume step per Discover, named for the Discover whose answer it receives (§10.6).
+/// §10.6: one resume step per Discover, named for the one it answers.
 const FIRST: &str = "first";
 const SECOND: &str = "second";
 const THIRD: &str = "third";
 
-/// The `data` key the picks travel in.
 const PICKS: &str = "picks";
 
-/// How many Discovers each face makes before the fusion.
 const DISCOVERS: usize = 2;
 const RADIANT_DISCOVERS: usize = 3;
 
-/// §6.3 Discover: 1 of 3 cards of any type. An empty query draws no token (§5.1).
+/// §6.3 Discover; an empty query draws no token (§5.1).
 fn discover_card(step: &'static str, picks: &[String]) -> Effect {
     discover_from_catalog(json_as(json!({
         "step": step,
@@ -38,7 +30,6 @@ fn discover_card(step: &'static str, picks: &[String]) -> Effect {
     })))
 }
 
-/// The ids picked so far, read back out of the captured data.
 fn picks_of(ctx: &EffectContext<'_>) -> Vec<String> {
     let Some(Value::Array(stored)) = ctx.data.get(PICKS) else {
         return vec![];
@@ -49,7 +40,6 @@ fn picks_of(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// Those ids plus the one this step was answered with.
 fn with_answer(ctx: &EffectContext<'_>) -> Vec<String> {
     let mut picks = picks_of(ctx);
     if let Some(picked) = chosen_options(ctx).into_iter().next() {
@@ -58,8 +48,7 @@ fn with_answer(ctx: &EffectContext<'_>) -> Vec<String> {
     picks
 }
 
-/// R77: the picks fused into a fresh hand card at (0); fewer than two is no fusion, and the Spell still
-/// counts as played (§8 Conventions).
+/// R77. Fewer than two is no fusion, and the Spell still counts as played (§8 Conventions).
 fn craft(picks: &[String]) -> Vec<Effect> {
     if picks.len() < subsystems::FUSE_MIN_INGREDIENTS {
         return vec![];
@@ -95,7 +84,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #34 Half-True Craft a Card — SPEC §8.14 row 34 (R77, R102, R352, R380, R387, R1748003).
 #[cfg(test)]
 mod tests {
     use super::{DISCOVERS, ID, RADIANT_DISCOVERS};
@@ -104,7 +92,7 @@ mod tests {
 
     use crate::scenario;
 
-    const SPARE: &str = "core-005"; // Stockpile: a card kept in hand, so no turn ends by itself
+    const SPARE: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -114,8 +102,8 @@ mod tests {
         }))
     }
 
-    /// Plays the card and answers each Discover with its first option, checking every offer on the way:
-    /// three options, each a non-token catalog card and never this one. Returns the picks.
+    /// Answers each Discover with its first option, checking each offer is three non-token catalog cards,
+    /// never this one. Returns the picks.
     fn crafted(radiant: bool) -> (Scenario, Vec<String>) {
         let discovers = if radiant { RADIANT_DISCOVERS } else { DISCOVERS };
         let mut s = board(radiant);

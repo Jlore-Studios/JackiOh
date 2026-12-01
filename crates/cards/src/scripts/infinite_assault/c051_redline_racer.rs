@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #51 Redline Racer ((2) Unit, Common, 5/2 → 10/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Charge. End of turn: Deal {damage} damage to your hero." (damage 1)
-//!   Radiant: "Charge, First Strike. End of turn: Deal {damage} damage to your hero." (damage 1)
-//!
-//! Charge and First Strike are the catalog's. Its end of turn deals the declared `damage` to its
-//! controller's hero (§2.2, R68), on every end of turn it sees while face-up on the field.
+//! SPEC §8.13 IA #51 Redline Racer (R4577000).
+//! It hits its controller's hero (§2.2, R68) on every end of turn it sees face-up on the field.
 
 use jackioh_engine::prelude::*;
 
@@ -23,7 +19,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #51 Redline Racer — SPEC §8.13 row 51.
 #[cfg(test)]
 mod tests {
     use super::ID;

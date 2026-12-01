@@ -1,18 +1,12 @@
-//! IA #41 Phantom Army (SPEC §8.13 row 41), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Fill your board with Phantoms."
-//!   Radiant: "Fill your board with Radiant Phantoms."
-//!
-//! Every empty unit zone of its controller's takes a Phantom (§3.2); a full board summons
-//! none (R129). Radiant ones on the Radiant face.
-//!
-//! Engine: `fill_board` (R4586009). Built by C2 (#4586).
+//! IA #41 Phantom Army (SPEC §8.13 row 41) (R4577000).
+//! `fill_board` (R4586009): every empty unit zone of its controller's takes a Phantom (§3.2), Radiant on
+//! the Radiant face; a full board summons none (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-041";
 
-/// What the board fills with (§7).
+/// IA #41.1 Phantom (§7).
 const PHANTOM: &str = "infiniteassault-041-1";
 
 fn army(radiant: bool) -> Script {
@@ -31,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #41 Phantom Army — SPEC §8.13 row 41.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -40,7 +33,7 @@ mod tests {
     use super::{ID, PHANTOM};
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const UNIT: &str = "core-008"; // Mr. Vanilla
 
     fn cast(radiant: bool, seed: &str, field: Value) -> Scenario {

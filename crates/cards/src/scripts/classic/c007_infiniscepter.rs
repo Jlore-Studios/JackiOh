@@ -1,15 +1,11 @@
-//! C #7 InfiniScepter (SPEC §8.6 row 7). Field Spell, cost 1, Legendary.
-//!   Both faces: "Cry: Exile a ({costLimit}) Cost or less Spell from your hand.
-//!                Activate: Cast a copy of that Spell." — costLimit 1 on the base face, 2 on the Radiant.
-//!
-//! The Cry (a Field Spell's Cry, as #73 Anti-oneshot Armor's) declares a hand pick (R81): a Spell in your
-//! hand whose cost now (R65; an X Spell 0) is ({costLimit}) or less. Degrade and Upgrade move that number,
-//! so it is a `targetChecks` rule (§10.6). It exiles the card and remembers its definition and Radiant
-//! flag (`memory.scepter`); with no such Spell the play is legal (R90) and the card can never activate.
-//! Activate (R384), once per turn: cast a fresh copy (§6.3 Cast, B5 E12, `castNew`), free and counted as a
-//! play (R70; the activation is not one), radiant flag kept, targets chosen in prompts as the cast begins
-//! (R81); the copy goes to your graveyard (R87). Leaving the field clears the memory (R78). R520: an
-//! X-cost copy is cast with the X its caster chooses, 1 to their mana (R348); the cast pays nothing.
+//! C #7 InfiniScepter (SPEC §8.6 row 7, R386).
+//! The Cry (a Field Spell's, as #73 Anti-oneshot Armor's) declares a hand pick (R81): a Spell whose cost
+//! now (R65; an X Spell 0) is within `costLimit`, a `targetChecks` rule (§10.6) since Degrade and Upgrade
+//! move it. It exiles the card and remembers its definition and Radiant flag (`memory.scepter`); with
+//! none the play is legal (R90) and it never activates. Activate (R384), once a turn, casts a free fresh
+//! copy (§6.3 Cast, B5 E12, `castNew`), a play where the activation is not (R70), Radiant flag kept,
+//! targets prompted as the cast begins (R81), into your graveyard (R87). Leaving clears the memory
+//! (R78). R520: an X-cost copy takes the X its caster picks, 1 to their mana (R348), paying nothing.
 
 use jackioh_engine::effects::{cast_new, exile, instance_of, remember};
 use jackioh_engine::prelude::*;
@@ -25,8 +21,8 @@ struct Held {
     radiant: bool,
 }
 
-/// What the instance remembers under `scepter`, read as `query::recalled` reads it (the running
-/// ingredient's own key on a fused card, R102). The memory is JSON, so it is narrowed, never cast.
+/// Read as `query::recalled` reads it (a fused card's running ingredient's own key, R102); the memory
+/// is JSON, so it is narrowed, never cast.
 fn held_spell(self_: Option<&CardInstance>, data: &IndexMap<String, Value>) -> Option<Held> {
     let held = self_?
         .memory
@@ -39,7 +35,7 @@ fn held_spell(self_: Option<&CardInstance>, data: &IndexMap<String, Value>) -> O
     })
 }
 
-/// "A ({costLimit}) Cost or less Spell from your hand", at the cost it would be played for now (R65).
+/// At the cost it would be played for now (R65).
 fn within_limit(args: TargetCheckArgs<'_>) -> bool {
     let Some(candidate) = args.candidate else {
         return false;
@@ -54,10 +50,9 @@ fn within_limit(args: TargetCheckArgs<'_>) -> bool {
         && effective_cost(args.state, candidate, Default::default()) <= param(&limit, "costLimit")
 }
 
-/// R2476000: "that Spell" — the Spell the Scepter holds, by name ("Radiant " before a Radiant one), or
-/// the dash when its Cry found none (R90). On the field only, where it holds one (R78 clears it as the
-/// card leaves). The Spell was picked from a hidden hand, but it lies in the public exile now. A fused
-/// Scepter's ingredient reads its own, its memory read as that ingredient's text reads it (R102).
+/// R2476000: the held Spell by name ("Radiant " before a Radiant one), or the dash when the Cry found
+/// none (R90); on the field only (R78 clears it). Picked from a hidden hand, it lies in the public exile.
+/// A fused Scepter's ingredient reads its own memory (R102).
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -120,10 +115,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #7 InfiniScepter — SPEC §8.6 row 7, BUILD M9 Classic row C 7: the Cry's hand pick (R81); Activate,
-// once per turn (R384), casts a free copy counted as played (R70) that lands in your graveyard (R87);
-// activating is not a play while the cast is one; leaving the field clears the memory (R78); radiant:
-// a (2) Cost or less Spell, still from your hand; the cost limit reads through `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,17 +124,17 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const SCEPTER: &str = "classic-007";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const CALL: &str = "core-069"; // Call to Arms: Recruit 3 Units
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const FLAME: &str = "classic-016"; // Book of Flame: a Book Spell, Deal 4 damage (8 Radiant)
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: modes damage / heal / mana
-    const JAMMED: &str = "core-036"; // Magic Jammed: Destroy target backrow card; Lock its zone.
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const CALL: &str = "core-069"; // Call to Arms
+    const HIT_JOB: &str = "core-016"; // Hit Job: targeted
+    const FLAME: &str = "classic-016"; // Book of Flame: targeted
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: an X Spell with modes
+    const JAMMED: &str = "core-036"; // Magic Jammed: a backrow target
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const TUTOR: &str = "core-051"; // KY's Private Tutor: opens a type prompt as it resolves
-    const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation: fuses the opponent's played permanent onto one of yours of its type
+    const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation: fuses
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
 
     use crate::js;
@@ -197,7 +188,7 @@ mod tests {
                 assert_eq!(remembered(&s, SCEPTER), Some(json!({ "defId": STOCKPILE, "radiant": false })));
             }
 
-            /// R2476000: after "that Spell", the Spell it holds by name, to both seats; nothing in hand.
+            /// R2476000: to both seats; nothing in hand.
             #[test]
             fn r2476000_it_names_the_spell_it_holds_after_that_spell() {
                 crate::register_all();
@@ -518,7 +509,7 @@ mod tests {
                 let targets = pick::instance(s.card(STOCKPILE));
                 s.play(SCEPTER, json!({ "zone": 2, "targets": targets }));
                 s.end_turn();
-                // C #85 Unlicensed Experimentation fuses the opponent's Mana Well onto your one Field Spell:
+                // Experimentation fuses their Mana Well onto your one Field Spell:
                 s.play(MANA_WELL, json!({ "zone": 3 }));
                 s.end_turn();
                 let fused = s.card(&scepter).clone();

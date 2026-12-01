@@ -1,15 +1,10 @@
 //! S #4.4 Last Word (SPEC §8.10 row S 4.4, SPEC §7; §3.2, §4.4 step 4a, §6.1 Charge, §6.2
 //! Replacement, §2.2 End the turn, Extra turn, Mana, R456, R845, R846, R850, R1181000, R1204,
-//! R1704001, R1857002, R1870004): (4) Trap, Terminus, Token (printed Mythic), one of Olivian Expanse's
-//! picks.
-//!   Base:    "Reveals when your hero would take lethal damage: Prevent it and end the turn. The next
-//!            turn is yours: your Units have Charge during it, and you lose the game at its end."
-//!   Radiant: "… The next turn is yours: you have {mana} mana and your Units have Charge during it, …"
-//!            (100)
-//!
-//! Replacement on hero lethal damage (C #52, R1204, R1704001): cancels hit, ends turn (R456); grants extra turn if on own turn (R845, R846).
-//! Units have Charge during that turn (give_units_keyword_next_turn, R1859007); delayed step at its end wins game for opponent (R1181000, R850).
-//! Radiant: sets mana to declared mana at start of turn (R1870004, §6.3 Mana).
+//! R1704001, R1857002, R1870004).
+//! A Replacement on hero lethal damage (C #52, R1204, R1704001) cancels the hit and ends the turn
+//! (R456), owing an extra turn when it is its controller's own (R845, R846). Their Units have Charge
+//! then (`give_units_keyword_next_turn`, R1859007), and a delayed step at its end wins for the
+//! opponent (R1181000, R850). The Radiant face tops mana up at that turn's start (§6.3 Mana).
 
 use jackioh_engine::effects::{end_turn, gain_mana, give_units_keyword_next_turn, take_extra_turn, win_game};
 use jackioh_engine::prelude::*;
@@ -21,7 +16,7 @@ const AFTER_PREVENT: &str = "afterPrevent";
 const LOSE: &str = "lose";
 const MANA: &str = "mana";
 
-/// The next turn of the controller's, counted in their turns started (R1181000).
+/// Counted in the controller's turns started (R1181000).
 const NEXT_TURN: i32 = 1;
 
 fn after_prevent(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
@@ -53,12 +48,11 @@ fn after_prevent(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     effects
 }
 
-/// "You lose the game at its end."
 fn lose(_ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![win_game(json_as(json!({ "player": "enemy" })))]
 }
 
-/// "You have {mana} mana": what the refresh left them, topped up to it.
+/// What the refresh left them, topped up to the declared mana.
 fn mana(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let target = ctx.data.get(MANA).and_then(Value::as_i64).unwrap_or(0) as i32;
     let amount = target - unspent_mana_of(ctx.state, ctx.controller);
@@ -94,7 +88,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #4.4 Last Word — SPEC §8.10 row S 4.4, BUILD M12 row S 4.4 (R1870004).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -108,8 +101,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const LUNAR: &str = "core-035"; // Lunar Eclipse
+    const FILLER: &str = "core-005"; // Stockpile
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
     const MANA: i32 = 100;
 

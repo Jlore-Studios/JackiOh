@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #49 Spark Plug ((0) Unit, Common, 2/1 → 4/2), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Rush. Death: Gain {mana} mana this turn." (mana 1)
-//!   Radiant: "Rush. Death: Gain {mana} mana this turn." (mana 2)
-//!
-//! Rush is the catalog's. Its Death gains the declared `mana` for this turn (`gain_mana`, §6.3),
-//! which may pass the max (§2.3).
+//! SPEC §8.13 IA #49 Spark Plug (R4577000).
+//! Its Death's `gain_mana` (§6.3) may pass the max (§2.3).
 
 use jackioh_engine::prelude::*;
 
@@ -21,7 +17,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #49 Spark Plug — SPEC §8.13 row 49.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -30,7 +25,7 @@ mod tests {
 
     use crate::scenario;
 
-    /// A 3/3 wall: the Plug's Rush attack kills the Plug and nothing else.
+    /// The Plug's attack kills the Plug and nothing else.
     const WALL: &str = "stand-in (1) 3/3";
 
     fn board(radiant: bool) -> Scenario {
@@ -40,7 +35,6 @@ mod tests {
         }))
     }
 
-    /// Play the Plug and Rush it into the wall; it dies and its Death resolves.
     fn ram(s: &mut Scenario) {
         s.play(ID, json!({ "zone": 1 }));
         let plug = s.unit_at(P1, 1);

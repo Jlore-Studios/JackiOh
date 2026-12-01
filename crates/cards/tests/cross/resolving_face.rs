@@ -1,12 +1,7 @@
-//! #64 Gifted Program's first cheap card, and the face a play's choices answer (SPEC §8 #64, §10.5
-//! steps 1 and 3, R56, R81, R90, R213, R214). Found by the polish-4 edge-case hunt, round 3
-//! (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lenses L1, L2 and L9); every case here failed before its fix, except
-//! the third R213 case, which pins the reading the fix adopts.
-//!  - R213: "the first card costing 1 or less you play each turn" counts the player's plays that turn,
-//!    so a Gifted Program that changes hands, or leaves and comes back, neither uses up another
-//!    player's first cheap card nor gives its own player a second.
-//!  - R214: step 3 can make the played card Radiant after step 1 has read its choices, so step 1 and
-//!    `legalActions` read the choices of the face step 5 will resolve.
+//! SPEC §8 #64 Gifted Program's first cheap card and the face a play's choices answer (§10.5 steps 1
+//! and 3, R56, R81, R90, R213, R214). R213 counts the player's own plays that turn, whoever held the
+//! card; its third case pins the reading adopted. R214: step 3 can make the card Radiant after step 1
+//! read its choices, so step 1 and `legalActions` read the face step 5 resolves.
 
 use jackioh_engine::subsystems::FuseArgs;
 use jackioh_engine::testkit::*;
@@ -21,8 +16,7 @@ const TIMMY: &str = "core-011";
 const HINDER: &str = "core-021";
 const PANTHER: &str = "core-032";
 const PEK_CONTROLLER: &str = "core-048";
-/// Meditative #97.4 Mega Church, a Unit token: "Activate: Steal an enemy permanent." An Activate is no
-/// card played.
+/// Meditative #97.4: an Activate is no card played.
 const CHURCH: &str = "meditative-097-4";
 const SILAS: &str = "core-052";
 const RENO: &str = "core-053";
@@ -86,10 +80,9 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
         }));
         let gifted = backrow_at(&g, PlayerId::P2, 1).id;
 
-        // p1's start of turn: Moths makes p2's Panther attack it; the Panther destroys it and survives,
-        // so p2 draws 2 — on p1's turn (R426: a forced attack is an attack). The first draw is Hinder,
-        // cast as it is drawn for 0: a cast (R70) but no play (R2179002), so p2's Gifted Program passes
-        // it by.
+        // Moths makes p2's Panther attack it and survive, so p2 draws 2 on p1's turn (R426: a forced attack
+        // is an attack). Hinder, drawn first, is cast for 0 (R70) but not played (R2179002), so Gifted
+        // Program passes it by.
         g.start_turn();
         let hinder = g
             .events()
@@ -105,7 +98,7 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
             }
             other => panic!("expected p2's Hinder to be played, found {other:?}"),
         }
-        assert_eq!(g.state().players.p1.mana.next_turn_mod, -1); // the base face ran: "1 lower"
+        assert_eq!(g.state().players.p1.mana.next_turn_mod, -1); // the base face ran
 
         g.state_mut().players.p1.mana.current = 1;
         g.activate(CHURCH, json!({ "targets": pick::id(&gifted) }));
@@ -143,8 +136,8 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
         g.play(first.as_str(), json!({ "zone": 1 }));
         assert!(g.card(first.as_str()).radiant);
 
-        // Radiant Silas rotates right: Gifted Program in p1's backrow lane 5 would cross, so it is
-        // bounced to p1's hand costing 0 (§8 #52), and p1 plays it again.
+        // Radiant Silas rotates right: Gifted Program in lane 5 would cross, so it bounces to p1's hand
+        // costing 0 (§8 #52) and is played again.
         g.play(SILAS, json!({ "zone": 2, "modes": ["right"] }));
         g.expect_in_zone(gifted.as_str(), "hand");
         g.play(gifted.as_str(), json!({ "zone": 4 }));
@@ -251,8 +244,8 @@ mod r214_a_plays_choices_are_the_choices_of_the_face_it_resolves_with {
             "p1": { "hand": [RENO], "mana": 4, "backrow": [GIFTED] },
             "p2": { "hand": [RENO], "field": [PANTHER] },
         }));
-        // Craft a Card's result for Speciesist and Twisted Sorcerer, made directly (R77): the test is about the
-        // fused card, not about which two Discover offers the pools of every set (R380) make.
+        // Craft a Card's result made directly (R77): the test is about the fused card, not the Discover
+        // offers of every set's pools (R380).
         craft_fused(&mut g, PlayerId::P1, &[SPECIESIST, TWISTED_SORCERER]);
         let card = must(
             g.hand(PlayerId::P1)
@@ -298,13 +291,12 @@ mod r214_step_3_applies_the_face_step_1_checked_whatever_step_2_put_on_the_board
             },
             "p2": { "field": [BIG_FELINOR, SEVEN_SEVEN], "hand": [RENO], "library": [RENO] },
         }));
-        // A Unit that carries Gifted Program's text: the Gifted Program fused onto p1's Mr. Vanilla, which
-        // keeps its instance and its type (R77). #22 eats Units only (R428), and this one is a Unit.
+        // Gifted Program fused onto p1's Mr. Vanilla, which keeps its instance and type (R77); #22 eats Units
+        // only (R428).
         let vanilla = must(s.unit(PlayerId::P1, 3), "p1's Mr. Vanilla");
         let gifted = must(s.backrow(PlayerId::P1, 1), "p1's Gifted Program");
-        // #99's result: Lava Golem + Speciesist, a Unit with Tribute 3 costing 0, whose base face names an
-        // enemy non-Human unit to destroy and whose radiant face destroys every enemy non-Human unit
-        // and names nothing (R102, R214).
+        // #99's result: Lava Golem + Speciesist, a Unit with Tribute 3 whose base face names an enemy
+        // non-Human and whose Radiant face names nothing (R102, R214).
         let lava_golem = s.card(LAVA_GOLEM).clone();
         let speciesist = s.card(SPECIESIST).clone();
         let (gifted_unit, crafted) = {
@@ -335,8 +327,7 @@ mod r214_step_3_applies_the_face_step_1_checked_whatever_step_2_put_on_the_board
             );
             (gifted_unit, crafted)
         };
-        // #22 eats the Unit carrying the Gifted Program's text (R41, R428), so none stands on p1's side
-        // any more; its Death will summon two copies of it.
+        // #22 eats the Unit carrying Gifted Program's text (R41, R428); its Death will summon two copies.
         s.play(
             CARNIVOROUS_CUBE,
             json!({ "targets": [{ "pick": "instance", "instanceId": gifted_unit.id }] }),
@@ -355,8 +346,8 @@ mod r214_step_3_applies_the_face_step_1_checked_whatever_step_2_put_on_the_board
             "p2's 4-mana 7/7",
         );
 
-        // Step 1 sees no Gifted Program, so the face that answers the play's choices is the base one
-        // (R214), and legalActions offers its single-target Cry with the Tribute paid by the Cube.
+        // Step 1 sees no Gifted Program, so the base face answers the choices (R214): its single-target Cry,
+        // the Tribute paid by the Cube.
         let tributes = vec![
             cube.clone(),
             must(s.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "Gary"),
@@ -400,9 +391,8 @@ mod r214_step_3_applies_the_face_step_1_checked_whatever_step_2_put_on_the_board
             .count();
         assert_eq!(copies, 2);
 
-        // R214: "step 1 already knows" the face, and step 1 checked the play's choices against the base
-        // face, so that is the face step 5 resolves: the chosen Big Felinor is destroyed and nothing
-        // else.
+        // R214: step 1 checked the choices against the base face, so step 5 resolves it: the chosen Big
+        // Felinor dies, and nothing else.
         assert!(!s.card(crafted.id.as_str()).radiant);
         s.expect_in_zone(felinor.as_str(), "graveyard");
         s.expect_in_zone(seven_seven.as_str(), "field");

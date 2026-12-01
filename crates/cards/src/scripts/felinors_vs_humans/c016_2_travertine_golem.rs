@@ -1,22 +1,15 @@
-//! SPEC §8.14 FvH #16.2 Living Travertine ((3) Unit, Token, printed Legendary; 0/5 → 0/5), a token of the
-//! Felinors vs Humans set (R5235000) that FvH #16.1 Travertine Stack summons.
-//!   Base:    "Has Attack and Armor equal to your Float last turn, at most {cap}." (15)
-//!   Radiant: "Has Attack and Armor equal to three times your Float last turn, at most {cap}."
-//!
-//! A self-aura read live (§10.4 layer 5, IA #80 Hive Ganger's shape): +x Attack and Armor x (§6.1 Armor
-//! X, which a Unit keeps and which takes x off each hit), x = min(`cap`, `float_last_turn`) of its
-//! controller (R5237002: the mana left unspent at the cleanup of their last ended turn, 0 before any;
-//! R1563000's Float), the Radiant face three times it before the cap (FV2 #16.2). With x at 0 it is the
-//! printed 0/5 and carries no Armor.
+//! SPEC §8.14 FvH #16.2 Living Travertine (R5235000, R386).
+//! A self-aura read live (§10.4 layer 5): +x Attack and Armor x (§6.1 Armor X), x = min(`cap`,
+//! `float_last_turn`) of its controller (R5237002: mana left unspent at the cleanup of their last ended
+//! turn, 0 before any; R1563000's Float), Radiant three times it before the cap. At x 0 it has no Armor.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-016-2";
 
-/// The Radiant face's "three times": a printed word, a term of the formula (R1748003).
+/// A printed word, a term of the formula (R1748003).
 const THRICE: i32 = 3;
 
-/// The face whose Float counts `times` over.
 fn golem(times: i32) -> Script {
     Script {
         aura: Some(aura_hook(move |ctx| {
@@ -49,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #16.2 Living Travertine — SPEC §8.14 row 16.2 (R5237002, R1563000, R386).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -58,10 +50,10 @@ mod tests {
 
     use crate::{next_turn_of, weapon_board};
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
+    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     const ATTACKER: &str = "stand-in (1) 4/4";
 
-    /// p1's Golem (`radiant` its face) on the field with `mana` to leave unspent; p2's 4/4 across.
+    /// p1's Golem out with `mana` to leave unspent; p2's 4/4 across.
     fn golem_board(seed: &str, radiant: bool, mana: i32) -> Scenario {
         weapon_board(
             seed,
@@ -70,7 +62,7 @@ mod tests {
         )
     }
 
-    /// The Golem's Attack and Armor now, its Health always the printed 5.
+    /// Health stays the printed 5.
     fn attack_and_armor(s: &mut Scenario) -> (i32, i32) {
         s.expect_stats(ID, json!({ "health": 5, "maxHealth": 5 }));
         let view = s.stats(ID);
@@ -91,7 +83,7 @@ mod tests {
             let mut s = golem_board("fvh016-2-float", false, 3);
             s.end_turn();
             assert_eq!(attack_and_armor(&mut s), (3, 3));
-            // It holds through the player's own next turn, until that turn's end writes the new one.
+            // It holds through p1's next turn, until that turn's end writes the new one.
             next_turn_of(&mut s, P1);
             assert_eq!(attack_and_armor(&mut s), (3, 3));
             s.end_turn();

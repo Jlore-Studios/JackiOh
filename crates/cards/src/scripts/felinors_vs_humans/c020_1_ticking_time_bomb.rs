@@ -1,21 +1,12 @@
-//! FvH #20.1 Ticking Time Bomb (SPEC §8.14 row 20.1): (1) Unit, Token (printed Common), 0/2 → 0/4, the
-//! token FvH #20 Bomb summons.
-//!   Base:    "Can't Defend, Brittle 2\nActivate: Tribute this.\nDeath: Deal {damage} damage to both heroes
-//!            and all Units." (3)
-//!   Radiant: "Can't Defend, Brittle 3\nActivate: Tribute this.\nDeath: Deal {damage} damage to all
-//!            enemies." (3)
-//!
-//! Can't Defend (R2657000) and Brittle (R385) are catalog keywords; Brittle's crumble is an ordinary
-//! destroy, so its Death runs. Activate, once a turn (R384): Tribute this as its cost (C #84's shape), a
-//! Sacrifice that runs its Death (R1840006, R1182000). Death: `damage_all` of the declared `damage` over
-//! every Unit on both sides and both heroes; Radiant, over the enemy Units and the enemy hero. Its source
-//! is the dead token (R59). Tunes: damage 3 ↑.
+//! FvH #20.1 Ticking Time Bomb (SPEC §8.14 row 20.1).
+//! Can't Defend (R2657000) and Brittle (R385) are catalog keywords; Brittle's crumble is an ordinary destroy,
+//! so its Death runs. Activate once a turn (R384): Tribute this as its cost, a Sacrifice that runs its Death
+//! (R1840006, R1182000). Death: `damage_all` of `damage`, its source the dead token (R59).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-020-1";
 
-/// "Activate" is once a turn (R384).
 const USES: i32 = 1;
 
 fn tribute_this() -> ActivationDecl {
@@ -35,7 +26,6 @@ fn tribute_this() -> ActivationDecl {
     }
 }
 
-/// "Deal {damage} damage to both heroes and all Units" (base) / "to all enemies" (Radiant).
 fn explode(radiant: bool) -> Hook {
     hook(move |ctx| {
         let side = if radiant { "enemy" } else { "any" };
@@ -62,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #20.1 Ticking Time Bomb — SPEC §8.14 row 20.1 (R384, R385, R1840006, R1182000, R2657000, R59).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -73,16 +62,15 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
+    /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const ALLY: &str = "stand-in (1) 4/4 R12/12";
     const ENEMY: &str = "stand-in (2) 5/5";
-    /// The heroes' health before any hit (§2.1).
+    /// Starting hero health (§2.1).
     const HERO: i32 = 30;
-    /// Its printed `damage`.
     const DAMAGE: i32 = 3;
 
-    /// p1 holds the token on the field beside a 4/4; p2 a 5/5.
+    /// p1: the token out beside a 4/4; p2: a 5/5.
     fn primed(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {

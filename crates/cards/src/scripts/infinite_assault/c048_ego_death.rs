@@ -1,14 +1,7 @@
-//! IA #48 Ego Death (SPEC §8.13 row 48), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Swap hands with your opponent. The cards you get cost ({discount}) less." (1)
-//!   Radiant: "Swap hands with your opponent. The cards you get cost ({discount}) less." (2)
-//!
-//! Both hands change holders at once: every card is owned and controlled by its new holder, and
-//! each card the caster takes carries `costMod` minus the declared `discount` on top of what it
-//! holds. No hand cap burns a card (§2.4's cap is a draw's) and no `entersHand` hook runs: the
-//! hands move, nothing is drawn (R4586008).
-//!
-//! Engine: `swapHands` (R4586008). Built by C2 (#4586).
+//! IA #48 Ego Death (SPEC §8.13 row 48) (R4577000).
+//! Both hands change holders at once (`swapHands`, R4586008), each card owned and controlled by its new
+//! holder; each the caster takes adds −`discount` to its `costMod`. No hand cap burns a card (§2.4's cap
+//! is a draw's) and no `entersHand` hook runs: the hands move, nothing is drawn.
 
 use jackioh_engine::prelude::*;
 
@@ -32,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #48 Ego Death — SPEC §8.13 row 48 (R4586008).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -41,9 +33,9 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const MINE: &str = "core-005"; // Stockpile: held by p1.
-    const THEIRS: &str = "core-010"; // Rapid Replenish: held by p2.
-    const FILLER: &str = "core-008"; // Mr. Vanilla: played to keep the turn alive.
+    const MINE: &str = "core-005"; // Stockpile
+    const THEIRS: &str = "core-010"; // Rapid Replenish
+    const FILLER: &str = "core-008"; // Mr. Vanilla: keeps the turn alive
 
     fn swapped(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

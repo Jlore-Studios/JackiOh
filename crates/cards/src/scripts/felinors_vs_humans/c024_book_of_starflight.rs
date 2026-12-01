@@ -1,25 +1,15 @@
-//! SPEC §8.14 FvH #24 Book of Starflight. (1) Spell, Book, Epic. Built by S03 (#5253).
-//!   Base:    "Summon a Dormant Starship with {pieces|random Starship Piece|random Starship Pieces} fused
-//!            into it." — 2
-//!   Radiant: "Summon a Dormant Starship with {pieces|random Radiant Starship Piece|random Radiant Starship
-//!            Pieces} fused into it." — 2
-//!
-//! R5344000: the hull takes both pieces when the first is S #177 Cloaking Module, which makes it Immutable,
-//! since the summon made the hull.
-//!
-//! R5253000 (FV2 #24): one generic Dormant Starship hull (`DORMANT_STARSHIP_DEF_ID`), summoned the way S+
-//! #155 The Far Vagabond summons its Terminus Starship (`summon_starships`, R3539001), holding the declared
-//! `pieces` (R386) drawn from the Starship Piece pool (`query::starship_pieces()`, R1878000) as it
-//! resolves, each draw through the run's tally (R3563000). Nothing pauses this list, so the hook draws
-//! them. With no empty zone (an empty Locked one counts, R5380001) nothing is summoned and nothing is drawn
-//! (R129). It launches by hand at its usual price (R1852003). The Radiant face's hull and pieces are
-//! Radiant (the hull's two faces are alike, R349).
+//! SPEC §8.14 FvH #24 Book of Starflight.
+//! R5253000: one generic Dormant Starship hull (`DORMANT_STARSHIP_DEF_ID`), summoned as `summon_starships`
+//! (R3539001), holding `pieces` (R386) drawn from the Starship Piece pool (R1878000) as it resolves, each
+//! draw through the run's tally (R3563000); nothing pauses this list, so the hook draws them. No empty zone
+//! (an empty Locked one counts, R5380001): nothing summoned, nothing drawn (R129). It launches by hand at
+//! its usual price (R1852003). Radiant: hull and pieces Radiant (the hull's faces alike, R349). R5344000:
+//! the hull takes both pieces when the first, S #177, makes it Immutable, since the summon made the hull.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-024";
 
-/// R5253000: the hull and its `pieces` random Starship Pieces, the draw skipped when no zone is empty.
 fn starflight(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -57,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #24 Book of Starflight — SPEC §8.14 row 24 (R5253000, R1878000, R3539001, R129, R1852003).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -114,8 +103,6 @@ mod tests {
             assert!(seen.len() > 2, "{seen:?}");
         }
 
-        /// R5344000 (issue #5344): Cloaking Module is Immutable, so drawn first it makes the hull Immutable,
-        /// and the second piece still fuses in: the summon made the hull.
         #[test]
         fn r5344000_cloaking_module_drawn_first_still_leaves_the_second_piece() {
             let seed = seed_where("starflight-cloak", |seed| {

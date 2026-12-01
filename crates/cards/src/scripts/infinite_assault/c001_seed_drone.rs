@@ -1,17 +1,12 @@
-//! SPEC §8.13 IA #1 Seed Drone ((1) Unit, Common, 2/2 → 4/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Add a random Common Infinite Assault card to your hand."
-//!   Radiant: "Cry: Add a random Rare Infinite Assault card to your hand."
-//!
-//! TG #20 Recruitment Posters' set-named pool, narrowed by rarity: a pool that names the set reaches it
-//! while it is held (R1846001, R4577000), this card and the tokens left out (R387, §5.1). One match-rng pick (R60); a full
-//! hand burns it (§2.4).
+//! SPEC §8.13 IA #1 Seed Drone (R4577000).
+//! TG #20's set-named pool, narrowed by rarity: it reaches the set while held (R1846001), leaving this card
+//! and the tokens out (R387, §5.1). One match-rng pick (R60); a full hand burns it (§2.4).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-001";
 
-/// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
 fn seed(rarity: &'static str) -> Script {
@@ -33,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #1 Seed Drone — SPEC §8.13 row 1.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -53,7 +47,7 @@ mod tests {
         }))
     }
 
-    /// The cards the Cry added: every hand card once the Drone has left it.
+    /// Every hand card once the Drone has left it.
     fn added(s: &Scenario) -> Vec<CardDef> {
         s.hand(P1)
             .iter()

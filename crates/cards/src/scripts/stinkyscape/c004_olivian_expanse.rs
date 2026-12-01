@@ -1,15 +1,9 @@
 //! S #4 Olivian Expanse (SPEC §8.10 row S 4; §2.4, §6.3 Discover, §10.8, R70, R382, R850, R1420,
-//! R1837000, R1857002, R1870000, R3869000): (4) Spell, Mythic.
-//!   Base:    "Discover a Terminus card. If your deck is empty, it costs (0)."
-//!   Radiant: "… If this was also the last card in your hand, you win the game when you play it."
-//!
-//! Engine: `discover_from_catalog` over the Terminus pool (`query::terminus_cards`, R3869000), every
-//! card and token tagged Terminus of the sets that ship, three different options shown to its caster
-//! alone: Core #100 Ceaseless Void (tagged Terminus since R1837000), the set's six Terminus tokens
-//! (R1857002) and the Stinkyscape+ set's Terminus cards and tokens. The pick reaches the hand on its
-//! base face. Through v0.6.3b the pool named the first seven by id, as it had to while the set was held
-//! (R1420; `script_v0_6_3b`, kept, R767000). R4189000: in hand the card glows while its controller's
-//! library is empty, on the Radiant face only while it is also the only card in hand.
+//! R1837000, R1857002, R1870000, R3869000).
+//! `discover_from_catalog` over the Terminus pool (`query::terminus_cards`), three different options
+//! shown to its caster alone; the pick reaches the hand on its base face. `script_v0_6_3b` keeps the
+//! seven named by id for replays (R767000). R4189000: in hand it glows while the library is empty, the
+//! Radiant face only while it is also the only card in hand.
 
 use jackioh_engine::config::DISCOVER_OPTIONS;
 use jackioh_engine::effects::{WIN_ON_PLAY_KEY, add_to_hand, discover_from_catalog};
@@ -17,8 +11,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-004";
 
-/// R767000: the Terminus cards through v0.6.3b, Core #100 Ceaseless Void and the set's six Terminus
-/// tokens, in catalog order, which `script_v0_6_3b` and Stinkyscape #154 Dice of Doom's kept script name.
+/// R767000: the old pool, in catalog order, which `script_v0_6_3b` and S #154's kept script name.
 pub const TERMINUS_CARDS_V0_6_3B: [&str; 7] = [
     "core-100",
     "stinkyscape-004-1",
@@ -31,15 +24,15 @@ pub const TERMINUS_CARDS_V0_6_3B: [&str; 7] = [
 
 /// The Discover's answer comes back here (§10.6).
 const PICKED: &str = "picked";
-/// The step data: the library was empty as it resolved, and (Radiant) the hand too.
+/// Step data: the library was empty at resolution, and (Radiant) the hand too.
 const FREE: &str = "free";
 const WINS: &str = "wins";
 
-/// The Discover; `kept`, the script through v0.6.3b.
+/// `kept`: `script_v0_6_3b`'s pool.
 fn discover(ctx: &mut EffectContext<'_>, kept: bool) -> Vec<Effect> {
     let free = zone_count(ctx.state, ctx.controller, OffFieldZone::Library) == 0;
     let wins = ctx.radiant && free && zone_count(ctx.state, ctx.controller, OffFieldZone::Hand) == 0;
-    // R3869000: the Terminus pool; R767000: through v0.6.3b, the seven named by id.
+    // R3869000; R767000 for the kept script.
     let pool = if kept { json!({ "defId": TERMINUS_CARDS_V0_6_3B }) } else { json!(crate::query::terminus_cards()) };
     vec![discover_from_catalog(json_as(json!({
         "step": PICKED,
@@ -50,7 +43,7 @@ fn discover(ctx: &mut EffectContext<'_>, kept: bool) -> Vec<Effect> {
     })))]
 }
 
-/// The pick to the hand, on its base face, at (0) and carrying the win as the data says.
+/// On its base face, at (0) and carrying the win as the step data says.
 fn picked(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(picked) = chosen_options(ctx).into_iter().next() else {
         return vec![];
@@ -66,22 +59,20 @@ fn picked(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![add_to_hand(json_as(args))]
 }
 
-/// Both faces; `kept`, the script through v0.6.3b.
+/// `kept`: `script_v0_6_3b`'s.
 fn faces(kept: bool) -> CardScripts {
     let base = Script {
         cry: Some(hook(move |ctx| discover(ctx, kept))),
         resume: IndexMap::from([(PICKED, hook(picked))]),
-        // R4189000: in hand the card glows while its controller's library is empty, the same
-        // fact the Discover's `FREE` reads.
+        // R4189000: the fact the Discover's `FREE` reads.
         condition_met: Some(condition_hook(|ctx: ConditionContext<'_>| {
             ctx.zone == ConditionZone::Hand
                 && zone_count(ctx.state, ctx.controller, OffFieldZone::Library) == 0
         })),
         ..Script::default()
     };
-    // The face is read off the context, so both faces run the one script; the Radiant face glows
-    // only while it is also the only card in hand. At resolution the card has left the hand, where
-    // `discover` reads 0 for `WINS`, while a glow read from the hand still holds the card, so 1.
+    // Both faces run one script. The Radiant glow reads the hand with the card still in it, so 1, while
+    // `discover` reads 0 for `WINS` once it has left.
     let mut radiant = base.clone();
     radiant.condition_met = Some(condition_hook(|ctx: ConditionContext<'_>| {
         ctx.zone == ConditionZone::Hand
@@ -93,11 +84,9 @@ fn faces(kept: bool) -> CardScripts {
 
 pub fn script() -> CardScripts { faces(false) }
 
-/// R767000: through v0.6.3b the Discover offered the seven Terminus cards it named by id; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: the pool named by id, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_v0_6_3b() -> CardScripts { faces(true) }
 
-// S #4 Olivian Expanse — SPEC §8.10 row S 4, BUILD M12 row S 4 (R1870000).
 #[cfg(test)]
 mod tests {
     use super::{ID, TERMINUS_CARDS_V0_6_3B, script_v0_6_3b};
@@ -110,7 +99,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
     const PLAYABLE: [&str; 5] = [
         "stinkyscape-004-3",
         "stinkyscape-004-1",
@@ -132,20 +121,18 @@ mod tests {
         s
     }
 
-    /// The open prompt is p1's Discover.
     fn assert_discover(s: &Scenario) {
         let pending = s.state().pending.as_ref().expect("a Discover is open");
         assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P1));
     }
 
-    /// R3869000: the Terminus pool's ids, in its order.
+    /// R3869000.
     fn terminus() -> Vec<String> {
         crate::register_all();
         crate::query::pool_ids(&crate::query::terminus_cards())
     }
 
-    /// R4189000: p1 holds Olivian Expanse (Radiant if `radiant`) with `hand` behind it and
-    /// `library`, unplayed, so the glow can be read off the view first.
+    /// R4189000: unplayed, so the glow can be read off the view first.
     fn holding(seed: &str, radiant: bool, hand: Value, library: Value) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
@@ -156,7 +143,6 @@ mod tests {
         }))
     }
 
-    /// Plays the held Expanse and takes the Discover's first option into the hand.
     fn take_first(s: &mut Scenario) -> CardInstance {
         s.play(ID, json!({}));
         assert_discover(s);
@@ -166,7 +152,7 @@ mod tests {
         s.hand(P1).into_iter().find(|card| card.def_id == choice).expect("the pick is in hand")
     }
 
-    /// Answers the open Discover with a playable pick when one is offered, else with the first option.
+    /// A playable pick when one is offered, else the first option.
     fn pick(s: &mut Scenario) -> Option<CardInstance> {
         assert_discover(s);
         let options = s.prompt_modes();
@@ -179,8 +165,8 @@ mod tests {
         s.hand(P1).into_iter().find(|card| card.def_id == choice)
     }
 
-    /// The first seed `{seed}-{n}` whose Discover offers a playable pick (the pool holds Terminus cards
-    /// these tests do not play), the scenario at that Discover.
+    /// The first seed `{seed}-{n}` offering a playable pick: the pool holds Terminus cards these tests do
+    /// not play.
     fn expanse_offering_a_playable(seed: &str, radiant: bool, hand: Value, library: Value) -> Scenario {
         (0..64)
             .map(|n| expanse(&format!("{seed}-{n}"), radiant, hand.clone(), library.clone()))
@@ -272,8 +258,6 @@ mod tests {
             assert!(s.state().result.is_none());
         }
 
-        /// R4189000: the base face glows with an empty library, and the play it promised
-        /// takes the pick at (0) with no win.
         #[test]
         fn r4189000_base_glows_with_an_empty_library_and_the_pick_costs_0() {
             let mut s = holding("r4189000-free", false, json!([]), json!([]));
@@ -288,8 +272,6 @@ mod tests {
             assert!(!card.memory.contains_key(WIN_ON_PLAY_KEY), "the base face carries no win");
         }
 
-        /// R4189000: the base face stays dark with a card left in the library, and the play
-        /// takes the pick at its printed cost.
         #[test]
         fn r4189000_base_dark_with_a_card_left_and_the_pick_costs_printed() {
             let mut s = holding("r4189000-printed", false, json!([]), json!([FILLER]));
@@ -300,8 +282,6 @@ mod tests {
             assert!(!card.memory.contains_key(WIN_ON_PLAY_KEY));
         }
 
-        /// R4189000: the Radiant face glows alone with an empty library, and the play it
-        /// promised takes the pick at (0) carrying the win.
         #[test]
         fn r4189000_radiant_glows_alone_and_the_pick_wins() {
             let mut s = holding("r4189000-wins", true, json!([]), json!([]));
@@ -312,8 +292,6 @@ mod tests {
             assert_eq!(card.memory.get(WIN_ON_PLAY_KEY), Some(&Value::Bool(true)));
         }
 
-        /// R4189000: the Radiant face stays dark with a second card in hand, and the play
-        /// takes the pick free with no win.
         #[test]
         fn r4189000_radiant_dark_with_a_second_card_in_hand_and_the_pick_wins_nothing() {
             let mut s = holding("r4189000-held", true, json!([FILLER]), json!([]));

@@ -1,11 +1,5 @@
-//! IA #35.1 Mirage (SPEC §8.13 row 35.1, §7), a token of the held Infinite Assault set
-//! (R4577000).
-//!
-//! A (1) 2/2, Rush → Radiant (1) 4/4, Rush: Rush is the designer's printed word on both faces,
-//! kept by the token rule, so both faces run the default script. Fata Morgana summons a plain
-//! Mirage on its base face and a Radiant one on its Radiant face.
-//!
-//! Built by C2 (#4586).
+//! IA #35.1 Mirage (SPEC §8.13 row 35.1, §7) (R4577000).
+//! Rush is printed on both faces, kept by the token rule: catalog data only.
 
 use jackioh_engine::prelude::*;
 
@@ -17,7 +11,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #35.1 Mirage — SPEC §8.13 row 35.1.
 #[cfg(test)]
 mod tests {
     use super::ID;

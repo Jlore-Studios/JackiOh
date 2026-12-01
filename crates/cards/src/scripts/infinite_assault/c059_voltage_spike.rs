@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #59 Voltage Spike ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Deal {damage} damage to an enemy. If your hero has {health} or less Health, deal {empowered} instead." (damage 3, health 15, empowered 6)
-//!   Radiant: "Deal {damage} damage to an enemy. If your hero has {health} or less Health, deal {empowered} instead." (damage 6, health 15, empowered 12)
-//!
-//! One declared enemy, a Unit or a hero, aimed to harm (R81, as Core #35 Lunar Eclipse's): `damage`
-//! of the declared `damage`, or of `empowered` when its controller's hero sits at the declared
-//! `health` or less, read as the Cry resolves.
+//! SPEC §8.13 IA #59 Voltage Spike (R4577000).
+//! One enemy, Unit or hero, aimed to harm (R81): `damage`, or `empowered` when its controller's hero
+//! sits at `health` or less as it resolves.
 
 use jackioh_engine::prelude::*;
 
@@ -38,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #59 Voltage Spike — SPEC §8.13 row 59.
 #[cfg(test)]
 mod tests {
     use super::ID;

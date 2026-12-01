@@ -1,6 +1,5 @@
-//! #20 Pointmaster (SPEC §8.1): Unit, Human, 6/1 → 12/2, "Rush, First Strike", radiant "Rush, First
-//! Strike, Divine Shield" (7/1 → 14/2 and no Rush until issue #3136). Engine cell: "Keywords only".
-//! Printed keywords supplied by §10.4 layer system (§8 Conventions, §4.3 step 1). Empty Script.
+//! #20 Pointmaster (SPEC §8.1).
+//! Keywords only: printed, applied by §10.4's layers (§8).
 
 use jackioh_engine::prelude::*;
 
@@ -13,8 +12,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #20 Pointmaster — SPEC §8.1 row 20, BUILD M4-T4 row 20 (must-pass: "Rush, First Strike; radiant Divine Shield").
-// The script is empty, so these tests prove the PRINTED keywords reach combat (§4.3 step 1, §4.4 step 1).
+// The script is empty, so these prove the printed keywords reach combat (§4.3 step 1, §4.4 step 1).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
