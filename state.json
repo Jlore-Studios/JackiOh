@@ -43082,42 +43082,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-13T08:38:27Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 3846,
-        "head": "fa69e8703957de4a495b656a2736dc70983d9bdf",
-        "issue": 3792,
-        "merged_at": "2026-11-13T06:41:30Z",
-        "n": 230,
-        "pr": 3809,
-        "queued_at": "2026-11-13T06:41:30Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43392834109",
-        "sha": "d412e3fd9fc32d7c2b86f10c329de8101cf00582",
-        "started_at": "2026-11-13T08:23:21Z",
-        "status": "done",
-        "title": "Patch: a queued player is told when the server can't be reached, instead of reading that they are in the queue through the outage",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -46601,7 +46565,9 @@
           "provider": "muse"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-01T14:04:07Z",
         "every": 5,
+        "findings": 0,
         "head": "6f34034c9ff3bfa54fc777353a4b3ab81e863514",
         "issue": 5617,
         "merged_at": "2026-12-01T13:48:37Z",
@@ -46614,12 +46580,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:c60f8676-1796133008",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46660739956",
         "sha": "31af624929426a2f4d878d083769c47ae00e804f",
         "started_at": "2026-12-01T13:50:53Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the full-screen card art closes when the game moves the player to another screen, such as a match found from the queue or an accepted rematch",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 730
