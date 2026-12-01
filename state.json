@@ -22041,7 +22041,8 @@
         "tiers": {
           "claude": "strong"
         }
-      }
+      },
+      "waiting_comment": 7308024802
     },
     "5601": {
       "action": "review",
