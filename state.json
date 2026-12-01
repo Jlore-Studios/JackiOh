@@ -20043,17 +20043,11 @@
     "what": "build #5316 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-01T21:36:26Z",
+    "at": "2026-12-01T21:54:36Z",
     "notes": [
-      "delivered plan #5316 on claude-3 (run 46746370156): planned",
-      "delivered revise #5610 on claude-4 (run 46736879457): approved",
-      "delivered revise #5598 on claude-4 (run 46736716017): approved",
-      "delivered revise #5601 on claude-6 (run 46736381771): approved",
-      "delivered build #5632 on muse (run 46713067139): built",
-      "started review #5640 on muse (run 46752651447)",
-      "started build #5316 on claude-6 (run 46752805381)",
-      "nothing more to start: nothing is queued",
-      "pruned 12 plan file(s) older than 7 days"
+      "#5612: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
+      "delivered revise #5597 on claude-7 (run 46739258107): approved",
+      "delivered revise #5600 on claude-8 (run 46736544949): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -20759,7 +20753,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-01T21:36:26Z",
+  "loop_tick": "2026-12-01T21:54:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
