@@ -199,11 +199,6 @@ export const CENSUS_VOICE_CEILING: Readonly<Record<Rarity, number>> = {
   Legendary: 3,
   Mythic: 4,
 };
-/**
- * R5199000: the effect hooks a card has whose script sounds on its cast alone (sound-space.test.ts
- * CENSUS_CAST_ONLY): its cast's. Its census floor is its ceiling plus this, where that is lower.
- */
-export const CENSUS_CAST_ONLY_EFFECTS = 1;
 /** R655: a hook with an effect and a line starts the effect first, and the line this much later. */
 export const CARD_EFFECT_DELAY_MS = 200;
 /** R655: each play of a card's effect shifts its pitch by up to this share either way, so repeats differ. */

@@ -2,11 +2,8 @@
 import type { StarshipPieceRecord } from "./StarshipPieceRecord";
 
 /**
- * R1852000, R1852005: a Starship's memory (`CardInstance.starship`, `starship.rs`): the Starship
- * Pieces fused into it, in the order they fused, and — once it has launched (R1852003) — the name it
- * took and when. Started as the Dormant Starship enters the field; a status, so R78's reset takes it
- * off as the card leaves the field. Absent on every other card, so a game with no Starship serializes
- * and hashes as before (D14).
+ * R1852000, R1852005: a Starship's memory (`starship.rs`): its Pieces in fusing order and, once launched
+ * (R1852003), its name and when. A status R78's reset clears (D14).
  */
 export type StarshipMemory = { 
 /**
@@ -18,12 +15,10 @@ pieces: Array<StarshipPieceRecord>,
  */
 name?: string, 
 /**
- * R1852005: the order it launched in among every Starship of the game (`GameState.next_seq` as it
- * launched), so "the launched Starship" is the latest; absent while it is Dormant.
+ * R1852005: its launch order (`GameState.next_seq` then), so "the launched Starship" is the latest.
  */
 launched?: number, 
 /**
- * R3539000 (S+ #155 The Far Vagabond): the price of its launch by hand, set by the card that
- * made it; absent launches for `launch_cost` as before.
+ * R3539000 (S+ #155): its launch price by hand, set by the card that made it; absent, `launch_cost`.
  */
 price?: number, };

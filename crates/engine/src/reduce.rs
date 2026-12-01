@@ -1,17 +1,12 @@
-//! `reduce(state, action)` and `legal_actions` (SPEC §9.3, §10.2, §10.5). The reducer is pure: it
-//! clones the state, applies the action and returns the new state with its events; an illegal action
-//! comes back as an error with the state untouched.
+//! `reduce(state, action)` and `legal_actions` (SPEC §9.3, §10.2, §10.5), pure: a refused action leaves the
+//! state untouched; the rng is rebuilt from `(state.seed, state.rng_cursor)` (SURFACE §4.1, §6.1) and fused
+//! scripts come from the state (SURFACE §6.6).
 //!
-//! The action layer only: each rule lives in the module that owns it, which gives both what `legal_actions`
-//! offers and what an action is refused for, so a greyed-out button and the reducer's error never disagree
-//! (§9.3). An attack can come back with its trap window's prompt open and the combat owed on `state.work`
-//! (R113); a Frozen unit's switch is refused (§4.1, R1174000); `turn` owns draws, concede, End turn and the
-//! turn cap (§2.2, §2.5, R36); a sandbox action is accepted only by a sandbox game and never listed
-//! (R923000–R923003).
-//!
-//! `reduce` and `begin_game` take no rng: it is rebuilt from `(state.seed, state.rng_cursor)` and the
-//! cursor written back (SURFACE §4.1, §6.1), and fused scripts come from the state (SURFACE §6.6), so
-//! `reduce` never touches its input.
+//! Each rule lives in the module that owns it, which gives both what `legal_actions` offers and what is
+//! refused, so the two never disagree (§9.3). An attack can come back with its trap window's prompt open and
+//! the combat owed on `state.work` (R113); a Frozen unit's switch is refused (§4.1, R1174000); `turn` owns
+//! draws, concede, End turn and the turn cap (§2.2, §2.5, R36); a sandbox action is accepted only by a
+//! sandbox game and never listed (R923000–R923003).
 
 use std::ops::ControlFlow;
 
@@ -47,8 +42,7 @@ use crate::wire::{
 };
 use crate::zones::{active_units_of, card_at, carried_units_of, slots_of, standing_units_of};
 
-/// What `reduce` returns. `error` is `Some` exactly when the action was refused; then `state` is the
-/// input, unchanged, and `events` is empty.
+/// What `reduce` returns; on a refusal `error` is `Some`, `state` the unchanged input and `events` empty.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReduceResult {
@@ -58,7 +52,7 @@ pub struct ReduceResult {
     pub error: Option<String>,
 }
 
-/// A refusal: the input state, no events and the error's message (SURFACE §4.4.9).
+/// A refusal (SURFACE §4.4.9).
 fn refused(state: &GameState, error: &str) -> ReduceResult {
     ReduceResult {
         state: state.clone(),
@@ -67,8 +61,7 @@ fn refused(state: &GameState, error: &str) -> ReduceResult {
     }
 }
 
-/// R265: what may be sent while the mulligans are open — a seat's own mulligan, and the actions that
-/// end a game or answer for a seat whose clock ran out (R79, R268), exactly as while a prompt is open.
+/// R265: what the open mulligans allow: a seat's own mulligan, game-ending actions and timeouts (R79, R268).
 const MULLIGAN_OPEN_ACTION_TYPES: &[ActionType] = &[
     ActionType::Mulligan,
     ActionType::Concede,
@@ -78,9 +71,8 @@ const MULLIGAN_OPEN_ACTION_TYPES: &[ActionType] = &[
     ActionType::CeilingReached,
 ];
 
-/// The seat the game waits on first: the open prompt's holder, else the first seat still owing its
-/// mulligan (R265), else the active player (always `Some`). For a harness playing both seats; a live
-/// table asks each seat's own `legal_actions`, since both may owe a mulligan at once.
+/// The seat the game waits on first: the prompt's holder, else the first seat owing a mulligan (R265), else
+/// the active player. For a harness playing both seats (both may owe a mulligan at once).
 pub fn seat_to_act(state: &GameState) -> Option<PlayerId> {
     if let Some(pending) = &state.pending {
         return Some(pending.player_id);
@@ -91,7 +83,7 @@ pub fn seat_to_act(state: &GameState) -> Option<PlayerId> {
     Some(state.active)
 }
 
-/// §4.2: a target names an enemy unit by instance id, or an enemy hero as `hero-<player>`.
+/// §4.2: an enemy unit's instance id, or `hero-<player>`.
 pub fn attack_target_id(target: &AttackTarget) -> String {
     match target {
         AttackTarget::Unit { instance, .. } => instance.id.clone(),
@@ -99,12 +91,9 @@ pub fn attack_target_id(target: &AttackTarget) -> String {
     }
 }
 
-/// The attacker an `attack` action names: any card in this player's unit piles, a dormant one included
-/// so §3.2's "not on the field" is `combat`'s refusal (R13), then a Unit a carrier holds or standing in
-/// a backrow zone.
+/// The attacker: in a unit pile (dormant too, so `combat` refuses it, §3.2, R13), carried or in the backrow.
 fn attacker_of(state: &GameState, player: PlayerId, instance_id: &str) -> Option<CardInstance> {
-    // R446: a Unit a carrier holds is one of the player's units too, which `combat` refuses to attack.
-    // R4665000: a card lying on a unit zone is no Unit, so it neither attacks nor switches.
+    // R446: a carried Unit counts (`combat` refuses it). R4665000: a card lying on a unit zone is no Unit.
     let in_piles = state.players[player]
         .units
         .iter()
@@ -122,16 +111,15 @@ fn attacker_of(state: &GameState, player: PlayerId, instance_id: &str) -> Option
     if carried.is_some() {
         return carried;
     }
-    // R1081000: and a Unit standing in a backrow zone, which attacks and switches as any unit does.
+    // R1081000: and a Unit standing in a backrow zone.
     standing_units_of(state, player)
         .into_iter()
         .find(|card| card.id == instance_id)
         .cloned()
 }
 
-/// The target an `attack` action names, among the enemy's units on the field (a Dormant one too, so
-/// "that card is Dormant" is `combat`'s refusal, R1839000) and the enemy hero only, so a friendly
-/// target never reaches the validator (§4.2 step 2).
+/// The target: an enemy unit (Dormant too, for `combat` to refuse, R1839000) or hero, never a friendly one
+/// (§4.2 step 2).
 fn attack_target_of(state: &GameState, player: PlayerId, target_id: &str) -> Option<AttackTarget> {
     let enemy = opponent_of(player);
     if crate::combat::hero_seat_of(target_id) == Some(enemy) {
@@ -154,8 +142,7 @@ fn attack(
         return Err(EngineError::new(format!("no unit {attacker_id} you control")));
     };
 
-    // R1200: while a Mayor acts the attack names the sentinel `"random"` and the engine draws the
-    // target; the sentinel with no Mayor, or a named target with one, is refused.
+    // R1200: under a Mayor the target is `"random"` and the engine draws it; any mismatch is refused.
     if target_id == crate::config::RANDOM_ATTACK_TARGET {
         if !crate::random_targets::targets_random(sink.state) {
             return Err(EngineError::new(format!("no target {target_id}")));
@@ -177,7 +164,7 @@ fn attack(
     declare_attack(sink, &attacker, &target).map(|_| ())
 }
 
-/// §4.1: the player's own switch, which spends the unit's exertion (R20 is the effect's version).
+/// §4.1: the player's own switch, spending exertion (R20 is the effect's).
 fn switch_action(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &str) -> Result<(), EngineError> {
     let Some(unit) = attacker_of(sink.state, player, instance_id) else {
         return Err(EngineError::new(format!("no unit {instance_id} you control")));
@@ -185,10 +172,8 @@ fn switch_action(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &str)
     switch_position(sink, &unit, Default::default()).map(|_| ())
 }
 
-/// B3.2 rule 10, R384, R752: `activate` and `activatePower`, the alias old logs carry, both go to
-/// `activate_ability`, since a Heroic Power's power is one of its Activate abilities. An
-/// `activatePower` names no ability: on a Heroic Power it is the rolled power, on any other card its
-/// only ability, as for an `activate` naming none.
+/// B3.2 rule 10, R384, R752: `activate`, or old logs' `activatePower` (the rolled power, else the only
+/// ability).
 fn activate_card(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
@@ -228,8 +213,7 @@ fn activate_card(
     activate_ability(sink, player, &activation).map(|_| ())
 }
 
-/// R384, R752: what `legal_actions` offers for one card acting on the field: every usable "Activate:"
-/// ability, a Heroic Power's rolled power among them, once per target it may be dragged to (R81).
+/// R384, R752: each usable "Activate:" ability, a rolled power included, once per drag target (R81).
 fn activation_actions(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<ActionBody> {
     activate_actions_for(state, player, card)
         .into_iter()
@@ -237,26 +221,23 @@ fn activation_actions(state: &GameState, player: PlayerId, card: &CardInstance) 
         .collect()
 }
 
-/// §4.1 and R49: whether this unit's own switch is on offer, by the refusal `switch_position` gives,
-/// so the list and the reducer cannot disagree.
+/// §4.1 and R49: by `switch_position`'s refusal, so the list and the reducer agree.
 fn can_switch(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
     why_cannot_switch_in(auras, unit, position_after_switch(unit), true).is_ok()
 }
 
-/// One action applied to the sink's state as `reduce` applies it, before the resolution loop: the
-/// reducer's own step, and the autopilot's trials' (R1183003) on their copies.
+/// As `reduce` applies an action, before the loop; the autopilot's trials (R1183003) use it too.
 pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError> {
     match &action.body {
         ActionBody::Mulligan { keep } => {
-            // R265: each seat answers its own mulligan, in either order; the answer is sealed (R266).
+            // R265: each seat's own mulligan, in either order, sealed (R266).
             why_mulligan_refused(sink.state, action.player_id, keep)?;
             answer_mulligan(sink, action.player_id, keep);
             Ok(())
         }
         ActionBody::Play { .. } => {
             let play = PlayAction::from_body(&action.body).expect("a play action body is a PlayAction");
-            // MD-D28, R1125: judged on the pre-play state, ahead of §10.5 step 1, from the player's
-            // own concealed view.
+            // MD-D28, R1125: judged pre-play, before §10.5 step 1, from the player's concealed view.
             if crate::subsystems::pareto::watching(sink.state, action.player_id) {
                 let optimal =
                     crate::subsystems::pareto::judge_play(sink.state, action.player_id, &play.instance_id);
@@ -270,7 +251,7 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
             run_play_steps(sink, action.player_id, &play).map(|_| ())
         }
         ActionBody::Emote { emote } => {
-            // MD-D29, R1127: an emote reaches the board only while a card hears it.
+            // MD-D29, R1127: only while a card hears it.
             if !crate::query::emotes_heard(sink.state, action.player_id) {
                 return Err(EngineError::new("no card hears emotes"));
             }
@@ -286,12 +267,11 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
             target_id,
         } => attack(sink, action.player_id, attacker_id, target_id),
         ActionBody::Activate { .. } | ActionBody::ActivatePower { .. } => {
-            // R43, R384: an ability lives on the instance; its module owns its costs, choices and use.
+            // R43, R384: the instance's ability; its module owns costs, choices and use.
             activate_card(sink, action.player_id, &action.body)
         }
         ActionBody::Answer { choice_id, selection } => {
-            // §10.6: a card's continuation re-enters through its script; a prompt an engine sequence
-            // opened for itself (an Echo repeat's pick, §10.5 step 6) goes to its answerer (R122).
+            // §10.6, R122: a card's prompt re-enters its script, an engine one (§10.5 step 6) its answerer.
             let answer = AnswerInput {
                 player_id: action.player_id,
                 choice_id: choice_id.clone(),
@@ -317,23 +297,22 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
             concede(sink, action.player_id);
             Ok(())
         }
-        // R923000: a practice-sandbox tool, refused outside a sandbox game (`sandbox.rs` owns the rule).
+        // R923000: refused outside a sandbox game (`sandbox.rs` owns the rule).
         ActionBody::Sandbox { op } => crate::sandbox::apply_sandbox(sink, op),
         ActionBody::EndTurn => {
             end_turn(sink);
             Ok(())
         }
-        // R1838000: `trade.rs` owns the rule; its refusal is the one `legal_actions` and the view read.
+        // R1838000: `trade.rs` owns the rule and the refusal.
         ActionBody::Trade { instance_id } => crate::trade::apply_trade(sink, action.player_id, instance_id),
-        // R1853003: `marketplace.rs` owns the rule; `legal_actions` and the view read its refusals.
+        // R1853003: `marketplace.rs` owns the rule and its refusals.
         ActionBody::MarketBuy { offer } => {
             crate::marketplace::apply_market_buy(sink, action.player_id, *offer)
         }
-        // R4410000: kept on the wire so an older client's or log's action reads; always refused.
+        // R4410000: kept so an older client's or log's action reads; always refused.
         ActionBody::MarketSell { .. } => Err(EngineError::new(crate::marketplace::NOTHING_SELLS)),
         ActionBody::SetAutoEndTurn { enabled } => {
-            // R345: a preference, not a move, emitting nothing; `end_due_turns` reads it after this
-            // reduction too, so turning it back on with nothing left to do ends the turn at once.
+            // R345: a preference; `end_due_turns` reads it next, so turning it on may end the turn at once.
             sink.state.players[action.player_id].auto_end_turn = if *enabled { None } else { Some(false) };
             Ok(())
         }
@@ -347,26 +326,22 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
             Ok(())
         }
         ActionBody::CeilingReached => {
-            // R79: past the hard wall-clock ceiling the match is a draw.
+            // R79: past the wall-clock ceiling the match is a draw.
             end_game(sink, Winner::Draw, GameOverReason::MatchCeiling);
             Ok(())
         }
     }
 }
 
-/// R79 and §2.5: `timeout` "answers only the prompts of the player whose clock ran out, using the AI
-/// policy, and ends the turn only when that is the active player", as deterministic as any action.
-/// The non-active player's clock is a prompt clock: it answers that one prompt of theirs, or nothing.
-/// The active player's is the turn clock: every prompt of theirs is answered, then the turn ends; it stops
-/// at a prompt the other player holds (that one has its own clock) and once the turn has passed.
+/// R79 and §2.5: answers only the timed-out player's prompts, by the AI policy. The non-active player's clock
+/// answers that one prompt; the active's answers each of theirs, then ends the turn (not past one the other
+/// holds).
 fn timeout(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError> {
     let who = action.player_id;
     let turn = sink.state.turn;
     let turn_clock = who == sink.state.active;
 
-    // R268: while the mulligans are open (R265) the clock that ran out is the mulligan's: it keeps this
-    // seat's whole hand, as Hearthstone confirms the hand when its mulligan timer runs out, drawing
-    // nothing from the rng and never answering the other seat's.
+    // R268: an open mulligan's clock (R265) keeps this seat's hand, as in Hearthstone, drawing nothing.
     if sink.state.pending.is_none() && sink.state.mulligan.is_some() {
         let keep: Option<Vec<String>> = mulligan_prompt_for(sink.state, who)
             .map(|prompt| prompt.options.iter().map(|option| option.key.clone()).collect());
@@ -385,9 +360,8 @@ fn timeout(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError
             if holder != who {
                 return Ok(());
             }
-            // R79: the AI policy answers and never concedes (R84), so it draws from the prompt's own
-            // answers, not the concede R211 also offers. R1002: a timeout leaves a night market,
-            // drawing nothing; R1184001: it stops a question sequence the same way.
+            // R79: the AI policy never concedes (R84), so it draws from the answers, not R211's concede.
+            // R1002, R1184001: a timeout leaves a night market or question sequence, drawing nothing.
             let quit = crate::subsystems::night_market::leave_answer(sink.state)
                 .or_else(|| crate::prompts::stop_answer(sink.state));
             let pick = if let Some(quit) = quit {
@@ -403,13 +377,13 @@ fn timeout(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError
                 };
                 pick
             };
-            // R3925000: each answer the timeout gives is an interaction of its own.
+            // R3925000: each answer is an interaction of its own.
             loop_cap::begin_interaction(sink, Some((who, ActionType::Answer)));
             apply_action(sink, &Action::new(pick, who, action.nonce.clone()))?;
             if !turn_clock {
                 return Ok(());
             }
-            // The answer's own resolution loop, so a prompt it leads to is open before the next look.
+            // The answer's own loop, so a prompt it leads to is open before the next look.
             settle(sink, SettleOptions::default());
             continue;
         }
@@ -424,10 +398,8 @@ fn timeout(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError
     Ok(())
 }
 
-/// R44, §8 #96: "an AI plays the rest of their turn with random legal actions", the player locked out
-/// while `aiTurn` is set (R152). A question of theirs can still open outside the AI's playout (a Death
-/// a trap fires in the other player's answer); it is the AI's to answer, as every prompt of that turn
-/// is (§10.7), and the answer finishes the turn the AI owes, which would otherwise stall (R79).
+/// R44, §8 #96: an AI plays out the turn, the player locked out while `aiTurn` is set (R152); a question of
+/// theirs outside the playout is the AI's too (§10.7), else the turn would stall (R79).
 fn answer_for_locked_out(sink: &mut EngineSink<'_>) {
     for _guard in 0..=TURN_CAP_PLAYER_TURNS {
         if sink.state.result.is_some() {
@@ -445,8 +417,7 @@ fn answer_for_locked_out(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// B5 E10, R456: the main-phase actions "one more action, then your turn ends" counts; an answer is
-/// part of the action that asked, and ending the turn uses the rest up.
+/// B5 E10, R456: what the "your turn ends" rider counts; an answer is part of the action that asked.
 const TURN_ACTION_TYPES: &[ActionType] = &[
     ActionType::Play,
     ActionType::Attack,
@@ -455,15 +426,14 @@ const TURN_ACTION_TYPES: &[ActionType] = &[
     ActionType::ActivatePower,
 ];
 
-/// The fields of a `turnEnds` modifier this module reads.
 struct TurnEndsRider {
     id: String,
     actions_left: i32,
     by_instance_id: Option<String>,
 }
 
-/// B5 E10, R456: the "your turn ends" rider on `player` for this turn, or `None`: the first `turnEnds`
-/// modifier whose `thisTurn` expiry, if any, is this turn (`modifiers::turn_ends_of`).
+/// B5 E10, R456: `player`'s rider: the first `turnEnds` modifier whose `thisTurn` expiry, if any, is this
+/// turn.
 fn turn_ends_rider(state: &GameState, player: PlayerId) -> Option<TurnEndsRider> {
     let modifier = crate::modifiers::turn_ends_of(state, player)?;
     let ModifierKind::TurnEnds {
@@ -480,9 +450,7 @@ fn turn_ends_rider(state: &GameState, player: PlayerId) -> Option<TurnEndsRider>
     })
 }
 
-/// B5 E10, R456: the rider an action counts against: the acting player's own, with actions left, as it
-/// stood before the action, so one the action puts in place (Classic+ #26 Radiant drawn by it) counts
-/// from the next action on.
+/// B5 E10, R456: the actor's rider with actions left, read before the action, so a new one counts next.
 fn turn_action_counted(state: &GameState, action: &Action) -> Option<String> {
     if !TURN_ACTION_TYPES.contains(&action.action_type()) {
         return None;
@@ -498,7 +466,7 @@ fn turn_action_counted(state: &GameState, action: &Action) -> Option<String> {
     }
 }
 
-/// R456: spend one of the actions a rider leaves, once the action it counted was accepted.
+/// R456: spend one once its action is accepted.
 fn count_turn_action(state: &mut GameState, player: PlayerId, rider_id: &str) {
     let Some(rider) = turn_ends_rider(state, player) else {
         return;
@@ -517,9 +485,8 @@ fn count_turn_action(state: &mut GameState, player: PlayerId, rider_id: &str) {
     }
 }
 
-/// B5 E10, R456: the rider of an active turn an effect cut short, once it has no actions left, no
-/// prompt is open and the turn is in its main phase (one set at a turn's start, a cast on draw's,
-/// waits for it).
+/// B5 E10, R456: a spent rider of the active turn, no prompt open, in the main phase (a turn-start one
+/// waits).
 fn turn_cut_due(state: &GameState) -> Option<TurnEndsRider> {
     if state.result.is_some() || state.pending.is_some() || state.phase != Phase::Main {
         return None;
@@ -532,11 +499,10 @@ fn turn_cut_due(state: &GameState) -> Option<TurnEndsRider> {
     }
 }
 
-/// R82, R456: end every turn due to end once the action has resolved: one an effect cut short, and one
-/// with nothing but ending it left to do unless its player turned that off (R345); either may start another
-/// such turn (a Tommy Tempo drawn at its start), hence the loop. R1844000: first an aura's spent count hands
-/// the turn back; R1183002: then a turn the autopilot owes is played, unless `drive_autopilot` is off (in a
-/// search's world, and in the autopilot's own steps so none plays a turn twice).
+/// R82, R456: end each due turn once the action resolved (cut short, or only ending left unless R345),
+/// looping since one may start another. R1844000: first an aura's spent count hands the turn back; R1183002:
+/// then an owed autopilot turn plays unless `drive_autopilot` is off (a search's world, the autopilot's own
+/// steps).
 fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
     for _guard in 0..=TURN_CAP_PLAYER_TURNS {
         crate::subsystems::autopilot::release_spent_aura(sink.state);
@@ -546,7 +512,7 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
         }
         if let Some(cut) = turn_cut_due(sink.state) {
             let player = sink.state.active;
-            // R3925000: a turn the engine ends for a seat is an interaction of that seat's.
+            // R3925000: an interaction of that seat's.
             loop_cap::begin_interaction(sink, Some((player, ActionType::EndTurn)));
             remove_modifier(sink, player, &cut.id);
             sink.events.push(GameEvent::TurnCutShort {
@@ -568,10 +534,9 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
     }
 }
 
-/// R1183002, R1183003: the autopilot plays `player`'s turn while it is due, one action at a time
-/// through `autopilot_step`; at `AUTOPILOT_MAX_ACTIONS`, or if a chosen action is refused, the rest is
-/// a timeout's (R79). Returns once the turn has ended, the game is over, the other player owes an
-/// answer or an aura's count is spent (R1844000).
+/// R1183002, R1183003: plays `player`'s turn by `autopilot_step`s, a timeout taking the rest past
+/// `AUTOPILOT_MAX_ACTIONS` or on a refusal (R79); stops at the turn's or game's end, the other's answer or a
+/// spent aura count (R1844000).
 fn run_autopilot(sink: &mut EngineSink<'_>, player: PlayerId) {
     let turn = sink.state.turn;
     while sink.state.turn == turn && crate::subsystems::autopilot::due(sink.state) == Some(player) {
@@ -605,11 +570,10 @@ fn run_autopilot(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R1183002: one autopilot action as `reduce` takes a player's (applied, counted against R456's rider,
-/// settled, due turns ended) but with no second state copy or nonce in the log: it is part of the
-/// action that handed the turn over, and its events are that one's. A refused one changes nothing.
+/// R1183002: one autopilot action as `reduce` takes one (counted against R456's rider), but with no state
+/// copy or log nonce: it is part of the action that handed the turn over. A refused one changes nothing.
 fn autopilot_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError> {
-    // R5432000: the fuzz monitor's run record holds what the action does as a turn played out.
+    // R5432000: the fuzz monitor's run record (a turn played out).
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     let stepped = autopilot_step_now(sink, action);
@@ -619,7 +583,7 @@ fn autopilot_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), Engi
 }
 
 fn autopilot_step_now(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError> {
-    // R3925000: an autopilot action is its seat's interaction.
+    // R3925000: its seat's interaction.
     loop_cap::begin_interaction(sink, Some((action.player_id, action.action_type())));
     let (saved, events_at, rng) = (sink.state.clone(), sink.events.len(), sink.rng.clone());
     let counted = turn_action_counted(sink.state, action);
@@ -640,9 +604,8 @@ fn autopilot_step_now(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), 
     Ok(())
 }
 
-/// §2.5, R82: when nothing but ending the turn is left, the turn ends by itself, unless the active
-/// player turned that off (R345). The walk stops at the first other action: this runs after every
-/// action, the AI's simulated ones included, and listing every play cost a third of a gate game (#188).
+/// §2.5, R82: only ending the turn is left, unless turned off (R345); stops at the first other action, as it
+/// runs after every action and a full list cost a third of a gate game.
 fn auto_end_due(state: &GameState) -> bool {
     if state.result.is_some() || state.pending.is_some() || state.phase != Phase::Main {
         return false;
@@ -671,22 +634,18 @@ fn remember_nonce(state: &mut GameState, nonce: &str, events: &[GameEvent]) {
     }
 }
 
-/// §9.3, §10.2: apply one action. A refused action comes back with the input state, no events and
-/// its message; a replayed nonce comes back with the events it produced the first time.
+/// §9.3, §10.2: apply one action; a refusal returns the input unchanged, a replayed nonce its first events.
 pub fn reduce(state: &GameState, action: &Action) -> ReduceResult {
     reduce_driving(state, action, true)
 }
 
-/// `reduce` for a search's own world (§9, `crates/ai`'s simulated steps): a turn the autopilot owes
-/// (R1183002) is left owed, not played: driven, one simulated End turn whose next draw casts Cognitive
-/// Offloading would play that whole turn by §10.7's scorer inside one node (#1337). A game, and every
-/// replay of it, goes through `reduce`.
+/// `reduce` for a search's world (§9): an owed autopilot turn (R1183002) stays owed, so one End turn cannot
+/// play a turn by §10.7's scorer inside a node. Games and replays use `reduce`.
 pub fn reduce_unpiloted(state: &GameState, action: &Action) -> ReduceResult {
     reduce_driving(state, action, false)
 }
 
-/// `reduce` and `reduce_unpiloted`: `drive_autopilot` is whether a turn the autopilot owes is played.
-/// R2201001: the step runs under its game's pool hold.
+/// `drive_autopilot`: whether an owed autopilot turn is played. R2201001: under the game's pool hold.
 fn reduce_driving(state: &GameState, action: &Action, drive_autopilot: bool) -> ReduceResult {
     crate::catalog::with_pool_hold(state, || reduce_held(state, action, drive_autopilot))
 }
@@ -706,7 +665,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
 
     let action_type = action.action_type();
 
-    // A prompt blocks every action but its own answer and the ones that end a game (§9.3, R79).
+    // A prompt blocks all but its answer and game-ending actions (§9.3, R79).
     if let Some(pending) = &state.pending {
         let allowed = PROMPT_OPEN_ACTION_TYPES.contains(&action_type);
         if !allowed {
@@ -718,8 +677,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
         }
     }
 
-    // R265: while the mulligans are open both seats owe one, so neither is "not on turn" — setup is no
-    // player's turn (§2.1) — and nothing but a mulligan and the actions that end a game moves.
+    // R265: open mulligans make no seat "not on turn" (§2.1); only mulligans and game-ending actions move.
     let mulligan_open = state.pending.is_none() && state.mulligan.is_some();
     if mulligan_open && !MULLIGAN_OPEN_ACTION_TYPES.contains(&action_type) {
         return refused(state, "the mulligan is open: answer it first");
@@ -735,17 +693,16 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     }
 
     let mut next = state.clone();
-    // R179: the state's fused scripts, composed on entry when it holds none (it came through JSON); a
-    // Fuse composes the ones it mints as it mints them.
+    // R179: composed on entry if none (it came through JSON); a Fuse composes its own.
     crate::scripts::sync_fused_scripts(&mut next);
     let mut events: Vec<GameEvent> = Vec::new();
-    // R5432000: the fuzz monitor's run record of this step (`testkit::seams`).
+    // R5432000: the fuzz monitor's run record.
     #[cfg(feature = "testkit")]
     let stream = crate::testkit::seams::open_stream(&next.seed, &events);
     let mut rng = Rng::new(&next.seed, next.rng_cursor);
     {
         let mut sink = EngineSink::new(&mut next, &mut events, &mut rng);
-        // R3925000: the action is an interaction, its events counted against the loop cap.
+        // R3925000: an interaction, counted against the loop cap.
         loop_cap::begin_interaction(&mut sink, Some((action.player_id, action_type)));
 
         let counted = turn_action_counted(sink.state, action);
@@ -758,11 +715,11 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
             count_turn_action(sink.state, action.player_id, &rider_id);
         }
 
-        // §10.3: the resolution loop finishes the action and stops where a prompt is waiting.
+        // §10.3: settle until done or a prompt waits.
         settle(&mut sink, SettleOptions::default());
         answer_for_locked_out(&mut sink);
         end_due_turns(&mut sink, drive_autopilot);
-        // R676: a Glitch's reset goes once the action that drew it has settled.
+        // R676: a Glitch's reset goes once its action has settled.
         if sink.state.reset_owed == Some(true) {
             loop_cap::begin_interaction(&mut sink, None);
             reset_match(&mut sink);
@@ -783,14 +740,14 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
 
 /// Start the game: shuffle, deal and open both mulligans (§2.1, R265).
 pub fn begin_game(state: &GameState) -> ReduceResult {
-    // R2201001: setup runs under its game's pool hold, as every step does.
+    // R2201001: under the game's pool hold.
     crate::catalog::with_pool_hold(state, || begin_held(state))
 }
 
 fn begin_held(state: &GameState) -> ReduceResult {
     let mut next = state.clone();
     let mut events: Vec<GameEvent> = Vec::new();
-    // R5432000: the fuzz monitor's run record of setup's step (`testkit::seams`).
+    // R5432000: the fuzz monitor's run record.
     #[cfg(feature = "testkit")]
     let stream = crate::testkit::seams::open_stream(&next.seed, &events);
     let mut rng = Rng::new(&next.seed, next.rng_cursor);
@@ -828,9 +785,8 @@ fn mulligan_subsets(ids: &[String]) -> Vec<Vec<String>> {
     out
 }
 
-/// Every action that would not error, for the client's greying-out and for the AI policy (§10.2), each
-/// kind from the module that refuses it (a play's R81 choice kinds crossed and bounded, R90), never
-/// from a second copy of the rule here.
+/// Every unrefused action (§10.2), each from the module that refuses it (R81 choices crossed, bounded by
+/// R90).
 pub fn legal_actions(state: &GameState, player: PlayerId) -> Vec<ActionBody> {
     let mut out: Vec<ActionBody> = Vec::new();
     let _ = each_legal_action(state, player, &mut |action| {
@@ -840,9 +796,7 @@ pub fn legal_actions(state: &GameState, player: PlayerId) -> Vec<ActionBody> {
     out
 }
 
-/// `legal_actions` one action at a time, in the same order: the one place the list is made, so a
-/// caller that only asks whether some action exists (`auto_end_due`) stops computing at the first:
-/// a `Break` from `visit` ends the walk there.
+/// The list's one source, one action at a time: an existence check (`auto_end_due`) stops at a `Break`.
 pub(crate) fn each_legal_action(
     state: &GameState,
     player: PlayerId,
@@ -853,8 +807,7 @@ pub(crate) fn each_legal_action(
     }
 
     if let Some(pending) = &state.pending {
-        // R211: `reduce` accepts a concede from either seat while a prompt is open (§2.5, BUILD M1-T3),
-        // so both are offered it; §10.7's policy never takes it (R84), drawing from the answers alone.
+        // R211: a concede from either seat while a prompt is open (§2.5, BUILD M1-T3); never §10.7's (R84).
         if pending.player_id != player {
             return visit(ActionBody::Concede);
         }
@@ -865,8 +818,7 @@ pub(crate) fn each_legal_action(
     }
 
     if state.mulligan.is_some() {
-        // R265: both mulligans are open at once. A seat that still owes one is offered its answers and
-        // concede (R211); a seat that has answered waits for the other, with concede alone.
+        // R265: a seat owing a mulligan gets its answers and concede (R211); one that answered, concede.
         let keys: Option<Vec<String>> = mulligan_prompt_for(state, player)
             .map(|mulligan| mulligan.options.iter().map(|option| option.key.clone()).collect());
         let Some(keys) = keys else {
@@ -883,8 +835,7 @@ pub(crate) fn each_legal_action(
         visit(ActionBody::AnswerDraw { accept: false })?;
     }
 
-    // MD-D29, R1127: either seat may emote while a card hears it, never with a prompt or mulligan
-    // open; otherwise `reduce` refuses it.
+    // MD-D29, R1127: either seat, while a card hears it, never with a prompt or mulligan open.
     if crate::query::emotes_heard(state, player) {
         for emote in crate::wire::EMOTE_IDS.iter() {
             visit(ActionBody::Emote { emote: *emote })?;
@@ -901,15 +852,14 @@ pub(crate) fn each_legal_action(
             visit(ActionBody::from(play))?;
         }
     }
-    // B5 E11, R454: a graveyard card a permission on their field lets them play, as a `play` action.
+    // B5 E11, R454: a graveyard card a permission on their field lets them play.
     for card in &side.graveyard {
         for play in graveyard_play_actions_for(state, player, card) {
             visit(ActionBody::from(play))?;
         }
     }
 
-    // R1200: while a Mayor acts each attack is listed once per attacker with no target — the
-    // reducer draws it — so the client asks for none.
+    // R1200: under a Mayor each attacker is listed once, untargeted; the reducer draws.
     let random = crate::random_targets::targets_random(state);
     // #892: one aura table for every attacker's targets and switch.
     let auras = AuraTable::new(state);
@@ -936,8 +886,7 @@ pub(crate) fn each_legal_action(
         }
     }
 
-    // R43, R384: a power or an ability is the instance's, so every card the player has acting on the
-    // field is asked — the top of each unit pile, then the backrow, lane by lane.
+    // R43, R384: every card acting on the field: each unit pile's top, then the backrow, lane by lane.
     for row in [Row::Units, Row::Backrow] {
         for zone_ref in slots_of(player, row) {
             if let Some(card) = card_at(state, zone_ref) {
@@ -948,8 +897,7 @@ pub(crate) fn each_legal_action(
         }
     }
 
-    // MD-D9: an ability either player may use is offered off the opponent's cards too; a card with none
-    // is skipped before its choices are built, so a shipped card lists nothing new here.
+    // MD-D9: the opponent's cards' abilities either player may use; a card with none is skipped first.
     for row in [Row::Units, Row::Backrow] {
         for zone_ref in slots_of(opponent_of(player), row) {
             let Some(card) = card_at(state, zone_ref) else {
@@ -967,8 +915,7 @@ pub(crate) fn each_legal_action(
         }
     }
 
-    // R1838000: a Trade of each Tradable hand card, in hand order, while `trade.why_trade_refused`
-    // passes it — the refusal the reducer gives and the view's `tradeReason` reads.
+    // R1838000: each Tradable hand card, in hand order, that `trade.why_trade_refused` passes.
     for card in &side.hand {
         if crate::trade::why_trade_refused(state, player, &card.id).is_ok() {
             visit(ActionBody::Trade {
@@ -976,9 +923,7 @@ pub(crate) fn each_legal_action(
             })?;
         }
     }
-    // R1853003: a buy of each lot offered to the player, in offer order (R2250002), while
-    // `marketplace.rs`'s refusal (the view's `reason`) passes it. A closed Marketplace lists none, and
-    // nothing sells, so no `marketSell` is listed (R4410000).
+    // R1853003: each lot offered, in order (R2250002), that `marketplace.rs` passes; none sells (R4410000).
     if let Some(market) = &state.marketplace {
         let offered = crate::marketplace::offered_to(market, player).count() as i32;
         for offer in 0..offered {

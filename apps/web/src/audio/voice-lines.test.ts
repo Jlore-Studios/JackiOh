@@ -162,12 +162,11 @@ function usedEffects(): Set<string> {
  */
 const UNUSED_VERB_EFFECTS: readonly string[] = [
   "frostWind", "frostTail",
-  "lightningWind", "lightningRelease", "lightningTail", "arcaneWind",
+  "lightningWind", "lightningRelease", "lightningTail",
   "shadowWind",
   "holyWind", "holyRelease", "holyTail",
-  "discardRelease",
-  "stealRelease", "debuffRelease", "lockRelease",
-  "counterRelease", "revealRelease",
+  "debuffRelease", "lockRelease",
+  "revealRelease",
 ];
 
 /** A voice and its words: one text, or (R5188000) a pool of lines. */

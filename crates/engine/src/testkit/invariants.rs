@@ -1,143 +1,75 @@
-//! Fuzz-level invariants for zones, summoning sickness, exertion, game over, hidden information and owed
-//! work (SPEC §3, §4.1, §4.2, §9.3, §10.3, §10.8, R11, R49, R53, R83, R113, R171, R636;
-//! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md "Fuzz invariants").
+//! Fuzz-level invariants: zones, summoning sickness, exertion, game over, hidden information, owed work (SPEC
+//! §3, §4.1, §4.2, §9.3, §10.3, §10.8, R11, R49, R53, R83, R113, R171, R636;
+//! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md
+//! "Fuzz invariants").
 //! `cargo jackioh fuzz` runs one monitor per game (SURFACE §8, §12), `fuzz --duos` one per duel through
-//! `DuosInvariantMonitor` (#1074; §13.4, §13.6), and the edge-case hunters reuse it.
+//! `DuosInvariantMonitor` (§13.4, §13.6); the edge-case hunters reuse it.
 //!
 //! THE MONITOR IS AN ORACLE, NOT THE FIX RESTATED: it reads `summonedTurn` only to settle what its shadow can
-//! bound. The shadow is built from the event stream and the Stack piles alone: `turn`; `entered` and `stint`
-//! (an instance's latest entry turn and entry count; entries are plays, summons, control changes, `animated`
-//! (R383, R1062), a `transformed` to a new instance and a card a Stack pile uncovers (R1829000, R212);
-//! `fused` keeps the target's entry, R77); `lastAttack` (declared, not forced; R1202); `readied` (the
-//! Transform results R424 lets attack, Classic+ #73.1 Classic Golem, R42); `kill_credits` (B5 E35
-//! `mayAttackAgain`, Stinkyscape #94 Tmack Trav, R1869002); `lastSwitch` (each instance's latest chosen
-//! switch, kept only when its `positionSwitched` confirms it: an effect's switch spends nothing, R20).
-//! `chosenExertion` snapshots the chosen attacker's or switcher's identity and layered Deft before
-//! reduction, since combat may take it off the field before its event.
+//! bound. The shadow is built from events and Stack piles alone: `turn`; `entered` and `stint` (latest entry
+//! turn and count: plays, summons, control changes, `animated` (R383, R1062), a `transformed` to a new
+//! instance, a Stack pile uncovering (R1829000, R212); `fused` keeps the entry, R77); `lastAttack` (declared,
+//! not forced, R1202); `readied` (R424, Classic+ #73.1, R42); `kill_credits` (B5 E35, R1869002); `lastSwitch`
+//! (chosen and confirmed, R20). `chosenExertion` snapshots the chosen attacker or switcher and its layered
+//! Deft before reduction, as combat may remove it first.
 //!
-//! The twenty-three checks (a message leads with its id and cites the SPEC reference, so `signatureOf` groups
-//! one bug):
-//!   I1 no sick attack is offered (§4.1, §6.1, R83, R171): not in `attack_targets`, not as the chosen
-//!      `attack`.
+//! The checks (a message leads with its id and SPEC reference, so `signatureOf` groups one bug):
+//!   I1 no sick attack is offered or chosen (§4.1, §6.1, R83, R171).
 //!   I2 one declared attack per stint per turn, two with Windfury (R636); forced attacks are skipped (R53).
 //!   I3 every card on the field arrived by an event (§10.3).
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
-//!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177, #348): hidden is read off the state's
-//!      zones, never from `view_for`'s rules (R763, R764; a Glitch's reset or boards, R676, R678).
-//!   I7 no orphaned work (§9.3, §10.3, R113): a live game with no prompt open (§10.6, R265) has `work` empty;
-//!      a game over keeps its debt (I5; Classic #52 Final Gambit, #56 Spell Tyrant).
-//!   I8 every attack, switch, activation, play, Trade, shop buy and shop sale `reduce` accepts is listed
-//!      (§4.1, §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003; #1192, #2978, #4143), as the server
-//!      reduces without `legal_actions`. Not probed: R345, R923000, R79 and a well-formed `answer` (R90,
-//!      #992); a malformed one is the fuzz's probe (#1574, #1694). Under a Mayor (R1200) a target is
-//!      refused.
-//!   I9 the wire tells the truth (§10.3, §10.10, #1719): `turnEnded` names the turn under way (§2.2), each
-//!      `fatigue` is the next draw's `FATIGUE_DAMAGE(count)` (§2.4, R3, R315; #1902), the last `manaChanged`
-//!      is `mana` (§2.3), and no 1v1 hero's health moves without its `damage`, `healthLost`, `healed`,
-//!      `healthSet` or health `swapped` (R2201000).
-//!   I10 no opponent-held prompt on its holder's off turn (§10.6, R1279000; #2568): a `pending` whose
-//!      `player_id` is not `state.active` and whose `prompt_owner_of` is another player is a violation.
-//!   I11 no definition-level Unit token sits in a graveyard, an exile pile or `held` (§3, §3.2, R11), read
-//!      by `is_unit_token_def`, never the current face, so setting or transforming one cannot disguise it;
-//!      Spell tokens are ordinary pile cards.
-//!   I12 a chosen switch and a declared attack share no turn and stint without layered Deft (R49), and no
-//!      Unit switches twice there. Only a chosen `switchPosition` its `positionSwitched` confirms counts
-//!      (effects spend nothing, R20; forced attacks neither, R53); Windfury's first attack spends the
-//!      switch exertion (R636); re-entry advances the stint, and a confirmed `mayAttackAgain` refresh
-//!      clears the old switch beside I2's attack-count baseline.
-//!   I13 every card a seat may play but `legal_actions` lists no play of says why (§10.8, R979000, R1571000,
-//!      R2975000): while it may act, each hand card, and each graveyard card a permission admits, carries
-//!      `playReason` exactly when no play of it is listed; read off I6's view and listing in `hidden`, so
-//!      sampled with it; a seat barred to the tutorial's cards (R2533000) is not asked.
-//!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2; #3062), I8's converse: each seat's
-//!      listing is reduced on a copy of the state, at most `I14_ACTION_CAP` of a long one spread over it,
-//!      verifying that `reduce` accepts it without refusal or panic, and verifying the resulting state
-//!      and events with the stateless invariants (I5, I7, I10, I11, I16 and I17; #4057), and I19, I21 and
-//!      I23 against the state it was reduced from (#4454, #4508, #4609); invariants requiring shadow history (I2, I3, I4, I9's
-//!      health tally, I12, I20's damage tally) remain on the played path. Run at setup (the mulligan's subsets) and every
-//!      `I14_GATE_STRIDE`-th state; not in Duos.
-//!   I15 every Activate ability a seat may see is held to the listing (§10.8, R384, R3061000): while it may
-//!      act, each shown on a unit or backrow top of either side is `usable` exactly when `legal_actions`
-//!      lists an `activate` of it and carries `reason` exactly when not; read off I6's view and listing in
-//!      `hidden`, as I13 is; a carried Unit is not asked.
-//!   I16 every card's own record agrees with the pile that holds it (§3.2, R78, R766): `zone` names the pile
-//!      (a field slot's side, row and lane too), a field card's `controller` is its side, a hand, library,
-//!      graveyard or exile card is owned and controlled by its side (R747, R2618000, R73, R12), a card off
-//!      the field holds nothing `zones::reset_instance` (R78's reset) would clear, bar the keeps its pile
-//!      lawfully allows (`field_state_held`), nor a graveyard or exile card R766's price.
-//!   I17 the state check ran (§4.5): on I7's settled state no field unit at layered health 0 or less but
-//!      an Indestructible one with max health above 0 (R69) or a Dormant one (R3539003), no unit in Defense
-//!      Position while it is Indestructible, has Can't Defend or is Evasive, or while an aura bars Defense
-//!      (§4.5 step 1: R2179000, R2657000, R3543002, R1849006), and no seat that `can_lose` (R2201000) at
-//!      hero health 0 or less (a Duos seat's is its pool's, §13.4); on every state
-//!      mana and card `damage` are 0 or more (§2.3), mana at most `MANA_CEILING` (R5148000), and every
-//!      `damage` event deals more than 0 (R63, R1361, R1362).
-//!   I18 every plain attack does what its seat's forecast said (R3100000, R4111000; #4111): `before` keeps
-//!      the `combat_forecast` entry of a chosen `attack`, and `after` holds `PlayedAttack::read` of the
-//!      step to it, a Cleave attack's splash and a Trample attack's overflow included (R4290000); `before`
-//!      opens `seams`' record of the attack hooks, replacements and Tributes the step runs, after the
-//!      forecast, and `after` takes it (R5453000); what it skips is `foreseeable_attack`'s and
-//!      `plain_combat`'s (a hook, marked or reported, a Prime's joiners, R5344005, a trap, a redirect, a
-//!      damage chain, a reflection, a prompt, a turn end, or a unit of the other side in a secret grant's
-//!      disguise, which the forecast reads as its seat is shown, R5238001). 1v1 only.
-//!   I19 nothing reaches a Dormant card (§6.1 Dormant, §3.2, R1839000; #4454): `before` notes each Dormant
-//!      field card and its record (`SLUMBER_KEPT`) and opens `seams`' run record; `after` fails an event
-//!      that changes one and names it (`reached_ids`) before its `awakened`, `starshipLaunched` or own
-//!      `activated` (R1839001, R1839002), and one whose record changed with no event. Each event's card
-//!      is the one the run record says pushed it, read as I21 reads it (R5432000, R5500000). Lawful: a
-//!      hull's `fused` then `starshipFused` (R1852000, R3539004), an exile in a `BOARD_SWEEPS` card's
-//!      effect list (R3539002, R3554002, R3567000), a `controlChanged` or `bounced` after a board
-//!      `swapped` or a `rotated` in the same list (R4454000), a board restore's after its `rolledBack` in
-//!      it (R4454002), a `bounced` after a `fused` in it that makes its kept card GIGA (R5359001), and a
-//!      `radiantSet` under Tears of the Kwzki Tree's world (R4454001). A card Dormant mid-step is judged
-//!      from the next; I14's branches and each Duos duel run it.
-//!   I20 stored damage is what its events say (§4.4, §10.3, R78; #4478): each field card's `damage` is 0 on
-//!      arrival (`summoned`, `cardPlayed`), plus each `damage` on it, less each `healed`, as I9 holds a hero's
-//!      health; re-anchored by the lawful silent writers (`transformed`, `numberChanged` "health", a
-//!      `summoned` via Reborn, `flickered`, `rolledBack`, a Glitch's reset or boards); dropped when the card
-//!      leaves the field. Played path only (shadow history, so not on I14's copies); each Duos duel's
-//!      monitor runs it.
-//!   I21 no Spell changes a Unit Immune to Spells on the field (§6.1, R4453000; #4508): `before` notes each
-//!      field Unit immune by its layered keywords and opens `seams`' run record; `after` fails an event that
-//!      changes one and names it (`reached_ids`, I19's) when the record says a Spell's effect list pushed it
-//!      (R5432000): the innermost card whose list was running, or a game step (the state check, an attack,
-//!      a turn's start or end, a turn played out inside the step), which is no Spell's, and for a
-//!      killerless `destroyed` the state check pushes, the first list running as a Spell that marked the
-//!      Unit. A Spell is its face's printed type in the catalog, a card set face-down, announced face-down
-//!      or whose trap fired running as a Trap (M #99's row, R3806000, R4599002). Lawful: a `controlChanged`
-//!      or `bounced` after a board `swapped`, a `rotated` or a `rolledBack` in the same list and a
-//!      restore's `radiantSet` (R4508001), a `bounced` after a `fused` in it that makes its kept card GIGA
-//!      (R5359001), an exile in a `LANE_TAKERS` card's list (R4508004) or after a board restore or
-//!      replacement in it (R4599010, R4599014), and a `radiantSet` under Tears of the Kwzki Tree's world
-//!      (R4508003). A Unit is judged only while still on the field and immune after the step, or gone from
-//!      it with its own keywords immune until a `rolledBack` restores its side (R4604005), and not once it
-//!      has left the field (R4599015) or a Nerf took its immunity (R4604012). Reads the events, the record
-//!      and the catalog, never `restrictions::unaffected_by`; I14's branches and each Duos duel run it.
-//!   I22 every `target` pick is one its source may aim at (§10.5 step 1, R450; #4540): no Dormant card,
-//!      whatever the source or none (R1839000); no face-up Evasive card in play from a Spell or Field
-//!      Spell, the source read as R781001 reads it (R4353002); no face-up card Immune to Spells from a
-//!      Spell (R450). Read off the board (zones, `slumber`, face-down state, layered keywords), never
-//!      through `restrictions`, `targeting` or the targeting point; a face-down card's Immune to Spells,
-//!      which the engine also bars, is not read. `before` opens `seams`' record of the random `target`
-//!      draws nobody is asked for (a random cast's, R452; a Mayor's, R1200) and `after` judges each on
-//!      the state it was drawn on; `hidden` judges each `target` declaration of a listed play or
-//!      activation (none while a Mayor acts, whose plays name none) and each option of an open `target`
-//!      prompt. A random pick an effect makes is no targeting and is not recorded (R4353002: "a random
-//!      enemy" may land on an Evasive card). Each Duos duel runs it; I14's branches do not.
-//!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000;
-//!      #4609): `before` notes each card Immutable by the keyword, or by Indestructible on a card whose
-//!      running face prints the Unit type in the catalog, on the field face-up (its layered keywords) or
-//!      in a hand or a library (its own, which a Nerf reads there), and its text (`TextRecord`); a Dormant
-//!      or face-down card is not read. `after` fails a `transformed` of one (a Vanilla's, a copied or fused
-//!      text's), a `degraded` or `upgraded` of it and a `fused` onto it, and a record whose text changed
-//!      with no event (a Set stats' `statsOverride` among it, R1185002, which reports only `numberChanged`).
-//!      Lawful: a Replace off the field and a `none` cue (R4609001), a Fuse onto a card the
-//!      step made (R4353003), a card `flickered` or `summoned` anew and a step with a `rolledBack` or a
-//!      Glitch's reset, for its record (R4609002), and a keyword kept for good (R4609003); Radiant is never
-//!      read (R23). A card is judged only while Immutable after the step with its starting text put back,
-//!      or, gone from the zones it reads, by its own keywords. Reads the events, the state and the catalog,
-//!      never `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
+//!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177), judged off the zones, not `view_for`
+//!      (R763, R764; Glitch resets, R676, R678).
+//!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
+//!      R265).
+//!   I8 every attack, switch, activation, play, Trade, shop buy and sale `reduce` accepts is listed (§4.1,
+//!      §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003). Not probed: R345, R923000, R79, a well-formed
+//!      `answer` (R90); a target under a Mayor (R1200).
+//!   I9 the wire tells the truth (§10.3, §10.10): `turnEnded` (§2.2), `fatigue` as `FATIGUE_DAMAGE(count)`
+//!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000).
+//!   I10 no opponent-held prompt on its holder's off turn (§10.6, R1279000).
+//!   I11 no Unit token, by definition, in a graveyard, exile pile or `held` (§3, §3.2, R11).
+//!   I12 a chosen switch and a declared attack share no turn and stint without layered Deft (R49), nor two
+//!      switches; effects (R20) and forced attacks (R53) spend nothing, Windfury's first attack spends the
+//!      switch (R636).
+//!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
+//!      R1571000, R2975000); not for a tutorial seat (R2533000).
+//!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
+//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17) and to I19, I21
+//!      and I23. At setup and every `I14_GATE_STRIDE`-th state; not in Duos.
+//!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
+//!      R384, R3061000).
+//!   I16 every card's record agrees with its pile (§3.2, R78, R766): `zone`, `owner` and `controller` (R747,
+//!      R2618000, R73, R12), and off the field no state R78's reset clears nor, in a graveyard or exile,
+//!      R766's price.
+//!   I17 the state check ran (§4.5): no field unit at layered health 0 or less unless Indestructible with max
+//!      health above 0 (R69) or Dormant (R3539003), none in Defense that may not be (§4.5 step 1: R2179000,
+//!      R2657000, R3543002, R1849006), no losable hero (R2201000) at 0 or less (Duos: its pool, §13.4); mana
+//!      and `damage` 0 or more (§2.3), mana at most `MANA_CEILING` (R5148000), each `damage` event above 0
+//!      (R63, R1361, R1362).
+//!   I18 every plain attack does what its seat's forecast said (R3100000, R4111000; R4290000, R5453000,
+//!      R5238001), bar what `foreseeable_attack` and `plain_combat` exclude (a Prime's joiners among them,
+//!      R5344005). 1v1 only.
+//!   I19 nothing reaches a Dormant card before it wakes (§6.1 Dormant, §3.2, R1839000; R1839001, R1839002),
+//!      each event's card read off `seams`' run record (R5432000, R5500000); lawful: R1852000, R3539004,
+//!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R4454001 (`slumber_reach_findings`).
+//!      I14's branches and each Duos duel run it.
+//!   I20 stored damage is what its events say (§4.4, §10.3, R78). Played path only; each Duos duel runs it.
+//!   I21 no Spell changes a Unit Immune to Spells on the field (§6.1, R4453000), its pusher read off the run
+//!      record (R5432000); a face-down card runs as a Trap (M #99's row, R3806000, R4599002); lawful:
+//!      R4508001, R5359001, R4508004, R4599010, R4599014, R4508003; released: R4604005, R4599015, R4604012
+//!      (`immune_reach_findings`). Never reads `restrictions::unaffected_by`; I14's branches and each Duos
+//!      duel run it.
+//!   I22 every `target` pick is one its source may aim at (§10.5 step 1, R450): no Dormant card (R1839000),
+//!      no face-up Evasive one from a Spell or Field Spell (R781001, R4353002), no face-up card Immune to
+//!      Spells from a Spell (R450); never via `restrictions` or `targeting`. Random draws (R452, R1200) are
+//!      judged on their state; an effect's random pick is no targeting (R4353002). Each Duos duel runs it;
+//!      I14's branches do not.
+//!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
+//!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002); lawful: R4609001,
+//!      R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read (R23). Never via
+//!      `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -167,39 +99,35 @@ use crate::wire::{
     ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
 
-/// I6 under the 1,000-seed gate: every this-many-th state, setup's and the last always (the monitor
-/// budget of https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md: within 25% of the time without it). The 100-seed
-/// waves check every state.
+/// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
+/// 100-seed waves check every state.
 pub const I6_GATE_STRIDE: usize = 5;
 
-/// I8 under the 1,000-seed waves: every this-many-th state (#1192); the test sweep checks every state.
-/// Measured on 2026-10-18 (2 cores), seeds 1–1000: `cargo jackioh fuzz` 103 s before I8, 104 s with
-/// this stride (`--handicap` 130 s, 129 s); I8 on every state, 314 s and 417 s.
-/// Measured on 2026-11-18 (4 cores), seeds 1–200, after #4143's Trade and Marketplace forges:
-/// `cargo jackioh fuzz` 50 s before, 51 s after, at this stride.
+/// I8 in the 1,000-seed waves: every this-many-th state (#1192); the test sweep checks all. Seeds 1–1000, 2
+/// cores: `fuzz` 103 s without I8, 104 s at this stride, 314 s on every state; seeds 1–200 after #4143's
+/// forges: 50 s, 51 s.
 pub const I8_GATE_STRIDE: usize = 100;
 
-/// I14 under every wave and the test sweep: every this-many-th state, and setup's always (#3062).
-/// Measured on 2026-11-05 (4 cores), seeds 1–200: `cargo jackioh fuzz` 39.0 s before I14, 44.0 s with
-/// this stride and `I14_ACTION_CAP`; I14 on every state with no cap, 152 s (and no listed action refused).
+/// I14 in every wave and the test sweep: every this-many-th state, setup's always (#3062). Seeds 1–200, 4
+/// cores: `fuzz` 39 s without I14, 44 s at this stride and cap, 152 s on every state uncapped.
 pub const I14_GATE_STRIDE: usize = 20;
 
-/// The most listed actions I14 reduces for one seat on one state: a mulligan lists up to
-/// `MAX_MULLIGAN_SUBSETS`, a play up to `MAX_CHOICE_COMBINATIONS`.
+/// I14's cap per seat and state (a mulligan lists up to `MAX_MULLIGAN_SUBSETS`, a play
+/// `MAX_CHOICE_COMBINATIONS`).
 pub const I14_ACTION_CAP: usize = 32;
 
 /// The nonce of every action I14 reduces (the copy holds no history, as I8's).
 pub const I14_NONCE: &str = "i14-probe";
 
-/// The nonce of every action I8 reduces. The copy it reduces on holds no action history, so no
-/// nonce could be taken for a replay (§9.3); this one names the probe in a debugger.
+/// The nonce of every action I8 reduces: its history-less copy could replay none (§9.3); this names the
+/// probe.
 const PROBE_NONCE: &str = "i8-probe";
 
 /// What one seat may not read: instance ids, and the definitions that name a card only it hides.
 struct HiddenSet {
     /// Instance id -> where the card sits, for the message.
     ids: IndexMap<String, String>,
-    /// Definition id -> where a hidden card of it sits. A definition any readable card carries is not here.
+    /// Definition id -> where a hidden card of it sits; none a readable card carries.
     defs: IndexMap<String, String>,
     /// Face-down traps' ids: R177 lets `legal_actions` offer one as a bare target.
     bare: IndexSet<String>,
@@ -231,7 +159,7 @@ struct Returned {
     owner: Option<PlayerId>,
 }
 
-/// R224: the cards a mulligan returned that wait in a work item for their shuffle-back: in no pile.
+/// R224: cards a mulligan returned, awaiting their shuffle-back in a work item, in no pile.
 fn awaiting_shuffle(state: &GameState) -> Vec<Returned> {
     let waiting: IndexSet<String> = crate::setup::returned_awaiting_shuffle(state)
         .into_iter()
@@ -277,33 +205,29 @@ fn cards_of(state: &GameState) -> Vec<&CardInstance> {
     out
 }
 
-/// What the log says of the cards it names, for one viewer: the state keeps no zone for a card that
-/// took a new id or ceased to exist, so the log's raw (unredacted) events are the only witness of it.
+/// For one viewer, the log's word on cards that took a new id or ceased to exist, which no zone keeps.
 struct Lineage {
-    /// Each vanished id's successor: R227's `formerId` (a card set face-down took a fresh id), §6.3's
-    /// `transformed`, R77's `fused`, and R316's `copyOf` (a copy refused before it existed is that card's).
+    /// Each vanished id's successor: R227's `formerId`, §6.3's `transformed`, R77's `fused`, R316's `copyOf`.
     next: IndexMap<String, String>,
     /// R177: an id that ceased to exist where this viewer could not read it (`transformed.hiddenFrom`).
     unread: IndexSet<String>,
-    /// R316: an id a full library refused before it existed (`libraryOverflow`, `notCreated`) that copies
-    /// nothing. It was never in any pile, so it reads openly to both seats.
+    /// R316: an id a full library refused before it existed, copying nothing (`notCreated`): open to both
+    /// seats.
     never_made: IndexSet<String>,
     /// Each id, and the definitions the engine's own events pair with it.
     ties: IndexMap<String, IndexSet<String>>,
-    /// R11, R97: the definition each id last left a zone as (`LEAVING_EVENTS`). A definition can change
-    /// and change back (R77's Fuse, then R419's Rollback restoring the token it was, fuzz seed 119), so
-    /// its leaving names it better than every definition it ever wore.
+    /// R11, R97: the definition each id last left a zone as (`LEAVING_EVENTS`), surer than all it wore (R77,
+    /// R419).
     gone_as: IndexMap<String, String>,
-    /// R1074000: in a duel, each id whose last place the log shows is a hand, and that hand's player. A
-    /// pass (B20) takes a hand card out of its duel with no event, so one in no pile was passed.
+    /// R1074000: in a duel, each id last seen in a hand, with its player; one now in no pile was passed
+    /// (B20).
     in_hand: IndexMap<String, PlayerId>,
-    /// R1853003, R1861000: each id a `marketSold` names. A sale is public and the card ceases to exist
-    /// as it goes, so it read to both seats then, a hand card's as much as a tray Resource's.
+    /// R1853003, R1861000: each id a `marketSold` names: a public sale, read by both seats.
     sold: IndexSet<String>,
 }
 
-/// The card an event's id field names. R127: a Cry run out of a graveyard runs with no card, and the
-/// `chaosRolled` it sends names none by an empty `instanceId` (R436, #1645), which is no card's id.
+/// The card an event's id field names; R127: a graveyard Cry's `chaosRolled` has an empty `instanceId`
+/// (R436).
 fn card_id(value: Option<&Value>) -> Option<&str> {
     value.and_then(Value::as_str).filter(|id| !id.is_empty())
 }
@@ -367,9 +291,8 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
                 gone_as.insert(id.to_string(), def.to_string());
             }
             let former = object.get("formerId").and_then(Value::as_str);
-            // R419: Classic+ #35 Rollback recreates a card transformed away under a fresh id whose
-            // `formerId` is the old one, so the card exists again and R177's mark is spent: its old id
-            // goes with it, a trap's that fired into exile included (fuzz seed 992: one #83 had transformed).
+            // R419: Classic+ #35 recreates a transformed card with the old id as `formerId`, so R177's mark
+            // and the old id are spent (fuzz seed 992).
             if let Some(former) = former {
                 next.insert(former.to_string(), id.to_string());
                 unread.shift_remove(former);
@@ -393,8 +316,8 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
             }
         });
         match event {
-            // R11: a unit token bounced or stolen off the field or out of the resolving zone ceased to exist
-            // on its way to the hand, so a counter's steal's `addedToHand` after it puts it in none.
+            // R11: a unit token bounced or stolen off the field or resolving ceased to exist, in no later
+            // hand.
             GameEvent::Bounced {
                 instance_id, def_id, ..
             }
@@ -517,9 +440,7 @@ fn is_unit_token_def(state: &GameState, def_id: &str) -> bool {
     crate::catalog::find_def(Some(state), def_id).is_some_and(|def| def.token && def.type_ == CardType::Unit)
 }
 
-/// I11: definition-level Unit tokens cease to exist when they leave the field (§3, §3.2, R11),
-/// so neither player's public piles nor the cards waiting in `held` may contain one. A face or layer
-/// cannot disguise the token because `is_unit_token_def` reads its definition.
+/// I11 (§3, §3.2, R11): no public pile or `held` card holds a Unit token by `is_unit_token_def`.
 fn unit_token_pile_findings(state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     for player in PLAYER_IDS {
@@ -568,8 +489,7 @@ impl Placed<'_> {
     }
 }
 
-/// Every card in a pile or a field slot, each with the zone it must record. A card `held` beneath another
-/// is in no pile (`Zone::Gone`, R1850003) and is not walked.
+/// Every card in a pile or field slot, with the zone it must record; a `held` card is in none (R1850003).
 fn placed_cards(state: &GameState) -> Vec<Placed<'_>> {
     let mut out = Vec::new();
     for player in PLAYER_IDS {
@@ -645,19 +565,14 @@ fn held_names(checks: &[(bool, &'static str)]) -> Vec<&'static str> {
         .collect()
 }
 
-/// What R78's reset changes and a card off the field may hold in every pile (I16), by field name:
-/// `controller` (I16's owner check holds it to the pile's side on its own), `memory` (R1841003's
-/// `tributeLowered` rides a hand or a deck; a graveyard card keeps R429's `@returnPrice`, R766, and R178's
-/// `@exileOnLanding`) and `brittle` (R385, R441: the count rides every zone; the reset drops a spent one).
+/// What R78's reset changes that any pile may keep (I16): `controller` (the owner check covers it), `memory`
+/// (R1841003's `tributeLowered`; R429's `@returnPrice`, R766; R178's `@exileOnLanding`) and `brittle` (R385,
+/// R441).
 const KEPT_IN_EVERY_PILE: [&str; 3] = ["controller", "memory", "brittle"];
 
-/// What a hand or a library card may hold and a graveyard or an exile card may not: a Buff's and a grant's
-/// state, which rides it onto the field (`effects/buff.rs`, B5 E38) and which R215 takes as it reaches a
-/// graveyard or an exile pile (`buffs`, `grantedKeywords`, `grants`, `vanilla`, `counters`); a copy's
-/// `statsOverride` and `armorOverride` (R57, R1242, R2198001; R175 reads them before R78's reset takes
-/// them); and the Woozy stamp (R3548001), stored as `tipsy` (R5181000), a card is given as it is drawn
-/// (`draw.rs`), which only a hand or the field reads (`woozy::blur_for`) and a hand card carries into a
-/// library.
+/// What a hand or library card may hold but not a graveyard or exile one: Buff and grant state (B5 E38,
+/// R215), a copy's `statsOverride` and `armorOverride` (R57, R1242, R2198001; R175 reads them before R78's
+/// reset), and the Woozy stamp `tipsy` (R3548001, R5181000).
 const KEPT_IN_HAND_OR_LIBRARY: [&str; 8] = [
     "buffs",
     "grantedKeywords",
@@ -669,24 +584,17 @@ const KEPT_IN_HAND_OR_LIBRARY: [&str; 8] = [
     "tipsy",
 ];
 
-/// R5262000, R3546002: what a graveyard card may hold when every keyword granted it is GIGA: FvH #100's
-/// "make enemy Units and Field Spells in their hand, deck and graveyard GIGA" grants it there, the size the
-/// card takes as it next enters the field. R78's reset takes every grant a card held on the field as it
-/// leaves, so a GIGA grant a graveyard card holds is one made in the graveyard; and a graveyard card exiled
-/// keeps it (R215 resets a card reaching a pile from a hand or a library only), so an exile pile may too.
+/// R5262000, R3546002: a graveyard card's all-GIGA grants (FvH #100), made there since R78's reset drops
+/// field ones; an exiled card keeps them (R215 resets only one from a hand or library).
 const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
 
-/// What a graveyard or an exile card that evolved there may hold: R3566004's Stinky Cheese keeps what its
-/// Evolve gave it, for the Flashback play that brings it back (S+ #6.2). Leaving the field clears `evolved`
-/// (R3536000), so a card that holds it off the field evolved there.
+/// Evolve gains a graveyard or exile card keeps for its Flashback (R3566004, S+ #6.2; `evolved` clears off
+/// the field, R3536000).
 const KEPT_BY_AN_EVOLVE: [&str; 4] = ["evolved", "buffs", "grantedKeywords", "statsOverride"];
 
-/// I19 (§6.1 Dormant, R1839000): what a Dormant card keeps while it sleeps, by field name: whatever an
-/// effect would change by reaching it. Left out on purpose: `slumber`, the countdown, which its
-/// controller's turns count down (R1839001); `summonedTurn` and `exertion`, the entry stamp a lawful
-/// carry gives it (R171); `memory` and `starship`, the engine's bookkeeping (a hull's pieces, R1852000);
-/// `zone`, which a board move along its own side changes with no event (R14); and `brittle`, its own
-/// text's count, which waits while it sleeps (R4454004) and whose tick `counterChanged` reports.
+/// I19 (§6.1 Dormant, R1839000): what a Dormant card keeps while it sleeps. Left out: `slumber` (R1839001),
+/// `summonedTurn` and `exertion` (R171), bookkeeping `memory` and `starship` (R1852000), `zone` (R14),
+/// `brittle` (R4454004).
 const SLUMBER_KEPT: [&str; 20] = [
     "defId",
     "radiant",
@@ -710,45 +618,40 @@ const SLUMBER_KEPT: [&str; 20] = [
     "grantedTags",
 ];
 
-/// I19: the cards whose run is a board sweep, each with the ruling that lets it exile a Dormant card:
-/// a sweep is no effect reaching for a card (R3539002, R3554002). Its `exiled` looks the same as The
-/// Maestro's random pick did before #4322 (R4322000), so the card running is the only signature; a new
-/// sweep joins the table with its ruling. A fusion holding one sweeps too (R43, R102). A kept version's
-/// id (`<id>@v<version>`, R767000) sweeps only where its own script did.
+/// I19: board sweeps, each with the ruling letting it exile a Dormant card (R3539002, R3554002); its `exiled`
+/// looks like a random pick's (R4322000), so only the running card tells. Fusions sweep too (R43, R102); a
+/// kept version (`<id>@v<version>`, R767000) only where its script did.
 const BOARD_SWEEPS: [(&str, &str); 6] = [
-    // S+ #4 Profe Yates through v0.6.5b, a past version a fuzz game still plays: every card named with
-    // M, O, U, S or E, Dormant cards included (`exile_named`).
+    // S+ #4 through v0.6.5b: every card named with M, O, U, S or E (`exile_named`).
     ("stinkyscapeplus-004@v0.6.5b", "R3567000"),
-    // S+ #78 Slashed Dream Cries in Red: the slashed lane, Dormant cards included.
+    // S+ #78: the slashed lane.
     ("stinkyscapeplus-078", "R3554002"),
-    // S+ #79 A Glimpse into the Endless Sea: every permanent (R4154200's `exile_board`).
+    // S+ #79: every permanent (R4154200's `exile_board`).
     ("stinkyscapeplus-079", "R3539002"),
-    // S+ #80 The Last Voyage: its caster's board, the Radiant face's both.
+    // S+ #80: its caster's board; Radiant, both.
     ("stinkyscapeplus-080", "R3539002"),
-    // S+ #81 Doomsayer: its controller's board at the start of their turn.
+    // S+ #81: its controller's board at the start of their turn.
     ("stinkyscapeplus-081", "R3539002"),
-    // FvH #82 The Last Meow: its caster's hand and board (`exile_board`, the fuzz gate's wave of #5222).
+    // FvH #82: its caster's hand and board (`exile_board`).
     ("felinorsvshumans-082", "R3539002"),
 ];
 
-/// I19, I21: whether `def_id` is a card `table` names (`BOARD_SWEEPS`, `LANE_TAKERS`), or a fusion holding
-/// one, which carries its text (R43, R102).
+/// I19, I21: whether `def_id` is in `table` or a fusion holding one, which carries its text (R43, R102).
 fn listed_or_fused(state: &GameState, table: &[(&str, &str)], def_id: &str) -> bool {
     table.iter().any(|(listed, _)| *listed == def_id)
         || crate::subsystems::fuse::fused_ingredients(state, def_id)
             .is_some_and(|parts| parts.iter().any(|part| listed_or_fused(state, table, part)))
 }
 
-/// I19, I21: whether the card `source_id` runs a copied Spell's text that `table` names (C #57 Echo
-/// copying S+ #80 The Last Voyage, R399, R546): the copy its play fixed, kept in its memory in every pile.
+/// I19, I21: whether `source_id` runs a copied Spell's text `table` names (C #57, R399, R546).
 fn copies_listed(state: &GameState, table: &[(&str, &str)], source_id: &str) -> bool {
     find_instance(state, source_id)
         .and_then(|card| crate::subsystems::copied_text::copied_text_of(state, card))
         .is_some_and(|copy| listed_or_fused(state, table, &copy.def_id))
 }
 
-/// I19, I21: whether the effect list the run record names `card` running is one of `table`'s: its
-/// definition, a fusion holding one (`listed_or_fused`), or a copier running one's text (`copies_listed`).
+/// I19, I21: whether `card`'s list is `table`'s by itself, fusion (`listed_or_fused`) or copy
+/// (`copies_listed`).
 fn runs_listed(state: &GameState, table: &[(&str, &str)], card: &RunCard) -> bool {
     listed_or_fused(state, table, &card.def_id)
         || card
@@ -765,11 +668,8 @@ fn card_fields(card: &CardInstance) -> Map<String, Value> {
     }
 }
 
-/// R78's reset of a card leaving the field, read on a card off it in `zone` (I16): the field-only state it
-/// still holds, by field name. The fields are `zones::reset_instance`'s own, not a list kept here: the card
-/// is cloned, reset and both serialized, and every field that differs is held, but for what `zone` lawfully
-/// keeps (the constants above). A field a later set gives the reset is checked from the day it lands; one a
-/// card may lawfully keep in a pile is named above, with its ruling, once a wave reports it.
+/// R78's reset on a card off the field in `zone` (I16): the field-only state it holds, found by diffing it
+/// with `zones::reset_instance`'s result, bar what `zone` lawfully keeps (the constants above).
 fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
     let mut reset = card.clone();
     crate::zones::reset_instance(&mut reset);
@@ -800,8 +700,7 @@ fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
         .collect()
 }
 
-/// R766's price on a card in a graveyard or an exile pile (I16), by field name. `@returnPrice`, the climb
-/// R766 keeps for #31's return, lives in `memory`, which no check here reads.
+/// R766's price on a graveyard or exile card (I16); R766's `@returnPrice` sits in unread `memory`.
 fn price_held(card: &CardInstance) -> Vec<&'static str> {
     held_names(&[
         (card.cost_mod != 0, "costMod"),
@@ -812,10 +711,8 @@ fn price_held(card: &CardInstance) -> Vec<&'static str> {
     ])
 }
 
-/// R636, R3556008: whether an aura gives Windfury: a unit gone by an action's end may have attacked
-/// under one that woke inside it (S+ #63 Overdrive Dome, fuzz seeds 1596, 2217), and so may an animated
-/// card back in its backrow by then (R383, M #66 Fiery Waraxe, fuzz seed 1013, #4079).
-/// R5297001: so may a unit stolen later in the action (`changes_sides_later`, handicapped fuzz seed 15402).
+/// R636, R3556008: whether an aura gives Windfury, for a unit gone by the end (S+ #63), an animated card back
+/// in its backrow (R383, M #66) or, R5297001, one stolen later (`changes_sides_later`).
 fn aura_gives_windfury(state: &GameState) -> bool {
     crate::layers::aura_entries(state).iter().any(|sourced| {
         sourced
@@ -827,9 +724,8 @@ fn aura_gives_windfury(state: &GameState) -> bool {
     })
 }
 
-/// I16: each card's own `zone`, `owner` and `controller` agree with the pile or slot that holds it, and a
-/// card off the field holds none of R78's field-only state or, in a graveyard or an exile pile, R766's
-/// price (§3.2). `find_instance` reads the piles and never `zone`, so the two can drift unseen.
+/// I16 (§3.2): each card's `zone`, `owner` and `controller` agree with its pile or slot, and off the field it
+/// holds no R78 field-only state nor, in a graveyard or exile, R766's price; `find_instance` ignores `zone`.
 fn card_record_findings(state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     for placed in placed_cards(state) {
@@ -846,8 +742,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
             ));
         }
         match zone {
-            // A card mid-play holds what its play set (`x`, a Buff) and may be a stolen Spell (R12): only
-            // its zone is read.
+            // Mid-play it holds what its play set and may be a stolen Spell (R12): only its zone is read.
             Zone::Resolving { .. } => {}
             Zone::Field { player, .. } => {
                 if card.controller != *player {
@@ -903,10 +798,9 @@ fn forbidden_defense(auras: &AuraTable<'_>, unit: &CardInstance, barred: bool) -
     }
 }
 
-/// I17 (the header's): what §4.5's state check and §4.4's pipeline leave (§2.3, R63, R69, R2201000,
-/// R3539003, R2179000, R2657000, R3543002, R1849006). A Duos seat's hero is its team's pool's (§13.4),
-/// bounded by `DuosInvariantMonitor::after`: B15's `sync_pools` writes the pool into a spent hero in the
-/// other duel, where no state check runs.
+/// I17: what §4.5's state check and §4.4's pipeline leave (§2.3, R63, R69, R2201000, R3539003, R2179000,
+/// R2657000, R3543002, R1849006); a Duos hero is its pool's (§13.4), checked in
+/// `DuosInvariantMonitor::after`.
 fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     let turn = state.turn;
@@ -1077,9 +971,7 @@ fn opponent_prompt_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// The stateless invariants gathered for one post-action state (§10.2, #4057): I5, I7, I10, I11, I16
-/// and I17. Each reads only the state and the action's events, so it runs on both the played path and
-/// every branch action I14 reduces.
+/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17), run on the played path and I14's branches.
 pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     found.extend(game_over_findings(events, state));
@@ -1091,8 +983,7 @@ pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<Str
     found
 }
 
-/// I19: a field card Dormant as a step begins (§6.1 Dormant, R1839000): its name then, for the message,
-/// and what it keeps while it sleeps (`SLUMBER_KEPT`).
+/// I19: a field card Dormant as a step begins (§6.1 Dormant, R1839000): its name and `SLUMBER_KEPT` record.
 #[derive(Clone, Debug)]
 struct SlumberMark {
     label: String,
@@ -1101,17 +992,14 @@ struct SlumberMark {
     kept: Map<String, Value>,
 }
 
-/// I19, I21: a board move a card's effect list made, which carries what it moves whole (R4454000,
-/// R4508001), kept per span of the run record (R5432000, R5500000).
+/// I19, I21: a list's board move, which carries cards whole (R4454000, R4508001; R5432000, R5500000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BoardMove {
     /// A board swap or a rotation (`Swapped` of the board, `Rotated`; R73, R14).
     Carry,
-    /// A board restore (`RolledBack`: C+ #35 Rollback, S+ #84 Bogos Binted; R419, R3550007).
+    /// A board restore (`RolledBack`: C+ #35, S+ #84; R419, R3550007).
     Restore,
-    /// A side's board replaced (`BoardReplaced`: the Anomaly Found! token, which exiles every card on
-    /// the side and lays an Anomaly's board in its place; R4599014). I21's alone: I19 carries nothing on
-    /// it.
+    /// A side's board replaced (`BoardReplaced`, R4599014); I21's alone.
     Replace,
     /// A Fuse's GIGA growth, which bounces what the kept card now covers (`grows_giga`, R5359001).
     Grow,
@@ -1130,9 +1018,8 @@ fn board_move(event: &GameEvent) -> Option<BoardMove> {
     }
 }
 
-/// I19, I21 (R5359000, R5359001): whether `event` is a `fused` that leaves its kept card GIGA, so the
-/// `bounced` after it are the growth's: its definition prints GIGA on either face, or the card is GIGA
-/// as the step ends.
+/// I19, I21 (R5359000, R5359001): whether `event` is a `fused` making its kept card GIGA, owning later
+/// `bounced`.
 fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
     let GameEvent::Fused {
         result_instance_id,
@@ -1150,8 +1037,7 @@ fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
     prints || find_instance(after, result_instance_id).is_some_and(crate::giga::is_giga)
 }
 
-/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past the `bounced` of a GIGA growth it
-/// makes, where a hull's `starshipFused` follows.
+/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past a GIGA growth's `bounced`.
 fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Option<&'e GameEvent> {
     let grows = events.get(at).is_some_and(|event| grows_giga(after, event));
     events
@@ -1160,16 +1046,14 @@ fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Opt
         .find(|event| !(grows && matches!(event, GameEvent::Bounced { .. })))
 }
 
-/// I19: the Dormant field cards a step begins with, by instance id, and the card whose own Activate an
-/// answer step continues (`state.pending`'s resume instance, R1839002).
+/// I19: the Dormant field cards a step begins with, and the card an answer resumes the Activate of
+/// (R1839002).
 #[derive(Clone, Debug)]
 struct SlumberStep {
     marks: IndexMap<String, SlumberMark>,
     pending_instance: Option<String>,
-    /// R4524002: the field cards that run a copied board sweep as the step begins, a copied Spell's
-    /// (`copies_listed`) or a copied Unit's (Stinkyscape #20 Tnack Trav, R1850000): read before the
-    /// step, since a sweep of its own side exiles the copier with its copy (R78); a list the run record
-    /// names one of them running is a sweep.
+    /// R4524002: field cards running a copied board sweep (R1850000) at the start, read first since a sweep
+    /// exiles the copier (R78).
     sweepers: IndexSet<String>,
 }
 
@@ -1180,9 +1064,8 @@ fn kept_record(card: &CardInstance) -> Map<String, Value> {
     fields
 }
 
-/// I19: the state a step begins on, as I19 reads it: every Dormant card in a field slot, a pile's, a
-/// backrow pile's and a carried one's included (R1839003, R446). A card `held` beneath another is in no
-/// slot (R1850003).
+/// I19's start state: every Dormant card in a field slot, piled, backrow or carried (R1839003, R446;
+/// R1850003).
 fn slumber_step(state: &GameState) -> SlumberStep {
     let marks = placed_cards(state)
         .into_iter()
@@ -1215,8 +1098,8 @@ fn slumber_step(state: &GameState) -> SlumberStep {
     }
 }
 
-/// I19 (R4524002): whether `card` runs a copied board sweep's text, a copied Unit's (Stinkyscape #20
-/// Tnack Trav, R1850000) or a copied Spell's (`copies_listed`), so that a list it runs is a sweep.
+/// I19 (R4524002): whether `card` runs a copied sweep's text, a Unit's (R1850000) or Spell's
+/// (`copies_listed`).
 pub fn runs_a_copied_sweep(state: &GameState, card: &CardInstance) -> bool {
     crate::subsystems::unit_text::unit_text_of(card)
         .is_some_and(|copy| listed_or_fused(state, &BOARD_SWEEPS, &copy.def_id))
@@ -1257,8 +1140,7 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
         | GameEvent::Animated { instance_id, .. }
         | GameEvent::Deanimated { instance_id, .. }
         | GameEvent::Translated { instance_id } => vec![instance_id],
-        // R437: a mark added is something aimed at the card; one taken off says the effect that waited
-        // has gone (its own run is judged by its events), and a thaw's change shows in the record.
+        // R437: an added mark aims at the card, a removed one ends its effect; a thaw shows in the record.
         GameEvent::Marked {
             instance_id,
             added: true,
@@ -1287,38 +1169,23 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
     ids
 }
 
-/// I19 (§6.1 Dormant, §3.2, R1839000): nothing reaches a card Dormant as the step began (`step`) until
-/// it wakes. The step's events are walked in order: a card's `awakened`, `starshipLaunched` or own
-/// `activated` (its waking Activate, the one ability it keeps, R1839001, R1839002, R3539004) frees it,
-/// and before that every event that changes it and names it (`reached_ids`) is a finding, but for the
-/// lawful ones. Each event is the doing of what the step's run record (`log`, `testkit::seams`) says
-/// pushed it, read as I21 reads it (R5432000, R5500000): the innermost card whose effect list was
-/// running, or a game step (the state check, an attack, a turn's start or end, a turn played out inside
-/// the step), which is no card's; a list run inside another's (a Spell a sweep's Cry plays) is its own
-/// card's until it ends, and the outer card's again after it (R4604013). The lawful ones:
-/// - a hull's fuse, `fused` with `starshipFused` naming the card right after it (`starship::fuse_copy_into`,
-///   R1852000, R3539004); an Equip's (R2260000) or any other fuse onto it is not;
-/// - an `exiled` in a `BOARD_SWEEPS` card's list, a fusion's holding one or a copier's running one's
-///   text (`runs_listed`), or a list a field card running a copied sweep as the step began runs
-///   (`sweepers`, R4524002): R3539002, R3554002, R3567000;
-/// - a `controlChanged` or a `bounced` after a board `swapped` or a `rotated` in the same list: the board
-///   move carries the card whole (R4454000; the bounce is R73's and R14's at a reserved or void zone,
-///   R88, R3554002);
-/// - a board restore's (`rolledBack`), in the same list: every card on a side it restores goes back as
-///   the snapshot holds it, or to its hand with a `bounced`, a `controlChanged` for one that enters the
-///   side and a `radiantSet` for Bogos Binted's Radiant face (R4454002, R4524001);
-/// - a `bounced` after a `fused` in the same list that makes its kept card GIGA (`grows_giga`): the
-///   growth bounces what the card now covers (R5359001), and a hull's `starshipFused` follows the
-///   bounces;
-/// - a `radiantSet` while Tears of the Kwzki Tree's world holds every card Radiant (`radiantWorld`,
-///   R3569000, R4454001), which is no record change either.
+/// I19 (§6.1 Dormant, §3.2, R1839000): nothing reaches a card Dormant as the step began (`step`) until its
+/// `awakened`, `starshipLaunched` or own `activated` frees it (R1839001, R1839002, R3539004); before that
+/// each event changing and naming it (`reached_ids`) is a finding, bar the lawful ones. An event is the doing
+/// of the card the run record (`log`, `testkit::seams`) says pushed it (R5432000, R5500000): the innermost
+/// running list, none for a game step; a nested list is its own card's until it ends (R4604013). Lawful:
+/// - a hull's `fused` then `starshipFused` (R1852000, R3539004), not an Equip's (R2260000) or other fuse;
+/// - an `exiled` in a `BOARD_SWEEPS` list (`runs_listed`) or a copied sweep's (`sweepers`, R4524002):
+///   R3539002, R3554002, R3567000;
+/// - a `controlChanged` or `bounced` after a board `swapped` or `rotated` in the same list (R4454000; R73,
+///   R14, R88, R3554002);
+/// - a board restore's in the same list (`rolledBack`, R4454002, R4524001);
+/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001);
+/// - a `radiantSet` under Tears of the Kwzki Tree (`radiantWorld`, R3569000, R4454001).
 ///
-/// A board replacement carries nothing (R4599014 is I21's). An event no span of the record covers is no
-/// card's, so no sweep's and in no move's list (R5432000's limits: an engine delayed effect names none).
-///
-/// A card still the same instance, still Dormant and still on the field after the step, neither freed
-/// nor carried, holds the record it began with (`SLUMBER_KEPT`), which catches a change made with no
-/// event. A card that turns Dormant inside the step is judged from the next. Draws nothing.
+/// A board replacement carries nothing (R4599014 is I21's); an event no span covers is no card's (R5432000).
+/// A card still the same instance, Dormant and on the field after, neither freed nor carried, keeps its
+/// `SLUMBER_KEPT` record. One turning Dormant mid-step is judged from the next. Draws nothing.
 fn slumber_reach_findings(
     step: &SlumberStep,
     events: &[GameEvent],
@@ -1337,15 +1204,13 @@ fn slumber_reach_findings(
         .into_iter()
         .collect();
     let mut carried: IndexSet<&str> = IndexSet::new();
-    // R4454000, R4454002, R5359001: the board move each card's list made so far, by its span's place in
-    // the log (R5500000).
+    // R4454000, R4454002, R5359001: the board move each list made so far, by span (R5500000).
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
     // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
     let radiant_world = after.radiant_world == Some(true);
     for (at, event) in events.iter().enumerate() {
         let span = log.span_at(at);
-        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, as a board move does; the
-        // `fused` itself is judged as any event is.
+        // R5359001: a GIGA growth's bounces count as a board move's; the `fused` is judged as any event.
         if let Some(span) = span.filter(|_| grows_giga(after, event)) {
             windows.insert(span, BoardMove::Grow);
         }
@@ -1354,9 +1219,8 @@ fn slumber_reach_findings(
                 windows.insert(span, moved);
             }
             if let GameEvent::RolledBack { sides, .. } = event {
-                // R4454002: what stood on a restored side goes back as the snapshot holds it, awake if
-                // it was then, so for the rest of the step it is no longer the Dormant card the step
-                // began with (R4524001); one the snapshot holds Dormant is marked again from the next.
+                // R4454002: a restored side's cards are freed (R4524001); one Dormant again is marked next
+                // step.
                 released.extend(
                     step.marks
                         .iter()
@@ -1373,8 +1237,7 @@ fn slumber_reach_findings(
             released.insert(instance_id);
             continue;
         }
-        // R5500000: the card whose effect list pushed it, as the run record says; a game step, or no
-        // span, is no card's.
+        // R5500000: the card whose list pushed it; a game step or no span is no card's.
         let source = span.and_then(|span| match &log.spans[span].by {
             SpanBy::Card(card) => Some(card),
             SpanBy::Game(_) => None,
@@ -1417,8 +1280,7 @@ fn slumber_reach_findings(
                 GameEvent::Exiled { .. } if sweeping => {
                     released.insert(id);
                 }
-                // R4454000, R4454002: a board move in the same list carries it whole, or bounces it on the
-                // way; R5359001: a growing GIGA bounces it.
+                // R4454000, R4454002: a board move in the list carries or bounces it; R5359001: so does GIGA.
                 GameEvent::ControlChanged { .. } if carries => {
                     carried.insert(id);
                 }
@@ -1478,23 +1340,21 @@ fn slumber_reach_findings(
 #[derive(Clone, Debug)]
 struct ImmuneMark {
     label: String,
-    /// Whether its own keywords hold the immunity (`layers::card_keywords` and its conditional ones), so
-    /// it is still judged once the step takes it off the field, where no aura reaches it.
+    /// Whether its own keywords hold the immunity (`layers::card_keywords`), judging it off the field too.
     own: bool,
     /// R4604005: the side it stands on as the step begins, which a `rolledBack` may restore.
     side: PlayerId,
 }
 
-/// I21: the Units Immune to Spells a step begins with, by instance id, and the cards then set face-down
-/// on either field, whose runs are a Trap's.
+/// I21: the step's starting Units Immune to Spells, and the cards then face-down, which run as Traps.
 #[derive(Clone, Debug)]
 struct ImmuneStep {
     marks: IndexMap<String, ImmuneMark>,
     set: IndexSet<String>,
 }
 
-/// I21: the state a step begins on, as I21 reads it: every Unit on either field (`zones::active_units_of`,
-/// a carried and a standing one included) that has Immune to Spells through the layers (§10.4).
+/// I21's start state: every field Unit (`zones::active_units_of`) Immune to Spells through the layers
+/// (§10.4).
 fn immune_step(state: &GameState) -> ImmuneStep {
     let table = AuraTable::new(state);
     let marks = PLAYER_IDS
@@ -1528,22 +1388,17 @@ fn immune_step(state: &GameState) -> ImmuneStep {
     ImmuneStep { marks, set }
 }
 
-/// I21: the Spells whose run takes a whole lane, an immune Unit with it, each with the ruling that lets
-/// it: the board loses the lane with all it holds, which is no effect reaching for the card (R4508004). A
-/// fusion holding one takes it too (R43, R102), and so does a copier running its text.
+/// I21: lane-taking Spells, each with its ruling (R4508004), by itself, fusion (R43, R102) or copier.
 const LANE_TAKERS: [(&str, &str); 2] = [
-    // S+ #77 Black Hole: the state check swallows what stands in the hole's lane (R3554000).
+    // S+ #77: the state check swallows the hole's lane (R3554000).
     ("stinkyscapeplus-077", "R4508004"),
-    // S+ #78 Slashed Dream Cries in Red: the slashed lane is exiled and voided (R3554002).
+    // S+ #78: the slashed lane is exiled and voided (R3554002).
     ("stinkyscapeplus-078", "R4508004"),
 ];
 
-/// I21: whether the effect list the run record names `card` running is a Spell's: the face it runs on
-/// (the card's own, read where it is now, else the one the record names) printed as a Spell in the
-/// catalog, not a Field Spell or a Trap. A card set face-down runs as a Trap, as it is set and as it
-/// reveals (M #99's row, R3806000: Immune to Spells does not stop it): one set as its list ended
-/// (`face_down`), one set as the step began (`set`), one announced face-down or whose trap fired in it
-/// (`fired`, R4599002) or one set as the step ends. Read off the catalog, never
+/// I21: whether `card`'s running list is a Spell's: its face (its own now, else the record's) printed as a
+/// Spell. A face-down card runs as a Trap (M #99's row, R3806000): set as its list ended (`face_down`), as
+/// the step began (`set`) or ends, announced or fired in it (`fired`, R4599002). Never
 /// `restrictions::effect_is_from_spell`.
 fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired: &IndexSet<&str>) -> bool {
     if card.face_down
@@ -1563,33 +1418,22 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
     crate::faces::card_type_of_face(state, &card.def_id, radiant) == CardType::Spell
 }
 
-/// I21 (§6.1 Immune to Spells, R4453000): no Spell changes a Unit Immune to Spells on the field. Each
-/// event is the doing of what the step's run record (`log`, `testkit::seams`, R5432000) says pushed it:
-/// the innermost card whose effect list was running, or a game step (the state check, an attack, a turn's
-/// start or end, a turn played out inside the step), which is no Spell's; a killerless `destroyed` the
-/// state check pushes is the first list running as a Spell that marked the Unit before it, if any (§6.3
-/// Destroy marks, §4.5 collects). While the card is a Spell (`runs_a_spell`), every event that changes
-/// and names (`reached_ids`) a Unit immune as the step began (`step`) is a finding, once per Unit, but for
-/// the Spell's own effects a rule lets:
-/// - a `controlChanged` or a `bounced` after a board `swapped`, a `rotated` or a `rolledBack` in the
-///   same list, and a board restore's `radiantSet` (R4508001; R4454000, R4454002): the board move
-///   carries it whole;
-/// - a `bounced` after a `fused` in the same list that makes its kept card GIGA (`grows_giga`,
-///   R5359001): the growth bounces what the card now covers, the board's rule as a lane taker's is;
-/// - an `exiled` in a `LANE_TAKERS` card's list (R4508004): the lane goes with all it holds; or after a
-///   board restore or replacement in it (R4599010, R4599014), which takes the side as it stands;
-/// - a `radiantSet` while Tears of the Kwzki Tree's world holds every card Radiant (R4508003, R4454001).
+/// I21 (§6.1 Immune to Spells, R4453000): no Spell changes a Unit Immune to Spells on the field. An event is
+/// the doing of the card the run record (`log`, `testkit::seams`, R5432000) says pushed it, none for a game
+/// step; the state check's killerless `destroyed` is the first Spell list that marked the Unit (§6.3 Destroy
+/// marks, §4.5 collects). While that card is a Spell (`runs_a_spell`), each event changing and naming
+/// (`reached_ids`) a Unit immune at the start (`step`) is a finding, once per Unit, bar:
+/// - a `controlChanged` or `bounced` after a board `swapped`, `rotated` or `rolledBack` in the same list, or
+///   a restore's `radiantSet` (R4508001; R4454000, R4454002);
+/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001);
+/// - an `exiled` in a `LANE_TAKERS` list (R4508004) or after a board restore or replacement in it (R4599010,
+///   R4599014);
+/// - a `radiantSet` under Tears of the Kwzki Tree (R4508003, R4454001).
 ///
-/// A card announced face-down in the step, or whose trap fired in it, runs as a Trap (R4599002); once an
-/// event moves a Unit off the field, no later one naming its id is judged (R4599015), nor once a Nerf
-/// takes its Immune to Spells away (R4604012); and a `rolledBack` releases the Units of the sides it
-/// restores that are off the field as the step ends, whose own keywords as it began no longer judge them
-/// (R4604005, R4524001).
-///
-/// A Unit is judged only when it is still on the field and still immune after the step (an aura that
-/// dropped mid-step, or a step that first took its immunity away, makes no finding), or when it is gone
-/// from the field and its own keywords held the immunity. With no record (an `after` with no `before`),
-/// nothing is judged. Draws nothing.
+/// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
+/// the field (R4599015) or Nerfed out of its immunity (R4604012); a `rolledBack` releases its sides' Units
+/// off the field at the end (R4604005, R4524001). Judged only if still on the field and immune after the
+/// step, or gone with its own keywords immune; nothing without a `before`. Draws nothing.
 fn immune_reach_findings(
     step: &ImmuneStep,
     events: &[GameEvent],
@@ -1615,8 +1459,7 @@ fn immune_reach_findings(
     if judged.is_empty() {
         return found;
     }
-    // R4599002: the cards announced face-down in the step, under the id each is played as too (a set
-    // Spell that resolves as it is set may be gone by the step's end), and those whose trap fired.
+    // R4599002: cards announced face-down in the step, also by their played id, and fired traps.
     let mut fired: IndexSet<&str> = IndexSet::new();
     for event in events {
         match event {
@@ -1640,13 +1483,12 @@ fn immune_reach_findings(
     }
     // R4508003: under Tears of the Kwzki Tree every card is Radiant (R3569000).
     let radiant_world = after.radiant_world == Some(true);
-    // R4508001: the board move each card's list made so far, by its span's place in the log.
+    // R4508001: the board move each list made so far, by span.
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
     let mut released: IndexSet<&str> = IndexSet::new();
     for (at, event) in events.iter().enumerate() {
         let span = log.span_at(at);
-        // R5359001: a Fuse's GIGA growth bounces what the kept card now covers, the board's rule; the
-        // `fused` itself is judged as any event is.
+        // R5359001: a GIGA growth's bounces are the board's rule; the `fused` is judged as any event.
         if let Some(span) = span.filter(|_| grows_giga(after, event)) {
             windows.insert(span, BoardMove::Grow);
         }
@@ -1654,9 +1496,8 @@ fn immune_reach_findings(
             if let Some(span) = span {
                 windows.insert(span, window);
             }
-            // R4604005: a restored side's Units come back as the snapshot holds them (R4524001), so the
-            // keywords one held as the step began no longer judge it: one off the field as the step ends
-            // is released, and one on it is judged by what it holds then, as before.
+            // R4604005: a restored Unit (R4524001) drops its starting keywords; one off the field is
+            // released.
             if let GameEvent::RolledBack { sides, .. } = event {
                 released.extend(
                     step.marks
@@ -1673,8 +1514,7 @@ fn immune_reach_findings(
         }
         // R4599015: an event that moves a Unit off the field, after which its id names no field Unit.
         let leaving = leaves_the_field(event);
-        // R4604012: a Nerf that takes a Unit's Immune to Spells away, after which no Spell's reach of it
-        // is barred; judged itself first, so a Spell's own Nerf of an immune Unit is still a finding.
+        // R4604012: a Nerf removing a Unit's immunity frees later reaches, but is itself judged first.
         let unimmune = loses_spell_immunity(event);
         let by = span.map(|span| &log.spans[span].by);
         let source = match (event, by) {
@@ -1711,14 +1551,11 @@ fn immune_reach_findings(
                 continue;
             }
             let lawful = match event {
-                // R4508001: a board move carries it whole, or bounces it on the way; R5359001: a growing
-                // GIGA bounces it.
+                // R4508001: a board move carries or bounces it; R5359001: so does a GIGA growth.
                 GameEvent::ControlChanged { .. } | GameEvent::Bounced { .. } => window.is_some(),
-                // R4508001: Bogos Binted's Radiant face rebuilds its side Radiant (R4454002); R4508003:
-                // Tears of the Kwzki Tree's world.
+                // R4508001: Bogos Binted's Radiant restore (R4454002); R4508003: Tears of the Kwzki Tree.
                 GameEvent::RadiantSet { .. } => window == Some(BoardMove::Restore) || radiant_world,
-                // R4508004: a lane the board loses. R4599010, R4599014: or a board restore's or
-                // replacement's, which takes the side as it stands.
+                // R4508004: a lost lane; R4599010, R4599014: a board restore or replacement.
                 GameEvent::Exiled { .. } => {
                     takes_lane || matches!(window, Some(BoardMove::Restore | BoardMove::Replace))
                 }
@@ -1742,10 +1579,7 @@ fn immune_reach_findings(
     found
 }
 
-/// I21, R4599015: the Unit an event moves off the field (destroyed, exiled, bounced, shuffled into a
-/// deck). Once it has left, an event later in the step naming its id reaches no field Unit: a Reborn
-/// brings back a new one under the same id (R175), and a card in a hand or a deck is no Unit on the field
-/// Immune to Spells keeps clear (§6.1).
+/// I21, R4599015: the Unit an event moves off the field; later events naming its id miss it (R175, §6.1).
 fn leaves_the_field(event: &GameEvent) -> Option<&str> {
     match event {
         GameEvent::Destroyed { instance_id, .. }
@@ -1756,8 +1590,7 @@ fn leaves_the_field(event: &GameEvent) -> Option<&str> {
     }
 }
 
-/// I21, R4604012: the Unit a Nerf takes Immune to Spells off (`degraded`, the keyword removed): handicapped
-/// fuzz seed 3928's Meditative #49.1 YileGPT Prime, whose Cry Nerfs every card, before a Spell exiled it.
+/// I21, R4604012: the Unit a Nerf (`degraded`) takes Immune to Spells off (Meditative #49.1's Cry).
 fn loses_spell_immunity(event: &GameEvent) -> Option<&str> {
     match event {
         GameEvent::Degraded {
@@ -1774,11 +1607,8 @@ fn loses_spell_immunity(event: &GameEvent) -> Option<&str> {
     }
 }
 
-/// I23: what a card's text is made of in its record (§6.1, §6.3): the definition it wears (a Fuse onto
-/// a card keeps its id and gives it a new one, R77), a Vanilla's flag, the Nerfs and Buffs it keeps (`tuning`;
-/// a cost change is `costMod`, which every cost effect shares, and its `degraded` names it), its hidden
-/// Nerfs (R1845000), the stats a Set stats gave it (`statsOverride`, §6.3: Immutable stops it, R1185002;
-/// a summon, Flicker or Reborn writes it anew, R78, R175) and the text it runs copied or fused in
+/// I23: a card's text in its record (§6.1, §6.3): definition (R77), Vanilla flag, `tuning` (costs in
+/// `costMod`), hidden Nerfs (R1845000), `statsOverride` (§6.3; R1185002; R78, R175) and copied or fused text
 /// (`unit_text::UNIT_TEXT_KEY`: R1850000, R4440006).
 #[derive(Clone, Debug, PartialEq)]
 struct TextRecord {
@@ -1827,8 +1657,8 @@ impl TextRecord {
         worn
     }
 
-    /// The fields `now` holds differently, by their wire names; a tuning that only gained keywords kept
-    /// for good (`kept`, R4609003) is no change.
+    /// The fields `now` holds differently, by wire name; gaining only `kept` keywords (R4609003) is no
+    /// change.
     fn differing(&self, now: &TextRecord, kept: &[&Keyword]) -> Vec<&'static str> {
         held_names(&[
             (self.def_id != now.def_id, "defId"),
@@ -1845,9 +1675,8 @@ impl TextRecord {
     }
 }
 
-/// I23, R4609003: whether `now` is `was` with keywords appended to its `addKeywords` and nothing else,
-/// each one the step's `keywordGranted` kept for good (`tune::gain_keyword_for_good`: R1870007, R4154202),
-/// a grant of the card's own text, which Immutable never stops (R23, R5226000), and no Buff.
+/// I23, R4609003: whether `now` is `was` plus `addKeywords` the step kept for good (R1870007, R4154202), a
+/// grant of the card's own text that Immutable never stops (R23, R5226000), and no Buff.
 fn kept_grants_only(was: Option<&Tuning>, now: Option<&Tuning>, kept: &[&Keyword]) -> bool {
     let was = was.cloned().unwrap_or_default();
     let now = now.cloned().unwrap_or_default();
@@ -1867,13 +1696,11 @@ fn kept_grants_only(was: Option<&Tuning>, now: Option<&Tuning>, kept: &[&Keyword
 #[derive(Clone, Debug)]
 struct ImmutableMark {
     label: String,
-    /// The zone it stands in as the step begins: its record is held only while it is there again after.
+    /// Its zone as the step begins; its record is held only if it is there after.
     zone: ZoneName,
-    /// Whether its own keywords (`layers::card_keywords` and its conditional ones) make it Immutable, so
-    /// it is still judged once the step takes it out of the zones I23 reads, or out of every pile.
+    /// Whether its own keywords (`layers::card_keywords`) make it Immutable, judged out of I23's zones too.
     own: bool,
-    /// R5166001: whether its own keywords still make it Immutable once R78's reset has cleared what the
-    /// field gave it (its granted keywords): what holds it after the step summons or flickers it anew.
+    /// R5166001: whether its own keywords keep it Immutable past R78's reset, for a summon or Flicker anew.
     reset_own: bool,
     text: TextRecord,
 }
@@ -1885,9 +1712,8 @@ struct ImmutableStep {
     resets: Option<i32>,
 }
 
-/// I23 (R4353000): whether `keywords`, the ones I23 reads `card` by, make it Immutable: the keyword, or
-/// Indestructible on a card whose running face prints the Unit type in the catalog. Read here, never
-/// through `layers::is_immutable`, `layers::immutable_by` or `restrictions`.
+/// I23 (R4353000): whether `keywords` make `card` Immutable: the keyword, or Indestructible on a Unit running
+/// face. Never via `layers::is_immutable`, `layers::immutable_by` or `restrictions`.
 fn immutable_by_keywords(state: &GameState, card: &CardInstance, keywords: &[Keyword]) -> bool {
     has_keyword(keywords, KeywordKind::Immutable)
         || (has_keyword(keywords, KeywordKind::Indestructible)
@@ -1895,11 +1721,9 @@ fn immutable_by_keywords(state: &GameState, card: &CardInstance, keywords: &[Key
             && crate::faces::card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit)
 }
 
-/// I23 (R4609000): the keywords I23 reads `card` by in `zone`, or `None` where its text is not judged: a
-/// Dormant card (I19's, R1839000), a face-down Trap or Field Trap (`face_down_now`, as I22 leaves it) and
-/// every zone but the field, a hand and a library, where nothing that Immutable stops reaches (§6.3). On
-/// the field the layers' (§10.4); in a hand or a library the card's own (`layers::card_keywords`), as a
-/// Nerf and a hidden Nerf read it there.
+/// I23 (R4609000): the keywords I23 reads `card` by in `zone`, or `None` if unjudged (Dormant, R1839000;
+/// face-down, `face_down_now`; off the field, hand and library, §6.3): the layers' on the field (§10.4), its
+/// own in a hand or library (`layers::card_keywords`).
 fn judged_keywords(
     state: &GameState,
     table: &AuraTable,
@@ -1916,8 +1740,8 @@ fn judged_keywords(
     }
 }
 
-/// I23: the state a step begins on, as I23 reads it: every card in a field slot (a pile's and a carried
-/// one's included), a hand or a library that is Immutable by `judged_keywords`.
+/// I23's start state: each field slot (piled or carried), hand or library card Immutable by
+/// `judged_keywords`.
 fn immutable_step(state: &GameState) -> ImmutableStep {
     let table = AuraTable::new(state);
     let marks = placed_cards(state)
@@ -1950,34 +1774,22 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
     }
 }
 
-/// I23 (§6.1 Immutable, R23, R386, R4353000; R4609000): nothing changes the text of a card Immutable as
-/// the step began (`step`) and after it. The step's events are walked in order, and each that changes an
-/// Immutable card's text and names it is a finding, once per card:
-/// - a `transformed` of it, a Vanilla's (its own definition on both sides) and a copied or fused text's
-///   included, but for a Replace off the field (R35, R921: a new instance, hidden from a player as a hand
-///   or library card is, R177), which rewrites no card (R4609001), and one in an exile or a graveyard the
-///   step sent it to, where Immutable stops nothing (R4783002: IA #43 Cognitive Dissonance's answer to a
-///   play its Unit left in its own resolution, R427);
-/// - a `degraded` or an `upgraded` of it, but for one whose change is `none` (R440, R4609001), and one
-///   in an exile or a graveyard the step sent it to whose own keywords no longer make it Immutable there
-///   (R4604011: Stinkyscape+ #165 Shadiris, granted Immutable, bounced into a full hand and burned, then
-///   Buffed in the graveyard);
-/// - a `fused` whose kept card is it (Fuse-onto, R77): its ingredients are taken whole, and a card the
-///   step made is not in `step` (R4353003, R4609002).
+/// I23 (§6.1 Immutable, R23, R386, R4353000; R4609000): nothing changes the text of a card Immutable as the
+/// step began (`step`) and after. Each event changing and naming one's text is a finding, once per card:
+/// - a `transformed` (Vanilla, copied or fused text too), bar a Replace off the field (R35, R921, R177;
+///   R4609001) and one in an exile or graveyard the step sent it to (R4783002, R427);
+/// - a `degraded` or `upgraded`, bar a `none` change (R440, R4609001) and one in an exile or graveyard the
+///   step sent it to, no longer Immutable by its own keywords (R4604011);
+/// - a `fused` keeping it (Fuse-onto, R77); a card the step made is not in `step` (R4353003, R4609002).
 ///
-/// A card still the same instance and in the same zone after the step holds the text it began with
-/// (`TextRecord`), which catches a change made with no event, but for a keyword kept for good, a grant
-/// (R4609003), and for the lawful resets (R4609002): a card `flickered` or `summoned` anew (R78; Reborn
-/// clears a Vanilla) from then on, and the whole step after a `rolledBack` (R419, R4454002) or a Glitch
-/// (`glitched`, or the reset count moved: R676, R678). Radiant is the card's own text (R23) and is never
-/// read. A card is judged when it is Immutable after the step with the text it began with put back on
-/// (so a grant or an aura that lapses in the step lets it go, R4353000), or, gone from the field, a hand
-/// and a library, when its own keywords held it. Draws nothing.
+/// A card the same instance in the same zone after keeps its `TextRecord`, bar a keyword kept for good
+/// (R4609003) and lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step
+/// after a `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
+/// Immutable after the step with its starting text put back (R4353000), or, gone from field, hand and
+/// library, by its own keywords. Draws nothing.
 ///
-/// R5166001: once the step summons or flickers a card anew past R78's reset (it began on the field, or
-/// left it or reached an exile or a graveyard in the step), an event changing its text is judged by what
-/// the reset kept (a granted Immutable is gone). One summoned straight from a hand or a library keeps
-/// what it was granted there, and is still judged by it.
+/// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
+/// summoned straight from a hand or library keeps its grants.
 fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &GameState) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     if step.marks.is_empty() {
@@ -2003,17 +1815,15 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
     let mut released: IndexSet<&str> = IndexSet::new();
     // R4609002: the cards reset in place, whose record is not held.
     let mut reset: IndexSet<&str> = IndexSet::new();
-    // R4783002: the cards the step sent to an exile or a graveyard, where Immutable stops nothing (§6.3),
-    // and has not brought back to the field.
+    // R4783002: cards the step sent to an exile or graveyard and not back (Immutable stops nothing there,
+    // §6.3).
     let mut unjudged: IndexSet<&str> = IndexSet::new();
-    // R5166001: the cards the step has put through R78's reset (`zones::reset_instance`): one that left
-    // the field or reached an exile or a graveyard. A card summoned from a hand or a library with neither
-    // keeps what it was granted there (`KEPT_IN_HAND_OR_LIBRARY`).
+    // R5166001: cards the step put through R78's reset (a hand or library summon keeps its grants).
     let mut wiped: IndexSet<&str> = IndexSet::new();
     for event in events {
         let (id, lawful) = match event {
-            // R4609001: a Replace off the field, in a hand or a library, or (R4783002) in an exile or a
-            // graveyard the step sent the card to.
+            // R4609001: a Replace in a hand or library, or (R4783002) in an exile or graveyard it was sent
+            // to.
             GameEvent::Transformed {
                 instance_id,
                 new_instance_id,
@@ -2024,9 +1834,8 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
                 new_instance_id != instance_id
                     && (hidden_from.is_some() || unjudged.contains(instance_id.as_str())),
             ),
-            // R4609001, R440: an application on a hidden card that changed nothing. R4604011: or one on a
-            // card the step sent to an exile or a graveyard that its own keywords no longer hold there,
-            // an Immutable it was granted on the field reset by the move (R78).
+            // R4609001, R440: a change of nothing on a hidden card. R4604011: or one on a card sent to an
+            // exile or graveyard whose granted Immutable the move reset (R78).
             GameEvent::Degraded {
                 instance_id, change, ..
             }
@@ -2064,8 +1873,7 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
             continue;
         };
         let id = id.as_str();
-        // R5166001: a card the step summoned or flickered anew past R78's reset (it began on the field, or
-        // the step wiped it since) is judged by what the reset kept.
+        // R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept.
         let reset_away =
             reset.contains(id) && (mark.zone == ZoneName::Field || wiped.contains(id)) && !mark.reset_own;
         if lawful || reset_away || released.contains(id) || !judged.contains(id) {
@@ -2135,8 +1943,7 @@ struct PickBars {
     immune: bool,
 }
 
-/// I22 (R1487000, R4353002): a Trap or Field Trap, a card set face-down among them, neither flipped nor
-/// revealed. Its keywords sleep, so I22 reads neither Evasive nor Immune to Spells off it.
+/// I22 (R1487000, R4353002): an unflipped, unrevealed Trap or Field Trap, set ones too; its keywords sleep.
 fn face_down_now(state: &GameState, card: &CardInstance) -> bool {
     matches!(
         crate::faces::card_type_of(state, card),
@@ -2145,9 +1952,8 @@ fn face_down_now(state: &GameState, card: &CardInstance) -> bool {
         && card.revealed != Some(true)
 }
 
-/// I22: the barred field cards among `picks` on `state`, by instance id, in pick order; each card read
-/// once, through one aura table built only when a pick names a field card. A hero, a zone, a mode or a
-/// card in a hand or a pile bars nothing.
+/// I22: the barred field cards among `picks` in pick order, read once via one lazy aura table; nothing else
+/// bars.
 fn barred_picks<'p>(
     state: &GameState,
     picks: impl IntoIterator<Item = &'p Selection>,
@@ -2182,11 +1988,9 @@ fn barred_picks<'p>(
         .collect()
 }
 
-/// I22: why `source`'s targeting may not aim at a card `bars` describes, with the ruling, or `None` when
-/// it may. A Dormant card bars every source, and no card at all (R1839000). Evasive bars a Spell and a
-/// Field Spell, the source read as R781001 reads it: a Unit while it stands in a unit zone, else its
-/// face's printed type, so a Spell set face-down still aims as one (R4353002). Immune to Spells bars a
-/// Spell read where it is (E35, R450): a Spell set face-down is a Trap there, and a Field Spell no Spell.
+/// I22: why `source` may not aim at a card `bars` describes, with the ruling, or `None`. Dormant bars all
+/// (R1839000); Evasive a Spell or Field Spell read as R781001 reads it (a face-down Spell aims as one,
+/// R4353002); Immune to Spells a Spell read where it is (E35, R450), face-down being a Trap.
 fn source_barred(
     state: &GameState,
     source: Option<&CardInstance>,
@@ -2212,9 +2016,7 @@ fn source_barred(
     None
 }
 
-/// I22 (#4540): every pick of one random `target` draw (`testkit::seams`) is one its source may aim at,
-/// judged on the state it was drawn on: R452's random cast and R1200's Mayor draw only from what the
-/// targeting point leaves.
+/// I22: each random `target` draw's picks (`testkit::seams`), judged on its state (R452, R1200).
 pub fn target_draw_findings(draw: &TargetDraw) -> Vec<String> {
     let (under, drawn_by) = match draw.by {
         TargetDrawBy::RandomCast => ("a random cast", "R452"),
@@ -2236,12 +2038,9 @@ pub fn target_draw_findings(draw: &TargetDraw) -> Vec<String> {
         .collect()
 }
 
-/// I22 (#4540): every `target` pick a listed play or activation of `viewer`'s declares is one its source
-/// may aim at (§10.5 step 1, R450). I8 and I14 hold the listing and the reducer to each other, so a
-/// filter both read passes both. A pick is matched to its declaration by the reducer's own reading
-/// (`play_choices::targeting_decls_of`), and only a `target` declaration's is judged: a Spell may Tribute
-/// its controller's own Evasive Unit. While a Mayor acts no listed action names a target (R1200), and
-/// the record judges the draws instead. A face-down play declares nothing (R1044).
+/// I22: each `target` pick a listed play or activation of `viewer`'s declares is one its source may aim at
+/// (§10.5 step 1, R450), matched by `play_choices::targeting_decls_of`; only `target` declarations are judged
+/// (a Spell may Tribute its own Evasive Unit). None under a Mayor (R1200) or face-down (R1044).
 pub fn listed_target_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     if crate::random_targets::targets_random(state) {
         return Vec::new();
@@ -2340,9 +2139,8 @@ pub fn listed_target_findings(state: &GameState, viewer: PlayerId, legal: &[Acti
     found.into_iter().collect()
 }
 
-/// I22 (#4540): every option an open `target` prompt offers is one its source may aim at (R450): the
-/// targeting point filters each such prompt as it opens (`prompts::open_prompt`). The source is the card
-/// the prompt's resume names, as the targeting point reads it.
+/// I22: each option an open `target` prompt offers is one its source may aim at (R450;
+/// `prompts::open_prompt`).
 pub fn offered_target_findings(state: &GameState) -> Vec<String> {
     let Some(pending) = state
         .pending
@@ -2385,9 +2183,8 @@ struct Standing {
     where_: String,
 }
 
-/// Whether this viewer reads the card an id names, judged by where the card is now: a card the state
-/// holds reads unless the hidden set has it, a vanished one by its successor, and one with none by the
-/// rules below. An id neither the state nor the log knows vouches for nothing.
+/// Whether this viewer reads the card an id names: a held card unless hidden, a vanished one by its
+/// successor, else as below; an unknown id vouches for nothing.
 fn standing_of(
     state: &GameState,
     held: &IndexSet<String>,
@@ -2424,7 +2221,7 @@ fn standing_of(
                     where_: "no pile (it was never created)".to_string(),
                 });
             }
-            // R1853003, R1861000: a card sold at the Marketplace (S #89 Spice) was named to both seats.
+            // R1853003, R1861000: a card sold at the Marketplace was named to both seats.
             if lineage.sold.contains(id) {
                 return Some(Standing {
                     reads: true,
@@ -2439,9 +2236,8 @@ fn standing_of(
                     where_: format!("{holder}'s hand, which it was passed out of"),
                 });
             }
-            // R11: a token that ceased to exist (it left the field, was discarded or burned) was public when
-            // it went, judged by what it left as. Any other card in no pile went unseen (a Glitch's reset
-            // or boards, R676, R678), named by no leaving, and stays as hidden as every definition it wore.
+            // R11: a vanished token was public as it went, judged by what it left as; any other card in no
+            // pile went unseen (R676, R678) and stays hidden.
             let token = match lineage.gone_as.get(id) {
                 Some(def) => is_token_def(state, def, viewer),
                 None => defs.iter().all(|def| is_token_def(state, def, viewer)),
@@ -2456,10 +2252,9 @@ fn standing_of(
     None
 }
 
-/// Whether `def_id` is a token's definition. A match-made one (R77's Fuse, a crafted card) the state
-/// no longer holds, because a Glitch's reset (R676) dealt the game again without its `transient_defs`,
-/// is rebuilt from its id alone as C+ #29 rebuilds one (R179), on a scratch copy; one that cannot be
-/// rebuilt (a digest, R468) counts as no token, so it stays hidden.
+/// Whether `def_id` is a token's definition. A match-made one (R77's Fuse, a craft) a Glitch's reset (R676)
+/// dropped from `transient_defs` is rebuilt from its id on a scratch copy, as C+ #29 does (R179); one that
+/// cannot be (a digest, R468) is no token and stays hidden.
 fn is_token_def(state: &GameState, def_id: &str, viewer: PlayerId) -> bool {
     if let Some(def) = crate::catalog::find_def(Some(state), def_id) {
         return def.token;
@@ -2468,10 +2263,9 @@ fn is_token_def(state: &GameState, def_id: &str, viewer: PlayerId) -> bool {
     crate::subsystems::fuse::rebuild_fused_def(&mut scratch, def_id, viewer).is_some_and(|def| def.token)
 }
 
-/// The hidden set, from the state's zones on their own terms, never from `view_for`'s rules: the other seat's
-/// hand and Resource tray while the game is live (R434, R1840000), both libraries (§9.1), its face-down traps
-/// and cards being set, mulligan returns awaiting their shuffle, and their former ids (R227); less every
-/// definition the viewer reads through a card, never through the view being checked.
+/// The hidden set, from the zones, never `view_for`'s rules: the rival's hand and Resource tray while live
+/// (R434, R1840000), both libraries (§9.1), its face-down traps and cards being set, mulligan returns and
+/// former ids (R227); less each definition the viewer reads through a card.
 fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
     let mut ids: IndexMap<String, String> = IndexMap::new();
     let mut defs: IndexMap<String, String> = IndexMap::new();
@@ -2514,8 +2308,7 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
             );
             bare.insert(card.id.clone());
         }
-        // B5 E21: the dormant cards under a backrow top keep their backrow zone, so a Trap among them is
-        // face-down as a top one is. They are not on the field for effects, so none is a bare target.
+        // B5 E21: cards under a backrow top keep its zone, so a Trap there is face-down, never a bare target.
         for card in side.backrow_piles.iter().flatten().flatten() {
             if face_down_to(state, card, viewer) {
                 hide(
@@ -2562,13 +2355,11 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
                 defs.shift_remove(mode);
             }
             Selection::Craft { recipe } => {
-                // R880: a `craft` option's key names the recipe's definition, which the holder reads
-                // with the offered recipe (§10.8), even when the rival's hand holds one crafted from it.
+                // R880: a `craft` option's recipe definition is readable to its holder (§10.8).
                 defs.shift_remove(&crate::subsystems::craft::craft_id(recipe));
             }
             Selection::Instance { instance_id } => {
-                // R177: a face-down trap is offered by its id alone: its id stays hidden everywhere but that
-                // option's `instanceId`, and its definition stays hidden everywhere.
+                // R177: a face-down trap's id shows only as that option's `instanceId`; its definition never.
                 if bare.contains(instance_id) {
                     offered_bare.insert(instance_id.clone());
                     continue;
@@ -2584,7 +2375,7 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
 
     // R227, R177: an id a card had before is that card, so it is hidden wherever the card is.
     let lineage = lineage_of(state, viewer);
-    // The end of a chain counts too (a card that ceased to exist where the viewer could not read it).
+    // A chain's end counts too (a card that ceased to exist unread).
     let held: IndexSet<String> = cards_of(state).into_iter().map(|card| card.id.clone()).collect();
     let chained: IndexSet<String> = lineage
         .next
@@ -2609,17 +2400,14 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
         }
     }
 
-    // R1853001, R1881006: the Marketplace's offering is public, so a definition on a lot the viewer is
-    // offered (a rolled lot, or one an effect added for them) is no secret, whatever hidden card shares it.
+    // R1853001, R1881006: a definition on a lot offered to the viewer is public, whatever shares it.
     for offer in state.marketplace.iter().flat_map(|market| market.offers.iter()) {
         if offer.owner.is_none_or(|owner| owner == viewer) {
             defs.shift_remove(&offer.def_id);
         }
     }
 
-    // A definition a card the viewer reads carries is no secret, whatever else carries it (a token, a
-    // copy, a Book, a fused card): every card the state holds outside the hidden set, with the Spell
-    // an Echo copies (R399) and the Book a swap took its text from (R671).
+    // Definitions on readable cards are public: unhidden cards, an Echo's Spell (R399), a swap's Book (R671).
     for card in cards_of(state) {
         if ids.contains_key(&card.id) {
             continue;
@@ -2633,18 +2421,15 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
                 defs.shift_remove(from);
             }
         }
-        // R1852005: a Starship's memory names the pieces fused into it, each a card that died face-up
-        // (R1852000), read off the Starship.
+        // R1852005: a Starship's memory names its pieces, each dead face-up (R1852000).
         for piece in crate::starship::starship_pieces_of(card) {
             defs.shift_remove(&piece.def_id);
         }
-        // R3291000, R468: a fused card's abilities name the ingredient each is printed on
-        // (`ActivationView.printedOn`), read off the card: its definition keeps its `ingredients`.
+        // R3291000, R468: a fused card's abilities name their ingredients (`ActivationView.printedOn`).
         for source in &crate::scripts::script_of(state, card).activation_sources {
             defs.shift_remove(&source.def_id);
         }
-        // R1956001: a Created card's owner is told the card that generated it (`CardView.createdBy`),
-        // read off the card, as an Echo's copied Spell is.
+        // R1956001: a Created card's owner is told its creator (`CardView.createdBy`), read off the card.
         if card.owner == viewer
             && let Some(generator) = state.generators.get(&card.id)
         {
@@ -2673,8 +2458,7 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
     }
 }
 
-/// R466: a `stolen` event reads openly to a viewer who could read the card in the zone it was taken
-/// from. Any other event is not one (false).
+/// R466: a `stolen` event reads openly to a viewer who could read the card where it was taken from.
 fn readable_where_taken(event: &GameEvent, viewer: PlayerId) -> bool {
     let GameEvent::Stolen {
         from,
@@ -2694,10 +2478,8 @@ fn readable_where_taken(event: &GameEvent, viewer: PlayerId) -> bool {
     *zone == ZoneName::Hand && *from == viewer
 }
 
-/// R1852003, R1852005: a launch names the pieces its Starship held, the public memory of a public
-/// launch, whatever has become of each piece's card since (a piece shuffled back into a library, a
-/// Starship that died and lost its memory, R78). The definitions the engine's own event named are
-/// taken out of the view's copy of it, so only what `view_for` may have added is scanned.
+/// R1852003, R1852005: a launch publicly names its Starship's pieces (R78); dropped from the view's copy,
+/// only what `view_for` added is scanned.
 fn drop_launched_pieces(shown: &mut Value, launched: &[String]) {
     if let Some(Value::Array(pieces)) = shown.get_mut("pieces") {
         pieces.retain(|piece| {
@@ -2708,11 +2490,8 @@ fn drop_launched_pieces(shown: &mut Value, launched: &[String]) {
     }
 }
 
-/// R1852000, R1852005: a fusion names its dead piece with the definition it died as, face up, the public
-/// memory of a public death whatever has become of the piece's card or its Starship since (a Classic+ #35
-/// Rollback that took the Starship back to its owner's hand while a copy of the piece waits in that
-/// owner's library: fuzz seed 5912, issue #3800). The definition the engine's own event named is taken out
-/// of the view's copy of it, as a launch's pieces are; the piece's id is still scanned.
+/// R1852000, R1852005: a fusion publicly names its dead piece's definition, whatever became of it since
+/// (Classic+ #35); dropped as a launch's are, its id still scanned.
 fn drop_fused_piece(shown: &mut Value, piece_def: &str) {
     if let Some(object) = shown.as_object_mut()
         && object.get("defId").and_then(Value::as_str) == Some(piece_def)
@@ -2792,9 +2571,8 @@ fn is_hidden_target_instance_id(at: &str) -> bool {
     !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
 }
 
-/// I6 for one seat on one state: what `view_for` and `legal_actions` sent it names no card it may not
-/// read (§10.8); `legal` may offer a face-down trap's bare id as a target (R177) and nothing else, and
-/// the view may name that bare id in `hiddenTargets` (R3777001) only while `legal` offers it.
+/// I6 for one seat and state: `view_for` and `legal_actions` name no card it may not read (§10.8) but a
+/// face-down trap's bare id `legal` offers (R177), also in `hiddenTargets` (R3777001).
 pub fn hidden_information_violations(
     state: &GameState,
     viewer: PlayerId,
@@ -2808,8 +2586,7 @@ pub fn hidden_information_violations(
         offered_bare,
     } = hidden_from(state, viewer);
 
-    // The view's events are the tail of the log's, in order: line them up to find a `stolen` among them.
-    // R2652000: less the face-down rolls the view drops for this viewer, so the two still line up.
+    // The view's events, the log's tail less R2652000's withheld rolls, are lined up to find a `stolen`.
     let withheld = crate::view_for::withheld_rolls(state, viewer);
     let raw: Vec<&GameEvent> = state
         .applied
@@ -2837,8 +2614,7 @@ pub fn hidden_information_violations(
         }
         events.push(shown);
     }
-    // `defs` (R243) is left out: a definition is copied only for an id the rest of the view names, and
-    // its body names its ingredients and its `refs` (R279), the text of cards the viewer reads.
+    // `defs` (R243) is skipped: copied only for named ids, whose bodies name what the viewer reads (R279).
     let mut scanned = serde_json::to_value(view).expect("a PlayerView serializes");
     if let Some(object) = scanned.as_object_mut() {
         object.remove("defs");
@@ -2904,8 +2680,7 @@ pub fn hidden_information_violations(
             report("definition", "legalActions", def, offer, where_);
         }
     }
-    // R860: the opponent's unrevealed choices reach neither seat's view of the other side, so a
-    // `choice: Some` on its entry while its record is unrevealed leaks through `secret_views`.
+    // R860: a `choice: Some` on an unrevealed record leaks via `secret_views`.
     if let Some(records) = &state.secrets {
         let hidden: Vec<&str> = records
             .iter()
@@ -2925,10 +2700,9 @@ pub fn hidden_information_violations(
     found
 }
 
-/// I13 for one seat on one state (§10.8, R979000, R1571000, R2975000): while it may act (R979000's
-/// window), each card in its hand, and each in its graveyard a permission admits, carries `playReason`
-/// exactly when `legal` lists no `play` of it; no other graveyard card carries one. A seat that plays
-/// only the tutorial's cards (R2533000) lists no play of any other and says nothing of it: not asked.
+/// I13 for one seat and state (§10.8, R979000, R1571000, R2975000): while it may act (R979000), each hand
+/// card and admitted graveyard card carries `playReason` exactly when `legal` lists no `play` of it, other
+/// graveyard cards never; not a tutorial seat (R2533000).
 pub fn play_reason_violations(
     state: &GameState,
     viewer: PlayerId,
@@ -3000,10 +2774,9 @@ pub fn play_reason_violations(
     found
 }
 
-/// I15 for one seat on one state (§10.8, R384, R3061000): while it may act (I13's window), each Activate
-/// ability its view shows on a unit or a public backrow top of either side is `usable` exactly when
-/// `legal` lists an `activate` of it, and carries `reason` exactly when it is not. A carried Unit (R446)
-/// is not asked: the listing never walks one, and I8 holds what `reduce` accepts of it.
+/// I15 for one seat and state (§10.8, R384, R3061000): while it may act, each Activate ability shown on a
+/// unit or public backrow top is `usable` exactly when an `activate` of it is listed, else carries `reason`;
+/// a carried Unit (R446) is I8's.
 pub fn activation_reason_violations(
     state: &GameState,
     viewer: PlayerId,
@@ -3072,8 +2845,7 @@ pub fn activation_reason_violations(
     found
 }
 
-/// I8's cards on one side: every card on that side's field, each pile's top and the cards dormant
-/// under it in both rows, and a Unit a carrier holds (§3.2, R13, R446).
+/// I8's cards on one side: field, pile tops and dormant cards in both rows, carried Units (§3.2, R13, R446).
 fn field_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let mut out: Vec<&CardInstance> = Vec::new();
@@ -3084,10 +2856,9 @@ fn field_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     out
 }
 
-/// I8's forged activations of one card for `player` (#1574), each with the `activate` the list would hold
-/// for it: every ability crossed with the combinations it declares (`play_choice_combinations`, R90),
-/// spelled as `legal_actions` spells one (R1200), and each with no mode and no Tribute as the
-/// `activatePower` alias too when that names the ability (`reduce::activate_card`; §10.2, R43, R384).
+/// I8's forged activations of a card for `player`, with the `activate` the list would hold: each ability by
+/// its combinations (`play_choice_combinations`, R90), spelled as listed (R1200), plus a mode- and
+/// Tribute-free `activatePower` alias (`reduce::activate_card`; §10.2, R43, R384).
 fn forged_activations(
     state: &GameState,
     player: PlayerId,
@@ -3122,8 +2893,8 @@ fn forged_activations(
                 modes: choice.modes.clone(),
                 tributes: tributes.clone(),
             };
-            // R1200: while a Mayor acts the list spells an activation left with no pick as no picks at
-            // all (`play_choices::without_target_picks`), and the reducer reads the two alike.
+            // R1200: under a Mayor a no-pick activation lists no picks
+            // (`play_choices::without_target_picks`).
             let listed = if random && choice.targets.as_ref().is_some_and(Vec::is_empty) {
                 ActionBody::Activate {
                     instance_id: card.id.clone(),
@@ -3148,8 +2919,7 @@ fn forged_activations(
     out
 }
 
-/// One zone group's identity in `unlisted_accepted`: a listed play's card, X, embiggen, Equip,
-/// Tributes and face-down — everything a re-sent play keeps but its zone.
+/// A zone group in `unlisted_accepted`: card, X, embiggen, Equip, Tributes and face-down (all but the zone).
 type PlayZoneGroup = (
     String,
     Option<i32>,
@@ -3159,13 +2929,9 @@ type PlayZoneGroup = (
     Option<RevealAt>,
 );
 
-/// I8 for one seat: every `switchPosition`, `attack`, `activate`, `activatePower`, `trade`,
-/// `marketBuy`, `marketSell` and `play` that `legal` does not hold and `reduce` accepts (§4.1, §4.2,
-/// §6.3, §9.1, §10.2, §10.5; #2978, #4143). Switches, attacks and activations are built from the board
-/// alone; a `trade` and a `marketSell` are forged for every hand card and a `marketBuy` for every offer
-/// index in the Marketplace (#4143); plays are forged at the card level (a playable hand or graveyard
-/// card no listed play names) and at the zone level (a real lane no listed play of an otherwise listed
-/// card names). Empty when clean.
+/// I8 for one seat: every `switchPosition`, `attack`, `activate`, `activatePower`, `trade`, `marketBuy`,
+/// `marketSell` and `play` `reduce` accepts but `legal` lacks (§4.1, §4.2, §6.3, §9.1, §10.2, §10.5), forged
+/// from the board, hand and offers, plays by card and by lane. Empty when clean.
 pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     let mut probed = state.clone();
     probed.applied = Vec::new();
@@ -3230,11 +2996,8 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
             }
         }
     }
-    // I8's forged deals (§10.2, §6.3; #4143): a `trade` and a `marketSell` for every hand card, whatever it
-    // is, and a `marketBuy` for every offer index the Marketplace holds, the other seat's lots among them.
-    // `why_trade_refused` and `why_market_buy_refused` are the reducer's own refusals (the limit, the
-    // Credits, the stock, the phase) and the listing's, so these fire only where the reducer's acceptance
-    // and the listing part ways; a `marketSell` is always refused (R4410000), so it stays silent.
+    // I8's forged deals (§10.2, §6.3): a `trade` and `marketSell` per hand card, a `marketBuy` per offer;
+    // reducer and listing share their refusals, and a `marketSell` is always refused (R4410000).
     for card in &state.players[player].hand {
         if accepts(ActionBody::Trade {
             instance_id: card.id.clone(),
@@ -3272,19 +3035,15 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
             ));
         }
     }
-    // I8's forged plays (§10.2, §10.5; #2978): a `play` `reduce` accepts that `legal` never lists.
-    // R90's bound drops choice combinations only, never a zone or a card, so forging at the card and
-    // the zone level is exact. No play is acceptable with a prompt or a mulligan open or the game
-    // over, so forging there would only burn reduces.
+    // I8's forged plays (§10.2, §10.5): R90's bound drops only choice combinations, so card- and zone-level
+    // forging is exact; none with a prompt or mulligan open or the game over.
     if state.pending.is_none() && state.mulligan.is_none() && state.result.is_none() {
         let listed_plays: Vec<PlayAction> = legal.iter().filter_map(PlayAction::from_body).collect();
         let listed_ids: IndexSet<&str> = listed_plays
             .iter()
             .map(|play| play.instance_id.as_str())
             .collect();
-        // Card level: each hand card, and each graveyard card a permission admits, that no listed
-        // play names, sent with the default zone, the smallest X and no other choices. A card whose
-        // combinations R90's bound cut is skipped: its absence from the list proves nothing.
+        // Card level: each unnamed hand or admitted graveyard card, default zone, least X (bar R90's cuts).
         let side = &state.players[player];
         let mut playable: Vec<&CardInstance> = side.hand.iter().collect();
         playable.extend(
@@ -3322,11 +3081,8 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
                 ));
             }
         }
-        // Zone level: one listed play per group sharing its card, X, embiggen, Equip, Tributes and
-        // face-down, re-sent into each unit or backrow lane the group never lists. Refusals (taken,
-        // Locked, the wrong row, Equip-only, face-down-only) are silent; only an acceptance the list
-        // left out is a finding. A group that takes no zone is skipped, and zone `None` is never
-        // forged: where the card has listed plays the reducer's default-zone pick is listed behavior.
+        // Zone level: one listed play per `PlayZoneGroup`, re-sent into each lane the group never lists; an
+        // acceptance is a finding. Zone `None` is never forged (the default pick is listed behavior).
         let mut groups: IndexMap<PlayZoneGroup, (PlayAction, Vec<ZoneChoice>)> = IndexMap::new();
         for play in &listed_plays {
             let entry = groups
@@ -3386,8 +3142,8 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
     found
 }
 
-/// The listed actions I14 sends: all up to `I14_ACTION_CAP`, else that many spread evenly over the list from
-/// a start that moves with the state's `rng_cursor` (read, never drawn from).
+/// I14's sample: up to `I14_ACTION_CAP` actions, spread evenly from a start set by `rng_cursor` (read, not
+/// drawn).
 fn sampled(legal: &[ActionBody], rotate: u32) -> Vec<&ActionBody> {
     let len = legal.len();
     if len <= I14_ACTION_CAP {
@@ -3399,10 +3155,8 @@ fn sampled(legal: &[ActionBody], rotate: u32) -> Vec<&ActionBody> {
         .collect()
 }
 
-/// I14 for one seat (§10.2; #3062, #4057): each action of `legal` (at most `I14_ACTION_CAP`, spread over the
-/// list) sent to `reducer` on a copy of `state`; each it refuses, panics on, or leaves with a stateless
-/// invariant violation on the resulting board, or with I19's, I21's or I23's against the state it was
-/// reduced from (#4454, #4508, #4609), is a finding. Empty when clean.
+/// I14 for one seat (§10.2): each `sampled` action reduced on a copy; a refusal, panic, stateless violation,
+/// or I19, I21 or I23 finding is a finding. Empty when clean.
 pub fn listed_refused(
     state: &GameState,
     player: PlayerId,
@@ -3415,9 +3169,7 @@ pub fn listed_refused(
         .collect()
 }
 
-/// One I14 finding with the branch behind it (#5154): the message `listed_refused` returns, the action
-/// I14 sent (its seat and nonce included) and the events the branch's `reduce` emitted (none when it
-/// refused or panicked), for a fuzz failure's step trace.
+/// One I14 finding with its branch (action, seat, nonce and emitted events), for a fuzz step trace.
 #[derive(Clone, Debug)]
 pub struct ListedFinding {
     pub message: String,
@@ -3434,8 +3186,7 @@ pub fn listed_findings(
 ) -> Vec<ListedFinding> {
     let mut probed = state.clone();
     probed.applied = Vec::new();
-    // I19: the Dormant cards every branch begins with (#4454); I21: its Units Immune to Spells (#4508);
-    // I23: its Immutable cards (#4609).
+    // Each branch's starting Dormant cards (I19), Units Immune to Spells (I21) and Immutable cards (I23).
     let slumber = slumber_step(&probed);
     let immune = immune_step(&probed);
     let immutable = immutable_step(&probed);
@@ -3508,10 +3259,8 @@ const STALE_CHOICE_SUFFIX: &str = "-stale";
 /// The pick `unoffered-pick` makes: no instance has this id, so no prompt offers it.
 const UNOFFERED_INSTANCE_ID: &str = "i8-unoffered";
 
-/// #1574: `answer`, a listed answer to the open prompt, made malformed every way
-/// `prompts::why_answer_refused` refuses (§10.6, R221), each with the seat that sends it: malformed by
-/// construction, never merely unlisted, since R90's bound lists only a slice of the answers. Empty with
-/// no prompt open (a mulligan has its own action) or when `answer` is not an answer to it.
+/// `answer` (listed) made malformed every way `prompts::why_answer_refused` refuses (§10.6, R221), with its
+/// seat, by construction since R90's bound lists only some. Empty with no prompt or `answer` not one.
 pub fn malformed_answers(
     state: &GameState,
     answer: &ActionBody,
@@ -3583,8 +3332,7 @@ const UNOFFERED_ABILITY: &str = "i8-unoffered-ability";
 const UNOFFERED_LANE: i32 = 0;
 /// The X `negative-x` chooses: an X is never negative (§2.3, R348, `play_choices::why_x_refused`).
 const NEGATIVE_X: i32 = -1;
-/// The timing `unoffered-reveal` asks for: a card is set face-down by its Cloaked alone (R783004,
-/// R1044), so `alt_play::face_down_options` offers no card this one.
+/// The timing `unoffered-reveal` asks, offered to no card: only Cloaked sets face-down (R783004, R1044).
 const UNOFFERED_REVEAL: RevealAt = RevealAt::EndOfThisTurn;
 
 /// `picks` with its first replaced by `unoffered`, or `unoffered` alone when there are none.
@@ -3597,10 +3345,10 @@ fn with_unoffered<T: Clone>(picks: Option<&[T]>, unoffered: T) -> Vec<T> {
     out
 }
 
-/// #1694: `chosen`, an action `legal_actions` lists `player`, with one declared choice made impossible
-/// (never merely unlisted, as with `malformed_answers`), each with the seat that sends it, as
-/// `play_choices::why_choices_refused` (§10.5 step 1, R81, R90, R454), `activate::why_activate_refused`
-/// (R384) and `setup::why_mulligan_refused` (R265) refuse it. Empty for any other action.
+/// `chosen`, a listed action of `player`'s, with one declared choice made impossible (not merely unlisted),
+/// with its seat, as `play_choices::why_choices_refused` (§10.5 step 1, R81, R90, R454),
+/// `activate::why_activate_refused` (R384) and `setup::why_mulligan_refused` (R265) refuse it. Empty for
+/// other actions.
 pub fn malformed_actions(
     state: &GameState,
     player: PlayerId,
@@ -3740,10 +3488,8 @@ pub fn malformed_actions(
 pub const PROMPT_OPEN_PLAY_ACTION: &str = "prompt-open-play";
 pub const PROMPT_OPEN_END_TURN_ACTION: &str = "prompt-open-end-turn";
 
-/// #2829: the seat's non-answer action while a non-mulligan prompt is open, with the seat that
-/// sends it, as `reduce` refuses it (§9.3, §10.6, R79): a `Play` naming the seat's first held card
-/// when it holds one, else `EndTurn`. `None` with no prompt open or a mulligan one (R265-R266,
-/// whose own path `malformed_actions` covers).
+/// A non-answer action, with its seat, under an open non-mulligan prompt, which `reduce` refuses (§9.3,
+/// §10.6, R79): a `Play` of its first card, else `EndTurn`; `None` otherwise (R265-R266).
 pub fn prompt_blocked_action(
     state: &GameState,
     player: PlayerId,
@@ -3788,8 +3534,7 @@ struct SwitchMark {
     stint: i32,
 }
 
-/// I12's pre-reduction snapshot: an attack can remove its Unit before `attackDeclared`, while Deft
-/// must be read through the layers as the chosen action saw it (R49).
+/// I12's pre-reduction snapshot: an attack may remove its Unit before `attackDeclared`; Deft as chosen (R49).
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ChosenExertion {
     instance_id: String,
@@ -3798,9 +3543,8 @@ struct ChosenExertion {
     deft: bool,
 }
 
-/// B5 E35, R1869002: the fresh exertion a kill gave its attacker in one stint on one turn: `at` is how
-/// many attacks it had declared there then (none once a settling took it back), `before` the credit it
-/// held there before it.
+/// B5 E35, R1869002: a kill's fresh exertion in one stint and turn: `at` the attacks then (none once settled
+/// back), `before` the prior credit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct KillCredit {
     turn: i32,
@@ -3809,9 +3553,8 @@ struct KillCredit {
     before: Option<i32>,
 }
 
-/// R424: the latest attack, and whether its attacker destroyed its target (R42). A forced one (R53) readies
-/// no transform, but its kill may earn a kill credit (R1869002). `answered`: R3139004's credit for an
-/// attack on a Unit that killed nothing has been given.
+/// R424: the latest attack and whether it killed its target (R42); a forced one (R53) readies no transform
+/// but may earn a credit (R1869002); `answered`: R3139004's given.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ShadowAttack {
     attacker_id: String,
@@ -3821,9 +3564,7 @@ struct ShadowAttack {
     answered: bool,
 }
 
-/// I18 (R3100000, #4111): the forecast entry of the attack `before` saw chosen, with what it was told
-/// of the step: the turn and both cards' labels are read before the attack, since it may remove the
-/// attacker, and `foreseeable` is `foreseeable_attack` on the board it was chosen on.
+/// I18 (R3100000): the chosen attack's forecast, with turn, labels and `foreseeable_attack` read before it.
 #[derive(Clone, Debug)]
 struct KeptForecast {
     entry: crate::query::AttackForecast,
@@ -3891,8 +3632,8 @@ fn name_of(card: &CardInstance) -> String {
     format!("{} ({}, {}'s)", card.id, card.def_id, card.controller)
 }
 
-/// I18: a card as its message names it, `<id> (<def id> "<name>")`, or a hero's `hero-<player>` id.
-/// The name is the catalog's, `?` for a definition no catalog lists (`def_of` would panic).
+/// I18: a card's message label, `<id> (<def id> "<name>")` or `hero-<player>`; `?` if uncatalogued (`def_of`
+/// panics).
 fn card_label(state: &GameState, id: &str) -> String {
     match find_instance(state, id) {
         Some(card) => {
@@ -3904,41 +3645,26 @@ fn card_label(state: &GameState, id: &str) -> String {
     }
 }
 
-/// I18 (#4111): whether the board `attacker_id`'s attack on `target_id` is chosen on lets its forecast
-/// foretell all of it. Each `false` is a source R3100000's forecast leaves out, since the board does
-/// not show what it will do:
+/// I18: whether the forecast foretells all of `attacker_id`'s attack on `target_id` on this board; `false`
+/// for each source R3100000's forecast leaves out:
 /// - no attacker card;
-/// - the attacker, a Unit target or a unit its Cleave strikes (R4290000) in a split or shared damage
-///   chain (§4.4 steps 0b and 8b, R3554007), which R4032000 leaves unprojected;
+/// - attacker, Unit target or Cleave-struck unit (R4290000) in a split or shared damage chain (§4.4 steps 0b
+///   and 8b, R3554007; R4032000);
 /// - an attacker whose attack summons joiners from its side's hand and deck (a Prime's `attack_joiners`,
-///   R1203): a joiner that cannot attack stays on the field, unmarked by an `attackDeclared`, and its
-///   aura may change the combat (Stinkyscape+ #123 Oct's damage pool, R3550004), while the forecast
-///   reads no hand or deck (R5344005; fuzz seed 15235 of the handicapped wave);
-/// - for a Unit target, a card acting for its side that reflects an attacker's strike back onto it
-///   (Stinkyscape #104 Reflective Plating's Radiant face, §4.4 step 8a, R1849003): the forecast's
-///   `taken` is the strike back alone (fuzz seed 1298), until the forecast projects it;
-/// - for a Unit target, a card acting for its side that reflects what it takes onto the attacker's hero
-///   (Reflective Plating's base face, R1849003) while the attacker's side has a damage pool to soak it
-///   (Stinkyscape+ #42 Force Projector, R3550004): the reflection spends the pool before the strike back
-///   lands, which the forecast reads against the pool as the board shows it (R4221004; fuzz seed 9305);
-/// - the attacker, a Unit target or a unit its Cleave strikes (R4290000) with cards dormant beneath it
-///   in its pile (R1829000; its count is shown, R13) or holding one (Stinkyscape #135.1 Sack's Unit,
-///   R1850003): its leaving the field brings them in at the state check after the combat, where an aura
-///   among them may exile a combatant (Stinkyscape #115 Scornboi), and the forecast foretells nothing
-///   past the combat (R4221002; fuzz seeds 4897 and 6161);
-/// - a Unit the state check after the combat takes off, as the forecast settles it (R4379000; a Cleave
-///   neighbour, §4.4 step 10, a sweep's other hit, R3554008, or one an aura no longer holds up), with a
-///   card dormant beneath it or held by it (R4221002's reason, R4318000): its leaving brings that card
-///   in, which the forecast is not shown;
-/// - for a Unit target, an attacker that reflects what it takes onto the enemy hero (Stinkyscape #104
-///   Reflective Plating, either face, R1849003): its strike back is dealt again to the target's hero
-///   after any Trample excess and may end the game, and the forecast projects no reflection (R4555001;
-///   fuzz seed 4338).
+///   R1203): a joiner that cannot attack may stay and change the combat by its aura (R3550004), and the
+///   forecast reads no hand or deck (R5344005);
+/// - a Unit target whose side reflects a strike back onto the attacker (§4.4 step 8a, R1849003);
+/// - a Unit target whose side reflects onto the attacker's hero while the attacker's side has a damage pool
+///   (R1849003, R3550004, R4221004);
+/// - attacker, Unit target or Cleave-struck unit (R4290000) with dormant (R1829000, R13) or held (R1850003)
+///   cards it would bring in at the state check (R4221002);
+/// - a Unit the post-combat state check takes off (R4379000; §4.4 step 10, R3554008) with a dormant or held
+///   card (R4221002, R4318000);
+/// - an attacker reflecting onto the enemy hero with a Unit target (R1849003, R4555001).
 ///
-/// The five attack hooks (R2285000, R2285001, MD-C26, R2199000, R1849008), a "would die" or "lethal hit"
-/// replacement (R4221000, R4604010) and a "When …, Tribute this" (R4984000) are no board condition here:
-/// the engine reports each that runs (`testkit::seams::record_hook_run`) and `plain_combat` skips that
-/// step alone (R5453000).
+/// The five attack hooks (R2285000, R2285001, MD-C26, R2199000, R1849008), "would die" or "lethal hit"
+/// replacements (R4221000, R4604010) and "When …, Tribute this" (R4984000) are reported as they run
+/// (`testkit::seams::record_hook_run`) and `plain_combat` skips that step (R5453000).
 fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> bool {
     let Some(attacker) = find_instance(state, attacker_id) else {
         return false;
@@ -3958,9 +3684,8 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     if chained(attacker) || struck.iter().any(chained) {
         return false;
     }
-    // R5238001: the forecast reads the board its seat is shown, so a unit of the other side that wears a
-    // secret grant's disguise (FvH #46's decoys and target alike) reads as it is shown, not as it is: an
-    // attack that reaches one is judged by no forecast.
+    // R5238001: the forecast reads a disguised enemy unit (FvH #46) as shown, so an attack on one is not
+    // judged.
     let disguised =
         |card: &CardInstance| card.shown_to_opponent.is_some() && card.controller != attacker.controller;
     if target.is_some_and(disguised) || struck.iter().any(disguised) {
@@ -3992,7 +3717,7 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     {
         return false;
     }
-    // R4555001: an attacker that reflects what it takes onto the enemy hero (Reflective Plating, R1849003).
+    // R4555001: an attacker reflecting what it takes onto the enemy hero (R1849003).
     if target.is_some() && crate::scripts::flags_of(state, attacker).reflects_damage == Some(true) {
         return false;
     }
@@ -4005,17 +3730,15 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
         }))
 }
 
-/// I18 (#4111): whether one step's `events`, and the `state` it left, were `entry`'s attack and nothing
-/// the forecast does not foretell. All of these hold:
-/// - no prompt is open after it (R3477000: an answer is still to come);
-/// - the engine reported no attack hook, `wouldDie` or `lethalHit` replacement or Tribute running in it
-///   (`hook_runs`, R5453000), none of which a `hookResolving` marks;
+/// I18: whether one step's `events`, and the `state` it left, were `entry`'s attack and nothing the forecast
+/// does not foretell. All hold:
+/// - no prompt is open after it (R3477000);
+/// - no attack hook, `wouldDie` or `lethalHit` replacement or Tribute ran (`hook_runs`, R5453000);
 /// - exactly one `attackDeclared`, with the entry's ids, not forced (R53) and no substitute's (R1202);
-/// - no `hookResolving` (R2783000: a hook ran), `trapFired` (R3477000), `attackCancelled` or
-///   `redirected` (of the attack, R1122, or of a hit, §4.4 steps 0a and 4a, which R4032000 leaves
-///   unprojected);
-/// - no `turnEnded`, `turnAutoEnded` or `turnCutShort`: the next turn's hits would read as the
-///   attack's (R82).
+/// - no `hookResolving` (R2783000), `trapFired` (R3477000), `attackCancelled` or `redirected` (of the attack,
+///   R1122, or a hit, §4.4 steps 0a and 4a, R4032000);
+/// - no `turnEnded`, `turnAutoEnded` or `turnCutShort`: the next turn's hits would read as the attack's
+///   (R82).
 fn plain_combat(
     events: &[GameEvent],
     state: &GameState,
@@ -4056,12 +3779,11 @@ fn plain_combat(
     declared == 1
 }
 
-/// The monitor, made by `create_invariant_monitor`: the shadow of this file's header and the checks
-/// run against it. `before` is I1, I3, I12's chosen-action snapshot, I18's kept forecast and open record
-/// of hook runs, I19's Dormant cards, I21's immune Units and I22's open record, `after` feeds one action's
-/// events into the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18 (on the hook runs it
-/// takes), I19, I20, I21 and I22's recorded draws, `hidden` is I6, I13, I15 and I22's listed targets for both seats and I22's open prompt,
-/// `unlisted` is I8 and `listed` is I14 (I19 and I21 on each branch).
+/// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
+/// snapshots (I12's chosen action, I18's forecast and hook record, I19's, I21's and I22's records); `after`
+/// feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18, I19,
+/// I20, I21 and I22's draws; `hidden` is I6, I13, I15 and I22's listed targets and open prompt; `unlisted` is
+/// I8; `listed` is I14 (I19 and I21 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
     turn: i32,
@@ -4072,69 +3794,48 @@ pub struct InvariantMonitor {
     last_attack: IndexMap<String, AttackMark>,
     last_switch: IndexMap<String, SwitchMark>,
     chosen_exertion: Option<ChosenExertion>,
-    /// R636: the stint in which each instance was last seen with Windfury. Read from the states between
-    /// actions and after each one, so a unit that dies on its second attack was seen with it before —
-    /// and from `keywordGranted` events and a Buff's keyword row (`upgraded`, R386) inside the action, so
-    /// a unit given Windfury mid-action is seen before its declarations: R44's AI turn can summon a
-    /// Conjure token and fight with it twice inside one outer action, where no between-action state ever
-    /// holds it, or Buff an attacker My Pawn stopped into Windfury and attack with it again (R636).
+    /// R636: each instance's last stint with Windfury, read from the states around each action and from
+    /// `keywordGranted` or a Buff's row (`upgraded`, R386) inside it, as R44's AI may grant it mid-action
+    /// (R636).
     windfury: IndexMap<String, i32>,
-    /// R636: the cards off the field that carry Windfury as the action begins (`layers::card_keywords`:
-    /// the face, its tuning, a grant), read by `before`. One that enters with it has it in the stint it
-    /// enters, so it may declare twice inside one action, as the autopilot's whole turn does (R1183002).
+    /// R636: off-field Windfury cards at the action's start; one entering may declare twice (R1183002).
     carried_windfury: IndexSet<String>,
-    /// R636, R781004: the units `note_drawn_windfury` read as maybe Windfury, whose drawn keywords a
-    /// change of control keeps (the card stays on the field).
+    /// R636, R781004: units `note_drawn_windfury` read as maybe Windfury, kept through a control change.
     drawn_windfury: IndexSet<String>,
-    /// R3543003: the stint in which each field unit was seen with Frenzy as the action began, read by
-    /// `before`. A kill inside the action is answered by the Frenzy its attacker had then, though the
-    /// state the action leaves no longer shows it: the autopilot's whole turn kills, attacks again and
-    /// loses the attacker to a trap's exile or a counter-hit, which resets the keywords a Drone Corvette
-    /// drew (R78, R781004; fuzz seeds 8022 and 7429, issue #3800).
+    /// R3543003: each field unit's Frenzy stint at the action's start, which a kill answers to (R78,
+    /// R781004).
     frenzy: IndexMap<String, i32>,
-    /// The cards that fired as traps this turn: one animates as its firing's last step, not at the
-    /// start of the turn, and that is an entry even on its controller's turn (R383, R1062).
+    /// Cards fired as traps this turn: one animates as its firing ends, an entry on any turn (R383, R1062).
     fired: IndexSet<String>,
     readied: IndexSet<String>,
     /// B5 E35, R1869002: each instance's latest kill credit.
     kill_credits: IndexMap<String, KillCredit>,
-    /// R1869002: the attackers credited since the state last settled whose killing attack is still their
-    /// latest, for the state an action leaves with nothing owed to settle.
+    /// R1869002: attackers credited since the last settling whose kill is still their latest.
     unsettled_credits: IndexSet<String>,
     /// R424: the latest attack, and whether its attacker destroyed its target (R42).
     attack: Option<ShadowAttack>,
-    /// R1203: the Primes' attacks held behind their joiners, outermost first: each joiner declares a
-    /// forced attack on the Prime's target, and the Prime's own combat follows with no declaration, so its
-    /// kill is its own and not the latest joiner's (fuzz seed 867).
+    /// R1203: Primes' attacks held behind their joiners' forced ones, outermost first (fuzz seed 867).
     behind_joiners: Vec<ShadowAttack>,
-    /// R424, R1869002: whether the last action left a prompt or work owed, so a combat it declared may
-    /// still be resolving (an ambush's Discovers, S #22) and its attack is kept for the next action.
+    /// R424, R1869002: the last action left a prompt or work owed, so its attack is kept, maybe resolving.
     attack_open: bool,
     /// I9: `state.resets` as the last state `after` read left it; a move is a Glitch's reset (R676).
     resets: Option<i32>,
-    /// I9: each seat's fatigue draws as the stream counted them (§2.4, R3, R315): the start state's
-    /// `fatigue_count`, one more per `fatigue` event, and the new game's count after a Glitch's reset (R676).
+    /// I9: each seat's counted fatigue draws (§2.4, R3, R315), restarted by a Glitch's reset (R676).
     fatigue: PerPlayer<i32>,
-    /// I9: each seat's hero health as the stream's events moved it (§10.3): the start state's, less each
-    /// `damage` on the hero and `healthLost`, plus each `healed`, set by `healthSet`, swapped by `swapped`
-    /// (health), held to the seat's hero floor as `duos_life` holds it (R2201000); a Glitch's reset (R676)
-    /// starts it again from the state it left.
+    /// I9: each hero's health as events moved it (§10.3), floored as `duos_life` floors it (R2201000); a
+    /// Glitch's reset (R676) restarts it.
     health: PerPlayer<i32>,
-    /// I20: each field card's stored damage as the stream's `damage` and `healed` events moved it (§4.4,
-    /// §10.3): 0 on arrival, plus each `damage` on it, less each `healed`; `counted_damage` re-anchors it
-    /// where a lawful writer moves the field with no such event and drops a card that left the field.
+    /// I20: each field card's damage tally from 0 on arrival (§4.4, §10.3); `counted_damage` re-anchors it.
     unit_damage: IndexMap<String, i32>,
     /// R1829000: the cards dormant beneath a pile's top, either row, in the last state read.
     dormant: IndexSet<String>,
-    /// I18: whether this monitor holds attacks to their forecast; `new` sets it, and the Duos monitor
-    /// clears it on its duels (#4111).
+    /// I18: whether attacks are held to their forecast; the Duos monitor clears it.
     judge_forecast: bool,
     /// I18: the forecast of the attack `before` saw chosen, for `after` to judge.
     forecast_kept: Option<KeptForecast>,
     /// I18: how many attacks `after` held to their forecast, so a filter that judges nothing shows.
     forecast_judged: usize,
-    /// I19: the Dormant cards the step began with, noted by `before` (or the Duos monitor's for the duel
-    /// not acting) and judged by `after`, which takes them: an `after` with no `before` judges none.
+    /// I19: the step's starting Dormant cards, from `before` (or the Duos monitor) and taken by `after`.
     slumber_step: Option<SlumberStep>,
     /// I21: the Units Immune to Spells the step began with, noted and taken as `slumber_step` is.
     immune_step: Option<ImmuneStep>,
@@ -4142,17 +3843,14 @@ pub struct InvariantMonitor {
     immutable_step: Option<ImmutableStep>,
 }
 
-/// R781004: whether `later`, the rest of an action's events, summons `id` again (back through Reborn): an
-/// arrival whose fresh draw is the one the state the action leaves holds.
+/// R781004: whether `later` events summon `id` again (Reborn), whose fresh draw the end state holds.
 fn summoned_later(id: &str, later: &[GameEvent]) -> bool {
     later
         .iter()
         .any(|event| matches!(event, GameEvent::Summoned { instance_id, .. } if instance_id == id))
 }
 
-/// R5297001: whether `later`, the rest of an action's events, moves `id` to another side (a
-/// `controlChanged`: a steal, an Allure's at a turn's start among them, R963): the state the action leaves
-/// reads it there, where the aura that gave it Windfury on the side it attacked from may not reach it.
+/// R5297001: whether `later` events move `id` to another side (R963), beyond its attack's Windfury aura.
 fn changes_sides_later(id: &str, later: &[GameEvent]) -> bool {
     later
         .iter()
@@ -4243,17 +3941,11 @@ impl InvariantMonitor {
         }
     }
 
-    /// R636, R781004: a unit whose text draws its keywords as it arrives or fuses (M #65 Keymaster
-    /// Keenus' Aura, the Stinkyscape Drones') keeps them in its memory, which leaving the field resets
-    /// (R78). One gone from the field by the action's end leaves no state to say whether it drew
-    /// Windfury, so its attacks in this stint count as Windfury's (Keenus onto C+ #26: Duos seed 679).
-    /// So does one the field holds at the end in a later stint (`back_later`: it is summoned again
-    /// later in the action's events, Reborn's return among them), whose new draw says nothing of the
-    /// stint before it (a Drone Corvette under Stinkyscape #47's autopilot: handicapped fuzz seed 7089).
+    /// R636, R781004: drawn keywords (M #65) last till the unit leaves (R78); gone by the end or back in a
+    /// later stint (`back_later`), its attacks this stint count as Windfury's.
     fn note_drawn_windfury(&mut self, id: &str, def_id: &str, state: &GameState, back_later: bool) {
         let draws = match find_instance(state, id) {
-            // On the field at the end, its keywords are read there (`note_entry_windfury`), unless that
-            // is a later stint's body.
+            // On the field at the end, read there (`note_entry_windfury`), unless a later stint's.
             Some(card) if card.zone.z() == ZoneName::Field => {
                 back_later
                     && crate::scripts::script_of(state, card)
@@ -4275,10 +3967,9 @@ impl InvariantMonitor {
         }
     }
 
-    /// R636, R3778000: a change that raises such a unit's number on the field draws the rest of its list
-    /// as it resolves (`effects::buff::follow_combat_keywords`), which no `keywordGranted` reports. On
-    /// the field at the end in the same stint, its list, never shortened in a stay, says whether it drew
-    /// Windfury; gone, or back in a later stint, it reads as `note_drawn_windfury` reads it.
+    /// R636, R3778000: a raised number draws the rest of the list unreported
+    /// (`effects::buff::follow_combat_keywords`); read off the list if still there this stint, else as
+    /// `note_drawn_windfury`.
     fn note_topped_up_windfury(&mut self, id: &str, def_id: &str, state: &GameState, back_later: bool) {
         match find_instance(state, id) {
             Some(card) if card.zone.z() == ZoneName::Field && !back_later => {
@@ -4292,11 +3983,8 @@ impl InvariantMonitor {
         }
     }
 
-    /// R636: a unit that just entered and carries Windfury, as it was before the action
-    /// (`carried_windfury`) or as the action left it, has it in this stint. One gone from the field by
-    /// the action's end is also read standing in its controller's unit row, so an aura still acting
-    /// there (S+ #62 Overdrive Projector's "All Units gain Windfury") gives it the Windfury it had while
-    /// it stood: played, swinging twice and destroyed in one autopilot turn (fuzz seed 160).
+    /// R636: a unit just entered with Windfury, before (`carried_windfury`) or after the action, has it this
+    /// stint; one gone is read in its controller's unit row, under any lasting aura (S+ #62).
     fn note_entry_windfury(&mut self, id: &str, state: &GameState) {
         let left_with = find_instance(state, id).is_some_and(|card| {
             let keywords = if card.zone.z() == ZoneName::Field {
@@ -4321,19 +4009,16 @@ impl InvariantMonitor {
         }
     }
 
-    /// R424: a readied stint whose body carries no `summonedTurn`, as the readying transform leaves it;
-    /// R1869002: or `mayAttackAgain` does, for a stint holding a kill credit no state has settled yet.
+    /// R424: a stint readied with no `summonedTurn` by the transform or (R1869002) an unsettled kill credit.
     fn is_readied(&self, card: &CardInstance) -> bool {
-        // R1869002: a kill credit still unsettled (a prompt left open, a steal before its `afterAttack`)
-        // may have readied it; `settle_kill_credits` takes it back if its attack stayed spent.
+        // R1869002: maybe readied by an unsettled credit, which `settle_kill_credits` may take back.
         (self.readied.contains(&card.id)
             || self.credited_at(&card.id).is_some()
             || self.unsettled_credits.contains(&card.id))
             && card.summoned_turn.is_none()
     }
 
-    /// B5 E35, R1869002: the attacks the instance had declared in its current stint this turn when its
-    /// latest kill credit there freshened its exertion, if it holds one.
+    /// B5 E35, R1869002: its attack count this stint and turn at its latest kill credit, if any.
     fn credited_at(&self, id: &str) -> Option<i32> {
         self.kill_credits
             .get(id)
@@ -4341,8 +4026,7 @@ impl InvariantMonitor {
             .and_then(|credit| credit.at)
     }
 
-    /// R1869002: a kill credit for the instance at the attacks it has declared in its current stint this
-    /// turn, the one it held there kept for a settling that takes the new one back.
+    /// R1869002: a kill credit at its current attack count, keeping the prior one for a settling.
     fn credit_kill(&mut self, id: &str) {
         let stint = self.stint_of(id);
         let declared = self
@@ -4360,12 +4044,9 @@ impl InvariantMonitor {
         self.unsettled_credits.insert(id.to_string());
     }
 
-    /// R1869002: a credited attacker the action leaves on the field, with every exertion half the
-    /// shadow saw spent still spent, was readied by nothing: its credit is taken back. This matters for
-    /// a forced attack (R53), which spends no attack exertion itself: only a reset of an earlier attack
-    /// or switch proves `mayAttackAgain` ran. One it readied is `readied` for the rest of its stint, as
-    /// `mayAttackAgain` leaves it with no `summonedTurn`. Settled once nothing is owed, since an
-    /// `afterAttack` a prompt paused runs in a later action (R113).
+    /// R1869002: a credited attacker still on the field with each exertion half spent was readied by nothing:
+    /// its credit goes (only a reset proves `mayAttackAgain` ran, as forced attacks spend none, R53). Settled
+    /// once nothing is owed, as a paused `afterAttack` runs later (R113).
     fn settle_kill_credits(&mut self, state: &GameState) {
         if state.pending.is_some() || !state.work.is_empty() {
             return;
@@ -4400,10 +4081,8 @@ impl InvariantMonitor {
         self.readied.shift_remove(id);
     }
 
-    /// R1062: an "Animated on your turn" card whose latest entry was on an earlier turn enters nothing as
-    /// it animates at its controller's start of turn; on the other player's `side` (R1126's Cane) it is
-    /// R383's entry. Read off the shadow and the keyword as the animation had it, never `summonedTurn`:
-    /// the first change in `later`, the action's events after it, says what it was (fuzz seed 2443).
+    /// R1062: an "Animated on your turn" card entered earlier enters nothing animating at its turn start, but
+    /// does on the other `side` (R1126, R383); read off `later`, never `summonedTurn`.
     fn on_its_side_before_this_turn(
         &self,
         id: &str,
@@ -4448,14 +4127,11 @@ impl InvariantMonitor {
         at < self.turn && had
     }
 
-    /// R1829000: the entries one action made by uncovering cards in their Stack piles, which no event reports
-    /// (R212): a card dormant in the last state read that acts now (not on a side a `rolledBack` restored,
-    /// R566, nor a fusion's kept card, R77, R1086), on the turn `summonedTurn` names from `began_on`, else
-    /// the last. One uncovered unseen (dormant, or in a zone R14 names) takes `summonedTurn`'s word only for
-    /// a turn of the action. So does a card the action's own `summoned` or `controlChanged` named, wherever it
-    /// stands now: the hole's pull at a turn's start moves a pile one lane and no event says so (R3554001),
-    /// so a Drone Battleship's layer summoned beneath its Shield, uncovered on a later turn of the one action
-    /// and pulled on, stands in no zone an event named (fuzz handicap seed 6708, issue #3800).
+    /// R1829000: entries an action made by uncovering Stack pile cards, unreported (R212): a card dormant in
+    /// the last state that acts now (not on a `rolledBack` side, R566, nor a fusion's kept card, R77, R1086),
+    /// on `summonedTurn`'s turn from `began_on`, else the last. One uncovered unseen (R14) or named by the
+    /// action's `summoned` or `controlChanged` trusts `summonedTurn` only within the action, as the hole's
+    /// pull is silent (R3554001).
     fn note_uncoverings(&mut self, events: &[GameEvent], state: &GameState, began_on: i32) {
         let mut restored: Vec<PlayerId> = Vec::new();
         let mut landed: Vec<(PlayerId, Row, i32)> = Vec::new();
@@ -4587,9 +4263,8 @@ impl InvariantMonitor {
         ))
     }
 
-    /// I9 on the state one action left: its last `turnStarted` names the state's turn and player, each
-    /// `gameOver` is its result, and each seat's last `manaChanged` is that seat's mana. `reset` (a
-    /// Glitch's, R676) leaves the turn and the mana unread: the action announced them in the game it took.
+    /// I9 on an action's end state: the last `turnStarted` names turn and player, each `gameOver` the result,
+    /// each seat's last `manaChanged` its mana (none read after a Glitch's `reset`, R676).
     fn announced_state(events: &[GameEvent], state: &GameState, reset: bool) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for event in events {
@@ -4647,9 +4322,8 @@ impl InvariantMonitor {
         found
     }
 
-    /// I9 on the state one action left: each seat's `fatigue_count` is the fatigue draws the stream
-    /// announced for it (§2.4, §10.3, R315), one whose hit Armor took whole included (R240, R1362). A
-    /// Glitch's reset (R676) starts the game again, so the count starts again from the state it left.
+    /// I9: each seat's `fatigue_count` is its announced `fatigue` events (§2.4, §10.3, R315; R240, R1362),
+    /// restarted by a Glitch's reset (R676).
     fn counted_fatigue(&mut self, state: &GameState, reset: bool) -> Vec<String> {
         if reset {
             self.fatigue = state.players.map(|_, side| side.fatigue_count);
@@ -4669,11 +4343,9 @@ impl InvariantMonitor {
         found
     }
 
-    /// I9 on the state one action left: each 1v1 seat's hero health is what the stream's `damage`,
-    /// `healthLost`, `healed`, `healthSet` and health `swapped` events left it (§10.3, R2201000). A
-    /// Duos seat is skipped, as I17's hero bound is: `duos::reduce` copies the team pool into a spent
-    /// hero with no event (`duos/reduce.rs`). A Glitch's reset (R676) starts the tally again from the
-    /// state it left. A silent move is reported once: the tally then follows the state.
+    /// I9: each 1v1 hero's health is what `damage`, `healthLost`, `healed`, `healthSet` and health `swapped`
+    /// left it (§10.3, R2201000); Duos is skipped (`duos::reduce` is silent), a Glitch's reset (R676)
+    /// restarts it, a silent move is reported once.
     fn counted_health(&mut self, state: &GameState, reset: bool) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for seat in PLAYER_IDS {
@@ -4696,10 +4368,8 @@ impl InvariantMonitor {
         found
     }
 
-    /// I20: feeds one event into the stored-damage tally (§4.4, §10.3, R78). `anchored` collects the cards
-    /// whose damage a lawful writer moved with no `damage` or `healed` (the tally then takes the state's),
-    /// and `anchor_all` is a board put back or dealt again. A blind spot, accepted: `numberChanged`
-    /// "health" is also a health tuning that leaves damage as it was, so that card is not held in that step.
+    /// I20: feeds one event into the damage tally (§4.4, §10.3, R78); `anchored` takes silent lawful writes,
+    /// `anchor_all` a redealt board. Blind spot: a "health" `numberChanged` tuning goes unheld.
     fn feed_damage(&mut self, event: &GameEvent, anchored: &mut IndexSet<String>, anchor_all: &mut bool) {
         match event {
             // §4.4 step 5: the amount is what got through; the pipeline adds exactly it to `damage`.
@@ -4729,8 +4399,7 @@ impl InvariantMonitor {
                     anchored.insert(instance_id.clone());
                 }
             }
-            // Vanilla's "stays alive at 1 health" writes stored damage on the card it makes; the
-            // transform redefines the card, so both ids take the state's.
+            // Vanilla writes damage on the card it makes, so both ids take the state's.
             GameEvent::Transformed {
                 instance_id,
                 new_instance_id,
@@ -4747,8 +4416,7 @@ impl InvariantMonitor {
             GameEvent::Flickered { instance_id, .. } => {
                 anchored.insert(instance_id.clone());
             }
-            // `restore_board` puts records back and a Glitch's boards deal both fields again, with no
-            // event per card.
+            // `restore_board` and a Glitch's boards rewrite fields with no event per card.
             GameEvent::RolledBack { .. }
             | GameEvent::Glitched {
                 outcome: crate::wire::GlitchOutcome::Boards,
@@ -4758,17 +4426,14 @@ impl InvariantMonitor {
         }
     }
 
-    /// I20 on the state one action left: each field card's stored `damage` is what the stream's `damage`
-    /// and `healed` events left it (§4.4, §10.3, R78), as `counted_health` holds a hero's health. A card
-    /// the tally has not seen (a Stack pile's uncovering, a Glitch's deal) and one `anchored` or under
-    /// `reset` (R676) takes the state's; a card that left the field is dropped (R78 zeroed it). A silent
-    /// move is reported once: the tally then follows the state.
+    /// I20 on an action's end state: each field card's `damage` is what `damage` and `healed` left it (§4.4,
+    /// §10.3, R78), as `counted_health` does a hero's. An unseen card, or one `anchored` or under `reset`
+    /// (R676), takes the state's; one gone from the field is dropped (R78 zeroed it). A silent move is
+    /// reported once, then followed.
     ///
-    /// No stride: the tally is fed from every event and read in one pass over the field's cards with no
-    /// clone, so a stride would only delay a report. Measured on 2026-11-22 (4 cores, seeds 1–200, the
-    /// release `cargo jackioh fuzz`): 52 s before I20 and 54–57 s with it for the 1v1 wave (an
-    /// unloaded repeat, 54 s), 146 s before and 151–152 s with it for the Duos wave, checked on every
-    /// state; the handicapped wave 51 s with it. Each is under the 10% that would call for a stride.
+    /// No stride: one clone-free pass, so a stride would only delay a report. Seeds 1–200, 4 cores
+    /// (2026-11-22): 1v1 52 s without, 54–57 s with; Duos 146 s, 151–152 s; handicap 51 s with: each under
+    /// the 10% that would call for one.
     fn counted_damage(&mut self, state: &GameState, reset: bool, anchored: &IndexSet<String>) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         let held_now = field_damage(state);
@@ -4805,13 +4470,10 @@ impl InvariantMonitor {
         self.hold_hero_floor(seat, state);
     }
 
-    /// I1 and I3 on the state the next action is chosen in, plus I12's chosen exertion snapshot, the
-    /// forecast I18 holds a chosen attack to, the Dormant cards I19 holds untouched, the Units Immune to
-    /// Spells I21 does and the Immutable cards whose text I23 does; opens I22's record of random `target`
-    /// draws and I18's of hook runs (`testkit::seams`). Empty when clean.
+    /// I1 and I3 on the state the next action is chosen in, noting I12, I18, I19, I21 and I23's start; opens
+    /// I22's draw and I18's hook records (`testkit::seams`). Empty when clean.
     pub fn before(&mut self, state: &GameState, player: PlayerId, action: &ActionBody) -> Vec<String> {
-        // I22: the random target draws from here to `after` are the step's (#4540); I19 and I21: and so is
-        // the run record (R5432000, R5500000).
+        // I22's draws and the run record from here to `after` are the step's (R5432000, R5500000).
         crate::testkit::seams::start_target_draws();
         crate::testkit::seams::start_run_record();
         // I18: the forecast the seat was shown for the attack it chose, kept for `after` (R3100000).
@@ -4837,8 +4499,7 @@ impl InvariantMonitor {
                     entry,
                 });
         }
-        // I18: the attack hooks, replacements and Tributes the engine runs from here to `after` are the
-        // step's; opened after the forecast above, which runs none (R5453000).
+        // I18: hook runs from here are the step's, opened after the hook-free forecast (R5453000).
         crate::testkit::seams::start_hook_runs();
         let mut found: Vec<String> = Vec::new();
         self.chosen_exertion = match action {
@@ -4874,10 +4535,8 @@ impl InvariantMonitor {
             .map(|card| card.id.clone())
             .collect();
 
-        // R1202: declaring spends the declarer's exertion before its substitute is even summoned, so a
-        // substitute barred from the target spends with no declaration following (fuzz seed 2550). The
-        // declaration is pre-recorded with no attacks counted, so I4 reads the spend as this stint's and
-        // I2 still counts only the declarations the events carry.
+        // R1202: a barred substitute spends its declarer's exertion with no declaration (fuzz seed 2550):
+        // pre-recorded uncounted, for I4 and I2.
         if let ActionBody::Attack { attacker_id, .. } = action {
             let current = self.stint_of(attacker_id);
             let fresh = match self.last_attack.get(attacker_id) {
@@ -4944,25 +4603,22 @@ impl InvariantMonitor {
         found
     }
 
-    /// Feeds one action's events into the shadow, then I2, I4, I5, I7, I9–I12, I16–I21 and I23 against the
-    /// resulting state, and I22 on each random `target` draw the step made, on the state it was drawn on;
-    /// I19 and I21 read the run record `before` opened (R5432000, R5500000).
+    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23 and I22 per random
+    /// `target` draw (I19, I21: `before`'s run record, R5432000, R5500000).
     pub fn after(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
         let record = crate::testkit::seams::take_run_record();
         self.after_recorded(events, state, record.as_ref())
     }
 
-    /// `after` with the run record taken already (`DuosInvariantMonitor::after` takes one for both duels):
-    /// I19 and I21 read the share of `record` that is this step's (`RunRecord::log_for`, R5432000,
-    /// R5500000), none when it is absent.
+    /// `after` with the run record already taken (as `DuosInvariantMonitor::after` does): I19 and I21 read
+    /// this step's share (`RunRecord::log_for`, R5432000, R5500000).
     pub fn after_recorded(
         &mut self,
         events: &[GameEvent],
         state: &GameState,
         record: Option<&RunRecord>,
     ) -> Vec<String> {
-        // I18: a kept forecast and its hook runs are this step's alone, and so are I19's Dormant cards,
-        // I21's immune Units, I22's draws and I23's Immutable cards.
+        // The kept forecast, hook runs and I19, I21, I22 and I23 records are this step's alone.
         let kept = self.forecast_kept.take();
         let slumber = self.slumber_step.take();
         let immune = self.immune_step.take();
@@ -4972,9 +4628,7 @@ impl InvariantMonitor {
         let mut found: Vec<String> = Vec::new();
         // R1829000: the turn the action began on; an uncovering inside it happened on a turn from here on.
         let began_on = self.turn;
-        // R424: the Golem's transform follows its combat inside the one attack action, so an attack from
-        // an earlier action readies nothing, unless that action left a prompt or work owed: the attack is
-        // still resolving then (R1869002: a kill an ambush's Discovers delayed credits on landing).
+        // R424: an earlier action's attack readies nothing unless it left a prompt or work owed (R1869002).
         if !self.attack_open {
             self.attack = None;
             self.behind_joiners.clear();
@@ -5009,8 +4663,7 @@ impl InvariantMonitor {
                     count,
                     amount,
                 } => {
-                    // I9: a fatigue draw is its seat's next, and deals FATIGUE_DAMAGE of its count (§2.4, R3,
-                    // R315). The shadow counts the events, so one skipped count is one finding.
+                    // I9: a fatigue draw is the seat's next, dealing FATIGUE_DAMAGE of it (§2.4, R3, R315).
                     let expected = self.fatigue[*player] + 1;
                     self.fatigue[*player] = expected;
                     if *count != expected {
@@ -5076,9 +4729,7 @@ impl InvariantMonitor {
                 GameEvent::TrapFired { instance_id, .. } => {
                     self.fired.insert(instance_id.clone());
                 }
-                // R678: a Glitch's boards outcome deals both fields again, its cards placed with no
-                // `summoned` (`glitch::place_glitch_boards`), so each card the field holds once the
-                // action is over entered on this turn.
+                // R678: a Glitch's boards redeal both fields silently: all entered this turn.
                 GameEvent::Glitched {
                     outcome: crate::wire::GlitchOutcome::Boards,
                     ..
@@ -5088,8 +4739,7 @@ impl InvariantMonitor {
                     }
                 }
                 GameEvent::Awakened { instance_id, .. } => {
-                    // R2259000: a card that awakens is summoning sick for the rest of the turn, as one
-                    // that entered the field now is, and `awaken_card` stamps its `summonedTurn` so.
+                    // R2259000: an awakened card is sick this turn (`awaken_card` stamps it).
                     self.enter(instance_id);
                 }
                 GameEvent::Animated {
@@ -5098,10 +4748,8 @@ impl InvariantMonitor {
                     carried,
                     ..
                 } => {
-                    // R383: moving into the unit row is entering it, but not for a carried Unit leaving its
-                    // carrier (C+ #33) or an "Animated on your turn" card at its controller's start of turn
-                    // (R1062, R1126) that did not fire as a trap (#1216). A set Unit's reveal enters, as any
-                    // Unit that comes into a unit zone does (R4237000).
+                    // R383: entering the unit row is an entry, bar a carried Unit (C+ #33) or an unfired
+                    // Animated card at its turn start (R1062, R1126); a set Unit's reveal is one (R4237000).
                     if *carried != Some(true)
                         && (self.fired.contains(instance_id)
                             || !self.on_its_side_before_this_turn(
@@ -5124,8 +4772,7 @@ impl InvariantMonitor {
                         self.enter(new_instance_id);
                         self.note_entry_windfury(new_instance_id, state);
                     }
-                    // R2285002: an attack whose target its attacker's "when this attacks" transformed is
-                    // fought at the Unit that took its place, so that Unit is the one its kill names.
+                    // R2285002: a target transformed on attack is fought and killed as its replacement.
                     if let Some(attack) = self.attack.as_mut()
                         && attack.target_id == *instance_id
                         && !attack.killed
@@ -5158,9 +4805,8 @@ impl InvariantMonitor {
                             attack.attacker_id.clone()
                         });
                     if let Some(attacker_id) = killed_by {
-                        // R1869002: a kill readies its attacker only through its own `afterAttack` text;
-                        // R3543003: or its Frenzy, which answers the same kill.
-                        // R3543003: the Frenzy it began the action with, in the stint it still attacks in.
+                        // R1869002: a kill readies its attacker only via its own `afterAttack`; R3543003: or
+                        // its Frenzy. R3543003: the Frenzy it began the action with, in its current stint.
                         let began_frenzied =
                             self.frenzy.get(&attacker_id) == Some(&self.stint_of(&attacker_id));
                         let answers = began_frenzied
@@ -5168,8 +4814,7 @@ impl InvariantMonitor {
                                 crate::scripts::script_of(state, attacker).after_attack.is_some()
                                     || crate::layers::unit_has(state, attacker, KeywordKind::Frenzy)
                             })
-                            // R3543003, R781004: a unit that drew its keywords (`note_drawn_windfury`) and is
-                            // gone by the end may have drawn Frenzy (a Drone Corvette, Duos seed 1778, #4079).
+                            // R3543003, R781004: a gone drawn-keyword unit may have drawn Frenzy.
                             || (self.drawn_windfury.contains(&attacker_id)
                                 && find_instance(state, &attacker_id)
                                     .is_none_or(|card| card.zone.z() != ZoneName::Field));
@@ -5184,17 +4829,14 @@ impl InvariantMonitor {
                     to_id,
                     ..
                 } => {
-                    // R1122: a redirected attack is fought at the Unit it was re-aimed at, so that Unit is
-                    // the defender a Classic Golem must kill to ready its transform (R424, R42).
+                    // R1122: a redirected attack's new Unit is the one a Golem must kill (R424, R42).
                     if let Some(attack) = self.attack.as_mut()
                         && attack.target_id == *from_id
                     {
                         attack.target_id = to_id.clone();
                     }
                 }
-                // R636, R1086: a Fuse (an Equip among them) brings its ingredients' text and a Windfury an
-                // aura of theirs gives, which no `keywordGranted` reports (M #65 Keymaster Keenus onto S
-                // #113); one gone by the action's end may have drawn it (`note_drawn_windfury`).
+                // R636, R1086: a Fuse (Equip too) brings ingredients' text and Windfury unreported.
                 GameEvent::Fused {
                     result_instance_id,
                     def_id,
@@ -5225,8 +4867,7 @@ impl InvariantMonitor {
                         },
                     ..
                 } => {
-                    // A Buff's keyword row (R386) is the other way a unit gains a keyword, R1160's
-                    // multiplied row adding `also` beside it.
+                    // A Buff's keyword row (R386) also grants one, R1160's multiplied row adding `also`.
                     let mut gained = std::iter::once(keyword).chain(also.iter().flatten());
                     if gained.any(|keyword| keyword.kind() == KeywordKind::Windfury) {
                         let stint = self.stint_of(instance_id);
@@ -5250,8 +4891,7 @@ impl InvariantMonitor {
                     self.note_topped_up_windfury(instance_id, def_id, state, back_later);
                 }
                 GameEvent::PositionSwitched { instance_id, .. } => {
-                    // R20: an effect's switch emits the same event but spends nothing. I12 counts only
-                    // the event that confirms the chosen `switchPosition` action.
+                    // R20: an effect's switch spends nothing; I12 counts only the chosen `switchPosition`'s.
                     let chosen = self
                         .chosen_exertion
                         .as_ref()
@@ -5261,8 +4901,8 @@ impl InvariantMonitor {
                         })
                         .cloned();
                     if let Some(chosen) = chosen {
-                        // The chosen action owns only its first matching event. A later switch of the
-                        // same Unit in this reduction came from an effect and spends nothing (R20).
+                        // The chosen action owns only its first matching event; later ones are effects'
+                        // (R20).
                         self.chosen_exertion = None;
                         let current = self.stint_of(instance_id);
                         let switched_here = self
@@ -5303,9 +4943,8 @@ impl InvariantMonitor {
                     forced,
                     instead_of,
                 } => {
-                    // R3139004: the attack before this one inside the action, on a Unit it did not kill, readied an attacker
-                    // whose own `afterAttack` answers it (Core #89 Corpse Eater), as the action's end credits it below; read
-                    // here, since its second attack is counted before the end (daily fuzz seed 11162).
+                    // R3139004: the action's previous no-kill attack readied an attacker whose `afterAttack`
+                    // answers it (Core #89); credited here, before its next attack counts.
                     if let Some(attack) = self.attack.as_mut().filter(|attack| {
                         !attack.killed
                             && !attack.answered
@@ -5319,11 +4958,10 @@ impl InvariantMonitor {
                             self.credit_kill(&previous);
                         }
                     }
-                    // R53: a forced attack is not a declaration and spends nothing (nor readies a
-                    // transform, R424); its kill may still earn a kill credit (R1869002).
+                    // R53: a forced attack spends nothing nor readies (R424), but may earn a credit
+                    // (R1869002).
                     let previous = self.attack.take();
-                    // R1203: a Prime's joiners attack its target first, each declaring a forced attack, and
-                    // its own combat follows with no declaration, so its attack is held behind them.
+                    // R1203: a Prime's attack waits behind its joiners' forced ones.
                     if *forced {
                         self.behind_joiners.retain(|prime| prime.target_id == *target_id);
                         if let Some(prime) = previous.filter(|prime| {
@@ -5348,17 +4986,13 @@ impl InvariantMonitor {
                         });
                         continue;
                     }
-                    // R1202: a substitute's declaration spends its declarer's attack, not its own —
-                    // Windfast's exertion, Windfast's Windfury count — while the strike itself is the
-                    // substitute's to answer for.
+                    // R1202: a substitute's declaration spends its declarer's exertion; the strike is its
+                    // own.
                     let declarer = instead_of.as_deref().unwrap_or(attacker_id);
                     let current = self.stint_of(declarer);
-                    // R1869002: a credited declarer attacking again inside the action consumes I2's
-                    // speculative attack baseline before the settled state can. The declaration alone
-                    // does not prove that I12's shared switch exertion was refreshed: a no-op
-                    // `afterAttack` can be followed by the very illegal declaration this oracle must
-                    // catch. Clear a spent switch only when the resulting field state independently
-                    // shows that half reset. R1202 makes `declarer`, not `attacker_id`, own both facts.
+                    // R1869002: a credited declarer attacking again spends I2's speculative baseline, but
+                    // proves no I12 switch refresh (a no-op `afterAttack` may precede it), so a spent switch
+                    // clears only once the field shows it reset. R1202: both are `declarer`'s.
                     let switch_spent = self
                         .last_switch
                         .get(declarer)
@@ -5409,13 +5043,9 @@ impl InvariantMonitor {
                             _ => 1,
                         },
                     };
-                    // R3550001: a Unit that "can attack N times per turn" declares N attacks.
-                    // R636, R3556008: one gone by the end may have had an aura's Windfury, read where the action left it.
-                    // R383: an animated card back in its backrow by the action's end is read as a gone unit (fuzz
-                    // seed 1013, #4079).
-                    // R5297001: so is one whose control changes later in the action (an Allure's steal at
-                    // the next turn's start, handicapped fuzz seed 15402): the state the action leaves holds
-                    // it on the other side.
+                    // R3550001: "can attack N times per turn" declares N. R636, R3556008: one gone by the end
+                    // may have had aura Windfury; R383: so may an animated card back in its backrow, and,
+                    // R5297001, one stolen later.
                     let gone = changes_sides_later(declarer, &events[index + 1..])
                         || find_instance(state, declarer).is_none_or(|card| {
                             card.zone.z() != ZoneName::Field
@@ -5460,9 +5090,8 @@ impl InvariantMonitor {
         }
 
         self.note_windfury(state);
-        // R3139004: an attacker whose text answers an attack on a Unit, survivors only (Core #89 Corpse Eater:
-        // "After this attacks a Unit, it may attack again"), is readied by it kill or no kill, so it earns
-        // the credit a kill earns; `settle_kill_credits` takes it back if the attack stayed spent.
+        // R3139004: an attacker answering an attack on a Unit (Core #89) is readied either way, earning a
+        // kill's credit, taken back if still spent.
         let unanswered = self.attack.as_mut().filter(|attack| {
             !attack.killed && !attack.answered && !attack.target_id.starts_with(HERO_TARGET_PREFIX)
         });
@@ -5570,15 +5199,12 @@ impl InvariantMonitor {
                 ));
             }
         }
-        // A chosen action can confirm at most this one reduction. In Duos, `after` also visits the
-        // untouched duel, so no marker may survive to match another duel's later event.
+        // A chosen action confirms only this reduction (in Duos, `after` also visits the other duel).
         self.chosen_exertion = None;
         found
     }
 
-    /// I6, I13, I15 and I22's listed declarations for both seats on a state the fuzz reached, setup's
-    /// included, and I22's open prompt. Empty when clean. A panic in `view_for` or `legal_actions` is
-    /// reported, not raised.
+    /// I6, I13, I15 and I22 for both seats on a fuzz state, panics reported. Empty when clean.
     pub fn hidden(&self, state: &GameState) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for viewer in PLAYER_IDS {
@@ -5609,8 +5235,7 @@ impl InvariantMonitor {
         found
     }
 
-    /// I8 on a state the fuzz reached, for the seat that may act: every unlisted attack, switch,
-    /// activation, play, Trade, buy and sale `reduce` accepts. Empty when clean.
+    /// I8 on a fuzz state for the seat that may act: each unlisted action `reduce` accepts. Empty when clean.
     pub fn unlisted(&self, state: &GameState) -> Vec<String> {
         let Some(player) = crate::reduce::seat_to_act(state) else {
             return Vec::new();
@@ -5619,7 +5244,7 @@ impl InvariantMonitor {
         unlisted_accepted(state, player, &legal)
     }
 
-    /// I14 on a state the fuzz reached, for both seats: the listed actions `reducer` refuses. Empty when clean.
+    /// I14 on a fuzz state for both seats: the listed actions `reducer` refuses. Empty when clean.
     pub fn listed(
         &self,
         state: &GameState,
@@ -5646,10 +5271,8 @@ impl InvariantMonitor {
     }
 }
 
-/// Redaction checks on a `DuosView` (§13.6, B22, B23):
-/// - enemy `ended` must remain hidden (all `false`)
-/// - enemy `passes_left` must remain hidden (all `0`)
-/// - `concede_offered_by` must belong to the viewer's own team
+/// Redaction checks on a `DuosView` (§13.6, B22, B23): enemy `ended` all `false`, enemy `passes_left` all
+/// `0`, `concede_offered_by` the viewer's own team.
 pub fn check_duos_view_redaction(view: &DuosView) -> Vec<String> {
     let mut violations = Vec::new();
     if view.enemy.ended.iter().any(|&e| e) {
@@ -5678,9 +5301,8 @@ pub fn check_duos_view_redaction(view: &DuosView) -> Vec<String> {
 /// A tamper callback for testing seat redaction on a generated `DuosView`.
 pub type DuosViewTamper = std::sync::Arc<dyn Fn(&mut DuosView) + Send + Sync>;
 
-/// The Duos invariant monitor (#1074): one `InvariantMonitor` per duel fed from `DuosEvent::Duel`
-/// event streams, hidden information checks across both duels, `duos_view_for` seat redaction
-/// checks, and life pool bounds (§13.4).
+/// The Duos monitor: a monitor per duel, plus cross-duel hidden information, redaction and pool bounds
+/// (§13.4).
 pub struct DuosInvariantMonitor {
     monitors: [InvariantMonitor; DUOS_DUELS],
     pub view_tamper: Option<DuosViewTamper>,
@@ -5710,8 +5332,7 @@ pub fn create_duos_invariant_monitor(start: &DuosState) -> DuosInvariantMonitor 
 
 impl DuosInvariantMonitor {
     pub fn new(start: &DuosState) -> DuosInvariantMonitor {
-        // I18 judges no Duos attack: Duos is out of #4111's scope, and a Duos seat is shown a subset of
-        // its duel's forecast entries.
+        // I18 judges no Duos attack: a Duos seat is shown only some of its duel's forecast.
         let duel = |index: usize| InvariantMonitor {
             judge_forecast: false,
             ..InvariantMonitor::new(&start.duels[index])
@@ -5726,9 +5347,7 @@ impl DuosInvariantMonitor {
         &mut self.monitors[duel]
     }
 
-    /// I1 and I3 on the state the next Duos action is chosen in, plus I12's chosen exertion snapshot, and
-    /// I19's Dormant cards, I21's immune Units and I23's Immutable cards in every duel, since an action in
-    /// one may reach into the other (#4454, #4508, #4609).
+    /// I1 and I3 on the next Duos action's state, with I12's snapshot and both duels' I19, I21 and I23 cards.
     pub fn before(&mut self, state: &DuosState, seat: DuosSeat, action: &DuosActionBody) -> Vec<String> {
         let duel = seat.duel();
         let violations = match action {
@@ -5754,15 +5373,12 @@ impl DuosInvariantMonitor {
             .collect()
     }
 
-    /// Feeds one action's events into the monitors, asserts I2, I4, I5, I7, I9–I12, I16, I17, I19–I21 and
-    /// I23 against both duels and I22 on each random `target` draw under the duel it was drawn in, and checks
-    /// pool bounds (§13.4) for both teams.
+    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23), I22
+    /// per draw by duel, and pool bounds (§13.4).
     pub fn after(&mut self, events: &[DuosEvent], state: &DuosState) -> Vec<String> {
-        // I22: the action's draws, taken before the duels' own `after`s, which would file them all under
-        // the first. A draw's state carries its duel's seed (`duos_duel_seed`), which names the duel.
+        // I22: the draws, taken before the duels' `after`s would file all under the first; seeds name duels.
         let draws = crate::testkit::seams::take_target_draws();
-        // I19 and I21: the action's run record, taken once for both duels; each reads its own seed's
-        // streams (R5432000, R5500000).
+        // I19 and I21: the run record, taken once; each duel reads its seed's streams (R5432000, R5500000).
         let record = crate::testkit::seams::take_run_record();
         let mut found = Vec::new();
         let mut duel_events: [Vec<GameEvent>; DUOS_DUELS] = [Vec::new(), Vec::new()];
@@ -5803,8 +5419,7 @@ impl DuosInvariantMonitor {
         found
     }
 
-    /// I6, I13, I15 and I22's listed and offered targets for all seats: both duels' 1v1 checks, plus
-    /// `duos_view_for` redaction for each seat.
+    /// I6, I13, I15 and I22 for all seats via both duels' checks, plus `duos_view_for` redaction.
     pub fn hidden(&self, state: &DuosState) -> Vec<String> {
         let mut found = Vec::new();
         for (duel, monitor) in self.monitors.iter().enumerate() {
@@ -5877,8 +5492,7 @@ mod tests {
         }
     }
 
-    /// I18 (#4111): a Duos seat is shown a subset of its duel's forecast entries, so neither duel's
-    /// monitor judges an attack by the duel's own forecast; a 1v1 monitor does.
+    /// I18: a Duos seat sees part of its duel's forecast, so no duel monitor judges by it; a 1v1 one does.
     #[test]
     fn i18_a_duos_duel_monitor_judges_no_forecast() {
         let state = crate::testkit::duos_scenario::duos_scenario("i18-duos", test_decks(), None);
@@ -6027,8 +5641,7 @@ mod tests {
         );
     }
 
-    /// I19 (#4454): each Duos duel's monitor judges the Dormant cards its duel began the step with,
-    /// whichever duel the acting seat sits in, and an `after` with no `before` judges none.
+    /// I19: each Duos duel judges its own starting Dormant cards whoever acts; no `before`, no judging.
     #[test]
     fn i19_each_duos_duel_judges_its_dormant_cards() {
         let mut state = crate::testkit::duos_scenario::duos_scenario("i19-duos", test_decks(), None);
@@ -6075,8 +5688,7 @@ mod tests {
         assert_eq!(i19(unprimed.after(&events, &state)), Vec::<String>::new());
     }
 
-    /// I21 (#4508): each Duos duel's monitor judges the Units Immune to Spells its duel began the step
-    /// with, whichever duel the acting seat sits in, and an `after` with no `before` judges none.
+    /// I21: each Duos duel judges its own starting immune Units whoever acts; no `before`, no judging.
     #[test]
     fn i21_each_duos_duel_judges_its_immune_units() {
         let mut state = crate::testkit::duos_scenario::duos_scenario("i21-duos", test_decks(), None);
@@ -6111,8 +5723,8 @@ mod tests {
         let end_turn = DuosActionBody::Duel {
             body: ActionBody::EndTurn,
         };
-        // A seat of duel 0 acts, and duel 1 judges its own immune Unit; a seat of duel 1 likewise.
-        // The run record the engine would keep of duel 1's share, read off its marker (R5432000).
+        // Duel 1 judges its immune Unit when duel 0 acts and vice versa, its record off its marker
+        // (R5432000).
         let duel_events: Vec<GameEvent> = events
             .iter()
             .filter_map(|event| match event {
@@ -6233,8 +5845,7 @@ mod tests {
         assert_eq!(i20(monitor.clone().after(&events, &state)), Vec::<String>::new());
     }
 
-    /// I22 (#4540): a random target draw made while a Duos action runs is judged under the duel it was
-    /// drawn in, whichever duel the acting seat sits in, and once.
+    /// I22: a random target draw in a Duos action is judged once, under its own duel, whichever seat acts.
     #[test]
     fn i22_a_duos_draw_is_judged_under_the_duel_it_was_drawn_in() {
         let mut state = crate::testkit::duos_scenario::duos_scenario("i22-duos", test_decks(), None);

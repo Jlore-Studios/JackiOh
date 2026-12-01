@@ -1,15 +1,10 @@
-//! Hold a permanent beneath a card until that card leaves the field (R1850003): Stinkyscape #9
-//! Ticketed's "Stack a permanent under this. Death: return that permanent to its controller", and #135
-//! Sacked's "Stuff it in a 0/4 Sack", whose Sack (#135.1) summons the Unit at its Death.
+//! Hold a permanent beneath a card until that card leaves the field (R1850003; Stinkyscape #9, #135).
 //!
-//! A held card waits in `state.held` beside its holder, its stay ended (R78's reset, R174: every effect
-//! aimed at it ends); `card_on_card::release_held` summons it again at the state check after its holder
-//! leaves the field, any way it leaves. R5347000: a hold `at_death` (the Sack's, since issue #5347) is
-//! brought back by its holder's Death alone (`summon_held_beneath`), and a holder gone any other way leaves
-//! it exiled. A face-down card is never held: nothing hidden goes beneath one.
+//! A held card waits in `state.held`, its stay ended (R78, R174), until `card_on_card::release_held` summons
+//! it at the state check after its holder leaves. R5347000: one held `at_death` returns only on its holder's
+//! Death. Nothing face-down is held.
 //!
-//! R1865000: Stinkyscape #112 Job Application's "send a card from your hand in as your resume" sets a
-//! hand card aside the same way, and its Interview's reward gives it back.
+//! R1865000: a hand card set aside the same way (Stinkyscape #112) comes back by `return_held_to_hand`.
 
 use serde::{Deserialize, Serialize};
 
@@ -20,8 +15,7 @@ use crate::script::Effect;
 use crate::state::{CardInstance, HeldCard, find_instance, find_instance_mut};
 use crate::wire::{GameEvent, ZoneName};
 
-/// Whom a held card is summoned for once its holder leaves: its controller as it was taken, or the
-/// holder's controller.
+/// Whom it is summoned for: its controller when taken, or the holder's.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -31,8 +25,7 @@ pub enum HoldRelease {
     HoldersController,
 }
 
-/// A card this verb summons to hold the taken one (#135.1's Sack), for `player` (the running card's
-/// controller by default), at R64's placement.
+/// A holder to summon (#135.1's Sack) for `player`, default the controller, at R64's placement.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -42,8 +35,7 @@ pub struct NewHolder {
     pub player: Option<PlayerSpec>,
 }
 
-/// `holdBeneath`'s argument: the permanent to take (the first chosen one by default), whom it returns
-/// to, and the card that holds it when that is not the running card.
+/// `holdBeneath`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -54,16 +46,15 @@ pub struct HoldArgs {
     pub release: Option<HoldRelease>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub holder: Option<NewHolder>,
-    /// R5347000: only the holder's Death brings the card back (`summon_held_beneath`); a holder gone any
-    /// other way leaves it exiled (`HeldCard.at_death`).
+    /// R5347000: only the holder's Death returns it; else it stays exiled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_death: Option<bool>,
 }
 
-/// R1850003: take the face-up permanent `target` names off the field and hold it beneath the running
-/// card, or a card `holder` summons for it. It leaves as an exiled card does (no Death, R78's reset, its
-/// pile's next card resuming); `held` reports it, after a new holder's `summoned`. A new holder that
-/// finds no zone leaves the card held by nothing, so the next state check summons it back.
+/// R1850003: take `target`'s face-up permanent off the field, beneath the running card or a summoned
+/// `holder`, leaving as an exiled card does (no Death, R78's reset, its pile's next resuming); `held` follows
+/// a new holder's `summoned`. A holder with no zone leaves it held by nothing, summoned back at the next
+/// check.
 pub fn hold_beneath(args: HoldArgs) -> Effect {
     Effect::new("holdBeneath", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, None, args.target.as_ref()) else {
@@ -118,7 +109,7 @@ pub fn hold_beneath(args: HoldArgs) -> Effect {
             def_id: card.def_id.clone(),
             holder_id: holder_id.clone(),
         });
-        // R11: a unit token ceased to exist as it left the field; nothing is left to hold.
+        // R11: a unit token ceased as it left the field.
         if token {
             return;
         }
@@ -134,11 +125,9 @@ pub fn hold_beneath(args: HoldArgs) -> Effect {
     })
 }
 
-/// R5347000: S #135.1 Sack's "Death: Summon the Unit stuffed into this": every card held `at_death`
-/// beneath the running card (its holder's id the running card's), in the order taken, summoned for the
-/// player it returns to at R64's placement, summoning sick and with no Cry (R1), or exiled with no zone to
-/// enter, as `card_on_card::release_held` summons. Its holder's own Death runs it, the holder off the
-/// field by then, so it reads no stay; a card that holds nothing summons nothing.
+/// R5347000: S #135.1 Sack's Death: every card held `at_death` beneath the running card, in the order taken,
+/// summoned for its returner at R64's placement, sick, no Cry (R1), or exiled with no zone, as
+/// `card_on_card::release_held` does. The holder is off the field by its Death, so this reads no stay.
 pub fn summon_held_beneath() -> Effect {
     Effect::new("summonHeldBeneath", move |ctx| {
         let Some(me) = ctx.self_.as_ref().map(|me| me.id.clone()) else {
@@ -159,7 +148,7 @@ pub fn summon_held_beneath() -> Effect {
     })
 }
 
-/// `setAsideFromHand`'s argument: the hand card to take (the first chosen one by default).
+/// `setAsideFromHand`'s argument (default the first chosen card).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -168,9 +157,8 @@ pub struct SetAsideArgs {
     pub target: Option<TargetSpec>,
 }
 
-/// R1865000: take the hand card `target` names out of its owner's hand, as it was (no reset), and hold
-/// it beneath the running card, acting on the field on its run's stay, until `return_held_to_hand` or
-/// the holder leaving the field, when the next state check exiles it. In no pile, so both seats read it.
+/// R1865000: take `target`'s hand card as it was (no reset), held beneath the running card on its stay until
+/// `return_held_to_hand`, or exiled at the check after the holder leaves. In no pile, so both seats read it.
 pub fn set_aside_from_hand(args: SetAsideArgs) -> Effect {
     Effect::new("setAsideFromHand", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, None, args.target.as_ref()) else {
@@ -194,7 +182,7 @@ pub fn set_aside_from_hand(args: SetAsideArgs) -> Effect {
             def_id: card.def_id.clone(),
             holder_id: me.id.clone(),
         });
-        // R11: a unit token ceased to exist as it left the hand; nothing is left to hold.
+        // R11: a unit token ceased as it left the hand.
         if token {
             return;
         }
@@ -210,8 +198,7 @@ pub fn set_aside_from_hand(args: SetAsideArgs) -> Effect {
     })
 }
 
-/// `returnHeldToHand`'s argument: the price the card comes back at (`costOverride`, none keeping its
-/// own) and how many times it is Buffed in the hand.
+/// `returnHeldToHand`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -222,10 +209,9 @@ pub struct ReturnHeldArgs {
     pub upgrades: Option<i32>,
 }
 
-/// R1865000: every card the running card holds on its stay, in the order taken, back to the hand of the
-/// player it returns to. With `cost_override` its price is reset (R766) and set; in the hand it is
-/// Buffed `upgrades` times (B3.4). A full hand burns it unbuffed (§2.4), the printed card as a burned
-/// hand card is (R215). Nothing happens while the running card is off the field on its run's stay.
+/// R1865000: every card held on the running card's stay, in the order taken, back to its returner's hand, its
+/// price reset (R766) and set by `cost_override`, then Buffed `upgrades` times (B3.4); a full hand burns it
+/// unbuffed (§2.4, R215). Nothing off its stay.
 pub fn return_held_to_hand(args: ReturnHeldArgs) -> Effect {
     Effect::new("returnHeldToHand", move |ctx| {
         let Some(me) = self_on_its_stay(ctx).filter(|me| crate::zones::acts_on_field(ctx.state, me)) else {

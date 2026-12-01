@@ -44,11 +44,15 @@ fn knower(radiant: bool) -> Script {
         }),
     );
     Script {
-        cry: Some(hook(|_ctx| {
+        cry: Some(hook(move |_ctx| {
             vec![discover_from_catalog(json_as(json!({
                 "step": PICKED,
                 "query": { "type": "Unit" },
-                "prompt": "Discover a Unit, one of them from the past",
+                "prompt": if radiant {
+                    "Discover a Radiant Unit, one of them from the past"
+                } else {
+                    "Discover a Unit, one of them from the past"
+                },
                 "pastOptions": PAST_OPTIONS,
             })))]
         })),
@@ -150,6 +154,14 @@ mod tests {
             let knower = s.unit_at(P1, 1);
             s.expect_stats(&knower, json!({ "attack": 1, "health": 1 }));
         }
+
+        #[test]
+        fn the_discover_prompt_names_a_unit_one_of_them_from_the_past() {
+            let s = played(false, "ball-knower-prompt");
+            let pending = must(s.state().pending.clone(), "an open Discover");
+            assert_eq!(pending.kind, PromptKind::Discover);
+            assert_eq!(pending.prompt, "Discover a Unit, one of them from the past");
+        }
     }
 
     mod radiant {
@@ -177,6 +189,17 @@ mod tests {
             assert!(got[0].radiant);
             let knower = s.unit_at(P1, 1);
             s.expect_stats(&knower, json!({ "attack": 2, "health": 2 }));
+        }
+
+        #[test]
+        fn the_discover_prompt_names_a_radiant_unit_one_of_them_from_the_past() {
+            let s = played(true, "ball-knower-radiant-prompt");
+            let pending = must(s.state().pending.clone(), "an open Discover");
+            assert_eq!(pending.kind, PromptKind::Discover);
+            assert_eq!(
+                pending.prompt,
+                "Discover a Radiant Unit, one of them from the past"
+            );
         }
     }
 }

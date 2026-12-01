@@ -1,12 +1,10 @@
-//! Tradable and the Trade (§6.1, R1838000–R1838003): in their own main phase a player may put a
-//! Tradable card from their hand into their deck at a random position and draw a card, at
-//! `TRADE_COST` (no mana), up to their Trades a turn (`TRADES_PER_TURN`, or a figure of their own),
-//! counted over all their Tradable cards. `legal_actions`, the reducer and the view all read
-//! `trade::why_trade_refused`. The trade is hidden like a draw, its draw is a draw for every rule, it
-//! is no play, and a Trade left keeps a turn from ending by itself. The fixtures in
-//! `fixtures/tradable.rs` stand in for Meditative #53 and #98, which test it again in their own files,
-//! and for Stinkyscape #164 and #165 (R1864002–R1864004): an aura lends Tradable to a hand, a card on
-//! the field gives Trades a turn, and a trigger on `traded` is handed the card the Trade put in.
+//! Tradable and the Trade (§6.1, R1838000–R1838003): in their main phase a player may shuffle a Tradable
+//! hand card into their deck and draw, at `TRADE_COST` (no mana), up to their Trades a turn
+//! (`TRADES_PER_TURN` or their own figure) over all their Tradable cards, by `trade::why_trade_refused`
+//! everywhere. It is hidden like a draw, its draw a draw for
+//! every rule, no play, and a Trade left keeps a turn from ending by itself. `fixtures/tradable.rs` stands in
+//! for Meditative #53 and #98 and Stinkyscape #164 and #165 (R1864002–R1864004): an aura lends a hand
+//! Tradable, a field card gives Trades, and a `traded` trigger gets the card put in.
 
 use jackioh_engine::testkit::*;
 
@@ -20,8 +18,8 @@ use super::fixtures::tradable::{
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// p1's main phase on turn 3 with 4 mana a side, holding a Tradable Spell and a plain Unit; p2 holds
-/// a plain Unit. Returns the state and the Spell's and the Unit's ids.
+/// p1's main phase on turn 3, 4 mana a side, holding a Tradable Spell and a plain Unit, p2 a plain Unit:
+/// the state, the Spell's id and the Unit's.
 fn holding(seed: &str) -> (GameState, String, String) {
     let mut state = board(seed);
     register_tradable();
@@ -138,7 +136,7 @@ fn r1838000_one_trade_a_turn_over_all_tradable_cards_listed_refused_and_viewed_a
     let refused = trade(&traded, P1, &second, "t2");
     let message = refused.error.expect("the second Trade is refused");
     assert_eq!(message, "you have made this turn's 1 Trade");
-    // The view says the same, in the reducer's words, from the same function.
+    // The view says the same, from the same function.
     let view = view_for(&traded, P1);
     assert_eq!(
         hand_card(&view, &second).trade_reason.as_deref(),
@@ -172,7 +170,7 @@ fn r1838000_the_limit_is_the_players_own_figure_and_resets_each_turn() {
         thrice.error.as_deref(),
         Some("you have made this turn's 2 Trades")
     );
-    // A count kept for an earlier turn reads as 0.
+    // A count from an earlier turn reads as 0.
     let mut later = twice.state.clone();
     later.turn += 2;
     assert_eq!(trades_this_turn(&later, P1), 0);
@@ -186,14 +184,14 @@ fn r1838000_refused_off_turn_for_an_untradable_card_and_into_a_full_deck() {
         trade(&state, P1, &unit, "t1").error.as_deref(),
         Some(format!("{} is not Tradable", plain_unit().name).as_str())
     );
-    // Not the player's turn: the other seat may not trade.
+    // Not their turn: the other seat may not trade.
     let theirs = state.players.p2.hand[0].id.clone();
     assert!(trades_listed(&state, P2).is_empty());
     assert_eq!(
         trade(&state, P2, &theirs, "t2").error.as_deref(),
         Some("it is not your turn")
     );
-    // A deck at R80's cap has no room for the card, so no Trade is offered.
+    // A deck at R80's cap has no room, so no Trade is offered.
     while (state.players.p1.library.len() as i32) < LIBRARY_CAP {
         let card = new_instance(&mut state, &plain_unit().id, P1, Zone::Library { player: P1 });
         state.players.p1.library.push(card);
@@ -225,7 +223,7 @@ fn r4821001_a_unit_token_card_lent_tradable_has_no_trade_listed_refused_or_viewe
     assert!(is_tradable(&state, card), "the aura lends it Tradable");
     assert!(!trades_listed(&state, P1).contains(&token));
 
-    // R11 would end it on the way into the deck, so the deck cannot take it (R4821001).
+    // R11 would end it on the way in, so the deck cannot take it (R4821001).
     let name = &def_of(Some(&state), "fx-token-rush").name;
     let refusal =
         format!("{name} is a Unit token, which would cease to exist instead of going into your deck");
@@ -238,7 +236,7 @@ fn r4821001_a_unit_token_card_lent_tradable_has_no_trade_listed_refused_or_viewe
         Some(refusal.as_str())
     );
 
-    // Into an empty deck it would have vanished and the Trade's draw fatigued its player (1c).
+    // Into an empty deck it would vanish and the draw fatigue (1c).
     state.players.p1.library.clear();
     let out = trade(&state, P1, &token, "t2");
     assert_eq!(out.error.as_deref(), Some(refusal.as_str()));
@@ -293,7 +291,7 @@ fn r1838001_the_other_player_learns_that_a_card_was_traded_and_not_which() {
         theirs.trades, None,
         "the other player's Trades are not theirs to see"
     );
-    // The trader reads the card they drew, is shown what went in (R311), and never its slot.
+    // The trader sees their draw and what went in (R311), never its slot.
     let mine = view_for(&out.state, P1);
     if drawn_id != spell {
         assert_eq!(hand_card(&mine, &drawn_id).instance_id, drawn_id);
@@ -317,7 +315,7 @@ fn r1838001_the_other_player_learns_that_a_card_was_traded_and_not_which() {
 fn r1838002_the_trades_draw_is_a_draw_and_the_trade_no_play() {
     let (state, spell, _unit) = holding("r1838002-draw");
     let out = trade(&state, P1, &spell, "t1");
-    // Counted as the turn's draw, as any draw is (R457), and as no play.
+    // Counted as the turn's draw (R457), and as no play.
     assert_eq!(draws_this_turn(&out.state, P1), 1);
     assert!(out.events.iter().any(|event| matches!(
         event,
@@ -331,7 +329,7 @@ fn r1838002_the_trades_draw_is_a_draw_and_the_trade_no_play() {
     assert!(!types_of(&out.events).contains(&GameEventType::CardPlayed));
     assert!(!types_of(&out.events).contains(&GameEventType::Discarded));
 
-    // A draw limit stops the trade's draw as it stops any (R457): the card stays in the deck.
+    // A draw limit stops the trade's draw too (R457): the card stays in the deck.
     let (mut limited, spell, _unit) = holding("r1838002-limited");
     put(&mut limited, &no_draws().id, slot(P1, Row::Backrow, 1), json!({}));
     let hand = limited.players.p1.hand.len();
@@ -346,8 +344,7 @@ fn r1838002_the_trades_draw_is_a_draw_and_the_trade_no_play() {
     ));
 }
 
-/// p1 with no mana, holding only the Tradable Spell, no unit: nothing to do but end the turn, trade
-/// or concede.
+/// p1 with no mana, holding only the Tradable Spell: end the turn, trade or concede.
 fn only_a_trade(seed: &str) -> (GameState, String) {
     let (mut state, spell, unit) = holding(seed);
     state.players.p1.mana.current = 0;
@@ -363,7 +360,7 @@ fn r1838003_a_trade_left_keeps_the_turn_from_ending_by_itself() {
     assert_eq!(kept.error, None);
     assert_eq!(kept.state.active, P1, "a Trade left is something to do (R82)");
     assert!(!types_of(&kept.events).contains(&GameEventType::TurnAutoEnded));
-    // Once it is made and nothing is left, the turn ends by itself.
+    // Made, with nothing left, the turn ends by itself.
     let traded = trade(&kept.state, P1, &spell, "t1");
     assert_eq!(traded.error, None);
     assert!(types_of(&traded.events).contains(&GameEventType::TurnAutoEnded));
@@ -438,7 +435,7 @@ fn r1864003_a_trigger_on_traded_is_handed_the_card_the_trade_put_into_the_deck()
         event,
         GameEvent::Exiled { instance_id, .. } if *instance_id == spell
     )));
-    // The id rode on the queue entry alone: the public `traded` still names no card (R1838001).
+    // The id rode on the queue entry alone: the public `traded` names no card (R1838001).
     assert!(out.events.contains(&GameEvent::Traded { player: P1 }));
 }
 
@@ -578,7 +575,7 @@ fn r2574000_view_marks_every_hand_card_of_the_viewer_passed_as_tradable() {
     }
 }
 
-/// `legal` without the one Trade of `id`, as the I8 oracle reads a list that left a deal out.
+/// `legal` minus the Trade of `id`, as the I8 oracle reads a list missing a deal.
 fn without_trade(legal: Vec<ActionBody>, id: &str) -> Vec<ActionBody> {
     let left_out = trade_of(id);
     assert!(legal.contains(&left_out), "the Trade of {id} was listed");

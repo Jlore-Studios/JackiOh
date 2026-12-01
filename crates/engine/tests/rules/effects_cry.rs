@@ -1,7 +1,6 @@
-//! Trigger a Cry (docs/classic-sets.md B5 E13, R467; Classic #54 Rewind): a Unit's Cry run again, on
-//! the field or out of a graveyard, for the triggering card's controller, who makes its choices (R70).
-//! A Cry's declared choices (R81) are asked as prompts, because a triggered Cry has no play to carry
-//! them, and a Cry that asks parks its own tail ahead of what the triggering list still owes (R113).
+//! Trigger a Cry (B5 E13, R467; Classic #54 Rewind): a Unit's Cry run again, on the field or from a GY, for
+//! the triggering controller, who chooses (R70). Its declared choices (R81) are prompts, no play carrying
+//! them; a Cry that asks parks its tail ahead of what the triggering list owes (R113).
 
 use jackioh_engine::effects::{has_triggerable_cry, trigger_cry};
 use jackioh_engine::testkit::*;
@@ -21,7 +20,7 @@ use super::fixtures::prompts::{
 };
 use crate::rules::fixtures::harness::{act_logged, json_of, live};
 
-/// Rewind resolving with its declared target (R81), as the play pipeline hands it over.
+/// Rewind resolving with its declared target (R81), as the play pipeline hands it.
 fn rewind_on(state: &mut GameState, target: &CardInstance, player: PlayerId, radiant: bool) -> Vec<String> {
     let mut sink = Bench::new(state);
     let card = resolving_card(state, &rewind().id, player, radiant);
@@ -61,7 +60,7 @@ mod e13_trigger_a_cry {
         let played = state.counters.played;
         let log = state.players.p1.turn_log.clone();
         let events = rewind_on(&mut state, &unit, P1, false);
-        // The Cry: 2 to the enemy hero and +1/+1 on "this"; then Rewind's own heal.
+        // The Cry: 2 to the enemy hero, +1/+1 on "this"; then Rewind's heal.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 2);
         assert_eq!(live(&state, &unit).buffs, AttackHealth { attack: 1, health: 1 });
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
@@ -89,7 +88,7 @@ mod e13_trigger_a_cry {
         let mut state = board("cry-enemy");
         let theirs = put(&mut state, &crier().id, slot(P2, Units, 1), json!({}));
         rewind_on(&mut state, &theirs, P1, true);
-        // Radiant: twice. "The enemy hero" is the triggering controller's enemy both times.
+        // Radiant: twice, "the enemy hero" the triggering controller's both times.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 4);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
         assert_eq!(live(&state, &theirs).buffs, AttackHealth { attack: 2, health: 2 });
@@ -153,7 +152,7 @@ mod e13_trigger_a_cry {
         let second = open_as(&state, PromptKind::Target, P1);
         assert_eq!(second.resume.hook, TRIGGER_CRY_HOOK);
         answer_keys(&mut state, &["hero:p2"]);
-        // The first run's 3 damage killed the unit it chose; the second run chose the hero.
+        // The first run's 3 killed the unit it chose; the second chose the hero.
         assert_eq!(live(&state, &other).zone.z(), ZoneName::Graveyard);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 3);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
@@ -189,7 +188,7 @@ mod e13_trigger_a_cry {
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 1);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH);
         let answered = answer_keys(&mut state, &["mode:left"]);
-        // The answered step (4), then the Cry's own tail (2), and only then Rewind's heal.
+        // The answered step (4), the Cry's tail (2), only then Rewind's heal.
         let order: Vec<String> = answered
             .events
             .iter()
@@ -220,7 +219,7 @@ mod e13_trigger_a_cry {
             .collect();
         assert_eq!(json_of(&selections), json!([{ "pick": "hero", "player": "p2" }]));
         answer_keys(&mut state, &["hero:p2"]);
-        // The empty slot is what the script reads as "nothing tributed": 5, and the unit is untouched.
+        // The empty slot reads as "nothing tributed": 5, the unit untouched.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 5);
         let lane_two = state.players.p1.units[1]
             .as_ref()
@@ -338,8 +337,8 @@ mod e13_trigger_a_cry {
     }
 }
 
-// R1873003 (Stinkyscape #6 Tylannt): a face-up Field Spell on the field has its Cry triggered where it
-// stands, as itself; out of a graveyard only a Unit's is.
+// R1873003 (Stinkyscape #6 Tylannt): a face-up Field Spell's Cry is triggered where it stands, as itself;
+// from a GY only a Unit's is.
 mod r1873003_a_field_spell_on_the_field {
     use super::*;
     use jackioh_engine::Row::Backrow;
@@ -382,12 +381,11 @@ mod r1873003_a_field_spell_on_the_field {
     }
 }
 
-// R1869001 (Stinkyscape #71 A'Zoth): `trigger_cry` with `random` asks the controller nothing; each of
-// their choices is drawn from the match rng, as R1855001's are.
+// R1869001 (Stinkyscape #71 A'Zoth): a `random` `trigger_cry` asks nothing, drawing each choice (R1855001).
 mod r1869001_a_random_trigger {
     use super::*;
 
-    /// `trigger_cry` with `random` on `card` for p1, its rng cursor written back.
+    /// `trigger_cry` with `random` on `card` for p1, rng cursor written back.
     fn random_trigger(state: &mut GameState, card: &CardInstance) -> Vec<String> {
         let mut sink = Bench::new(state);
         {
@@ -409,7 +407,7 @@ mod r1869001_a_random_trigger {
         event_types(&events)
     }
 
-    /// p1's aimer (Cry: 3 to an enemy Unit or hero) in unit zone 1, p2's plain in unit zone 3.
+    /// p1's aimer (Cry: 3 to an enemy Unit or hero) in unit zone 1, p2's plain in zone 3.
     fn aiming(seed: &str) -> (GameState, CardInstance, CardInstance) {
         let mut state = board(seed);
         let unit = put(&mut state, &aimer().id, slot(P1, Units, 1), json!({}));
@@ -423,7 +421,7 @@ mod r1869001_a_random_trigger {
         random_trigger(&mut state, &unit);
         assert!(state.pending.is_none(), "nothing is asked");
         let hero_hit = state.players.p2.hero.health == HERO_HEALTH - 3;
-        // The plain dies of the 3, which takes its damage off with it (R78).
+        // The plain dies of the 3, its damage going with it (R78).
         let unit_hit = live(&state, &enemy).zone.z() == ZoneName::Graveyard;
         assert!(hero_hit != unit_hit, "exactly one of the two took the 3");
     }

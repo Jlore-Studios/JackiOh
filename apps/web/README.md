@@ -794,7 +794,8 @@ inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end gr
                         badge counts nothing (the social read's `notificationsUnread`); while the tab is
                         hidden its title carries the badge's count, except on a board or /daily (`title.ts`);
                         one toast for the newest row the socket pushes, none for a lobby invite (it has its
-                        own), held while a board is shown (`NotificationToast.tsx`, in `main.tsx`); and a
+                        own), held while a board is shown and dropped once its sender takes back the request
+                        or challenge it tells of (R5535000; `NotificationToast.tsx`, in `main.tsx`); and a
                         desktop notification for a daily move, a daily challenge, a lobby invite or a friend
                         request while the tab is hidden, when the player turned them on (`desktop.ts`)
 net/clientErrors.ts     #3619: a crash in this browser told to the owners: the route boundary's error, an

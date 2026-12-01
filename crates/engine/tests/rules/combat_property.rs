@@ -1,6 +1,6 @@
-//! The M2 gate (BUILD.md): 1,000 random combats never produce negative health, leave a dead unit on the
-//! field (R69 aside) or damage an Indestructible target; R46 is proved beside it. Case `i` draws from
-//! `m2-combat-<i>` alone (§10.7, §9.3), via `declareAttack` if §4.2 allows it, else `forceAttack` (R53).
+//! The M2 gate (BUILD.md): 1,000 random combats leave no negative health, dead unit on the field (R69 aside)
+//! or damaged Indestructible; R46 too. Case `i` draws from `m2-combat-<i>` alone (§10.7, §9.3), via
+//! `declareAttack` if §4.2 allows, else `forceAttack` (R53).
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -40,7 +40,7 @@ fn bodies() -> Vec<CardDef> {
     ]
 }
 
-/// R21's pool plus what §6.1 adds for a unit in combat: Indestructible, a bigger Armor, "Can't attack".
+/// R21's pool plus §6.1's combat keywords: Indestructible, more Armor, "Can't attack".
 fn grants() -> Vec<Keyword> {
     vec![
         Keyword::Taunt,
@@ -74,9 +74,9 @@ struct Tally {
     hero_targets: i32,
     forced: i32,
     radiant_sides: i32,
-    /// R69's second sentence: left on the field at 0 or less health, max health above 0.
+    /// R69's second sentence: on the field at ≤ 0 health, max health above 0.
     r69_survivors: i32,
-    /// R69's first sentence: collected because its max health fell to 0 or less.
+    /// R69's first sentence: collected at max health ≤ 0.
     r69_collected: i32,
 }
 
@@ -96,7 +96,7 @@ fn grants_for(rng: &mut Rng) -> Vec<Keyword> {
     picked
 }
 
-/// Every unit the board holds, the cards dormant under a Stack included (§3.2).
+/// Every board unit, dormant ones under a Stack too (§3.2).
 fn units_on_field(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     let mut found: Vec<String> = active_units_of(state, player)
         .iter()
@@ -126,14 +126,14 @@ fn dress(state: &mut GameState, unit_id: &str, rng: &mut Rng) {
 
     let view = unit_view(state, &live(state, unit_id));
     if rng.chance(0.1) {
-        // R69's first sentence: max health dragged to 0 or less, with no destroy effect involved.
+        // R69's first sentence: max health to ≤ 0, no destroy.
         find_instance_mut(state, unit_id)
             .expect("dressed unit")
             .buffs
             .health -= view.max_health;
     } else if rng.chance(0.5) && view.max_health > 1 {
-        // Earlier damage, past max health on purpose: R69's second sentence is reachable no other way,
-        // as §4.4 step 4 stops an Indestructible unit taking damage; others are collected (§4.5).
+        // Damage past max health, R69's second sentence's only way in: §4.4 step 4 spares an Indestructible
+        // unit; others are collected (§4.5).
         let earlier = rng.int(view.max_health + 3);
         find_instance_mut(state, unit_id).expect("dressed unit").damage = earlier;
     }
@@ -174,7 +174,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
         tally.radiant_sides += 1;
     }
 
-    // Lane 3 on each side, so a Cleave has a neighbour on either hand (§4.4 step 10, §3.1).
+    // Lane 3 each side: a Cleave has neighbours (§4.4 step 10, §3.1).
     let attacker = put(
         &mut state,
         &attacker_def.id,
@@ -235,7 +235,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
         tally.hero_targets += 1;
     }
 
-    // Indestructible at the start: nothing here changes it mid-combat, so §4.4 step 4 asks of this set.
+    // Indestructible at the start (fixed mid-combat), the set §4.4 step 4 asks of.
     let indestructible_ids: IndexSet<String> = [P1, P2]
         .into_iter()
         .flat_map(|player| units_on_field(&state, player))
@@ -254,7 +254,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
             force_attack(&mut sink, &attacker, &target);
             tally.forced += 1;
         }
-        // The gate's "and the state check": idempotent, so running it again must find nothing to do.
+        // The gate's "and the state check": a rerun does nothing.
         state_check(&mut sink);
     }
 
@@ -271,8 +271,8 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
         });
     };
 
-    // Invariant 1: a hero below 0 is how a hero dies (§4.5 step 2), so no live game holds one; and no
-    // instance carries negative damage, which every health is computed from (§10.4 layer 6).
+    // Invariant 1: a hero below 0 is dead (§4.5 step 2), so no live game holds one; no instance has negative
+    // damage, the root of every health (§10.4 layer 6).
     for player in [P1, P2] {
         let side = &state.players[player];
         if state.result.is_none() && side.hero.health <= 0 {
@@ -297,7 +297,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
                 );
             }
         }
-        // A unit left on the field below 0 health is R69's exception and nothing else.
+        // Below 0 on the field: R69's exception only.
         for unit in units_on_field(&state, player) {
             let view = unit_view(&state, &unit);
             if view.health >= 0 {
@@ -316,7 +316,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
         }
     }
 
-    // Invariant 2: no unit at health ≤ 0 on the field, R69's exception aside.
+    // Invariant 2: no unit at health ≤ 0 on the field, R69 aside.
     for player in [P1, P2] {
         for unit in units_on_field(&state, player) {
             let view = unit_view(&state, &unit);
@@ -328,7 +328,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
                 tally.r69_survivors += 1;
                 continue;
             }
-            // §4.5 step 2: the check stops at the hero check, so a finished game may keep a body.
+            // §4.5 step 2: the check stops at the hero check; a finished game may keep a body.
             if state.result.is_some() {
                 continue;
             }
@@ -371,7 +371,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
                 ),
             );
         }
-        // R63's zero rule: a hit reduced to 0 emits nothing at all, so no event carries 0 or less.
+        // R63: a hit reduced to 0 emits nothing: no event carries ≤ 0.
         if *amount <= 0 {
             fail(
                 "damage event with a non-positive amount",
@@ -380,7 +380,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
         }
     }
 
-    // The attacker and the defender are never in two zones at once.
+    // No combatant in two zones.
     for unit in [&attacker, &defender] {
         let now = find_instance(&state, &unit.id)
             .cloned()
@@ -402,7 +402,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
     out
 }
 
-/// M2 gate: 1,000 random combats (BUILD M2, §4.3, §4.4, §4.5).
+/// 1,000 random combats (BUILD M2, §4.3, §4.4, §4.5).
 mod m2_gate_1_000_random_combats_build_m2_s4_3_s4_4_s4_5 {
     use super::*;
 
@@ -414,7 +414,7 @@ mod m2_gate_1_000_random_combats_build_m2_s4_3_s4_4_s4_5 {
         let mut violations: Vec<Violation> = Vec::new();
         for index in 0..COMBATS {
             violations.extend(run_one_combat(index, &mut tally));
-            // Each failure names its seed; stop at a handful so the report stays readable.
+            // Each failure names its seed; a handful keeps the report short.
             if violations.len() >= 5 {
                 break;
             }
@@ -446,7 +446,7 @@ mod m2_gate_1_000_random_combats_build_m2_s4_3_s4_4_s4_5 {
         assert!(tally.forced < COMBATS);
         assert!(tally.radiant_sides > COMBATS / 4);
 
-        // And both halves of R69 happened, so invariant 2's exception is not a dead branch.
+        // Both halves of R69 happened: invariant 2's exception is live.
         assert!(tally.r69_survivors > 0);
         assert!(tally.r69_collected > 0);
     }
@@ -486,7 +486,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
         let mut state = new_game("r69-collected", None);
         state.turn = 4;
         let unit = put(&mut state, &indestructible.id, slot(P1, Row::Units, 1), json!({})); // 4/4 Indestructible
-        // Suppressive Aura's effect, as a layer-4 buff: max health to 0, with no destroy involved.
+        // Suppressive Aura as a layer-4 buff: max health to 0, no destroy.
         find_instance_mut(&mut state, &unit.id)
             .expect("on the field")
             .buffs
@@ -549,8 +549,8 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
             json!([{ "type": "positionSwitched", "instanceId": unit.id, "position": "ATK" }])
         );
 
-        // R347: next turn it is still Indestructible, so the granted Taunt stays off; stripped of its
-        // Indestructible (a Vanilla), the stamp no longer names this turn and the grant is back (§10.4).
+        // R347: still Indestructible next turn, the granted Taunt stays off; Vanilla'd, the stamp no longer
+        // names this turn and the grant returns (§10.4).
         state.turn += 1;
         assert!(
             !unit_view(&state, &live(&state, &unit.id))

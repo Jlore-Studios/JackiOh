@@ -1,14 +1,11 @@
-//! R1420: a set the catalog holds before it ships (`SHIPPED_SETS`). The gate's tests stand in for the
-//! next set with fixture cards of the reserved Boss set, a set `SHIPPED_SETS` does not list. Such a
-//! set's cards are in no pool that names no set, in no deck, and in no random deck, until the patch
-//! that lists the set; a pool that names the set, or names its cards, reaches them; and the testkit's
-//! preview opens the set on one thread, as the fuzz tool does. Also R1421 (a Prime pool holds the
-//! Prime tokens) and R1422 (`anyTags`), the pool pieces the set's cards share, and R1371 (the newest
-//! shipped set, which a preview never moves).
-//! The Meditative (issue #496), Meditative+ (R1178000, issue #1173), Stinkyscape (R1857000) and
-//! Training Grounds (R2194000, the newest) sets have shipped, so their fixture cards here draw, deal and
-//! lean like Core's. Their tags (Potion, Stinkyscape's four, #2521's Resource and Faction) name no tribe.
-//! Fixture definitions only (CLAUDE.md: the engine does not depend on crates/cards).
+//! R1420: a set the catalog holds before it ships (`SHIPPED_SETS`), here the reserved Boss set's fixture
+//! cards. They are in no set-less pool, deck or random deck until a patch lists the set; a pool naming the
+//! set or its cards reaches them; the testkit's preview opens it on one thread, as the fuzz tool does. Also
+//! R1421 (a Prime pool holds the Prime tokens), R1422 (`anyTags`) and R1371 (the newest shipped set, which a
+//! preview never moves).
+//! Meditative (#496), Meditative+ (R1178000, #1173), Stinkyscape (R1857000) and Training Grounds (R2194000)
+//! have shipped: their fixture cards draw, deal and lean like Core's, and their tags name no tribe. Fixture
+//! definitions only (CLAUDE.md: the engine does not depend on crates/cards).
 
 use jackioh_engine::catalog::{deckable, set_is_open};
 use jackioh_engine::state::validate_deck;
@@ -38,9 +35,8 @@ fn card(id: &str, set: &str, index: &str, tags: &[&str], token: bool) -> CardDef
     }))
 }
 
-/// Twenty-one shipped Core cards (a deck's worth and one), two cards and a token of the Boss set
-/// (which does not ship), and for the pools a few cards and tokens of each shipped set: Prime and AI
-/// generated tokens, a KY and a Book card, and each later set's own tags.
+/// Twenty-one shipped Core cards, the unshipped Boss set's two cards and token, and for the pools a few cards
+/// and tokens per shipped set: Prime and AI generated tokens, a KY and a Book card, each later set's tags.
 fn defs() -> CardDefs {
     let mut defs: Vec<CardDef> = (1..=21)
         .map(|n| card(&format!("core-{n:03}"), "Core", &n.to_string(), &[], false))
@@ -148,7 +144,7 @@ fn meditative(ids: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// The Boss fixture's ids among `ids`: the cards of a set that does not ship.
+/// The Boss fixture's ids among `ids`: an unshipped set's cards.
 fn unshipped(ids: &[String]) -> Vec<String> {
     ids.iter().filter(|id| id.starts_with("boss-")).cloned().collect()
 }
@@ -180,8 +176,8 @@ fn training_grounds(ids: &[String]) -> Vec<String> {
 mod r1420_a_set_the_catalog_holds_before_it_ships {
     use super::*;
 
-    /// The Meditative set ships (issue #553), in its catalog place after Classic+, and every set that
-    /// ships is in the catalog order in that order. The reserved Boss sets ship no card.
+    /// Meditative ships (issue #553) after Classic+, every shipped set in catalog order; the reserved Boss
+    /// sets ship no card.
     #[test]
     fn r1420_the_meditative_set_shipped_in_v0_3_5_and_keeps_its_place_in_the_catalog_order() {
         assert!(set_ships(SetName::Meditative));
@@ -219,8 +215,7 @@ mod r1420_a_set_the_catalog_holds_before_it_ships {
             unshipped(&pool(json!({ "withTokens": true }))),
             Vec::<String>::new()
         );
-        // The Meditative set ships, so the same pools draw its cards (its token only where a pool
-        // asks for tokens, §5.1).
+        // So the same pools draw Meditative's cards (its token only where tokens are asked for, §5.1).
         assert_eq!(
             meditative(&pool(json!({ "tags": ["CN"] }))),
             vec!["meditative-033", "meditative-034"]
@@ -260,9 +255,8 @@ mod r1420_a_set_the_catalog_holds_before_it_ships {
                 unshipped(&pool(json!({ "tags": ["CN"] }))),
                 vec!["boss-001", "boss-002"]
             );
-            // The Meditative, Meditative+, Stinkyscape and Training Grounds sets keep their places
-            // after Classic+ (B2.2), and a set the catalog order does not name sorts after every set
-            // it does.
+            // Meditative to Training Grounds keep their places after Classic+ (B2.2); a set the order omits
+            // sorts last.
             let all = pool(json!({}));
             assert_eq!(
                 &all[all.len() - 11..],
@@ -283,8 +277,7 @@ mod r1420_a_set_the_catalog_holds_before_it_ships {
         }
         assert!(!set_is_open(SetName::Boss));
         assert_eq!(unshipped(&pool(json!({}))), Vec::<String>::new());
-        // A preview of a set that ships changes nothing: it was open already, so it adds nothing to
-        // a preview of a set that has not shipped.
+        // Previewing a shipped set changes nothing: it is open already.
         {
             let before = {
                 let _boss = preview_sets(&[SetName::Boss]);
@@ -294,9 +287,8 @@ mod r1420_a_set_the_catalog_holds_before_it_ships {
             assert_eq!(pool(json!({})), before);
         }
 
-        // Nested guards restore what was open before them: `preview_every_set` (every set the
-        // catalog orders and, R4597001, every open single-player set, Boss-X among them) inside a
-        // narrower preview, then the narrower one, then nothing.
+        // Nested guards restore what was open before: `preview_every_set` (R4597001: every open single-player
+        // set too, Boss-X among them) inside a narrower one, then that, then nothing.
         {
             let _outer = preview_sets(&[SetName::Boss]);
             {
@@ -369,9 +361,8 @@ mod r1420_a_set_the_catalog_holds_before_it_ships {
 mod r1178000_the_meditative_plus_set_ships_from_its_release_in_its_place_after_meditative {
     use super::*;
 
-    /// Meditative+ is the fifth set of the catalog order, right after Meditative, and ships (#1187):
-    /// it is open and a lean names it, as Stinkyscape's after it (#1884, R1857000). The reserved Boss
-    /// set, which does not ship, has no lean.
+    /// Meditative+, the catalog's fifth set, ships (#1187): open, with a lean, as Stinkyscape after it
+    /// (#1884, R1857000). The unshipped Boss set has no lean.
     #[test]
     fn r1178000_meditative_plus_follows_meditative_in_the_catalog_order_and_ships_as_the_newest_set() {
         assert_eq!(SetName::MeditativePlus.as_str(), "Meditative+");
@@ -384,7 +375,7 @@ mod r1178000_the_meditative_plus_set_ships_from_its_release_in_its_place_after_m
                 .position(|set| *set == SetName::Meditative)
                 .map(|at| at + 1)
         );
-        // Fifth: the Stinkyscape set follows it (R1857000).
+        // Fifth; Stinkyscape follows it (R1857000).
         assert_eq!(CATALOG_SETS.get(4), Some(&SetName::MeditativePlus));
         assert!(set_ships(SetName::MeditativePlus));
         assert!(set_is_open(SetName::MeditativePlus));
@@ -408,9 +399,8 @@ mod r1178000_the_meditative_plus_set_ships_from_its_release_in_its_place_after_m
     #[test]
     fn r1178000_a_pool_that_names_no_set_reaches_it_and_one_that_names_it_keeps_to_it() {
         setup();
-        // Whatever tags it asks for, the set's own Potion included; its tokens only where a pool asks
-        // for tokens (§5.1), or for the Prime or AI tag they carry (R1421), so a Human pool leaves
-        // out Jazakus Prime.
+        // Any tags, its Potion included; its tokens only where tokens (§5.1) or their Prime or AI tag (R1421)
+        // are asked for, so a Human pool leaves out Jazakus Prime.
         for (args, expected) in [
             (json!({}), vec!["meditativeplus-011", "meditativeplus-021"]),
             (json!({ "tags": ["CN"] }), vec!["meditativeplus-021"]),
@@ -449,9 +439,8 @@ mod r1178000_the_meditative_plus_set_ships_from_its_release_in_its_place_after_m
             pool(json!({ "defId": ["meditativeplus-016-1"] })),
             vec!["meditativeplus-016-1"]
         );
-        // In its catalog place, after Meditative and before Stinkyscape and Training Grounds, the
-        // sets that ship after it (R1857000, R2194000); a preview of it adds nothing to one of a set
-        // that has not shipped, since it is open already.
+        // In its catalog place, after Meditative, before Stinkyscape and Training Grounds (R1857000,
+        // R2194000); already open, it adds nothing to an unshipped set's preview.
         let all = pool(json!({}));
         assert_eq!(
             &all[all.len() - 9..],
@@ -507,7 +496,7 @@ mod r1178000_the_meditative_plus_set_ships_from_its_release_in_its_place_after_m
         assert_eq!(l3, Vec::<&str>::new(), "{:?}", result.errors);
     }
 
-    /// The Potion tag is the set's one new tag: it parses as written and names no tribe (R1424).
+    /// Potion, the set's one new tag, parses as written and names no tribe (R1424).
     #[test]
     fn r1178000_the_potion_tag_is_a_family_tag_not_a_tribe() {
         assert_eq!(Tag::Potion.as_str(), "Potion");
@@ -533,7 +522,7 @@ mod r1371_the_newest_shipped_set {
         let newest = newest_shipped_set();
         assert_eq!(SHIPPED_SETS.last(), Some(&newest));
         assert!(set_ships(newest));
-        // No set that ships comes after it in the catalog order (R1420's `CATALOG_SETS`).
+        // No shipped set follows it in catalog order (R1420's `CATALOG_SETS`).
         let at = CATALOG_SETS
             .iter()
             .position(|set| *set == newest)
@@ -541,7 +530,7 @@ mod r1371_the_newest_shipped_set {
         assert!(CATALOG_SETS[at + 1..].iter().all(|set| !set_ships(*set)));
         // Since the Felinors vs Humans release (#5222, R5222000).
         assert_eq!(newest, SetName::FelinorsVsHumans);
-        // A preview opens a set's pools on this thread; it ships nothing, so the newest set stays.
+        // A preview opens pools on this thread and ships nothing: the newest set stays.
         let _preview = preview_sets(&[SetName::Boss]);
         assert_eq!(newest_shipped_set(), newest);
         assert_ne!(newest_shipped_set(), SetName::Boss);
@@ -554,7 +543,7 @@ mod r1421_a_prime_or_ai_pool_holds_its_tokens {
     #[test]
     fn r1421_a_prime_pool_is_the_prime_tokens_of_the_sets_that_ship() {
         setup();
-        // Meditative+ #16.1 Jazakus Prime among them since the set shipped (R1178000).
+        // Meditative+ #16.1 Jazakus Prime among them (R1178000).
         assert_eq!(
             pool(json!({ "tags": ["Prime"] })),
             vec![
@@ -564,14 +553,14 @@ mod r1421_a_prime_or_ai_pool_holds_its_tokens {
                 "meditativeplus-016-1"
             ]
         );
-        // No other pool reaches them: a Felinor pool is cards only, and a Human pool leaves out the
-        // Human Jazakus Prime (and holds Training Grounds #1 since that set shipped, #2204).
+        // No other pool reaches them: a Felinor pool is cards only; a Human pool leaves out the Human Jazakus
+        // Prime (and holds Training Grounds #1, #2204).
         assert_eq!(pool(json!({ "tags": ["Felinor"] })), Vec::<String>::new());
         assert_eq!(
             pool(json!({ "tags": ["Human"] })),
             vec!["core-022", "traininggrounds-001"]
         );
-        // An AI pool is the AI generated cards, every one a token, alone or beside other tags.
+        // An AI pool is the AI generated cards, all tokens, alone or with other tags.
         assert_eq!(
             pool(json!({ "tags": ["AI"] })),
             vec![
@@ -592,7 +581,7 @@ mod r1421_a_prime_or_ai_pool_holds_its_tokens {
                 "traininggrounds-001"
             ]
         );
-        // A set that has not shipped adds its Prime tokens only when previewed (R1420).
+        // An unshipped set adds its Prime tokens only when previewed (R1420).
         let _preview = preview_sets(&[SetName::Boss]);
         assert_eq!(
             pool(json!({ "tags": ["Prime"] })),
@@ -638,7 +627,7 @@ mod r1422_any_tags_asks_for_at_least_one_of_its_tags {
                 "meditativeplus-016-1"
             ]
         );
-        // A set that has not shipped joins the union only when previewed (R1420).
+        // An unshipped set joins the union only when previewed (R1420).
         let _preview = preview_sets(&[SetName::Boss]);
         assert_eq!(
             pool(json!({ "anyTags": ["KY", "CN"] })),
@@ -691,9 +680,8 @@ mod r1424_the_tribal_tags_name_peoples_and_factions {
     }
 }
 
-/// R1837000: the five tags #1837 puts on shipped cards ahead of the Stinkyscape set. Fixture cards
-/// only (CLAUDE.md: the engine does not depend on crates/cards); the real cards' tags are
-/// `crates/cards/tests/cross/catalog.rs`'s.
+/// R1837000: the five tags #1837 puts on shipped cards before Stinkyscape. Fixture cards only; the real
+/// cards' are in `crates/cards/tests/cross/catalog.rs`.
 mod r1837000_terminus_quest_otherworldly_other_origins_and_jelly_bean {
     use super::*;
 
@@ -721,9 +709,9 @@ mod r1837000_terminus_quest_otherworldly_other_origins_and_jelly_bean {
         assert_eq!(at(Tag::Token), Some(Tag::ALL.len() - 1));
     }
 
-    /// A pool by one of the five holds that tag's cards and, as any tag outside `POOL_TOKEN_TAGS`,
-    /// none of its tokens unless it asks for them: Other-Origins, carried by tokens alone, draws an
-    /// empty pool until a card that reads it decides otherwise.
+    /// A pool by one of the five holds its cards and, like any tag outside `POOL_TOKEN_TAGS`, no token unless
+    /// asked: Other-Origins, on tokens alone, draws an empty pool until a card that reads it decides
+    /// otherwise.
     #[test]
     fn r1837000_a_pool_by_one_of_them_holds_its_cards_and_none_of_its_tokens() {
         let defs: Vec<CardDef> = vec![
@@ -751,9 +739,9 @@ mod r1837000_terminus_quest_otherworldly_other_origins_and_jelly_bean {
     }
 }
 
-/// R2511000: Legacy, the Training Grounds Legacy cards' tag (#41–#60), is a family tag no rule reads:
-/// it parses as written, follows Swarm in the union with Token still last, names no tribe, and a pool
-/// by it holds its cards and none of their tokens.
+/// R2511000: Legacy, the Training Grounds Legacy cards' tag (#41–#60), is a family tag no rule reads: it
+/// parses as written, follows Swarm with Token last, names no tribe, and its pool holds its cards, not their
+/// tokens.
 mod r2511000_the_legacy_tag {
     use super::*;
 
@@ -796,10 +784,9 @@ mod r2511000_the_legacy_tag {
     }
 }
 
-/// R1857000: the Stinkyscape set (issue #1836) was the third set R1420's gate held, as R1178000 said
-/// of Meditative+: sixth in the catalog order, right after Meditative+, and in no pool that names no
-/// set, no deck and no lean until its release (#1884) listed it in `SHIPPED_SETS`. Its four tags are
-/// family tags that no rule reads (R1424).
+/// R1857000: Stinkyscape (issue #1836) was the third set R1420's gate held, like R1178000's: sixth in catalog
+/// order, after Meditative+, and in no set-less pool, deck or lean until its release (#1884) listed it. Its
+/// four tags are family tags no rule reads (R1424).
 mod r1857000_the_stinkyscape_set_ships_after_meditative_plus {
     use super::*;
 
@@ -828,7 +815,7 @@ mod r1857000_the_stinkyscape_set_ships_after_meditative_plus {
             Some(LeanPick::Set(SetName::Stinkyscape))
         );
         assert!(LeanPick::choices().contains(&LeanPick::Set(SetName::Stinkyscape)));
-        // A preview of it changes nothing, and a preview of a held set ships nothing.
+        // Previewing it changes nothing; a held set's preview ships nothing.
         {
             let _preview = preview_sets(&[SetName::Stinkyscape, SetName::Boss]);
             assert!(set_is_open(SetName::Stinkyscape));
@@ -848,7 +835,7 @@ mod r1857000_the_stinkyscape_set_ships_after_meditative_plus {
             assert!(!TRIBAL_TAGS.contains(tag), "{tag} is no tribe");
             assert!(!POOL_TOKEN_TAGS.contains(tag), "{tag}'s pool takes no token");
         }
-        // R2511000: Legacy follows them, then issue #2521's Resource and Faction, and Token stays last.
+        // R2511000: Legacy follows them, then #2521's Resource and Faction; Token stays last.
         assert_eq!(at(Tag::Legacy), Some(bean + 1 + TAGS.len()));
         assert_eq!(at(Tag::Resource), Some(bean + 2 + TAGS.len()));
         assert_eq!(at(Tag::Token), Some(Tag::ALL.len() - 1));
@@ -857,8 +844,8 @@ mod r1857000_the_stinkyscape_set_ships_after_meditative_plus {
     #[test]
     fn r1857000_a_pool_that_names_no_set_reaches_it_and_one_that_names_it_keeps_to_it() {
         setup();
-        // Whatever it asks for: its own tags, the AI generated cards (R1421) or every token; its
-        // tokens only where a pool asks for tokens (§5.1) or for the AI tag they carry.
+        // Any ask: its tags, the AI generated cards (R1421) or every token; its tokens only where tokens
+        // (§5.1) or their AI tag are asked for.
         for (args, expected) in [
             (
                 json!({}),
@@ -896,8 +883,8 @@ mod r1857000_the_stinkyscape_set_ships_after_meditative_plus {
             pool(json!({ "defId": ["stinkyscape-t-ai-01"] })),
             vec!["stinkyscape-t-ai-01"]
         );
-        // In its catalog place, after Meditative+ and before Training Grounds, the set that ships
-        // after it (R2194000), and the Boss set the order does not name.
+        // In its catalog place: after Meditative+, before Training Grounds (R2194000) and the unnamed Boss
+        // set.
         let _preview = preview_sets(&[SetName::Boss]);
         let all = pool(json!({}));
         assert_eq!(
@@ -950,10 +937,9 @@ mod r1857000_the_stinkyscape_set_ships_after_meditative_plus {
     }
 }
 
-/// Issue #2521: Resource (the six Stinkyscape Resources, Reknite to Red Narcor, every one a token)
-/// and Faction (the five Faction cards, Stinkyscape #95 and #159 to #162) follow Legacy (R2511000),
-/// itself after the Stinkyscape set's four, in the union, ahead of Token. Family tags that name no tribe
-/// (R1424), whose pools take no token unless they ask for tokens, as every tag outside `POOL_TOKEN_TAGS`
+/// Issue #2521: Resource (the six Stinkyscape Resources, Reknite to Red Narcor, all tokens) and Faction
+/// (Stinkyscape #95 and #159 to #162) follow Legacy (R2511000) in the union, ahead of Token. Family tags
+/// naming no tribe (R1424); like every tag outside `POOL_TOKEN_TAGS`, their pools take no token unless asked
 /// (R382).
 mod issue_2521_resource_and_faction_follow_legacy {
     use super::*;
@@ -977,8 +963,8 @@ mod issue_2521_resource_and_faction_follow_legacy {
         assert_eq!(at(Tag::Token), Some(Tag::ALL.len() - 1));
     }
 
-    /// A Faction card is a card a deck may hold; a Resource is a token, which a pool reaches only
-    /// when it asks for tokens and no deck ever holds.
+    /// A Faction card is deckable; a Resource is a token, in a pool only when tokens are asked for, in no
+    /// deck.
     #[test]
     fn a_faction_pool_holds_its_cards_and_a_resource_pool_its_tokens_only_when_it_asks_for_them() {
         let defs: CardDefs = [
@@ -1021,12 +1007,10 @@ mod issue_2521_resource_and_faction_follow_legacy {
     }
 }
 
-/// R2194000: the Training Grounds set (issue #2193) was the fourth set R1420's gate held, as R1857000
-/// said of Stinkyscape: seventh in the catalog order, right after Stinkyscape, and in no pool that
-/// names no set, no deck and no lean until its release (#2204) listed it in `SHIPPED_SETS`. Since then
-/// it ships, the newest set (R1371) until the Stinkyscape+ release (#3573, R3535000), and its pools
-/// reach it like every shipped set's (R2194001); the Felinors vs Humans release (#5222, R5222000) made
-/// that set the newest.
+/// R2194000: Training Grounds (issue #2193) was the fourth set R1420's gate held, like R1857000's: seventh in
+/// catalog order, after Stinkyscape, and in no set-less pool, deck or lean until its release (#2204) listed
+/// it. It was the newest set (R1371) until Stinkyscape+ (#3573, R3535000) and its pools reach it like any
+/// shipped set's (R2194001); Felinors vs Humans (#5222, R5222000) is now the newest.
 mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
     use super::*;
 
@@ -1042,8 +1026,8 @@ mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
             at(SetName::TrainingGrounds),
             at(SetName::Stinkyscape).map(|at| at + 1)
         );
-        // The set the catalog orders after it ships since #3573 (R3535000), and the one after that since
-        // #5222 (R5222000), the newest shipped set (R1371), so Training Grounds is two before it.
+        // The next set ships since #3573 (R3535000), the one after since #5222 (R5222000), the newest
+        // (R1371): Training Grounds is two before it.
         assert_eq!(
             at(SetName::StinkyscapePlus),
             at(SetName::TrainingGrounds).map(|at| at + 1)
@@ -1057,7 +1041,7 @@ mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
             Some(LeanPick::Set(SetName::TrainingGrounds))
         );
         assert!(LeanPick::choices().contains(&LeanPick::Set(SetName::TrainingGrounds)));
-        // A preview of it changes nothing, and a preview of a held set ships nothing.
+        // Previewing it changes nothing; a held set's preview ships nothing.
         {
             let _preview = preview_sets(&[SetName::TrainingGrounds, SetName::Boss]);
             assert!(set_is_open(SetName::TrainingGrounds));
@@ -1069,8 +1053,8 @@ mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
     #[test]
     fn r2194000_r2194001_a_pool_that_names_no_set_reaches_it_and_one_that_names_it_keeps_to_it() {
         setup();
-        // Whatever an unnamed pool asks for: its tribe, its tag, every token; its token only where a
-        // pool asks for tokens (§5.1).
+        // Any unnamed-pool ask: its tribe, tag, every token; its token only where tokens are asked for
+        // (§5.1).
         for (args, expected) in [
             (json!({}), vec!["traininggrounds-001", "traininggrounds-039"]),
             (json!({ "tags": ["Human"] }), vec!["traininggrounds-001"]),
@@ -1102,8 +1086,8 @@ mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
             pool(json!({ "defId": ["traininggrounds-039-1"] })),
             vec!["traininggrounds-039-1"]
         );
-        // In its catalog place, last of the sets that ship: after Stinkyscape, before the Boss set
-        // the order does not name.
+        // In its catalog place, the fixture's last shipped set: after Stinkyscape, before the unnamed Boss
+        // set.
         let _preview = preview_sets(&[SetName::Boss]);
         let all = pool(json!({}));
         assert_eq!(
@@ -1151,11 +1135,9 @@ mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
     }
 }
 
-/// R3535000: the Stinkyscape+ set (tracker #3533) was the fifth set R1420's gate held: eighth in the
-/// catalog order, right after Training Grounds, and in no pool that names no set, no deck and no lean
-/// until its release (#3573) listed it in `SHIPPED_SETS`. Since then it ships, the newest set (R1371),
-/// gated for the AI's decks (R1390), until the Felinors vs Humans release (#5222, R5222000) made that
-/// set, the next in the catalog order, the newest.
+/// R3535000: Stinkyscape+ (tracker #3533) was the fifth set R1420's gate held: eighth in catalog order, after
+/// Training Grounds, and in no set-less pool, deck or lean until its release (#3573) listed it. It was then
+/// the newest set (R1371), gated for the AI's decks (R1390), until Felinors vs Humans (#5222, R5222000).
 mod r3535000_the_stinkyscape_plus_set_ships_after_training_grounds {
     use super::*;
 
@@ -1171,8 +1153,7 @@ mod r3535000_the_stinkyscape_plus_set_ships_after_training_grounds {
             at(SetName::StinkyscapePlus),
             at(SetName::TrainingGrounds).map(|at| at + 1)
         );
-        // The set the catalog orders after it ships since #5222 (R5222000), the newest shipped set
-        // (R1371), so Stinkyscape+ is the one before it.
+        // The next set ships since #5222 (R5222000), the newest (R1371): Stinkyscape+ is just before it.
         assert_eq!(
             at(SetName::FelinorsVsHumans),
             at(SetName::StinkyscapePlus).map(|at| at + 1)
@@ -1187,7 +1168,7 @@ mod r3535000_the_stinkyscape_plus_set_ships_after_training_grounds {
         );
         assert!(LeanPick::choices().contains(&LeanPick::Set(SetName::StinkyscapePlus)));
         assert_eq!(LeanPick::Newest.resolve(), SetName::FelinorsVsHumans);
-        // A preview of it changes nothing, and a preview of a held set ships nothing.
+        // Previewing it changes nothing; a held set's preview ships nothing.
         {
             let _preview = preview_sets(&[SetName::StinkyscapePlus, SetName::Boss]);
             assert!(set_is_open(SetName::StinkyscapePlus));
@@ -1197,16 +1178,16 @@ mod r3535000_the_stinkyscape_plus_set_ships_after_training_grounds {
     }
 }
 
-/// R2195000, R2511001: a Legacy card (Training Grounds #41–#60) is its own card, so a deck holds it
-/// beside the Core card it copies: `create_game`'s check and the shared validator's L3 take the two
-/// together, as they take either alone. R2195000's pair rule is superseded; a definition that still
-/// names its Core card (`snapshotOf`, the catalogs shipped from v0.5.5 to v0.5.7) is judged the same.
+/// R2195000, R2511001: a Legacy card (Training Grounds #41–#60) is its own card, so a deck holds it beside
+/// the Core card it copies: `create_game`'s check and the shared validator's L3 take both, as either alone.
+/// R2195000's pair rule is superseded; a definition still naming its Core card (`snapshotOf`, catalogs v0.5.5
+/// to v0.5.7) is judged the same.
 mod r2195000_r2511001_a_deck_holds_a_core_card_and_its_legacy_card_together {
     use super::*;
     use jackioh_engine::validator::{CatalogSnapshot, DeckInput, LoadoutDeck, LoadoutRule};
 
-    /// `defs()` with core-002's Legacy card beside it, naming core-002 as a carried catalog of
-    /// v0.5.5 to v0.5.7 did (`marked`) or not, as the build's does.
+    /// `defs()` plus core-002's Legacy card, naming core-002 as v0.5.5 to v0.5.7's catalogs did (`marked`) or
+    /// not, as the build's does.
     fn with_legacy(marked: bool) -> CardDefs {
         let mut catalog = defs();
         let mut legacy = card("traininggrounds-041", "Training Grounds", "41", &[], false);
@@ -1216,7 +1197,7 @@ mod r2195000_r2511001_a_deck_holds_a_core_card_and_its_legacy_card_together {
         catalog
     }
 
-    /// The validator's L3 messages for `deck`, every card of it owned.
+    /// The validator's L3 messages for `deck`, all of it owned.
     fn l3(deck: &[String], catalog: &CardDefs) -> Vec<String> {
         let collection: IndexMap<String, i32> = deck.iter().map(|id| (id.clone(), 1)).collect();
         let result = jackioh_engine::validator::validate_deck(&DeckInput {

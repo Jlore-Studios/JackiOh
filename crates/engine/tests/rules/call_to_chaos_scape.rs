@@ -1,8 +1,7 @@
-//! Stinkyscape #151 Call to Chaos (Scape Edition)'s entry builders (`subsystems/call_to_chaos_scape.rs`;
-//! the table, its first entry laying an Anomaly board, is the cards crate's data): the entries that summon or
-//! add the set's cards, against `fixtures::call_to_chaos_stinkyscape`: the Corvettes, the Drone Battleship's
-//! pile (R1842000), the Interceptor in every zone (R1882007), the Starship Pieces (R1878000), the Weapons,
-//! and the three numbers issue #3135 tuned down (R3135001).
+//! Stinkyscape #151's entry builders (`subsystems/call_to_chaos_scape.rs`; the table is the cards crate's
+//! data) summoning or adding the set's cards, on `fixtures::call_to_chaos_stinkyscape`: the Corvettes, the
+//! Drone Battleship's pile (R1842000), the Interceptor in every zone (R1882007), the Starship Pieces
+//! (R1878000), the Weapons, three numbers tuned down (R3135001).
 
 use jackioh_engine::config::{
     CHAOS_SCAPE_CORVETTES, CHAOS_SCAPE_FUSED_PIECES, CHAOS_SCAPE_HAND_PIECES, CHAOS_SCAPE_LOT_PRICE,
@@ -19,7 +18,7 @@ use crate::rules::fixtures::call_to_chaos_stinkyscape::{
 };
 use crate::rules::fixtures::harness::{put, slot};
 
-/// Run `effect` as p1's, from a resolving fixture card, then the state check.
+/// Run `effect` as p1's from a resolving fixture card, then the check.
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     let me = new_instance(&mut *state, CORVETTE, P1, Zone::Resolving { player: P1 });
     let mut events: Vec<GameEvent> = Vec::new();
@@ -40,7 +39,7 @@ fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     events
 }
 
-/// p1's unit zones, each pile's definitions top first, as the state holds a pile (§3.2).
+/// p1's unit zones, each pile's definitions top first (§3.2).
 fn piles(state: &GameState) -> Vec<Vec<String>> {
     state
         .players

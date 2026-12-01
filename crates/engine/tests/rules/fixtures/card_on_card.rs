@@ -1,8 +1,5 @@
-//! Test-only cards for #1850's card-on-card verbs (R1850000–R1850006).
-//!
-//! No catalog card uses these verbs until the Stinkyscape set is built (#1836), so these are the
-//! engine's proof. Ids are prefixed `coc-` and indexed from 18500 up, clear of every other fixture file
-//! (BUILD §0).
+//! Test-only cards for #1850's card-on-card verbs (R1850000–R1850006) until Stinkyscape uses them. Ids
+//! `coc-` from 18500, clear of other fixture files (BUILD §0).
 
 use std::sync::LazyLock;
 
@@ -15,16 +12,16 @@ use super::harness::{act_ok, both, in_hand, new_game, spread};
 
 /// The keywords Rod's fixtures turn Radiant at (R1850005).
 pub const ROD_KEYWORDS: i32 = 3;
-/// Legend's declared number: what its end-of-turn hook and its Death deal (base face).
+/// Legend's declared number: its end-of-turn and Death damage (base face).
 pub const LEGEND_PING: i32 = 1;
 pub const LEGEND_RADIANT_PING: i32 = 2;
 /// Boost's +N/+N on its base face.
 pub const BOOST: i32 = 2;
 pub const RADIANT_BOOST: i32 = 4;
-/// The exile aura's cost cap: "permanents that cost (2) or less" (Stinkyscape #113's shape).
+/// The exile aura's cost cap: "cost (2) or less" (Stinkyscape #113).
 pub const EXILE_CAP: i32 = 2;
 
-/// A Core Common card whose faces both print `keywords`, with `extra`'s keys over it.
+/// A Core Common printing `keywords`, `extra` over it.
 fn def_with(index: u32, name: &str, type_: &str, cost: i32, keywords: Value, extra: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -48,7 +45,7 @@ fn def(index: u32, name: &str, type_: &str, cost: i32, keywords: Value) -> CardD
     def_with(index, name, type_, cost, keywords, json!({}))
 }
 
-/// A Unit whose faces both print `keywords`; the Radiant face doubles the stats.
+/// A Unit printing `keywords`; Radiant doubles the stats.
 fn unit_with(index: u32, name: &str, cost: i32, stats: (i32, i32), keywords: Value, extra: Value) -> CardDef {
     let (attack, health) = stats;
     let faces = json!({
@@ -72,8 +69,8 @@ pub fn radiant_copier() -> CardDef {
     unit(18501, "radiant-copier", 1, (2, 2), json!([]))
 }
 
-/// A Legendary 3/3 with Taunt: "Aura: your other Units have +1 Attack. Whenever you play a card, End of
-/// turn, Death and Activate: deal {ping} to the enemy hero."
+/// "Aura: your other Units have +1 Attack. Whenever you play a card, End of turn, Death and Activate: deal
+/// {ping} to the enemy hero."
 pub fn legend() -> CardDef {
     unit_with(
         18502,
@@ -101,7 +98,7 @@ pub fn legend() -> CardDef {
     )
 }
 
-/// An Immutable 2/2 copier (§6.1): its text can't be changed, so it copies nothing.
+/// An Immutable 2/2 copier (§6.1): its text can't change, so it copies nothing.
 pub fn immutable_copier() -> CardDef {
     unit(
         18503,
@@ -144,22 +141,20 @@ pub fn token() -> CardDef {
 
 // Duo and Squad (R1850001)
 
-/// A 2/2: "Cry: Duo with a permanent and make it Radiant next turn"; Radiant: "Cry: Squad with all
-/// your permanents and make them Radiant next turn" (Stinkyscape #110 iKwzki's shape).
+/// A 2/2: "Cry: Duo with a permanent, Radiant next turn"; Radiant: Squad with all (Stinkyscape #110).
 pub fn duo() -> CardDef {
     unit(18511, "duo", 1, (2, 2), json!([]))
 }
 
 // Exile auras (R1850002)
 
-/// A (2) 4/4: "Aura: all permanents that cost (2) or less are exiled"; Radiant: all enemy ones
-/// (Stinkyscape #113 A Very Dandy Lad's shape, at a cost its own aura reaches).
+/// A (2) 4/4: "Aura: permanents costing (2) or less are exiled"; Radiant: enemy ones (Stinkyscape #113,
+/// at a cost its own aura reaches).
 pub fn cheap_exiler() -> CardDef {
     unit(18512, "cheap-exiler", EXILE_CAP, (4, 4), json!([]))
 }
 
-/// A (4) Human 4/4: "Aura: all Units that are neither Human, Starship Piece nor Starship are exiled"
-/// (Stinkyscape #115 Scornboi's shape).
+/// A (4) Human 4/4: "Aura: Units neither Human, Starship Piece nor Starship are exiled" (Stinkyscape #115).
 pub fn tag_exiler() -> CardDef {
     unit_with(
         18513,
@@ -173,28 +168,25 @@ pub fn tag_exiler() -> CardDef {
 
 // Hold beneath (R1850003)
 
-/// A (2) Field Spell: "Cry: stack a permanent under this. Death: return it to its controller"
-/// (Stinkyscape #9 Ticketed's shape).
+/// A (2) Field Spell: "Cry: stack a permanent under this. Death: return it" (Stinkyscape #9).
 pub fn ticket() -> CardDef {
     def(18514, "ticket", "Field Spell", 2, json!([]))
 }
 
-/// A (1) Spell: "Stuff an enemy Unit in a 0/4 Sack"; Radiant: "… in a 0/4 Sack for yourself"
-/// (Stinkyscape #135 Sacked's shape, as a Spell).
+/// A (1) Spell: "Stuff an enemy Unit in a 0/4 Sack"; Radiant: for yourself (Stinkyscape #135).
 pub fn sacker() -> CardDef {
     def(18515, "sacker", "Spell", 1, json!([]))
 }
 
-/// The Sack token, 0/4: "Death: summon the Unit stuffed into this" (Stinkyscape #135.1's shape).
+/// The 0/4 Sack token: "Death: summon the Unit stuffed into this".
 pub fn sack() -> CardDef {
     unit_with(18516, "sack", 1, (0, 4), json!([]), json!({ "token": true }))
 }
 
 // Cast it for yourself (R1850004)
 
-/// A (2) Trap: "Reveals when your opponent casts a beneficial Spell on themselves or a permanent they
-/// control. Cast it beneficially for yourself instead"; Radiant: "Cast its Radiant version …"
-/// (Stinkyscape #139 Wormhole's shape).
+/// A (2) Trap: "Reveals when your opponent casts a beneficial Spell on their side. Cast it for yourself
+/// instead"; Radiant casts its Radiant version (Stinkyscape #139).
 pub fn wormhole() -> CardDef {
     def(18517, "wormhole", "Trap", 2, json!([]))
 }
@@ -220,15 +212,14 @@ pub fn boost() -> CardDef {
     )
 }
 
-/// A (1) Spell with no target: "Deal 1 to the enemy hero".
+/// A (1) Spell, no target: "Deal 1 to the enemy hero".
 pub fn bolt() -> CardDef {
     def(18519, "bolt", "Spell", 1, json!([]))
 }
 
 // Radiant on reaching N keywords (R1850005)
 
-/// A 1/1 with Taunt and Rush: "When this has {ROD_KEYWORDS} or more keywords, make it Radiant"
-/// (Stinkyscape #16 Rod of Ages' 10, made small).
+/// "When this has {ROD_KEYWORDS} or more keywords, make it Radiant" (Stinkyscape #16).
 pub fn rod() -> CardDef {
     unit(
         18520,
@@ -239,7 +230,7 @@ pub fn rod() -> CardDef {
     )
 }
 
-/// A Field Spell with Immutable and Crater and Rod's text.
+/// A Field Spell with Immutable, Crater and Rod's text.
 pub fn rod_field() -> CardDef {
     def(
         18521,
@@ -281,7 +272,7 @@ fn ping(amount: i32) -> Effect {
     effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": amount })))
 }
 
-/// "Aura: your other Units have +1 Attack." Instance data only, as an aura's `applies` must read.
+/// "Aura: your other Units have +1 Attack.", reading instance data only, as `applies` must.
 fn lend_attack() -> AuraHook {
     aura_hook(|a| {
         let me = a.self_.id.clone();
@@ -300,7 +291,7 @@ fn lend_attack() -> AuraHook {
     })
 }
 
-/// A copier's Cry: copy the chosen Unit's text, its Radiant text when `radiant`.
+/// A copier's Cry: copy the chosen Unit's text, Radiant when `radiant`.
 fn copier_script(radiant: bool) -> CardScripts {
     both(Script {
         targets: vec![TargetDecl::target(
@@ -318,8 +309,8 @@ fn copier_script(radiant: bool) -> CardScripts {
     })
 }
 
-/// Wormhole's answer: the opponent's beneficial Spell, countered into this player's hand and cast by
-/// them for their own side — made Radiant first on the Radiant face.
+/// Wormhole's answer: the opponent's beneficial Spell, countered to this player's hand and cast for their
+/// side, made Radiant first on the Radiant face.
 fn wormhole_trigger(radiant: bool) -> TriggerDef {
     TriggerDef::new(
         "coc-wormhole",
@@ -529,7 +520,7 @@ pub static COC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(
     table
 });
 
-/// Merge this file's cards into whatever catalog and scripts the test registered first.
+/// Merges these cards into the catalog and scripts registered first.
 pub fn register_card_on_card() {
     let mut defs = registered_catalog().clone();
     for entry in COC_DEFS.iter() {
@@ -541,9 +532,9 @@ pub fn register_card_on_card() {
     register_scripts(all_scripts);
 }
 
-// The verbs' tests' board helpers, shared by `card_on_card.rs` and `unit_text.rs` (two binaries)
+// Board helpers for `card_on_card.rs` and `unit_text.rs` (two binaries)
 
-/// p1's first main phase, both mulligans kept, ten mana a side and #1850's cards registered.
+/// p1's first main phase, mulligans kept, ten mana a side, #1850's cards registered.
 pub fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(&format!("coc-{seed}"), None)).state;
     register_card_on_card();
@@ -600,8 +591,7 @@ pub fn pass(state: &GameState) -> ReduceResult {
     act_ok(state, json!({ "type": "endTurn", "playerId": state.active }))
 }
 
-/// Apply one effect as `self_id`'s (none: no card) for `controller`, then settle, as a resolving
-/// card's would.
+/// Applies one effect as `self_id`'s (none: no card) for `controller`, then settles.
 pub fn apply(
     state: &mut GameState,
     self_id: Option<&str>,

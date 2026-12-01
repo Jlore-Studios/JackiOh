@@ -1,7 +1,7 @@
 //! Damage in rounds until a Unit dies (SPEC §8.7 C+ #32.3 Blade Storm, §4.5, R59, R283): unlike R59's
-//! check after a whole list, each round is a sweep then a state check, so its deaths (a Reborn one
-//! included, R55) resolve before the next round. Each round is a `lazy_part` whose memo is the destroyed
-//! count it began with, so a part resumed after a Death hook asks (R113) rebuilds as it ran.
+//! list-end check, each round gets its own, so its deaths (R55) resolve before the next. Each round's
+//! `lazy_part` memos its starting destroyed count, so a part resumed after a Death hook asks (R113) rebuilds
+//! as it ran.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -14,9 +14,7 @@ use crate::prelude::json_as;
 use crate::resolve::lazy_part;
 use crate::script::{Effect, EffectPart, Memo};
 
-/// `BoardScope["side"]`: "any" | "self" | "enemy", relative to the running card's controller. Its own
-/// type so this file names none of `BoardScope`'s; it reaches a scope through its JSON, which is the
-/// same literal.
+/// `BoardScope["side"]`, from the running card's controller.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum StormSide {
@@ -39,7 +37,7 @@ pub struct Storm {
     pub side: Option<StormSide>,
 }
 
-/// The destroyed count a part began with, when one was recorded.
+/// The destroyed count a part began with.
 fn memo_count(memo: &Memo) -> Option<i32> {
     let value: &Value = memo.as_ref()?;
     if let Some(n) = value.as_i64() {
@@ -48,7 +46,7 @@ fn memo_count(memo: &Memo) -> Option<i32> {
     value.as_f64().map(|n| n as i32)
 }
 
-/// The scope a storm's side names (`{ side }`, every other key at its default).
+/// The scope a storm's side names.
 fn scope_of(side: Option<StormSide>) -> BoardScope {
     match side {
         Some(side) => json_as(json!({ "side": side })),
@@ -85,14 +83,14 @@ fn round(storm: Storm, at: i32, deaths_before: Option<i32>) -> Effect {
     })
 }
 
-/// `amount` to every Unit in scope, round after round, each round with its own state check (R59).
+/// `amount` to every Unit in scope, a state check per round (R59).
 pub fn damage_rounds_until_death(args: Storm) -> Effect {
     round(args, 0, None)
 }
 
-// Casts in rounds until a Unit dies (SPEC §8.7 C+ #32.3 Blade Storm's base face, R652)
+// Casts in rounds (§8.7 #32.3 base face, R652)
 
-/// `castRoundsUntilDeath`'s arguments: the Spell to cast, and how many rounds.
+/// `castRoundsUntilDeath`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -126,7 +124,7 @@ fn cast_round(storm: CastStorm, at: i32, deaths_before: Option<i32>) -> Effect {
     })
 }
 
-/// R652: cast `def` round after round, each a real Spell cast (R70) with its own state check (R59).
+/// R652: cast `def` each round, a real cast (R70), a state check per round (R59).
 pub fn cast_rounds_until_death(args: CastStorm) -> Effect {
     cast_round(args, 0, None)
 }

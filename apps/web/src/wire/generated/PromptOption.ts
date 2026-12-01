@@ -3,12 +3,11 @@ import type { Selection } from "./Selection";
 
 export type PromptOption = { key: string, label: string, selection: Selection, 
 /**
- * B5 E18: what this option counts against the prompt's `budget`: a `pick` option's R65 cost, a
- * `market` lot's price, a barter's yuan written negative (R1000, R1001).
+ * B5 E18: its share of `budget`: a `pick`'s R65 cost, a `market` lot's price, a barter's yuan negated
+ * (R1000, R1001).
  */
 cost?: number, 
 /**
- * A face the option shows: the card it offers is Radiant, or a definition is offered Radiant.
- * Only ever `Some(true)`.
+ * The option shows a Radiant face (of its card or the definition offered). Only ever `Some(true)`.
  */
 radiant?: true, };

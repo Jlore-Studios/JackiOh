@@ -1,9 +1,8 @@
-// Replay with scripted decks (SPEC §9.2, §9.3; REVIEW B1.2, B8). Script-less fixture decks leave the
-// state queues (`echoQueue`, `triggerQueue`, `delayed`, the dispatch frontier) empty in every fold;
-// these decks are scripted (an end-of-turn trigger, a Death hook, two traps, a delayed effect, an Echo
-// card, three prompting cards) so the folds exercise the queues, and the run asserts it.
-// 30 seeds, each played once and replayed twice (`fold`, then step by step). The run is seeded end to
-// end, so what it reaches is fixed: more seeds would add breadth, not confidence.
+// Replay with scripted decks (SPEC §9.2, §9.3; REVIEW B1.2, B8). Script-less decks leave the state
+// queues (`echoQueue`, `triggerQueue`, `delayed`, the dispatch frontier) empty in every fold; these
+// (an end-of-turn trigger, a Death hook, two traps, a delayed effect, an Echo card, three prompting
+// cards) make the folds use them, and the run asserts it. 30 seeds, each played once and replayed
+// twice (`fold`, then by step); seeded end to end, so more seeds add breadth, not confidence.
 
 use std::sync::OnceLock;
 
@@ -46,24 +45,24 @@ fn unit(name: &str, index: u32, attack: i32, health: i32, extra: Value) -> CardD
     def(name, "Unit", index, fields)
 }
 
-/// #13's shape: at your end of turn it pings, so an end-of-turn trigger runs every turn.
+/// #13's shape: pings at your end of turn, so an end-of-turn trigger runs each turn.
 fn closer() -> CardDef {
     unit("closer", 1401, 1, 4, json!({}))
 }
-/// A Death hook (§4.5 step 3), which needs the unit to die in combat first.
+/// A Death hook (§4.5 step 3); its unit must die in combat.
 fn deathrattle() -> CardDef {
     unit("deathrattle", 1402, 2, 1, json!({}))
 }
-/// #50's shape: its Cry schedules an effect for your next start of turn (R76), so `delayed` fills.
+/// #50's shape: its Cry schedules an effect for your next turn (R76), filling `delayed`.
 fn delayer() -> CardDef {
     unit("delayer", 1403, 2, 2, json!({}))
 }
-/// A Cry that opens a prompt, so a play pauses mid-resolution (§10.6).
+/// A Cry that prompts, pausing a play mid-resolution (§10.6).
 fn asker() -> CardDef {
     unit("asker", 1404, 1, 1, json!({}))
 }
-/// Echo 2 on a Spell whose Cry prompts, so a repeat is left *waiting* in `echoQueue` while a prompt
-/// is open (Echo 1's one repeat is in flight, never queued): what §10.5 step 6 must survive.
+/// Echo 2 on a prompting-Cry Spell, so a repeat *waits* in `echoQueue` under an open prompt (Echo 1's
+/// repeat is in flight, never queued): what §10.5 step 6 must survive.
 fn echo_asker() -> CardDef {
     def("echo-asker", "Spell", 1405, json!({}))
 }
@@ -71,24 +70,24 @@ fn echo_asker() -> CardDef {
 fn watcher() -> CardDef {
     def("watcher", "Field Spell", 1406, json!({}))
 }
-/// A queued trigger that prompts, so the triggers behind it stay in `triggerQueue`.
+/// A prompting queued trigger, holding the ones behind it in `triggerQueue`.
 fn ask_watcher() -> CardDef {
     def("ask-watcher", "Field Spell", 1407, json!({}))
 }
-/// #41's shape: a Trap in the backrow that answers a summon and is consumed (§5.1, R17).
+/// #41's shape: a backrow Trap answering a summon, consumed (§5.1, R17).
 fn snap_trap() -> CardDef {
     def("snap-trap", "Trap", 1408, json!({}))
 }
-/// #18's shape: a Field Trap that answers the turn end and stays (R62's end-of-turn window).
+/// #18's shape: a Field Trap answering the turn end, staying (R62's end-of-turn window).
 fn end_trap() -> CardDef {
     def("end-trap", "Field Trap", 1409, json!({}))
 }
-/// #89's shape: a hand trigger, which answers from the hand rather than the field.
+/// #89's shape: a hand trigger.
 fn corpse() -> CardDef {
     unit("corpse", 1410, 2, 2, json!({}))
 }
 
-/// Bodies, so combat happens and units die: the cheapest way to reach the Death hooks.
+/// Bodies, so units die in combat: the cheapest way to the Death hooks.
 fn reborn_body() -> CardDef {
     unit(
         "reborn-body",
@@ -143,7 +142,7 @@ fn body_b() -> CardDef {
 fn body_c() -> CardDef {
     unit("body-c", 1418, 4, 3, json!({ "cost": 3 }))
 }
-/// A plain Spell and a Spell that draws, so the library and fatigue get used too.
+/// A plain Spell and one that draws, to use the library and fatigue.
 fn bolt() -> CardDef {
     def("bolt", "Spell", 1419, json!({}))
 }
@@ -381,7 +380,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// These cards, then vanilla units from `fx-1` to make the legal deck of `DECK_SIZE` (§2.6).
+/// These cards, then `fx-1` vanillas up to a legal `DECK_SIZE` deck (§2.6).
 fn deck() -> Vec<String> {
     let mut deck: Vec<String> = defs().into_iter().map(|entry| entry.id).collect();
     deck.extend(vanilla_deck(DECK_SIZE - deck.len() as i32, 1));
@@ -392,7 +391,7 @@ fn decks() -> (Vec<String>, Vec<String>) {
     (deck(), deck())
 }
 
-/// The fixture catalog plus these cards; both the live game and the fold need them registered.
+/// The fixture catalog plus these cards, for the live game and the fold.
 fn register_all() {
     setup_catalog();
     let mut catalog = registered_catalog().clone();
@@ -407,7 +406,7 @@ fn register_all() {
     register_scripts(registry);
 }
 
-/// How full each state queue ever got, and how many traps fired, over a whole run.
+/// Each state queue's peak, and traps fired, over a run.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Peaks {
     trigger_queue: usize,
@@ -415,7 +414,7 @@ struct Peaks {
     delayed: usize,
     dispatch: usize,
     work: usize,
-    /// States seen with a card's prompt open — the mulligan does not count (§10.6).
+    /// States with a card's prompt open, not the mulligan's (§10.6).
     card_prompts: usize,
     traps_fired: usize,
     actions: usize,
@@ -457,10 +456,10 @@ fn merge(into: &mut Peaks, from: &Peaks) {
 
 const STEP_CAP: usize = 4000;
 
-/// Every state a game passed through, boiled down to what a divergence would show up in.
+/// A game's states, reduced to what a divergence would show in.
 struct Walk {
     state: GameState,
-    /// The state hash after each action, so a divergence names the action it started at.
+    /// The hash after each action, naming the action a divergence began at.
     hashes: Vec<String>,
     peaks: Peaks,
 }
@@ -474,8 +473,7 @@ fn start_state(seed: &str) -> GameState {
     .state
 }
 
-/// One game by the random policy of §10.7 (`choose_action`, so the run draws from exactly the set
-/// R84 names), walking every state it passes through on the way.
+/// One game by §10.7's random policy (`choose_action`: exactly R84's set), walking every state.
 fn play_scripted_game(seed: &str) -> (Walk, Vec<Action>) {
     register_all();
     let mut state = start_state(seed);
@@ -516,8 +514,8 @@ fn play_scripted_game(seed: &str) -> (Walk, Vec<Action>) {
     (Walk { state, hashes, peaks }, log)
 }
 
-/// The same log again from the seed, action by action, watching the same queues: `fold` returns only
-/// the final state, and a queue that filled and emptied in between would leave no trace in it.
+/// The log refolded action by action, watching the queues: `fold` returns only the final state, where a
+/// queue that filled and emptied leaves no trace.
 fn refold_walking(seed: &str, log: &[Action]) -> Walk {
     register_all();
     let mut state = start_state(seed);
@@ -555,7 +553,7 @@ struct SeedRun {
     live_hashes: Vec<String>,
     replay_hashes: Vec<String>,
     live_peaks: Peaks,
-    /// What the replay passed through, which must be what the live game passed through.
+    /// What the replay passed through; it must match the live game's.
     replay_peaks: Peaks,
 }
 
@@ -569,8 +567,8 @@ struct Run {
     replayed: Peaks,
 }
 
-/// The whole run, computed once: the tests read it, in either order. (Each test runs on its own
-/// thread with its own registry override, so `run` registers the cards itself.)
+/// The whole run, computed once for the tests in either order. (Each test thread has its own registry
+/// override, so `run` registers the cards.)
 static CACHED: OnceLock<Run> = OnceLock::new();
 
 fn run() -> &'static Run {
@@ -622,7 +620,7 @@ mod replay_with_scripted_decks_9_2_9_3 {
     fn folds_30_scripted_games_to_the_same_state_hash() {
         let runs = &run().runs;
         assert_eq!(runs.len(), seeds().len());
-        // §2.6: the scripted deck is a legal deck, which is why there are exactly this many cards.
+        // §2.6: the scripted deck is legal, hence this many cards.
         assert_eq!(deck().len() as i32, DECK_SIZE);
 
         for seed in runs {
@@ -630,8 +628,7 @@ mod replay_with_scripted_decks_9_2_9_3 {
             assert_eq!(seed.replay_hash, seed.live_hash, "{}", seed.seed);
             assert_eq!(seed.replay_result, seed.live_result, "{}", seed.seed);
             assert!(seed.live_result.is_some(), "{}", seed.seed);
-            // Not just the same ending: the same state after every single action, so a queue that
-            // filled and emptied in between cannot have differed either.
+            // The same state after every action, not just at the end, so no queue can differ in between.
             assert_eq!(seed.replay_hashes, seed.live_hashes, "{}", seed.seed);
         }
     }
@@ -640,7 +637,7 @@ mod replay_with_scripted_decks_9_2_9_3 {
     fn section_10_1_exercises_every_state_queue_on_the_way_so_the_folds_prove_something() {
         let Run { live, replayed, runs } = run();
 
-        // This is the gap B-9 recorded: a fold that never touches a queue proves nothing about it.
+        // B-9's gap: a fold that never touches a queue proves nothing about it.
         assert!(live.trigger_queue > 0, "triggerQueue never held a trigger");
         assert!(live.echo_queue > 0, "echoQueue never held a repeat");
         assert!(live.delayed > 0, "delayed never held an effect");
@@ -650,8 +647,7 @@ mod replay_with_scripted_decks_9_2_9_3 {
         assert!(live.traps_fired > 0, "no trap ever fired");
         assert!(live.actions > seeds().len() * 10);
 
-        // The replay passed through the same depths, seed by seed: the queues are replayed, not
-        // merely absent at both ends.
+        // The same depths, seed by seed: the queues are replayed, not just empty at both ends.
         assert_eq!(replayed, live);
         for seed in runs {
             assert_eq!(seed.replay_peaks, seed.live_peaks, "{}", seed.seed);

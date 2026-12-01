@@ -1,12 +1,9 @@
-//! Rotate as a verb (SPEC §6.3 Rotate, §3.1's rotation-topology ruling, §3.2; R14, R88, R831000;
-//! §8.3 #52).
+//! Rotate as a verb (SPEC §6.3, §3.1, §3.2; R14, R88, R831000; §8.3 #52).
 //!
-//! `subsystems/rotation.rs` is that ruling in full (a Stack pile traveling whole, R13; control across
-//! the center line, R12; the bounce at a reserved destination, R14, R88, R4, R11, a Locked one taking
-//! the card since R831000; #52's radiant face),
-//! and a second ring walk here would be a second topology. This file is the wrapper, since
-//! `rotate_rings` mutates the board, which a card script may not do (CLAUDE.md rule 5). §3.1 reads
-//! "left" and "right" from the ROTATING player's seat, so `perspective` defaults to the controller.
+//! A wrapper of `subsystems/rotation.rs`, which holds the topology (R13, R12, R14, R88, R4, R11,
+//! R831000; #52's radiant face), since `rotate_rings` mutates the board, which a script may not
+//! (CLAUDE.md rule 5).
+//! §3.1 reads left and right from the rotating player's seat.
 
 use serde::{Deserialize, Serialize};
 
@@ -22,17 +19,16 @@ use super::targets::{PlayerSpec, player_of};
 #[serde(rename_all = "camelCase")]
 pub struct RotateArgs {
     pub direction: RotationDirection,
-    /// Whose seat "left" and "right" are read from (§3.1). Default the controller.
+    /// Whose seat left and right are read from (§3.1); default the controller.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub perspective: Option<PlayerSpec>,
-    /// #52's radiant bounce. Default the face that is running (§5.2), which is what #52 wants.
+    /// #52's radiant bounce; default the running face (§5.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
 }
 
-/// §6.3 Rotate: every card on the field moves one step around its ring, in the direction the play
-/// declared (R81: a play choice, never a prompt). An empty board still emits its one `rotated` event,
-/// which §10.10 animates.
+/// §6.3 Rotate: every field card steps around its ring in the declared direction (R81: a play choice). An
+/// empty board still emits `rotated` (§10.10).
 pub fn rotate(args: RotateArgs) -> Effect {
     Effect::new("rotate", move |ctx| {
         let rotation = RotationArgs {

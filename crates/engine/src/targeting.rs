@@ -1,18 +1,17 @@
-//! Who may be targeted, and what targeting costs (docs/classic-sets.md B5 E5, E35; R450): the pure reads
-//! the declarations, the target prompts and the attack's interception (§4.2 step 2) all ask, so a
-//! picker's greyed-out option and the reducer's refusal are one rule (§10.2).
+//! Who may be targeted, at what cost (docs/classic-sets.md B5 E5, E35; R450): pure reads that declarations,
+//! prompts and attack interception (§4.2 step 2) share, so greying and refusal are one rule (§10.2).
 //!
-//! "Targeting" is choosing (R450): a declared target of kind `target`, and a `target` prompt's answer.
-//! Random picks, "all" effects, a Tribute, a hand pick and a zone pick target nothing.
+//! Targeting is choosing (R450): a declared `target` or a `target` prompt's answer; random, "all", Tribute,
+//! hand and zone picks are not.
 //!
-//! A card's script is looked up through the state (`scripts::script_of` composes a fused card's on
-//! lookup, SURFACE §6.6), so these reads take the state too (SURFACE §4).
+//! These reads take the state (SURFACE §4), which scripts are looked up through (`scripts::script_of`,
+//! SURFACE §6.6).
 
 use crate::script::{HookArgs, ReplacementMoment, ReplacementWhere, Script, TargetedReplacement};
 use crate::state::{CardInstance, EngineError, GameState, find_instance};
 use crate::wire::{CardType, PlayerId, Selection, TargetAim, TargetDecl, opponent_of};
 
-/// One face's own targeting cost, read with the card as "this" (a pure read, §10.9).
+/// One face's cost, the card as "this" (§10.9).
 fn face_cost(script: &Script, state: &GameState, self_: &CardInstance) -> i32 {
     let Some(hook) = &script.targeting_discards else {
         return 0;
@@ -25,8 +24,7 @@ fn face_cost(script: &Script, state: &GameState, self_: &CardInstance) -> i32 {
     count.max(0)
 }
 
-/// R102: a fused card carries every ingredient's text, so the stricter of their costs holds. `radiant`
-/// is the face the text is on: the card's own, or the copied Unit's for a copier (R1850000).
+/// R102: a fusion takes its strictest cost; `radiant`: the text's face (R1850000).
 fn fused_cost(state: &GameState, self_: &CardInstance, def_id: &str, radiant: bool) -> i32 {
     let Some(parts) = crate::catalog::fused_id_parts(Some(state), def_id) else {
         let entry = crate::scripts::scripts_ref(state, def_id);
@@ -38,8 +36,8 @@ fn fused_cost(state: &GameState, self_: &CardInstance, def_id: &str, radiant: bo
         .fold(0, i32::max)
 }
 
-/// B5 E5, Classic #89: how many cards a player must also discard to target this card now, while it acts
-/// on the field. A Vanilla card has no text (§6.3, R115), and a face-down one's sleeps (R1487000).
+/// B5 E5, Classic #89: discards to target this field card now; Vanilla (§6.3, R115) and face-down (R1487000)
+/// cost none.
 pub fn targeting_discards_of(state: &GameState, card: &CardInstance) -> i32 {
     if card.vanilla
         || !crate::zones::acts_on_field(state, card)
@@ -47,8 +45,7 @@ pub fn targeting_discards_of(state: &GameState, card: &CardInstance) -> i32 {
     {
         return 0;
     }
-    // R102, R1850000, R2271001: the text the card runs sets the cost: a copier's is the text it
-    // copied, so a copy of a fused card takes the stricter of its ingredients' costs.
+    // R102, R1850000, R2271001: the run text's cost.
     let (text_def_id, text_radiant) = crate::subsystems::unit_text::text_def_of(card);
     if crate::catalog::fused_id_parts(Some(state), text_def_id).is_some() {
         return fused_cost(state, card, text_def_id, text_radiant);
@@ -56,8 +53,7 @@ pub fn targeting_discards_of(state: &GameState, card: &CardInstance) -> i32 {
     face_cost(&crate::scripts::script_of(state, card), state, card)
 }
 
-/// R450: whether `chooser` holds `card`'s targeting cost in cards other than `leaving` (the card a play
-/// is taking out of that hand). It binds both players, the card's own controller included.
+/// R450: `chooser` can pay outside `leaving` (the played card); binds both players.
 pub fn can_pay_to_target(
     state: &GameState,
     chooser: PlayerId,
@@ -76,7 +72,7 @@ pub fn can_pay_to_target(
     others >= cost
 }
 
-/// R450, E35: whether `source`'s targeting may pick `candidate` at all.
+/// R450, E35: whether `source` may target `candidate` at all.
 pub fn may_target(
     state: &GameState,
     chooser: PlayerId,
@@ -90,7 +86,7 @@ pub fn may_target(
     can_pay_to_target(state, chooser, candidate, leaving)
 }
 
-/// The card's "targeted" replacements that answer from a hand.
+/// Hand-answering "targeted" replacements.
 fn hand_interpositions(state: &GameState, card: &CardInstance) -> Vec<TargetedReplacement> {
     crate::scripts::script_of(state, card)
         .replacements
@@ -102,31 +98,27 @@ fn hand_interpositions(state: &GameState, card: &CardInstance) -> Vec<TargetedRe
         .collect()
 }
 
-/// Classic #33 Joro, R450: whether a card answers the targeting of a friendly unit from its owner's
-/// hand, the one declaration the attack half (§4.2 step 2) reads too.
+/// Classic #33 Joro, R450: answers from hand (§4.2 step 2 reads it too).
 pub fn interposes_from_hand(state: &GameState, card: &CardInstance) -> bool {
     !hand_interpositions(state, card).is_empty()
 }
 
-/// R651: whether the card's "targeted" replacement answers a targeting from this source — a `by:
-/// "spell"` replacement (Classic #33 Joro) answers only a Spell's targeting.
+/// R651: answers this source; `by: "spell"` only Spells.
 fn answers_source(state: &GameState, card: &CardInstance, source: Option<CardType>) -> bool {
     hand_interpositions(state, card)
         .iter()
         .any(|def| def.by.is_none() || source == Some(CardType::Spell))
 }
 
-/// Classic #33 Joro, R450: the card that answers `chooser` targeting `targeted`: the first in its
-/// controller's hand that interposes and answers this source (R651), when `targeted` is the opponent's
-/// unit acting on the field and it has room on their side (`giga::summon_anchor`: a GIGA one needs a
-/// fitting anchor, R4990000).
+/// Classic #33 Joro, R450: the first hand card answering this source (R651) when `targeted` is the opponent's
+/// field unit, with room (`giga::summon_anchor`, R4990000).
 pub fn interceptor_for<'a>(
     state: &'a GameState,
     chooser: PlayerId,
     targeted: &CardInstance,
     source: Option<CardType>,
 ) -> Option<&'a CardInstance> {
-    // R1081000: a Unit standing in the backrow is a unit acting on the field.
+    // R1081000: a backrow-standing Unit counts.
     if !crate::zones::in_units_row_or_standing(state, targeted) || crate::zones::is_buried(state, targeted) {
         return None;
     }
@@ -141,7 +133,7 @@ pub fn interceptor_for<'a>(
     })
 }
 
-/// R450: how many cards `picks` cost their chooser to target (a card named twice is targeted twice).
+/// R450: discards `picks` cost (repeats count).
 pub fn targeting_discards_for(
     state: &GameState,
     picks: &[Selection],
@@ -164,9 +156,8 @@ pub fn targeting_discards_for(
     total
 }
 
-/// R450, R682: whether the player can pay `required` targeting discards: that many cards held outside
-/// `keep` (the card a play is taking out of that hand, §10.5 step 1, and any hand card it picks); `Err`
-/// is the refusal text (SURFACE §4.4.9). The discards are random at pay time, so no sets are enumerated.
+/// R450, R682: `required` discards are payable outside `keep` (the played card, §10.5 step 1, hand picks);
+/// `Err`: refusal (SURFACE §4.4.9). Random at pay time.
 pub fn why_targeting_discards_unpayable(
     state: &GameState,
     player: PlayerId,
@@ -191,7 +182,7 @@ pub fn why_targeting_discards_unpayable(
     )))
 }
 
-/// R656: whether a target declaration aims to help ("help") or harm ("harm").
+/// R656: a declaration's aim, "help" or "harm".
 pub fn target_aim(decl: &TargetDecl) -> TargetAim {
     decl.aim.unwrap_or(TargetAim::Harm)
 }

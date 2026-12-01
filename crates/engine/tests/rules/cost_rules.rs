@@ -1,6 +1,6 @@
-//! Cost rules (docs/classic-sets.md B5 E15, E39; R65, R363, R396, R455): the auras and player
-//! modifiers that price a play, the `mana.effectiveCost` ladder, the (N)+ Cost ban, the
-//! return-after-resolve enchantment and its floor, and R396's cost reader.
+//! Cost rules (docs/classic-sets.md B5 E15, E39; R65, R363, R396, R455): auras and player modifiers pricing a
+//! play, the `mana.effectiveCost` ladder, the (N)+ Cost ban, the return-after-resolve enchantment and floor,
+//! R396's cost reader.
 
 use jackioh_engine::effects::{CastNewArgs, CastNewDef, add_cost_rule, cast, cast_new, discard};
 use jackioh_engine::mana::{cost_now, effective_cost, play_cost};
@@ -13,7 +13,7 @@ use crate::rules::fixtures::play_pipeline_b::{
     pb_playing, tax, three_spell, toe_cracker, trickster, two_field, x_spell, x_unit, zero_spell,
 };
 
-/// R345: no automatic turn ends, so a test walks the turns it names.
+/// R345: auto turn end off; tests walk their turns.
 fn manual_turns(state: &GameState) -> GameState {
     let one = act(
         state,
@@ -124,7 +124,7 @@ mod r455_e15_price_rules_from_auras {
         assert_eq!(cost(&state, &trap), 0);
         assert_eq!(cost(&state, &spell), 1);
         assert_eq!(cost(&state, &theirs), 1);
-        // In a library it is its own cost (R65): an aura prices a play.
+        // In a library it is its own cost (R65): auras price plays.
         let in_library = new_instance(
             &mut state,
             &cast_trap().id,
@@ -188,7 +188,7 @@ mod r455_e15_price_rules_from_auras {
         assert_eq!(cost(&state, &three), 4);
         assert_eq!(cost(&state, &five), 6);
 
-        // A flat surcharge first: #77's Radiant face takes a (1) Spell to 3, which then meets (3)+.
+        // Flat surcharge first: #77's Radiant takes a (1) Spell to 3, meeting (3)+.
         let monkey_card = put(
             &mut state,
             &monkey().id,
@@ -200,7 +200,7 @@ mod r455_e15_price_rules_from_auras {
             .radiant = true; // Spells +2
         let one = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
         assert_eq!(cost(&state, &one), 4); // 1 + 2 = 3, then (3)+: +1
-        // A flat discount first: the (3) Spell taken to 2 no longer meets it.
+        // Flat discount first: the (3) Spell at 2 misses it.
         let turn = state.turn;
         add_modifier_to(
             &mut state,
@@ -209,8 +209,8 @@ mod r455_e15_price_rules_from_auras {
             cost_discount(3, None),
         );
         assert_eq!(cost(&state, &three), 2); // 3 + 2 − 3 = 2, under the threshold
-        // Curvature and #68 each read the number the flat rules left (R363): a (3) card meets #68's
-        // (3)+ and not Curvature's (4)+, though #68 then takes it to 4.
+        // Curvature and #68 read what flat rules left (R363): a (3) card meets #68's (3)+, not Curvature's
+        // (4)+, though #68 makes it 4.
         let mut fresh = pb_playing("r455-threshold-curvature");
         put(
             &mut fresh,
@@ -258,7 +258,7 @@ mod r455_e15_price_rules_from_auras {
             .map(|play| play["x"].clone())
             .collect();
         assert_eq!(xs, vec![json!(1), json!(2)]);
-        // The price is what bans: a discount under 3 lifts it.
+        // The price bans: a discount under 3 lifts it.
         let turn = state.turn;
         add_modifier_to(
             &mut state,
@@ -267,7 +267,7 @@ mod r455_e15_price_rules_from_auras {
             cost_discount(1, None),
         );
         assert_eq!(plays_json(&state, &three.id).len(), 1);
-        // Its controller is not banned, and a cast is not a play from hand (R70).
+        // Its controller is not banned; a cast is no hand play (R70).
         let theirs = hand_card(&mut state, &three_spell().id, PlayerId::P2);
         assert_eq!(play_cost(&state, &theirs), 3);
         let before = state.counters.played;
@@ -311,7 +311,7 @@ mod r455_e15_price_rules_on_a_player {
         assert_eq!(cost(&after, &trap), 0);
         assert_eq!(cost(&after, &spell), 1);
 
-        // A Spell played leaves it; a cast Trap leaves it (a cast never uses a discount, R70).
+        // A played Spell spends it; a cast Trap does not (R70: casts use no discount).
         after = act(
             &after,
             json!({ "type": "play", "instanceId": spell.id, "playerId": "p1" }),
@@ -325,7 +325,7 @@ mod r455_e15_price_rules_on_a_player {
                 .iter()
                 .any(|modifier| modifier.id == rule.id)
         );
-        // It waits across turns ("next" has no "this turn").
+        // It waits across turns ("next" is not "this turn").
         after = act(&after, json!({ "type": "endTurn", "playerId": "p1" }));
         after = act(&after, json!({ "type": "endTurn", "playerId": "p2" }));
         assert!(
@@ -471,7 +471,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
                 .iter()
                 .any(|modifier| matches!(modifier.kind, ModifierKind::EnchantNextSpell { .. }))
         );
-        // The floor: a (1) Spell costs (2), after every discount.
+        // The floor: a (1) Spell costs (2) after every discount.
         assert_eq!(cost(&after, &back), 2);
         let turn = after.turn;
         add_modifier_to(
@@ -496,7 +496,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
         find_instance_mut(&mut state, &spell.id)
             .expect("the hand card")
             .enchantments = Some(vec![Enchantment::ReturnAfterResolve { floor: 1 }]);
-        // Discarded: not played, so nothing resolves and nothing returns.
+        // Discarded, not played: nothing resolves or returns.
         {
             let mut bench = Bench::new(&state);
             let mut sink = bench.sink(&mut state);
@@ -517,7 +517,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
         }
         assert!(ids(&state.players.p1.graveyard).contains(&spell.id));
 
-        // Cast with "then exile it": it resolves, lands in exile, and comes back from there (R410).
+        // Cast with "then exile it": resolves into exile, returns from there (R410).
         let other = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
         find_instance_mut(&mut state, &other.id)
             .expect("the graveyard card")
@@ -603,7 +603,7 @@ mod r396_an_x_card_on_the_field_costs_its_x {
             Default::default(),
         );
         assert_eq!(cost_now(&after, &summoned), 0);
-        // An embiggen card on the field paid its bigger price, and still costs its base (R65).
+        // An embiggen card on the field paid more but costs its base (R65).
         let big = put(
             &mut after,
             &embiggen_field().id,
@@ -617,7 +617,7 @@ mod r396_an_x_card_on_the_field_costs_its_x {
             .expect("the embiggen card stands")
             .clone();
         assert_eq!(cost_now(&after, &big), 2);
-        // Any other card: R65's cost as it stands, a hand card at its hand cost.
+        // Any other card: R65's current cost; a hand card at its hand cost.
         let spell = hand_card(&mut after, &grave_spell().id, PlayerId::P1);
         put(
             &mut after,
@@ -631,9 +631,8 @@ mod r396_an_x_card_on_the_field_costs_its_x {
     }
 }
 
-// R4577003: a price rule for Created cards (Infinite Assault #18 Prompt Engineer) reaches a Created
-// card and passes a dealt one by, and its floor ("but not less than (1)") holds however many such
-// rules there are, while a card already below it keeps its price.
+// R4577003: a Created-card price rule (Infinite Assault #18 Prompt Engineer) reaches Created cards, not dealt
+// ones; its floor ("but not less than (1)") holds however many apply; a card already below keeps its price.
 mod r4577003_a_rule_for_created_cards_and_its_floor {
     use super::*;
 
@@ -654,7 +653,7 @@ mod r4577003_a_rule_for_created_cards_and_its_floor {
         live.clone()
     }
 
-    /// A card minted mid-game is Created (R943); this one is put back as one the deck dealt.
+    /// A card minted mid-game is Created (R943); this one is put back dealt.
     fn mark_dealt(state: &mut GameState, card: &CardInstance) -> CardInstance {
         let live = find_instance_mut(state, &card.id).expect("the hand card");
         live.created = None;
@@ -677,7 +676,7 @@ mod r4577003_a_rule_for_created_cards_and_its_floor {
         let made = mark_created(&mut state, &made);
         assert_eq!(cost(&state, &dealt), 3);
         assert_eq!(cost(&state, &made), 2);
-        // A (1) Created card is at the floor already, and a (0) one stays (0).
+        // A (1) Created card is at the floor; a (0) stays (0).
         let one = only(&in_hand(&mut state, &grave_spell().id, PlayerId::P1, 1));
         let one = mark_created(&mut state, &one);
         assert_eq!(cost(&state, &one), 1);
@@ -704,7 +703,7 @@ mod r4577003_a_rule_for_created_cards_and_its_floor {
         let two = only(&in_hand(&mut state, &two_field().id, PlayerId::P1, 1));
         let two = mark_created(&mut state, &two);
         assert_eq!(cost(&state, &two), 1); // 2 − 1, then held at (1)
-        // A flat discount before it leaves the floor where it is.
+        // A flat discount first keeps the floor.
         add_modifier_to(
             &mut state,
             PlayerId::P1,

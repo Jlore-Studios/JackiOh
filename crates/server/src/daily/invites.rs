@@ -35,7 +35,7 @@ use crate::db::store::{DailyInviteKind, DailyInviteRow, DailyInviteState, Profil
 use crate::notifications::store::NotificationKind;
 use crate::notifications::{Notice, mark_subject, notify};
 use crate::social::friends::are_friends;
-use crate::social::live::push_social;
+use crate::social::live::{push_social, send_notification_gone};
 use crate::social::{created, no_content, not_found, param, refused};
 use jackioh_shared::host::daily::is_daily_time;
 
@@ -331,6 +331,13 @@ async fn close(
     tx.commit().await?;
     if closed.is_none() {
         return Err(not_found("no such daily challenge"));
+    }
+    // R5535000: a challenger's cancel tells its friend's tabs the toast is gone, before the count
+    // (a seek names nobody).
+    if state == DailyInviteState::Cancelled
+        && let Some(friend) = invite.to_profile.as_deref()
+    {
+        send_notification_gone(app, friend, NotificationKind::DailyChallenge, &invite.id);
     }
     let mut told = vec![invite.from_profile.as_str()];
     told.extend(invite.to_profile.as_deref());

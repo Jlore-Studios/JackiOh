@@ -1,8 +1,5 @@
-//! The Fuse variants (docs/classic-sets.md B5 E23; R77, R102, R179) and the three
-//! rulings they needed: R468, R469 and R470.
-//!
-//! A digest id's ingredients come off its fused definition in the state (SURFACE §6.6: no
-//! process-wide digest table), so the catalog readers take the state.
+//! Fuse variants (B5 E23; R77, R102, R179) and rulings R468, R469, R470. Catalog readers take the state: a
+//! digest id's ingredients are on its fused definition there (SURFACE §6.6: no process-wide table).
 
 use jackioh_engine::catalog::{
     CatalogQueryArgs, def_of, excluding_def_id, fused_id_parts, fused_id_specs, is_digest_id, self_def_ids,
@@ -42,7 +39,7 @@ fn run(state: &mut GameState, sink: &mut Bench, effect: Effect, self_: Option<&C
     (effect.apply)(&mut ctx);
 }
 
-/// `fuse(sink, args)`, `args` holding its instances as the state holds them now.
+/// `fuse(sink, args)` with `args`' instances as the state holds them now.
 fn fuse_in(state: &mut GameState, sink: &mut Bench, args: Value) -> Option<CardInstance> {
     let args: FuseArgs = json_as(args);
     fuse(&mut sink.sink(state), args)
@@ -66,12 +63,12 @@ fn fused_events(events: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
-/// A phantom ingredient: a definition only, in no pile (R86), as `fuseCards` makes one.
+/// A phantom ingredient: a definition in no pile (R86), as `fuseCards` makes one.
 fn phantom(state: &mut GameState, def_id: &str) -> CardInstance {
     new_instance(state, def_id, P1, Zone::Gone { player: P1 })
 }
 
-/// `/^t-\d+:/`: the head a Fuse writes on every id it mints.
+/// `/^t-\d+:/`, the head of every id a Fuse mints.
 fn fused_head(id: &str) -> bool {
     id.strip_prefix("t-")
         .and_then(|rest| rest.split_once(':'))
@@ -94,7 +91,7 @@ fn digest_shaped(id: &str) -> bool {
         })
 }
 
-/// `(attack, maxHealth)` as §10.4's layers read the card.
+/// `(attack, maxHealth)` as §10.4's layers read it.
 fn stats(state: &GameState, card: &CardInstance) -> (i32, i32) {
     let view = unit_view(state, card);
     (view.attack, view.max_health)
@@ -141,7 +138,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         }
         let id = live(&state, &kept.id).def_id;
         assert!(digest_shaped(&id));
-        // The fused id before it spelled out everything and sat within the cap; this one would not have.
+        // Spelled out, this id would pass the cap.
         let def = def_of(Some(&state), &id).clone();
         let spelled: Vec<String> = must(def.ingredients.clone(), "the ingredient list")
             .iter()
@@ -156,13 +153,13 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         assert!(spelled.join("+").len() > FUSED_ID_CAP);
         assert_eq!(id, format!("t-{fusions}:#{}", fused_digest(&spelled.join("+"))));
 
-        // The scripts are the list's: every Slime text multiplies (R471), fused onto itself `fusions` times.
+        // Each Slime text multiplies (R471), self-fused `fusions` times.
         assert_eq!(
             plague_multiplier_of(&state, &live(&state, &kept.id)),
             2_i32.pow(fusions + 1)
         );
-        // One more fusion onto it names the digest in parentheses, which stays short. The kept card is the
-        // last ingredient, as R77's target always is (#85's played card fused onto its target).
+        // One more fusion names the digest in parentheses; the kept card is the last ingredient, as R77's
+        // target is (#85).
         let ingredient = phantom(&mut state, &slime.id);
         let target = live(&state, &kept.id);
         fuse_in(
@@ -203,7 +200,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         fused.ingredients = Some(json_as(json!([{ "defId": slime.id }, { "defId": slime.id }])));
         state.transient_defs.insert(id.clone(), fused);
         let card = put(&mut state, &id, slot(P1, Row::Units, 1), json!({}));
-        // Read without the state, a digest is no fused id: nothing in this process has seen its list.
+        // Without the state a digest is no fused id: its list is unknown here.
         assert!(fused_id_specs(None, &id).is_none());
         assert!(registered_scripts().get(id.as_str()).is_none());
 
@@ -221,7 +218,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         let again = must(find_instance(&round, &card.id).cloned(), "the card after JSON");
         assert_eq!(plague_multiplier_of(&round, &again), 4);
 
-        // B4.1: a digest-named fused card never generates any of its ingredients either.
+        // B4.1: a digest-named fused card generates none of its ingredients either.
         assert_eq!(
             json_of(self_def_ids(Some(&round), &id)),
             json!([slime.id.clone(), slime.id.clone()])
@@ -240,7 +237,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
             .unwrap_or_default();
         assert_eq!(excluded, IndexSet::from([slime.id.clone()]));
 
-        // A registry replaced wholesale is repaired on the next entry, digest ids included.
+        // A wholesale-replaced registry is repaired on next entry, digests too.
         register_scripts(GEN_SCRIPTS.clone());
         assert!(registered_scripts().get(id.as_str()).is_none());
         let _ = view_for(&round, P1);
@@ -321,7 +318,7 @@ mod r469_an_ingredient_fused_on_its_radiant_face_goes_into_both_fused_forms {
             Some(vec![fuse_a.id.clone(), body.id.clone()])
         );
         let def = def_of(Some(&state), &result.def_id).clone();
-        // body 1/1 on the base form, fuseA's Radiant 7/1 Taunt on both.
+        // body 1/1 on the base, fuseA's Radiant 7/1 Taunt on both.
         assert!(matches_object(
             &json_of(&def.base),
             &json!({ "attack": 8, "health": 2 })
@@ -368,7 +365,7 @@ mod r469_an_ingredient_fused_on_its_radiant_face_goes_into_both_fused_forms {
         );
         let trap_now = live(&state, &trap.id);
         let def = def_of(Some(&state), &trap_now.def_id).clone();
-        // The kept instance and its type stay; the opponent's card ceases to exist (R77, R86).
+        // The kept instance and type stay; the opponent's card ceases to exist (R77, R86).
         assert_eq!(json_of(def.type_), json!("Field Trap"));
         assert_eq!(
             trap_now.zone,
@@ -421,7 +418,7 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
                 .any(|id| id == parts[0])
         );
         assert_eq!(json_of(def.type_), json!("Unit"));
-        // Its own cost as it stood, printed 1, now its costOverride; its costMod is its own and stays.
+        // Printed 1, now its costOverride; its costMod stays.
         assert_eq!(kept.cost_override, Some(1));
         assert_eq!(kept.cost_mod, 1);
         assert_eq!(
@@ -430,7 +427,7 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
         );
         assert_eq!(hash_state(&replayed(&run1)), hash_state(&run1.state));
 
-        // The opponent learns that some card of that hand fused, never which or into what (§10.8).
+        // The opponent learns that a hand card fused, never which or into what (§10.8).
         let their_view = json_of(view_for(&run1.state, P2));
         let theirs = fused_events(&their_view["events"])
             .last()
@@ -525,7 +522,7 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
         assert_eq!(crafted.cost_override, Some(0));
         assert_eq!(effective_cost(&state, &crafted, Default::default()), 0);
 
-        // Without keepCost the kept card takes R77's fused cost.
+        // Without keepCost, R77's fused cost.
         let plain = hand_card(&mut state, &fuse_a.id, P1);
         let ingredient = phantom(&mut state, &fuse_b.id);
         fuse_in(
@@ -588,7 +585,7 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
         assert!(sink.events.is_empty());
         assert!(state.transient_defs.is_empty());
 
-        // A random fusion into a card the Fuse would refuse draws nothing for it (R129).
+        // A random fusion into a card the Fuse refuses draws nothing (R129).
         let cursor = sink.rng.cursor();
         let targeted = |card: &CardInstance| -> Effect {
             fuse_random_into(json_as(json!({
@@ -649,8 +646,8 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
         );
         let second_def = after.get(1).map(|card| card.def_id.clone()).unwrap_or_default();
         assert_eq!(json_of(def_of(Some(&run1.state), &second_def).cost), json!("X"));
-        // Nobody reads a change made inside a library: the owner's list is as it was (R311), and every
-        // `fused` event is the sentinel in both views.
+        // Nothing reads a change inside a library: the owner's list stands (R311), each `fused` event a
+        // sentinel in both views.
         assert_eq!(
             json_of(view_for(&run1.state, P1))["you"]["ownLibrary"],
             list_before
@@ -667,7 +664,7 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
         }
         assert_eq!(hash_state(&replayed(&run1)), hash_state(&run1.state));
 
-        // An empty library fuses nothing and draws nothing (R129).
+        // An empty library fuses and draws nothing (R129).
         let mut empty = playing("fuse-deck-empty").state;
         empty.players.p1.library = vec![];
         let mut sink = Bench::new(&empty);
@@ -745,7 +742,7 @@ mod e23_fuse_three_generated_cards_into_the_hand_classic_plus_43 {
                 .as_ref()
                 .is_some_and(|list| list.iter().all(|entry| entry.radiant == Some(true)))
         );
-        // Every ingredient Radiant and no kept card: the fused card is Radiant too.
+        // All Radiant, no kept card: the fused card is Radiant.
         assert!(made.radiant);
 
         let mut sink = Bench::new(&start.state);
@@ -797,7 +794,7 @@ mod e23_discover_twice_and_fuse_both_onto_this_classic_plus_30 {
         assert!(!offered.contains(&fuser.id));
         let felinors = [felinor_a.id.clone(), felinor_b.id.clone(), felinor_c.id.clone()];
         assert!(offered.iter().all(|id| felinors.contains(id)));
-        // R2739000: a Discover of catalog cards shows the other seat how many, never which.
+        // R2739000: a catalog Discover shows the other seat a count, never which.
         assert_eq!(
             json_of(view_for(&run1.state, P2))["pending"],
             json!({ "forYou": false, "pendingFor": "p1", "optionCount": 3 })
@@ -823,7 +820,7 @@ mod e23_discover_twice_and_fuse_both_onto_this_classic_plus_30 {
     }
 }
 
-/// R1087 (M #75): a keyword a fusion brings in applies at once.
+/// R1087 (M #75): a fusion's keyword applies at once.
 mod r1087_a_fused_animated_keyword_applies_at_once {
     use super::*;
     use jackioh_engine::animated::animate_at_turn_start;
@@ -862,7 +859,7 @@ mod r1087_a_fused_animated_keyword_applies_at_once {
         ]
     }
 
-    /// `playing` with the fusion-Animated defs registered (default scripts: no hooks).
+    /// `playing` plus the fusion-Animated defs (no hooks).
     fn animated_game(seed: &str) -> Run {
         let run = playing(seed);
         let mut catalog = registered_catalog().clone();
@@ -905,7 +902,7 @@ mod r1087_a_fused_animated_keyword_applies_at_once {
             "the fusion",
         );
 
-        // The fusion brings the keyword in but animates nothing yet: the keeper stays backrow.
+        // The keyword arrives but animates nothing yet: the keeper stays backrow.
         assert_eq!(
             card_at(&run.state, slot(P1, Row::Backrow, 1)).map(|card| card.id.clone()),
             Some(kept.id.clone())
@@ -937,8 +934,8 @@ mod r1087_a_fused_animated_keyword_applies_at_once {
             "the fusion",
         );
 
-        // The fusion moves nothing itself: the keeper, which had stats, has a plain Animated now too,
-        // so it animates at the state check (R2280001, #2280).
+        // The fusion moves nothing; the keeper, with stats, now has plain Animated and animates at the state
+        // check (R2280001, #2280).
         assert!(!is_animated(&game.state, &kept));
         assert!(animated_events(&sink.events).is_empty());
         let mut sink = Bench::new(&game.state);

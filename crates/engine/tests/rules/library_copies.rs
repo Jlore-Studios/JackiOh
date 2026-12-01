@@ -1,5 +1,5 @@
-//! T-AI-3 Hallucination's verb, `add_library_copies` (SPEC §8.7 row T-AI-3; R57, R60, R97, R129, R385):
-//! copies of different random cards of a deck into the caster's hand, Brittle given to each that lands.
+//! T-AI-3 Hallucination's `add_library_copies` (SPEC §8.7; R57, R60, R97, R129, R385): Brittle copies of
+//! different random deck cards to the caster's hand.
 
 use std::collections::BTreeSet;
 
@@ -24,7 +24,7 @@ fn copies(args: Value) -> Effect {
     add_library_copies(json_as(args))
 }
 
-/// The `addedToHand` events' `[instanceId, defId]`.
+/// Each `addedToHand` as `[instanceId, defId]`.
 fn added_to_hand(events: &[GameEvent]) -> Vec<(String, String)> {
     events_of_type(events, GameEventType::AddedToHand)
         .into_iter()
@@ -143,7 +143,7 @@ mod add_library_copies_t_ai_3 {
                 .to_string(),
             );
         }
-        // Not the deck's order: it would tell the caster where the sources lay.
+        // Not deck order: that would tell where the sources lay.
         assert_eq!(
             orders,
             ["deck order", "reversed"]
