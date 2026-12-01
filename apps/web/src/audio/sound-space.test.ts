@@ -26,9 +26,12 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
 
 /**
  * R5188001: the cards each card part has given its sounds, one range of catalog ids per line, both
- * ends included. A part adds its own range as it lands; none has yet.
+ * ends included. A part adds its own range as it lands.
  */
-const CENSUS_RANGES: readonly (readonly [string, string])[] = [];
+const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5201: the Infinite Assault's #121 to #240 and their five tokens.
+  ["infiniteassault-121", "infiniteassault-240"],
+];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -114,7 +117,7 @@ describe("the sound tables' room (R5188001)", () => {
     expect(idsIn(["core-001", "core-003"], CATALOG_IDS)[0]).toBe("core-001");
   });
 
-  it("R5188001 soundUnits counts each line of a pool and a list of effects as one effect", () => {
+  it("R5188001 R5201000 soundUnits counts each line of a pool and each distinct effect of a list", () => {
     expect(
       soundUnits({
         play: { voice: "v", lines: ["a", "b", "c"], effect: ["x", "y"] },
@@ -122,7 +125,19 @@ describe("the sound tables' room (R5188001)", () => {
         hurt: { voice: "v", text: "Ow." },
         hit: { effect: "z" },
       }),
-    ).toEqual(["fx:hit", "fx:play", "hurt", "play", "play2", "play3", "trigger1"]);
+    ).toEqual(["fx:hit", "fx:play", "fx:play2", "hurt", "play", "play2", "play3", "trigger1"]);
+    expect(soundUnits({ cast: { effect: ["x", "x", "y"] } })).toEqual(["fx:cast", "fx:cast2"]);
+  });
+
+  it("R5201000 a Rare Spell whose one hook is its cast meets its floor with a three-effect cast, and not with one effect and a line", () => {
+    const baseline = { "x-001": ["cast"] };
+    const rare = (): Rarity => "Rare";
+    const sequence = soundUnits({ cast: { voice: "v", text: "t", effect: ["a", "b", "c"] } });
+    expect(census(["x-001"], { "x-001": sequence }, baseline, rare)).toEqual([]);
+    const oneEffect = soundUnits({ cast: { voice: "v", lines: ["t", "u"], effect: "b" } });
+    expect(census(["x-001"], { "x-001": oneEffect }, baseline, rare)).toEqual([
+      `x-001: 2 sounds added, below the Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare)}`,
+    ]);
   });
 
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {

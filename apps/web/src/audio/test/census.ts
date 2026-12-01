@@ -9,11 +9,17 @@ import { isRecord } from "../../wire/json.ts";
 /** An effect's unit is its hook's name behind this; every other unit is a line. */
 const EFFECT_UNIT = "fx:";
 
+/** R5201000: the sounds a hook's effect is: one name is one, a list each distinct name in it. */
+function effectCount(effect: unknown): number {
+  if (effect === undefined) return 0;
+  return Array.isArray(effect) ? new Set<unknown>(effect).size : 1;
+}
+
 /**
  * One card's sounds, as `census-baseline.json` keeps them, from its `card-audio.json5` entry with its
  * words joined in (`withVoiceText`): each line a voiced hook speaks by its line's name (a trigger's
- * `trigger1` on, a pool's `play`, `play2` on, a single line's `play`) and each hook's effect, one or a
- * list, as `fx:<hook>`. Sorted.
+ * `trigger1` on, a pool's `play`, `play2` on, a single line's `play`) and each hook's effect as
+ * `fx:<hook>`, and a list's distinct effects as `fx:<hook>`, `fx:<hook>2` on (R5201000). Sorted.
  */
 export function soundUnits(entry: unknown): string[] {
   const units: string[] = [];
@@ -27,7 +33,8 @@ export function soundUnits(entry: unknown): string[] {
         units.push(hook);
       }
     }
-    if (assignment.effect !== undefined) units.push(`${EFFECT_UNIT}${hook}`);
+    const effects = effectCount(assignment.effect);
+    for (let i = 0; i < effects; i++) units.push(i === 0 ? `${EFFECT_UNIT}${hook}` : `${EFFECT_UNIT}${hook}${i + 1}`);
   }
   return units.sort();
 }
