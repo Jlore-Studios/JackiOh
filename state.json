@@ -27971,10 +27971,6 @@
       "refused_until": "2026-12-01T08:30:00Z",
       "spent": [
         {
-          "at": "2026-11-25T00:45:19Z",
-          "minutes": 15.2
-        },
-        {
           "at": "2026-11-25T00:53:57Z",
           "minutes": 1.7
         },
@@ -28769,16 +28765,13 @@
         {
           "at": "2026-12-01T05:25:44Z",
           "minutes": 9.0
+        },
+        {
+          "at": "2026-12-01T05:26:20Z",
+          "minutes": 17.0
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-24T21:23:03Z",
-          "cache": 3935484,
-          "cost": 2.6965,
-          "input": 80,
-          "output": 48687
-        },
         {
           "at": "2026-11-24T21:23:37Z",
           "cache": 12582663,
@@ -30171,16 +30164,22 @@
           "cost": 0.9781,
           "input": 32,
           "output": 6163
+        },
+        {
+          "at": "2026-12-01T05:26:20Z",
+          "cache": 11583581,
+          "cost": 6.5074,
+          "input": 168,
+          "output": 110211
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-01T08:30:00Z",
-          "utilization": 1.01
+          "utilization": 0.99
         },
-        "observed_at": "2026-12-01T05:25:44Z",
-        "rejected_resets_at": "2026-12-01T08:30:00Z",
-        "status": "rejected"
+        "observed_at": "2026-12-01T05:26:20Z",
+        "status": "allowed_warning"
       }
     },
     "claude-4": {
@@ -46628,7 +46627,25 @@
       "2026-12-01T05:13:56Z,claude-3,stream,call,46580892683,90,2026-12-01T08:30:00Z,,,allowed_warning,,,",
       "2026-12-01T05:14:41Z,claude-3,stream,call,46580892683,92,2026-12-01T08:30:00Z,,,allowed_warning,,,",
       "2026-12-01T05:19:11Z,claude-3,stream,call,46580892683,99,2026-12-01T08:30:00Z,,,allowed_warning,,,",
-      "2026-12-01T05:22:09Z,claude-3,refusal,call,46580892683,101,2026-12-01T08:30:00Z,,,rejected,,,2026-12-01T08:30:00Z"
+      "2026-12-01T05:22:09Z,claude-3,refusal,call,46580892683,101,2026-12-01T08:30:00Z,,,rejected,,,2026-12-01T08:30:00Z",
+      "2026-12-01T05:03:20Z,claude-3,stream,call,46579734769,73,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:03:50Z,claude-3,stream,call,46579734769,75,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:04:35Z,claude-3,stream,call,46579734769,76,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:04:50Z,claude-3,stream,call,46579734769,77,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:05:20Z,claude-3,stream,call,46579734769,78,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:06:05Z,claude-3,stream,call,46579734769,79,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:08:06Z,claude-3,stream,call,46579734769,81,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:08:36Z,claude-3,stream,call,46579734769,82,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:09:21Z,claude-3,stream,call,46579734769,83,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:11:21Z,claude-3,stream,call,46579734769,86,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:13:36Z,claude-3,stream,call,46579734769,89,2026-12-01T08:30:00Z,,,allowed,,,",
+      "2026-12-01T05:14:21Z,claude-3,stream,call,46579734769,91,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:14:51Z,claude-3,stream,call,46579734769,92,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:15:06Z,claude-3,stream,call,46579734769,93,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:16:06Z,claude-3,stream,call,46579734769,95,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:18:36Z,claude-3,stream,call,46579734769,97,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:18:51Z,claude-3,stream,call,46579734769,98,2026-12-01T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-01T05:19:21Z,claude-3,stream,call,46579734769,99,2026-12-01T08:30:00Z,,,allowed_warning,,,"
     ],
     "runs": [
       "2026-12-01T04:54:19Z,46576059247,claude-1,opus,plan,5199,hard,planned,,20.8,230,135446,19437968,8.979,34,52,,,4735.6,,fresh,,1",
