@@ -1,28 +1,21 @@
-//! SPEC §8.12 S+ #19 Normalization Module (Unit 0/2 → 0/4, Starship Piece, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            Activate: Vanilla a Unit"
-//!   Radiant: "Starship Piece
-//!            Activate 2: Vanilla a Unit" — vanilla 2
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one (R1852001).
-//! The Activate is 1 use a turn on the base face and 2 on the Radiant face (R384, R1857003; the issue's
-//! reading of the base face's "Activate" as "Activate 1"). R3552002: its target is a declared Unit on either
-//! side, as Silence's (R81), never a hero; `vanilla` (§6.3) strips its printed keywords and scripts and
-//! returns it to its printed stats keeping its damage, and Immutable refuses it (R23). Another Activate may
-//! name the same Unit again; Vanilla on a Vanilla Unit does nothing.
+//! SPEC §8.12 S+ #19 Normalization Module (R1420, R3535000).
+//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
+//! it fuses into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was
+//! one (R1852001). 1 use a turn on the base face, 2 on the Radiant (R384, R1857003). R3552002: the
+//! target is a declared Unit on either side, as Silence's (R81), never a hero; `vanilla` (§6.3) strips
+//! its printed keywords and scripts and returns it to its printed stats keeping its damage, and
+//! Immutable refuses it (R23). Another Activate may name the same Unit again; Vanilla on a Vanilla
+//! Unit does nothing.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-019";
 
-/// "Activate": 1 use a turn on the base face (R384, R1857003).
 const USES: i32 = 1;
 
-/// "Activate 2": 2 uses a turn on the Radiant face, a label and no param (R482).
+/// Radiant face: a label and no param (R482).
 const RADIANT_USES: i32 = 2;
 
-/// R3552002: "Vanilla a Unit" on the chosen Unit, on either side.
 fn normalize(uses: i32) -> Script {
     let activation = ActivationDecl {
         id: "normalize".to_string(),
@@ -65,10 +58,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A Unit with text to lose: its printed 3/5 and two keywords.
     const TEXTED: &str = "stand-in (1) 3/5 Taunt, Rush";
     const IMMUTABLE: &str = "stand-in (1) 3/5 Taunt, Immutable";
-    /// An equipped host.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
     fn at(target: &str) -> Value {

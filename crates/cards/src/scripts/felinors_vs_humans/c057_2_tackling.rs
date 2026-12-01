@@ -1,34 +1,20 @@
-//! FvH #57.2 Tackling (SPEC §8.14 row 57.2; §2.4, R4586005, R5238007, R3951001, R5255002): (0) Spell,
-//! Other-Origins, Token (printed Epic), a token FvH #57 Otherworldly Hunting adds.
-//!   Base:    "Look at the top three cards of your deck. Add one of them to your hand and discard the
-//!            others."
-//!   Radiant: "Look at the top three cards of your deck. Add one of them to your hand and make it
-//!            Radiant. Discard the others."
-//!
-//! Engine: a `choosePick` over the top three of its caster's library in library order, offered to the
-//! caster alone and drawing no rng (R4586005); a deck of fewer offers what it has, an empty one
-//! nothing. The cards looked at ride the prompt's data, so the answer's step reads the same three
-//! however its list is rebuilt. The pick moves to the hand by `addToHand` of its instance (Core #51 KY's
-//! Private Tutor's move, which keeps its identity and is no steal), no draw (R5255002), and on the
-//! Radiant face is made Radiant first (R74); a full hand burns it (§2.4). The others go to the
-//! graveyard by `discardLibrary` with their ids (R5238007), which is no discard from a hand (R3951001).
-//! "Three" and "one" are the card's words for the counts below, not declared numbers. Built by S05
-//! (#5255).
+//! FvH #57.2 Tackling (SPEC §8.14 row 57.2; §2.4, R4586005, R5238007, R3951001, R5255002).
+//! A `choosePick` over the top three of its caster's library in library order, to the caster alone, no rng
+//! (R4586005); the cards looked at ride the prompt's data so the answer reads the same three. The pick
+//! moves by `addToHand` of its instance (identity kept, no steal, no draw, R5255002), made Radiant first on
+//! the Radiant face (R74); a full hand burns it (§2.4). The others go by `discardLibrary` with their ids
+//! (R5238007), no discard from a hand (R3951001). "Three" and "one" are the card's words, not declared
+//! numbers.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-057-2";
 
-/// The resume step answering the look's pick.
 const TACKLE: &str = "tackle";
-/// The data key holding the ids of the cards looked at, top first.
 const LOOKED: &str = "looked";
-/// How many cards off the top of the deck the look takes.
 const LOOK: i32 = 3;
-/// How many of them go to the hand.
 const KEEP: i32 = 1;
 
-/// The cards the look took, top first, as the Cry saw them.
 fn looked_ids(ctx: &EffectContext<'_>) -> Vec<String> {
     ctx.data
         .get(LOOKED)
@@ -37,7 +23,6 @@ fn looked_ids(ctx: &EffectContext<'_>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The cards the answer picked.
 fn picked_ids(ctx: &EffectContext<'_>) -> Vec<String> {
     ctx.targets
         .iter()
@@ -107,10 +92,8 @@ mod tests {
     const TOP_C: &str = "stand-in (3) 3/3";
     const REST_D: &str = "stand-in (4) 4/4";
     const REST_E: &str = "stand-in (5) 5/5";
-    /// A textless (0) Spell: something left to play, so no turn ends by itself.
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// p1 casts Tackling over `library` (top first); the look's pick is open.
     fn tackled(radiant: bool, library: Value) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": library },
@@ -120,7 +103,6 @@ mod tests {
         s
     }
 
-    /// The open pick's cards, in the order it offers them.
     fn looked_at(s: &Scenario) -> Vec<String> {
         let pending = must(s.state().pending.clone(), "the look's pick");
         assert_eq!(pending.resume.step, TACKLE);
@@ -128,17 +110,14 @@ mod tests {
         pick::instance_ids(&selections)
     }
 
-    /// The def ids of the cards `ids` name.
     fn defs_of(s: &Scenario, ids: &[String]) -> Vec<String> {
         ids.iter().map(|id| s.card(id.as_str()).def_id.clone()).collect()
     }
 
-    /// p1's graveyard but Tackling itself.
     fn discarded_from_the_deck(s: &Scenario) -> Vec<String> {
         def_ids(&s.pile(P1, "graveyard")).into_iter().filter(|def| def != ID).collect()
     }
 
-    /// p1's hand but the filler.
     fn kept(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
     }

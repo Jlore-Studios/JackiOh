@@ -1,14 +1,10 @@
-//! C+ #29 Portal to the Past (SPEC §8.7 row 29, R417, R564, R3837003, R3837004). (3) Spell.
-//!   Base:    Discover a card from the board your last game ended with; it arrives costing (0).
-//!   Radiant: {cards} different random cards of that board straight to your hand, each costing (0).
+//! C+ #29 Portal to the Past (SPEC §8.7 row 29, §10.6, R417, R564, R3837003, R3837004, R387, R129, R767000, R2739000, R11, §2.5).
 //! The board is the caster's last board, a setup input frozen into the match (B5 E30,
-//! `subsystems/last_boards`). Since issue #3837 one that gives no card (hotseat, the AI's seat, a first
-//! game, a board of dropped entries, R564, or of Portal alone, R387) falls back to the non-token Units
-//! and Field Spells costing (3) or (4) (R3837003, R3837004): the base face Discovers one, the Radiant
-//! face adds {cards} different ones, each costing (0) and on its base face. Through v0.6.2c such a board
-//! gave nothing (R129); `script_v0_6_2c` keeps that for its replays (R767000).
-//! R2739000: the base face sets `secret_option_counts`, since how many cards its Discover offers is read
-//! off a board no view shows, so the other seat is never told it.
+//! `subsystems/last_boards`). One that gives no card (hotseat, the AI's seat, a first game, a board of
+//! dropped entries, R564, or of Portal alone, R387) falls back to the non-token Units and Field Spells
+//! costing (3) or (4) (R3837003, R3837004); through v0.6.2c it gave nothing (R129), which
+//! `script_v0_6_2c` keeps (R767000). R2739000: the base face sets `secret_option_counts`, since how many
+//! cards its Discover offers is read off a board no view shows, so the other seat is never told it.
 
 use jackioh_engine::effects::{
     add_from_last_board, add_random_from_catalog, add_random_from_last_board, add_to_hand, discover_from_catalog,
@@ -18,18 +14,13 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-029";
 
-/// The step the Discover's answer re-enters (§10.6).
 const PICKED: &str = "picked";
-/// R3837003: the step the fallback Discover's answer re-enters.
 const FALLBACK_PICKED: &str = "fallbackPicked";
-/// R3837004: the fallback pool's lowest and highest cost, "(3) or (4)".
 const FALLBACK_MIN_COST: i32 = 3;
 const FALLBACK_MAX_COST: i32 = 4;
 
-/// R2476000: in its owner's hand, the different cards it can give from the board the caster's last game
-/// ended with, after the words both faces print: the candidates `discover_from_last_board` and
-/// `add_random_from_last_board` draw from (R564), never its own definitions (R387). 0 is the fallback
-/// (R3837003: hotseat, a first game). The board is the caster's own, so only they see the count.
+/// R2476000: how many different cards the last board can give (R564, never its own definitions, R387);
+/// 0 is the fallback (R3837003). Only the caster sees the count.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Hand {
@@ -41,8 +32,8 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// R3837004: the fallback pool, by query and never card by card: the non-token (the default) Units and
-/// Field Spells of the sets that ship (R380, R1420) whose cost a query reads (R65) is (3) or (4).
+/// R3837004: the fallback pool, by query: non-token Units and Field Spells of the sets that ship (R380,
+/// R1420) costing (3) or (4) (R65).
 fn fallback_query() -> Value {
     json!({
         "type": ["Unit", "Field Spell"],
@@ -50,8 +41,7 @@ fn fallback_query() -> Value {
     })
 }
 
-/// R3837003: whether the caster's last board gives a card, read as the last-board verbs read it: its
-/// candidates (R564) less this card's own definitions (R387).
+/// R3837003: whether the last board's candidates (R564) less this card's own (R387) leave a card.
 fn last_board_gives(ctx: &EffectContext<'_>) -> bool {
     let own = match &ctx.self_ {
         Some(this) => Some(this.def_id.clone()),
@@ -61,8 +51,7 @@ fn last_board_gives(ctx: &EffectContext<'_>) -> bool {
     !subsystems::last_boards::last_board_candidates(&*ctx.state, ctx.controller, &exclude).is_empty()
 }
 
-/// "It costs (0)", "Each costs (0)": the declared number `setCost` (R386), less being better. `fallback`
-/// is whether a board that gives no card falls back to the (3) or (4) Cost pool (R3837003).
+/// `setCost` (R386): less being better. `fallback`: see R3837003.
 fn portal(fallback: bool) -> CardScripts {
     let base = Script {
         cry: Some(hook(move |ctx| {
@@ -123,14 +112,12 @@ pub fn script() -> CardScripts {
     portal(true)
 }
 
-/// R767000: through v0.6.2c a board that gave no card gave nothing (R129); `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: kept for replays through v0.6.2c, where a board that gave no card gave nothing (R129).
 pub fn script_v0_6_2c() -> CardScripts {
     portal(false)
 }
 
-// C+ #29 Portal to the Past — SPEC §8.7 row 29, BUILD M9 Classic+ row C+ 29. `scenario({ lastBoards })` hands
-// the last board to `createGame` as the server does.
+// `scenario({ lastBoards })` hands the last board to `createGame`, as the server does.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -141,9 +128,9 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const PORTAL: &str = "classicplus-029";
-    const FILLER: &str = "core-005"; // Stockpile: keeps a hand from auto-ending the turn (§2.5)
+    const FILLER: &str = "core-005"; // Stockpile
     const MENACE: &str = "core-019";
-    const TOKEN: &str = "core-t-rush"; // Rush Token: a unit token (R11)
+    const TOKEN: &str = "core-t-rush"; // Rush Token
     const FUSED: &str = "t-1:core-012+core-025"; // R179
     type Entry = (&'static str, bool);
     const BOARD: [Entry; 5] = [
@@ -156,7 +143,6 @@ mod tests {
     const BOARD_IDS: [&str; 5] = [BOARD[0].0, BOARD[1].0, BOARD[2].0, BOARD[3].0, BOARD[4].0];
     const OPPONENT_BOARD: [Entry; 1] = [("core-092", false)];
 
-    /// A board as the JSON `lastBoards` takes: `[{ defId, radiant }]`.
     fn entries(board: &[Entry]) -> Value {
         Value::Array(board.iter().map(|(def_id, radiant)| json!({ "defId": def_id, "radiant": radiant })).collect())
     }
@@ -171,7 +157,6 @@ mod tests {
         }))
     }
 
-    /// The cards Portal made: everything in p1's hand but the fillers.
     fn made(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()
@@ -187,7 +172,6 @@ mod tests {
         ids.into_iter().collect::<IndexSet<String>>().len()
     }
 
-    /// R3837004: a non-token Unit or Field Spell whose query cost (R65) is (3) or (4).
     fn in_fallback_pool(def_id: &str) -> bool {
         let def = crate::card_def(def_id);
         !def.token
@@ -227,8 +211,6 @@ mod tests {
                 }
             }
 
-            /// R2476000: in hand, the different cards of the caster's last board it can give: two
-            /// different cards on a board of three, and the Discover then offers those two.
             #[test]
             fn r2476000_in_hand_it_previews_the_different_cards_of_your_last_board() {
                 crate::register_all();
@@ -486,7 +468,6 @@ mod tests {
                 assert!(result.state.work.is_empty());
             }
 
-            /// One action of the fold test's log, its nonce numbered by the log so far.
             fn act(log: &mut Vec<Action>, state: &GameState, body: Value) -> GameState {
                 let mut with_nonce = body.clone();
                 with_nonce["nonce"] = json!(format!("portal-fold-{}", log.len()));

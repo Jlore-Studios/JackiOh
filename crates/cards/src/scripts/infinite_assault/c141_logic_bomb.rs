@@ -1,22 +1,17 @@
-//! SPEC §8.13 IA #141 Logic Bomb ((2) Unit, Epic, 0/6 → 0/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Can't attack. In 3 turns: Destroy every enemy Unit."
-//!   Radiant: "Can't attack. In 2 turns: Destroy every enemy Unit."
-//!
-//! M+ #4 Supply Drop's shape: its arrival arms a `delay` for the start of the controller's Nth turn
-//! (played or summoned, R5475000), watching the bomb itself — killing the bomb defuses it (R4590007,
-//! R78). When it fires it destroys the Units of whoever does not control the bomb then: the enemy
-//! side while the bomb is the caster's, the caster's own once stolen. Can't attack is catalog data.
+//! SPEC §8.13 IA #141 Logic Bomb (R4577000).
+//! M+ #4 Supply Drop's shape: its arrival (played or summoned, R5475000) arms a `delay` for the
+//! start of the controller's Nth turn, watching the bomb itself, so killing it defuses it (R4590007,
+//! R78). It destroys the Units of whoever does not control the bomb then: the caster's enemy, or the
+//! caster's own once stolen.
 
 use jackioh_engine::effects::{delay, destroy_all};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-141";
 
-/// The step answering the armed countdown.
 const DETONATE: &str = "detonate";
 
-/// "In 3 turns" (base) or "In 2 turns" (Radiant): the card's declared `turns`, in the controller's
-/// own turns (R1181000).
+/// The card's declared `turns`, in the controller's own turns (R1181000).
 fn bomb_cry() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -31,7 +26,6 @@ fn bomb_cry() -> Script {
                 "hook": RESUME_HOOK,
                 "data": { "instanceId": this.id },
                 "watch": this.id,
-                // The badge adds the countdown ("in 3 turns") to the label itself.
                 "label": "Logic Bomb: destroys every enemy Unit",
             })))]
         })),
@@ -59,7 +53,6 @@ fn bomb_cry() -> Script {
     }
 }
 
-/// This card arrived on the field (played or summoned, R5475000): its `Summoned` names its own id.
 fn arrived(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = ctx.live_self() else {
         return false;
@@ -67,8 +60,7 @@ fn arrived(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::Summoned { instance_id, .. } if *instance_id == me.id)
 }
 
-/// "In 3 turns" (base) or "In 2 turns" (Radiant): IA #205 Doomsday Clock's shape (R4593005): the
-/// arrival plants the arrival controller's watched `delay` of the declared `turns`.
+/// IA #205 Doomsday Clock's shape (R4593005): the arrival plants the arrival controller's `delay`.
 fn bomb() -> Script {
     Script {
         triggers: vec![
@@ -122,8 +114,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: until issue #5475 the countdown armed only in the Cry, so a summoned, copied or
-/// reborn bomb never counted down; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: until issue #5475 the countdown armed only in the Cry, so a summoned, copied or reborn
+/// bomb never counted down; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_kept_5475() -> CardScripts {
     CardScripts {
         base: bomb_cry(),
@@ -131,7 +123,6 @@ pub fn script_kept_5475() -> CardScripts {
     }
 }
 
-// IA #141 Logic Bomb — SPEC §8.13 row 141 (R4590007, R5475000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -162,7 +153,6 @@ mod tests {
     /// `GameState.turn` counts player-turns: a round is p1's and p2's.
     const PLAYER_TURNS_A_ROUND: i32 = 2;
 
-    /// Both sides pass `rounds` full rounds (p1 then p2).
     fn pass_rounds(s: &mut Scenario, rounds: usize) {
         for _ in 0..rounds {
             s.end_turn().end_turn();

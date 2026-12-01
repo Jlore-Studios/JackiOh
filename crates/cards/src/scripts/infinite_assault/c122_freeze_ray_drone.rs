@@ -1,16 +1,12 @@
-//! SPEC §8.13 IA #122 Freeze Ray Drone ((1) Unit, Common, 1/3 → 2/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Freeze an enemy Unit."
-//!   Radiant: "Cry: Freeze two enemy Units."
-//!
-//! A declared enemy Unit, Frozen as it is picked (S #1 Freeze Ray's shape, §6.3 Freeze, R1174000):
-//! the Radiant face declares and Freezes two. With one Unit standing, it Freezes that one.
+//! SPEC §8.13 IA #122 Freeze Ray Drone (R4577000).
+//! A declared enemy Unit, Frozen as it is picked (S #1 Freeze Ray's shape, §6.3 Freeze, R1174000);
+//! with one Unit standing, it Freezes that one.
 
 use jackioh_engine::effects::freeze;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-122";
 
-/// "Freeze an enemy Unit" (base) or "Freeze two enemy Units" (Radiant).
 fn targets(count: i32) -> Vec<TargetDecl> {
     vec![TargetDecl {
         aim: Some(TargetAim::Harm),
@@ -41,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #122 Freeze Ray Drone — SPEC §8.13 row 122.
 #[cfg(test)]
 mod tests {
     use super::ID;

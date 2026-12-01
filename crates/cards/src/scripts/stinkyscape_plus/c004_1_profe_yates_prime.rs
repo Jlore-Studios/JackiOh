@@ -1,20 +1,10 @@
-//! SPEC §8.12 S+ #4.1 Profe Yates Prime (2) Unit, Human, Felinor, Acclaimed, Prime, Token (printed
-//! Legendary), 6/6 → 12/12, a token of the Stinkyscape+ set, which #4 Profe Yates's Death shuffles into
-//! its controller's deck since issue #4440 (R4440003, R4440004).
-//!   Base:    "Cry: Exile a permanent with M, O, U, S and E in its name and text (CN cards are immune).
-//!            Then summon a random Trap."
-//!   Radiant: "Cry: Exile a permanent with M, O, U, S and E in its name and text (CN cards are immune).
-//!            Then summon three random Traps."
-//!
-//! Engine: Profe Yates's text through v0.6.9n, as its card printed it (R4440004), so its faces are built
-//! by #4's `exile_then` and `exile_traps`, which #4's kept script shares. The Cry exiles one declared
-//! permanent of either side, a Unit or a backrow card (R81, TG #26 Path of Exile's pick, R3996000), that
-//! is face-up, carries no CN tag, and whose name and the text of the face it wears hold each of M, O, U,
-//! S and E in either case (R4154100): a face-down card is never offered, its name and text being hidden
-//! (R33). With none such standing the play names none and the Cry summons its traps all the same (R90).
-//! Then the traps: independent `summon_random` draws of non-token Traps/Field Traps of the shipped sets,
-//! each face down in the leftmost open backrow zone (R3567001), one, three on the Radiant face, none of
-//! them Radiant. No Activate. A Prime: any Prime pool (R1421).
+//! SPEC §8.12 S+ #4.1 Profe Yates Prime (R4440003, R4440004).
+//! Yates's text through v0.6.9n (R4440004), built by #4's `exile_then` and `exile_traps`, which #4's
+//! kept script shares. The Cry exiles one declared permanent of either side (R81, TG #26's pick,
+//! R3996000): face-up, no CN tag, name and worn-face text holding M, O, U, S and E in either case
+//! (R4154100); a face-down card is never offered (R33). With none the Cry still summons its traps
+//! (R90): independent `summon_random` draws of non-token Traps/Field Traps, face down in the leftmost
+//! open backrow zone (R3567001), none Radiant. A Prime: any Prime pool (R1421).
 
 use jackioh_engine::prelude::*;
 
@@ -40,26 +30,16 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// S+ #4 Profe Yates, whose Catalyst it is the Prime of.
     const YATES: &str = "stinkyscapeplus-004"; // Profe Yates
-    /// A Spell whose name holds M, O, U, S and E.
     const STOCKPILE: &str = "core-005"; // Stockpile
-    /// A Field Spell whose name and text hold M, O, U, S and E: a backrow permanent for the Cry to exile.
     const MANA_WELL: &str = "core-006"; // Mana Well
-    /// A Unit whose name holds M, O, U, S and E.
     const MUSHROOM: &str = "classicplus-020"; // Mushroom Power
-    /// A Unit whose name holds no O, U, S or E, and which prints no text.
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    /// A Unit whose M, O, U, S and E are split between its name and its text.
     const SPECIESIST: &str = "core-002"; // Speciesist
-    /// A CN-tagged Unit whose name and text hold M, O, U, S and E.
     const LAR: &str = "classicplus-076"; // Brother Lar
-    /// A Unit whose base face prints the U its Radiant face lacks.
     const TIMMY: &str = "core-011"; // Tempo Timmy
-    /// A Trap whose name and text hold M, O, U, S and E, which no Unit's play reveals.
     const SHADOWSTEP: &str = "classic-014"; // Shadowstep
 
-    /// The Traps the Cry summons, as the card prints them: one, three on the Radiant face.
     const BASE_TRAPS: usize = 1;
     const RADIANT_TRAPS: usize = 3;
 
@@ -71,7 +51,6 @@ mod tests {
         s.pile(player, "exile").len()
     }
 
-    /// p1's Prime (`radiant` its face) in hand beside p1's `mine` Units, facing p2's side `theirs`.
     fn facing(seed: &str, radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -85,7 +64,6 @@ mod tests {
         }))
     }
 
-    /// The Prime played into zone 1, exiling p2's Mana Well.
     fn played(seed: &str, radiant: bool) -> Scenario {
         let mut s = facing(
             seed,
@@ -98,7 +76,6 @@ mod tests {
         s
     }
 
-    /// The cards the Prime's plays now offer to exile, each once.
     fn pickable(s: &Scenario) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for id in pick::instance_ids(&s.play_targets(ID)) {
@@ -109,7 +86,6 @@ mod tests {
         out
     }
 
-    /// p1's backrow after a played Prime: `count` face-down Traps, none of them Radiant.
     fn sets_traps(s: &Scenario, count: usize) {
         let traps: Vec<CardInstance> = s.state().players[P1].backrow.iter().flatten().cloned().collect();
         assert_eq!(traps.len(), count);
@@ -199,7 +175,6 @@ mod tests {
 
     #[test]
     fn r4154100_a_permanent_missing_a_letter_is_neither_offered_nor_accepted() {
-        // Mr. Vanilla's name holds no O, U, S or E, and it prints no text.
         let mut s = facing(
             "s004-1-mouse-missing",
             false,

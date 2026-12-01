@@ -1,29 +1,16 @@
-//! C #80 BOOM! Big Max (SPEC §8.6 row 80). (4) Unit, Legendary, 13/8 → 26/16.
-//!   Base:    "Tribute 3, Rush, Trample, Indestructible, Crater"
-//!   Radiant: "Tribute 3, Charge, Trample, Indestructible, Crater"
-//!   Engine:  "Keywords only. Tribute 3 (§6.3, R101) may pay for its own zone (R391, §3.2);
-//!            Indestructible gives no Taunt (R347). Balance patch 1 set the base attack to 13, so the
-//!            Radiant 26 doubles it exactly (R275) with no exception left, and the Radiant face trades
-//!            Rush for Charge to meet the keyword half. Crater (since issue #1828) Locks its unit zone
-//!            as it arrives (R783010). Tunes: none."
-//!
-//! The one thing the script carries is the Tribute cost, §6.3's `staticFlags.tribute` (as #66 The Rock
-//! carries its own): the play validator (`playChoices`) refuses the play when the board cannot pay 3
-//! (a Sheep Token plus one more pays, worth 2 + 1, R101) and pairs each zone with the paying sets that
-//! leave it open, so a full row's one-card pile it tributes is its zone (R391). The keywords are the
-//! catalog's:
-//!   Rush / Charge   — §4.1: Rush attacks Units the turn it enters; the Radiant's Charge the hero too.
-//!   Trample         — §4.4 step 9, R63: the excess over the defender's health hits that side's hero.
-//!   Indestructible  — §4.4 step 4 (it takes no damage), §4.5 and R46 (a destroy knocks it into Attack
-//!                     Position), R347 (never Taunt), R69 (it still dies if its max health reaches 0).
-//!   Crater          — §6.1, R783010: the engine Locks the unit zone it arrives in, any way it arrives,
-//!                     before its Cry; the Lock outlasts it (R688).
+//! C #80 BOOM! Big Max (SPEC §8.6 row 80; §3.2, §4.4, §4.5, §6.1, R101, R275, R347, R391, R783010).
+//! Keywords only; the script carries Tribute 3 (§6.3 `staticFlags.tribute`): `playChoices` refuses a
+//! play the board cannot pay (a Sheep Token plus one more pays, 2 + 1) and pairs each zone with the
+//! paying sets that leave it open, so a full row's tributed one-card pile is its zone (R391).
+//! Radiant's Charge replaces Rush; 26 doubles the base 13 exactly (R275). Crater is engine-side:
+//! it Locks the unit zone it arrives in, before its Cry, and the Lock outlasts it (R688).
+//! Indestructible gives no Taunt (R347); it still dies at max health 0 (R69).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-080";
 
-/// §6.3 "Tribute 3": three of your Units, or one Sheep Token plus one more, worth 3 (§3.2).
+/// §6.3 "Tribute 3".
 const TRIBUTE_COST: i32 = 3;
 
 pub fn script() -> CardScripts {
@@ -40,9 +27,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #80 BOOM! Big Max (SPEC §8.6 row 80; BUILD M9 row C 80). (4) Unit, Legendary, 13/8 → 26/16:
-// Crater. Balance patch 1 set the base attack to 13, so the Radiant 26 doubles it exactly (R275) with no
-// exception left.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -53,7 +37,7 @@ mod tests {
     const BOOM: &str = "classic-080";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const SHEEP: &str = "core-t-sheep"; // Sheep Token: worth 2 Tributes
+    const SHEEP: &str = "core-t-sheep"; // Sheep Token
     const HIT_JOB: &str = "core-016";
     const STOCKPILE: &str = "core-005";
 
@@ -79,8 +63,8 @@ mod tests {
         merged
     }
 
-    /// R783010: played on `radiant`'s face into zone 4, its Tribute paid by a Timmy and a Sheep, it Locks
-    /// that zone as it arrives, and only that one.
+    /// R783010: on `radiant`'s face into zone 4, Tribute paid by a Timmy and a Sheep, it Locks only
+    /// that zone as it arrives.
     fn craters(radiant: bool) {
         let mut s = scenario(json!({
             "p1": {
@@ -204,7 +188,7 @@ mod tests {
             craters(false);
         }
 
-        /// §4.1, R63 Rush and Trample: it attacks a Unit the turn it enters, the excess over the defender's health hitting their hero
+        /// §4.1, R63 Rush and Trample: it attacks a Unit the turn it enters, the excess hitting their hero
         #[test]
         fn s4_1_r63_rush_and_trample_it_attacks_a_unit_the_turn_it_enters_the_excess_over_the_defender_s_health_hitting_their_hero()
          {

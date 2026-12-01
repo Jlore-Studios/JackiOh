@@ -1,8 +1,6 @@
-//! #57 Conjure KY (SPEC §8.3): Spell, cost 2, tag KY. "Add 3 random KY cards to your hand" /
-//! radiant "2 random plus 2 random Radiant KY cards". Engine cell: "KY pool = #31, #51, #82 (no
-//! tokens, not #57); repeats allowed" — and every set's KY cards (R380; #54, #59).
-//! Uses §5.1 catalog query excluding tokens (R382) and own def (R387).
-//! Match RNG draws from pool (R60; repeats allowed); full hand burns cards (R4, §2.4).
+//! #57 Conjure KY (SPEC §8.3, §5.1; R380, R382, R387, R60, R4, §2.4; #54, #59).
+//! The KY pool is every set's KY cards (R380), no tokens (R382), not #57 (R387). Match RNG draws from it (R60,
+//! repeats allowed); a full hand burns cards (R4, §2.4).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -10,25 +8,23 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "core-057";
 
 /// §5.1's KY pool: the KY tag minus tokens (automatic) minus this card (`excludeDefId`, R387).
-/// `add_random_from_catalog` already excludes the running card's own id, so naming it here repeats it.
+/// `add_random_from_catalog` already excludes the running card's id, so naming it here repeats it.
 fn ky_pool() -> Value {
     json!({ "tags": ["KY"], "excludeDefId": ID })
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        // A spell's script is its `cry` hook (§10.9; `run_hook` in engine/src/resolve.rs).
-        // The counts are the declared numbers `cards` (3, and 2 on the Radiant face) and the Radiant
-        // face's `radiantCards` (2), R386.
+        // A spell's script is its `cry` hook (§10.9; `run_hook` in engine/src/resolve.rs). The counts are the
+        // declared numbers `cards` and `radiantCards` (R386).
         base: Script {
             cry: Some(hook(|ctx| {
                 vec![add_random_from_catalog(json_as(json!({ "query": ky_pool(), "count": param(&*ctx, "cards") })))]
             })),
             ..Script::default()
         },
-        // "2 random plus 2 random Radiant KY cards": a restated clause replaces the base one (§8
-        // Conventions), so the radiant face adds 4 cards, not 3 + 4. The plain pair is rolled first so the
-        // radiant flag lands on exactly the last two adds.
+        // A restated clause replaces the base one (§8 Conventions): 4 cards, not 3 + 4. The plain pair is
+        // rolled first so the radiant flag lands on exactly the last two adds.
         radiant: Script {
             cry: Some(hook(|ctx| {
                 let plain = param(&*ctx, "cards");
@@ -43,11 +39,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #57 Conjure KY (SPEC §8.3, BUILD M4-T4 row 57: radiant 2 base + 2 radiant). The pool, every set's KY
-// cards (R380), is asserted twice: against §5.1's query directly and through seeded play. Also proved:
-// R3563000 (generated cards are distinct until the pool runs out; R60's repeats no longer stand), R74/§5.2
-// (a generated Radiant card carries the instance flag), §5.1 (no tokens, never the generating card). R4's
-// hand cap is the engine's (`crates/engine/tests/rules/effects_core.rs`).
+// R3563000: generated cards are distinct until the pool runs out (R60's repeats no longer stand); R74/§5.2:
+// a generated Radiant card carries the instance flag; R4's hand cap is the engine's
+// (`crates/engine/tests/rules/effects_core.rs`). The pool is asserted against §5.1's query and through play.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -58,11 +52,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// R380: the KY tag of every set — Core #31, #51, #82, Classic+ #41, #42, #62, Meditative #34
-    /// 高考, #38 H1B Printer, #45 Knowledge Breaker, #79 Touched by KY and #87 Tatches the Totem (all
-    /// tribes), Meditative+ #20 KY's Competition and #25 KY's Intuition (§8.1 #57, #1187) and Stinkyscape's
-    /// #25 KY's Tricknology (#1884) and Felinors vs Humans #3, #4, #39, #91, #92 and #107 (#5222) — no
-    /// token, never #57.
+    /// R380: the KY tag of every set (§8.1 #57, #1187, #1884, #5222), no token, never #57.
     const KY_POOL: [&str; 20] = [
         "core-031",
         "core-051",
@@ -86,9 +76,8 @@ mod tests {
         "felinorsvshumans-107",
     ];
 
-    /// The def ids `crate::query::pool` returns (SPEC §5.1).
-    // The two helpers below read a pool as it is, not as the pool probe (#3117) rotates it: the tests that
-    // call them are about its content and order.
+    /// The def ids `crate::query::pool` returns (SPEC §5.1), read as it is, not as the pool probe (#3117)
+    // rotates it: the tests that call this are about its content and order.
     fn pool_ids(own_id: &str, args: Value) -> Vec<String> {
         jackioh_engine::testkit::with_pool_shift(0, || crate::query::pool(own_id, &json_as(args)))
             .iter()
@@ -126,10 +115,7 @@ mod tests {
             assert!(!ids.iter().any(|id| id == "meditative-045-1"));
             assert!(!ids.iter().any(|id| id == "meditativeplus-020-1"));
             assert!(!ids.iter().any(|id| id == "core-057"));
-            // The KY tokens (Core #51.1, Classic+ #42.1 KY's Gift, Meditative #45.1 Knowledge Breaker
-            // Prime, Meditative+ #20.1 Lil' Kenny, Stinkyscape #4.2 KY's Last Exam, #1187, #1884,
-            // Stinkyscape+ T-AI-7 KY's Line Search Bot) are only reachable by naming the token pool, which
-            // this card never does.
+            // The KY tokens are only reachable by naming the token pool, which this card never does.
             assert!(!ids.iter().any(|id| id == "stinkyscape-004-2"));
             assert!(!ids.iter().any(|id| id == "stinkyscapeplus-t-ai-07"));
             assert_eq!(
@@ -171,8 +157,8 @@ mod tests {
             assert_eq!(g.hand(P2).len(), 0);
         }
 
-        /// R3563000: a card an effect generates at random is unique within its run until its pool runs
-        /// out, so the 3 picks from the pool of 14 never repeat (R60's repeats no longer stand).
+        /// R3563000: a generated card is unique within its run until its pool runs out (R60's repeats no
+        /// longer stand).
         #[test]
         fn r3563000_the_three_picks_are_distinct_until_the_pool_runs_out() {
             crate::register_all();
@@ -186,8 +172,7 @@ mod tests {
                 })
                 .collect();
 
-            // Every hand is 3 cards from the pool, and no seed repeats a def: 3 picks are far short of
-            // the 20 cards of the pool, so each comes up once.
+            // 3 picks are far short of the pool's 20 cards, so each comes up once.
             for hand in &hands {
                 assert_eq!(hand.len(), 3);
                 assert!(hand.iter().all(|def_id| in_ky_pool(def_id)), "{hand:?} leaves the KY pool");
@@ -220,8 +205,7 @@ mod tests {
         fn adds_2_random_plus_2_random_radiant_ky_cards_the_flag_on_exactly_the_last_two() {
             let mut g = scenario(json!({ "p1": { "hand": ["core-057"] } }));
 
-            // The setup builder takes `radiant` on the field and the backrow only, so a radiant card that
-            // has to be PLAYED is flagged on the hand instance.
+            // The setup builder takes `radiant` on the field and backrow only: flag the hand instance.
             g.card_mut("core-057").radiant = true;
             g.play("core-057", json!({}));
 

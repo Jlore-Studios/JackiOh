@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #171 Mimic Unit ((2) Unit, Common, 3/3 → 6/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Gain the keywords of a random enemy Unit."
-//!   Radiant: "Cry: Gain the keywords of every enemy Unit."
-//!
-//! Built by C8 (#4592). R4592000, R4592006.
+//! SPEC §8.13 IA #171 Mimic Unit (R4577000, R4592000, R4592006).
 
 use jackioh_engine::effects::{GainKeywordsOfArgs, gain_keywords_of};
 use jackioh_engine::prelude::*;
@@ -27,7 +23,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #171 Mimic Unit — SPEC §8.13 row 171.
 #[cfg(test)]
 mod tests {
     use super::ID;

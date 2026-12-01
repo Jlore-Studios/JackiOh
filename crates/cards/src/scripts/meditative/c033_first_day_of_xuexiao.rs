@@ -1,11 +1,8 @@
-//! M #33 First Day of 学校 (SPEC §8.8 row 33): (1) Spell, CN, Rare.
-//!
-//! Base:    "Add {cards|random CN card|random CN cards} to your hand." — 3 (2 until issue #3996).
-//! Radiant: "Add {cards|random Radiant CN card|random Radiant CN cards} to your hand." — 3.
-//! Engine: the `chinese` rider (ME-CN) is set before the card moves, as the Radiant rider is, so a
-//! card the hand cap burns is Chinese in its graveyard too. The pool never holds this card (R387),
-//! and R673 applies. As the designer asked, the printed text never says Chinese. Through v0.6.5b each
-//! card also cost ({discount}) less, which `script_v0_6_5b` keeps for those replays (R767000).
+//! M #33 First Day of 学校 (SPEC §8.8 row 33; R387, R673, R767000).
+//! The `chinese` rider (ME-CN) is set before the card moves, as the Radiant rider is, so a card the hand cap
+//! burns is Chinese in its graveyard too. The pool never holds this card (R387), and R673 applies. The
+//! printed text never says Chinese, as the designer asked. `script_v0_6_5b` keeps the ({discount}) less per
+//! card for replays through v0.6.5b (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -46,8 +43,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #33 First Day of 学校 — SPEC §8.8 row 33, BUILD M10 row M 33: three random non-token CN cards of any
-// set (R380) at their printed cost since issue #3996 (two, each costing (1) less, before).
+// M #33: random non-token CN cards of any set (R380).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,8 +59,6 @@ mod tests {
     const FIRST_DAY: &str = "meditative-033";
     const FILLER: &str = "core-005";
 
-    /// p1 holds First Day (base unless `radiant_face`); both sides keep cards in hand so no turn
-    /// auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -76,7 +70,6 @@ mod tests {
         }))
     }
 
-    /// The cards the add brought.
     fn added(s: &Scenario, before: usize) -> Vec<CardInstance> {
         crate::hand_and_summoned_tatches(s, P1).into_iter().skip(before).collect()
     }

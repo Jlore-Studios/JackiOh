@@ -1,11 +1,6 @@
-//! IA #197 Long Context (SPEC §8.13 row 197), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Cry: Draw a card. For the rest of the game, your hand size is {handSize}."
-//!   Radiant: "Cry: Draw two cards. For the rest of the game, your hand size is {handSize}."
-//!
-//! Engine: a Cry (R1): `set_hand_cap` to the declared `handSize` for the rest of the game (R1143,
-//! the latest setting wins), then `draw` — one card, two on the Radiant face — so the draws use
-//! the new room. Built by C9 (#4593).
+//! IA #197 Long Context (SPEC §8.13 row 197, R4577000).
+//! A Cry (R1): `set_hand_cap` to `handSize` for the rest of the game (R1143, the latest setting wins),
+//! then `draw`, so the draws use the new room.
 
 use jackioh_engine::effects::{draw, set_hand_cap};
 use jackioh_engine::prelude::*;
@@ -35,7 +30,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #197 Long Context — SPEC §8.13 row 197.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

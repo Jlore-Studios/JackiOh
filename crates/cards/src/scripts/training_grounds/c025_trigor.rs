@@ -1,28 +1,22 @@
-//! TG #25 Trigor (SPEC §8.11 row 25; R2197002, R2197004): (3) Unit, Human, Rare, 3/3 → 6/6, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//!   Base and Radiant: "Tribute 3 / Death: Summon a Trigor with this one's base stats +{grow}/+{grow}." —
-//!   grow 3, Radiant 6
-//! Engine (§6.3, R101, §10.5 step 2, C #61, R391): Tribute 3 play cost.
-//! Death (M #94, §10.4 layer 1, R1181, R78) summons fresh Trigor (R57, R1828003) in leftmost zone (R64, §6.3).
-//! REVIEW A3.6, R2197004, R2197002: chain mark (R2206000, S #24) prevents same-turn loop; TG #34, R2198000, R2198001.
+//! SPEC §8.11 TG #25 Trigor (R1420, R2194000, R2197002, R2197004; §6.3, §10.4, §10.5, R57, R64, R78, R101,
+//! R391, R1181, R1828003, R2198000, R2198001, R2206000).
+//! Tribute 3 play cost (C #61). Death (§10.4 layer 1) summons a fresh Trigor in the leftmost zone. Chain
+//! mark (S #24) prevents a same-turn loop; TG #34.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-025";
 
-/// §6.3 "Tribute 3": three of your Units.
 const TRIBUTE_COST: i32 = 3;
 
 /// R2206000: the memory key the Death's summon sets on the Trigor it makes, holding the turn.
 const CHAIN_MARK: &str = "trigorChain";
 
-/// R2197002: the base stats the Death summons a Trigor with: this one's base stats plus `grow`.
 fn next_stats(state: &GameState, this: &CardInstance, grow: i32) -> AttackHealth {
     let base = base_stats_of(state, this);
     AttackHealth { attack: base.attack + grow, health: base.health + grow }
 }
 
-/// R2206000: whether this Trigor's Death summons nothing: a Trigor's Death made it this turn.
 fn chained(state: &GameState, this: &CardInstance) -> bool {
     this.memory.get(CHAIN_MARK).and_then(Value::as_i64) == Some(i64::from(state.turn))
 }
@@ -87,8 +81,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #25 Trigor — SPEC §8.11 row 25, BUILD M13 row TG 25 (R2197004).
-// Tribute 3; Death summons base Trigor with +grow/+grow; chain mark prevents same-turn looping.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -102,12 +94,11 @@ mod tests {
     const SUPPRESSIVE: &str = "core-046"; // Suppressive Aura: Aura: shrinks all Units; Radiant: shrinks enemy Units
     const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
     const MOTHS: &str = "core-009"; // Moths to the Flame
-    /// TG #34 Dino-size: "Set a Unit's Attack and Health to 10/10."
+    /// TG #34 Dino-size.
     const DINO: &str = "traininggrounds-034";
-    /// S #24 Warp Disruptor II: "After your opponent summons a Unit, each of your Units attacks it."
+    /// S #24 Warp Disruptor II.
     const DISRUPTOR_II: &str = "stinkyscape-024";
 
-    /// p2 has a library for Collateral Damage.
     fn game(field: Value, hand: Value) -> Scenario {
         crate::scenario(json!({
             "seed": "trigor",
@@ -120,7 +111,6 @@ mod tests {
         s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": id }] }));
     }
 
-    /// The Trigors on p1's unit zones, lane by lane: (lane, attack, max health, radiant).
     fn trigors(s: &Scenario) -> Vec<(i32, i32, i32, bool)> {
         (1..=5)
             .filter_map(|lane| s.unit(P1, lane).filter(|unit| unit.def_id == ID).map(|unit| (lane, unit)))
@@ -139,8 +129,7 @@ mod tests {
             .unwrap_or_else(|| panic!("no Trigor on p1's side"))
     }
 
-    /// R2476000: after "Summon a Trigor", the stats its Death would summon, to both seats: 6/6 on a 3/3;
-    /// once it dies, the 6/6 its Death made shows the dash this turn, for it summons nothing then.
+    /// R2476000: the stats its Death would summon show to both seats (6/6 on a 3/3), the dash once it summons nothing.
     #[test]
     fn r2476000_it_previews_the_stats_its_death_would_summon_and_the_dash_while_chained() {
         let mut s = game(json!([VANILLA, VANILLA, { "def": ID, "lane": 3 }]), json!([HIT_JOB, FILLER]));

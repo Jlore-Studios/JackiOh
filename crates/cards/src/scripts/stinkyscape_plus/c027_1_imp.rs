@@ -1,10 +1,6 @@
-//! SPEC §8.12 S+ #27.1 Imp (Unit token, Swarm 1/1 → 2/2, cost 1, printed Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Can't Defend, Charge"
-//!   Radiant: "Can't Defend, Charge, Pierce"
-//!
+//! SPEC §8.12 S+ #27.1 Imp (R1420, R3535000).
 //! Keywords only, so the script is empty: they are the catalog's data (§6.1). Can't Defend keeps it in
-//! Attack Position (R2657000) and Charge lets it attack Units and heroes on the turn it lands. It is the
-//! token S+ #27 Gargantuar's Evolve summons and S+ #28 Zombie-Box's Gargantuar after it.
+//! Attack Position (R2657000).
 
 use jackioh_engine::prelude::*;
 
@@ -12,7 +8,6 @@ pub const ID: &str = "stinkyscapeplus-027-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds Pierce and doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

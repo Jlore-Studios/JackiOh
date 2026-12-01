@@ -1,18 +1,11 @@
-//! #51 KY's Private Tutor (SPEC §8.3, §6.3 Discover, §10.5 steps 5-6, §10.6, §10.8, §5.1; R4, R11,
-//! R50, R60, R65, R81, R90). Spell, cost 1, tag KY, Epic.
-//!   Base:    "Choose a type (Spell, Unit, Field Spell, Trap), then a cost bracket (0-1, 2, 3, 4+),
-//!            offering only options with a match in your library; reveal 3 random matching library
-//!            cards; choose one to hand. No match at all → add a KY's Empty Notebook"
-//!   Radiant: "Echo (resolves a second time)" — §8 Conventions: the cell restates nothing of the
-//!            base clause, so the whole four-step sequence is kept and simply happens twice.
-//!   Engine:  "Three chained pending choices; Field Trap counts as Trap; brackets read costs per R65
-//!            (X cards as 0, embiggen cards at their base price)".
-//!
-//! Four steps, three of them prompts: §9.3 forbids callbacks in state, so each step is a named `resume`
-//! entry plus captured data (§10.6), and may resume with `ctx.self_` `None` (a Spell is in `resolving`).
-//! Options come from the library, so a type or bracket with no match is never offered (a hook may read
-//! state; CLAUDE.md rule 5 bans mutation). Brackets read `effective_cost` (R65): `cost_mod` (kept in every
-//! zone, R78) and live discounts count. An empty library adds the Notebook fresh (R11).
+//! #51 KY's Private Tutor (SPEC §8.3, §6.3 Discover, §10.5 steps 5-6, §10.6, §10.8, §5.1; R4, R11, R50, R60,
+//! R65, R81, R90). §8 Conventions: the Radiant Echo restates nothing of the base clause, so the four-step
+//! sequence just happens twice.
+//! Four steps, three prompts: §9.3 forbids callbacks in state, so each step is a named `resume` entry plus
+//! captured data (§10.6), and may resume with `ctx.self_` `None` (a Spell is in `resolving`). Options come
+//! from the library, so a type or bracket with no match is never offered (a hook may read state;
+//! CLAUDE.md rule 5 bans mutation). Brackets read `effective_cost` (R65): `cost_mod` (R78) and live
+//! discounts count; Field Trap counts as Trap. An empty library adds the Notebook fresh (R11).
 //! The reveal is `discover_from_library`, §6.3's Discover with the library as the pool:
 //!   1. ```text
 //!      discoverFromLibrary({ step: string, count?: number, player?: "self" | "enemy",
@@ -21,12 +14,10 @@
 //!                            prompt?: string, data?: Record<string, unknown> }): Effect
 //!      ```
 //!
-//! Its options are library INSTANCES drawn without replacement (R60); `add_to_hand` MOVES the chosen one
-//! to hand, keeping its identity, radiant flag and `costOverride`. The radiant Echo is
-//! `StaticFlags.echo` (R30), the count of EXTRA resolutions, 1 here.
-//!
-//! R2739000: both faces set `secret_option_counts`, since the type and bracket prompts offer what the
-//! library holds, so how many they offer is the library's secret and the other seat is never told it.
+//! Options are library INSTANCES drawn without replacement (R60); `add_to_hand` MOVES the chosen one,
+//! keeping identity, radiant flag and `costOverride`. The Echo is `StaticFlags.echo` (R30), the count of
+//! EXTRA resolutions, 1 here.
+//! R2739000: both faces set `secret_option_counts`: how many options the prompts offer is the library's secret.
 
 use jackioh_engine::prelude::*;
 
@@ -35,7 +26,7 @@ pub const ID: &str = "core-051";
 /// #51.1, the token the empty-library path adds (§8.3, §7).
 const NOTEBOOK: &str = "core-051-1";
 
-/// §6.3 Discover: 1 of 3, so three library cards are revealed.
+/// §6.3 Discover: 1 of 3.
 const REVEAL_COUNT: i32 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,7 +38,6 @@ enum TypeOption {
 }
 
 impl TypeOption {
-    /// The option as the prompt prints it and the answer names it.
     fn as_str(self) -> &'static str {
         match self {
             TypeOption::Spell => "Spell",
@@ -58,7 +48,6 @@ impl TypeOption {
     }
 }
 
-/// The four type options, in the §8 row's printed order.
 const TYPE_OPTIONS: [TypeOption; 4] = [
     TypeOption::Spell,
     TypeOption::Unit,
@@ -75,7 +64,6 @@ enum BracketOption {
 }
 
 impl BracketOption {
-    /// The bracket as the prompt prints it and the answer names it.
     fn as_str(self) -> &'static str {
         match self {
             BracketOption::ZeroToOne => "0-1",
@@ -86,7 +74,6 @@ impl BracketOption {
     }
 }
 
-/// The four cost brackets, in the §8 row's printed order.
 const BRACKET_OPTIONS: [BracketOption; 4] = [
     BracketOption::ZeroToOne,
     BracketOption::Two,
@@ -94,7 +81,6 @@ const BRACKET_OPTIONS: [BracketOption; 4] = [
     BracketOption::FourPlus,
 ];
 
-/// The key the chosen type travels under, from the bracket step to the reveal step (§10.6).
 const TYPE_KEY: &str = "type";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,7 +90,6 @@ struct BracketRange {
 }
 
 impl BracketRange {
-    /// The `costRange` literal the reveal's filter takes: only the bounds the bracket has.
     fn to_json(self) -> Value {
         let mut range = json!({});
         if let Some(min) = self.min {
@@ -117,8 +102,7 @@ impl BracketRange {
     }
 }
 
-/// Which card types one option covers. Engine cell: "Field Trap counts as Trap"; every other option
-/// is its own type, so "Spell" never reaches a Field Spell and "Field Spell" never a Spell.
+/// Engine cell: Field Trap counts as Trap; every other option is its own type.
 fn types_for(option: TypeOption) -> Vec<CardType> {
     match option {
         TypeOption::Trap => vec![CardType::Trap, CardType::FieldTrap],
@@ -128,7 +112,6 @@ fn types_for(option: TypeOption) -> Vec<CardType> {
     }
 }
 
-/// R65's out-of-play cost range a bracket means; "4+" has no upper bound.
 fn range_for(bracket: BracketOption) -> BracketRange {
     match bracket {
         BracketOption::ZeroToOne => BracketRange {
@@ -167,9 +150,8 @@ fn matches_bracket(ctx: &EffectContext<'_>, card: &CardInstance, bracket: Bracke
     range.max.is_none_or(|max| cost <= max)
 }
 
-/// "Your library" (§8 Conventions), top card first, as a read-only copy. R218: a unit-token card there
-/// (#33's copy of a played Rush Token card, R34) leaves only by being drawn or played (R11), so the Tutor
-/// passes over it, as the reveal does, and never offers a type or a bracket only it matches.
+/// "Your library" (§8 Conventions), top first, read-only. R218: a unit-token card there (#33's copy, R34)
+/// leaves only by being drawn or played (R11), so the Tutor passes over it as the reveal does.
 fn library_cards(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
     let state: &GameState = &*ctx.state;
     zone_cards(state, ctx.controller, OffFieldZone::Library)
@@ -178,7 +160,6 @@ fn library_cards(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
         .collect()
 }
 
-/// A `chosen_options` answer narrowed back to the option it must be, or `None` (never a cast).
 fn type_option_of(picked: Option<&str>) -> Option<TypeOption> {
     TYPE_OPTIONS.iter().copied().find(|option| Some(option.as_str()) == picked)
 }
@@ -187,7 +168,6 @@ fn bracket_option_of(picked: Option<&str>) -> Option<BracketOption> {
     BRACKET_OPTIONS.iter().copied().find(|option| Some(option.as_str()) == picked)
 }
 
-/// §10.6's captured data is JSON, so what comes back out is narrowed, not asserted.
 fn captured_type(ctx: &EffectContext<'_>) -> Option<TypeOption> {
     let stored = ctx.data.get(TYPE_KEY).and_then(Value::as_str);
     type_option_of(stored)
@@ -215,8 +195,7 @@ fn start_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })))]
 }
 
-/// Step 2: offer the cost brackets with a match FOR THE CHOSEN TYPE, and carry the type forward: by the
-/// reveal step `ctx.targets` holds the bracket answer instead.
+/// Step 2: offer the brackets with a match FOR THE CHOSEN TYPE and carry the type forward.
 fn bracket_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let ctx: &EffectContext<'_> = ctx;
     let Some(type_) = type_option_of(chosen_options(ctx).first().map(String::as_str)) else {
@@ -245,8 +224,7 @@ fn bracket_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })))]
 }
 
-/// Step 3: reveal three random matching library cards. The options are the library's own instances,
-/// which keeps §10.8's "revealed only as an option of the prompt that reveals it" true.
+/// Step 3: reveal three random matching library cards: the library's own instances (§10.8).
 fn reveal_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let ctx: &EffectContext<'_> = ctx;
     let type_ = captured_type(ctx);
@@ -270,7 +248,6 @@ fn take_step(_ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![add_to_hand(json_as(json!({ "instance": { "of": "chosen" } })))]
 }
 
-/// The three named continuations a prompt answer re-enters (`RESUME_HOOK`, §10.6).
 fn steps() -> IndexMap<&'static str, Hook> {
     IndexMap::from([
         ("bracket", hook(bracket_step)),
@@ -279,7 +256,6 @@ fn steps() -> IndexMap<&'static str, Hook> {
     ])
 }
 
-/// "Echo (resolves a second time)": one EXTRA resolution, driven by §10.5 step 6.
 fn radiant_flags() -> StaticFlags {
     StaticFlags {
         echo: Some(1),
@@ -295,8 +271,7 @@ pub fn script() -> CardScripts {
         secret_option_counts: true,
         ..Script::default()
     };
-    // The radiant face is the same four steps — each repeat re-enters `cry` and opens its own fresh
-    // prompts (§6.2 Echo X, §10.5 step 6) — plus the count of repeats it owes.
+    // Each repeat re-enters `cry` and opens fresh prompts (§6.2 Echo X, §10.5 step 6).
     let radiant = Script {
         cry: Some(hook(start_step)),
         resume: steps,
@@ -307,8 +282,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #51 KY's Private Tutor — SPEC §8.3 row 51, §6.3 (Discover), §10.5 steps 5-6, §10.6, §10.8, §5.1;
-// R4, R60, R65, R113. BUILD M4-T4 row 51.
+// #51 KY's Private Tutor (SPEC §8.3, §6.3, §10.5, §10.6, §10.8, §5.1; R4, R60, R65, R113).
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -321,21 +295,19 @@ mod tests {
     const TUTOR: &str = "core-051";
     const NOTEBOOK: &str = "core-051-1";
 
-    /// §2.5/R82 TURN ANCHOR. #10 Rapid Replenish, a 0-cost Spell, keeps p1's turn from auto-ending once
-    /// the Tutor leaves (clearing `turn_log`, dealing fatigue); no library fixture, so no copy is ambiguous.
+    /// §2.5/R82 TURN ANCHOR: a 0-cost Spell in hand keeps p1's turn from auto-ending.
     const ANCHOR: &str = "core-010";
 
-    // Library fixture matching each type option (R65).
-    const SPELL_0A: &str = "core-039"; // Recycling Initiative: a Spell
-    const SPELL_0B: &str = "core-048"; // 5pek Controller: a Spell
-    const SPELL_1A: &str = "core-005"; // Stockpile: a Spell
-    const SPELL_1B: &str = "core-035"; // Lunar Eclipse: a Spell
-    const SPELL_2: &str = "core-069"; // Call to Arms: a Spell (Hit Job costs 3 since patch v0.2.0)
-    const UNIT_1: &str = "core-008"; // Mr. Vanilla: a Unit
-    const UNIT_4: &str = "core-025"; // 4-mana 7/7: a Unit
+    const SPELL_0A: &str = "core-039"; // Recycling Initiative
+    const SPELL_0B: &str = "core-048"; // 5pek Controller
+    const SPELL_1A: &str = "core-005"; // Stockpile
+    const SPELL_1B: &str = "core-035"; // Lunar Eclipse
+    const SPELL_2: &str = "core-069"; // Call to Arms
+    const UNIT_1: &str = "core-008"; // Mr. Vanilla
+    const UNIT_4: &str = "core-025"; // 4-mana 7/7
     const FIELD_3: &str = "stand-in (3) Field Spell";
-    const FIELD_TRAP_1: &str = "core-018"; // Bread and Butter: a Field Trap
-    const TRAP_1: &str = "core-041"; // Sheepish: a Trap
+    const FIELD_TRAP_1: &str = "core-018"; // Bread and Butter
+    const TRAP_1: &str = "core-041"; // Sheepish
 
     const LIBRARY: [&str; 10] = [
         SPELL_0A,
@@ -356,7 +328,6 @@ mod tests {
         must(s.state().pending.clone(), "an open prompt")
     }
 
-    /// A Discover-from-library prompt's options are LIBRARY INSTANCES, so read their def ids.
     fn revealed_def_ids(s: &Scenario, pending: &PendingChoice) -> Vec<String> {
         pending
             .options
@@ -417,7 +388,6 @@ mod tests {
         })
     }
 
-    /// The chain finished cleanly: no prompt open, nothing owed, the Spell in the graveyard (R113).
     fn expect_chain_finished(s: &mut Scenario) {
         assert!(s.state().pending.is_none());
         assert!(s.state().work.is_empty());
@@ -445,7 +415,6 @@ mod tests {
             assert_eq!(types.player_id, P1);
             assert_eq!(prompt_modes_of(&types), vec!["Spell", "Unit", "Field Spell", "Trap"]);
 
-            // Answering it opens the NEXT one rather than ending the sequence (R113).
             s.answer(json!("Spell"));
             let brackets = open(&s);
             assert_eq!(brackets.kind, PromptKind::Mode);
@@ -459,7 +428,6 @@ mod tests {
 
             s.answer(json!(picked));
 
-            // The fourth step is not a prompt: it moves the pick and the sequence ends.
             expect_chain_finished(&mut s);
             assert!(hand_ids(&s).contains(&picked));
             s.expect_events(json!(["cardPlayed", "promptOpened", "promptAnswered", "addedToHand", "cardResolved"]));
@@ -476,7 +444,6 @@ mod tests {
             let paused = s.state().clone();
             assert_eq!(paused.pending.as_ref().map(|pending| pending.kind), Some(PromptKind::Discover));
 
-            // §9.3: a mid-action choice is state, not a callback, so a JSON round trip is the same game.
             let revived: GameState = serde_json::from_value(js(&paused)).expect("the state deserializes");
             assert_eq!(revived, paused);
             assert_eq!(
@@ -505,7 +472,6 @@ mod tests {
         #[test]
         fn s8_3_only_types_with_a_match_in_the_library_are_offered() {
             crate::register_all();
-            // A library of nothing but Units: three of the four options have no match and are not offered.
             let mut s = tutor_with(&[UNIT_1, UNIT_4]);
             s.play(TUTOR, json!({}));
 
@@ -518,7 +484,6 @@ mod tests {
             let mut s = tutor(TutorOpts::default());
             s.play(TUTOR, json!({}));
 
-            // Spells in the fixture cost 0, 0, 1, 1 and 2 — so "0-1" and "2", never "3" or "4+".
             s.answer(json!("Spell"));
             assert_eq!(s.prompt_modes(), vec!["0-1", "2"]);
         }
@@ -528,12 +493,10 @@ mod tests {
             crate::register_all();
             let mut units = tutor(TutorOpts::default());
             units.play(TUTOR, json!({})).answer(json!("Unit"));
-            // Mr. Vanilla at 1 and the 4-mana 7/7 at 4: the two ends and nothing between them.
             assert_eq!(units.prompt_modes(), vec!["0-1", "4+"]);
 
             let mut fields = tutor(TutorOpts::default());
             fields.play(TUTOR, json!({})).answer(json!("Field Spell"));
-            // The only Field Spell in the fixture, at 3.
             assert_eq!(fields.prompt_modes(), vec!["3"]);
         }
 
@@ -544,7 +507,6 @@ mod tests {
             s.play(TUTOR, json!({})).answer(json!("Spell")).answer(json!("0-1"));
 
             let reveal = open(&s);
-            // Four Spells in the fixture cost 0 or 1, so the Discover offers three of them.
             assert_eq!(reveal.options.len(), 3);
             let distinct: IndexSet<String> = revealed_instance_ids(&reveal).into_iter().collect();
             assert_eq!(distinct.len(), 3);
@@ -558,7 +520,6 @@ mod tests {
             crate::register_all();
             let mut s = tutor_with(&[SPELL_2, UNIT_1]);
             s.play(TUTOR, json!({})).answer(json!("Spell"));
-            // Call to Arms is the only Spell, so "2" is the only bracket and it is the only reveal.
             assert_eq!(s.prompt_modes(), vec!["2"]);
 
             s.answer(json!("2"));
@@ -627,12 +588,10 @@ mod tests {
         #[test]
         fn r65_the_brackets_read_costs_out_of_play_an_x_cost_card_is_0_and_an_embiggen_card_its_base() {
             crate::register_all();
-            // #74 Adaptive UI is a Spell printed "X"; R65 reads it as 0 in a library, so it is in "0-1".
             let mut x_cost = tutor_with(&["core-074"]);
             x_cost.play(TUTOR, json!({})).answer(json!("Spell"));
             assert_eq!(x_cost.prompt_modes(), vec!["0-1"]);
 
-            // #59 Unbiased Immigration is a Field Spell printed "2 embiggen 4"; out of play it reads 2.
             let mut embiggen = tutor_with(&["core-059"]);
             embiggen.play(TUTOR, json!({})).answer(json!("Field Spell"));
             assert_eq!(embiggen.prompt_modes(), vec!["2"]);
@@ -645,8 +604,7 @@ mod tests {
 
             s.play(TUTOR, json!({}));
 
-            // No type has a match exactly when the library is empty, since every card in it has one of the
-            // five types and all five map onto the four options.
+            // No type matches exactly when the library is empty.
             assert!(s.state().pending.is_none());
             assert!(def_ids(&s.hand(P1)).contains(&NOTEBOOK.to_string()));
             expect_chain_finished(&mut s);
@@ -677,7 +635,6 @@ mod tests {
             let mine = must(s.view(P1).pending, "p1's own prompt view");
             assert_eq!(serde_json::to_value(&mine).unwrap()["forYou"], json!(true));
 
-            // The opponent learns only that p1 is choosing: no options, so no revealed card reaches p2.
             let theirs = must(s.view(P2).pending, "p2's view of the prompt");
             assert_eq!(serde_json::to_value(&theirs).unwrap()["forYou"], json!(false));
             let text = serde_json::to_string(&theirs).expect("a prompt view serializes");
@@ -689,7 +646,6 @@ mod tests {
         #[test]
         fn r2739000_the_other_seat_is_never_told_how_many_types_brackets_or_cards_match() {
             crate::register_all();
-            // A library of one Spell type and one bracket, so each prompt's count would name it.
             let mut s = tutor_with(&[SPELL_0A, SPELL_1A, UNIT_4]);
             let bare = json!({ "forYou": false, "pendingFor": "p1" });
             s.play(TUTOR, json!({}));
@@ -722,7 +678,6 @@ mod tests {
             let first_pick = must(revealed_instance_ids(&open(&s)).first().cloned(), "a first reveal");
             s.answer(json!(first_pick));
 
-            // §10.5 step 6: the repeat opens its OWN fresh prompts rather than finishing the card.
             let second_types = open(&s);
             assert_eq!(second_types.kind, PromptKind::Mode);
             s.answer(json!("Unit")).answer(json!("0-1"));
@@ -742,7 +697,6 @@ mod tests {
         #[test]
         fn s8_3_the_repeat_reads_the_library_as_it_is_now_the_first_pick_is_not_offered_again() {
             crate::register_all();
-            // Two Spells at 0-1, so the first resolution takes one and the second can only be the other.
             let mut s = radiant_tutor_with(Some(&[SPELL_0A, SPELL_1A, UNIT_1]));
             s.play(TUTOR, json!({})).answer(json!("Spell")).answer(json!("0-1"));
             let first_reveal = open(&s);

@@ -1,12 +1,9 @@
-//! C+ #27 Zephrys Zealotism (SPEC §8.7 row 27; R29, R364, R387, R416, R1446). (4) Spell, Mythic.
-//!
-//! THE HAND IS THE SUBSYSTEM'S. B5 E34, the perfect-hand scorer: R29's Zephyrs scorer ranks
-//! every non-token card of every set that ships (R1446) but this one (R387) for the state as this
-//! resolves, each on the face it would arrive with, ties by card id; each other card in the caster's
-//! hand goes to their graveyard (not a discard; a unit-token card ceases to exist, R11) and the top N
-//! distinct cards arrive in rank order, N being how many there were (R416).
-//!
-//! "Replenish your mana" is §6.3 Replenish (R364): current mana rises toward max and never past it.
+//! C+ #27 Zephrys Zealotism (SPEC §8.7 row 27, §6.3; R29, R364, R387, R416, R1446, R11, R97, B5 E34).
+//! The perfect-hand scorer: R29's Zephyrs scorer ranks every non-token card of every set that ships
+//! (R1446) but this one (R387) for the state as this resolves, each on the face it would arrive with,
+//! ties by card id; the other hand cards go to the graveyard (not a discard; a unit-token card ceases to
+//! exist, R11) and the top N distinct cards arrive in rank order (R416). Replenish (R364) raises current
+//! mana toward max, never past it.
 
 use jackioh_engine::effects::{refresh_mana, replace_hand_with_perfect};
 use jackioh_engine::prelude::*;
@@ -18,7 +15,6 @@ pub const ID: &str = "classicplus-027";
 /// (`mana::refresh_some_mana`) and the sum must stay in range.
 const ALL_MANA: i32 = i32::MAX / 2;
 
-/// The faces differ only in which face the scorer ranks and the new cards arrive with.
 fn zealotism(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -38,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #27 Zephrys Zealotism — SPEC §8.7 row 27, B5 E34; the new cards are hidden (R97).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -82,7 +77,6 @@ mod tests {
         s
     }
 
-    /// The state Zealotism resolves in: the same game with this card gone from hand and its (4) paid.
     fn resolving_state(setup: &Value) -> GameState {
         let mana = setup
             .get("p1")
@@ -188,7 +182,6 @@ mod tests {
                     .collect();
                 expected.sort();
                 assert_eq!(pool, expected);
-                // Zealotism leaves out only its own id, so #97 Zephyrs is in its pool.
                 assert!(pool.contains(&"core-097".to_string()));
                 for set in SHIPPED_SETS {
                     assert!(
@@ -201,7 +194,6 @@ mod tests {
             #[test]
             fn r1446_every_candidate_scores_on_both_faces_without_a_panic() {
                 crate::register_all();
-                // Every set the catalog orders, shipped or previewed: the dry run plays each of them.
                 let _preview = preview_every_set();
                 let candidates = subsystems::perfect_pool(None, Some(ZEALOTISM)).len();
                 let lethal = json!({ "p1": { "hand": [STOCKPILE, MENACE], "mana": 8 }, "p2": { "health": 4 } });

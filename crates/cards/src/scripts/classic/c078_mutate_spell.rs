@@ -1,14 +1,5 @@
-//! C #78 Mutate Spell (SPEC §8.6 row 78). (1) Field Spell (R402: the designer wrote Spell), Rare.
-//!   Base:    "Activate: Remove a Plague Counter from a permanent. If it's an enemy's, exile it; your
-//!            backrow card, draw {draw}; your Unit, it attacks a random enemy {attacks|time|times}."
-//!            — draw 2, 1 attack
-//!   Radiant: "Activate ♾️: …" the same text — draw 4, 2 attacks
-//!   Engine:  "Activate (once a turn) and Activate ♾️ (§6.2, R81, R384; R402 target in action): remove a
-//!            Plague Counter. Forced attack (R53, §4.2); the Radiant's second attack happens only if the
-//!            unit is still on the field (R96). Tunes: draw 2 ↑; attacks 1 ↑."
-//!   Patch v0.3.10 (#831): the base face activated without limit before, and the Radiant face fused an
-//!   enemy permanent onto a card of yours; the Radiant face is now the old base face with doubled
-//!   numbers.
+//! C #78 Mutate Spell (SPEC §8.6 row 78; §6.2, §4.2; R53, R81, R96, R384, R402, R13, §2.4, §3.2).
+//! Activate (once a turn on base, Activate ♾️ on Radiant) removes a Plague Counter; its target is declared in the action (R402, R81). Forced attack (R53, §4.2); the Radiant's second attack happens only if the unit is still on the field (R96).
 
 use jackioh_engine::effects::{consume_plague, draw, exile, forced_attack_random, instance_of};
 use jackioh_engine::prelude::*;
@@ -36,8 +27,7 @@ fn outcome(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     ))]
 }
 
-/// Patch v0.3.10 (#831): the base face activates once a turn, and the Radiant face, which fused an enemy
-/// permanent before, runs the base face's text with Activate ♾️.
+/// The base face activates once a turn; the Radiant face runs the base face's text with Activate ♾️.
 fn mutate(uses: ActivationUses) -> Script {
     let ability = ActivationDecl {
         id: "mutate".into(),
@@ -73,8 +63,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// SPEC §8.6 row 78: Field Spell (R402); Activate (Radiant ♾️, R384) removes Plague token:
-// enemy exiled; backrow draws 2 (Radiant 4); Unit forced-attacks random enemy (R53; R177, R386).
+// C #78: Activate removes a Plague token: enemy exiled; backrow draws; Unit forced-attacks a random enemy (R53, R177, R386).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -85,12 +74,12 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const MUTATE: &str = "classic-078";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler: whenever Plague Counters are placed on this, draw 1.
+    const CRAWLER: &str = "classic-053"; // Plague Crawler
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt; Radiant adds Immutable.
+    const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
 
@@ -139,8 +128,6 @@ mod tests {
         pick::instance_ids(&targets).into_iter().collect::<IndexSet<String>>().into_iter().collect()
     }
 
-    /// R402 is a Field Spell with one Activate ability (♾️ on the Radiant face), its target a tokened
-    /// permanent, and two numbers
     #[test]
     fn r402_is_a_field_spell_with_one_activate_ability_its_target_a_tokened_permanent_and_two_numbers() {
         assert_eq!(def().id, MUTATE);
@@ -169,7 +156,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R402 an enemy permanent: its token is removed, then it is exiled
         #[test]
         fn r402_an_enemy_permanent_its_token_is_removed_then_it_is_exiled() {
             let mut s = scenario(json!({
@@ -196,7 +182,6 @@ mod tests {
             s.expect_in_zone(MUTATE, "field");
         }
 
-        /// R177 a face-down enemy trap with a token is offered by its id alone, and is exiled
         #[test]
         fn r177_a_face_down_enemy_trap_with_a_token_is_offered_by_its_id_alone_and_is_exiled() {
             let mut s = scenario(json!({
@@ -212,7 +197,6 @@ mod tests {
             s.expect_in_zone(&pawn, "exile");
         }
 
-        /// R402 your backrow card draws 2: another Field Spell, or Mutate Spell itself
         #[test]
         fn r402_your_backrow_card_draws_2_another_field_spell_or_mutate_spell_itself() {
             let mut s = scenario(json!({
@@ -242,7 +226,6 @@ mod tests {
             assert_eq!(draws_by(t.last_events(), P1), 2);
         }
 
-        /// R53 your Unit makes one forced attack on a random enemy, spending no exertion
         #[test]
         fn r53_your_unit_makes_one_forced_attack_on_a_random_enemy_spending_no_exertion() {
             let mut s = scenario(json!({
@@ -259,7 +242,6 @@ mod tests {
             s.expect_health(P2, 22);
         }
 
-        /// R53 the random enemy is a hero or a Unit it may attack, Taunt and position ignored
         #[test]
         fn r53_the_random_enemy_is_a_hero_or_a_unit_it_may_attack_taunt_and_position_ignored() {
             let mut seen: BTreeSet<&str> = BTreeSet::new();
@@ -308,7 +290,6 @@ mod tests {
             );
         }
 
-        /// R384 with no tokened permanent it can't activate, and a clean target is refused
         #[test]
         fn r384_with_no_tokened_permanent_it_can_t_activate_and_a_clean_target_is_refused() {
             let mut s = scenario(json!({
@@ -331,7 +312,6 @@ mod tests {
             t.expect_refused(|t| t.activate(MUTATE, json!({ "targets": pick::instance(&menace) })));
         }
 
-        /// §3.2 R13 a card dormant under a Stack pile is not offered, even with tokens
         #[test]
         fn s3_2_r13_a_card_dormant_under_a_stack_pile_is_not_offered_even_with_tokens() {
             let mut s = scenario(json!({
@@ -347,7 +327,6 @@ mod tests {
             s.expect_refused(|s| s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) })));
         }
 
-        /// R384 once a turn: a second use that turn is refused, and it is not a play
         #[test]
         fn r384_once_a_turn_a_second_use_is_refused_and_it_is_not_a_play() {
             let mut s = scenario(json!({
@@ -378,7 +357,6 @@ mod tests {
             s.expect_in_zone(&menace, "exile");
         }
 
-        /// R384 only its controller, in their own main phase
         #[test]
         fn r384_only_its_controller_in_their_own_main_phase() {
             let mut s = scenario(json!({
@@ -391,7 +369,6 @@ mod tests {
             s.expect_refused_with(|s| s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) })), "not your turn");
         }
 
-        /// §2.4 a full hand burns the draws
         #[test]
         fn s2_4_a_full_hand_burns_the_draws() {
             let mut s = scenario(json!({
@@ -412,7 +389,6 @@ mod tests {
             );
         }
 
-        /// R386 an Upgrade draws 3 and attacks twice
         #[test]
         fn r386_an_upgrade_draws_3_and_attacks_twice() {
             let upgraded = || {
@@ -462,7 +438,6 @@ mod tests {
             assert!(!s.last_events().iter().any(|event| matches!(event, GameEvent::Fused { .. })));
         }
 
-        /// R384 ♾️: again and again in one turn while tokens remain, and not a play
         #[test]
         fn r384_r402_again_and_again_in_one_turn_while_tokens_remain_and_not_a_play() {
             let mut s = scenario(json!({
@@ -492,7 +467,6 @@ mod tests {
             assert_eq!(s.state().players.p1.turn_log.cards_played, played);
         }
 
-        /// R384 at most ACTIVATE_UNLIMITED_CAP uses per turn
         #[test]
         fn r384_at_most_activate_unlimited_cap_uses_per_turn() {
             let mut s = scenario(json!({
@@ -524,7 +498,6 @@ mod tests {
             assert_eq!(draws_by(s.last_events(), P1), 4);
         }
 
-        /// R53 your Unit attacks a random enemy twice when it survives the first
         #[test]
         fn r53_your_unit_attacks_a_random_enemy_twice_when_it_survives_the_first() {
             let mut s = scenario(json!({
@@ -539,7 +512,6 @@ mod tests {
             s.expect_health(P2, 22);
         }
 
-        /// R96 the second attack happens only if it survived the first
         #[test]
         fn r96_the_second_attack_happens_only_if_it_survived_the_first() {
             let mut died_first = 0;
@@ -564,7 +536,6 @@ mod tests {
             assert!(died_first > 0);
         }
 
-        /// R386 a Degrade draws 3 and attacks once
         #[test]
         fn r386_a_degrade_draws_3_and_attacks_once() {
             let mut s = scenario(json!({

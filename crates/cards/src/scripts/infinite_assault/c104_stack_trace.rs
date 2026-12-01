@@ -1,19 +1,13 @@
-//! SPEC §8.13 IA #104 Stack Trace ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Flashback\nDraw a card."
-//!   Radiant: "Echo 1, Flashback\nDraw a card."
-//!
-//! M+ #5 Spirit Lash's shape without the damage: the Cry draws a card, and Flashback is the
-//! catalog's keyword (§6.1). The Radiant face adds Echo 1 (`StaticFlags.echo`, §6.2), so it draws
-//! twice. The Echo count is the keyword's own, not a param (R482's `KEYWORD` row).
+//! SPEC §8.13 IA #104 Stack Trace (R4577000).
+//! M+ #5 Spirit Lash's shape without the damage; Flashback is the catalog's keyword (§6.1). Echo 1
+//! (`StaticFlags.echo`, §6.2) is the keyword's own, not a param (R482's `KEYWORD` row).
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-104";
 
-/// "Draw a card".
 const DRAW: i32 = 1;
-/// "Echo 1", the Radiant face's.
 const RADIANT_ECHO: i32 = 1;
 
 fn trace(echo: bool) -> Script {
@@ -34,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #104 Stack Trace — SPEC §8.13 row 104.
 #[cfg(test)]
 mod tests {
     use super::ID;

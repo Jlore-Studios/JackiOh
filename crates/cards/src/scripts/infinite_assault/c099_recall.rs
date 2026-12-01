@@ -1,20 +1,14 @@
-//! SPEC §8.13 IA #99 Recall ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Add a copy of a random friendly Unit that died this game to your hand."
-//!   Radiant: "Add two copies of a random friendly Unit that died this game to your hand."
-//!
-//! IA #110 Infinite Loop's shape, adding to hand instead of summoning: one match-rng pick (R60)
-//! over the controller's `deaths_this_game` log (R4589000), a fresh copy on the face it died with
-//! (R4577002), two copies from the one pick on the Radiant face (R4589001). With no deaths it does
-//! nothing (R129).
+//! SPEC §8.13 IA #99 Recall (R4577000).
+//! IA #110 Infinite Loop's shape, adding to hand: one match-rng pick (R60) over `deaths_this_game`
+//! (R4589000), a fresh copy on the face it died with (R4577002), two copies from the one pick on
+//! the Radiant face (R4589001); no deaths, nothing (R129).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-099";
 
-/// "a copy", the base face's.
 const COPIES: i32 = 1;
-/// "two copies", the Radiant face's.
 const RADIANT_COPIES: i32 = 2;
 
 fn recall(copies: i32) -> Script {
@@ -44,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #99 Recall — SPEC §8.13 row 99 (R4589001).
 #[cfg(test)]
 mod tests {
     use super::ID;

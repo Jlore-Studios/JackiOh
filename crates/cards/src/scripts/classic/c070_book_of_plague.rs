@@ -1,16 +1,5 @@
-//! C #70 Book of Plague (SPEC §8.6 row 70). (1) Spell, Book, Plague, Epic.
-//!   Base:    "Choose one: Place {tokens|Plague Counter|Plague Counters}, or add {cards|random Plague card|
-//!            random Plague cards} to your hand." — tokens 5, cards 3
-//!   Radiant: the same with 10 counters and Radiant Plague cards — tokens 10, cards 3
-//!
-//! Two declared modes (R81), as System Schematic's: the player's pick travels in the `play` action. The
-//! first is five (radiant ten) Plague Counter placements (§6.3) on the single permanent a prompt names
-//! (R689), over every permanent on the field (face-down cards offered by id alone, R177); with none on the
-//! field nothing is placed. Placements are individual (C #53 answers each; C #27 multiplies). Count is
-//! `tokens` (R386). The second is `add_random_from_catalog` of the Plague tag: `cards` non-token cards of
-//! the shipped sets that carry it, never this one (R380, R387), repeats allowed (R60), Radiant ones on the
-//! Radiant face (R74), a full hand burning the rest (§2.4). Through v0.5.11r (`script_v0_5_11o`, kept,
-//! R767000) it was the placement alone, with no choice.
+//! C #70 Book of Plague (SPEC §8.6 row 70; §6.3, §2.4; R60, R74, R81, R177, R380, R386, R387, R689, R767000, R13, §10.6, §3.2, §9.3).
+//! Two declared modes (R81), the pick travelling in the `play` action. Counters: `tokens` individual placements (C #53 answers each; C #27 multiplies) on the single permanent a prompt names (R689), over every permanent on the field, face-down offered by id alone (R177); with none nothing is placed. Cards: `add_random_from_catalog` of the Plague tag, `cards` non-token cards never this one (R380, R387), repeats allowed (R60), Radiant ones on the Radiant face (R74), a full hand burning the rest (§2.4). `script_v0_5_11o` (kept for replays, R767000) was the placement alone, with no choice.
 
 use jackioh_engine::effects::{add_random_from_catalog, place_plague_tokens};
 use jackioh_engine::prelude::*;
@@ -65,10 +54,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// C #70 Book of Plague — SPEC §8.6 row 70, BUILD M9 Classic row C 70: Choose one: five placements of one Plague
-// Token on the permanent a single prompt names (R689), face-down ones by id alone (R177); with no
-// permanent on the field places nothing; individual for C #53 and C #27; tagged Book; radiant: 10 (R386); or
-// add three random Plague cards to your hand (Radiant ones on the Radiant face, never this one, R380, R387).
+// C #70: five placements of one Plague Token on the permanent a prompt names (R689, R177), or three random Plague cards (R380, R387); radiant 10 (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -78,14 +64,14 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BOOK: &str = "classic-070";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler: whenever Plague Counters are placed on this, draw 1.
-    const SLIME: &str = "classic-027"; // Pestilent Slime: Plague Counters placed on this are doubled.
-    const PALANTIR: &str = "classic-004"; // Palantir: when your opponent plays a Spell, Tribute this to steal it and cast it yourself.
+    const CRAWLER: &str = "classic-053"; // Plague Crawler
+    const SLIME: &str = "classic-027"; // Pestilent Slime
+    const PALANTIR: &str = "classic-004"; // Palantir
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FIENDER: &str = "core-092"; // Felinor Fiender
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
 
@@ -170,7 +156,7 @@ mod tests {
     mod modes {
         use super::*;
 
-        /// Issue #3139: two declared modes, chosen with the play (R81): "counters" and "cards".
+        /// Two declared modes, chosen with the play (R81): "counters" and "cards".
         #[test]
         fn r81_it_offers_two_modes_place_counters_or_add_plague_cards_on_both_faces() {
             for radiant in [false, true] {
@@ -250,7 +236,6 @@ mod tests {
             assert_eq!(seen, pool.iter().cloned().collect::<IndexSet<String>>(), "every Plague card is offered");
         }
 
-        /// R74: the Radiant face adds Radiant Plague cards.
         #[test]
         fn r74_the_radiant_face_adds_3_radiant_plague_cards() {
             let mut s = adding("book-cards-radiant", true);
@@ -332,7 +317,6 @@ mod tests {
             s.expect_in_zone(BOOK, "graveyard");
         }
 
-        /// R689 the counters cannot be spread: the whole effect lands on the one pick
         #[test]
         fn r689_the_counters_cannot_be_spread_the_whole_effect_lands_on_the_one_pick() {
             let mut s = board(false);
@@ -344,7 +328,6 @@ mod tests {
             assert_eq!(s.card(MENACE).counters.plague, Some(5));
         }
 
-        /// §3.2 R13 a card dormant under a Stack pile is no option; the top of the pile is
         #[test]
         fn s3_2_r13_a_card_dormant_under_a_stack_pile_is_no_option_the_top_of_the_pile_is() {
             let mut s = scenario(json!({
@@ -367,7 +350,6 @@ mod tests {
             s.expect_in_zone(BOOK, "graveyard");
         }
 
-        /// R177 a face-down enemy option carries only its id, and placing on it never names it to you
         #[test]
         fn r177_a_face_down_enemy_option_carries_only_its_id_and_placing_on_it_never_names_it_to_you() {
             let mut s = board(false);
@@ -397,7 +379,6 @@ mod tests {
             assert!(!js(&s.view(P1)).to_string().contains("My Pawn"));
         }
 
-        /// §10.6 the opponent sees only that a prompt is open
         #[test]
         fn s10_6_the_opponent_sees_only_that_a_prompt_is_open() {
             let mut s = board(false);
@@ -406,7 +387,6 @@ mod tests {
             assert_eq!(js(&s.view(P2).pending), json!({ "forYou": false, "pendingFor": "p1" }));
         }
 
-        /// each placement is its own: a C #53 Plague Crawler that takes all five draws five times
         #[test]
         fn each_placement_is_its_own_a_c_n53_plague_crawler_that_takes_all_five_draws_five_times() {
             let mut s = scenario(json!({ "p1": { "hand": [BOOK, ANCHOR], "field": [CRAWLER], "library": lib(6) }, "p2": { "hand": [ANCHOR] } }));
@@ -418,7 +398,6 @@ mod tests {
             assert_eq!(draws_by(s.events(), P1), 5);
         }
 
-        /// C #27 a Pestilent Slime doubles its share: all five on it put 10
         #[test]
         fn c_n27_a_pestilent_slime_doubles_its_share_all_five_on_it_put_10() {
             let mut s = scenario(json!({
@@ -517,7 +496,6 @@ mod tests {
             }
         }
 
-        /// §9.3 the open prompt survives a JSON round trip and finishes as the live one does
         #[test]
         fn s9_3_the_open_prompt_survives_a_json_round_trip_and_finishes_as_the_live_one_does() {
             let mut s = board(false);
@@ -543,7 +521,6 @@ mod tests {
             assert_eq!(s.card(&menace).counters.plague, Some(5));
         }
 
-        /// R386 an Upgrade places six
         #[test]
         fn r386_an_upgrade_places_six() {
             let mut s = board(false);
@@ -574,7 +551,6 @@ mod tests {
             assert_eq!(placements(&s).len(), 10);
         }
 
-        /// R386 a Degrade places nine
         #[test]
         fn r386_a_degrade_places_nine() {
             let mut s = board(true);

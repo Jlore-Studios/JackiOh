@@ -1,7 +1,4 @@
-//! SPEC §8.13 IA #124 Firewall Breach ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Destroy an enemy face-down card. Draw a card."
-//!   Radiant: "Destroy two enemy face-down cards. Draw a card."
-//!
+//! SPEC §8.13 IA #124 Firewall Breach (R4577000).
 //! A declared enemy backrow pick only a face-down card satisfies (S #9 Ticketed's shape, R1850003:
 //! a face-up Field Spell is never offered), destroyed where it stands (§6.3 Destroy); then a draw.
 
@@ -11,10 +8,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-124";
 
-/// "An enemy face-down card": the check is data the script's `target_checks` reads (R1850003).
+/// The check is data the script's `target_checks` reads (R1850003).
 const FACE_DOWN: &str = "faceDown";
 
-/// "Draw a card" on both faces.
 const DRAWS: i32 = 1;
 
 fn targets(count: i32) -> Vec<TargetDecl> {
@@ -50,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #124 Firewall Breach — SPEC §8.13 row 124.
 #[cfg(test)]
 mod tests {
     use super::ID;

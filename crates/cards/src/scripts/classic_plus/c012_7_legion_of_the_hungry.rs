@@ -1,21 +1,17 @@
-//! C+ #12.7 Legion of the Hungry (SPEC §8.7 row 12.7, R408): (2) Spell, Pancake, Token (printed Legendary),
-//! a Field Spell until patch v0.3.10 (#831), whose text was its Cry.
-//!   Base:    "Exile {cards} random cards from your deck. Summon the Units among them."
-//!   Radiant: "… Summon the Units among them and make them Radiant."
-//! R408's reading, now the Spell's resolution (the script's `cry`, as every Spell's). Five different cards (R60), all of them if fewer; the Units among them are
-//! summoned out of exile in the order they were exiled (no Cry, R1), per R64, until the board is full,
-//! the rest staying exiled; a unit-token card exiled from a deck has ceased to exist (R11).
+//! C+ #12.7 Legion of the Hungry (SPEC §8.7 row 12.7, R408, R129, R97, R60, R64, R1, R11).
+//! R408's reading, now the Spell's resolution (the script's `cry`). Five different cards (R60), all of
+//! them if fewer; the Units among them are summoned out of exile in the order exiled (no Cry, R1), per
+//! R64, until the board is full, the rest staying exiled; a unit-token card exiled from a deck has
+//! ceased to exist (R11).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-012-7";
 
-/// `forEachCard`'s `cards`, typed: instance ids.
 fn cards_of(f: impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static) -> ForEachCardCards {
     Arc::new(f)
 }
 
-/// `forEachCard`'s `each`, typed.
 fn each_of(f: impl Fn(&str) -> Effect + Send + Sync + 'static) -> ForEachCardEach {
     Arc::new(f)
 }
@@ -64,7 +60,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #12.7 Legion of the Hungry — SPEC §8.7 row 12.7, R408, BUILD M9 Classic+ row C+ 12.7 (R129, R97).
 #[cfg(test)]
 mod tests {
     use crate::def_ids;
@@ -74,12 +69,12 @@ mod tests {
     use crate::scenario;
 
     const LEGION: &str = "classicplus-012-7";
-    const TOKENS: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
+    const TOKENS: &str = "core-015"; // Me and Mr Token
     const MENACE: &str = "core-019"; // Midrange Menace
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const RUSH: &str = "core-t-rush";
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
+    const LUNAR: &str = "core-035"; // Lunar Eclipse
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     use crate::merged;
 

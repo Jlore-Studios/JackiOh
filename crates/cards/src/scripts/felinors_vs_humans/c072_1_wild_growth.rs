@@ -1,12 +1,7 @@
-//! FvH #72.1 Wild Growth (SPEC §8.14 row 72.1; §2.3, R3538006, R5148000, R5255001): (1) Spell,
-//! Other-Origins, Token (printed Epic), a token FvH #72 Otherworldly Naturalism adds.
-//!   Base:    "Gain {crystals|mana crystal|mana crystals}." (crystals 1)
-//!   Radiant: "Gain {crystals|mana crystal|mana crystals}." (crystals 2)
-//!
-//! Engine: `changeMaxMana` of the declared `crystals` (R3538006's verb, which S+ #95 JC Backed lowers
-//! with): the crystals stand past the mana cap for the rest of the game, empty, its caster's current
-//! mana untouched (R5255001), every refresh from then on filling up to the higher maximum; never past
-//! `MANA_CEILING` (R5148000). The faces differ only in the declared number. Built by S05 (#5255).
+//! FvH #72.1 Wild Growth (SPEC §8.14 row 72.1; §2.3, R3538006, R5148000, R5255001).
+//! `changeMaxMana` of `crystals` (R3538006's verb, which S+ #95 lowers with): the crystals stand past the
+//! mana cap for the rest of the game, empty, current mana untouched (R5255001), every refresh filling to
+//! the higher maximum; never past `MANA_CEILING` (R5148000).
 
 use jackioh_engine::prelude::*;
 
@@ -26,7 +21,7 @@ fn wild_growth() -> Script {
 
 pub fn script() -> CardScripts {
     let base = wild_growth();
-    // The same script: the Radiant face's 2 is its declared `crystals`.
+    // Same script on both faces: Radiant's 2 is its `crystals`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -41,7 +36,6 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// A textless (0) Spell: something left to play, so no turn ends by itself.
     const FILLER: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool) -> Scenario {
@@ -51,13 +45,12 @@ mod tests {
         }))
     }
 
-    /// p1's (max, current) mana.
     fn mana(s: &Scenario) -> (i32, i32) {
         let side = &s.state().players[P1];
         (side.mana.max, side.mana.current)
     }
 
-    /// Wild Growth played at a full cap: the gain past it, and the mana left as the play left it.
+    /// Played at a full cap: the gain past it, and the mana left as the play left it.
     fn grown(radiant: bool, crystals: i32) {
         let mut s = board(radiant);
         let (max, current) = mana(&s);
@@ -69,7 +62,7 @@ mod tests {
         assert_eq!(mana(&s), (MAX_MANA + crystals, current - cost), "empty crystals past the cap");
     }
 
-    /// The crystals last: two turns on, the refresh fills to the cap and past it.
+    /// Two turns on, the refresh fills to the cap and past it.
     fn they_last(radiant: bool, crystals: i32) {
         let mut s = board(radiant);
         s.play(ID, json!({}));

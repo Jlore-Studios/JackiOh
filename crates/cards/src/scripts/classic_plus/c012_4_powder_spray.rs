@@ -1,6 +1,5 @@
-//! C+ #12.4 Powder Spray (SPEC §8.7 row 12.4): (1) Spell, Pancake, Token (printed Legendary).
-//!   Both faces: "Deal {damage} damage to each enemy." — 3, Radiant 6.
-//! One hit each on every enemy unit on top of its pile and the enemy hero, all before the state check (R59).
+//! C+ #12.4 Powder Spray (SPEC §8.7 row 12.4, R59).
+//! One hit each on every enemy unit and the enemy hero, all before the state check.
 
 use jackioh_engine::prelude::*;
 
@@ -13,12 +12,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The Radiant face is the same text at 6, a catalog value.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #12.4 Powder Spray — SPEC §8.7 row 12.4, BUILD M9 Classic+ row C+ 12.4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -29,8 +27,8 @@ mod tests {
     const SPRAY: &str = "classicplus-012-4";
     const MENACE: &str = "core-019"; // Midrange Menace
     const POINTMASTER: &str = "core-020"; // Pointmaster
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
+    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
     const FILLER: &str = "core-005";
 
     use crate::merged;

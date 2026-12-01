@@ -1,13 +1,5 @@
-//! C #69 Plague Charger (SPEC §8.6 row 69). (2) Unit, Rare, 4/2 → 8/4.
-//!   Base:    "Charge
-//!             Has First Strike while it has a Plague Counter.
-//!             Has +{attack} Attack for each Plague Counter on it." — +2
-//!   Radiant: the same text — +4
-//!
-//! First Strike while it has a Plague Counter (§6.1, §10.4) and +{attack} Attack per token (self aura,
-//! §10.4 layer 5) follow its tokens; both clear when it leaves the field (R78); a Vanilla Charger has no
-//! text, so neither (§6.3). Glows on the field while it has a Plague Counter (R195). The attack bonus
-//! tunes through `param` (R386).
+//! C #69 Plague Charger (SPEC §8.6 row 69; §6.1, §6.3, §10.4; R78, R195, R386, §4.3).
+//! First Strike while it has a Plague Counter and +{attack} per token (self aura, §10.4 layer 5) follow its tokens; both clear when it leaves the field (R78); a Vanilla Charger has no text, so neither (§6.3). Glows on the field while it has a counter (R195). The bonus tunes through `param` (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -54,9 +46,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #69 Plague Charger — SPEC §8.6 row 69, BUILD M9 Classic row C 69: Charge; +2 Attack per Plague Token
-// (self aura, §10.4) and First Strike while it has one (§6.1); tokens clear on leave (R78); radiant: +4
-// per token; attack tunes through `param()` (R386). Glows on field while it has a Plague Counter (R195).
+// C #69: +2 Attack per token and First Strike while it has one; Radiant +4 per token.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,11 +55,11 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const CHARGER: &str = "classic-069";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler: Cry: place 1 Plague Counter on a permanent (a prompt).
-    const MUTATE: &str = "classic-078"; // Mutate Spell: Activate ♾️: remove a Plague Counter from a permanent …
+    const CRAWLER: &str = "classic-053"; // Plague Crawler
+    const MUTATE: &str = "classic-078"; // Mutate Spell
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
+    const FLOOD: &str = "core-017"; // Flood
+    const FILLER: &str = "core-005"; // Stockpile
     const ANCHOR: &str = "core-010"; // Rapid Replenish: keeps a spent turn open (§2.5).
 
     use crate::scenario;
@@ -134,7 +124,6 @@ mod tests {
             s.expect_health(P2, 16);
         }
 
-        /// §10.4 +2 Attack for each Plague Counter on it, and First Strike while it has one
         #[test]
         fn s10_4_plus_2_attack_for_each_plague_counter_on_it_and_first_strike_while_it_has_one() {
             let mut one = scenario(json!({ "p1": { "field": [{ "def": CHARGER, "counters": { "plague": 1 } }], "hand": [FILLER] } }));
@@ -146,7 +135,6 @@ mod tests {
             assert_eq!(kinds(&three, CHARGER), vec!["Charge", "First Strike"]);
         }
 
-        /// both follow the tokens as they come: a C #53 Plague Crawler's placement gives it +2 and First Strike
         #[test]
         fn both_follow_the_tokens_as_they_come_a_c_n53_plague_crawlers_placement_gives_it_plus_2_and_first_strike() {
             let mut s = scenario(json!({ "p1": { "hand": [CRAWLER, FILLER], "field": [CHARGER] }, "p2": { "hand": [FILLER] } }));
@@ -160,7 +148,6 @@ mod tests {
             assert_eq!(kinds(&s, CHARGER), vec!["Charge", "First Strike"]);
         }
 
-        /// both follow the tokens as they go: C #78 Mutate Spell's removals take the bonus, then First Strike
         #[test]
         fn both_follow_the_tokens_as_they_go_c_n78_mutate_spells_removals_take_the_bonus_then_first_strike() {
             let mut s = scenario(json!({
@@ -181,7 +168,6 @@ mod tests {
             s.expect_health(P2, 10);
         }
 
-        /// R78 they are gone when it leaves: bounced to hand and played again, it is a plain 4/2
         #[test]
         fn r78_they_are_gone_when_it_leaves_bounced_to_hand_and_played_again_it_is_a_plain_4_2() {
             let mut s = scenario(json!({
@@ -201,7 +187,6 @@ mod tests {
             assert_eq!(kinds(&s, &charger.id), vec!["Charge"]);
         }
 
-        /// §4.3 with a token its First Strike kills a 4/4 before it strikes back; with none, both die
         #[test]
         fn s4_3_with_a_token_its_first_strike_kills_a_4_4_before_it_strikes_back_with_none_both_die() {
             let mut plagued = scenario(json!({
@@ -230,7 +215,6 @@ mod tests {
             assert!(kinds(&s, VANILLA).is_empty());
         }
 
-        /// R386 an Upgrade makes it +3 per token; a Degrade +1
         #[test]
         fn r386_an_upgrade_makes_it_plus_3_per_token_a_degrade_plus_1() {
             let mut up = scenario(json!({ "p1": { "field": [{ "def": CHARGER, "counters": { "plague": 2 } }], "hand": [FILLER] } }));
@@ -262,7 +246,6 @@ mod tests {
             assert_eq!(kinds(&s, CHARGER), vec!["Charge", "First Strike"]);
         }
 
-        /// R386 an Upgrade makes it +5 per token
         #[test]
         fn r386_an_upgrade_makes_it_plus_5_per_token() {
             let mut s = scenario(json!({ "p1": { "field": [{ "def": CHARGER, "radiant": true, "counters": { "plague": 1 } }], "hand": [FILLER] } }));

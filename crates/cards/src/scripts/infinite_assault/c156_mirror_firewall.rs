@@ -1,11 +1,7 @@
-//! SPEC §8.13 IA #156 Mirror Firewall ((3) Unit, Rare, 2/8 → 4/16), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt. After this is attacked: Deal damage to the attacker equal to the damage this took."
-//!   Radiant: "Taunt. After this is attacked: Deal damage to the attacker equal to twice the damage this took."
-//!
-//! Engine: `afterAttacked` (MD-C26, R1026) deals the damage this took in that combat (R4591003) to
-//! the attacker — once per combat it was attacked in, when the attacker still stands after that
-//! combat's closing check and something landed — multiplied (1, 2 on the Radiant face). It runs
-//! even when this Unit died, on the snapshot it fought with (R89).
+//! SPEC §8.13 IA #156 Mirror Firewall (R4577000).
+//! `afterAttacked` (MD-C26, R1026) deals the damage this took in that combat (R4591003) to the
+//! attacker, once per combat, if it still stands after the closing check and something landed. It
+//! runs even when this Unit died, on the snapshot it fought with (R89).
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
@@ -42,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #156 Mirror Firewall — SPEC §8.13 row 156 (MD-C26, R89, R1026, R4591003).
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,15 +1,11 @@
 //! #67 Zoomerbin Oomen (SPEC §8.3, §3.1, §3.2, §5.1, R1, R33, R47, R60, R97, R177, R275).
-//! Unit, Human, cost 1, 1/2 → 2/4.
-//!   Base:    "Cry: Summon a random Cost (1) Trap face-down into your backrow zone in this lane."
-//!   Radiant: "Cry: Summon a random Radiant Trap face-down into your backrow zone in this lane." —
-//!            any Trap, summoned Radiant, the face's raise (R275); the rest is the base's.
-//! §3.1: "this lane" is the Cry's own unit's lane (`slot_of`); `summon` derives the row from the
-//! def's type. R47: an occupied zone fizzles the summon and the unit still enters; a Locked zone
-//! takes it (R688); `summon` already does both, so this card must not grow a check. §3.2, R33: the
-//! trap is face-down; R1: a summon pays nothing. Radiant's pool includes #85, with §5.2's flag set.
-//! `TRAP_TYPES` is "Trap" and "Field Trap" because filters match `def.type` exactly while SPEC
-//! reads "Field Trap counts as Trap" (§8 #51, R35, R61). `summon_random` draws the def (§5 index
-//! order, §5.1, §9.3, R60); a card file never picks it (CLAUDE.md rules 4 and 5).
+//! §3.1: "this lane" is the Cry unit's lane (`slot_of`); `summon` derives the row from the def's type. R47: an
+//! occupied zone fizzles the summon and the unit still enters; a Locked zone takes it (R688); `summon` already
+//! does both, so this card must not grow a check. §3.2, R33: the trap is face-down; R1: a summon pays nothing.
+//! Radiant's pool includes #85, with §5.2's flag set (R275).
+//! `TRAP_TYPES` is "Trap" and "Field Trap" because filters match `def.type` exactly while SPEC reads "Field
+//! Trap counts as Trap" (§8 #51, R35, R61). `summon_random` draws the def (§5 index order, §5.1, §9.3, R60); a
+//! card file never picks it (CLAUDE.md rules 4 and 5).
 
 use jackioh_engine::effects::summon_random;
 use jackioh_engine::prelude::*;
@@ -18,7 +14,7 @@ use crate::query::{CardQuery, TRAP_TYPES};
 
 pub const ID: &str = "core-067";
 
-/// §8.3: the base text names 1-cost traps; §5.1's `cost` reads a def's cost out of play (R65).
+/// §5.1's `cost` reads a def's cost out of play (R65).
 const TRAP_COST: i32 = 1;
 
 fn one_cost_traps() -> CardQuery {
@@ -29,8 +25,8 @@ fn any_trap() -> CardQuery {
     json_as(json!({ "type": TRAP_TYPES }))
 }
 
-/// One factory for both faces, which differ in the pool and in whether the trap comes Radiant.
-/// §10.9: the hook's one read is the engine's own `slot_of`.
+/// One factory for both faces (the pool, and whether the trap comes Radiant). §10.9: the hook's one read is
+/// the engine's own `slot_of`.
 fn oomen(pool: CardQuery, radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -61,7 +57,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #67 Zoomerbin Oomen — SPEC §8.3, BUILD M4-T4 (R47).
 // Radiant: every trap of every set, summoned Radiant, hidden face and all (R33, R97, R177).
 #[cfg(test)]
 mod tests {
@@ -76,11 +71,8 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well: something to occupy a backrow zone with
     const SIPHON_SQUAD: &str = "classic-088"; // Siphon Squad: Field Trap that Tributes itself while the opponent has no Units (R403).
 
-    /// The base face's pool, by catalog id: the Cost (1) traps of every set (R380), Core #18, #41,
-    /// #60, #71, #96, Classic #63, Meditative #64 and #68, Stinkyscape (#1884) #5, #131, #135, #138
-    /// and #144, Training Grounds (#2204) #13, #14 and #24, Stinkyscape+ #31 Soul Read (#3573), and Felinors
-    /// vs Humans #56, #117, #124, #129, #133, #136 and #142 (#5222). Classic #10 Exile, Classic+ #22 Blood
-    /// Moon (#2179) and Stinkyscape+ #43 Segment cost (2).
+    /// The base face's pool, by catalog id: the Cost (1) traps of every set (R380). Classic #10 Exile,
+    /// Classic+ #22 Blood Moon (#2179) and Stinkyscape+ #43 Segment cost (2).
     const TRAP_POOL: [&str; 25] = [
         "core-018",
         "core-041",
@@ -114,8 +106,7 @@ mod tests {
         crate::query::query(&json_as::<CardQuery>(args)).iter().map(|def| def.id.clone()).collect()
     }
 
-    /// `query_ids` of a pool as it is, not as the pool probe (#3117) rotates it, for a test of a pool's
-    /// content and order.
+    /// `query_ids` of a pool as it is, not as the pool probe (#3117) rotates it.
     fn unshifted_query_ids(args: Value) -> Vec<String> {
         jackioh_engine::testkit::with_pool_shift(0, || query_ids(args))
     }
@@ -125,11 +116,9 @@ mod tests {
         query_ids(json!({ "type": TRAP_TYPES }))
     }
 
-    /// R82: a turn left with only end, concede and offer-draw auto-ends after every action, so each
-    /// scenario keeps this free Spell in p1's hand, never played, as one legal action on the turn.
+    /// R82: a free Spell kept in p1's hand, never played, so the turn never auto-ends.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
-    /// `scenario(opts)` with ANCHOR appended to p1's hand.
     fn board(opts: Value) -> Scenario {
         crate::register_all();
         let mut opts = opts;
@@ -143,7 +132,6 @@ mod tests {
 
     const LANE: i32 = 3;
 
-    /// Every backrow zone p1 holds, by catalog id, with `None` for an empty one.
     fn backrow_ids(s: &Scenario) -> Vec<Option<String>> {
         (1..=5).map(|lane| s.backrow(P1, lane).map(|card| card.def_id)).collect()
     }

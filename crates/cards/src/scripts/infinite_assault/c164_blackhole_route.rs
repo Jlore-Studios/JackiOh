@@ -1,22 +1,15 @@
-//! SPEC §8.13 IA #164 Blackhole Route ((2) Trap, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks your hero: Exile it."
-//!   Radiant: "Reveals when an enemy Unit attacks your hero: Exile it. Its owner discards a random card."
-//!
-//! Engine: §4.2 step 4's trap window, on `attackDeclared`: an enemy Unit's declared attack on the
-//! controller's hero (R121: a forced attack declares nothing and springs nothing). The attacker is
-//! read first, then exiled (§6.3: no Death, so no combat, R44, R220); on the Radiant face its owner
-//! then discards a random card (§6.3 Discard at random, R16). Every condition is in `when`, so any
-//! other attack leaves it set (R61).
+//! SPEC §8.13 IA #164 Blackhole Route (R4577000).
+//! §4.2 step 4's trap window on `attackDeclared`, an enemy Unit's attack on the hero (R121: a forced
+//! attack springs nothing). The attacker is read, then exiled (§6.3: no Death, R44, R220); Radiant
+//! then discards a random card from its owner (R16). All conditions are in `when` (R61).
 
 use jackioh_engine::effects::{discard_random, exile};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-164";
 
-/// One card discarded at random.
 const RANDOM_DISCARDS: i32 = 1;
 
-/// The attacker of an enemy Unit's declared attack on this trap's controller's hero.
 fn attacks_your_hero(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -73,7 +66,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #164 Blackhole Route — SPEC §8.13 row 164 (R44, R61, R121, R220).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

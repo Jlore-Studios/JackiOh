@@ -1,20 +1,16 @@
-//! #66 The Rock (SPEC §8.3, §6.3 Tribute, §3.2, R23, R46, R69, R81, R90).
-//!
-//! Base "Tribute 1, Indestructible"; radiant "Plus Immutable" (§8 Conventions: the base list plus X).
-//! Both lists are on the catalog faces and §10.4 layer 1 reads them off the def, so this file grants
-//! no keyword. It carries only the Tribute cost (§6.3), which `play_choices.rs` validates (a Sheep
-//! Token pays 2, §3.2; only #55 Lava Golem sets `tribute_enemies`). Chosen units travel in the `play`
-//! action's `tributes` (R81, R90), so there is no hook.
-//!
-//! Engine-side: Indestructible takes no damage (§4.4 step 4); R46 and §4.5 step 1 ignore a destroy
-//! mark; R69: it dies anyway once max health is 0 or less; §6.1: Sacrifice and Exile still remove it.
-//! Immutable (R23) blocks Vanilla, Transform and Fuse-onto; #41 Sheepish still fires, for nothing (R17).
+//! #66 The Rock (SPEC §8.3, §6.3 Tribute, §3.2, R23, R46, R69, R81, R90; §8 Conventions).
+//! Both keyword lists are on the catalog faces and §10.4 layer 1 reads them off the def, so this file grants
+//! no keyword; it carries only the Tribute cost (§6.3), which `play_choices.rs` validates (a Sheep Token pays
+//! 2, §3.2; only #55 Lava Golem sets `tribute_enemies`). Chosen units travel in the `play` action's `tributes`
+//! (R81, R90): no hook.
+//! Engine-side: Indestructible takes no damage (§4.4 step 4); R46 and §4.5 step 1 ignore a destroy mark; R69: it
+//! dies anyway once max health is 0 or less; §6.1: Sacrifice and Exile still remove it. Immutable (R23) blocks
+//! Vanilla, Transform and Fuse-onto; #41 Sheepish still fires, for nothing (R17).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-066";
 
-/// §6.3 "Tribute 1": one of your units, or one Sheep Token, which is worth 2 of it (§3.2).
 const TRIBUTE_COST: i32 = 1;
 
 pub fn script() -> CardScripts {
@@ -25,14 +21,13 @@ pub fn script() -> CardScripts {
         }),
         ..Script::default()
     };
-    // §8 Conventions keep every base clause the radiant cell does not restate: the same script.
+    // Same script on both faces: the radiant cell restates no base clause (§8 Conventions).
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// #66 The Rock — SPEC §8.3, BUILD M4-T4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -44,10 +39,8 @@ mod tests {
     /// scenario keeps this free Spell in p1's hand, never played, as one legal action on the turn.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
-    /// The refusal names the Tribute, capitalised or not, so the word's common tail is matched.
     const TRIBUTE_TEXT: &str = "ribute";
 
-    /// `scenario(opts)` with ANCHOR appended to p1's hand.
     fn board(opts: Value) -> Scenario {
         crate::register_all();
         let mut opts = opts;
@@ -59,7 +52,6 @@ mod tests {
         scenario(opts)
     }
 
-    /// The keyword set §10.4 computes for a unit, as the engine's own view reports it.
     fn keywords_of(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         let view = s.view(PlayerId::P1);
         let side = if player == PlayerId::P1 { &view.you } else { &view.opponent };

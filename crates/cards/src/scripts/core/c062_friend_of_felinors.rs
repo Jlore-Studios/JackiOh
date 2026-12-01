@@ -1,6 +1,5 @@
-//! #62 Friend of Felinors (SPEC §8.3, §7, R64).
-//! Base: "Fill your board with Felinor Tokens". Radiant: "Then your units get +2/+2" (§8 Conventions).
-//! Fills empty zones with Felinor tokens (R64, §3.2, §7, R1136000); radiant adds permanent +2/+2 buff (R78, §10.4).
+//! #62 Friend of Felinors (SPEC §8.3, §7, R64; §8 Conventions).
+//! Fills empty zones with Felinor tokens (R64, §3.2, R1136000); radiant adds a permanent +2/+2 buff (R78, §10.4).
 
 use jackioh_engine::prelude::*;
 
@@ -35,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #62 Friend of Felinors — SPEC §8.3, BUILD M4-T4 row 62.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -51,7 +49,6 @@ mod tests {
         LANES.iter().map(|&lane| s.unit(player, lane).map(|u| u.def_id)).collect()
     }
 
-    /// A row of def ids (or empty zones) as `defs_of` reads one.
     fn row(ids: &[Option<&str>]) -> Vec<Option<String>> {
         ids.iter().map(|id| id.map(str::to_string)).collect()
     }
@@ -71,7 +68,6 @@ mod tests {
             );
             let token = s.unit_at(PlayerId::P1, 2);
             s.expect_stats(&token, json!({ "attack": 1, "maxHealth": 1 }));
-            // The pre-existing unit is untouched by the base face.
             let timmy = s.unit_at(PlayerId::P1, 1);
             s.expect_stats(&timmy, json!({ "attack": 3, "maxHealth": 3 }));
         }

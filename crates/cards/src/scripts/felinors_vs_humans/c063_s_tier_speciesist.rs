@@ -1,15 +1,10 @@
-//! FvH #63 S-Tier Speciesist (SPEC §8.14 row 63): (4) Unit, Human, Rare, 10/1 → 20/2. Built by S08 (#5258).
-//!   Base:    "Cry: Destroy every non-Human card on the field. Overload ({mana})." — mana 2
-//!   Radiant: "Cry: Destroy every enemy non-Human card on the field. Overload ({mana})." — mana 2
-//!
-//! Core #2 Speciesist's Radiant sweep over both rows: `destroy_all` of every card whose tags hold no
-//! Human in the unit row and the backrow, both sides on the base face (its own non-Humans too), the
-//! enemy's alone on the Radiant. A Field Spell, a Trap and a face-down card carry no Human tag, so they
-//! go; hands and decks are untouched, a Dormant card is not reached (R1839000), and every mark is
-//! collected at one state check (R59). The list's standalone "Overload 2" line is folded into the Cry
-//! (FV2, Core #2's shape, R4353021), printed "Overload ({mana})." (R4751000): `next_turn_mana` of
-//! −`mana` on its controller's next refresh, paid whenever the Cry runs and never on a summon, which
-//! runs none (R1).
+//! FvH #63 S-Tier Speciesist (SPEC §8.14 row 63; R1839000, R59, R4353021, R4751000, R1).
+//! Core #2's Radiant sweep over both rows: `destroy_all` of every card with no Human tag in the unit row
+//! and backrow, both sides on base (its own non-Humans too), the enemy's alone on Radiant. A Field
+//! Spell, a Trap and a face-down card carry no Human tag, so they go; hands and decks are untouched, a
+//! Dormant card is not reached (R1839000), every mark collected at one state check (R59). The list's
+//! "Overload 2" is folded into the Cry (FV2, R4353021, R4751000): `next_turn_mana` of −`mana` on its
+//! controller's next refresh, paid whenever the Cry runs, never on a summon (R1).
 
 use jackioh_engine::prelude::*;
 
@@ -49,14 +44,12 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Human
+    const HUMAN: &str = "core-008"; // Mr. Vanilla
     const OTHER: &str = "stand-in (1) 3/3";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
     const TRAP: &str = "stand-in (1) Trap";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const FILLER: &str = "core-005"; // Stockpile
 
-    /// The Speciesist in p1's hand; each side holds a non-Human (lane 1), a Human (lane 2) and a
-    /// backrow card (lane 1): p1 a Field Spell, p2 a Trap.
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
@@ -68,7 +61,6 @@ mod tests {
         }))
     }
 
-    /// The ids of p1's and p2's non-Human, Human and backrow card.
     fn sides(s: &Scenario) -> [(String, String, String); 2] {
         [P1, P2].map(|player| {
             (

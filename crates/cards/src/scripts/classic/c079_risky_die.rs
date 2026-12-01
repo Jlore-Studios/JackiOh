@@ -1,26 +1,9 @@
-//! C #79 Risky Die (SPEC §8.6 row 79, BUILD M9 Classic row C 79). (1) Spell, Common.
-//!   Base:    "Draw {draw}. They cost (1) less. Then exile each of them that costs more than
-//!            ({threshold})." (3, 0)
-//!   Radiant: the same at ({threshold}) 1 — "then exile each of them that costs (2) or more".
-//!   Engine:  "The cards the three draws put in your hand (a card cast on draw never gets there, R58; a
-//!            burned one isn't there): `costMod` −1 each, then exile those whose cost in hand (R65) is
-//!            above 0 (Radiant: above 1); an X-cost card counts 0 in hand (R65) and is kept. Tunes: draw
-//!            3 ↑; kept threshold 0 ↑."
-//!
-//! Readings:
-//!   - "Draw N" is N draws (§2.4): cast on draw, fatigue, the hand cap and a draw limit each act on
-//!     their own draw, and a cast on draw that asks pauses the rest (R113).
-//!   - "They" are the cards the draws moved from the library into the hand: the library is noted on
-//!     the resolving card as the Spell begins (`remember`, so a pause cannot lose it), and "they" are
-//!     then the hand cards that were in it. A card cast on draw, a burned card, a draw a limit stopped
-//!     and a fatigue hit put nothing there; a card an effect created in the hand meanwhile (a cast on
-//!     draw that adds cards) was never in the library; and cards already in the hand are untouched.
-//!   - Each of them gets `costMod` −1, which persists in every zone (R78); then each whose cost in hand
-//!     now (R65's `effectiveCost`: a player's discounts and surcharges included, an X-cost card 0) is
-//!     more than the threshold is exiled, publicly. The kept ones stay hidden in hand (R97).
-//!
-//! Both numbers are declared and read through `param` (R386): the draw count, and the kept threshold
-//! ("↑": an Upgrade keeps more).
+//! C #79 Risky Die (SPEC §8.6 row 79; R58, R65, R78, R97, R113, R386).
+//! Draws N times (§2.4); "they" are the hand cards that were in the library as the Spell began, noted
+//! on the resolving card (`remember`, so a pause cannot lose it). Cast-on-draw, burned, limit-stopped
+//! and fatigue draws put nothing there; cards created in hand meanwhile were never in it.
+//! Each gets `costMod` −1 (persists, R78); those whose `effectiveCost` now (R65, X-cost 0) exceeds
+//! the threshold are exiled publicly, the kept ones stay hidden (R97). Numbers read via `param` (R386).
 
 use jackioh_engine::effects::{ForEachCardArgs, draw, exile, for_each_card, remember, set_cost_mod};
 use jackioh_engine::prelude::*;
@@ -49,7 +32,6 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .iter()
         .map(|card| card.id.clone())
         .collect();
-    // "They cost (1) less": the declared number `discount` (R386).
     let discount = param(&*ctx, "discount");
     vec![
         remember(json_as(json!({ "key": LIBRARY_KEY, "value": library }))),
@@ -91,9 +73,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// SPEC §8.6 row 79: Draw 3; drawn hand cards get `costMod` −1 (R78) and exile if
-// cost exceeds threshold (0 base, 1 radiant; R65). Kept cards hidden, exiled public
-// (R97). Tuned numbers read via `param()` (R386).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -104,13 +83,13 @@ mod tests {
 
     const RISKY: &str = "classic-079";
     const MACHINE: &str = "classic-049"; // Anti-Greed Machine: players can't draw more than 1 card each turn.
-    const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
+    const FILLER: &str = "core-010"; // Rapid Replenish
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
     const MENACE: &str = "core-019"; // Midrange Menace
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: a Spell
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw: … Discard 1 random card.
+    const HINDER: &str = "core-021"; // Hinder: Cast on draw, discards 1 random card.
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     use crate::scenario;
@@ -229,14 +208,13 @@ mod tests {
             assert_eq!(library, [STOCKPILE, FILLER]);
         }
 
-        /// §9.3 a cast on draw resolves inside the draws (R682: no prompt); after a JSON round trip they finish, and only the drawn cards are judged
+        /// §9.3 a cast on draw resolves inside the draws (R682: no prompt); after a JSON round trip only the drawn cards are judged
         #[test]
         fn s9_3_a_cast_on_draw_resolves_inside_the_draws_r682_no_prompt_after_a_json_round_trip_they_finish_and_only_the_drawn_cards_are_judged()
          {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [HINDER, MENACE, STOCKPILE, FILLER] } }));
             s.play(RISKY, json!({}));
-            // Hinder is cast on the first draw; its discard is random (R682), so with one card held the
-            // Vanilla goes with no prompt opening.
+            // Hinder is cast on the first draw; its random discard (R682) takes the lone Vanilla, no prompt.
             assert!(s.state().pending.is_none());
             let round: GameState = serde_json::from_str(&serde_json::to_string(s.state()).expect("serializable"))
                 .expect("a state reads back");
@@ -299,8 +277,8 @@ mod tests {
             assert_eq!(hand_costs(&s).get(ARMOR).copied(), Some(1));
         }
 
-        /// R386 its discount is declared: an Upgrade's step takes (2) off, so a (2) card is kept at (0),
-        /// and a Degrade finds the discount at its floor of 1
+        /// R386 its discount is declared: an Upgrade's step takes (2) off, so a (2) card is kept at (0);
+        /// a Degrade finds the discount at its floor of 1
         #[test]
         fn r386_its_discount_is_declared_an_upgrade_s_step_keeps_a_2_card_at_0() {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [ARMOR, FILLER, FILLER] } }));

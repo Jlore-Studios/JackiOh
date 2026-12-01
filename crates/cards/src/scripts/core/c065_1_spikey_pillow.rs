@@ -1,16 +1,14 @@
-//! #65.1 Spikey Pillow (SPEC §8.3, §4.1, §10.4, §7; the token #65 summons).
-//! Base 0/2: "Cannot be in Defense Position. Aura: your units have −2 attack".
-//! Radiant 0/4: "Aura: your non-Spikey-Pillow units have −2 attack" (§8 Conventions, §5.2).
+//! #65.1 Spikey Pillow (SPEC §8.3, §4.1, §10.4, §7, §5.2; the token #65 summons; §8 Conventions).
 //! Defense Position prohibited (§4.1, R91; R46 Indestructible; R13, #48, R20, §3). Aura computed on read (§10.4 layer 5, §7).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-065-1";
 
-/// −2 attack to the controller's units in the unit row. `spares_own_kind` is the radiant text: every
-/// unit that is not a Spikey Pillow, so this Pillow itself is spared. The test is against `ID`, never
-/// `self.def_id`: a Pillow #85 fused with another card carries this text (R102) but is named "A +
-/// Spikey Pillow", and its aura still spares every Spikey Pillow while draining the fused card itself.
+/// −2 attack to the controller's units in the unit row. `spares_own_kind` (radiant) spares every Spikey
+/// Pillow. The test is against `ID`, never `self.def_id`: a Pillow #85 fused with another card carries this
+/// text (R102) but is named "A + Spikey Pillow", and its aura still spares every Spikey Pillow while draining
+/// the fused card itself.
 fn attack_drain_aura(spares_own_kind: bool) -> AuraHook {
     aura_hook(move |args| {
         // "−2 attack": the declared number `drain` (R386), less being better for the Pillow's controller.
@@ -45,13 +43,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both
-/// faces, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both faces,
+/// before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }
 
-// #65.1 Spikey Pillow — SPEC §8.3, §4.1, §10.4, BUILD M4-T4 row 65.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

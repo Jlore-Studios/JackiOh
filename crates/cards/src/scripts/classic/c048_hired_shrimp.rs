@@ -1,13 +1,8 @@
-//! C #48 Hired Shrimp (SPEC §8.6 row 48; §5 `loc`, §10.8; R46, R70, R81, R90, R177, R397). Unit 4/3 →
-//! 8/6, cost 2, Common.
-//!   Base:    "Cry: Choose a permanent. If its card takes more lines of code to implement than this one,
-//!            destroy it."
-//!   Radiant: "Cry: Destroy a permanent whose card takes more lines of code to implement than this one."
-//!   Engine:  the Cry's declared target (R81) may be any permanent on either side; at resolution it is
-//!            destroyed only if its `loc` is greater than Hired Shrimp's, else the Cry fizzles (R397).
-//!            Radiant: only permanents whose `loc` is greater are offered, except a face-down card the
-//!            chooser may not read, always offered and judged at resolution (R177). A fused card's
-//!            `loc` is its ingredients' sum; Indestructible stays.
+//! C #48 Hired Shrimp (SPEC §8.6 row 48; §5 `loc`, §10.8; R46, R70, R81, R90, R177, R397).
+//! The Cry's declared target (R81) may be any permanent; at resolution it is destroyed only if its `loc`
+//! is greater than Hired Shrimp's, else the Cry fizzles (R397). Radiant offers only permanents with a
+//! greater `loc`, except a face-down card the chooser may not read, always offered and judged at
+//! resolution (R177). A fused card's `loc` is its ingredients' sum; Indestructible stays.
 
 use jackioh_engine::effects::{TargetSpec, destroy, instance_of, unreadable_by};
 use jackioh_engine::prelude::*;
@@ -63,10 +58,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-// BUILD M9 Classic row C 48 (SPEC §8.6 row 48): the base Cry targets any permanent, never itself (R397,
-// R70, R90), destroying only a longer `loc`; Indestructible survives (R46); a face-down option carries
-// its id alone (R177). Every `loc` is read off the catalog, never a literal. Fused cards come from
-// Unlicensed Experimentation, which fuses the opponent's played permanent onto one of its controller's of that type (R77, R102).
+// R397, R70, R90, R46, R177: the base Cry never targets itself. Every `loc` is read off the catalog.
+// Fused cards come from Unlicensed Experimentation, which fuses the opponent's played permanent onto
+// one of its controller's of that type (R77, R102).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -77,16 +71,16 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const SHRIMP: &str = "classic-048";
-    const GAMBIT: &str = "classic-052"; // Final Gambit: a Trap with fewer lines than Hired Shrimp
-    const CUBE: &str = "core-022"; // Carnivorous Cube: a Unit with many more lines
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: a Unit with very few
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell with few
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: a Trap with more
-    const HEADQUARTERS: &str = "meditative-097-9"; // Jlockeed's Headquarters: Indestructible, many more lines
+    const GAMBIT: &str = "classic-052"; // Final Gambit
+    const CUBE: &str = "core-022"; // Carnivorous Cube
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const HEADQUARTERS: &str = "meditative-097-9"; // Jlockeed's Headquarters
     const SPECIESIST: &str = "core-002";
     const GARY: &str = "core-004";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation: fuses an enemy's played permanent onto yours
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation
     const FILLER: &str = "core-005";
 
     use crate::js;
@@ -102,8 +96,7 @@ mod tests {
         loc(SHRIMP)
     }
 
-    /// The instance ids among the play targets of the Hired Shrimp in `player`'s hand, each once; each
-    /// target must be a bare instance pick.
+    /// The instance ids among the play targets of the Hired Shrimp in `player`'s hand, each once.
     fn offered(s: &Scenario, player: PlayerId) -> IndexSet<String> {
         let Some(shrimp) = s.hand(player).into_iter().find(|card| card.def_id == SHRIMP) else {
             panic!("Hired Shrimp should be in hand");

@@ -1,27 +1,19 @@
-//! FvH #80 Support Chinook (SPEC §8.14 row 80): (4) Unit, Jlockeed, Epic, 2/7 → 4/14.
-//!   Base:    "Flying, Ranged, Durability 3\nActivate: Draw {draw|card|cards} and gain {mana} mana.\nActivate:
-//!            Summon a random (2) Cost Human." (1, 1)
-//!   Radiant: "Flying, Ranged, Durability 6\nActivate: Draw {draw|card|cards} and gain {mana} mana.\nActivate:
-//!            Summon a random Radiant (2) Cost Human." (2, 2)
-//!
-//! Engine: Flying (R783002) and Ranged (R783000) are catalog data. Two Activates (R384), each once a turn
-//! (the list's "Activate 1", printed "Activate:"): `draw` of `draw` and `gain_mana` of `mana`, this turn's
-//! mana (§2.3); and `summon_random` of one non-token (2) Cost Human Unit of the sets that ship, Radiant on
-//! the Radiant face, into its controller's leftmost open unit zone (R64, no Cry). Durability 3 (Radiant 6)
-//! is the engine's keyword: one counter for both Activates, each use spending 1 (R5236000), refused at 0
-//! while the Unit stays on the field (R5236001), never given back by Refresh (R5236003). Tunes: draw 1 ↑,
-//! mana 1 ↑ (Radiant 2 each); Durability by the keyword's row (R5236005).
+//! FvH #80 Support Chinook (SPEC §8.14 row 80; §2.3, §2.5, R783002, R783000, R384, R64, R5236000, R5236001, R5236003, R5236005).
+//! Flying (R783002) and Ranged (R783000) are catalog data. Two Activates (R384), each once a turn: `draw`
+//! and `gain_mana`, this turn's mana (§2.3); and `summon_random` of one non-token (2) Cost Human Unit of
+//! the sets that ship, Radiant on Radiant, into the leftmost open unit zone (R64, no Cry). Durability is
+//! the engine's keyword: one counter for both Activates, each use spending 1 (R5236000), refused at 0
+//! while the Unit stays on the field (R5236001), never given back by Refresh (R5236003), tuned by the
+//! keyword's row (R5236005). Tests: a textless Spell keeps every turn open (§2.5).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-080";
 
-/// The two Activates' ids.
 const RESUPPLY: &str = "resupply";
 const AIRDROP: &str = "airdrop";
-/// Each Activate is once a turn (R384).
+/// Once a turn (R384).
 const USES: i32 = 1;
-/// "A random (2) Cost Human."
 const HUMAN_COST: i32 = 2;
 
 fn resupply() -> ActivationDecl {
@@ -90,16 +82,14 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
-    /// Its printed numbers: base, then Radiant.
     const DRAW: usize = 1;
     const MANA: i32 = 1;
     const DURABILITY: i32 = 3;
     const RADIANT_DRAW: usize = 2;
     const RADIANT_MANA: i32 = 2;
     const RADIANT_DURABILITY: i32 = 6;
-    /// How many seeds the random Human is drawn under.
+    /// Seeds the random Human is drawn under.
     const SEEDS: usize = 6;
 
     fn chinook(seed: &str, radiant: bool) -> Scenario {
@@ -119,7 +109,6 @@ mod tests {
         json!({ "ability": name })
     }
 
-    /// The Units the last step summoned for p1: (instance id, def id, lane).
     fn summoned(s: &Scenario) -> Vec<(String, String, i32)> {
         s.last_events()
             .iter()
@@ -134,7 +123,6 @@ mod tests {
             .collect()
     }
 
-    /// One use of the second Activate summoned one non-token (2) Cost Human Unit into lane 2.
     fn one_human(s: &Scenario, seed: &str) -> String {
         let landed = summoned(s);
         assert_eq!(landed.len(), 1, "{seed}: {landed:?}");
@@ -148,7 +136,6 @@ mod tests {
         instance_id.clone()
     }
 
-    /// The first Activate: the hand grows by `drawn` and the mana by `gained`.
     fn resupplies(s: &mut Scenario, drawn: usize, gained: i32) {
         let hand = s.hand(P1).len();
         let mana = s.state().players[P1].mana.current;

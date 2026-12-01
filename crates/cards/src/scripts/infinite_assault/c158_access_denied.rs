@@ -1,11 +1,7 @@
-//! SPEC §8.13 IA #158 Access Denied ((1) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when your opponent plays a Spell that targets: Counter it."
-//!   Radiant: "Reveals when your opponent plays a Spell that targets: Counter it. Your hero gains {armor} Armor." (armor 5)
-//!
-//! Engine: §10.5's announce window (`cardAnnounced`): an opponent's Spell (never a Field Spell,
-//! R4591007) announced with at least one target — on either side — is countered (§6.3): it never
-//! resolves and counts for no play. On the Radiant face the controller's hero then gains the
-//! declared {armor} Armor. Every condition is in `when` (R99).
+//! SPEC §8.13 IA #158 Access Denied (R4577000).
+//! §10.5's announce window (`cardAnnounced`): an opponent's Spell (never a Field Spell, R4591007)
+//! announced with a target on either side is countered (§6.3, R448): it never resolves and counts
+//! for no play. Every condition is in `when` (R99).
 
 use jackioh_engine::effects::{counter_play, gain_hero_armor};
 use jackioh_engine::prelude::*;
@@ -63,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #158 Access Denied — SPEC §8.13 row 158 (R99, R448, R4591007).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

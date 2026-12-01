@@ -1,25 +1,20 @@
-//! SPEC §8.13 IA #166 Aegis Prime ((4) Unit, Legendary, 6/12 → 12/24), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt. Aura: While you control another Taunt Unit, your hero is immune to damage."
-//!   Radiant: "Taunt. Aura: Your hero is immune to damage."
-//!
-//! Engine: a hero guard (as Argusland's): immunity is a damage cap of 0, judged at each hit (§4.4
-//! step 3). On the base face it holds while another of the controller's Units has Taunt — read
-//! through the layers (R4591006), so a Unit in Defense Position counts, never itself; on the
-//! Radiant face it always holds.
+//! SPEC §8.13 IA #166 Aegis Prime (R4577000).
+//! A hero guard as Argusland's: immunity is a damage cap of 0, judged per hit (§4.4 step 3). Base holds
+//! while another Taunt Unit is controlled, read through the layers (R4591006: Defense counts, never
+//! itself); Radiant always.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-166";
 
-/// Immunity as Argusland's guard reads it: a hero damage cap of 0 (MD-C21).
+/// A hero damage cap of 0 (MD-C21).
 const IMMUNE_CAP: i32 = 0;
 
 fn aegis(radiant: bool) -> Script {
     Script {
         hero_guard: Some(read_hook(move |args| {
             if !radiant {
-                // R4591006: "another Taunt Unit" reads layered keywords, so a Unit in Defense
-                // counts; never itself.
+                // R4591006: layered keywords, never itself.
                 let another = active_units_of(args.state, args.self_.controller)
                     .iter()
                     .any(|unit| unit.id != args.self_.id && unit_has(args.state, unit, KeywordKind::Taunt));
@@ -43,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #166 Aegis Prime — SPEC §8.13 row 166 (R4591006).
 #[cfg(test)]
 mod tests {
     use super::ID;

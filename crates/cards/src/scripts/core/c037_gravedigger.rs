@@ -1,20 +1,15 @@
-//! #37 Gravedigger (SPEC §8.2): 4/5 → 8/10, "Start of turn: add a random card from your GY to your
-//! hand", radiant "Discover one from your GY; it costs 1 less". The radiant cell restates the whole
-//! clause: the random add becomes a Discover plus the discount (§8 Conventions).
-//! Base is one verb: `addRandomFromGraveyard` draws from `ctx.rng` (CLAUDE.md rule 4) and does nothing
-//! on an empty graveyard (§8.2 Engine: "Empty GY → nothing"). Start-of-turn hooks run before the draw.
-//! Radiant opens a RESOLUTION prompt at the start of a later turn, so R81's "travels in the play action"
-//! does not apply: it offers the actual graveyard (R50), and an empty one opens no prompt. The answer
-//! re-enters through the `resume.picked` step, the pick in `ctx.targets`; `bounce` moves it to its
-//! owner's hand (R747, §6.3), then `setCostMod -1` is R65's "costs 1 less", kept in every zone (R78);
-//! a pick a full hand burns gets none (§2.4, R4).
+//! #37 Gravedigger (SPEC §8.2), §8 Conventions: the radiant cell restates the whole clause.
+//! Base: `addRandomFromGraveyard` draws from `ctx.rng` and does nothing on an empty graveyard (§8.2).
+//! Radiant opens a RESOLUTION prompt, not R81's play-time target: it offers the actual graveyard (R50),
+//! none when empty. The answer re-enters via `resume.picked` (pick in `ctx.targets`); `bounce` moves it
+//! to hand (R747, §6.3), then `setCostMod -1` is R65's "costs 1 less", kept in every zone (R78); a pick
+//! a full hand burns gets none (§2.4, R4).
 
 use jackioh_engine::effects::{add_random_from_graveyard, bounce, discover_from_graveyard, set_cost_mod};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-037";
 
-/// The step name the Discover's continuation carries (`script.resume[step]`).
 const PICKED: &str = "picked";
 
 // The 1 of "costs 1 less" is the declared number `discount` (R386).
@@ -39,7 +34,7 @@ pub fn script() -> CardScripts {
                 hook(|ctx| {
                     vec![
                         bounce(json_as(json!({ "target": { "of": "chosen" } }))),
-                        // R4: "it costs 1 less" is its price in the hand, so a pick a full hand burns keeps its cost.
+                        // R4: the cost mod is its price in hand, so a burned pick keeps its cost.
                         set_cost_mod(json_as(json!({
                             "target": { "of": "chosen" },
                             "amount": -param(&*ctx, "discount"),
@@ -53,7 +48,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #37 Gravedigger (SPEC §8.2, BUILD M4-T4).
+// #37 Gravedigger (SPEC §8.2).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -62,18 +57,14 @@ mod tests {
     use crate::def_ids;
 
     const GRAVEDIGGER: &str = "core-037";
-    /// Three distinct graveyard cards, so a random pick and a Discover are both readable by defId.
     const STOCKPILE: &str = "core-005"; // Stockpile
     const HIT_JOB: &str = "core-016"; // Hit Job
     const THREE_SPELL: &str = "stand-in (3) Spell";
-    /// What the turn's draw puts in hand, so "before the draw" has something to be before.
     const DRAWN: &str = "core-011";
 
     const SEED: &str = "gravedigger-37";
-    /// The card that seed picks out of the three-card graveyard; pinned per CLAUDE.md rule 4.
     const SEEDED_PICK: &str = THREE_SPELL;
 
-    /// `register_all` first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -100,10 +91,9 @@ mod tests {
 
             s.start_turn();
 
-            // One card in the graveyard, so the seeded pick is forced: Stockpile moves GY → hand.
             assert!(s.pile("p1", "graveyard").is_empty());
             assert_eq!(sorted(def_ids(&s.hand("p1"))), sorted(strings(&[STOCKPILE, DRAWN])));
-            // §2.2/R62: the start-of-turn hooks run before the draw, so the add is logged first.
+            // §2.2/R62: start-of-turn hooks run before the draw, so the add is logged first.
             s.expect_events(json!(["addedToHand", "drawn"]));
         }
 
@@ -130,10 +120,9 @@ mod tests {
                 def_ids(&s.hand("p1")).into_iter().filter(|id| id != DRAWN).collect()
             };
 
-            // The seed picks the (3) Spell; the point is that the outcome is pinned, not which card it is.
             assert_eq!(moved(&first), strings(&[SEEDED_PICK]));
             assert_eq!(moved(&second), strings(&[SEEDED_PICK]));
-            // It MOVED: one card left the graveyard rather than being copied out of it (R78, §6.3).
+            // It MOVED, not copied (R78, §6.3).
             assert_eq!(first.pile("p1", "graveyard").len(), 2);
             assert!(
                 !first
@@ -195,7 +184,7 @@ mod tests {
         }
 
         /// R62's order ("start-of-turn triggers → draw") across the prompt: the owed draw waits in
-        /// `state.work` for the answer (R113, R117, R122).
+        /// `state.work` (R113, R117, R122).
         #[test]
         fn r62_radiant_resumes_across_the_prompt_the_draw_comes_after_the_start_of_turn_trigger() {
             let mut s = scn(json!({
@@ -214,7 +203,6 @@ mod tests {
             assert!(s.state().work.is_empty());
             assert_eq!(sorted(def_ids(&s.hand("p1"))), sorted(strings(&[DRAWN, THREE_SPELL])));
             assert_eq!(s.state().phase, Phase::Main);
-            // A subsequence: the Discover opens, is answered and puts its pick in hand, then the turn draws.
             s.expect_events(json!(["promptOpened", "promptAnswered", "addedToHand", "drawn", "addedToHand"]));
         }
 

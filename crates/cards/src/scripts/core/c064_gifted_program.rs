@@ -1,15 +1,13 @@
-//! #64 Gifted Program (SPEC §8.3, §10.1, §10.5 step 3, §5.2, R56, R70, R74, R213, R214).
-//! Base: "Aura: The first card costing 1 or less you play each turn becomes Radiant as it is played".
-//! Radiant: "2 or less" (§8 Conventions).
-//! Trigger fires in §10.5 step 3 (before resolution; R213, R214, R119). Cost paid checked (R56, R70). Makes instance Radiant (§5.2, R74, §10.1).
+//! #64 Gifted Program (SPEC §8.3, §10.1, §10.5 step 3, §5.2, R56, R70, R74, R213, R214; §8 Conventions).
+//! The trigger fires in §10.5 step 3, before resolution (R213, R214, R119); the cost paid is checked (R56, R70);
+//! it makes the instance Radiant (§5.2, R74, §10.1).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-064";
 
-/// The printed thresholds: "1 or less", and "2 or less" on the radiant face. The card declares them as
-/// `giftLimit` (R386), and the engine reads the flag through `params::declared_or`, so a Degrade or an
-/// Upgrade moves the threshold step 3 uses.
+/// The thresholds, declared as `giftLimit` (R386); the engine reads the flag through `params::declared_or`,
+/// so a Degrade or an Upgrade moves the threshold step 3 uses.
 const BASE_THRESHOLD: i32 = 1;
 const RADIANT_THRESHOLD: i32 = 2;
 
@@ -30,9 +28,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #64 Gifted Program — SPEC §8.3, §10.5 step 3, BUILD M4-T4 row 64. The card is its `giftedProgram` flag,
-// read as §10.5 step 3 (R213, R214); `backrow: [GIFTED]` arms it. R662's yellow glow is tested at the end
-// of this file.
+// The card is its `giftedProgram` flag, read as §10.5 step 3 (R213, R214); `backrow: [GIFTED]` arms it.
+// R662's yellow glow is tested at the end of this file.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -53,7 +50,6 @@ mod tests {
         json!({ "pick": "instance", "instanceId": card.id })
     }
 
-    /// Whether `card` glows in p1's hand.
     fn glows_in_hand(s: &Scenario, card: &str) -> bool {
         let id = s.card(card).id.clone();
         hand_glows(s, &id, P1)
@@ -184,7 +180,6 @@ mod tests {
             s.play(SURGERY, json!({ "targets": [sel(&timmy)] }));
             s.expect_stats(&timmy, json!({ "attack": 9, "maxHealth": 9 }));
 
-            // Over to p2 and back: one endTurn hands the turn over, the second comes back around.
             s.end_turn();
             s.end_turn();
 

@@ -1,36 +1,25 @@
-//! M #32 Spiritually 中国 (SPEC §8.8 row 32): (4) Spell, CN, Epic ((3) through v0.5.2).
-//!
-//! Base:    "Get ready to learn Chinese! Transform every card in your hand into the same random CN
-//!           card. Summon {units} random CN Units." (the cards cost their printed prices since #3140;
-//!           (1) through v0.5.11r, kept as `script_v0_5_11o`, and (0) through v0.5.9f, kept as
-//!           `script_v0_5_9f`, R767000)
-//! Radiant: "… the same random Radiant CN card … Summon {units} random Radiant CN Units." Printed in
-//!           English since issue #2179 (in Chinese before, MD-B13).
-//! Engine:
-//! - **All three, in order** since #2179: the learning, then the hand, then the summon. Through
-//!   v0.5.2 one uniform pick of the three by the match rng as the Spell resolved (MD-B9, R920),
-//!   Call to Chaos's single-effect shape, which `script_v0_5_2` keeps (R767000).
-//! - **Get ready to learn Chinese** (ME-CN) sets `chinese` on every card in both hands and both
-//!   libraries, silently (R440); on the Radiant face only the opponent's. As the designer asked,
-//!   the printed text never says what it does.
-//! - **Transform the hand** draws one definition from `query({ tags: [CN] })`, never this card
-//!   (R387), then replaces every card in the caster's hand in its place (R31, R671; an Immutable
-//!   hand card too, R35), each at its own printed cost and Radiant on the Radiant face (MD-B10, R921);
-//!   only the kept scripts set a price, `costOverride` (1 or 0). Each is generated into a hand for R673's
-//!   own Glitch roll.
-//! - **Summon** `units` random CN Units (repeats allowed, R60), each into the leftmost empty,
-//!   unlocked unit zone (R64); a full row takes fewer, drawing nothing for the rest (R129).
+//! M #32 Spiritually 中国 (SPEC §8.8 row 32; MD-B9, R920; MD-B10, R921; R440, R387, R31, R671, R35, R673, R60, R64, R129).
+//! The hand cards cost their printed prices; `script_v0_5_11o` (cost 1) and `script_v0_5_9f` (cost 0) are
+//! kept for replays (R767000).
+//! - All three effects, in order: the learning, the hand, the summon. Through v0.5.2 it was one uniform pick
+//!   of the three by the match rng (MD-B9, R920), which `script_v0_5_2` keeps (R767000).
+//! - "Get ready to learn Chinese" (ME-CN) sets `chinese` on every card in both hands and both libraries,
+//!   silently (R440); Radiant only the opponent's. The printed text never says what it does, as the
+//!   designer asked.
+//! - Transform the hand draws one definition from `query({ tags: [CN] })`, never this card (R387), then
+//!   replaces every card in the caster's hand in place (R31, R671; an Immutable one too, R35), each at its
+//!   own printed cost and Radiant on the Radiant face (MD-B10, R921); only the kept scripts set
+//!   `costOverride`. Each is generated into a hand for R673's own Glitch roll.
+//! - Summon `units` random CN Units (repeats allowed, R60), each into the leftmost empty unlocked unit zone
+//!   (R64); a full row takes fewer, drawing nothing for the rest (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-032";
 
-/// The three effects, in the order the text prints them.
 const EFFECTS: i32 = 3;
 
-/// R767000: "which costs (1)": what the new hand cards cost from #2657 through v0.5.11r.
 const CN_CARD_COST_V0_5_11O: i32 = 1;
-/// R767000: what they cost through v0.5.9f, (0).
 const CN_CARD_COST_V0_5_9E: i32 = 0;
 
 /// One of the three: 0 the learning, 1 the hand, 2 the summon; the hand's cards cost `cost` when a kept script
@@ -43,7 +32,6 @@ fn effect(ctx: &mut EffectContext<'_>, radiant: bool, which: i32, cost: Option<i
                 "zones": ["hand", "library"],
             },
         })))],
-        // Transform the hand into the same random CN card, each costing `cost` or its own price.
         1 => {
             let mut args = json!({
                 "scope": { "side": "self", "zones": ["hand"] },
@@ -81,7 +69,6 @@ fn spiritually(radiant: bool, cost: Option<i32>) -> Script {
     }
 }
 
-/// v0.5.2's face: one random effect of the three (MD-B9, R920).
 fn spiritually_v0_5_2(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -93,14 +80,12 @@ fn spiritually_v0_5_2(radiant: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face learns only the opponent's cards and makes Radiant cards and Units; the
-    // numbers are the same on both faces.
     let base = spiritually(false, None);
     let radiant = spiritually(true, None);
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.11r the new hand cards cost (1); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r the hand cards cost (1); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: spiritually(false, Some(CN_CARD_COST_V0_5_11O)),
@@ -108,7 +93,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f the new hand cards cost (0); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f they cost (0); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: spiritually(false, Some(CN_CARD_COST_V0_5_9E)),
@@ -116,8 +101,7 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 it did one of the three at random; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.5.2 it did one of the three at random; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: spiritually_v0_5_2(false),
@@ -125,8 +109,6 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// M #32 Spiritually 中国 — SPEC §8.8 row 32, BUILD M10 row M 32 (R440, R387, #2657, R673, MD-B10, R64,
-// R129).
 
 #[cfg(test)]
 mod tests {
@@ -173,8 +155,6 @@ mod tests {
         "meditative-102",
     ];
 
-    /// p1 holds Spiritually (base unless `radiant_face`) with two more hand cards and cards in
-    /// both decks; both sides keep units off the field so summons land.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -229,7 +209,6 @@ mod tests {
                         assert_eq!(card.chinese, Some(true), "{}", card.id);
                     }
                 }
-                // The hand: one CN definition, each at its own printed cost.
                 let defs = def_ids(&s.hand(P1));
                 assert_eq!(defs.len(), 2);
                 assert!(defs.iter().all(|def| *def == defs[0]));
@@ -261,14 +240,11 @@ mod tests {
                 let before: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
                 s.play(SPIRITUALLY, json!({}));
                 let defs = def_ids(&s.hand(P1));
-                // The played Spell left; the other two were replaced in place by one definition.
                 assert_eq!(defs.len(), 2);
                 assert!(defs.iter().all(|def| *def == defs[0]));
                 assert!(CN_IDS.contains(&defs[0].as_str()));
                 for card in s.hand(P1) {
                     assert!(!before.contains(&card.id));
-                    // Since #3140 no price is set: the card costs what it prints, and the Spell no longer says "which
-                    // costs (1)".
                     assert_eq!(card.cost_override, None);
                     assert!(!card.radiant);
                 }
@@ -278,14 +254,13 @@ mod tests {
 
             #[test]
             fn r921_the_hand_keeps_the_printed_costs_of_whatever_cn_card_is_drawn() {
-                // Over many seeds the drawn CN card differs, and its price is its own, never 1 for them all.
                 let mut prices: IndexSet<i32> = IndexSet::new();
                 for n in 0..40 {
                     let mut s = casting(&format!("spiritually-prices-{n}"), false);
                     s.play(SPIRITUALLY, json!({}));
                     let hand = s.hand(P1);
-                    // Issue #3951: a hand made Tatches the Totem summons itself into the lanes the three
-                    // Units leave open (five filled the row until issue #3996), leaving no hand to read.
+                    // A hand made Tatches the Totem summons itself into the lanes the Units leave open,
+                    // leaving no hand to read.
                     let Some(card) = hand.first() else { continue };
                     let def = crate::card_def(&card.def_id);
                     assert_eq!(effective_cost(s.state(), card, CostOptions::default()), printed_cost(s.state(), card));
@@ -362,7 +337,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.11r and before, whose hand cards cost (1).
+        /// R767000: kept for replays through v0.5.11r, hand cards cost (1).
         mod v0_5_11o {
             use super::*;
 
@@ -382,7 +357,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.9f and before, whose hand cards cost (0).
+        /// R767000: kept for replays through v0.5.9f, hand cards cost (0).
         mod v0_5_9f {
             use super::*;
 
@@ -414,8 +389,7 @@ mod tests {
                         saw[effect as usize] = true;
                         s.play(SPIRITUALLY, json!({}));
                         let transformed = s.events().iter().any(|event| event.event_type() == GameEventType::Transformed);
-                        // Issue #3951: a hand transformed into Tatches the Totem summons itself after this CN
-                        // play resolves, which is no summon of this card's.
+                        // A hand made Tatches the Totem summons itself after this CN play.
                         let summoned = units_of(&s).iter().any(|unit| unit.def_id != crate::scripts::meditative::c087_tatches_the_totem::ID);
                         let learned = s.hand(P2).iter().all(|card| card.chinese == Some(true));
                         assert_eq!((learned, transformed, summoned), (effect == 0, effect == 1, effect == 2), "{seed}");

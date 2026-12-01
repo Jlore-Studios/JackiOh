@@ -1,10 +1,7 @@
-//! M #15 Smelly Steven (SPEC §8.8 row 15, R70, R455, R458, R386): (2) Unit, Human, Common, 5/5 → 10/10.
-//!
-//! Base:    "Cry: Your opponent's Spells cost ({surcharge}) more during their next turn."
-//! Radiant: the same, surcharge 2.
-//! Engine: a price rule on the opponent (`add_cost_rule`, R455) for Spells only, lasting
-//! "theirNextTurn" (R458: "next turn" skips the current one): T-AI-7 Alignment Tax's shape narrowed to
-//! the Spell type. It is a price for a play, so a cast pays nothing (R70).
+//! M #15 Smelly Steven (SPEC §8.8 row 15, R70, R386, R455, R458).
+//! A price rule on the opponent (`add_cost_rule`, R455) for Spells only, lasting "theirNextTurn" (R458:
+//! "next turn" skips the current one): T-AI-7 Alignment Tax's shape narrowed to Spells. It is a price
+//! for a play, so a cast pays nothing (R70).
 
 use jackioh_engine::prelude::*;
 
@@ -30,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #15 Smelly Steven — SPEC §8.8 row 15, BUILD M10 row M 15.
 // Fixtures as T-AI-7 Alignment Tax's: p2 holds one card of each price and type (#17 Flood); #21 Hinder casts on draw.
 #[cfg(test)]
 mod tests {
@@ -63,7 +59,6 @@ mod tests {
         }))
     }
 
-    /// What `player` reads as the price of their own hand card of `def_id` (the client prints this).
     fn price_of(s: &Scenario, player: PlayerId, def_id: &str) -> i64 {
         let hand = js(&s.view(player))["you"]["hand"].clone();
         let card = s.hand(player).into_iter().find(|card| card.def_id == def_id);
@@ -145,8 +140,7 @@ mod tests {
 
         #[test]
         fn r70_a_cast_spell_pays_nothing() {
-            // Hinder is on top of p2's deck: it draws it at its turn start and casts it on the draw, with the
-            // surcharge live and nothing paid.
+            // Hinder on top of p2's deck is cast on the draw with the surcharge live, nothing paid.
             let mut s = crate::scenario(json!({
                 "p1": { "hand": [ID, STOCKPILE], "library": [VANILLA, VANILLA, VANILLA], "mana": 8 },
                 "p2": { "hand": [VANILLA, STOCKPILE], "library": [HINDER, VANILLA, VANILLA] },

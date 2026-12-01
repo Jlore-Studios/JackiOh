@@ -1,13 +1,9 @@
-//! #68 Twisted Sorcerer (SPEC §8.3, §4.4, §10.9, R75, R81, R90).
-//!
-//! Base: "Cry: deal 4 damage to a target, 8 if your hero is below 10". Radiant: "8, or 16" (R275
-//! doubled it). A cell that changes only numbers changes only those (§8 Conventions): the target,
-//! the threshold and "your hero" are kept.
-//! R75 and §5.3: the source prints "Spell, Unit"; it is a Unit, so the script hangs off `cry`.
-//! §8 Conventions: "target" is any unit or hero on either side; a bare `target` is a unit only (R90),
-//! so the heroes are named and the target set is never empty. R81: the pick travels in the `play`
-//! action. §10.9: the hero's health is read when the Cry runs. §4.4: one pipeline instance.
-//! R195, the yellow glow: `hero_is_low` is the one predicate the Cry and `condition_met` both read.
+//! #68 Twisted Sorcerer (SPEC §8.3, §4.4, §10.9, §5.3, R75, R81, R90, R195, R275).
+//! R75, §5.3: the source prints "Spell, Unit"; it is a Unit, so the script hangs off `cry`. §8 Conventions:
+//! "target" is any unit or hero on either side; a bare `target` is a unit only (R90), so the heroes are named.
+//! R81: the pick travels in the `play` action. §10.9: the hero's health is read when the Cry runs. §4.4: one
+//! pipeline instance. R195, the yellow glow: `hero_is_low` is the one predicate the Cry and `condition_met`
+//! both read.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
@@ -19,14 +15,14 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// "If your hero is below 10", strictly: at exactly the threshold the small number is dealt. The 10
-/// is the declared number `threshold` (R386), more being better (the high number comes sooner).
+/// "If your hero is below 10", strictly: at exactly the threshold the small number is dealt. The 10 is the
+/// declared number `threshold` (R386), more being better.
 fn hero_is_low(state: &GameState, controller: PlayerId, threshold: i32) -> bool {
     hero_of(state, controller).health < threshold
 }
 
-/// `damage` normally, `lowDamage` when the hero is below the threshold at resolution (R386), read off
-/// the running face. `hero_of` keeps `PlayerState` out of the card file (BUILD M3-T1).
+/// `damage` normally, `lowDamage` when the hero is below the threshold at resolution (R386), read off the
+/// running face. `hero_of` keeps `PlayerState` out of the card file (BUILD M3-T1).
 fn sorcerer() -> Script {
     Script {
         targets: targets(),
@@ -49,8 +45,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #68 Twisted Sorcerer — SPEC §8.3, BUILD M4-T4. R195's glow: both answers of the hook are in
-// `tests/cross/condition_active.rs` (README §5).
+// R195's glow: both answers of the hook are in `tests/cross/condition_active.rs` (README §5).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -61,14 +56,11 @@ mod tests {
     const SOURCERER: &str = "core-068"; // Twisted Sorcerer
     const SPONGE: &str = "core-019"; // Midrange Menace: no Armor: a target that survives
 
-    /// R82: a turn left with only end, concede and offer-draw auto-ends after every action, so each
-    /// scenario keeps this free Spell in p1's hand, never played, as one legal action on the turn.
+    /// R82: a free Spell kept in p1's hand, never played, so the turn never auto-ends.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
-    /// The refusal's word, checked by hand (no regex crate): it is lower-case.
     const TARGET_TEXT: &str = "target";
 
-    /// `scenario(opts)` with ANCHOR appended to p1's hand.
     fn board(opts: Value) -> Scenario {
         crate::register_all();
         let mut opts = opts;

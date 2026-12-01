@@ -1,18 +1,13 @@
-//! SPEC §8.13 IA #165 Iron Curtain ((3) Field Trap, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks: Deal {damage} damage to it." (damage 2)
-//!   Radiant: "Reveals when an enemy Unit attacks: Deal {damage} damage to it." (damage 4)
-//!
-//! Engine: §4.2 step 4's trap window, on `attackDeclared`: an enemy Unit's declared attack on any
-//! target (R121: a forced attack declares nothing and springs nothing) takes the declared {damage}
-//! as its attacker. A Field Trap is never consumed, so it fires on every declared attack; every
-//! condition is in `when`, so any other attack leaves it set (R61).
+//! SPEC §8.13 IA #165 Iron Curtain (R4577000).
+//! §4.2 step 4's trap window on `attackDeclared`: the attacker of any enemy Unit's attack takes
+//! {damage} (R121: a forced attack springs nothing). A Field Trap is never consumed; all conditions
+//! are in `when` (R61).
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-165";
 
-/// The attacker of an enemy Unit's declared attack this trap answers.
 fn curtain_attacker(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::AttackDeclared {
         attacker_id, forced, ..
@@ -48,7 +43,7 @@ fn curtain() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's 4 is its declared `damage`, read off the running face.
+    // Same script on both faces; `damage` is read off the running face.
     let base = curtain();
     CardScripts {
         base: base.clone(),
@@ -56,7 +51,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #165 Iron Curtain — SPEC §8.13 row 165 (R61, R121).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

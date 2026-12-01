@@ -1,13 +1,8 @@
-//! TG #34 Dino-size (SPEC §8.11 row TG 34; §6.3 Set stats, §10.4, R23, R78, R81, R4353001, R1185002,
-//! R2198000): (3) Spell, Epic, a card of the held Training Grounds set (R1420, R2194000).
-//!   Base:    "Set a Unit's Attack and Health to 10/10."
-//!   Radiant: "Set a Unit's Attack and Health to 20/20."
-//!
-//! Engine: R2198000's `set_stats` on any Unit on either side (R81), M+ #21 Harmony Spirit's set
-//! (R1185002): layer 1 is 10/10, buffs and the stat half of its tuning go, damage healed, auras still
-//! add (§10.4); R78's reset takes it off as the card leaves the field. An Immutable Unit may be its target
-//! (R4353001) and is never set (R23). The 10/10 is no param: which way is better hangs on whose Unit is
-//! picked (R1748003).
+//! SPEC §8.11 TG #34 Dino-size (R1420, R2194000; §6.3, §10.4, R23, R78, R81, R1185002, R1748003, R2198000, R4353001).
+//! `set_stats` (R2198000) on any Unit on either side (R81), as M+ #21's set (R1185002): layer 1 is 10/10,
+//! buffs and the stat half of its tuning go, damage healed, auras still add (§10.4); R78's reset takes it
+//! off as the card leaves the field. An Immutable Unit may be its target (R4353001) and is never set (R23).
+//! The 10/10 is no param: which way is better hangs on whose Unit is picked (R1748003).
 
 use jackioh_engine::prelude::*;
 
@@ -33,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #34 Dino-size — SPEC §8.11 row TG 34, BUILD M13 row TG 34.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

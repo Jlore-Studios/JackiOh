@@ -1,17 +1,10 @@
-//! M #34 高考 (SPEC §8.8 row 34): (4) Spell, CN, KY, Rare.
-//!
-//! Base:    "Destroy every permanent that is neither CN nor KY. Buff each CN or KY permanent
-//!           {times|time|times}."
-//! Radiant: "Destroy every enemy permanent that is neither CN nor KY. Buff each of your CN or KY
-//!           permanents {times|time|times}."
-//! Engine:
-//! - **Destroy** (§6.3): Indestructible cards, cards Immune to Spells (E35) and #25's immunity
-//!   (ME-TRIBAL) survive it.
-//! - **Buff** (B3.4): a card scope's `tags` means any of them, so the scope takes permanents with
-//!   either tag (MD-B14).
-//! - The destroyed cards leave at the state check after the whole list (R59), and the two sets
-//!   never overlap. Tags are read with the tags effects have granted (#35, `tags_of`, MD-B15) and
-//!   the CN of a card in Chinese (R1176000).
+//! M #34 高考 (SPEC §8.8 row 34, §6.3; MD-B1, R440, R59, R1176000).
+//! - Destroy (§6.3): Indestructible cards, cards Immune to Spells (E35) and #25's immunity (ME-TRIBAL)
+//!   survive it.
+//! - Buff (B3.4): a card scope's `tags` means any of them, so it takes permanents with either tag (MD-B14).
+//! - The destroyed cards leave at the state check after the whole list (R59), and the two sets never
+//!   overlap. Tags are read with the tags effects have granted (#35, `tags_of`, MD-B15) and the CN of a card
+//!   in Chinese (R1176000).
 
 use jackioh_engine::prelude::*;
 
@@ -48,7 +41,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #34 高考 — SPEC §8.8 row 34, BUILD M10 row M 34, MD-B1, R440.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,14 +55,11 @@ mod tests {
     const GAOKAO: &str = "meditative-034";
     const RCTA: &str = "meditative-035";
     const FILLER: &str = "core-005";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: Human: neither CN nor KY
-    const BROTHER: &str = "classicplus-076"; // Brother Lar: CN Unit
-    const WALL: &str = "classic-041"; // State of the Game: Untagged Indestructible: survives, unbuffed
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const BROTHER: &str = "classicplus-076"; // Brother Lar
+    const WALL: &str = "classic-041"; // State of the Game: Indestructible, survives, unbuffed
     const HONEYPOT: &str = "core-060"; // Bear Honeypot: Untagged Trap, set face-down
 
-    /// Both sides hold a Vanilla and a Brother Lar; p1 also holds the Wall and a face-down
-    /// Honeypot. p1 holds Gaokao (base unless `radiant_face`); both sides keep cards in hand so no
-    /// turn auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,

@@ -1,12 +1,8 @@
-//! C+ #26 Tommy Tempo (SPEC §8.7 row 26): (3) Unit, Human, Common, 2/2 → 4/4 (3/3 → 6/6 until issue #5482, 4/4 → 8/8 until issue #4154, 5/5 → 10/10 until issue #3138). Taunt, cast on draw;
-//! that cast ends your turn (Radiant: after {actions} more action, R415). No open zone: to the hand
-//! uncast (R560). "Cry: Lose all your mana. Gain +{per}/+{per} per mana lost" (#831, issue #4440): played
-//! or cast on draw (R1), it loses the mana left once its price is paid, all of it on a free cast, and
-//! gains that much Attack and Health times `per` (R831010, R4440054; +3/+3 a mana, Radiant +6/+6, since issue
-//! #5482, card data; +1/+1 and +2/+2 before). After v0.6.5b
-//! through v0.6.9n it gained +{per} Health alone a mana (issue #3996, R3996202), which `script_v0_6_9n`
-//! keeps for those replays (R767000); through v0.6.5b it gained +{per}/+{per}, as it does again, which
-//! `script_v0_6_5b` keeps.
+//! C+ #26 Tommy Tempo (SPEC §8.7 row 26, R415, R560, R1, R831010, R4440054, R3996202, R767000, R70, R58).
+//! Cast on draw ends your turn once the drawing effect's list resolves (R70: free, counts as played);
+//! with no open zone it goes to hand uncast, as R58's cap sends one (R560). The Cry loses the mana left
+//! once its price is paid, all of it on a free cast (R831010, R4440054). `script_v0_6_9n` (Health alone,
+//! R3996202) and `script_v0_6_5b` (+per/+per) are kept for those replays (R767000).
 
 use jackioh_engine::effects::{buff, gain_mana};
 use jackioh_engine::prelude::*;
@@ -14,8 +10,8 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "classicplus-026";
 
 /// The Cry: the mana left once the play's price is paid, on a cast on draw too (R831010), lost for
-/// `per` Health a mana; `attack` also gives as much Attack, as the Cry does since issue #4440 (R4440054)
-/// and did through v0.6.5b, not after it through v0.6.9n (R3996202).
+/// `per` Health a mana; `attack` also gives as much Attack (R4440054), not after v0.6.5b through
+/// v0.6.9n (R3996202).
 fn tempo(ctx: &EffectContext<'_>, attack: bool) -> Vec<Effect> {
     let lost = unspent_mana_of(&*ctx.state, ctx.controller);
     if lost <= 0 {
@@ -33,7 +29,6 @@ fn cast_on_draw(ctx: &EffectContext<'_>) -> bool {
     ctx.self_.as_ref().is_some_and(|me| is_cast_on_draw(&*ctx.state, me))
 }
 
-/// `attack`: the Cry also gives Attack, as it does since issue #4440 and did through v0.6.5b.
 fn tommy(attack: bool) -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
@@ -72,22 +67,16 @@ pub fn script() -> CardScripts {
     tommy(true)
 }
 
-/// R767000: after v0.6.5b through v0.6.9n the Cry gave +{per} Health alone a mana lost (issue #4440,
-/// R3996202); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays after v0.6.5b through v0.6.9n, whose Cry gave +{per} Health alone.
 pub fn script_v0_6_9n() -> CardScripts {
     tommy(false)
 }
 
-/// R767000: through v0.6.5b the Cry gave +{per}/+{per} a mana lost (issue #3996, R3996202), as it does again
-/// since issue #4440; `KEPT_SCRIPTS` folds those replays under it, so the kept row between them
-/// (`script_v0_6_9n`) never reaches them.
+/// R767000: kept for replays through v0.6.5b, whose Cry gave +{per}/+{per}; skips the row between them.
 pub fn script_v0_6_5b() -> CardScripts {
     tommy(true)
 }
 
-// C+ #26 Tommy Tempo — SPEC §8.7 row 26: cast on draw (R70: free, counts as played), your turn ends once
-// the drawing effect's list resolves, as if you had pressed End turn; with no open zone it goes to hand
-// uncast, as R58's cap sends one.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,14 +90,14 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const TOMMY: &str = "classicplus-026";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt; end of turn: heal this to full
-    const FILLER: &str = "core-008"; // Mr. Vanilla: a plain card to play or hold
-    const PANTHER: &str = "core-032"; // Prem Panther: whenever this attacks, draw 2 for each Unit it destroyed
-    const MOTHS: &str = "core-009"; // Moths to the Flame: start of turn, every enemy Unit attacks this
-    const NOSE: &str = "classic-015"; // Nose Hunter: "Activate: Discard a random card. …"
-    const FREE: &str = "core-010"; // Rapid Replenish: an action Tommy's Cry leaves the mana for
-    const THRIVE: &str = "classic-081"; // The Power to Thrive: "Activate: … or reduce the Cost of a card in
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FILLER: &str = "core-008"; // Mr. Vanilla
+    const PANTHER: &str = "core-032"; // Prem Panther
+    const MOTHS: &str = "core-009"; // Moths to the Flame
+    const NOSE: &str = "classic-015"; // Nose Hunter
+    const FREE: &str = "core-010"; // Rapid Replenish
+    const THRIVE: &str = "classic-081"; // The Power to Thrive
                                         // your hand", which asks for the card (a prompt)
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
@@ -145,7 +134,6 @@ mod tests {
             .any(|modifier| matches!(modifier.kind, ModifierKind::TurnEnds { .. }))
     }
 
-    /// The `cardPlayed` event for `id`, if any.
     fn played_event<'a>(s: &'a Scenario, id: Option<&String>) -> Option<&'a GameEvent> {
         s.events().iter().find(|event| {
             matches!(event, GameEvent::CardPlayed { instance_id, .. } if Some(instance_id) == id)
@@ -511,8 +499,7 @@ mod tests {
             }
         }
 
-        /// R767000, R3996202: after v0.6.5b through v0.6.9n the Cry gave +{per} Health alone a mana lost, on both
-        /// faces; its Attack stayed as printed.
+        /// R767000, R3996202: kept for replays after v0.6.5b through v0.6.9n: Health alone, on both faces.
         #[test]
         fn r3996202_r767000_the_script_kept_for_v0_6_9n_gains_health_alone_for_each_mana_lost() {
             crate::under_kept(TOMMY, script_v0_6_9n(), || {
@@ -528,7 +515,7 @@ mod tests {
             });
         }
 
-        /// R767000, R3996202: through v0.6.5b the Cry gave +{per}/+{per} a mana lost, on both faces.
+        /// R767000, R3996202: through v0.6.5b, +{per}/+{per} on both faces.
         #[test]
         fn r767000_r3996202_the_script_kept_for_v0_6_5b_gains_attack_and_health_for_each_mana_lost() {
             crate::under_kept(TOMMY, script_v0_6_5b(), || {

@@ -1,13 +1,8 @@
-//! SPEC §8.13 IA #148 Quarantine ((1) Trap, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks: Cancel the attack. The attacker has {attack} Attack this turn." (attack 1)
-//!   Radiant: "Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker. The attacker has
-//!            {attack} Attack this turn." (attack 1)
-//!
-//! Engine: §4.2 step 4's trap window, on `attackDeclared`: an enemy Unit's declared attack on any
-//! target (R121: a forced attack declares nothing and springs nothing). Then `cancel_attack` (R44),
-//! the Radiant face's Freeze of the attacker (which thaws at the cleanup of its controller's next
-//! turn, R1174000), and a set Attack this turn to the declared {attack} (R4591000). Every condition
-//! is in `when`, so any other attack leaves it set (R61).
+//! SPEC §8.13 IA #148 Quarantine (R4577000).
+//! §4.2 step 4's trap window on `attackDeclared`: an enemy Unit's declared attack on any target
+//! (R121: a forced attack springs nothing). Then `cancel_attack` (R44), Radiant's Freeze (thaws at
+//! the cleanup of its controller's next turn, R1174000), and a set Attack this turn (R4591000).
+//! Every condition is in `when`, so any other attack leaves it set (R61).
 
 use jackioh_engine::prelude::*;
 
@@ -64,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #148 Quarantine — SPEC §8.13 row 148 (R44, R61, R121, R1174000, R4591000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

@@ -1,13 +1,7 @@
-//! SPEC §8.13 IA #162 The Gatekeeper ((3) Unit, Epic, 5/9 → 10/18), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Immune to Spells, Taunt. After this survives an attack, your hero gains {armor} Armor." (armor 3)
-//!   Radiant: "Immune to Spells, Taunt. After this survives an attack, your hero gains {armor} Armor." (armor 6)
-//!
-//! Engine: both combat hooks, as Shield Amplifier's (MD-C26, R1026): `afterAttack`, after an attack it
-//! made, when its facts say it survived, and `afterAttacked`, after an attack made on it, declared
-//! or forced alike, when it still stands after that combat's closing check (read as the absence of
-//! `SELF_KEY`, present when the defender died and runs on its snapshot, R89). Each gains the
-//! controller's hero the declared {armor} Armor. One script: the Radiant face's 6 is its declared
-//! param.
+//! SPEC §8.13 IA #162 The Gatekeeper (R4577000).
+//! Both combat hooks, as Shield Amplifier's (MD-C26, R1026): `afterAttack` when its facts say it
+//! survived, and `afterAttacked`, declared or forced alike, when it still stands after the closing
+//! check (the absence of `SELF_KEY`, present when the defender died and runs on its snapshot, R89).
 
 use jackioh_engine::effects::gain_hero_armor;
 use jackioh_engine::prelude::*;
@@ -38,7 +32,7 @@ fn gatekeeper() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's 6 is its declared `armor`, read off the running face.
+    // One script: Radiant's 6 is its declared `armor`, read off the running face.
     let base = gatekeeper();
     CardScripts {
         base: base.clone(),
@@ -46,7 +40,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #162 The Gatekeeper — SPEC §8.13 row 162 (MD-C26, R1026).
 #[cfg(test)]
 mod tests {
     use super::ID;

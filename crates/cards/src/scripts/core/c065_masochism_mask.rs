@@ -1,25 +1,16 @@
-//! #65 Masochism Mask (SPEC §8.3, §6.2, §10.6, R18, R62, R3139001).
-//!
-//! Base: "Start of turn: choose one: exile the bottom card of your library, lose 3 health, or summon
-//! a Spikey Pillow. After you take {downsides} downsides from this, make your hand Radiant". Radiant:
-//! "Choose twice from: nothing, exile bottom, lose 3, summon Spikey Pillow" — a restated clause, so it
-//! replaces the base's single pick (§8 Conventions); the Quickdraw tag, the start-of-turn timing and the
-//! last sentence are kept on both faces.
-//!
-//! A downside is a pick of the Mask's own Start-of-turn Choose that is not "nothing": exile the bottom card,
-//! lose health, summon a Spikey Pillow (R3139001). A count in the card's memory (`remember`, key
-//! `DOWNSIDES`) rises by one per downside, after the downside's own effect; at the `downsides`th the whole
-//! hand becomes Radiant (`make_hand_radiant`, the Call to Chaos effect, §6.3 Make Radiant) and the count
-//! restarts at 0, so it repeats every `downsides`. The Radiant face's two picks count one by one and its
-//! "nothing" counts none; the opponent's turn asks nothing, so counts none. The count lives on the
-//! instance, so it goes when the Mask leaves the field (R78). `script_v0_5_11o` keeps the Mask without it.
-//!
-//! §8.3's Engine cell: "Two sequential pending choices; 'lose' is not damage". §6.2: Quickdraw is
-//! the `quickdraw` static flag. §10.6, §10.1: each prompt is a `PendingChoice` re-entering a named
-//! `resume` step. The prompt effect is LAST in every list, correct under `apply_resumable` (parks a
-//! tail) and `resolve::apply_effects` (does not; `turn.rs` runs start-of-turn hooks with it).
-//! R18: "lose 3 health" is not damage: `lose_health` skips the §4.4 pipeline. R62: start-of-turn
-//! triggers run before the draw, so "the bottom card" is the bottom before this turn's draw.
+//! #65 Masochism Mask (SPEC §8.3, §6.2, §10.6, §6.3, §10.1, §4.4, §8 Conventions, R18, R62, R78, R3139001).
+//! The Radiant face's restated clause replaces the base's single pick (§8 Conventions); Quickdraw (§6.2) is the
+//! `quickdraw` static flag. A downside is a pick of the Start-of-turn Choose that is not "nothing" (R3139001):
+//! a count in the card's memory (`remember`, key `DOWNSIDES`) rises by one per downside, after its own effect;
+//! at the `downsides`th the whole hand becomes Radiant (`make_hand_radiant`, §6.3 Make Radiant) and the count
+//! restarts at 0. The Radiant face's two picks count one by one; the opponent's turn asks nothing. The count
+//! lives on the instance, so it goes when the Mask leaves the field (R78). `script_v0_5_11o` keeps the Mask
+//! without it.
+//! §10.6, §10.1: each prompt is a `PendingChoice` re-entering a named `resume` step. The prompt effect is LAST
+//! in every list, correct under `apply_resumable` (parks a tail) and `resolve::apply_effects` (does not;
+//! `turn.rs` runs start-of-turn hooks with it). R18: "lose 3 health" is not damage: `lose_health` skips the
+//! §4.4 pipeline. R62: start-of-turn triggers run before the draw, so "the bottom card" is the bottom before
+//! this turn's draw.
 
 use jackioh_engine::effects::{choose_mode, chosen_options, exile_bottom_of_library, lose_health, remember, summon};
 use jackioh_engine::prelude::*;
@@ -29,8 +20,8 @@ pub const ID: &str = "core-065";
 /// #65.1, the token this card defines (§7, §8.3).
 const SPIKEY_PILLOW: &str = "core-065-1";
 
-// The option names in §8.3's order: prompt options, not declared modes (R81), so they reach the
-// client through `state.pending.options`.
+// The option names in §8.3's order: prompt options, not declared modes (R81), so they reach the client
+// through `state.pending.options`.
 const EXILE_BOTTOM: &str = "exile bottom";
 const SUMMON_PILLOW: &str = "summon Spikey Pillow";
 const NOTHING: &str = "nothing";
@@ -69,9 +60,8 @@ fn effects_for(ctx: &EffectContext<'_>, option: Option<&str>) -> Vec<Effect> {
     }
 }
 
-/// One pick, answered: its effect, then, for a downside, the count and, at the `downsides`th, the whole
-/// hand made Radiant and the count back to 0 (R3139001). A downside is exactly a pick with an effect:
-/// "nothing" and a pick that named no option have none and count none.
+/// One pick, answered: its effect, then, for a downside, the count and, at the `downsides`th, the whole hand
+/// made Radiant and the count back to 0 (R3139001). "nothing" and a pick naming no option count none.
 fn after_pick(ctx: &EffectContext<'_>, option: Option<&str>, counting: bool) -> Vec<Effect> {
     let mut effects = effects_for(ctx, option);
     if !counting || effects.is_empty() {
@@ -92,7 +82,7 @@ fn pick_of(ctx: &EffectContext) -> Option<String> {
     chosen_options(ctx).into_iter().next()
 }
 
-/// `counting`: whether the downsides are counted toward the Radiant hand, since issue #3139.
+/// `counting`: whether the downsides are counted toward the Radiant hand.
 fn base(counting: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -174,7 +164,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// #65 Masochism Mask — SPEC §8.3, §10.6, BUILD M4-T4 row 65, R3139001.
 #[cfg(test)]
 mod tests {
     use super::{script, script_v0_5_11o};
@@ -207,7 +196,6 @@ mod tests {
             .unwrap_or_default()
     }
 
-    /// p1's hand, one flag per card: whether it is Radiant.
     fn radiance(s: &Scenario) -> Vec<bool> {
         s.hand(P1).iter().map(|card| card.radiant).collect()
     }
@@ -220,7 +208,6 @@ mod tests {
         flags
     }
 
-    /// The downsides the Mask has counted since the hand last became Radiant (0 before the first).
     fn counted(s: &Scenario) -> i64 {
         s.card(MASK).memory.get("downsides").and_then(Value::as_i64).unwrap_or(0)
     }
@@ -436,7 +423,6 @@ mod tests {
             assert_eq!(counted(&s), 0);
         }
 
-        /// Every pick that is not "nothing" is a downside: the exile, the lost health and the Pillow count alike.
         #[test]
         fn r3139001_each_of_the_three_downsides_counts_one() {
             for pick in [EXILE_BOTTOM, LOSE_THREE, SUMMON_PILLOW] {
@@ -473,7 +459,6 @@ mod tests {
             assert!(!radiance(&s).iter().any(|&radiant| radiant));
         }
 
-        /// The Radiant face's double pick counts each pick: three turns of two reach the 6th.
         #[test]
         fn r3139001_the_radiant_face_counts_each_of_its_two_picks_so_three_turns_make_the_hand_radiant() {
             let mut s = counting(true, 0);
@@ -502,7 +487,6 @@ mod tests {
             assert_eq!(counted(&s), 1);
         }
 
-        /// The Mask only asks on its controller's turn, so the opponent's turn counts none.
         #[test]
         fn r3139001_the_opponent_s_turn_counts_none() {
             let mut s = counting(false, 3);

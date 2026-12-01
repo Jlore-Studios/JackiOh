@@ -1,18 +1,13 @@
-//! SPEC §8.13 IA #130 Prompt Injection ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Your opponent's next Spell has its targets chosen randomly."
-//!   Radiant: "Your opponent's next two Spells have their targets chosen randomly."
-//!
+//! SPEC §8.13 IA #130 Prompt Injection (R4577000).
 //! One `used` modifier per affected Spell on the opponent (R4590001): only the declared targets of
-//! that player's face-up Spell plays are drawn at random, each spending one modifier at §10.5 step 4.
-//! Unit plays, face-down sets and the caster's own Spells choose as usual; a countered Spell spends
-//! none. The modifier shows as a badge.
+//! their face-up Spell plays are drawn at random, each spending one at §10.5 step 4. Unit plays,
+//! face-down sets and the caster's own Spells choose as usual; a countered Spell spends none.
 
 use jackioh_engine::effects::random_targets_next_spells;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-130";
 
-/// "Your opponent's next Spell" (base) or "next two Spells" (Radiant).
 const SPELLS: i32 = 1;
 const RADIANT_SPELLS: i32 = 2;
 
@@ -35,7 +30,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #130 Prompt Injection — SPEC §8.13 row 130 (R4590001).
 #[cfg(test)]
 mod tests {
     use super::ID;

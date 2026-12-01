@@ -1,19 +1,12 @@
-//! Meditative #43 CN Jade Market (SPEC §8.8 row 43). (X) Spell, CN, Rare.
-//!
-//!   Base:    "Add X Auspicious Rocks to your hand."
-//!   Radiant: "Add X Radiant Auspicious Rocks to your hand."
-//!
-//! Engine: X is chosen with the play and is between 1 and the caster's current mana (R348); cost
-//! modifiers never apply (R65). Then `add_to_hand` the Rock (M #39.1) X times, Radiant on the
-//! Radiant face; the hand cap burns extras (§2.4). A Nerf or Buff moves X by 1 at resolution
-//! (§6.3's X row).
-//! Tunes: none (X is chosen).
+//! Meditative #43 CN Jade Market (SPEC §8.8 row 43, §2.4, §6.3; R65, R348).
+//! X is chosen with the play, between 1 and the caster's current mana (R348); cost modifiers never apply
+//! (R65). Then `add_to_hand` the Rock (M #39.1) X times, Radiant on the Radiant face; the hand cap burns
+//! extras (§2.4). A Nerf or Buff moves X by 1 at resolution (§6.3's X row).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-043";
 
-/// The Rock this adds (M #39.1).
 pub const ROCK: &str = "meditative-039-1";
 
 fn market(radiant: bool) -> Script {
@@ -38,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative #43 CN Jade Market — SPEC §8.8 row 43, BUILD M10 row M 43.
 #[cfg(test)]
 mod tests {
     use super::*;

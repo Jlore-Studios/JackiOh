@@ -1,18 +1,12 @@
-//! SPEC §8.13 IA #89 Queen of the Cluster ((4) Unit, Epic, 6/8 → 12/16), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your other Units have +{buff}/+{buff}.\nEnd of turn: Summon a Drone." (buff 2)
-//!   Radiant: "Aura: Your other Units have +{buff}/+{buff}.\nEnd of turn: Summon a Radiant Drone." (buff 4)
-//!
-//! IA #75 Load Balancer's aura over its controller's other Units, both stats at once, with IA #4 Wave
-//! Spawner's end-of-turn summon of IA #4.1 beside it.
+//! SPEC §8.13 IA #89 Queen of the Cluster (R4577000).
+//! IA #75 Load Balancer's aura, with IA #4 Wave Spawner's end-of-turn summon of IA #4.1.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-089";
 
-/// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
-/// "Your other Units have +N/+N".
 fn other_units_aura() -> AuraHook {
     aura_hook(move |ctx| {
         let amount = param(&ctx, "buff");
@@ -53,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #89 Queen of the Cluster — SPEC §8.13 row 89.
 #[cfg(test)]
 mod tests {
     use super::{DRONE, ID};

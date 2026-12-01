@@ -1,16 +1,11 @@
-//! SPEC §8.13 IA #94 Batch Monarch ((3) Unit, Legendary, 4/6 → 8/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Start of turn: Summon a copy of your highest-Attack Unit. Give it Brittle 1."
-//!   Radiant: "Start of turn: Summon a copy of your highest-Attack Unit."
-//!
+//! SPEC §8.13 IA #94 Batch Monarch (R4577000).
 //! IA #86 Replica Hatchery at the start of its controller's turn (R68) over the highest-Attack Unit
-//! (R4588001: the highest shown Attack, one match-rng pick of a tie): itself among the candidates,
-//! the base face's copy with Brittle 1. Its intro (row 10 of `docs/ADDING_CARDS.md`) is the release's.
+//! (R4588001: highest shown Attack, one match-rng pick of a tie), itself among the candidates.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-094";
 
-/// "Give it Brittle 1".
 const BRITTLE: i32 = 1;
 
 fn batch_monarch(gives_brittle: bool) -> Script {
@@ -47,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #94 Batch Monarch — SPEC §8.13 row 94 (R4588001).
 #[cfg(test)]
 mod tests {
     use super::ID;

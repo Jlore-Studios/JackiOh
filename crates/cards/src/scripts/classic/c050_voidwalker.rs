@@ -1,15 +1,11 @@
-//! C #50 Voidwalker (SPEC §8.6 row 50; §6.2 Replacement; R11, R135, R398, R4207000). Unit 6/3 → 12/6, cost 2, Rare.
-//!   Base:    "Cry: Exile every card in both graveyards.\nAura: Cards that would go to a graveyard are
-//!            exiled instead."
-//!   Radiant: "Cry: Exile every card in your opponent's graveyard.\nAura: Cards your opponent owns that
-//!            would go to a graveyard are exiled instead."
-//!   Engine:  the aura is a replacement at "would go to a graveyard" while Voidwalker is on the field,
-//!            whatever sends the card there; the Radiant face judges by owner, read once a card from the
-//!            field or a play is the card of the player whose graveyard it is headed for (R2618000), so a
-//!            Unit you stole that dies on your side is yours and is not exiled. Its own card reaches the
-//!            graveyard when it dies: its aura left the field with it (R398). Unit tokens still cease to
-//!            exist (R11). A card that dies under the aura has still died: its Death fires, Reborn
-//!            returns it from exile and `destroyed` reports it (R4207000); any other move fires nothing.
+//! C #50 Voidwalker (SPEC §8.6 row 50; §6.2 Replacement; R11, R135, R398, R4207000).
+//! The aura is a replacement at "would go to a graveyard" while Voidwalker is on the field, whatever
+//! sends the card there; the Cry exiles each card on its own (R135). The Radiant face judges by owner,
+//! read once a card from the field or a play is the card of the player whose graveyard it is headed
+//! for (R2618000), so a stolen Unit dying on your side is yours and not exiled. Its own card reaches
+//! the graveyard when it dies: its aura left with it (R398). Unit tokens still cease to exist (R11). A
+//! card dying under the aura has still died: Death fires, Reborn returns it from exile, `destroyed`
+//! reports it (R4207000); any other move fires nothing.
 
 use jackioh_engine::effects::exile_matching;
 use jackioh_engine::prelude::*;
@@ -54,11 +50,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #50 Voidwalker (SPEC §8.6 row 50, BUILD M9 Classic row C 50): the aura takes a death, a discard, a
-// resolved Spell, a fired trap and a burn; unit tokens still cease to exist (R11); its own card reaches
-// the graveyard (R398). Radiant judges by owner: a stolen Unit of theirs dying on your side is exiled.
-// A card that dies under the aura has still died: Death, Reborn from exile, `destroyed` (R4207000); any
-// other move fires nothing.
+// R11, R398, R4207000: the aura takes a death, a discard, a resolved Spell, a fired trap and a burn.
+// Radiant judges by owner: a stolen Unit of theirs dying on your side is exiled.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -70,21 +63,21 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const VOID: &str = "classic-050";
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
-    const ZAO_GAO: &str = "core-080"; // Zao Gao: discard 2 random cards; summon 2 Rush Tokens with 2 random keywords.
-    const STOCKPILE: &str = "core-005"; // Stockpile: draw 2, heal your hero 2
-    const SHEEPISH: &str = "core-041"; // Sheepish: when your opponent plays a Unit, after its Cry, transform it into a Sheep
-    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control: steal an enemy card
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const ZAO_GAO: &str = "core-080"; // Zao Gao
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const SHEEPISH: &str = "core-041"; // Sheepish
+    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
+    const FIENDER: &str = "core-092"; // Felinor Fiender
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GARY: &str = "core-004"; // Gary the Gambler
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
-    const DEFENDER: &str = "core-003"; // Right-house defender: Reborn; Radiant: Death: summon a base Right-house defender
+    const LUNAR: &str = "core-035"; // Lunar Eclipse
+    const DEFENDER: &str = "core-003"; // Right-house defender
     const RUSH_TOKEN: &str = "core-t-rush";
     const FILLER: &str = "core-005";
     const FELINOR: &str = "meditative-094"; // Shrinking Felinor
     const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock: Tribute 1
+    const ROCK: &str = "core-066"; // The Rock
 
     use crate::js;
 
@@ -96,8 +89,8 @@ mod tests {
         want.iter().all(|id| have.iter().any(|card| card == id))
     }
 
-    /// R4207000: the base stats each Shrinking Felinor on `player`'s unit row was summoned with, lane 1 up
-    /// (`None` for a printed one), so a Death that fired shows as the next, smaller Felinor.
+    /// R4207000: the base stats each Shrinking Felinor on `player`'s unit row was summoned with, lane 1
+    /// up (`None` for a printed one), so a fired Death shows as the next, smaller one.
     fn felinors(s: &Scenario, player: PlayerId) -> Vec<Option<(i32, i32)>> {
         (1..=5)
             .filter_map(|lane| s.unit(player, lane))

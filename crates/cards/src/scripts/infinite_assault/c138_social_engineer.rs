@@ -1,10 +1,7 @@
-//! SPEC §8.13 IA #138 Social Engineer ((3) Unit, Epic, 4/6 → 8/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Swap control of this and a random enemy Unit."
-//!   Radiant: "Cry: Swap control of this and the enemy Unit with the highest Attack."
-//!
-//! The Cry picks the enemy half of `swapControl` (R4590003): a random enemy Unit on the base face
-//! (R60, `ctx.rng`), the one with the highest Attack on the Radiant face, ties broken at random.
-//! With no enemy Unit nothing happens. Both cards move at once by R15 and are summoning sick (R171).
+//! SPEC §8.13 IA #138 Social Engineer (R4577000).
+//! The Cry picks the enemy half of `swapControl` (R4590003): random on the base face (R60,
+//! `ctx.rng`), the highest Attack on Radiant, ties at random. No enemy Unit, nothing. Both cards
+//! move at once by R15 and are summoning sick (R171).
 
 use jackioh_engine::effects::swap_control;
 use jackioh_engine::prelude::*;
@@ -50,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #138 Social Engineer — SPEC §8.13 row 138 (R4590003).
 #[cfg(test)]
 mod tests {
     use super::ID;

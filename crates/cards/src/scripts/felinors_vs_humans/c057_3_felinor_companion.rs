@@ -1,14 +1,7 @@
-//! FvH #57.3 Felinor Companion (SPEC §8.14 row 57.3; §6.3 Summon, R60, R64, R129): (1) Spell,
-//! Other-Origins, Token (printed Epic), a token FvH #57 Otherworldly Hunting adds.
-//!   Base:    "Summon a random Wide Felinor, Narrow Felinor or Square Felinor."
-//!   Radiant: "Summon a random Radiant Wide Felinor, Radiant Narrow Felinor or Radiant Square Felinor."
-//!            (R5355001: Radiant before each, #5355)
-//!
-//! Engine: one `summonRandom` over the pool of FvH #57.4 Wide Felinor, #57.5 Narrow Felinor and #57.6
-//! Square Felinor, named by id (so the tokens and the held set are in it), one uniform pick drawn as it
-//! applies (R60), into its caster's leftmost open unit zone (R64); with no zone open nothing is drawn
-//! or summoned (R129). Hearthstone's Animal Companion, with no "not already on the board" filter.
-//! Radiant: the one summoned is Radiant. Declares no numbers. Built by S05 (#5255).
+//! FvH #57.3 Felinor Companion (SPEC §8.14 row 57.3; §6.3 Summon, R60, R64, R129, R5355001).
+//! One `summonRandom` over FvH #57.4, #57.5 and #57.6 by id, one uniform pick drawn as it applies (R60),
+//! into the leftmost open unit zone (R64); with no zone open nothing is drawn or summoned (R129). Radiant:
+//! the one summoned is Radiant (R5355001, Radiant before each).
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +9,6 @@ use crate::scripts::felinors_vs_humans::{c057_4_wide_felinor, c057_5_narrow_feli
 
 pub const ID: &str = "felinorsvshumans-057-3";
 
-/// FvH #57.4 Wide Felinor, #57.5 Narrow Felinor, #57.6 Square Felinor: the pool.
 const COMPANIONS: [&str; 3] = [c057_4_wide_felinor::ID, c057_5_narrow_felinor::ID, c057_6_square_felinor::ID];
 
 fn companion(radiant: bool) -> Script {
@@ -52,7 +44,6 @@ mod tests {
     const NARROW: &str = "felinorsvshumans-057-5";
     const SQUARE: &str = "felinorsvshumans-057-6";
     const BODY: &str = "stand-in (1) 1/1";
-    /// A textless (0) Spell: something left to play, so no turn ends by itself.
     const FILLER: &str = "stand-in (0) Spell";
 
     fn cast(radiant: bool, field: Value) -> Scenario {
@@ -64,7 +55,6 @@ mod tests {
         s
     }
 
-    /// The def ids the play summoned, in order.
     fn summoned(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()

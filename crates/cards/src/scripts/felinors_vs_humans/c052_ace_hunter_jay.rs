@@ -1,14 +1,9 @@
-//! FvH #52 Ace Hunter Jay (SPEC §8.14 row 52): (2) Unit, Human, Epic, 2/4 → 4/8. Built by S08 (#5258).
-//!   Base:    "Aura: Your Units have Ranged, and +{bonus} Attack while attacking a Felinor." — bonus 3
-//!   Radiant: "Aura: Your Units have Ranged and Rush, and +{bonus} Attack while attacking a Felinor." — 6
-//!
-//! The aura (§10.4 layer 5) lends Ranged (R783000), and Rush on the Radiant face, to every Unit its
-//! controller has on the field, itself included; `applies` reads instance data only, as an aura's must.
-//! The bonus is a combat-only attack modifier, M #52 Economic Anxiety's shape (`attack_mods`, R1120),
-//! summed over every acting card: a strike by one of its controller's Units on a Unit whose tags now
-//! hold Felinor (`tags_of`, a granted tag counting, R923) gains the declared `bonus`. Not effect damage,
-//! not a strike back, nothing on a hero. It is a harmful effect naming Felinor, so a Felinor immune to
-//! tribal hate (R940) or one whose harm passes Felinor by (FvH #88, R5237009) takes no bonus.
+//! FvH #52 Ace Hunter Jay (SPEC §8.14 row 52).
+//! The aura (§10.4 layer 5) lends Ranged (R783000), and Rush on Radiant, to every Unit its controller has,
+//! itself included; `applies` reads instance data only. The bonus is a combat-only attack modifier like
+//! M #52's (`attack_mods`, R1120): a strike on a Unit whose tags hold Felinor (`tags_of`, R923) gains
+//! `bonus`; not effect damage, not a strike back, nothing on a hero. A Felinor immune to tribal hate
+//! (R940) or whose harm passes Felinor by (FvH #88, R5237009) takes no bonus.
 
 use jackioh_engine::prelude::*;
 
@@ -54,7 +49,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #52 Ace Hunter Jay — SPEC §8.14 row 52.
+// FvH #52 — SPEC §8.14 row 52.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,11 +60,11 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const FELINOR_UNIT: &str = "core-012"; // Duplicating Felinors: a Felinor
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Human
-    const WHITE_FELINOR: &str = "meditative-025"; // Blue-Eyes White Felinor: immune to tribal hate
+    const FELINOR_UNIT: &str = "core-012"; // Duplicating Felinors
+    const HUMAN: &str = "core-008"; // Mr. Vanilla
+    const WHITE_FELINOR: &str = "meditative-025"; // Blue-Eyes White Felinor
     const ALLY: &str = "stand-in (1) 3/9";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const FILLER: &str = "core-005"; // Stockpile
 
     /// Jay (lane 1) beside an ally (lane 2), facing `enemies`.
     fn hunt(radiant: bool, enemies: Value) -> Scenario {

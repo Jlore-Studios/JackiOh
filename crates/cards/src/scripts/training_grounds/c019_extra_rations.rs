@@ -1,8 +1,7 @@
-//! TG #19 Extra Rations (SPEC §8.11 row 19). (1) Field Spell, Rare. "Start of turn: Draw {draw|card|cards}."
-//! (Radiant: "Draw {draw|card|cards}. They cost ({discount}) less.")
-//! Core #6 Mana Well's `start_of_turn` hook, before the turn's draw (§2.2, R62, R68). The Radiant face
-//! makes one M #80 Aluneth `draw_priced { costMod }` per card, so a burned card or one cast on draw is not
-//! discounted (§2.4, R58); the `costMod` floors at (0) (R65) and lasts until the card leaves the hand (R766).
+//! SPEC §8.11 TG #19 Extra Rations (§2.2, §2.4, R58, R62, R65, R68, R766).
+//! `start_of_turn` as Core #6 Mana Well, before the turn's draw (§2.2, R62, R68). Radiant makes one
+//! `draw_priced { costMod }` per card, so a burned card or one cast on draw is not discounted (§2.4, R58);
+//! `costMod` floors at (0) (R65) and lasts until the card leaves the hand (R766).
 
 use jackioh_engine::prelude::*;
 
@@ -32,7 +31,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #19 Extra Rations — SPEC §8.11 row 19, BUILD M13 row TG 19. `start_turn()` includes the turn's draw.
+// `start_turn()` includes the turn's draw.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

@@ -1,11 +1,5 @@
-//! C #56 Spell Tyrant (SPEC §8.6 row 56; §6.3 Cast, §10.6; R70, R386). Unit 5/5 → 10/10, cost 4, Legendary.
-//!   Base:    "Cry: Choose up to {spells|Spell|Spells} in your graveyard. Cast them, then exile them." (3)
-//!   Radiant: "Cry: Cast every Spell in your graveyard, oldest first, then exile them."
-//!   Engine:  casts from the graveyard one at a time, each free, counted as played and with your choices
-//!            (R70), each exiled after it resolves instead of going to the graveyard. The base face's
-//!            three are your pick as the Cry resolves (a `pick` prompt, its budget `spells` cards); the
-//!            Radiant face casts the Spells there as the Cry begins, oldest first, so a Spell a cast puts
-//!            in the graveyard is not cast. "Spell" is the Spell type.
+//! C #56 Spell Tyrant (SPEC §8.6 row 56; §6.3 Cast, §10.6; R70, R386).
+//! `castEach` from the graveyard, each free, counted as played, with your choices, exiled after it resolves. Base: a `pick` prompt at resolution (budget `spells`). Radiant: casts the Spells there as the Cry begins, oldest first, so a Spell a cast puts in the graveyard is not cast.
 
 use jackioh_engine::effects::{CastEachArgs, cast_each, choose_pick};
 use jackioh_engine::prelude::*;
@@ -64,9 +58,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #56 Spell Tyrant, SPEC §8.6 row 56: the Cry casts up to 3 Spells (`spells`, R386) from your
-// graveyard, free, counted as played, your choices (R70), each exiled after it resolves. Radiant: every
-// Spell there as the Cry begins, oldest first, no choice; a Spell a cast puts in the graveyard is not cast.
+// C #56: the Cry casts up to 3 Spells (`spells`, R386); Radiant casts every one, no choice.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -79,15 +71,15 @@ mod tests {
 
     const TYRANT: &str = "classic-056";
     const STOCKPILE: &str = "core-005"; // Stockpile: draw 2, heal your hero 2
-    const FRIENDS: &str = "core-062"; // Friend of Felinors: fill your board with Felinor Tokens
-    const SPEK: &str = "core-048"; // 5pek Controller: switch the position of every Unit
+    const FRIENDS: &str = "core-062"; // Friend of Felinors
+    const SPEK: &str = "core-048"; // 5pek Controller
     const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
-    const ZAO_GAO: &str = "core-080"; // Zao Gao: discard 2 random cards; summon 2 Rush Tokens
-    const PILE_ON: &str = "classic-060"; // Pile On: Recruit every permanent in your deck; if this would go to your graveyard, bottom of your deck instead.
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const ZAO_GAO: &str = "core-080"; // Zao Gao
+    const PILE_ON: &str = "classic-060"; // Pile On
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-016"; // Hit Job: a Spell to hold.
+    const FILLER: &str = "core-016"; // Hit Job
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     use crate::js;

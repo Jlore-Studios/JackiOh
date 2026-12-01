@@ -1,17 +1,7 @@
-//! C #64 Malzahar's Recycler (SPEC §8.6 row 64). (1) Field Spell, Rare.
-//!   Base:    "Activate: Discard 2 random cards. / Whenever you discard cards, draw that many."
-//!   Radiant: "Activate: Discard 2 random cards. / Whenever you discard cards, draw your deck."
-//!   Engine:  The Activate (R384, once a turn) pays its discard as its cost: 2 random cards of the hand
-//!            (R682), so a hand of fewer than 2 cannot activate it, and the ability does nothing more.
-//!            "Whenever you discard cards" answers your own `discarded` events, one draw each, once the
-//!            discarding effect has finished (queued triggers, §10.3), so an effect that discards 2
-//!            draws 2; whoever's effect made you discard counts, the opponent's own discards never. A
-//!            Brittle crumble (§6.1, R385) is not a discard.
-//!            Radiant: each answer draws the deck as its size stands then (R58), so the first answer
-//!            takes it all and the rest find it empty, no fatigue (R87); most of it burns at the hand
-//!            cap (§2.4), which is the card.
-//!   It discarded at its controller's end of turn until patch v0.3.13 (#1194); `script_v0_3_7b` keeps
-//!   that for the replays of v0.3.7b and before (R767000).
+//! C #64 Malzahar's Recycler (SPEC §8.6 row 64; §10.3, §6.1, §2.4; R58, R87, R384, R385, R682, R767000).
+//! The Activate (once a turn) pays its discard as its cost: 2 random cards, so a hand of fewer than 2 cannot activate it; the ability does nothing more. "Whenever you discard cards" answers your own `discarded` events, one draw each, once the discarding effect has finished (queued triggers), so an effect that discards 2 draws 2; whoever's effect made you discard counts, the opponent's own discards never. A Brittle crumble (§6.1, R385) is not a discard.
+//! Radiant: each answer draws the deck as its size stands then (R58), so the first takes it all and the rest find it empty, no fatigue (R87); most of it burns at the hand cap (§2.4), which is the card.
+//! `script_v0_3_7b` keeps the end-of-turn discard for the replays of v0.3.7b and before (R767000).
 
 use jackioh_engine::effects::{discard_random, draw};
 use jackioh_engine::prelude::*;
@@ -21,8 +11,7 @@ pub const ID: &str = "classic-064";
 /// "Discard 2 random cards." — random (R682).
 const DISCARDS: i32 = 2;
 
-/// "Activate: Discard 2 random cards.": the discard is the ability's cost, paid as it is activated
-/// (R384), so the ability itself does nothing more; the `recycle` answer draws.
+/// The discard is the ability's cost, paid as it is activated (R384); the `recycle` answer draws.
 fn discard_two() -> ActivationDecl {
     ActivationDecl {
         id: "discard".to_string(),
@@ -82,8 +71,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, which discarded at the end of their
-/// controller's turn; `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: the scripts v0.3.7b and before ran, which discarded at the end of their controller's turn.
 pub fn script_v0_3_7b() -> CardScripts {
     let base = Script {
         end_of_turn: Some(hook(end_of_turn)),
@@ -114,17 +102,17 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const RECYCLER: &str = "classic-064";
-    const ZAO_GAO: &str = "core-080"; // Zao Gao: Discard 2 random cards. Summon 2 Rush Tokens …
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw: … Discard 1 random card.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2
+    const ZAO_GAO: &str = "core-080"; // Zao Gao
+    const HINDER: &str = "core-021"; // Hinder
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
-    const NOSE_HUNTER: &str = "classic-015"; // Nose Hunter: Activate: Discard a random card. Exile the bottom card of their deck.
-    const RAPID_DRAW: &str = "classic-026"; // Rapid Draw: Draw 4. Then discard 4 random cards.
+    const FILLER: &str = "core-010"; // Rapid Replenish
+    const NOSE_HUNTER: &str = "classic-015"; // Nose Hunter
+    const RAPID_DRAW: &str = "classic-026"; // Rapid Draw
     const LAST_HURRAH: &str = "classic-037"; // Last Hurrah: through v0.6.6h, Draw your deck and discard 4 at the end of this turn.
-    const PICKLE: &str = "classic-008"; // Pickle: at the start of your opponent's next turn, they choose 3 times: discard 1, exile 1, or you draw 1
-    const INCOME_TAX: &str = "classic-009"; // Income Tax: when the cards your opponent has drawn in a turn reach 2 …
+    const PICKLE: &str = "classic-008"; // Pickle
+    const INCOME_TAX: &str = "classic-009"; // Income Tax
 
     use crate::js;
 
@@ -207,7 +195,6 @@ mod tests {
                 crate::register_all();
                 let mut s = recycling(json!({ "hand": [MENACE, VANILLA, FILLER] }));
                 s.activate(RECYCLER, json!({}));
-                // R682: no prompt opens — the two discards land at once, at random.
                 assert!(
                     !s.events().iter().map(js).any(|event| event["type"] == "promptOpened" && event["player"] == "p1")
                 );
@@ -331,7 +318,6 @@ mod tests {
                 let library: Vec<&str> = (0..8).map(|_| VANILLA).collect();
                 let mut s = recycling(json!({ "hand": [RAPID_DRAW, FILLER], "library": library }));
                 s.play(RAPID_DRAW, json!({}));
-                // R682: no prompt opens — four random cards go at once.
                 assert!(s.state().pending.is_none());
                 assert_eq!(discarded_by(s.last_events(), P1).len(), 4);
                 assert_eq!(drawn_by(s.last_events(), P1).len(), 8);
@@ -339,8 +325,7 @@ mod tests {
                 assert_eq!(s.pile(P1, "library").len(), 0);
             }
 
-            /// R767000: Last Hurrah discards nothing since issue #4154, so this runs under the script kept for
-            /// v0.6.6h and that version's `discard`, 4.
+            /// R767000: runs under the script kept for Last Hurrah's v0.6.6h `discard` of 4.
             #[test]
             fn c_37_last_hurrahs_end_of_turn_discard_of_your_hand_draws_that_many_from_the_deck_it_emptied_fatigue() {
                 let discarding = |def: &mut CardDef| {
@@ -470,7 +455,6 @@ mod tests {
                 crate::register_all();
                 let mut s = recycling(json!({ "hand": [MENACE, VANILLA, FILLER] }));
                 s.activate(RECYCLER, json!({}));
-                // R682: no prompt opens at all — nothing to redact options from.
                 assert!(s.state().pending.is_none());
                 assert!(s.view(P2).pending.is_none());
                 let drawn_ids: Vec<Value> =
@@ -522,7 +506,6 @@ mod tests {
                 let library: Vec<&str> = (0..12).map(|_| VANILLA).collect();
                 let mut s = recycling(json!({ "radiant": true, "hand": [MENACE, VANILLA], "library": library }));
                 s.activate(RECYCLER, json!({}));
-                // R682: the two-card hand goes with no prompt.
                 assert!(s.state().pending.is_none());
                 assert_eq!(s.hand(P1).len(), 10);
                 assert_eq!(s.events().iter().map(js).filter(|event| event["type"] == "burned").count(), 2);

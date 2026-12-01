@@ -1,22 +1,13 @@
-//! FvH #72.2 Swipe (SPEC §8.14 row 72.2; §4.4, §4.5, R59, R81, R346, R1748001): (1) Spell, Other-Origins,
-//! Token (printed Epic), a token FvH #72 Otherworldly Naturalism adds.
-//!   Base:    "Pierce / Deal {damage} damage to an enemy and {splash} damage to all other enemies." — 4
-//!            and 1.
-//!   Radiant: "Pierce / Deal {damage} damage to an enemy and {splash} damage to all other enemies." — 8
-//!            and 2.
-//!
-//! Engine: one declared enemy target, a Unit or the hero (R81); one hit of the declared `damage` on
-//! it, then one of `splash` on each other enemy Unit (read once as the clause begins, `forEachCard`) and
-//! on the enemy hero unless it was the one chosen, all in one list before one state check (R59).
-//! Hearthstone's Swipe. The printed Pierce skips Armor for every hit, stated on each as True Strike's
-//! is (`ignoreArmor`, R346); Spell Damage adds to each as ever. The faces differ only in the declared
-//! numbers. Built by S05 (#5255).
+//! FvH #72.2 Swipe (SPEC §8.14 row 72.2; §4.4, §4.5, R59, R81, R346, R1748001).
+//! One declared enemy target, a Unit or the hero (R81); one hit of `damage` on it, then `splash` on each
+//! other enemy Unit (read once as the clause begins, `forEachCard`) and on the enemy hero unless it was
+//! chosen, all in one list before one state check (R59). Pierce skips Armor for every hit, stated on each
+//! as True Strike's is (`ignoreArmor`, R346); Spell Damage adds to each.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-072-2";
 
-/// The enemy Unit the play chose, if it chose one.
 fn chosen_unit(ctx: &EffectContext<'_>) -> Option<String> {
     match ctx.targets.first() {
         Some(Selection::Instance { instance_id }) => Some(instance_id.clone()),
@@ -24,7 +15,7 @@ fn chosen_unit(ctx: &EffectContext<'_>) -> Option<String> {
     }
 }
 
-/// Every enemy Unit on the field but the one chosen (§3.2, lane order).
+/// Every enemy Unit but the one chosen (§3.2, lane order).
 fn other_enemy_units(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let chosen = chosen_unit(ctx);
     active_units_of(ctx.state, opponent_of(ctx.controller))
@@ -69,7 +60,7 @@ fn swipe() -> Script {
 
 pub fn script() -> CardScripts {
     let base = swipe();
-    // The same script: the Radiant face's 8 and 2 are its declared `damage` and `splash`.
+    // Same script on both faces: the numbers are `damage` and `splash`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -87,10 +78,8 @@ mod tests {
 
     const BODY: &str = "stand-in (1) 1/9";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
-    /// A textless (0) Spell: something left to play, so no turn ends by itself.
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// p1 holds Swipe and a 1/9; p2 three 1/9s and `armor` on its hero.
     fn board(radiant: bool, armor: i32) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [BODY] },
@@ -98,7 +87,7 @@ mod tests {
         }))
     }
 
-    /// Swipe aimed at p2's lane 2: the chosen takes `amount`, every other enemy `splash`, p1 nothing.
+    /// Aimed at p2's lane 2: the chosen takes `amount`, every other enemy `splash`, p1 nothing.
     fn swiped_at_a_unit(radiant: bool, amount: i32, splash: i32) {
         let mut s = board(radiant, 0);
         let (left, chosen, right, mine) = (s.unit_at(P2, 1), s.unit_at(P2, 2), s.unit_at(P2, 3), s.unit_at(P1, 1));
@@ -113,7 +102,7 @@ mod tests {
         s.expect_health(P1, HERO_HEALTH);
     }
 
-    /// Swipe aimed at p2's hero: it takes `amount` once, every enemy Unit `splash`.
+    /// Aimed at p2's hero: it takes `amount` once, every enemy Unit `splash`.
     fn swiped_at_the_hero(radiant: bool, amount: i32, splash: i32) {
         let mut s = board(radiant, 0);
         let units = nonempty((1..=3).map(|lane| s.unit_at(P2, lane)).collect(), "p2's units");

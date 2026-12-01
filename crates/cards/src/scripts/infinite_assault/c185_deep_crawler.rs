@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #185 Deep Crawler ((3) Unit, Epic, 5/7 → 10/14), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Start of turn: Discover a card from your opponent's deck."
-//!   Radiant: "Start of turn: Discover a card from your opponent's deck twice."
-//!
-//! Built by C8 (#4592). R4592000, R4592002, R4592005.
+//! SPEC §8.13 IA #185 Deep Crawler (R4577000, R4592000, R4592002, R4592005).
 
 use jackioh_engine::effects::{
     DiscoverFromLibraryArgs, add_to_hand, discover_from_library,
@@ -73,7 +69,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #185 Deep Crawler — SPEC §8.13 row 185.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -135,7 +130,6 @@ mod tests {
             assert!(s.state().pending.is_some());
             let pick1 = first_option(&s);
             s.answer(json!(pick1));
-            // Second prompt
             assert!(s.state().pending.is_some());
             let pick2 = first_option(&s);
             s.answer(json!(pick2));

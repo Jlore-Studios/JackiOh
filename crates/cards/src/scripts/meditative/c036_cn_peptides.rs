@@ -1,14 +1,9 @@
-//! M #36 CN Peptides (SPEC §8.8 row 36): (1) Spell, CN, Common.
-//!
-//! Base:    "Choose a Unit. 50% chance: Buff it {times|time|times}. Otherwise, destroy it."
-//! Radiant: "Lucky 1\nChoose a Unit. 50% chance: Buff it {times|time|times}. Otherwise, destroy it."
-//! Engine:
-//! - **Play-time pick:** a declared Unit on either side (R81). The pick is `required` (R703), so
-//!   with no Unit the play is refused; a cast still fizzles (R70).
-//! - **The roll:** the Cry resolves the target first; with no target it draws nothing (R129). Then
-//!   it flips one `ctx.rng.coin()`, and X more for the card's Lucky X (§6.1 `rng.lucky`, R1438). The
-//!   comparator keeps the outcome better for the caster: the Buffs on a Unit the caster controls,
-//!   the destroy on an enemy one (MD-B17, R902).
+//! M #36 CN Peptides (SPEC §8.8 row 36, §6.1; R70, R81, R129, R703, R1438; MD-B17, R902).
+//! - Play-time pick: a declared Unit on either side (R81), `required` (R703): with no Unit the play is
+//!   refused; a cast still fizzles (R70).
+//! - The roll: the Cry resolves the target first; with no target it draws nothing (R129). Then one
+//!   `ctx.rng.coin()`, and X more for the card's Lucky X (`rng.lucky`, R1438). The comparator keeps the
+//!   outcome better for the caster: the Buffs on a Unit it controls, the destroy on an enemy one (MD-B17, R902).
 
 use jackioh_engine::prelude::*;
 
@@ -57,13 +52,11 @@ fn peptides() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces share the one script: only the printed Lucky 1 and the declared `times` differ.
     let base = peptides();
     let radiant = peptides();
     CardScripts { base, radiant }
 }
 
-// M #36 CN Peptides — SPEC §8.8 row 36, BUILD M10 row M 36.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,8 +73,6 @@ mod tests {
     const WALL: &str = "core-066"; // The Rock: Indestructible, which tails cannot kill
     const FILLER: &str = "core-005";
 
-    /// p1 holds Peptides (base unless `radiant_face`); the victim stands in `lane` of `side`'s
-    /// field. Both sides keep cards in hand so no turn auto-ends.
     fn aiming(seed: &str, radiant_face: bool, side: PlayerId, lane: i32, victim: &str) -> Scenario {
         crate::register_all();
         let (p1_field, p2_field) = if side == P1 {
@@ -100,8 +91,7 @@ mod tests {
         }))
     }
 
-    /// The coins the match rng would flip for a scenario built but not yet played: one, or two on
-    /// the Radiant face.
+    /// The coins the match rng would flip for a scenario built but not yet played.
     fn coins(s: &Scenario, radiant_face: bool) -> Vec<bool> {
         let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
         let count = if radiant_face { 2 } else { 1 };
@@ -189,7 +179,6 @@ mod tests {
 
             #[test]
             fn times_reads_through_param() {
-                // A heads seed, then the number is tuned on that scenario's card.
                 let mut heads = None;
                 for n in 0..32 {
                     let candidate = aiming(&format!("peptides-param-{n}"), false, P1, 1, VANILLA);
@@ -234,7 +223,6 @@ mod tests {
 
             #[test]
             fn r902_lucky_keeps_the_buffs_on_your_own_unit() {
-                // Heads unless both coins land tails: 75% for the caster's own Unit.
                 let mut pairs = std::collections::BTreeSet::new();
                 for n in 0..32 {
                     let seed = format!("peptides-lucky-own-{n}");

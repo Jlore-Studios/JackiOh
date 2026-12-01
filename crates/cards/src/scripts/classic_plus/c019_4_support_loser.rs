@@ -1,5 +1,4 @@
-//! C+ #19.4 Support Loser (SPEC §8.7 row 19.4): end of turn, heal your hero, then each of your Units,
-//! {heal}.
+//! C+ #19.4 Support Loser (SPEC §8.7 row 19.4, R63, R413, §4.1).
 
 use jackioh_engine::prelude::*;
 
@@ -30,13 +29,12 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: Reborn and the Radiant heal 6 are catalog data.
+    // Same script on both faces.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-// C+ #19.4 Support Loser — SPEC §8.7 row 19.4, BUILD M9 Classic+ row C+ 19.4 (R63, R413).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -49,7 +47,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const SUPPORT: &str = "classicplus-019-4";
-    const BODY: &str = "core-019"; // Midrange Menace: Taunt; end of turn: heal this to full — kept off the board here
+    const BODY: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MOON: &str = "classicplus-022";
     const HIT_JOB: &str = "core-016";
@@ -103,7 +101,7 @@ mod tests {
         mod base {
             use super::*;
 
-            /// §4.1: a 3/3 since issue #4154 (0/4 before), it may declare an attack like any Unit.
+            /// §4.1: it may declare an attack like any Unit.
             #[test]
             fn s4_1_with_3_attack_it_may_declare_an_attack() {
                 let s = support(json!({}), false, json!({}));
@@ -130,7 +128,6 @@ mod tests {
                     GameEvent::Damage { source_id: Some(source), .. } if *source == me.id
                 )));
                 s.expect_stats(&attacker, json!({ "health": 1 }));
-                // Its Divine Shield took the hit.
                 s.expect_stats(&me, json!({ "health": 3 }));
                 assert!(!has_keyword(&s, &me.id, KeywordKind::DivineShield));
             }

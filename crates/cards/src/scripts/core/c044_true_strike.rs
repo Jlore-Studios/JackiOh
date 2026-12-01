@@ -1,25 +1,21 @@
-//! #44 True Strike (SPEC §8.2, R346). Spell, cost 1, Common.
-//!   Base:    "Pierce / Deal 4 damage. Exile this."
-//!   Radiant: "Pierce / Deal 8 damage. Exile this." (the faces differ only in the number.)
-//!   Engine:  "Pierce: skips pipeline step 2; Divine Shield still applies."
-//! PIERCE ON A SPELL (R346): its damage ignores Armor. §4.4 step 2 reads Pierce off the source, and the
-//! effect states it too (`ignoreArmor`, as R85's `lifesteal` is Lifesteal), so an Echo repeat pierces
-//! even once R98 has left its source empty. It skips step 2 and NOTHING else: Divine Shield,
-//! Anti-oneshot Armor and Indestructible (steps 1, 3 and 4) still apply.
-//! "Deal 4 damage" takes a DECLARED play-time target (R81, §8 Conventions: any unit or hero), never a
-//! prompt; R90 validates it against the declaration.
-//! "Exile this" (§5.1, §6.3): resolving zone (§10.1, §10.5 step 4); exile bumps counter (R55; #40, #100, R63, R65). State check after both (R59).
+//! #44 True Strike (SPEC §8.2, R346).
+//! Pierce on a Spell (R346): §4.4 step 2 reads Pierce off the source and the effect states it too
+//! (`ignoreArmor`, as R85's `lifesteal`), so an Echo repeat pierces even once R98 has emptied its source.
+//! It skips step 2 only: Divine Shield, Anti-oneshot Armor and Indestructible (steps 1, 3, 4) still apply.
+//! The target is declared at play time (R81, §8 Conventions); R90 validates it.
+//! "Exile this" (§5.1, §6.3, §10.1, §10.5 step 4) bumps the exile counter (R55; R63, R65); state check
+//! after both (R59).
 
 use jackioh_engine::effects::{damage, exile};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-044";
 
-/// The faces differ only in the declared number `damage` (R386): 4 and 8, read off the running face.
+/// The faces differ only in the declared number `damage` (R386).
 fn true_strike() -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))],
-        // A Spell's script hangs off `cry`: that is its on-resolve hook (§10.9). R346: the hit pierces.
+        // A Spell's script hangs off `cry` (§10.9). R346: the hit pierces.
         cry: Some(hook(|ctx| {
             let amount = param(&*ctx, "damage");
             vec![
@@ -38,9 +34,7 @@ pub fn script() -> CardScripts {
 }
 
 // #44 True Strike (SPEC §8.2, §4.4, §5.1, §6.3 Exile; R63, R65, R81, R90, R346).
-// Must-pass row: BUILD M4-T4 #44. Pierce skips §4.4 step 2 only, so Armor and Divine Shield are a test
-// each: #25 4-mana 7/7 (Armor 7) takes the full hit, #56 Jilliax (Divine Shield) takes none because
-// step 1 negates the whole instance.
+// Pierce skips §4.4 step 2 only: #25 (Armor 7) takes the full hit, #56 Jilliax (Divine Shield) none.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -50,13 +44,11 @@ mod tests {
 
     use crate::scenario;
 
-    /// The catalog card this file scripts.
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
 
-    /// The declared play-time pick (R81): a `Selection` naming the enemy unit in lane `lane`.
     fn at_unit(s: &Scenario, lane: i32) -> Value {
         let Some(target) = s.unit(PlayerId::P2, lane) else {
             panic!("no p2 unit in lane {lane}");
@@ -64,8 +56,7 @@ mod tests {
         pick::targets(pick::instance(&target))
     }
 
-    /// p1 holds True Strike; #21 Hinder rides along so the turn does not auto-end (R82). `enemy` is
-    /// the field entry `{ def, radiant? }` put in p2's lane 1.
+    /// p1 holds True Strike; #21 Hinder keeps the turn alive (R82). `enemy` is p2's lane 1 entry.
     fn spell(enemy: Value, radiant_spell: bool) -> Scenario {
         let mut entry = enemy;
         entry["lane"] = json!(1);
@@ -95,8 +86,7 @@ mod tests {
 
         #[test]
         fn r346_the_printed_keyword_is_a_pierce_of_its_own_the_card_as_a_source_skips_step_2_without_the_flag() {
-            // The pipeline reads Pierce off the source (§10.4's reading of any card), so a True Strike
-            // that is the source of a hit carrying no `ignoreArmor` still puts its whole amount through.
+            // The pipeline reads Pierce off the source (§10.4), so a hit carrying no `ignoreArmor` still pierces.
             let s = scenario(json!({
                 "seed": "true-strike",
                 "p1": { "hand": ["core-044"] },
@@ -108,7 +98,6 @@ mod tests {
             let Some(wall) = s.unit(PlayerId::P2, 1) else {
                 panic!("no wall");
             };
-            // A copy of the state, since nothing reads it afterwards.
             let mut state = s.state().clone();
             let mut events = Vec::new();
             let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -135,7 +124,6 @@ mod tests {
             let pick = at_unit(&s, 1);
             s.play("core-044", pick);
 
-            // 7 health − 4 = 3. With Armor applied the hit would have been 0 and nothing would show.
             s.expect_stats("core-025", json!({ "attack": 7, "health": 3, "maxHealth": 7 }));
             s.expect_events(json!(["cardPlayed", "damage"]));
         }
@@ -173,7 +161,6 @@ mod tests {
             }));
             s.play("core-044", json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
 
-            // With Armor applied, 4 − 5 would floor at 0 and the hero would still be at 30.
             s.expect_health(PlayerId::P2, 26);
         }
 
@@ -193,7 +180,6 @@ mod tests {
 
         #[test]
         fn r346_deals_8_damage_with_pierce_only_the_number_changed() {
-            // Radiant #43 Big Felinor is a 6/20 with no Armor, so the damage dealt is visible exactly.
             let mut s = spell(json!({ "def": "core-043", "radiant": true }), true);
             let pick = at_unit(&s, 1);
             s.play("core-044", pick);

@@ -1,21 +1,7 @@
-//! C #62 Living Bomb (SPEC §8.6 row 62). (3) Field Spell, Rare, Plague ((2) until issue #4154).
-//!   Base:    "Cry: Place a Plague Counter. / At the start of each player's turn: Destroy every permanent
-//!            that player controls with a Plague Counter on it."
-//!   Radiant: "Activate: Place a Plague Counter. / At the start of your opponent's turn: Destroy every
-//!            permanent they control with a Plague Counter on it."
-//!
-//! Since issue #3139 it costs (2) and places Plague Counters itself: the base face with a Cry, the Radiant
-//! face, in its place, with an Activate (once a turn, R384; two separate gains, no Cry on the Radiant face).
-//! Both are `place_plague_tokens` of one (§6.3, R689): a single prompt names the permanent, of either
-//! side and face-down ones by id alone (R177), Living Bomb itself among them. `script_v0_5_11o` keeps the
-//! card with neither, cost (1), for replays (R767000).
-//!
-//! R400: at the start of a player's turn, every permanent that player controls with a Plague Counter
-//! is destroyed (face-down cards and Living Bomb included; §6.3). All die together at the state
-//! check (§4.5, R59); Indestructible stays (§6.1, R46), and R78 clears tokens on leave.
-//!
-//! Hooks queue at R62's start-of-turn trigger point in R68's order: `startOfTurn` on own turn (base),
-//! `startOfOpponentTurn` on opponent's turn, queued after the active player's own hooks.
+//! C #62 Living Bomb (SPEC §8.6 row 62; §6.3, §4.5, §6.1; R46, R59, R62, R68, R78, R177, R384, R400, R689, R767000).
+//! Base places a Plague Counter with a Cry, Radiant with an Activate (once a turn, R384; no Cry on Radiant): `place_plague_tokens` of one (R689), one prompt naming the permanent, either side, face-down by id alone (R177), the Bomb among them. `script_v0_5_11o` keeps the card with neither, cost (1), for replays (R767000).
+//! R400: at a player's turn start every permanent they control with a Plague Counter is destroyed (face-down and the Bomb included; §6.3), all together at the state check (§4.5, R59); Indestructible stays (§6.1, R46), R78 clears tokens on leave.
+//! Hooks queue at R62's start-of-turn trigger point in R68's order: `startOfTurn` on own turn (base), `startOfOpponentTurn` on the opponent's turn, queued after the active player's own hooks.
 
 use jackioh_engine::effects::{destroy, place_plague_tokens};
 use jackioh_engine::prelude::*;
@@ -103,10 +89,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #62 Living Bomb (SPEC §8.6 row 62): at the start of each player's turn, in R68's order,
-// destroy every permanent that player controls with a Plague Counter (R400; Indestructible stays,
-// R46; tokens cleared on leave, R78). Radiant: only at the start of opponent's turn. Since issue #3139 the
-// base face places a Plague Counter as its Cry and the Radiant face as an Activate, once a turn (R689, R384).
+// C #62: at each player's turn start, in R68's order, destroy that player's permanents with a Plague Counter (R400; Indestructible stays, R46; tokens cleared, R78). Radiant: only the opponent's turn start. Base places as a Cry, Radiant as an Activate (R689, R384).
 #[cfg(test)]
 mod tests {
     use super::script_v0_5_11o;
@@ -120,14 +103,14 @@ mod tests {
 
     const BOMB: &str = "classic-062";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const ROCK: &str = "core-066"; // The Rock: Indestructible, Tribute 1
-    const FAUCI: &str = "core-091"; // Fed Fauci: Rush; Start of turn: +1 mana per Plague Counter.
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const REBORN: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
+    const FAUCI: &str = "core-091"; // Fed Fauci
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const REBORN: &str = "core-003"; // Right-house defender
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const FLOOD: &str = "core-017"; // Flood
     const FILLER: &str = "core-005"; // Stockpile: a Spell to keep a turn from auto-ending (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
 
@@ -222,8 +205,7 @@ mod tests {
         mod base {
             use super::*;
 
-            /// Issue #3139: "Cry: Place a Plague Counter." One prompt names the permanent, of either side,
-            /// face-down ones by id alone, Living Bomb itself among them (R689, R177).
+            /// One prompt names the permanent, of either side, face-down ones by id alone, the Bomb among them (R689, R177).
             #[test]
             fn r689_its_cry_places_one_counter_on_the_permanent_a_single_prompt_names() {
                 let mut s = in_hand(false);
@@ -269,7 +251,6 @@ mod tests {
             #[test]
             fn r689_it_costs_3() {
                 crate::register_all();
-                // (3) since issue #4154, (2) before.
                 assert_eq!(serde_json::to_value(crate::card_def(BOMB).cost).unwrap(), json!(3));
                 let mut s = in_hand(false);
                 s.state_mut().players.p1.mana.current = 2;
@@ -507,7 +488,7 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// Issue #3139: the Radiant face has the Activate in place of the Cry: playing it places nothing.
+            /// The Radiant face has the Activate in place of the Cry: playing it places nothing.
             #[test]
             fn r384_playing_it_places_no_counter_and_asks_nothing_it_has_no_cry() {
                 let mut s = in_hand(true);

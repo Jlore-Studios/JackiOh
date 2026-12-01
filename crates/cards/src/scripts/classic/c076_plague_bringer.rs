@@ -1,14 +1,5 @@
-//! C #76 Plague Bringer (SPEC §8.6 row 76). (2) Unit, Rare, 4/4 → 8/8.
-//!   Base:    "Rush
-//!             Cry: Place {tokens|Plague Counter|Plague Counters}. Draw {draw}." — 2 tokens, draw 1
-//!   Radiant: the same text — 4 tokens, draw 2
-//!   Engine:  "Plague Counters (§6.3): two (Radiant four) placements of 1, each on a permanent you choose
-//!            (either side, face-down cards included, repeats allowed), one prompt per token. Tunes:
-//!            tokens 2 ↑; draw 1 ↑."
-//!
-//! Rush is printed on both faces. `placePlagueTokens` asks one `target` prompt naming the single
-//! permanent every placement lands on (R689; a face-down card the chooser may not read offered by its
-//! id alone, R177) and parks the draw behind it (R113). Both numbers are declared (R386).
+//! C #76 Plague Bringer (SPEC §8.6 row 76; §6.3; R113, R177, R386, R689, §10.6, §2.4, §9.3).
+//! Rush is printed on both faces. `placePlagueTokens` asks one `target` prompt naming the single permanent every placement lands on (R689; a face-down card the chooser may not read offered by id alone, R177) and parks the draw behind it (R113). Both numbers are declared (R386).
 
 use jackioh_engine::effects::{draw, place_plague_tokens};
 use jackioh_engine::prelude::*;
@@ -31,7 +22,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #76 Plague Bringer — SPEC §8.6 row 76, BUILD M9 Classic row C 76 (R689, R177, R386).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -43,11 +33,11 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BRINGER: &str = "classic-076";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler: whenever Plague Counters are placed on this, draw 1.
+    const CRAWLER: &str = "classic-053"; // Plague Crawler
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
 
@@ -162,7 +152,6 @@ mod tests {
             assert_eq!(s.card(MANA_WELL).counters.plague.unwrap_or(0), 0);
         }
 
-        /// R689 no spreading; then draw 1, after the one answer
         #[test]
         fn r689_no_spreading_then_draw_1_after_the_one_answer() {
             let mut s = board(false, 4);
@@ -176,7 +165,6 @@ mod tests {
             assert_eq!(draws_by(s.last_events(), P1), 1);
         }
 
-        /// R177 a face-down enemy option carries only its id, and the placement on it never names it to you
         #[test]
         fn r177_a_face_down_enemy_option_carries_only_its_id_and_the_placement_on_it_never_names_it_to_you() {
             let mut s = board(false, 4);
@@ -207,7 +195,6 @@ mod tests {
             assert!(backrow.iter().any(|card| !card.is_null() && card["defId"] == json!(PAWN)));
         }
 
-        /// §10.6 the opponent sees only that a prompt is open
         #[test]
         fn s10_6_the_opponent_sees_only_that_a_prompt_is_open() {
             let mut s = board(false, 4);
@@ -215,7 +202,6 @@ mod tests {
             assert_eq!(js(&s.view(P2))["pending"], json!({ "forYou": false, "pendingFor": "p1" }));
         }
 
-        /// each placement is its own: a C #53 Plague Crawler that takes both draws twice
         #[test]
         fn each_placement_is_its_own_a_c_n53_plague_crawler_that_takes_both_draws_twice() {
             let mut s = scenario(json!({
@@ -230,7 +216,6 @@ mod tests {
             assert_eq!(draws_by(s.events(), P1), 3);
         }
 
-        /// §9.3 the open prompt survives a JSON round trip
         #[test]
         fn s9_3_the_open_prompt_survives_a_json_round_trip() {
             let mut s = board(false, 4);
@@ -257,7 +242,6 @@ mod tests {
             assert_eq!(draws_by(&result.events, P1), 1);
         }
 
-        /// §2.4 with an empty deck the draw is fatigue
         #[test]
         fn s2_4_with_an_empty_deck_the_draw_is_fatigue() {
             let mut s = board(false, 0);
@@ -273,7 +257,6 @@ mod tests {
             assert_eq!(fatigue, 1);
         }
 
-        /// R386 an Upgrade places three and draws 2
         #[test]
         fn r386_an_upgrade_places_three_and_draws_2() {
             let mut s = board(false, 4);
@@ -308,7 +291,6 @@ mod tests {
             assert_eq!(draws_by(s.last_events(), P1), 2);
         }
 
-        /// R386 a Degrade places three and draws 1
         #[test]
         fn r386_a_degrade_places_three_and_draws_1() {
             let mut s = board(true, 4);
@@ -324,7 +306,6 @@ mod tests {
             assert_eq!(draws_by(s.last_events(), P1), 1);
         }
 
-        /// §10.6 the opponent's Menace is offered too, and the opponent sees only that a prompt is open
         #[test]
         fn s10_6_the_opponent_s_menace_is_offered_too_and_the_opponent_sees_only_that_a_prompt_is_open() {
             let mut s = scenario(json!({

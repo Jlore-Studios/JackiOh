@@ -1,12 +1,7 @@
-//! IA #199 Patient Machine (SPEC §8.13 row 199), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Dormant for 1 turn."
-//!   Radiant: "Dormant for 1 turn.\nWhen this awakens, deal {damage} damage to a random enemy."
-//!
-//! Engine: Dormant (R1839000), `StaticFlags.slumber { turns: 1 }`, awake at the start of its
-//! controller's next turn (R1839001). The Radiant face's `when_this_awakens` (R1839002) deals the
-//! declared `damage` to one random enemy still standing (`damage_random_enemies`). Built by C9
-//! (#4593).
+//! IA #199 Patient Machine (SPEC §8.13 row 199, R4577000).
+//! Dormant (R1839000), `StaticFlags.slumber { turns: 1 }`, awake at its controller's next turn start
+//! (R1839001). Radiant's `when_this_awakens` (R1839002) deals `damage` to one random enemy still
+//! standing (`damage_random_enemies`).
 
 use jackioh_engine::effects::damage_random_enemies;
 use jackioh_engine::prelude::*;
@@ -46,7 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #199 Patient Machine — SPEC §8.13 row 199.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

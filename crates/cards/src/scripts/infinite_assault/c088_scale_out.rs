@@ -1,15 +1,11 @@
-//! SPEC §8.13 IA #88 Scale Out ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Summon an Instance for each enemy Unit."
-//!   Radiant: "Summon a Radiant Instance for each enemy Unit."
-//!
-//! One summon of IA #74.1 for every enemy Unit as the cry resolves, into R64's leftmost free zones;
-//! with no enemy Unit nothing is summoned, and a full board takes fewer (§3.2).
+//! SPEC §8.13 IA #88 Scale Out (R4577000).
+//! One summon of IA #74.1 per enemy Unit as the cry resolves, into R64's leftmost free zones; a
+//! full board takes fewer (§3.2).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-088";
 
-/// IA #74.1 Instance.
 const INSTANCE: &str = "infiniteassault-074-1";
 
 fn scale_out(radiant: bool) -> Script {
@@ -37,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #88 Scale Out — SPEC §8.13 row 88.
 #[cfg(test)]
 mod tests {
     use super::{ID, INSTANCE};

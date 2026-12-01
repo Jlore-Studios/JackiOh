@@ -1,23 +1,17 @@
-//! #69 Call to Arms (SPEC §8.3, §6.3 Recruit, R1, R64, R65).
-//!
-//! Base: "Recruit 3 Units costing 1 or less"; Radiant: "2 or less". A cell that changes only a number
-//! changes only that number (§8 Conventions), so the count stays 3 and only the cost ceiling moves.
-//! A Spell's script hangs off `cry`, its on-resolve hook (§10.9).
-//!
-//! §6.3: the engine's `recruit` is one top-down scan, so "Recruit 3" is three in order; a card a scan
-//! cannot place is passed over and stays in the library (R4238000), so a full row stops the recruiting.
-//! R64: no named zone takes the leftmost empty, unlocked, unreserved zone of its row.
-//! R1: Recruit never fires a Cry, which is why #12 Duplicating Felinors cannot fill a board for 2 mana.
-//! R65: the filter reads each def's cost out of play; its `type: "Unit"` keeps out other permanents.
-//! Tunes: costLimit 1 ↑ (Radiant 2); units 3 ↑ (R1748003). Through v0.4.4b the count was printed, not
-//! declared; `script_v0_4_4b` keeps that (R767000).
+//! #69 Call to Arms (SPEC §8.3, §6.3 Recruit, R1, R64, R65; §8 Conventions, §10.9, R4238000, R1748003, R767000).
+//! A Spell's script hangs off `cry`, its on-resolve hook (§10.9). §6.3: `recruit` is one top-down scan, so
+//! "Recruit 3" is three in order; a card a scan cannot place is passed over and stays in the library (R4238000),
+//! so a full row stops the recruiting. R64: no named zone takes the leftmost empty, unlocked, unreserved zone.
+//! R1: Recruit never fires a Cry, which is why #12 Duplicating Felinors cannot fill a board for 2 mana. R65:
+//! the filter reads each def's cost out of play; `type: "Unit"` keeps out other permanents.
+//! Through v0.4.4b the count was printed, not declared (R1748003); `script_v0_4_4b` keeps that (R767000).
 
 use jackioh_engine::effects::{RecruitFilter, recruit};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-069";
 
-/// §8.3's "Recruit 3" as v0.4.4b printed it, before it was the declared `units` (R1748003).
+/// "Recruit 3" as v0.4.4b printed it (R1748003).
 const RECRUITS: i32 = 3;
 
 fn units_costing(max: i32) -> RecruitFilter {
@@ -52,7 +46,6 @@ pub fn script_v0_4_4b() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #69 Call to Arms — SPEC §8.3, BUILD M4-T4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -73,11 +66,9 @@ mod tests {
     const SPELL: &str = "core-010"; // Rapid Replenish: a Spell, never a Recruit candidate (§6.3).
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: Unit token — a card that leaves a library only by a draw (R11).
 
-    /// R82: a turn left with only end, concede and offer-draw auto-ends after every action, so each
-    /// scenario keeps this free Spell in p1's hand, never played, as one legal action on the turn.
+    /// R82: a free Spell kept in p1's hand, never played, so the turn never auto-ends.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
-    /// `scenario(opts)` with ANCHOR appended to p1's hand.
     fn board(opts: Value) -> Scenario {
         crate::register_all();
         let mut opts = opts;

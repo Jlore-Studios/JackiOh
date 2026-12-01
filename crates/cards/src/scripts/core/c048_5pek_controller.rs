@@ -1,8 +1,6 @@
-//! #48 5pek Controller (SPEC §8.2): "Switch the position of every unit", radiant "Choose: all enemy
-//! units, or all units". The radiant cell restates the whole clause (§8 Conventions), so it replaces
-//! the base one; "all units" is the base behavior offered as one of the two options.
-//! R81: radiant choice is a DECLARED mode in play action (`chosen_options`).
-//! Switches combat positions (§4.1, §4.6, R91; Attack <-> Defense; top of Stack only, R13).
+//! #48 5pek Controller (SPEC §8.2; §8 Conventions: the radiant cell replaces the base, "all units" is
+//! one of its options). R81: the radiant choice is a DECLARED mode in the play action (`chosen_options`).
+//! Switches positions (§4.1, §4.6, R91; top of Stack only, R13).
 
 use jackioh_engine::effects::{chosen_options, switch_all_positions};
 use jackioh_engine::prelude::*;
@@ -25,9 +23,8 @@ pub fn script() -> CardScripts {
                 options: vec![ENEMY.to_string(), ALL.to_string()],
             }],
             cry: Some(hook(|ctx| {
-                // R81: the mode arrived with the play, and R90 validated it against this declaration, so the
-                // only way it is anything else is that no mode was carried. "All units" is what the card does
-                // when it is not narrowed, so that is the reading an unnarrowed play gets.
+                // R81/R90: the mode arrived with the play; none carried means unnarrowed, and "all units" is
+                // what the card does then.
                 let mode = chosen_options(ctx).into_iter().next();
                 let side = if mode.as_deref() == Some(ENEMY) { "enemy" } else { "both" };
                 vec![switch_all_positions(json_as(json!({ "side": side })))]
@@ -37,9 +34,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #48 5pek Controller — SPEC §8.2, BUILD M4-T4 (R20). R20 is asserted twice: no `exertion.switched` moved,
-// and a unit that already attacked still flips (§4.1). R81 is asserted as an absence: the declared mode opens
-// no `PendingChoice`. #65.1 Spikey Pillow is §4.1's case; the rest are props.
+// #48 5pek Controller (R20, R81). R20: no `exertion.switched` moved and an attacked unit still flips
+// (§4.1); R81: the declared mode opens no `PendingChoice`.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -47,7 +43,6 @@ mod tests {
 
     use crate::scenario;
 
-    /// The catalog card this file scripts.
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
@@ -72,11 +67,9 @@ mod tests {
         g.unit(player, lane).map(|unit| unit.exertion)
     }
 
-    /// "#48 5pek Controller"
     mod c5pek_controller {
         use super::*;
 
-        /// "base: every unit on both sides switches position, in either direction"
         #[test]
         fn base_every_unit_on_both_sides_switches_position_in_either_direction() {
             let mut g = scenario(json!({
@@ -136,7 +129,6 @@ mod tests {
             assert_eq!(position_at(&g, PlayerId::P2, 1), Some(Position::Def));
         }
 
-        /// "R20 base: the switch spends no exertion — nothing's `switched` flag moves"
         #[test]
         fn r20_base_the_switch_spends_no_exertion_nothings_switched_flag_moves() {
             let mut g = scenario(json!({
@@ -157,7 +149,6 @@ mod tests {
             }
         }
 
-        /// "R20 base: a unit that already attacked this turn still switches"
         #[test]
         fn r20_base_a_unit_that_already_attacked_this_turn_still_switches() {
             let mut g = scenario(json!({
@@ -174,12 +165,10 @@ mod tests {
 
             g.play(CONTROLLER, json!({}));
 
-            // §4.1 would refuse this as a player action; R20 says the effect does not care.
             assert_eq!(g.card(&attacker).position, Some(Position::Def));
             assert!(!g.card(&attacker).exertion.switched);
         }
 
-        /// "§4.1 base: Spikey Pillow stays in Attack while everything around it flips"
         #[test]
         fn s4_1_base_spikey_pillow_stays_in_attack_while_everything_around_it_flips() {
             let mut g = scenario(json!({
@@ -192,15 +181,13 @@ mod tests {
 
             g.play(CONTROLLER, json!({}));
 
-            // `StaticFlags.neverDefense` (#65.1's own card file) makes `combat.switchPosition` refuse it,
-            // and `switchAllPositions` walks on: one unit refusing never stops the rest.
+            // `StaticFlags.neverDefense` makes `switchPosition` refuse it; the rest still switch.
             assert_eq!(position_at(&g, PlayerId::P1, 1), Some(Position::Atk));
             assert_eq!(exertion_at(&g, PlayerId::P1, 1).map(|e| e.switched), Some(false));
             assert_eq!(position_at(&g, PlayerId::P1, 2), Some(Position::Def));
             assert_eq!(position_at(&g, PlayerId::P2, 1), Some(Position::Def));
         }
 
-        /// "radiant, mode \"enemy\": only the opponent's units switch (R81, no prompt)"
         #[test]
         fn r81_radiant_mode_enemy_only_the_opponents_units_switch_no_prompt() {
             let mut g = scenario(json!({
@@ -218,7 +205,6 @@ mod tests {
             assert!(!g.events().iter().any(|event| event.event_type() == GameEventType::PromptOpened));
         }
 
-        /// "radiant, mode \"all\": both sides switch, exactly as the base face does"
         #[test]
         fn radiant_mode_all_both_sides_switch_exactly_as_the_base_face_does() {
             let mut g = scenario(json!({
@@ -233,7 +219,6 @@ mod tests {
             assert_eq!(exertion_at(&g, PlayerId::P1, 1).map(|e| e.switched), Some(false));
         }
 
-        /// "R20 radiant: the enemy-only switch spends no enemy exertion either"
         #[test]
         fn r20_radiant_the_enemy_only_switch_spends_no_enemy_exertion_either() {
             let mut g = scenario(json!({
@@ -246,7 +231,6 @@ mod tests {
             assert_eq!(exertion_at(&g, PlayerId::P2, 1).map(|e| e.switched), Some(false));
         }
 
-        /// "R81: only the radiant face declares a mode, and it declares no targets"
         #[test]
         fn r81_only_the_radiant_face_declares_a_mode_and_it_declares_no_targets() {
             let def = def();

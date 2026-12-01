@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #143.1 Corrupted Process ((1) Unit token, 0/1 → 0/1), a token of the held Infinite Assault set (R4577000).
-//!   Base:    "(IA #143 Zero-Click's token.)"
-//!   Radiant: "(IA #143 Zero-Click's token.)"
-//!
-//! Keywords only (the catalog's Can't attack), so the script is empty. IA #143 Zero-Click writes
-//! it, never a hand.
+//! SPEC §8.13 IA #143.1 Corrupted Process (R4577000).
+//! Keywords only (the catalog's Can't attack), so the script is empty; IA #143 writes it.
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +11,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #143.1 Corrupted Process — SPEC §8.13 row 143.1.
 #[cfg(test)]
 mod tests {
     use super::ID;

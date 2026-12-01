@@ -1,20 +1,14 @@
-//! FvH #57.1 Kill Command (SPEC §8.14 row 57.1; §4.4, R81, R923, R1748001): (1) Spell, Other-Origins,
-//! Token (printed Epic), a token FvH #57 Otherworldly Hunting adds.
-//!   Base:    "Deal {damage} damage, or {felinorDamage} if you control a Felinor." — 3, or 5.
-//!   Radiant: "Deal {damage} damage, or {felinorDamage} if you control a Felinor." — 6, or 10.
-//!
-//! Engine: one declared target, any Unit or hero on either side (§8 Conventions, R81); one hit of the
-//! declared `felinorDamage` when its caster controls a Felinor-tagged Unit on the field as it resolves
-//! (a granted tag counts, R923; an enemy's Felinor does not), else of the declared `damage`. Hearthstone's
-//! Kill Command, its Beast a Felinor. The faces differ only in their declared numbers. Built by S05
-//! (#5255).
+//! FvH #57.1 Kill Command (SPEC §8.14 row 57.1; §4.4, §8, R81, R923, R1748001).
+//! One declared target, Unit or hero on either side (R81); `felinorDamage` if the caster controls a
+//! Felinor-tagged Unit on the field as it resolves (granted tag counts, R923; an enemy's does not), else
+//! `damage`. The faces differ only in numbers.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-057-1";
 
-/// "If you control a Felinor": a Felinor-tagged Unit on the caster's side of the field now (R923). Read
-/// off the field itself, not a Spell's scope, which passes a Spell-immune Unit by.
+/// "If you control a Felinor" (R923), read off the field, not a Spell's scope, which skips a
+/// Spell-immune Unit.
 fn controls_a_felinor(ctx: &EffectContext<'_>) -> bool {
     active_units_of(ctx.state, ctx.controller)
         .iter()
@@ -38,7 +32,7 @@ fn kill_command() -> Script {
 
 pub fn script() -> CardScripts {
     let base = kill_command();
-    // The same script: the Radiant face's 6 and 10 are its declared `damage` and `felinorDamage`.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -54,14 +48,11 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A Felinor of the set's own: FvH #57.4 Wide Felinor.
     const FELINOR: &str = "felinorsvshumans-057-4";
     const TARGET: &str = "stand-in (1) 1/20";
     const OTHER: &str = "stand-in (1) 2/2";
-    /// A textless (0) Spell: something left to play, so no turn ends by itself.
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// p1 holds Kill Command with `mine` on its field; p2 holds the 1/20 target and `theirs`.
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         let mut p2_field = vec![json!({ "def": TARGET, "lane": 1 })];
         if let Value::Array(more) = theirs {
@@ -73,7 +64,6 @@ mod tests {
         }))
     }
 
-    /// Kill Command aimed at p2's 1/20 in lane 1; its Health after.
     fn health_after_the_hit(s: &mut Scenario) -> i32 {
         let target = s.unit_at(P2, 1);
         s.play(ID, pick::targets(pick::instance(&target)));

@@ -1,13 +1,8 @@
-//! C #85 King Wagtoggle (SPEC §8.6 row 85). (4) Unit, Legendary, 7/7 → 14/14 (5/5 → 10/10 until issue #3136).
-//!   Base:    "Cry: Swap decks with your opponent."
-//!   Radiant: "Cry: Swap decks with your opponent. Then Recruit {recruits|card|cards}." — recruits 1
-//!
+//! C #85 King Wagtoggle (SPEC §8.6 row 85; §6.3, R12, R33, R64, R73, R311, R386).
 //! Libraries swap whole, empty ones too; each card's owner becomes the player whose library now
-//! holds it (R12, R73); fatigue counters stay. The new library list shows only what its owner was
-//! shown going in (R311). The Radiant face Recruits (§6.3) the first permanent from the top,
-//! summoned per R64 (a Trap face-down, R33); `recruits` is read through `param` (R386).
-//!
-//! Rulings: R12, R33, R64, R73, R311, R386.
+//! holds it (R12, R73); fatigue counters stay. The new list shows only what its owner was shown
+//! going in (R311). Radiant Recruits (§6.3) the top permanent, summoned per R64 (R33 for a Trap);
+//! `recruits` is read through `param` (R386).
 
 use jackioh_engine::effects::{recruit, swap_library};
 use jackioh_engine::prelude::*;
@@ -33,7 +28,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #85 King Wagtoggle (SPEC §8.6 row 85; BUILD M9 row C 85). (4) Unit, Legendary, 7/7 → 14/14: Cry:
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -47,9 +41,9 @@ mod tests {
     const TIMMY: &str = "core-011";
     const MENACE: &str = "core-019";
     const STOCKPILE: &str = "core-005";
-    const CURSE: &str = "classic-001"; // Curse of the Forgotten Classic: no hit against an empty enemy exile (R63), then draw 1
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
+    const CURSE: &str = "classic-001"; // Curse of the Forgotten Classic: no hit against an empty enemy exile (R63)
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const SHEEPISH: &str = "core-041"; // Sheepish
 
     use crate::scenario;
 

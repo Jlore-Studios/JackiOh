@@ -1,7 +1,6 @@
-//! C+ #19 League of Losers (SPEC §8.7 row 19): summons the five Losers into unit zones 1–5, each aimed at
-//! its own zone (Radiant: all Radiant); the Mid Loser it summons has its Cry triggered (R411).
-//! An occupied or Locked zone is skipped: occupancy fizzles in the engine, and the Lock is this
-//! card's own override of R688, so the script skips a Locked lane itself.
+//! C+ #19 League of Losers (SPEC §8.7 row 19, R411, R688, R1, R11).
+//! An occupied or Locked zone is skipped: occupancy fizzles in the engine, and the Lock is this card's
+//! own override of R688, so the script skips a Locked lane itself.
 
 use jackioh_engine::prelude::*;
 
@@ -39,7 +38,7 @@ fn league(radiant: bool) -> Script {
                 .iter()
                 .zip(1..)
                 .flat_map(|(&def_id, lane): (&&str, i32)| {
-                    // R688's card-specific override: a Locked lane is skipped (§8.7 row 19).
+                    // A Locked lane is skipped (R688's override, §8.7 row 19).
                     if is_locked(&*ctx.state, ZoneRef { player: ctx.controller, row: Row::Units, lane }) {
                         return Vec::new();
                     }
@@ -63,7 +62,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #19 League of Losers — SPEC §8.7 row 19, BUILD M9 Classic+ row C+ 19 (R1).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,8 +175,8 @@ mod tests {
             }
 
             #[test]
-            /// Tails' −3/−3 leaves the 3/3 Mid Loser at 0/0: it ceases to exist at the state check (R11), the
-            /// other four stand, and the opponent's mana comes all the same.
+            /// Tails' −3/−3 leaves the 3/3 Mid Loser at 0/0: it ceases to exist (R11); the opponent's mana
+            /// comes all the same.
             fn r411_mid_loser_s_cry_fires_when_this_summons_it_tails_destroying_the_3_3_and_the_opponent_s_next_refresh_is_1_higher() {
                 let mut s = seeded_for(false, json!({}), false);
                 s.play(LEAGUE, json!({}));

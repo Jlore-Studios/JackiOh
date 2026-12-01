@@ -1,15 +1,12 @@
-//! #47 Fig of Life (SPEC §8.2): "Heal a target 20", radiant "40" — a radiant cell that changes only
-//! a number changes only that number (§8 Conventions), so the two faces are one effect at two sizes.
-//! R19: target any unit or hero (R81, R90).
-//! Heal 20 is §6.3 Heal: units capped by max health; heroes have no max health (§3). Props have no script beyond keywords.
+//! #47 Fig of Life (SPEC §8.2; §8 Conventions: a number-only radiant cell makes the faces one effect).
+//! R19: target any unit or hero (R81, R90). §6.3 Heal: units capped by max health, heroes uncapped (§3).
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-047";
 
-/// The two faces differ only in how much the target is healed: the declared number `heal` (R386), 20
-/// and 40 on the Radiant face, read off the face that is running.
+/// The faces differ only in the declared number `heal` (R386), read off the running face.
 fn fig_of_life() -> Script {
     Script {
         // R19: any unit or hero, either side.
@@ -34,11 +31,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #47 Fig of Life — SPEC §8.2, BUILD M4-T4 (R19).
-//
-// §8's "an empty target set fizzles" cannot arise: both heroes are always legal targets. What is
-// asserted instead is the §6.3 Heal split: a unit never rises past its max health, while a hero
-// has no maximum (§3) and goes straight past 30.
+// #47 Fig of Life (R19). §8's "an empty target set fizzles" cannot arise: both heroes are always legal
+// targets; what is asserted is §6.3's Heal split (§3).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -46,7 +40,6 @@ mod tests {
 
     use crate::scenario;
 
-    /// The catalog card this file scripts.
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
@@ -58,10 +51,8 @@ mod tests {
         json!({ "def": FIG, "radiant": true })
     }
     const SEVEN_SEVEN: &str = "core-025";
-    /// A unit that does nothing, kept on the board so a turn never runs out of legal actions (R82).
     const BYSTANDER: &str = SEVEN_SEVEN;
 
-    /// The instance id of the unit in `player`'s lane `lane`, or the setup's message.
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32, setup: &str) -> String {
         match s.unit(player, lane) {
             Some(card) => card.id,
@@ -69,11 +60,9 @@ mod tests {
         }
     }
 
-    /// "#47 Fig of Life"
     mod fig_of_life {
         use super::*;
 
-        /// "R19 base: heals an ally unit, and never past its max health (§6.3)"
         #[test]
         fn r19_base_heals_an_ally_unit_and_never_past_its_max_health() {
             let mut g = scenario(json!({
@@ -84,18 +73,15 @@ mod tests {
 
             g.play(FIG, pick::targets(pick::id(&ally)));
 
-            // 20 healing onto 5 damage takes off 5: healing never raises max health.
             g.expect_stats(&ally, json!({ "health": 7, "maxHealth": 7 }));
             g.expect_events(json!(["cardPlayed", "healed", "enteredGraveyard"]));
             g.expect_in_zone(FIG, "graveyard");
             g.expect_mana(PlayerId::P1, 1);
         }
 
-        /// "R19 base: heals your own hero with no cap — 30 becomes 50 (§3, §6.3)"
         #[test]
         fn r19_base_heals_your_own_hero_with_no_cap_30_becomes_50() {
-            // Both sides keep a unit on the board: a turn with nothing meaningful left auto-ends (R82),
-            // and a cascade of empty turns would add fatigue damage to the number under test.
+            // Both sides keep a unit so a turn never auto-ends (R82).
             let mut g = scenario(json!({
                 "p1": { "hand": [FIG], "field": [BYSTANDER] },
                 "p2": { "field": [BYSTANDER] },
@@ -108,7 +94,6 @@ mod tests {
             g.expect_events(json!(["healed"]));
         }
 
-        /// "radiant: 40 onto a unit is still capped by its max health (§8 Conventions: only the number)"
         #[test]
         fn radiant_40_onto_a_unit_is_still_capped_by_its_max_health() {
             let mut g = scenario(json!({
@@ -122,7 +107,6 @@ mod tests {
             g.expect_stats(&ally, json!({ "health": 7, "maxHealth": 7 }));
         }
 
-        /// "radiant: 40 onto a hero has no cap — 30 becomes 70"
         #[test]
         fn radiant_40_onto_a_hero_has_no_cap_30_becomes_70() {
             let mut g = scenario(json!({
@@ -135,7 +119,6 @@ mod tests {
             g.expect_health(PlayerId::P1, 70);
         }
 
-        /// "R19, R81: both faces declare one play-time target — any unit or hero, either side"
         #[test]
         fn r19_r81_both_faces_declare_one_play_time_target_any_unit_or_hero_either_side() {
             let def = def();
@@ -154,7 +137,6 @@ mod tests {
                         "filter": { "side": "any", "of": ["unit", "hero"] },
                     }]),
                 );
-                // A declared target is not a prompt (R81), so nothing here opens one.
                 assert!(face.modes.is_empty());
             }
         }

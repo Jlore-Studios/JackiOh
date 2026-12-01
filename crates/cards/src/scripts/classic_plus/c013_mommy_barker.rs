@@ -1,8 +1,6 @@
-//! C+ #13 Mommy Barker (SPEC §8.7 row 13): (1) Unit, Human, Pancake, Legendary, 2/1 → 4/2 (2/2 → 4/4
-//! until issue #4783, catalog data).
-//!   Base:    "Death: Add {tokens} random Pancake token(s) to your hand."
-//!   Radiant: Reborn, and the same Death, which fires on both deaths (§4.5).
-//! The pool is C+ #12's, the eight Pancake tokens, on their base faces (R60); a full hand burns it.
+//! C+ #13 Mommy Barker (SPEC §8.7 row 13, R8, R97, R60, R386, §4.5).
+//! The pool is C+ #12's eight Pancake tokens, on their base faces; a full hand burns it. Radiant's Death
+//! fires on both deaths.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -20,13 +18,12 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
     CardScripts {
-        // Reborn is catalog data; the Death is the same.
+        // Same script on both faces.
         radiant: base.clone(),
         base,
     }
 }
 
-// C+ #13 Mommy Barker — SPEC §8.7 row 13, BUILD M9 Classic+ row C+ 13, R8, R97.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -36,16 +33,15 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const MOMMY: &str = "classicplus-013";
-    const MENACE: &str = "core-019"; // Midrange Menace: Mommy dies attacking it.
-    const FLOOD: &str = "core-017"; // Flood: bounce all Units
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: exile target permanent and a random card of the opponent's deck
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FLOOD: &str = "core-017"; // Flood
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
     const FILLER: &str = "core-005";
 
     use crate::scenario;
 
     use crate::js;
 
-    /// C+ #12.1 to #12.8.
     fn pancake_tokens() -> Vec<String> {
         (1..=8).map(|k| format!("classicplus-012-{k}")).collect()
     }
@@ -123,7 +119,6 @@ mod tests {
             );
         }
 
-        /// R386 the count reads through param(): an Upgrade adds 2
         #[test]
         fn r386_the_count_reads_through_param_an_upgrade_adds_2() {
             let mut s = scenario(json!({
@@ -139,7 +134,6 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// 4/2 with Reborn; a token on each of both deaths (R8)
         #[test]
         fn four_2_with_reborn_a_token_on_each_of_both_deaths_r8() {
             let mut s = scenario(json!({

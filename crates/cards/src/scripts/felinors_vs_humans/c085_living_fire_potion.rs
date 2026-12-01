@@ -1,17 +1,13 @@
-//! FvH #85 Living Fire Potion (SPEC §8.14 row 85): (1) Unit, Potion, Rare, 4/2 → 8/4.
-//!   Base:    "Activate: Tribute this. Burn {burn} all enemies." (2)
-//!   Radiant: "Activate: Burn {burn} all enemies." (2)
-//!
-//! M+ #11 Living Mana Potion's shape. Activate (R384), tributing itself as its cost on the base face (C #84),
-//! paid first, so the Burn is the potion's last act: `burn_all` of `burn` on every enemy Unit and the enemy
-//! hero (Hearthstone's "all enemies"), ticking once at the end of a turn (R4154000). Radiant: no cost, once
-//! a turn, the potion staying. Tunes: burn 2 ↑.
+//! FvH #85 Living Fire Potion (SPEC §8.14 row 85; §2.1, §2.5, R384, R4154000).
+//! M+ #11's shape. Activate (R384), tributing itself as its cost on the base face (C #84), paid first, so
+//! the Burn is the potion's last act: `burn_all` on every enemy Unit and the enemy hero, ticking once at
+//! the end of a turn (R4154000). Radiant: no cost, once a turn, the potion staying. Tests: a textless
+//! Spell keeps every turn open (§2.5); heroes start at 30 (§2.1).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-085";
 
-/// "Activate" is once a turn (R384).
 const USES: i32 = 1;
 
 fn potion(radiant: bool) -> Script {
@@ -62,14 +58,11 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
     const FRIEND: &str = "stand-in (1) 4/4";
     const ENEMY: &str = "stand-in (2) 5/5";
     const OTHER_ENEMY: &str = "stand-in (3) 6/6";
-    /// The heroes' health before any hit (§2.1).
     const HERO: i32 = 30;
-    /// Its printed `burn`.
     const BURN: i32 = 2;
 
     fn brewed(radiant: bool) -> Scenario {
@@ -83,7 +76,6 @@ mod tests {
         }))
     }
 
-    /// Every enemy Unit and the enemy hero carry `burn`; p1's side carries none.
     fn enemies_burn(s: &Scenario, burn: i32) {
         for unit in [ENEMY, OTHER_ENEMY] {
             assert_eq!(burn_on(s.card(unit)), burn, "{unit}");

@@ -1,12 +1,6 @@
-//! C #86 Genn (SPEC §8.6 row 86). (4) Unit, Common, 14/14 → 42/42.
-//!   Base:    no text
-//!   Radiant: no text; the Radiant face is its tripled stats
-//!   Engine:  "A vanilla Unit: no keywords and no script, as #8 Mr. Vanilla, whose Radiant face triples
-//!            its stats too. The designer printed 14/14 on both faces; R276 refuses identical faces, so
-//!            the Radiant face is 42/42. Tunes: none."
-//!
-//! Nothing to script: both faces' stats are the catalog's (§10.4 layer 1), and a card made Radiant on
-//! the field takes its Radiant face at once (§5.2). Its proof: `test/classic/086-genn.test.ts`.
+//! C #86 Genn (SPEC §8.6 row 86; §5.2, §10.4, R276).
+//! Nothing to script: both faces' stats are the catalog's (§10.4 layer 1; R276 refuses identical
+//! faces, so Radiant is 42/42), and a card made Radiant on the field takes its face at once (§5.2).
 
 use jackioh_engine::prelude::*;
 
@@ -21,15 +15,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #86 Genn (SPEC §8.6 row 86; BUILD M9 row C 86). (4) Unit, Common, 14/14 → 42/42: no text, a vanilla
-// Unit like #8 Mr. Vanilla; the Radiant face is its tripled stats (R276).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
     use jackioh_engine::testkit::*;
 
     const GENN: &str = "classic-086";
-    const SAINTESS: &str = "core-081"; // Radiant Saintess: Death: make your other Units Radiant
+    const SAINTESS: &str = "core-081"; // Radiant Saintess: Death makes Units Radiant
     const HIT_JOB: &str = "core-016";
     const STOCKPILE: &str = "core-005";
     const VANILLA: &str = "core-008";

@@ -1,34 +1,21 @@
-//! #54 Straaza (SPEC §8.3, §5.1, §6.3 Add to hand; R4, R60, R65, R78, R215, R275). Unit, cost 4,
-//! 6/6 → 12/12 (8/8 → 16/16 until issue #4154).
-//!   Base:    "Cry: add 2 random (3) Cost Units to your hand; they cost 1"
-//!   Radiant: "Cry: add 2 random Radiant (3) Cost Units to your hand; they cost 0" — §8's
-//!            cell "They are Radiant and cost 0" (R275's raise: the cards' face and their price).
-//!            The count and the pool are the base clause's (§8 Conventions).
-//!
-//! The Engine cell, "Non-token pool excluding #54; `costOverride`", is §5.1's one query: tokens are
-//! left out automatically, `excludeDefId: ID` explicitly, and the cost range is read out of play (R65).
-//! R60: the two picks are draws with replacement, since the row does not say "different".
-//! R65/R78: "they cost 1" (radiant: 0) is `cost_override` on each created instance, kept in every zone;
-//! §5.2: the radiant face sets each one's flag as it is made. R4: the `add_to_hand` pipeline owns the
-//! hand cap (§2.4). R215: the price is the card's price in the hand, so a burnt card reaches the
-//! graveyard at its printed price, Radiant still on the radiant face. `add_random_from_catalog` picks
-//! with `ctx.rng` (a hook may not roll dice itself: `rng_cursor` is state).
-//!
+//! #54 Straaza (SPEC §8.3, §5.1, §6.3 Add to hand; R4, R60, R65, R78, R215, R275; §8).
+//! The pool is §5.1's one query: tokens left out automatically, `excludeDefId: ID` explicitly, the cost
+//! read out of play (R65). R60: the two picks are draws with replacement. R65/R78: the price is
+//! `cost_override` on each created instance, kept in every zone; §5.2: the radiant face sets each one's flag
+//! as it is made. R4: `add_to_hand` owns the hand cap (§2.4). R215: a burnt card reaches the graveyard at its
+//! printed price. `add_random_from_catalog` picks with `ctx.rng`.
 //! `script_v0_4_0f` keeps the older (3) or (4) Cost pool for those versions' replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-054";
 
-/// §8: two cards, both (3) Cost Units.
 const COUNT: i32 = 2;
-/// §8: the cost of every Unit in the pool.
 const POOL_COST: i32 = 3;
 /// The pool's highest cost through v0.4.0f, "(3) or (4)".
 const POOL_MAX_V0_4_0F: i32 = 4;
 
-/// §5.1's pool: Units costing `POOL_COST` to `max`, no tokens (automatic), never Straaza herself. `ID`
-/// is the card's own catalog id, so the exclusion cannot drift (R387).
+/// §5.1's pool: Units costing `POOL_COST` to `max`, no tokens, never Straaza herself (`ID`, R387).
 fn unit_pool(max: i32) -> Value {
     json!({
         "type": "Unit",
@@ -37,8 +24,7 @@ fn unit_pool(max: i32) -> Value {
     })
 }
 
-/// The two faces differ in what the generated cards cost — "they cost 1", "they cost 0": the declared
-/// number `setCost` (R386), less being better — and whether they are Radiant.
+/// The faces differ in the generated cards' cost (`setCost`, R386) and whether they are Radiant.
 fn straaza(radiant: bool, max: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -60,8 +46,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.4.0f and every version before it ran, the (3) or (4) Cost pool;
-/// `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: the (3) or (4) Cost pool of v0.4.0f and before; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
         base: straaza(false, POOL_MAX_V0_4_0F),
@@ -69,7 +54,6 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-// #54 Straaza (SPEC §8.3, §5.1, §6.3 Add to hand; R4, R60, R65, R78, R215, R275). BUILD M4-T4 row 54.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -86,7 +70,6 @@ mod tests {
             .collect()
     }
 
-    /// A pool's definition as an owned copy, whether the pool lends it or hands it over.
     fn owned_def<D: std::borrow::Borrow<CardDef>>(def: D) -> CardDef {
         <D as std::borrow::Borrow<CardDef>>::borrow(&def).clone()
     }
@@ -124,7 +107,6 @@ mod tests {
         card
     }
 
-    /// A Radiant Straaza in hand, with nothing else to do (the §5.2 flag, seeded by the harness).
     fn radiant_straaza(seed: &str, hand: &[&str]) -> Scenario {
         let mut cards = vec![json!({ "def": "core-054", "radiant": true })];
         cards.extend(hand.iter().map(|id| json!(id)));
@@ -374,7 +356,6 @@ mod tests {
         }
     }
 
-    /// R767000: the scripts kept for the replays of v0.4.0f and before, whose pool was (3) or (4).
     mod v0_4_0f {
         use super::*;
 

@@ -1,12 +1,11 @@
-//! C+ #24 Crushing Walls (SPEC §8.7 row 24): destroy the top card of every zone in lanes 1 and 5, both
-//! rows (Radiant: the enemy's only), a GIGA covering lane 1 or 5 among them (R3546001); a Unit standing on an Ivory Tower while its play resolves is passed
-//! by (R446, R653), and the Tower is destroyed whatever it has fused (R418).
+//! C+ #24 Crushing Walls (SPEC §8.7 row 24, R3546001, R446, R653, R418, §3.1, §4.5, R11).
+//! Passes by a Unit on an Ivory Tower while its play resolves (R446, R653); the Tower is destroyed
+//! whatever it has fused (R418).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-024";
 
-/// Each player's outermost lanes (§3.1).
 const WALL_LANES: [i32; 2] = [1, 5];
 
 fn walls(side: ScopeSide) -> Script {
@@ -46,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #24 Crushing Walls — SPEC §8.7 row 24, BUILD M9 Classic+ row C+ 24 (§4.5).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,16 +57,16 @@ mod tests {
 
     const WALLS: &str = "classicplus-024";
     const BODY: &str = "stand-in (1) 4/4 R12/12";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
+    const ROCK: &str = "core-066"; // The Rock
     const FIELD_SPELL: &str = "core-064";
     const TRAP: &str = "core-060";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const TOP: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells
-    const FROST: &str = "classicplus-012-8"; // Frostspatula: a Field Spell, Animated on your turn
-    const TOWER: &str = "classicplus-033"; // Ivory Tower: the first Unit stacked onto it is fused into it
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const TOP: &str = "classicplus-019-1"; // Top Loser
+    const FROST: &str = "classicplus-012-8"; // Frostspatula
+    const TOWER: &str = "classicplus-033"; // Ivory Tower
     const FILLER: &str = "core-005";
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
-    const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill: a printed GIGA Field Spell
+    const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill
 
     /// p1 plays Walls; each side holds a GIGA stand-in anchored at the given units lane.
     fn gigas(radiant_face: bool, p1_anchor: Option<i32>, p2_anchor: i32) -> Scenario {
@@ -97,7 +95,6 @@ mod tests {
         }))
     }
 
-    /// `{ units, backrow }`: which zones of each row hold a card.
     #[derive(Debug, PartialEq, Eq)]
     struct Occupied {
         units: Vec<bool>,
@@ -229,7 +226,6 @@ mod tests {
                 let hand_before = s.hand(P1).len();
                 s.play(WALLS, json!({}));
                 s.expect_in_zone(&card, "graveyard");
-                // Walls left the hand, the Death drew one.
                 assert_eq!(s.hand(P1).len(), hand_before);
                 assert!(s.last_events().iter().any(|event| event.event_type() == GameEventType::Drawn));
             }
@@ -245,7 +241,6 @@ mod tests {
                     let tower = s.card(TOWER).id.clone();
                     let rider = s.card(BODY).id.clone();
                     s.play(&rider, json!({ "zone": 1, "row": "backrow" }));
-                    // R653: once its play resolved, the body was fused into the Tower.
                     s.expect_in_zone(&rider, "gone");
                     s.end_turn();
                     s.play(WALLS, json!({}));

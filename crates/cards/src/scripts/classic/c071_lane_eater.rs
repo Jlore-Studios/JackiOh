@@ -1,12 +1,5 @@
-//! C #71 Lane Eater (SPEC §8.6 row 71). (3) Unit, Common, 4/4 → 8/8.
-//!   Base:    "Cry: Destroy every other card in this lane. Lock this lane."
-//!   Radiant: "Cry: Destroy the enemy cards in this lane. Lock the enemy side of this lane."
-//!
-//! "This lane" is the column Lane Eater stands in (§3.1), read as the Cry resolves; a GIGA Lane Eater
-//! stands in two, and a GIGA covering one of them counts there (R3546001). Destroys the top card
-//! in each other zone (dormant cards resume, R13); collected at state check (R59); Indestructible stays (R46).
-//! Locks the zones (§6.3; both sides on base, enemy on radiant) before that check, so destroyed Reborn cannot
-//! return (R47). Lock evicts nothing; zone stays locked after leave; later summons and plays refused (§3.2).
+//! C #71 Lane Eater (SPEC §8.6 row 71; §3.1, §3.2, §6.3; R13, R46, R47, R59, R3546001, R688).
+//! "This lane" is the column Lane Eater stands in, read as the Cry resolves; a GIGA Lane Eater stands in two, and a GIGA covering one of them counts there (R3546001). Destroys the top card in each other zone (dormant cards resume, R13), collected at state check (R59); Indestructible stays (R46). Locks the zones (both sides on base, enemy on Radiant) before that check, so destroyed Reborn cannot return (R47); Lock evicts nothing, stays after leave, later summons and plays refused (§3.2).
 
 use jackioh_engine::effects::{destroy, lock_lane};
 use jackioh_engine::prelude::*;
@@ -77,8 +70,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #71 Lane Eater (SPEC §8.6 row 71; BUILD M9 row C 71). (3) Unit, Common, 4/4 → 8/8: Cry: destroy
-// every other card in this lane, then Lock this lane.
 
 #[cfg(test)]
 mod tests {
@@ -91,18 +82,18 @@ mod tests {
     const LANE_EATER: &str = "classic-071";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const THE_ROCK: &str = "core-066"; // The Rock: Tribute 1, Indestructible
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const DEFENDER: &str = "core-003"; // Right-house defender
+    const THE_ROCK: &str = "core-066"; // The Rock
     const HIT_JOB: &str = "core-016";
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const GOING_LONG: &str = "core-084"; // Going Long: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const GIFTED: &str = "core-064"; // Gifted Program: a Field Spell
-    const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const GOING_LONG: &str = "core-084"; // Going Long
+    const SHEEPISH: &str = "core-041"; // Sheepish
+    const GIFTED: &str = "core-064"; // Gifted Program
+    const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token
     const STOCKPILE: &str = "core-005";
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
-    const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill: a printed GIGA Field Spell
+    const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill
 
     use crate::scenario;
 
@@ -151,7 +142,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// §8.6 Cry: the top card of every other zone in its lane is destroyed — your backrow zone and both of the opponent's
         #[test]
         fn s8_6_cry_the_top_card_of_every_other_zone_in_its_lane_is_destroyed_your_backrow_zone_and_both_of_the_opponents() {
             let mut s = board(false);
@@ -174,7 +164,6 @@ mod tests {
             );
         }
 
-        /// §3.2 then all four zones of the lane are Locked, and a Lock evicts nothing: Lane Eater stays in its Locked zone
         #[test]
         fn s3_2_then_all_four_zones_of_the_lane_are_locked_and_a_lock_evicts_nothing_lane_eater_stays_in_its_locked_zone() {
             let mut s = board(false);
@@ -191,7 +180,6 @@ mod tests {
             assert_eq!(vec![locked(&s, P1, Row::Units, 1), locked(&s, P2, Row::Units, 3)], vec![false, false]);
         }
 
-        /// R13 a dormant card beneath a destroyed top resumes, and stays in its Locked zone
         #[test]
         fn r13_a_dormant_card_beneath_a_destroyed_top_resumes_and_stays_in_its_locked_zone() {
             let mut s = scenario(json!({
@@ -205,7 +193,6 @@ mod tests {
             assert!(locked(&s, P2, Row::Units, 2));
         }
 
-        /// R46 an Indestructible card stays, in a Locked zone
         #[test]
         fn r46_an_indestructible_card_stays_in_a_locked_zone() {
             let mut s = scenario(json!({
@@ -217,7 +204,6 @@ mod tests {
             assert!(locked(&s, P2, Row::Units, 2));
         }
 
-        /// R47 R688 a destroyed Reborn Unit returns to its now-Locked zone: a Lock refuses plays, not the return
         #[test]
         fn r47_r688_a_destroyed_reborn_unit_returns_to_its_now_locked_zone_a_lock_refuses_plays_not_the_return() {
             let mut s = scenario(json!({
@@ -231,7 +217,6 @@ mod tests {
             assert!(locked(&s, P2, Row::Units, 2));
         }
 
-        /// R13 a backrow pile: only its top is destroyed, and the card beneath resumes in the Locked zone
         #[test]
         fn r13_a_backrow_pile_only_its_top_is_destroyed_and_the_card_beneath_resumes_in_the_locked_zone() {
             let mut s = scenario(json!({
@@ -248,7 +233,6 @@ mod tests {
             assert!(locked(&s, P2, Row::Backrow, 2));
         }
 
-        /// §3.2 once it has left, `legalActions` never offers its empty Locked zone, and a summon passes it over
         #[test]
         fn s3_2_once_it_has_left_legal_actions_never_offers_its_empty_locked_zone_and_a_summon_passes_it_over() {
             let mut s = scenario(json!({
@@ -278,7 +262,6 @@ mod tests {
             assert_eq!(s.unit(P1, 4).map(|card| card.def_id).as_deref(), Some("core-t-rush"));
         }
 
-        /// §3.2 later plays into those zones are refused, and its zone stays Locked after it leaves
         #[test]
         fn s3_2_later_plays_into_those_zones_are_refused_and_its_zone_stays_locked_after_it_leaves() {
             let mut s = scenario(json!({
@@ -296,7 +279,6 @@ mod tests {
             assert_eq!(s.unit(P1, 3).map(|card| card.def_id).as_deref(), Some(VANILLA));
         }
 
-        /// §8.6 a 4/4
         #[test]
         fn s8_6_a_4_4() {
             let mut s = board(false);
@@ -308,7 +290,6 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// §8.6 8/8: it destroys only the enemy cards in its lane, and Locks only the enemy's two zones
         #[test]
         fn s8_6_8_8_it_destroys_only_the_enemy_cards_in_its_lane_and_locks_only_the_enemys_two_zones() {
             let mut s = board(true);

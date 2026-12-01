@@ -1,10 +1,7 @@
-//! SPEC §8.13 IA #127 Bad Prompt ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Transform a random card in your opponent's hand into a random Common Infinite Assault card."
-//!   Radiant: "Transform two random cards in your opponent's hand into random Common Infinite Assault cards."
-//!
+//! SPEC §8.13 IA #127 Bad Prompt (R4577000).
 //! The Cry lists the enemy hand and draws one pick per face without replacement (#43 Big Felinor's
-//! shape, R60), each replaced by a random Common card of the set (R1846001, R4577000: a pool that
-//! names its set keeps to it while held). A shorter hand transforms what it holds; the caster's view
+//! shape, R60), each replaced by a random Common card of the set (R1846001; a pool that names its
+//! set keeps to it while held, R4577000). A shorter hand transforms what it holds; the caster's view
 //! never names the new cards (R33, R97).
 
 use jackioh_engine::effects::transform_random;
@@ -16,7 +13,6 @@ pub const ID: &str = "infiniteassault-127";
 /// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
-/// How many random cards of the enemy hand transform: one, Radiant two.
 const TRANSFORMS: i32 = 1;
 const RADIANT_TRANSFORMS: i32 = 2;
 
@@ -53,7 +49,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #127 Bad Prompt — SPEC §8.13 row 127.
 #[cfg(test)]
 mod tests {
     use super::ID;

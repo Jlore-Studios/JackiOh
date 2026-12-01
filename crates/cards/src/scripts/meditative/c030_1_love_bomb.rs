@@ -1,10 +1,7 @@
-//! M #30.1 Love Bomb (SPEC §8.8 row 30.1, §7; R40, R58, R70, R413, R635, R748).
-//!
-//! Base:    "Cast on draw: Heal your hero {heal}."
-//! Radiant: "Cast on draw: Heal your hero {heal}."
-//! Engine: Cast on draw, as M #28.1. It runs `heal` of `heal` on its caster's hero (§6.3 Heal), with
-//! no cap. C+ #22 Blood Moon's would-be-healed replacement applies when that card's controller's
-//! enemy casts it (R413). M #30 and Meditative #67 make this card.
+//! M #30.1 Love Bomb (SPEC §8.8 row 30.1, §7, §2.4; R40, R58, R70, R413, R635, R748).
+//! Cast on draw, as M #28.1, and the draw repeats: `heal` of `heal` on its caster's hero (§6.3), no cap.
+//! C+ #22 Blood Moon's would-be-healed replacement applies when its controller's enemy casts it (R413).
+//! M #30 and Meditative #67 make this card.
 
 use jackioh_engine::prelude::*;
 
@@ -33,7 +30,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #30.1 Love Bomb — SPEC §8.8 row 30.1, BUILD M10 row M 30.1 (the draw repeats, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -49,7 +45,6 @@ mod tests {
     const MOON: &str = "classicplus-022"; // Blood Moon: a heal on its controller's enemy becomes Pierce damage.
     const FILLER: &str = "core-005";
 
-    /// The `healed` events on `target` ("hero-p1"), as amounts.
     fn healed(s: &Scenario, target: &str) -> Vec<i32> {
         s.events()
             .iter()
@@ -60,7 +55,6 @@ mod tests {
             .collect()
     }
 
-    /// The bomb on top of its owner's library, so the next draw casts it.
     fn bombed_top(radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": if radiant_face { "bomb-radiant" } else { "bomb-drawn" },

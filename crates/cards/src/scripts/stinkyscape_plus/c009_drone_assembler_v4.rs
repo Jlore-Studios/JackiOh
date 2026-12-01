@@ -1,51 +1,37 @@
-//! SPEC §8.12 S+ #9 Drone Assembler mk4 (Unit 0/3 → 0/6, Weapon, cost 3, Epic), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            Activate: Summon a Drone Interceptor to attack an enemy. Has an extra turn cooldown.
-//!            Activate: Summon a Drone Interceptor to attack an enemy."
-//!   Radiant: "Starship Piece
-//!            Activate: Summon a Radiant Drone Interceptor to attack an enemy. Has an extra turn cooldown.
-//!            Activate: Summon a Radiant Drone Interceptor to attack an enemy."
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one (R1852001).
-//! The Activate is once a turn (R384, R1857003) with an extra turn cooldown (R1841000): a use is followed
-//! by one of its user's turns it sits out (R3996001). R3537000: its target is a declared enemy Unit, never
-//! a hero (R81, R1862000). R3537001: the Drone Interceptor is summoned into its controller's side by R64
-//! (the leftmost open unit zone, else the leftmost empty Locked one, R688; a Flying Unit with its unit row
-//! full, the backrow, R2248000) and makes one forced attack on that Unit (R53), so it has no summoning
-//! sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands (R430). The
-//! Radiant face summons the Radiant Drone Interceptor. R5347002: issue #5347 gave it a second Activate,
-//! the designer's "Activate 1" (once a turn, R384), the same summon with no cooldown: an ability of its
-//! own (`assemble-again`), with its own use a turn (R1751000), so a turn may use both while the first is
-//! off its cooldown; `script_kept_5347` keeps the one Activate for the replays before it. Through v0.6.5b
-//! it was "Activate 2", twice a turn with no cooldown; `script_v0_6_5b` keeps it for those replays
-//! (R767000).
+//! SPEC §8.12 S+ #9 Drone Assembler mk4 (R1420, R3535000).
+//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001). Equipped onto a Unit
+//! it fuses into it, which takes the Activate and is a piece only if it was one (R1852001). Once a turn
+//! (R1857003) with an extra turn cooldown: a use is followed by one of its user's turns it sits out
+//! (R3996001). R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the
+//! Interceptor is summoned by R64's zone order and makes one forced attack on that Unit, so it has no
+//! summoning sickness; offered while it has a zone to enter and an enemy Unit stands. R5347002: the
+//! second Activate, the same summon with no cooldown, is its own ability (`assemble-again`) with its own
+//! use a turn; `script_kept_5347` keeps the one Activate for the replays before it, `script_v0_6_5b`
+//! "Activate 2", twice a turn with no cooldown (R767000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-009";
 
-/// "Activate": 1 use a turn (R384, R1857003).
 const USES: i32 = 1;
-/// Through v0.6.5b, "Activate 2": 2 uses a turn.
+/// Through v0.6.5b: 2 uses a turn.
 const USES_V0_6_5B: i32 = 2;
 
-/// The first Activate's id, and R5347002's second's, with no cooldown.
+/// The first Activate's id, and R5347002's second's.
 const ASSEMBLE: &str = "assemble";
 const ASSEMBLE_AGAIN: &str = "assemble-again";
 
 /// The Drone Interceptor token (S §8.10 T-drone-interceptor).
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
-/// R3537001: whether the Drone Interceptor has a zone to enter, as a summon with no named zone finds it
-/// (`first_entry_zone`): a Flying Unit's unit row, else its backrow (R64, R688, R2248000).
+/// R3537001: whether the Interceptor has a zone to enter (`first_entry_zone`, R64, R688, R2248000).
 fn has_entry_zone(state: &GameState, player: PlayerId) -> bool {
     first_entry_zone(state, player, Row::Units).is_some() || first_entry_zone(state, player, Row::Backrow).is_some()
 }
 
-/// R3537000, R3537001: "Summon a [Radiant] Drone Interceptor to attack an enemy", the ability `id`, `uses`
-/// a turn, with an extra turn cooldown (R1841000, R3996001) when `cooldown`.
+/// R3537000, R3537001: the ability `id`, `uses` a turn, with an extra turn cooldown (R1841000, R3996001)
+/// when `cooldown`.
 fn activation(id: &str, radiant: bool, uses: i32, cooldown: bool) -> ActivationDecl {
     let drone = if radiant {
         "Summon a Radiant Drone Interceptor to attack an enemy Unit"
@@ -89,8 +75,7 @@ fn activation(id: &str, radiant: bool, uses: i32, cooldown: bool) -> ActivationD
     }
 }
 
-/// The face's Activates: the first, `uses` a turn with its cooldown when `cooldown`; and with `again`,
-/// R5347002's second, once a turn with none.
+/// The face's Activates: the first with its cooldown when `cooldown`; with `again`, R5347002's second.
 fn assemble(radiant: bool, uses: i32, cooldown: bool, again: bool) -> Script {
     let mut activations = vec![activation(ASSEMBLE, radiant, uses, cooldown)];
     if again {
@@ -109,8 +94,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5347, the one Activate with its cooldown; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: before issue #5347, the one Activate with its cooldown; `KEPT_SCRIPTS` folds them.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: assemble(false, USES, true, false),
@@ -118,7 +102,7 @@ pub fn script_kept_5347() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.5b, twice a turn with no cooldown; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.5b, twice a turn with no cooldown; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: assemble(false, USES_V0_6_5B, false, false),
@@ -137,9 +121,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A durable enemy: it survives any drone's hit.
     const TOUGH: &str = "stand-in (1) 2/30";
-    const FIELD_SPELL: &str = "core-006"; // Mana Well: fills a backrow zone.
+    const FIELD_SPELL: &str = "core-006"; // Mana Well
 
     const DRONE_ATTACK: i32 = 2;
     const RADIANT_DRONE_ATTACK: i32 = 4;
@@ -149,7 +132,6 @@ mod tests {
         json!({ "ability": ASSEMBLE, "targets": pick::id(target) })
     }
 
-    /// R5347002: the second Activate's, with no cooldown.
     fn again_at(target: &str) -> Value {
         json!({ "ability": ASSEMBLE_AGAIN, "targets": pick::id(target) })
     }
@@ -162,7 +144,6 @@ mod tests {
         )
     }
 
-    /// The drones this Activate summoned: (instance id, lane).
     fn summoned(events: &[GameEvent]) -> Vec<(String, i32)> {
         events
             .iter()
@@ -178,7 +159,6 @@ mod tests {
             .collect()
     }
 
-    /// The offers of the ability `id`, one for each enemy Unit it may name.
     fn offers_of(s: &Scenario, id: &str) -> usize {
         activate_actions_for(s.state(), P1, s.card(ID))
             .iter()
@@ -186,7 +166,6 @@ mod tests {
             .count()
     }
 
-    /// The first Activate's offers, the one with its cooldown.
     fn activations(s: &Scenario) -> usize {
         offers_of(s, ASSEMBLE)
     }
@@ -206,17 +185,14 @@ mod tests {
             let mut s = assembler(false, json!({ "field": [TOUGH, TOUGH] }));
             let target = s.unit_at(P2, 2).id;
             let other = s.unit_at(P2, 1).id;
-            // One offer for each enemy Unit it may name.
             assert_eq!(activations(&s), 2);
             s.activate(ID, at(&target));
             let drones = summoned(s.last_events());
             let [(drone, lane)] = drones.as_slice() else {
                 panic!("one Drone Interceptor: {drones:?}");
             };
-            // The Assembler stands in lane 1: the leftmost open zone is lane 2 (R64).
             assert_eq!(*lane, 2);
             assert!(!s.card(drone.as_str()).radiant);
-            // R53: one forced attack, on the chosen Unit alone.
             let struck = hits(s.last_events());
             assert_eq!(struck.first(), Some(&(target.clone(), DRONE_ATTACK)), "{struck:?}");
             assert!(struck.iter().all(|(id, _)| *id != other), "{struck:?}");
@@ -232,7 +208,6 @@ mod tests {
             s.expect_refused(|s| s.activate(ID, at_hero.clone()));
             s.expect_refused(|s| s.activate(ID, json!({ "ability": "assemble", "targets": [] })));
             assert!(summoned(s.events()).is_empty());
-            // With no enemy Unit the Activate is not offered at all, the hero standing alone (R430).
             let mut s = assembler(false, json!({}));
             assert_eq!(activations(&s), 0);
             s.expect_refused(|s| s.activate(ID, at_hero.clone()));
@@ -335,7 +310,6 @@ mod tests {
         }
     }
 
-    /// R5347002: the second Activate, once a turn with no cooldown, on both faces.
     mod again {
         use super::*;
 
@@ -355,7 +329,6 @@ mod tests {
                 let attack = if radiant { RADIANT_DRONE_ATTACK } else { DRONE_ATTACK };
                 assert_eq!(hits(s.last_events()).first(), Some(&(target.clone(), attack)));
                 assert_eq!(drones_on_field(&s), 2, "radiant {radiant}");
-                // Once a turn: neither is offered again this turn.
                 assert_eq!(activate_actions_for(s.state(), P1, s.card(ID)).len(), 0);
                 s.expect_refused_with(|s| s.activate(ID, again_at(&target)), "already been used");
             }
@@ -390,8 +363,7 @@ mod tests {
             assert_eq!(summoned(s.events()).len(), 2);
         }
 
-        /// R3537001, issue #5347: both Activates summon the Drone Interceptor on both faces, never the
-        /// Drone Corvette S+ #10 summoned through v0.6.5b.
+        /// R3537001, issue #5347: both Activates summon the Drone Interceptor, never the Corvette.
         #[test]
         fn r3537001_both_activates_summon_interceptors_never_corvettes() {
             for radiant in [false, true] {

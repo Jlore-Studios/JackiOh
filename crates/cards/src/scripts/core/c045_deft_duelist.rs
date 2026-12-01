@@ -1,10 +1,6 @@
-//! #45 Deft Duelist (SPEC §8.2). Unit 4/3 → 8/6, Human, cost 2, Rare.
-//!   Base:    "Charge, Deft"
-//!   Radiant: "Charge, Armor 1, Deft" — §8 Conventions: a keyword cell without "Plus" gives the
-//!            radiant face's COMPLETE keyword list.
-//! Charge, Armor 1 and Deft are PRINTED keywords in catalog.json read by §10.4 layer 1.
-//! Charge: attacks hero on summoned turn (§6.1, §4.1). Armor 1: §4.4 step 2 (R346).
-//! Deft: 2 exertion tokens per turn (§4.1, R49). Empty Script.
+//! #45 Deft Duelist (SPEC §8.2; §8 Conventions: radiant gives the COMPLETE keyword list).
+//! Charge, Armor 1 and Deft are printed keywords read by §10.4 layer 1: Charge attacks the hero on the
+//! summon turn (§6.1, §4.1); Armor 1 is §4.4 step 2 (R346); Deft is 2 exertions (§4.1, R49). Empty script.
 
 use jackioh_engine::prelude::*;
 
@@ -18,12 +14,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #45 Deft Duelist (SPEC §8.2, §4.1, §4.2, §4.4; R6, R49, R63): the must-pass row of BUILD M4-T4 #45.
-//
-// R6: "switch then attack" is a unit that starts in Defense, switches to Attack and then attacks;
-// for every other unit the switch spends the turn, which the engine's rule tests own
-// (`crates/engine/tests/rules/combat_positions.rs`).
-// Charge and Armor 1 are printed keywords, so the tests read them through their effect.
+// #45 Deft Duelist (SPEC §8.2, §4.1, §4.2, §4.4; R6, R49, R63).
+// R6: "switch then attack" works only for a unit that starts in Defense; the engine's rule tests own the
+// rest (`crates/engine/tests/rules/combat_positions.rs`).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -31,7 +24,6 @@ mod tests {
 
     use crate::scenario;
 
-    /// The catalog card this file scripts.
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
@@ -46,7 +38,6 @@ mod tests {
         }))
     }
 
-    /// Already on the field in Defense Position, so the "switch then attack" order can be taken.
     fn in_defense(def: &str, radiant_unit: bool) -> Scenario {
         scenario(json!({
             "seed": "deft-duelist",
@@ -67,11 +58,9 @@ mod tests {
         serde_json::to_value(face.flags()).unwrap().get("deftDuelist").is_some()
     }
 
-    /// "#45 Deft Duelist — base"
     mod base {
         use super::*;
 
-        /// "R49 the two exertions are the Deft keyword on both faces, which `combat.ts` reads"
         #[test]
         fn r49_the_two_exertions_are_the_deft_keyword_on_both_faces_which_combat_reads() {
             let scripts = script();
@@ -88,7 +77,6 @@ mod tests {
             );
         }
 
-        /// "§6.1 Charge lets it attack the enemy hero on its summon turn"
         #[test]
         fn s6_1_charge_lets_it_attack_the_enemy_hero_on_its_summon_turn() {
             let mut s = from_hand(false);
@@ -98,7 +86,6 @@ mod tests {
             s.expect_health(PlayerId::P2, 26);
         }
 
-        /// "R49 attacks and then switches position in the same turn"
         #[test]
         fn r49_attacks_and_then_switches_position_in_the_same_turn() {
             let mut s = from_hand(false);
@@ -111,7 +98,6 @@ mod tests {
             s.expect_events(json!(["cardPlayed", "attackDeclared", "positionSwitched"]));
         }
 
-        /// "R49 switches position and then attacks in the same turn, which R6 forbids every other unit"
         #[test]
         fn r49_r6_switches_position_and_then_attacks_in_the_same_turn_which_r6_forbids_every_other_unit() {
             let mut s = in_defense("core-045", false);
@@ -123,7 +109,6 @@ mod tests {
             s.expect_events(json!(["positionSwitched", "attackDeclared"]));
         }
 
-        /// "§8.2 the base stats are 4/3"
         #[test]
         fn s8_2_the_base_stats_are_4_3() {
             let mut s = from_hand(false);
@@ -133,11 +118,9 @@ mod tests {
         }
     }
 
-    /// "#45 Deft Duelist — radiant"
     mod radiant {
         use super::*;
 
-        /// "§8.2 the radiant stats are 8/6 and Charge still lets it hit the hero on its summon turn"
         #[test]
         fn s8_2_the_radiant_stats_are_8_6_and_charge_still_lets_it_hit_the_hero_on_its_summon_turn() {
             let mut s = from_hand(true);
@@ -148,7 +131,6 @@ mod tests {
             s.expect_health(PlayerId::P2, 22);
         }
 
-        /// "R49 'same': the radiant face also attacks and then switches in one turn"
         #[test]
         fn r49_same_the_radiant_face_also_attacks_and_then_switches_in_one_turn() {
             let mut s = from_hand(true);
@@ -160,7 +142,6 @@ mod tests {
             s.expect_health(PlayerId::P2, 22);
         }
 
-        /// "R49 'same': and switches and then attacks in one turn"
         #[test]
         fn r49_same_and_switches_and_then_attacks_in_one_turn() {
             let mut s = in_defense("core-045", true);
@@ -171,7 +152,6 @@ mod tests {
             s.expect_health(PlayerId::P2, 22);
         }
 
-        /// "R63 Armor 1 reduces an incoming 1-damage hit to nothing, so no damage lands"
         #[test]
         fn r63_armor_1_reduces_an_incoming_1_damage_hit_to_nothing_so_no_damage_lands() {
             let mut s = scenario(json!({

@@ -1,11 +1,5 @@
-//! C #75 Argusland (SPEC §8.6 row 75; §4.4 step 2; R18, R44, R125, R386). Field Spell, cost 1, Rare.
-//!   Base:    "Aura: Damage to your hero is divided by {divisor}, rounded up." (2: halved)
-//!   Radiant: the same with divisor 4 (quartered).
-//!   Engine:  a hero damage multiplier after Armor and before the hit caps; several multiply. Fatigue is
-//!            damage and is reduced too (R125); losing health is not (R18).
-//!
-//! The engine's hero guard (`Script.heroGuard`): the pipeline, R44's lethal projection and the lethal
-//! window all read the same divided amount. Both faces run one script; `param` reads the face's divisor.
+//! C #75 Argusland (SPEC §8.6 row 75; §4.4 step 2; R18, R44, R125, R386).
+//! The engine's hero guard (`Script.heroGuard`): a hero damage multiplier after Armor and before the hit caps, several multiply; the pipeline, R44's lethal projection and the lethal window all read the same divided amount. Fatigue is damage and is reduced too (R125); losing health is not (R18). Both faces run one script; `param` reads the face's divisor.
 
 use jackioh_engine::prelude::*;
 
@@ -37,19 +31,19 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const ARGUSLAND: &str = "classic-075";
-    const GAMBIT: &str = "classic-052"; // Final Gambit: cancels a lethal hit on your hero
+    const GAMBIT: &str = "classic-052"; // Final Gambit
     const GARY: &str = "core-004"; // Gary the Gambler
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const PANTHER: &str = "core-032"; // Prem Panther: Rush
+    const PANTHER: &str = "core-032"; // Prem Panther
     const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn"; // a plain hitter
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const BLOOD_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: Cast on draw: make a random hand card Radiant. Lose 7 health.
-    const GOING_LONG: &str = "core-084"; // Going Long: your hero has Armor 2
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor: your hero can't take more than 5 damage at a time
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const BLOOD_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
+    const GOING_LONG: &str = "core-084"; // Going Long
+    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card; lock its zone
-    const MY_PAWN: &str = "core-096"; // My Pawn: cancels a declared attack that would be lethal to your hero (R44)
+    const MY_PAWN: &str = "core-096"; // My Pawn
     const FILLER: &str = "core-005";
 
     use crate::scenario;
@@ -108,7 +102,6 @@ mod tests {
             s.expect_health(P1, 28);
         }
 
-        /// §4.4 step 2: it divides after Armor — Going Long's 2 off a 7 leaves 5, halved to 3
         #[test]
         fn s4_4_step_2_it_divides_after_armor_going_longs_2_off_a_7_leaves_5_halved_to_3() {
             let mut s = attack_on_guarded(SEVEN_SEVEN, vec![json!(ARGUSLAND), json!(GOING_LONG)], 30);
@@ -116,7 +109,6 @@ mod tests {
             s.expect_health(P1, 27);
         }
 
-        /// §4.4 step 3: it divides before the hit caps — a 9 halved to 5 meets Anti-oneshot Armor's 5
         #[test]
         fn s4_4_step_3_it_divides_before_the_hit_caps_a_9_halved_to_5_meets_anti_oneshot_armors_4() {
             let mut s = attack_on_guarded(MENACE, vec![json!(ARGUSLAND), json!(ANTI_ONESHOT)], 30);
@@ -125,7 +117,6 @@ mod tests {
             s.expect_health(P1, 26);
         }
 
-        /// R125 fatigue is damage and is halved: the 1st and 2nd empty draws deal 1 and 1, not 1 and 2
         #[test]
         fn r125_fatigue_is_damage_and_is_halved_the_1st_and_2nd_empty_draws_deal_1_and_1_not_1_and_2() {
             let mut s = scenario(json!({ "p1": { "hand": [STOCKPILE, FILLER], "backrow": [ARGUSLAND], "health": 20 }, "p2": { "hand": [FILLER] } }));
@@ -134,7 +125,6 @@ mod tests {
             s.expect_health(P1, 20);
         }
 
-        /// R18 losing health is not damage: Blood Ridden Glowy Jelly Bean's 7 is lost whole
         #[test]
         fn r18_losing_health_is_not_damage_blood_ridden_glowy_jelly_beans_7_is_lost_whole() {
             let mut s = scenario(json!({
@@ -195,7 +185,6 @@ mod tests {
             assert_eq!(hero_hits(&s, P1), vec![2]);
         }
 
-        /// §4.4 step 4a the lethal window reads the halved amount: a 7 halved to 4 is lethal at 4 and Final Gambit fires
         #[test]
         fn s4_4_step_4a_the_lethal_window_reads_the_halved_amount_a_7_halved_to_4_is_lethal_at_4_and_final_gambit_fires() {
             let mut s = attack_on_guarded(SEVEN_SEVEN, vec![json!(ARGUSLAND), json!(GAMBIT)], 4);
@@ -204,7 +193,6 @@ mod tests {
             s.expect_health(P1, 14);
         }
 
-        /// §4.4 step 4a ... and at 5 health the same hit is not lethal, so Final Gambit stays set
         #[test]
         fn s4_4_step_4a_and_at_5_health_the_same_hit_is_not_lethal_so_final_gambit_stays_set() {
             let mut s = attack_on_guarded(SEVEN_SEVEN, vec![json!(ARGUSLAND), json!(GAMBIT)], 5);
@@ -214,7 +202,6 @@ mod tests {
             s.expect_health(P1, 1);
         }
 
-        /// R44 My Pawn's lethal projection reads the halved amount: a 4 at 4 health is a 2, so the attack stands
         #[test]
         fn r44_my_pawns_lethal_projection_reads_the_halved_amount_a_4_at_4_health_is_a_2_so_the_attack_stands() {
             let mut s = attack_on_guarded(VANILLA, vec![json!(ARGUSLAND), json!(MY_PAWN)], 4);
@@ -237,7 +224,6 @@ mod tests {
             s.expect_health(P1, 26);
         }
 
-        /// R386 an Upgrade makes the divisor 3 (a 7 becomes 3); a Degrade never takes it below 2 (a 7 stays 4)
         #[test]
         fn r386_an_upgrade_makes_the_divisor_3_a_7_becomes_3_a_degrade_never_takes_it_below_2_a_7_stays_4() {
             let mut up = scenario(json!({
@@ -277,7 +263,6 @@ mod tests {
             assert_eq!(hero_hits(&s, P1), vec![1]);
         }
 
-        /// §4.4 steps 2 and 3: after Armor (7 − 2 = 5, quartered to 2) and before a cap
         #[test]
         fn s4_4_steps_2_and_3_after_armor_7_2_5_quartered_to_2_and_before_a_cap() {
             let armored = attack_on_guarded(SEVEN_SEVEN, vec![radiant_argusland(), json!(GOING_LONG)], 30);
@@ -286,7 +271,6 @@ mod tests {
             assert_eq!(hero_hits(&capped, P1), vec![3]);
         }
 
-        /// R125 fatigue is quartered too, and R18 losing health still is not
         #[test]
         fn r125_fatigue_is_quartered_too_and_r18_losing_health_still_is_not() {
             let mut s = scenario(json!({
@@ -310,7 +294,6 @@ mod tests {
             s.expect_stats(&vanilla, json!({ "health": 1 }));
         }
 
-        /// R386 its divisor is the declared number: a Degrade takes 4 to 3, so a 7 becomes 3
         #[test]
         fn r386_its_divisor_is_the_declared_number_a_degrade_takes_4_to_3_so_a_7_becomes_3() {
             let mut s = scenario(json!({

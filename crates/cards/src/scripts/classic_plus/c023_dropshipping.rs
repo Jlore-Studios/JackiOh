@@ -1,13 +1,11 @@
-//! C+ #23 Dropshipping (SPEC §8.7 row 23): add {cards} random cards from every card and token but this
-//! (R382, R387), each given Temporary {temporary} (R2179001, issue #2179); Radiant: each costs (1).
+//! C+ #23 Dropshipping (SPEC §8.7 row 23, R382, R387, R2179001, R60, R97, R136, R385, R386, R3563000, R11).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-023";
 
-// "Each costs (1)" on the Radiant face: the declared number `setCost` (R386), less being better.
+// `setCost` (R386): less being better.
 
-/// The cards this list put in its controller's hand (R136: its own events, from `eventsFrom`).
 fn added_by_this_list(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let (from, controller) = (ctx.events_from, ctx.controller);
     ctx.events
@@ -21,7 +19,6 @@ fn added_by_this_list(ctx: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// The add, `cards` random cards of every card and token but this, at `setCost` on the Radiant face.
 fn the_add(ctx: &EffectContext<'_>, radiant: bool) -> Value {
     let mut add = json!({
         "query": { "withTokens": true, "excludeDefId": ID },
@@ -72,8 +69,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 each card was given Brittle {brittle}; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: kept for replays through v0.5.2, which gave each card Brittle {brittle}.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: dropship_v0_5_2(false),
@@ -81,7 +77,6 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// C+ #23 Dropshipping — SPEC §8.7 row 23, BUILD M9 Classic+ row C+ 23 (R60, R97).
 
 #[cfg(test)]
 mod tests {
@@ -107,7 +102,6 @@ mod tests {
         }))
     }
 
-    /// The cards Dropshipping put in p1's hand, by the `addedToHand` events of its play.
     fn added(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
@@ -125,7 +119,6 @@ mod tests {
         }
     }
 
-    /// The Temporary counts the owner sees on the cards `ids` names, in hand order.
     fn temporaries_of(s: &Scenario, ids: &[String]) -> Vec<Option<i32>> {
         own_hand(s)
             .into_iter()
@@ -139,7 +132,6 @@ mod tests {
             .collect()
     }
 
-    /// The Brittle counts the owner sees on the cards `ids` names, in hand order (v0.5.2's).
     fn brittles_of(s: &Scenario, ids: &[String]) -> Vec<Option<i32>> {
         own_hand(s)
             .into_iter()
@@ -331,7 +323,6 @@ mod tests {
                 for id in &ids {
                     s.expect_in_zone(id, "hand");
                 }
-                // The opponent's end of turn counts nothing down; the end of p1's next turn discards them.
                 s.end_turn();
                 assert_eq!(temporaries_of(&s, &ids), vec![Some(1), Some(1), Some(1)]);
                 s.end_turn();
@@ -382,7 +373,6 @@ mod tests {
                 let fillers = vec![FILLER; cap - 1];
                 let mut s = shop("drop-full", false, &fillers);
                 s.play(DROP, json!({}));
-                // Nine cards in hand after the play: one fits, two burn.
                 assert_eq!(added(&s).len(), 1);
                 let burned: Vec<(String, String)> = s
                     .events()
@@ -438,7 +428,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.2 and before, which gave Brittle 2 (R385).
+        /// R767000: kept for v0.5.2 replays, which gave Brittle 2 (R385).
         mod v0_5_2 {
             use super::*;
 
@@ -465,7 +455,6 @@ mod tests {
             }
         }
 
-        /// R386 the Radiant face's (1) is declared: an Upgrade makes the three cost (0) and a Degrade (2)
         #[test]
         fn r386_an_upgrade_makes_the_three_cost_0_and_a_degrade_2() {
             for (upgrade, cost) in [(true, 0), (false, 2)] {

@@ -1,18 +1,12 @@
-//! SPEC §8.13 IA #114 Ouroboros Engine ((3) Unit, Epic, 5/5 → 10/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Death: Shuffle your graveyard into your deck."
-//!   Radiant: "Death: Shuffle your graveyard into your deck and draw two cards."
-//!
-//! C #30 Recycle's shape as a Death: every card of the controller's graveyard as the Death runs —
-//! this card included (R4589002: it is already there) — is shuffled into its deck at a random
-//! position, up to the library cap (R80, R316). The Radiant face then draws two cards (§2.4's
-//! pipeline).
+//! SPEC §8.13 IA #114 Ouroboros Engine (R4577000).
+//! C #30 Recycle's shape as a Death: the whole graveyard as the Death runs, this card included
+//! (R4589002: already there), shuffled in at random positions up to the library cap (R80, R316); §2.4.
 
 use jackioh_engine::effects::{draw, shuffle_card_into};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-114";
 
-/// "draw two cards", the Radiant face's.
 const RADIANT_DRAW: i32 = 2;
 
 fn ouroboros(radiant: bool) -> Script {
@@ -50,7 +44,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #114 Ouroboros Engine — SPEC §8.13 row 114 (R4589002).
 #[cfg(test)]
 mod tests {
     use super::ID;

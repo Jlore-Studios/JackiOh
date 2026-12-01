@@ -1,5 +1,4 @@
-//! C+ #21 Whirlwind (SPEC §8.7 row 21): Pierce, {damage} damage to every Unit (R346); the Radiant face
-//! returns from the graveyard to hand at the end of the turn it was played (R68).
+//! C+ #21 Whirlwind (SPEC §8.7 row 21, R346, R68, R59).
 
 use jackioh_engine::prelude::*;
 
@@ -31,7 +30,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #21 Whirlwind — SPEC §8.7 row 21, BUILD M9 Classic+ row C+ 21 (R59).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44,11 +42,11 @@ mod tests {
 
     const WHIRLWIND: &str = "classicplus-021";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SHIELDED: &str = "core-056"; // Jilliax: Divine Shield
+    const SHIELDED: &str = "core-056"; // Jilliax
     const BODY: &str = "core-019"; // Midrange Menace
-    const ONE: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells
+    const ONE: &str = "core-003"; // Right-house defender
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
+    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
     const FILLER: &str = "core-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 

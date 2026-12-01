@@ -1,17 +1,9 @@
-//! C #84 Lockdown (SPEC §8.6 row 84). (1) Field Spell, Rare ((2) until issue #4154).
-//!   Base:    "Indestructible, Crater\nAfter a permanent is played, Lock its zone.\nActivate: Tribute this."
-//!   Radiant: "Indestructible, Crater\nAfter your opponent plays a permanent, Lock its zone.\nActivate: Tribute this."
-//!
-//! Crater, catalog data since issue #4154: it Locks its own backrow zone as it enters (R1850006).
-//!
-//! A trigger on `cardPlayed` Locks the zone the permanent entered; the card stays (§3.2, §6.3). A cast
-//! by an effect counts (R70); a summon that is not a play does not; Lockdown does not answer its own
-//! arrival (R119). Face-down Trap zones lock without revealing the Trap (R33).
-//!
-//! Indestructible survives destroy (R46); exile removes it. Activate (§6.2, R384), once per turn:
-//! Tribute this (bypasses Indestructible, §6.3). The Locks stay after it leaves.
-//!
-//! Rulings: R33, R46, R70, R119, R384.
+//! C #84 Lockdown (SPEC §8.6 row 84; §3.2, §6.2, §6.3, R33, R46, R70, R119, R384, R1850006).
+//! A `cardPlayed` trigger Locks the zone the permanent entered; the card stays. A cast by an effect
+//! counts (R70), a summon that is not a play does not, and it does not answer its own arrival (R119;
+//! its Crater, R1850006, Locks its own zone). Face-down Trap zones lock without revealing the Trap (R33).
+//! Indestructible survives destroy (R46); exile removes it. Activate (R384) Tributes it, bypassing
+//! Indestructible; the Locks stay.
 
 use jackioh_engine::effects::lock_played_zone;
 use jackioh_engine::prelude::*;
@@ -62,9 +54,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #84 Lockdown (SPEC §8.6 row 84). (2) Field Spell, Rare: Indestructible; after a permanent is
-// played, Lock its zone; Activate: Tribute this. Radiant: after your opponent plays a permanent.
-// Countered cards use C #72 Grand Counterspell; a fixture Spell tests that a cast counts (R70).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{CastNewArgs, cast_new};
@@ -75,17 +64,17 @@ mod tests {
 
     const LOCKDOWN: &str = "classic-084";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
+    const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token
     const DEFENDER: &str = "core-003"; // Right-house defender: Reborn
-    const CALL_TO_ARMS: &str = "core-069"; // Call to Arms: Recruit 3 Units costing 1 or less
+    const CALL_TO_ARMS: &str = "core-069"; // Call to Arms
     const HIT_JOB: &str = "core-016";
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card, Lock its zone
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: exile target permanent
+    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
     const STOCKPILE: &str = "core-005";
     const TIMMY: &str = "core-011";
-    const GRAND_COUNTERSPELL: &str = "classic-072"; // Grand Counterspell: when your opponent plays a non-Unit card, Counter it.
+    const GRAND_COUNTERSPELL: &str = "classic-072"; // Grand Counterspell
 
     use crate::scenario;
 
@@ -226,8 +215,8 @@ mod tests {
             assert!(lock_events(&s).is_empty());
         }
 
-        /// R119 Lockdown's trigger does not answer its own arrival; since issue #4154 its Crater Locks the zone
-        /// it enters, once, as any Field Spell's Crater does (R1850006).
+        /// R119 Lockdown's trigger does not answer its own arrival; its Crater Locks the zone it enters,
+        /// once (R1850006).
         #[test]
         fn r119_lockdown_does_not_answer_its_own_arrival() {
             let mut s = scenario(json!({ "p1": { "hand": [LOCKDOWN, STOCKPILE], "library": spare_library() }, "p2": spare() }));

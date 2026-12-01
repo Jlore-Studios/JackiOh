@@ -1,12 +1,8 @@
-//! SPEC §8.13 IA #107 Recursive Call ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Deal {damage} damage to a random enemy, once more for each Recursive Call you've played this game. Shuffle a copy of this into your deck." (damage 1)
-//!   Radiant: "Deal {damage} damage to a random enemy, once more for each Recursive Call you've played this game. Shuffle a copy of this into your deck." (damage 2)
-//!
-//! IA #11 Quickgen Turret's `damage_split`: one hit of the declared `damage` for this resolution
-//! plus each earlier Recursive Call (R4589002: the count is of plays with this id, minus this one,
-//! read off the `played_this_game` log, R4589000), each at a random enemy still standing, the hero
-//! included, drawn again for every hit. Then a fresh copy of the face cast is shuffled into its
-//! controller's deck (R4577002).
+//! SPEC §8.13 IA #107 Recursive Call (R4577000).
+//! IA #11 Quickgen Turret's `damage_split`: one hit of `damage` plus one per earlier Recursive Call
+//! (R4589002: plays with this id minus this one, off the `played_this_game` log, R4589000), each at
+//! a random enemy still standing, hero included, drawn again per hit; then a fresh copy of the face
+//! cast is shuffled into the deck (R4577002).
 
 use jackioh_engine::prelude::*;
 
@@ -51,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #107 Recursive Call — SPEC §8.13 row 107 (R4589002).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -62,7 +57,6 @@ mod tests {
 
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// p1 casts Recursive Call `casts` times, with IA #97 in the library to keep the log.
     fn cast(radiant: bool, casts: usize) -> Scenario {
         let hand: Vec<Value> =
             (0..casts).map(|_| json!({ "def": ID, "radiant": radiant })).collect();

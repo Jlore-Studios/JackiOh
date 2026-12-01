@@ -1,13 +1,12 @@
-//! #63 Plastic Surgery (SPEC §8.3, §6.1, R21, R78, R81, R90, R703).
-//! Base: "Target unit gets +3/+3 and 1 random combat keyword". Radiant: "+6/+6 and 2 random combat keywords" (§8 Conventions).
-//! Target picked at play time (R81, R90); permanent buff (R78; R70, #80). Keywords from R21 pool (§6.1, R703, §10.4).
+//! #63 Plastic Surgery (SPEC §8.3, §6.1, R21, R78, R81, R90, R703; §8 Conventions).
+//! Target picked at play time (R81, R90); permanent buff (R78; R70, #80). Keywords from R21's pool (§6.1, R703, §10.4).
 
 use jackioh_engine::effects::{buff, grant_random_keywords};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-063";
 
-/// "Target unit": either side, §8's Conventions, and no narrowing in either cell.
+/// "Target unit": either side, no narrowing in either cell (§8's Conventions).
 fn targets() -> Vec<TargetDecl> {
     vec![
         // R656: a buff and a keyword help, so a random cast that targets enemies aims this at friends.
@@ -23,8 +22,7 @@ fn targets() -> Vec<TargetDecl> {
     ]
 }
 
-/// The radiant face is the same card at doubled numbers, so one script carries both: the declared
-/// numbers `buff` (3, 6) and `keywords` (1, 2), R386.
+/// One script for both faces: the declared numbers `buff` (3, 6) and `keywords` (1, 2), R386.
 fn surgery() -> Script {
     Script {
         targets: targets(),
@@ -46,7 +44,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #63 Plastic Surgery — SPEC §8.3, BUILD M4-T4 row 63.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::resolve::cast_card;
@@ -62,8 +59,8 @@ mod tests {
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // both in the pool
     const MENACE: &str = "core-019"; // Midrange Menace: with Taunt, in the pool
 
-    /// R21's pool as keyword KINDS. Read from the engine's pool, so this test never restates the
-    /// keywords (SPEC §6.1, R781005, R1025000).
+    /// R21's pool as keyword KINDS, read from the engine's pool so this test never restates the keywords
+    /// (SPEC §6.1, R781005, R1025000).
     fn pool_kinds() -> Vec<&'static str> {
         random_pool_keywords().iter().map(|keyword| keyword.kind().as_str()).collect()
     }
@@ -79,7 +76,6 @@ mod tests {
             .collect()
     }
 
-    /// The target lists of every `play` `legal_actions` offers p1 for this card (R81).
     fn offered(state: &GameState, card: &CardInstance) -> Vec<Vec<String>> {
         plays_in(state, P1, &card.id)
             .into_iter()

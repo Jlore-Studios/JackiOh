@@ -1,14 +1,10 @@
-//! #75 Infinite Reserves (SPEC §8.3): an empty-library draw gives a Rush Token card instead of
-//! fatigue; both faces add "Cry: draw {draw}" (1, Radiant 3, R386) on top of the replacement.
-//!
-//! The replacement is a draw hook: `static_flags.infinite_reserves` is the whole of it. `draw_one`
-//! reads it off the BACKROW before taking fatigue and `add_to_hand`s the §5 index "T-rush" token
-//! (§8.3's Engine cell: a hand card, never a summon), skipping R3's fatigue. The engine owns R4 (a
-//! full hand burns the token) and R11 (a unit-token card ceases to exist if it leaves other than
-//! drawn or played). §3.2 makes the Field Spell public and permanent.
-//!
-//! The Cry is an ordinary draw (R1), deliberately NOT special-cased against its own flag: played on
-//! an empty library it draws Rush Token cards, since §10.5 puts the card on the field before the Cry.
+//! #75 Infinite Reserves (SPEC §8.3).
+//! `static_flags.infinite_reserves` is the whole replacement: `draw_one` reads it off the BACKROW before
+//! taking fatigue and `add_to_hand`s the §5 "T-rush" token (a hand card, never a summon), skipping R3's
+//! fatigue. The engine owns R4 (a full hand burns it) and R11 (a unit-token card ceases to exist if it
+//! leaves other than drawn or played). §3.2 makes the Field Spell public and permanent.
+//! The Cry is an ordinary draw (R1), deliberately NOT special-cased against its own flag: on an empty
+//! library it draws Rush Token cards, since §10.5 puts the card on the field before the Cry.
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
@@ -57,9 +53,8 @@ pub fn script_v0_4_12c() -> CardScripts {
     }
 }
 
-// #75 Infinite Reserves — SPEC §8.3, BUILD M4-T4.
-// The empty-library draw is `library: []` plus `startTurn()` (§2.2); R3's fatigue without the card is
-// the engine's (`crates/engine/tests/rules/draw.rs`).
+// #75 — the empty-library draw is `library: []` plus `startTurn()` (§2.2); R3's fatigue without the card
+// is the engine's (`crates/engine/tests/rules/draw.rs`).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -149,11 +144,9 @@ mod tests {
 
             s.play("core-075", json!({}));
 
-            // Two in hand, one played, one drawn.
             assert_eq!(s.hand(P1).len(), 2);
             assert_eq!(s.pile(P1, "library").len(), 1);
             s.expect_events(json!(["cardPlayed", "summoned", "drawn", "addedToHand"]));
-            // Cost 0, so the mana is untouched.
             s.expect_mana(P1, 4);
             assert_eq!(s.backrow(P1, 1).map(|card| card.def_id), Some("core-075".to_string()));
         }
@@ -176,7 +169,6 @@ mod tests {
 
             s.play("core-075", json!({}));
 
-            // Two in hand, one played, three drawn.
             assert_eq!(s.hand(P1).len(), 4);
             assert_eq!(s.pile(P1, "library").len(), 1);
             s.expect_events(json!(["cardPlayed", "summoned", "drawn", "drawn", "drawn"]))
@@ -219,7 +211,6 @@ mod tests {
 
         #[test]
         fn r386_base_draw_1_upgrades_to_2_and_radiant_3_upgrades_to_4_degrades_to_2() {
-            // (radiant face, upgrade?, moved value, draws on play)
             for (radiant, upgrade, moved_value, draws) in [
                 (false, true, 2, 2),
                 (true, true, 4, 4),

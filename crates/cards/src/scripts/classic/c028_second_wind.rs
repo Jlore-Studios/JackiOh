@@ -1,32 +1,23 @@
 //! C #28 Second Wind (SPEC §8.6 row 28, §6.1 Indestructible and Flashback, §6.2 Aura; R1, R16, R1869003,
-//! R3951001, R4440052). Field Spell, cost 0, Legendary.
-//!   Base:    "Indestructible\nCry: Discard your hand and exile your deck.\nAura: Every card in your deck
-//!            and graveyard has Flashback. You have +{mana} mana per turn." (mana 1)
-//!   Radiant: "Indestructible\nCry: Discard your hand and your deck.\nAura: Every card in your deck and
-//!            graveyard has Flashback. You have +{mana} mana per turn." (mana 2)
-//!   Engine:  Indestructible is a catalog keyword (§6.1). The Cry (R1) discards the whole hand (R16: no
-//!            choice), then the base face exiles the deck, each card its own exile (R135), and the Radiant
-//!            face sends it to the graveyard (`discard_library`, R3951001), where its cards can be played
-//!            again. The Aura is S #152 Sanctum's (R1869003): while this acts on the field, every card in
-//!            its controller's deck and graveyard has Flashback (R783012), so each graveyard card is
-//!            offered once as a play from there at its cost, and a played one's `flashbackSpent` keeps the
-//!            aura off it for good (R783013). With no deck left, every draw is fatigue (§2.4). "You have
-//!            +{mana} mana per turn" (issue #4440) is the engine's `mana_per_turn` flag (R4440052): while
-//!            this acts face-up on its controller's field, each of their refreshes gives `mana` more, on
-//!            top of max mana, as Hearthstone's Overload in reverse; through v0.6.9n it gave none
-//!            (`script_v0_6_9n`, kept, R767000).
-//!   Issue #3951 gave it this text. Through v0.6.4c its Cry exiled the deck and then discarded the
-//!   hand, and its Aura let its controller play (1)+ Cost cards from their graveyard (`minCost`) any
-//!   number of times, the base face exiling every card of theirs that would go there; `script_v0_6_4c`
-//!   keeps that for those replays (R767000, R393, R65).
+//! R3951001, R4440052).
+//! The Cry (R1) discards the whole hand (R16: no choice), then the base face exiles the deck, each card
+//! its own exile (R135), and the Radiant face discards it (`discard_library`, R3951001). The Aura is S #152
+//! Sanctum's (R1869003): every card in its controller's deck and graveyard has Flashback (R783012); a
+//! played one's `flashbackSpent` keeps the aura off it (R783013). With no deck, every draw is fatigue
+//! (§2.4). Mana is the engine's `mana_per_turn` flag (R4440052): while this acts face-up on its
+//! controller's field, each refresh gives `mana` more on top of max mana; `script_v0_6_9n` is kept
+//! without it (R767000).
+//! `script_v0_6_4c` keeps the older text for replays (R767000, R393, R65): the Cry exiled the deck then
+//! discarded the hand, and the Aura let its controller play (1)+ Cost cards from their graveyard
+//! (`minCost`), the base face exiling every card of theirs that would go there.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-028";
 
-/// "You have +1 mana per turn": the base face's `mana` (R4440052), the flag the declared number moves.
+/// The base face's `mana` (R4440052).
 const MANA: i32 = 1;
-/// "You have +2 mana per turn": the Radiant face's.
+/// The Radiant face's.
 const RADIANT_MANA: i32 = 2;
 
 /// R3951001: the Cry: the hand discarded, then the deck exiled (base) or discarded (Radiant).
@@ -64,8 +55,7 @@ fn wind(radiant: bool) -> Script {
     }
 }
 
-/// R767000: after v0.6.4c through v0.6.9n it gave no mana per turn (issue #4440); `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: kept for replays after v0.6.4c through v0.6.9n, which gave no mana per turn.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: wind(false),
@@ -80,9 +70,8 @@ fn recalled_on<'a>(card: &'a CardInstance, key: &str) -> Option<&'a Value> {
     card.memory.get(key)
 }
 
-/// Both faces' Cry: exile the deck, each card its own exile (R135), then discard the hand (R16: a whole
-/// hand needs no choice). Its discard must land in the graveyard before the Aura starts exiling (R393),
-/// so the Cry marks itself as running (`remember`) around it.
+/// Both faces' Cry: exile the deck (R135), then discard the hand (R16). Its discard must land before
+/// the Aura starts exiling (R393), so the Cry marks itself running (`remember`).
 fn cry_v0_6_4c() -> Hook {
     hook(|_ctx| {
         vec![
@@ -94,8 +83,8 @@ fn cry_v0_6_4c() -> Hook {
     })
 }
 
-/// Both faces' Aura (`Script.graveyardPlay`, B5 E11): while this is on the field, any card of your own
-/// graveyard is played as from a hand (§10.5), at a price of at least the declared `minCost` as paid.
+/// Both faces' Aura (`Script.graveyardPlay`, B5 E11): own graveyard cards play as from a hand (§10.5)
+/// at a price of at least `minCost`.
 fn graveyard_play() -> GraveyardPlayHook {
     Arc::new(|args| {
         vec![GraveyardPlayPermission {
@@ -105,15 +94,13 @@ fn graveyard_play() -> GraveyardPlayHook {
     })
 }
 
-/// R767000: the scripts through v0.6.4c (issue #3951): the Cry exiled the deck, then discarded the hand,
-/// and the Aura let its controller play (`minCost`)+ Cost cards from their graveyard, the base face
-/// exiling their cards that would go there. `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays through v0.6.4c (see the header).
 pub fn script_v0_6_4c() -> CardScripts {
     let base = Script {
         cry: Some(cry_v0_6_4c()),
         graveyard_play: Some(graveyard_play()),
-        // B5 E5: your cards that would go to a graveyard are exiled, but not while the Cry's mark is on
-        // (R393); a Second Wind that arrives without its Cry (a Recruit, a summon) has no mark.
+        // B5 E5: your cards that would go to a graveyard are exiled, except while the Cry's mark is on
+        // (R393); a Second Wind arriving without its Cry has no mark.
         replacements: vec![ReplacementDef {
             id: "second-wind-exile".into(),
             on: ReplacementMoment::ToGraveyard,
@@ -141,7 +128,7 @@ pub fn script_v0_6_4c() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #28 Second Wind — SPEC §8.6 row 28, BUILD M9 Classic row C 28 (#64, R393, R65, §2.4, R386, R4440052).
+// #64, R393, R65, §2.4, R386, R4440052.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -153,11 +140,11 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const WIND: &str = "classic-028";
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse: a Spell with a target
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: a Unit with a Cry
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit
+    const MENACE: &str = "core-019"; // Midrange Menace
 
     /// The defs of p1's graveyard cards `legalActions` offers a play of.
     fn graveyard_defs_offered(s: &Scenario) -> Vec<String> {
@@ -190,8 +177,7 @@ mod tests {
         s.events().iter().filter(|event| event.event_type().as_str() == kind).count()
     }
 
-    /// Issue #3951: Indestructible, the Aura Sanctum's, and no play permission or replacement of its own any
-    /// more; issue #4440: its one number, `mana`, 1 (Radiant 2), the flag each face holds.
+    /// Indestructible, Sanctum's Aura, no play permission or replacement of its own; one number, `mana`.
     #[test]
     fn it_declares_mana_1_and_2_is_indestructible_and_lends_flashback() {
         crate::register_all();
@@ -227,8 +213,7 @@ mod tests {
         s
     }
 
-    /// R4440052: each refresh of its controller's gives `mana` more on top of max mana, which is unmoved;
-    /// the opponent's refresh gets none.
+    /// R4440052: each refresh of its controller's gives `mana` more, max mana unmoved; the opponent's none.
     #[test]
     fn r4440052_your_refresh_gives_1_more_radiant_2_and_max_mana_stays() {
         for (radiant, more) in [(false, MANA), (true, RADIANT_MANA)] {
@@ -262,7 +247,7 @@ mod tests {
         s.expect_mana(P1, MAX_MANA);
     }
 
-    /// R767000: through v0.6.9n it gave no mana per turn (issue #4440).
+    /// R767000: through v0.6.9n it gave no mana per turn.
     #[test]
     fn r767000_the_script_kept_for_v0_6_9n_gives_no_mana_per_turn() {
         crate::under_kept(WIND, script_v0_6_9n(), || {

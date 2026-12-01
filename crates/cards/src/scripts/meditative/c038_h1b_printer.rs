@@ -1,10 +1,6 @@
-//! M #38 H1B Printer (SPEC §8.8 row 38): (3) Field Spell, CN, KY, Rare.
-//!
-//! Base:    "Start of turn: Add a random Radiant KY or CN card to your hand."
-//! Radiant: "Start of turn: Add a random Radiant KY or CN card to your hand. It costs (0)."
-//! Engine: `anyTags` asks for any one of the tags (R1422); the Printer itself is excluded (R387),
-//! and R673 applies. The cards it makes are not Chinese (⚠ designer). Tunes: setCost 0 ↓, on the
-//! Radiant face only (R824000, R1748003).
+//! M #38 H1B Printer (SPEC §8.8 row 38; MD-B20, R824000, R1748003).
+//! `anyTags` asks for any one of the tags (R1422); the Printer itself is excluded (R387), and R673 applies.
+//! The cards it makes are not Chinese (⚠ designer).
 
 use jackioh_engine::prelude::*;
 
@@ -43,7 +39,6 @@ pub fn script_v0_4_4b() -> CardScripts {
     }
 }
 
-// M #38 H1B Printer — SPEC §8.8 row 38, BUILD M10 row M 38, MD-B20.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,8 +54,6 @@ mod tests {
     const PRINTER: &str = "meditative-038";
     const FILLER: &str = "core-005";
 
-    /// p1's Printer stands in the backrow (base unless `radiant_face`); both sides hold and draw
-    /// fillers, so turns pass normally.
     fn standing(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,

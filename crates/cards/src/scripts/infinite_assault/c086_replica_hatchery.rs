@@ -1,16 +1,11 @@
-//! SPEC §8.13 IA #86 Replica Hatchery ((2) Field Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "End of turn: Summon a copy of your cheapest Unit. Give it Brittle 1."
-//!   Radiant: "End of turn: Summon a copy of your cheapest Unit."
-//!
-//! `forExtremeUnit` over the cheapest Unit (R4588001: the lowest `cost_now`, one match-rng pick of a
-//! tie, nothing with no Unit), copied as R57 copies (the face that was cheapest); the base face then
-//! gives what it summoned Brittle 1, read off `summoned_so_far` as IA #15 reads its Drones.
+//! SPEC §8.13 IA #86 Replica Hatchery (R4577000).
+//! `forExtremeUnit` over the cheapest Unit (R4588001: lowest `cost_now`, one match-rng pick of a
+//! tie), copied as R57 copies; Brittle read off `summoned_so_far` as IA #15 reads its Drones.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-086";
 
-/// "Give it Brittle 1".
 const BRITTLE: i32 = 1;
 
 fn replica_hatchery(gives_brittle: bool) -> Script {
@@ -47,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #86 Replica Hatchery — SPEC §8.13 row 86 (R4588001).
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,17 +1,12 @@
-//! SPEC §8.13 IA #100 Iterator ((2) Unit, Common, 3/3 → 6/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Death: Shuffle a copy of this with +{buff}/+{buff} into your deck." (buff 2)
-//!   Radiant: "Death: Shuffle a copy of this with +{buff}/+{buff} into your deck." (buff 4)
-//!
-//! IA #2 Scrap Prototype's shape with one copy on both faces: the Death shuffles a fresh copy of the
-//! face that died into its controller's deck with the declared `buff` (R4577002), so a copy of a copy
-//! is 5/5 again, never more. A full library refuses it (R80, R316).
+//! SPEC §8.13 IA #100 Iterator (R4577000).
+//! IA #2 Scrap Prototype's shape: the Death shuffles a fresh copy of the face that died, with
+//! `buff` (R4577002), so a copy of a copy is 5/5 again. A full library refuses it (R80, R316).
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-100";
 
-/// "a copy", on both faces.
 const COPIES: i32 = 1;
 
 fn iterator() -> Script {
@@ -41,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #100 Iterator — SPEC §8.13 row 100.
 #[cfg(test)]
 mod tests {
     use super::ID;

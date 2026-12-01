@@ -1,6 +1,5 @@
-//! C+ #10 New Wraps (SPEC §8.7 row 10). (0) Spell, Common.
-//! A target Unit on either side gains Reborn as a granted keyword (§10.4, R78). Radiant: then the same
-//! Unit is made Radiant (§5.2: its face swaps at once, damage and buffs kept, no Cry).
+//! C+ #10 New Wraps (SPEC §8.7 row 10, §10.4, R78).
+//! Radiant then makes the same Unit Radiant (§5.2: face swaps at once, damage and buffs kept, no Cry).
 
 use jackioh_engine::prelude::*;
 
@@ -37,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #10 New Wraps — SPEC §8.7 row 10, BUILD M9 Classic+ row C+ 10.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -48,12 +46,12 @@ mod tests {
 
     const WRAPS: &str = "classicplus-010";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const SILENCE: &str = "classicplus-009"; // Silence: Vanilla a Unit.
-    const SURGERY: &str = "core-063"; // Plastic Surgery: +attack/+health and 1 random keyword
+    const DEFENDER: &str = "core-003"; // Right-house defender
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const FLOOD: &str = "core-017"; // Flood
+    const SILENCE: &str = "classicplus-009"; // Silence
+    const SURGERY: &str = "core-063"; // Plastic Surgery
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 

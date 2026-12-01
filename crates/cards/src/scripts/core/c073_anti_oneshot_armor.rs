@@ -1,32 +1,22 @@
-//! #73 Anti-oneshot Armor (SPEC §8.3): "Aura: Your hero can't take more than 4 damage in one instance.
-//! Cry: draw 1", radiant "Aura: Your hero can't take more than 3 damage in one instance. Your hero
-//! has Armor 1. Cry: draw 2" (§8's cell "Cap 3; your hero has Armor 1; Cry: draw 2", R275: the cap is
-//! tightened, the hero armoured AND the Cry draws twice as many). The cap was 5 and the Radiant face
-//! gave no Armor through v0.5.9f (`script_v0_5_9f`, kept, R767000).
-//!
-//! The cap is not an effect or an aura: it is step 3 of the §4.4 damage pipeline, so the card only
-//! contributes a static flag. `damage.rs hero_damage_cap` reads `static_flags.anti_oneshot` on the
-//! player's side, takes `ANTI_ONESHOT_CAP.radiant` for a radiant instance (else `.base`) and clamps with
-//! the smallest. It is per damage instance and hero-only; the radiant number comes from
-//! `jackioh_engine::config`, so "Cap 3" needs no radiant-specific code here.
-//!
+//! #73 Anti-oneshot Armor (SPEC §8.3, R275, §8): the Radiant face's cap is tightened, its hero armoured AND
+//! its Cry draws twice as many. `script_v0_5_9f` is kept for the replays before that (R767000).
+//! The cap is step 3 of the §4.4 damage pipeline, so the card only contributes a static flag:
+//! `damage.rs hero_damage_cap` reads `static_flags.anti_oneshot`, takes `ANTI_ONESHOT_CAP.radiant` for a
+//! radiant instance (else `.base`) and clamps with the smallest. Per damage instance, hero-only; no
+//! radiant-specific code here.
 //! The Radiant face's Armor is #84 Going Long's layer (`heroArmor`, §4.4 step 2, R124), its number the
-//! declared `armor` the Radiant face alone prints (R749), which `damage::hero_armor_of` reads.
-//!
-//! R18: "lose health" is not damage, and `lose_health` never calls `hero_damage_cap`, so #27 Blood
-//! Ridden Glowy Jelly Bean's "you lose 7 health" goes through in full past this card.
-//! §5.1 names this the example of a Field Spell with a Cry and §3.2 makes a played Field Spell public,
-//! so nothing here touches `face_up`. The Cry fires only when played from hand or cast (R1).
+//! declared `armor` (R749), read by `damage::hero_armor_of`.
+//! R18: "lose health" is not damage and never calls `hero_damage_cap`, so #27's "you lose 7 health" goes
+//! through in full. §5.1 and §3.2: a played Field Spell is public, so nothing here touches `face_up`. The
+//! Cry fires only when played from hand or cast (R1).
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-073";
 
-/// The cap is read by the pipeline (`damage::hero_damage_cap`) as the card's declared number `cap`
-/// (R386), 5 and 3 on the Radiant face, and the Cry's "draw 1" (radiant "draw 2") is the declared
-/// number `draw`: both faces run this one script.
-/// `hero_armor`: "Your hero has Armor {armor}", the Radiant face's since #2657.
+/// The cap is the declared `cap` (R386), the Cry's draw the declared `draw`: both faces run this one script.
+/// `hero_armor`: the Radiant face's "Your hero has Armor {armor}".
 fn anti_oneshot_armor(hero_armor: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -54,10 +44,9 @@ pub fn script_v0_5_9f() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #73 Anti-oneshot Armor — SPEC §8.3, BUILD M4-T4 (the Cry draws 1, radiant 2, R275).
-// The 12-damage hit is a radiant core-002 Speciesist set to 12/2 (`statsOverride`): a `field` setup fires no
-// Cry (R1), so the attack is a bare 12-damage instance. R18's "lose health bypasses the cap" is the
-// engine's rule (`crates/engine/tests/rules/damage.rs`), since the card adds nothing to it.
+// #73 — R275. The 12-damage hit is a radiant core-002 set to 12/2 (`statsOverride`): a `field` setup
+// fires no Cry (R1), so the attack is a bare 12-damage instance. R18 (lose health bypasses the cap) is
+// the engine's rule, tested in `crates/engine/tests/rules/damage.rs`.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -177,12 +166,11 @@ mod tests {
 
             s.play("core-073", json!({}));
 
-            // Two in hand, one played, one drawn.
             assert_eq!(s.hand(P1).len(), 2);
             assert!(s.hand(P1).iter().any(|card| card.def_id == "core-035"));
             assert_eq!(s.pile(P1, "library").len(), 1);
             s.expect_events(json!(["cardPlayed", "summoned", "drawn", "addedToHand"]));
-            // §5.1: a Field Spell with a Cry — it went to the backrow and stayed there.
+            // §5.1: it went to the backrow and stayed there.
             assert_eq!(s.backrow(P1, 1).map(|card| card.def_id), Some("core-073".to_string()));
         }
     }
@@ -317,7 +305,6 @@ mod tests {
                     crate::degrade_number(&mut s, "core-073", "cap")
                 };
                 assert_eq!(moved, cap);
-                // Midrange Menace's 9 into p1's hero, held to the cap.
                 s.attack("core-019", "hero");
                 s.expect_health(P1, 30 - cap);
             }

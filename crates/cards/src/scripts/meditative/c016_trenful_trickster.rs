@@ -1,12 +1,8 @@
-//! M #16 Trenful Trickster (SPEC §8.8 row 16, R33, R60, R64, R129, R351, R386): (2) Unit, Rare, 1/4 → 2/8
-//! (1/5 → 2/10 through v0.5.2, issue #2179).
-//!
-//! Base:    "End of turn: Summon {traps|random Trap|random Traps}."
-//! Radiant: the same, traps 2.
-//! Engine: `summon_random` over the Trap types, as Core #67 Zoomerbin Oomen's verb, once per trap: a
-//! non-token Trap or Field Trap of every set that ships (R380, R1420), each face-down into the leftmost
-//! open backrow zone of its controller (R64; no lane is named). The opponent sees only a back and its
-//! cost (R33, R351). With no open zone nothing is summoned and no random number is drawn (R129).
+//! M #16 Trenful Trickster (SPEC §8.8 row 16, R33, R60, R64, R129, R351, R380, R386, R1420).
+//! `summon_random` over the Trap types, as Core #67 Zoomerbin Oomen's verb, once per trap: a non-token
+//! Trap or Field Trap of every shipped set, each face-down into its controller's leftmost open backrow
+//! zone (R64). The opponent sees only a back and its cost (R33, R351). With no open zone nothing is
+//! summoned and no random number is drawn (R129).
 
 use crate::query::TRAP_TYPES;
 use jackioh_engine::prelude::*;
@@ -31,10 +27,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #16 Trenful Trickster — SPEC §8.8 row 16, BUILD M10 row M 16; its stats are #2179's.
-// Every game gives p1 no mana, so a Bread and Butter pick stays quiet at its end of turn, and p2 a Unit, so
-// a Siphon Squad pick has something to Tribute but itself. The pick is random, so no seed is pinned: a test
-// that needs a particular trap loops seeds until the Trickster sets it.
+// p1 has no mana so a Bread and Butter pick stays quiet, and p2 has a Unit so a Siphon Squad pick has
+// something to Tribute. The pick is random: a test that needs a trap loops seeds until it is set.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -70,7 +64,6 @@ mod tests {
         }))
     }
 
-    /// The traps p1's turn end set: each pick's def and backrow lane, in order.
     fn picks(s: &Scenario) -> Vec<(String, i32)> {
         s.last_events()
             .iter()
@@ -90,7 +83,6 @@ mod tests {
             .collect()
     }
 
-    /// A game whose Trickster's end-of-turn pick is a Counterspell, found by seed.
     fn counterspell_board(stock: bool) -> Scenario {
         for n in 0..300 {
             let mut s = board(&format!("trickster-{n}"), false, 0, stock);
@@ -114,7 +106,6 @@ mod tests {
                 s.end_turn();
                 let set = picks(&s);
                 assert_eq!(set.len(), 1, "seed {n}: {set:?}");
-                // Mana Well holds lane 1, so the pick goes to lane 2.
                 assert_eq!(set[0].1, 2, "seed {n}");
                 assert!(pool.contains(&set[0].0), "seed {n}: {}", set[0].0);
                 let def = crate::card_def(&set[0].0);
@@ -140,7 +131,6 @@ mod tests {
             let mut full = board("trickster-full", false, 5, false);
             full.end_turn();
             assert!(picks(&full).is_empty());
-            // The same game with a Vanilla in its place draws exactly as many random numbers.
             let mut vanilla = crate::scenario(json!({
                 "seed": "trickster-full",
                 "p1": {
@@ -176,7 +166,6 @@ mod tests {
             let hand = s.hand(P2).len();
             s.play(STOCKPILE, json!({}));
             assert!(s.last_events().iter().any(|event| event.event_type() == GameEventType::TrapFired));
-            // Countered: the Stockpile drew nothing, so the hand only lost the card played.
             assert_eq!(s.hand(P2).len(), hand - 1);
         }
 
@@ -213,8 +202,7 @@ mod tests {
             assert_eq!(set[0].1, 5);
         }
 
-        /// R3563000: one end of turn is one run, so its two picks are two different traps while the pool
-        /// lasts (R60's repeats no longer stand for a card an effect generates).
+        /// R3563000: one end of turn is one run, so its two picks differ while the pool lasts (R60).
         #[test]
         fn r3563000_the_two_picks_are_distinct_until_the_pool_runs_out() {
             for n in 0..400 {

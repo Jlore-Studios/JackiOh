@@ -1,18 +1,17 @@
-//! TG #40 Goetzmann Game Design (SPEC §8.11 row TG 40; §2.4, §5.1, R74, R97, R380, R387, R640, R1420):
-//! (0) Spell, Quickdraw, Mythic, a card of the held Training Grounds set (R1420, R2194000).
-//!   Base:    "Add a random card to your hand. It costs ({discount}) less." (1)
-//!   Radiant: "Add a random Radiant card to your hand. It costs ({discount}) less." (1)
-//! Core #59 add_random_from_catalog from shipped sets (R380, R1420), excluding own def (§5.1, R387), hidden from opponent (R97, §2.4). Radiant is Radiant (R74). Quickdraw flag (R640).
-//! Issue #4154 added "It costs (1) less", the declared `discount` (R386), as the add's `costMod` rider
-//! (R766: a price it has in that hand, never below (0), which a full hand's burn takes with it, R215;
-//! R4154210); through v0.6.6h the card cost what it printed, which `script_v0_6_6h` keeps (R767000).
+//! SPEC §8.11 TG #40 Goetzmann Game Design (R1420, R2194000; §2.4, §5.1, R74, R97, R215, R380, R386, R387,
+//! R640, R766, R767000, R4154210).
+//! Core #59 add_random_from_catalog from shipped sets (R380, R1420), excluding own def (§5.1, R387), hidden
+//! from opponent (R97, §2.4). Radiant is Radiant (R74). Quickdraw flag (R640). The declared `discount` (R386)
+//! is the add's `costMod` rider (R766: a price it has in that hand, never below (0), which a full hand's
+//! burn takes with it, R215; R4154210); `script_v0_6_6h` is kept for replays through v0.6.6h, when the card
+//! cost what it printed (R767000).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-040";
 
-/// `discounted`: whether the card added costs the declared `discount` less (since issue #4154).
+/// `discounted`: whether the card added costs the declared `discount` less.
 fn design(radiant: bool, discounted: bool) -> Script {
     Script {
         // R640: Quickdraw, the tag's rule, is this flag.
@@ -41,8 +40,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.6h, whose card cost what it printed (issue #4154). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: kept for replays through v0.6.6h, whose card cost what it printed; `KEPT_SCRIPTS` folds them
+/// under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: design(false, false),
@@ -50,7 +49,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// TG #40 Goetzmann Game Design — SPEC §8.11 row TG 40, BUILD M13 row TG 40.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -143,7 +141,7 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.6.6h the card cost what it printed (issue #4154).
+    /// R767000: through v0.6.6h the card cost what it printed.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_adds_the_card_at_its_price() {
         crate::under_kept(DESIGN, super::script_v0_6_6h(), || {

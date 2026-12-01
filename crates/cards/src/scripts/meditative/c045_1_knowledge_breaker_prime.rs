@@ -1,17 +1,7 @@
-//! M #45.1 Knowledge Breaker Prime (SPEC §8.8 row 45.1, SPEC §7 token): (4) Unit, CN, KY,
-//! Prime, Token (printed Legendary), 6/18 → 12/36.
-//!
-//! Base:    "Rush
-//!           Cry: Summon {traps|random Trap|random Traps}. Destroy every other CN or KY permanent.
-//!           Aura: Your Units have Cloaked."
-//! Radiant: "Rush
-//!           Cry: Summon {traps|random Radiant Trap|random Radiant Traps}. Exile every other CN or KY
-//!           permanent.
-//!           Aura: Your Units have Cloaked."
-//!          (Poisonous too until issue #4292.)
-//! Engine: five `summon_random` Traps then `destroy_all` (Radiant: `exile_all`), a card in Chinese
-//! being CN (R1176000), then the Aura: Knowledge Breaker's, Cloaked for the Units in its
-//! controller's hand (`cloak_hand_aura`, R1043).
+//! M #45.1 Knowledge Breaker Prime (SPEC §8.8 row 45.1, §7; R1043, R1176000).
+//! Five `summon_random` Traps then `destroy_all` (Radiant: `exile_all`), a card in Chinese being CN
+//! (R1176000), then the Aura: Knowledge Breaker's, Cloaked for the Units in its controller's hand
+//! (`cloak_hand_aura`, R1043).
 
 use jackioh_engine::alt_play::cloak_hand_aura;
 use jackioh_engine::prelude::*;
@@ -61,7 +51,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #45.1 Knowledge Breaker Prime — SPEC §8.8 row 45.1, BUILD M10 row M 45.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::prelude::keywords_of;
@@ -74,12 +63,12 @@ mod tests {
 
     const PRIME: &str = "meditative-045-1";
     const BREAKER: &str = "meditative-045";
-    const CN_UNIT: &str = "meditative-039"; // 赌石 Addict: a CN Unit
-    const KY_UNIT: &str = "meditative-079"; // Touched by KY: a KY Unit
+    const CN_UNIT: &str = "meditative-039"; // 赌石 Addict
+    const KY_UNIT: &str = "meditative-079"; // Touched by KY
     const VANILLA: &str = "core-008";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const MANA_WELL: &str = "core-006"; // Mana Well: An untagged Field Spell.
-    const BEAUTY: &str = "meditative-039-5"; // Jade Beauty: CN (Indestructible through v0.6.7k, issue #4285).
+    const ROCK: &str = "core-066"; // The Rock
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const BEAUTY: &str = "meditative-039-5"; // Jade Beauty
 
     fn trap_count(s: &Scenario, player: PlayerId) -> usize {
         s.state().players[player]
@@ -95,8 +84,6 @@ mod tests {
             .count()
     }
 
-    /// The Prime (Radiant on `radiant_face`) in p1's hand; a Vanilla in Chinese in lane 1 of each
-    /// field and an English one in p1's lane 2. The translated ids and the English one.
     fn translated_board(seed: &str, radiant_face: bool) -> (Scenario, Vec<String>, String) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -281,7 +268,7 @@ mod tests {
         #[test]
         fn r1042_radiant_exiles_with_radiant_traps() {
             let def = crate::card_def(PRIME);
-            // Rush alone, as the base: its Radiant face printed Poisonous too until issue #4292.
+            // Rush alone, as the base.
             assert_eq!(def.radiant.keywords, vec![Keyword::Rush]);
             assert_eq!(def.base.keywords, def.radiant.keywords);
             let mut s = scenario(json!({

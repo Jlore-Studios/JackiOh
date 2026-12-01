@@ -1,8 +1,5 @@
-//! SPEC §8.11 Training Grounds 3 Group leader: (1) Unit, Human, Common, 4/1 → 8/2, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//! Base:    "Aura: Your other Units have +1 Attack."
-//! Radiant: "Aura: Your other Units have +2 Attack."
-//! Attack-only StatMod computed on read (§10.4 layer 5) for friendly units (standing backrow included, R1081000; C+ #46).
+//! SPEC §8.11 TG #3 Group leader (R1420, R2194000).
+//! Attack-only StatMod computed on read (§10.4 layer 5), friendly units, standing backrow included (R1081000).
 
 use jackioh_engine::prelude::*;
 
@@ -31,12 +28,11 @@ fn leader() -> Script {
 
 pub fn script() -> CardScripts {
     let base = leader();
-    // The same script: the Radiant face's 2 is its declared `attack`, which `param` reads.
+    // Same script on both faces; `param` reads the declared `attack`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #3 Group leader — SPEC §8.11 row 3, BUILD M13 row TG 3.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -94,7 +90,6 @@ mod tests {
             let mut s = leading(false);
             let body = s.unit_at(P1, 2);
             let enemy = s.unit_at(P2, 1);
-            // The 4/1 leader trades into the enemy 4/4 and dies.
             s.attack(LEADER, &enemy);
             s.expect_in_zone(LEADER, "graveyard");
             s.expect_stats(&body, json!({ "attack": 4, "health": 4 }));

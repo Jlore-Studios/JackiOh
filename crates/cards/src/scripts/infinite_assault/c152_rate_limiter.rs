@@ -1,19 +1,13 @@
-//! SPEC §8.13 IA #152 Rate Limiter ((2) Unit, Common, 3/5 → 6/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt. Aura: Your opponent can't attack with more than three Units each turn." (limit 3)
-//!   Radiant: "Taunt. Aura: Your opponent can't attack with more than two Units each turn." (limit 2)
-//!
-//! Engine: a static flag capping the opponent's declared attacks this turn (R4591002): a Unit
-//! already counted may attack again (Windfury), Units that attacked and then left the field still
-//! count, and with several limits the lowest holds. Forced attacks are neither counted nor refused.
-//! Taunt is the catalog's data.
+//! SPEC §8.13 IA #152 Rate Limiter (R4577000).
+//! A static flag capping the opponent's declared attacks this turn (R4591002): a Unit already
+//! counted may attack again (Windfury), Units that attacked then left still count, with several
+//! limits the lowest holds. Forced attacks are neither counted nor refused.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-152";
 
-/// How many Units the opponent may attack with each turn on this face.
 const BASE_LIMIT: i32 = 3;
-/// How many Units the opponent may attack with each turn on the Radiant face.
 const RADIANT_LIMIT: i32 = 2;
 
 fn limiter(limit: i32) -> Script {
@@ -33,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #152 Rate Limiter — SPEC §8.13 row 152 (R4591002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

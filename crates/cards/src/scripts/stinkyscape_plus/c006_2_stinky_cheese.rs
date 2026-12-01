@@ -1,21 +1,14 @@
-//! SPEC §8.12 S+ #6.2 Stinky Cheese, a card of the Stinkyscape+ set (R1420, R3535000). (1) Field Spell,
-//! Swarm, Token (printed Epic).
-//!   Base:    "Temporary 2. Evolves when this is discarded to Temporary. Evolve: Gain Flashback, Animated, and
-//!            +{buff}/+{buff}." — 5.
-//!   Radiant: "Temporary 1 …" — +{buff2}/+{buff2}, 10.
-//!
-//! R3566004: Temporary discards it (the base face at the end of its controller's second turn holding it,
-//! the Radiant face's plain Temporary at the first) and says so on the `Discarded` event (R3536001), which
-//! the card answers in its graveyard with an `evolve` of itself. The Evolve hook gives Flashback and
-//! Animated, then a 0/0 stat line (`give_stat_line`: a buff never makes one, R2280000) and the buff on it,
-//! so its Flashback play makes it a {buff}/{buff} Unit. Another discard (a hand attack, a Discard effect)
-//! does not evolve it.
+//! SPEC §8.12 S+ #6.2 Stinky Cheese (R1420, R3535000).
+//! R3566004: Temporary discards it (the base face at the end of its controller's second turn holding
+//! it, the Radiant's plain Temporary at the first) and says so on the `Discarded` event (R3536001),
+//! which the card answers in its graveyard with an `evolve` of itself. The Evolve hook gives Flashback
+//! and Animated, then a 0/0 stat line (`give_stat_line`: a buff never makes one, R2280000) and the
+//! buff on it. Another discard (a hand attack, a Discard effect) does not evolve it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-006-2";
 
-/// The line the Evolve gives a card with none: the buff makes up all of its stats.
 const BARE: i32 = 0;
 
 fn cheese(buff_key: &'static str) -> Script {
@@ -75,7 +68,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
-    const HINDER: &str = "core-021"; // Hinder: a discard that is not Temporary's
+    const HINDER: &str = "core-021"; // Hinder
 
     fn holding(radiant: bool) -> Scenario {
         scenario(json!({
@@ -88,8 +81,6 @@ mod tests {
         s.hand(P1)[0].id.clone()
     }
 
-    /// A play of the graveyard card, sent to `reduce` as `legalActions` offers it (the harness's `play`
-    /// takes a card from a hand).
     fn flashed_back(s: &mut Scenario, id: &str) {
         let action = json_as::<Action>(json!({
             "type": "play",

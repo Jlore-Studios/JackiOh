@@ -1,5 +1,5 @@
-//! C+ #15 Conjure Rush Token (SPEC §8.7 row 15): summon a Rush Token (Radiant: 3) with {keywords} random
-//! keywords from R21's pool it lacks; a summon with no open zone rolls nothing (R129).
+//! C+ #15 Conjure Rush Token (SPEC §8.7 row 15, R21, R129, R386, R749, R64, §9.3).
+//! Keywords come from R21's pool the token lacks; a summon with no open zone rolls nothing (R129).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
@@ -9,9 +9,7 @@ pub const ID: &str = "classicplus-015";
 /// §7's shared Rush Token, 3/3 with Rush.
 const RUSH_TOKEN: &str = "core-t-rush";
 
-/// "Summon 3 Rush Tokens" on the Radiant face: the declared number `tokens` (R386), tuned on the
-/// Radiant face only — the base face's "a Rush Token" is 1 and never moves (R749), so both faces read
-/// the one number.
+/// `tokens` (R386) is tuned on the Radiant face only; the base face's one token never moves (R749).
 fn conjure() -> Hook {
     hook(|ctx| {
         let keywords = param(&*ctx, "keywords");
@@ -34,7 +32,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #15 Conjure Rush Token — SPEC §8.7 row 15, BUILD M9 Classic+ row C+ 15, R21, R129.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44,14 +41,13 @@ mod tests {
 
     const CARD: &str = "classicplus-015";
     const RUSH_TOKEN: &str = "core-t-rush";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so a turn never auto-ends under the test
-    const BODY: &str = "core-019"; // Midrange Menace: Taunt: a unit to fill a zone
+    const FILLER: &str = "core-005"; // Stockpile
+    const BODY: &str = "core-019"; // Midrange Menace
 
     use crate::scenario;
 
     use crate::js;
 
-    /// The Rush Tokens on p1's side, lane order.
     fn tokens(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)
             .filter_map(|lane| s.unit(P1, lane))
@@ -59,7 +55,6 @@ mod tests {
             .collect()
     }
 
-    /// The keywords a token gained beyond its printed Rush, as R21's pool writes them.
     fn gained(s: &Scenario, token: &str) -> Vec<String> {
         // Read off the card's grants, since an Indestructible one shows no Taunt (R347, R781004).
         s.card(token)
@@ -81,7 +76,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// summons Core's Rush Token, 3/3 Rush on its base face, into the leftmost open zone
         #[test]
         fn summons_cores_rush_token_3_3_rush_on_its_base_face_into_the_leftmost_open_zone() {
             let mut s = scenario(json!({ "p1": { "hand": [CARD, FILLER], "field": [{ "def": BODY, "lane": 1 }] }, "p2": { "hand": [FILLER] } }));
@@ -140,7 +134,6 @@ mod tests {
             assert_eq!(gained(&down, &down_token.id).len(), 1);
         }
 
-        /// §9.3 the rolled keyword replays from a JSON copy to the same hash
         #[test]
         fn s9_3_the_rolled_keyword_replays_from_a_json_copy_to_the_same_hash() {
             let s = scenario(json!({ "seed": "c15-replay", "p1": { "hand": [CARD, FILLER] }, "p2": { "hand": [FILLER] } }));
@@ -202,7 +195,6 @@ mod tests {
             assert!(differ > 0);
         }
 
-        /// R64 a nearly full board summons fewer: one open zone, one token
         #[test]
         fn r64_a_nearly_full_board_summons_fewer_one_open_zone_one_token() {
             let mut s = scenario(json!({
@@ -227,7 +219,6 @@ mod tests {
             }
         }
 
-        /// R386 an Upgrade summons 4 tokens and a Degrade 2; the base face's one token is never tuned
         #[test]
         fn r386_an_upgrade_summons_4_tokens_and_a_degrade_2_and_the_base_face_s_one_is_never_tuned() {
             for (upgrade, count) in [(true, 4), (false, 2)] {

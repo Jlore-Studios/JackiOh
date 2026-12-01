@@ -1,17 +1,13 @@
-//! SPEC §8.13 IA #143 Zero-Click ((2) Spell, Legendary), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Transform two enemy Units into Corrupted Processes."
-//!   Radiant: "Transform two enemy Units into Corrupted Processes. Lock their zones."
-//!
-//! Two declared enemy Units (R81, R279: the named plural), each replaced by IA #143.1 Corrupted
-//! Process where it stands (S C+ T-AI-8's shape, §6.3 Transform); on the Radiant face their zones
-//! lock first, so the Processes arrive in locked zones (M #98 Showdown's shape, R15).
+//! SPEC §8.13 IA #143 Zero-Click (R4577000).
+//! Two declared enemy Units (R81, R279: the named plural), each replaced by IA #143.1 where it
+//! stands (S C+ T-AI-8's shape, §6.3 Transform); Radiant locks their zones first, so the Processes
+//! arrive in locked zones (M #98 Showdown's shape, R15).
 
 use jackioh_engine::effects::{LockArgs, ZoneSpec, lock, transform};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-143";
 
-/// IA #143.1 Corrupted Process: the token both faces write.
 const TOKEN: &str = "infiniteassault-143-1";
 
 fn targets() -> Vec<TargetDecl> {
@@ -72,7 +68,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #143 Zero-Click — SPEC §8.13 row 143 (R279).
 #[cfg(test)]
 mod tests {
     use super::{ID, TOKEN};

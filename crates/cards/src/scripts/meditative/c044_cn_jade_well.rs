@@ -1,22 +1,15 @@
-//! Meditative #44 CN Jade Well (SPEC §8.8 row 44, R964, R3837005). (3) Field Spell, CN, Rare.
-//!
-//!   Base:    "Activate: Add an Auspicious Rock to your hand. It has Lucky {lucky}." (1)
-//!   Radiant: "Activate: Add a Radiant Auspicious Rock to your hand. It has Lucky {lucky}." (1)
-//!
-//! Engine: an `ActivationDecl` (R384), once a turn and free, as M #40 Feng Shui's (R3140000), that
-//! `add_to_hand`s the Rock (M #39.1). Issue #3837 turned its "Start of turn" into the Activate
-//! (R3837005); through v0.6.2c it was a Field Spell's `start_of_turn` (R62), Core #6 Mana Well's shape,
-//! which `script_v0_6_2c` keeps for those replays (R767000). MD-C15: an Activate needs a card that
-//! stays on the field as much as a start-of-turn text does, as R402 reasoned for C #78.
-//! Issue #4154 gave the Rock Lucky 1 on both faces (the add's `lucky` rider, R1438; the declared `lucky`,
-//! R386; R4154212); through v0.6.6h it had none, which `script_v0_6_6h` keeps (R767000).
-//! Tunes: lucky 1 ↑.
+//! Meditative #44 CN Jade Well (SPEC §8.8 row 44; R62, R384, R386, R402, R767000, R964, R1438, R3140000, R3837005, R4154212).
+//! An `ActivationDecl` (R384), once a turn and free, as M #40 Feng Shui's (R3140000), that `add_to_hand`s
+//! the Rock (M #39.1). Through v0.6.2c it was a Field Spell's `start_of_turn` (R62, Core #6 Mana Well's
+//! shape; R3837005), kept as `script_v0_6_2c` (R767000). MD-C15: an Activate needs a card that stays on the
+//! field as much as a start-of-turn text does, as R402 reasoned for C #78.
+//! The Rock has Lucky 1 on both faces (the add's `lucky` rider, R1438; the declared `lucky`, R386; R4154212);
+//! through v0.6.6h it had none, kept as `script_v0_6_6h` (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-044";
 
-/// The Rock this adds (M #39.1).
 pub const ROCK: &str = "meditative-039-1";
 
 /// "Activate: Add an Auspicious Rock to your hand." (R384, R3837005): once a turn, free, Radiant on the
@@ -86,7 +79,6 @@ pub fn script_v0_6_2c() -> CardScripts {
     }
 }
 
-// Meditative #44 CN Jade Well — SPEC §8.8 row 44, BUILD M10 row M 44.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,12 +101,10 @@ mod tests {
         }))
     }
 
-    /// The Rocks `player` holds.
     fn rocks_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.hand(player).into_iter().filter(|card| card.def_id == ROCK).collect()
     }
 
-    /// Whether `legal_actions` offers `player` an activation of the Well.
     fn listed_for(s: &Scenario, player: PlayerId) -> bool {
         let id = s.card(ID).id.clone();
         legal_actions(s.state(), player)
@@ -206,7 +196,6 @@ mod tests {
         assert!(rocks[0].radiant);
     }
 
-    /// The Lucky the Rock one Activate adds holds, its printed Lucky (a Radiant Rock's 2) included.
     fn rock_lucky(radiant: bool) -> i32 {
         let mut s = standing(radiant);
         s.activate(ID, json!({}));

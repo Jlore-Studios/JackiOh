@@ -1,20 +1,14 @@
-//! SPEC §8.13 IA #101 Rewind Drone ((2) Unit, Common, 2/4 → 4/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Return a random Spell from your graveyard to hand."
-//!   Radiant: "Cry: Return two random Spells from your graveyard to hand."
-//!
-//! One `add_random_from_graveyard` filtered to Spells (`card_type`, R4589008), each pick uniform
-//! over the graveyard's Spells (R60); fewer Spells than asked ends it. "To hand" is R746's wording:
-//! a card that returns from anywhere but the field (a Spell after it resolves, a card from the
-//! graveyard) says so, while a bounce off the field says "to its owner's hand" (R692).
+//! SPEC §8.13 IA #101 Rewind Drone (R4577000).
+//! One `add_random_from_graveyard` filtered to Spells (R4589008), uniform picks (R60); fewer Spells
+//! than asked ends it. "To hand" is R746's wording for a return from anywhere but the field; a
+//! bounce off the field says "to its owner's hand" (R692).
 
 use jackioh_engine::effects::add_random_from_graveyard;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-101";
 
-/// "a random Spell", the base face's.
 const COUNT: i32 = 1;
-/// "two random Spells", the Radiant face's.
 const RADIANT_COUNT: i32 = 2;
 
 fn drone(count: i32) -> Script {
@@ -37,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #101 Rewind Drone — SPEC §8.13 row 101 (R4589008).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -49,7 +42,6 @@ mod tests {
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (1) 2/2";
 
-    /// p1's graveyard holds two Spells and a Unit; the Drone is played from hand.
     fn rewound(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

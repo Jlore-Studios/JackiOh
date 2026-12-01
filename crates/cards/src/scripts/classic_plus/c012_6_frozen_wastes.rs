@@ -1,11 +1,8 @@
-//! C+ #12.6 Frozen Wastes (SPEC §8.7 row 12.6, R408): (2) Spell, Pancake, Token (printed Legendary;
-//! balance patch 1: a Spell, not a Field Spell).
-//!   Base:    "Cry: Destroy all Units. Exile the top card of your deck for each one destroyed."
-//!   Radiant: "… Exile the top card of your opponent's deck for each one destroyed."
+//! C+ #12.6 Frozen Wastes (SPEC §8.7 row 12.6, R408, R59, R280, R97, R46).
 //! A Spell's unlabeled one-time text is its Cry; the card then goes to the graveyard (R408).
 //! "Each one" is the Units the destroy dooms, read as it resolves (the exile follows in the same list,
 //! before the state check, R59): an Indestructible one isn't, a Reborn one is. A short deck exiles
-//! what it has, with no fatigue. The preview (R280) is how many cards it would exile now.
+//! what it has, with no fatigue. The preview (R280) counts how many cards it would exile now.
 
 use jackioh_engine::prelude::*;
 
@@ -20,12 +17,10 @@ fn doomed(state: &GameState) -> i32 {
         .count() as i32
 }
 
-/// `forEachCard`'s `cards`, typed: instance ids.
 fn cards_of(f: impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static) -> ForEachCardCards {
     Arc::new(f)
 }
 
-/// `forEachCard`'s `each`, typed.
 fn each_of(f: impl Fn(&str) -> Effect + Send + Sync + 'static) -> ForEachCardEach {
     Arc::new(f)
 }
@@ -66,7 +61,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #12.6 Frozen Wastes — SPEC §8.7 row 12.6, R408, BUILD M9 Classic+ row C+ 12.6 (R97).
 // The R280 proof is here (its preview reads deck sizes, never contents).
 #[cfg(test)]
 mod tests {
@@ -79,10 +73,10 @@ mod tests {
 
     const WASTES: &str = "classicplus-012-6";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card
+    const ROCK: &str = "core-066"; // The Rock
+    const DEFENDER: &str = "core-003"; // Right-house defender
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
     const STOCKPILE: &str = "core-005";
     const LUNAR: &str = "core-035";
 
@@ -107,7 +101,6 @@ mod tests {
         }))
     }
 
-    /// The Frozen Wastes in p1's hand, as p1 reads it.
     fn wastes_in_hand(s: &Scenario) -> Option<CardView> {
         let HandView::Cards(hand) = s.view(P1).you.hand else {
             panic!("own hand in full");

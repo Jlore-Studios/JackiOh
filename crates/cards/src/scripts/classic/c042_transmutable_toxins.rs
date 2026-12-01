@@ -1,20 +1,13 @@
 //! C #42 Transmutable Toxins (SPEC §8.6 row 42, §6.2 Activate, §6.3 Plague Counter, §10.4 layer 5; R60,
-//! R69, R384). Field Spell, cost 2, Rare.
-//!   Base:    "Aura: Your Units have +{stats}/+{stats}, enemy Units −{stats}/−{stats}, per Plague Counter
-//!            on them.\nActivate: Place a Plague Counter on each of {tokens|random Unit|random Units}."
-//!            (stats 1, tokens 2)
-//!   Radiant: the same words with stats 2.
-//!
-//! THE AURA is §10.4's layer 5, recomputed on every read: each unit on the field carrying Plague Tokens
-//! gets an entry of `param(ctx, "stats")` per token, up for its controller's Units, down for the enemy's.
-//! Lowering max health kills an enemy at the state check at 0 (§4.5), an Indestructible one too (R69). A
-//! unit dormant under a Stack pile is not on the field (R13). The hook is a pure read of instance data: it
-//! never asks the layers for a stat, so it cannot recurse.
-//! THE ACTIVATE (B3.2, R384: once per turn, by its controller, while it acts on the field) places one
-//! token on each of `param(ctx, "tokens")` different random units on the field, either side
-//! (`placePlagueRandom`, R60: fewer units, fewer placements; none, nothing). Each is a placement, so a
-//! C #27 Pestilent Slime's multiplier doubles the one it receives (B5 E19). It is not a play, so
-//! nothing that answers plays sees it.
+//! R69, R384).
+//! The Aura is §10.4's layer 5, recomputed on every read: each field unit with Plague Tokens gets an
+//! entry of `param(ctx, "stats")` per token, up for its controller's Units, down for the enemy's.
+//! Lowering max health kills an enemy at the state check at 0 (§4.5), an Indestructible one too (R69).
+//! A unit dormant under a Stack pile is not on the field (R13). The hook is a pure read of instance
+//! data, never asking the layers for a stat, so it cannot recurse.
+//! The Activate (B3.2, R384) places one token on each of `param(ctx, "tokens")` different random units
+//! on the field, either side (`placePlagueRandom`, R60: fewer units, fewer placements). Each is a
+//! placement, so a C #27 Pestilent Slime's multiplier applies (B5 E19). It is not a play.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::place_plague_random;
@@ -75,7 +68,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #42 Transmutable Toxins — SPEC §8.6 row 42, BUILD M9 Classic row C 42 (R69, R384, R60, R386).
+// R69, R384, R60, R386.
 #[cfg(test)]
 mod tests {
     use super::{script, ID};
@@ -84,15 +77,15 @@ mod tests {
     use crate::scenario;
 
     const TOXINS: &str = "classic-042";
-    const SLIME: &str = "classic-027"; // Pestilent Slime: "Plague Counters placed on this are multiplied by {multiplier}."
-    const FAUCI: &str = "core-091"; // Fed Fauci: "Whenever this takes damage, place a Plague Counter on this."
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse: "Deal 3 damage to a target."
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: "Exile target permanent and a random card from your opponent's deck."
-    const STATE_OF_GAME: &str = "classic-041"; // State of the Game: Unit Indestructible
+    const SLIME: &str = "classic-027"; // Pestilent Slime
+    const FAUCI: &str = "core-091"; // Fed Fauci
+    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const STATE_OF_GAME: &str = "classic-041"; // State of the Game
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell, a spare card (§2.5)
+    const STOCKPILE: &str = "core-005"; // Stockpile: a spare card (§2.5)
 
     use crate::js;
 
@@ -188,8 +181,7 @@ mod tests {
                 s.expect_stats(VANILLA, json!({ "attack": 3, "maxHealth": 3 }));
             }
 
-            /// R5113000: an Indestructible enemy is Immutable (R4353000), so the aura's −1/−1 per counter
-            /// never reaches it and it stands, however many counters it holds.
+            /// R5113000: an Indestructible enemy is Immutable (R4353000), so the aura never reaches it.
             #[test]
             fn r5113000_an_indestructible_enemy_takes_none_of_it_and_stands() {
                 let mut s = scenario(json!({

@@ -1,19 +1,12 @@
-//! Meditative #41 CN Smuggler (SPEC §8.8 row 41). (2) Unit, CN, Rare, 4/5 → 8/10.
-//!
-//!   Base:    "Start of turn: Add an Auspicious Rock and a random CN card to your hand."
-//!   Radiant: "Start of turn: Add a Radiant Auspicious Rock and a random Radiant CN card to your hand."
-//!
-//! Engine: `start_of_turn` (its controller's, R62): `add_to_hand` the Rock (M #39.1), then
-//! `add_random_from_catalog` through `catalog.pool` (non-token CN cards of every set, R380 and
-//! R382, never this card, R387). Both cards are Radiant on the Radiant face. The hand cap burns
-//! extras, in that order.
-//! Tunes: none (the "an" and "a" are no printed numbers, as on C+ #78).
+//! Meditative #41 CN Smuggler (SPEC §8.8 row 41; R62, R380, R382, R387).
+//! `start_of_turn` (its controller's, R62): `add_to_hand` the Rock (M #39.1), then `add_random_from_catalog`
+//! through `catalog.pool` (non-token CN cards of every set, R380 and R382, never this card, R387). Both are
+//! Radiant on the Radiant face. The hand cap burns extras, in that order.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-041";
 
-/// The Rock this adds first (M #39.1).
 pub const ROCK: &str = "meditative-039-1";
 
 /// The CN pool both faces draw from: non-token CN cards of every set, never this card (R387 is
@@ -43,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative #41 CN Smuggler — SPEC §8.8 row 41, BUILD M10 row M 41.
 #[cfg(test)]
 mod tests {
     use super::*;

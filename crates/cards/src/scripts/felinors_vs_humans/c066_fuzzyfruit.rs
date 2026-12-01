@@ -1,20 +1,14 @@
-//! SPEC §8.14 FvH #66 Fuzzyfruit ((1) Spell, Fruit, Common), a card of the held Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "Summon a random (1) Cost Felinor and give it +{stats}/+{stats}." (stats 1)
-//!   Radiant: the same words (stats 2, R5263001).
-//!
-//! `summon_random` of one non-token Unit printed at (1) whose catalog tags hold Felinor, of the sets that ship,
-//! into the leftmost open unit zone (R64), running no Cry (R1); then a permanent `buff` of +stats/+stats on
-//! what it summoned (`summoned_so_far`, M #58's shape). A full row summons nothing and nothing is buffed
-//! (R129). Both faces print the same words and the summon is not Radiant, as the designer wrote; the
-//! designer's two faces were alike, so the Radiant face's buff is +2/+2 (R276, R5263001). The (1) is a
-//! price, no declared number. Built by S07 (#5257).
+//! SPEC §8.14 FvH #66 Fuzzyfruit (R5235000, R64, R1, R129, R276, R5263001).
+//! `summon_random` of one non-token Unit printed at (1) whose catalog tags hold Felinor, of the sets that
+//! ship, into the leftmost open unit zone (R64), no Cry (R1); then a permanent `buff` on what it summoned
+//! (`summoned_so_far`, M #58's shape). A full row summons nothing, nothing is buffed (R129). The summon is
+//! not Radiant on either face, as written; the Radiant buff is +2/+2 because the designer's two faces were
+//! alike (R276, R5263001).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-066";
 
-/// The printed price of the Felinor the Spell summons.
 const FELINOR_COST: i32 = 1;
 
 pub fn script() -> CardScripts {
@@ -39,7 +33,7 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: both faces print the same words, each face its own `stats`.
+    // Same script on both faces: each reads its own `stats`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -53,7 +47,7 @@ mod tests {
 
     use crate::scenario;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, seed: &str, field: Value) -> Scenario {
@@ -64,7 +58,6 @@ mod tests {
         }))
     }
 
-    /// The Units p1 summoned in the last step, by `summoned`.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         s.last_events_of(GameEventType::Summoned)
             .into_iter()
@@ -79,7 +72,7 @@ mod tests {
             .collect()
     }
 
-    /// The face's `stats`: 1 on the base face, 2 on the Radiant (R5263001).
+    /// `stats`: 1 on base, 2 on Radiant (R5263001).
     fn summons_a_one_cost_felinor_with_its_buff(radiant: bool, stats: i32) {
         for seed in ["fuzzyfruit-a", "fuzzyfruit-b", "fuzzyfruit-c"] {
             let mut s = board(radiant, seed, json!([]));

@@ -1,15 +1,13 @@
-//! #58 Rush Token Farm (SPEC §8.3): Field Spell, cost 2. "Start of turn: summon a Rush Token" /
-//! radiant "Aura: your Rush Tokens +3/+3; same". Engine cell: "Aura keyed on def T-rush".
-//! §8 Conventions: radiant ADDS aura and KEEPS summon.
-//! R62/§6.2: "Start of turn" is controller's turn start. Leftmost free zone (R64, §3.2).
-//! Radiant aura is §10.4 layer 5, keyed on def T-rush; §7 stats_override distinction.
+//! #58 Rush Token Farm (SPEC §8.3, §8 Conventions, R62, §6.2, R64, §3.2, §10.4, §7).
+//! Radiant ADDS the aura and KEEPS the summon. "Start of turn" is the controller's turn start (R62, §6.2).
+//! The aura is §10.4 layer 5, keyed on def T-rush.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-058";
 
-/// §7's shared Rush Token, 3/3 with Rush. The aura and the summon must name the same def.
+/// §7's shared Rush Token. The aura and the summon must name the same def.
 const RUSH_TOKEN: &str = "core-t-rush";
 
 fn start_of_turn() -> Hook {
@@ -50,9 +48,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #58 Rush Token Farm (SPEC §8.3, BUILD M4-T4 row 58). Proved here: R62 and §6.2 (start of turn fires on the controller's turn only, after the
-// mana refresh, before the draw), R64 (leftmost empty unlocked zone; a full row summons nothing), §10.4
-// layer 5 (the aura is a computed layer, not a buff), §7, §8 Conventions ("same": the face summons AND pumps).
+// Proved here: R62/§6.2 (start of turn fires on the controller's turn only, after the mana refresh, before
+// the draw), R64 (leftmost empty unlocked zone; a full row summons nothing), §10.4 layer 5 (a computed layer,
+// not a buff), §7, §8 Conventions ("same": the face summons AND pumps).
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -64,7 +62,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// Every unit a side has on the field, lane 1 to 5.
     fn units_of(g: &Scenario, player: PlayerId) -> Vec<String> {
         (1..=5)
             .filter_map(|lane| g.unit(player, lane).map(|unit| unit.def_id))
@@ -76,7 +73,6 @@ mod tests {
         json!({ "hand": ["core-005"], "library": ["core-008", "core-011"] })
     }
 
-    /// A unit that must be there.
     fn present(unit: Option<CardInstance>) -> CardInstance {
         match unit {
             Some(unit) => unit,
@@ -111,12 +107,10 @@ mod tests {
             g.start_turn();
             assert_eq!(units_of(&g, P1).len(), 1);
 
-            // p2's turn: p1's Field Spell is in play but it is not p1's start of turn.
             g.end_turn();
             assert_eq!(units_of(&g, P1).len(), 1);
             assert_eq!(units_of(&g, P2).len(), 0);
 
-            // Back to p1: a second token.
             g.end_turn();
             assert_eq!(units_of(&g, P1), ["core-t-rush", "core-t-rush"]);
         }

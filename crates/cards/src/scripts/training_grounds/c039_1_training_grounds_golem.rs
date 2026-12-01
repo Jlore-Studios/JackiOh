@@ -1,8 +1,5 @@
-//! SPEC §7 Training Grounds 39.1 Training-Grounds Golem: (4) Unit, Token (printed Legendary), 8/8 →
-//! 16/16, Rush, Armor 8 (Radiant 16), Taunt, Divine Shield and Pierce (10/10, Armor 10, Radiant 20/20, Armor
-//! 20 before issue #5347's cut of about a fifth, R5347013, all catalog data), a token of the Training
-//! Grounds set (R1420, R2194000). Keywords only, catalog data read by §10.4 layer 1, as Core #95.1 Chaos
-//! Golem; its maker is TG #39 Call to Chaos (Training-Grounds Edition), P7's (#2200).
+//! SPEC §7 TG #39.1 Training-Grounds Golem (R1420, R2194000, R5347013). Keywords only, catalog data read by
+//! §10.4 layer 1, as Core #95.1; made by TG #39.
 
 use jackioh_engine::prelude::*;
 
@@ -10,12 +7,11 @@ pub const ID: &str = "traininggrounds-039-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Armor 16 and the doubled stats are catalog data.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #39.1 Training-Grounds Golem — SPEC §7, BUILD M13 row TG 39.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

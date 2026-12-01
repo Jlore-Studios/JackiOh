@@ -1,14 +1,9 @@
 //! M #28.1 Ancient Curse (SPEC §8.8 row 28.1, §7; R40, R58, R70, R346, R549, R635, R748).
-//!
-//! Base:    "Cast on draw: Take {damage} damage."
-//! Radiant: "Pierce\nCast on draw: Take {damage} damage."
-//! Engine: §6.2 Cast on draw (`static_flags.cast_on_draw`), which is a cast (R40, R70). It deals one
-//! `damage` instance from this card to its caster's own hero, through §4.4, with Armor applying.
-//! "Take" names the caster's hero, as §7 reads Super-Virus. The caster is whoever drew it (R549 covers a
-//! card drawn out of the other deck). The Radiant face prints Pierce: under R346 a Spell's printed
-//! Pierce skips the Armor step, read off the resolving face — so no `ignoreArmor` is stated, and a
-//! Nerf that removes the keyword is respected. After the cast the draw repeats (§2.4) under R58's
-//! chain cap. Setup never deals it (R635, R748).
+//! §6.2 Cast on draw (`static_flags.cast_on_draw`) is a cast (R40, R70): one `damage` instance from this
+//! card to its caster's own hero through §4.4, Armor applying. The caster is whoever drew it (R549, even
+//! from the other deck). Radiant prints Pierce: under R346 a Spell's printed Pierce skips Armor, read off the
+//! resolving face, so no `ignoreArmor` is stated and a Nerf removing the keyword is respected. The draw
+//! then repeats (§2.4) under R58's chain cap. Setup never deals it (R635, R748).
 
 use jackioh_engine::prelude::*;
 
@@ -36,7 +31,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #28.1 Ancient Curse — SPEC §8.8 row 28.1, BUILD M10 row M 28.1.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,10 +42,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const CURSE: &str = "meditative-028-1";
-    const RESOURCES: &str = "classic-058"; // Common Resources: start of turn, draw from the bottom of the opponent's deck
+    const RESOURCES: &str = "classic-058"; // Common Resources
     const FILLER: &str = "core-005";
 
-    /// The `damage` events on `target` ("hero-p1"), as amounts.
     fn damage_to(s: &Scenario, target: &str) -> Vec<i32> {
         s.events()
             .iter()
@@ -62,7 +55,6 @@ mod tests {
             .collect()
     }
 
-    /// The curse on top of its owner's library, so the next draw casts it.
     fn cursed_top(radiant_face: bool, armor: i32) -> Scenario {
         scenario(json!({
             "seed": if radiant_face { "curse-radiant" } else { "curse-drawn" },
@@ -92,7 +84,6 @@ mod tests {
                 assert_eq!(damage_to(&s, "hero-p1"), vec![4]);
                 assert_eq!(s.state().players[P1].hero.health, 26);
                 assert_eq!(s.state().players[P1].hero.armor, 2);
-                // The curse is in the graveyard and the draw repeated onto the next card.
                 s.expect_in_zone(CURSE, "graveyard");
                 assert!(s.hand(P1).iter().any(|card| card.def_id == FILLER));
             }

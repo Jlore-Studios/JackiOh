@@ -1,8 +1,6 @@
-//! C+ #12.2 Death Boil (SPEC §8.7 row 12.2): (1) Spell, Pancake, Token (printed Legendary).
-//!   Both faces: "Deal {amount} damage to an enemy or heal an ally {amount}." — 6, Radiant 12. The
-//!   chosen target is any Unit or hero, as the Grapes' (#911 gave the three one sentence).
+//! C+ #12.2 Death Boil (SPEC §8.7 row 12.2, R19).
 //! Which clause applies is read at resolution from who controls the target; the damage is one §4.4
-//! instance (Spell Damage raises it), the heal a Heal (a hero past 30, a unit up to its max, R19).
+//! instance, the heal a Heal (R19).
 
 use jackioh_engine::damage::DamageTarget;
 use jackioh_engine::prelude::*;
@@ -39,12 +37,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The Radiant face is the same text at 12, a catalog value.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #12.2 Death Boil — SPEC §8.7 row 12.2, BUILD M9 Classic+ row C+ 12.2.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -54,7 +51,7 @@ mod tests {
 
     const BOIL: &str = "classicplus-012-2";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
     const FILLER: &str = "core-005";
 
     use crate::merged;

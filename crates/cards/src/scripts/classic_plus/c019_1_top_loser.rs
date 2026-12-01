@@ -1,6 +1,5 @@
-//! C+ #19.1 Top Loser (SPEC §8.7 row 19.1): a 3/3 (Radiant: a 6/6, Immune to Spells, a catalog
-//! keyword), with no Armor since issue #4665 (Armor 2 on both faces before, the Radiant face's 4 until
-//! issue #4292); never in Defense Position, and only a Unit in its lane may attack it (E35 static flags).
+//! C+ #19.1 Top Loser (SPEC §8.7 row 19.1, R767000, R2657000, §4.2).
+//! Never in Defense Position and only a Unit in its lane may attack it, by E35 static flags (§4.2 step 2).
 
 use jackioh_engine::prelude::*;
 
@@ -20,14 +19,12 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both
-/// faces, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays through v0.5.9f, whose static flag `never_defense` predates R2657000's
+/// keyword Can't Defend.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }
 
-// SPEC §8.7 row 19.1: lane-only attacks (§4.2 step 2), never Defense, radiant Spell-immune, no Armor
-// since issue #4665.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -41,19 +38,19 @@ mod tests {
 
     const TOP: &str = "classicplus-019-1";
     const JUNGLE: &str = "classicplus-019-2";
-    const BODY: &str = "core-019"; // Midrange Menace: Taunt
+    const BODY: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const STAND_IN: &str = "stand-in (1) 5/9";
     /// Its 2 leaves the 3/3 at 1, with no Armor to take any of it.
     const WEAK: &str = "stand-in (1) 2/4";
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: Cry deal 4 damage to a target
-    const SWITCH_ALL: &str = "core-048"; // 5pek Controller: switch the position of every Unit
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor: Cry destroy all non-Felinor Units
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const SWITCH_ALL: &str = "core-048"; // 5pek Controller
+    const NETHER: &str = "core-088"; // Twisting Nether
+    const BIG_FELINOR: &str = "core-043"; // Big Felinor
     const WHIRLWIND: &str = "classicplus-021";
-    const AURA: &str = "core-046"; // Suppressive Aura: "Aura: All Units have reduced attack and health."
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: radiant: fill your board with Rush Tokens, they attack a played Unit
+    const AURA: &str = "core-046"; // Suppressive Aura
+    const HONEYPOT: &str = "core-060"; // Bear Honeypot
     const FILLER: &str = "core-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
@@ -134,7 +131,6 @@ mod tests {
         mod base {
             use super::*;
 
-            /// Issue #4665: no Armor, so a 2/4's hit of 2 leaves the 3/3 at 1.
             #[test]
             fn has_no_armor_since_issue_4665_a_2_damage_hit_leaves_it_at_1() {
                 let mut s = top_loser(json!({ "field": [{ "def": WEAK, "lane": 3 }] }), false, json!({}));
@@ -208,7 +204,7 @@ mod tests {
                 assert!(attack_targets(&s, &across.id).contains(&loser.id));
                 s.expect_refused_with(|s| s.attack(&beside, &loser), "lane");
                 s.attack(&across, &loser);
-                // 4 on a 3/3 with no Armor since issue #4665: the token is destroyed and ceases to exist.
+                // 4 on a 3/3 with no Armor: the token is destroyed and ceases to exist.
                 s.expect_in_zone(&loser, "gone");
             }
 
@@ -323,8 +319,7 @@ mod tests {
 
             #[test]
             fn s6_1_a_unit_still_reaches_it_a_cry_targets_it_and_a_unit_s_sweep_destroys_it() {
-                // Twisted Sorcerer's 4 on the Radiant Top Loser, with no Armor since issue #4665: the 6/6 is
-                // left at 2.
+                // Twisted Sorcerer's 4 on the Radiant Top Loser: the 6/6 is left at 2.
                 let mut s = top_loser(json!({ "hand": [SORCERER, FILLER] }), true, json!({}));
                 let loser = top(&s);
                 s.play(
@@ -339,8 +334,7 @@ mod tests {
                 felinor.expect_in_zone(&loser, "gone");
             }
 
-            /// Issue #4665: the Radiant face prints no Armor (Armor 2 before, 4 until issue #4292) and
-            /// keeps Immune to Spells.
+            /// The Radiant face keeps Immune to Spells, with no Armor.
             #[test]
             fn prints_no_armor_since_issue_4665_and_keeps_immune_to_spells() {
                 let s = top_loser(json!({}), true, json!({}));
@@ -359,7 +353,7 @@ mod tests {
                 let attacker = unit_or_blank(&s, P1, 3);
                 let target = top(&s);
                 s.attack(attacker, &target);
-                // The stand-in's 5, with no Armor since issue #4665: the 6/6 is left at 1.
+                // The stand-in's 5: the 6/6 is left at 1.
                 let target = top(&s);
                 s.expect_stats(&target, json!({ "health": 1 }));
             }
@@ -379,7 +373,6 @@ mod tests {
             ) {
                 let mut aura = top_loser(json!({ "backrow": [{ "def": AURA, "lane": 1 }] }), true, json!({}));
                 let loser = top(&aura);
-                // The 6/6 shrinks to 5/5.
                 aura.expect_stats(&loser, json!({ "attack": 5, "health": 5 }));
 
                 let mut s = scenario(json!({

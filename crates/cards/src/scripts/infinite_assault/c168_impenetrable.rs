@@ -1,12 +1,6 @@
-//! SPEC §8.13 IA #168 Impenetrable ((4) Spell, Mythic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Your hero and Units are immune to damage until your next turn. Draw {draw|card|cards}." (draw 2)
-//!   Radiant: "Your hero and Units are immune to damage until your next turn. Draw {draw|card|cards} and your hero
-//!            gains {armor} Armor." (draw 3, armor 10)
-//!
-//! Engine: the controller's hero is made immune (MD-C21) and their Units are made immune (R4591004)
-//! — every Unit they control while it holds, summoned later ones included — both with R757's Armor
-//! Up expiry; then the declared {draw} cards are drawn, and on the Radiant face the hero gains the
-//! declared {armor} Armor.
+//! SPEC §8.13 IA #168 Impenetrable (R4577000).
+//! The hero (MD-C21) and every Unit while it holds, later summons too (R4591004), are made immune with
+//! R757's Armor Up expiry; then {draw} cards; Radiant also gains {armor} Armor.
 
 use jackioh_engine::effects::{draw, gain_hero_armor, make_hero_immune, make_units_immune};
 use jackioh_engine::prelude::*;
@@ -39,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #168 Impenetrable — SPEC §8.13 row 168 (R4591004).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -77,7 +70,6 @@ mod tests {
             let hitter = s.unit_at(P2, 1);
             let unit = s.unit_at(P1, 1);
             s.attack(&hitter, &unit);
-            // The unit takes nothing.
             let p1_1 = s.unit_at(P1, 1);
             s.expect_stats(&p1_1, json!({ "health": 3 }));
             let second = s.unit_at(P2, 2);
@@ -91,12 +83,12 @@ mod tests {
             s.play(ID, json!({}));
             s.end_turn();
             s.end_turn();
-            // p1's next turn began and ended the window: p2 attacks on its next turn.
+            // The window ended at p1's next turn.
             s.end_turn();
             let hitter = s.unit_at(P2, 1);
             let unit = s.unit_at(P1, 1);
             s.attack(&hitter, &unit);
-            // The 4 lands on the 3/3 now that the window is gone.
+            // The 4 lands now the window is gone.
             s.expect_in_zone(&unit, "graveyard");
         }
     }

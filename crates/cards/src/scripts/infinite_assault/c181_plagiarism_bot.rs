@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #181 Plagiarism Bot ((2) Unit, Rare, 3/3 → 6/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Once per turn, when your opponent plays a Spell, add a copy of it to your hand."
-//!   Radiant: "Twice per turn, when your opponent plays a Spell, add a copy of it to your hand."
-//!
-//! Built by C8 (#4592). R4592000, R4592002.
+//! SPEC §8.13 IA #181 Plagiarism Bot (R4577000, R4592000, R4592002).
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::effects::{RememberArgs, add_to_hand, remember};
@@ -69,7 +65,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #181 Plagiarism Bot — SPEC §8.13 row 181.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -101,7 +96,6 @@ mod tests {
             s.play(SPELL, json!({}));
             assert_eq!(s.hand(P1).len(), 1);
             assert_eq!(s.hand(P1)[0].def_id, SPELL);
-            // Second spell in same turn does not trigger
             s.play(SPELL, json!({}));
             assert_eq!(s.hand(P1).len(), 1);
         }
@@ -118,7 +112,6 @@ mod tests {
             assert_eq!(s.hand(P1).len(), 1);
             s.play(SPELL, json!({}));
             assert_eq!(s.hand(P1).len(), 2);
-            // Third does not trigger
             s.play(SPELL, json!({}));
             assert_eq!(s.hand(P1).len(), 2);
         }

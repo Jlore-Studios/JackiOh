@@ -1,16 +1,12 @@
-//! SPEC §8.13 IA #135 Mana Leech ((2) Unit, Rare, 2/4 → 4/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Steal one of your opponent's mana crystals."
-//!   Radiant: "Cry: Steal two of your opponent's mana crystals."
-//!
-//! `stealSomeManaCrystals` (R4590002): N crystals counted from the capped maximum — the victim's
-//! own first, then crystals they had stolen — held past the cap by the thief.
+//! SPEC §8.13 IA #135 Mana Leech (R4577000).
+//! `stealSomeManaCrystals` (R4590002): N crystals counted from the capped maximum, the victim's own
+//! first, then crystals they had stolen, held past the cap by the thief.
 
 use jackioh_engine::effects::steal_some_mana_crystals;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-135";
 
-/// "Steal one" (base) or "two" (Radiant) of the opponent's mana crystals.
 const CRYSTALS: i32 = 1;
 const RADIANT_CRYSTALS: i32 = 2;
 
@@ -30,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #135 Mana Leech — SPEC §8.13 row 135 (R4590002).
 #[cfg(test)]
 mod tests {
     use super::ID;

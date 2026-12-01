@@ -1,23 +1,16 @@
-//! SPEC §8.13 IA #87 Swarm Shield ((1) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks: Summon three Workers. Give them Taunt."
-//!   Radiant: "Reveals when an enemy Unit attacks: Summon three Radiant Workers. Give them Taunt."
-//!
-//! S #22 Gatinsir's answer to an attack an enemy Unit declares (R1875002; never a forced one, R121),
-//! with no chance to miss: three summons of IA #78.1 into R64's leftmost free zones, each given Taunt
-//! as it lands (S T-AI-8 Drone Uplink's `keywords`, as IA #7's Rush is). The attack then goes on.
+//! SPEC §8.13 IA #87 Swarm Shield (R4577000).
+//! S #22 Gatinsir's answer to a declared attack (R1875002; never a forced one, R121): three
+//! summons of IA #78.1 into R64's leftmost free zones, each given Taunt as it lands.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-087";
 
-/// IA #78.1 Worker.
 const WORKER: &str = "infiniteassault-078-1";
 
-/// "three Workers".
 const WORKERS: usize = 3;
 
-/// R1875002: "when an enemy Unit attacks": an attack declared by a Unit its controller's opponent
-/// controls; a forced attack is declared by no one (R121).
+/// R1875002: an attack declared by a Unit the opponent controls; a forced one has no declarer (R121).
 fn enemy_attacks(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     match event {
         GameEvent::AttackDeclared {
@@ -61,7 +54,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #87 Swarm Shield — SPEC §8.13 row 87.
 #[cfg(test)]
 mod tests {
     use super::{ID, WORKER};

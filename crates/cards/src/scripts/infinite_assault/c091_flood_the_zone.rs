@@ -1,15 +1,11 @@
-//! SPEC §8.13 IA #91 Flood the Zone ((3) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Fill your board with Drones. They have Rush."
-//!   Radiant: "Fill your board with Radiant Drones. They have Rush."
-//!
-//! One summon of IA #4.1 into every open unit zone (`fill_board_zones`), Radiant on the Radiant face,
-//! each given Rush as it lands (S T-AI-8 Drone Uplink's `keywords`, as IA #7's are).
+//! SPEC §8.13 IA #91 Flood the Zone (R4577000).
+//! One summon of IA #4.1 into every open unit zone (`fill_board_zones`), each given Rush as it
+//! lands (S T-AI-8 Drone Uplink's `keywords`).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-091";
 
-/// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
 fn flood_the_zone(radiant: bool) -> Script {
@@ -38,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #91 Flood the Zone — SPEC §8.13 row 91.
 #[cfg(test)]
 mod tests {
     use super::{DRONE, ID};

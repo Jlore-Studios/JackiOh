@@ -1,17 +1,10 @@
-//! M #7 Introspection (SPEC §8.8 row 7, BUILD M10 row M 7). (3) Field Spell, Legendary, Tribute 1 since
-//! issue #4154 (R101: `staticFlags.tribute`, the play's cost; through v0.6.6h it cost (4) and asked none,
-//! `script_v0_6_6h`, R767000).
-//!   Base and Radiant: "Start of turn: Heal your hero and each of your Units {heal}. Draw
-//!   {draw|card|cards}. Cards in your hand cost ({discount}) less. Deal {damage} damage to each
-//!   enemy." (1/2; 1/2; 1/2; 1/2)
-//!
-//! A `start_of_turn` hook, which runs only on its controller's turn (`turn.rs`) and before the turn's draw
-//! (R62), in the written order; the Units' heal walks C+ #19.4 Support Loser's list, and every hit lands
-//! before the state check (R59). The hook's own draw comes before the discount, so the card it draws is
-//! cheaper too, but the turn's draw, which follows, is not (R62). The discount is a
-//! `costMod` (R78: kept until a graveyard takes it off, R766), and it never reaches an X card (R65). One
-//! script serves both faces: every number is declared per face and read through `param` (R386). Through
-//! v0.5.11r it was an `end_of_turn` hook (`script_v0_5_11o`, R767000).
+//! M #7 Introspection (SPEC §8.8 row 7, R59, R62, R65, R78, R101, R386, R766).
+//! A `start_of_turn` hook, run only on its controller's turn (`turn.rs`) and before the turn's draw
+//! (R62), in written order; the Units' heal walks C+ #19.4 Support Loser's list, and every hit lands
+//! before the state check (R59). The hook's own draw comes before the discount, so that card is cheaper
+//! too, but the turn's draw is not (R62). The discount is a `costMod` (R78, R766) and never reaches an
+//! X card (R65). One script for both faces, numbers read through `param` (R386).
+//! Kept (R767000): `script_v0_6_6h` had no Tribute; `script_v0_5_11o` ran at end of turn.
 
 use jackioh_engine::effects::{
     ForEachCardArgs, damage_all, draw, for_each_card, heal, set_cost_mod,
@@ -20,7 +13,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-007";
 
-/// The heal, the draw, the discount and the damage, in the order they are written.
 fn introspect() -> Hook {
     hook(|ctx| {
         let heal_amount = param(&*ctx, "heal");
@@ -63,7 +55,7 @@ fn introspect() -> Hook {
     })
 }
 
-/// "Tribute 1" (R101, R366: printed, declared nowhere), since issue #4154.
+/// "Tribute 1" (R101, R366: printed, declared nowhere).
 const TRIBUTE: i32 = 1;
 
 pub fn script() -> CardScripts {
@@ -76,13 +68,13 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face differs only in its declared numbers, read through `param`.
+    // The same script; the faces differ only in declared numbers.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-/// R767000: no Tribute through v0.6.6h (issue #4154); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: no Tribute through v0.6.6h, kept for its replays.
 pub fn script_v0_6_6h() -> CardScripts {
     let base = Script {
         start_of_turn: Some(introspect()),
@@ -92,8 +84,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.11r the hook ran at the end of its controller's turn; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: the hook ran at end of turn through v0.5.11r, kept for its replays.
 pub fn script_v0_5_11o() -> CardScripts {
     let base = Script {
         end_of_turn: Some(introspect()),
@@ -103,7 +94,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #7 Introspection — SPEC §8.8 row 7, BUILD M10 row M 7 (R59, R62, R65, #2657, R386, R767000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,16 +105,14 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const INTROSPECTION: &str = "meditative-007";
-    // A plain 14/14 with no text: Midrange Menace heals itself to full at the same end of turn, which
-    // would hide the heal.
+    // A plain 14/14 with no text: Midrange Menace would heal itself to full and hide the heal.
     const GENN: &str = "classic-086";
     const FODDER: &str = "core-015"; // Me and Mr Token
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const CHEAP: &str = "core-010"; // Rapid Replenish: a Spell
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: a Spell
+    const CHEAP: &str = "core-010"; // Rapid Replenish
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
 
-    /// The `costMod`s of p1's hand, in hand order.
     fn mods(s: &Scenario) -> Vec<i32> {
         s.hand(P1).iter().map(|card| card.cost_mod).collect()
     }
@@ -152,12 +140,9 @@ mod tests {
 
             s.start_turn();
 
-            // Heal 1: the hero from 20, Genn from 10.
             s.expect_health(P1, 21);
             s.expect_stats(GENN, json!({ "health": 11 }));
-            // Its draw of 1 (the Cheap) and the turn's own draw: four cards in hand.
             assert_eq!(s.hand(P1).len(), 4);
-            // Deal 1 to each enemy: the 1/1 dies, the hero drops to 29.
             s.expect_in_zone(FODDER, "graveyard");
             s.expect_health(P2, HERO_HEALTH - 1);
         }
@@ -169,8 +154,7 @@ mod tests {
 
             s.start_turn();
 
-            // The hand it was in (the Stockpile and the Vanilla) and the card its own draw took (the Cheap)
-            // cost (1) less; the card the turn then drew, the Stockpile under it, costs what it printed.
+            // The hand it was in and the card its own draw took cost (1) less; the turn's own draw does not.
             assert_eq!(def_ids_of(&s), vec![FILLER, VANILLA, CHEAP, FILLER]);
             assert_eq!(mods(&s), vec![-1, -1, -1, 0]);
         }
@@ -179,8 +163,7 @@ mod tests {
             s.hand(P1).iter().map(|card| card.def_id.clone()).collect()
         }
 
-        /// Issue #4154: Tribute 1 on both faces (R101): with no unit to pay it the play is refused, and one
-        /// unit pays it; the kept v0.6.6h script asks none (R767000).
+        /// Tribute 1 on both faces (R101); the kept v0.6.6h script has none (R767000).
         #[test]
         fn issue_4154_both_faces_need_tribute_1() {
             const BODY: &str = "stand-in (1) 1/1";
@@ -262,7 +245,6 @@ mod tests {
 
             s.start_turn();
 
-            // Heal 1 + 1, two draws and then the turn's, discount 2 on all but the last, damage 2.
             s.expect_health(P1, 22);
             assert_eq!(s.hand(P1).len(), 5);
             assert_eq!(mods(&s), vec![-2, -2, -2, -2, 0]);
@@ -277,7 +259,6 @@ mod tests {
             s.start_turn();
 
             s.expect_health(P1, 22);
-            // Genn's 4 damage, 2 of it healed.
             s.expect_stats(GENN, json!({ "health": 12 }));
             assert_eq!(s.hand(P1).len(), 5);
             assert_eq!(mods(&s), vec![-2, -2, -2, -2, 0]);
@@ -285,7 +266,7 @@ mod tests {
             s.expect_health(P2, HERO_HEALTH - 2);
         }
 
-        /// R767000: the script kept for the replays of v0.5.11r and before, which acted at the end of turn.
+        /// R767000: the end-of-turn script of v0.5.11r and before.
         #[test]
         fn r767000_a_game_on_v0_5_11o_acts_at_the_end_of_your_turn_and_not_the_start() {
             for radiant in [false, true] {

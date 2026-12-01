@@ -1,12 +1,5 @@
-//! SPEC §8.14 FvH #89 GIGA Felinor ((4) Unit, Felinor, Common, 16/16 → 48/48), a card of the held Felinors
-//! vs Humans set (R5235000).
-//!   Base:    "GIGA"
-//!   Radiant: "GIGA"
-//!
-//! Engine: GIGA is catalog data (§6.1, R3546000): four zones, two lanes wide in both rows, taken as it enters
-//! the field (R3546002), in both its lanes for every lane rule (R3546001), moving only whole (R3546003). So
-//! there is no script to run. The Radiant face's 48/48, triple the base, is the designer's data (FV2).
-//! Declares no numbers. Built by S01 (#5251).
+//! SPEC §8.14 FvH #89 GIGA Felinor (R5235000, §6.1, R3546000, R3546001, R3546002, R3546003).
+//! GIGA is catalog data, so no script runs; the Radiant 48/48 is the designer's data (FV2).
 
 use jackioh_engine::prelude::*;
 

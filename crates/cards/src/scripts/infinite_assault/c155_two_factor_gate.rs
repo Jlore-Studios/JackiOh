@@ -1,9 +1,6 @@
-//! SPEC §8.13 IA #155 Two-Factor Gate ((2) Unit, Rare, 3/6 → 6/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Divine Shield. Start of turn: If this has no Divine Shield, it gains Divine Shield."
-//!   Radiant: "Taunt, Divine Shield. Start of turn: If this has no Divine Shield, it gains Divine Shield."
-//!
-//! Engine: at the start of its controller's turn, when its layered keywords (§10.4) hold no Divine
-//! Shield, it grants itself Divine Shield. Taunt and the doubled stats are the catalog's data.
+//! SPEC §8.13 IA #155 Two-Factor Gate (R4577000).
+//! At the start of its controller's turn, when its layered keywords (§10.4) hold no Divine Shield,
+//! it grants itself one.
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::prelude::*;
@@ -29,7 +26,7 @@ fn gate() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: both faces regain the shield the same way; the stats are the catalog's.
+    // One script: both faces regain the shield the same way.
     let base = gate();
     CardScripts {
         base: base.clone(),
@@ -37,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #155 Two-Factor Gate — SPEC §8.13 row 155.
 #[cfg(test)]
 mod tests {
     use super::ID;

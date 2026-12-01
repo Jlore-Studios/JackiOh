@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #170 Data Point ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Discover a card from your opponent's deck."
-//!   Radiant: "Discover two cards from your opponent's deck."
-//!
-//! Built by C8 (#4592). R4592000, R4592002, R4592005.
+//! SPEC §8.13 IA #170 Data Point (R4577000, R4592000, R4592002, R4592005).
 
 use jackioh_engine::effects::{
     DiscoverFromLibraryArgs, add_to_hand, discover_from_library,
@@ -73,7 +69,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #170 Data Point — SPEC §8.13 row 170.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -135,7 +130,6 @@ mod tests {
             assert!(s.state().pending.is_some());
             let pick1 = first_option(&s);
             s.answer(json!(pick1));
-            // Second prompt opens
             assert!(s.state().pending.is_some());
             let pick2 = first_option(&s);
             s.answer(json!(pick2));

@@ -1,9 +1,7 @@
-//! M #28 Shade-iris (SPEC §8.8 row 28): (2) Unit, Common, 7/4 → 14/8.
-//!
-//! Base and Radiant: "Cry: Shuffle {curses|Ancient Curse|Ancient Curses} into your opponent's deck."
-//! Engine: `shuffle_into({ defId: "meditative-028-1", count: param("curses"), player: opponent })`
-//! (§6.3 Shuffle into, R80's library cap, a public `shuffledIn`), the same shape as Core #90
-//! Super-Virus Injection. The curses belong to the deck's owner and are Created cards (ME-CREATED).
+//! M #28 Shade-iris (SPEC §8.8 row 28; R311).
+//! `shuffle_into({ defId: "meditative-028-1", count: param("curses"), player: opponent })` (§6.3, R80's
+//! library cap, a public `shuffledIn`), as Core #90. The curses belong to the deck's owner and are Created
+//! cards (ME-CREATED).
 
 use jackioh_engine::prelude::*;
 
@@ -32,7 +30,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #28 Shade-iris — SPEC §8.8 row 28, BUILD M10 row M 28, R311.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -55,7 +52,6 @@ mod tests {
         s.state().players[player].library.clone()
     }
 
-    /// p1 plays Shade-iris (base unless `radiant_face`) at `seed`.
     fn played(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

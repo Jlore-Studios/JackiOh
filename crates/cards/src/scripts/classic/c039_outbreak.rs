@@ -1,17 +1,12 @@
-//! C #39 Outbreak (SPEC §8.6 row 39). (4) Spell, Epic ((3) until issue #4783, (1) until issue #4154).
-//!   Base:    "Place {tokens|Plague Counter|Plague Counters} on a permanent. If it's an enemy's with at
-//!            least its cost in Plague Counters, steal it. Otherwise, draw 1 per Plague Counter on it."
-//!            — 2 tokens (1 until issue #4154)
-//!   Radiant: the same text — 4 tokens (2 until issue #4154)
-//!
-//! The target is any permanent on either side, face-down ones included, declared with the play (R81); a face-down
-//! card its chooser may not read is offered by id alone and the placement never names it to them (R177).
-//! One placement of {tokens} (`placePlague`, B5 E19, R471; `param`, R386; Pestilent Slime multiplies it), then, read
-//! after it lands: an enemy permanent with counters at least its cost (R396's `costNow`: an X card on the field its X,
-//! 0 with none chosen; any other card R65's cost) is stolen (§6.3, R15, an entry, R171); with no free zone it is
-//! destroyed instead (R4205000) and nothing is drawn, since "otherwise" is the condition's, not the steal's. Otherwise draw one per counter (§2.4). A target gone from the field takes nothing.
-//! Tunes: tokens 1 ↑ (Radiant 2); drawPer 1 ↑, the cards drawn per counter (R1748003). Through v0.4.4b that 1 was
-//! printed, not declared; `script_v0_4_4b` keeps that (R767000).
+//! C #39 Outbreak (SPEC §8.6 row 39; R81, R177, R471, R1748003, R767000).
+//! The target is any permanent, face-down included, declared with the play (R81); one its chooser may
+//! not read is offered by id alone (R177). One placement of {tokens} (`placePlague`, B5 E19, R471;
+//! `param`, R386; Pestilent Slime multiplies it), then, read after it lands: an enemy permanent with
+//! counters at least its cost (R396's `costNow`: an X card on the field its X, 0 with none chosen; else
+//! R65's) is stolen (§6.3, R15, R171); with no free zone it is destroyed (R4205000) and nothing is
+//! drawn, as "otherwise" is the condition's, not the steal's. Otherwise draw one per counter (§2.4). A
+//! target gone from the field takes nothing. `drawPer` is the declared cards per counter (R1748003);
+//! `script_v0_4_4b` keeps it printed (R767000).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::{ForEachCardArgs, draw, for_each_card, instance_of, place_plague, steal};
@@ -28,9 +23,8 @@ struct Outcome {
     tokens: i32,
 }
 
-/// The chosen permanent if it is still on the field, and whether the steal branch holds for it: an
-/// enemy permanent with at least its cost in Plague Counters — or one this run's steal has just taken,
-/// which the draw half reads as the steal branch too (R136: this script's own `controlChanged`).
+/// The chosen permanent if still on the field, and whether the steal branch holds: an enemy permanent
+/// with counters at least its cost, or one this run's steal just took (R136: its own `controlChanged`).
 fn outcome(ctx: &EffectContext) -> Option<Outcome> {
     let card = instance_of(ctx, &TargetSpec::Chosen { index: None })?;
     if card.zone.z() != ZoneName::Field {
@@ -66,7 +60,7 @@ fn steal_it(instance_id: &str) -> Effect {
     steal(json_as(json!({ "instanceId": instance_id })))
 }
 
-/// "draw 1 per Plague Counter" as v0.4.4b printed it, before it was the declared `drawPer` (R1748003).
+/// Draws per counter as v0.4.4b printed it (R1748003).
 const PRINTED_DRAW_PER: i32 = 1;
 
 fn outbreak(declared: bool) -> CardScripts {
@@ -103,17 +97,14 @@ pub fn script() -> CardScripts {
     outbreak(true)
 }
 
-/// R767000: through v0.4.4b its draws per counter were printed; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: kept for replays through v0.4.4b, whose draws per counter were printed.
 pub fn script_v0_4_4b() -> CardScripts {
     outbreak(false)
 }
 
-// C #39 Outbreak — SPEC §8.6 row 39, BUILD M9 Classic row C 39 (#27, R65, R396, §6.3, R15, R171, R33, R177,
-// R386).
-// The R396 cases read costs through the engine's `costNow`. A Plague Chalice played for X enters with
-// X Plague Counters (SPEC §8.6 row 87), so any placement brings it to its X; the cases that need an X card
-// played for 3 with fewer tokens than its X use C+ #69 Buff Billy, the other X permanent R396 names.
+// #27, R33, R65, R396, §6.3, R15, R171, R177, R386. R396 cases read costs through `costNow`. A Plague
+// Chalice played for X enters with X counters (SPEC §8.6 row 87); cases needing an X card played for 3
+// with fewer tokens use C+ #69 Buff Billy.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -121,13 +112,13 @@ mod tests {
     use crate::scenario;
 
     const OUTBREAK: &str = "classic-039";
-    const SLIME: &str = "classic-027"; // Pestilent Slime: placements on it doubled
-    const CHALICE: &str = "classic-087"; // Plague Chalice: a Field Spell
-    const BILLY: &str = "classicplus-069"; // Buff Billy: its Cry Upgrades it, never its cost (R396).
+    const SLIME: &str = "classic-027"; // Pestilent Slime
+    const CHALICE: &str = "classic-087"; // Plague Chalice
+    const BILLY: &str = "classicplus-069"; // Buff Billy
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const PAWN: &str = "core-096"; // My Pawn: a Trap, answers only a lethal attack
-    const GROOM: &str = "classicplus-002"; // Groom Shroom: a Trap that answers nothing here
+    const PAWN: &str = "core-096"; // My Pawn
+    const GROOM: &str = "classicplus-002"; // Groom Shroom
     const FILLER: &str = "core-005";
     const ANCHOR: &str = "core-010";
     const X: &str = "core-020";
@@ -369,7 +360,7 @@ mod tests {
                 assert_eq!(drawn_in(s.last_events()), 2);
             }
 
-            /// Played for 2, not 4: a Chalice holding 4 counters would counter Outbreak, a (4) since issue #4783.
+            /// Played for 2, not 4: a Chalice holding 4 counters would counter Outbreak, a (4).
             #[test]
             fn r396_c_87_a_plague_chalice_played_for_2_enters_with_2_plague_counters_so_2_more_reach_its_x_and_steal_it() {
                 let mut s = scenario(json!({

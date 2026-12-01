@@ -1,5 +1,4 @@
-//! SPEC §8.11 Training Grounds 8 Clobberer: (3) Unit, Human, Common, 14/7 → 42/14, a card of the held
-//! Training Grounds set (R1420, R2194000). Vanilla Unit (as TG #1, C #86; `docs/radiant-audit.md`).
+//! SPEC §8.11 TG #8 Clobberer (R1420, R2194000). Vanilla Unit (`docs/radiant-audit.md`).
 
 use jackioh_engine::prelude::*;
 
@@ -7,12 +6,11 @@ pub const ID: &str = "traininggrounds-008";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face is the base face on bigger stats: catalog data only.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #8 Clobberer — SPEC §8.11 row 8, BUILD M13 row TG 8.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

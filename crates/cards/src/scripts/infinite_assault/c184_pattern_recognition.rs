@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #184 Pattern Recognition ((1) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Look at the top three cards of your opponent's deck. Add a copy of one to your hand and exile another."
-//!   Radiant: "Look at the top three cards of your opponent's deck. Add copies of two to your hand and exile another."
-//!
-//! Built by C8 (#4592). R4592000, R4592004.
+//! SPEC §8.13 IA #184 Pattern Recognition (R4577000, R4592000, R4592004).
 
 use jackioh_engine::effects::{
     ChoosePickArgs, ExileArgs, PileSpec, PileZone, add_to_hand, choose_pick, exile,
@@ -138,7 +134,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #184 Pattern Recognition — SPEC §8.13 row 184.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -178,7 +173,6 @@ mod tests {
             let pick1 = first_option(&s); // pick CARD_A
             s.answer(json!(pick1));
 
-            // Second prompt to exile another
             assert!(s.state().pending.is_some());
             let options: Vec<String> = s.state().pending.as_ref().unwrap().options.iter().map(|o| match &o.selection {
                 Selection::Instance { instance_id } => instance_id.clone(),
@@ -199,7 +193,6 @@ mod tests {
             assert!(s.state().pending.is_some());
             let pick1 = first_option(&s);
             s.answer(json!(pick1));
-            // Second prompt should not open
             assert!(s.state().pending.is_none());
             assert_eq!(s.hand(P1).len(), 2);
             assert_eq!(s.state().players[P2].exile.len(), 0);

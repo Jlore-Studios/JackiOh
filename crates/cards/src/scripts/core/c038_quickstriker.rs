@@ -1,20 +1,17 @@
-//! #38 Quickstriker (SPEC §8.2): Field Spell, "Aura: Your cards gain 'Combo X: deal X damage to the
-//! enemy hero', X = cards you played earlier this turn"; radiant "… deal 2X damage …" (R275, R281).
-//! ROUTE: §10.5 step 5 resolves it with the Combo checks for every play and cast (R70), before the card's
-//! own text, off this card's static flag (`playSteps.quickstrikerCombo`). X is `turnLog.cardsPlayed`
-//! before the card being played (§8.2's Engine cell). A `cardPlayed` trigger would read the count late:
-//! a cast's events wait for the loop of the effect that cast it (§2.4). R119: the play that puts this
-//! Field Spell onto the field does not answer it.
-//! RADIANT (R281): both faces carry the one flag; the multiple of X is the granting face's
-//! (`QUICKSTRIKER_COMBO_MULTIPLE`, 1 or 2); 2X is ONE hit, so Armor and the Anti-oneshot cap apply once.
-//! PREVIEW (R280) is the next play's X; GLOW (R662) lights its controller's hand, so no `conditionMet` here.
+//! #38 Quickstriker (SPEC §8.2; R275, R281, R662).
+//! §10.5 step 5 resolves it with the Combo checks for every play and cast (R70), off this card's static
+//! flag (`playSteps.quickstrikerCombo`); X is `turnLog.cardsPlayed` before the card being played. A
+//! `cardPlayed` trigger would read the count late: a cast's events wait for the effect loop (§2.4). R119:
+//! the play that puts this Field Spell on the field does not answer it.
+//! RADIANT (R281): both faces carry the one flag; the multiple (`QUICKSTRIKER_COMBO_MULTIPLE`) is the
+//! granting face's; 2X is ONE hit, so Armor and the Anti-oneshot cap apply once. PREVIEW (R280) is the
+//! next play's X; GLOW (R662) lights the controller's hand, so no `conditionMet`.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::cards_played_this_turn;
 
 pub const ID: &str = "core-038";
 
-/// R280: the part of the text the value belongs to, on both faces.
 const X_LABEL: &str = "X = cards you played earlier this turn";
 
 fn preview() -> PreviewHook {
@@ -37,12 +34,12 @@ pub fn script() -> CardScripts {
         preview: Some(preview()),
         ..Script::default()
     };
-    // R281: the same script; the engine reads the 2X off the instance's face, as it reads #84's Armor.
+    // R281: the same script; the engine reads the 2X off the instance's face.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// #38 Quickstriker (SPEC §8.2, BUILD M4-T4). R662's yellow glow, both faces, is at the end of this file.
+// #38 Quickstriker. R662's glow is at the end of this file.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -52,7 +49,6 @@ mod tests {
     use crate::scenario;
 
     const QUICKSTRIKER: &str = "core-038";
-    /// Three plays whose own texts never touch a hero's health, so the damage read is Quickstriker's.
     const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, so nothing at one play
     const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
     const BIG_D_FENDER: &str = "core-001"; // Big D-fender
@@ -64,12 +60,10 @@ mod tests {
 
     const HERO: i32 = 30;
 
-    /// `register_all` first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
 
-    /// The amounts of every `damage` event on p2's hero so far, in order: one entry per hit.
     fn hits_on_p2(s: &Scenario) -> Vec<i32> {
         s.events()
             .iter()
@@ -164,7 +158,6 @@ mod tests {
                 "p2": { "hand": [SPARE], "library": [SPARE] },
             }));
 
-            // Quickstriker stays in hand: §10.5 step 5 reads the permanents on the field alone.
             s.play(RAPID_REPLENISH, json!({})).play(TEMPO_TIMMY, json!({}));
 
             s.expect_health("p2", HERO);
@@ -180,14 +173,13 @@ mod tests {
                 "p2": { "hand": [SPARE], "library": [SPARE] },
             }));
 
-            // §10.5 step 4 places the card and counts the play before step 5 resolves the granted Combos,
-            // so Quickstriker is already on the field for its OWN play; R119 makes it deal 0, not 1.
+            // §10.5 step 4 places the card before step 5 resolves Combos, so it is on the field for its
+            // OWN play; R119 makes it deal 0.
             s.play(RAPID_REPLENISH, json!({}))
                 .play(QUICKSTRIKER, json!({}))
                 .expect_health("p2", HERO);
 
-            // The arrival still COUNTS as a card played earlier, so the next play deals 2 (R119 excludes
-            // the arriving card from answering, not from the count §6.2 reads).
+            // The arrival still COUNTS as played (R119 excludes it from answering, not from §6.2's count).
             s.play(TEMPO_TIMMY, json!({})).expect_health("p2", HERO - 2);
         }
 
@@ -204,7 +196,6 @@ mod tests {
             s.play(RAPID_REPLENISH, json!({}))
                 .play(QUICKSTRIKER, json!({}))
                 .expect_health("p2", HERO);
-            // X = 2 (Replenish and the Quickstriker itself), so the Radiant grant deals 2X = 4.
             s.play(TEMPO_TIMMY, json!({})).expect_health("p2", HERO - 4);
         }
 
@@ -280,7 +271,6 @@ mod tests {
                 .play(BIG_D_FENDER, json!({}))
                 .play(POINTMASTER, json!({}));
 
-            // X = 1, 2 and 3: 2, 4 and 6, and the cap (4 on the base face of #73) takes the last down to 4.
             assert_eq!(hits_on_p2(&s), vec![2, 4, 4]);
             s.expect_health("p2", HERO - 10);
         }
@@ -300,7 +290,6 @@ mod tests {
                 .play(TEMPO_TIMMY, json!({}))
                 .play(BIG_D_FENDER, json!({}));
 
-            // Board order: the base one in lane 1 grants X, the Radiant one in lane 2 grants 2X.
             assert_eq!(hits_on_p2(&s), vec![1, 2, 2, 4]);
             s.expect_health("p2", HERO - 9);
         }
@@ -324,7 +313,6 @@ mod tests {
             let cursor = s.state().rng_cursor;
             let mut rng = Rng::new(&seed, cursor);
             let mut events: Vec<GameEvent> = Vec::new();
-            // #85's path: a Quickstriker fused onto the Radiant one on the field, which the Fuse keeps.
             let fused = {
                 let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
                 subsystems::fuse::fuse(
@@ -340,7 +328,6 @@ mod tests {
 
             s.play(RAPID_REPLENISH, json!({})).play(TEMPO_TIMMY, json!({}));
 
-            // X = 1, and the kept card runs its Radiant face: both texts' grants, 2X each.
             assert_eq!(hits_on_p2(&s), vec![2, 2]);
         }
     }
@@ -359,7 +346,6 @@ mod tests {
                 },
                 "p2": { "hand": [SPARE], "library": [SPARE] },
             }));
-            // X = 0 for the first play of the turn: nothing glows yet.
             let timmy = s.card(TEMPO_TIMMY).id.clone();
             assert!(!hand_glows(&s, &timmy, PlayerId::P1));
 

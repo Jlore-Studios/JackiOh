@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #112 Evolutionary Loop ((2) Unit, Rare, 2/3 → 4/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Evolves when a friendly Unit dies.\nEvolve: Gain +{buff}/+{buff} and Reborn." (buff 2)
-//!   Radiant: "Evolves when a friendly Unit dies.\nEvolve: Gain +{buff}/+{buff} and Reborn." (buff 4)
-//!
-//! S+ #93 Recessive Replicators' trigger without its `remember`: on the death of a friendly Unit
-//! that is not this card (`is_unit_death`, R4423000), while this card is not yet evolved, evolve it.
-//! The Evolve hook buffs it with the declared `buff` and grants it Reborn (`grant_keyword`).
+//! SPEC §8.13 IA #112 Evolutionary Loop (R4577000).
+//! S+ #93 Recessive Replicators' trigger without its `remember`: on the death of another friendly
+//! Unit (`is_unit_death`, R4423000), while not yet evolved, evolve; the hook buffs and grants Reborn.
 
 use jackioh_engine::prelude::*;
 
@@ -80,7 +76,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #112 Evolutionary Loop — SPEC §8.13 row 112.
 #[cfg(test)]
 mod tests {
     use super::ID;

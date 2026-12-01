@@ -1,15 +1,12 @@
-//! #56 Jilliax (SPEC §8.3): (2), Embiggened (3); 3/2 → 6/4, "Rush, Taunt, Lifesteal, Divine Shield /
-//! Embiggened (+1): Equip." / radiant "Rush, Taunt, Lifesteal, Divine Shield, Reborn / Embiggened (+1):
-//! Equip." (R1175000).
-//! Embiggen price (3) gives Equip (ME-EQUIP, R1086, #831; conditionalKeywords; R831013; §8).
-//! Printed keywords (§6.1, §10.4, §4.1; CLAUDE.md rule 5). Damage pipeline (§4.4, §4.5, R46, R69). Play-time Equip target chosen when embiggened (R81, R90).
+//! #56 Jilliax (SPEC §8.3, §6.1, §10.4, §4.1, §4.2, §4.4, §4.5, §8; R1175000, R1086, R831013, R81, R90, R46, R69).
+//! The Embiggen price (3) gives Equip through `conditionalKeywords` (ME-EQUIP, #831); the Equip target is
+//! chosen at play time when embiggened.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-056";
 
-/// "Embiggened (+1): Equip.": Equip holds only on a card stamped embiggened, so it is offered only at the (3)
-/// price (R831013).
+/// Equip holds only on a card stamped embiggened, so it is offered only at the (3) price (R831013).
 fn paid_equip(args: HookArgs<'_>) -> Vec<Keyword> {
     if args.self_.embiggened == Some(true) { vec![Keyword::Equip] } else { Vec::new() }
 }
@@ -19,16 +16,13 @@ pub fn script() -> CardScripts {
         conditional_keywords: Some(read_hook(paid_equip)),
         ..Script::default()
     };
-    // One script: the Radiant face adds Reborn to the printed list, and pays for Equip the same way.
+    // One script: the Radiant face adds Reborn to the printed list and pays for Equip the same way.
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// #56 Jilliax (SPEC §8.3, BUILD M4-T4 row 56).
-// A keywords-only card, so every test asserts either the computed keyword set (§10.4's keyword
-// layer, read through `view_for`) or the rule each keyword names in §6.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -36,11 +30,9 @@ mod tests {
     use crate::scenario;
 
     /// A turn anchor (§2.5, R82): #10 Rapid Replenish, a 0-cost Spell never played, keeps a legal action
-    /// besides ending the turn, so `reduce` never auto-ends it under an assertion. A Spell joins no board a
-    /// test counts, and a def-id reference to the attacker stays unambiguous.
+    /// besides ending the turn, so `reduce` never auto-ends it.
     const ANCHOR: &str = "core-010";
 
-    /// The keyword kinds §10.4 computes for the unit in `lane`, sorted so the set is order-free.
     fn keyword_kinds(g: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         let view = g.view(player);
         let unit = view.you.units.get(lane - 1).cloned().flatten();
@@ -200,7 +192,7 @@ mod tests {
         use super::*;
 
         const JILLIAX: &str = "core-056";
-        const VANILLA: &str = "core-008"; // Mr. Vanilla: a Unit with no hooks: an Equip host.
+        const VANILLA: &str = "core-008"; // Mr. Vanilla: an Equip host.
 
         /// p1 holds Jilliax (Radiant on `radiant`) with a Vanilla of theirs on the field in lane 1.
         fn holding(radiant: bool) -> Scenario {
@@ -213,7 +205,6 @@ mod tests {
             }))
         }
 
-        /// Every `play` of Jilliax `legalActions` lists, as (embiggen, equip).
         fn offered(s: &Scenario) -> Vec<(Option<bool>, Option<bool>)> {
             s.plays_of(JILLIAX)
                 .into_iter()

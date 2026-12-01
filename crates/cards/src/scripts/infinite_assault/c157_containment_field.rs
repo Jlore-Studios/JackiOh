@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #157 Containment Field ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "An enemy Unit can't attack or be attacked until your next turn."
-//!   Radiant: "Two enemy Units can't attack or be attacked until your next turn."
-//!
-//! Engine: each chosen enemy Unit (R81, aimed to harm) is Contained until the caster's next turn
-//! begins (R4591001): it can neither attack nor be attacked, declared and forced alike, and the bar
-//! ends as the caster's next turn begins or when the Unit leaves the field.
+//! SPEC §8.13 IA #157 Containment Field (R4577000).
+//! Each chosen enemy Unit (R81, aimed to harm) is Contained (R4591001): neither attack nor be
+//! attacked, declared and forced alike, until the caster's next turn begins or it leaves the field.
 
 use jackioh_engine::effects::contain_until_next_turn;
 use jackioh_engine::prelude::*;
@@ -37,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #157 Containment Field — SPEC §8.13 row 157 (R81, R4591001).
 #[cfg(test)]
 mod tests {
     use super::ID;

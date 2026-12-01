@@ -1,15 +1,11 @@
-//! C #22 Mid Runner (SPEC §8.6 row 22). (1) Unit, Human, Common, 2/1 → 4/2.
-//!   Base:    "Cry: If this is in midlane, Tribute it. If you had {threshold} or more mana when you
-//!            played this, bounce {bounces|random enemy permanent|random enemy permanents}." — 4, 2
-//!   Radiant: the same text, bounce 3; the doubled stats are the designer's word (R275, `docs/radiant-audit.md`).
-//!
-//! Two independent checks, read as the Cry begins, in the text's order. Midlane comes from the lane
-//! count (R685); there the card Tributes itself: §6.3's Sacrifice, a death that bypasses Indestructible.
-//! "When you played this" is the mana before paying (§10.5 step 1), `ctx.manaBeforePlay` (a cast's too,
-//! R70); a Cry run any other way (E13) reads its controller's mana as it runs. The bounce takes that
-//! many DIFFERENT random enemy permanents (R60: unit-pile tops, R13, and backrow, face-down included)
-//! to their controllers' hands (R747): a full hand burns it (R4, R317), a unit token ceases to exist
-//! (R11), and no view of theirs names a bounced face-down card (R97). R195: the hand glow uses the same test.
+//! C #22 Mid Runner (SPEC §8.6 row 22; doubled Radiant stats are the designer's word, R275,
+//! `docs/radiant-audit.md`).
+//! Two independent checks in the text's order. Midlane comes from the lane count (R685); the
+//! self-Tribute is §6.3's Sacrifice. "When you played this" is the mana before paying (§10.5 step 1),
+//! `ctx.manaBeforePlay` (a cast's too, R70); a Cry run otherwise (E13) reads current mana. The bounce
+//! takes DIFFERENT random enemy permanents (R60: pile tops, R13, backrow face-down included) to hands
+//! (R747): a full hand burns it (R4, R317), a token ceases to exist (R11), no view names a bounced
+//! face-down card (R97). R195: the hand glow uses the same test.
 
 use jackioh_engine::effects::{ForEachCardArgs, bounce, enemy_permanent_pool, for_each_card, sacrifice};
 use jackioh_engine::prelude::*;
@@ -20,7 +16,6 @@ fn enough_mana(ctx: &impl ParamContext, mana: i32) -> bool {
     mana >= param(ctx, "threshold")
 }
 
-/// The mana its controller had as the play began (§10.5 step 1), or, for a Cry not played now, now.
 fn mana_when_played(ctx: &EffectContext<'_>) -> i32 {
     ctx.mana_before_play
         .unwrap_or_else(|| unspent_mana_of(&*ctx.state, ctx.controller))
@@ -30,7 +25,7 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(self_) = ctx.live_self().cloned() else {
         return vec![];
     };
-    // R685: midlane is computed from the lane count, never hardcoded, through the engine helper (M3-T1).
+    // R685: midlane from the lane count through the engine helper (M3-T1), never hardcoded.
     // R3546001: a GIGA is in midlane when any of its lanes is.
     let mids = midlane_lanes_of(&*ctx.state, ctx.controller);
     let in_midlane = lanes_of(&self_).iter().any(|lane| mids.contains(lane))
@@ -44,7 +39,6 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
     if enough_mana(&*ctx, mana) {
         effects.push(for_each_card(ForEachCardArgs {
-            // R60: different cards, drawn as the Cry reaches this clause.
             cards: Arc::new(move |c: &mut EffectContext<'_>| -> Vec<String> {
                 let permanents = enemy_permanent_pool(c);
                 c.sink
@@ -66,7 +60,6 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
 pub fn script() -> CardScripts {
     let base = Script {
         cry: Some(hook(cry)),
-        // R195: in hand, whether playing it now would bounce.
         condition_met: Some(condition_hook(|ctx| {
             ctx.zone == ConditionZone::Hand && enough_mana(&ctx, unspent_mana_of(ctx.state, ctx.controller))
         })),
@@ -76,9 +69,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #22 Mid Runner — SPEC §8.6 row 22, BUILD M9 Classic row C 22: both checks may pass in one Cry;
-// `conditionMet` answers in hand whether your mana is 4 or more now (R195); radiant 4/2 returns 3;
-// its tuned numbers (mana threshold, bounces) read through `param()` (R386).
+// R195: `conditionMet` answers in hand whether mana is 4 or more now; both checks may pass in one
+// Cry; numbers read through `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -96,9 +88,9 @@ mod tests {
     const TEMPO: &str = "core-011"; // Tempo Timmy
     const RUSH_TOKEN: &str = "core-t-rush";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: under the Stack pile below.
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack.
-    const PAWN: &str = "core-096"; // My Pawn: answers only a lethal attack
-    const FIELD_SPELL: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const PAWN: &str = "core-096"; // My Pawn
+    const FIELD_SPELL: &str = "core-073"; // Anti-oneshot Armor
     const FILLER: &str = "core-005";
     const ANCHOR: &str = "core-010";
 
@@ -167,8 +159,7 @@ mod tests {
                 assert_eq!(bounced_ids(&s), Vec::<String>::new());
             }
 
-            /// R3546001: a GIGA Mid Runner anchored at 2 or 3 covers the midlane, so it Tributes itself;
-            /// anchored at 1 or 4 it does not.
+            /// R3546001: a GIGA anchored at 2 or 3 covers the midlane and Tributes itself; at 1 or 4 not.
             #[test]
             fn r3546001_a_giga_over_the_midlane_tributes_itself_and_one_clear_of_it_stays() {
                 for (lane, in_midlane) in [(1, false), (2, true), (3, true), (4, false)] {
@@ -399,8 +390,7 @@ mod tests {
         }
     }
 
-    /// R1081000: a Flying Mid Runner played into the midlane's backrow zone is in midlane: it Tributes
-    /// itself there as in the unit zone.
+    /// R1081000: a Flying Mid Runner in the midlane's backrow zone Tributes itself too.
     #[test]
     fn r1081000_played_flying_into_the_midlane_backrow_zone_it_tributes_itself() {
         let mut s = scenario(json!({

@@ -1,11 +1,8 @@
-//! C+ #12.8 Frostspatula (SPEC §8.7 row 12.8, R409): (2) Field Spell, Pancake, Token (printed Legendary),
-//! 7/3 → 14/6.
-//!   Base:    "Animated on your turn, Rush. Death: Summon a copy of every Unit this destroyed."
-//!   Radiant: "… and make them Radiant."
-//! Animated on your turn and Rush are catalog keywords the engine runs (B3.1, R383). It remembers each
-//! Unit it killed (R42's killer) by definition and face, in memory, which its animations keep (R383);
-//! its Death — as a Unit or destroyed in the backrow — summons a fresh copy of each for its controller,
-//! tokens included, until the board is full, with no Cry (R1). The originals stay put (R409).
+//! C+ #12.8 Frostspatula (SPEC §8.7 row 12.8, R409, R383, R1062, R2476000, R2271000, R688, R572, R83, R78, R42, R11, R1, §2.2, §3.2, §4.5).
+//! Animated on your turn and Rush are catalog keywords the engine runs (B3.1). It remembers each Unit it
+//! killed (R42's killer) by definition and face, in memory, which its animations keep (R383); its Death,
+//! as a Unit or destroyed in the backrow, summons a fresh copy of each, tokens included, until the board
+//! is full, with no Cry (R1). The originals stay put (R409). Both moves keep damage, buffs and memory.
 
 use jackioh_engine::effects::{remember, summon};
 use jackioh_engine::prelude::*;
@@ -15,7 +12,6 @@ pub const ID: &str = "classicplus-012-8";
 
 const KILLS: &str = "kills";
 
-/// One remembered kill, as it rides the card's memory (plain JSON, R383).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct Kill {
@@ -24,12 +20,10 @@ struct Kill {
     radiant: bool,
 }
 
-/// The kills this card remembers; anything but a list reads as none.
 fn kills_of(ctx: &EffectContext) -> Vec<Kill> {
     kills_in(recalled(ctx, KILLS).as_ref())
 }
 
-/// The kills as `memory.kills` stores them: what Death summons copies of and the preview counts.
 fn kills_in(stored: Option<&Value>) -> Vec<Kill> {
     match stored {
         Some(Value::Array(kills)) => kills
@@ -40,9 +34,8 @@ fn kills_in(stored: Option<&Value>) -> Vec<Kill> {
     }
 }
 
-/// R2476000: "every Unit this destroyed" — how many it remembers, on the field to both seats (each kill
-/// was a public destruction; R78 forgets them as it leaves). A kill in the pass of its own death is not
-/// remembered yet (its Death reads it off that pass's events), which no value asked now can foresee.
+/// R2476000: how many kills it remembers, shown to both seats (kills are public; R78 forgets them as it
+/// leaves). A kill in the pass of its own death isn't remembered yet, so no value can foresee it.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -52,7 +45,6 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// A `destroyed` event this card is the killer of, as a remembered kill.
 fn kill_in(ctx: &EffectContext, event: &GameEvent) -> Option<Kill> {
     let GameEvent::Destroyed {
         instance_id,
@@ -121,8 +113,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #12.8 Frostspatula — SPEC §8.7 row 12.8, BUILD M9 Classic+ row C+ 12.8, R383, R409, R1062; both
-// moves keep damage, buffs and memory (R78 does not apply); its Death fires in the backrow too (§4.5).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,17 +122,17 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const SPATULA: &str = "classicplus-012-8";
-    const TOKENS: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
+    const TOKENS: &str = "core-015"; // Me and Mr Token
     const MENACE: &str = "core-019"; // Midrange Menace
-    const RUSH: &str = "core-t-rush"; // Rush Token: Rush
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card
-    const POWDER: &str = "classicplus-012-4"; // Powder Spray: 3 damage to each enemy
-    const MOTHER: &str = "classicplus-012"; // The Mother Pancake: End of turn: add a random Pancake token to your hand
-    const SURGERY: &str = "core-063"; // Plastic Surgery: +attack/+health and 1 random keyword
-    const WASTES: &str = "classicplus-012-6"; // Frozen Wastes: a Field Spell, Cry: destroy all Units
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const MROW: &str = "core-086"; // "Miss" Mrow: Can't attack; Death: take control of the Unit that destroyed this
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const RUSH: &str = "core-t-rush"; // Rush Token
+    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
+    const POWDER: &str = "classicplus-012-4"; // Powder Spray
+    const MOTHER: &str = "classicplus-012"; // The Mother Pancake
+    const SURGERY: &str = "core-063"; // Plastic Surgery
+    const WASTES: &str = "classicplus-012-6"; // Frozen Wastes
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const MROW: &str = "core-086"; // "Miss" Mrow
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const FILLER: &str = "core-005";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
@@ -174,7 +164,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R383 played on your turn it animates at once into its own lane's unit zone, its backrow zone reserved
         #[test]
         fn r383_played_on_your_turn_it_animates_at_once_into_its_own_lanes_unit_zone_its_backrow_zone_reserved() {
             let mut s = played(false, 2, json!({}), json!({}));
@@ -185,7 +174,6 @@ mod tests {
             s.expect_stats(SPATULA, json!({ "attack": 7, "health": 3 }));
         }
 
-        /// R383 with its lane's unit zone taken it goes to the leftmost open one; with none it stays in the backrow
         #[test]
         fn r383_with_its_lanes_unit_zone_taken_it_goes_to_the_leftmost_open_one_with_none_it_stays_in_the_backrow() {
             let taken = played(false, 2, json!({ "field": [{ "def": MENACE, "lane": 2 }] }), json!({}));
@@ -194,8 +182,6 @@ mod tests {
             assert_eq!(full.backrow(P1, 2).map(|card| card.id), Some(spatula_id(&full)));
         }
 
-        /// R2476000: after "every Unit this destroyed", how many it remembers, to both seats: 0, then 1
-        /// once its Rush attack destroys a Unit.
         #[test]
         fn r2476000_it_previews_the_units_it_has_destroyed() {
             for radiant in [false, true] {
@@ -210,7 +196,6 @@ mod tests {
             }
         }
 
-        /// R83 summoning sick on arrival: its Rush reaches units, never the hero
         #[test]
         fn r83_summoning_sick_on_arrival_its_rush_reaches_units_never_the_hero() {
             let mut s = played(false, 1, json!({}), json!({}));
@@ -237,7 +222,6 @@ mod tests {
             s.expect_stats(SPATULA, json!({ "health": 2 }));
         }
 
-        /// R383 R688 a home zone Locked meanwhile still takes the return at cleanup: a Lock refuses plays, not the return
         #[test]
         fn r383_r688_a_home_zone_locked_meanwhile_still_takes_the_return_at_cleanup_a_lock_refuses_plays_not_the_return() {
             let mut s = played(false, 2, json!({}), json!({}));
@@ -256,7 +240,6 @@ mod tests {
             assert_eq!(count_of(s.events(), GameEventType::Deanimated), 1);
         }
 
-        /// backrow effects reach it on the opponent's turn
         #[test]
         fn backrow_effects_reach_it_on_the_opponents_turn() {
             let mut s = played(false, 2, json!({}), json!({ "hand": [MAGIC_JAMMED, FILLER] }));
@@ -292,19 +275,15 @@ mod tests {
             );
         }
 
-        /// R409 R572 tokens included, and a kill in the same pass as its own death counts
         #[test]
         fn r409_r572_tokens_included_and_a_kill_in_the_same_pass_as_its_own_death_counts() {
             let mut s = played(false, 1, json!({}), json!({ "field": [RUSH] }));
             let id = spatula_id(&s);
             s.attack(SPATULA, RUSH); // 7 kills the 3/3; the 3/3 kills the 7/3
-            // A token that dies as a Unit ceases to exist (R11).
             s.expect_in_zone(&id, "gone");
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id).as_deref(), Some(RUSH));
         }
 
-        /// R409: a kill remembered on an earlier turn and a kill in the pass of its own death are two Units
-        /// it destroyed, so its Death summons a copy of each.
         #[test]
         fn r409_a_remembered_kill_and_a_kill_in_the_pass_of_its_own_death_each_give_a_copy() {
             let mut s = played(false, 1, json!({}), json!({ "field": [TOKENS, RUSH] }));
@@ -359,7 +338,6 @@ mod tests {
             s.expect_health(P2, HERO_HEALTH - 7);
         }
 
-        /// §2.2 R383 it returns after your end-of-turn steps, and animates after your mana refresh, before your draw
         #[test]
         fn s2_2_r383_it_returns_after_your_end_of_turn_steps_and_animates_after_your_mana_refresh_before_your_draw() {
             let mut s = played(false, 2, json!({ "field": [MOTHER] }), json!({}));
@@ -408,7 +386,6 @@ mod tests {
             s.expect_stats(SPATULA, json!({ "attack": 10, "maxHealth": 6 }));
         }
 
-        /// R383 on the opponent's turn an 'all Units' destroy skips it in the backrow
         #[test]
         fn r383_on_the_opponents_turn_an_all_units_destroy_skips_it_in_the_backrow() {
             let mut s = played(false, 2, json!({}), json!({ "hand": [WASTES, FILLER], "mana": 8 }));
@@ -461,7 +438,6 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// 14/6, and the copies are Radiant
         #[test]
         fn fourteen_6_and_the_copies_are_radiant() {
             let mut s = played(true, 1, json!({}), json!({ "hand": [MAGIC_JAMMED, FILLER] }));

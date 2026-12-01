@@ -1,20 +1,14 @@
-//! SPEC §8.13 IA #92 Hive Overseer ((3) Unit, Epic, 2/8 → 4/16), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt\nWhenever a friendly Unit dies, summon a Drone."
-//!   Radiant: "Taunt\nWhenever a friendly Unit dies, summon a Radiant Drone."
-//!
-//! TG #35 Corpse Recycler's trigger on `destroyed`, narrowed to a friendly Unit's death (R172, and a
-//! Unit's by what the card was as it died, `is_unit_death`): one summon of IA #4.1 for its
-//! controller. Taunt is the catalog's.
+//! SPEC §8.13 IA #92 Hive Overseer (R4577000).
+//! TG #35 Corpse Recycler's `destroyed` trigger on a friendly Unit's death (R172): one summon of
+//! IA #4.1 for its controller.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-092";
 
-/// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
-/// A friendly Unit's death (R172): the player who controlled it as it died, a Unit's by what the
-/// card was as it died (`is_unit_death`), or nothing.
+/// A friendly Unit's death (R172): the player who controlled it as it died, by what the card was then.
 fn died_friendly(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::Destroyed { controller, .. } = event else {
         return false;
@@ -44,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #92 Hive Overseer — SPEC §8.13 row 92.
 #[cfg(test)]
 mod tests {
     use super::{DRONE, ID};

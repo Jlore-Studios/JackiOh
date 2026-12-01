@@ -1,29 +1,21 @@
-//! Meditative #19 Expedition123 (SPEC §8.8 row 19). (1) Spell, Quickdraw, Epic. Expedition1234 until
-//! patch v0.3.10 (#831), which renamed it and took a turn off its loss.
-//!   Base:    "Overload ({loss}), then ({lossAfter}) the turn after. Your hero gains
-//!             {armor} Armor. Add a Temporal Rift to your hand." (armor 2)
-//!   Radiant: the same with a Radiant Temporal Rift. (armor 4)
-//!
-//! Two next-turn riders (§6.3 Mana, `next_turn_mana`, #1563), as Expedition12's: the first lowers your
-//! next refresh by `loss`; a delayed step at the start of your next turn (§10.1, R62: after that turn's
-//! refresh) sets the second, `lossAfter`, on the refresh after it, carrying the number as it stood at
-//! the cast. A full hand burns the Rift (§2.4). An extra turn taken next is "next turn", as
-//! Hearthstone's Overload lands on Time Warp's extra turn. Issue #4154 added the Armor, the declared
-//! `armor` (R386), kept for the rest of the game (R124), before the Rift (R4154209); through v0.6.6h it
-//! gave none, which `script_v0_6_6h` keeps (R767000).
+//! Meditative #19 Expedition123 (SPEC §8.8 row 19, §2.4, §6.3, §10.1, R62, R124, R386, R844, R4154209).
+//! Two next-turn riders (`next_turn_mana`, #1563), as Expedition12's: the first lowers your next
+//! refresh by `loss`; a delayed step at the start of your next turn (after that turn's refresh, R62)
+//! sets the second, `lossAfter`, on the refresh after it, carrying the number as it stood at the cast.
+//! A full hand burns the Rift (§2.4). An extra turn taken next is "next turn", as Hearthstone's
+//! Overload lands on Time Warp's extra turn. The declared `armor` (R386) is kept for the rest of the
+//! game (R124), before the Rift (R4154209). Kept (R767000): `script_v0_6_6h` gave no Armor.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-019";
 
-/// M #19.1 Temporal Rift, made by this card.
 pub const RIFT_ID: &str = "meditative-019-1";
 
-/// The delayed step that sets the second loss, and the number it carries.
 const TURN_AFTER: &str = "turnAfter";
 const LOSS_AFTER: &str = "lossAfter";
 
-/// `armor`: whether the face gains its hero the declared `armor` (since issue #4154).
+/// `armor`: whether the face gains its hero the declared `armor`.
 fn cry(ctx: &mut EffectContext<'_>, armor: bool) -> Vec<Effect> {
     let mut effects = vec![
         next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "loss") }))),
@@ -42,7 +34,6 @@ fn cry(ctx: &mut EffectContext<'_>, armor: bool) -> Vec<Effect> {
     effects
 }
 
-/// The start of your next turn: the second loss rides on the refresh after it.
 fn turn_after(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let loss = ctx.data.get(LOSS_AFTER).and_then(Value::as_i64).unwrap_or(0) as i32;
     if loss <= 0 {
@@ -70,7 +61,7 @@ pub fn script() -> CardScripts {
     expedition(true)
 }
 
-/// R767000: Expedition123 after v0.4.0f through v0.6.6h, which gave no Armor (issue #4154).
+/// R767000: v0.4.0f through v0.6.6h: no Armor.
 pub fn script_v0_6_6h() -> CardScripts {
     expedition(false)
 }
@@ -94,7 +85,6 @@ pub fn script_v0_4_0f() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Meditative #19 Expedition123 — SPEC §8.8 row 19, BUILD M10 row M 19, #831.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -106,8 +96,8 @@ mod tests {
 
     const EXPEDITION: &str = "meditative-019";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const COIN: &str = "core-t-coin"; // The Coin: gain 1 mana
+    const FILLER: &str = "core-005"; // Stockpile
+    const COIN: &str = "core-t-coin"; // The Coin
 
     /// p1's turn 9 (the scenario's default), so its later turns have max mana 4.
     fn board(hand: Value) -> Scenario {
@@ -127,7 +117,6 @@ mod tests {
         s.hand(P1).into_iter().filter(|held| held.def_id == RIFT_ID).collect()
     }
 
-    /// p1's next turn: the opponent's passes, and p1's refresh and start of turn have run.
     fn next_turn(s: &mut Scenario) {
         s.end_turn();
         s.end_turn();
@@ -166,7 +155,6 @@ mod tests {
                 "p2": { "hand": [FILLER], "field": [VANILLA], "library": [FILLER, FILLER, FILLER] },
             }));
             s.play(EXPEDITION, json!({}));
-            // Turns 3 and 5 have max mana 2 and 3: both losses take everything, never below 0.
             next_turn(&mut s);
             assert_eq!(s.state().players.p1.mana.current, 0);
             next_turn(&mut s);
@@ -248,7 +236,6 @@ mod tests {
         fn r386_both_losses_read_through_param() {
             crate::register_all();
             let mut s = board(json!([EXPEDITION]));
-            // A step down is the Buff's direction for a loss (`better: down`), a step up the Nerf's.
             step_param(s.card_mut(EXPEDITION), "loss", -1);
             step_param(s.card_mut(EXPEDITION), "lossAfter", 1);
             s.play(EXPEDITION, json!({}));
@@ -278,7 +265,6 @@ mod tests {
         assert_eq!(s.state().players.p1.hero.armor, 3);
     }
 
-    /// R767000: through v0.6.6h it gave no Armor (issue #4154).
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_gives_no_armor() {
         crate::under_kept(EXPEDITION, script_v0_6_6h(), || {
@@ -309,8 +295,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.4.0f and before: "Lose all mana for your next
-    /// {turns} turns" (R844), `turns` 2 on both faces.
     mod v0_4_0f {
         use super::*;
 
@@ -329,7 +313,6 @@ mod tests {
                 crate::under_kept_as(
                     EXPEDITION,
                     script_v0_4_0f(),
-                    // v0.4.0f's one declared number was `turns`, 2 on both faces, as `loss` is now.
                     |def| {
                         for entry in def.params.iter_mut().flatten() {
                             if entry.key == "loss" {

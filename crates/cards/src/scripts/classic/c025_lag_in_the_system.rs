@@ -1,16 +1,10 @@
-//! C #25 Lag in the System (SPEC §8.6 row 25, §6.3 Exile). Spell, cost 0, Epic.
-//!   Base:    "Exile every ({threshold}) Cost or less card on the field." (balance patch 1: the
-//!            Field alone, the whole board)
-//!   Radiant: "Exile every ({threshold}) Cost or less enemy card on the field, in their hand and in
-//!            their deck."
-//!
-//! The set is read once, as the Spell resolves (`forEachCard`, R66, R113), and each card is then its
-//! own exile (R135), so a card a sweep uncovers (one dormant under a Stack pile, not on the field,
-//! §3.2, R13) is not in it. Zones: the field (unit-pile tops, every backrow card, face-down included,
-//! both sides in R68's walk), then each side's hand and deck, the Spell's controller first (the Radiant
-//! face reads the opponent's side only); never graveyards or exile. The resolving Spell (§10.5) is in
-//! none of them, so it is spared. Cost is `costNow` (R396), R65's at resolution: an X card costs its X
-//! on the field and 0 anywhere else.
+//! C #25 Lag in the System (SPEC §8.6 row 25, §6.3 Exile).
+//! The set is read once as the Spell resolves (`forEachCard`, R66, R113), each card then its own
+//! exile (R135), so a card a sweep uncovers (dormant under a Stack pile, §3.2, R13) is not in it.
+//! Order: field (pile tops, every backrow card face-down included, both sides, R68's walk), then each
+//! side's hand and deck, the controller first (Radiant: the opponent's side only); never graveyards or
+//! exile. The resolving Spell (§10.5) is spared. Cost is `costNow` (R396), R65's at resolution: an X
+//! card costs its X on the field and 0 anywhere else.
 
 use jackioh_engine::effects::{ForEachCardArgs, cards_in_scope, exile, for_each_card, sides_of};
 use jackioh_engine::prelude::*;
@@ -85,10 +79,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #25 Lag in the System — SPEC §8.6 row 25, BUILD M9 Classic row C 25: face-down and Indestructible
-// cards (C #90 In Too Deep) are exiled too; its tuned number (threshold) reads through `param()` (R386).
-// An X card on the field "played for X": the test gives a C+ #69 Buff Billy its stats (`statsOverride`)
-// and records the X it was played for on the instance (`CardInstance.x`, §2.3).
+// Face-down and Indestructible cards (C #90 In Too Deep) are exiled too; numbers via `param()` (R386).
+// An X card on the field: the test gives C+ #69 Buff Billy its stats (`statsOverride`) and records its X
+// on the instance (`CardInstance.x`, §2.3).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,24 +95,24 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const LAG: &str = "classic-025";
-    const REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell
-    const INFINITE: &str = "core-075"; // Infinite Reserves: a Field Spell
+    const REPLENISH: &str = "core-010"; // Rapid Replenish
+    const INFINITE: &str = "core-075"; // Infinite Reserves
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap
-    const STATE_OF_GAME: &str = "classic-041"; // State of the Game: Indestructible
-    const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep: a Field Spell, Indestructible
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: a Spell
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const SHEEPISH: &str = "core-041"; // Sheepish
+    const BREAD: &str = "core-018"; // Bread and Butter
+    const STATE_OF_GAME: &str = "classic-041"; // State of the Game
+    const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
     const BILLY: &str = "classicplus-069"; // Buff Billy
     const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const TWO_TRAP: &str = "classic-052"; // Final Gambit: Trap that answers nothing these tests do (Unlicensed Experimentation, core-085 since issue #3136)
+    const TWO_TRAP: &str = "classic-052"; // Final Gambit: answers nothing these tests do
     const MENACE: &str = "core-019"; // Midrange Menace
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const TOE_CRACKER: &str = "classic-006"; // Cloaked Toe Cracker: "Aura: Your Traps are free."
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: Unit token
+    const TOE_CRACKER: &str = "classic-006"; // Cloaked Toe Cracker
+    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
 
     fn lag_board(radiant_face: bool) -> Scenario {
         scenario(json!({

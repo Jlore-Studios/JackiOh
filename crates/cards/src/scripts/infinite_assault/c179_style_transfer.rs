@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #179 Style Transfer ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Transform a friendly Unit into a copy of an enemy Unit."
-//!   Radiant: "Transform a friendly Unit into a Radiant copy of an enemy Unit."
-//!
-//! Built by C8 (#4592). R4592000, R4592007.
+//! SPEC §8.13 IA #179 Style Transfer (R4577000, R4592000, R4592007).
 
 use jackioh_engine::effects::{TransformIntoCopyArgs, transform_into_copy};
 use jackioh_engine::prelude::*;
@@ -64,7 +60,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #179 Style Transfer — SPEC §8.13 row 179.
 #[cfg(test)]
 mod tests {
     use super::ID;

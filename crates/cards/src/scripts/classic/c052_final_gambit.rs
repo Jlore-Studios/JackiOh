@@ -1,21 +1,13 @@
 //! C #52 Final Gambit (SPEC §8.6 row 52; §4.4 step 4a; R18, R33, R44, R58, R125, R216, R317, R386,
-//! R1704001). Trap, cost 2, Epic.
-//!   Base:    "Reveals when a hit would bring your hero to 0 or less: Cancel the hit. Then heal your hero
-//!            {heal} and draw {draw}." (10, 3)
-//!   Radiant: "… Then heal your hero {heal} and draw your deck." (20)
-//!   Engine:  a replacement at "would take lethal damage" (after Armor, multipliers and caps; this hit
-//!            alone, R44): the trap fires and the hit is canceled, dealing nothing (R1704001); then the
-//!            heal and the draws ("draw your deck" counts the deck as the step starts, R58). Fatigue
-//!            counts; losing health does not (R18). Either player's turn.
-//!
-//! The replacement is data (`Script.replacements`); its `then` step is owed on `state.work` and runs
-//! after the hit. A copy that stays on the field (fused into C+ #74's Field Trap) cancels one hit a
+//! R1704001).
+//! A replacement at "would take lethal damage" (after Armor, multipliers and caps; this hit alone, R44):
+//! the trap fires and the hit is canceled, dealing nothing (R1704001); then the heal and the draws
+//! ("draw your deck" counts the deck as the step starts, R58). Fatigue counts; losing health does not
+//! (R18). The replacement is data (`Script.replacements`); its `then` step is owed on `state.work` and
+//! runs after the hit. A copy that stays on the field (fused into C+ #74's Field Trap) cancels one hit a
 //! turn (R1704001), so its follow-up's own fatigue cannot be canceled for ever.
-//!
-//! Through v0.4.0f it redirected the hit to the enemy hero as a new instance from the same source,
-//! through their Armor, multipliers and caps (§6.3 Redirect), and its step did nothing once that hit
-//! had left the enemy hero at 0 or less (R216); `script_v0_4_0f` keeps that for those versions'
-//! replays (R767000).
+//! `script_v0_4_0f` keeps the older redirect to the enemy hero (§6.3 Redirect; its step did nothing once
+//! that hit left them at 0 or less, R216) for those versions' replays (R767000).
 
 use jackioh_engine::effects::{draw, heal};
 use jackioh_engine::prelude::*;
@@ -62,7 +54,6 @@ fn declared_draws() -> DrawCount {
     Arc::new(|ctx: &EffectContext<'_>| -> i32 { param(ctx, "draw") })
 }
 
-/// The Radiant face's draws: the deck as the step begins (R58).
 fn deck_draws() -> DrawCount {
     Arc::new(|ctx: &EffectContext<'_>| -> i32 {
         zone_count(ctx.state, ctx.controller, OffFieldZone::Library)
@@ -70,7 +61,6 @@ fn deck_draws() -> DrawCount {
 }
 
 pub fn script() -> CardScripts {
-    // R1704001: the hit is canceled.
     let cancel = ReplacementInstead {
         cancel: Some(true),
         ..ReplacementInstead::default()
@@ -94,10 +84,10 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-// SPEC §8.6 row 52, BUILD M9 Classic row C 52 (R33, R44, R767000); set health (C #29) never opens it.
-// Going Long (Armor 2), C #75 Argusland (halved) and Anti-oneshot Armor (a cap of 5) stand on either
-// hero's side; Hinder, drawn by the follow-up, discards at random with no prompt (R682). "A draw if both
-// heroes are at 0" needs a second hit after the trap is spent: Prem Panther's "draw 2" into an empty deck.
+// R33, R44, R767000; set health (C #29) never opens it. Going Long, C #75 Argusland and Anti-oneshot
+// Armor stand on either hero's side; Hinder, drawn by the follow-up, discards at random with no prompt
+// (R682). "A draw if both heroes are at 0" needs a second hit after the trap is spent: Prem Panther's
+// "draw 2" into an empty deck.
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -107,23 +97,23 @@ mod tests {
 
     const GAMBIT: &str = "classic-052";
     const ARGUSLAND: &str = "classic-075";
-    const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: set a hero's health to 13
+    const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn"; // a plain hitter
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const PANTHER: &str = "core-032"; // Prem Panther: Rush: whenever this attacks, draw 2 for each Unit that attack destroyed.
+    const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const PANTHER: &str = "core-032"; // Prem Panther
     const GARY: &str = "core-004"; // Gary the Gambler
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const BLOOD_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: Cast on draw: make a random hand card Radiant. Lose 5 health.
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw: their next refresh −1. Discard 1 at random (R682).
-    const GOING_LONG: &str = "core-084"; // Going Long: your hero has Armor 2
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor: your hero can't take more than 5 damage at a time
+    const LUNAR: &str = "core-035"; // Lunar Eclipse
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const BLOOD_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
+    const HINDER: &str = "core-021"; // Hinder
+    const GOING_LONG: &str = "core-084"; // Going Long
+    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
     const FILLER: &str = "core-005";
     const DECK: [&str; 5] = [FILLER, FILLER, FILLER, FILLER, FILLER];
-    const FORWARD: &str = "classicplus-074"; // Twice Forward One Step Backwards: every 2 cards the opponent plays, the last is fused into this
-    const RAPID: &str = "core-010"; // Rapid Replenish: Combo 3: draw 3
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: Pierce. Deal 4 damage. Exile this.
+    const FORWARD: &str = "classicplus-074"; // Twice Forward One Step Backwards
+    const RAPID: &str = "core-010"; // Rapid Replenish
+    const TRUE_STRIKE: &str = "core-044"; // True Strike
 
     use crate::js;
 
@@ -349,15 +339,13 @@ mod tests {
                 s.end_turn();
                 s.state_mut().players.p2.mana.current = 10;
                 // A copy of p2's second play is fused into p1's Field Trap, which keeps Final Gambit's text
-                // and stays (C+ #74, R831011); a Trap's copy has no stats, so it stays a face-up Field
-                // Trap (R2280000).
+                // and stays (C+ #74, R831011); a Trap's copy has no stats, so it stays face-up (R2280000).
                 s.play(RAPID, json!({}));
                 s.play(GAMBIT, json!({}));
                 assert!(s.backrow(PlayerId::P1, 2).is_some_and(|card| card.def_id.contains(GAMBIT)));
                 s.state_mut().players.p2.backrow[0] = None;
                 s.state_mut().players.p1.fatigue_count = 20;
                 s.play(TRUE_STRIKE, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
-                // C+ #74 fired as it fused the copy, and the copy, a trap in the backrow, fired once.
                 let copy_fired = fired(&s)
                     .iter()
                     .filter(|event| event["defId"].as_str().is_some_and(|def_id| def_id.contains(GAMBIT)))
@@ -648,9 +636,7 @@ mod tests {
                     s.play(FORWARD, json!({ "zone": 2 }));
                     s.end_turn();
                     s.state_mut().players.p2.mana.current = 10;
-                    // A copy of p2's second play is fused into p1's Field Trap, which keeps Final Gambit's
-                    // text and stays (C+ #74, R831011); a Trap's copy has no stats, so it stays a face-up
-                    // Field Trap (R2280000).
+                    // As above: the copy is fused into p1's Field Trap and stays (C+ #74, R831011; R2280000).
                     s.play(RAPID, json!({}));
                     s.play(GAMBIT, json!({}));
                     assert!(s.backrow(PlayerId::P1, 2).is_some_and(|card| card.def_id.contains(GAMBIT)));

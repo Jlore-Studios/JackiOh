@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #180 Scraped Profile ((1) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when your opponent plays a card: Add a copy of it to your hand."
-//!   Radiant: "Reveals when your opponent plays a card: Add two copies of it to your hand."
-//!
-//! Built by C8 (#4592). R4592000, R4592002.
+//! SPEC §8.13 IA #180 Scraped Profile (R4577000, R4592000, R4592002).
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::effects::add_to_hand;
@@ -44,7 +40,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #180 Scraped Profile — SPEC §8.13 row 180.
 #[cfg(test)]
 mod tests {
     use super::ID;

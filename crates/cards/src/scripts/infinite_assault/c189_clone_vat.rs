@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #189 Clone Vat ((4) Field Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "End of turn: Summon a copy of a random enemy Unit. Give it Brittle 2."
-//!   Radiant: "End of turn: Summon a copy of a random enemy Unit."
-//!
-//! Built by C8 (#4592). R4592000.
+//! SPEC §8.13 IA #189 Clone Vat (R4577000, R4592000).
 
 use jackioh_engine::effects::brittle::give_brittle;
 use jackioh_engine::effects::{ForEachCardArgs, SummonCopyArgs, for_each_card, summon_copy};
@@ -52,7 +48,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #189 Clone Vat — SPEC §8.13 row 189.
 #[cfg(test)]
 mod tests {
     use super::ID;

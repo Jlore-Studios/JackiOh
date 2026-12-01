@@ -1,25 +1,11 @@
-//! Meditative #39.5 Jade Beauty (SPEC §8.8 row 39.5). (10) Unit, CN, Token (printed Mythic),
-//! 20/20 → 40/40.
-//!
-//!   Base:    "Can't attack, Evasive
-//!            End of turn: Allure every enemy Unit.
-//!            You summon this when your Jade Counter reaches 5.
-//!            At the start of your next turn, steal the Units this charmed, or they die of heartbreak
-//!            if you have no room."
-//!   Radiant: "Evasive
-//!            End of turn: Allure every enemy Unit.
-//!            Your Jade Beauties become Radiant when your Jade Counter reaches 10.
-//!            At the start of your next turn, steal the Units this charmed, or they die of heartbreak
-//!            if you have no room." (The last line is Allure's reminder, which the face hides behind
-//!            "…", #1017.)
-//!
-//! Engine: a Unit token that ME-JADE summons (no Cry). Evasive (§6.1), catalog data: no attack may target
-//! it, no Spell or Field Spell may target it in play (R4353002), and it is never in Defense Position. Through v0.6.7k (issue #4285) it was Indestructible (R46) and
-//! Immutable (R23) instead, which the shipped catalogs keep for those replays (R767000). Each end of its controller's
-//! turn (R62) it runs ME-ALLURE over every enemy Unit then on the field (MD-C4). The counter's 10
-//! turns it Radiant on the field (§5.2), its damage kept, and nothing fires again. Handed out as a
-//! card by C+ #23's every-token pool (R382), it is played at its printed (10), with no Cry to fire.
-//! Tunes: none; the thresholds are ME-JADE's config.
+//! Meditative #39.5 Jade Beauty (SPEC §8.8 row 39.5, §5.2, §6.1; R23, R46, R62, R382, R767000, R4353002; MD-C4).
+//! A Unit token that ME-JADE summons (no Cry). Evasive (§6.1, catalog data): no attack may target it, no
+//! Spell or Field Spell may target it in play (R4353002), and it is never in Defense Position. Through
+//! v0.6.7k it was Indestructible (R46) and Immutable (R23) instead, which the shipped catalogs keep for
+//! those replays (R767000). Each end of its controller's turn (R62) it runs ME-ALLURE over every enemy Unit
+//! then on the field (MD-C4). The counter's 10 turns it Radiant on the field (§5.2), its damage kept, and
+//! nothing fires again. Handed out by C+ #23's every-token pool (R382), it is played at its printed (10),
+//! with no Cry to fire.
 
 use jackioh_engine::prelude::*;
 
@@ -33,17 +19,14 @@ fn beauty() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces Allure alike; the Radiant face's stats and keywords are catalog data.
     let base = beauty();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Meditative #39.5 Jade Beauty — SPEC §8.8 row 39.5, BUILD M10 row M 39.5.
-//
-// Every case here crosses a turn boundary, so both sides keep a card in hand, a unit on the board
-// and a few library cards: the engine auto-ends a turn with nothing meaningful left (R82), and an
-// empty library would add fatigue damage to the assertions.
+// Every case here crosses a turn boundary, so both sides keep a card in hand, a unit on the board and a few
+// library cards: the engine auto-ends a turn with nothing meaningful left (R82), and an empty library
+// would add fatigue damage to the assertions.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,22 +39,16 @@ mod tests {
 
     const FILLER: &str = "core-008";
     const LIBRARY: [&str; 3] = ["core-025", "core-008", "core-020"];
-    /// #17 Flood (Bounce all Units).
     const FLOOD: &str = "core-017";
     /// C+ #44 Simplicity Audit (Exile every permanent whose card has fewer lines of code than this one,
     /// 27): an "every" effect, which reaches an Evasive card a Spell may not target (R4353002).
     const AUDIT: &str = "classicplus-044";
     /// #50 K-Pop Fanatic, a Unit of 65 lines of code: the Audit leaves it standing.
     const FANATIC: &str = "core-050";
-    /// #66 The Rock (10/10 Indestructible, the wall).
     const WALL: &str = "core-066";
-    /// #81 Radiant Saintess (Reborn; Death: all your other units become Radiant).
     const SAINTESS: &str = "core-081";
-    /// #3 Right-house Defender (Divine Shield, Reborn).
     const DEFENDER: &str = "core-003";
-    /// #16 Hit Job (Destroy target unit).
     const HIT_JOB: &str = "core-016";
-    /// C+ #25 Soul Shot (Destroy a random enemy Unit).
     const SOUL_SHOT: &str = "classicplus-025";
 
     fn beauty_lane(s: &Scenario) -> i32 {
@@ -88,11 +65,9 @@ mod tests {
         }));
         let prey = s.unit(P2, 3).expect("p2's unit").id.clone();
 
-        // Nothing is taken on the turn it is Allured.
         s.end_turn();
         assert_eq!(s.card(&prey).controller, P2);
 
-        // At the Allurer's next start of turn it joins their side, summoning sick.
         s.end_turn();
         let taken = s.card(&prey);
         assert_eq!(taken.controller, P1);
@@ -129,7 +104,6 @@ mod tests {
         s.end_turn();
         s.end_turn();
 
-        // No open zone: every marked Unit is destroyed instead of stolen.
         let destroyed = s
             .events()
             .iter()
@@ -204,8 +178,7 @@ mod tests {
         let lane = beauty_lane(&s);
 
         s.end_turn();
-        // R76: the Beauty is exiled (an exile of every permanent), yet the Allure still lands at p1's
-        // next start.
+        // R76: exiled (every permanent), yet the Allure still lands at p1's next start.
         s.play(AUDIT, json!({}));
         assert!(s.unit(P1, lane).is_none());
         s.end_turn();
@@ -213,7 +186,6 @@ mod tests {
         assert_eq!(s.card(&prey).controller, P1);
     }
 
-    /// Issue #4285: Can't attack and Evasive, no longer Indestructible or Immutable, on both faces' prints.
     #[test]
     fn issue_4285_it_prints_evasive_and_neither_indestructible_nor_immutable() {
         crate::register_all();
@@ -264,7 +236,6 @@ mod tests {
             [def.base.attack, def.base.health, def.radiant.attack, def.radiant.health],
             [Some(20), Some(20), Some(40), Some(40)]
         );
-        // The Radiant face lost Can't attack: it may attack.
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": true, "lane": 1 }], "library": LIBRARY },
             "p2": { "hand": [FILLER], "field": [{ "def": FILLER, "lane": 3 }], "library": LIBRARY },
@@ -288,7 +259,6 @@ mod tests {
         let lane = beauty_lane(&s);
         let scarred = s.unit(P1, lane).expect("the Beauty").id.clone();
         s.expect_stats(&scarred, json!({ "attack": 20, "health": 18 }));
-        // Red Jade to 5 (a second Beauty arrives), then to 10: every Beauty turns Radiant.
         s.play("meditative-039-4", json!({}));
         s.play("meditative-039-4", json!({}));
         let ascended = s.card(&scarred);

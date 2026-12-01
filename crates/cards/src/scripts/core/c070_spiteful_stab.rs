@@ -1,27 +1,21 @@
-//! #70 Spiteful Stab (SPEC §8.3, §3, §4.4, §10.9, R72, R81, R90): a Spell, cost 2 (3 until issue #3837).
-//! Issue #4154 gave both faces Pierce (R346, R4154213): printed in the catalog and read off the Spell as
-//! it resolves, and stated on the hit (`ignoreArmor`) as #44 True Strike's is, so §4.4 step 2 skips
-//! Armor; through v0.6.6h it had none, which `script_v0_6_6h` keeps (R767000).
-//!
-//! Base: "Deal 2 damage to a target, +1 per full 5 health your hero is below 30, +1 per card in your
-//! exile". Radiant (R275): 4, per full 3, +2 per card; the target and the 30 baseline are kept.
-//! R72: "'Cards in exile' means your own exile pile; missing health counts from 30 even when the hero
-//! has more" (§2's 30, BUILD §2): the controller's own pile (§3), never `counters.exiled` (R55).
-//! R280: the `preview` is each face's text, its value the damage now, from public facts (§10.8).
-//! §8 Conventions: a bare `target` is a unit only (R90), so the heroes are named. R81: the pick travels
-//! in the `play` action. §4.4: one damage instance (R63). R662: glows in hand once a scaling term adds.
+//! #70 Spiteful Stab (SPEC §8.3, §3, §4.4, §10.9, R72, R81, R90; §2, §10.8, R55, R63, R275, R280, R346, R662, R4154213).
+//! Both faces have Pierce (R346, R4154213), read off the Spell as it resolves and stated on the hit
+//! (`ignoreArmor`) as #44 True Strike's is, so §4.4 step 2 skips Armor; `script_v0_6_6h` keeps the version
+//! through v0.6.6h without it (R767000).
+//! R72: the controller's own exile pile (§3), never `counters.exiled` (R55); missing health counts from 30 even
+//! when the hero has more (§2). R280: the `preview` is each face's text, its value the damage now, from public
+//! facts (§10.8). §8 Conventions: a bare `target` is a unit only (R90), so the heroes are named. R81: the pick
+//! travels in the `play` action. §4.4: one damage instance (R63). R662: glows in hand once a scaling term adds.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-070";
 
-/// §8 Conventions: every legal unit and hero on either side (R90: a bare `target` is units only).
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// One face's numbers: the flat damage, the health step, and what each card in your exile adds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Stab {
     base: i32,
@@ -29,7 +23,6 @@ struct Stab {
     per_exiled: i32,
 }
 
-/// The declared numbers `damage`, `healthStep` and `perExile` (R386), as the card stands.
 fn numbers_of<C: ParamContext + ?Sized>(ctx: &C) -> Stab {
     Stab {
         base: param(ctx, "damage"),
@@ -45,7 +38,6 @@ fn stab_amount(state: &GameState, controller: PlayerId, face: Stab) -> i32 {
     face.base + missing / face.step + face.per_exiled * zone_count(state, controller, OffFieldZone::Exile)
 }
 
-/// `pierce`: whether the hit states Pierce (R346, since issue #4154).
 fn spiteful_stab(face: FaceKind, pierce: bool) -> Script {
     let def = crate::card_def(ID);
     Script {
@@ -58,8 +50,7 @@ fn spiteful_stab(face: FaceKind, pierce: bool) -> Script {
             }
             vec![damage(json_as(hit))]
         })),
-        // R280: the label is the face's damage line, its declared numbers as the card stands (R386): the
-        // text's last line, under its Pierce (issue #4154).
+        // R280: the label is the face's damage line, its declared numbers as the card stands (R386), under its Pierce.
         preview: Some(condition_hook(move |ctx| {
             vec![PreviewValue {
                 label: fill_params(&def, face, params_view(ctx.state, ctx.self_).as_ref())
@@ -88,8 +79,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.6h, whose hit did not pierce (issue #4154). `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: the scripts through v0.6.6h, whose hit did not pierce. `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: spiteful_stab(FaceKind::Base, false),
@@ -97,8 +87,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// #70 Spiteful Stab — SPEC §8.3, BUILD M4-T4. ; radiant 4 + floor(missing/3) + 2 × exile (R275 doubled the
-// exile term).
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -111,14 +99,12 @@ mod tests {
     const SPONGE: &str = "core-019"; // Midrange Menace: no Armor: a target that survives
     const FODDER: &str = "core-010"; // Rapid Replenish: filler for an exile pile
 
-    /// R82: a turn left with only end, concede and offer-draw auto-ends after every action, so each
-    /// scenario keeps this free Spell in p1's hand, never played, as one legal action on the turn.
+    /// R82: a free Spell kept in p1's hand, never played, so the turn never auto-ends.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
     /// The refusal's word, lower-case (a hand check: no regex crate).
     const TARGET_TEXT: &str = "target";
 
-    /// `scenario(opts)` with ANCHOR appended to p1's hand.
     fn board(opts: Value) -> Scenario {
         crate::register_all();
         let mut opts = opts;
@@ -212,7 +198,6 @@ mod tests {
             s.expect_stats(SPONGE, json!({ "health": 4, "maxHealth": 9 }));
         }
 
-        /// R767000: through v0.6.6h the hit had no Pierce (issue #4154).
         #[test]
         fn r767000_s4_4_under_the_script_kept_for_v0_6_6h_armor_absorbs_the_one_instance_once() {
             // v0.6.6h printed no Pierce either, which the Spell's hit would read off it (R346).
@@ -383,7 +368,6 @@ mod tests {
             assert_eq!(dealt(&on), [5]);
         }
 
-        /// R386: one of the three declared numbers stepped, then a stab from `health` with 1 card exiled.
         fn tuned_stab(upgrade: bool, key: &str, health: i32) -> i64 {
             let mut s = board(json!({ "p1": { "hand": [STAB], "health": health, "exile": pile_of(1) } }));
             if upgrade {

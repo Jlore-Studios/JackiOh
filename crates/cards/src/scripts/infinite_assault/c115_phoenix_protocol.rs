@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #115 Phoenix Protocol ((4) Unit, Epic, 7/7 → 14/14), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reborn\nCry: Give your other Units Reborn."
-//!   Radiant: "Reborn\nCry: Give your other Units Reborn and Divine Shield."
-//!
-//! IA #9 Heavy Lifter mk2's shape over its own side's Units but itself (`cards_in_scope` with
-//! `excludeSelf`): a granted Reborn on each, lasting while it stays in every zone (R78). The
-//! Radiant face grants Divine Shield too. Its own Reborn is the catalog's.
+//! SPEC §8.13 IA #115 Phoenix Protocol (R4577000).
+//! IA #9 Heavy Lifter mk2's shape over its own side's other Units (`cards_in_scope` with
+//! `excludeSelf`): a granted Reborn on each, lasting while it stays in every zone (R78).
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::prelude::*;
@@ -49,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #115 Phoenix Protocol — SPEC §8.13 row 115.
 #[cfg(test)]
 mod tests {
     use super::ID;

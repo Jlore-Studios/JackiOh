@@ -1,23 +1,16 @@
-//! SPEC §8.13 IA #103 Undo ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Bounce an enemy Unit. It costs (1) more."
-//!   Radiant: "Bounce an enemy Unit. It costs (2) more. Draw a card."
-//!
-//! `bounce` the chosen enemy Unit — a bounce off the field, so it says "Bounce" (R692) and the card
-//! returns to its controller's hand (R747) — with the tax as the bounce's `costMod`: the card is gone
-//! for the run's later effects once off the field (R174), so the bounce prices the card that reaches
-//! the hand itself, and a token or a burned card takes nothing (R11, R4589008). The tax is a fixed
-//! price, not a param (R482's `PRICE` row). The Radiant face doubles the step and draws a card.
+//! SPEC §8.13 IA #103 Undo (R4577000).
+//! `bounce` of the chosen enemy Unit, off the field so it says "Bounce" (R692) and returns to its
+//! controller's hand (R747); the tax is the bounce's `costMod`, since the card is gone for later
+//! effects once off the field (R174), and a token or burned card takes nothing (R11, R4589008). The
+//! tax is a fixed price, not a param (R482's `PRICE` row).
 
 use jackioh_engine::effects::{bounce, draw};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-103";
 
-/// "It costs (1) more", the base face's.
 const TAX: i32 = 1;
-/// "It costs (2) more", the Radiant face's.
 const RADIANT_TAX: i32 = 2;
-/// "Draw a card", the Radiant face's.
 const DRAW: i32 = 1;
 
 fn undo(tax: i32, draws: bool) -> Script {
@@ -44,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #103 Undo — SPEC §8.13 row 103 (R4589008).
 #[cfg(test)]
 mod tests {
     use super::*;

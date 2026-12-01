@@ -1,21 +1,16 @@
-//! FvH #54 Intrepid Initiate (SPEC §8.14 row 54): (1) Unit, Human, Common, 2/3 → 2/6. Built by S08 (#5258).
-//!   Base:    "The first time you play a Spell, gain +{attack} Attack and Divine Shield." — attack 3
-//!   Radiant: "After you play a Spell, gain +{attack} Attack and Divine Shield." — attack 6
-//!
-//! A trigger on its controller's `cardPlayed` of a Spell (typed by `played_type_of`, R783005), a cast
-//! included, since a cast is a play (R70); while it stands on the field. It runs a permanent `buff` of
-//! its Attack by the declared `attack` (§10.4 layer 4), then `grant_keyword` Divine Shield, which brings
-//! a spent shield back and leaves a standing one one (§6.1). Base: once per stay on the field, an
-//! instance memory mark that leaving the field clears (R78); Radiant: every Spell.
+//! FvH #54 Intrepid Initiate (SPEC §8.14 row 54; R783005, R70, R78).
+//! Triggers on its controller's `cardPlayed` of a Spell (`played_type_of`), a cast included (R70): a
+//! permanent `buff` of Attack (§10.4 layer 4), then `grant_keyword` Divine Shield, which restores a
+//! spent shield (§6.1). Base: once per stay on the field, an instance memory mark that leaving clears
+//! (R78); Radiant: every Spell.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-054";
 
-/// The base face's mark: it has answered its first Spell on this stay.
+/// The base face's mark: it has answered its first Spell.
 const ANSWERED: &str = "firstSpell";
 
-/// A Spell its controller played, as the play counts.
 fn spell_by_you(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardPlayed { player, .. } = event else {
         return false;
@@ -27,7 +22,6 @@ fn answered(ctx: &EffectContext<'_>) -> bool {
     recalled(ctx, ANSWERED) == Some(Value::Bool(true))
 }
 
-/// "Gain +{attack} Attack and Divine Shield", marked once on the base face.
 fn embolden(ctx: &EffectContext<'_>, once: bool) -> Vec<Effect> {
     let mut effects = Vec::new();
     if once {
@@ -79,7 +73,7 @@ mod tests {
 
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (0) 1/1";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const FILLER: &str = "core-005"; // Stockpile
 
     /// The Initiate on p1's field, `hand` in p1's hand.
     fn ready(radiant: bool, hand: Value) -> Scenario {

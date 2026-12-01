@@ -1,5 +1,4 @@
-//! SPEC §8.11 Training Grounds 6 Chosen by the Sun: (1) Unit, Common, 3/3 → 9/9, Divine Shield on both
-//! faces, a card of the held Training Grounds set (R1420, R2194000). Keywords only (§6.1, §4.4, `docs/radiant-audit.md`). TG #16 summons it.
+//! SPEC §8.11 TG #6 Chosen by the Sun (R1420, R2194000). Keywords only (§6.1, §4.4, `docs/radiant-audit.md`).
 
 use jackioh_engine::prelude::*;
 
@@ -7,12 +6,11 @@ pub const ID: &str = "traininggrounds-006";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Divine Shield and the tripled stats are catalog data.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #6 Chosen by the Sun — SPEC §8.11 row 6, BUILD M13 row TG 6.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

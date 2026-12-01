@@ -1,26 +1,16 @@
-//! Meditative #22.1 Fortify Mind (SPEC §8.8 row 22.1, BUILD M10 row M 22.1): (0) Spell, Token
-//! (printed Epic).
-//!   Base:    "Temporary. Guess their Mind Games. Win: cancel their reward. Lose: take your penalty. When
-//!            you discard this, take all three penalties. Attack beats Greed, Greed beats Defend, Defend
-//!            beats Attack. A tie does nothing. Greed: Overload ({mana}). Discard
-//!            {discards} random cards. Attack: Deal {damage} damage to your hero and each of your
-//!            Units. Defend: Heal your opponent's hero and each of their Units {heal}. They gain
-//!            +{armor} Armor."
-//!   Radiant: the same without "When you discard this, take all three penalties."
-//! The guess is a declared mode (R81), judged at resolution against the secret the Mind Games that
-//! made this card linked in its memory (R862). A win removes the reward's delayed effect (R864); a
-//! tie or a loss leaves it, both players now reading the choice. Being burned is not a discard.
+//! Meditative #22.1 Fortify Mind (SPEC §8.8 row 22.1, §3, R81, R862, R863, R864).
+//! The guess is a declared mode, judged at resolution against the secret the Mind Games that made this
+//! card linked in its memory (R862). A win removes the reward's delayed effect (R864); a tie or a loss
+//! leaves it, both players now reading the choice. Being burned is not a discard.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-022-1";
 
-/// `forEachCard`'s `cards`, typed: instance ids.
 fn cards_of(f: impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static) -> ForEachCardCards {
     Arc::new(f)
 }
 
-/// `forEachCard`'s `each`, typed.
 fn each_of(f: impl Fn(&str) -> Effect + Send + Sync + 'static) -> ForEachCardEach {
     Arc::new(f)
 }
@@ -37,8 +27,8 @@ fn guess_of(mode: Option<String>) -> Option<SecretChoice> {
 }
 
 /// One choice's penalty, on the player who plays or discards this card: Greed taxes their own next
-/// refresh and discards at random; Attack hits their own hero and each of their Units; Defend heals
-/// and armors the opponent's side instead (R863).
+/// refresh and discards at random; Attack hits their own side; Defend heals and armors the
+/// opponent's (R863).
 fn penalty(ctx: &EffectContext<'_>, guess: SecretChoice) -> Vec<Effect> {
     match guess {
         SecretChoice::Greed => vec![
@@ -102,9 +92,8 @@ fn fortify_mind(discard_clause: bool) -> Script {
         modes: guess_modes(),
         cry: Some(hook(|ctx| {
             let guess = guess_of(chosen_options(ctx).into_iter().next());
-            // R862: the guess is judged against the secret this card's own Mind Games linked in its
-            // memory. No guess, no link (a copy, or one another card made) or no live secret — a
-            // resolved one included — and the card does nothing.
+            // R862: judged against the secret this card's own Mind Games linked. No guess, no link (a
+            // copy, or one another card made) or no live secret and the card does nothing.
             let link = recalled(ctx, SECRET_KEY)
                 .and_then(|value| value.as_str().map(str::to_string));
             let (Some(guess), Some(secret_id)) = (guess, link) else {
@@ -126,8 +115,7 @@ fn fortify_mind(discard_clause: bool) -> Script {
                 "discardPenalty",
                 &[GameEventType::Discarded],
                 |ctx, event| {
-                    // R862: the clause answers its own discard — Temporary's included — whatever the
-                    // secret's state, even after it resolved or when none was ever kept.
+                    // R862: the clause answers its own discard, Temporary's included, whatever the secret's state.
                     let GameEvent::Discarded { instance_id, .. } = event else {
                         return vec![];
                     };
@@ -151,7 +139,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative #22.1 Fortify Mind — SPEC §8.8 row 22.1, BUILD M10 row M 22.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -161,9 +148,9 @@ mod tests {
 
     const MIND: &str = "meditative-022";
     const FORTIFY: &str = "meditative-022-1";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
     const MENACE: &str = "core-019"; // Midrange Menace
-    const WIND: &str = "classic-028"; // Second Wind: exile your deck, discard your hand.
+    const WIND: &str = "classic-028"; // Second Wind
 
     /// p1 keeps `secret`; p2 holds the linked Fortify Mind and it is p2's turn.
     fn table(secret: &str, p1field: Value, p2hand: Value, p2field: Value) -> Scenario {
@@ -202,7 +189,6 @@ mod tests {
                 event,
                 GameEvent::Predicted { guess: SecretChoice::Attack, outcome: PredictOutcome::Won, .. }
             )));
-            // The secret and its reward's delayed effect are gone: p1's next turn draws only.
             assert!(s.state().secrets.is_none());
             assert!(s.state().delayed.is_empty());
             let hand = s.hand(P1).len();
@@ -240,7 +226,6 @@ mod tests {
                 GameEvent::Predicted { outcome: PredictOutcome::Same, .. }
             )));
             assert_eq!(s.state().delayed.len(), 1);
-            // Both players now read the choice, and the reward still lands on p1's next turn.
             assert_eq!(
                 s.view(P2).opponent.secrets.expect("revealed to both")[0].choice,
                 Some(SecretChoice::Greed)
@@ -260,9 +245,7 @@ mod tests {
                 GameEvent::Predicted { outcome: PredictOutcome::Lost, .. }
             )));
             assert_eq!(s.state().players[P2].mana.next_turn_mod, -2);
-            // The played Fortify plus 2 random discards left 2 of the 5 (3 fillers, the link, a draw).
             assert_eq!(s.hand(P2).len(), 2);
-            // The lost guess revealed the secret but kept its reward.
             assert_eq!(s.state().delayed.len(), 1);
         }
 
@@ -299,14 +282,11 @@ mod tests {
         #[test]
         fn r862_played_after_its_secret_resolved_it_does_nothing() {
             let mut s = table("greed", json!([]), json!([FILLER]), json!([]));
-            // A resolved secret is removed, so a link naming it finds nothing — the same path as a
-            // link naming an id no secret was ever filed under (a Fortify cannot sit out its own
-            // secret's resolution: Temporary discards it at its holder's first turn end).
+            // A resolved secret is removed, so a link naming it finds nothing, as for an id never filed.
             s.card_mut(FORTIFY).memory.insert(SECRET_KEY.to_string(), json!("secret-999"));
             let health = s.state().players[P2].hero.health;
             let hand = s.hand(P2).len();
             s.play(FORTIFY, json!({ "modes": ["attack"] }));
-            // No judgement, no penalty: the hand lost only the played card.
             assert!(
                 !s.last_events()
                     .iter()
@@ -363,16 +343,13 @@ mod tests {
                 event,
                 GameEvent::Discarded { def_id, .. } if def_id == FORTIFY
             )));
-            // Greed: Overload (2), and 2 random discards (the link, a draw, then 2 of 4).
             assert_eq!(s.state().players[P2].mana.next_turn_mod, -2);
             assert_eq!(s.hand(P2).len(), 2);
             s.expect_health(P2, 30 - 8);
-            // Defend: the opponent's hero is healed 8 (a hero has no maximum health, §3) and gains
-            // 2 Armor.
+            // Defend: the opponent's hero is healed 8 (a hero has no maximum health, §3) and gains 2 Armor.
             assert_eq!(s.state().players[P1].hero.health, 30 + 8);
             assert_eq!(s.view(P1).you.hero.armor, 2);
-            // A discard is no guess: nothing is judged, and the penalties fall on the discarder
-            // alone (R863): p1's turn has begun with a full refresh, no tax reaching p1.
+            // A discard is no guess: nothing is judged, and the penalties fall on the discarder alone (R863).
             assert!(
                 !s.events()
                     .iter()
@@ -422,13 +399,11 @@ mod tests {
             }));
             s.play(MIND, json!({ "modes": ["attack"] })); // p1's own secret.
             s.end_turn();
-            // p2 ties against it first, so the later discard at p2's turn end never comes to pass.
             s.play(FORTIFY, json!({ "modes": ["attack"] }));
             s.play(MIND, json!({ "modes": ["attack"] })); // p2's secret: p1 holds its Fortify.
             s.end_turn(); // p1's turn: p1's Attack reward resolves (8 to p2).
             s.expect_health(P2, 30 - 8);
             let hand = s.hand(P1).len();
-            // p1 owns a secret and still takes their own guess's Greed penalty.
             s.play(FORTIFY, json!({ "modes": ["greed"] }));
             assert!(s.last_events().iter().any(|event| matches!(
                 event,
@@ -441,7 +416,6 @@ mod tests {
         #[test]
         fn reads_its_numbers_through_param() {
             let mut s = table("defend", json!([]), json!([FILLER]), json!([]));
-            // Only the linked Fortify is in p2's hand, so the tuning lands on it.
             step_param(s.card_mut(FORTIFY), "damage", 1);
             s.play(FORTIFY, json!({ "modes": ["attack"] }));
             s.expect_health(P2, 30 - 10);
@@ -454,11 +428,9 @@ mod tests {
         #[test]
         fn radiant_discarded_it_takes_no_penalty() {
             let mut s = table("greed", json!([]), json!([FILLER]), json!([]));
-            // The linked Fortify is the only one in p2's hand: make it the Radiant face.
             s.card_mut(FORTIFY).radiant = true;
-            // It is p2's turn (`table` ended p1's): p2's end of turn, where Temporary discards it,
-            // with no clause to answer. The filler and p2's draw stay, and p2's next refresh is
-            // still to come, so a Greed tax would show.
+            // p2's end of turn, where Temporary discards it with no clause; p2's next refresh is still
+            // to come, so a Greed tax would show.
             s.end_turn();
             assert!(s.events().iter().any(|event| matches!(
                 event,

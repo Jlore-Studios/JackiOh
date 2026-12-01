@@ -1,13 +1,10 @@
-//! #40 Echoes of the Forgotten (SPEC §8.2): 2-cost Field Spell, "Start of your turn: deal damage to
-//! the enemy hero equal to the cards in your exile; then exile the bottom card of your library",
-//! radiant "… equal to twice the cards in your exile; …" (R275): only that multiple changes.
-//! R280: its `preview` is the damage it would deal if its controller's turn started now (`damage_now`,
-//! the hook's own); the exile count is public (§3). R72: "cards in exile" is YOUR OWN pile, never the
-//! game-wide `counters.exiled` (R55) or the opponent's.
-//! ORDER is load-bearing: the damage is counted BEFORE the new card enters exile, so this turn's exile
-//! pays out next turn; the hook freezes the number into the `damage` effect (CLAUDE.md rule 5). The
-//! bottom card goes through `exileBottomOfLibrary` (shared with #65): `exile` takes a `TargetSpec`,
-//! which cannot name a library card, and the clause is not a choice (R81).
+//! #40 Echoes of the Forgotten (SPEC §8.2; R275, R280, R72): radiant changes only the multiple.
+//! `preview` is the damage if the controller's turn started now (`damage_now`); the exile count is public
+//! (§3). "Cards in exile" is YOUR OWN pile, never the game-wide `counters.exiled` (R55) or the opponent's.
+//! ORDER: the damage is counted BEFORE the new card enters exile, so this turn's exile pays out next
+//! turn; the hook freezes the number into the `damage` effect (CLAUDE.md rule 5). The bottom card goes
+//! through `exileBottomOfLibrary` (shared with #65): `exile` takes a `TargetSpec`, which cannot name a
+//! library card, and the clause is not a choice (R81).
 
 use jackioh_engine::effects::{damage, exile_bottom_of_library};
 use jackioh_engine::prelude::*;
@@ -32,22 +29,19 @@ impl<T: Copy> PerFace<T> {
     }
 }
 
-/// How many damage each card in your exile is worth: "equal to the cards", radiant "twice the cards".
 const PER_EXILED_CARD: PerFace<i32> = PerFace { base: 1, radiant: 2 };
 
-/// R280: the formula as each face prints it, which the preview labels its number with.
 const FORMULA: PerFace<&str> = PerFace {
     base: "the cards in your exile",
     radiant: "twice the cards in your exile",
 };
 
-/// The damage the hook deals if it runs now. R72: your own exile pile, read before anything new
-/// enters it, through the engine's read-only `zoneCount` rather than off `PlayerState` (BUILD M3-T1).
+/// The damage if the hook runs now, from your own exile pile before anything new enters it, via the
+/// engine's read-only `zoneCount` (R72).
 fn damage_now(state: &GameState, controller: PlayerId, per_card: i32) -> i32 {
     per_card * zone_count(state, controller, OffFieldZone::Exile)
 }
 
-/// The two faces differ only by what each card in the exile is worth.
 fn echoes_of_the_forgotten(face: FaceKind) -> Script {
     let per_card = PER_EXILED_CARD.of(face);
     let formula = FORMULA.of(face);
@@ -58,7 +52,7 @@ fn echoes_of_the_forgotten(face: FaceKind) -> Script {
                     "to": { "of": "enemyHero" },
                     "amount": damage_now(&*ctx.state, ctx.controller, per_card),
                 }))),
-                // "then exile the bottom card of your library" — after the count, so it pays out next turn.
+                // After the count, so it pays out next turn.
                 exile_bottom_of_library(json_as(json!({ "player": "self" }))),
             ]
         })),
@@ -81,9 +75,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #40 Echoes of the Forgotten — SPEC §8.2 row 40, BUILD M4-T4 row 40. Radiant: twice the count (R275). R62:
-// the bottom card is exiled before the draw. R63: a hit of 0 is no damage instance, so an empty pile emits
-// none. §2.4/R3: fatigue is the draw's, so an empty library shows exactly one instance.
+// #40 Echoes of the Forgotten: R62 the bottom card is exiled before the draw. R63: a hit of 0 is no
+// damage instance. §2.4/R3: fatigue is the draw's, so an empty library shows exactly one instance.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -91,20 +84,18 @@ mod tests {
     use crate::scenario;
     use crate::def_ids;
 
-    const ECHOES: &str = "core-040"; // Echoes of the Forgotten: a Field Spell
-    const MENACE: &str = "core-019"; // Midrange Menace: library filler — not cast-on-draw, so a draw is just a draw
+    const ECHOES: &str = "core-040"; // Echoes of the Forgotten
+    const MENACE: &str = "core-019"; // Midrange Menace: not cast-on-draw, so a draw is just a draw
     const TIMMY: &str = "core-011";
     const POSTDOC: &str = "core-061";
     const BIG_D: &str = "core-001";
     const STOCKPILE: &str = "core-005";
 
-    /// `library[0]` is the top, so the LAST entry is the bottom card this card exiles.
+    /// `library[0]` is the top, so the last entry is the bottom card this card exiles.
     const LIBRARY: [&str; 3] = [MENACE, TIMMY, POSTDOC];
 
-    /// Three cards in p1's exile, so the base face deals 3 and the radiant face 6.
     const EXILE_THREE: [&str; 3] = [STOCKPILE, TIMMY, MENACE];
 
-    /// `register_all` first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -147,7 +138,6 @@ mod tests {
 
             s.expect_health("p2", 27);
             assert_eq!(damage_to(&s, "hero-p2"), vec![3]);
-            // The bottom card (#61) left the library for the exile pile; the top card (#19) was drawn.
             assert_eq!(def_ids(&s.pile("p1", "exile")), strings(&[STOCKPILE, TIMMY, MENACE, POSTDOC]));
             assert_eq!(def_ids(&s.pile("p1", "library")), strings(&[TIMMY]));
             assert_eq!(exiled_events(&s), strings(&[POSTDOC]));
@@ -174,11 +164,11 @@ mod tests {
                 "p2": { "hand": [STOCKPILE, TIMMY], "library": [MENACE, TIMMY] },
             }));
 
-            s.start_turn(); // exile 0 → no damage; #1 (the bottom) is exiled
+            s.start_turn();
             s.expect_health("p2", 30);
 
-            s.end_turn(); // p2's turn starts
-            s.end_turn(); // back to p1: exile 1 → 1 damage, and #61 (the new bottom) is exiled
+            s.end_turn();
+            s.end_turn();
 
             s.expect_health("p2", 29);
             assert_eq!(def_ids(&s.pile("p1", "exile")), strings(&[BIG_D, POSTDOC]));
@@ -193,7 +183,7 @@ mod tests {
 
             s.start_turn();
 
-            s.expect_health("p2", 29); // 1, your own pile — not 5 and not 6
+            s.expect_health("p2", 29);
             assert_eq!(damage_to(&s, "hero-p2"), vec![1]);
         }
 
@@ -209,7 +199,6 @@ mod tests {
             s.expect_health("p2", 28);
             assert!(exiled_events(&s).is_empty());
             assert_eq!(s.pile("p1", "exile").len(), 2);
-            // The turn's own draw fatigues for FATIGUE_DAMAGE(1) = 1 and nothing else does.
             s.expect_health("p1", 29);
             assert_eq!(damage_to(&s, "hero-p1"), vec![1]);
         }
@@ -222,7 +211,7 @@ mod tests {
                 "p2": { "library": [MENACE, TIMMY] },
             }));
 
-            s.start_turn(); // p2's turn
+            s.start_turn();
 
             s.expect_health("p2", 30);
             s.expect_health("p1", 30);
@@ -242,9 +231,9 @@ mod tests {
                 "p2": { "hand": [STOCKPILE, TIMMY], "library": [MENACE, TIMMY] },
             }));
 
-            s.start_turn(); // 3 in exile → 3 damage, pile becomes 4
+            s.start_turn();
             s.end_turn();
-            s.end_turn(); // 4 in exile → 4 damage
+            s.end_turn();
 
             s.expect_health("p2", 23);
             assert_eq!(damage_to(&s, "hero-p2"), vec![3, 4]);
@@ -264,7 +253,7 @@ mod tests {
 
             s.start_turn();
 
-            s.expect_health("p2", 24); // 2 × 3
+            s.expect_health("p2", 24);
             assert_eq!(damage_to(&s, "hero-p2"), vec![6]);
         }
 
@@ -279,7 +268,6 @@ mod tests {
 
             s.expect_health("p2", 30);
             assert!(damage_to(&s, "hero-p2").is_empty());
-            // The exile clause still runs, so next turn pays out 2.
             assert_eq!(def_ids(&s.pile("p1", "exile")), strings(&[POSTDOC]));
         }
 
@@ -292,7 +280,7 @@ mod tests {
 
             s.start_turn();
 
-            s.expect_health("p2", 28); // 2 × 1
+            s.expect_health("p2", 28);
             assert_eq!(def_ids(&s.pile("p1", "exile")), strings(&[STOCKPILE, POSTDOC]));
             assert_eq!(exiled_events(&s), strings(&[POSTDOC]));
         }
@@ -327,7 +315,7 @@ mod tests {
 
             s.start_turn();
 
-            s.expect_health("p2", 28); // 2 × 1, not 2 × 3 or 2 × 4
+            s.expect_health("p2", 28);
         }
 
         #[test]
@@ -339,7 +327,7 @@ mod tests {
 
             s.start_turn();
 
-            s.expect_health("p2", 26); // 2 × 2
+            s.expect_health("p2", 26);
             assert!(exiled_events(&s).is_empty());
             assert_eq!(s.pile("p1", "exile").len(), 2);
             s.expect_health("p1", 29);

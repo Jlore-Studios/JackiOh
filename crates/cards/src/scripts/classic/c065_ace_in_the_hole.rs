@@ -1,26 +1,7 @@
-//! C #65 Ace in the Hole (SPEC §8.6 row 65; §2.2, §6.3 Recruit; R33, R62, R78, R99, R386). Trap, cost 2,
-//! Common.
-//!   Base:    "End of turn: Flip a coin. On heads, this reveals: Recruit {recruits|card|cards}." (1)
-//!   Radiant: "Revealed. End of turn: Flip a coin. On tails, Recruit a card. On heads, this reveals:
-//!            Recruit {recruits|card|cards}." (3)
-//!   Engine:  one seeded coin at each end of its controller's turn. Heads fires it in the end-of-turn trap
-//!            window (R62; consumed); Recruit scans the deck top down for a permanent, "3 cards" three
-//!            scans. The Radiant's tails recruits one without firing: the trap stays set, face-down.
-//!
-//! The coin is the `endOfTurn` hook's: a backrow card answers it at its controller's end of turn alone,
-//! in the end-of-turn triggers, which R62 runs before the trap window. The hook flips once, remembers a
-//! heads on the instance under the turn's number, and on the Radiant's tails recruits there and then —
-//! no `trapFired`, so the trap stays face-down. The window's check (R99) only reads that memory, so no
-//! predicate draws from the rng, and a memory from another turn or another stay (R78) arms nothing.
-//!
-//! The coin is a luck-based roll whose better side is heads on both faces (R1440): the trap's own
-//! Lucky (`lucky_on`: printed plus given, R1438) flips that many more coins, heads kept. It prints
-//! none, so with nothing given the flip is the one draw it always was.
-//!
-//! The coin is reported as it lands (`report_rolls`, R2652001), every coin a Lucky flipped with it.
-//! The base face flips face-down, so the opponent sees that flip only on heads, when the trap fires in
-//! the same action, as a Secret's is seen; the Radiant face is Revealed before it flips, so both see
-//! every flip (R2652000).
+//! C #65 Ace in the Hole (SPEC §8.6 row 65; §2.2, §6.3 Recruit; R33, R62, R78, R99, R386, R1438, R1440, R2652000, R2652001).
+//! One seeded coin at each end of its controller's turn, in the `endOfTurn` hook: a backrow card answers it at its controller's end of turn alone, in the end-of-turn triggers, which R62 runs before the trap window. The hook flips once, remembers a heads on the instance under the turn's number, and on the Radiant's tails recruits there and then (no `trapFired`, so the trap stays face-down). The window's check (R99) only reads that memory, so no predicate draws from the rng, and a memory from another turn or stay (R78) arms nothing.
+//! The coin is luck-based, heads better on both faces (R1440): the trap's own Lucky (`lucky_on`: printed plus given, R1438) flips that many more coins, heads kept.
+//! The coin is reported as it lands (`report_rolls`, R2652001), every Lucky coin with it. The base face flips face-down, so the opponent sees that flip only on heads, when the trap fires in the same action; the Radiant face is Revealed first, so both see every flip (R2652000).
 
 use jackioh_engine::effects::{recruit, remember, reveal};
 use jackioh_engine::prelude::*;
@@ -65,8 +46,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The Radiant face is Revealed regardless of the coin flip (balance patch 1, R686): the end of turn
-    // shows its face to both players first, then flips as usual.
+    // The Radiant face is Revealed regardless of the coin flip (R686): shown to both first, then flipped.
     let radiant = Script {
         end_of_turn: Some(hook(|ctx| {
             let tails = flip(true)(ctx);
@@ -81,11 +61,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #65 Ace in the Hole — SPEC §8.6 row 65, BUILD M9 Classic row C 65 (R33, R62, R386).
-// The coin is the match rng's next draw as its controller's turn ends (the trap's end-of-turn hook,
-// which R62 runs before the window the trap fires in), so each case picks a seed whose next coin is the
-// face it needs (`with_coin`) and then checks the trap did what that coin says — which is what "one
-// seeded coin each time" means.
+// C #65 (R33, R62, R386): the coin is the match rng's next draw as its controller's turn ends, so each case picks a seed whose next coin is the face it needs (`with_coin`).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

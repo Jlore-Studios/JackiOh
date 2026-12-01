@@ -1,11 +1,6 @@
-//! IA #195 Power Law (SPEC §8.13 row 195), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Cry: Gain +{buff}/+{buff} for each Infinite Assault card you've played this game."
-//!   Radiant: "Cry: Gain +{buff}/+{buff} for each Infinite Assault card you've played this game."
-//!
-//! Engine: a Cry (R1): a permanent `buff` on itself of the declared `buff` times the plays
-//! `played_this_game_from_set` counts for the Infinite Assault set (R4593000). Built by C9
-//! (#4593).
+//! IA #195 Power Law (SPEC §8.13 row 195, R4577000).
+//! A Cry (R1): a permanent `buff` on itself times the plays `played_this_game_from_set` counts for
+//! the Infinite Assault set (R4593000).
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -28,7 +23,7 @@ fn power_law() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's +2/+2 is its declared `buff`.
+    // Same script on both faces; `buff` is read off the running face.
     let radiant = power_law();
     CardScripts {
         base: power_law(),
@@ -36,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #195 Power Law — SPEC §8.13 row 195 (R4593000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

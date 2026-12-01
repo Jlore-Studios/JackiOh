@@ -1,5 +1,4 @@
-//! C+ #18 Gullible Treatler (SPEC §8.7 row 18): at its controller's start of turn it Tributes itself
-//! when its controller (Radiant: any player) controls no Field Spell, Trap or Field Trap in the backrow.
+//! C+ #18 Gullible Treatler (SPEC §8.7 row 18, §6.1, §6.3, R383, R418, R195).
 
 use jackioh_engine::effects::sacrifice;
 use jackioh_engine::prelude::*;
@@ -16,7 +15,6 @@ fn controls_field_spell_or_trap(state: &GameState, player: PlayerId) -> bool {
     })
 }
 
-/// Base: its controller controls none. Radiant: no player controls one.
 fn tributes_itself(state: &GameState, controller: PlayerId, radiant: bool) -> bool {
     let players: Vec<PlayerId> = if radiant { PLAYER_IDS.to_vec() } else { vec![controller] };
     !players
@@ -47,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #18 Gullible Treatler — SPEC §8.7 row 18, BUILD M9 Classic+ row C+ 18 (§6.1).
 
 #[cfg(test)]
 mod tests {
@@ -61,8 +58,8 @@ mod tests {
     const FIELD_SPELL: &str = "core-064"; // Gifted Program
     const TRAP: &str = "core-060"; // Bear Honeypot
     const FIELD_TRAP: &str = "core-018"; // Bread and Butter
-    const FROSTSPATULA: &str = "classicplus-012-8"; // Frostspatula: a Field Spell, "Animated on your turn"
-    const TOWER: &str = "classicplus-033"; // Ivory Tower: a Field Spell that fuses the first Unit stacked onto it
+    const FROSTSPATULA: &str = "classicplus-012-8"; // Frostspatula
+    const TOWER: &str = "classicplus-033"; // Ivory Tower
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-005";
     const DECK: [&str; 4] = ["core-005", "core-005", "core-005", "core-005"];
@@ -87,7 +84,6 @@ mod tests {
         s.unit(P1, 1).filter(|unit| unit.def_id == TREATLER)
     }
 
-    /// p1's Treatler in lane 1, face as given, plus p1's other field and p2's.
     fn with_treatler(radiant_face: bool, p1_field: Vec<Value>, p2: Value, active: PlayerId) -> Scenario {
         let mut field = vec![json!({ "def": TREATLER, "lane": 1, "radiant": radiant_face })];
         field.extend(p1_field);
@@ -151,7 +147,6 @@ mod tests {
             assert!(treatler_at(&s).is_some());
         }
 
-        /// R383 an animated Field Spell standing in a unit zone is a Unit and does not count
         #[test]
         fn r383_an_animated_field_spell_standing_in_a_unit_zone_is_a_unit_and_does_not_count() {
             // Frostspatula animates at its controller's start of turn, before the start-of-turn triggers.
@@ -163,7 +158,6 @@ mod tests {
             s.expect_in_zone(&treatler, "graveyard");
         }
 
-        /// R418 an Ivory Tower that has fused a Unit in is still a Field Spell you control: it keeps it
         #[test]
         fn r418_an_ivory_tower_that_has_fused_a_unit_in_is_still_a_field_spell_you_control_it_keeps_it() {
             let mut s = board(
@@ -182,7 +176,6 @@ mod tests {
             assert!(treatler_at(&s).is_some());
         }
 
-        /// §6.3 the Tribute is a Sacrifice: Indestructible does not save it
         #[test]
         fn s6_3_the_tribute_is_a_sacrifice_indestructible_does_not_save_it() {
             let mut s = with_treatler(false, vec![], json!({}), P1);
@@ -214,7 +207,6 @@ mod tests {
             s.expect_in_zone(&treatler, "graveyard");
         }
 
-        /// nothing happens at the opponent's start of turn
         #[test]
         fn nothing_happens_at_the_opponents_start_of_turn() {
             let mut s = with_treatler(false, vec![], json!({}), P2);
@@ -254,7 +246,6 @@ mod tests {
         }
     }
 
-    /// `describe("R195 conditionMet on the field: whether it would be Tributed now")`.
     mod r195_condition_met_on_the_field_whether_it_would_be_tributed_now {
         use super::*;
 
@@ -288,7 +279,6 @@ mod tests {
             assert!(treatler_at(&gone).is_none());
         }
 
-        /// never lit on the opponent's view, nor in the hand
         #[test]
         fn never_lit_on_the_opponents_view_nor_in_the_hand() {
             let s = board(

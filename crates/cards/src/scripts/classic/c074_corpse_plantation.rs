@@ -1,23 +1,12 @@
-//! C #74 Corpse Plantation (SPEC §8.6 row 74). (2) Field Spell, Epic.
-//!   Base:    "Cry: Place {tokens|Plague Counter|Plague Counters} on this.
-//!             Activate: Play a Unit from your graveyard, spending at least 1 Plague Counter as mana."
-//!             — 2 tokens; Radiant: 4.
-//!   Engine:  Play from graveyard (§10.5) for a Unit, armed by the Activate. Token payment spends at least 1
-//!            counter, rest in mana; (0) cost cannot use it; choices as from hand; R65 player discounts apply.
-//!
-//! Patch v0.3.10 (#831): the Cry places {tokens} (R386; the once-a-turn Activate did before), and the
-//! Activate (R384) arms the graveyard permission for one play that turn (R831015): it remembers the
-//! turn, the permission holds only while that is this turn, and the play from the graveyard it allowed
-//! spends it. That play is a play (Cry fires, counts as played; not R70 cast); spent tokens are removed;
-//! other cards' tokens pay; R78 clears them on leave.
+//! C #74 Corpse Plantation (SPEC §8.6 row 74; §10.5; R65, R70, R78, R386, R384, R831015, R81, §3).
+//! Play from graveyard (§10.5) for a Unit, armed by the Activate (R384): it remembers the turn, the permission holds only while that is this turn, and the play it allowed spends it (R831015). Token payment spends at least 1 counter, rest in mana; (0) cost cannot use it; choices as from hand; R65 player discounts apply. That play is a play (Cry fires, counts as played; not an R70 cast); spent tokens are removed; other cards' tokens pay; R78 clears them on leave. The Cry places `tokens` (R386).
 
 use jackioh_engine::effects::{place_plague, remember};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-074";
 
-/// Patch v0.3.10 (#831): the Activate arms one play from the graveyard this turn (R831015), the turn it
-/// was armed on remembered here; the play that uses it, or the turn's end, disarms it.
+/// The Activate arms one play from the graveyard this turn (R831015), the turn it was armed on remembered here; that play or the turn's end disarms it.
 const ARMED: &str = "armed";
 
 fn is_this_turn(state: &GameState, value: Option<&Value>) -> bool {
@@ -97,13 +86,13 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const PLANTATION: &str = "classic-074";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler: Cry: place a Plague Counter on a permanent (a prompt).
+    const CRAWLER: &str = "classic-053"; // Plague Crawler
     const SLIME: &str = "classic-027"; // Pestilent Slime
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: Summon a Rush Token.
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: Exile target permanent and a random card from your opponent's deck.
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const RUSH_TOKEN: &str = "core-t-rush";
 
@@ -245,7 +234,6 @@ mod tests {
             s.expect_refused(|s| s.activate(&plantation, json!({})));
         }
 
-        /// R831015 unarmed, it offers nothing from the graveyard
         #[test]
         fn r831015_unarmed_it_offers_nothing_from_the_graveyard() {
             let s = standing_unarmed(2, &GRAVEYARD, None);
@@ -337,7 +325,6 @@ mod tests {
             assert_eq!(after.state.players.p1.mana.current, 4);
         }
 
-        /// R81 its choices are as from hand: a Plague Crawler from the graveyard declares its target and places on it
         #[test]
         fn r81_its_choices_are_as_from_hand_a_plague_crawler_from_the_graveyard_asks_for_its_permanent_and_places_on_it() {
             let mut s = scenario(json!({
@@ -431,7 +418,6 @@ mod tests {
             assert_eq!(token_options(s.state(), s.card(MENACE)), vec![Some(1), Some(2), Some(3)]);
         }
 
-        /// R78 leaving the field ends it and resets its tokens
         #[test]
         fn r78_leaving_the_field_ends_it_and_resets_its_tokens() {
             let mut s = scenario(json!({
@@ -449,7 +435,6 @@ mod tests {
             assert!(plays_in(s.state(), P1, &s.card(MENACE).id).is_empty());
         }
 
-        /// §3 with your unit row full nothing is offered, and the play is refused
         #[test]
         fn s3_with_your_unit_row_full_nothing_is_offered_and_the_play_is_refused() {
             let mut s = scenario(json!({
@@ -485,7 +470,6 @@ mod tests {
             assert!(plays_in(s.state(), P1, &menace).is_empty());
         }
 
-        /// R386 an Upgrade places 3 on itself
         #[test]
         fn r386_an_upgrade_places_3_on_itself() {
             let mut s = scenario(json!({ "p1": { "hand": [PLANTATION, ANCHOR] }, "p2": { "hand": [ANCHOR] } }));
@@ -519,7 +503,6 @@ mod tests {
             assert_eq!(after.state.players.p1.mana.current, 0);
         }
 
-        /// R386 a Degrade places 3
         #[test]
         fn r386_a_degrade_places_3() {
             let mut s = scenario(json!({ "p1": { "hand": [{ "def": PLANTATION, "radiant": true }, ANCHOR] }, "p2": { "hand": [ANCHOR] } }));

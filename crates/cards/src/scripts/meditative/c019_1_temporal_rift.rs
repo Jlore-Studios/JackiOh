@@ -1,22 +1,14 @@
-//! Meditative #19.1 Temporal Rift (SPEC §8.8 row 19.1, SPEC §7). (1) Spell, Token (printed Epic); it
-//! cost (2) until patch v0.3.13 (#1194) and (0) until #2657.
-//!   Base:    "Take an extra turn after this one. Gain {mana} mana. You can take only one extra turn from
-//!             Temporal Rift each game." (mana 1)
-//!   Radiant: "Take an extra turn after this one. Gain {mana} mana and {nextMana} mana next turn. Draw
-//!             {draw} cards. You can take only one extra turn from Temporal Rift each game." (mana 3)
-//!
-//! ME-TURN's extra turns (R845–R847): `take_extra_turn` owes the caster one unless their
-//! once-a-game Rift flag is set, and sets it. A later Rift resolves its other effects and grants no
-//! turn. Both faces gain temporary mana now, the declared `mana` (issue #3951 gave the base face its 1
-//! and the Radiant face 1 more than its 2; through v0.6.4c only the Radiant face gained, which
-//! `script_v0_6_4c` keeps for those replays, R767000); the Radiant face adds #24's next-turn rider
-//! (landing on the extra turn) and a draw.
+//! Meditative #19.1 Temporal Rift (SPEC §8.8 row 19.1, §7, R845–R847).
+//! `take_extra_turn` owes the caster an extra turn unless their once-a-game Rift flag is set, and sets
+//! it; a later Rift resolves its other effects and grants no turn. Both faces gain temporary mana, the
+//! declared `mana`; the Radiant face adds #24's next-turn rider (landing on the extra turn) and a draw.
+//! `script_v0_6_4c` is kept (R767000): only the Radiant face gained mana.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-019-1";
 
-/// `base_gains`: whether the base face gains its `mana` too (since issue #3951).
+/// `base_gains`: whether the base face gains its `mana` too.
 fn rift(base_gains: bool) -> CardScripts {
     let base = Script {
         cry: Some(hook(move |ctx| {
@@ -40,13 +32,11 @@ pub fn script() -> CardScripts {
     rift(true)
 }
 
-/// R767000: the scripts through v0.6.4c, whose base face gained no mana (issue #3951). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: through v0.6.4c the base face gained no mana; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_4c() -> CardScripts {
     rift(false)
 }
 
-// Meditative #19.1 Temporal Rift — SPEC §8.8 row 19.1, SPEC §7, BUILD M10 row M 19.1.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,8 +49,8 @@ mod tests {
 
     const RIFT: &str = "meditative-019-1";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const WELL: &str = "core-006"; // Mana Well: start of turn, gain 1 mana
+    const FILLER: &str = "core-005"; // Stockpile
+    const WELL: &str = "core-006"; // Mana Well
 
     use jackioh_engine::resolve::{CastOptions, cast_card};
     use jackioh_engine::triggers::{SettleOptions, settle};
@@ -84,7 +74,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// Issue #3951: it costs (1) and gives the 1 back the turn it is played.
         #[test]
         fn costs_1_and_gains_1_mana_back() {
             crate::register_all();
@@ -94,7 +83,7 @@ mod tests {
             s.expect_mana(P1, 10);
         }
 
-        /// R767000: through v0.6.4c the base face gained no mana (issue #3951).
+        /// R767000: through v0.6.4c no base mana.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_gains_no_mana_on_the_base_face() {
             crate::under_kept(RIFT, super::super::script_v0_6_4c(), || {
@@ -116,7 +105,6 @@ mod tests {
             assert_eq!(s.state().players.p1.turns_started, 2);
             assert_eq!(s.state().players.p1.mana.max, 2);
             assert_eq!(s.state().players.p1.library.len(), library - 1);
-            // The extra turn's banner turn carries the flag.
             let extras: Vec<Option<bool>> = s
                 .events()
                 .iter()
@@ -211,7 +199,6 @@ mod tests {
             }
             s.state_mut().rng_cursor = rng.cursor();
             assert_eq!(s.state().players.p1.extra_turns, Some(1));
-            // p2's turn ends into p1's normal turn, which the extra turn follows.
             s.end_turn();
             assert_eq!(s.state().active, P1);
             assert_eq!(s.state().players.p1.extra_turns, Some(1));
@@ -282,10 +269,8 @@ mod tests {
             s.state_mut().players.p1.mana.current = 2;
             let hand = s.hand(P1).len();
             s.play(RIFT, json!({}));
-            // (1), then 3 now and 2 drawn, the Rift itself leaving the hand.
             assert_eq!(s.state().players.p1.mana.current, 4);
             assert_eq!(s.hand(P1).len(), hand + 2 - 1);
-            // The next-turn 2 lands on the extra turn's refresh.
             s.end_turn();
             assert_eq!(s.state().active, P1);
             assert_eq!(s.state().players.p1.mana.current, 4);

@@ -1,20 +1,15 @@
-//! SPEC §8.12 S+ #6 Wines McCheese, a card of the Stinkyscape+ set (R1420, R3535000). (2) Unit, Human, Epic.
-//!   Base:    4/5. "Start of turn: Add a Fine Fermented Grape, Stinky Cheese, or The Coin to your hand at random."
-//!   Radiant: 8/10. The same, each of the three Radiant.
-//!
+//! SPEC §8.12 S+ #6 Wines McCheese (R1420, R3535000).
 //! R3566002: at its controller's Start of turn (R62) one fair pick of the three by the match rng, then
-//! `add_to_hand` of the one picked, Radiant on the Radiant face (the Coin too). All three are named
-//! cards, so no pool and no R387. No prompt opens; the opponent sees a hidden card arrive. Declares no
-//! numbers.
+//! `add_to_hand`, Radiant on the Radiant face (the Coin too). All three are named cards, so no pool
+//! and no R387. No prompt opens; the opponent sees a hidden card arrive.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-006";
 
-/// Core's The Coin.
 const COIN: &str = "core-t-coin";
 
-/// R3566002: the three cards one pick is made among, in the order the text names them.
+/// R3566002: the three cards one pick is made among, in printed order.
 const MENU: [&str; 3] = [
     super::c006_1_fine_fermented_grape::ID,
     super::c006_2_stinky_cheese::ID,
@@ -40,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #6 Wines McCheese — SPEC §8.12 row 6 (R3566002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -60,7 +54,6 @@ mod tests {
         }))
     }
 
-    /// The menu cards p1's hand holds that it did not hold before.
     fn added(s: &Scenario, before: &[String]) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()

@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #172 Training Data ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Add copies of the last two cards your opponent played to your hand."
-//!   Radiant: "Add copies of the last three cards your opponent played to your hand."
-//!
-//! Built by C8 (#4592). R4592000.
+//! SPEC §8.13 IA #172 Training Data (R4577000, R4592000).
 
 use jackioh_engine::effects::{AddPlayCopiesArgs, add_play_copies};
 use jackioh_engine::prelude::*;
@@ -31,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #172 Training Data — SPEC §8.13 row 172.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -48,7 +43,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "mana": 10 },
-            // The Stockpile keeps p2's turn from ending by itself between its plays.
+            // The Stockpile keeps p2's turn from ending between its plays.
             "p2": { "hand": [SPELL1, SPELL2, SPELL3, FILLER], "mana": 20, "library": crate::filler(3) },
             "active": "p2",
         }))

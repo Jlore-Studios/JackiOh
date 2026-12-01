@@ -1,17 +1,8 @@
-//! Meditative #39.1 Auspicious Rock (SPEC §8.8 row 39.1). (0) Spell, CN, Token (printed Rare).
-//!
-//!   Base:    "Lose {life} health. Add one of these to your hand at random: Dud (20%), Jade (75%)
-//!            or Red Jade (5%)." — life 2
-//!   Radiant: "Lucky 2
-//!            Lose {life} health. Add one of these to your hand at random: Dud (20%), Jade (75%)
-//!            or Red Jade (5%)." — life 2, Lucky 2
-//!
-//! Engine: `lose_health` on your hero (R18: no pipeline, no Armor, so nothing stops it), then one
-//! weighted roll (ME-WEIGHTED-ROLL: `add_rolled` over `AUSPICIOUS_ROCK_ODDS`, R960, MD-C1). The
-//! token rolled (M #39.2 to #39.4) lands in your hand uncast, on its base face; a burned roll is
-//! lost (§2.4). Each extra roll of Lucky, or of a player's Luck (ME-LUCK, M #40), is kept if it is
-//! better. "When played" on a Spell is its resolution.
-//! Tunes: life 2 ↓; Lucky 2 ↑, on the Radiant face only.
+//! Meditative #39.1 Auspicious Rock (SPEC §8.8 row 39.1, §2.4; R18, R960, MD-C1).
+//! `lose_health` on your hero (R18: no pipeline, no Armor), then one weighted roll (ME-WEIGHTED-ROLL:
+//! `add_rolled` over `AUSPICIOUS_ROCK_ODDS`, R960, MD-C1). The token rolled (M #39.2 to #39.4) lands in your
+//! hand uncast, on its base face; a burned roll is lost (§2.4). Each extra roll of Lucky, or of a player's
+//! Luck (ME-LUCK, M #40), is kept if better. "When played" on a Spell is its resolution.
 
 use jackioh_engine::prelude::*;
 
@@ -35,14 +26,12 @@ fn rock_cry() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces run this one script: the Radiant face's Lucky 2 is its printed Lucky, which
-    // `add_rolled` reads off the running face, and `life` is 2 on both.
+    // Same script on both faces: Lucky 2 is printed, which `add_rolled` reads off the running face.
     let base = rock_cry();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Meditative #39.1 Auspicious Rock — SPEC §8.8 row 39.1, BUILD M10 row M 39.1.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,7 +48,6 @@ mod tests {
 
     const FILLER: &str = "core-008";
 
-    /// The rolled token's rank, worst to best (R960): Dud < Jade < Red Jade.
     fn rank(def_id: &str) -> i64 {
         [DUD, JADE, RED_JADE]
             .iter()

@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #186 Identity Theft ((3) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Shuffle copies of the cards in your opponent's hand into your deck. Draw two cards."
-//!   Radiant: "Shuffle copies of the cards in your opponent's hand into your deck. Draw three cards."
-//!
-//! Built by C8 (#4592). R4592000, R4592002.
+//! SPEC §8.13 IA #186 Identity Theft (R4577000, R4592000, R4592002).
 
 use jackioh_engine::effects::{draw, shuffle_into};
 use jackioh_engine::prelude::*;
@@ -42,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #186 Identity Theft — SPEC §8.13 row 186.
 #[cfg(test)]
 mod tests {
     use super::ID;

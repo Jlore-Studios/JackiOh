@@ -1,11 +1,7 @@
-//! SPEC §8.12 S+ #1 Starfruit, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell, Fruit, Common.
-//!   Base:    "Cleave, Pierce. Deal {damage} damage to a Unit." — 1.
-//!   Radiant: "Cleave, Pierce, Lifesteal. Deal {damage} damage to a Unit." — 2.
-//!
-//! R3566000: the declared target is any Unit (R81). A Spell's Cleave gives the same hit to the Units
-//! beside the target in its row and side (R2198003), every Unit read before the first hit; Pierce is
-//! `ignoreArmor` (R346) on every hit, and the Radiant face's Lifesteal is on every hit (R85). The
-//! number is the declared `damage` (R386).
+//! SPEC §8.12 S+ #1 Starfruit (R1420, R3535000).
+//! R3566000: the declared target is any Unit (R81). A Spell's Cleave hits the Units beside the target
+//! in its row and side too (R2198003), all read before the first hit; Pierce is `ignoreArmor` (R346)
+//! on every hit, the Radiant face's Lifesteal too (R85). The number is the declared `damage` (R386).
 
 use jackioh_engine::effects::{
     BoardScope, DamageEffectArgs, DamageFlagArgs, TargetSpec, adjacent_to_aimed, damage,
@@ -19,7 +15,6 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// R3566000: the chosen Unit's hit, then the same hit on each Unit beside it, read before the first.
 fn shot(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let amount = param(ctx, "damage");
     let hit = |to: TargetSpec| {
@@ -70,7 +65,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A 4/4 with Armor 3: Pierce goes through it.
     const ARMORED: &str = "stand-in (1) 4/4 Armor 3";
     const FILLER: &str = "core-005";
 
@@ -131,11 +125,10 @@ mod tests {
         s.expect_stats(&third, json!({ "health": 4 }));
     }
 
-    /// R399: C #57 Echo has the text of the last Spell played, here a Starfruit on `radiant`'s face,
-    /// keywords and all, though Echo itself prints none of them: p1 plays the Starfruit at lane 1, then
-    /// Echo at lane 4 of p2's four armoured Units.
+    /// R399: Echo copies the last Spell played, here a Starfruit with its keywords; p1 plays it at lane 1,
+    /// then Echo at lane 4 of p2's four armoured Units.
     fn echoed(radiant: bool) -> Scenario {
-        const ECHO: &str = "classic-057"; // Echo: has the text of the last Spell either player played.
+        const ECHO: &str = "classic-057"; // Echo
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, ECHO, FILLER], "health": 10 },
             "p2": { "hand": [FILLER], "field": [ARMORED, ARMORED, ARMORED, ARMORED] },

@@ -1,17 +1,13 @@
-//! SPEC §8.13 IA #134 Rootkit Runner ((2) Unit, Rare, 3/3 → 6/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cloaked\nWhen this is revealed, steal a random card from your opponent's hand."
-//!   Radiant: "Cloaked\nWhen this is revealed, steal two random cards from your opponent's hand."
-//!
-//! Cloaked is catalog data; the second line is the engine's `revealed` hook (R4590000), run once the
-//! Unit has come out and its Cry — it has none — has run, as its controller. It never runs on a
-//! face-up play. The steal is #133 Backdoor's random hand steal (§6.3 Steal, R60).
+//! SPEC §8.13 IA #134 Rootkit Runner (R4577000).
+//! Cloaked is catalog data; the `revealed` hook (R4590000) runs once the Unit has come out and its
+//! Cry (none) has run, as its controller; never on a face-up play. The steal is #133 Backdoor's
+//! (§6.3 Steal, R60).
 
 use jackioh_engine::effects::give_from_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-134";
 
-/// "Steal a random card" (base) or "two random cards" (Radiant) from the opponent's hand.
 const STEALS: i32 = 1;
 const RADIANT_STEALS: i32 = 2;
 
@@ -35,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #134 Rootkit Runner — SPEC §8.13 row 134 (R4590000).
 #[cfg(test)]
 mod tests {
     use super::ID;
