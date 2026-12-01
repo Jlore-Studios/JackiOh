@@ -22246,15 +22246,8 @@
       }
     },
     "5604": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46605303943",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-01T08:26:40Z",
-        "until": "2026-12-01T08:56:40Z"
-      },
       "difficulty_by": {
         "at": "2026-12-01T08:26:33Z",
         "difficulty": "medium",
@@ -22273,10 +22266,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "apps/web/src/inbox/feed.ts`, `apps/web/src/together/socialPoll.ts`, `apps/web/src/inbox/NotificationToast.tsx` (toast drop path is alr\u2026\n- Governing spec: \u00a79.4 Notifications bullet, \u00a79.5 Play hub and inbox bullet; rulings R4233000, R4039000, R4039001, R4391000, R5476000, R5535000, R3210000.\n- ## Steps\n- 1. `crates/server/src/notifications/store.rs`, pg `unread` (line ~319): after the `dailyChallenge` clause add `and (n.kind <> 'replayShared' or exists (select 1 from public.replay_shares s where s.friend = n.profile_id and s.match_id::text = n.subject and s.sharer = n.actor_id))`. Compare ids as te\u2026\n- 2. Same file, fake `subject_open` (line ~543): move `ReplayShared` out of the always-true group into its own arm that counts only while a `replay_shares` row holds with `match_id` equal to the row's subject, `sharer` equal to the row's actor, and `friend` equal to the row's owner. Update the arm's \u2026\n- 3. `crates/server/src/db/store.rs` (line ~3232): change `shares_remove` to answer whether a row went, `StoreResult<bool>`, copying `shares_put`'s doc shape (\"removes \u2026; answers whether a row went\"). `crates/server/src/db/pg.rs` (`shares_remove`): bind the execute result and return `Ok(done.rows_aff\u2026\n- 4. `crates/server/src/social/shares.rs`, `unshare_replay`: bind `match_id` and `friend_id` from `param` first, capture `let removed = tx.shares_remove(\u2026).await?`, commit, and only `if removed` send `send_notification_gone(app, &friend_id, NotificationKind::ReplayShared, &match_id)` and then `push_s\u2026\n- 5. `crates/server/src/social/live.rs`: extend the header frame list line (~27) and `send_notification_gone`'s doc (~278) to name a replay share its sharer took back (R5604000). `crates/server/README.md`: extend the `notificationGone {kind, subject}` line and the cancel-push paragraph the same way #\u2026\n- 6. `apps/web/src/together/socialSocket.ts`: add `\"replayShared\"` to `NotificationGoneKind`'s `Extract` union and to `NOTIFICATION_GONE_KINDS`, and cite R5604000 beside R5535000 in the three comments (file header ~line 15, `SocialPush` variant ~line 59, kinds list ~line 71). No other client file cha\u2026\n- 7. Ruling and spec prose. Write `spec/rulings/R5604000.md` (id `R5604000`, title naming the take-back/unfriend/purge count and the toast drop, `cards` naming \u00a79.4, \u00a79.5, R3210000, R3214000, R4039000, R4039001, R4233000, R4391000, R5535000 and issue #5604, `proven_in` listing the five test files fro\u2026\n- 8. Run the checks in Tests plus `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, and `cargo jackioh spec check`.\n- ## Tests\n- - `crates/server/tests/store/contract.rs`, in the notifications unread module beside the R5535000 test, `r5604000_unread_counts_a_share_only_while_it_is_held`, registered in that module's `both_stores!` list (runs in both stores): held share counts; after `shares_remove` it counts 0 while `notifica\u2026\n- - `crates/server/tests/api/shares.rs`, using the existing `world()` helper: `r5604000_a_share_taken_back_stops_counting_and_stays_listed_until_reshared` (share A\u2192C gives unread 1; DELETE gives unread 0 with the `replayShared` row still listed unread and `GET /api/replays/shared` empty; sharing agai\u2026\n- - `crates/server/tests/actor/social_live.rs`, new `mod r5604000_gone` copying `r5535000_gone`'s `gone_then_count` helper: `r5604000_a_share_take_back_sends_notification_gone_then_the_new_count`. Seed a finished match by copying the smallest working subset of `tests/api/shares.rs` (`played_game` plu\u2026\n- - `apps/web/src/together/socialSocket.test.ts`, `it(\"R5604000 a notificationGone frame parses for a replay share, and a missing subject is still null\")`: `replayShared` with a string subject parses to the `notificationGone` push; missing and non-string subjects are null. Command: `pnpm --dir apps/w\u2026\n- - `apps/web/src/inbox/NotificationToast.test.tsx`, widen the `gone()` helper's kind union with `\"replayShared\"`, then `it(\"R5604000 a replay share taken back drops the held toast of its match\")`: push a `replayShared` row, take back its subject (toast goes), push again and take back another subject\u2026\n- ## Done when\n- - [ ] Take-back, unfriend, and purge each leave the `replayShared` row listed unread with unread count 0, in both stores.\n- - [ ] One seat's take-back of a doubly shared match leaves the count at 1.\n- - [ ] Take-back sends the friend `notificationGone` then `social` in order, nothing to the sharer, nothing when nothing was held.\n- - [ ] Client parses the `replayShared` gone frame and drops the matching held toast; each has its R5604000 test.\n- - [ ] Reshare after take-back writes a fresh counting row; the R4391000 held-share test passes unchanged.\n- - [ ] `proven_in` lists the proving tests, the \u00a711 paragraph is in `spec/pending/5604.md`, and `cargo jackioh spec check`, `cargo fmt --check`, and the clippy and test commands above pass.\n- ## Risks\n- - The F11 over-drop (one take-back also drops the other share's held toast) is the documented decision, not a bug; the count and listing stay correct.\n- - Older tabs ignore the new kind and keep the toast until Dismiss; desktop notifications cannot be recalled. Both are stated in the ruling's Limits.\n- - `shares_remove`'s new bool ripples to every caller; the grep in step 3 catches them.\n- - Unfriending already pushes both players' `social` frames and the purge sweep pushes nothing (as R5535000's lapse does), so neither sends a gone frame; tabs read the count right on the next frame.\n- - The toast drop is display-only; the bell's count always comes from the server (rule 7).\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5604 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5604/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-01T08:15:31Z",
       "owner_why": "it plans it",
@@ -22289,9 +22281,9 @@
       "provider": "muse",
       "queued_at": "2026-12-01T08:12:20Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46605303943",
+      "run_id": "pending:ca6ede2e-1796113684",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-01T08:15:31Z",
+      "started_at": "2026-12-01T08:28:36Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -22299,9 +22291,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T08:15:31Z",
+    "at": "2026-12-01T08:28:36Z",
     "url": "",
-    "what": "plan #5604 on muse"
+    "what": "build #5604 on muse"
   },
   "last_sweep": {
     "at": "2026-12-01T08:17:52Z",
