@@ -21538,6 +21538,8 @@
       }
     },
     "5596": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-01T04:58:23Z",
@@ -21551,8 +21553,11 @@
         "trail": "M engine first, so this takes a while).\n- Bash: {\"command\": \"timeout 1500 pnpm --dir apps/web test src/audio/sound-space.test.ts src/audio/voice-lines.test.ts src/audio/voiceData.test.ts src/audio/verbBank.test.ts src/audio/cues.test.ts > /tmp/w51\u2026\n- Bash: {\"command\": \"cat > /tmp/w5196/census.mjs <<'EOF'\\nimport { readFileSync } from \\\"node:fs\\\";\\nimport JSON5 from \\\"json5\\\";\\nconst A = \\\"apps/web/src/audio/\\\";\\nconst audio = JSON5.parse(readFileSync(A\u2026\n- Bash: {\"command\": \"cp /tmp/w5196/census.mjs apps/web/.tmp-census-5196.mjs && (cd apps/web && node .tmp-census-5196.mjs 2>&1 | sed 's#apps/web/##' | tail -8); rm -f apps/web/.tmp-census-5196.mjs\", \"descript\u2026\n- Bash: {\"command\": \"R=$(pwd); sed -e \\\"s#\\\\\\\"apps/web/src/audio/\\\\\\\"#\\\\\\\"$R/apps/web/src/audio/\\\\\\\"#; s#\\\\\\\"crates/cards/catalog.json\\\\\\\"#\\\\\\\"$R/crates/cards/catalog.json\\\\\\\"#\\\" /tmp/w5196/census.mjs > apps\u2026\n- Bash: {\"command\": \"R=$(pwd); sed -e \\\"s#\\\\\\\"apps/web/src/audio/\\\\\\\"#\\\\\\\"$R/apps/web/src/audio/\\\\\\\"#; s#\\\\\\\"crates/cards/catalog.json\\\\\\\"#\\\\\\\"$R/crates/cards/catalog.json\\\\\\\"#\\\" /tmp/w5196/census.mjs > apps\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'; s=open(p).read()\\ns=s.replace(\\\"- Next: Step 7 export, Step 8 UNUSED_VERB_EFFECTS, Step 9 dup snippet, then the test runs.\\\\n\\\",\\\"- Done too: Step 7\u2026\n- Bash: {\"command\": \"head -4 /tmp/w5196/genvoice.log; grep '^stinkyscape' /tmp/w5196/genvoice.log | cut -d: -f2 | sort | uniq -c; grep '^stinkyscape' /tmp/w5196/genvoice.log | cut -d: -f1 | sort -u > /tmp/w5\u2026\n- Bash: {\"command\": \"timeout 1500 cargo jackioh spec check 2>&1 | tail -8\", \"description\": \"Run the spec check\", \"timeout\": 1600000}\n- Bash: {\"command\": \"cat /tmp/w5196/audio-all.log | grep -v '^\\\\s*$' | tail -40\", \"description\": \"Check the full audio suite result\"}\n- Bash: {\"command\": \"grep -E '^\\\\s+(\\u00d7|\\u2717|FAIL)|^ FAIL ' /tmp/w5196/audio-all.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | cut -c1-220 | sort -u | head -40\", \"description\": \"List the failing test titles\"}\n- said: Every failure is in `voice-assets.test.ts`, the file that checks the rendered audio. Two of them (B36, the MP4 header) don't obviously come from missing keys, so I'm checking their messages:\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w5196/audio-all.log | grep -A12 'FAIL .*B36 R501\\\\|FAIL .*MP4 header\\\\|FAIL .*VOICE_FILE_MAX_MS\\\\|FAIL .*records each file' | grep -v '^\\\\s*$' | cut -c1-\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w5196/audio-all.log | awk '/^ FAIL /{f=1} /^\\u23af\\u23af\\u23af/{f=0} f' > /tmp/w5196/fails.txt; grep -oE '^\\\\+\\\\s+\\\"[^\\\"]*\\\"' /tmp/w5196/fails.txt | sed \u2026\n- Bash: {\"command\": \"grep -n -B14 '^+ 2423' /tmp/w5196/fails.txt | cut -c1-250 | head -30; grep -n -B3 -A8 '^+ 1$' /tmp/w5196/fails.txt | cut -c1-300 | grep -v '^\\\\S*-\\\\s*$' | head -40\", \"description\": \"Insp\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport gzip,subprocess\\nfs=[\\\"card-audio.json5\\\",\\\"voice-text.json\\\",\\\"voice-manifest.json\\\"]\\nnow=sum(len(gzip.compress(open('apps/web/src/audio/'+f,'rb').read(),9)) \u2026\n- Bash: {\"command\": \"timeout 900 pnpm --dir apps/web typecheck 2>&1 | tail -5; echo typecheck exit ${PIPESTATUS[0]}; cargo fmt --check; echo fmt exit $?\", \"description\": \"Run web typecheck and cargo fmt chec\u2026\n- said: Typecheck, eslint and fmt are clean. Now `classify`, to see whether the change needs a patch fragment:\n- Bash: {\"command\": \"git rev-parse --short origin/main 2>&1; timeout 1500 cargo jackioh classify --base origin/main --claims 2>&1 | grep -v 'Compiling\\\\|Finished\\\\|Running' | tail -30\", \"description\": \"Run c\u2026\n- Bash: {\"command\": \"timeout 600 cargo jackioh classify --base origin/main --claims >/dev/null 2>&1; echo exit $?; timeout 600 cargo jackioh classify --base origin/main 2>/dev/null | head -20\", \"description\"\u2026\n- Bash: {\"command\": \"grep -rln 'voice-text.json\\\\|card-audio.json5\\\\|card-text.yaml' crates/*/tests crates/*/src apps/web/src --include=*.rs --include=*.ts 2>/dev/null | grep -v '^apps/web/src/audio/' | head\u2026\n- Bash: {\"command\": \"timeout 1500 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/w5196/ha\u2026\n- said: While that runs, I'll update the notes and generate the per-card deliverable table from the applied data.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'; s=open(p).read()\\ns=s.replace(\\\"- Next: full src/audio suite, gen-voice --check, spec check, classify, eslint, typecheck, fmt; then the report.\\\\n\\\"\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5196/5f654f58-ffef-4654-8cde-47856469715b/tasks/bouwsidvt.output | tail -3; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w5196/harness-web.log \u2026\n- said: The harness's web command is green: 293 files, 5532 tests passed. A last look at the non-data diff:\n- Bash: {\"command\": \"git diff apps/web/src/audio/sound-space.test.ts apps/web/src/audio/voice-lines.test.ts | head -80\", \"description\": \"Review test-file diffs\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5196/apps/web/src/audio/voice-lines.test.ts\", \"old_string\": \" \\\"frostWind\\\",\\n \\\"lightningWind\\\", \\\"lightningRelease\\\", \\\"lightn\u2026\n- Bash: {\"command\": \"timeout 600 pnpm --dir apps/web exec vitest run src/audio/voice-lines.test.ts src/audio/sound-space.test.ts 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E 'Test Files|Tests ' ; pnpm exec e\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'; s=open(p).read()\\ns=s.replace(\\\"- Running: the harness web command (vitest --changed, audio excluded). Then write the report (table from /tmp/w5196 \u2026\n- Bash: {\"command\": \"cat /tmp/w5196/table.md\", \"description\": \"Print the full deliverable table\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: more card sounds for Stinkyscape #1\u2013#100: trigger lines and effects\"} --> ## What changed All 120 entries from `stinkyscape-001` to `stinkyscape-100` (their 20 tokens included) get new sounds, on hooks their scripts actually fire. That is 301 effects an\u2026"
       },
       "issue": 5196,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-01T06:25:32Z",
         "from_run": "46579575838",
         "gates": [
           {
@@ -21644,7 +21649,11 @@
         "source": "build",
         "until": "2026-12-01T06:54:22Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-01T06:24:22Z",
+      "run_id": "pending:4b45f007-1796106300",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -21663,6 +21672,9 @@
         "provider": "claude-8",
         "run": "46579575838"
       },
+      "started_at": "2026-12-01T06:25:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -21676,9 +21688,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T06:15:59Z",
+    "at": "2026-12-01T06:25:32Z",
     "url": "",
-    "what": "review #5594 on claude-4"
+    "what": "review #5596 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-01T06:13:05Z",
