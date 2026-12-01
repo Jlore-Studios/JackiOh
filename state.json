@@ -22120,11 +22120,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-8",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T15:21:14Z",
+        "at": "2026-12-01T20:29:33Z",
         "provider": "claude-8",
-        "sha": "dd373345e89623ab963ead5c3a7dd7eabad7b61d"
+        "sha": "d4024b50e4854ec9b3c6e738048ff1f67ac2312d"
       },
       "pending_request": false,
       "provider": "claude-8",
