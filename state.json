@@ -20606,6 +20606,13 @@
     "5657": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-02T04:27:03Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "one line: the rule's line that decides it, and why: no hard line holds \u2014 it is a two-guard server change plus actor tests in one crate, not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
