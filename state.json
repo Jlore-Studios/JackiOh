@@ -46232,15 +46232,6 @@
         "rejudge": [],
         "run_id": "46821948411",
         "taken_asks": []
-      },
-      "3": {
-        "area": "client",
-        "count": 2,
-        "last_run": "2026-12-02T06:06:15Z",
-        "provider": "claude-3",
-        "rejudge": [],
-        "run_id": "46822037935",
-        "taken_asks": []
       }
     },
     "taken_asks": []
