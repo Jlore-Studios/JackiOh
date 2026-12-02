@@ -20067,6 +20067,8 @@
       "spot_check_of": 5637,
       "started_at": "2026-12-01T22:31:48Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 2
     },
