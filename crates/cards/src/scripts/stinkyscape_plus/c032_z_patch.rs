@@ -1,12 +1,7 @@
-//! SPEC §8.12 S+ #32 Z-Patch, a card of the Stinkyscape+ set (R1420, R3535000). (3) Spell, Epic.
-//!   Base:    "Tradable. Buff every permanent {times} times. Then Nerf every permanent {times2} times."
-//!   Radiant: the same, "Then Nerf every enemy permanent {times2} times."
-//!
-//! Tradable is catalog data. Every permanent is a card on the field, a Unit or a backrow card, of
-//! either side (§5.1); the Buffs come first, the Nerfs after them, each an Upgrade or Degrade of
-//! `times` separate changes (R386). A card that cannot be changed is skipped. The Radiant face's Nerfs
-//! reach the caster's opponent's permanents alone, its Buffs still every one. `times` and `times2` are
-//! the declared numbers, 5 each (R1748003).
+//! SPEC §8.12 S+ #32 Z-Patch (R1420, R3535000; R386, R1748003, §5.1).
+//! Every permanent is a field Unit or backrow card of either side (§5.1); Buffs first, then Nerfs,
+//! each an Upgrade or Degrade of `times` separate changes (R386). Unchangeable cards are skipped. The
+//! Radiant Nerfs reach the caster's opponent's permanents alone.
 
 use jackioh_engine::effects::{degrade, upgrade};
 use jackioh_engine::prelude::*;
@@ -38,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #32 Z-Patch — SPEC §8.12 row 32.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -61,7 +55,6 @@ mod tests {
         s
     }
 
-    /// The ids of a unit's `upgraded` and `degraded` events, in order.
     fn changes(s: &Scenario, id: &str) -> (usize, usize) {
         let of = |kind: &str| {
             s.events()

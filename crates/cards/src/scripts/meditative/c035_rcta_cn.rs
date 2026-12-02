@@ -1,14 +1,10 @@
-//! M #35 RCTA (CN) (SPEC §8.8 row 35): (1) Spell, CN, Common.
-//!
-//! Base and Radiant: "Give a non-CN permanent the CN tag and +{stats}/+{stats}. Buff it
-//! {times|time|times}."
-//! Engine:
-//! - **Play-time pick:** a declared target (`TargetDecl` of kind target, `of: [unit, backrow]` on
-//!   either side, `notTags: [CN]`, `aim: help`, `required`, R81). A face-down card its chooser
-//!   cannot read is always offered, whatever its tags (MD-B16, R924).
-//! - **On resolution:** `grant_tag` adds CN to `CardInstance.granted_tags`; ME-CN sets `chinese`;
-//!   `buff` is layer 4, stored even on a backrow card, where it applies if the card animates. As
-//!   the designer asked, the printed text never says Chinese.
+//! M #35 RCTA (CN) (SPEC §8.8 row 35; MD-B11, MD-B15).
+//! - Play-time pick: a declared target (`of: [unit, backrow]` either side, `notTags: [CN]`, `aim: help`,
+//!   `required`, R81). A face-down card its chooser cannot read is always offered, whatever its tags
+//!   (MD-B16, R924).
+//! - On resolution: `grant_tag` adds CN to `granted_tags`; ME-CN sets `chinese`; `buff` is layer 4, stored
+//!   even on a backrow card, applying if it animates. The printed text never says Chinese, as the designer
+//!   asked.
 
 use jackioh_engine::prelude::*;
 
@@ -56,13 +52,11 @@ fn rcta() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces share the one script: only the declared `stats` and `times` differ.
     let base = rcta();
     let radiant = rcta();
     CardScripts { base, radiant }
 }
 
-// M #35 RCTA (CN) — SPEC §8.8 row 35, BUILD M10 row M 35, MD-B11, MD-B15.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,14 +70,12 @@ mod tests {
 
     const RCTA: &str = "meditative-035";
     const FILLER: &str = "core-005";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: untagged
-    const BROTHER: &str = "classicplus-076"; // Brother Lar: CN Unit
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const BROTHER: &str = "classicplus-076"; // Brother Lar
     // Untagged Trap, set face-down; it answers a Unit play, so it stays set under this Spell (#60
     // Bear Honeypot answers any (1) Cost play and would leave the field before the Spell resolved).
     const SHEEPISH: &str = "core-041";
 
-    /// p1 holds RCTA (base unless `radiant_face`) and a Vanilla stands in lane 1; both sides keep
-    /// cards in hand so no turn auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -117,7 +109,6 @@ mod tests {
             .count()
     }
 
-    /// `effects` applied for p1 on a sink over the scenario's state, then settled.
     fn apply_for_p1(s: &mut Scenario, effects: &[Effect]) {
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);
         let mut events: Vec<GameEvent> = Vec::new();
@@ -139,7 +130,6 @@ mod tests {
         s.state_mut().rng_cursor = rng.cursor();
     }
 
-    /// RCTA cast on p1's Vanilla; its id.
     fn granted(seed: &str) -> (Scenario, String) {
         let mut s = casting(seed, false);
         let victim = s.unit(P1, 1).expect("the Vanilla").id;
@@ -173,7 +163,6 @@ mod tests {
 
             #[test]
             fn a_cn_unit_is_refused() {
-                // The only permanent is CN and no backrow card is offered: the play is refused.
                 let mut s = scenario(json!({
                     "seed": "rcta-refused",
                     "p1": {
@@ -234,7 +223,6 @@ mod tests {
                     },
                 }));
                 let trap = s.backrow(P2, 1).expect("the face-down trap");
-                // CN before the play resolves, as a mid-resolution grant would leave it.
                 find_instance_mut(s.state_mut(), &trap.id)
                     .expect("the trap")
                     .granted_tags = Some(vec![Tag::Cn]);
@@ -342,7 +330,6 @@ mod tests {
                 s.card_mut(&victim).chinese = Some(true);
                 s.card_mut(&victim).granted_tags = None;
                 assert_eq!(read(&s), both);
-                // Neither: a Vanilla as printed again.
                 s.card_mut(&victim).chinese = None;
                 assert_eq!(tags_of(s.state(), s.card(&victim)), crate::card_def(VANILLA).tags);
             }
@@ -353,7 +340,6 @@ mod tests {
                 let victim = s.unit(P1, 1).expect("the Vanilla").id;
                 s.play(RCTA, pick::targets(pick::id(&victim)));
                 assert_eq!(upgraded_for(s.events(), &victim), 1);
-                // Past both turns' ends, the +2/+2 stays.
                 s.end_turn().end_turn();
                 let card = s.card(&victim).clone();
                 assert_eq!((card.buffs.attack, card.buffs.health), (2, 2));

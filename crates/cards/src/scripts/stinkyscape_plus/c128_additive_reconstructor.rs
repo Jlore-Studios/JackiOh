@@ -1,19 +1,13 @@
-//! SPEC §8.12 S+ #128 Additive Reconstructor (§2.4, §5.1; R62, R65, R382, R1420, R3535000, R3563000,
-//! R3565001): (1) Field Spell, Mindustrial, Rare, a card of the Stinkyscape+ set.
-//!   Base:    "Start of turn: Add a random (0) or (1) cost Automa card to your hand."
-//!   Radiant: "Start of turn: Add a random Radiant (0) or (1) cost Automa card to your hand."
-//!
-//! Engine: at the start of its controller's turn (R62), before their draw, one `addRandomFromCatalog` from
-//! the Stinkyscape+ cards carrying any of the six Automa tags (R3565001), tokens out (§5.1, R382), the pool
-//! naming its set so that it reaches them while the set is held (R1420), whose cost, read out of play
-//! (R65), is 0 or 1: Dagger, Flare, Crawler, Mace and Horizon. No prompt opens: the card is drawn from the
-//! match rng. The Radiant face adds it Radiant. A full hand burns it (§2.4).
+//! SPEC §8.12 S+ #128 Additive Reconstructor (§2.4, §5.1; R62, R65, R382, R1420, R3535000, R3563000, R3565001).
+//! At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the Stinkyscape+
+//! cards carrying any of the six Automa tags (R3565001), tokens out (§5.1, R382), the pool naming its set so it
+//! reaches them while the set is held (R1420), cost read out of play (R65): Dagger, Flare, Crawler, Mace and
+//! Horizon. No prompt: the match rng draws it. Radiant adds it Radiant. A full hand burns it (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-128";
 
-/// "(0) or (1) cost": the cheapest and the dearest cost the pool takes.
 const MIN_COST: i32 = 0;
 const MAX_COST: i32 = 1;
 
@@ -27,7 +21,6 @@ const AUTOMA: [Tag; 6] = [
     Tag::AutomaZeta,
 ];
 
-/// R3565001: "a random (0) or (1) cost Automa card", the held set's.
 fn automa_cards() -> CatalogQueryArgs {
     json_as(json!({
         "set": SetName::StinkyscapePlus,
@@ -55,7 +48,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #128 Additive Reconstructor — SPEC §8.12 row S+ 128 (R3565001; R62, R65, R1420, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,7 +57,6 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
-    /// Dagger, Mace, Flare, Horizon and Crawler: the Automa cards that cost (0) or (1).
     const POOL: [&str; 5] = [
         "stinkyscapeplus-110",
         "stinkyscapeplus-111",
@@ -74,7 +65,6 @@ mod tests {
         "stinkyscapeplus-120",
     ];
 
-    /// The Field Spell already standing in p1's backrow, one card in p1's hand.
     fn reconstructing(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
@@ -87,8 +77,7 @@ mod tests {
         )
     }
 
-    /// The Stinkyscape+ cards p1 gained in the last step (the turn's draw reaches the hand too, as a Core
-    /// filler).
+    /// The Stinkyscape+ cards p1 gained in the last step (the turn's draw adds a Core filler).
     fn gained(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -100,7 +89,6 @@ mod tests {
             .collect()
     }
 
-    /// p1's next turn start, from their main phase.
     fn next_turn(s: &mut Scenario) {
         s.end_turn().end_turn();
     }
@@ -117,7 +105,6 @@ mod tests {
 
     #[test]
     fn r3565001_the_pool_is_dagger_mace_flare_horizon_crawler() {
-        // The scenario registers the catalog, which the pool reads.
         let _registered = reconstructing(false, "s128-pool");
         let mut found: Vec<String> =
             crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();

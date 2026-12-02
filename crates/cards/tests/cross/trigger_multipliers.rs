@@ -1,17 +1,15 @@
-//! The Meditative batch 03 combo (issue #519, R821, R823): Fear Mongerer played under Joint Filing
-//! and Double Counting, with Gatling Pea on the field. Double Counting runs the Cry twice; each
-//! round Joint Filing doubles the Pea's hook, so one play fires the Pea four times, and the real
-//! end of turn fires it twice more.
+//! Meditative batch 03 combo (R821, R823): Fear Mongerer under Joint Filing and Double Counting, with
+//! Gatling Pea on the field. One play fires the Pea four times, and the real end of turn twice more.
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::scenario;
 
-const FILING: &str = "meditative-009"; // Joint Filing: each end-of-turn hook runs twice.
-const COUNTING: &str = "meditative-010"; // Double Counting: each Cry runs twice.
-const FEAR: &str = "meditative-012"; // Fear Mongerer: Cry, trigger your End of turn effects.
-const PEA: &str = "meditative-013"; // Gatling Pea: end of turn, 1 to the enemy hero, then grows.
+const FILING: &str = "meditative-009"; // Joint Filing
+const COUNTING: &str = "meditative-010"; // Double Counting
+const FEAR: &str = "meditative-012"; // Fear Mongerer
+const PEA: &str = "meditative-013"; // Gatling Pea
 const SPARE: &str = "core-010"; // Rapid Replenish: a Spell, never played: it only keeps the turn open (R82)
 const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 

@@ -1,19 +1,13 @@
-//! SPEC §8.13 IA #142 The Jailbreaker ((3) Unit, Legendary, 5/7 → 10/14), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your opponent's cards cost (1) more, and their Spells have their targets chosen randomly."
-//!            …
-//!   Radiant: "Aura: Your opponent's cards cost (1) more, and their Spells have their targets chosen randomly."
-//!            "Cry: Nerf every card in your opponent's hand."
-//!
+//! SPEC §8.13 IA #142 The Jailbreaker (R4577000).
 //! One acting card, two rules on the opponent (R4590001): #129 Signal Jammer's price rule without a
-//! type filter, and the random-targets static flag #130 Prompt Injection spends one modifier for.
-//! The base face already carries both; the Radiant face also Nerfs the enemy hand (§6.3 Nerf).
+//! type filter, and the random-targets static flag #130 Prompt Injection spends a modifier for. The
+//! base face carries both; the Radiant face also Nerfs the enemy hand (§6.3 Nerf).
 
 use jackioh_engine::effects::degrade;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-142";
 
-/// "Your opponent's cards cost (1) more" on both faces.
 const HIKE: i32 = 1;
 
 fn jailbreaker(radiant: bool) -> Script {
@@ -52,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #142 The Jailbreaker — SPEC §8.13 row 142 (R4590001).
 #[cfg(test)]
 mod tests {
     use super::ID;

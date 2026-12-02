@@ -1,12 +1,7 @@
-//! C+ #28 Nuestro hogar, nuestras tumbas (SPEC §8.7 row 28; §4.5, §6.1, R8, R19, R386). (2) Unit,
-//! Common, 3/4 → 6/8.
-//!   Base:    "Taunt, Reborn / Death: Heal your hero {heal}." — heal 3
-//!   Radiant: "Taunt, Reborn, Divine Shield / Death: Heal your hero {heal}." — heal 6
-//!   Engine:  "Death fires on both deaths of a Reborn unit (§4.5), so it heals twice. Tunes: heal 3 ↑."
-//!
+//! C+ #28 Nuestro hogar, nuestras tumbas (SPEC §8.7 row 28, §4.5, §6.1, R8, R19, R386).
 //! The Death is §4.5 step 3's hook, run on every death, the first one that Reborn answers included
-//! (R8), never on an exile or a bounce. A hero's heal has no cap (R19). The amount is the declared
-//! `heal` (R386), read off the dying card's face and tuning through `param`, so both faces run one script.
+//! (R8), never on an exile or a bounce. A hero's heal has no cap (R19). `heal` (R386) is read through
+//! `param`, so both faces run one script.
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;
@@ -20,12 +15,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 6 is its declared `heal`, and its Divine Shield is catalog data.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #28 Nuestro hogar, nuestras tumbas — SPEC §8.7 row 28, BUILD M9 Classic+ row C+ 28.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -39,7 +33,6 @@ mod tests {
     const HOGAR: &str = "classicplus-028";
     /// #19 Midrange Menace, 9/9 Taunt: an attacker that kills the 3/4 (and the 6/8) in one hit.
     const MENACE: &str = "core-019";
-    /// #17 Flood: "Bounce all Units".
     const FLOOD: &str = "core-017";
     /// #100 Ceaseless Void: "Cry: Exile all other permanents" (played here at a `costOverride` of 0).
     const VOID: &str = "core-100";
@@ -60,7 +53,6 @@ mod tests {
             .collect()
     }
 
-    /// The unit's id, or the fallback reference.
     fn unit_or(s: &Scenario, seat: PlayerId, lane: i32, fallback: &str) -> String {
         s.unit(seat, lane).map(|card| card.id).unwrap_or_else(|| fallback.to_string())
     }

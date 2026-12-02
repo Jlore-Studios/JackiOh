@@ -1,19 +1,15 @@
-//! B4.1, R387: a card never Discovers or generates a copy of itself, unless its text names a pool
-//! that holds it or makes copies of "this" (docs/classic-sets.md B4.1). This is rule 5's sweep: every
-//! card with a script is played on a busy board under several seeds, every prompt it opens is
-//! answered, and no card the play CREATED — an instance that did not exist before the play — carries
-//! the played card's own definition, and no Discover it opens offers that definition. A card moved
-//! rather than created (a card returning itself to hand, R25) is not generation and is not counted,
-//! and neither is what a card the play casts makes while it resolves: that is the cast card's own
-//! generation, swept under its own id.
-//! The sweep reaches every set's scripts as they land: a new generating card that forgets its own
-//! exclusion fails here, named. The exceptions are the texts that say so, each with its reason.
+//! B4.1, R387: a card never Discovers or generates a copy of itself, unless its text names a pool that
+//! holds it or makes copies of "this" (docs/classic-sets.md B4.1). Rule 5's sweep: every scripted card is
+//! played on a busy board under several seeds, every prompt answered, and no card the play CREATED carries
+//! the played card's own definition, nor does a Discover it opens offer it. A card moved rather than
+//! created (R25) and what a cast card makes while resolving (its own generation, swept under its own id)
+//! are not counted. A new generating card that forgets its exclusion fails here, named; the exceptions
+//! are the texts that say so, each with its reason.
 
 use jackioh_cards::{CATALOG, CATALOG_IDS};
 use jackioh_engine::testkit::*;
 
-/// B4.1 rules 3 and 4: the cards whose text makes a copy of itself, names itself, or names a pool
-/// that holds it.
+/// B4.1 rules 3 and 4: cards whose text makes a copy of itself, names itself, or names a pool that holds it.
 const NAMES_ITS_OWN_POOL: &[(&str, &str)] = &[
     (
         "core-012",
@@ -166,10 +162,9 @@ fn named_cards(event: &GameEvent) -> Vec<(String, String)> {
     }
 }
 
-/// The play's events read for whose generation each one is: the swept card's ids (a card set
-/// face-down takes a fresh id, named through `formerId`, R227), and for each event whether a card the
-/// play cast was resolving when it came, and whether one still is. What a cast card makes is its own
-/// generation, not the caster's (R387), as C+ #27 Zephrys Zealotism's is when C+ #47 Jogg's Box casts it.
+/// The play's events read for whose generation each is: the swept card's ids (a face-down card takes a
+/// fresh id, named through `formerId`, R227), whether a card the play cast was resolving when it came, and
+/// whether one still is. A cast card's making is its own generation (R387), e.g. C+ #27's when C+ #47 casts it.
 struct Attribution {
     own_ids: IndexSet<String>,
     in_cast: Vec<bool>,

@@ -3,12 +3,13 @@
   "sources": "#5632",
   "notes": "Nine cards write their counts R482's way ({key|singular|plural}): Radi, Raven, Basket of Crawlers, Stinky 1x Engineer, Black Hole, Big Time Recruits, Power Cell, Last Hurrah, Spiritually 中国. Radi's and Raven's 'Equip them into this' becomes 'Each is equipped into this'. Wording only; nothing plays differently.",
   "player": {
-    "title": "",
+    "title": "Card counts read right at 1",
     "new": [],
     "balance": [],
     "changes": [],
     "text": [
-      "Nine cards now read right at every count: Radi, Raven, Basket of Crawlers, Stinky 1x Engineer, Black Hole, Big Time Recruits, Power Cell, Last Hurrah and Spiritually 中国 show the singular at 1 (\"Discover 1 Rare Weapon\", \"Add 1 Crawler\"). Nothing plays differently."
+      "Nine cards now read right at every count: Radi, Raven, Basket of Crawlers, Stinky 1x Engineer, Black Hole, Big Time Recruits, Power Cell, Last Hurrah and Spiritually 中国 show the singular at 1.",
+      "\"Discover 1 Rare Weapon\" and \"Add 1 Crawler\" read right at 2 as well. Nothing plays differently."
     ],
     "fixes": []
   },

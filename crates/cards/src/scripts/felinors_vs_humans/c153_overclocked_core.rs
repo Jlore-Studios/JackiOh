@@ -1,20 +1,8 @@
-//! SPEC §8.14 FvH #153 Plagiarized: Overclocked Core, a frozen copy of IA #58 Overclocked Core (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Overclocked Core`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #58: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #58 Overclocked Core ((2) Unit, Rare, 1/5 → 2/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your Spells cost ({discount}) less. End of turn: Deal {damage} damage to your hero." (discount 1, damage 1)
-//!   Radiant: "Aura: Your Spells cost ({discount}) less and your Units have +{attack} Attack. End of turn: Deal {damage} damage to your hero." (discount 1, attack 1, damage 1)
-//!
-//! The cost aura is IA #18 Prompt Engineer's shape narrowed to Spells (C #77 Anti-Magic Monkey's
-//! `costAura`, R4577003's floor left off: no floor is printed). The Radiant face adds IA #22
-//! Assault Mainframe's aura over its controller's Units on the field, itself included (as IA #18's
-//! Radiant face includes itself). Its end of turn deals the declared `damage` to its controller's
-//! hero (§2.2, R68).
+//! SPEC §8.14 FvH #153 Plagiarized: Overclocked Core (R2195003, R4577000, R4577003, §2.2, R68, §8.13).
+//! A copy of IA #58 as of the set's founding (FV4), not a re-export; no change. The cost aura is IA #18 Prompt
+//! Engineer's shape narrowed to Spells (C #77's `costAura`, R4577003's floor left off: none is printed). Radiant
+//! adds IA #22 Assault Mainframe's aura over its controller's Units, itself included. End of turn: the declared
+//! `damage` to its controller's hero (§2.2, R68).
 
 use jackioh_engine::prelude::*;
 
@@ -34,7 +22,6 @@ fn spell_discount() -> CostAuraHook {
     })
 }
 
-/// "your Units have +N Attack": its controller's Units on the field, itself included.
 fn units_attack() -> AuraHook {
     aura_hook(|ctx| {
         let amount = param(&ctx, "attack");
@@ -70,8 +57,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #153 Plagiarized: Overclocked Core — SPEC §8.14 row 153; IA #58's tests (SPEC §8.13 row 58), on this
-// card.
+// FvH #153 — SPEC §8.14 row 153; IA #58's tests (SPEC §8.13 row 58), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -92,7 +78,6 @@ mod tests {
                 "p1": { "hand": [SPELL], "field": [ID] },
             }));
             s.play(SPELL, json!({}));
-            // The (2) Spell paid (1).
             s.expect_mana(P1, 3);
         }
 

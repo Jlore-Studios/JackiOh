@@ -1,15 +1,7 @@
-//! SPEC §7 Stinkyscape 112.1 Paycheck (§8.10 row 112.1; §2.4, §6.1 Lucky, §6.3 Mana; R81, R1438,
-//! R1840005). (0) Spell, a token (printed Legendary) of the Stinkyscape set, S #112 Job
-//! Application's Stage 3 reward.
-//!   Base:    "Choose one: Gain {mana} mana, draw {draw|card|cards} and gain {credits} Credits; or go all
-//!            in on red, with an 18/39 chance to gain twice as much." (mana 2, draw 1, credits 20)
-//!   Radiant: "Lucky 1", and the same text.
-//!
-//! Two declared modes, chosen with the play (R81). Payday: `gain_mana`'s mana this turn (The Coin's,
-//! §6.3 Mana), a draw (§2.4) and `gain_market_credits` (R1840005). All in on red: one luck-based roll
-//! from the match rng, a win on 18 of 39 pockets (§6.1 Lucky), giving twice each of Payday's three, a
-//! loss nothing. Radiant: its Lucky 1 (`lucky_on`) rolls again and keeps the win (R1438), and the
-//! controller's Luck does the same on either face (R987).
+//! SPEC §7 Stinkyscape 112.1 Paycheck (§8.10 row 112.1; §2.4, §6.1 Lucky, §6.3 Mana; R81, R987, R1438, R1840005).
+//! Two declared modes chosen with the play. Payday: `gain_mana` this turn (The Coin's), a draw and
+//! `gain_market_credits`. All in on red: one luck-based roll from the match rng, a win on 18 of 39
+//! pockets giving twice each, a loss nothing. Lucky (`lucky_on`) and the controller's Luck reroll it.
 
 use jackioh_engine::effects::{
     DrawArgs, GainManaArgs, GainMarketCreditsArgs, chosen_options, draw, gain_mana, gain_market_credits,
@@ -21,13 +13,13 @@ pub const ID: &str = "stinkyscape-112-1";
 /// The two modes (R81).
 const PAYDAY: &str = "Payday";
 const ALL_IN: &str = "All in on red";
-/// "An 18/39 chance": the red pockets, and every pocket the ball may land in.
+/// The red pockets, and every pocket the ball may land in.
 const RED_POCKETS: i32 = 18;
 const POCKETS: i32 = 39;
-/// "Twice as much": a win pays Payday this many times over.
+/// A win pays Payday this many times over.
 const ALL_IN_WIN: i32 = 2;
 
-/// Payday `times` over: mana this turn, draws and Credits, each its declared number.
+/// Payday `times` over.
 fn pay(ctx: &EffectContext<'_>, times: i32) -> Vec<Effect> {
     vec![
         gain_mana(GainManaArgs {
@@ -45,8 +37,7 @@ fn pay(ctx: &EffectContext<'_>, times: i32) -> Vec<Effect> {
     ]
 }
 
-/// "An 18/39 chance", a luck-based roll whose better side is the win, so the card's Lucky (printed and
-/// given, R1438) and its controller's Luck (R987) each roll it again.
+/// A luck-based roll whose better side is the win, so Lucky (R1438) and Luck (R987) each reroll it.
 fn won_on_red(ctx: &mut EffectContext<'_>) -> bool {
     let lucky =
         ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
@@ -69,12 +60,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's Lucky 1 is its printed keyword, which `lucky_on` reads.
+    // Same script: Lucky 1 is the printed keyword `lucky_on` reads.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #112.1 Paycheck — SPEC §8.10 row 112.1, BUILD M12 row S 112.1.
 #[cfg(test)]
 mod tests {
     use super::*;

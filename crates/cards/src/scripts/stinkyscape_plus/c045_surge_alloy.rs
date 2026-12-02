@@ -1,26 +1,17 @@
-//! SPEC §8.12 S+ #45 Surge Alloy (§6.1 Rush, Charge, Windfury; §6.3 Give; R81, R83, R1420, R3535000,
-//! R3547000): (1) Spell, Legendary, Mindustrial, Mineral, a card of the Stinkyscape+ set.
-//!   Base:    "Give a Unit Rush attack and Windfury."
-//!   Radiant: "Give a Unit Charge attack and Windfury."
-//!
-//! Engine: a declared target, any Unit on either side (R81, R3547000), then `grant_keyword` twice:
-//! the face's attack keyword, Rush on the base face and Charge on the Radiant one ("Rush attack" is
-//! the keyword Rush, the issue's reading), and Windfury on both. The keywords carry their own rules
-//! and the card adds none: a Unit that entered this turn may attack a Unit with Rush and the hero
-//! too with Charge, and a Unit with Windfury may attack twice a turn (§6.1). Declares no numbers.
+//! SPEC §8.12 S+ #45 Surge Alloy (§6.1, §6.3; R81, R83, R1420, R3535000, R3547000).
+//! A declared target, any Unit (R81, R3547000), then `grant_keyword` twice: Rush (base) or Charge
+//! (Radiant), and Windfury ("Rush attack" is the keyword Rush). The keywords carry their own rules.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-045";
 
-/// R81, R3547000: any Unit on either side, picked with the play.
-/// R656: Rush, Charge and Windfury only ever benefit their holder, so a random cast that targets
-/// enemies aims this at friends.
+/// R81, R3547000: any Unit on either side. R656: these keywords only benefit their holder, so a
+/// random cast that targets enemies aims this at friends.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
-/// `attack` is the keyword the face gives beside Windfury.
 fn surge_alloy(attack: &'static str) -> Script {
     Script {
         targets: targets(),
@@ -41,8 +32,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: until its help aim shipped, the target declared no aim (issue #4844); `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: before the help aim shipped the target declared no aim; `KEPT_SCRIPTS` folds those replays.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let now = script();
@@ -52,7 +42,6 @@ pub fn script_before_help_aim() -> CardScripts {
     }
 }
 
-// S+ #45 Surge Alloy — SPEC §8.12 row S+ 45 (R81, R83, R3547000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -70,7 +59,6 @@ mod tests {
     const WALL: &str = "stand-in (1) 1/30";
     const FILLER: &str = "core-005";
 
-    /// p1 holds the Alloy and a Unit to play (which lands summoning sick); p2 has a Wall to hit.
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": ALLOY, "radiant": radiant }, VANILLA, FILLER], "mana": 8 },
@@ -178,9 +166,8 @@ mod tests {
         }
     }
 
-    /// A (1) Cost Spell made a (2) Cost one by a `costMod` of 1: Palantir steals and casts it (R831001).
-    /// P1 holds the Spell and a Unit, P2 a Unit and a face-up Palantir: P1 plays it on their own
-    /// Unit, Palantir steals it and casts it at enemies.
+    /// A (1) Cost Spell made (2) by a `costMod` of 1: P1 plays it on their own Unit, P2's face-up
+    /// Palantir steals it and casts it at enemies (R831001).
     fn stolen_rig() -> (Scenario, CardInstance, CardInstance) {
         let mut s = scenario(json!({
             "seed": "audit-aim",

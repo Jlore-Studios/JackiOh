@@ -1,25 +1,17 @@
-//! SPEC §8.12 S+ #144 Fire Beam mk4 (Unit 0/3 → 0/6, Weapon, cost 3, Epic), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            Activate: Burn {burn} an enemy Unit, Cleave" — burn 4
-//!   Radiant: the same text — burn 8
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one (R1852001).
-//! The Activate is 1 use a turn (R384, R1857003). R3544000: its target is a declared enemy Unit, never a
-//! hero (R81, R1862000); the verb adds its Burn and deals no damage (R3540000). R3544001: Cleave puts the
-//! same Burn on each Unit beside the chosen one, read before the first Burn. The number is the declared
-//! `burn` (R386), read through `param`.
+//! SPEC §8.12 S+ #144 Fire Beam mk4 (R1420, R3535000, R4285001).
+//! Equip fuses a piece into a Unit (R1086), which then takes the Activate (R1751000), a piece only if it was
+//! one (R1852001). 1 use a turn (R384, R1857003); the target is a declared enemy Unit, never a hero (R81,
+//! R1862000); the verb adds Burn, no damage (R3540000, R3544000). R3544001: Cleave puts the same Burn on each
+//! Unit beside the chosen one, read before the first. The number is the declared `burn` (R386).
 
 use jackioh_engine::effects::{AfflictArgs, BoardScope, TargetSpec, adjacent_to_aimed, burn};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-144";
 
-/// "Activate": 1 use a turn (R384, R1857003).
 const USES: i32 = 1;
 
-/// R3544001: the chosen enemy Unit's Burn, then the same Burn on each Unit beside it, read before the
-/// first.
+/// R3544001: the chosen Unit's Burn, then each neighbour's, read before the first.
 fn shot(ctx: &EffectContext<'_>) -> Vec<Effect> {
     let amount = param(ctx, "burn");
     let one = |to: TargetSpec| burn(AfflictArgs { to, amount });
@@ -40,11 +32,10 @@ fn beam() -> ActivationDecl {
         label: "Burn an enemy Unit, and each Unit beside it".into(),
         uses: ActivationUses::Count(USES),
         cost: None,
-        // "an enemy Unit": enemy Units only, never a hero.
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
         modes: vec![],
         can_activate: Some(condition_hook(|c| {
-            // R430: "Burn N an enemy unit" needs an enemy Unit to name.
+            // R430: needs an enemy Unit to name.
             !active_units_of(c.state, opponent_of(c.controller)).is_empty()
         })),
         has: None,
@@ -61,7 +52,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S+ #144 Fire Beam mk4 — SPEC §8.12 row 144 (R3544000, R3544001; R81, R384, R1086, R1751000, R3540000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,12 +64,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A durable enemy: it survives any Burn's tick.
     const TOUGH: &str = "stand-in (1) 2/30";
-    /// An equipped host.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The printed Burn, and the Radiant face's, and its Radiant health.
     const BURN: i32 = 4;
     const RADIANT_BURN: i32 = 8;
     const RADIANT_HEALTH: i32 = 6;
@@ -100,7 +87,6 @@ mod tests {
         )
     }
 
-    /// The Activate's offers: one per enemy Unit it may name.
     fn offers(s: &Scenario) -> usize {
         activate_actions_for(s.state(), P1, s.card(ID)).len()
     }
@@ -109,7 +95,6 @@ mod tests {
         burn_on(s.card(id))
     }
 
-    /// The Burn gains of a step, as (target, placed), in no fixed order.
     fn placed(events: &[GameEvent]) -> Vec<(String, i32)> {
         let mut out: Vec<(String, i32)> = events
             .iter()
@@ -127,7 +112,7 @@ mod tests {
         out
     }
 
-    /// R3544001: the chosen Unit and each Unit beside it gain N Burn, no other Unit, with no damage.
+    /// R3544001: the chosen Unit and each neighbour gain N Burn, no damage.
     fn cleaves(radiant: bool, amount: i32) {
         let mut s = beam_on(radiant, json!({ "field": [TOUGH, TOUGH, TOUGH, TOUGH] }));
         let lanes: Vec<String> = [1, 2, 3, 4].map(|lane| s.unit_at(P2, lane).id).to_vec();
@@ -136,7 +121,6 @@ mod tests {
         assert_eq!(burn_of(&s, &lanes[1]), amount, "radiant {radiant}");
         assert_eq!(burn_of(&s, &lanes[2]), amount, "radiant {radiant}");
         assert_eq!(burn_of(&s, &lanes[3]), 0, "radiant {radiant}");
-        // A verb, no damage: three gains of N, and none on the enemy hero.
         assert!(hits(s.last_events()).is_empty(), "radiant {radiant}");
         let mut want = vec![
             (lanes[0].clone(), amount),
@@ -166,7 +150,6 @@ mod tests {
             let mine = s.unit_at(P1, 2).id;
             s.expect_refused(|s| s.activate(ID, at(&mine)));
             s.expect_refused(|s| s.activate(ID, at_hero()));
-            // One offer for each enemy Unit it may name.
             assert_eq!(offers(&s), 2);
         }
 
@@ -246,8 +229,7 @@ mod tests {
             assert_eq!((view.attack, view.health), (0, RADIANT_HEALTH));
         }
 
-        /// R4334000: a launched Starship holding a Radiant copy Burns its target for the Radiant
-        /// `burn` and shows it; one holding a base copy, the base `burn`.
+        /// R4334000: a launched Starship holding a Radiant copy Burns for the Radiant `burn`.
         #[test]
         fn r4334000_a_starship_holding_a_radiant_copy_uses_its_radiant_number() {
             for (radiant, amount) in [(true, RADIANT_BURN), (false, BURN)] {

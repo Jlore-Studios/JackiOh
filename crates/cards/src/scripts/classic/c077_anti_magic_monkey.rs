@@ -1,16 +1,5 @@
-//! C #77 Anti-Magic Monkey (SPEC §8.6 row 77, BUILD M9 Classic row C 77). (2) Unit 5/5 → 10/10, Common.
-//!   Base:    "Stack / Aura: Spells cost ({surcharge}) more." (1)
-//!   Radiant: "Stack / Aura: Spells cost ({surcharge}) more." (2)
-//!   Engine:  "Cost (§6.3, R65) on both players' Spells (the Spell type, not Field Spells) where a play
-//!            takes them from (a hand, or a graveyard a permission lets its owner play from, §10.5),
-//!            as a price for a play; a cast pays nothing (R70). Tunes: surcharge 1 ↑ (Radiant 2)."
-//!
-//! The aura is B5 E15's price rule (`Script.costAura`): a flat rung of the declared surcharge
-//! (`param`, R386) on every player's cards of the Spell type (a card's type is its running face's, B2.7),
-//! read by R65's `effectiveCost`. An X-cost Spell costs exactly its X and takes no rule (R65). The rule is
-//! laid only while the Monkey acts on the field: dormant under a Stack pile it is not on the field for
-//! effects (§3.2, R13), and it is gone the moment it leaves. Stack is printed on both faces (§10.4 layer
-//! 1), so it may be played onto an occupied unit zone (§6.2).
+//! C #77 Anti-Magic Monkey (SPEC §8.6 row 77; §6.2, §6.3, §10.4, §10.5, §3.2; R13, R65, R70, R386, B2.7).
+//! The aura is B5 E15's price rule (`Script.costAura`): a flat rung of the declared surcharge (`param`, R386) on every player's cards of the Spell type (the running face's, B2.7, not Field Spells), read by R65's `effectiveCost` where a play takes them from (a hand, or a graveyard a permission lets its owner play from, §10.5); a cast pays nothing (R70); an X-cost Spell costs exactly its X and takes no rule (R65). Laid only while the Monkey acts on the field: dormant under a Stack pile it is off (§3.2, R13), gone the moment it leaves. Stack is printed on both faces (§10.4 layer 1), so it may be played onto an occupied unit zone (§6.2).
 
 use jackioh_engine::prelude::*;
 
@@ -37,9 +26,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// SPEC §8.6 row 77: Spells cost (1) more (Radiant 2; R65, R70, R177, R386, B5).
-// Off while dormant under Stack, gone when leaving. Graveyard plays via C #28
-// Second Wind are sent to `reduce` since the harness's `play` takes a hand card.
+// C #77 (R177, B5): off while dormant under Stack, gone when leaving. Graveyard plays via C #28 Second Wind are sent to `reduce` since the harness's `play` takes a hand card.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -50,18 +37,18 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const MONKEY: &str = "classic-077";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse: Deal 3 damage to a target …
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: Choose one
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: a Trap
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
+    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
+    const HONEYPOT: &str = "core-060"; // Bear Honeypot
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
-    const RISKY_DIE: &str = "classic-079"; // Risky Die: Draw 3; they cost less; …
-    const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
-    const SECOND_WIND: &str = "classic-028"; // Second Wind: Radiant Aura: you may play cards from your graveyard that cost at least 1
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
+    const RISKY_DIE: &str = "classic-079"; // Risky Die
+    const FILLER: &str = "core-010"; // Rapid Replenish
+    const SECOND_WIND: &str = "classic-028"; // Second Wind
 
     use crate::scenario;
 
@@ -129,7 +116,6 @@ mod tests {
             assert_eq!(hand_cost(&s, P1, VANILLA), Some(1));
         }
 
-        /// R65 a Spell played from a graveyard C #28 Second Wind permits pays the surcharge too
         #[test]
         fn r65_a_spell_played_from_a_graveyard_c_n28_second_wind_permits_pays_the_surcharge_too() {
             let s = scenario(json!({
@@ -161,7 +147,6 @@ mod tests {
             assert_eq!(result.state.players.p1.mana.current, 2);
         }
 
-        /// R65 an X-cost Spell is untouched: it costs exactly its X, up to all your mana
         #[test]
         fn r65_an_x_cost_spell_is_untouched_it_costs_exactly_its_x_up_to_all_your_mana() {
             let mut s = scenario(json!({ "p1": { "hand": [DIVIDEND, FILLER], "field": [MONKEY] } }));
@@ -178,7 +163,6 @@ mod tests {
                 .expect_mana(P1, 0);
         }
 
-        /// R70 a cast pays nothing: a Spell cast on draw is played for (0)
         #[test]
         fn r70_a_cast_pays_nothing_a_spell_cast_on_draw_is_played_for_0() {
             let mut s = scenario(json!({
@@ -188,7 +172,6 @@ mod tests {
             assert_eq!(played_cost(s.last_events(), Some(SUPER_VIRUS)), Some(0));
         }
 
-        /// §3.2 R13 it is off while dormant under a Stack pile
         #[test]
         fn s3_2_r13_it_is_off_while_dormant_under_a_stack_pile() {
             let s = scenario(json!({
@@ -197,7 +180,6 @@ mod tests {
             assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(1));
         }
 
-        /// §6.2 Stack: it may be played onto an occupied unit zone, and its aura starts as it lands
         #[test]
         fn s6_2_stack_it_may_be_played_onto_an_occupied_unit_zone_and_its_aura_starts_as_it_lands() {
             let mut s = scenario(json!({ "p1": { "hand": [MONKEY, STOCKPILE], "field": [VANILLA] } }));
@@ -216,7 +198,6 @@ mod tests {
             assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(1));
         }
 
-        /// R65 two Monkeys add up: a Spell costs (2) more
         #[test]
         fn r65_two_monkeys_add_up_a_spell_costs_2_more() {
             let s = scenario(json!({ "p1": { "hand": [STOCKPILE], "field": [MONKEY, MONKEY] } }));
@@ -235,7 +216,6 @@ mod tests {
             s.expect_refused_with(|s| s.play(STOCKPILE, json!({})), "costs 2");
         }
 
-        /// R177 a hidden hand card's `costChanged` shows −1 and the sentinel to the other player
         #[test]
         fn r177_a_hidden_hand_card_s_costchanged_shows_1_and_the_sentinel_to_the_other_player() {
             let mut s = scenario(json!({
@@ -269,7 +249,6 @@ mod tests {
             }
         }
 
-        /// R386 its surcharge is the declared number: an Upgrade's step makes Spells cost (2) more
         #[test]
         fn r386_its_surcharge_is_the_declared_number_an_upgrade_s_step_makes_spells_cost_2_more() {
             let mut s = scenario(json!({ "p1": { "hand": [STOCKPILE], "field": [MONKEY] } }));
@@ -300,7 +279,6 @@ mod tests {
             assert_eq!(hand_cost(&s, P2, ARMOR), Some(2));
         }
 
-        /// R386 its declared surcharge steps from 2: an Upgrade makes it (3), a Degrade (1)
         #[test]
         fn r386_its_declared_surcharge_steps_from_2_an_upgrade_makes_it_3_a_degrade_1() {
             let mut up = scenario(json!({ "p1": { "hand": [STOCKPILE], "field": [{ "def": MONKEY, "radiant": true }] } }));
@@ -311,7 +289,6 @@ mod tests {
             assert_eq!(hand_cost(&down, P1, STOCKPILE), Some(2));
         }
 
-        /// R70 a cast still pays nothing
         #[test]
         fn r70_a_cast_still_pays_nothing() {
             let mut s = scenario(json!({

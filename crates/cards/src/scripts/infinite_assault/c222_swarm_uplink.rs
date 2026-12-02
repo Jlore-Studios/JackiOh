@@ -1,23 +1,14 @@
-//! IA #222 Swarm Uplink (SPEC §8.13 row 222), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Summon three Drones. Give your Units +{buff}/+{buff}." (2)
-//!   Radiant: "Summon three Radiant Drones. Give your Units +{buff}/+{buff}." (4)
-//!
-//! "Drone" is IA #4.1 (R4577004): three fresh summons, Radiant ones on the Radiant face, then the
-//! buff over its controller's Units — the new Drones among them (R4594003). A crowded board
-//! summons what fits. The Prime Generator (IA #235), Immune to Spells, is passed by the Spell's
-//! buff (R4453000).
-//!
-//! Engine: `summon`, `buffAllUnits` (R4594003). Built by C10 (#4594).
+//! IA #222 Swarm Uplink (SPEC §8.13 row 222, R4577000, R4577004, R4594003, R4453000).
+//! Three fresh IA #4.1 summons (R4577004), then the buff over its controller's Units, the new
+//! Drones among them (R4594003). A crowded board summons what fits. The Prime Generator (IA
+//! #235), Immune to Spells, is passed by the Spell's buff (R4453000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-222";
 
-/// "Drone": IA #4.1.
 const DRONE: &str = "infiniteassault-004-1";
 
-/// Three Drones.
 const DRONES: i32 = 3;
 
 fn uplink(radiant: bool) -> Script {
@@ -44,7 +35,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: uplink(false), radiant: uplink(true) }
 }
 
-// IA #222 Swarm Uplink — SPEC §8.13 row 222 (R4594003).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

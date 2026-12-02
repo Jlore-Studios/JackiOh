@@ -1,5 +1,5 @@
-//! C+ #17 Conjure Rush Token++ (SPEC §8.7 row 17): summon a Rush Token (Radiant: 3) with {keywords} (6)
-//! different random keywords from R21's pool it lacks; a summon with no open zone rolls nothing (R129).
+//! C+ #17 Conjure Rush Token++ (SPEC §8.7 row 17, R21, R129, R386, R749, R64).
+//! A summon with no open zone rolls nothing (R129).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
@@ -9,9 +9,7 @@ pub const ID: &str = "classicplus-017";
 /// §7's shared Rush Token, 3/3 with Rush.
 const RUSH_TOKEN: &str = "core-t-rush";
 
-/// "Summon 3 Rush Tokens" on the Radiant face: the declared number `tokens` (R386), tuned on the
-/// Radiant face only — the base face's "a Rush Token" is 1 and never moves (R749), so both faces read
-/// the one number.
+/// `tokens` (R386) is tuned on the Radiant face only; the base face's one token never moves (R749).
 fn conjure() -> Hook {
     hook(|ctx| {
         let keywords = param(&*ctx, "keywords");
@@ -34,7 +32,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #17 Conjure Rush Token++ — SPEC §8.7 row 17, BUILD M9 Classic+ row C+ 17: as C+ #15, with 6 keywords.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -47,8 +44,8 @@ mod tests {
     const KEYWORDS: usize = 6;
     /// The entry's declared step for its keyword count.
     const STEP: usize = 2;
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so a turn never auto-ends under the test
-    const BODY: &str = "core-019"; // Midrange Menace: a unit to fill a zone
+    const FILLER: &str = "core-005"; // Stockpile
+    const BODY: &str = "core-019"; // Midrange Menace
 
     use crate::scenario;
 
@@ -179,7 +176,6 @@ mod tests {
             }
         }
 
-        /// R64 a nearly full board summons fewer: one open zone, one token
         #[test]
         fn r64_a_nearly_full_board_summons_fewer_one_open_zone_one_token() {
             let mut s = scenario(json!({
@@ -191,7 +187,6 @@ mod tests {
             assert_eq!(s.unit(P1, 5).map(|unit| unit.def_id).as_deref(), Some(RUSH_TOKEN));
         }
 
-        /// R386 an Upgrade summons 4 tokens and a Degrade 2; the base face's one token is never tuned
         #[test]
         fn r386_an_upgrade_summons_4_tokens_and_a_degrade_2_and_the_base_face_s_one_is_never_tuned() {
             for (upgrade, count) in [(true, 4), (false, 2)] {

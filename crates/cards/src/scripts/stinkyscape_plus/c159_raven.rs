@@ -1,29 +1,17 @@
-//! SPEC §8.12 S+ #159 Raven (Unit 2/2 → 4/4, 1/1 → 2/2 until issue #4440, cost 0, Rare), a card of the
-//! Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Tribute 2
-//!            Cry: Discover 1 Rare Weapon; Equip it into this."
-//!   Radiant: "Tribute 2
-//!            Cry: Discover 1 Epic Weapon; Equip it into this."
-//!
-//! Tribute 2 since issue #4440 (Tribute 1 before it) is the play validator's (§6.3, R101), read off
-//! `staticFlags.tribute`, the keyword line's printed Tribute (R366): two Units of the player's are destroyed
-//! to pay it, and the Cry runs once it has landed. `script_v0_6_9n` keeps Tribute 1 for the replays of
-//! v0.6.9n and before (R767000).
-//! R1862002: the Cry is `equip_picks` (R1841002), one Discover of three from the Weapon-tagged cards of the
-//! printed rarity (the readings: Rare, Radiant Epic), the pool naming its set so that it reaches them while
-//! the set is held (R1420). The pick is a fresh copy, not made Radiant, fused into this with its Activate
-//! (R1751000): no Cry, no hand. The fusion wears the face its kept host wears (R77), so a Radiant Raven
-//! wields its Weapon's Radiant face. The Weapons it takes, each a Starship Piece, leave it none (R1852001).
-//! The count is the declared `rare` (R386, `param`).
+//! SPEC §8.12 S+ #159 Raven (§6.3, R1420, R3535000, R1862002).
+//! Tribute 2 is the play validator's (R101), read off `staticFlags.tribute` (R366): two Units are destroyed to
+//! pay it, then the Cry runs; `script_v0_6_9n` keeps Tribute 1 for replays (R767000). The Cry is `equip_picks`
+//! (R1841002), one Discover of three from the Weapon-tagged cards of the printed rarity, the pool naming its
+//! set so held sets reach it (R1420). The pick is a fresh non-Radiant copy fused into this with its Activate
+//! (R1751000), no Cry, no hand, wearing its kept host's face (R77); Starship Piece Weapons leave it none
+//! (R1852001). The count is the declared `rare` (R386).
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-159";
 
-/// "Tribute 2" (R101), since issue #4440.
 const TRIBUTE: i32 = 2;
-/// "Tribute 1", through v0.6.9n.
 const TRIBUTE_V0_6_9G: i32 = 1;
 
 /// R1862002: "Discover `rare` `rarity` Weapons; Equip them into this", played for `tribute` Units.
@@ -58,7 +46,6 @@ pub fn script_v0_6_9n() -> CardScripts {
     }
 }
 
-// S+ #159 Raven — SPEC §8.12 row 159 (R1862002; R101, R1841002, R1751000, R1852001).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,11 +58,9 @@ mod tests {
 
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The S+ Rare and Epic Weapons (§8.12): each rarity's pool is these three.
     const RARE: [&str; 3] = ["stinkyscapeplus-008", "stinkyscapeplus-143", "stinkyscapeplus-146"];
     const EPIC: [&str; 3] = ["stinkyscapeplus-009", "stinkyscapeplus-144", "stinkyscapeplus-147"];
 
-    /// Plays the card, two Units paying its Tribute 2, and answers its one Discover with the first offer.
     fn arms(radiant: bool, pool: &[&str]) -> (Scenario, String, String) {
         let mut s = weapon_board(
             "s159",
@@ -122,7 +107,6 @@ mod tests {
                     json!({}),
                 );
                 assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-                // No tribute, or one Unit, is refused; two Units pay it.
                 let [first, second] = [1, 2].map(|lane| s.unit_at(P1, lane).id);
                 s.expect_refused(|s| s.play(ID, json!({ "zone": 3 })));
                 s.expect_refused(|s| s.play(ID, json!({ "zone": 3, "tributes": [first.as_str()] })));
@@ -148,7 +132,7 @@ mod tests {
             s.expect_refused(|s| s.play(ID, json!({ "zone": 4, "tributes": all })));
         }
 
-        /// R767000: through v0.6.9n one Unit paid it (issue #4440).
+        /// R767000: through v0.6.9n one Unit paid it.
         #[test]
         fn r767000_the_script_kept_for_v0_6_9n_needs_tribute_1() {
             crate::under_kept(ID, script_v0_6_9n(), || {

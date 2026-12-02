@@ -1,18 +1,12 @@
-//! SPEC §8.13 IA #110 Infinite Loop ((3) Field Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "End of turn: Summon a copy of a random friendly Unit that died this turn."
-//!   Radiant: "End of turn: Summon two copies of a random friendly Unit that died this turn."
-//!
-//! One match-rng pick (R60) over the controller's `deaths_this_turn` log (R4589000, R4589001), then
-//! a fresh copy of it on the face it died with (R4577002) — two copies from the one pick on the
-//! Radiant face (R4589001). With no deaths it does nothing (R129); the summon has no Cry (R1).
+//! SPEC §8.13 IA #110 Infinite Loop (R4577000).
+//! One match-rng pick (R60) over `deaths_this_turn` (R4589000, R4589001), a fresh copy on the face
+//! it died with (R4577002), two from the one pick on Radiant; no deaths, nothing (R129); no Cry (R1).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-110";
 
-/// "a copy", the base face's.
 const COPIES: i32 = 1;
-/// "two copies", the Radiant face's.
 const RADIANT_COPIES: i32 = 2;
 
 fn infinite_loop(copies: i32) -> Script {
@@ -42,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #110 Infinite Loop — SPEC §8.13 row 110 (R4589001).
 #[cfg(test)]
 mod tests {
     use super::ID;

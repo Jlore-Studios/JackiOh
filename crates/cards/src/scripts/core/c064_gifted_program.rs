@@ -1,15 +1,12 @@
-//! #64 Gifted Program (SPEC §8.3, §10.1, §10.5 step 3, §5.2, R56, R70, R74, R213, R214).
-//! Base: "Aura: The first card costing 1 or less you play each turn becomes Radiant as it is played".
-//! Radiant: "2 or less" (§8 Conventions).
-//! Trigger fires in §10.5 step 3 (before resolution; R213, R214, R119). Cost paid checked (R56, R70). Makes instance Radiant (§5.2, R74, §10.1).
+//! #64 Gifted Program (SPEC §8.3, §10.1, §10.5 step 3, §5.2, R56, R70, R74, R213, R214; §8 Conventions).
+//! The trigger fires in §10.5 step 3, before resolution (R213, R214, R119); the cost paid is checked (R56,
+//! R70); it makes the instance Radiant (§5.2, R74, §10.1).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-064";
 
-/// The printed thresholds: "1 or less", and "2 or less" on the radiant face. The card declares them as
-/// `giftLimit` (R386), and the engine reads the flag through `params::declared_or`, so a Degrade or an
-/// Upgrade moves the threshold step 3 uses.
+/// Declared as `giftLimit` (R386), read via `params::declared_or`, so Degrade/Upgrade move the threshold.
 const BASE_THRESHOLD: i32 = 1;
 const RADIANT_THRESHOLD: i32 = 2;
 
@@ -30,9 +27,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #64 Gifted Program — SPEC §8.3, §10.5 step 3, BUILD M4-T4 row 64. The card is its `giftedProgram` flag,
-// read as §10.5 step 3 (R213, R214); `backrow: [GIFTED]` arms it. R662's yellow glow is tested at the end
-// of this file.
+// The card is its `giftedProgram` flag (§10.5 step 3, R213, R214); `backrow: [GIFTED]` arms it. R662's glow is tested last.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -53,7 +48,6 @@ mod tests {
         json!({ "pick": "instance", "instanceId": card.id })
     }
 
-    /// Whether `card` glows in p1's hand.
     fn glows_in_hand(s: &Scenario, card: &str) -> bool {
         let id = s.card(card).id.clone();
         hand_glows(s, &id, P1)
@@ -88,8 +82,8 @@ mod tests {
             s.play(GIFTED, json!({}));
 
             s.expect_in_zone(GIFTED, "field");
-            // Step 3 runs before step 4 puts the card on the board, so it is not among its own hooks —
-            // which matters for the radiant face, whose own cost of 2 is inside its own threshold.
+            // Step 3 runs before step 4 puts the card on the board, so it is not among its own hooks (matters for
+            // the radiant face, whose cost 2 is inside its threshold).
             assert!(!s.card(GIFTED).radiant);
         }
 
@@ -104,8 +98,6 @@ mod tests {
 
             s.play(FRIEND, json!({}));
 
-            // "you play": p1's Gifted Program ignores p2's play, so p2's spell runs its base text and
-            // p2's units are not buffed.
             s.expect_stats(&timmy, json!({ "attack": 3, "maxHealth": 3 }));
         }
 
@@ -116,8 +108,7 @@ mod tests {
 
             s.play(FRIEND, json!({}));
 
-            // §10.5 step 3 sets the flag before step 5 runs the script, so the RADIANT text is what ran:
-            // "Then your units get +2/+2" on top of the fill.
+            // Step 3 sets the flag before step 5, so the RADIANT text ran: +2/+2 on top of the fill.
             s.expect_stats(&timmy, json!({ "attack": 5, "maxHealth": 5 }));
             let token = s.unit_at(P1, 2);
             s.expect_stats(&token, json!({ "attack": 3, "maxHealth": 3 }));
@@ -133,8 +124,6 @@ mod tests {
             s.play(SURGERY, json!({ "targets": [sel(&timmy)] }));
             s.expect_stats(&timmy, json!({ "attack": 9, "maxHealth": 9 }));
 
-            // The turn's first cheap card has been played (R213), so this one resolves its base text: fill
-            // only, no +2/+2.
             s.play(FRIEND, json!({}));
 
             s.expect_stats(&timmy, json!({ "attack": 9, "maxHealth": 9 }));
@@ -149,7 +138,6 @@ mod tests {
 
             s.play(POINTMASTER, json!({}));
 
-            // Pointmaster costs 2, over the base threshold of 1, so it enters on its base face.
             s.expect_stats(POINTMASTER, json!({ "attack": 6, "maxHealth": 1 }));
             assert!(!s.card(POINTMASTER).radiant);
         }
@@ -184,13 +172,11 @@ mod tests {
             s.play(SURGERY, json!({ "targets": [sel(&timmy)] }));
             s.expect_stats(&timmy, json!({ "attack": 9, "maxHealth": 9 }));
 
-            // Over to p2 and back: one endTurn hands the turn over, the second comes back around.
             s.end_turn();
             s.end_turn();
 
             s.play(FRIEND, json!({}));
 
-            // A fresh turn, so Friend of Felinors is the first cheap card again and runs its radiant text.
             s.expect_stats(&timmy, json!({ "attack": 11, "maxHealth": 11 }));
             let token = s.unit_at(P1, 2);
             s.expect_stats(&token, json!({ "attack": 3, "maxHealth": 3 }));
@@ -221,7 +207,6 @@ mod tests {
 
             s.play(POINTMASTER, json!({}));
             assert!(s.card(POINTMASTER).radiant);
-            // "The first … each turn" (R213): the cheap play has been made.
             assert!(!glows_in_hand(&s, FRIEND));
         }
 

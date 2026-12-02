@@ -31,8 +31,8 @@ use uuid::Uuid;
 
 use jackioh_engine::wire::{
     CardChoices, CardStats, CardTotal, CoCount, DrillCount, FaceDrills, FirstMet, FirstSeen, GameEventType,
-    GameRecord, ListTotal, PortraitId, RecordsKey, Sparse, StatsFace, StatsTotals, SwingSums, SwingTally,
-    Tally, TotalsKey, parse_game_record, portrait_or_default, sources_of,
+    GameRecord, ListTotal, PortraitId, RecordsKey, SourceFilter, Sparse, StatsFace, StatsTotals, SwingSums,
+    SwingTally, Tally, TotalsKey, parse_game_record, portrait_or_default, sources_of,
 };
 use jackioh_engine::{Action, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
@@ -46,7 +46,7 @@ use crate::config::{
 };
 use crate::db::fake::to_public_player_summary;
 use crate::db::store::{
-    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardRows, CodeAttempt,
+    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt,
     CollectionEntry, CollectionGrant, ConsentRow, DailyGameRow, DailyInviteKind, DailyInviteRow,
     DailyInviteState, DailyNotifyRow, DeckVersion, DeckVersionOutcome, EmoteEventRow, FoldedRecords,
     FrozenDeck, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode, LastBoardKind, LoadoutSample,
@@ -60,7 +60,7 @@ use crate::db::store::{
     TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
     TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
     UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
-    deck_version_step,
+    deck_version_step, rollable,
 };
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
@@ -4738,8 +4738,104 @@ pub async fn game_record_batch_fold(
     }))
 }
 
+/// SPEC §11 R5369000: which of the statistics' filters a read was given. A read of the statistics' tables
+/// builds its `where` from these alone, a statement per shape, and never as `$n is null or …`: sqlx prepares
+/// its statements, and once Postgres keeps a generic plan for one it cannot seek the primary key for a patch
+/// that is only known at run time, so a read of one patch scans the table.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StatsFilters {
+    /// A mode is named: `mode = $n`.
+    pub mode: bool,
+    /// One patch is named: `patch = $n`.
+    pub patch: bool,
+    /// A list of patches is named (R5174000): `patch = any($n)`.
+    pub patches: bool,
+}
+
+impl StatsFilters {
+    /// Every shape a read takes: the four of mode and patch and, with `listed`, the four again with a list of
+    /// patches.
+    pub fn shapes(listed: bool) -> Vec<StatsFilters> {
+        let mut shapes = Vec::new();
+        for patches in [false, true] {
+            if patches && !listed {
+                continue;
+            }
+            for patch in [false, true] {
+                for mode in [false, true] {
+                    shapes.push(StatsFilters { mode, patch, patches });
+                }
+            }
+        }
+        shapes
+    }
+
+    /// The `where` of a read over a table's `source`, `mode` and `patch` columns, each under `prefix` (an alias
+    /// and its dot, or nothing). `$1` is always the sources; each filter given adds one condition, bound next
+    /// in this order: the mode, the patch, the list of patches.
+    pub fn where_clause(self, prefix: &str) -> String {
+        let mut clause = format!("where {prefix}source = any($1::text[])");
+        let mut next = 2;
+        if self.mode {
+            clause.push_str(&format!(" and {prefix}mode = ${next}::text"));
+            next += 1;
+        }
+        if self.patch {
+            clause.push_str(&format!(" and {prefix}patch = ${next}::text"));
+            next += 1;
+        }
+        if self.patches {
+            clause.push_str(&format!(" and {prefix}patch = any(${next}::text[])"));
+        }
+        clause
+    }
+}
+
+/// R5369000: a statement over the statistics' tables built by one of the `…_sql` functions, run with the
+/// sources, then the mode and the patch each only if the statement names it (`StatsFilters::where_clause`).
+async fn stats_rows(
+    t: &mut PgTx<'_>,
+    sql: String,
+    sources: &[String],
+    mode: Option<&str>,
+    patch: Option<&str>,
+) -> Result<Vec<PgRow>, StoreError> {
+    let mut read = sqlx::query(AssertSqlSafe(sql)).bind(sources);
+    if let Some(mode) = mode {
+        read = read.bind(mode);
+    }
+    if let Some(patch) = patch {
+        read = read.bind(patch);
+    }
+    read.fetch_all(&mut **t).await.map_err(db_error)
+}
+
+/// R5369000: `record_totals`' read of the records a filter keeps.
+pub fn record_totals_load_sql(filters: StatsFilters) -> String {
+    format!(
+        "select patch, source, mode, p1_pilot, p2_pilot, records from public.record_totals {}",
+        filters.where_clause("")
+    )
+}
+
+/// R5369000: `game_totals`' read of the games a filter keeps.
+pub fn game_totals_load_sql(filters: StatsFilters) -> String {
+    format!(
+        "select patch, source, mode, p1_pilot, p2_pilot, total from public.game_totals {}",
+        filters.where_clause("")
+    )
+}
+
+/// R5369000: `game_records`' read of the details a filter keeps, in id order.
+pub fn game_records_list_sql(filters: StatsFilters) -> String {
+    format!(
+        "select record from public.game_records {} and record is not null order by id collate \"C\"",
+        filters.where_clause("")
+    )
+}
+
 /// The filter on the indexed columns; each row whose detail is still held (R1044001) read back
-/// through `parse_game_record`.
+/// through `parse_game_record`. R5369000: its `where` names only the mode and patch the query gave.
 pub async fn game_records_list(
     t: &mut PgTx<'_>,
     query: &GameRecordQuery,
@@ -4750,20 +4846,19 @@ pub async fn game_records_list(
         .collect::<Result<Vec<String>, StoreError>>()?;
     let mode = query.mode.as_ref().map(literal).transpose()?;
     run_as(t, None).await?;
-    let rows = sqlx::query(
-        "select record from public.game_records
-          where source = any($1::text[])
-            and ($2::text is null or mode = $2::text)
-            and ($3::text is null or patch = $3::text)
-            and record is not null
-          order by id collate \"C\"",
+    let filters = StatsFilters {
+        mode: mode.is_some(),
+        patch: query.patch.is_some(),
+        patches: false,
+    };
+    let rows = stats_rows(
+        t,
+        game_records_list_sql(filters),
+        &sources,
+        mode.as_deref(),
+        query.patch.as_deref(),
     )
-    .bind(sources)
-    .bind(mode)
-    .bind(query.patch.as_deref())
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    .await?;
     rows.iter()
         .map(|row| -> Result<GameRecord, StoreError> {
             let record: Value = get(row, "record")?;
@@ -4772,22 +4867,24 @@ pub async fn game_records_list(
         .collect()
 }
 
+/// R5369000 (R1044000): the fold's scan of the records not yet folded, which migration 0041's partial index
+/// `game_records_unfolded_idx` serves (the statistics' plan test, `tests/store/stats_plans.rs`).
+pub const GAME_RECORDS_FOLD_PENDING_SQL: &str = "select id, record from public.game_records
+          where not folded
+          order by id collate \"C\"
+          limit $1
+          for update skip locked";
+
 /// R1044000: `skip locked`, so two folds running at once take different records and none is folded
 /// twice. R1715000: a record whose detail does not read is marked folded with its detail emptied,
 /// so it never holds back the records behind it.
 pub async fn game_records_fold_pending(t: &mut PgTx<'_>, limit: usize) -> Result<FoldedRecords, StoreError> {
     run_as(t, None).await?;
-    let rows = sqlx::query(
-        "select id, record from public.game_records
-          where not folded
-          order by id collate \"C\"
-          limit $1
-          for update skip locked",
-    )
-    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let rows = sqlx::query(GAME_RECORDS_FOLD_PENDING_SQL)
+        .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
     let mut delta = StatsTotals::default();
     let mut ids: Vec<String> = Vec::with_capacity(rows.len());
     let mut unreadable: Vec<UnreadableGameRecord> = Vec::new();
@@ -5152,12 +5249,10 @@ impl TallyColumn {
         }
     }
 
-    /// The fold's update of the column: the delta's value added to the row's (migration 0106's functions).
-    fn add(self, column: &str) -> String {
-        let (held, delta) = (
-            format!("public.card_tallies.{column}"),
-            format!("excluded.{column}"),
-        );
+    /// The fold's update of the column: the delta's value added to the row `table` holds (migration 0106's
+    /// functions). R5368000: a roll-up adds into `card_rollups` and `card_thin_tallies` the same way.
+    fn add(self, table: &str, column: &str) -> String {
+        let (held, delta) = (format!("public.{table}.{column}"), format!("excluded.{column}"));
         match self {
             TallyColumn::Count | TallyColumn::Turns => format!("{column} = {held} + {delta}"),
             TallyColumn::Sums => format!("{column} = app.card_tallies_sums_add({held}, {delta})"),
@@ -5270,7 +5365,10 @@ fn card_tallies_upsert_sql() -> String {
         .enumerate()
         .map(|(at, (_, kind))| format!("${}::{}", at + 6, kind.param()))
         .collect();
-    let sets: Vec<String> = columns.iter().map(|(name, kind)| kind.add(name)).collect();
+    let sets: Vec<String> = columns
+        .iter()
+        .map(|(name, kind)| kind.add("card_tallies", name))
+        .collect();
     format!(
         "insert into public.card_tallies (patch, source, mode, pilot, card, {names})
          select k.patch, k.source, k.mode, k.pilot, k.card, {values}
@@ -5683,44 +5781,74 @@ fn records_key_of(row: &PgRow) -> Result<RecordsKey, StoreError> {
 /// R5366000: the five key columns a card read selects first, `tallies_of`'s `first`.
 const CARD_TALLIES_KEY_COLUMNS: usize = 5;
 
-/// R5366000: a load's read of the card totals: `card_tallies` alone, its key columns and then `tally_columns`;
-/// with `drills`, `card_totals`' `turns` and `co` of the same key after them. `$1`..`$3` are the sources, the
-/// mode and the patch, and with `listed` (R5174000) `$4` the patches the read keeps.
-fn card_tallies_load_sql(drills: bool, listed: bool) -> String {
-    let columns: Vec<String> = tally_columns()
-        .into_iter()
-        .map(|(name, _)| format!("t.{name}"))
+/// SPEC §11 R5368000: the rows of the versions rolled up that a load reads beside `card_tallies`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Beside {
+    /// `card_thin_tallies`: each rolled version's breakdowns under its own patch, for any other read: one
+    /// that names its patches, or keeps every total under its own patch (`CardRows::All`).
+    Thin,
+    /// `card_rollups`: each play version's whole tallies and drills under its first version, for a read of
+    /// every patch that files or merges the play versions (`CardRows::reads_rollups`).
+    Rollups,
+}
+
+/// R5366000: a load's read of the card totals: `card_tallies`, its key columns and then `tally_columns`;
+/// with `drills`, `card_totals`' `turns` and `co` of the same key after them. `$1` is the sources, then each
+/// filter `filters` names binds in `StatsFilters::where_clause`'s order: the mode, the patch and (R5174000)
+/// the patches the read keeps (R5369000: a statement per shape, no `$n is null or …`). R5368000: and, in the
+/// same statement so the read sees one snapshot of both, the rolled-up rows `beside` names, under the same
+/// filters and in the same columns: `card_rollups`' own, or `card_thin_tallies`' breakdowns with every other
+/// tally empty (no sums, no map, no choices, no held turns) and no drills.
+pub fn card_tallies_load_sql(drills: bool, filters: StatsFilters, beside: Beside) -> String {
+    let columns = tally_columns();
+    let tallied: Vec<String> = columns.iter().map(|(name, _)| format!("t.{name}")).collect();
+    let (alias, table) = match beside {
+        Beside::Thin => ("h", "card_thin_tallies"),
+        Beside::Rollups => ("r", "card_rollups"),
+    };
+    let rolled: Vec<String> = columns
+        .iter()
+        .map(|(name, kind)| match (beside, kind) {
+            (Beside::Rollups, _) | (Beside::Thin, TallyColumn::Count) => format!("{alias}.{name}"),
+            (Beside::Thin, TallyColumn::Sums) => "null::int8[]".to_string(),
+            (Beside::Thin, TallyColumn::Json) => "null::jsonb".to_string(),
+            (Beside::Thin, TallyColumn::Turns) => "0::int8".to_string(),
+        })
         .collect();
-    let (drill_columns, join) = if drills {
+    let (drill_columns, join, rolled_drills) = if drills {
         (
             ", c.turns, c.co",
             "
            left join public.card_totals c
              on c.patch = t.patch and c.source = t.source and c.mode = t.mode
             and c.pilot = t.pilot and c.card = t.card",
+            match beside {
+                Beside::Thin => ", null::jsonb, null::jsonb",
+                Beside::Rollups => ", r.turns, r.co",
+            },
         )
     } else {
-        ("", "")
-    };
-    let patches = if listed {
-        "
-            and t.patch = any($4::text[])"
-    } else {
-        ""
+        ("", "", "")
     };
     format!(
-        "select t.patch, t.source, t.mode, t.pilot, t.card, {columns}{drill_columns}
+        "select t.patch, t.source, t.mode, t.pilot, t.card, {tallied}{drill_columns}
            from public.card_tallies t{join}
-          where t.source = any($1::text[])
-            and ($2::text is null or t.mode = $2::text)
-            and ($3::text is null or t.patch = $3::text){patches}",
-        columns = columns.join(", "),
+          {own}
+         union all
+         select {alias}.patch, {alias}.source, {alias}.mode, {alias}.pilot, {alias}.card, {rolled}{rolled_drills}
+           from public.{table} {alias}
+          {rolled_filters}",
+        tallied = tallied.join(", "),
+        rolled = rolled.join(", "),
+        own = filters.where_clause("t."),
+        rolled_filters = filters.where_clause(&format!("{alias}.")),
     )
 }
 
 /// R1044000: the totals the query reads, each card's turn and co-played counts only with `drills`.
 /// R1994000: and each key's whole games. R5366000: each card's tallies from `card_tallies`, and with `drills`
-/// its turn and co-played counts from `card_totals`.
+/// its turn and co-played counts from `card_totals`. R5368000: and the versions rolled up, from `card_rollups`
+/// or `card_thin_tallies` (`Beside`).
 pub async fn stats_totals_load(
     t: &mut PgTx<'_>,
     query: &StatsTotalsQuery,
@@ -5732,33 +5860,31 @@ pub async fn stats_totals_load(
     let mode = query.mode.as_ref().map(literal).transpose()?;
     run_as(t, None).await?;
     let mut totals = StatsTotals::default();
-    let rows = sqlx::query(
-        "select patch, source, mode, p1_pilot, p2_pilot, records from public.record_totals
-          where source = any($1::text[])
-            and ($2::text is null or mode = $2::text)
-            and ($3::text is null or patch = $3::text)",
+    // R5369000: each read's `where` names only the mode and patch the query gave.
+    let mut filters = StatsFilters {
+        mode: mode.is_some(),
+        patch: query.patch.is_some(),
+        patches: false,
+    };
+    let rows = stats_rows(
+        t,
+        record_totals_load_sql(filters),
+        &sources,
+        mode.as_deref(),
+        query.patch.as_deref(),
     )
-    .bind(&sources)
-    .bind(mode.as_deref())
-    .bind(query.patch.as_deref())
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    .await?;
     for row in &rows {
         totals.records.insert(records_key_of(row)?, get(row, "records")?);
     }
-    let rows = sqlx::query(
-        "select patch, source, mode, p1_pilot, p2_pilot, total from public.game_totals
-          where source = any($1::text[])
-            and ($2::text is null or mode = $2::text)
-            and ($3::text is null or patch = $3::text)",
+    let rows = stats_rows(
+        t,
+        game_totals_load_sql(filters),
+        &sources,
+        mode.as_deref(),
+        query.patch.as_deref(),
     )
-    .bind(&sources)
-    .bind(mode.as_deref())
-    .bind(query.patch.as_deref())
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    .await?;
     for row in &rows {
         totals
             .game_totals
@@ -5776,15 +5902,29 @@ pub async fn stats_totals_load(
     // not the whole table's, which grows with every version filed. R5366000: the tallies are
     // `card_tallies`' columns, and `card_totals` is read only for the drills.
     let only = query.cards.patches();
-    let sql = card_tallies_load_sql(query.drills, only.is_some());
-    let read = sqlx::query(AssertSqlSafe(sql))
-        .bind(&sources)
-        .bind(mode.as_deref())
-        .bind(query.patch.as_deref());
-    let read = match &only {
-        Some(patches) => read.bind(patches),
-        None => read,
+    // R5368000: a read of every patch that files or merges the play versions takes each rolled play version
+    // whole; any other, each rolled version's own breakdowns under its own patch.
+    let beside = if query.cards.reads_rollups(query.patch.as_deref()) {
+        Beside::Rollups
+    } else {
+        Beside::Thin
     };
+    filters.patches = only.is_some();
+    let mut read = sqlx::query(AssertSqlSafe(card_tallies_load_sql(
+        query.drills,
+        filters,
+        beside,
+    )))
+    .bind(&sources);
+    if let Some(mode) = mode.as_deref() {
+        read = read.bind(mode);
+    }
+    if let Some(patch) = query.patch.as_deref() {
+        read = read.bind(patch);
+    }
+    if let Some(patches) = &only {
+        read = read.bind(patches);
+    }
     let mut rows = read.fetch(&mut **t);
     while let Some(row) = next_row(&mut rows).await.map_err(db_error)? {
         let patch: String = get(&row, "patch")?;
@@ -5820,6 +5960,200 @@ pub async fn stats_totals_load(
     Ok(totals)
 }
 
+/// SPEC §11 R5368000: the roll-ups' own lock, taken before the fold's locks of the version rolled up, so two
+/// roll-ups never interleave and none waits on another while it holds a fold's lock.
+const ROLL_UP_LOCK: &str = "jackioh.stats_roll_up";
+
+/// SPEC §11 R5368000: the store's [`crate::db::store::Tx::stats_totals_roll_up`]. Under the fold's own advisory
+/// locks of the version, both sources in the fold's order, so no fold into it runs between the reads and the
+/// deletes: the tallies are added in SQL, as a fold adds them, into `card_rollups` under each card's play version
+/// (`CardFiling::file`) and into `card_thin_tallies` (the breakdowns alone); the drill-down's turn and co-played
+/// counts are read back, added to the rolled row's in Rust (`CardTotal::add`, which keeps `CO_PLAYED_KEPT`,
+/// R5387000) and written back; then the version's `card_tallies` and `card_totals` rows are deleted. The
+/// generation is not bumped: every figure reads what it read.
+pub async fn stats_totals_roll_up(
+    t: &mut PgTx<'_>,
+    version: &str,
+    filing: &CardFiling,
+) -> Result<u64, StoreError> {
+    rollable(version, filing)?;
+    run_as(t, None).await?;
+    let mut locks: Vec<String> = Vec::new();
+    for source in sources_of(SourceFilter::All) {
+        locks.push(format!("jackioh.stats_totals:{version}:{}", literal(&source)?));
+    }
+    locks.sort();
+    for lock in std::iter::once(ROLL_UP_LOCK.to_string()).chain(locks) {
+        sqlx::query("select pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+            .bind(lock)
+            .execute(&mut **t)
+            .await
+            .map_err(db_error)?;
+    }
+    let held: Vec<String> = sqlx::query_scalar(
+        "select card from public.card_tallies where patch = $1::text
+          union
+         select card from public.card_totals where patch = $1::text",
+    )
+    .bind(version)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let (mut cards, mut firsts): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+    for card in held {
+        if let Some(first) = filing.file(version, &card) {
+            firsts.push(first.to_string());
+            cards.push(card);
+        }
+    }
+
+    let columns = tally_columns();
+    let names: Vec<&str> = columns.iter().map(|(name, _)| name.as_str()).collect();
+    let from_tallies: Vec<String> = names.iter().map(|name| format!("t.{name}")).collect();
+    let sets: Vec<String> = columns
+        .iter()
+        .map(|(name, kind)| kind.add("card_rollups", name))
+        .collect();
+    sqlx::query(AssertSqlSafe(format!(
+        "insert into public.card_rollups (patch, source, mode, pilot, card, {names})
+         select m.first, t.source, t.mode, t.pilot, t.card, {from_tallies}
+           from public.card_tallies t
+           join unnest($2::text[], $3::text[]) as m(card, first) on m.card = t.card
+          where t.patch = $1::text
+         on conflict (patch, source, mode, pilot, card)
+         do update set {sets}",
+        names = names.join(", "),
+        from_tallies = from_tallies.join(", "),
+        sets = sets.join(", "),
+    )))
+    .bind(version)
+    .bind(&cards)
+    .bind(&firsts)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+
+    let counts: Vec<&(String, TallyColumn)> = columns
+        .iter()
+        .filter(|(_, kind)| *kind == TallyColumn::Count)
+        .collect();
+    let count_names: Vec<&str> = counts.iter().map(|(name, _)| name.as_str()).collect();
+    let from_counts: Vec<String> = count_names.iter().map(|name| format!("t.{name}")).collect();
+    let count_sets: Vec<String> = counts
+        .iter()
+        .map(|(name, kind)| kind.add("card_thin_tallies", name))
+        .collect();
+    sqlx::query(AssertSqlSafe(format!(
+        "insert into public.card_thin_tallies (patch, source, mode, pilot, card, {names})
+         select t.patch, t.source, t.mode, t.pilot, t.card, {from_counts}
+           from public.card_tallies t
+          where t.patch = $1::text
+         on conflict (patch, source, mode, pilot, card)
+         do update set {sets}",
+        names = count_names.join(", "),
+        from_counts = from_counts.join(", "),
+        sets = count_sets.join(", "),
+    )))
+    .bind(version)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+
+    // The drill-down's counts, which the engine adds (R1044000's one counting path): the version's own, added
+    // into its play version's rolled row.
+    let rows = sqlx::query(
+        "select m.first, c.source, c.mode, c.pilot, c.card, c.turns, c.co,
+                r.turns as held_turns, r.co as held_co
+           from public.card_totals c
+           join unnest($2::text[], $3::text[]) as m(card, first) on m.card = c.card
+           left join public.card_rollups r
+             on r.patch = m.first and r.source = c.source and r.mode = c.mode
+            and r.pilot = c.pilot and r.card = c.card
+          where c.patch = $1::text",
+    )
+    .bind(version)
+    .bind(&cards)
+    .bind(&firsts)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut columns: [Vec<String>; 7] = Default::default();
+    for row in &rows {
+        let card: String = get(row, "card")?;
+        let mut rolled = CardTotal::new(&card);
+        if let Some(turns) = get::<Option<Value>>(row, "held_turns")? {
+            turns_of(turns, &mut rolled)?;
+        }
+        if let Some(co) = get::<Option<Value>>(row, "held_co")? {
+            co_of(co, &mut rolled)?;
+        }
+        let mut own = CardTotal::new(&card);
+        turns_of(get::<Value>(row, "turns")?, &mut own)?;
+        co_of(get::<Value>(row, "co")?, &mut own)?;
+        // R5387000: a row folded before the bound holds every card it met, as the load cuts it.
+        own.keep_co();
+        rolled.add(&own);
+        columns[0].push(get(row, "first")?);
+        columns[1].push(get(row, "source")?);
+        columns[2].push(get(row, "mode")?);
+        columns[3].push(get(row, "pilot")?);
+        columns[4].push(card);
+        columns[5].push(turns_json(&rolled).to_string());
+        columns[6].push(co_json(&rolled).to_string());
+    }
+    let [patches, sources, modes, pilots, cards, turns, co] = columns;
+    sqlx::query(
+        "insert into public.card_rollups (patch, source, mode, pilot, card, turns, co)
+         select k.patch, k.source, k.mode, k.pilot, k.card, k.turns::jsonb, k.co::jsonb
+           from unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
+             as k(patch, source, mode, pilot, card, turns, co)
+         on conflict (patch, source, mode, pilot, card)
+         do update set turns = excluded.turns, co = excluded.co",
+    )
+    .bind(patches)
+    .bind(sources)
+    .bind(modes)
+    .bind(pilots)
+    .bind(cards)
+    .bind(turns)
+    .bind(co)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+
+    let moved = sqlx::query("delete from public.card_tallies where patch = $1::text")
+        .bind(version)
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?
+        .rows_affected();
+    sqlx::query("delete from public.card_totals where patch = $1::text")
+        .bind(version)
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?;
+    Ok(moved)
+}
+
+/// SPEC §11 R5368000: the store's [`crate::db::store::Tx::stats_card_patches_held`]: one probe of each table's
+/// primary key a patch.
+pub async fn stats_card_patches_held(
+    t: &mut PgTx<'_>,
+    patches: &[String],
+) -> Result<Vec<String>, StoreError> {
+    run_as(t, None).await?;
+    sqlx::query_scalar(
+        "select p.patch from unnest($1::text[]) with ordinality as p(patch, n)
+          where exists (select 1 from public.card_tallies t where t.patch = p.patch)
+             or exists (select 1 from public.card_totals c where c.patch = p.patch)
+          order by p.n",
+    )
+    .bind(patches)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)
+}
+
 /// R5271000: the next of `rows`, once a unit of the task's cooperative budget is spent, so a long read
 /// hands the runtime's worker back to its other tasks every budget's worth of rows. sqlx reads its socket
 /// with `try_read` and asks tokio for readiness, the one call that spends the budget, only when nothing is
@@ -5834,18 +6168,20 @@ where
     rows.try_next().await
 }
 
+/// R5369000 (R1044000): the read of `stats_decklists`, which `decklist_totals`' primary key serves a patch.
+pub const STATS_DECKLISTS_SQL: &str =
+    "select deck, games, wins, first_record, first_seat from public.decklist_totals
+          where patch = $1::text
+          order by first_record collate \"C\", first_seat";
+
 /// R1044000 (R1454, R750000): the patch's live Best-of-1 human decklists, first held first.
 pub async fn stats_decklists(t: &mut PgTx<'_>, patch: &str) -> Result<Vec<ListTotal>, StoreError> {
     run_as(t, None).await?;
-    let rows = sqlx::query(
-        "select deck, games, wins, first_record, first_seat from public.decklist_totals
-          where patch = $1::text
-          order by first_record collate \"C\", first_seat",
-    )
-    .bind(patch)
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let rows = sqlx::query(STATS_DECKLISTS_SQL)
+        .bind(patch)
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
     rows.iter().map(list_total_of).collect()
 }
 
@@ -9634,6 +9970,165 @@ mod tests {
             "${}::",
             CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + 1
         )));
+    }
+
+    /// The columns migration `file` declares for `table`, in order, up to its primary key.
+    fn declared_columns(file: &str, table: &str) -> Vec<String> {
+        let migration = crate::db::migrate::MIGRATIONS
+            .iter()
+            .find(|(name, _)| *name == file)
+            .map(|(_, text)| *text)
+            .unwrap_or_else(|| panic!("migration {file}"));
+        let start = format!("create table if not exists public.{table} (");
+        let declared = &migration[migration.find(&start).unwrap_or_else(|| panic!("{table}"))..];
+        let declared = &declared[..declared.find("primary key").expect("its key")];
+        declared
+            .lines()
+            .skip(1)
+            .filter_map(|line| line.split_whitespace().next())
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// SPEC §11 R5368000: a load reads the rolled-up rows by place beside `card_tallies`' (`tallies_of`), so
+    /// migration 0107's `card_rollups` holds `card_tallies`' key and tally columns in their order, then the
+    /// drill-down's `turns` and `co`, and `card_thin_tallies` the key and the breakdowns' columns alone, in
+    /// theirs; and each branch of the load's union selects as many columns as the other.
+    #[test]
+    fn r5368000_the_rollups_and_thin_tables_hold_the_tallies_columns_in_order() {
+        let keys = ["patch", "source", "mode", "pilot", "card"].map(str::to_string);
+        let columns = tally_columns();
+        let mut rollups: Vec<String> = keys.to_vec();
+        rollups.extend(columns.iter().map(|(name, _)| name.clone()));
+        rollups.extend(["turns", "co"].map(str::to_string));
+        assert_eq!(
+            declared_columns("0107_card_rollups.sql", "card_rollups"),
+            rollups,
+            "card_rollups' columns, in order"
+        );
+        let mut thin: Vec<String> = keys.to_vec();
+        thin.extend(
+            columns
+                .iter()
+                .filter(|(_, kind)| *kind == TallyColumn::Count)
+                .map(|(name, _)| name.clone()),
+        );
+        assert_eq!(thin.len(), CARD_TALLIES_KEY_COLUMNS + 3 * TALLY_FIELDS.len());
+        assert_eq!(
+            declared_columns("0107_card_rollups.sql", "card_thin_tallies"),
+            thin,
+            "card_thin_tallies' columns, in order"
+        );
+        assert_eq!(
+            declared_columns("0106_card_tallies.sql", "card_tallies")[..rollups.len() - 2],
+            rollups[..rollups.len() - 2]
+        );
+
+        let selected = |branch: &str| {
+            let list = &branch[branch.find("select ").expect("a select") + "select ".len()..];
+            list[..list.find(" from ").expect("a from")].split(", ").count()
+        };
+        for drills in [false, true] {
+            for filters in StatsFilters::shapes(true) {
+                for beside in [Beside::Thin, Beside::Rollups] {
+                    let sql = card_tallies_load_sql(drills, filters, beside).replace('\n', " ");
+                    let (own, rolled) = sql.split_once("union all").expect("two branches");
+                    let width = CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + if drills { 2 } else { 0 };
+                    assert_eq!(selected(own), width, "{sql}");
+                    assert_eq!(selected(rolled), width, "{sql}");
+                    // each branch keeps the sources, and with a list of patches the list, in `any(…)`
+                    assert_eq!(
+                        sql.matches("= any($").count(),
+                        2 * (1 + usize::from(filters.patches)),
+                        "{sql}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// SPEC §11 R5369000: a statistics read's `where` names only the filters it was given, `$1` the sources and
+    /// then one parameter each, in the order the mode, the patch, the patches; and no statement over the
+    /// statistics' tables holds an `is null` catch-all.
+    #[test]
+    fn r5369000_a_statistics_read_names_only_the_filters_it_was_given() {
+        let source = "where source = any($1::text[])";
+        let shape = |mode, patch, patches| StatsFilters { mode, patch, patches };
+        let cases = [
+            (shape(false, false, false), ""),
+            (shape(true, false, false), " and mode = $2::text"),
+            (shape(false, true, false), " and patch = $2::text"),
+            (
+                shape(true, true, false),
+                " and mode = $2::text and patch = $3::text",
+            ),
+            (shape(false, false, true), " and patch = any($2::text[])"),
+            (
+                shape(true, false, true),
+                " and mode = $2::text and patch = any($3::text[])",
+            ),
+            (
+                shape(false, true, true),
+                " and patch = $2::text and patch = any($3::text[])",
+            ),
+            (
+                shape(true, true, true),
+                " and mode = $2::text and patch = $3::text and patch = any($4::text[])",
+            ),
+        ];
+        assert_eq!(StatsFilters::shapes(true).len(), cases.len());
+        assert_eq!(StatsFilters::shapes(false).len(), cases.len() / 2);
+        for (filters, appended) in cases {
+            assert!(StatsFilters::shapes(true).contains(&filters), "{filters:?}");
+            assert_eq!(
+                filters.where_clause(""),
+                format!("{source}{appended}"),
+                "{filters:?}"
+            );
+            let aliased = filters.where_clause("t.");
+            assert!(
+                aliased.starts_with("where t.source = any($1::text[])"),
+                "{aliased}"
+            );
+            assert_eq!(aliased.contains(" t.mode = "), filters.mode, "{aliased}");
+            assert_eq!(aliased.contains(" t.patch = $"), filters.patch, "{aliased}");
+            assert_eq!(aliased.contains(" t.patch = any("), filters.patches, "{aliased}");
+            assert!(
+                !aliased.contains(" mode =") && !aliased.contains(" patch ="),
+                "{aliased}"
+            );
+        }
+        for filters in StatsFilters::shapes(true) {
+            let given = usize::from(filters.mode) + usize::from(filters.patch) + usize::from(filters.patches);
+            let mut statements = vec![
+                record_totals_load_sql(filters),
+                game_totals_load_sql(filters),
+                game_records_list_sql(filters),
+            ];
+            for drills in [false, true] {
+                for beside in [Beside::Thin, Beside::Rollups] {
+                    statements.push(card_tallies_load_sql(drills, filters, beside));
+                }
+            }
+            for sql in statements {
+                assert!(!sql.to_lowercase().contains("is null"), "{sql}");
+                for k in 1..=1 + given {
+                    assert!(sql.contains(&format!("${k}::")), "${k} missing: {sql}");
+                }
+                assert!(
+                    !sql.contains(&format!("${}::", 2 + given)),
+                    "${} too many: {sql}",
+                    2 + given
+                );
+            }
+            let sql = card_tallies_load_sql(false, filters, Beside::Thin);
+            assert_eq!(sql.matches("where ").count(), 2, "one where a branch: {sql}");
+            assert_eq!(sql.matches(&filters.where_clause("t.")).count(), 1, "{sql}");
+            assert_eq!(sql.matches(&filters.where_clause("h.")).count(), 1, "{sql}");
+        }
+        for sql in [GAME_RECORDS_FOLD_PENDING_SQL, STATS_DECKLISTS_SQL] {
+            assert!(!sql.to_lowercase().contains("is null"), "{sql}");
+        }
     }
 }
 

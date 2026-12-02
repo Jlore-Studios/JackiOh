@@ -1,36 +1,19 @@
-//! SPEC §8.11 Training Grounds #58 Legacy: True Strike,
-//! the Legacy card of Core #44 True Strike (`core-044`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). The Core
-//! file's notes, as they stood:
-//!
-//! #44 True Strike (SPEC §8.2, R346). Spell, cost 1, Common.
-//!   Base:    "Pierce / Deal 4 damage. Exile this."
-//!   Radiant: "Pierce / Deal 8 damage. Exile this." (the faces differ only in the number.)
-//!   Engine:  "Pierce: skips pipeline step 2; Divine Shield still applies."
-//!
-//! PIERCE ON A SPELL (R346): its damage ignores Armor. §4.4 step 2 reads Pierce off the source
-//! (`damage.pierces`), and the effect states it too (`ignoreArmor`, the effect's own Pierce as R85's
-//! `lifesteal` is Lifesteal), so the hit pierces on every run, an Echo repeat included, whose source R98
-//! may have left empty once "exile this" took the card from the resolving zone. It skips step 2 and
-//! NOTHING else: step 1 still negates a hit on a Divine Shield, step 3 still clamps Anti-oneshot Armor,
-//! step 4 still makes an Indestructible target take nothing.
-//! "Deal 4 damage" takes a DECLARED play-time target (R81, §8 Conventions: any unit or hero), read as
-//! `ctx.targets[0]`, never a prompt; R90 validates it against the declaration.
-//! "Exile this" (§5.1, §6.3): the spell is in the `resolving` zone while its script runs (§10.1, §10.5
-//! step 4), so `exile` moves it from there and step 7 must not send it to the graveyard. `exile` bumps
-//! the exile counter (R55), which #40 Echoes of the Forgotten and #100 Ceaseless Void read.
-//! Damage then exile in one list: the state check runs after both (R59).
+//! SPEC §8.11 Training Grounds #58 Legacy: True Strike (R1420, R2194000, R2195003, R2511000, R2511001).
+//! A copy of Core #44's code (SPEC §8.2, §8 Conventions, §4.4, R63, R65), not a re-export. PIERCE ON A SPELL
+//! (R346): §4.4 step 2 reads Pierce off the source (`damage.pierces`) and the effect states it too
+//! (`ignoreArmor`, as R85's `lifesteal`), so every run pierces, an Echo repeat included, whose source R98 may
+//! have left empty once "exile this" took the card from `resolving`. It skips step 2 only: Divine Shield,
+//! Anti-oneshot Armor and Indestructible still apply. The target is DECLARED (R81, R90): `ctx.targets[0]`,
+//! never a prompt. "Exile this" (§5.1, §6.3): the spell is in `resolving` while the script runs (§10.1, §10.5
+//! step 4), so `exile` moves it and step 7 must not send it to the graveyard; it bumps the exile counter
+//! (R55). Damage then exile in one list: the state check runs after both (R59).
 
 use jackioh_engine::effects::{damage, exile};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-058";
 
-/// The faces differ only in the declared number `damage` (R386): 4 and 8, read off the running face.
+/// The declared `damage` (R386): 4, 8 Radiant.
 fn true_strike() -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))],
@@ -52,8 +35,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #44 True Strike (SPEC §8.2, §4.4, §5.1, §6.3 Exile; R63, R65, R81, R90, R346).
-// Must-pass row: BUILD M4-T4 #44. Fixtures: #25 4-mana 7/7 (Armor 7) and #56 Jilliax (Divine Shield).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -63,13 +44,12 @@ mod tests {
 
     use crate::scenario;
 
-    /// The catalog card this file scripts.
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
 
-    /// The declared play-time pick (R81): a `Selection` naming the enemy unit in lane `lane`.
+    /// The declared pick (R81): the enemy unit in lane `lane`.
     fn at_unit(s: &Scenario, lane: i32) -> Value {
         let Some(target) = s.unit(PlayerId::P2, lane) else {
             panic!("no p2 unit in lane {lane}");
@@ -77,8 +57,7 @@ mod tests {
         pick::targets(pick::instance(&target))
     }
 
-    /// p1 holds True Strike; #21 Hinder rides along so the turn does not auto-end (R82). `enemy` is
-    /// the field entry `{ def, radiant? }` put in p2's lane 1.
+    /// #21 Hinder keeps the turn from auto-ending (R82); `enemy` is the entry put in p2's lane 1.
     fn spell(enemy: Value, radiant_spell: bool) -> Scenario {
         let mut entry = enemy;
         entry["lane"] = json!(1);
@@ -101,15 +80,14 @@ mod tests {
             let def = def();
             assert_eq!(serde_json::to_value(&def.base.keywords).unwrap(), json!([{ "kind": "Pierce" }]));
             assert_eq!(serde_json::to_value(&def.radiant.keywords).unwrap(), json!([{ "kind": "Pierce" }]));
-            // The face as printed: its declared `damage` filled in (R386, R482).
+            // The printed face with its declared `damage` (R386, R482).
             assert_eq!(fill_params(&def, FaceKind::Base, None), "Pierce\nDeal 4 damage. Exile this.");
             assert_eq!(fill_params(&def, FaceKind::Radiant, None), "Pierce\nDeal 8 damage. Exile this.");
         }
 
         #[test]
         fn r346_the_printed_keyword_is_a_pierce_of_its_own_the_card_as_a_source_skips_step_2_without_the_flag() {
-            // The pipeline reads Pierce off the source (§10.4's reading of any card), so a True Strike
-            // that is the source of a hit carrying no `ignoreArmor` still puts its whole amount through.
+            // Pierce is read off the source (§10.4), so a True Strike hit without `ignoreArmor` still goes through whole.
             let s = scenario(json!({
                 "seed": "true-strike",
                 "p1": { "hand": ["traininggrounds-058"] },
@@ -121,7 +99,6 @@ mod tests {
             let Some(wall) = s.unit(PlayerId::P2, 1) else {
                 panic!("no wall");
             };
-            // A copy of the state, since nothing reads it afterwards.
             let mut state = s.state().clone();
             let mut events = Vec::new();
             let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -148,7 +125,7 @@ mod tests {
             let pick = at_unit(&s, 1);
             s.play("traininggrounds-058", pick);
 
-            // 7 health − 4 = 3. With Armor applied the hit would have been 0 and nothing would show.
+            // 7 - 4 = 3; with Armor the hit would be 0.
             s.expect_stats("core-025", json!({ "attack": 7, "health": 3, "maxHealth": 7 }));
             s.expect_events(json!(["cardPlayed", "damage"]));
         }
@@ -194,7 +171,7 @@ mod tests {
             }));
             s.play("traininggrounds-058", json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
 
-            // With Armor applied, 4 − 5 would floor at 0 and the hero would still be at 30.
+            // With Armor, 4 - 5 would floor at 0.
             s.expect_health(PlayerId::P2, 26);
         }
 
@@ -214,7 +191,7 @@ mod tests {
 
         #[test]
         fn r346_deals_8_damage_with_pierce_only_the_number_changed() {
-            // Radiant #43 Big Felinor is a 6/20 with no Armor, so the damage dealt is visible exactly.
+            // Radiant Big Felinor is 6/20 with no Armor.
             let mut s = spell(json!({ "def": "core-043", "radiant": true }), true);
             let pick = at_unit(&s, 1);
             s.play("traininggrounds-058", pick);
@@ -291,7 +268,7 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-044, on both faces.
+    /// R2195003: plays exactly as core-044 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_044() {
         for radiant in [false, true] {

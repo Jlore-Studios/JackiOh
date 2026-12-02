@@ -1,21 +1,15 @@
-//! S #16 Rod of Ages (SPEC §8.10 row 16): (1) Field Spell, Mythic, no stats (R2280000; 1/1 → 2/2 before
-//! issue #2280), of the Stinkyscape set. It had Quickdraw and Flying until #3041.
-//!   Base:    "Animated / The first Unit you play onto this is Equipped into it. / End of turn: Gain
-//!            {keywords|random combat keyword|random combat keywords}. / Upon reaching 12 keywords, make
-//!            this Radiant."
-//!   Radiant: "Animated, Indestructible / The first Unit you play onto this is Equipped into it. / End of
-//!            turn: Gain {keywords|random combat keyword|random combat keywords}."
-//! Animated is a catalog keyword (§6.1, R2280000). lends_equip lets first unit equip into it (R1869000, R1086, R77, R102, R64, R2280001).
-//! End of turn grants random combat keywords (R21, R781005). Base becomes Radiant at 12 keywords (R1850005,
-//! R1748003); through v0.5.11r (`script_v0_5_11o`, kept, R767000) at 10, with Flying printed among them.
+//! S #16 Rod of Ages (SPEC §8.10 row 16, R2280000).
+//! Animated is a catalog keyword (§6.1, R2280000). lends_equip lets the first unit equip into it (R1869000,
+//! R1086, R77, R102, R64, R2280001). End of turn grants random combat keywords (R21, R781005). Base
+//! becomes Radiant at 12 keywords (R1850005, R1748003); through v0.5.11r (`script_v0_5_11o`, kept, R767000)
+//! at 10, with Flying among them.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-016";
 
-/// "Upon reaching 12 keywords, make this Radiant": printed data (R1748003), the base face's only.
+/// Base face only: printed data (R1748003).
 const RADIANT_AT_KEYWORDS: i32 = 12;
-/// Through v0.5.11r it was 10.
 const RADIANT_AT_KEYWORDS_V0_5_11O: i32 = 10;
 
 fn face(radiant_at_keywords: Option<i32>) -> Script {
@@ -42,8 +36,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r the base face became Radiant at 10 keywords (R1850005); `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: through v0.5.11r the base face became Radiant at 10 keywords (R1850005); `KEPT_SCRIPTS` folds
+/// those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: face(Some(RADIANT_AT_KEYWORDS_V0_5_11O)),
@@ -51,7 +45,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// S #16 Rod of Ages — SPEC §8.10 row 16, BUILD M12 row S 16.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -61,7 +54,7 @@ mod tests {
 
     const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: "Cry: Summon a Rush Token."
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const RUSH_TOKEN: &str = "core-t-rush";
 
     fn played(radiant: bool, hand: Value) -> Scenario {
@@ -198,8 +191,8 @@ mod tests {
             assert_eq!(s.unit_at(P1, 2).id, rod.id);
         }
 
-        /// Ten distinct pool keywords, none a Taunt (R347: a Taunt held down by a drawn Indestructible
-        /// would cost the count a kind), granted one past Animated's: eleven kinds in all.
+        /// Ten distinct pool keywords, none a Taunt (R347: a Taunt held down by a drawn Indestructible would
+        /// cost the count a kind), granted one past Animated's: eleven kinds.
         const GRANTED: [Keyword; 10] = [
             Keyword::Rush,
             Keyword::Charge,
@@ -247,7 +240,7 @@ mod tests {
             assert!(!s.card(&rod.id).radiant);
         }
 
-        /// R767000: through v0.5.11r the base face became Radiant at 10 keywords, Flying among them.
+        /// R767000: through v0.5.11r the base became Radiant at 10 keywords, Flying among them.
         #[test]
         fn r1850005_r767000_the_kept_script_becomes_radiant_at_10() {
             crate::under_kept(ID, script_v0_5_11o(), || {
@@ -290,8 +283,8 @@ mod tests {
             let rod = s.backrow(P1, 2).expect("the Rod");
             s.play(VANILLA, json!({ "zone": 2, "row": "backrow", "equip": true }));
             assert_eq!(s.unit_at(P1, 2).id, rod.id);
-            // The kept Rod is Radiant, so the fusion runs its Radiant face: no stats of its own and the
-            // Vanilla's Radiant 12/12 (R77, R1086); it animated with them, Indestructible.
+            // The kept Rod is Radiant, so the fusion runs its Radiant face: no stats, the Vanilla's
+            // Radiant 12/12 (R77, R1086), animated, Indestructible.
             s.expect_stats(&rod, json!({ "attack": 12, "health": 12 }));
             assert!(has_keyword(&s.stats(&rod).keywords, KeywordKind::Indestructible));
             assert!(!has_keyword(&s.stats(&rod).keywords, KeywordKind::Flying));

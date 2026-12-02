@@ -1,20 +1,14 @@
-//! M #25 Blue-Eyes White Felinor (SPEC §8.8 row 25): (1) Unit, Felinor, Rare, 12/9 → 24/18.
-//!
-//! Base:    "Tribute 2, Immune to tribal tag based hate"
-//! Radiant: "Tribute 2, Immutable, Immune to tribal tag based hate"
-//! Engine:
-//! - **Tribute 2** is `static_flags.tribute: 2`, paid at play time through the play validator
-//!   (§6.3 Tribute X). R391 lets the zone the Tribute empties take the card.
-//! - **"Immune to tribal tag based hate"** is the ME-TRIBAL ability (MD-B1, R940), only while it acts
-//!   on the field: a harmful effect whose card filter names a tribal tag in `tags` or `notTags` can
-//!   neither pick it (a declaration or prompt of `aim: harm`, R656) nor reach it through a board or card
-//!   scope; helpful ones still reach it. The Radiant face adds Immutable (R23, R386).
+//! M #25 Blue-Eyes White Felinor (SPEC §8.8 row 25).
+//! - Tribute 2 is `static_flags.tribute: 2`, paid through the play validator (§6.3); R391 lets the emptied
+//!   zone take the card.
+//! - Tribal immunity is the ME-TRIBAL ability (MD-B1, R940), only on the field: a harmful effect whose card
+//!   filter names a tribal tag in `tags` or `notTags` can neither pick it (`aim: harm`, R656) nor reach it
+//!   by scope; helpful ones can. Radiant adds Immutable (R23, R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-025";
 
-/// Tribute 2 and tribal immunity on both faces; Immutable comes from the catalog.
 const TRIBUTE_COST: i32 = 2;
 
 pub fn script() -> CardScripts {
@@ -32,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #25 Blue-Eyes White Felinor — SPEC §8.8 row 25, BUILD M10 row M 25.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44,23 +37,23 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const FELINOR: &str = "meditative-025";
-    const SPECIESIST: &str = "core-002"; // Speciesist: Cry: destroy target enemy non-Human; radiant: destroy all such
-    const GAOKAO: &str = "meditative-034"; // 高考: Destroy neither-CN-nor-KY, then Buff either.
-    const MANDATE: &str = "meditative-078"; // Occidentless Mandate: Destroy every non-CN permanent.
-    const RCTA: &str = "meditative-035"; // RCTA (CN): Give a non-CN permanent the CN tag (aim: help).
-    const ANXIETY: &str = "meditative-052"; // Economic Anxiety: +3 Attack attacking a Unit sharing no tag.
+    const SPECIESIST: &str = "core-002"; // Speciesist
+    const GAOKAO: &str = "meditative-034"; // 高考
+    const MANDATE: &str = "meditative-078"; // Occidentless Mandate
+    const RCTA: &str = "meditative-035"; // RCTA (CN)
+    const ANXIETY: &str = "meditative-052"; // Economic Anxiety
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: no tag and no Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target unit, no tag filter.
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human, neither CN nor KY
-    const MENACE: &str = "core-019"; // Midrange Menace: with no tag, so not Human
+    const MENACE: &str = "core-019"; // Midrange Menace: no tag, so not Human
     const FILLER: &str = "core-005";
-    const TRIBUTE_A: &str = "core-011"; // Tempo Timmy: tribute fodder
-    const TRIBUTE_B: &str = "core-020"; // Pointmaster: tribute fodder
+    const TRIBUTE_A: &str = "core-011"; // Tempo Timmy
+    const TRIBUTE_B: &str = "core-020"; // Pointmaster
     const LAR: &str = "classicplus-076"; // Brother Lar: CN Human
-    const BREAKER: &str = "meditative-045"; // Knowledge Breaker: Cry: Nerf every other CN or KY card, field and hands (decks too through v0.5.2).
-    const PRIME: &str = "meditative-045-1"; // Knowledge Breaker Prime: Cry: destroy (radiant: exile) every other CN or KY permanent
-    const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer: Aura: your other Felinors get +attack/+health
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Also has the stats of all your Felinors.
+    const BREAKER: &str = "meditative-045"; // Knowledge Breaker
+    const PRIME: &str = "meditative-045-1"; // Knowledge Breaker Prime
+    const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer
+    const FIENDER: &str = "core-092"; // Felinor Fiender
 
     use jackioh_engine::effects::{degrade, transform, upgrade, vanilla};
     use jackioh_engine::resolve::{HookOptions, make_context};
@@ -70,7 +63,6 @@ mod tests {
         json!([FILLER, FILLER, FILLER, FILLER])
     }
 
-    /// p1 holds the Felinor with two tributes on its field; p2 holds a filler hand and library.
     fn tributing(seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -84,7 +76,6 @@ mod tests {
         }))
     }
 
-    /// p1 holds `card` and mana; p2 holds the Felinor plus `company` on its field.
     fn hunting(seed: &str, card: &str, radiant: bool, company: Value) -> Scenario {
         crate::register_all();
         let mut field = vec![json!({ "def": FELINOR, "lane": 1 })];
@@ -145,7 +136,6 @@ mod tests {
 
     #[test]
     fn r940_made_cn_by_rcta_it_is_still_immune_and_gaokao_still_buffs_it() {
-        // One game: RCTA (aim: help) reaches the Felinor and makes it CN, then Gaokao resolves.
         let mut s = scenario(json!({
             "seed": "felinor-rcta-gaokao",
             "p1": {
@@ -167,10 +157,8 @@ mod tests {
         let cost_before = cost_now(s.state(), s.card(&felinor));
         let mark = s.events().len();
         s.play(GAOKAO, json!({}));
-        // Gaokao's destroy (notTags [CN, KY], harm) still passes the CN Felinor by …
         assert_eq!(s.unit(P2, 1).expect("stands").def_id, FELINOR);
         assert!(s.unit(P2, 2).is_none(), "the Vanilla is destroyed");
-        // … and Gaokao's Buffs (tags [CN, KY], help) still reach it.
         let upgraded: Vec<TuningChange> = s.events()[mark..]
             .iter()
             .filter_map(|event| match event {
@@ -211,7 +199,6 @@ mod tests {
         let attacker = view.you.units.iter().flatten().find(|unit| unit.instance_id == vanilla);
         let yellow = attacker.and_then(|unit| unit.condition_targets.clone());
         assert_eq!(yellow, Some(vec![scarab]));
-        // … and the Human's strike on it is its printed 4, never 4 + 3.
         s.attack(&vanilla, &felinor);
         assert_eq!(s.card(&felinor).damage, 4);
         s.expect_in_zone(&felinor, "field");
@@ -234,7 +221,6 @@ mod tests {
         assert!(s.unit(P2, 1).is_none(), "without its text it is no longer immune");
     }
 
-    /// Apply one effect as `controller`'s, outside any card.
     fn run_as(s: &mut Scenario, effect: Effect, controller: PlayerId) {
         let mut events: Vec<GameEvent> = Vec::new();
         let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
@@ -246,7 +232,6 @@ mod tests {
         s.state_mut().rng_cursor = rng.cursor();
     }
 
-    /// The board of `hunting` with the Felinor made CN (M 35's result) and a CN Brother Lar beside it.
     fn cn_hunting(seed: &str, card: &str, radiant: bool) -> Scenario {
         let mut s = hunting(seed, card, radiant, json!([{ "def": LAR }]));
         let felinor = felinor_id(&s);
@@ -310,14 +295,12 @@ mod tests {
         }
         s.play(BREAKER, json!({ "zone": 1 }));
         assert!(s.card(&held).tuning.is_some(), "Nerfed in hand");
-        // Knowledge Breaker reaches no deck (#2179), so nothing of it touches this one.
         assert!(s.card(&deck).tuning.is_none(), "untouched in the deck");
     }
 
     #[test]
     fn r940_a_nerf_does_not_remove_the_immunity() {
-        // A Nerf draws one row at random, and the immunity is no keyword row: whichever it draws, Speciesist's
-        // Radiant destroy still passes the Nerfed Felinor by.
+        // A Nerf draws one row at random, and the immunity is no keyword row: Speciesist's Radiant destroy passes by.
         for cursor in 0..16 {
             let mut s = hunting("felinor-nerfed", SPECIESIST, true, json!([]));
             let felinor = felinor_id(&s);
@@ -378,7 +361,6 @@ mod tests {
         for face in [&scripts.base, &scripts.radiant] {
             assert_eq!(face.static_flags.as_ref().and_then(|flags| flags.tribute), Some(2));
         }
-        // A Nerf never moves it: it is no declared number.
         crate::register_all();
         assert!(crate::card_def(FELINOR).params.is_none());
     }

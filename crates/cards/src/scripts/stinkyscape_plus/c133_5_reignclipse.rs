@@ -1,15 +1,8 @@
-//! SPEC §8.12 S+ #133.5 Reignclipse (R101, R386, R1420, R3535000, R3540002, R3565003, R4293000, R5382004): (4)
-//! Unit, Mindustrial, Token, Automa-Ω, Automa-ζ, a card of the Stinkyscape+ set.
-//!   Base:    "Tribute 2, Rush, Windfury, Flying, Ranged, Cleave, Armor 5. Damage also Burns {burns}." (9)
-//!   Radiant: "Tribute 2, Rush, Windfury, Flying, Ranged, Pierce, Cleave, Armor 10. Damage also Burns {burns}."
-//!
-//! The fusion of Reign and Eclipse (S+ #114, #119), with art and a name of its own (R3565003). Since issue
-//! #5382 (R5382004) Tribute 2 is the one the two share (R101), through `crate::automa`; the keywords are the
-//! two cards' union, catalog data, with one Armor, Reign's, as Eclipse prints none (R4293000); "Damage also
-//! Burns N" is one rider (R3540002), N declared as `burns` (R386), Reign's 4 (8) and Eclipse's 5 (10) as
-//! v0.6.6h summed them (R4293000). Through v0.7.0 it printed Tribute 3, Immutable, Immune to Spells, Can't
-//! Defend, Crater, Pierce on both faces and Armor 7 (Radiant 10), with no Rush (`script_before_5382`,
-//! R767000).
+//! SPEC §8.12 S+ #133.5 Reignclipse (R101, R386, R1420, R3535000, R3540002, R3565003, R4293000, R5382004, R767000).
+//! The fusion of Reign and Eclipse (S+ #114, #119), with art and a name of its own (R3565003). Tribute 2 is the
+//! one the two share (R101), through `crate::automa`; keywords are their union, with one Armor, Reign's, as
+//! Eclipse prints none (R4293000); the Burns are one rider (R3540002), `burns` per face (R386), Reign's 4 (8)
+//! and Eclipse's 5 (10) summed as v0.6.6h did (R4293000). `script_before_5382` replays Tribute 3 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -17,13 +10,11 @@ use crate::automa::{automa, before_5382};
 
 pub const ID: &str = "stinkyscapeplus-133-5";
 
-/// "Tribute 2" (R101; R3565003: the one Tribute the two fused cards share).
+/// "Tribute 2" (R101; R3565003: the one the two fused cards share).
 const TRIBUTE: i32 = 2;
-/// "Tribute 3", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 3;
 
-/// R3565003: the Burn of each of the fused cards' lines, Reign's "Damage also Burns 4 (8)" and Eclipse's
-/// "Dealing damage Burns 5 (10)" (S+ #114, #119), which one rider sums as a Fuse sums them (R102).
+/// R3565003: the Burn of each fused card's line, Reign's 4 (8) and Eclipse's 5 (10), which one rider sums as a Fuse does (R102).
 const REIGN_BURNS: [i32; 2] = [4, 8];
 const ECLIPSE_BURNS: [i32; 2] = [5, 10];
 
@@ -34,7 +25,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 3 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     before_5382(
         Some(TRIBUTE_BEFORE_5382),
@@ -42,7 +33,6 @@ pub fn script_before_5382() -> CardScripts {
     )
 }
 
-// S+ #133.5 Reignclipse — SPEC §8.12 row 133.5.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,7 +40,6 @@ mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
     use jackioh_engine::testkit::*;
 
-    /// The two cards it is the fusion of (S+ #114 and #119).
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-114", "stinkyscapeplus-119"];
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
@@ -58,12 +47,11 @@ mod tests {
     const ATTACK: [i32; 2] = [19, 38];
     const HEALTH: [i32; 2] = [23, 46];
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s133-5", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
 
-    /// The card in hand with `fodder` units to pay its Tribute.
+    /// In hand, with `fodder` units to pay its Tribute.
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         crate::weapon_board(
             "s133-5",
@@ -72,7 +60,6 @@ mod tests {
         )
     }
 
-    /// Plays it into lane 1, paying the units in lanes 1..=`tribute`.
     fn play(s: &mut Scenario, tribute: i32) {
         let tributes: Vec<String> = (1..=tribute).map(|lane| s.unit_at(P1, lane).id).collect();
         let opts = if tributes.is_empty() { json!({ "zone": 1 }) } else { json!({ "zone": 1, "tributes": tributes }) };
@@ -118,7 +105,7 @@ mod tests {
         }
     }
 
-    /// R4293000, R5382004: one Armor, Reign's 5 (Radiant 10), as Eclipse prints none since issue #5382.
+    /// R4293000, R5382004: one Armor, Reign's 5 (Radiant 10), as Eclipse prints none.
     #[test]
     fn r4293000_r5382004_one_armor_reign_s() {
         for (radiant, armor) in [(false, 5), (true, 10)] {
@@ -126,7 +113,7 @@ mod tests {
         }
     }
 
-    /// Issue #5382 left Pierce on the Radiant face alone: the base face's hit meets the Armor; both burn.
+    /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.
     #[test]
     fn r5382004_only_the_radiant_face_pierces_and_both_burn() {
         for radiant in [false, true] {
@@ -268,7 +255,7 @@ mod tests {
         crate::automa::checks::r5382004_it_may_defend(ID);
     }
 
-    /// Issue #5382 took its Crater: its zone stays open.
+    /// Its Crater is gone: its zone stays open.
     #[test]
     fn r5382004_it_locks_no_zone() {
         for radiant in [false, true] {
@@ -278,7 +265,7 @@ mod tests {
         }
     }
 
-    /// Issue #5382 gave both faces Rush: it attacks a Unit, never the hero, the turn it is played.
+    /// Both faces have Rush: it attacks a Unit, never the hero, the turn it is played.
     #[test]
     fn r5382004_both_faces_rush_a_unit_the_turn_it_is_played() {
         for radiant in [false, true] {
@@ -291,7 +278,7 @@ mod tests {
         }
     }
 
-    /// R767000: the kept scripts ask Tribute 3, as v0.7.0 did.
+    /// R767000: the kept scripts ask Tribute 3.
     #[test]
     fn r767000_the_kept_script_asks_tribute_3() {
         let kept = script_before_5382();

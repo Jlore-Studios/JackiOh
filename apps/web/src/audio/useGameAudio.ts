@@ -16,6 +16,7 @@ import { exposeAudioDebug } from "./debug.ts";
 import { sharedHaptics, type Haptics } from "../haptics/haptics.ts";
 import { createSoundDirector, type SoundDirector } from "./director.ts";
 import { getAudioEngine } from "./engine.ts";
+import type { AudioScope, SoundSink } from "./types.ts";
 import { createCrowdDirector, type CrowdDirector } from "./crowd.ts";
 import { getMusicPlayer } from "./music.ts";
 import { createMusicDirector, type MusicDirector } from "./musicDirector.ts";
@@ -47,7 +48,12 @@ export function cueCard(lookup: CardLookup | null, defId: string): CueCard | und
  * R2095000: `silent` feeds no audio at all, for the Duos both-boards view's teammate board, so two
  * mounted boards play only the own duel's cues. The hook is still called; only its effects return early.
  */
-export function useGameAudio(runner: AnimationQueue, view: PlayerView, silent = false, musicKey?: object): void {
+export function useGameAudio(
+  runner: AnimationQueue,
+  view: PlayerView,
+  silent = false,
+  musicKey?: object,
+): AudioScope | null {
   const soundTables = useSoundTables();
   // Use a ref so the persistent director sees a catalog that arrives after it.
   const lookup = useContext(CatalogContext);
@@ -64,9 +70,23 @@ export function useGameAudio(runner: AnimationQueue, view: PlayerView, silent = 
   const hapticsRef = useRef<Haptics | null>(null);
   hapticsRef.current ??= sharedHaptics();
   const haptics = hapticsRef.current;
+  // R5633000: one scope per mounted board that is not silent. The director sends through a
+  // stable forwarder that reads the current scope, so cues always land on this board's scope and
+  // `close()` on unmount cuts the voice lines and effects this board started. `??=` keeps the
+  // render-phase lazy init the hooks rules allow; a silent board opens none and returns null.
+  const scopeRef = useRef<AudioScope | null>(null);
+  const boardScope = silent ? null : (scopeRef.current ??= getAudioEngine().scope());
+  const sinkRef = useRef<SoundSink | null>(null);
+  sinkRef.current ??= {
+    playSfx: (id, params, delayMs, options) => (scopeRef.current ?? getAudioEngine()).playSfx(id, params, delayMs, options),
+    playVoice: (defId, line, delayMs, priority) =>
+      (scopeRef.current ?? getAudioEngine()).playVoice(defId, line, delayMs, priority),
+    playEffect: (defId, hook, delayMs) => (scopeRef.current ?? getAudioEngine()).playEffect(defId, hook, delayMs),
+  };
+  const sink = sinkRef.current;
   const directorRef = useRef<SoundDirector | null>(null);
   directorRef.current ??= createSoundDirector(
-    getAudioEngine(),
+    sink,
     soundTables?.cardAudio,
     (defId) => cueCard(lookupRef.current, defId),
     (event, planned) => {
@@ -178,4 +198,16 @@ export function useGameAudio(runner: AnimationQueue, view: PlayerView, silent = 
       if (engine.state() === "running") engine.preloadVoices(voiceKeysForView(view, soundTables.cardAudio));
     });
   }, [view, soundTables, silent]);
+
+  // R5633000: a board that leaves cuts the voice lines and effects it started. Re-run recreates
+  // after StrictMode's simulated unmount; a silent board opens none and returns null.
+  useEffect(() => {
+    if (scopeRef.current === null && !silent) scopeRef.current = getAudioEngine().scope();
+    return () => {
+      scopeRef.current?.close();
+      scopeRef.current = null;
+    };
+  }, [silent]);
+
+  return boardScope;
 }

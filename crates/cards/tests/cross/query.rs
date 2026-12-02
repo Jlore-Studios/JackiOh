@@ -1,5 +1,5 @@
-//! BUILD M4-T2 acceptance for SPEC §5.1's catalog query (B2.2, B2.6, R380, R1420; SURFACE §8).
-//! Explicit pool id lists and arguments for random pools and Discover.
+//! BUILD M4-T2 acceptance for SPEC §5.1's catalog query (§5 indexes; B2.2, B2.6, R380, R752, R1149001, R1420;
+//! SURFACE §4.4.4, §8).
 
 use jackioh_cards::query::{CardQuery, TRAP_TYPES, query_cost};
 use jackioh_cards::{CATALOG, card_def_by_index};
@@ -12,8 +12,7 @@ fn q(literal: Value) -> CardQuery {
     json_as::<CardQuery>(literal)
 }
 
-// These tests are of a pool's content and order, so they read it as it is: under the pool probe (#3117)
-// every pool `query` returns is rotated one place, which these are not about.
+// Pool order and content are read as they are: the pool probe (#3117) rotates every pool `query` returns.
 fn query(args: &CardQuery) -> Vec<&'static CardDef> {
     with_pool_shift(0, || jackioh_cards::query::query(args))
 }
@@ -22,12 +21,10 @@ fn pool(own_id: &str, args: &CardQuery) -> Vec<&'static CardDef> {
     with_pool_shift(0, || jackioh_cards::query::pool(own_id, args))
 }
 
-/// Results are compared by catalog id: an index names a card only within its set (B2.2).
 fn ids_of_defs<'a>(defs: impl IntoIterator<Item = &'a CardDef>) -> Vec<String> {
     defs.into_iter().map(|def| def.id.clone()).collect()
 }
 
-/// Core's own pools, by §5 index, for the checks §8 writes by number.
 fn core_indices<'a>(defs: impl IntoIterator<Item = &'a CardDef>) -> Vec<String> {
     defs.into_iter()
         .filter(|def| def.set == SetName::Core)
@@ -44,11 +41,10 @@ fn sorted(mut values: Vec<String>) -> Vec<String> {
     values
 }
 
-/// Meditative #102 Catboy Maid SSR+ (§8.8: a Lucky 1, 1/1 Unit), which the release's pools name though its
-/// catalog entry has not landed with the rest of the set.
+/// Meditative #102 Catboy Maid SSR+ (§8.8), in the release's pools though its entry has not landed.
 const CATBOY_MAID: &str = "meditative-102";
 
-/// The ids of `wanted` the catalog holds: a §8.8 card a census names joins it from the day its entry lands.
+/// The ids of `wanted` the catalog holds: a §8.8 card joins from the day its entry lands.
 fn landed(wanted: &[&str]) -> Vec<String> {
     wanted
         .iter()
@@ -57,9 +53,7 @@ fn landed(wanted: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// Every token of every set (B2.1's census itself is catalog.rs's to prove).
-/// Every token a pool may name — all of them but Glitch, which is in none (R674).
-/// Every token of the sets that ship (R1420): like `non_token`, a pool that names no set reaches no other.
+/// Every token of the sets that ship, all but Glitch, which is in no pool (R674, R1420).
 fn token_ids() -> Vec<String> {
     CATALOG
         .values()
@@ -68,9 +62,7 @@ fn token_ids() -> Vec<String> {
         .collect()
 }
 
-/// Every non-token def, in catalog order — the pool a plain query answers (R380).
-/// The non-token cards of the sets that ship (R1420): a pool that names no set reaches no other, and
-/// no pool reaches the Dormant Starship, which only a rule makes (R1857001).
+/// Every non-token def of the sets that ship, in catalog order; no pool reaches the Dormant Starship (R380, R1420, R1857001).
 fn non_token() -> Vec<&'static CardDef> {
     CATALOG
         .values()
@@ -90,7 +82,6 @@ fn reversed_catalog() -> CardDefs {
         .collect()
 }
 
-/// SURFACE §4.4.4: `Number.parseFloat(index)` on a catalog index.
 fn parse_float(index: &str) -> f64 {
     index.parse::<f64>().unwrap_or(f64::INFINITY)
 }
@@ -116,7 +107,6 @@ mod tokens_are_out_of_every_pool_unless_the_card_names_the_token_pool_5_1 {
         assert_eq!(all.iter().filter(|def| def.token).count(), 0);
         assert_eq!(all.iter().filter(|def| def.tags.contains(&Tag::Token)).count(), 0);
         assert_eq!(all.iter().filter(|def| def.rarity == Rarity::Token).count(), 0);
-        // And named outright: BUILD M4-T4 row 51.1 wants #51.1 "absent from every random pool":
         assert!(!token_ids().is_empty());
         let all_ids = ids_of_defs(all.iter().copied());
         for id in token_ids() {
@@ -222,10 +212,6 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
             )))
             .contains(&"core-096".to_string())
         );
-        // The (1) Cost KY cards but #31: Meditative #45 Knowledge Breaker (§8.8) is a (1) KY card too
-        // since the set ships (R1420). Meditative #87 Tatches the Totem costs (0) and M+ #25 KY's
-        // Intuition (§8.9) costs (2) since #3138; C+ #62 KY's Papaya costs (2) since #1704, and Core #82
-        // KY's Trial since #3136. FvH #107 KY, Himself is one since its set ships (#5222).
         assert_eq!(
             ids_of_defs(query(&q(
                 json!({ "cost": 1, "tags": ["KY"], "excludeDefId": "core-031" })
@@ -321,10 +307,8 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
 mod the_ky_pool_57_conjure_ky_core_31_51_82_classic_plus_41_42_62_meditative_34_38_45_79_87_and_meditative_plus_20_25_build_m4_t4_row_57_b2_6 {
     use super::*;
 
-    // Tokens are excluded by default (§5.1), which keeps out the KY-tagged #51.1 KY's Empty Notebook,
-    // Classic+ #42.1, Meditative #45.1, Meditative+ #20.1 and Stinkyscape #4.2. A pool that names no set
-    // reaches every set that ships (R380, R1420): the Classic+ KY cards, §8.8's #34, #38, #45, #79 and #87
-    // (every tribe), §8.9's M+ #20 and #25 (#1187) and §8.10's #25 KY's Tricknology (#1884).
+    // Tokens are excluded by default (§5.1), keeping out the KY-tagged tokens. A pool naming no set reaches
+    // every set that ships (R380, R1420), §8.8, §8.9 and §8.10's KY cards included.
     const KY_POOL: &[&str] = &[
         "core-031",
         "core-051",
@@ -340,7 +324,7 @@ mod the_ky_pool_57_conjure_ky_core_31_51_82_classic_plus_41_42_62_meditative_34_
         "meditativeplus-020",
         "meditativeplus-025",
         "stinkyscape-025",
-        // The Felinors vs Humans release (#5222): #3, #4, #39, #91, #92 and #107.
+        // Felinors vs Humans.
         "felinorsvshumans-003",
         "felinorsvshumans-004",
         "felinorsvshumans-039",
@@ -422,10 +406,8 @@ mod the_ky_pool_57_conjure_ky_core_31_51_82_classic_plus_41_42_62_meditative_34_
 mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_traps {
     use super::*;
 
-    // Both types, because SPEC says "Field Trap counts as Trap" (§8 #51, #85, R35, R61) while the filter
-    // matches `def.type` exactly; #67 is not itself a trap, but §5.1 anyway. A pool that names no set holds
-    // §8.8's #64 and #68 (R1420), the Stinkyscape set's Traps #22, #135, #138, #139, #144 and #174 and Field
-    // Traps #5 and #131 (#1884), and the Training Grounds' #13 and #14 and Field Trap #24, each (1) (#2204).
+    // Both types: "Field Trap counts as Trap" (§8 #51, #85, R35, R61) while the filter matches `def.type`
+    // exactly; #67 is no trap, but §5.1 anyway. A pool naming no set holds §8.8's #64, #68 (R1420) and the later sets'.
     const TRAP_POOL: &[&str] = &[
         "core-018",
         "core-041",
@@ -461,11 +443,10 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
         "traininggrounds-013",
         "traininggrounds-014",
         "traininggrounds-024",
-        // The Stinkyscape+ release (#3573): #31 Soul Read, a Trap, and #43 Segment, a Field Trap.
+        // Stinkyscape+.
         "stinkyscapeplus-031",
         "stinkyscapeplus-043",
-        // The Felinors vs Humans release (#5222): its Traps #56, #117, #124, #129, #133, #136, #148 and
-        // #159, and its Field Trap #142.
+        // Felinors vs Humans.
         "felinorsvshumans-056",
         "felinorsvshumans-117",
         "felinorsvshumans-124",
@@ -495,9 +476,6 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
     fn s8_67_base_asks_for_a_1_cost_trap_every_core_trap_but_85_classic_63_crop_dusting_and_meditative_64_68()
     {
         register();
-        // Classic #10 Exile costs (2) and #63 Crop Dusting (1) since patch v0.3.10, Classic+ #22 Blood Moon
-        // (2) since #2179, and Classic #14 Shadowstep (1) since #3136. The Stinkyscape set's (1) Cost ones
-        // join them from its release (#1884), and the Training Grounds set's from its own (#2204).
         assert_eq!(
             ids_of_defs(query(&q(json!({ "type": TRAP_TYPES, "cost": 1 })))),
             strings(&[
@@ -518,9 +496,9 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "traininggrounds-013",
                 "traininggrounds-014",
                 "traininggrounds-024",
-                // The Stinkyscape+ release (#3573): #31 Soul Read costs (1).
+                // Stinkyscape+.
                 "stinkyscapeplus-031",
-                // The Felinors vs Humans release (#5222): #56, #117, #124, #129, #133, #136 and #142.
+                // Felinors vs Humans.
                 "felinorsvshumans-056",
                 "felinorsvshumans-117",
                 "felinorsvshumans-124",
@@ -582,11 +560,9 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
 mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
     use super::*;
 
-    // R35: "Pool: the Legendary-rarity cards except #83", which reaches every set. It holds Meditative's
-    // sixteen (§8.8: #7, #11, #26, #40, #42, #45, #47, #51, #63, #65, #75, #79, #80, #86, #87, #95), M+ #24
-    // (§8.9, #1187), Stinkyscape's 28 (§8.10, #1884; the Dormant Starship, which only a rule makes, stays
-    // out: R1857001), the Training Grounds' #37, #38 and #39 (#2204), S #137 and #176 (#2521), the Stinkyscape+ set's 28
-    // (§8.12, #3573) and the Felinors vs Humans set's 28 (§8.14, #5222).
+    // R35: "Pool: the Legendary-rarity cards except #83", reaching every set: Meditative's sixteen (§8.8), M+
+    // #24 (§8.9), Stinkyscape's 28 (§8.10; not the Dormant Starship, R1857001), Stinkyscape+'s 28 (§8.12) and
+    // Felinors vs Humans' 28 (§8.14).
     const R35_POOL: &[&str] = &[
         "core-052",
         "core-085",
@@ -667,7 +643,7 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
         "traininggrounds-037",
         "traininggrounds-038",
         "traininggrounds-039",
-        // The Stinkyscape+ release (#3573): its 28 Legendary cards.
+        // Stinkyscape+.
         "stinkyscapeplus-003",
         "stinkyscapeplus-004",
         "stinkyscapeplus-005",
@@ -696,7 +672,7 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
         "stinkyscapeplus-148",
         "stinkyscapeplus-157",
         "stinkyscapeplus-160",
-        // The Felinors vs Humans set's 28 (§8.14, #5222).
+        // Felinors vs Humans.
         "felinorsvshumans-002",
         "felinorsvshumans-003",
         "felinorsvshumans-004",
@@ -758,8 +734,6 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
     #[test]
     fn r35_narrowed_by_type_for_a_board_replacement_with_field_trap_counting_as_trap() {
         register();
-        // Core #85 and Classic #9 (Legendary, issue #44) are the Legendary traps, so a board trap is replaced
-        // by one of them, Trap or Field Trap.
         assert_eq!(
             ids_of_defs(pool(
                 "core-083",
@@ -783,11 +757,6 @@ mod r65_pools_and_filters_read_a_definition_s_cost_out_of_play {
     #[test]
     fn r65_an_x_cost_card_s_query_cost_is_0_and_it_answers_a_cost_0_query() {
         register();
-        // The X-cost cards of the sets that ship: Core #24 Efficiency Dividend and #74 Adaptive UI, Classic
-        // #87 Plague Chalice, Classic+ #40 Appropriations and #69 Buff Billy, Meditative #43 CN Jade Market
-        // (§8.8) and Stinkyscape #99 No-No Words (#1884), and Felinors vs Humans #91 KY's Log Exp of the FFT
-        // and #112 Jilliax Deluxe (#5222); #98 Heroic Power costs (0) since R752, Meditative #37 CN in a
-        // Bottle (1) since R1149001.
         let x_cards = strings(&[
             "core-024",
             "core-074",
@@ -817,8 +786,6 @@ mod r65_pools_and_filters_read_a_definition_s_cost_out_of_play {
     #[test]
     fn r65_an_embiggen_card_s_query_cost_is_its_base_price_and_it_answers_that_cost_s_query() {
         register();
-        // Core #59 Unbiased Immigration, #84 Going Long and Classic+ #36 Conjure Bones are "2 embiggen 4"
-        // (and #46 Suppressive Aura was until issue #4440 made it "1 embiggen 3", below).
         let def = &CATALOG["core-046"];
         assert_eq!(def.cost, CardCost::Embiggen { base: 1, embiggen: 3 });
         assert_eq!(query_cost(def), 1);
@@ -880,11 +847,7 @@ mod s9_3_r60_pool_order_is_deterministic_so_a_seeded_pick_replays {
      {
         register();
         let units = query(&q(json!({ "type": "Unit" })));
-        // Re-pinned for v0.3.15 (Meditative+ ships, #1187): its Units follow Meditative's, so the set
-        // ranks name it after Meditative rather than ranking every set after Classic+ alike. Re-pinned
-        // for the Training Grounds release (#2204): its Units follow Stinkyscape's (`CATALOG_SETS`), for the
-        // Stinkyscape+ release (#3573) the set's Units follow Training Grounds', and for the Felinors vs
-        // Humans release (#5222) the set's follow Stinkyscape+'s.
+        // Set ranks: each set's Units follow the set before it in `CATALOG_SETS`.
         let set_rank = |set: SetName| -> f64 {
             match set {
                 SetName::Core => 0.0,
@@ -936,9 +899,8 @@ mod s9_3_r60_pool_order_is_deterministic_so_a_seeded_pick_replays {
         assert_eq!(ky, strings(&["31", "51", "82"]));
     }
 
-    // §9.3, R60: the pool order is "a strict total order … never depends on the order the registry
-    // happened to hand the defs over", which is what makes a seeded `rng.pick`/`shuffle` over a pool
-    // replay identically.
+    // §9.3, R60: the pool order is "a strict total order … never depends on the order the registry happened
+    // to hand the defs over", so a seeded `rng.pick`/`shuffle` over a pool replays identically.
     #[test]
     fn s9_3_the_token_pool_s_order_is_insertion_independent() {
         register();
@@ -963,9 +925,7 @@ mod r382_the_fruit_pool_holds_the_five_grapes_a_pool_that_takes_every_token_take
         "classicplus-065-5",
     ];
 
-    /// Fruit-tagged tokens that are no Grape: Stinkyscape+ #6.1 Fine Fermented Grape and the AI generated
-    /// T-AI-1 Hallucinated Kiwi and T-AI-2 Data-Poisoned Plum. No Fruit pool holds them (R382: of the Fruit
-    /// tokens, only the five Grapes are made to be generated by any Fruit card).
+    /// Fruit-tagged tokens that are no Grape (R382: only the five Grapes are generated by any Fruit card).
     const OTHER_FRUIT_TOKENS: &[&str] = &[
         "stinkyscapeplus-006-1",
         "stinkyscapeplus-t-ai-01",
@@ -975,9 +935,7 @@ mod r382_the_fruit_pool_holds_the_five_grapes_a_pool_that_takes_every_token_take
     #[test]
     fn r382_a_fruit_pool_is_every_non_token_fruit_card_and_the_five_grapes_the_generating_card_excluded() {
         register();
-        // Core #47 Fig of Life, Classic+'s Fruit cards and the Grapes (each after the card that defines
-        // it, in catalog order); Classic+ #58 Fruit Basket asks for its pool. A set that has not
-        // shipped is in no pool (R1420), so Meditative #55 Dragon Fruit joins it as the set ships.
+        // Core #47, Classic+'s Fruit cards and the Grapes, each after its defining card; a set not shipped is in no pool (R1420).
         let expected: Vec<String> = CATALOG
             .values()
             .filter(|def| set_is_open(def.set))
@@ -1035,8 +993,7 @@ mod r382_the_fruit_pool_holds_the_five_grapes_a_pool_that_takes_every_token_take
     fn r382_classic_plus_23_dropshipping_s_pool_takes_every_card_and_every_token_of_every_set_but_itself() {
         register();
         let every = ids_of_defs(pool("classicplus-023", &q(json!({ "withTokens": true }))));
-        // R674: Glitch is the one token no pool takes, and R1857001's Dormant Starship the one card;
-        // R1420: a set that has not shipped is in none.
+        // R674: Glitch is the one token no pool takes, R1857001's Dormant Starship the one card; R1420: unshipped sets none.
         let open = CATALOG.values().filter(|def| set_is_open(def.set)).count();
         assert_eq!(every.len(), open - 3);
         assert!(!every.contains(&"classicplus-023".to_string()));
@@ -1069,11 +1026,9 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
     #[test]
     fn r1444_the_luck_based_pool_is_exactly_the_non_token_cards_that_print_lucky_or_flip_a_coin() {
         register();
-        // The query a card script writes, `query::luck_based()`, names no set (R1420). It holds the earlier
-        // sets' eight, C+ #16 Conjure Rush Token+ (whose base face flips a coin since #3140, R1440, R3140002),
-        // §8.8's Meditative #36 CN Peptides and #86 Mayor Medinamogger (Lucky 1 on their Radiant faces) and
-        // #102 Catboy Maid SSR+ (Lucky 1), which joins from the day its catalog entry lands. #65 Keymaster
-        // Keenus (R1084, R781004) and Core #42 Selective Breeding (R831014) print no Lucky 1.
+        // `query::luck_based()` names no set (R1420). It holds the earlier sets' eight, C+ #16 (base face flips a
+        // coin, R1440, R3140002), Meditative #36 and #86 and #102 (Lucky 1). #65 (R1084, R781004) and Core #42
+        // (R831014) print no Lucky 1.
         assert_eq!(luck_based(), q(json!({ "luckBased": true })));
         let mut pool = strings(&[
             "core-004",
@@ -1082,20 +1037,17 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "classicplus-016",
             "classicplus-025",
             "classicplus-053",
-            // R5482001: C+ #54 Book of Books, Lucky 1 on its Radiant face since issue #5482.
+            // R5482001: C+ #54, Lucky 1 on Radiant.
             "classicplus-054",
             "classicplus-065",
             "classicplus-066",
             "meditative-036",
-            // S01 (R3551001): #54 Money Machine flips a coin each end of turn, Lucky 1 on its Radiant face.
+            // S01 (R3551001): #54 Money Machine, a coin each end of turn.
             "meditative-054",
             "meditative-086",
         ]);
         pool.extend(landed(&[CATBOY_MAID]));
-        // R1857000: and since its release, the Stinkyscape set's #77 Yuma, #112 Job Application, #145
-        // Fortify Flesh, #153 Stimmycheck and its two Scanning Probes, #166 and #167; and since #2521
-        // its three Flaks, #53, #57 and #61, whose Radiant faces print Lucky 1 (R2521001); and since #5382 its
-        // Miners mk3 to mk5, #64 to #66, which print Lucky (R5382003).
+        // R1857000: the Stinkyscape set's; its Flaks Lucky 1 on Radiant (R2521001), Miners mk3 to mk5 (R5382003).
         pool.extend(landed(&[
             "stinkyscape-053",
             "stinkyscape-057",
@@ -1110,16 +1062,15 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "stinkyscape-166",
             "stinkyscape-167",
         ]));
-        // Re-pinned for the Training Grounds release (#2204): its #49 Reoccurring Dream, the snapshot
-        // of Core #23 (Lucky 1).
+        // Training Grounds.
         pool.extend(landed(&["traininggrounds-049"]));
-        // Re-pinned for the Stinkyscape+ release (#3573): its #20 B-Patch, #25 and #55 (Lucky).
+        // Stinkyscape+.
         pool.extend(landed(&[
             "stinkyscapeplus-020",
             "stinkyscapeplus-025",
             "stinkyscapeplus-055",
         ]));
-        // Re-pinned for the Felinors vs Humans release (#5222): its #93.
+        // Felinors vs Humans.
         pool.extend(landed(&["felinorsvshumans-093"]));
         assert_eq!(ids_of_defs(query(&luck_based())), pool);
         let expected: Vec<String> = ids_of_defs(
@@ -1131,9 +1082,7 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             sorted(ids_of_defs(query(&luck_based()))),
             sorted(expected.clone())
         );
-        // Meditative #36 CN Peptides prints Lucky on its Radiant face; #40 Feng Shui gave Luck through
-        // v0.5.11r and makes no roll (R3140000: it gives none now); #101 Gachaholic gives Lucky and prints
-        // none; C+ #16 Conjure Rush Token+ flips a coin on its base face, which is the pool's text half.
+        // #40 Feng Shui rolls none (R3140000); #101 gives Lucky and prints none; C+ #16 flips a coin on its base face.
         assert!(expected.contains(&"classicplus-016".to_string()));
         assert!(expected.contains(&"meditative-036".to_string()));
         assert!(!expected.contains(&"meditative-040".to_string()));
@@ -1164,10 +1113,8 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
     use super::*;
     use jackioh_engine::testkit::{preview_every_set, set_ships};
 
-    // `stats` reads the printed base face (R1080): a face that prints none never matches, so Spells
-    // and stat-less backrow cards are out whatever else they are. Tokens join through `withTokens`.
-    // A pool that names no set reaches every set that ships (R380, R1420), in `query`'s order: by
-    // set, then by index, a set's tokens after its cards.
+    // `stats` reads the printed base face (R1080): a face printing none never matches, so Spells and stat-less
+    // backrow cards are out. Tokens join through `withTokens`. Order: set, then index, tokens after cards (R380, R1420).
     const ONE_ONE_POOL: &[&str] = &[
         "core-003",
         "core-004",
@@ -1181,14 +1128,10 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "classic-033",
         "classic-082",
         "classicplus-006",
-        // C+ #30 Felinor Fuser was a 1/1 from issue #1828 to #2179, which made it a 3/3.
         "classicplus-076",
     ];
 
-    /// The Meditative set's printed 1/1 Units (§8.8: #51 Devin Bot, #65 Keymaster Keenus, #67 Sentient Cat
-    /// Ears, #82 Medina Outfitter, #84 Volatility, #88 The True Sheep, #91 Windfast, #93 Growing Felinor and
-    /// #101 Gachaholic; none of its tokens prints 1/1), which the pool takes once the set ships (v0.3.5,
-    /// R1420). §8.8's #102 Catboy Maid SSR+ is a 1/1 too, and joins from the day its catalog entry lands.
+    /// Meditative's printed 1/1 Units (§8.8; no token prints 1/1), taken once the set ships (R1420), #102 once its entry lands.
     const MEDITATIVE_ONE_ONES: &[&str] = &[
         "meditative-051",
         "meditative-065",
@@ -1201,14 +1144,9 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "meditative-101",
     ];
 
-    /// The Stinkyscape set's printed 1/1 Units (§8.10: #38 Shield Amplifier, #81 Radix since #2657 made
-    /// it 1/1, and #98 Hull Booster; #129 Jlockeed's Missile Pod was one from #3837 until issue #4285 made it
-    /// 2/2; none of its tokens prints 1/1), which the pool takes since its release (#1884, R1857000).
+    /// Stinkyscape's printed 1/1 Units (§8.10; no token prints 1/1), taken since its release (R1857000).
     const STINKYSCAPE_ONE_ONES: &[&str] = &["stinkyscape-038", "stinkyscape-081", "stinkyscape-098"];
-    /// The Stinkyscape+ release (#3573): its printed 1/1 Units, its two tokens (#26.1 Conscript and #27.1
-    /// Imp) among them, last in the catalog order. S+ #37 Scorch left it as a 1/5 (issue #3951), S+ #159
-    /// Raven as a 2/2 and S+ #153 Noxious Rounds as a 3/1 (issue #4440), and S+ #101 A Wee Whelp as a 2/1
-    /// (issue #4783).
+    /// Stinkyscape+'s printed 1/1 Units, its tokens #26.1 and #27.1 last in the catalog order.
     const STINKYSCAPE_PLUS_ONE_ONES: &[&str] = &[
         "stinkyscapeplus-011",
         "stinkyscapeplus-012",
@@ -1217,8 +1155,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "stinkyscapeplus-060",
         "stinkyscapeplus-115",
     ];
-    /// The Felinors vs Humans release (#5222): its printed 1/1 Units, #112.1 Recursion Module among them
-    /// after its card, in the catalog order; #84 𓃠 left them as a 3/1 in issue #5482 (R5482008).
+    /// Felinors vs Humans' printed 1/1 Units, #112.1 after its card (R5482008).
     const FELINORS_VS_HUMANS_ONE_ONES: &[&str] = &[
         "felinorsvshumans-011",
         "felinorsvshumans-035",
@@ -1280,10 +1217,6 @@ mod r1178001_the_embiggen_pool_meditative_plus_23_enormous_elderberry {
     #[test]
     fn r1178001_the_embiggen_pool_is_the_eight_shipped_cards_with_two_prices() {
         register();
-        // The query a card script writes, which names no set (R1420): Core #46 Suppressive Aura, #56
-        // Jilliax, #59 Unbiased Immigration and #84 Going Long, C+ #36 Conjure Bones, Meditative #21
-        // API Key Fishing, #46 Conjure Intellect and #81 Deadman's Hand. The Meditative+ set's own
-        // (#3, #4, #5, #19, #23) join when it ships.
         assert_eq!(embiggen_cards(), q(json!({ "embiggen": true })));
         let shipped = strings(&[
             "core-046",
@@ -1321,11 +1254,7 @@ mod r1878000_the_starship_piece_pool_stinkyscape_124_jlockeeds_shipbuilding_gran
     #[test]
     fn r1878000_the_starship_piece_pool_is_the_forty_five_stinkyscape_cards_that_print_the_keyword() {
         register();
-        // The query a card script writes names its set so that it reaches the pieces while the set is held
-        // (R1420): S #38 to #177, the Field Trap #131 among them; never the Dormant Starship, which prints
-        // none, nor the Golem or the AI card, which are tokens. #2521 took the keyword off fifteen Units
-        // (#68, #69, #72 to #78, #80 to #83, #85 and #86) and gave it to the new #177 Cloaking Module;
-        // #4154 took it off #79 Orca.
+        // The script's query names its set so it reaches the pieces while held (R1420); not the Dormant Starship, Golem or AI card.
         assert_eq!(
             starship_pieces(),
             q(json!({ "set": "Stinkyscape", "keywords": ["Starship Piece"] }))
@@ -1355,8 +1284,7 @@ mod the_named_pools_spec_cards_3804 {
         POOLS, embiggen_cards, jlockeed_cards, luck_based, prime_cards, starship_pieces,
     };
 
-    /// #3804: a pool of one part, as `spec/CARDS.md` lists it, is its query whole under the empty label,
-    /// which `cargo jackioh spec index` prints with no heading of its own.
+    /// #3804: a one-part pool, as `spec/CARDS.md` lists it, is its query whole under the empty label (no heading).
     #[test]
     fn a_one_part_pool_is_its_query_whole_under_no_label() {
         register();

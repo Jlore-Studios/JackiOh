@@ -1,14 +1,9 @@
-//! S #14 Arm of the Jempire (SPEC §8.10 row 14): (2) Unit, Human, Common, 3/8 → 6/16 (4/5 → 8/10 until issue #4154), of the
-//! Stinkyscape set.
-//!   Base:    "When one of your Taunt Units is attacked, give it +{buff} Attack."
-//!   Radiant: "When one of your Taunt Units is attacked, give it +{buff} Attack."
-//! Engine: `ally_attacked` (R1849008): once §4.2 step 4's trap window closes on a declared attack that
-//! still stands on a Unit of its controller's, the hook reads the defender it is handed
-//! (`ally_attacked_of`) and, when that Unit has Taunt through the layers (§10.4), gives it a plain
-//! +{buff} Attack buff (`buff`, kept until it leaves the field, R78) before the combat, which reads it in
-//! the strike back (R94). Two attacks stack two buffs. An attack on the hero and a forced attack wake
-//! nothing (R121); a trap that re-aims the attack at another side's Unit leaves this side's hooks asleep.
-//! Radiant: the same text, its 8/10 and +4 the catalog face's and its declared `buff`.
+//! S #14 Arm of the Jempire (SPEC §8.10 row 14).
+//! `ally_attacked` (R1849008): once §4.2 step 4's trap window closes on an attack still standing on its
+//! controller's Unit, the hook reads the defender (`ally_attacked_of`) and, if it has Taunt through the
+//! layers (§10.4), gives it a +{buff} Attack buff (kept, R78) before combat, so the strike back reads it
+//! (R94). Two attacks stack two buffs. An attack on the hero or a forced attack wakes nothing (R121); a
+//! trap that re-aims the attack leaves this side's hooks asleep.
 
 use jackioh_engine::prelude::*;
 
@@ -32,12 +27,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant +4 is its declared `buff`.
+    // Same script: the Radiant +4 is its declared `buff`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #14 Arm of the Jempire — SPEC §8.10 row 14, BUILD M12 row S 14.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -48,9 +42,9 @@ mod tests {
     const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const SHREDDER: &str = "stand-in (3) 6/8 R12/16"; // lives through a strike back of 9, not one of 11
-    const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
-    const TRAITOROUS_BLOOD: &str = "meditative-064"; // Traitorous Blood: re-aims an attack at the attacker's neighbour
+    const SHREDDER: &str = "stand-in (3) 6/8 R12/16"; // lives through a strike back of 9, not 11
+    const MOTHS: &str = "core-009"; // Moths to the Flame
+    const TRAITOROUS_BLOOD: &str = "meditative-064"; // Traitorous Blood
 
     fn board(radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
@@ -93,8 +87,7 @@ mod tests {
 
         #[test]
         fn an_attack_on_your_hero_gives_nothing() {
-            // A Flying Taunt Unit in Attack Position binds only Flying and Ranged attackers (§6.1
-            // Flying), so the Vanilla may go past it to the hero.
+            // A Flying Taunt Unit in Attack Position binds only Flying and Ranged attackers (§6.1 Flying).
             let mut s = board(false, json!([MENACE]), json!([VANILLA]));
             let menace = s.unit_at(P1, 2);
             crate::give_flying(&mut s, &menace.id);
@@ -108,7 +101,7 @@ mod tests {
             let mut s = board(false, json!([MOTHS]), json!([VANILLA]));
             let moths = s.unit_at(P1, 2);
             s.card_mut(&moths.id).granted_keywords.push(Keyword::Taunt);
-            // p1's start of turn: the Vanilla is made to attack the Moths, which no one declared (R121).
+            // The Vanilla is made to attack the Moths at p1's start of turn, which no one declared (R121).
             s.end_turn();
             assert!(s.last_events().iter().any(|event| matches!(
                 event,

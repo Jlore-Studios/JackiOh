@@ -1,25 +1,18 @@
 //! C #18 Glitch in the System (SPEC §8.6 row 18, §6.3 Exile, §10.6; R13, R65, R66, R81, R113, R135,
-//! R396). Spell, cost 3, Epic.
-//!   Base:    "Choose a number. Exile every card on the field that costs that much." (balance patch 1:
-//!            the Field alone, the whole board)
-//!   Radiant: "Choose a number. Exile every card on your opponent's field, in their hand and in their
-//!            deck that costs that much."
-//!   Engine:  "A `number` choice (§10.6), declared with the play (R81) from a fixed list, 0 to 10
-//!            (`GLITCH_NUMBERS`), so the options reveal nothing. Costs read per R65 at resolution:
-//!            a hand card at its hand cost, a deck or field card at its own (as R66 reads #94 Genn's
-//!            Greed's); an X-cost card counts its X on the field and 0 anywhere else (R396)."
-//!
-//! The sweep is C #25 Lag in the System's: read once as the Spell resolves (`forEachCard`, R66, R113),
-//! each card its own exile (R135), in R68's walk. A card dormant under a Stack pile is not on the
-//! field (§3.2, R13). The Spell itself is resolving, in no pile, and is spared; graveyards and exile
-//! are untouched.
+//! R396).
+//! A `number` choice (§10.6) declared with the play (R81) from a fixed list, so the options reveal nothing.
+//! Costs read per R65 at resolution: a hand card at its hand cost, a deck or field card at its own (as R66
+//! reads #94's); an X-cost card counts its X on the field and 0 anywhere else (R396). The sweep is C #25's:
+//! read once as the Spell resolves (`forEachCard`, R66, R113), each card its own exile (R135), in R68's
+//! walk. A card dormant under a Stack pile is not on the field (§3.2, R13); the resolving Spell is in no
+//! pile and is spared.
 
 use jackioh_engine::effects::{ForEachCardArgs, cards_in_scope, exile, for_each_card, sides_of};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-018";
 
-/// The fixed range the number is chosen from (BUILD §2's `GLITCH_NUMBERS`), as the choice's options.
+/// BUILD §2's fixed `GLITCH_NUMBERS`, as the choice's options.
 fn glitch_options() -> Vec<String> {
     GLITCH_NUMBERS.iter().map(|number| number.to_string()).collect()
 }
@@ -46,7 +39,7 @@ impl Whose {
     }
 }
 
-/// The number the play carried, or null (§10.6's choices are strings).
+/// §10.6's choices are strings.
 fn chosen_number(ctx: &EffectContext<'_>) -> Option<i32> {
     let picked = ctx.modes.first()?;
     if !glitch_options().contains(picked) {
@@ -111,10 +104,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #18 Glitch in the System — SPEC §8.6 row 18, BUILD M9 Classic row C 18: the number is chosen with
-// the play (R81) from `GLITCH_NUMBERS`; the base face exiles that cost on the Field alone (balance
-// patch 1), the Radiant the opponent's field, hand and deck; costs read per R65 (R396). No tuned
-// numbers. An X card on the field was "played for X": a Buff Billy with `CardInstance.x` set (§2.3).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -128,19 +117,19 @@ mod tests {
 
     const GLITCH: &str = "classic-018";
     const NUMBERS: &[&str] = &["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
-    const REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell
+    const REPLENISH: &str = "core-010"; // Rapid Replenish
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const TWO_TRAP: &str = "classic-052"; // Final Gambit: Trap that answers nothing these tests do (Unlicensed Experimentation, core-085 since issue #3136)
+    const TWO_TRAP: &str = "classic-052"; // Final Gambit: a Trap nothing here fires
     const MENACE: &str = "core-019"; // Midrange Menace
     const FIELD_SPELL_2: &str = "stand-in (2) Field Spell";
     const FIELD_SPELL_3: &str = "stand-in (3) Field Spell";
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const ROCK: &str = "core-066"; // The Rock: Indestructible, Tribute 1
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: a Spell
-    const BILLY: &str = "classicplus-069"; // Buff Billy
-    const TOE_CRACKER: &str = "classic-006"; // Cloaked Toe Cracker: "Aura: Your Traps are free."
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
+    const BILLY: &str = "classicplus-069"; // Buff Billy: an X card on the field is one with `CardInstance.x` set (§2.3)
+    const TOE_CRACKER: &str = "classic-006"; // Cloaked Toe Cracker: your Traps are free
 
     fn glitch_board(radiant_face: bool) -> Scenario {
         scenario(json!({

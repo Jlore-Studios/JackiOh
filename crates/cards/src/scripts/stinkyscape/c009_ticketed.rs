@@ -1,21 +1,14 @@
-//! S #9 Ticketed (SPEC §8.10 row 9; R4665000, R4835000, R1850003, R1875001): (2) Field Spell, Common,
-//! of the Stinkyscape set.
-//!   Base:    "Brittle 3 / Stack this on a permanent anywhere."
-//!   Radiant: the same without Brittle 3.
-//! Engine: Brittle 3 is a catalog keyword (R638). Since issue #4665 (R4665000) its play takes no zone of
-//! its own (`StaticFlags.stacks_on_target`): it declares one permanent on the field (R81), either side's,
-//! a Unit or a backrow card, face-down or not, and lands on top of that permanent's pile, in its zone and
-//! that side's control (§3.2 Stack). Its play is offered only a permanent whose zone a card played onto
-//! it may enter: no GIGA, none in a Locked zone (R4835000). The permanent lies beneath it as a card
-//! beneath a Stack does, out of play and keeping its damage, and resumes when Ticketed leaves the field,
-//! any way it leaves. On a unit zone it lies there, no Unit (`zones::lies_on_unit_zone`): it fills the
-//! zone, nothing attacks it, no health judges it, and no Unit sweep, Cleave or other read of the Units
-//! beside a card reaches it (`zones::is_adjacent_card`); an effect that names a backrow card, or the
-//! permanents beside a pick (R2198003, `zones::is_adjacent_permanent`), may name it, and a sweep of the
-//! backrow, of the Field Spells or of every permanent meets it after that side's backrow lanes. With no
-//! permanent left to stack on it lands in its graveyard (R138). Radiant: no Brittle, so it stays until it
-//! leaves. Through v0.6.12c its Cry held another face-up permanent beneath it in its own zone
-//! (`hold_beneath`, R1850003, R1875001), which `script_v0_6_12c` keeps (R767000). Declares no numbers.
+//! S #9 Ticketed (SPEC §8.10 row 9; R11, R4665000, R4835000, R1850003, R1875001).
+//! Brittle 3 is a catalog keyword (R638). The play takes no zone (`StaticFlags.stacks_on_target`): it
+//! declares one permanent on the field (R81), either side's, either row, face-down or not, and lands on
+//! its pile, in that zone and side's control (§3.2 Stack); only a permanent whose zone a played card may
+//! enter is offered (R4835000). The permanent lies beneath, out of play and keeping its damage, and
+//! resumes when Ticketed leaves. On a unit zone it is no Unit (`zones::lies_on_unit_zone`): it fills the
+//! zone, but no attack, health check, Unit sweep or adjacency read reaches it (`zones::is_adjacent_card`);
+//! what names a backrow card or the permanents beside a pick may name it (R2198003,
+//! `zones::is_adjacent_permanent`), and a backrow, Field Spell or permanent sweep meets it after that
+//! side's backrow lanes. With nothing to stack on it goes to its graveyard (R138). `script_v0_6_12c`
+//! keeps the old Cry hold (`hold_beneath`) for replays (R767000).
 
 use jackioh_engine::effects::{HoldArgs, hold_beneath};
 use jackioh_engine::preview::is_face_down;
@@ -23,12 +16,11 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-009";
 
-/// R1875001: the pick is a permanent the hold can take, so never a face-down one (R1850003).
+/// R1875001: never a face-down pick (R1850003).
 const FACE_UP: &str = "faceUp";
 
-/// R2476000: after "the permanent beneath it", the card held beneath it on its stay now (`held_beneath`), by name
-/// ("Radiant " before a Radiant one), or the dash when it holds none. On the field, to both seats: only
-/// a face-up permanent is held (R1850003), and the hold was public.
+/// R2476000: the card `held_beneath` it by name ("Radiant " before a Radiant one), or the dash; to both
+/// seats on the field, since only a face-up permanent is held (R1850003) and the hold was public.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -43,9 +35,7 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// R4665000: "Stack this on a permanent anywhere": one permanent on the field, either side's, either
-/// row, face-down or not, its pile the one this lands on. R4835000: never a permanent whose zone refuses a
-/// card played onto it (a GIGA, a Locked zone).
+/// R4665000; R4835000: never a permanent whose zone refuses a played card (a GIGA, a Locked zone).
 fn stacks_anywhere() -> Script {
     Script {
         targets: vec![TargetDecl::target(
@@ -69,8 +59,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R4665000: through v0.6.12c its Cry held another face-up permanent beneath it in its own
-/// zone (R1850003, R1875001); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4665000: the old Cry hold (R1850003, R1875001), for the replays `KEPT_SCRIPTS` folds under
+/// it.
 pub fn script_v0_6_12c() -> CardScripts {
     let base = Script {
         targets: vec![TargetDecl::target(
@@ -86,12 +76,11 @@ pub fn script_v0_6_12c() -> CardScripts {
         preview: Some(preview()),
         ..Script::default()
     };
-    // The Radiant face drops Brittle 3: catalog data, the same script.
+    // The same script: the base face's Brittle 3 is catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #9 Ticketed — SPEC §8.10 row 9, BUILD M12 row S 9 (R11, R638).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -99,27 +88,27 @@ mod tests {
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a card in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile: held, so no turn ends by itself
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const LAR: &str = "classicplus-076"; // Brother Lar: "Death: Summon a Brother Ping."
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: "Cry: Deal 4 damage."
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor: "… Cry: Draw 1."
+    const LAR: &str = "classicplus-076"; // Brother Lar: has a Death
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: a unit token
-    const JAMMED: &str = "core-036"; // Magic Jammed: "Destroy a backrow card. Lock its zone."
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: "Exile a permanent and a random card …"
+    const JAMMED: &str = "core-036"; // Magic Jammed
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
     const TRAP: &str = "core-041"; // Sheepish: a Trap, to set face-down
-    const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System: "Bounce all permanents. …"
+    const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System
     const PAWN: &str = "core-096"; // My Pawn: a Trap that fires only on a lethal attack, never on a play
-    const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke: "Destroy all Units. …"
-    const GUY_ATT: &str = "classicplus-005"; // Guy Att: Radiant "Cry: Destroy every backrow card."
-    const FIRE: &str = "classicplus-t-ai-06"; // Datacenter Fire: "Destroy all Field Spells. Deal 1 damage …"
+    const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
+    const GUY_ATT: &str = "classicplus-005"; // Guy Att
+    const FIRE: &str = "classicplus-t-ai-06"; // Datacenter Fire
     const CLEAVER: &str = "stand-in (1) 4/9 Cleave";
-    const BEAN: &str = "traininggrounds-027"; // Hopeful Jelly Bean: Radiant "Cleave / Make a permanent Radiant."
+    const BEAN: &str = "traininggrounds-027"; // Hopeful Jelly Bean
     const LASER_DRILL: &str = "stinkyscapeplus-053"; // Laser Drill: a GIGA Field Spell
     const LLM: &str = "stinkyscapeplus-t-ai-04"; // Jlockeed Large Language Model: a GIGA Unit token
     const LOCKDOWN: &str = "classic-084"; // Lockdown: a Crater Field Spell, Locked in its zone
-    const MAYOR: &str = "meditative-086"; // Mayor Medinamogger: "Aura: All targets are chosen at random."
-    const BRINGER: &str = "classic-076"; // Plague Bringer: "Cry: Place 2 Plague Counters. Draw 1."
+    const MAYOR: &str = "meditative-086"; // Mayor Medinamogger: targets drawn at random
+    const BRINGER: &str = "classic-076"; // Plague Bringer
 
     fn board(radiant: bool, hand: Value, field: Value, backrow: Value) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant }), json!(FILLER)];
@@ -148,12 +137,12 @@ mod tests {
             .collect()
     }
 
-    /// R4665000: the play that stacks it on `target`: no zone, the target declared (R81).
+    /// R4665000: no zone, the target declared (R81).
     fn stack_on(s: &mut Scenario, target: &str) {
         s.play(ID, json!({ "targets": pick::id(target) }));
     }
 
-    /// The ids beneath the top of `player`'s `row` zone `lane`, top first.
+    /// Top first.
     fn beneath(s: &Scenario, player: PlayerId, row: Row, lane: i32) -> Vec<String> {
         let slot = jackioh_engine::zones::ZoneSlot { player, row, lane };
         jackioh_engine::zones::beneath_at(s.state(), slot)
@@ -180,8 +169,8 @@ mod tests {
         s
     }
 
-    /// R4665000: p2 holds a Vanilla in unit lanes 1 and 3 and a set My Pawn in backrow lane 1; p1 stacks
-    /// Ticketed on the lane-3 Vanilla. The ids: the lane-1 Vanilla, My Pawn, Ticketed, the Vanilla beneath.
+    /// R4665000: p2 has Vanillas in unit lanes 1 and 3 and a set My Pawn in backrow lane 1; p1 stacks
+    /// Ticketed on the lane-3 one. Returns the lane-1 Vanilla, My Pawn, Ticketed and the Vanilla beneath.
     fn stacked(hand: Value) -> (Scenario, [String; 4]) {
         let mut s = board(
             false,
@@ -228,7 +217,6 @@ mod tests {
         cards.into_iter().map(|card| card.id.clone()).collect()
     }
 
-    /// The instance ids the open prompt offers, in order.
     fn option_ids(s: &Scenario) -> Vec<String> {
         must(s.state().pending.as_ref(), "an open prompt")
             .options
@@ -243,8 +231,7 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R4665000: on an enemy Unit, in that side's zone and control; the Unit lies beneath it, with no
-        /// Death, and neither is a Unit in play.
+        /// No Death, and neither is a Unit in play.
         #[test]
         fn r4665000_it_stacks_on_an_enemy_unit_in_that_sides_control_and_the_unit_lies_beneath() {
             let mut s = board(false, json!([]), json!([{ "def": LAR, "lane": 2 }]), json!([]));
@@ -261,7 +248,6 @@ mod tests {
             assert!(in_play.iter().all(|unit| unit.id != top.id && unit.id != lar), "neither is a Unit");
         }
 
-        /// R4665000: lying on the unit zone it fills it, and no Unit may attack it.
         #[test]
         fn r4665000_on_a_unit_zone_it_fills_the_zone_and_nothing_attacks_it() {
             let mut s = facing(false);
@@ -274,8 +260,7 @@ mod tests {
             s.expect_refused(|s| s.attack(attacker.as_str(), ticketed.as_str()));
         }
 
-        /// R4665000: lying on a unit zone it is no Unit: its controller can neither switch it nor attack
-        /// with it, and no switch or attack of it is listed.
+        /// No switch or attack of it is listed either.
         #[test]
         fn r4665000_a_lying_ticketed_neither_switches_nor_attacks() {
             let mut s = board(false, json!([]), json!([{ "def": LAR, "lane": 2 }]), json!([]));
@@ -293,7 +278,7 @@ mod tests {
             );
         }
 
-        /// R4665000: on a face-down Trap, which lies beneath it and cannot fire (§3.2).
+        /// The Trap lies beneath it and cannot fire (§3.2).
         #[test]
         fn r4665000_it_stacks_on_an_enemy_face_down_trap() {
             let mut s = board(false, json!([]), json!([]), json!([{ "def": TRAP, "lane": 2 }]));
@@ -304,7 +289,6 @@ mod tests {
             assert_eq!(beneath(&s, P2, Row::Backrow, 2), vec![trap]);
         }
 
-        /// R4665000: anywhere, its own side's permanents included.
         #[test]
         fn r4665000_it_may_stack_on_its_own_sides_permanent() {
             let mut own = crate::scenario(json!({
@@ -322,9 +306,8 @@ mod tests {
             assert_eq!(beneath(&own, P1, Row::Units, 1), vec![vanilla]);
         }
 
-        /// R638, R4665000: Brittle 3 ticks at its controller's turns, p2's here, from the first a full
-        /// turn cycle after it entered (`BRITTLE_FIRST_TICK_TURNS`), so p2's fourth turn crumbles it;
-        /// crumbled, the Unit beneath resumes on top.
+        /// Brittle 3 ticks at its controller's turns, p2's here, from the first a full turn cycle after it
+        /// entered (`BRITTLE_FIRST_TICK_TURNS`), so p2's fourth turn crumbles it.
         #[test]
         fn r638_r4665000_brittle_3_crumbles_it_and_the_unit_beneath_resumes() {
             let mut s = board(false, json!([]), json!([{ "def": SORCERER, "lane": 3 }]), json!([]));
@@ -339,8 +322,7 @@ mod tests {
             assert_eq!(s.unit(P2, 3).map(|top| top.id), Some(sorcerer));
         }
 
-        /// R4665000: an effect that names a backrow card may name it on a unit zone; destroyed, the Unit
-        /// beneath resumes.
+        /// Named as a backrow card on a unit zone.
         #[test]
         fn r4665000_destroyed_the_unit_beneath_resumes() {
             let mut s = facing(false);
@@ -352,8 +334,7 @@ mod tests {
             assert_eq!(s.unit(P2, 3).map(|top| top.id), Some(enemy));
         }
 
-        /// R4665000: a board scope reads it as the backrow card it is: a unit scope passes it by, and a
-        /// backrow scope, or one of both rows, meets it once, after that side's backrow lanes.
+        /// A unit scope passes it by; a backrow scope, or one of both rows, meets it once.
         #[test]
         fn r4665000_a_scope_reads_it_as_a_backrow_card_after_that_sides_backrow_lanes() {
             let (mut s, [left, pawn, ticketed, _]) = stacked(json!([]));
@@ -368,7 +349,7 @@ mod tests {
             );
         }
 
-        /// R4665000: "Destroy all Units" (Plague Nuke) passes it by, so the Unit beneath stays beneath.
+        /// Plague Nuke.
         #[test]
         fn r4665000_a_unit_sweep_passes_it_by_and_the_unit_beneath_stays_beneath() {
             let (mut s, [left, _, ticketed, under]) = stacked(json!([PLAGUE_NUKE]));
@@ -378,8 +359,7 @@ mod tests {
             assert_eq!(beneath(&s, P2, Row::Units, 3), vec![under]);
         }
 
-        /// R4665000: "Destroy every backrow card" (Radiant Guy Att) destroys it on its unit zone, with the
-        /// set Trap; the Unit beneath resumes.
+        /// Radiant Guy Att, with the set Trap.
         #[test]
         fn r4665000_a_backrow_sweep_destroys_it_and_the_unit_beneath_resumes() {
             let (mut s, [_, pawn, ticketed, under]) = stacked(json!([{ "def": GUY_ATT, "radiant": true }]));
@@ -389,8 +369,7 @@ mod tests {
             assert_eq!(s.unit(P2, 3).map(|top| top.id), Some(under));
         }
 
-        /// R4665000, T-AI-6: "Destroy all Field Spells" (Datacenter Fire) destroys it, the one Field Spell
-        /// (My Pawn is a Trap), and counts it: 1 damage to each hero.
+        /// T-AI-6 Datacenter Fire: the one Field Spell (My Pawn is a Trap), so 1 damage to each hero.
         #[test]
         fn r4665000_a_field_spell_sweep_destroys_and_counts_it() {
             let (mut s, [_, _, ticketed, under]) = stacked(json!([FIRE]));
@@ -400,8 +379,8 @@ mod tests {
             s.expect_health(P1, HERO_HEALTH - 1).expect_health(P2, HERO_HEALTH - 1);
         }
 
-        /// R4665000, §4.4 step 10: Cleave strikes the Units beside its target, and a card lying on the
-        /// zone beside it is none: neither the attack nor its projection (`cleave_struck`) reaches it.
+        /// §4.4 step 10: a card lying on the zone beside the target is no Unit beside it (`cleave_struck`
+        /// included).
         #[test]
         fn r4665000_cleave_neither_strikes_nor_projects_onto_it() {
             let mut s = crate::scenario(json!({
@@ -444,9 +423,8 @@ mod tests {
             assert_eq!(s.unit(P2, 3).map(|top| top.id), Some(ticketed));
         }
 
-        /// R4665000, §3.1, R2198003: "the permanents adjacent to" a pick (Radiant Collateral Damage) are
-        /// more than its Units: it lies beside the pick as the Field Spell it is, so it goes too, and the Unit
-        /// beneath resumes, untouched.
+        /// §3.1, R2198003: Radiant Collateral Damage's "permanents adjacent to" a pick are more than its Units,
+        /// so it goes too, the Unit beneath untouched.
         #[test]
         fn r4665000_the_permanents_beside_a_pick_take_it_and_the_unit_beneath_resumes() {
             let mut s = board(
@@ -465,8 +443,7 @@ mod tests {
             assert_eq!(s.unit(P2, 3).map(|top| top.id), Some(under));
         }
 
-        /// R4665000, R2198003: a Spell's Cleave on a board pick (Radiant Hopeful Jelly Bean) reaches the
-        /// permanents beside it, so it turns Radiant beside the pick.
+        /// R2198003: Radiant Hopeful Jelly Bean's Cleave on a board pick, so it turns Radiant.
         #[test]
         fn r4665000_a_spells_cleave_on_a_board_pick_reaches_it() {
             let mut s = board(
@@ -486,8 +463,7 @@ mod tests {
             assert!(!s.card(under.as_str()).radiant);
         }
 
-        /// R3550009, R4665000: every enemy permanent lists it after their backrow, and never the Unit
-        /// beneath it.
+        /// R3550009: never the Unit beneath it.
         #[test]
         fn r4665000_enemy_permanents_lists_it_after_their_backrow() {
             let (s, [left, pawn, ticketed, _]) = stacked(json!([]));
@@ -498,8 +474,7 @@ mod tests {
             assert_eq!(permanents, vec![left, pawn, ticketed]);
         }
 
-        /// R4665000: every permanent on the field meets it once, after its own side's backrow and before
-        /// the other side, whichever side is met first.
+        /// After its own side's backrow and before the other side, whichever is met first.
         #[test]
         fn r4665000_every_permanent_meets_it_after_that_sides_backrow_and_once() {
             let (mut s, [left, pawn, ticketed, _]) = stacked(json!([BRINGER]));
@@ -513,7 +488,7 @@ mod tests {
             }
         }
 
-        /// R4665000: a Plague Counter placement offers it after that side's backrow, and may land on it.
+        /// And a counter may land on it.
         #[test]
         fn r4665000_a_plague_placement_offers_it_after_that_sides_backrow() {
             let (mut s, [left, pawn, ticketed, _]) = stacked(json!([BRINGER]));
@@ -524,13 +499,13 @@ mod tests {
             assert_eq!(s.card(ticketed.as_str()).counters.plague, Some(2));
         }
 
-        /// R4665000, R60: a random exile of the field draws over that order: at a cursor where it and the
-        /// order that met it among the Units part ways, the card the spec's order draws goes.
+        /// R60: at a cursor where the spec's order and the one that met it among the Units part ways, the card
+        /// the spec's order draws goes.
         #[test]
         fn r4665000_a_random_exile_of_the_field_draws_over_the_spec_order() {
             let (mut s, [left, pawn, ticketed, _]) = stacked(json!([]));
             let spec = vec![left.clone(), pawn.clone(), ticketed.clone()];
-            let among_units = vec![left, ticketed, pawn]; // where the list met it before R4665000's order
+            let among_units = vec![left, ticketed, pawn]; // the order before R4665000
             let seed = s.state().seed.clone();
             let cursor = cursor_where(&seed, |cursor| {
                 create_rng(&seed, cursor).shuffle(&spec)[0] != create_rng(&seed, cursor).shuffle(&among_units)[0]
@@ -558,7 +533,7 @@ mod tests {
             s.expect_in_zone(spared.as_str(), "field");
         }
 
-        /// R90, R138, R4665000: with no permanent on the field to stack on, it lands in its graveyard.
+        /// R90, R138.
         #[test]
         fn r4665000_with_no_permanent_to_stack_on_it_lands_in_its_graveyard() {
             let mut s = board(false, json!([]), json!([]), json!([]));
@@ -567,8 +542,8 @@ mod tests {
             assert!(s.backrow(P1, 1).is_none());
         }
 
-        /// R4835000, R3546000: no GIGA, its own side's or the enemy's, is offered, and a play naming one is
-        /// refused, nothing paid and Ticketed still in hand; a permanent it can stack on still takes it.
+        /// R3546000: either side's GIGA; nothing paid and Ticketed still in hand; a permanent it can stack on
+        /// still takes it.
         #[test]
         fn r4835000_it_is_offered_no_giga_and_a_play_naming_one_is_refused() {
             let mut s = crate::scenario(json!({
@@ -603,8 +578,7 @@ mod tests {
             assert_eq!(s.unit(P2, 5).map(|top| top.def_id), Some(ID.to_string()));
         }
 
-        /// R4835000, R688: no permanent in a Locked zone is offered, Lockdown in the zone its Crater Locked
-        /// among them, and a play naming one is refused; an unlocked one still takes it.
+        /// R688: Lockdown in the zone its Crater Locked among them; an unlocked one still takes it.
         #[test]
         fn r4835000_it_is_offered_no_permanent_in_a_locked_zone() {
             let mut s = board(
@@ -631,8 +605,7 @@ mod tests {
             assert_eq!(beneath(&s, P2, Row::Units, 4), vec![open]);
         }
 
-        /// R4835000, R1200: while a Mayor acts the target drawn for it is one it can stack on, never a GIGA:
-        /// with the Mayor and an enemy GIGA on the field, every seed stacks it on the Mayor.
+        /// R1200: with the Mayor and an enemy GIGA on the field, every seed stacks it on the Mayor.
         #[test]
         fn r4835000_under_a_mayor_the_drawn_target_is_never_a_giga() {
             for n in 0..12 {
@@ -657,7 +630,6 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// R4665000: with no Brittle it stays until it leaves.
         #[test]
         fn r4665000_with_no_brittle_it_stays_until_it_leaves() {
             let mut s = facing(true);
@@ -673,12 +645,11 @@ mod tests {
             assert_eq!(s.unit(P2, 3).map(|top| top.id), Some(enemy));
         }
 
-        const IKWZKI: &str = "stinkyscape-110"; // iKwzki: "Cry: Duo with a permanent and make it Radiant next turn."
+        const IKWZKI: &str = "stinkyscape-110"; // iKwzki: makes a permanent Radiant next turn
         const HANGER: &str = "stinkyscape-168"; // Drone Hanger: a face-up Field Spell to stack on
-        const PRESTIGE: &str = "meditative-053"; // Prestige: "De-Radiant a Radiant card on the field or …"
+        const PRESTIGE: &str = "meditative-053"; // Prestige: De-Radiants a card
 
-        /// p1 holds Ticketed (`radiant` or not) and `hand`, with a face-up Drone Hanger in backrow lane 2;
-        /// Ticketed is played onto the Hanger and returned.
+        /// A face-up Drone Hanger in backrow lane 2, Ticketed played onto it.
         fn on_the_hanger(radiant: bool, hand: Value) -> (Scenario, CardInstance) {
             let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
             cards.extend(hand.as_array().cloned().unwrap_or_default());
@@ -706,9 +677,8 @@ mod tests {
             matches!(s.card(card).zone, Zone::Field { .. })
         }
 
-        /// R4817000, R1875001: a base Ticketed made Radiant where it stands (S #110 iKwzki's Duo, at the
-        /// start of p1's next turn) wears a face with no Brittle, so the count its base face's Brittle 3
-        /// started goes and it holds until it is removed.
+        /// R4817000, R1875001: made Radiant by iKwzki's Duo at the start of p1's next turn, it wears a face with
+        /// no Brittle, so the count goes and it holds until removed.
         #[test]
         fn r4817000_a_base_ticketed_made_radiant_where_it_stands_stops_crumbling() {
             let (mut s, ticketed) = on_the_hanger(false, json!([IKWZKI]));
@@ -730,8 +700,7 @@ mod tests {
             );
         }
 
-        /// R4817000: the mirror. A Radiant Ticketed De-Radianted where it stands (M #53 Prestige) wears
-        /// its base face again, so its Brittle 3 starts then and crumbles it three of p1's turns later.
+        /// The mirror (M #53 Prestige): its Brittle 3 starts then and crumbles it three of p1's turns later.
         #[test]
         fn r4817000_a_radiant_ticketed_de_radianted_where_it_stands_starts_brittle_3() {
             let (mut s, ticketed) = on_the_hanger(true, json!([PRESTIGE]));
@@ -750,15 +719,14 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for v0.6.12c, its Cry holding a face-up permanent beneath it in its own
-    /// zone (R1850003, R1875001).
+    /// R767000: the old Cry hold (R1850003, R1875001).
     mod kept_v0_6_12c {
         use super::*;
 
         mod base {
             use super::*;
 
-            /// R2476000: after "the permanent beneath it", the Unit it holds by name, to both seats.
+            /// To both seats.
             #[test]
             fn r2476000_it_names_the_permanent_it_holds() {
                 crate::under_kept(ID, super::super::super::script_v0_6_12c(), || {

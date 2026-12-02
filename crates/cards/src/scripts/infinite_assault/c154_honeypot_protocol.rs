@@ -1,22 +1,16 @@
-//! SPEC §8.13 IA #154 Honeypot Protocol ((2) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks: Summon a Decoy Server. Redirect the attack to it."
-//!   Radiant: "Reveals when an enemy Unit attacks: Summon a Radiant Decoy Server. Redirect the attack to it."
-//!
-//! Engine: §4.2 step 4's trap window, on `attackDeclared`: an enemy Unit's declared attack on any
-//! target (R121: a forced attack declares nothing and springs nothing). The fresh Decoy Server
-//! (Radiant on the Radiant face) takes the open attack (R4591005), so the combat resolves against
-//! it (R1122). With no open zone nothing is summoned and the attack goes on. Every condition is in
-//! `when`, so any other attack leaves it set (R61).
+//! SPEC §8.13 IA #154 Honeypot Protocol (R4577000).
+//! §4.2 step 4's trap window on `attackDeclared`: an enemy Unit's declared attack on any target
+//! (R121: a forced attack springs nothing). The fresh Decoy Server takes the open attack (R4591005),
+//! so combat resolves against it (R1122). No open zone: nothing summoned, the attack goes on. Every
+//! condition is in `when`, so any other attack leaves it set (R61).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-154";
 
-/// Honeypot Protocol's Decoy Server.
 const DECOY: &str = "infiniteassault-154-1";
 
-/// The attacker of an enemy Unit's declared attack this trap answers.
 fn honeypot_attacker(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::AttackDeclared {
         attacker_id, forced, ..
@@ -63,7 +57,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #154 Honeypot Protocol — SPEC §8.13 row 154 (R61, R121, R1122, R4591005).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

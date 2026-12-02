@@ -1,14 +1,8 @@
-//! SPEC §8.12 S+ #81 Doomsayer (2) Unit 0/7 → 0/14, Mythic, a card of the Stinkyscape+ set
-//! (R1420, R3535000; R3569007).
-//!   Base:    "Start of turn: Exile your entire board and add a random Terminus card to your hand."
-//!   Radiant: "Start of turn: Exile your entire board and add a random Radiant Terminus card to your hand."
-//!
-//! Engine: at the start of its controller's turn the board is exiled whole, Dormant cards included and
-//! this Unit with them (`exileBoard`, R3539002: no Death, no graveyard), and then one card is drawn
-//! from the Terminus pool, every Terminus card of the shipped sets, tokens included (R3552001, R380,
-//! R382), through the generator, so it is never this card (R387) and R673's Glitch odds apply. The
-//! Radiant face adds it Radiant. The card is added whether or not the exile left it anything to
-//! exile (R3569007).
+//! SPEC §8.12 S+ #81 Doomsayer (R1420, R3535000, R3569007).
+//! At its controller's turn start the board is exiled whole, Dormant included and this Unit with it
+//! (`exileBoard`, R3539002: no Death, no graveyard); then one card is drawn from the Terminus pool, every
+//! shipped Terminus card, tokens included (R3552001, R380, R382), through the generator, so never this card
+//! (R387) and R673's Glitch odds apply. Radiant adds it Radiant. It is added even if the exile left nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -36,7 +30,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #81 Doomsayer — SPEC §8.12 row 81 (R3569007; R3539002, R3552001, R387, R673).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,7 +56,6 @@ mod tests {
         s
     }
 
-    /// The Terminus pool of the shipped sets, tokens included.
     fn pool() -> Vec<String> {
         crate::register_all();
         crate::query::query(&crate::query::terminus_cards())
@@ -72,7 +64,6 @@ mod tests {
             .collect()
     }
 
-    /// What p1's hand holds that is no filler: the card the start of turn added.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()

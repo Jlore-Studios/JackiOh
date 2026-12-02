@@ -1,15 +1,10 @@
-//! C+ #16 Conjure Rush Token+ (SPEC §8.7 row 16, R3140002): (2) Spell, Rare.
-//!   Base:    "Summon a Rush Token. Flip a coin: it gains {keywords|random combat keyword|random combat
-//!            keywords} on heads, {tails} on tails." (3 on heads, 2 on tails)
-//!   Radiant: "Summon {tokens|Rush Token|Rush Tokens}. Each gains {keywords|random combat keyword|random
-//!            combat keywords}." (3 Rush Tokens, 5 keywords each)
-//! Engine: the Cry flips one coin on the base face (R1440: a luck-based roll whose better side is heads,
-//! so the card's own Lucky and its controller's Luck flip more coins and keep heads) and summons a Rush
-//! Token with `keywords` different random keywords from R21's pool it lacks on heads and `tails` on
-//! tails; the coin is shown to both players before the summon it decided (R2652001). The Radiant face
-//! flips nothing: `tokens` Rush Tokens, each with `keywords`. A summon with no open zone rolls no
-//! keywords (R129), though the coin was flipped as the Spell resolved. Through v0.5.11r the base face
-//! gave 3 keywords with no coin and the Radiant face 3 (`script_v0_5_11o`, R767000).
+//! C+ #16 Conjure Rush Token+ (SPEC §8.7 row 16, R3140002, R1440, R21, R129, R2652001, R767000, R749, R386, R64).
+//! The base Cry flips one coin (R1440: a luck-based roll whose better side is heads, so the card's own
+//! Lucky and its controller's Luck flip more coins and keep heads) and summons a Rush Token with
+//! `keywords` different random keywords from R21's pool it lacks on heads, `tails` on tails; the coin is
+//! shown to both players before the summon it decided (R2652001). The Radiant face flips nothing. A
+//! summon with no open zone rolls no keywords (R129), though the coin was flipped as the Spell resolved.
+//! `script_v0_5_11o` (R767000) is the base face through v0.5.11r: no coin.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
@@ -19,16 +14,14 @@ pub const ID: &str = "classicplus-016";
 /// §7's shared Rush Token, 3/3 with Rush.
 const RUSH_TOKEN: &str = "core-t-rush";
 
-/// "Summon 3 Rush Tokens" on the Radiant face: the declared number `tokens` (R386), tuned on the
-/// Radiant face only — the base face's "a Rush Token" is 1 and never moves (R749), so both faces read
-/// the one number.
+/// `tokens` (R386) is tuned on the Radiant face only; the base face's one token never moves (R749).
 fn summons(keywords: i32, ctx: &EffectContext<'_>) -> Vec<Effect> {
     (0..param(ctx, "tokens"))
         .map(|_| summon(json_as(json!({ "defId": RUSH_TOKEN, "randomKeywords": keywords }))))
         .collect()
 }
 
-/// The base face since #3140: the coin, shown, then the token with the keywords it decided.
+/// The base face: the coin, shown, then the token with the keywords it decided.
 fn flip_then_summon() -> Hook {
     hook(|ctx| {
         // R987, R1440: the controller's Luck flips extra times beside the card's own Lucky.
@@ -59,8 +52,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r both faces summoned with `keywords` and no coin; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: kept for replays through v0.5.11r, whose faces summoned with no coin.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: Script {
@@ -74,8 +66,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// C+ #16 Conjure Rush Token+ — SPEC §8.7 row 16, BUILD M9 Classic+ row C+ 16: as C+ #15, with 3 keywords on heads
-// and 2 on tails (R1440, R3140002), and 5 on each of the Radiant's 3 tokens.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,14 +75,11 @@ mod tests {
 
     const CARD: &str = "classicplus-016";
     const RUSH_TOKEN: &str = "core-t-rush";
-    /// The keywords a heads gives, `keywords` on the base face.
     const HEADS: usize = 3;
-    /// The keywords a tails gives, `tails`.
     const TAILS: usize = 2;
-    /// The Radiant face's keywords on each token.
     const RADIANT_KEYWORDS: usize = 5;
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so a turn never auto-ends under the test
-    const BODY: &str = "core-019"; // Midrange Menace: a unit to fill a zone
+    const FILLER: &str = "core-005"; // Stockpile
+    const BODY: &str = "core-019"; // Midrange Menace
 
     use crate::scenario;
 
@@ -123,7 +110,6 @@ mod tests {
         keys
     }
 
-    /// The id of p1's first Rush Token, or "".
     fn first_token(s: &Scenario) -> String {
         tokens(s).into_iter().next().map(|token| token.id).unwrap_or_default()
     }
@@ -133,13 +119,12 @@ mod tests {
         scenario(json!({ "seed": seed, "p1": { "hand": [CARD, FILLER] }, "p2": { "hand": [FILLER] } }))
     }
 
-    /// The coin the Cry flips first, for a game built and not yet played: the first draw of the match rng
-    /// (R1440: with Lucky `lucky`, that many more coins, heads kept).
+    /// The coin the Cry flips first for a game built and not yet played: the match rng's first draw
+    /// (R1440: Lucky `lucky` adds that many coins, heads kept).
     fn heads_at(s: &Scenario, lucky: i32) -> bool {
         Rng::new(&s.state().seed, s.state().rng_cursor).lucky_coin(lucky)
     }
 
-    /// The first seed of `seed-N` whose coin, at Lucky `lucky`, lands `heads`.
     fn seed_with(heads: bool, lucky: i32) -> String {
         for n in 0..200 {
             let seed = format!("c16-coin-{n}");
@@ -230,12 +215,12 @@ mod tests {
             assert!(turned, "Lucky 2 turned a tails to heads on some seed");
         }
 
-        /// R3140002, R987: its controller's Luck flips that many more coins beside the card's own Lucky.
-        /// No card gives Luck since R3140000, so Feng Shui's kept v0.5.11r script, "You have Luck 1",
-        /// lends it: Luck 1 and a given Lucky 1 flip three coins, one batch.
+        /// R3140002, R987: its controller's Luck flips more coins beside the card's own Lucky. No card gives
+        /// Luck since R3140000, so Feng Shui's kept v0.5.11r script lends it: Luck 1 and Lucky 1 flip three
+        /// coins.
         #[test]
         fn r3140002_its_controllers_luck_flips_more_coins_beside_its_own_lucky() {
-            const FENG_SHUI: &str = "meditative-040"; // Feng Shui: "You have Luck 1" through v0.5.11r
+            const FENG_SHUI: &str = "meditative-040"; // Feng Shui
             crate::under_kept(FENG_SHUI, crate::scripts::meditative::c040_feng_shui::script_v0_5_11o(), || {
                 let mut s = scenario(json!({
                     "seed": "c16-luck",
@@ -325,7 +310,6 @@ mod tests {
             assert!(coins(&s).is_empty(), "the Radiant face flips no coin");
         }
 
-        /// R64 a nearly full board summons fewer: one open zone, one token
         #[test]
         fn r64_a_nearly_full_board_summons_fewer_one_open_zone_one_token() {
             let mut s = scenario(json!({
@@ -337,7 +321,6 @@ mod tests {
             assert_eq!(s.unit(P1, 5).map(|unit| unit.def_id).as_deref(), Some(RUSH_TOKEN));
         }
 
-        /// R386 an Upgrade summons 4 tokens and a Degrade 2; the base face's one token is never tuned
         #[test]
         fn r386_an_upgrade_summons_4_tokens_and_a_degrade_2_and_the_base_face_s_one_is_never_tuned() {
             for (upgrade, count) in [(true, 4), (false, 2)] {
@@ -365,8 +348,7 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.5.11r and before: no coin, 3 keywords on a base
-    /// token, 3 on each of the Radiant's.
+    /// R767000: the script kept for v0.5.11r and before: no coin.
     mod v0_5_11o {
         use super::*;
 

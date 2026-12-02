@@ -1,18 +1,9 @@
-//! S #115 Scornboi (SPEC §8.10 row 115): (4) Unit, Human, Acclaimed, Legendary, 12/9 → 24/18, of
-//! the Stinkyscape set.
-//!   Base:    "Tribute 3 / Aura: Every Unit that is neither Human, a Starship Piece nor a Starship is
-//!            exiled."
-//!   Radiant: "Tribute 3 / Aura: Every enemy Unit that is neither Human, a Starship Piece nor a
-//!            Starship is exiled."
-//! Engine: Tribute 3 is its play's cost, §6.3's `staticFlags.tribute` (R101), on both faces. The aura is
-//! an exile aura (R1850002): the Units on both sides, `notTags` Human and Starship and `notKeywords`
-//! Starship Piece, read through the layers (§10.4), so a granted tag or keyword spares a Unit; exiled at
-//! each state check, never this card, a face-down or a Dormant one (a Dormant Starship is no Unit until
-//! it launches, R1839000). Units only (ST9). The Radiant face reaches the enemy side only. Since #2521
-//! fifteen Units are no Starship Pieces (S #68 Stratos, the Paragons, the Badgers, the Weapon hosts …),
-//! so the aura exiles them as any other Unit with neither. Since #3038 a Starship is the one that
-//! carries the Starship tag (R3038000), so the Drone Battleships, which printed the Starship keyword and
-//! are no Starships, are exiled too (R3038002).
+//! S #115 Scornboi (SPEC §8.10 row 115; §6.3, §10.4, R101, R1839000, R1850002, R3038000, R3038001, R3038002, R767000).
+//! The aura is an exile aura: Units of both sides, `notTags` Human and Starship and `notKeywords`
+//! Starship Piece, read through the layers so a granted tag or keyword spares a Unit; exiled at each
+//! state check, never this card, a face-down or a Dormant one (ST9). Radiant reaches the enemy side
+//! only. A Starship is the Unit carrying the Starship tag, so the Drone Battleships, which print the
+//! keyword only, are exiled too.
 
 use jackioh_engine::prelude::*;
 
@@ -43,8 +34,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r "a Starship" was the Starship keyword (R3038001), which the Drone
-/// Battleships printed, so the aura spared them; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r "a Starship" was the Starship keyword (R3038001), which spared the Drone
+/// Battleships; `KEPT_SCRIPTS` folds those replays under it.
 fn scornboi_v0_5_11o(side: &str) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -68,7 +59,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// S #115 Scornboi — SPEC §8.10 row 115, BUILD M12 row S 115 (R1850002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -80,10 +70,10 @@ mod tests {
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human: a tribute
     const MENACE: &str = "core-019"; // Midrange Menace: no tag
     const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis: a Starship Piece
-    const STRATOS: &str = "stinkyscape-068"; // Stratos: Flying, Ranged: no piece since #2521
-    const PARAGON_MK1: &str = "stinkyscape-072"; // Paragon mk1: Charge, Flying, Ranged: no piece since #2521
+    const STRATOS: &str = "stinkyscape-068"; // Stratos: Flying, Ranged: no piece
+    const PARAGON_MK1: &str = "stinkyscape-072"; // Paragon mk1: Charge, Flying, Ranged: no piece
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: no Unit
-    const MELTDOWN: &str = "stinkyscape-t-meltdown-layer"; // Drone Battleship (Meltdown Layer): a layer, no Starship
+    const MELTDOWN: &str = "stinkyscape-t-meltdown-layer"; // Drone Battleship (Meltdown Layer): no Starship
     const FILLER: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {

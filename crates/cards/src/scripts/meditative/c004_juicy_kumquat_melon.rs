@@ -1,26 +1,20 @@
-//! M #4 Juicy Kumquat Melon (SPEC §8.8 row 4, BUILD M10 row M 4). (2) Spell, Fruit, Epic.
-//!   Base:    "Draw a (0), (1), (2), (3), (4) and (5) Cost Meditative card."
-//!   Radiant: the same, plus "They cost ({discount}) less." (2)
-//!
-//! Six draws in cost order (R801). A card's cost is read as `matches_library_filter` reads it (R65:
-//! an X card counts as 0, an embiggen card at its base price, `costMod` included). The six picks are
-//! chosen as the effect begins and noted on the resolving card (`remember`), so a cast-on-draw pause
-//! cannot lose them; each is then drawn with `draw_from_library`, a real §2.4 draw (cast on draw, R58's
-//! chain, the hand cap and R457's limit all apply). A cost with no match draws nothing and causes no
-//! fatigue. The Radiant discount is declared and read through `param`; the base face prints none (R749).
+//! M #4 Juicy Kumquat Melon (SPEC §8.8 row 4, §2.4, R801, R65, R58, R457, R749).
+//! Six draws in cost order. A cost is read as `matches_library_filter` reads it (R65). The six picks
+//! are made as the effect begins and noted on the resolving card (`remember`), so a cast-on-draw pause
+//! cannot lose them; each is then a real `draw_from_library` (R58, hand cap, R457). A cost with no
+//! match draws nothing and causes no fatigue. The Radiant discount is read through `param`; the base
+//! face prints none (R749).
 
 use jackioh_engine::effects::{ForEachCardArgs, draw_from_library, for_each_card, remember, set_cost_mod};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-004";
 
-/// The six costs the card draws, in order.
 const COSTS: [i32; 6] = [0, 1, 2, 3, 4, 5];
 
-/// Where the resolving card notes its six picks as the effect begins.
 const PICKED_KEY: &str = "kumquatPicked";
 
-/// The topmost library card of `cost`, Meditative and costing it (R65, R801), or None.
+/// The topmost library card of `cost`, Meditative (R65, R801), or None.
 fn topmost_of_cost(state: &GameState, controller: PlayerId, cost: i32) -> Option<String> {
     zone_cards(state, controller, OffFieldZone::Library)
         .iter()
@@ -31,7 +25,6 @@ fn topmost_of_cost(state: &GameState, controller: PlayerId, cost: i32) -> Option
         .map(|card| card.id.clone())
 }
 
-/// The picks the resolving card noted as the effect began.
 fn picked(ctx: &EffectContext<'_>) -> Vec<String> {
     recalled(ctx, PICKED_KEY)
         .as_ref()
@@ -40,8 +33,7 @@ fn picked(ctx: &EffectContext<'_>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// "They": the picked cards that reached the controller's hand (a cast-on-draw card never gets there,
-/// R58; a burned one isn't there either).
+/// "They": the picked cards that reached the hand (R58: a cast-on-draw card does not).
 fn picked_in_hand(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
     let picked: std::collections::BTreeSet<String> = picked(ctx).into_iter().collect();
     zone_cards(&*ctx.state, ctx.controller, OffFieldZone::Hand)
@@ -55,7 +47,6 @@ fn draw_picked(instance_id: &str) -> Effect {
     draw_from_library(json_as(json!({ "instanceId": instance_id })))
 }
 
-/// The six picks, chosen as the effect begins, then one `draw_from_library` each.
 fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let state: &GameState = ctx.state;
     let choices: Vec<Value> =
@@ -77,8 +68,7 @@ pub fn script() -> CardScripts {
 
     let radiant = Script {
         cry: Some(hook(|ctx| {
-            // "They cost (2) less": the declared number `discount` (R386), on each picked card that
-            // reached the hand (R4).
+            // The declared `discount` (R386) on each picked card in the hand (R4).
             let discount = param(&*ctx, "discount");
             let mut effects = cry(ctx);
             effects.push(for_each_card(ForEachCardArgs {
@@ -101,7 +91,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #4 Juicy Kumquat Melon — SPEC §8.8 row 4, BUILD M10 row M 4.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,18 +102,17 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const MELON: &str = "meditative-004";
-    const GIFT: &str = "meditative-006"; // Me no Likey: a Spell
-    const CUTS: &str = "meditative-005"; // Death by 1000 cuts: a Spell
-    const DISRUPTOR: &str = "meditative-001"; // Disruptive Disruptor: a Field Spell
-    const INTROSPECTION: &str = "meditative-007"; // Introspection: a Field Spell
-    const FISHING: &str = "meditative-021"; // API Key Fishing: embiggen 1, a Spell
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const CHEAP: &str = "core-010"; // Rapid Replenish: a Spell
+    const GIFT: &str = "meditative-006"; // Me no Likey
+    const CUTS: &str = "meditative-005"; // Death by 1000 cuts
+    const DISRUPTOR: &str = "meditative-001"; // Disruptive Disruptor
+    const INTROSPECTION: &str = "meditative-007"; // Introspection
+    const FISHING: &str = "meditative-021"; // API Key Fishing
+    const FILLER: &str = "core-005"; // Stockpile
+    const CHEAP: &str = "core-010"; // Rapid Replenish
     const MENACE: &str = "core-019"; // Midrange Menace
-    const BIG: &str = "classic-060"; // Pile On: a Spell
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: a Spell
+    const BIG: &str = "classic-060"; // Pile On
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
 
-    /// The def ids of p1's `drawn` events, in order.
     fn drawn_defs(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
@@ -151,7 +139,6 @@ mod tests {
 
             s.play(MELON, json!({}));
 
-            // Costs 0, 1, 2 and 4 draw, in that order; 3 and 5 have no Meditative match.
             assert_eq!(drawn_defs(&s), vec![GIFT, CUTS, DISRUPTOR, INTROSPECTION]);
             assert_eq!(s.hand(P1).len(), 5);
             let library = def_ids(&s.pile(P1, "library"));
@@ -198,8 +185,7 @@ mod tests {
         #[test]
         fn r65_an_x_card_counts_0_and_an_embiggen_card_its_base() {
             crate::register_all();
-            // No X-cost Meditative card exists yet, so the X half pins R65's reading on the X card in
-            // the deck: it counts 0, but it is passed over all the same for not being Meditative.
+            // No X-cost Meditative card exists yet: the X card counts 0 (R65) but is passed over.
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [MELON, FILLER],
@@ -213,8 +199,7 @@ mod tests {
 
             s.play(MELON, json!({}));
 
-            // The embiggen card is read at its base price (0), not its paid price (1): it is the (0),
-            // and the (1) is still the topmost Meditative (1).
+            // Read at its base price (0), not its paid price (1).
             assert_eq!(drawn_defs(&s), vec![FISHING, CUTS]);
             let library = def_ids(&s.pile(P1, "library"));
             assert_eq!(library, vec![DIVIDEND]);
@@ -255,7 +240,6 @@ mod tests {
 
             s.play(MELON, json!({}));
 
-            // Nine cards plus the (0): the (1), (2) and (4) burn into the graveyard (R4).
             assert_eq!(s.hand(P1).len(), 10);
             assert_eq!(s.card(GIFT).zone.z(), ZoneName::Hand);
             for def in [CUTS, DISRUPTOR, INTROSPECTION] {
@@ -283,16 +267,14 @@ mod tests {
                 for def in [GIFT, CUTS, DISRUPTOR, INTROSPECTION] {
                     assert_eq!(s.card(def).cost_mod, -2, "{def} costs 2 less");
                 }
-                // A card already in the hand is untouched.
                 assert_eq!(s.card(FILLER).cost_mod, 0);
             }
 
             #[test]
             fn radiant_a_picked_card_that_never_reaches_the_hand_takes_no_discount() {
                 crate::register_all();
-                // No cast-on-draw Meditative card exists yet (it would take this test's place): a
-                // picked card burned by a full hand takes the same path — never in the hand, so the
-                // discount's hand filter passes it over.
+                // No cast-on-draw Meditative card exists yet: a card burned by a full hand never
+                // reaches the hand, so the discount's filter passes it over.
                 let mut hand: Vec<Value> = vec![json!({ "def": MELON, "radiant": true })];
                 hand.extend(vec![json!(FILLER); 9]);
                 let mut s = scenario(json!({

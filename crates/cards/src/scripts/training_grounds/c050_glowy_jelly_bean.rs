@@ -1,38 +1,18 @@
-//! SPEC §8.11 Training Grounds #50 Legacy: Glowy Jelly Bean,
-//! the Legacy card of Core #26 Glowy Jelly Bean (`core-026`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). The Core
-//! file's notes, as they stood:
-//!
-//! #26 Glowy Jelly Bean (SPEC §8.2): "Choose a card in your hand; it becomes Radiant", radiant
-//! "Choose 2" — a Radiant cell that changes only a number changes only that number (§8 Conventions),
-//! so the radiant face is the same effect, taken twice.
-//!
-//! The pick is a DECLARED `hand` choice: it travels in the play action's `targets` and never pauses
-//! resolution (R81). R90: a hand declaration offers only the chooser's own hand (§9.1), never the bean
-//! itself, and never the same card twice. A play stays legal with the answers that exist, so with one
-//! other card in hand ("Radiant takes both cards it can", §8.2 Engine) the second `setRadiant`
-//! fizzles (§8 Conventions) and the spell still counts as played.
-//!
-//! R74 makes the radiant flag the whole model, so the chosen card's stats and text swap while it sits
-//! in hand (§5.2); a card that is already Radiant is untouched (§6.3 Make Radiant).
-//!
-//! Issue #4665 patched the Legacy card itself, not the Core one (R4665006): (2), from (3), and "Make
-//! a card in your hand Radiant. It costs ({surcharge}) more." (base) and "Make a card in your hand
-//! Radiant." (Radiant). The base face's pick takes `setCostMod` of the declared `surcharge` (1, R386)
-//! after it is made Radiant, as #72 Reminisce prices a chosen hand card; the Radiant face picks one
-//! card, from two, and adds no surcharge. `script_v0_6_12c` keeps the copy as it was (R767000).
+//! SPEC §8.11 Training Grounds #50 Legacy: Glowy Jelly Bean (R1420, R2194000, R2195003, R2511000, R2511001, R4665006, R767000).
+//! A copy of Core #26 (SPEC §8.2, §8) at the foundation's commit, patched alone (R4665006): each face makes one
+//! card in hand Radiant, and the base face's pick then takes `setCostMod` of the declared `surcharge` (R386),
+//! as #72 Reminisce prices a chosen hand card. The pick is a DECLARED `hand` choice in the play's `targets`
+//! (R81). R90: it offers only the chooser's own hand (§9.1), never the bean or a card twice. R74: the radiant
+//! flag is the whole model, so the swap happens in hand (§5.2); an already Radiant card is untouched (§6.3).
+//! `script_v0_6_12c` keeps the earlier copy, whose Radiant face picks two: with one other card in hand its
+//! second pick fizzles and the spell still counts as played.
 
 use jackioh_engine::effects::set_cost_mod;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-050";
 
-/// `picks` hand cards made Radiant; with `surcharges`, each then costs the declared `surcharge` more
-/// (R4665006).
+/// `picks` hand cards made Radiant; with `surcharges`, each then costs the declared `surcharge` more.
 fn glowy_jelly_bean(picks: i32, surcharges: bool) -> Script {
     Script {
         targets: vec![TargetDecl::hand(picks, picks, json!({ "of": ["hand"] }))],
@@ -43,8 +23,7 @@ fn glowy_jelly_bean(picks: i32, surcharges: bool) -> Script {
                 let chosen = json!({ "of": "chosen", "index": index });
                 effects.push(set_radiant(json_as(json!({ "target": chosen }))));
                 if surcharge != 0 {
-                    // R4: only a card still in a hand is priced; one taken from it before the Cry (a
-                    // Backdoor's steal into a full hand burns it) holds no price where it went (R766).
+                    // R4: only a card still in a hand is priced; a Backdoor steal into a full hand burns it (R766).
                     let price = json!({ "target": chosen, "amount": surcharge, "inHandOnly": true });
                     effects.push(set_cost_mod(json_as(price)));
                 }
@@ -62,8 +41,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R4665006: through v0.6.12c the copy of Core #26 as it was: one pick on the base face,
-/// two on the Radiant one, and no surcharge; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4665006: through v0.6.12c, one pick on the base face, two on Radiant, no surcharge; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_12c() -> CardScripts {
     CardScripts {
         base: glowy_jelly_bean(1, false),
@@ -71,15 +49,12 @@ pub fn script_v0_6_12c() -> CardScripts {
     }
 }
 
-// #26 Glowy Jelly Bean (SPEC §8.2, BUILD M4-T4 row 26) (R81).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
-    /// A Unit whose faces differ in their numbers alone.
     const TWO_FACED: &str = "stand-in (3) 6/8 R12/16";
 
-    /// The ids of p1's Radiant hand cards, which is the whole of what this card does (R74).
     fn radiant_hand(state: &GameState) -> Vec<String> {
         state
             .players
@@ -98,21 +73,18 @@ mod tests {
         }
     }
 
-    /// It costs 2 on both faces since issue #4665 (3 before); R74 leaves a cost alone when a card
-    /// becomes Radiant (§5.2), and the base face's surcharge is the chosen card's `costMod`.
+    /// R74 leaves a cost alone on going Radiant (§5.2); the base face's surcharge is the chosen card's `costMod`.
     fn glowy(hand: Value) -> Scenario {
         scenario(json!({ "p1": { "hand": hand, "mana": 3 } }))
     }
 
     mod n26_glowy_jelly_bean_base {
         use super::*;
-        /// R4, R766: the pick IA #133 Backdoor steals into a full hand as the Bean is played, before its Cry,
-        /// burns to its new owner's graveyard, where the surcharge does not price it (`inHandOnly`, as #72
-        /// Reminisce prices its pick): the daily fuzz's handicapped seed 13173 left a price on it there.
+        /// R4, R766: a card Backdoor steals into a full hand before the Cry burns, unpriced (`inHandOnly`); fuzz seed 13173.
         #[test]
         fn a_pick_stolen_into_a_full_hand_before_the_cry_is_not_priced() {
             crate::register_all();
-            // p2's hand is full, so the card Backdoor steals burns.
+            // p2's hand is full, so the stolen card burns.
             let full = vec!["core-005"; usize::try_from(jackioh_engine::config::HAND_CAP).unwrap_or(10)];
             let mut s = scenario(json!({
                 "p1": { "hand": ["traininggrounds-050", TWO_FACED], "mana": 3 },
@@ -147,7 +119,6 @@ mod tests {
 
             s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
 
-            // R81: the pick traveled in the play action, so resolution never paused.
             assert!(s.state().pending.is_none());
             assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
             assert!(!s.card(&other).radiant);
@@ -163,7 +134,6 @@ mod tests {
 
             s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
 
-            // The 6/8 is a 12/16 now: no card id changed, only the flag.
             s.expect_stats(&chosen, json!({ "attack": 12, "maxHealth": 16 }));
             assert_eq!(s.card(&chosen).def_id, TWO_FACED);
             assert_eq!(s.card(&chosen).zone.z(), ZoneName::Hand);
@@ -178,8 +148,7 @@ mod tests {
             s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
 
             assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
-            // It was already Radiant, so the flag is unchanged; the cue still goes out, because the card is
-            // hidden from the opponent and its absence would tell them its face (R177, R97).
+            // Already Radiant: the flag is unchanged, but the cue still goes out, or its absence would tell the opponent the face (R177, R97).
             assert_eq!(
                 s.last_events()
                     .iter()
@@ -189,8 +158,7 @@ mod tests {
             );
         }
 
-        /// BUILD M13 TG 50 "never itself" (R90): no legal play of the Bean names the Bean, and a play
-        /// that names it is refused.
+        /// R90: no legal play of the Bean names the Bean.
         #[test]
         fn r90_the_bean_is_never_its_own_pick() {
             crate::register_all();
@@ -225,8 +193,7 @@ mod tests {
 
             assert!(s.state().pending.is_none());
             assert!(radiant_hand(s.state()).is_empty());
-            // "The spell still counts as played": the `cardPlayed` event and the game counter, not
-            // `turnLog`, which an empty hand's auto-end-of-turn has already cleared by now.
+            // Counts as played: the `cardPlayed` event and game counter (an empty hand's auto-end has cleared `turnLog`).
             assert_eq!(
                 s.events()
                     .iter()
@@ -239,7 +206,6 @@ mod tests {
         }
     }
 
-    /// R4665006: the base face's surcharge, the declared `surcharge` on the chosen card.
     mod surcharge_r4665006 {
         use super::*;
 
@@ -257,7 +223,6 @@ mod tests {
             assert_eq!(s.card(&other).cost_mod, 0);
         }
 
-        /// R386: the surcharge reads through `param`: set to 2, the chosen card costs 2 more.
         #[test]
         fn r386_r4665006_the_surcharge_is_declared() {
             crate::register_all();
@@ -275,7 +240,7 @@ mod tests {
     mod n26_glowy_jelly_bean_radiant {
         use super::*;
 
-        /// R4665006: the Radiant face picks one card since issue #4665 (two before) and adds no surcharge.
+        /// R4665006: the Radiant face picks one card and adds no surcharge.
         #[test]
         fn r81_r4665006_chooses_1_and_adds_no_surcharge() {
             crate::register_all();
@@ -292,7 +257,7 @@ mod tests {
         }
     }
 
-    /// R767000, R4665006: the scripts kept for v0.6.12c.
+    /// R767000, R4665006: the kept scripts.
     mod kept_v0_6_12c {
         use super::*;
 
@@ -326,8 +291,7 @@ mod tests {
         }
     }
 
-    /// R2195003: a Core patch does not move the snapshot: issue #4665 gave Core #26 Tradable and
-    /// Flashback and the Legacy card neither, and patched the Legacy card alone (R4665006).
+    /// R2195003: a Core patch does not move the snapshot (Core #26 gained Tradable and Flashback; R4665006 patched this card alone).
     #[test]
     fn r2195003_r4665006_core_26_s_tradable_and_flashback_are_not_the_legacy_card_s() {
         let core = crate::card_def("core-026");

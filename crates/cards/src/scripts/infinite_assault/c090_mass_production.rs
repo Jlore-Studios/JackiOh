@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #90 Mass Production ((4) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Summon a copy of each friendly Unit."
-//!   Radiant: "Summon a copy of each friendly Unit. They have Rush."
-//!
-//! One `summonCopy` of every friendly Unit there as it resolves, in order (R4588005): a full board
-//! takes fewer (§3.2), and the copies are not copied themselves. The Radiant face then grants what it
-//! summoned Rush (R136), read off `summoned_so_far` as IA #15 reads its Drones.
+//! SPEC §8.13 IA #90 Mass Production (R4577000).
+//! One `summonCopy` of every friendly Unit there as it resolves, in order (R4588005); the copies
+//! are not copied. Rush (R136) read off `summoned_so_far` as IA #15 reads its Drones; §3.2.
 
 use jackioh_engine::prelude::*;
 
@@ -50,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #90 Mass Production — SPEC §8.13 row 90 (R4588005).
 #[cfg(test)]
 mod tests {
     use super::ID;

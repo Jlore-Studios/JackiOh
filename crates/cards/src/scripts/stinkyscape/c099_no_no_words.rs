@@ -1,14 +1,7 @@
-//! S #99 No-No Words (SPEC §8.10 row S 99; §3.1, §10.4, R59, R81, R348, R703, R1848003, R1868000):
-//! (X) Spell, Common.
-//!   Base:    "Destroy a Unit with less than {per}X Attack." — per 4.
-//!   Radiant: "Destroy a Unit with less than {per}X Attack, and the Units adjacent to it."
-//!
-//! Engine: an X Spell (R348), its player choosing X as they play it, or its set X on S #102's copies
-//! (R1848003). A declared target, any Unit whose Attack, read through the layers (§10.4), is strictly
-//! below `per` × X (ST-S14-4): the check is asked of the card with the play's X stamped (R1868000), so
-//! `legalActions` pairs each X with the Units it reaches and the reducer refuses any other pick. The
-//! pick is needed (R703), as S #12.1 and #12.2's are: an X no Unit is below is no play. It is not
-//! asked again as the Spell resolves, so a Unit raised past it since still dies (R1868000).
+//! S #99 No-No Words (SPEC §8.10 row S 99; §3.1, §10.4, R59, R81, R348, R703, R1848003, R1868000).
+//! A declared target: any Unit whose layered Attack is strictly below `per` x X (ST-S14-4). The check
+//! is asked with the play's X stamped (R1868000), so `legalActions` pairs each X with its Units; an X no
+//! Unit is below is no play (R703). Not asked again on resolve, so a Unit raised past it since still dies.
 
 use jackioh_engine::prelude::*;
 
@@ -53,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #99 No-No Words — SPEC §8.10 row S 99, BUILD M12 row S 99 (R1868000, R348).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

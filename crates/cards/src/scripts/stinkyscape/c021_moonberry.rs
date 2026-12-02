@@ -1,14 +1,8 @@
-//! S #21 Moonberry (SPEC §8.10 row S 21; §2.4, §5.1, §6.1, R1837000, R1867007): (1) Spell,
-//! Fruit, Common.
-//!   Base:    "Flashback / Add a random Other-Origins card to your hand."
-//!   Radiant: "Flashback / Add a random Radiant Other-Origins card to your hand. It costs
-//!            ({discount}) less." — discount 1, the Radiant face alone.
-//!
-//! Engine: Flashback is the catalog keyword ([§6.1]], R783012): the script only adds. One pick from
-//! the match rng (R60) among the Other-Origins tokens of the sets that ship
-//! (`add_random_from_catalog` with the tag's tokens let in, C+ #32.1–#32.3 now and S #10.1–#12.3
-//! once the set ships, R1837000, R1420), added to the hand through §2.4's pipeline, a full hand
-//! burning it. Radiant: the card Radiant with `costMod` −discount, never below (0) (R65).
+//! S #21 Moonberry (SPEC §8.10 row S 21; §2.4, §5.1, §6.1, R1837000, R1867007).
+//! Flashback is the catalog keyword (§6.1, R783012): the script only adds. One pick from the match rng
+//! (R60) among the Other-Origins tokens of the shipped sets (`add_random_from_catalog` with the tag's
+//! tokens let in, R1837000, R1420), added to the hand through §2.4's pipeline, a full hand burning it.
+//! Radiant: the card Radiant with `costMod` -discount, never below (0) (R65).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -37,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #21 Moonberry — SPEC §8.10 row S 21, BUILD M12 row S 21 (R1867007).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -63,7 +56,7 @@ mod tests {
         "stinkyscape-012-3",
     ];
 
-    /// The Felinors vs Humans set's nine, #57.1 to #57.6 and #72.1 to #72.3, since its release (#5222).
+    /// The Felinors vs Humans set's nine, since its release.
     const FVH_TOKENS: [&str; 9] = [
         "felinorsvshumans-057-1",
         "felinorsvshumans-057-2",
@@ -105,8 +98,7 @@ mod tests {
 
         #[test]
         fn r1867007_adds_an_other_origins_token_each_of_c_32_1_to_32_3_and_the_sets_nine_seen_over_the_seeds() {
-            // Since the release (#1884) the set's own nine join C+ #32.1 to #32.3, and since the Felinors vs
-            // Humans release (#5222) that set's nine.
+            // The set's own nine join C+ #32.1 to #32.3 once released, and the Felinors vs Humans nine too.
             let mut seen: IndexSet<String> = IndexSet::new();
             for seed in 0..200 {
                 let def = added_def(&format!("moonberry-{seed}"), false);
@@ -161,9 +153,8 @@ mod tests {
         }
     }
 
-    /// A play of a graveyard card (B5 E11), sent to `reduce` as `legalActions` offers it: the
-    /// harness's `play` takes a card from a hand, so a graveyard play is reduced here (C #28 Second
-    /// Wind's shape).
+    /// A play of a graveyard card (B5 E11), sent to `reduce` as `legalActions` offers it: the harness's
+    /// `play` takes from a hand, so it is reduced here (C #28's shape).
     fn graveyard_play(state: &GameState, id: &str, attempt: u32) -> (Option<String>, GameState) {
         let action = json_as::<Action>(json!({
             "type": "play",

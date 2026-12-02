@@ -1,11 +1,6 @@
-//! Meditative #39.4 Red Jade (SPEC §8.8 row 39.4). (0) Spell, CN, Token (printed Mythic).
-//!
-//!   Base:    "Add {jade} to your Jade Counter." — jade 5
-//!   Radiant: "Add {jade} to your Jade Counter." — jade 10
-//!
-//! Engine: ME-JADE `add_jade`. From 0, the Radiant face's 10 crosses both thresholds in one add:
-//! the summon at 5 happens first, then the ascension at 10 (MD-C3).
-//! Tunes: jade 5 ↑.
+//! Meditative #39.4 Red Jade (SPEC §8.8 row 39.4; MD-C3).
+//! ME-JADE `add_jade`. From 0, the Radiant face's 10 crosses both thresholds in one add: the summon at 5
+//! first, then the ascension at 10 (MD-C3).
 
 use jackioh_engine::prelude::*;
 
@@ -28,7 +23,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Meditative #39.4 Red Jade — SPEC §8.8 row 39.4, BUILD M10 row M 39.4.
 #[cfg(test)]
 mod tests {
     use super::*;

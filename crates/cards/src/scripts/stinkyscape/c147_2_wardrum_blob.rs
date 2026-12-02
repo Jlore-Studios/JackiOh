@@ -1,14 +1,8 @@
-//! S #147.2 Wardrum Blob (SPEC §7 row 147.2, §8.10 row 147.2): (2) Field Spell, Token (printed Legendary),
-//! a token of the Stinkyscape set.
-//!   Base:    "Aura: An AI always helps you make the Pareto Optimal decisions.
-//!             Start of turn: Do something helpful."
-//!   Radiant: "Aura: An AI always helps you make the Pareto Optimal decisions.
-//!             Start of turn: Do something REALLY helpful."
-//! Engine: `hintsPlays`, the Pareto hint (R1844001) on each of its controller's turns while it stands,
-//!   storing nothing. Start of turn (R62), its controller's: the helpful cast (R1844002), the perfect
-//!   pool's top card for its caster cast free as a new card (R70), counted as a play, the same state
-//!   casting the same card. Radiant: "REALLY helpful" is the pool ranked by its Radiant faces and the
-//!   pick cast Radiant, one cast.
+//! S #147.2 Wardrum Blob (SPEC §7 row 147.2, §8.10 row 147.2; R1844001, R1844002).
+//! `hintsPlays`, the Pareto hint (R1844001) on each of its controller's turns while it stands. Start of
+//! turn (R62), its controller's: the helpful cast (R1844002), the perfect pool's top card for its caster
+//! cast free as a new card (R70), counted as a play. Radiant: the pool ranked by Radiant faces, the pick
+//! cast Radiant, one cast.
 
 use jackioh_engine::prelude::*;
 
@@ -36,7 +30,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #147.2 Wardrum Blob — SPEC §7 row 147.2, BUILD M12 row S 147.2 (R1844001, R1844002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

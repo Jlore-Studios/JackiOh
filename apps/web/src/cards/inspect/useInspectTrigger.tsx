@@ -48,7 +48,7 @@ export type InspectOptions = {
   onContextMenu?: () => void;
   /** Which side the hover preview tries first; "beside" (B27's order) by default. */
   prefer?: PreviewPrefer;
-  /** Default true: overlays show lines of code (E36); matches pass false because it is hidden. */
+  /** Default true: overlays show lines of code and the complexity level (E36, R5558000); matches pass false because they are hidden. */
   showLoc?: boolean;
   /** R2126000: the key that opens the inspect view from the focused trigger, which the hover preview names. */
   keyHint?: Shortcut;
@@ -358,7 +358,7 @@ export function useInspectTrigger(
     if ("render" in subject) {
       overlay = subject.render({ mode: active.mode, anchor: active.anchor, close });
     } else {
-      const face = options?.showLoc === false ? { ...subject.face, loc: null } : subject.face;
+      const face = options?.showLoc === false ? { ...subject.face, loc: null, complexity: null } : subject.face;
       overlay =
         active.mode === "hover" ? (
           <HoverPreview face={face} anchor={active.anchor} prefer={options?.prefer} note={subject.note} keyHint={options?.keyHint} />

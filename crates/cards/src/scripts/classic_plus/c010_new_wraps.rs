@@ -1,6 +1,5 @@
-//! C+ #10 New Wraps (SPEC §8.7 row 10). (0) Spell, Common.
-//! A target Unit on either side gains Reborn as a granted keyword (§10.4, R78). Radiant: then the same
-//! Unit is made Radiant (§5.2: its face swaps at once, damage and buffs kept, no Cry).
+//! C+ #10 New Wraps (SPEC §8.7 row 10, §10.4, R78).
+//! Radiant makes the same Unit Radiant (§5.2: face swaps at once, damage and buffs kept, no Cry).
 
 use jackioh_engine::prelude::*;
 
@@ -19,7 +18,6 @@ fn give_reborn() -> Effect {
 }
 
 pub fn script() -> CardScripts {
-    // One effect, shared by both faces' Cries.
     let give = give_reborn();
     let on_base = give.clone();
     let on_radiant = give;
@@ -37,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #10 New Wraps — SPEC §8.7 row 10, BUILD M9 Classic+ row C+ 10.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -48,12 +45,12 @@ mod tests {
 
     const WRAPS: &str = "classicplus-010";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const SILENCE: &str = "classicplus-009"; // Silence: Vanilla a Unit.
-    const SURGERY: &str = "core-063"; // Plastic Surgery: +attack/+health and 1 random keyword
+    const DEFENDER: &str = "core-003"; // Right-house defender
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const FLOOD: &str = "core-017"; // Flood
+    const SILENCE: &str = "classicplus-009"; // Silence
+    const SURGERY: &str = "core-063"; // Plastic Surgery
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
@@ -176,7 +173,6 @@ mod tests {
             s.play(HIT_JOB, json!({ "targets": pick::id(&defender.id) }));
             assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(DEFENDER.to_string()));
 
-            // Without New Wraps a Vanilla Right-house defender has no Reborn left, and stays dead.
             let mut bare = setup(json!({ "hand": [SILENCE, HIT_JOB, FILLER], "field": [DEFENDER] }), json!({}));
             let target = bare.card(DEFENDER).id.clone();
             bare.play(SILENCE, json!({ "targets": pick::id(&target) }));
@@ -235,7 +231,7 @@ mod tests {
             let vanilla = s.card(VANILLA).id.clone();
             s.play(WRAPS, json!({ "targets": pick::id(&vanilla) }));
 
-            s.expect_stats(VANILLA, json!({ "attack": 12, "maxHealth": 12, "health": 9 })); // Radiant Mr. Vanilla is 12/12
+            s.expect_stats(VANILLA, json!({ "attack": 12, "maxHealth": 12, "health": 9 })); // Radiant: 12/12
         }
     }
 }

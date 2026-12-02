@@ -1,27 +1,16 @@
-//! #79 Twinspell (SPEC §8.3 row 79; §2.2, §6.2 Echo, §10.5 step 6, R384, R3044000, R5236006). (1) Field
-//! Spell ((2) until issue #3996), Rare.
-//!   Base:    "Durability 1\nActivate: The next Spell you play this turn gains Echo +{echoGain}." — 1
-//!            (until issue #5236 "Activate: … Then this goes to the graveyard.", which Durability 1 says)
-//!   Radiant: "Activate: The next Spell you play this turn gains Echo +{echoGain}." — 1; it stays on the
-//!            field, so it serves once each turn.
-//!   Through v0.5.11r: a lasting grant with no Activate, "Your next Spell gains Echo +{echoGain}. Then this
-//!   goes to the graveyard." (1, Radiant 2): the engine's `staticFlags.echoGrant` rider, which waited past
-//!   cleanup and buried its Twinspell when a Spell took it (R30, R209; `script_v0_5_11o`, kept, R767000).
-//!   Engine:  "An Activate, once a turn (R384). Its effect puts a this-turn `echoNextSpell` rider with no
-//!            source on its controller, which grants its own amount to the next Spell they play, a cast
-//!            included (R70), and which this turn's cleanup ends unused (§2.2). The base face then goes to
-//!            the graveyard by a plain move, no death (R3044000), once its Durability is spent
-//!            (R5236006): its own list moves it as it always did, so it plays as before under every
-//!            catalog, the older ones that print no Durability included. Tunes: Echo gained 1 ↑,
-//!            Durability 1 ↑ (R5236005)."
+//! #79 Twinspell (SPEC §8.3 row 79; §2.2, §6.2 Echo, §10.5 step 6, R384, R3044000, R5236006, R5236005).
+//! An Activate, once a turn (R384): it puts a sourceless this-turn `echoNextSpell` rider on its controller,
+//! granting its own amount to the next Spell they play, a cast included (R70); cleanup ends it unused
+//! (§2.2). The base face then goes to the graveyard by a plain move, no death (R3044000), once its
+//! Durability is spent (R5236006). Through v0.5.11r it was a lasting `staticFlags.echoGrant` (R30, R209;
+//! `script_v0_5_11o`, kept, R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-079";
 
-/// R3044000: "The next Spell you play this turn gains Echo +{echoGain}": a rider with no `sourceId`,
-/// which grants its own amount (`echo::echo_grant_of`), is spent by the next Spell its player plays
-/// (§10.5 step 4, `echo::granted_echo`) and ends at this turn's cleanup if none does (§2.2).
+/// R3044000: a sourceless rider grants its own amount (`echo::echo_grant_of`), spent by the next Spell
+/// its player plays (§10.5 step 4, `echo::granted_echo`) or ended at cleanup (§2.2).
 fn next_spell_echoes(ctx: &EffectContext<'_>) -> Effect {
     add_player_modifier(json_as(json!({
         "player": "self",
@@ -33,13 +22,9 @@ fn next_spell_echoes(ctx: &EffectContext<'_>) -> Effect {
     })))
 }
 
-/// The one Activate both faces print (R384); the base face then sends itself to the graveyard, a plain
-/// move and not a death (R3044000), while the Radiant one stays to be used again next turn. R5236006:
-/// the base face's Durability 1 is that move: its list makes it the moment the use spends the last of
-/// it, as the words "Then this goes to the graveyard" always did, and a card printing no Durability (an
-/// older catalog's, R767000) makes it after every use. A Buff's Durability 2 keeps it for a second use.
-/// `reads_durability` off is the script before R5236006, which made the move after every use; `KEPT_SCRIPTS`
-/// folds the replays of the versions before the release (#5222) under it (`history.rs`).
+/// The one Activate (R384). The base face then moves itself to the graveyard (not a death, R3044000) when
+/// its Durability 1 is spent (R5236006); a card printing none (an older catalog, R767000) moves after every
+/// use, as does `reads_durability` off, the script `KEPT_SCRIPTS` folds earlier replays under (`history.rs`).
 pub(crate) fn twinspell(stays: bool, reads_durability: bool) -> Script {
     let echo = ActivationDecl {
         id: "echo".to_string(),
@@ -73,9 +58,8 @@ pub fn script() -> CardScripts {
 }
 
 
-/// R767000, R30, R209: through v0.5.11r Twinspell was a lasting grant. The engine reads the amount off
-/// the face the card wears when a Spell takes it, as its declared `echoGain` (R386), and buries the
-/// Twinspell that granted it; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R30, R209: through v0.5.11r a lasting grant: the engine reads the declared `echoGain` (R386)
+/// off the face worn when a Spell takes it and buries the Twinspell. `KEPT_SCRIPTS` folds those replays.
 fn twinspell_v0_5_11o(amount: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -86,7 +70,7 @@ fn twinspell_v0_5_11o(amount: i32) -> Script {
     }
 }
 
-/// R767000: the script v0.5.11r and the versions before it ran, kept for their replays.
+/// R767000: the script for v0.5.11r and before.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: twinspell_v0_5_11o(1),
@@ -94,10 +78,8 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// #79 Twinspell — SPEC §8.3 row 79, BUILD M4-T4 must-pass row 79 (R384, R3044000). The echo count is
-// read through The Coin (§7), whose "Gain 1 mana this turn." makes each resolution a number: one extra
-// resolution is +2 instead of +1, two extra is +3. The "fresh prompts per repeat" half of §10.5 step 6 is
-// the engine's Echo rule (`crates/engine/tests/rules/echo.rs`).
+// #79: the echo count is read through The Coin (§7), whose "Gain 1 mana" makes each resolution a number:
+// one extra is +2, two extra +3. Fresh prompts per repeat are the engine's (`engine/tests/rules/echo.rs`).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,7 +95,7 @@ mod tests {
 
     const LIBRARY: [&str; 4] = ["core-008", "core-008", "core-008", "core-008"];
 
-    /// Harness gap (reported): no `mods()` accessor, so the test reads `state` — B1.7 covers `src` only.
+    /// No `mods()` accessor: read off the state.
     fn echo_riders(s: &Scenario) -> Vec<Value> {
         s.state()
             .players
@@ -125,12 +107,11 @@ mod tests {
             .collect()
     }
 
-    /// The first `echoNextSpell` rider.
     fn first_echo_rider(s: &Scenario) -> Value {
         echo_riders(s).into_iter().next().expect("an echoNextSpell modifier")
     }
 
-    /// Mana 4, so Twinspell (1), The Coin (0) and the Vanilla (1) all fit on one turn.
+    /// Mana 4: Twinspell (1), The Coin (0) and the Vanilla (1) fit one turn.
     fn with_coin(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
@@ -142,7 +123,6 @@ mod tests {
         }))
     }
 
-    /// Twinspell played and activated, 3 mana left.
     fn activated(radiant: bool) -> Scenario {
         let mut s = with_coin(radiant);
         s.play(TWINSPELL, json!({}));
@@ -173,7 +153,7 @@ mod tests {
             s.activate(TWINSPELL, json!({}));
             assert_eq!(first_echo_rider(&s)["amount"], 2);
 
-            // The Coin's "gain 1 mana" once per resolution: 3 left after the Twinspell, plus three.
+            // Once per resolution: 3 left, plus three.
             s.play(COIN, json!({}));
 
             s.expect_mana(P1, 3 + 1 + 2);
@@ -191,7 +171,6 @@ mod tests {
             assert_eq!(echo_riders(&s).len(), 0);
             s.play(COIN, json!({}));
 
-            // One resolution: 3 + 1.
             s.expect_mana(P1, 4);
             s.expect_in_zone(TWINSPELL, "field");
         }
@@ -208,13 +187,11 @@ mod tests {
                     &json!({
                         "kind": "echoNextSpell",
                         "amount": 1,
-                        // §2.2: this turn's cleanup ends it if no Spell takes it.
                         "expiry": { "until": "thisTurn", "turn": s.state().turn },
                     })
                 ),
                 "{rider}"
             );
-            // No source: it grants its own amount, wherever Twinspell has gone.
             assert_eq!(rider.get("sourceId"), None, "{rider}");
         }
 
@@ -235,9 +212,8 @@ mod tests {
             assert_eq!(s.state().counters.destroyed, 0);
         }
 
-        /// R5359002, R5236006: a fusion sums its ingredients' Durability into the one counter, so a base
-        /// Twinspell with a second base Twinspell fused into it has Durability 2: its first use leaves it on
-        /// the field, and the use that spends the last of it sends it to the graveyard.
+        /// R5359002, R5236006: a fusion sums its ingredients' Durability, so base+base has 2: the first use
+        /// leaves it, the second sends it to the graveyard.
         #[test]
         fn r5359002_two_fused_base_twinspells_stay_for_a_second_use() {
             let mut s = with_coin(false);
@@ -259,7 +235,7 @@ mod tests {
             assert!(fused.is_some(), "the fusion is made");
             assert_eq!(durability_left(s.state(), s.card(&twin)), Some(2));
 
-            // The fusion carries both texts' Activates, so the action names one (R102, R384).
+            // The fusion carries both Activates, so the action names one (R102, R384).
             s.activate(&twin, json!({ "ability": "echo" }));
             s.expect_in_zone(&twin, "field");
             assert_eq!(durability_left(s.state(), s.card(&twin)), Some(1));
@@ -291,7 +267,6 @@ mod tests {
 
             s.play(COIN, json!({})); // 0, then 1 mana per resolution
 
-            // Two resolutions of "gain 1 mana": 3 + 2 = 5 rather than 3 + 1 = 4.
             s.expect_mana(P1, 5);
             assert_eq!(echo_riders(&s).len(), 0);
         }
@@ -337,7 +312,6 @@ mod tests {
             s.end_turn();
 
             assert_eq!(echo_riders(&s).len(), 0);
-            // Back on p1's turn, The Coin resolves once: 1 mana more.
             s.end_turn();
             let before = s.state().players.p1.mana.current;
             s.play(COIN, json!({}));
@@ -402,7 +376,6 @@ mod tests {
             let before = s.state().players.p1.mana.current;
             s.play(COIN, json!({}));
 
-            // Two resolutions of "gain 1 mana".
             s.expect_mana(P1, before + 2);
             s.expect_in_zone(TWINSPELL, "field");
         }

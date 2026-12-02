@@ -1,15 +1,9 @@
-//! SPEC §8.12 S+ #98 Doomed Ship (2) Spell, Legendary, a card of the Stinkyscape+ set (R1420; R3558002,
-//! R3567006).
-//!   Base:    "Add an iKwzki and Shockwave447, Shadiris and xxFreshJack, or Tylannt and Siva 1 to the
-//!            left and right most cards of your hand. When they meet both become Radiant."
-//!   Radiant: "… When they meet both become Radiant and cost (0)."
-//!
-//! Engine: one of the three pairs, drawn from the game's Rng (SP6; R3567006), goes to the two ends of its
-//! caster's hand through E8's `addMeetingPair` (R3558002): the first card to the left end, the second to
-//! the right. The moment the two sit side by side — every card between them having left — both become
-//! Radiant, and on the Radiant face cost (0) as well. A card a full hand burns never meets its partner.
-//! "Kwzki" is S #110 iKwzki, the one beside S #111 Shockwave447 and S #109 xxFreshJack (SP5); Shadiris is
-//! S+ #165, Tylannt S #6 and Siva 1 S #87.
+//! SPEC §8.12 S+ #98 Doomed Ship (R1420, R3558002, R3567006).
+//! One of the three pairs, drawn from the game's Rng (SP6; R3567006), goes to the two ends of its caster's
+//! hand through E8's `addMeetingPair` (R3558002): the first card to the left end, the second to the right.
+//! Once the two sit side by side, every card between having left, both become Radiant, and on the Radiant
+//! face cost (0). A card a full hand burns never meets its partner. "Kwzki" is S #110 iKwzki, beside S #111
+//! Shockwave447 and S #109 xxFreshJack (SP5); Shadiris is S+ #165, Tylannt S #6 and Siva 1 S #87.
 
 use jackioh_engine::prelude::*;
 
@@ -22,7 +16,6 @@ const PAIRS: [(&str, &str); 3] = [
     ("stinkyscape-006", "stinkyscape-087"),
 ];
 
-/// "and cost (0)", the Radiant face's.
 const MEET_COST: i32 = 0;
 
 fn doomed_ship(radiant: bool) -> Script {
@@ -50,7 +43,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #98 Doomed Ship — SPEC §8.12 row 98 (R3558002, R3567006).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -61,7 +53,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
 
-    /// p1 casts the Ship (`radiant` its face) holding one other card: its hand after.
     fn cast(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -72,7 +63,6 @@ mod tests {
         s
     }
 
-    /// The pair at the two ends of p1's hand, which must be one of the three, in order.
     fn ends(s: &Scenario) -> (CardInstance, CardInstance) {
         let hand = s.hand(P1);
         assert_eq!(hand.len(), 3, "{hand:?}");

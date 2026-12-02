@@ -1,13 +1,8 @@
-//! SPEC §8.12 S+ #71 Mindustrial Contract (§5.1, §6.3 Add to hand; R65, R387, R1420, R3535000, R3549003):
-//! (1) Spell, Rare, a card of the Stinkyscape+ set.
-//!   Base:    "Add {card|random Mindustrial card|random Mindustrial cards} to your hand." — card 3.
-//!   Radiant: "Add {card|random Radiant Mindustrial card|random Radiant Mindustrial cards} to your hand."
-//!
-//! Engine: one `add_random_from_catalog` (R57, R60) of `card` picks from the Stinkyscape+ cards tagged
-//! Mindustrial, tokens out (§5.1); repeats are allowed and a full hand burns what does not fit (§2.4).
-//! The pool names its set, so it reaches the cards while the set is held (R1420), and it never offers
-//! this card (R387; it is no Mindustrial card, so the exclusion is the verb's own). The Radiant face adds
-//! Radiant cards at their printed price (R3549003: the text prints no discount).
+//! SPEC §8.12 S+ #71 Mindustrial Contract (§5.1, §6.3; R65, R387, R1420, R3535000, R3549003).
+//! One `add_random_from_catalog` (R57, R60) of `card` picks from the set's Mindustrial cards, tokens out
+//! (§5.1); repeats allowed, a full hand burns the rest (§2.4). The pool names its set, so it reaches the
+//! cards while the set is held (R1420); it never offers this card (R387). Radiant adds Radiant cards at
+//! printed price (R3549003).
 
 use jackioh_engine::prelude::*;
 
@@ -38,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #71 Mindustrial Contract — SPEC §8.12 row S+ 71 (R3549003; R57, R60, R387, R1420, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,7 +53,6 @@ mod tests {
         }))
     }
 
-    /// The `addedToHand` cards of p1 in the last step, in order.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -70,7 +63,6 @@ mod tests {
             .collect()
     }
 
-    /// The pool a Mindustrial Contract draws from, by definition id, sorted.
     fn pool() -> Vec<String> {
         let mut pool: Vec<String> = crate::query::pool(ID, &mindustrial()).iter().map(|def| def.id.clone()).collect();
         pool.sort();
@@ -97,7 +89,6 @@ mod tests {
 
         #[test]
         fn r3549003_the_pool_is_the_held_sets_mindustrial_cards_never_this_one() {
-            // The scenario registers the catalog, which the pool reads.
             let _registered = signed(false, "s71-registered", 0);
             let expected = pool();
             assert!(expected.len() > 3, "the held set's Mindustrial cards");

@@ -1,27 +1,16 @@
-//! SPEC §8.12 S+ #165 Shadiris (§6.3 Cast, R70, R113, R129, R1420, R1840002): (4) Unit ((3) until issue
-//! #3996), Epic, 3/13 → 6/26, a card of the Stinkyscape+ set. Built by S20 (#3568).
-//!   Base:    "Cry: Cast Shadiris Visions twice and add three random Stinkyscape Resources to your hand."
-//!   Radiant: "Cry: Cast Radiant Shadiris Visions twice and add three random Radiant Stinkyscape Resources
-//!            to your hand."
-//!
-//! "Stinkscape" in the list is Stinkyscape (SP5), the six Resources `gainResources` rolls from (R1840002).
-//! The two casts are two `castNew` effects of S+ #68 Shadiris Visions, free and in order (R70), each
-//! opening its own Discover over the Spells of the caster's library and resolving, the pick copied into the
-//! hand, before the next begins (R113: each effect pauses the list on its own, so each cast asks for its
-//! own pick); a deck with no Spell offers nothing (R129) and the Cry goes on. Only then, the Resources: each
-//! of the three rolled as it is gained, a full hand burning it (§2.4). The Radiant face casts the Radiant
-//! Visions and gains Radiant Resources. The cast and the gain are printed in the words, so they are named
-//! constants here, not declared numbers (R1748003).
+//! SPEC §8.12 S+ #165 Shadiris (§2.4, §6.3 Cast, R70, R113, R129, R1420, R1748003, R1840002).
+//! Two `castNew` effects of S+ #68 Shadiris Visions, free and in order (R70), each opening its own Discover
+//! over the Spells of the caster's library and resolving before the next (R113); a deck with no Spell offers
+//! nothing (R129) and the Cry goes on. Then the six Resources `gainResources` rolls from (R1840002), each
+//! rolled as gained, a full hand burning it (§2.4). The cast and gain counts are printed in the words, so named
+//! constants, not declared numbers (R1748003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-165";
 
-/// S+ #68 Shadiris Visions: the Spell this Cry casts.
 const VISIONS: &str = "stinkyscapeplus-068";
-/// "Cast Shadiris Visions twice".
 const CASTS: i32 = 2;
-/// "add three random Stinkyscape Resources".
 const RESOURCES: i32 = 3;
 
 fn shadiris(radiant: bool) -> Script {
@@ -55,7 +44,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #165 Shadiris — SPEC §8.12 row 165 (R113, R129, R1840002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -79,7 +67,6 @@ mod tests {
         }))
     }
 
-    /// The library cards the open Discover shows.
     fn offered(s: &Scenario) -> Vec<String> {
         must(s.state().pending.clone(), "an open prompt")
             .options
@@ -91,7 +78,6 @@ mod tests {
             .collect()
     }
 
-    /// The copies of Spells Visions has added to p1's hand, by def, in hand order.
     fn copies(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()
@@ -99,7 +85,6 @@ mod tests {
             .collect()
     }
 
-    /// How many casts of Visions the game has seen so far.
     fn visions_casts(s: &Scenario) -> usize {
         s.events()
             .iter()
@@ -112,7 +97,6 @@ mod tests {
         crate::register_all();
         let mut s = board(false, json!([SPELL_A, SPELL_B, UNIT, UNIT]));
         s.play(ID, json!({}));
-        // The first cast's Discover: both Spells of the deck.
         let first = offered(&s);
         assert_eq!(first.len(), 2, "both Spells of the deck are offered");
         s.answer(json!(first[0]));
@@ -136,7 +120,6 @@ mod tests {
         let library = s.pile(P1, "library");
         assert_eq!(library.iter().filter(|card| card.def_id == SPELL_A).count(), 1);
         assert_eq!(library.iter().filter(|card| card.def_id == SPELL_B).count(), 1);
-        // Three Resources, none Radiant.
         let resources = resources_in_hand(&s, P1);
         assert_eq!(resources.len(), 3);
         assert!(resources.iter().all(|card| !card.radiant));
@@ -171,7 +154,6 @@ mod tests {
         let made = copies(&s);
         assert_eq!(made.len(), 2);
         assert!(made.iter().all(|card| card.radiant && card.cost_mod == -1));
-        // Three Radiant Resources.
         let resources = resources_in_hand(&s, P1);
         assert_eq!(resources.len(), 3);
         assert!(resources.iter().all(|card| card.radiant));

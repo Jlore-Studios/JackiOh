@@ -1,19 +1,14 @@
 //! #94 Genn's Greed (SPEC §8.4, R4, R26, R55, R65, R66, R135, BUILD M4-T4 row 94).
-//! Base: "Draw every 2-cost card from your library; exile every odd-cost card in your library, hand
-//! and GY (X-cost cards exempt); gain 2 mana". Radiant: "Gain 6" (§8 Conventions).
-//! R26: exile all odd-cost cards. Costs read per R65 at resolution (R66, effectiveCost; CLAUDE.md rule 5, R78).
-//! Draw draws up to hand cap, burning extras (R4, §2.4, §6.3). Exile straight to exile zone, bumping counter (R55; R135).
+//! Costs are read per R65 at resolution (R66, effectiveCost; R78). Draws go up to the hand cap,
+//! burning extras (R4, §2.4, §6.3); exile goes straight to the exile zone, bumping the counter (R55; R135).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-094";
 
-/// §8 #94: the one cost the draw clause names.
 const DRAWN_COST: i32 = 2;
 
-/// R66: every card in your library that costs 2 RIGHT NOW, X-cost cards exempt, in library order
-/// (top down), which is the order they are drawn in. By instance id, which is what `forEachCard`
-/// keeps.
+/// R66: every library card costing 2 RIGHT NOW (X-cost exempt), top down, which is the draw order.
 fn drawn_cards(ctx: &EffectContext<'_>) -> Vec<String> {
     zone_cards(ctx.state, ctx.controller, OffFieldZone::Library)
         .iter()
@@ -24,26 +19,24 @@ fn drawn_cards(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// §8: base "gain 2 mana"; radiant "Gain 6" — the declared number `mana` (R386).
+/// The declared number `mana` (R386).
 fn greed() -> Hook {
     hook(|ctx| {
         let mana = param(&*ctx, "mana");
         vec![
-            // §8 "Draw every 2-cost card from your library": one draw per card, so each counts on the draw
-            // counter, emits its own `drawn` event and meets the hand cap on its own (§2.4, R4, R55). The
-            // set is read once, as the clause begins (R66), so a drawn card that is cast and asks does not
-            // reshape the draws still owed after the answer (R113, `forEachCard`).
+            // One draw per card: each counts on the draw counter, emits `drawn` and meets the hand cap
+            // on its own (§2.4, R4, R55). The set is read once, as the clause begins (R66), so a drawn
+            // card that asks does not reshape the draws still owed (R113, `forEachCard`).
             for_each_card(ForEachCardArgs {
                 cards: Arc::new(|ctx: &mut EffectContext<'_>| drawn_cards(ctx)),
                 each: Arc::new(|instance_id: &str| {
                     draw_from_library(json_as(json!({ "instanceId": instance_id })))
                 }),
             }),
-            // §8 "exile every odd-cost card in your library, hand and GY (X-cost cards exempt)". R135's
-            // order is `exileMatching`'s default — library, then hand, then graveyard — and it runs after
-            // the draws, so a card this play just drew is in hand, even, and spared.
+            // R135's order is `exileMatching`'s default (library, hand, graveyard) and runs after the
+            // draws, so a card this play just drew is in hand, even, and spared.
             exile_matching(json_as(json!({ "parity": GENN_GREED_EXILES, "exemptXCost": true }))),
-            // §2.3: temporary mana, which may take current above max.
+            // §2.3: temporary mana may take current above max (§8).
             gain_mana(json_as(json!({ "amount": mana }))),
         ]
     })
@@ -75,22 +68,15 @@ mod tests {
 
     const GREED: &str = "core-094";
 
-    /// Even, cost 2 — what the draw clause names.
     const TWO_COST: [&str; 3] = ["core-020", "core-045", "core-056"]; // Pointmaster, Deft Duelist, Jilliax
-    /// Odd — what the exile clause names.
     const ODD_COST: [&str; 4] = ["core-008", "core-005", "core-053", "core-019"]; // 1, 1, 3, 3
-    /// A (2) Cost Spell on top of a library the test does not look at: Greed draws it.
     const FILLER_SPELL: &str = "core-069"; // Call to Arms
-    /// Even and not 2, so neither clause touches it.
     const FOUR_COST: &str = "core-025";
-    /// X-cost, exempt from both clauses (R66).
     const X_COST: &str = "core-074"; // Adaptive UI
-    /// A keyword-only unit parked on the board. §2.5 auto-ends a turn with nothing meaningful left, and
-    /// an auto-end starts the opponent's turn — with their draw — inside the same `play` step, which
-    /// would move cards these tests are watching. A unit that could still switch position prevents it.
+    /// A keyword-only unit on the board: §2.5 auto-ends a turn with nothing meaningful left, and the
+    /// opponent's draw would move cards these tests watch.
     const KEEP_TURN: &str = "core-008"; // Mr. Vanilla
 
-    /// p1's four off-field piles, by def id.
     struct Zones {
         hand: Vec<String>,
         library: Vec<String>,
@@ -111,14 +97,12 @@ mod tests {
         ids.iter().any(|candidate| candidate == id)
     }
 
-    /// The board every clause is read against: a 2-cost, an odd, an even non-2 and an X in each pile.
     fn greed_board(seed: &str, radiant: bool) -> Scenario {
         let greed = if radiant { json!({ "def": GREED, "radiant": true }) } else { json!(GREED) };
         scenario(json!({
             "seed": seed,
             "p1": {
-                // A unit on the board keeps §2.5 from auto-ending the turn once the hand is spent or
-                // exiled — an auto-end hands p2 a draw, which would move cards this test is watching.
+                // §2.5: keeps the turn from auto-ending (p2's draw would move watched cards).
                 "field": [KEEP_TURN],
                 "hand": [greed, ODD_COST[1], FOUR_COST],
                 "library": [TWO_COST[0], ODD_COST[0], ODD_COST[2], X_COST, FOUR_COST],
@@ -144,7 +128,6 @@ mod tests {
 
             s.play(GREED, json!({}));
 
-            // 4 − 4 cost + 2 gained.
             s.expect_mana(P1, 2);
             assert_eq!(s.state().players[P1].mana.max, 4);
         }
@@ -179,7 +162,6 @@ mod tests {
             s.play(GREED, json!({}));
 
             s.expect_mana(P1, 2);
-            // Radiant's 6 is the case that really exceeds max; the base face proves `mana.max` is untouched.
             assert_eq!(s.state().players[P1].mana.max, 4);
         }
 
@@ -226,7 +208,6 @@ mod tests {
 
             s.play(GREED, json!({}));
 
-            // 4 − 4 cost + 6 gained; §2.3 lets current sit above the max of 4.
             s.expect_mana(P1, 6);
             assert_eq!(s.state().players[P1].mana.max, 4);
         }
@@ -243,7 +224,6 @@ mod tests {
         }
     }
 
-    // the draw clause — §8 "Draw every 2-cost card from your library"
 
     mod n94_genn_s_greed_the_2_cost_draw_r66 {
         use super::*;
@@ -256,7 +236,6 @@ mod tests {
             s.play(GREED, json!({}));
 
             let after = zones(&s);
-            // The one 2-cost card in the library is now in hand; the library keeps the rest.
             assert!(has(&after.hand, TWO_COST[0]));
             assert!(!has(&after.library, TWO_COST[0]));
             assert!(has(&after.library, FOUR_COST));
@@ -267,8 +246,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-094-draw-events",
                 "p1": {
-                    // §2.5: a unit that could still switch keeps the turn from auto-ending, whose draw would
-                    // otherwise land on the global draw counter this test reads.
+                    // §2.5: keeps the turn from auto-ending.
                     "field": [KEEP_TURN],
                     "hand": [GREED],
                     "library": [TWO_COST[0], TWO_COST[1], FOUR_COST],
@@ -293,14 +271,12 @@ mod tests {
         #[test]
         fn r66_the_cost_is_read_at_resolution_so_a_card_discounted_to_2_is_drawn_and_a_2_pushed_to_3_is_not() {
             crate::register_all();
-            // HARNESS GAP: no `SideSetup` key seeds `costMod`, and R66's whole point is that the
-            // number is `effectiveCost` at resolution rather than the printed cost, so the test writes it.
+            // HARNESS GAP: no `SideSetup` key seeds `costMod`; R66 reads `effectiveCost`, so the test writes it.
             let mut s = scenario(json!({
                 "seed": "core-094-r66",
                 "p1": {
                     "field": [KEEP_TURN],
                     "hand": [GREED],
-                    // A printed 3 discounted to 2, and a printed 2 pushed to 3.
                     "library": [ODD_COST[2], TWO_COST[0]],
                 },
                 "p2": { "hand": ["core-005"], "library": [FILLER_SPELL] },
@@ -319,8 +295,7 @@ mod tests {
 
             s.play(GREED, json!({}));
 
-            // The printed-3 card now costs 2, so it is drawn; the printed-2 card now costs 3, so it is odd
-            // and exiled instead.
+            // The printed-3 card now costs 2 and is drawn; the printed-2 now costs 3, is odd, and is exiled.
             assert!(has(&def_ids(&s.pile(P1, "hand")), ODD_COST[2]));
             assert!(has(&def_ids(&s.pile(P1, "exile")), TWO_COST[0]));
         }
@@ -335,7 +310,7 @@ mod tests {
 
             s.play(GREED, json!({}));
 
-            // Both X-cost cards are still in the library; R65 reads them as 0 out of play, R66 exempts them.
+            // R65 reads X-cost as 0 out of play, R66 exempts them.
             let mut library = def_ids(&s.pile(P1, "library"));
             library.sort();
             let mut expected = vec![X_COST.to_string(), "core-024".to_string()];
@@ -347,8 +322,7 @@ mod tests {
         #[test]
         fn r4_the_hand_cap_applies_to_the_draw_and_the_burned_card_is_a_2_cost_so_the_exile_spares_it() {
             crate::register_all();
-            // Nine held cards plus Genn's Greed is a full hand; playing it leaves nine, so the first drawn
-            // 2-cost fills the tenth slot and the second is burned to the graveyard (R4).
+            // Nine held plus Greed: the first drawn 2-cost fills the tenth slot, the second burns (R4).
             let mut s = scenario(json!({
                 "seed": "core-094-hand-cap",
                 "p1": {
@@ -374,13 +348,11 @@ mod tests {
 
             assert_eq!(s.pile(P1, "hand").len(), 10);
             s.expect_events(json!(["burned"]));
-            // The burned card is a 2-cost, which is even, so the exile clause leaves it in the graveyard.
             assert!(has(&def_ids(&s.pile(P1, "graveyard")), TWO_COST[1]));
             assert!(!has(&def_ids(&s.pile(P1, "exile")), TWO_COST[1]));
         }
     }
 
-    // the exile clause — §8 "exile every odd-cost card in your library, hand and GY"
 
     mod n94_genn_s_greed_the_odd_cost_exile_r26_r66 {
         use super::*;
@@ -431,7 +403,6 @@ mod tests {
             s.play(GREED, json!({}));
 
             let after = zones(&s);
-            // The 4-cost cards in hand and library, and the 2-cost card in the graveyard, all stay put.
             assert!(has(&after.hand, FOUR_COST));
             assert!(has(&after.library, FOUR_COST));
             assert!(has(&after.graveyard, TWO_COST[1]));
@@ -459,8 +430,6 @@ mod tests {
             s.play(GREED, json!({}));
 
             let after = zones(&s);
-            // The 2-cost card left the library, reached the hand, and the exile — which looks at hands —
-            // left it alone because 2 is even.
             assert!(has(&after.hand, TWO_COST[0]));
             assert!(!has(&after.exile, TWO_COST[0]));
         }
@@ -469,8 +438,7 @@ mod tests {
         fn the_exile_reaches_your_three_zones_only_the_opponent_s_cards_are_untouched() {
             let mut s = scenario(json!({
                 "seed": "core-094-own-zones",
-                // §2.5: a unit that could still switch keeps the turn from auto-ending and handing p2 a
-                // draw off the library this test is watching.
+                // §2.5: keeps the turn from auto-ending.
                 "p1": { "field": [KEEP_TURN], "hand": [GREED], "library": [ODD_COST[0]] },
                 "p2": { "hand": [ODD_COST[1]], "library": [ODD_COST[2]], "graveyard": [ODD_COST[3]] },
             }));
@@ -490,7 +458,6 @@ mod tests {
 
             s.play(GREED, json!({}));
 
-            // Genn's Greed costs 4 (even) and resolves from the `resolving` zone anyway.
             s.expect_in_zone(GREED, "graveyard");
             assert!(s.state().counters.exiled > 0);
         }
@@ -522,8 +489,7 @@ mod tests {
         #[test]
         fn r135_exiling_one_card_does_not_flip_ceaseless_void_s_parity_halfway_through_the_clause_r66_r55() {
             crate::register_all();
-            // Genn's Greed and a Ceaseless Void in hand; one odd-cost card on top of the library, which
-            // the exile clause meets before the hand (R135: library, then hand, then graveyard).
+            // One odd-cost card on top of the library, which the exile clause meets before the hand (R135).
             let mut s = scenario(json!({
                 "seed": "r7-card-genn-void",
                 "p1": { "field": ["core-008"], "hand": [GREED, "core-100"], "library": ["core-005"] },
@@ -533,8 +499,8 @@ mod tests {
                 let c = &s.state().counters;
                 c.drawn + c.played + c.destroyed + c.exiled
             };
-            // The play counts itself before its Cry runs (§10.5 step 4), and nothing here costs 2, so no
-            // draw moves the counters before the exile clause reads the Void's cost (R55).
+            // The play counts itself before its Cry (§10.5 step 4); nothing costs 2, so no draw moves
+            // the counters before the exile clause reads the Void's cost (R55).
             let void_cost_at_clause = 100 - (before + 1);
             s.play(GREED, json!({}));
             let void_card = s
@@ -543,8 +509,7 @@ mod tests {
                 .chain(s.pile(P1, "exile"))
                 .find(|card| card.def_id == "core-100");
             assert!(void_card.is_some());
-            // The Stockpile (cost 1) is odd and goes; the Void goes exactly when its cost as the clause
-            // resolves is odd (R66), not when it is odd after the Stockpile's exile has moved R55's counter.
+            // The Stockpile (cost 1) is odd and goes; the Void goes exactly when its cost at resolution is odd (R66).
             s.expect_in_zone("core-005", "exile");
             assert_eq!(
                 void_card.is_some_and(|card| matches!(card.zone, Zone::Exile { .. })),

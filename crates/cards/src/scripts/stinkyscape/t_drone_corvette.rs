@@ -1,14 +1,8 @@
-//! S T-drone-corvette Drone Corvette (SPEC §8.10 row T-drone-corvette): (3) Unit, Token (printed Rare),
-//! 8/8 → 16/16, a token of the Stinkyscape set.
-//!   Both faces: "Ranged, Flying\nHas {keywords|random combat keyword|random combat keywords}." — 2
-//!   on the base face, 4 on the Radiant face (the declared number `keywords`, R386).
-//! Engine: as the Drone Interceptor: Ranged and Flying are catalog keywords (§6.1), and the Aura is
-//!   Keymaster Keenus's (R781004), its keywords drawn with the match rng as it arrives on the field into
-//!   one list kept until it leaves (R78), from R21's pool, all different, none it has and no Taunt beside
-//!   Indestructible (R347), of which the Aura gives the first `keywords`: a Buff, a number set higher or
-//!   the Radiant face draws only the rest, a lower number takes the newest off (R3778000). A Fuse that
-//!   eats it gives the kept card the Aura, which draws its own as it fuses (`fused_into`, R781004). A
-//!   unit token: it ceases to exist off the field (R11).
+//! S T-drone-corvette Drone Corvette (SPEC §8.10 row T-drone-corvette; §6.1; R386, R781004, R78, R21, R347, R3778000, R11).
+//! As the Drone Interceptor: Keymaster Keenus's Aura (R781004), keywords drawn with the match rng on arrival
+//! into one list kept until it leaves (R78), from R21's pool, none it has, no Taunt beside Indestructible
+//! (R347); the Aura gives the first `keywords` (a higher number draws the rest, a lower one takes the newest
+//! off, R3778000). A Fuse that eats it gives the kept card the Aura (`fused_into`). A unit token (R11).
 
 use jackioh_engine::effects::{
     DrawCombatKeywordsArgs, aura_combat_keywords, draw_combat_keywords, drawn_combat_keywords,
@@ -18,7 +12,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-drone-corvette";
 
-/// R781004: this card arrived on the field.
 fn arrived(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = ctx.live_self() else {
         return false;
@@ -40,8 +33,7 @@ fn draw_on_arrival(top_up: bool) -> TriggerDef {
     .with_when(|ctx, event| arrived(ctx, event))
 }
 
-/// R3778000: `top_up` draws what the number asks beyond the list; the kept script's draw keeps any it
-/// holds (R781004).
+/// R3778000: `top_up` draws what the number asks beyond the list; the kept script keeps any it holds (R781004).
 fn draw_for(count: i32, top_up: bool) -> Effect {
     let args = DrawCombatKeywordsArgs { count, key: None };
     if top_up {
@@ -54,9 +46,9 @@ fn draw_for(count: i32, top_up: bool) -> Effect {
 fn corvette(top_up: bool) -> Script {
     Script {
         triggers: vec![draw_on_arrival(top_up)],
-        // R3778000: a Buff, a number set or the Radiant face that raises its number draws the rest.
+        // R3778000: a Buff, number set or Radiant face that raises its number draws the rest.
         combat_keywords_follow: top_up.then_some("keywords"),
-        // A Fuse that keeps another card makes it carry the Aura, and it draws its own (R781004).
+        // A Fuse that keeps another card gives it the Aura, drawn as it fuses (R781004).
         fused_into: Some(hook(move |ctx| vec![draw_for(param(&*ctx, "keywords"), top_up)])),
         conditional_keywords: Some(if top_up {
             read_hook(|args| aura_combat_keywords(&args, "keywords", None))
@@ -68,16 +60,15 @@ fn corvette(top_up: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's 4 is its declared number, which `param` reads off the face, and its
-    // 16/16 is catalog data.
+    // One script: the Radiant face's 4 is its declared `keywords`, read off the face by `param`.
     CardScripts {
         base: corvette(true),
         radiant: corvette(true),
     }
 }
 
-/// R767000: through v0.6.0c the Aura drew once as it arrived and kept its keywords whatever its
-/// number did (R781004); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.0c the Aura drew once on arrival and kept its keywords whatever its number did
+/// (R781004); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_0c() -> CardScripts {
     CardScripts {
         base: corvette(false),
@@ -85,8 +76,6 @@ pub fn script_v0_6_0c() -> CardScripts {
     }
 }
 
-// S T-drone-corvette — SPEC §8.10 row T-drone-corvette, BUILD M12 row S T-drone-corvette
-// (R781004).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,12 +86,10 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
-    /// S #31 Drone Core V: summon a Drone Corvette.
     const CORE_V: &str = "stinkyscape-031";
     const FILLER: &str = "core-005";
     const TAOTIE: &str = "meditative-047";
     use crate::BOOK_OF_BUFF;
-    /// (0) Spell: a Unit gains Reborn; Radiant, then it is made Radiant.
     const NEW_WRAPS: &str = "classicplus-010";
 
     fn summoned(seed: &str, radiant: bool) -> (Scenario, String) {
@@ -123,13 +110,12 @@ mod tests {
             .collect()
     }
 
-    /// R3778000: the drawn keywords it acts with, in draw order: what its Aura gives.
+    /// R3778000: the drawn keywords it acts with, in draw order.
     fn aura(s: &Scenario, id: &str) -> Vec<KeywordKind> {
         let acting: Vec<KeywordKind> = keywords_of(s.state(), s.card(id)).iter().map(Keyword::kind).collect();
         drawn(s, id).into_iter().filter(|kind| acting.contains(kind)).collect()
     }
 
-    /// A Drone Core summons it, `card` in hand.
     fn with_in_hand(seed: &str, card: Value) -> (Scenario, String) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -141,12 +127,10 @@ mod tests {
         (s, id)
     }
 
-    /// The Book of Buff in hand.
     fn with_book(seed: &str) -> (Scenario, String) {
         with_in_hand(seed, json!(BOOK_OF_BUFF))
     }
 
-    /// A Radiant New Wraps cast on it: Reborn, then made Radiant on the field.
     fn wrapped(s: &mut Scenario, id: &str) {
         s.play(NEW_WRAPS, json!({ "targets": [{ "pick": "instance", "instanceId": id }] }));
         assert!(s.card(id).radiant);
@@ -199,7 +183,7 @@ mod tests {
 
     #[test]
     fn keywords_reads_through_param() {
-        // A unit token may sit in a hand and be played from it (R11).
+        // A unit token may sit in a hand and be played (R11).
         let mut s = scenario(json!({
             "seed": "corvette-param",
             "p1": { "hand": [CORVETTE, FILLER], "library": filler(4) },
@@ -210,7 +194,7 @@ mod tests {
         let id = s.unit(P1, 1).expect("the Corvette").id;
         let list = drawn(&s, &id);
         assert_eq!(list.len(), 3);
-        // R3778000: and on the field it follows the number, a Nerf taking the newest off.
+        // R3778000: on the field it follows the number, a Nerf taking the newest off.
         assert_eq!(crate::degrade_number(&mut s, &id, "keywords"), 2);
         assert_eq!(aura(&s, &id), list[..2]);
     }
@@ -289,9 +273,8 @@ mod tests {
 
     #[test]
     fn r781004_fused_into_another_card_the_kept_card_draws_its_own() {
-        // M #47 饕餮's Activate eats an enemy Unit: the kept 饕餮 carries the Aura and draws its number for
-        // itself, Ranged and Flying already its own. The fusion wears the kept card's face (R77), so a
-        // Radiant 饕餮 draws the Radiant number.
+        // M #47 饕餮's Activate eats an enemy Unit: the kept card carries the Aura and draws its own number
+        // (Ranged, Flying already its own); the fusion wears the kept face (R77), so Radiant draws the Radiant number.
         for (radiant, count) in [(false, 2), (true, 4)] {
             let mut s = scenario(json!({
                 "seed": "corvette-fused",

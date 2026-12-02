@@ -1,11 +1,6 @@
-//! SPEC §8.12 S+ #61 Jayaad, a card of the Stinkyscape+ set (R1420, R3535000). (4) Unit, Acclaimed, Epic.
-//!   Base:    9/11. "Cry: Summon Shawarma Law."
-//!   Radiant: 18/22. "Cry: Summon Radiant Shawarma Law."
-//!   Issue #4665 made it a (4) 9/11 → 18/22, from a (2) 2/6 → 4/12: catalog data.
-//!
-//! Cry (R1): a summon of S+ #61.1 Shawarma Law, a Field Spell, into its controller's leftmost open
-//! backrow zone (R64); with no open zone nothing, as S #147.1 IN33DH3 Prime's is. The Radiant face
-//! summons a Radiant Law. Declares no numbers.
+//! SPEC §8.12 S+ #61 Jayaad (R1420, R3535000; R1, R64).
+//! Cry (R1): a summon of S+ #61.1 Shawarma Law into its controller's leftmost open backrow zone (R64);
+//! with none open, nothing, as S #147.1's. Radiant summons a Radiant Law.
 
 use jackioh_engine::prelude::*;
 
@@ -30,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #61 Jayaad — SPEC §8.12 row 61.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -84,7 +78,7 @@ mod tests {
         assert_eq!(laws, 0);
     }
 
-    /// Issue #4665: a 9/11 (Radiant 18/22) since, from a 2/6 (4/12).
+    /// Issue #4665: a 9/11 (Radiant 18/22), from a 2/6 (4/12).
     #[test]
     fn enters_at_9_11_radiant_at_18_22() {
         for (radiant, attack, health) in [(false, 9, 11), (true, 18, 22)] {

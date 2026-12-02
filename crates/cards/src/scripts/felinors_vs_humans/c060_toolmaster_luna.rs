@@ -1,23 +1,16 @@
-//! SPEC §8.14 FvH #60 Toolmaster Luna ((2) Unit, Human, Legendary, 2/4 → 4/8), a card of the held Felinors
-//! vs Humans set. Built by S10 (#5260).
-//!   Base:    "Cry: Choose one: Summon the Tools of Creation, or the Tools of Cremation."
-//!   Radiant: "Cry: Choose one: Summon the Radiant Tools of Creation, or the Radiant Tools of Cremation."
-//!
-//! Cry (R1) with two modes, declared with the play (R81), so the AI, the random policy and the timeout
-//! answer it as they build the play: `summon` of FvH #60.1 Tools of Creation or #60.2 Tools of Cremation,
-//! a Field Spell token, into its controller's leftmost open backrow zone (R64), summoned so it runs no
-//! Cry; Radiant on the Radiant face. A full backrow summons nothing (R129). A play that carried no mode
-//! fizzles (R90). Declares no numbers.
+//! SPEC §8.14 FvH #60 Toolmaster Luna (R1, R64, R81, R90, R129).
+//! Cry (R1) with two modes declared with the play (R81), so the AI, the random policy and the timeout
+//! answer as they build the play: `summon` of FvH #60.1 or #60.2 into the leftmost open backrow zone
+//! (R64), summoned so it runs no Cry; Radiant on Radiant. A full backrow summons nothing (R129). A play
+//! that carried no mode fizzles (R90).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-060";
 
-/// FvH #60.1 and #60.2, the two Field Spells it may summon.
 const CREATION: &str = "felinorsvshumans-060-1";
 const CREMATION: &str = "felinorsvshumans-060-2";
 
-/// The two modes, as the play action spells them (R81).
 const CREATION_MODE: &str = "Summon the Tools of Creation";
 const CREMATION_MODE: &str = "Summon the Tools of Cremation";
 
@@ -56,7 +49,6 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// A Field Spell already standing in p1's backrow.
     const FIELD: &str = "stand-in (1) Field Spell";
 
     fn luna_played(radiant: bool, mode: &str, backrow: Value) -> Scenario {
@@ -69,7 +61,6 @@ mod tests {
         s
     }
 
-    /// p1's backrow, lane by lane: each card's def id and whether it is Radiant.
     fn backrow(s: &Scenario) -> Vec<Option<(String, bool)>> {
         (1..=5)
             .map(|lane| s.backrow(P1, lane).map(|card| (card.def_id, card.radiant)))
@@ -80,7 +71,7 @@ mod tests {
         Some((def_id.to_string(), radiant))
     }
 
-    /// The cards its Cry summoned: Luna's own arrival as it is played is a `Summoned` too, left out.
+    /// The cards its Cry summoned: Luna's own arrival is a `Summoned` too, left out.
     fn summoned(s: &Scenario) -> Vec<String> {
         s.last_events()
             .iter()

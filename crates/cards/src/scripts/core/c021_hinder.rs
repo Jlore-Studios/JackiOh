@@ -1,19 +1,16 @@
-//! #21 Hinder (SPEC §8.2): "Cast on draw: Overload your opponent (1). Discard 1 random card.",
-//! radiant "Cast on draw: Overload your opponent (2)." Only the base face discards (R431).
-//! Tunes: mana 1 ↑ (Radiant 2); discards 1 ↓, on the base face only (R1431, R1748003).
-//! staticFlags.castOnDraw casts on draw up to CAST_ON_DRAW_CHAIN_CAP (R58); no card played (R40, R2179002, R70, R81).
-//! Modifies nextTurnMod (§2.3). Base face discards 1 random card from hand (R431, R682).
+//! #21 Hinder (SPEC §8.2).
+//! Only the base face discards (R431); `mana` tunes up, `discards` down (R1431, R1748003). `castOnDraw`
+//! casts it on draw up to CAST_ON_DRAW_CHAIN_CAP (R58), no card played (R40, R2179002, R70, R81), and it
+//! lowers the opponent's `nextTurnMod` (§2.3).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-021";
 
-/// "Discard 1 random card" as v0.4.4b printed it, before it was the declared `discards` (R1748003).
+/// The discard v0.4.4b printed, before it was declared (R1748003).
 const PRINTED_DISCARDS: i32 = 1;
 
-/// One Hinder face: whether the caster discards, how many being the declared number `discards` (1,
-/// R1748003), or the printed 1 when `declared` is off. How much lower the opponent's refresh is, is
-/// the declared number `mana` (R386): 1, 2 on the Radiant face.
+/// `declared`: the declared `discards`, or the printed 1. The refresh loss is the declared `mana` (R386).
 fn hinder(discards: bool, declared: bool) -> Script {
     let static_flags = Some(StaticFlags {
         cast_on_draw: Some(true),
@@ -30,7 +27,7 @@ fn hinder(discards: bool, declared: bool) -> Script {
     }
     Script {
         static_flags,
-        // R682: "Discard 1" — random cards of the caster's own hand.
+        // R682: the caster's own hand.
         cry: Some(hook(move |ctx| {
             let count = if declared {
                 param(&*ctx, "discards")
@@ -53,7 +50,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.4.4b its discard was printed; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the printed discard, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
         base: hinder(true, false),
@@ -61,11 +58,9 @@ pub fn script_v0_4_4b() -> CardScripts {
     }
 }
 
-// #21 Hinder, BUILD M4-T4 row 21: R635 keeps it out of the opening deal and the mulligan, so the "real
-// game" below proves the deal. The default board is turn 9 with p1 active, both sides at MAX_MANA (4/4):
-// 4 − 1 = 3 base, 4 − 2 = 2 radiant. The floor needs a refresh below 2, so that fixture starts at turn 1
-// and p2's first refresh is 1: 1 − 2 floors at 0 (§2.3). Both sides keep a unit on the board and a card
-// in hand, or the engine would auto-end the turns.
+// R635 keeps it out of the deal and the mulligan, as the "real game" below proves. Turn 9 refreshes to
+// 4: 4 − 1 = 3 base, 4 − 2 = 2 radiant; the floor fixture starts at turn 1, so 1 − 2 floors at 0 (§2.3).
+// Each side keeps a unit and a hand card, or the turns would auto-end.
 #[cfg(test)]
 mod tests {
     use super::script;
@@ -78,11 +73,11 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const HINDER: &str = "core-021";
-    /// Tempo Timmy: drawn into a hand it does nothing, and on the board it keeps the turn alive.
+    /// Tempo Timmy: inert in hand; on the board it keeps the turn alive.
     const CONTROL: &str = "core-011";
-    const P1_FILLER: &str = "core-016"; // Hit Job: a spell with no hand trigger
-    const P1_SECOND: &str = "core-044"; // True Strike: the other card a choice would weigh
-    const P2_FILLER: &str = "core-005"; // Stockpile: likewise
+    const P1_FILLER: &str = "core-016"; // Hit Job: no hand trigger
+    const P1_SECOND: &str = "core-044"; // True Strike: a second card for the pick
+    const P2_FILLER: &str = "core-005"; // Stockpile
 
     fn hinder_on_top(seed: &str, is_radiant: bool, turn: Option<i32>, hand: &[&str]) -> Scenario {
         let mut options = json!({
@@ -100,10 +95,10 @@ mod tests {
         scenario(options)
     }
 
-    /// Take p1's turn draw (two `endTurn`s from p1's main phase), which casts the Hinder on top.
+    /// Two `endTurn`s: p1's draw casts the Hinder on top.
     fn draw_hinder(mut s: Scenario) -> Scenario {
-        s.end_turn(); // p2's turn.
-        s.end_turn(); // p1's turn: the draw that casts Hinder.
+        s.end_turn();
+        s.end_turn();
         s
     }
 
@@ -118,10 +113,9 @@ mod tests {
                 crate::register_all();
                 let mut s = draw_hinder(hinder_on_top("hinder-asks", false, None, &[P1_FILLER]));
 
-                // No question stops the draw: the random discard landed and the draw repeated.
+                // No question stops the draw.
                 assert!(s.state().pending.is_none());
                 assert!(s.view(P2).pending.is_none());
-                // The filler went to the graveyard as a discard, and the next card is in the hand.
                 s.expect_in_zone(P1_FILLER, "graveyard");
                 assert_eq!(def_ids(&s.hand(P1)), vec![CONTROL.to_string()]);
                 s.expect_in_zone(HINDER, "graveyard");
@@ -132,12 +126,11 @@ mod tests {
                 crate::register_all();
                 let mut s = draw_hinder(hinder_on_top("hinder-cast", false, None, &[P1_FILLER]));
 
-                // R682: the random card went to the graveyard as a discard.
                 s.expect_in_zone(P1_FILLER, "graveyard");
                 s.expect_events(json!(["drawn", "cardPlayed", "discarded", "drawn"]));
-                // R58: the cast-on-draw card is cast, the draw repeats and the next card goes to the hand.
+                // R58: the draw repeats past the cast.
                 assert_eq!(def_ids(&s.hand(P1)), vec![CONTROL.to_string()]);
-                // §5.1: a Spell that has resolved is in the graveyard.
+                // §5.1: a resolved Spell.
                 s.expect_in_zone(HINDER, "graveyard");
             }
 
@@ -147,10 +140,9 @@ mod tests {
                 let s = draw_hinder(hinder_on_top("hinder-choice", false, None, &[P1_FILLER, P1_SECOND]));
 
                 assert!(s.state().pending.is_none());
-                // The draw repeated past the cast, so the hand holds the survivor and the next card.
+                // The survivor and the next card.
                 assert_eq!(s.hand(P1).len(), 2);
                 assert!(def_ids(&s.hand(P1)).contains(&CONTROL.to_string()));
-                // The graveyard holds the resolved Hinder and the one random discard.
                 let grave = def_ids(&s.pile(P1, "graveyard"));
                 assert!(grave.contains(&HINDER.to_string()));
                 let discarded: Vec<String> = grave.iter().filter(|def_id| *def_id != HINDER).cloned().collect();
@@ -177,7 +169,6 @@ mod tests {
                 assert!(s.state().pending.is_none());
                 assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
                 assert_eq!(s.state().players.p2.mana.next_turn_mod, -1);
-                // The draw repeated: the next card is in the empty hand.
                 assert_eq!(def_ids(&s.hand(P1)), vec![CONTROL.to_string()]);
                 s.expect_in_zone(HINDER, "graveyard");
             }
@@ -246,10 +237,10 @@ mod tests {
                 crate::register_all();
                 // Turn 1: p2 has started no turn yet, so their first refresh is 1 and −2 would be −1.
                 let mut s = hinder_on_top("hinder-floor", true, Some(1), &[P1_FILLER]);
-                s.start_turn(); // p1's draw, which casts Hinder; the turn does not change hands.
+                s.start_turn(); // casts Hinder; the turn stays p1's
                 assert_eq!(s.state().players.p2.mana.next_turn_mod, -2);
 
-                s.end_turn(); // p2's first turn: the refresh.
+                s.end_turn(); // p2's first refresh
                 assert_eq!(s.state().active, P2);
                 s.expect_mana(P2, 0);
                 assert_eq!(s.view(P2).you.mana, ManaView { current: 0, max: 1 });
@@ -310,24 +301,22 @@ mod tests {
             assert_eq!(scripts.base.static_flags.as_ref().and_then(|flags| flags.cast_on_draw), Some(true));
             assert_eq!(scripts.radiant.static_flags.as_ref().and_then(|flags| flags.cast_on_draw), Some(true));
             assert!(scripts.base.targets.is_empty());
-            // The repeat draw and the 0 floor belong to `drawOne` and `refreshMana`, not to this card.
+            // The repeat draw and the 0 floor are the engine's.
             assert!(scripts.base.modes.is_empty());
             assert!(scripts.radiant.targets.is_empty());
         }
     }
 
-    // A real game: setup deals no Hinder (R635), so both mulligans open at once over hands that
-    // hold none; turn 1's draw is what meets it, discarding at random with no prompt (R682), and
-    // the log folds back to the same game (§9.3).
+    // A real game: setup deals no Hinder (R635), so both mulligans open at once; turn 1's draw meets it,
+    // discarding at random with no prompt (R682), and the log folds back to the same game (§9.3).
 
-    /// DECK_SIZE legal Core cards with no other cast-on-draw card among them, Hinder first.
+    /// No other cast-on-draw card among them, Hinder first.
     const DECK: [&str; DECK_SIZE as usize] = [
         HINDER, "core-001", "core-002", "core-003", "core-004", "core-005", "core-006", "core-008", "core-009",
         "core-010", "core-011", "core-012", "core-013", "core-015", "core-016", "core-019", "core-020", "core-025",
         "core-026", "core-032", "core-036", "core-043", "core-044", "core-053", "core-055",
     ];
 
-    /// Apply one action with the next nonce, refusing loudly, and log it.
     fn act(state: &GameState, body: ActionBody, player: PlayerId, nonce: &mut u32, log: &mut Vec<Action>) -> GameState {
         *nonce += 1;
         let action = Action::new(body, player, format!("hinder-game-{nonce}"));
@@ -362,8 +351,7 @@ mod tests {
                 });
                 let mut state = begin_game(&created).state;
 
-                // §2.1, R635: setup casts nothing and asks nothing, so the mulligans open at once, over a hand
-                // that holds no Hinder, with the Hinder waiting in the library.
+                // §2.1, R635: setup casts and asks nothing.
                 assert!(state.pending.is_none());
                 assert!(state.mulligan.is_some());
                 assert!(!def_ids(&state.players.p1.hand).contains(&HINDER.to_string()));
@@ -375,9 +363,8 @@ mod tests {
                     state = act(&state, ActionBody::Mulligan { keep }, player, &mut nonce, &mut log);
                 }
                 assert!(state.turn >= 1);
-                // R682: the cast discards at random and asks nothing, so a turn-1 cast leaves the Hinder and
-                // one discard in the graveyard with no prompt open. A seed whose turn 1 R82 ended, its three
-                // cards (R2368000) holding nothing p1 could play, is passed over.
+                // R682: a turn-1 cast leaves the Hinder and one discard in the graveyard, no prompt open. A seed whose
+                // turn 1 R82 ended, its three cards (R2368000) holding nothing p1 could play, is passed over.
                 if state.turn == 1 && def_ids(&state.players.p1.graveyard).contains(&HINDER.to_string()) {
                     found = Some((seed, state, log));
                 }
@@ -391,7 +378,7 @@ mod tests {
             let grave = def_ids(&state.players.p1.graveyard);
             assert_eq!(grave.iter().filter(|def_id| *def_id == HINDER).count(), 1);
             assert_eq!(grave.len(), 2);
-            // The draw repeated past the cast: the hand is full again.
+            // The draw repeated past the cast.
             assert_eq!(state.players.p1.hand.len() as i32, OPENING_DRAW[0]);
             assert_eq!(state.turn, 1);
 

@@ -1,22 +1,15 @@
-//! M+ #19 Grubby Gloves (SPEC §8.9 row 19, BUILD M11 row M+ 19): (1, Embiggened 2)
-//! Spell, Common.
-//!   Base:    "Steal the top {cards|card|cards} of your opponent's deck. Embiggened (+1): Steal
-//!            {cards|random card|random cards} from their hand instead." (2/3)
-//!   Radiant: the same, each card taken costing (0).
-//!
-//! Normal price steals top library cards (C+ #12.3, R1179004); Embiggened steals from hand (M+ #10, R12, R97, §2.4).
-//! Radiant sets cost_override to 0 (R386, R1748003, R824000). Keeps script_v0_4_4b for replays (R767000).
+//! M+ #19 Grubby Gloves (SPEC §8.9 row 19, BUILD M11 row M+ 19).
+//! Normal price steals top library cards (C+ #12.3, R1179004); Embiggened steals from hand (M+ #10, R12,
+//! R97, §2.4). Radiant sets cost_override to 0 (R386, R1748003, R824000). Keeps script_v0_4_4b (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-019";
 
-/// The Radiant face's price for each card taken, "They cost (0)" as v0.4.4b printed it before it was
-/// the declared `setCost` (R1748003).
+/// The Radiant face's price per card taken: (0) as v0.4.4b printed it, before the declared `setCost` (R1748003).
 const TAKEN_COST: i32 = 0;
 
-/// One face; the Radiant face's cards are priced at the declared `setCost`, or at the printed (0)
-/// when `declared` is off.
+/// One face; Radiant cards cost the declared `setCost`, or the printed (0) when `declared` is off.
 fn gloves(radiant: bool, declared: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -46,8 +39,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.4.4b its Radiant face's (0) was printed; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.4.4b its Radiant (0) was printed; `KEPT_SCRIPTS`.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
         base: gloves(false, false),
@@ -55,7 +47,6 @@ pub fn script_v0_4_4b() -> CardScripts {
     }
 }
 
-// M+ #19 Grubby Gloves — SPEC §8.9 row 19, BUILD M11 row M+ 19 (R97).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

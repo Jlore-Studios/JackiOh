@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #116 Groundhog Day ((4) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Summon copies of the friendly Units that died since your last turn."
-//!   Radiant: "Summon copies of the friendly Units that died since your last turn. They have Rush."
-//!
-//! One summon per record of the controller's `deaths_since_last_turn` log (R4589000, R4589001),
-//! oldest first — every Unit, not one pick — each a fresh copy on the face it died with (R4577002),
-//! with no Cry (R1). The Radiant face's copies land with Rush, IA #7 Bulk Order's `keywords`.
+//! SPEC §8.13 IA #116 Groundhog Day (R4577000).
+//! One summon per record of `deaths_since_last_turn` (R4589000, R4589001), oldest first, every Unit
+//! not one pick, each a fresh copy on the face it died with (R4577002), no Cry (R1); Rush as IA #7's.
 
 use jackioh_engine::prelude::*;
 
@@ -38,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #116 Groundhog Day — SPEC §8.13 row 116 (R4589001).
 #[cfg(test)]
 mod tests {
     use super::ID;

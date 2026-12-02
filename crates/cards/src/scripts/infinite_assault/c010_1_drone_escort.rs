@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #10.1 Drone Escort ((2) Unit token, 3/3 → 6/6), a token of the held Infinite Assault set (R4577000).
-//!   Base:    ""
-//!   Radiant: ""
-//!
-//! A vanilla token, so the script is empty. IA #10 Assault Carrier's Death summons two. Not a Drone:
-//! #15 Drone Foundry counts #4.1 alone (R4577004).
+//! SPEC §8.13 IA #10.1 Drone Escort (R4577000).
+//! A vanilla token (§7) from IA #10's Death. Not a Drone: IA #15 counts #4.1 alone (R4577004).
 
 use jackioh_engine::prelude::*;
 
@@ -11,12 +7,10 @@ pub const ID: &str = "infiniteassault-010-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #10.1 Drone Escort — SPEC §7 (the Infinite Assault's tokens), §8.13 row 10.1.
 #[cfg(test)]
 mod tests {
     use super::ID;

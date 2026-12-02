@@ -1,8 +1,7 @@
-//! Issue #1748's Buff priorities over the real cards (SPEC §6.3 Nerf and Buff): on the field a Nerf or
-//! a Buff never draws a card's cost nor a number only its Cry reads (R1748000); a Buff gives a Field
-//! Spell Indestructible, and a Spell or a Field Spell that deals damage Pierce or Lifesteal (R1748001);
-//! on the field a Buff places a Plague Counter on a Field Spell that uses its own, and a Nerf removes
-//! one (R1748002). Since issue #2436 a Buff may give a Field Spell Immutable too (R2436000).
+//! Buff priorities over the real cards (SPEC §6.3 Nerf and Buff): on the field a Nerf or Buff never draws a
+//! card's cost nor a number only its Cry reads (R1748000); a Buff gives a Field Spell Indestructible (or
+//! Immutable, R2436000) and a damaging Spell or Field Spell Pierce or Lifesteal (R1748001); a Buff places a
+//! Plague Counter on a Field Spell that uses its own, a Nerf removes one (R1748002).
 
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, degrade, destroy, upgrade};
 use jackioh_engine::testkit::*;
@@ -12,12 +11,12 @@ use super::scenario;
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-const CRAWLER: &str = "classic-053"; // Plague Crawler: Cry `tokens`, lasting `draw`
-const LIVING_BOMB: &str = "classic-062"; // Living Bomb: a Field Spell, no numbers
-const PLANTATION: &str = "classic-074"; // Corpse Plantation: a Field Spell, `usesPlague`
-const ECLIPSE: &str = "core-035"; // Lunar Eclipse: a Spell, deals 3 damage, `dealsDamage`
-const FIELD_OF_DREAMS: &str = "core-076"; // Field of Dreams: Spell that deals no damage.
-const INTROSPECTION: &str = "meditative-007"; // Introspection: Start of turn... deal 1 damage to each enemy, `dealsDamage`.
+const CRAWLER: &str = "classic-053"; // Plague Crawler
+const LIVING_BOMB: &str = "classic-062"; // Living Bomb
+const PLANTATION: &str = "classic-074"; // Corpse Plantation: `usesPlague`
+const ECLIPSE: &str = "core-035"; // Lunar Eclipse: `dealsDamage`
+const FIELD_OF_DREAMS: &str = "core-076"; // Field of Dreams: no damage
+const INTROSPECTION: &str = "meditative-007"; // Introspection: `dealsDamage`
 const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
 const FILLER: &str = "core-005";
 
@@ -81,7 +80,7 @@ fn count(s: &Scenario, event_type: GameEventType) -> usize {
         .count()
 }
 
-/// Each `damage` event's amount dealt and the part of the hit its target's Armor took (`absorbed`, R1360).
+/// Each `damage` event's amount and the part its target's Armor took (R1360).
 fn hits(s: &Scenario) -> Vec<(i32, i32)> {
     s.events()
         .iter()
@@ -193,7 +192,7 @@ fn r2436000_a_buff_may_give_a_field_spell_immutable_and_nothing_tunes_it_after()
     )));
     // Face-up on the field it is Immutable in play, which bars no aim (R4353001).
     assert!(immutable_in_play(s.state(), s.card(LIVING_BOMB)));
-    // And no Buff or Nerf changes it again (R23): neither has a row, and another Buff leaves it as it is.
+    // And no Buff or Nerf changes it again (R23): neither has a row.
     for direction in [TuneDirection::Upgrade, TuneDirection::Degrade] {
         assert!(rows(&s, LIVING_BOMB, direction).is_empty(), "{direction:?}");
     }
@@ -209,11 +208,9 @@ fn r1748001_a_damage_spell_may_gain_pierce_or_lifesteal_and_its_lifesteal_heals(
         "p2": { "hand": [FILLER] },
     }));
     assert!(rows(&s, ECLIPSE, TuneDirection::Upgrade).contains(&TuneRow::Keyword));
-    // A Spell that deals no damage still has a keyword row since #2657: Flashback, which a Buff may give
-    // any card (R2657005), and never Pierce or Lifesteal.
+    // A Spell that deals no damage still has a keyword row: Flashback (R2657005), never Pierce or Lifesteal.
     assert!(rows(&s, FIELD_OF_DREAMS, TuneDirection::Upgrade).contains(&TuneRow::Keyword));
 
-    // A Buff draws one of the two; given Lifesteal, its 3 damage heals its caster 3.
     let mut s = scenario(json!({
         "seed": "eclipse-lifesteal",
         "p1": { "hand": [ECLIPSE, FILLER], "health": 20 },
@@ -261,8 +258,7 @@ fn r1748001_a_spell_a_buff_gives_pierce_goes_through_a_heros_armor() {
 
 #[test]
 fn r1748001_a_field_spell_a_buff_gives_pierce_goes_through_a_units_armor() {
-    // Introspection's start of turn deals 1 to each enemy (at the end of turn through v0.5.11r, #3140), with no
-    // Pierce of its own (The Power to Punish's has it, #2179).
+    // Introspection's start of turn deals 1 to each enemy, with no Pierce of its own (The Power to Punish's has it).
     let introspection_at_armored = |pierce: bool| {
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "library": [FILLER, FILLER], "backrow": [{ "def": INTROSPECTION, "faceUp": true }] },
@@ -290,13 +286,11 @@ fn r1748001_a_field_spell_a_buff_gives_pierce_goes_through_a_units_armor() {
             .collect()
     };
 
-    // Unbuffed, the Unit's Armor 7 takes the whole of its 1 damage.
     let s = introspection_at_armored(false);
     assert_eq!(s.stats(ARMORED).health, 7);
     assert!(unit_hits(&s).is_empty());
     assert_eq!(count(&s, GameEventType::DamageAbsorbed), 1);
 
-    // Given Pierce, it lands and the Armor takes nothing.
     let s = introspection_at_armored(true);
     assert_eq!(s.stats(ARMORED).health, 6);
     assert_eq!(unit_hits(&s), [(1, 0)]);
@@ -306,7 +300,7 @@ fn r1748001_a_field_spell_a_buff_gives_pierce_goes_through_a_units_armor() {
 #[test]
 fn r1748002_a_buff_places_a_plague_counter_and_a_nerf_removes_one() {
     // Granted Indestructible, it has Immutable alone to gain (R2436000): a Buff draws among its keyword
-    // row, its Activate's count (the X row) and the plague row, on a seed that draws the plague row.
+    // row, its Activate's count (the X row) and the plague row, on a seed drawing the plague row.
     let plantation = |seed: &str| {
         let mut s = scenario(json!({
             "seed": seed,

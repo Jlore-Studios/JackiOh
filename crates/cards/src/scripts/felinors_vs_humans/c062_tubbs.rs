@@ -1,20 +1,13 @@
-//! SPEC §8.14 FvH #62 Tubbs ((2) Unit, Felinor, Common, 12/12 → 24/24), a card of the held Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Dormant for {dormant|turn|turns}." (dormant 3)
-//!   Radiant: "Dormant for {dormant|turn|turns}." (dormant 2)
-//!
-//! Engine: Dormant (§6.1, R1839000), `StaticFlags.slumber`, S+ #63 Overdrive Dome's shape: it fills its
-//! zone and nothing reaches it until it awakens at the start of its controller's 3rd turn from now
-//! (Radiant 2nd, R1839001), summoning sick that turn (R2259000). The printed countdown is what its declared
-//! `dormant` tunes (R386). The stats are catalog data. Built by S01 (#5251).
+//! SPEC §8.14 FvH #62 Tubbs (R5235000, R1839000, R1839001, R2259000, R386, §6.1).
+//! Dormant (`StaticFlags.slumber`, S+ #63's shape): it fills its zone, nothing reaches it until it awakens
+//! at the start of its controller's 3rd turn from now (Radiant 2nd, R1839001), summoning sick that turn
+//! (R2259000). The countdown is what its declared `dormant` tunes (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-062";
 
-/// "Dormant for 3 turns", the printed countdown its declared `dormant` tunes (R386).
 const DORMANT_TURNS: i32 = 3;
-/// "Dormant for 2 turns" on the Radiant face.
 const RADIANT_DORMANT_TURNS: i32 = 2;
 
 fn tubbs(turns: i32) -> Script {
@@ -48,7 +41,6 @@ mod tests {
 
     const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
-    /// p1 holds Tubbs (`radiant` its face) to play this turn.
     fn holding(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(8), "mana": 10 },
@@ -56,8 +48,8 @@ mod tests {
         }))
     }
 
-    /// R1839001: played, it lies Dormant through `sleeps` of its controller's next turn starts and is
-    /// awake at the one after, summoning sick that turn (R2259000), free to attack the turn after.
+    /// R1839001: played, it lies Dormant through `sleeps` of its controller's next turn starts, awake at
+    /// the one after, summoning sick that turn (R2259000).
     fn wakes_after(radiant: bool, sleeps: i32) {
         let mut s = holding(radiant);
         s.play(ID, json!({ "zone": 1 }));

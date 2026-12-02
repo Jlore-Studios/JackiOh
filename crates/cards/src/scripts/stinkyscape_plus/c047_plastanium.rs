@@ -1,24 +1,17 @@
-//! SPEC §8.12 S+ #47 Plastanium (§6.1 Divine Shield; §6.3 Buff; R81, R1420, R3535000, R3547000): (1)
-//! Spell, Epic, Mindustrial, Mineral, a card of the Stinkyscape+ set.
-//!   Base:    "Give a Unit +{health} health and Divine Shield." — 2.
-//!   Radiant: "Give a Unit +{health} health and Divine Shield." — 6.
-//!
-//! Engine: a declared target, any Unit on either side (R81, R3547000), then in the text's order a
-//! `buff` of health alone (current and maximum, as Training Grounds' Fortify's) and `grant_keyword`
-//! Divine Shield, which brings a spent shield back as Fortify's Radiant face does. The two faces
-//! differ by the number alone, `health`, 2 on the base face and 6 on the Radiant one.
+//! SPEC §8.12 S+ #47 Plastanium (§6.1, §6.3; R81, R1420, R3535000, R3547000).
+//! A declared target, any Unit (R81, R3547000), then `buff` of health alone (current and maximum, as
+//! Fortify's) and `grant_keyword` Divine Shield, which restores a spent shield.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-047";
 
-/// R81, R3547000: any Unit on either side, picked with the play.
-/// R656: Health and Divine Shield help, so a random cast that targets enemies aims this at friends.
+/// R81, R3547000: any Unit on either side. R656: Health and Divine Shield help, so a random cast
+/// that targets enemies aims this at friends.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
-/// One script for both faces: `health` is declared per face.
 fn plastanium() -> Script {
     Script {
         targets: targets(),
@@ -38,8 +31,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: until its help aim shipped, the target declared no aim (issue #4844); `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: before the help aim shipped the target declared no aim; `KEPT_SCRIPTS` folds those replays.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let now = script();
@@ -49,7 +41,6 @@ pub fn script_before_help_aim() -> CardScripts {
     }
 }
 
-// S+ #47 Plastanium — SPEC §8.12 row S+ 47 (R81, R3547000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -165,9 +156,8 @@ mod tests {
         }
     }
 
-    /// A (1) Cost Spell made a (2) Cost one by a `costMod` of 1: Palantir steals and casts it (R831001).
-    /// P1 holds the Spell and a Unit, P2 a Unit and a face-up Palantir: P1 plays it on their own
-    /// Unit, Palantir steals it and casts it at enemies.
+    /// A (1) Cost Spell made (2) by a `costMod` of 1: P1 plays it on their own Unit, P2's face-up
+    /// Palantir steals it and casts it at enemies (R831001).
     fn stolen_rig() -> (Scenario, CardInstance, CardInstance) {
         let mut s = scenario(json!({
             "seed": "audit-aim",

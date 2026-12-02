@@ -1,13 +1,7 @@
-//! C+ #31 Fusion Lab (SPEC §8.7 row 31; §6.3 Fuse, R23, R65, R77, R81, R102, R380, R387, R561).
-//! (2) Field Spell, Epic.
-//!   Base:    "Activate: Choose a card in your hand. Fuse a random card into it. Its cost doesn't change."
-//!   Radiant: "… Fuse a random Radiant card into it …"
-//!
-//! An empty hand offers no activation.
-//! On Radiant, the ingredient lends its Radiant face to both forms (R561). Opponent's view hides
-//! hand card, ingredient and fused id (R97, R179).
-//! Since issue #5560 the random card is one of its pool's simplest complexity level (`simplest`,
-//! R5560000); `script_before_5560`, drawing the whole pool, is kept (R767000).
+//! C+ #31 Fusion Lab (SPEC §8.7 row 31, §6.3, R23, R65, R77, R81, R102, R380, R387, R561, R97, R179).
+//! An empty hand offers no activation. On Radiant, the ingredient lends its Radiant face to both forms
+//! (R561). Opponent's view hides hand card, ingredient and fused id (R97, R179). The random card is of
+//! its pool's simplest level (`simplest`, R5560000); `script_before_5560` drew the whole pool (R767000).
 
 use jackioh_engine::effects::fuse_random_into;
 use jackioh_engine::prelude::*;
@@ -17,12 +11,10 @@ pub const ID: &str = "classicplus-031";
 /// The `targetChecks` predicate the ability's declared pick names: a card a Fuse may keep (R23).
 const FUSABLE: &str = "fusable";
 
-/// R23: a card a Fuse may keep is not Immutable.
 fn fusable(state: &GameState, card: &CardInstance) -> bool {
     !is_immutable(state, card)
 }
 
-/// R81: one card of the controller's own hand, declared with the activation.
 fn hand_pick() -> Vec<TargetDecl> {
     vec![TargetDecl::hand(1, 1, json!({ "check": FUSABLE }))]
 }
@@ -72,7 +64,6 @@ pub fn script_before_5560() -> CardScripts {
     }
 }
 
-// C+ #31 Fusion Lab — SPEC §8.7 row 31.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -90,12 +81,10 @@ mod tests {
     const STOCKPILE: &str = "core-005";
     const HIDDEN: &str = "hidden";
 
-    /// An instance id, read before a Fuse renames the card's definition.
     fn id_of(s: &Scenario, card: &str) -> String {
         s.card(card).id.clone()
     }
 
-    /// The kept card's fused id read back into [random ingredient, kept card].
     fn parts_of(s: &Scenario, id: &str) -> Vec<String> {
         match fused_id_parts(Some(s.state()), &s.card(id).def_id) {
             Some(parts) => parts,
