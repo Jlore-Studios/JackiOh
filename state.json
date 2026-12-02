@@ -21006,6 +21006,13 @@
     "5668": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-02T06:58:26Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: one web-only guard in PackOpening.tsx, one test, two spec sentences; no engine, AI, cross-crate, migration or ~40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
