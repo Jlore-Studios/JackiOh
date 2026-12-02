@@ -11919,9 +11919,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-12-02T07:14:49Z",
-      "owner_why": "its turn came (it waited 120 minutes for #5590, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
+      "owner": "claude-7",
+      "owner_since": "2026-12-02T12:47:58Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-02T13:27:11Z",
       "pending_request": false,
       "planned_at": "2026-12-01T21:37:33Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -20528,9 +20528,9 @@
       "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-7",
       "queued_at": "2026-12-02T07:14:49Z",
-      "run_id": "pending:770bc1c3-1796213685",
+      "run_id": "pending:f5a620d9-1796215644",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -20551,7 +20551,7 @@
         "run": "46803313978"
       },
       "source": "conflict",
-      "started_at": "2026-12-02T12:15:19Z",
+      "started_at": "2026-12-02T12:47:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -21213,9 +21213,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T12:47:11Z",
+    "at": "2026-12-02T12:47:58Z",
     "url": "",
-    "what": "build #5660 on claude-8"
+    "what": "revise #5658 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-02T12:36:22Z",
