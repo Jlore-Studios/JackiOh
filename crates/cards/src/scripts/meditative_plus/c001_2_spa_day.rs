@@ -1,12 +1,6 @@
-//! Meditative+ #1.2 Spa Day (SPEC §8.9 row 1.2, §7, R1178002, R311, R80). (3) Spell, AI, Token: an AI
-//! generated card M+ #1 Bob's Plan adds after M #20 Aestheticize the Game.
-//!   Base:    "Heal your hero {heal}. Shuffle {bombs|Love Bomb|Love Bombs} into your deck."
-//!   Radiant: "Heal your hero {heal}. Shuffle {bombs|Radiant Love Bomb|Radiant Love Bombs} into your deck."
-//!
-//! M #20's easiest line is the hero's health (100, Radiant 90), and a heal of a hero has no cap (§6.3
-//! Heal), so the heal climbs toward it. Then M #30.1 Love Bombs, each at a random position (R311), a
-//! full deck refusing them (R80); each heals on draw (M #30.1's Cast on draw), Radiant ones twice as
-//! much.
+//! Meditative+ #1.2 Spa Day (SPEC §8.9 row 1.2, §7, R1178002, R311, R80).
+//! Heals toward M #20's health line (a hero heal has no cap, §6.3 Heal), then shuffles Love Bombs at
+//! random positions (R311), a full deck refusing them (R80); Radiant ones heal twice as much on draw.
 
 use jackioh_engine::prelude::*;
 
@@ -38,7 +32,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative+ #1.2 Spa Day — SPEC §8.9 row 1.2, BUILD M11 row M+ 1.2 (R80).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -77,8 +70,8 @@ mod tests {
         )
     }
 
-    /// The turn's draw takes a Love Bomb, cast on draw (M #30.1), and its chain the other (R58), then
-    /// finds the deck empty: two heals and the first fatigue (§2.4).
+    /// The turn's draw takes a Love Bomb (cast on draw), its chain the other (R58), then finds the deck
+    /// empty: two heals and the first fatigue (§2.4).
     fn after_the_bombs_are_drawn(s: &Scenario, before: i32, radiant: bool) -> i32 {
         before + 2 * bomb_heal(s, radiant) - FATIGUE_DAMAGE(1)
     }

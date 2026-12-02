@@ -1,26 +1,10 @@
-//! SPEC §8.12 S+ #120 Crawler, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! **Flashback**
-//! 2/1 (3/1 until issue #4440)
-//! **Death:** Add a **Toxopid** to your hand. If you already have one there, reduce its cost by (2) instead.
-//! \~\~\~
-//! **Flashback**
-//! 4/2 (6/2 until issue #4440)
-//! **Death:** Add a **Radiant Toxopid** to your hand. If you already have one there, reduce its cost by
-//! (3) instead.
-//!
-//! Issue #3996 made it cost (1), from (0), and its Death deal 1 (Radiant 2), from 2 (Radiant 4). Issue #4154
-//! made it a 3/1 (Radiant 6/2) whose Death adds or cheapens a Toxopid; through v0.6.6h (`script_v0_6_6h`,
-//! R767000) it was a 1/3 (Radiant 2/6) with Can't Defend whose first arrival each game added a Toxopid
-//! (R3560000), which died after it attacked (R3560002) and whose Death hit the last Unit it damaged
-//! (R3560003). Issue #4783 (Stinkyscape+ Balance Changes VIII) gave both faces Flashback, a catalog keyword,
-//! in place of "May be played from your graveyard for (1)": through v0.6.13h (`script_v0_6_13h`, R767000)
-//! its own `graveyardPrice` played it from there at (1) any number of times (R3560001).
-//!
-//! R4783022: Flashback plays it from its owner's graveyard once, at its cost, at least (1) (§6.1, R783012,
-//! R783013, R4285000), the engine's; the script runs nothing for it. R4154301: its Death reads its
-//! controller's hand as it resolves: with a Toxopid there (either face), the first in hand order, the one
-//! held longest, takes a lasting `costMod` of minus `reduce`; with none, a Toxopid is added, Radiant on the
-//! Radiant face.
+//! SPEC §8.12 S+ #120 Crawler (R1420, R3535000, R4783022, R4154301, R3560002, R767000).
+//! Flashback (§6.1, R783012, R783013, R4285000) is the engine's; the script runs nothing for it (R4783022).
+//! Its Death reads the controller's hand as it resolves (R4154301): with a Toxopid there (either face), the
+//! first in hand order, the one held longest, takes a lasting `costMod` of minus `reduce`; with none, a
+//! Toxopid is added, Radiant on the Radiant face. `script_v0_6_6h` (R767000) replays the 1/3 whose first
+//! arrival each game added a Toxopid (R3560000), which died after attacking (R3560002) and whose Death hit
+//! the last Unit it damaged (R3560003); `script_v0_6_13h` replays its own `graveyardPrice` (R3560001).
 
 use jackioh_engine::prelude::*;
 
@@ -28,14 +12,12 @@ pub const ID: &str = "stinkyscapeplus-120";
 
 /// The Toxopid its Death adds or cheapens.
 const TOXOPID: &str = "stinkyscapeplus-121";
-/// R3560000: the once-a-game first-arrival mark (through v0.6.6h).
 const BOARD_KEY: &str = "stinkyscapeplus-120:board";
 /// R3560003: the last Unit this damaged (through v0.6.6h).
 const LAST_DAMAGED: &str = "lastDamaged";
 /// R3560001: "May be played from your graveyard for (1)" (through v0.6.13h).
 const GRAVEYARD_PRICE: i32 = 1;
 
-/// This card arrived on the field (played or summoned): its `Summoned` names its own id.
 fn arrived(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = ctx.live_self() else {
         return false;
@@ -43,8 +25,7 @@ fn arrived(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::Summoned { instance_id, .. } if *instance_id == me.id)
 }
 
-/// A `Damage` event this card dealt to a Unit: its source is this card, it dealt more than 0, and its
-/// target is a card (heroes are no instances).
+/// A `Damage` event this card dealt to a Unit: its source is this card, more than 0, to a card (heroes are no instances).
 fn dealt_to_unit(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let me = ctx.self_.as_ref()?;
     let GameEvent::Damage {
@@ -62,8 +43,7 @@ fn dealt_to_unit(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     find_instance(ctx.state, target_id).map(|_| target_id.clone())
 }
 
-/// R4154301: the Toxopid already in its controller's hand, the first in hand order (the hand keeps
-/// arrival order, so the one held longest), either face.
+/// R4154301: the Toxopid already in its controller's hand, the first in hand order (the one held longest), either face.
 fn held_toxopid(ctx: &EffectContext<'_>) -> Option<String> {
     zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand)
         .into_iter()
@@ -71,8 +51,7 @@ fn held_toxopid(ctx: &EffectContext<'_>) -> Option<String> {
         .map(|card| card.id)
 }
 
-/// R4154301: "Add a (Radiant) Toxopid to your hand. If you already have one there, reduce its cost by
-/// (N) instead."
+/// R4154301: add a (Radiant) Toxopid, or cheapen the one held.
 fn toxopid_or_discount(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     match held_toxopid(ctx) {
         Some(held) => vec![set_cost_mod(json_as(json!({
@@ -92,8 +71,8 @@ fn priced_in_graveyard(mut script: Script) -> Script {
     script
 }
 
-/// The face: today's when `through_v0_6_6h` is false, else the one v0.6.6h and before ran; neither
-/// prices itself in the graveyard (`priced_in_graveyard` gives both kept scripts the price).
+/// The face: today's when `through_v0_6_6h` is false, else the one v0.6.6h and before ran; neither prices
+/// itself in the graveyard (`priced_in_graveyard` does for the kept scripts).
 fn crawler(radiant: bool, through_v0_6_6h: bool) -> Script {
     if !through_v0_6_6h {
         return Script {
@@ -160,8 +139,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: what it ran through v0.6.13h, before issue #4783: today's Death, and its own graveyard price
-/// of (1) any number of times in place of Flashback (R3560001).
+/// R767000: what it ran through v0.6.13h: today's Death and its own graveyard price (R3560001) in place of Flashback.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: priced_in_graveyard(crawler(false, false)),
@@ -169,8 +147,8 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-/// R767000: what it ran through v0.6.6h, before issue #4154: the first-arrival Toxopid, the death after
-/// an attack and the Death that hit the last Unit it damaged, with its graveyard price (R3560001).
+/// R767000: what it ran through v0.6.6h: the first-arrival Toxopid, the death after an attack and the Death
+/// that hit the last Unit it damaged, with its graveyard price (R3560001).
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: priced_in_graveyard(crawler(false, true)),
@@ -178,7 +156,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// S+ #120 Crawler — SPEC §8.12 row 120.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,8 +176,7 @@ mod tests {
             .collect()
     }
 
-    /// p1's Crawler of `radiant`'s face in lane 1, p1's hand `hand`, a 9/9 on p2's side to kill it: p2's
-    /// turn, so the 9/9 may attack.
+    /// p1's Crawler in lane 1, p1's hand `hand`, a 9/9 on p2's side to kill it (p2's turn, so it may attack).
     fn doomed(seed: &str, radiant: bool, hand: Value) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -211,7 +187,6 @@ mod tests {
         s
     }
 
-    /// p2's 9/9 kills p1's Crawler.
     fn kill(s: &mut Scenario) {
         let big = s.unit_at(P2, 1).id;
         let crawler = s.unit_at(P1, 1).id;
@@ -226,9 +201,8 @@ mod tests {
             .expect("in the graveyard")
     }
 
-    /// p1's Crawler of `radiant`'s face in the graveyard and 1 mana, a 9/9 in p2's lane 1: whether it lies
-    /// there with Flashback, then what its play from there into lane 1 cost, and, after the 9/9 kills it on
-    /// p2's turn, whether p1's next turn offers it from the graveyard again.
+    /// p1's Crawler in the graveyard with 1 mana, a 9/9 in p2's lane 1: whether it lies there with Flashback,
+    /// the cost of its play into lane 1, and whether p1's next turn offers it again after the 9/9 kills it.
     fn played_from_the_graveyard(seed: &str, radiant: bool) -> (bool, i32, bool) {
         let mut s = weapon_board(
             seed,
@@ -293,8 +267,7 @@ mod tests {
         crate::next_turn_of(&mut s, P1);
         let wall = s.unit_at(P2, 1).id;
         s.attack(crawler.id.as_str(), wall.as_str());
-        // The 0/10 strikes back for nothing: the Crawler stands, and nothing died to add a Toxopid. It hits
-        // for 2 since issue #4440 (3 before).
+        // The 0/10 strikes back for nothing: the Crawler stands, nothing died to add a Toxopid. It hits for 2.
         s.expect_in_zone(crawler.id.as_str(), "field");
         assert_eq!(s.stats(wall.as_str()).health, 10 - 2);
         assert!(toxopids(&s).is_empty());
@@ -368,8 +341,7 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.6.13h and before (issue #4783), under its v0.6.13h
-    /// definition, which printed no Flashback.
+    /// R767000: the kept script for v0.6.13h and before, which printed no Flashback.
     mod kept_v0_6_13h {
         use super::*;
 
@@ -393,8 +365,8 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.6.6h and before (issue #4154), under its v0.6.6h
-    /// definition: a 1/3 (Radiant 2/6) with Can't Defend whose Death dealt `damage`, 1 (Radiant 2).
+    /// R767000: the kept script for v0.6.6h and before: a 1/3 (Radiant 2/6) with Can't Defend whose Death
+    /// dealt `damage`, 1 (Radiant 2).
     mod kept_v0_6_6h {
         use super::*;
 

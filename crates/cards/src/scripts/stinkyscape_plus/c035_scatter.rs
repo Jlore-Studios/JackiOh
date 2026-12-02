@@ -1,37 +1,27 @@
-//! SPEC §8.12 S+ #35 Scatter (Unit 0/6 → 0/12, Mindustrial, Common, cost 2), a card of the Stinkyscape+ set (R1420).
-//!   Base:    "Flexible, Can't attack, Can't Defend
-//!            Activate 1: Deal 0~2 damage to all enemies, if the Unit is Flying deal {damage2} damage instead" — damage2 8
-//!   Radiant: "Flexible, Can't attack, Can't Defend
-//!            Activate 2: Deal 1~3 damage to all enemies, if the Unit is Flying deal {damage2} damage instead" — damage2 10
-//!
-//! Engine: Flexible is a catalog keyword (R3543000): played into the backrow Scatter is a Unit there and still
-//! takes its Activate. The Activate is 1 use a turn on the base face and 2 on the Radiant face (R384,
-//! R1857003; the `Activate:` and `Activate 2:` labels, no param, R482). R3559000: "all enemies" is every enemy Unit, then the enemy hero, as S #13
-//! and S #40 read it (`damage_all`, R59); each target rolls its own uniform amount just before its hit, as
-//! Flak's targets do (R2521001), Lucky and Luck applying (R987); a Unit that has Flying when its hit comes
-//! takes `damage2` instead and rolls nothing (`keywordInstead`); a hero is never Flying, and a 0 is no hit
-//! (R63).
+//! SPEC §8.12 S+ #35 Scatter (R1420; R3559000, R59, R63, R384, R482, R987, R1857003, R2521001, R3543000).
+//! Flexible (R3543000) lets it take its Activate from the backrow; 1 use a turn base, 2 Radiant
+//! (R384, R1857003; labels, no param, R482). "All enemies" is every enemy Unit, then the hero
+//! (`damage_all`, R59); each target rolls its own uniform amount just before its hit, as Flak does
+//! (R2521001), Lucky and Luck applying (R987); a Unit Flying at its hit takes `damage2` instead and
+//! rolls nothing (`keywordInstead`); a hero is never Flying, and a 0 is no hit (R63).
 
 use jackioh_engine::effects::{DamageOdds, damage_all};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-035";
 
-/// "Activate": 1 use a turn on the base face, a label and no param (R384, R482, R1857003).
+/// "Activate": 1 use a turn on the base face.
 const USES: i32 = 1;
-/// "Activate 2": 2 uses a turn on the Radiant face.
+/// "Activate 2": 2 uses on the Radiant face.
 const RADIANT_USES: i32 = 2;
 
-/// "0~2" on the base face, "1~3" on the Radiant face.
 const LEAST: i32 = 0;
 const MOST: i32 = 2;
 const RADIANT_LEAST: i32 = 1;
 const RADIANT_MOST: i32 = 3;
 
-/// R3559000: every amount in `least..=most` is as likely as any other.
 const WEIGHT: i32 = 1;
 
-/// R3559000: `WEIGHT` on each amount in `least..=most`.
 fn odds(least: i32, most: i32) -> Vec<DamageOdds> {
     (least..=most)
         .map(|amount| DamageOdds {
@@ -41,7 +31,6 @@ fn odds(least: i32, most: i32) -> Vec<DamageOdds> {
         .collect()
 }
 
-/// R3559000: "deal `least`~`most` damage to all enemies, if the Unit is Flying deal `damage2` instead".
 fn scatter(uses: i32, least: i32, most: i32) -> Script {
     let activation = ActivationDecl {
         id: "scatter".into(),
@@ -79,7 +68,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #35 Scatter — SPEC §8.12 row 35 (R3559000; R59, R63, R384, R987, R2521001, R3543000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,17 +78,14 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// An enemy no roll can bring down.
     const TOUGH: &str = "stand-in (1) 0/40";
     const FLYING: &str = "stand-in (1) 0/40 Flying";
 
-    /// What a Flying Unit takes: the catalog's `damage2`, base and Radiant.
     const FLYER_DAMAGE: i32 = 8;
     const RADIANT_FLYER_DAMAGE: i32 = 10;
     const RADIANT_HEALTH: i32 = 12;
     const SEEDS: usize = 40;
 
-    /// Scatter and a Flying Unit of its own for p1, p2's board as given.
     fn board(radiant: bool, seed: &str, p2: Value) -> Scenario {
         weapon_board(
             seed,
@@ -114,8 +99,7 @@ mod tests {
     }
 
     /// Activates Scatter against p2's TOUGH, TOUGH and FLYING in lanes 1 to 3 and holds every hit to
-    /// the rolls a copy of the match rng gives: lanes 1 and 2 then the hero each `least + rng.int(n)`,
-    /// the flyer none; p1's own flyer is untouched.
+    /// the rolls of a copy of the match rng: lanes 1, 2 then the hero each `least + rng.int(n)`, the flyer none.
     fn scatter_as_foreseen(radiant: bool, seed: &str, least: i32, most: i32, flyer: i32) -> Vec<i32> {
         let mut s = board(radiant, seed, json!([TOUGH, TOUGH, FLYING]));
         let (a, b, flying) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id, s.unit_at(P2, 3).id);
@@ -169,9 +153,8 @@ mod tests {
             }
         }
 
-        /// R987: its controller's Luck rolls each enemy's amount that many more times, the highest kept
-        /// (R2521001). No card gives Luck since R3140000, so Feng Shui's kept v0.5.11r script, "You have
-        /// Luck 1", lends it.
+        /// R987: Luck rolls each enemy's amount more times, the highest kept (R2521001). No card gives
+        /// Luck since R3140000, so Feng Shui's kept v0.5.11r script lends it.
         #[test]
         fn r987_its_controllers_luck_rolls_each_amount_once_more_and_keeps_the_highest() {
             const FENG_SHUI: &str = "meditative-040"; // Feng Shui: "You have Luck 1" through v0.5.11r

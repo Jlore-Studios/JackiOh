@@ -10,15 +10,15 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, CardInstance, GameEvent, GameState,
-    KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, PLAYER_IDS, Phase, PlayerId, PromptKind, ReduceResult,
-    Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of, card_at, enters_giga,
-    find_instance, has_keyword, home_of, is_open, is_sick, legal_actions, max_mana_for, opponent_of,
-    owed_mana_of, reduce_unpiloted, row_size, self_def_ids, slot_of, stop_answer, subsystems, unit_view,
-    units_on_field_of,
+    KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase, PlayerId, PromptKind,
+    ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of, card_at,
+    enters_giga, find_instance, has_keyword, home_of, is_open, is_sick, legal_actions, max_mana_for,
+    opponent_of, owed_mana_of, play_cost, printed_cost, reduce_unpiloted, row_size, self_def_ids, slot_of,
+    stop_answer, subsystems, unit_view, units_on_field_of, zone_cards,
 };
 use serde_json::Value;
 
-use crate::candidates::{action_key, plague_aims_first, plague_placement_open};
+use crate::candidates::{action_key, candidate_actions, plague_aims_first, plague_placement_open};
 use crate::config::{
     AI_EVAL, AI_KY_COMPETITION_EXPECTED_STREAK, AI_KY_COMPETITION_RADIANT_EXPECTED_STREAK, AI_SEARCH,
 };
@@ -576,8 +576,75 @@ fn auto_answers(state: &GameState, answerer: PlayerId, tried: AnswersTried) -> V
     drawn
 }
 
+/// R5224002: the first card of `seat`'s hand in `next` that its hand in `before` did not hold, at a
+/// `play_cost` below its own printed cost (`printed_cost`): the card a listed discount play added at a
+/// discount, Half-True Craft a Card's fused card at (0).
+pub(crate) fn added_below_printed(
+    before: &GameState,
+    next: &GameState,
+    seat: PlayerId,
+) -> Option<CardInstance> {
+    let held = zone_cards(before, seat, OffFieldZone::Hand);
+    zone_cards(next, seat, OffFieldZone::Hand)
+        .into_iter()
+        .find(|card| {
+            !held.iter().any(|old| old.id == card.id) && play_cost(next, card) < printed_cost(next, card)
+        })
+}
+
+/// R5419002: what an answer of an `AI_SEARCH.discount_def_ids` card's prompt (`before`'s) is worth to
+/// `answerer` once it plays the card the answer handed it below its printed cost
+/// (`added_below_printed`): the first `candidate_actions` play of that card, simulated, scored as the
+/// held answer is, with `swing`. `Some(None)` when there is no such answer, card or play, or the play
+/// fails or opens the answerer's own prompt; `None` once the counter is spent. It reads the answerer's
+/// own hand and prompt alone, on its own world (R185).
+fn played_added_score(
+    before: &GameState,
+    next: &GameState,
+    answerer: PlayerId,
+    swing: NextSwing,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Option<Option<f64>> {
+    let listed = before.pending.as_ref().is_some_and(|pending| {
+        AI_SEARCH
+            .discount_def_ids
+            .contains(&pending.resume.def_id.as_str())
+    });
+    let own_prompt = next
+        .pending
+        .as_ref()
+        .is_some_and(|pending| pending.player_id == answerer);
+    if !listed || own_prompt || next.result.is_some() {
+        return Some(None);
+    }
+    let Some(card) = added_below_printed(before, next, answerer) else {
+        return Some(None);
+    };
+    let Some(play) = candidate_actions(next, answerer, prices)
+        .into_iter()
+        .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == card.id))
+    else {
+        return Some(None);
+    };
+    let after = match simulate(next, answerer, &play, counter, prices)? {
+        Ok(after) => after,
+        Err(_) => return Some(None),
+    };
+    if after
+        .pending
+        .as_ref()
+        .is_some_and(|pending| pending.player_id == answerer)
+    {
+        return Some(None);
+    }
+    Some(Some(evaluate_priced(&after, answerer, swing, &AI_EVAL, prices)))
+}
+
 /// Finds best auto-answer by evaluating from the answerer's perspective (#891, R185).
-/// Costs one node per answer tried; returns `None` on counter exhaustion.
+/// Costs one node per answer tried; returns `None` on counter exhaustion. R5419002: an answer of a listed
+/// discount card's prompt that hands the answerer a card below its printed cost scores the better of
+/// holding that card and playing it (`played_added_score`).
 pub(crate) fn best_auto_answer(
     state: &GameState,
     answerer: PlayerId,
@@ -616,7 +683,11 @@ pub(crate) fn best_auto_answer(
             } else {
                 NextSwing::Enemy
             };
-            evaluate_priced(&next, answerer, swing, &AI_EVAL, prices)
+            let held = evaluate_priced(&next, answerer, swing, &AI_EVAL, prices);
+            match played_added_score(state, &next, answerer, swing, counter, prices)? {
+                Some(played) => held.max(played),
+                None => held,
+            }
         } else {
             0.0
         };

@@ -1,16 +1,11 @@
-//! SPEC §8.13 IA #11 Quickgen Turret ((2) Unit, Rare, 2/5 → 4/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Ranged\nStart of turn: Deal {damage} damage to a random enemy for each Created card in your hand." (damage 1)
-//!   Radiant: "Ranged\nStart of turn: Deal {damage} damage to a random enemy for each Created card in your hand." (damage 2)
-//!
-//! C+ #3 Second Amendment Snake's `damageSplit`: one hit of `damage` per Created card (R943) in its
-//! controller's hand as its turn starts, each at a random enemy still standing, the hero included,
-//! drawn again for every hit. Ranged is the catalog's.
+//! SPEC §8.13 IA #11 Quickgen Turret (R4577000).
+//! C+ #3's `damageSplit`: one hit per Created card (R943) in hand as its turn starts, each at a random enemy
+//! still standing, the hero included, drawn again for every hit.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-011";
 
-/// The Created cards in the controller's hand.
 fn created_in_hand(ctx: &EffectContext<'_>) -> i32 {
     let count = zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand)
         .iter()
@@ -40,7 +35,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #11 Quickgen Turret — SPEC §8.13 row 11.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -51,8 +45,7 @@ mod tests {
 
     const SPELL: &str = "stand-in (0) Spell";
 
-    /// The Turret on p1's field, `created` Created cards and one dealt card in hand, and an empty enemy
-    /// board, so every hit lands on the enemy hero.
+    /// One non-Created card in hand besides, and no enemy Unit, so every hit lands on the hero.
     fn turn_starts(radiant: bool, created: usize) -> Scenario {
         let mut hand = vec![json!(SPELL)];
         hand.extend((0..created).map(|_| json!({ "def": SPELL, "created": true })));

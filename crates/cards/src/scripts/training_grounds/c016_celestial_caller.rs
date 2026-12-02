@@ -1,8 +1,6 @@
-//! SPEC §8.11 Training Grounds 16 Celestial Caller: (4) Unit, Rare, 3/3 → 6/6, Divine Shield, Taunt,
-//! Armor 3 (Radiant 6), a card of the held Training Grounds set (R1420, R2194000).
-//! Base:    "Cry: Summon a Chosen by the Sun to the left of this and a Chosen by the Moon to the right of this."
-//! Radiant: "Cry: Summon a Radiant Chosen by the Sun to the left of this and a Radiant Chosen by the Moon to the right of this."
-//! M #49 aimed summon: TG #6 left, TG #7 right (mirrored R1060, R2196001). Edges make no summon (R129); occupied/reserved fail (R47, R64); Locked takes it (R688); no Cry (R1).
+//! SPEC §8.11 TG #16 Celestial Caller (R1420, R2194000).
+//! Aimed summon: TG #6 left, TG #7 right (mirrored R1060, R2196001). Edges make no summon (R129);
+//! occupied/reserved fail (R47, R64); Locked takes it (R688); no Cry (R1).
 
 use jackioh_engine::prelude::*;
 
@@ -43,7 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #16 Celestial Caller — SPEC §8.11 row 16, BUILD M13 row TG 16.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

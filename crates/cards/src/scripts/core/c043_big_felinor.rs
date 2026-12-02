@@ -1,21 +1,17 @@
-//! #43 Big Felinor (SPEC §8.2). Unit 3/10 → 6/20, Felinor, cost 4, Rare.
-//!   Base:    "Cry: Destroy {destroys} random non-Felinor Units." — destroys 3, among both sides' Units
-//!   Radiant: the same among the enemy's Units only (§8 Conventions: a restated clause replaces the base one).
-//!   Engine:  "Destroy {destroys} different Units at random, all together, one state check."
-//! Three different Units, uniform and without replacement (R60), or all of them when fewer stand. The hook
-//! lists the scope with `cards_in_scope_aimed` and draws each pick with `ctx.rng` as the Cry resolves
-//! (R3139003), one `destroy` per pick: marks collected in one state check (§10.3, R59; §6.3, §4.5).
-//! Dormant under Stack spared (R13); Indestructible spares (R46, R69; #12, #20, #21, #25, #66, R11, R82, §5), but a pick
-//! of it is still one of the three. Through v0.5.11r (`script_v0_5_11o`, kept, R767000) the Cry was a
-//! `destroy_all`: every non-Felinor Unit of the scope.
+//! #43 Big Felinor (SPEC §8.2; §8 Conventions: a restated clause replaces the base one).
+//! Destroys 3 different Units, uniform without replacement (R60), or all when fewer stand. The hook lists
+//! the scope with `cards_in_scope_aimed` and draws each pick with `ctx.rng` as the Cry resolves (R3139003),
+//! one `destroy` per pick, marks collected in one state check (§10.3, R59; §6.3, §4.5).
+//! Dormant under Stack spared (R13); Indestructible spares (R46, R69; R11, R82, §5), but a pick of it
+//! still counts as one of the three. Through v0.5.11r (`script_v0_5_11o`, kept, R767000) the Cry was a
+//! `destroy_all` of the scope.
 
 use jackioh_engine::effects::{cards_in_scope_aimed, destroy, destroy_all};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-043";
 
-/// v0.5.11r's Cry, "destroy all non-Felinor Units": the faces differ only in which sides the destroy
-/// reaches (`"any"` or `"enemy"`).
+/// v0.5.11r's Cry, "destroy all non-Felinor Units": the faces differ only in the sides reached.
 fn big_felinor_v0_5_11o(side: &'static str) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -25,9 +21,9 @@ fn big_felinor_v0_5_11o(side: &'static str) -> Script {
     }
 }
 
-/// "Destroy {destroys} random non-Felinor Units" over `side`'s Units (`"any"` or `"enemy"`): the scope's
-/// Units are listed once; each pick is drawn from those left and removed, so no Unit is picked twice, and a
-/// scope with fewer than `destroys` Units is destroyed whole (R60). Nothing is drawn from an empty scope.
+/// Destroys `destroys` random non-Felinor Units over `side`'s Units (`"any"` or `"enemy"`): the scope is
+/// listed once, each pick drawn from those left, so none is picked twice; a smaller scope is destroyed
+/// whole (R60). Nothing is drawn from an empty scope.
 fn big_felinor(side: &'static str) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -57,8 +53,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the script v0.5.11r and the versions before it ran, destroying every non-Felinor Unit of the
-/// scope; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the script v0.5.11r and before ran; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: big_felinor_v0_5_11o("any"),
@@ -66,9 +61,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// #43 Big Felinor (SPEC §8.2, §4.5, §6.3 Destroy; R11, R46, R59, R60, R69, R3139003; BUILD M4-T4 #43).
-// Non-Felinors (#20, #25) destroyed in single state check (R59), three at most (R3139003); Felinors (#12,
-// Felinor Token) survive.
+// #43 Big Felinor (SPEC §8.2, §4.5, §6.3 Destroy; R11, R46, R59, R60, R69, R3139003).
 #[cfg(test)]
 mod tests {
     use super::script_v0_5_11o;
@@ -76,8 +69,7 @@ mod tests {
 
     use crate::scenario;
 
-    /// Big Felinor waits in p1's hand; #21 Hinder rides along so the turn does not auto-end (R82).
-    /// `radiant_felinor` flags the hand card Radiant.
+    /// Big Felinor waits in p1's hand; #21 Hinder keeps the turn alive (R82).
     fn board(indestructible_enemy: bool, radiant_felinor: bool) -> Scenario {
         scenario(json!({
             "seed": "big-felinor",
@@ -91,7 +83,6 @@ mod tests {
             "p2": {
                 "field": [
                     { "def": "core-012", "lane": 1 },
-                    // #66 The Rock is Indestructible; #25 4-mana 7/7 is not.
                     { "def": if indestructible_enemy { "core-066" } else { "core-025" }, "lane": 2 },
                 ],
             },
@@ -103,15 +94,14 @@ mod tests {
     }
 
     const POINTMASTER: &str = "core-020"; // Pointmaster
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN_SEVEN: &str = "core-025"; // 4-mana 7/7
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
+    const ROCK: &str = "core-066"; // The Rock
     const FELINOR_TOKEN: &str = "core-t-felinor";
-    const HINDER: &str = "core-021"; // Hinder: a card in hand, so no turn ends by itself (R82)
+    const HINDER: &str = "core-021"; // Hinder
 
-    /// Three non-Felinor Units of p1's and four of p2's, a Felinor on each side; Big Felinor waits in p1's
-    /// hand. The enemy's Units are `enemy` and p1's are the Pointmaster, the Menace and a Vanilla.
+    /// Three non-Felinor Units of p1's and four of p2's, a Felinor on each side; Big Felinor in p1's hand.
     fn wide_board(seed: &str, radiant: bool, enemy: [&str; 4]) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -136,7 +126,6 @@ mod tests {
         }))
     }
 
-    /// The ids of the Units on either side, p1's then p2's lanes in order.
     fn standing(s: &Scenario) -> Vec<String> {
         [PlayerId::P1, PlayerId::P2]
             .into_iter()
@@ -145,7 +134,6 @@ mod tests {
             .collect()
     }
 
-    /// The ids of the non-Felinor Units a Big Felinor played at zone 3 destroyed, in the order they died.
     fn destroyed_ids(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
@@ -166,14 +154,12 @@ mod tests {
 
             s.expect_in_zone("core-020", "graveyard");
             s.expect_in_zone("core-025", "graveyard");
-            // Two deaths out of one Cry: neither died before the other was marked.
             s.expect_events(json!(["cardPlayed", "destroyed", "destroyed"]));
             assert!(s.unit(PlayerId::P1, 2).is_none());
             assert!(s.unit(PlayerId::P2, 2).is_none());
         }
 
-        /// Issue #3139, R3139003, R60: three different Units, no more, among the seven non-Felinors of both
-        /// sides, in one state check; every one of them is picked on some seed and each seed picks again alike.
+        /// R3139003, R60: three different Units among the seven non-Felinors, in one state check.
         #[test]
         fn r3139003_r60_r59_it_destroys_three_different_non_felinor_units_of_either_side_in_one_state_check() {
             let mut ever: IndexSet<String> = IndexSet::new();
@@ -193,14 +179,12 @@ mod tests {
                     assert_ne!(s.card(id).def_id, FELINOR_TOKEN, "{seed}: a Felinor was destroyed");
                     ever.insert(id.clone());
                 }
-                // One state check: the three marks are collected together after the Cry (R59).
                 s.expect_events(json!(["cardPlayed", "destroyed", "destroyed", "destroyed"]));
 
                 let mut again = wide_board(&seed, false, [SEVEN_SEVEN, VANILLA, MENACE, POINTMASTER]);
                 again.play("core-043", json!({ "zone": 3 }));
                 assert_eq!(destroyed_ids(&again), dead, "{seed}: the same seed picks the same three");
             }
-            // Uniform over the seven: across forty seeds each of them was picked at least once.
             assert_eq!(ever.len(), 7, "{ever:?}");
         }
 
@@ -221,8 +205,7 @@ mod tests {
             assert_eq!(destroyed_ids(&s).len(), 4);
         }
 
-        /// R46: the Rock is Indestructible and a pick of it is still one of the three, so it stays and the others
-        /// lose one: two or three die, three on a seed that never picks it.
+        /// R46: the Rock is Indestructible and a pick of it still counts, so two or three die.
         #[test]
         fn r46_r3139003_an_indestructible_unit_survives_even_when_it_is_one_of_the_three_picks() {
             let mut seen: IndexSet<usize> = IndexSet::new();
@@ -274,8 +257,7 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// Issue #3139, R3139003: the Radiant face's three are among the four enemy non-Felinors; p1's own
-        /// Units never die.
+        /// R3139003: the Radiant face's three are among the four enemy non-Felinors.
         #[test]
         fn r3139003_r60_three_of_the_four_enemy_non_felinor_units_die_and_none_of_the_casters() {
             let mut ever: IndexSet<String> = IndexSet::new();
@@ -302,7 +284,6 @@ mod tests {
             s.play("core-043", json!({ "zone": 3 }));
 
             s.expect_in_zone("core-025", "graveyard");
-            // Your own non-Felinor is untouched: that is the whole difference between the faces.
             s.expect_in_zone("core-020", "field");
             assert_eq!(def_at(&s, PlayerId::P1, 2).as_deref(), Some("core-020"));
         }
@@ -331,8 +312,7 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.5.11r the Cry destroyed every non-Felinor Unit of its scope, the Radiant face's the
-    /// enemy's.
+    /// R767000: through v0.5.11r the Cry destroyed every non-Felinor Unit of its scope.
     #[test]
     fn r767000_the_script_kept_for_v0_5_11o_destroys_every_non_felinor_unit_of_its_scope() {
         crate::under_kept("core-043", script_v0_5_11o(), || {

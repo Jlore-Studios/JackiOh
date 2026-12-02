@@ -1,11 +1,8 @@
 //! Meditative #71.1, The Cane (docs/meditative-set.md M6): the token Pareto Optimality summons.
-//!
-//! Both faces are `Script::default()` — the card is catalog data (M10): a 3/1 (Radiant 6/2) Field
-//! Spell token (printed Mythic) with Animated on your turn, Indestructible and Pierce (Radiant: plus
-//! Trample). Its attack is `subsystems::pareto`'s `cane_strike`/`cane_return` (MD-D30, R1126): from
-//! its backrow zone it animates and makes one forced attack on a random enemy, then returns home
-//! after that combat's state check unless it is now its controller's turn. It relies on #531's R383
-//! revision for the second-turn attack (M10).
+//! Both faces are `Script::default()`, the card being catalog data (M10). Its attack is
+//! `subsystems::pareto`'s `cane_strike`/`cane_return` (MD-D30, R1126): from its backrow zone it animates
+//! and makes one forced attack on a random enemy, then returns home after that combat's state check
+//! unless it is now its controller's turn. Relies on R383's revision for the second-turn attack (M10).
 
 use jackioh_engine::prelude::*;
 
@@ -40,7 +37,6 @@ mod tests {
 
     const SCARAB: &str = "core-007";
 
-    /// The Cane in p1's backrow, facing one enemy.
     fn cane_game() -> Scenario {
         scenario(json!({
             "p1": { "backrow": [ID] },
@@ -48,7 +44,7 @@ mod tests {
         }))
     }
 
-    /// Apply Pareto's pair for the standing Cane, returning the events they emitted.
+    /// Apply Pareto's pair for the standing Cane.
     fn strike_and_return(s: &mut Scenario) -> Vec<GameEvent> {
         let cane = s.card(ID).id.clone();
         let (seed, cursor) = (s.state().seed.clone(), s.state().rng_cursor);
@@ -105,7 +101,6 @@ mod tests {
             kinds(&def.radiant),
             vec!["Animated on your turn", "Indestructible", "Pierce", "Trample"]
         );
-        // And it animates on its controller's turn: after the opponent's turn it stands a Unit.
         let mut s = cane_game();
         s.end_turn();
         s.end_turn();
@@ -115,7 +110,7 @@ mod tests {
     #[test]
     fn r1126_pareto_attack_animates_and_returns() {
         let mut s = cane_game();
-        // Pareto's trigger answers the opponent's play, so the attack comes on p2's turn.
+        // Pareto's trigger answers the opponent's play, on p2's turn.
         s.end_turn();
         let events = strike_and_return(&mut s);
         let kinds: Vec<&str> = events.iter().map(|event| event.event_type().as_str()).collect();
@@ -126,7 +121,6 @@ mod tests {
                 .any(|event| matches!(event, GameEvent::AttackDeclared { forced: true, .. })),
             "the Cane made a forced attack: {kinds:?}"
         );
-        // After that combat's state check it is home, it not being p1's turn.
         assert!(kinds.contains(&"deanimated"), "the Cane went home: {kinds:?}");
         assert!(s.unit(P1, 1).is_none());
         assert_eq!(s.backrow(P1, 1).map(|card| card.def_id), Some(ID.to_string()));
@@ -173,11 +167,9 @@ mod tests {
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         }));
         s.play(PARETO, json!({}));
-        // Animated as it entered, but summoning sick this turn.
         assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(ID.to_string()));
         s.expect_refused(|s| s.attack(ID, "hero"));
         s.end_turn().end_turn();
-        // Its second turn: animated again, and it may attack.
         s.attack(ID, "hero");
         s.expect_health(PlayerId::P2, 30 - 3);
     }
@@ -228,8 +220,7 @@ mod tests {
     #[test]
     fn a_cane_pareto_did_not_summon_is_never_sent() {
         crate::register_all();
-        // Pareto set straight onto the field ran no Cry, so it remembers no Cane; a stray Cane
-        // stands beside it.
+        // Pareto set straight onto the field ran no Cry, so it remembers no Cane.
         let mut s = scenario(json!({
             "p1": { "backrow": [PARETO, ID] },
             "p2": { "mana": 10, "hand": ["core-008", "core-t-felinor"], "field": [SCARAB] },

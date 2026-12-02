@@ -1,32 +1,21 @@
-//! M #81 Deadman's Hand (SPEC §8.8 row 81): (0) embiggen (1) Spell, Rare ((2) through v0.5.11r).
-//!
-//! Base:    "Shuffle a copy of each card in your hand, and of this, into your deck. Then draw
-//!          {draw|card|cards}.\nEmbiggened (+1): Each copy has a {chance}% chance to become Radiant."
-//!          (draw 1)
-//! Radiant: the same, draw 3.
-//! Engine:
-//! - **The copies:** for each card in this player's hand, in hand order, then for this card on the
-//!   face it was played with, a library copy (`shuffle_into { copyOf }`, R57's riders) at a random
-//!   position (§6.3), R80's cap turning the rest away. A copy is not generation (R387).
-//! - **The roll** (R1144): played at (1), (2) through v0.5.11r (`ctx.embiggened`, §2.3), each copy whose card is not
-//!   already Radiant rolls `chance` on the match rng once, before it goes in, so it goes in on the
-//!   face it rolled (R311); at (0) none rolls, and a Radiant card's copy is Radiant without a roll (R129).
-//! - **The draw** (since #3140; through v0.5.11r the Radiant face alone drew, one card, `script_v0_5_11o`):
-//!   `draw` cards after the copies went in, on either face, read through `param` (R386): 1 on the base face,
-//!   3 on the Radiant one, both tuned.
-//! - **Hidden information** (R311): the owner's library list names the copies on the faces they went
-//!   in with; the opponent reads how many went in.
+//! M #81 Deadman's Hand (SPEC §8.8 row 81, §2.3, §6.3, R57, R80, R387, R1144, R311, R129, R386).
+//! Copies: per card in this player's hand in hand order, then this card on the face it was played with,
+//! a library copy (`shuffle_into { copyOf }`, R57's riders) at a random position, R80's cap turning the
+//! rest away; a copy is not generation (R387). Roll (R1144): played embiggened (`ctx.embiggened`), each
+//! copy whose card is not already Radiant rolls `chance` on the match rng once before it goes in, so it
+//! goes in on the face it rolled (R311); unembiggened none rolls, and a Radiant card's copy is Radiant
+//! without a roll (R129). Draw: `draw` cards after the copies, read through `param` (R386);
+//! `script_v0_5_11o` keeps the Radiant-only one-card draw. Hidden (R311): the owner's library list names
+//! the copies' faces; the opponent reads a count.
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-081";
 
-/// The declared `chance` is a percentage.
 const PERCENT: i32 = 100;
 
-/// One face. `base_draws` is whether the base face draws too: it does since #3140, and the Radiant face
-/// always did.
+/// `base_draws`: whether the base face draws too (the Radiant face always did).
 fn deadmans_hand(radiant: bool, base_draws: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -66,8 +55,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r only the Radiant face drew (one card); `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.5.11r only the Radiant face drew, one card; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: deadmans_hand(false, false),
@@ -75,7 +63,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// M #81 Deadman's Hand — SPEC §8.8 row 81, BUILD M10 row M 81.
 #[cfg(test)]
 mod tests {
     use super::{ID, PERCENT, script_v0_5_11o};
@@ -87,7 +74,7 @@ mod tests {
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-016";
 
-    /// p1 holds Deadman's Hand (Radiant on `radiant`) and `hand`, with a deck of `deck` fillers.
+    /// p1 holds Deadman's Hand and `hand`, with a deck of `deck` fillers.
     fn holding(seed: &str, radiant: bool, hand: Value, deck: usize) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
@@ -102,7 +89,6 @@ mod tests {
         if embiggen { json!({ "embiggen": true }) } else { json!({}) }
     }
 
-    /// The copies the play shuffled in, in the order they went in.
     fn copies(s: &Scenario) -> Vec<CardInstance> {
         s.events()
             .iter()
@@ -130,13 +116,11 @@ mod tests {
                 s.play(ID, json!({}));
                 let defs: Vec<String> = copies(&s).into_iter().map(|card| card.def_id).collect();
                 assert_eq!(defs, vec![VANILLA.to_string(), FILLER.to_string(), ID.to_string()]);
-                // The hand is kept and one card is drawn after the copies went in; the deck holds its three and
-                // the three copies, less the card drawn.
+                // The hand is kept and a card drawn after the copies went in.
                 let kept: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
                 assert_eq!(kept[..hand.len()], hand[..]);
                 assert_eq!(kept.len(), hand.len() + 1);
                 assert_eq!(s.pile(P1, "library").len(), 5);
-                // Deadman's Hand itself resolved into the graveyard, its copy into the deck.
                 assert_eq!(s.pile(P1, "graveyard").iter().filter(|card| card.def_id == ID).count(), 1);
             }
 
@@ -167,8 +151,7 @@ mod tests {
 
             #[test]
             fn r1144_paid_rolls_per_copy() {
-                // Each copy rolls 25% once, before it goes in, in hand order and then this card's: the first
-                // four numbers the match rng gives as the hook runs. Over these seeds both outcomes occur.
+                // Each copy rolls once before it goes in, in hand order then this card's; over these seeds both outcomes occur.
                 let (mut saw_radiant, mut saw_plain) = (false, false);
                 for n in 0..16 {
                     let seed = format!("deadman-{n}");
@@ -214,13 +197,12 @@ mod tests {
                     let list = &mine["you"]["ownLibrary"];
                     assert_eq!(list["unknown"], json!(0));
                     let cards = list["cards"].as_array().expect("the owner's library list has cards");
-                    // The copies are fresh cards, so Created (R943); the dealt card is not.
+                    // Copies are fresh cards, so Created (R943); the dealt card is not.
                     let vanilla = json!({ "defId": VANILLA, "radiant": true, "created": true, "count": 1 });
                     let this = json!({ "defId": ID, "radiant": false, "created": true, "count": 1 });
                     assert!(cards.contains(&vanilla));
                     assert!(cards.contains(&this));
                     assert_eq!(cards.len(), 2);
-                    // p2 reads p1's library as a count, and the shuffle-ins as hidden cards.
                     let theirs = view(&s, P2);
                     assert!(theirs["opponent"]["ownLibrary"].is_null());
                     assert_eq!(theirs["opponent"]["libraryCount"], json!(2));
@@ -242,7 +224,7 @@ mod tests {
             fn r80_a_full_deck_turns_the_rest_away() {
                 let mut s = holding("deadman-full", false, json!([VANILLA, FILLER]), LIBRARY_CAP as usize - 1);
                 s.play(ID, json!({}));
-                // The deck was full but for one place, took the first copy, and then gave up the card drawn.
+                // The deck was full but for one place: the first copy fits, then the card drawn leaves.
                 assert_eq!(s.pile(P1, "library").len() as i32, LIBRARY_CAP - 1);
                 assert_eq!(copies(&s).iter().map(|card| card.def_id.clone()).collect::<Vec<String>>(), vec![VANILLA]);
                 let refused = s
@@ -264,7 +246,6 @@ mod tests {
                 let copied = copies(&s);
                 assert_eq!(copied.len(), 3);
                 assert!(copied.iter().all(|card| card.radiant));
-                // Then three draws, the whole deck of the three copies.
                 assert_eq!(s.hand(P1).len(), 5);
                 assert_eq!(s.pile(P1, "library").len(), 0);
                 assert_eq!(s.state().players[P1].fatigue_count, 0);
@@ -275,7 +256,6 @@ mod tests {
                 let mut s = holding("deadman-radiant-free", true, json!([VANILLA]), 2);
                 s.play(ID, json!({}));
                 let faces: Vec<bool> = copies(&s).iter().map(|card| card.radiant).collect();
-                // The hand card is not Radiant and nothing rolled; this card was played Radiant.
                 assert_eq!(faces, vec![false, true]);
                 assert_eq!(s.hand(P1).len(), 4, "the hand card and three drawn");
             }
@@ -284,7 +264,6 @@ mod tests {
         mod price_and_draw {
             use super::*;
 
-            /// The price a play of Deadman's Hand paid, from its announcement.
             fn paid_for(s: &Scenario) -> i32 {
                 s.events()
                     .iter()
@@ -331,8 +310,7 @@ mod tests {
                 }
             }
 
-            /// R767000: Deadman's Hand through v0.5.11r: the Radiant face alone drew, one card, and its
-            /// Embiggened version cost (2).
+            /// R767000: through v0.5.11r the Radiant face alone drew, one card, and the Embiggened version cost (2).
             #[test]
             fn r767000_a_game_on_v0_5_11o_draws_on_the_radiant_face_alone_and_one_card() {
                 let through_v0_5_11o = |def: &mut CardDef| {

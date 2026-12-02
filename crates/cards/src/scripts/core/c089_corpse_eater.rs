@@ -1,42 +1,29 @@
 //! #89 Corpse Eater (SPEC §8.5, §6.2, §10.3, §10.4, R11, R38, R68, R78, R89, R3139004, R4423000, R4423001).
-//!
-//! Base: "Rush, Brittle 1. While this is in your hand: when a unit on either side dies, this gains its attack
-//! and max health. After this attacks a Unit, it may attack again". Radiant: "Rush, Brittle 3; gains double"
-//! (its Divine Shield went in issue #4292). §8's Conventions: both keyword lists are printed in
-//! `catalog.json` (§10.4 layer 1), so no script grants them and only the gain doubles.
-//!
-//! "After this attacks a Unit, it may attack again" (since issue #3139, R3139004) is an `after_attack` hook,
-//! Tmack Trav's (R2285001, R2521002): it runs only for an attacker that survived its combat, and when the
-//! target was a Unit and no hero it is `may_attack_again` itself, a fresh exertion with `keepSick`, so on the
-//! turn it arrives its Rush still allows a Unit and never the hero. There is no cap on the repeats: each
-//! attack on a Unit it survives gives another. A printed Brittle starts on arrival and first ticks at its
-//! controller's start of turn t + 2 or later, so Brittle 1 destroys it at its controller's next turn start
-//! and Brittle 3 at the third. `script_v0_5_11o` keeps the Corpse Eater with neither, for replays (R767000).
-//!
-//! A hand-zone trigger: "while in your hand" and "stops once on the field" are the registry's doing
-//! (§10.3, R68). It reads the event, not the instance (R78 resets an instance leaving the field): R89's
-//! `destroyed` carries the attack and max health the layers computed at death (R38). A discard, burn or
-//! bounce is no death (§4.5 step 1, §6.2). `def_of` includes a transient Fuse def (R77).
-//!
-//! R4423000: a Unit's death is read by what the card was on the field as it died (`is_unit_death`): a Unit
-//! set face-down by its Cloaked and destroyed before it reveals died as a Field Trap and feeds nothing, and
-//! an Animated Field Spell or Trap killed in a unit zone died as a Unit and feeds it. `script_v0_6_9i` keeps
-//! the definition's type for v0.6.9l and before (R767000).
-//!
-//! R4423001: the gain takes its Attack and max Health no higher than `MULTIPLIED_STAT_CAP`, as R4079000's
-//! doublings stop: an Eater in hand that eats another Eater gains what that one gathered, so copies fed to
+//! Both keyword lists are printed in `catalog.json` (§10.4 layer 1, §8), so no script grants them; only
+//! the gain doubles.
+//! "Attack again" is an `after_attack` hook, Tmack Trav's (R3139004, R2285001, R2521002): it runs only for
+//! a surviving attacker, and after a Unit target it is `may_attack_again` itself, a fresh exertion with
+//! `keepSick`, so on arrival its Rush still allows a Unit, never the hero. No cap on repeats. A printed
+//! Brittle first ticks at its controller's start of turn t + 2 or later. `script_v0_5_11o` keeps the Eater
+//! with neither, for replays (R767000).
+//! A hand-zone trigger: "while in your hand" is the registry's doing (§10.3, R68). It reads the event, not
+//! the instance (R78 resets an instance leaving the field): R89's `destroyed` carries the attack and max
+//! health the layers computed at death (R38). A discard, burn or bounce is no death (§4.5 step 1, §6.2).
+//! `def_of` includes a transient Fuse def (R77).
+//! R4423000: a death is read by what the card was on the field as it died (`is_unit_death`): a Cloaked
+//! Unit destroyed face-down feeds nothing; an Animated Field Spell or Trap killed in a unit zone does.
+//! `script_v0_6_9i` keeps the definition's type for v0.6.9l and before (R767000).
+//! R4423001: the gain is capped at `MULTIPLIED_STAT_CAP`, as R4079000's doublings stop: Eaters feeding
 //! each other grew without bound. `script_v0_6_9i` has no cap.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-089";
 
-/// `factor` is the whole of the radiant text: 1 gains its stats, 2 gains double (§8 Conventions).
-/// `kept` is what v0.6.9l and before ran (R767000): a death read by the dead card's definition, and a gain with
-/// no cap (R4423001).
+/// `factor` is the radiant text: 1 gains its stats, 2 double. `kept` is what v0.6.9l and before ran
+/// (R767000): definition-typed deaths, no cap (R4423001).
 fn feed(factor: i32, kept: bool) -> TriggerDef {
     TriggerDef::new("corpse-eater-feed", &[GameEventType::Destroyed], move |ctx, event| {
-        // `on` already narrows this, and the check is what gives the payload its type.
         let GameEvent::Destroyed {
             def_id,
             attack,
@@ -48,8 +35,7 @@ fn feed(factor: i32, kept: bool) -> TriggerDef {
         };
 
         let dead = def_of(Some(&*ctx.state), def_id);
-        // A destroyed Field Spell or Trap emits the same event; only units feed it, R4423000: by what the
-        // card was as it died.
+        // Only units feed it (R4423000).
         let unit = if kept {
             dead.type_ == CardType::Unit
         } else {
@@ -63,14 +49,12 @@ fn feed(factor: i32, kept: bool) -> TriggerDef {
             return vec![];
         }
 
-        // R38, R89: the attack and max health the layers computed at the moment it died. R219: a gain
-        // is never a loss, so a unit #46 starved below 0 max health gives nothing rather than shrinking
-        // the Eater (§10.4 floors attack at 0 already; max health below 0 is only the check's signal).
+        // R38, R89: the stats the layers computed at death. R219: a gain is never a loss, so a unit #46
+        // starved below 0 max health gives nothing (§10.4 floors attack at 0).
         let mut gained_attack = (*attack).max(0) * factor;
         let mut gained_health = (*max_health).max(0) * factor;
-        // R4423001: the gain takes its Attack and max Health no higher than `MULTIPLIED_STAT_CAP`, so an Eater
-        // that eats another Eater (the doubling R4079000 bounds) stops there; one the cap leaves nothing to
-        // gain buffs nothing.
+        // R4423001: capped at `MULTIPLIED_STAT_CAP` (the doublings R4079000 bounds); with nothing left to
+        // gain it buffs nothing.
         if !kept && let Some(eater) = ctx.live_self() {
             let now = unit_view(&*ctx.state, eater);
             let attack = gained_attack.min(MULTIPLIED_STAT_CAP - now.attack).max(0);
@@ -88,11 +72,9 @@ fn feed(factor: i32, kept: bool) -> TriggerDef {
     })
 }
 
-/// A hero target is `hero-<player>` in the combat's facts.
 const HERO_TARGET: &str = "hero-";
 
-/// "After this attacks a Unit, it may attack again": `keepSick`, as Tmack Trav's (R2521002). The hook runs
-/// for a survivor only (R2285001); the check on `survived` and on the target is the card's own words.
+/// `keepSick`, as Tmack Trav's (R2521002); the hook runs for a survivor only (R2285001).
 fn attack_again() -> Hook {
     hook(|ctx| {
         let Some(combat) = after_attack_of(ctx) else {
@@ -109,7 +91,6 @@ pub fn script() -> CardScripts {
     eater(false)
 }
 
-/// The script with its repeat attack; `kept` as `feed`'s.
 fn eater(kept: bool) -> CardScripts {
     let base = Script {
         hand_triggers: vec![feed(1, kept)],
@@ -124,14 +105,12 @@ fn eater(kept: bool) -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the script v0.6.9i and the versions before it ran (back to the one `script_v0_5_11o` keeps),
-/// reading a death by the dead card's definition (R4423000); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.9i and before (back to `script_v0_5_11o`'s), reading a death by the dead card's definition (R4423000).
 pub fn script_v0_6_9i() -> CardScripts {
     eater(true)
 }
 
-/// R767000: the script v0.5.11r and the versions before it ran, the hand growth alone with no repeat
-/// attack; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.5.11r and before: hand growth alone, no repeat attack.
 pub fn script_v0_5_11o() -> CardScripts {
     let base = Script {
         hand_triggers: vec![feed(1, true)],
@@ -144,7 +123,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #89 Corpse Eater (SPEC §8.5, BUILD M4-T4 row 89) (R11, R38).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -160,7 +138,6 @@ mod tests {
     const FENDER: &str = "core-001"; // Big D-fender: a Unit to attack that hits back for nothing.
     const MENACE: &str = "core-019"; // Midrange Menace: a Unit that kills the Eater.
 
-    // Inert fixtures: each unit's only text is a Cry, which `field` never fires.
     const GARY: &str = "core-004"; // Gary the Gambler
     const FELINORS: &str = "core-012"; // Duplicating Felinors
     const RENO: &str = "core-053"; // Reno
@@ -168,7 +145,7 @@ mod tests {
     const FELINOR_TOKEN: &str = "core-t-felinor"; // Felinor Token: unit token (§7)
     const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: shrinks enemy units
 
-    // §2.5: one always-playable card per hand keeps a scenario on the turn it started on.
+    // §2.5: one always-playable card per hand keeps the turn from auto-ending.
     const FILLER: &str = "core-005";
 
     const SEED: &str = "eater-89";
@@ -188,8 +165,7 @@ mod tests {
     mod n89_corpse_eater_printed_faces_s8_conventions {
         use super::*;
 
-        /// Issue #3139: both faces gain Brittle, 1 on the base and 3 on the Radiant face. Issue #4292 took
-        /// the Radiant face's Divine Shield, so both faces list the same keywords.
+        /// Both faces gain Brittle (1 base, 3 Radiant) and list the same keywords.
         #[test]
         fn the_keyword_cells_list_rush_and_brittle_on_both_faces_since_issue_4292() {
             crate::register_all();
@@ -240,7 +216,6 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "active": "p2",
-                // Reno is 4/6 sitting on 5 damage, so its current health is 1 and its max health is 6.
                 "p1": { "hand": [EATER, FILLER], "field": [{ "def": RENO, "damage": 5, "lane": 1 }] },
                 "p2": { "hand": [FILLER], "field": [{ "def": STRAAZA, "lane": 1 }] },
             }));
@@ -248,7 +223,7 @@ mod tests {
 
             s.attack(STRAAZA, RENO);
 
-            // 2/2 + 4/6. Reading current health instead would have made it 6/3.
+            // 2/2 + 4/6 (current health would give 6/3).
             s.expect_stats(EATER, json!({ "attack": 6, "maxHealth": 8 }));
         }
 
@@ -318,7 +293,6 @@ mod tests {
 
             s.attack(STRAAZA, GARY);
 
-            // §10.3: a card on the field registers `triggers`, and this card declares none.
             s.expect_stats(EATER, json!({ "attack": 2, "maxHealth": 2 }));
         }
 
@@ -334,8 +308,7 @@ mod tests {
             s.attack(FELINORS, GARY);
             s.expect_stats(EATER, json!({ "attack": 3, "maxHealth": 3 }));
 
-            // Back to p1's turn, then play the fattened Eater: entering the field resets nothing (R78
-            // resets a card LEAVING the field), so it arrives at the stats it ate its way to.
+            // Entering the field resets nothing (R78 resets a card LEAVING), so it arrives at the stats it ate.
             s.end_turn();
             s.play(EATER, json!({}));
 
@@ -359,7 +332,6 @@ mod tests {
             s.expect_stats(EATER, json!({ "attack": 4, "maxHealth": 4 }));
             s.attack(FELINORS, GARY);
 
-            // 4/4 + 2 × 1/1.
             s.expect_stats(EATER, json!({ "attack": 6, "maxHealth": 6 }));
         }
 
@@ -377,7 +349,6 @@ mod tests {
 
             s.attack(STRAAZA, RENO);
 
-            // 4/4 + 2 × 4/6.
             s.expect_stats(EATER, json!({ "attack": 12, "maxHealth": 16 }));
         }
 
@@ -418,7 +389,6 @@ mod tests {
         }
     }
 
-    /// An Eater on p1's field (`radiant`'s face) facing `enemy` Units in p2's lanes 1.., p2's turn waiting.
     fn fielded(radiant: bool, enemy: &[&str]) -> Scenario {
         let enemy: Vec<Value> = enemy.iter().enumerate().map(|(at, def)| json!({ "def": def, "lane": at + 1 })).collect();
         scenario(json!({
@@ -428,7 +398,6 @@ mod tests {
         }))
     }
 
-    /// p1 holds an Eater to play this turn, p2 has `enemy` Units in lanes 1...
     fn in_hand(radiant: bool, enemy: &[&str]) -> Scenario {
         let enemy: Vec<Value> = enemy.iter().enumerate().map(|(at, def)| json!({ "def": def, "lane": at + 1 })).collect();
         scenario(json!({
@@ -438,7 +407,6 @@ mod tests {
         }))
     }
 
-    /// Whether `legal_actions` offers the Eater an attack on `target`.
     fn offers(s: &Scenario, target: &str) -> bool {
         let eater = s.card(EATER).id.clone();
         legal_actions(s.state(), P1).iter().any(|action| {
@@ -452,8 +420,8 @@ mod tests {
     mod n89_corpse_eater_attacks_again_r3139004 {
         use super::*;
 
-        /// Issue #3139, R3139004: an attack on a Unit it survives gives another attack, with no cap: the Eater
-        /// hits the 0/7 fender, which hits back for nothing, as often as it likes while the fender lives.
+        /// R3139004: an attack on a Unit it survives gives another, uncapped: the Eater hits the 0/7 fender as
+        /// often as it likes.
         #[test]
         fn r3139004_an_attack_on_a_unit_it_survives_frees_it_to_attack_again_with_no_cap() {
             for radiant in [false, true] {
@@ -468,7 +436,6 @@ mod tests {
                 assert!(!s.card(EATER).exertion.attacked, "radiant {radiant}: and after the second");
                 s.attack(EATER, &third);
                 assert!(!s.card(EATER).exertion.attacked, "radiant {radiant}: and after the third");
-                // The same Unit may be attacked again too, and nothing ever ends the chain but a death or the hero.
                 s.attack(EATER, &first);
                 assert!(!s.card(EATER).exertion.attacked, "radiant {radiant}");
             }
@@ -488,7 +455,6 @@ mod tests {
             assert!(!s.card(EATER).exertion.attacked);
         }
 
-        /// The hero is no Unit: an attack on it ends the Eater's attacks for the turn.
         #[test]
         fn r3139004_an_attack_on_the_hero_gives_no_other() {
             for radiant in [false, true] {
@@ -503,7 +469,7 @@ mod tests {
             }
         }
 
-        /// A dead attacker runs no `after_attack` (R2285001): the Eater that dies in its combat attacks no more.
+        /// A dead attacker runs no `after_attack` (R2285001).
         #[test]
         fn r3139004_an_eater_that_dies_in_the_combat_attacks_no_more() {
             let mut s = fielded(false, &[MENACE, FENDER]);
@@ -535,8 +501,8 @@ mod tests {
     mod n89_corpse_eater_brittle_r3139004 {
         use super::*;
 
-        /// Issue #3139: a printed Brittle starts on arrival and first ticks at its controller's start of turn
-        /// t + 2 or later, so Brittle 1 destroys it at its controller's next turn start (R638).
+        /// A printed Brittle starts on arrival and first ticks at t + 2 or later: Brittle 1 destroys it at its
+        /// controller's next turn start (R638).
         #[test]
         fn r3139004_brittle_1_destroys_the_base_face_at_its_controllers_next_turn_start() {
             let mut s = in_hand(false, &[FENDER]);
@@ -569,8 +535,7 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.5.11r it had neither Brittle nor a repeat attack; the kept script is the hand growth
-    /// alone, and the catalog it folds under (v0.5.11r's) prints no Brittle.
+    /// R767000: through v0.5.11r hand growth alone; the catalog it folds under prints no Brittle.
     #[test]
     fn r767000_the_script_kept_for_v0_5_11o_grows_in_hand_and_never_attacks_again() {
         let kept = script_v0_5_11o();
@@ -590,15 +555,14 @@ mod tests {
         });
     }
 
-    /// R4423000: a death feeds it by what the card was on the field as it died.
     mod n89_corpse_eater_r4423000 {
         use super::*;
 
         const MAGIC_JAMMED: &str = "core-036";
         const HIT_JOB: &str = "core-016";
 
-        /// p1 sets a Cloaked Toe Cracker (3/4) face-down and destroys it with Magic Jammed before it
-        /// reveals, its Eater in hand; the set card's id.
+        /// A Cloaked Toe Cracker (3/4) set face-down and destroyed by Magic Jammed before it reveals; the set
+        /// card's id.
         fn jammed(radiant: bool) -> (Scenario, String) {
             let mut s = scenario(json!({
                 "seed": SEED,
@@ -613,8 +577,7 @@ mod tests {
             (s, set)
         }
 
-        /// p1's set Catnip (a 5/5 Animated Field Trap) animates after p2's Spell, and p2's Hit Job kills
-        /// it in its unit zone, p1's Eater in hand; Catnip's id.
+        /// p1's set Catnip (5/5 Animated Field Trap) animates; p2's Hit Job kills it in its unit zone.
         fn hit(radiant: bool) -> (Scenario, String) {
             let mut s = scenario(json!({
                 "seed": SEED,
@@ -647,7 +610,6 @@ mod tests {
             for (radiant, printed, factor) in [(false, 2, 1), (true, 4, 2)] {
                 let (mut s, catnip) = hit(radiant);
                 assert_eq!(crate::died_as_of(&s, &catnip), Some(CardType::Unit));
-                // Catnip died a 5/5.
                 let fed = printed + 5 * factor;
                 s.expect_stats(EATER, json!({ "attack": fed, "maxHealth": fed }));
             }
@@ -677,7 +639,6 @@ mod tests {
         }
     }
 
-    /// R4423001: the gain takes the Eater's Attack and max Health no higher than `MULTIPLIED_STAT_CAP`.
     mod n89_corpse_eater_r4423001 {
         use super::*;
 
@@ -718,7 +679,6 @@ mod tests {
             }
         }
 
-        /// R767000: v0.6.9l and before had no cap.
         #[test]
         fn r767000_the_script_kept_for_v0_6_9i_gains_past_the_cap() {
             crate::under_kept(ID, script_v0_6_9i(), || {
@@ -752,8 +712,7 @@ mod tests {
                 .cloned();
             assert!(matches_object(&js(&died), &json!({ "attack": 0, "maxHealth": -1 })));
 
-            // The unit had no attack and no max health to give, so the Eater does not shrink by the −1 the
-            // aura dragged the dead unit's max health to.
+            // The unit had no attack or max health to give, so the −1 max health does not shrink the Eater.
             assert_eq!(js(&g.card(&eater).buffs), json!({ "attack": 0, "health": 0 }));
         }
     }

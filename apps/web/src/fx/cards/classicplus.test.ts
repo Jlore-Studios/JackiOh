@@ -11,6 +11,7 @@ import type { GameEvent } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
 import { CARD_AUDIO } from "../../audio/soundTables.ts";
+import { signatureOf } from "../../audio/test/verbBank.ts";
 import { HIDDEN_ID, planEntries } from "../../game/animations.ts";
 import { fullBoardView, withEvents } from "../../test/fixtures.ts";
 import { envOf } from "../../test/signatures.ts";
@@ -220,7 +221,7 @@ describe("R2795000 Classic+'s card animation table", () => {
     }
   });
 
-  it("R3399000 classicplus.md's Signatures table has one row per Classic+ signature in table order, matching its first beat, text beat, tile and sound", () => {
+  it("R3399000 R5193000 classicplus.md's Signatures table has one row per Classic+ signature in table order, matching its first beat, text beat, tile and sound", () => {
     const rows = SIGNATURE_TABLE.split("\n")
       .filter((line) => line.startsWith("| `classicplus-"))
       .map((line) => line.slice(1, -1).split(" | ").map((cell) => cell.trim()));
@@ -238,7 +239,8 @@ describe("R2795000 Classic+'s card animation table", () => {
       expect(text, defId).toBe(own.kind === "bespoke" ? own.key : "—");
       const aura = entryAura(own);
       expect(tile, defId).toBe(aura === undefined ? "—" : `aura ${aura.look}`);
-      expect(sound, defId).toBe(CARD_AUDIO.cards[defId]?.[def?.type === "Unit" ? "play" : "cast"]?.effect);
+      // R5193000: the effect of its own, alone or inside a sequence of spell-verb effects.
+      expect(sound, defId).toBe(signatureOf(CARD_AUDIO.cards[defId]?.[def?.type === "Unit" ? "play" : "cast"]?.effect));
       expect(verdict, defId).toMatch(/^(as concept|moved: \S.*)$/);
     }
   });

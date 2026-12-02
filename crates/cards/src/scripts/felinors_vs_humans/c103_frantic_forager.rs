@@ -1,15 +1,9 @@
-//! SPEC §8.14 FvH #103 Frantic Forager ((1) Unit, Human, Common, 2/2 → 4/4), a card of the Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Cry: Add a random Spell you can afford to your hand. Give it Temporary {temporary}." (1)
-//!   Radiant: "Cry: Add a random Radiant Spell you can afford to your hand. Give it Temporary
-//!            {temporary}." (1)
-//!
-//! Cry (R1): `add_random_from_catalog` of a non-token Spell of the sets that ship whose printed cost
-//! (R65, an X as 0) is at most the mana its controller has left as the Cry resolves (`unspent_mana_of`),
-//! the Forager's own price already paid; the designer's "playable" is that price alone (R5261001), so a
-//! Spell with no legal target now is still offered. The card is Temporary `temporary` in the hand
-//! (`temporary_count`, R5238000): discarded at the end of its owner's turn, this one for Temporary 1. A
-//! full hand burns it (§2.4). Radiant on the Radiant face. Built by S11 (#5261).
+//! SPEC §8.14 FvH #103 Frantic Forager (R5235000, R1, R65, R5261001, R5238000, §2.4).
+//! Cry (R1): `add_random_from_catalog` of a non-token Spell of the shipped sets whose printed cost (R65, an
+//! X as 0) is at most the mana its controller has left as the Cry resolves (`unspent_mana_of`), the
+//! Forager's own price already paid; "playable" is that price alone (R5261001), so a Spell with no legal
+//! target now is still offered. Temporary `temporary` in the hand (`temporary_count`, R5238000). A full
+//! hand burns it (§2.4). Radiant on the Radiant face.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -19,7 +13,7 @@ pub const ID: &str = "felinorsvshumans-103";
 fn forager(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // R5261001: what "you can afford" reads, the mana left as the Cry resolves.
+            // R5261001: "you can afford" reads the mana left as the Cry resolves.
             let mana = unspent_mana_of(ctx.state, ctx.controller).max(0);
             vec![add_random_from_catalog(json_as(json!({
                 "query": { "type": "Spell", "costRange": { "max": mana } },
@@ -38,7 +32,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #103 Frantic Forager — SPEC §8.14 row 103 (R5261001, R5238000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,11 +41,10 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile
     /// A play open at any mana, so p1's turn never ends by itself; a Unit, so never the Spell added.
     const KEEPER: &str = "stand-in (0) 1/1";
 
-    /// Plays the Forager with `mana` in the pool and answers the card it added.
     fn forage(radiant: bool, mana: i32, seed: &str) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -64,7 +56,6 @@ mod tests {
         (s, added)
     }
 
-    /// Over a few seeds, the added card is a non-token Spell printed at most at the mana left.
     fn adds_an_affordable_spell(radiant: bool, mana: i32) {
         let left = mana - 1;
         for seed in 0..8 {

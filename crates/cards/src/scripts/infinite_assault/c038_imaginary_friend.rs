@@ -1,13 +1,6 @@
-//! IA #38 Imaginary Friend (SPEC §8.13 row 38), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Divine Shield. Death: Set a Figment."
-//!   Radiant: "Divine Shield. Death: Set two Figments."
-//!
-//! Divine Shield is catalog data. The Death sets face-down Figments
-//! (`c025_1_figment::set_figments`); with no open backrow zone, nothing happens (R4586000).
-//! Radiant ones on the Radiant face (§7).
-//!
-//! Engine: `summon` of a Trap, `setCostOverrideRandom` (R4586000). Built by C2 (#4586).
+//! IA #38 Imaginary Friend (SPEC §8.13 row 38) (R4577000).
+//! Divine Shield is catalog data. The Death sets face-down Figments (`c025_1_figment::set_figments`),
+//! Radiant on the Radiant face (§7); with no open backrow zone, nothing happens (R4586000).
 
 use jackioh_engine::prelude::*;
 
@@ -29,7 +22,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #38 Imaginary Friend — SPEC §8.13 row 38 (R4586000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -39,7 +31,7 @@ mod tests {
     use crate::scenario;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const BIG: &str = "stand-in (3) 5/5"; // A body its attack survives but the Friend does not.
 
     fn killed(radiant: bool, seed: &str) -> Scenario {

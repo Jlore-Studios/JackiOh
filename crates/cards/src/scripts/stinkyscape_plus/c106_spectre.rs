@@ -1,22 +1,6 @@
-//! SPEC §8.12 S+ #106 Spectre, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! 3/12  
-//! **Flexible**  
-//! **Indestructible**  
-//! **GIGA**  
-//! **Windfury**  
-//! **Ranged**  
-//! **Pierce**  
-//! \~\~\~  
-//! 6/24  
-//! **Flexible**  
-//! **Indestructible**  
-//! **GIGA**  
-//! **Windfury**  
-//! **Ranged**  
-//! **Pierce**
-//!
-//! Every word is a catalog keyword (§6.1), so there is no script to run. GIGA anchors it in its unit
-//! row despite Flexible (R3546000): Flexible changes nothing for it while it is GIGA.
+//! SPEC §8.12 S+ #106 Spectre (R1420, R3535000).
+//! Every word is a catalog keyword (§6.1), so there is no script. GIGA anchors it in its unit row despite
+//! Flexible (R3546000).
 
 use jackioh_engine::prelude::*;
 
@@ -29,7 +13,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S+ #106 Spectre — SPEC §8.12 row S+ 106 (R346, R636, R783000, R3546000).
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,20 +1,16 @@
-//! #83 Transmogulate (SPEC §8.4 row 83): Spell, cost 2 (Embiggened 4), Legendary.
-//!   Base:    "Replace every card in your hand and deck with a random Legendary.
-//!            Embiggened (+2): Your board too."
-//!   Radiant: "... with a random Radiant Legendary." — the same zones with `radiant: true` on every
-//!            replacement (§8 Conventions).
-//! Embiggened (4) in play action (R81, R65, §10.6). Replaces cards with random Legendaries (R35; §5.1, R387, R60, R3563000; CLAUDE.md rule 4, §9.3).
-//! Board replacement transforms units (R57, §6.3, §10.4; traps/field spells replaced in place).
-//! A Dormant board card is left out: it stays as it is and draws nothing (R129, R4424000).
+//! #83 Transmogulate (SPEC §8.4 row 83, §8).
+//! Embiggened (4) is a play action (R81, R65, §10.6). Random Legendaries (R35; §5.1, R387, R60, R3563000,
+//! §9.3). Board units transform (R57, §6.3, §10.4); traps and field spells are replaced in place. A
+//! Dormant board card is left out: it stays and draws nothing (R129, R4424000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-083";
 
-/// R35's "other zones" since #2179, in the order this card walks them; the hand is one of them (R365).
+/// R35's other zones, in the order this card walks them (the hand among them, R365).
 const OFF_FIELD_ZONES: &[OffFieldZone] = &[OffFieldZone::Hand, OffFieldZone::Library];
 
-/// Through v0.5.2: the graveyard and the exile pile too.
+/// Through v0.5.2 (graveyard and exile too).
 const OFF_FIELD_ZONES_V0_5_2: &[OffFieldZone] = &[
     OffFieldZone::Hand,
     OffFieldZone::Library,
@@ -22,15 +18,14 @@ const OFF_FIELD_ZONES_V0_5_2: &[OffFieldZone] = &[
     OffFieldZone::Exile,
 ];
 
-/// When the board is replaced: on the Embiggened version since #2179, always through v0.5.2.
+/// When the board is replaced: Embiggened only, or always through v0.5.2.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Board {
     Embiggened,
     Always,
 }
 
-/// R35's pool: every non-token Legendary but this card (R387), of every set (R380); in Core #52, #85,
-/// #87, #92, #93, #95, never listed here.
+/// R35's pool: every non-token Legendary but this card (R387), of every set (R380).
 fn legendaries(type_: Option<Value>) -> Vec<&'static CardDef> {
     let mut args = json!({ "rarity": "Legendary" });
     if let Some(type_) = type_ {
@@ -39,7 +34,6 @@ fn legendaries(type_: Option<Value>) -> Vec<&'static CardDef> {
     crate::query::pool(ID, &json_as(args))
 }
 
-/// R35 on the board: same type, with Field Trap counting as Trap in both directions.
 fn same_type_legendaries(type_: CardType) -> Vec<&'static CardDef> {
     legendaries(Some(if type_ == CardType::Trap || type_ == CardType::FieldTrap {
         json!(crate::query::TRAP_TYPES)
@@ -48,9 +42,8 @@ fn same_type_legendaries(type_: CardType) -> Vec<&'static CardDef> {
     }))
 }
 
-/// §3.2, R13: "your board" is top of each zone pile.
-/// R35, R23, R129: Immutable board card stays and draws no random number; R4424000: a Dormant
-/// board card stays too, drawing nothing as an Immutable card draws nothing.
+/// §3.2, R13: "your board" is each zone pile's top. R35, R23, R129: an Immutable board card stays and
+/// draws no random number; R4424000: a Dormant one stays too.
 fn board_cards(ctx: &EffectContext<'_>, kept: bool) -> Vec<CardInstance> {
     [Row::Units, Row::Backrow]
         .into_iter()
@@ -70,7 +63,6 @@ fn board_cards(ctx: &EffectContext<'_>, kept: bool) -> Vec<CardInstance> {
         .collect()
 }
 
-/// Controller's off-field pile (CLAUDE.md rule 5).
 fn pile_cards(ctx: &EffectContext<'_>, zone: OffFieldZone) -> Vec<CardInstance> {
     let cards: Vec<CardInstance> = zone_cards(ctx.state, ctx.controller, zone).to_vec();
     // R223, R35, #51: library walked in seed order for new IDs; takes card's place.
@@ -81,8 +73,8 @@ fn pile_cards(ctx: &EffectContext<'_>, zone: OffFieldZone) -> Vec<CardInstance> 
     }
 }
 
-/// §6.3 Replace: one card, one random Legendary from its pool, named by instance (R81 does not apply).
-/// R3563000: the pick draws through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
+/// §6.3 Replace: one card, one random Legendary, by instance (R81 does not apply). R3563000: the pick
+/// draws through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
 fn replace(ctx: &mut EffectContext<'_>, card: &CardInstance, pool: &[&'static CardDef], radiant_result: bool) -> Vec<Effect> {
     let Some(pick) = pick_unique(&mut *ctx.sink.rng, pool, &mut ctx.draw_tally) else {
         return vec![];
@@ -94,7 +86,7 @@ fn replace(ctx: &mut EffectContext<'_>, card: &CardInstance, pool: &[&'static Ca
     })))]
 }
 
-/// The faces differ only in whether the cards that arrive are Radiant (§5.2, R74).
+/// The faces differ only in whether the arriving cards are Radiant (§5.2, R74).
 fn transmogulate(
     radiant_result: bool,
     piles: &'static [OffFieldZone],
@@ -102,11 +94,11 @@ fn transmogulate(
     kept: bool,
 ) -> Script {
     Script {
-        // A Spell's script hangs off `cry`: that is its on-resolve hook (§10.9).
+        // The on-resolve hook (§10.9).
         cry: Some(hook(move |ctx| {
             let mut effects: Vec<Effect> = Vec::new();
-            // The board first, each card by its own type (R35); lane order, so the rng draws are fixed.
-            // Since #2179 only the Embiggened version reaches it (R81: `instance.embiggened`).
+            // The board first, each card by its own type (R35), in lane order so the rng draws are fixed
+            // (R81: `instance.embiggened`).
             if board == Board::Always || ctx.embiggened {
                 for card in board_cards(ctx, kept) {
                     let type_ = def_of(Some(&*ctx.state), &card.def_id).type_;
@@ -114,8 +106,7 @@ fn transmogulate(
                     effects.extend(replace(ctx, &card, &pool, radiant_result));
                 }
             }
-            // Then hand (R365) and library (in `pile_cards` order, R223), and through v0.5.2 the
-            // graveyard and exile: "any card from the pool, same counts".
+            // Then hand (R365) and library (`pile_cards` order, R223), and through v0.5.2 the graveyard and exile.
             for &zone in piles {
                 for card in pile_cards(ctx, zone) {
                     let pool = legendaries(None);
@@ -130,13 +121,11 @@ fn transmogulate(
 
 pub fn script() -> CardScripts {
     let base = transmogulate(false, OFF_FIELD_ZONES, Board::Embiggened, false);
-    // "Random Radiant Legendaries": the same zones, every replacement Radiant.
     let radiant = transmogulate(true, OFF_FIELD_ZONES, Board::Embiggened, false);
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.2 it replaced the hand, deck, board, graveyard and exile at its one price;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.5.2 and before replaced all five zones.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: transmogulate(false, OFF_FIELD_ZONES_V0_5_2, Board::Always, true),
@@ -144,8 +133,7 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.9l a Dormant board card drew a random Legendary it was never replaced by
-/// (issue #4424); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.9l a Dormant board card drew a Legendary it was never replaced by.
 pub fn script_v0_6_9l() -> CardScripts {
     CardScripts {
         base: transmogulate(false, OFF_FIELD_ZONES, Board::Embiggened, true),
@@ -153,8 +141,7 @@ pub fn script_v0_6_9l() -> CardScripts {
     }
 }
 
-// #83 Transmogulate (SPEC §8.4 row 83; R11, R23, R35, R365, R380; BUILD M4-T4; §10.5).
-// Zone counts kept; replacements by type; hand and board replaced.
+// #83 (R11, R23, R35, R365, R380; §10.5).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -175,32 +162,27 @@ mod tests {
             .collect()
     }
 
-    /// R35's pool: every non-token Legendary except #83, of every set (R380); in Core the six R35
-    /// names, #52, #85, #87, #92, #93, #95.
+    /// R35's pool: every non-token Legendary except #83, of every set (R380).
     fn pool_ids() -> Vec<String> {
         pool_of(json!({ "rarity": "Legendary" }))
     }
 
     const CORE_SIX: [&str; 6] = ["core-052", "core-085", "core-087", "core-092", "core-093", "core-095"];
 
-    /// The Legendary Units in the pool, every set's (Core #52 Silly Silas and #92 Felinor Fiender among them).
     fn legendary_units() -> Vec<String> {
         pool_of(json!({ "rarity": "Legendary", "type": "Unit" }))
     }
 
-    /// The Legendary Field Spells: Core #93 Combo-Index, Classic #4, #7, Classic+ #78.
     fn legendary_field_spells() -> Vec<String> {
         pool_of(json!({ "rarity": "Legendary", "type": "Field Spell" }))
     }
 
-    /// The Legendary Traps in the pool, every set's (Core #85 Unlicensed Experimentation and Classic #9 Income
-    /// Tax): a Field Trap counts as a Trap (R35), so each Trap slot, a Field Trap's included, takes one.
+    /// The Legendary Traps in the pool: a Field Trap counts as a Trap (R35).
     fn legendary_traps() -> Vec<String> {
         pool_of(json!({ "rarity": "Legendary", "type": "Trap" }))
     }
 
-    /// Board fixtures: #11 Tempo Timmy (Unit), a Radiant #19 Midrange Menace (Immutable Unit), #73
-    ///  (Field Spell), #41 Sheepish (Trap), #18 Bread and Butter (Field Trap).
+    /// Board fixtures: #11 Tempo Timmy (Unit), Radiant #19 (Immutable Unit), #73, #41 (Trap), #18 (Field Trap).
     const IMMUTABLE: &str = "core-019";
 
     fn board(radiant_face: bool) -> Scenario {
@@ -232,9 +214,8 @@ mod tests {
         s
     }
 
-    /// The first seed whose Embiggened play, on either face, replaces the board as R35 says and casts
-    /// nothing else: a replacement that casts (a Legendary Spell Tyrant draw) cascades under some seeds and
-    /// changes the board the tests read. Searched at run time (#848), so a card joining the pool moves it.
+    /// The first seed whose Embiggened play replaces the board as R35 says and casts nothing else (a
+    /// Legendary Spell Tyrant draw cascades under some seeds). Searched at run time (#848).
     fn clean_seed() -> String {
         crate::register_all();
         seed_where("transmogulate", |seed| {
@@ -254,17 +235,14 @@ mod tests {
         })
     }
 
-    /// The Embiggened version (4), which reaches the board too (#2179).
     fn embiggened() -> Value {
         json!({ "embiggen": true })
     }
 
-    /// The def id of the unit acting in a lane, or "" for an empty lane.
     fn unit_def(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.unit(player, lane).map(|card| card.def_id.clone()).unwrap_or_default()
     }
 
-    /// The def id of the backrow card in a lane, or "" for an empty lane.
     fn backrow_def(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.backrow(player, lane).map(|card| card.def_id.clone()).unwrap_or_default()
     }
@@ -278,9 +256,7 @@ mod tests {
             let mut s = board(false);
             s.play(TRANSMOGULATE, embiggened());
 
-            // A Unit becomes a Legendary Unit, in its own lane.
             assert!(legendary_units().contains(&unit_def(&s, P1, 1)));
-            // A Field Spell becomes the Legendary Field Spell; a Trap becomes the Legendary Trap.
             assert!(legendary_field_spells().contains(&backrow_def(&s, P1, 1)));
             assert!(legendary_traps().contains(&backrow_def(&s, P1, 2)));
             s.expect_events(json!(["cardPlayed", "transformed"]));
@@ -319,13 +295,11 @@ mod tests {
 
             assert_eq!(s.hand(Some(P1)).len(), hand);
             assert_eq!(s.pile(P1, "library").len(), library);
-            // Issue #2179: the exile pile and the graveyard are no longer replaced; the graveyard ends
-            // one larger, Transmogulate itself, which was resolving while the replacements happened.
+            // The graveyard ends one larger: Transmogulate itself was resolving.
             assert_eq!(s.pile(P1, "exile").into_iter().map(|card| card.id).collect::<Vec<_>>(), exile);
             let mut want = graveyard.clone();
             want.push(TRANSMOGULATE.to_string());
             assert_eq!(def_ids(&s.pile(P1, "graveyard")), want);
-            // At (2) the board is not reached either.
             assert_eq!(s.unit(P1, 1).map(|card| card.id.clone()), unit);
             assert_eq!(backrow_def(&s, P1, 1), "core-073");
             assert!(!s.events().iter().any(|event| matches!(
@@ -377,7 +351,6 @@ mod tests {
             }
 
             for card in &replaced {
-                // The Immutable Menace is the one card R23 left alone.
                 if card.def_id == IMMUTABLE {
                     continue;
                 }
@@ -398,7 +371,6 @@ mod tests {
             for id in &old_library {
                 s.expect_in_zone(id.as_str(), "gone");
             }
-            // The graveyard is no longer replaced (#2179).
             for id in &old_graveyard {
                 s.expect_in_zone(id.as_str(), "graveyard");
             }
@@ -492,7 +464,7 @@ mod tests {
         #[test]
         fn r13_a_card_dormant_under_a_stack_is_not_on_your_board_only_the_top_of_the_pile_is_replaced() {
             crate::register_all();
-            // #92 Felinor Fiender (Stack) on top of #43 Big Felinor in lane 1; the Big Felinor is dormant.
+            // #92 (Stack) on top of #43 in lane 1; the Big Felinor is dormant.
             let mut s = scenario(json!({
                 "seed": "transmogulate-stack",
                 "p1": {
@@ -512,7 +484,6 @@ mod tests {
 
             s.play(TRANSMOGULATE, embiggened());
 
-            // The acting top card was replaced in place by a Legendary Unit.
             let transformed: Vec<String> = s
                 .events()
                 .iter()
@@ -529,8 +500,7 @@ mod tests {
             assert_eq!(s.card(&buried).def_id, "core-043");
         }
 
-        /// The Dormant board card the Embiggened version leaves alone: a Dormant Smith beside the
-        /// lane-1 Unit.
+        /// A Dormant Smith beside the lane-1 Unit.
         fn dormant_board(seed: &str) -> Scenario {
             scenario(json!({
                 "seed": seed,
@@ -550,7 +520,6 @@ mod tests {
             let dormant = s.unit(P1, 2).map(|card| card.id.clone()).expect("the Smith");
             s.play(TRANSMOGULATE, embiggened());
 
-            // The Dormant card kept its instance, its def and its countdown; nothing transformed it.
             let smith = s.unit(P1, 2).expect("the Smith still stands");
             assert_eq!(smith.id, dormant);
             assert_eq!(smith.def_id, "stinkyscape-017");
@@ -565,8 +534,7 @@ mod tests {
         fn r4424000_the_other_replacements_are_the_draws_they_would_get_with_it_absent() {
             crate::register_all();
             let seed = "transmogulate-dormant-absent";
-            // The same seed with the Dormant card gone and its lane empty: every other replacement
-            // draws what it draws beside the Dormant card, which draws nothing.
+            // The same seed without the Dormant card: every other replacement draws what it drew.
             let mut with = dormant_board(seed);
             with.play(TRANSMOGULATE, embiggened());
             let mut without = scenario(json!({
@@ -615,7 +583,6 @@ mod tests {
                 s.hand(Some(P1)).into_iter().map(|card| card.radiant).collect::<Vec<_>>(),
                 vec![true]
             );
-            // The exile pile and the graveyard keep what they held (#2179).
             assert_eq!(def_ids(&s.pile(P1, "exile")), vec!["core-011".to_string()]);
             assert_eq!(
                 s.pile(P1, "graveyard")
@@ -664,12 +631,11 @@ mod tests {
 
             let immutable = s.unit(P1, 2);
             assert_eq!(immutable.as_ref().map(|card| card.def_id.as_str()), Some(IMMUTABLE));
-            // A refused Transform changes nothing about the card: it is the Menace it was.
             assert_eq!(immutable.map(|card| card.radiant), Some(true));
         }
     }
 
-    /// R767000: the script kept for the replays of v0.5.2 and before, which replaced all five zones.
+    /// R767000: replays of v0.5.2 and before.
     mod n83_transmogulate_v0_5_2 {
         use super::*;
 
@@ -716,7 +682,6 @@ mod tests {
             for card in s.pile(P1, "library") {
                 assert!(!mine.contains(&format!("\"{}\"", card.id)));
             }
-            // p2's library is untouched and still fully known to p2.
             assert_eq!(
                 js(&s.view(Some(P2)).you.own_library),
                 json!({ "cards": [{ "defId": "core-020", "radiant": false, "count": 1 }], "unknown": 0 })

@@ -1,19 +1,13 @@
-//! M+ #10 Medina Grifter (SPEC §8.9 row 10, BUILD M11 row M+ 10): (1) Unit, Human,
-//! Common, 3/1 → 6/2 (4/1 → 8/2 through v0.5.2, issue #2179).
-//!   Base:    "Cry: Steal {cards|random card|random cards} from your opponent's hand." (1)
-//!   Radiant: the same, plus "It costs (0)."
-//!
-//! `give_from_hand { from: enemy, cards: random }` (M #21, C #9): `cards` distinct random cards
-//! (R60, R1179001) become the stealer's (R12), hidden per zone (R97), the hand cap burning the
-//! overflow into the stealer's graveyard (§2.4); an empty hand takes nothing and draws no random
-//! number (R129). The Radiant face's `TakenRiders.cost_override` is 0. The Cry runs when the
-//! Grifter is played or cast (R70). The count is declared and read through `param` (R386).
+//! M+ #10 Medina Grifter (SPEC §8.9 row 10, BUILD M11 row M+ 10).
+//! `give_from_hand { from: enemy, cards: random }` (M #21, C #9): distinct random cards (R60, R1179001)
+//! become the stealer's (R12), hidden per zone (R97), overflow burning into the graveyard (§2.4); an empty
+//! hand draws no random number (R129). Radiant `TakenRiders.cost_override` is 0. The Cry runs when played
+//! or cast (R70). Count read via `param` (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-010";
 
-/// The Radiant face's price for the stolen card.
 const TAKEN_COST: i32 = 0;
 
 fn grifter(radiant: bool) -> Script {
@@ -40,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #10 Medina Grifter — SPEC §8.9 row 10, BUILD M11 row M+ 10.
 #[cfg(test)]
 mod tests {
     use super::*;

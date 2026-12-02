@@ -1,27 +1,19 @@
-//! SPEC §8.12 S+ #77 Black Hole (§3.1, §3.2, §6.3 Open a Black Hole; R1, R386, R482, R1431, R1420,
-//! R3535000, R3554000, R3554001, R3561000): (4) Spell, Mythic, Terminus, a card of the held
-//! Stinkyscape+ set.
-//!   Base:    "Open a Black Hole in midlane. At the end of each player's turn, it draws their permanents
-//!            one lane closer. It closes after swallowing {permanents} permanents." (7; 10 through v0.6.7k,
-//!            issue #4285; "At the start of each player's turn" through v0.6.9n, issue #4440)
-//!   Radiant: "Open a Black Hole in midlane. At the start of the opponent's turn, it draws their
-//!            permanents one lane closer."
-//!
-//! Its Cry (R1) is `open_black_hole`, the engine's: the hole stands in lane 3 of 5, exiles what stood
-//! there and swallows what later enters, and draws each player's permanents one lane closer (R3554000,
-//! R3554001): on the base face `atEnd`, at the end of their turn, its caster's own first (R4440050), and
-//! through v0.6.9n at the start (`script_v0_6_9n`, kept, R767000). The Radiant face is `opponentOnly`: it
-//! pulls only the opponent's permanents, at the start of their turn, as it always has. The hole closes after `permanents` swallowed, the number the
-//! Spell resolved with, so a Degrade or an Upgrade of it moves the closing (R3561000, R386, R482). The
-//! Radiant text leaves the closing out, but its face opens the same hole and closes at the printed 10,
+//! SPEC §8.12 S+ #77 Black Hole (§3.1, §3.2, §6.3; R1, R386, R482, R1431, R1420, R3535000, R3554000,
+//! R3554001, R3561000).
+//! The Cry (R1) is the engine's `open_black_hole`: the hole stands in lane 3, exiles what stood there,
+//! swallows what later enters, and draws each player's permanents one lane closer (R3554000, R3554001):
+//! base face `atEnd`, at the end of their turn, its caster's first (R4440050); through v0.6.9n at the start
+//! (`script_v0_6_9n`, R767000). The Radiant face is `opponentOnly`: only the opponent's permanents, at the
+//! start of their turn. The hole closes after `permanents` swallowed, the number the Spell resolved with,
+//! so a Degrade or Upgrade moves it (R3561000, R386, R482); the Radiant face closes at the printed 10,
 //! which nothing moves: `permanents` is tuned on the base face only (R1431).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-077";
 
-/// One face: `opponent_only` pulls only the opponent's permanents, and `at_end` pulls at the end of each
-/// pulled player's turn rather than the start (R4440050).
+/// One face: `opponent_only` pulls only the opponent's permanents; `at_end` pulls at the end of each turn,
+/// not the start (R4440050).
 fn black_hole(opponent_only: bool, at_end: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -42,8 +34,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.9n the base face's hole pulled at the start of each player's turn (issue #4440);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.9n, whose base face pulled at the start of each turn.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: black_hole(false, false),
@@ -51,7 +42,6 @@ pub fn script_v0_6_9n() -> CardScripts {
     }
 }
 
-// S+ #77 Black Hole — SPEC §8.12 row 77 (R3554000, R3554001, R3561000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
@@ -141,8 +131,7 @@ mod tests {
         assert!(!offered.contains(&BLACK_HOLE_LANE), "{offered:?}");
     }
 
-    /// R4440050: the base face's hole pulls at the end of each player's turn, its caster's first, and never
-    /// at a turn's start.
+    /// R4440050: the base face pulls at the end of each turn, its caster's first, never at a start.
     #[test]
     fn r4440050_each_players_turn_end_pulls_their_permanents_one_lane_closer() {
         let mut s = board(false, "c077-pull", vec![lane(1), lane(5)], vec![lane(2)]);
@@ -156,17 +145,14 @@ mod tests {
         assert_eq!(lane_of(&s, &theirs), Some(2));
         assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(0));
         s.end_turn();
-        // p2's turn ended: its lane 2 unit reached the hole and was swallowed; p1's turn began and pulled
-        // nothing.
+        // p2's turn ended: its lane 2 unit was swallowed; p1's turn began and pulled nothing.
         assert_eq!(s.pile(P2, "exile").iter().filter(|card| card.id == theirs).count(), 1);
         assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(1));
         assert_eq!((lane_of(&s, &left), lane_of(&s, &right)), (Some(2), Some(4)));
         s.end_turn();
-        // p1's turn ended again: lanes 2 and 4 reached the hole.
         assert_eq!(s.pile(P1, "exile").iter().filter(|card| card.id == left || card.id == right).count(), 2);
     }
 
-    /// R767000: through v0.6.9n the base face's hole pulled at the start of each player's turn.
     #[test]
     fn r767000_the_script_kept_for_v0_6_9n_pulls_at_each_players_turn_start() {
         crate::under_kept(ID, script_v0_6_9n(), || {
@@ -181,7 +167,6 @@ mod tests {
             assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(1));
             assert_eq!((lane_of(&s, &left), lane_of(&s, &right)), (Some(1), Some(5)));
             s.end_turn();
-            // p1's turn began: their permanents stepped one lane closer.
             assert_eq!((lane_of(&s, &left), lane_of(&s, &right)), (Some(2), Some(4)));
         });
     }
@@ -196,7 +181,6 @@ mod tests {
         assert_eq!(exiled(&s, P2), 1, "the second permanent of the lane went, the third stayed");
         assert!(card_at(s.state(), ZoneSlot { player: P2, row: Row::Backrow, lane: 3 }).is_some(), "the trap still stands");
 
-        // An Upgraded Black Hole closes after its own number.
         let mut s = board(false, "c077-upgraded", vec![], vec![]);
         step_param(s.card_mut(ID), "permanents", 1);
         s.play(ID, json!({}));

@@ -1,27 +1,19 @@
-//! FvH #21 Scandalous Top Hat (SPEC §8.14 row 21): (0) Spell, Rare, of the Felinors vs Humans set.
-//!   Base:    "Give a Unit +{buff}/+{buff} and "Death: Add a Scandalous Top Hat to your hand."" (buff 1)
-//!   Radiant: "Give a Unit +{buff}/+{buff} and "Death: Add a Radiant Scandalous Top Hat to your hand.""
-//!            (buff 3)
-//!
-//! One declared Unit of either side (R81): a `buff` of the declared `buff` to Attack and Health, then a
-//! `grant_ability` of the face's `hatDeath` grant (R1107, the quoted Death, R1445), the hook each face
-//! registers beside it in `grants`: when the Unit dies, after its own Death, the controller it dies under
-//! adds a Scandalous Top Hat to their hand, a Radiant one from a Radiant Hat. R5252000: each Hat is a grant
-//! of its own, numbered one past the Hats the Unit already holds, since a card keeps one copy of a grant
-//! it is given twice; so a Unit wearing two Hats adds two as it dies. The buff is read through `param`
-//! (R386).
+//! FvH #21 Scandalous Top Hat (SPEC §8.14 row 21).
+//! One declared Unit of either side (R81): a `buff`, then a `grant_ability` of the face's `hatDeath` (R1107,
+//! the quoted Death, R1445): after the Unit's own Death, the controller it dies under adds a Hat, Radiant
+//! from a Radiant Hat. R5252000: a card keeps one copy of a grant given twice, so each Hat's grant is
+//! numbered one past the Hats already worn, and a Unit wearing two adds two. `param` reads the buff (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-021";
 
-/// The granted Death, as both faces quote it (`grants.hatDeath`) and register it (`Script.grants`).
+/// Both faces quote it (`grants.hatDeath`) and register it (`Script.grants`).
 pub const HAT_DEATH: &str = "felinorsvshumans-021#hatDeath";
 
-/// The key each face registers its Death under, the second half of `HAT_DEATH`.
+/// The second half of `HAT_DEATH`.
 const HAT_KEY: &str = "hatDeath";
 
-/// R5252000: how many Hats the Unit wears now.
 fn hats_on(unit: &CardInstance) -> i32 {
     let hats = unit
         .grants
@@ -70,7 +62,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #21 Scandalous Top Hat — SPEC §8.14 row 21 (R1107, R5252000).
 #[cfg(test)]
 mod tests {
     use super::{HAT_DEATH, ID};
@@ -79,14 +70,13 @@ mod tests {
 
     use crate::{filler, scenario};
 
-    /// A sturdy vanilla Unit for each side's lane 1.
     const WALL: &str = "stand-in (1) 1/5";
-    /// Stockpile: a Spell each hand keeps, so no turn ends by itself.
+    /// Stockpile: kept in hand, so no turn ends by itself.
     const FILLER: &str = "core-005";
     /// Hit Job: the removal.
     const KILL: &str = "core-016";
 
-    /// p1 holds `hats` Top Hats on `radiant`'s face, Hit Job and a filler; each side has a Wall in lane 1.
+    /// p1 holds `hats` Top Hats, Hit Job and a filler; each side has a Wall in lane 1.
     fn board(radiant: bool, hats: usize) -> Scenario {
         let mut hand: Vec<Value> = (0..hats).map(|_| json!({ "def": ID, "radiant": radiant })).collect();
         hand.extend([json!(KILL), json!(FILLER)]);
@@ -97,12 +87,10 @@ mod tests {
         }))
     }
 
-    /// The Top Hats in `seat`'s hand.
     fn hats_in_hand(s: &Scenario, seat: PlayerId) -> Vec<CardInstance> {
         s.hand(seat).into_iter().filter(|card| card.def_id == ID).collect()
     }
 
-    /// The Hat grants the card wears.
     fn hats_worn(s: &Scenario, id: &str) -> usize {
         s.card(id)
             .grants
@@ -112,13 +100,11 @@ mod tests {
             .count()
     }
 
-    /// p1 casts the first Top Hat in hand at `id`.
     fn hat(s: &mut Scenario, id: &str) {
         let first = hats_in_hand(s, P1).remove(0);
         s.play(&first, pick::targets(pick::id(id)));
     }
 
-    /// p1's Hit Job destroys `id`.
     fn kill(s: &mut Scenario, id: &str) {
         let job = must(s.hand(P1).into_iter().find(|card| card.def_id == KILL), "Hit Job in hand");
         s.play(&job, pick::targets(pick::id(id)));

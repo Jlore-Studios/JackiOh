@@ -1,16 +1,8 @@
-//! S #137.3 Air Doctrine (SPEC §8.10 row 137.3; R59, R60, R1748001, R1852005, R1859007, R1859010):
-//! (4) Spell, War Doctrine, Token (printed Legendary), `dealsDamage`, a token of the Stinkyscape
-//! set, which #137 Starfleet Commander Discovers and casts.
-//!
-//! Base and Radiant: "For the rest of the game, your Units have Rush. Deal damage equal to
-//! {multiplier}× your Starship's Attack, split randomly among all enemies." Multiplier 1, Radiant 2.
-//! Engine: `give_units_keyword { Rush }`, a `unitsHaveKeyword` player modifier for the rest of the
-//! game: every Unit its caster controls has Rush, those that arrive later too, but a Vanilla one
-//! (R1859007). Then, once, as it is cast: §4.4's split damage (`damage_split`), N hits of 1, N =
-//! multiplier × the Attack of its caster's launched Starship (`launched_starship_of`, R1852005) as it
-//! stands, each to a random enemy still standing, the hero or a Unit, by the match rng (R60), the
-//! caster's Spell Damage raising each hit (R1859010); no launched Starship, nothing. Tunes: multiplier
-//! 1 ↑.
+//! S #137.3 Air Doctrine (SPEC §8.10 row 137.3; R59, R60, R1748001, R1852005, R1859007, R1859010).
+//! `give_units_keyword { Rush }` is a player modifier for the rest of the game (R1859007). Then §4.4's
+//! `damage_split`: N hits of 1, N = multiplier × the launched Starship's Attack (`launched_starship_of`,
+//! R1852005), each to a random enemy still standing by the match rng (R60), the caster's Spell Damage
+//! raising each hit (R1859010); no launched Starship, nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -34,13 +26,12 @@ fn air_doctrine() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face's twice is its declared multiplier, which `param` reads off the face.
+    // Same script: the Radiant face's twice is its declared multiplier, read by `param`.
     let base = air_doctrine();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #137.3 Air Doctrine — SPEC §8.10 row 137.3, BUILD M12 row S 137.3.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -48,7 +39,7 @@ mod tests {
     use jackioh_engine::testkit::*;
 
     const P1: PlayerId = PlayerId::P1;
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
+    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
     const VANILLA: &str = "core-008"; // Mr. Vanilla
 
     fn hits(s: &Scenario) -> Vec<String> {
@@ -61,9 +52,8 @@ mod tests {
             .collect()
     }
 
-    /// p1's Starship (two AP Rounds, 6/2), launched if `launch`; p2 with two Mr. Vanillas; the Doctrine
-    /// (Radiant if `radiant`) in p1's hand, not yet cast. Returns the scenario and what an enemy hit may
-    /// name: p2's hero and Units.
+    /// p1's Starship (two AP Rounds, 6/2), launched if `launch`; p2 with two Mr. Vanillas; the Doctrine in
+    /// p1's hand. Returns the scenario and what an enemy hit may name: p2's hero and Units.
     fn board(seed: &str, radiant: bool, launch: bool) -> (Scenario, Vec<String>) {
         let (mut s, ship) = built_starship(
             seed,

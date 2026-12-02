@@ -1,22 +1,15 @@
-//! SPEC §8.12 S+ #T-alnilam Alnilam (4) Unit, Terminus, Mythic, a Terminus token of the held
-//! Stinkyscape+ set (R1420, R3535000; R3569003).
-//!   Base:    10/10, Indestructible, Untributable, Immune to Spells, Brittle 3; "Death: Lose the game."
-//!   Radiant: 20/20, Indestructible, Untributable, Immune to Spells, Brittle 5; "Death: Lose the game."
-//!
-//! The stats and keywords are catalog data; the two faces share one script. Its Death hook makes its
-//! controller lose the game (R850, the Last Word S #4.4 way: `winGame` for the other seat, which a hero
-//! at 0 still loses to first). Indestructible turns every destroy aside (R46) and Untributable stops a
-//! Sacrifice (R1220), so only a Death that is no destroy (a health taken away, R69) reaches it; an
-//! exile or a Transform takes it out of the game with no Death and loses nothing. A Brittle count that
-//! runs out crumbles it, a destroy Indestructible ignores, the count staying at 0 (B3.3 rule 3), so the
-//! spent count is itself what ends the game: at the controller's next Start of turn, the spent count
-//! loses it (R3569003).
+//! SPEC §8.12 S+ #T-alnilam Alnilam (R1420, R3535000, R3569003).
+//! The two faces share one script. Its Death hook makes its controller lose the game (R850, the Last Word
+//! S #4.4 way: `winGame` for the other seat). Indestructible turns every destroy aside (R46) and Untributable
+//! stops a Sacrifice (R1220), so only a Death that is no destroy (health taken away, R69) reaches it; exile or
+//! a Transform loses nothing. A Brittle count that runs out crumbles it, a destroy Indestructible ignores, the
+//! count staying at 0 (B3.3 rule 3), so at the controller's next Start of turn the spent count loses it
+//! (R3569003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-alnilam";
 
-/// "Lose the game": the other seat wins at the state check closing the list (R850).
 fn lose_the_game() -> Vec<Effect> {
     vec![win_game(json_as(json!({ "player": "enemy" })))]
 }
@@ -42,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #T-alnilam — SPEC §8.12 (R3569003; R46, R69, R850, R1220).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -70,7 +62,6 @@ mod tests {
         s
     }
 
-    /// Runs `effects` as p1's and lets the state check settle what they did.
     fn settled(s: &mut Scenario, effects: Vec<Effect>) {
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);
         let mut events: Vec<GameEvent> = Vec::new();

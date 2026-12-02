@@ -1,25 +1,17 @@
-//! #90 Super-Virus Injection (SPEC §8.5, §7, R11, R12, R57, R58, R80).
-//!
-//! Base: "Shuffle a Super-Virus into the opponent's library". Radiant: "A Radiant Super-Virus".
-//! Engine cell: "The opponent owns the token, so its cast-on-draw chain runs on their draws; a full
-//! library refuses the shuffle (R80)."
-//!
-//! §8's Conventions: the radiant cell restates only WHAT is shuffled, so everything else is kept.
-//!
-//! OWNERSHIP IS THE WHOLE POINT. `shuffleInto` with `player: "enemy"` makes the opponent the OWNER of
-//! the virus, and off the field ownership decides everything (R12): it feeds their draws and damages
-//! their hero. A steal-style control change would do none of that, hence `player`, not a target. The
-//! position is drawn from the match rng so a replay reproduces it (§9.2). The radiant flag travels
-//! (R57) and decides which face runs on the draw (§5.2).
+//! #90 Super-Virus Injection (SPEC §8.5, §8, §7, R11, R12, R57, R58, R80).
+//! OWNERSHIP IS THE WHOLE POINT. `shuffleInto` with `player: "enemy"` makes the opponent the OWNER of the
+//! virus, and off the field ownership decides everything (R12): it feeds their draws and damages their
+//! hero. A steal-style control change would do neither, hence `player`, not a target. The position is
+//! drawn from the match rng so a replay reproduces it (§9.2). The radiant flag travels (R57) and decides
+//! which face runs on the draw (§5.2). A full library refuses the shuffle (R80).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-090";
 
-/// #90.1 Super-Virus, the token this card shuffles (§7). `build.rs` proves the id is a catalog entry (SURFACE §7.4).
+/// #90.1 Super-Virus, the token (§7); `build.rs` proves the id (SURFACE §7.4).
 const VIRUS: &str = "core-090-1";
 
-/// `radiantVirus` is the whole of the radiant text.
 fn injection(radiant_virus: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -41,11 +33,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #90 Super-Virus Injection and #90.1 Super-Virus (SPEC §8 rows 90 / 90.1, §7, §2.4, §4.4, §9.2;
-// R11, R12, R57, R58, R63, R70, R80, R316, R350).
-//
-// Both are tested here because #90 hands #90.1 to the OTHER player (R12). R275 scales the radiant
-// face's damage too. The virus's script is reached from hand (its `cry` alone) and by a draw
+// #90 and #90.1 (SPEC §8 rows 90 / 90.1, §7, §2.4, §4.4, §9.2; R11, R12, R57, R58, R63, R70, R80, R316,
+// R350). Both are tested here because #90 hands #90.1 to the OTHER player (R12). R275 scales the radiant
+// face's damage too. The virus is reached from hand (its `cry` alone) and by a draw
 // (`staticFlags.castOnDraw`, where R58's chain cap lives).
 #[cfg(test)]
 mod tests {
@@ -62,12 +52,11 @@ mod tests {
     const INJECTION: &str = "core-090";
     const VIRUS: &str = "core-090-1";
 
-    /// R58's cap, restated from `CAST_ON_DRAW_CHAIN_CAP` so a change to it fails here by name.
+    /// R58's cap, restated so a change fails here by name.
     const CHAIN_CAP: usize = 20;
     /// R80's cap, likewise.
     const LIBRARY_CAP: usize = 60;
 
-    /// One `shuffledIn` event.
     #[derive(Clone, Debug, PartialEq)]
     struct Shuffled {
         def_id: String,
@@ -185,7 +174,6 @@ mod tests {
 
             s.expect_in_zone(INJECTION, "graveyard");
             assert_eq!(s.state().players[P1].turn_log.cards_played, 1);
-            // (1) since #2657: three of the four are left.
             s.expect_mana(P1, 3);
         }
 
@@ -238,7 +226,7 @@ mod tests {
         #[test]
         fn the_radiant_virus_runs_its_radiant_face_when_drawn_2_damage_then_3_radiant_copies_as_the_turn_ends() {
             crate::register_all();
-            // The virus sits on top of its owner's library, so the very next draw casts it.
+            // The virus sits on top of its owner's library, so the next draw casts it.
             let mut s = scenario(json!({
                 "seed": "core-090-radiant-face",
                 "p1": { "library": [{ "def": VIRUS, "radiant": true }, "core-005"], "hand": [] },
@@ -247,7 +235,6 @@ mod tests {
 
             s.start_turn();
 
-            // One cast of the radiant face, then the draw repeats and finds the Stockpile.
             assert_eq!(damage_to(&s, "hero-p1"), vec![2]);
             assert_eq!(def_ids(&s.hand(Some(P1))), vec!["core-005".to_string()]);
             assert!(shuffled_in(&s, Some(P1)).is_empty());
@@ -277,8 +264,8 @@ mod tests {
 
             s.play(INJECTION, json!({}));
 
-            // The play was public and its text names the card, so p2 knows what went in; never where. Both
-            // cost 1, so the list goes by name (R310). The virus is effect-made, so R943 marks it Created.
+            // Public play naming the card: p2 knows what went in, never where. Both cost 1, so by name
+            // (R310); effect-made, so R943 marks it Created.
             assert_eq!(
                 js(&s.view(Some(P2)).you.own_library),
                 json!({
@@ -289,7 +276,6 @@ mod tests {
                     "unknown": 0,
                 })
             );
-            // The caster reads p2's library as a count and nothing else.
             assert!(s.view(Some(P1)).opponent.own_library.is_none());
             assert_eq!(s.view(Some(P1)).opponent.library_count, 5);
         }
@@ -307,7 +293,6 @@ mod tests {
             let list = s.view(Some(P1)).you.own_library;
             assert_eq!(list.as_ref().map(|list| list.unknown), Some(0));
             let cards: Vec<Value> = list.map(|list| list.cards.iter().map(js).collect()).unwrap_or_default();
-            // R943: the copies are effect-made, so Created.
             assert!(cards.contains(&json!({ "defId": VIRUS, "radiant": false, "count": 2, "created": true })));
             assert!(cards.contains(&json!({ "defId": "core-005", "radiant": false, "count": 3 })));
         }
@@ -315,20 +300,17 @@ mod tests {
 
     // #90.1 Super-Virus — base, played from hand (the `cry` with no draw around it)
 
-    /// The delayed effects a Super-Virus has armed and not yet run (R350).
     fn armed_copies(s: &Scenario) -> usize {
         s.state().delayed.iter().filter(|entry| entry.resume.def_id == VIRUS).count()
     }
 
-    /// The `shuffledIn` events of `player` that put a Super-Virus in.
     fn viruses_in(s: &Scenario, player: PlayerId) -> usize {
         shuffled_in(s, Some(player)).iter().filter(|event| event.def_id == VIRUS).count()
     }
 
     #[test]
     fn r386_the_virus_s_numbers_are_its_controllers_a_degrade_hurts_more_and_breeds_more_an_upgrade_less() {
-        // Upgrade and Degrade are the virus's controller's — the player who draws it — so a Degrade
-        // (Withering Storm's, on the deck it was shuffled into) makes it worse for them.
+        // Upgrade and Degrade are the drawer's, so a Degrade (Withering Storm's) makes it worse for them.
         for (radiant, upgrade, damage, copies) in [(false, false, 2, 3), (true, true, 1, 2)] {
             let mut s = scenario(json!({
                 "seed": "core-090-1-tuned",
@@ -370,7 +352,6 @@ mod tests {
             s.expect_health(P1, 29);
             assert_eq!(damage_to(&s, "hero-p1"), vec![1]);
             s.expect_health(P2, 30);
-            // Nothing is shuffled yet: the copies are an end-of-turn delayed effect of the caster's.
             assert!(shuffled_in(&s, Some(P1)).is_empty());
             assert_eq!(library_of(&s, P1).len(), 3);
             assert_eq!(armed_copies(&s), 1);
@@ -484,7 +465,6 @@ mod tests {
 
             s.end_turn();
 
-            // p2's turn has begun and p1 has drawn nothing since, so p1's library is exactly at the cap.
             assert_eq!(library_of(&s, P1).len(), LIBRARY_CAP);
             assert_eq!(viruses_in(&s, P1), 1);
             let refused: Vec<Value> = s
@@ -503,9 +483,9 @@ mod tests {
         #[test]
         fn r350_a_virus_cast_on_the_opponent_s_turn_shuffles_its_copies_at_the_end_of_that_turn() {
             crate::register_all();
-            // At p2's start of turn p2's #9 Moths to the Flame (worn to 4 health) makes p1's #32 Prem Panther
-            // (5/4) attack it; the Panther destroys it and survives, so p1 draws 2 on p2's turn (R426): the
-            // Super-Virus on top of p1's library is cast there, and "the end of the turn" is p2's.
+            // At p2's start, p2's #9 Moths (4 health) makes p1's #32 Prem Panther (5/4) attack it; it kills
+            // and survives, so p1 draws 2 (R426): the Super-Virus on top is cast on p2's turn, so "the end of
+            // the turn" is p2's.
             let mut s = scenario(json!({
                 "seed": "core-090-1-their-turn",
                 "p1": { "field": ["core-032"], "library": [VIRUS, "core-005", "core-005"], "hand": ["core-005"] },
@@ -528,8 +508,7 @@ mod tests {
 
             s.end_turn();
 
-            // At the end of p2's turn, into p1's own library (its owner's) — before p1's turn begins, whose
-            // draw then casts them in turn.
+            // At the end of p2's turn, into p1's own library, before p1's turn begins.
             let last: Vec<GameEvent> = s.last_events().to_vec();
             let types: Vec<String> = last.iter().map(type_of).collect();
             let ended = types.iter().position(|kind| kind == "turnEnded").expect("a turnEnded event");
@@ -562,7 +541,6 @@ mod tests {
 
             s.start_turn();
 
-            // Two casts, then the Stockpile to hand; not one copy went in to be drawn.
             assert_eq!(damage_to(&s, "hero-p1"), vec![1, 1]);
             assert_eq!(def_ids(&s.hand(Some(P1))), vec!["core-005".to_string()]);
             assert!(shuffled_in(&s, Some(P1)).is_empty());
@@ -618,7 +596,6 @@ mod tests {
 
             assert_eq!(s.state().players[P1].turn_log.cards_played, 0);
             assert!(s.state().players[P1].turn_log.played_ids.is_empty());
-            // A cast is free (R70): the mana the start of turn refreshed is untouched.
             s.expect_mana(P1, 4);
         }
 
@@ -696,8 +673,8 @@ mod tests {
             assert_eq!(library_of(&s, P1).len(), 3);
             assert!(library_of(&s, P1).iter().all(|card| card.radiant));
 
-            // Back to p1: the draw casts all three, 2 each, arming 3 × 3 Radiant copies, and the repeat
-            // after the third finds the library empty (§2.4's first fatigue, 1).
+            // Back to p1: the draw casts all three, arming 3 × 3 Radiant copies; the repeat after the third
+            // finds the library empty (§2.4's first fatigue, 1).
             s.end_turn();
             assert_eq!(damage_to(&s, "hero-p1"), vec![2, 2, 2, 2, 1]);
             assert_eq!(armed_copies(&s), 3);
@@ -721,7 +698,6 @@ mod tests {
 
     // §5.1: the token is in no random pool
 
-    /// The ids the catalog query answers (§5.1).
     fn query_ids(args: Value) -> Vec<String> {
         crate::query::query(&json_as::<CatalogQueryArgs>(args))
             .iter()

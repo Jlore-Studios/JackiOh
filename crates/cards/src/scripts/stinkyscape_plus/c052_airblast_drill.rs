@@ -1,37 +1,26 @@
-//! SPEC §8.12 S+ #52 Airblast Drill (§2.4, §5.1, §6.1 GIGA, §6.3 Tribute; R62, R101, R1420, R1840002, R3535000,
-//! R3546000, R3549001): (4) Field Spell, Mindustrial, Legendary, a card of the Stinkyscape+ set.
-//!   Base:    "Tribute 1, GIGA
-//!            End of turn: Fill your hand with random Minerals (that cost (0)) and Resources."
-//!   Radiant: "Tribute 1, GIGA
-//!            End of turn: Fill your hand with random Radiant Minerals (that cost (0)) and Radiant Resources."
-//!
-//! Tribute 1 is the play validator's (§6.3, R101), read off `staticFlags.tribute`: one Unit of its player's
-//! is destroyed to pay it, and the zones it frees count for the GIGA anchor (R3546000). GIGA is catalog
-//! data, a keyword the engine reads: the card stands in four zones. At the end of its controller's turn
-//! (R62) it fills the room in their hand (`room_in`, "fill your hand", as Stinkyscape #45's Cry does) with
-//! that many finds (R3549001), each its own flip (`MINERAL_CHANCE`) between a Mineral and a Resource, as
-//! #53's: a Mineral is a random card of the Stinkyscape+ cards tagged Mineral (#44 to #50), the pool naming
-//! its set so that it reaches them while the set is held (R1420), and it costs (0) (`costOverride`, "that
-//! cost 0"); a Resource is `gainResources` (R1840002). The Radiant face fills with Radiant cards. A full
-//! hand adds nothing and draws nothing from the rng.
+//! SPEC §8.12 S+ #52 Airblast Drill (§2.4, §5.1, §6.1, §6.3; R62, R101, R1420, R1840002, R3535000, R3546000, R3549001).
+//! Tribute 1 is the play validator's (§6.3, R101, `staticFlags.tribute`); the zones it frees count for
+//! the GIGA anchor (R3546000). At its controller's end of turn (R62) it fills the room in their hand
+//! (`room_in`) with finds (R3549001), each a flip (`MINERAL_CHANCE`) between a Mineral (a random
+//! Stinkyscape+ Mineral, #44 to #50, the pool naming its set so it reaches them while held, R1420;
+//! `costOverride` 0) and a Resource (`gainResources`, R1840002). Radiant fills with Radiant cards. A
+//! full hand adds nothing and draws no rng.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-052";
 
-/// "Tribute 1" (R101).
 const TRIBUTE: i32 = 1;
-/// R3549001: the chance that a find is a Mineral rather than a Resource.
+/// R3549001: the chance a find is a Mineral rather than a Resource.
 const MINERAL_CHANCE: f64 = 0.5;
-/// "Minerals (that cost (0))".
 const MINERAL_COST: i32 = 0;
 
-/// R3549001: "a random Mineral": the held set's, tagged Mineral.
+/// R3549001: a random Mineral of the held set.
 fn minerals() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mineral] }))
 }
 
-/// R3549001: one find, a Mineral at cost (0) or a Resource by the flip.
+/// R3549001: one find, a Mineral at cost (0) or a Resource.
 fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
     if ctx.rng.chance(MINERAL_CHANCE) {
         add_random_from_catalog(json_as(json!({
@@ -65,7 +54,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #52 Airblast Drill — SPEC §8.12 row S+ 52 (R3549001; R62, R101, R1840002, R3546000, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,7 +67,6 @@ mod tests {
     const FILLER: &str = "core-005";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The drill already standing in p1's backrow, `hand` Stockpiles in p1's hand.
     fn drilling(radiant: bool, seed: &str, hand: usize) -> Scenario {
         weapon_board(
             seed,
@@ -92,7 +79,6 @@ mod tests {
         )
     }
 
-    /// The drill in p1's hand, a Unit on the field to pay its Tribute.
     fn to_play(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
@@ -106,7 +92,6 @@ mod tests {
         )
     }
 
-    /// The Minerals and Resources p1 gained in the last step, in order (a turn's draw is neither).
     fn gained(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -126,7 +111,6 @@ mod tests {
         crate::resources_in_hand(s, P1).iter().any(|held| held.id == card.id)
     }
 
-    /// Every card p1 gained is a Mineral that costs 0 or a Resource.
     fn check_finds(s: &Scenario, radiant: bool) -> (usize, usize) {
         let (mut minerals, mut resources) = (0, 0);
         for card in gained(s) {
@@ -147,7 +131,6 @@ mod tests {
     fn r101_tribute_1_is_required() {
         let mut s = to_play(false, "s52-tribute");
         assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-        // No tribute is refused; one Unit pays it.
         s.expect_refused(|s| s.play(ID, json!({ "zone": 1 })));
         let unit = s.unit_at(P1, 1).id;
         s.play(ID, json!({ "zone": 1, "tributes": [unit.as_str()] }));
@@ -170,11 +153,10 @@ mod tests {
         assert!(is_empty(s.state(), ZoneSlot { player: P1, row: Row::Units, lane: 3 }));
     }
 
-    /// S+ #106 Spectre: a GIGA Unit, in lanes 1 and 2 of both rows from its anchor in unit lane 1.
     const SPECTRE: &str = "stinkyscapeplus-106";
 
     /// R391, R3546000: tributing Spectre empties all four zones it covers, so the drill may anchor in
-    /// lane 1 or 2 over them (#4836: only the lanes past a plain Unit's Tribute were offered).
+    /// lane 1 or 2 over them.
     #[test]
     fn r391_r3546000_tributing_spectre_frees_all_four_zones_it_covers_for_the_drill() {
         let mut s = weapon_board(

@@ -1,11 +1,8 @@
-//! C+ #19.2 Jungle Loser (SPEC §8.7 row 19.2): Can't attack; end of turn, a forced attack on a random
-//! enemy Unit; a kill across from your Bot Loser sends it Berserk (Radiant: credits it the kill, R412).
-//!
-//! Can't attack is a printed keyword, so its controller never declares an attack with it. The end-of-turn
-//! attack is a forced one, which skips §4.2 steps 1 to 3, Can't attack's included, and keeps only step 2's
-//! target restrictions (R53): it is the card's only attack. It is
-//! unconditional: no roll is drawn, only the random target's pick. `script_v0_6_1b` keeps the older
-//! one, which drew a 100% roll (R386) each end of turn (R767000).
+//! C+ #19.2 Jungle Loser (SPEC §8.7 row 19.2, R412, R53, R129, R42, R386, R767000, R1081000, §4.2, R1).
+//! Can't attack is a printed keyword, so its controller never declares an attack with it. The
+//! end-of-turn attack is forced, which skips §4.2 steps 1 to 3, Can't attack's included, and keeps only
+//! step 2's target restrictions (R53). It is unconditional: only the random target is drawn.
+//! `script_v0_6_1b` keeps the older one, which drew a 100% roll (R386) each end of turn (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -16,8 +13,7 @@ const BOT_LOSER: &str = "classicplus-019-5";
 /// R767000: the declared `chance` of the script kept for v0.6.1b is a percentage.
 const PERCENT: i32 = 100;
 
-/// §3.1: lane N faces lane N. Each Bot Loser of yours with each enemy Unit across from it. A Unit standing
-/// in a backrow zone is in that zone's lane (R1081000), a Bot Loser or an enemy Unit alike.
+/// §3.1: lane N faces lane N; a Unit in a backrow zone is in that zone's lane (R1081000).
 fn across_from_bot_losers(state: &GameState, controller: PlayerId) -> Vec<KillCredit> {
     let lane_of = |unit: &CardInstance| {
         slot_of(state, unit).filter(|_| in_units_row_or_standing(state, unit)).map(|slot| slot.lane)
@@ -36,7 +32,6 @@ fn across_from_bot_losers(state: &GameState, controller: PlayerId) -> Vec<KillCr
         .collect()
 }
 
-/// The attack is made whenever an enemy Unit it may attack stands, with no roll (R129).
 fn attacks(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let me = match ctx.live_self() {
         Some(me) => me.clone(),
@@ -115,8 +110,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.1b its end-of-turn attack drew a 100% roll first; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: kept for replays through v0.6.1b, whose end-of-turn attack drew a 100% roll first.
 pub fn script_v0_6_1b() -> CardScripts {
     CardScripts {
         base: jungle(false, true),
@@ -124,7 +118,6 @@ pub fn script_v0_6_1b() -> CardScripts {
     }
 }
 
-// C+ #19.2 Jungle Loser — SPEC §8.7 row 19.2, BUILD M9 Classic+ row C+ 19.2 (R53, §4.2, R129, R42).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -145,13 +138,12 @@ mod tests {
     const VICTIM: &str = "stand-in (1) 2/3";
     /// A Unit that outlasts a hit or two and strikes back for 1, so the Loser lives to attack again.
     const SPARRING: &str = "stand-in (1) 1/9";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: seeded on the field, its Cry never fires (R1)
-    const FIGHTER: &str = "classicplus-051"; // Jlockeed's J15 Fighter: Can't be attacked
-    const MROW: &str = "core-086"; // "Miss" Mrow: Can't attack; Death: take control of the Unit that destroyed this
+    const FELINORS: &str = "core-012"; // Duplicating Felinors
+    const FIGHTER: &str = "classicplus-051"; // Jlockeed's J15 Fighter
+    const MROW: &str = "core-086"; // "Miss" Mrow
     const FILLER: &str = "core-005";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
-    /// p1's Jungle Loser in lane 2 (face as given), the rest of p1's field and p2's side.
     fn jungle(p1_field: Value, radiant_face: bool, p2: Value, seed: Option<&str>) -> Scenario {
         crate::register_all();
         let mut field = vec![json!({ "def": JUNGLE, "lane": 2, "radiant": radiant_face })];
@@ -178,7 +170,6 @@ mod tests {
         find_instance_mut(s.state_mut(), &id).expect("no Jungle Loser in lane 2")
     }
 
-    /// The `attackDeclared` events `id` made: each one's target and whether it was forced.
     fn attacks_by(s: &Scenario, id: &str) -> Vec<(String, bool)> {
         s.events()
             .iter()
@@ -193,8 +184,6 @@ mod tests {
 
     use crate::unit_or_blank;
 
-    /// R53: on `radiant_face`, across 12 seeds, the Loser makes one forced attack at the end of p1's turn
-    /// and a second at the end of p1's next, none at the end of p2's: the 100% roll never misses.
     fn every_end_of_turn(radiant_face: bool) {
         for seed in 1..=12 {
             let mut s = jungle(
@@ -231,8 +220,6 @@ mod tests {
         s.expect_refused_with(|s| s.attack(id.as_str(), vanilla.as_str()), "that unit cannot attack");
     }
 
-    /// On `radiant_face`, across 12 seeds, with one target the Loser attacks it and the end of turn draws
-    /// one number fewer than the roll of `script_v0_6_1b` did.
     fn attacks_with_no_roll(radiant_face: bool) {
         for seed in 1..=12 {
             let opts = json!({ "field": [{ "def": FELINORS, "lane": 4 }] });
@@ -290,7 +277,6 @@ mod tests {
             #[test]
             fn r53_on_a_success_it_makes_a_forced_attack_on_an_enemy_unit_no_exertion_sickness_ignored_the_target_strikes_back(
             ) {
-                // A 2/3: the 3/3 Loser's 3 kills it, and its strike back of 2 leaves the Loser at 1.
                 let mut s = jungle(json!([]), false, json!({ "field": [{ "def": VICTIM, "lane": 4 }] }), None);
                 let turn = s.state().turn;
                 loser_mut(&mut s).summoned_turn = Some(turn);
@@ -382,13 +368,11 @@ mod tests {
                 let bot = unit_or_blank(&s, P1, 4);
                 s.end_turn();
                 assert_eq!(s.card(&bot).berserk, Some(true));
-                // The kill is the Jungle Loser's own on the base face: the 3/3 Bot Loser gains nothing.
                 let death = s.events().iter().find(|event| event.event_type() == GameEventType::Destroyed);
                 assert_eq!(killer_of(death), Some(loser(&s).id));
                 s.expect_stats(&bot, json!({ "attack": 3 }));
             }
 
-            /// R1081000: an enemy Unit standing in the backrow zone of your Bot Loser's lane is across from it.
             #[test]
             fn r1081000_a_kill_standing_in_the_backrow_across_from_your_bot_loser_sends_it_berserk() {
                 let mut s = jungle(
@@ -506,7 +490,7 @@ mod tests {
                     matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == victim.id)
                 });
                 assert_eq!(killer_of(death), Some(bot.id.clone()));
-                // R4665003: the credit gains the 3/3 Bot Loser nothing since issue #4665 (+2 through v0.6.12c).
+                // R4665003: the credit gains the 3/3 Bot Loser nothing.
                 s.expect_stats(&bot, json!({ "attack": 3 }));
                 assert_eq!(s.card(&bot).berserk, None);
             }
@@ -522,7 +506,6 @@ mod tests {
                 s.end_turn();
                 let death = s.events().iter().find(|event| event.event_type() == GameEventType::Destroyed);
                 assert_eq!(killer_of(death), Some(loser(&s).id));
-                // Not its kill: the 3/3 Bot Loser stays at 3.
                 let bot = unit_or_blank(&s, P1, 4);
                 s.expect_stats(&bot, json!({ "attack": 3 }));
             }

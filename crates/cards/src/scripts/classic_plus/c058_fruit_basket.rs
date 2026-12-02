@@ -1,11 +1,6 @@
-//! C+ #58 Fruit Basket (SPEC §8.7 row 58). (1) Spell, Fruit, Rare.
-//!   Base:    "Add {fruits|random Fruit|random Fruits} to your hand." — fruits 3
-//!   Radiant: "Add {fruits|random Radiant Fruit|random Radiant Fruits} to your hand."
-//!   Engine:  "The Fruit pool (R382): the non-token Fruit cards of every set plus the five Grapes (C+
-//!            #65.1 to C+ #65.5), Fruit Basket excluded (R387); each pick uniform over the pool, a Grape
-//!            one entry like any card; repeats allowed (R60); the hand cap burns extras. Tunes: fruits 3 ↑."
-//!
-//! A `tags: ["Fruit"]` query is the Fruit pool, Grapes included (R382); the verb excludes this card (R387).
+//! C+ #58 Fruit Basket (SPEC §8.7 row 58, R382, R387, R60, R97).
+//! A `tags: ["Fruit"]` query is the Fruit pool, Grapes included (R382); the verb excludes this card (R387);
+//! repeats allowed (R60); the hand cap burns extras.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -32,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #58 Fruit Basket — SPEC §8.7 row 58, BUILD M9 Classic+ row C+ 58 (R97).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -110,8 +104,7 @@ mod tests {
             assert!(seen.iter().any(|id| is_grape(id)));
             assert!(seen.iter().any(|id| !is_grape(id)));
             let tokens: Vec<&String> = seen.iter().filter(|id| def_of(Some(fresh.state()), id).token).collect();
-            // R382: the five Grapes are the Fruit pool's only tokens; Stinkyscape+ #6.1 Fine Fermented
-            // Grape and the AI generated T-AI-1 and T-AI-2 carry the tag and stay out.
+            // R382: the five Grapes are the Fruit pool's only tokens; other Fruit-tagged tokens stay out.
             assert!(tokens.iter().all(|id| is_grape(id)), "{tokens:?}");
         }
 
@@ -183,9 +176,8 @@ mod tests {
             assert!(seen.iter().any(|entry| is_grape(&entry.0)));
         }
 
-        /// R3563000: the Fruits of one play are different pool picks (R60's repeats no longer stand for a card an
-        /// effect generates). The tally counts the pool's pick before R382's Grape roll, so two picked Grapes may
-        /// still be rolled to the same one: the cards that are no Grape never match. One seed adds the same Fruits.
+        /// R3563000: one play's Fruits are different pool picks (R60's repeats no longer stand). The tally counts
+        /// the pick before R382's Grape roll, so two picked Grapes may roll to the same one; one seed adds the same.
         #[test]
         fn r3563000_r382_s9_3_the_picks_are_distinct_until_the_pool_runs_out_and_the_same_seed_adds_the_same_fruits() {
             let mut a = basket(true, Some("same"), None);

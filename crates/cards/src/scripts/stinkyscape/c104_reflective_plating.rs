@@ -1,13 +1,8 @@
-//! S #104 Reflective Plating (SPEC §8.10 row 104): (2) Unit, Rare, 0/6 → 0/12, of the
-//! Stinkyscape set.
-//!   Base:    "Starship Piece / Any damage this takes is dealt to the enemy hero."
-//!   Radiant: "Starship Piece / Any damage this takes is dealt to the enemy hero and the attacker."
-//! Engine: Starship Piece (R1852000) and Equip (R1086; it passes no Starship Piece to its host,
-//! R1852001) are catalog keywords. `StaticFlags.reflects_damage` (R1849003): what a hit dealt it is dealt
-//! again from it at §4.4 step 8a to its controller's opponent's hero; it still takes the hit, and a hit
-//! that dealt nothing (a Divine Shield, Armor) reflects nothing. Equipped, the host carries the flag, the
-//! Fuse keeping its scripts (R77). Radiant: `reflects_to_attacker` too, back to the attacker whose strike
-//! it was while that attacker is on the field.
+//! S #104 Reflective Plating (SPEC §8.10 row 104; R77, R1086, R1849003, R1852000, R1852001).
+//! `StaticFlags.reflects_damage` (R1849003): what a hit dealt it is dealt again at §4.4 step 8a to the
+//! enemy hero; it still takes the hit, and a hit that dealt nothing (Divine Shield, Armor) reflects
+//! nothing. Equipped, the host carries the flag, the Fuse keeping scripts (R77). Radiant: `reflects_to_attacker`
+//! too, to the attacker while it is on the field.
 
 use jackioh_engine::prelude::*;
 
@@ -31,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #104 Reflective Plating — SPEC §8.10 row 104, BUILD M12 row S 104.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

@@ -1,14 +1,9 @@
-//! TG #30 Floodgates (SPEC §8.11 row 30; R2197003, R2197005): (3) Unit, Epic, 0/12 → 0/24, a card of the
-//! held Training Grounds set (R1420, R2194000).
-//!   Base:    "Armor 3 / Whenever a Unit is summoned, this gains +{armorGain} Armor. / Death: Destroy all your
-//!            Units." — armorGain 1
-//!   Radiant: the same with Armor 6 — armorGain 2
-//! Engine: Armor 3 and Armor 6 are printed keywords (§6.1, R1360). The trigger is S #23 Warp Disruptor's
-//!   arrival (R1875003) on either side (R2197003), never Floodgates' own; each grants Armor {armorGain}
-//!   (`grant_keyword`; Armor stacks), kept until it leaves the field (R78). Death: `destroy_all` of its
-//!   controller's Units as it died (R89). Tunes: armorGain 1 ↑.
-//! The end (REVIEW A3.6, R2197005): a fused self-resummon (S #112 Job Application's) stays, and two such
-//!   bodies on one side cannot destroy each other's return forever.
+//! SPEC §8.11 TG #30 Floodgates (R1420, R2194000, R2197003, R2197005; §6.1, R78, R89, R1360, R1875003).
+//! Armor is a printed keyword (§6.1, R1360). The trigger is S #23 Warp Disruptor's arrival (R1875003) on
+//! either side (R2197003), never its own; each grants Armor {armorGain} (`grant_keyword`; stacks), kept until
+//! it leaves the field (R78). Death: `destroy_all` of its controller's Units as it died (R89). The end
+//! (REVIEW A3.6, R2197005): a fused self-resummon (S #112 Job Application's) stays, and two such bodies on
+//! one side cannot destroy each other's return forever.
 
 use jackioh_engine::prelude::*;
 
@@ -82,15 +77,13 @@ fn floodgates() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face is the same text at Armor 6 and +2, catalog values.
+    // Same script on both faces.
     CardScripts {
         base: floodgates(),
         radiant: floodgates(),
     }
 }
 
-// TG #30 Floodgates — SPEC §8.11 row 30, BUILD M13 row TG 30 (S #112, R2197005, Core #12, TG #23, #2196).
-// Armor gain on unit summons; Death destroys all own units.
 #[cfg(test)]
 mod tests {
     use super::ID;

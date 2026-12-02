@@ -727,6 +727,41 @@ fn r1202_windfury_summons_twice_and_the_invariant_monitor_is_clean() {
     assert!(state.players[P1].hand.iter().any(|card| card.id == offered.id));
 }
 
+/// R5646000, R1202: the substitute's declaration is its declarer's, so the run record holds Windfast's
+/// allowance, judged before the substitute arrives, and none of the substitute's.
+#[test]
+fn r5646000_r1202_a_windfast_substitute_s_attack_records_windfast_s_allowance() {
+    let mut state = playing("mb22-fury");
+    let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+    clear_hands(&mut state);
+    let offered = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
+
+    start_run_record();
+    let result = act_result(&state, attack_action(P1, &windfast.id, "hero-p2"));
+    let record = take_run_record().expect("the record was open");
+    assert!(result.error.is_none(), "{:?}", result.error);
+    let declared_at = result
+        .events
+        .iter()
+        .position(|event| {
+            matches!(
+                event,
+                GameEvent::AttackDeclared {
+                    instead_of: Some(_),
+                    ..
+                }
+            )
+        })
+        .expect("the substitute declared for Windfast");
+    let log = record.log_for(&state.seed, &result.events);
+    assert_eq!(
+        log.allowance_for(&windfast.id, declared_at),
+        Some(jackioh_engine::config::WINDFURY_ATTACKS)
+    );
+    assert_eq!(log.allowance_for(&offered.id, declared_at), None);
+    assert_eq!(log.allowances.len(), 1, "{:?}", log.allowances);
+}
+
 #[test]
 fn r1202_a_substitute_barred_from_its_lane_spends_with_no_declaration_and_the_monitor_is_clean() {
     // Fuzz seed 2550 (#1216), a lane-locked target for its Flying one: the declarer attacks from the target's

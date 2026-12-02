@@ -1,35 +1,16 @@
-//! SPEC §8.11 Training Grounds #46 Legacy: Hit Job,
-//! the Legacy card of Core #16 Hit Job (`core-016`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). The Core
-//! file's notes, as they stood:
-//!
-//! #16 Hit Job (SPEC §8.1): "Destroy target unit", radiant "Destroy target unit and the units
-//! adjacent to it on its side". Engine cell: "Adjacency 3.1; Indestructible survives".
-//!
-//! The target is destroyed on both faces (§8 Conventions); only the neighbours are radiant-only.
-//!
-//! Nothing here knows about Indestructible: §6.3 Destroy only marks the card and §4.5 step 1 collects
-//! it at the next state check, where R46 lets an Indestructible unit ignore the mark. Both destroys
-//! are in one effect list, so the target and its neighbours die together (R59).
-//!
-//! §3.1: "Adjacent means index N-1 and N+1 on the same side and same row", never across the center
-//! line. The target is picked with the play (R81), so it arrives in `ctx.targets` as
-//! `{ of: "chosen" }`. `destroy_adjacent_to` (engine/src/effects/destroy.rs) only marks, like
-//! `destroy`, and fizzles silently when the target is off the field or has no neighbour.
+//! SPEC §8.11 Training Grounds #46 Legacy: Hit Job (R1420, R2194000, R2195003, R2511000, R2511001).
+//! A copy of Core #16's code (SPEC §8.1, §8.3), not a re-export. Destroy only marks the card (§6.3); §4.5 step 1
+//! collects it at the next state check, where R46's Indestructible ignores it; both destroys share one
+//! effect list, so target and neighbours die together (R59). The target arrives in `ctx.targets` (R81);
+//! adjacency is N-1 and N+1 on the same side and row (§3.1, §8 Conventions); a missing target or neighbour fizzles.
 
 use jackioh_engine::effects::{destroy, destroy_adjacent_to};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-046";
 
-/// R81: "target" with no narrowing is any unit on either side (§8 Conventions), picked as part of the
-/// `play` action and never as a prompt. `min: 1` with an empty board is R90's "a declaration the
-/// board cannot satisfy asks for what the board has": the play stays legal and the spell fizzles,
-/// which is §8's "a spell whose target set is empty fizzles: the spell still counts as played".
+/// R81: "target" with no narrowing is any unit on either side, picked with the `play`. `min: 1` on an
+/// empty board is R90: the play stays legal and the spell fizzles (§8).
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
@@ -53,16 +34,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #16 Hit Job — SPEC §8.1 row 16, BUILD M4-T4 row 16. Must-pass. (R46, §3.1). The target travels in the
-// `play` action (R81), so every test names it with `play(..., { targets })`.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// Reach the radiant face by setting the flag on the hand instance, the state §5.2's `set_radiant`
-    /// leaves behind on a card in hand (R60), so the play that follows is a real one.
+    /// Sets the radiant flag on the hand instance, as §5.2's `set_radiant` leaves it (R60).
     fn make_radiant<'a>(s: &'a mut Scenario, card: &str) -> &'a mut Scenario {
         let id = s.card(card).id.clone();
         match find_instance_mut(s.state_mut(), &id) {
@@ -94,7 +72,6 @@ mod tests {
         fn r46_an_indestructible_unit_ignores_the_destroy_mark_and_survives() {
             let mut s = scenario(json!({
                 "p1": { "hand": ["traininggrounds-046", "core-010"], "mana": 4 },
-                // #66 The Rock is Indestructible (§8.3 row 66).
                 "p2": { "field": ["core-066"] }
             }));
             let survivor = s.unit_at(PlayerId::P2, 1);
@@ -138,7 +115,6 @@ mod tests {
         fn s3_1_also_destroys_the_units_adjacent_to_the_target_on_its_own_side() {
             let mut s = scenario(json!({
                 "p1": { "hand": ["traininggrounds-046"], "field": ["core-011", "core-025", "core-012"], "mana": 4 },
-                // lanes 1-4: the target sits in lane 2, so lanes 1 and 3 are adjacent and lane 4 is not.
                 "p2": { "field": ["core-002", "core-019", "core-020", "core-008"] }
             }));
             make_radiant(&mut s, "traininggrounds-046");
@@ -152,7 +128,6 @@ mod tests {
             s.expect_in_zone(&target, "graveyard");
             s.expect_in_zone(&left, "graveyard");
             s.expect_in_zone(&right, "graveyard");
-            // Lane 4 is two lanes away: §3.1's adjacency is N-1 and N+1 and nothing wider.
             s.expect_in_zone(&far, "field");
             // R59: one effect, one state check, so all three deaths land together.
             s.expect_events(json!(["destroyed", "destroyed", "destroyed"]));
@@ -172,7 +147,7 @@ mod tests {
             let target = s.unit_at(PlayerId::P2, 2);
             s.play("traininggrounds-046", json!({ "targets": pick::instance(&target) }));
 
-            // The target's lane and both its neighbours, on the other side of the line: all untouched.
+                // Target's lane and its neighbours across the line: untouched.
             s.expect_in_zone(&across_left, "field");
             s.expect_in_zone(&across_target, "field");
             s.expect_in_zone(&across_right, "field");
@@ -231,7 +206,7 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-016, on both faces: the chosen Unit is destroyed, its neighbours too on the Radiant face.
+    /// R2195003: plays exactly as core-016 on both faces; the Radiant face also destroys the neighbours.
     #[test]
     fn r2195003_plays_exactly_as_core_016() {
         for radiant in [false, true] {

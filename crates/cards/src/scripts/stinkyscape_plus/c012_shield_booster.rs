@@ -1,9 +1,6 @@
-//! SPEC §8.12 S+ #12 Shield Booster (Unit 1/1 → 2/2, Starship Piece, Divine Shield, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base and Radiant: "Starship Piece, Divine Shield"
-//!
-//! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto one of your
-//! Units it fuses into it (R1086), which gains the Divine Shield with it (R1852000, §6.1); the Radiant
-//! face differs by its stats alone.
+//! SPEC §8.12 S+ #12 Shield Booster (R1420, R3535000).
+//! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto a Unit it
+//! fuses into it (R1086), which gains the Divine Shield (R1852000, §6.1).
 
 use jackioh_engine::prelude::*;
 
@@ -26,7 +23,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// An equipped host, and a small enemy.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
     const POKER: &str = "stand-in (1) 2/30";
 
@@ -101,7 +97,6 @@ mod tests {
         }
     }
 
-    /// The enemy's Unit hits the Booster once.
     fn next_hit(s: &mut Scenario) {
         s.end_turn();
         assert_eq!(s.state().active, P2);

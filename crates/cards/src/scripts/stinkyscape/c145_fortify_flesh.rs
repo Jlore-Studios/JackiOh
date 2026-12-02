@@ -1,15 +1,9 @@
-//! S #145 Fortify Flesh (SPEC §8.10 row S 145; §4.4, §6.1, R124, R1438, R1867008): (4) Spell, Rare.
-//!   Base:    "Your hero gains a random {least} to {most} Armor." — 5 to 8 since #5183 (R5183004; 3 to 5
-//!            before).
-//!   Radiant: "Lucky 1 / Your hero gains a random {least} to {most} Armor." — the base range since issue
-//!            #4292 (3 to 7 before).
-//!
-//! Engine: one luck-based roll from the match rng, uniform from the declared least to the declared
-//! most, both ends included (a Buff that lifts the low end past the high one rolls between the
-//! two), then `gain_hero_armor`: the hero's Armor, §4.4 step 2's reduction of every hit, which each
-//! hit it meets wears by 1 (R5183000), stacking with any Armor already there (C+ #46's, R124). Lucky is the
-//! card's Lucky now plus its controller's Luck (C+ #25 Soul Shot's shape): the Radiant face prints
-//! Lucky 1, so it rolls once more and keeps the higher (§6.1 Lucky X, R1438, R987).
+//! S #145 Fortify Flesh (SPEC §8.10 row S 145; §4.4, §6.1, R124, R1438, R1867008, R5183004).
+//! One roll from the match rng, uniform from the declared least to most, ends included (a Buff lifting the
+//! low end past the high rolls between the two), then `gain_hero_armor`: §4.4 step 2's reduction of every
+//! hit, worn 1 per hit (R5183000), stacking with Armor already there (C+ #46, R124). Lucky is the card's
+//! plus its controller's Luck (C+ #25's shape): Radiant prints Lucky 1, so it rolls twice and keeps the
+//! higher (§6.1 Lucky X, R1438, R987).
 
 use jackioh_engine::prelude::*;
 
@@ -34,12 +28,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's range and its printed Lucky 1 are its catalog data.
+    // Same script: the Radiant face's range and printed Lucky 1 are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #145 Fortify Flesh — SPEC §8.10 row S 145, BUILD M12 row S 145 (R1867008).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -107,8 +100,7 @@ mod tests {
             assert_eq!(armor_of(&s, P1), armor - 1, "the hit wore 1 off it");
         }
 
-        /// R3857000: the gain is reported on the caster's hero, its roll and the Armor after it, to
-        /// both seats.
+        /// R3857000: the gain is reported on the caster's hero, its roll and the Armor after it, to both seats.
         #[test]
         fn r3857000_the_gain_is_reported_on_the_casters_hero() {
             let mut s = scenario(json!({

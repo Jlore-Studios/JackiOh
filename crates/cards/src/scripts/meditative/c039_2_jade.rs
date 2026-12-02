@@ -1,11 +1,5 @@
-//! Meditative #39.2 Jade (SPEC §8.8 row 39.2). (0) Spell, CN, Token (printed Rare).
-//!
-//!   Base:    "Add {jade} to your Jade Counter. Gain {mana} mana." — jade 1, mana 1
-//!   Radiant: "Add {jade} to your Jade Counter. Gain {mana} mana." — jade 2, mana 2
-//!
-//! Engine: ME-JADE's `add_jade`, whose crossings of 5 and 10 run inside the same effect (MD-C3),
-//! then `gain_mana` (§2.3 temporary mana; can go above 4).
-//! Tunes: jade 1 ↑; mana 1 ↑.
+//! Meditative #39.2 Jade (SPEC §8.8 row 39.2, §2.3).
+//! ME-JADE's `add_jade`, whose crossings of 5 and 10 run inside the same effect (MD-C3), then `gain_mana` (§2.3).
 
 use jackioh_engine::prelude::*;
 
@@ -24,14 +18,12 @@ fn jade() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's 2s are its declared `jade` and `mana`, which `param`
-    // reads off the running face.
+    // Same script: `jade` and `mana` are declared, which `param` reads off the running face.
     let base = jade();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Meditative #39.2 Jade — SPEC §8.8 row 39.2, BUILD M10 row M 39.2.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -51,12 +43,12 @@ mod tests {
 
         s.play(ID, json!({}));
 
-        // MD-C2: the caster's own counter rises, public on both seats beside the hero.
+        // MD-C2: the caster's own counter rises, public beside the hero.
         assert_eq!(s.view(P1).you.jade, Some(1));
         assert_eq!(s.view(P1).opponent.jade, None);
         assert_eq!(s.view(P2).you.jade, None);
         assert_eq!(s.view(P2).opponent.jade, Some(1));
-        // §2.3: temporary mana, one above whatever the refresh left.
+        // §2.3: temporary mana, one above what the refresh left.
         assert_eq!(s.view(P1).you.mana.current, before + 1);
     }
 
@@ -143,7 +135,7 @@ mod tests {
         }));
         let max = s.view(P1).you.mana.max;
         s.play(ID, json!({}));
-        // §2.3: the gain is current mana only, never the maximum, and the refresh takes it.
+        // §2.3: current mana only, never the maximum.
         assert_eq!(s.view(P1).you.mana.max, max);
         s.end_turn().end_turn();
         let mana = s.view(P1).you.mana;

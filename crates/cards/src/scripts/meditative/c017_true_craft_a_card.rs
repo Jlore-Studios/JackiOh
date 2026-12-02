@@ -1,42 +1,29 @@
-//! Meditative #17 True Craft a Card (SPEC §8.8, ME-CRAFT, R880–R883). Spell, cost 0, Mythic.
-//!   Base:    "Craft a card and add it to your hand. Exile this."
-//!   Radiant: "Craft a Radiant card and add it to your hand. Exile this."
-//!
-//! THE CHAIN (§10.6). The Spell opens a `number` prompt (Classic #18's kind) for the crafted card's
-//! cost; `resume.cost` opens the `craft` prompt at that budget; `resume.craft` compiles the recipe and
-//! adds a fresh card of it to the caster's hand. Read the picks with `chosen_number` and
-//! `chosen_recipe`, never `ctx.targets` by hand.
-//!
-//! THE PROMPT (R880, `subsystems/craft.rs`). The `craft` prompt offers four seeded presets; the reducer
-//! validates a preset or the player's own recipe and refuses an invalid one with the state unchanged. A
-//! valid one becomes a transient definition whose id names the recipe (R882); a full hand burns it (§2.4).
-//! Its points are `true_craft_points_budget`, `TRUE_CRAFT_POINTS_PERCENT` (80) of the crafter's, keyed
-//! on its prompt having no mode; Scratch Pad's `scratch` prompt keeps the whole (R3043000).
-//!
-//! THE FACES differ only in `radiant`: the Radiant face crafts the card Radiant, whose face
-//! doubles every number and stat (`CRAFT_RADIANT_MULTIPLIER` 2, R275 by construction).
-//!
-//! "EXILE THIS" (#1149), as #97 Zephyrs and #72 Reminisce: the cry parks the exile behind its prompts,
-//! so it runs once the card is minted, and the Spell ends in its owner's exile.
-//!
-//! THE CLOCK runs while crafting, as for Classic+ #42 KY's Test (R420, R79): no prompt of its own.
-//! The opponent sees only that a prompt is open, then a hidden card (R97).
-//!
-//! Voice audio is owed: the `card-audio.json5` entry and its `card-text.yaml` lines are written, and
-//! a person with macOS renders it (`docs/ADDING_CARDS.md` §7).
-//!
-//! `CRAFT_MAX_COST` lives in `config.rs` (CLAUDE.md rule 9).
+//! Meditative #17 True Craft a Card (SPEC §8.8, §10.6, ME-CRAFT, R79, R97, R275, R420, R880–R883, R3043000).
+//! The chain: the Spell opens a `number` prompt (Classic #18's kind) for the crafted card's cost;
+//! `resume.cost` opens the `craft` prompt at that budget; `resume.craft` compiles the recipe and adds a
+//! fresh card of it to the caster's hand. Read the picks with `chosen_number` and `chosen_recipe`,
+//! never `ctx.targets`.
+//! The `craft` prompt (R880, `subsystems/craft.rs`) offers four seeded presets; the reducer refuses an
+//! invalid recipe with the state unchanged, and a valid one becomes a transient definition whose id
+//! names the recipe (R882); a full hand burns it (§2.4). Its points are `true_craft_points_budget`,
+//! `TRUE_CRAFT_POINTS_PERCENT` (80) of the crafter's, keyed on its prompt having no mode; Scratch Pad's
+//! `scratch` prompt keeps the whole (R3043000).
+//! The faces differ only in `radiant` (`CRAFT_RADIANT_MULTIPLIER` 2, R275 by construction).
+//! "Exile this" (#1149), as #97 Zephyrs and #72 Reminisce: the cry parks the exile behind its prompts,
+//! so it runs once the card is minted.
+//! The clock runs while crafting, as for Classic+ #42 KY's Test (R420, R79): no prompt of its own. The
+//! opponent sees only that a prompt is open, then a hidden card (R97).
+//! Voice audio is owed: a person with macOS renders it (`docs/ADDING_CARDS.md` §7).
+//! `CRAFT_MAX_COST` lives in `config.rs` (rule 9).
 
 use jackioh_engine::effects::{choose_craft, choose_number, chosen_number, chosen_recipe, craft_card, exile};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-017";
 
-/// The `data`-less resume steps: the cost answer opens the editor, the craft answer mints.
 const COST: &str = "cost";
 const CRAFT: &str = "craft";
 
-/// The two faces differ only in `radiant`, as Core #99's differ only in their Discover count.
 /// `exiles` is "Exile this.", which v0.3.7b's card did not print.
 fn true_craft_a_card(radiant: bool, exiles: bool) -> Script {
     let open_editor: Hook = hook(move |ctx| match chosen_number(ctx) {
@@ -79,8 +66,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, with no "Exile this."; `KEPT_SCRIPTS`
-/// folds those versions' replays under them.
+/// R767000: v0.3.7b and before, with no "Exile this."; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_3_7b() -> CardScripts {
     CardScripts {
         base: true_craft_a_card(false, false),
@@ -88,8 +74,7 @@ pub fn script_v0_3_7b() -> CardScripts {
     }
 }
 
-// Meditative #17 True Craft a Card — SPEC §8.8, ME-CRAFT, BUILD M10 row M 17, R179, R468, R739, R880–R883,
-// MD-A30, MD-A31, MD-A32.
+// R179, R468, R739, MD-A30, MD-A31, MD-A32.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -108,13 +93,11 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// Nine simple cards, enough to fill a hand to the cap next to the card being played.
     const NINE_FILLERS: [&str; 9] = [
         "core-001", "core-002", "core-003", "core-004", "core-008", "core-011", "core-012",
         "core-015", "core-020",
     ];
 
-    /// A minimal valid recipe at the given cost: a Unit with all the budget in stats.
     fn unit_recipe(cost: i32, attack: i32, health: i32) -> Value {
         json!({
             "cost": cost,
@@ -129,7 +112,6 @@ mod tests {
         })
     }
 
-    /// The transient definition of a hand card, read off the state (no catalog holds it).
     fn transient_of(s: &Scenario, card: &CardInstance) -> CardDef {
         s.state()
             .transient_defs
@@ -138,8 +120,7 @@ mod tests {
             .clone()
     }
 
-    /// Play the card and answer the cost prompt with `cost`. p2 has a library, so a turn that ends
-    /// on its own once p1's hand is spent deals p2 no fatigue.
+    /// Play the card and answer the cost prompt with `cost`; p2 has a library, so no fatigue.
     fn crafted_at(cost: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "hand": [ID], "mana": 10 },
@@ -215,7 +196,6 @@ mod tests {
         fn r880_refuses_an_over_budget_recipe() {
             let mut s = any_block_at(0);
             let before = jackioh_engine::replay::hash_state(s.state());
-            // A 10/10 Unit costs 19 points, over the budget of 2.
             s.expect_refused_with(
                 |s| s.answer(json!([{ "pick": "craft", "recipe": unit_recipe(0, 10, 10) }])),
                 "cannot be crafted",
@@ -231,7 +211,6 @@ mod tests {
         #[test]
         fn r882_adds_a_crafted_card_to_hand() {
             let mut s = any_block_at(1);
-            // A 3/4 Unit costs 6 points, the whole budget of 6 (R3043000).
             s.answer(json!([{ "pick": "craft", "recipe": unit_recipe(1, 3, 4) }]));
             assert!(s.state().pending.is_none());
             let hand = s.hand(P1);
@@ -258,7 +237,7 @@ mod tests {
             assert!(s.pile(P1, "graveyard").iter().all(|card| card.id != spell.id));
         }
 
-        /// R767000: a game on v0.3.7 folds under the kept script, which printed no "Exile this."
+        /// R767000: a v0.3.7 game folds under the kept script.
         #[test]
         fn r767000_a_game_on_v0_3_7_folds_under_the_kept_script_the_spell_goes_to_the_graveyard() {
             crate::register_all();
@@ -275,7 +254,6 @@ mod tests {
         #[test]
         fn r882_a_crafted_spell_deals_its_damage() {
             let mut s = any_block_at(1);
-            // N=5 at 1 point each: 5 points, within the budget of 6.
             s.answer(json!([{
                 "pick": "craft",
                 "recipe": {
@@ -301,7 +279,6 @@ mod tests {
             }));
             s.play(ID, json!({}));
             s.answer(json!(["1"]));
-            // Playing the card leaves 9 in hand; the tenth filler fills it before the mint.
             let filler =
                 new_instance(s.state_mut(), "core-001", P1, Zone::Hand { player: P1 });
             s.state_mut().players.p1.hand.push(filler);
@@ -328,7 +305,6 @@ mod tests {
                 .collect()
         }
 
-        /// Refused with "cannot be crafted" and `reason`, the state unchanged and the prompt open.
         fn refused(cost: i32, recipe: Value, reason: &str) {
             let mut s = any_block_at(cost);
             let before = hash_state(s.state());
@@ -361,7 +337,6 @@ mod tests {
             (s, card)
         }
 
-        /// A crafted Trap that reveals when the opponent attacks and summons a Sheep Token.
         fn attack_trap() -> Value {
             json!({
                 "cost": 2, "type": "Trap", "adjective": "Static", "noun": "Macro",
@@ -370,7 +345,6 @@ mod tests {
             })
         }
 
-        /// p1 sets `attack_trap`; p2's Warp Disruptor II (S #24) forces its Moths onto any Unit p1 summons.
         fn trap_set_against_a_disruptor() -> Scenario {
             let mut s = scenario(json!({
                 "p1": { "hand": [ID, "core-008"], "mana": 10 },
@@ -425,7 +399,6 @@ mod tests {
             );
         }
 
-        /// A crafted Trap that reveals when the opponent plays a Unit and summons a Sheep Token.
         fn unit_play_trap() -> Value {
             let mut recipe = attack_trap();
             recipe["hats"][0]["hat"] = json!("opponentPlaysUnit");
@@ -507,7 +480,6 @@ mod tests {
 
         #[test]
         fn r3043000_crafts_on_80_percent_of_the_crafters_points_at_every_cost() {
-            // The crafter's 2, 7, 12, 17 and 22 points at 80%, to the nearest point.
             for (cost, budget) in (0..=CRAFT_MAX_COST).zip([2, 6, 10, 14, 18]) {
                 assert_eq!(true_craft_points_budget(cost), budget);
                 let s = crafted_at(cost);
@@ -613,7 +585,6 @@ mod tests {
 
         #[test]
         fn r882_its_loc_is_the_counted_lines() {
-            // Stockpile's 7 points, over the 6 at cost 1 since R3043000: at cost 2.
             let recipe = spell(2, json!([{ "verb": "draw", "n": 2 }, { "verb": "healYourHero", "n": 2 }]));
             let (s, card) = minted(recipe.clone());
             let def = transient_of(&s, &card);
@@ -624,9 +595,6 @@ mod tests {
 
         #[test]
         fn every_number_is_a_param_that_a_nerf_or_a_buff_moves() {
-            // A cost-4 Spell dealing 10 for the Nerf, a cost-0 one dealing 2 for the Buff: the cost row
-            // cannot move either way there (never above 4, never below 0), so the only movable row is
-            // the declared number.
             for (verb, cost, n, below) in [("degrade", 4, 10, true), ("upgrade", 0, 2, false)] {
                 let (mut s, card) = minted(spell(cost, json!([{ "verb": "damageEnemyHero", "n": n }])));
                 let def = transient_of(&s, &card);
@@ -754,11 +722,9 @@ mod tests {
             }));
             s.play(ID, json!({}));
             s.answer(json!(["3"]));
-            // R1563007's offer only narrows what R882 holds: widen it to every block.
             if let Some(pending) = s.state_mut().pending.as_mut() {
                 pending.craft_offer = Some(whole_palette());
             }
-            // A 3/4 with Armor 1 and a Cry dealing N=3: 3+4-1+2+3 = 11 points, within 14 (R3043000).
             s.answer(json!([{ "pick": "craft", "recipe": {
                 "cost": 3, "type": "Unit", "adjective": "Pure", "noun": "Closure",
                 "attack": 3, "health": 4,

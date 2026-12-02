@@ -1,21 +1,15 @@
-//! SPEC §8.10 Stinkyscape 175 Frost Module, a card of the Stinkyscape set.
-//! (1) Unit, Common, 2/1 → 4/2: Starship Piece.
-//! "Activate: Freeze an enemy Unit." / Radiant: "Activate 2: Freeze an enemy Unit." (R1860009).
-//!
-//! Engine: Equip (R1086): played onto one of your Units it fuses into it, the host keeping its zone
-//! and taking its stats, keywords and text (R77, R102), Starship Piece only into a piece
-//! (R1852001); played alone its death fuses a copy into its owner's Dormant Starship (R1852000);
-//! an equipped host takes the Activate. Activate (R384; Radiant Activate 2, R1751000): `freeze`
+//! S #175 Frost Module (SPEC §8.10 row 175; §6.3; R1860009, R1174000, R1086, R77, R102, R1852001, R1852000, R384, R1751000).
+//! Equip (R1086): fuses into a played-onto Unit (host keeps its zone, takes its stats, keywords and text, R77,
+//! R102), Starship Piece only into a piece (R1852001); played alone its death fuses a copy into its owner's
+//! Dormant Starship (R1852000); an equipped host takes the Activate (R384, Radiant 2, R1751000): `freeze`
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-175";
 
-/// §6.3, R384: once a turn on the base face, twice on the Radiant one (R1751000).
 const BASE_USES: i32 = 1;
 const RADIANT_USES: i32 = 2;
 
-/// "an enemy Unit": enemy Units only, never a hero (R1860009).
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))]
 }
@@ -48,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #175 Frost Module — SPEC §8.10 row 175, BUILD M12 row S 175 (R1174000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

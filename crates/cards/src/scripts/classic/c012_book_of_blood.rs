@@ -1,16 +1,8 @@
-//! C #12 Book of Blood (SPEC §8.6 row 12). (1) Spell, Book, Epic.
-//!   Base:    "Lifesteal\nDeal {damage} damage to a Unit." — damage 4
-//!   Radiant: "Lifesteal\nDeal {damage} damage to a Unit." — damage 8
-//!   Engine:  "A Unit target, either side; the effect states its own Lifesteal (R85), so your hero
-//!            heals the amount dealt. Tunes: damage 4 ↑."
-//!
-//! "a Unit" narrows §8's "target" to units, on either side, so no hero is offered (R90).
-//!
-//! R85: the damage carries its own Lifesteal (`lifesteal: true`), so §4.4 step 8 heals the caster's
-//! hero the amount actually dealt — after Armor, the anti-oneshot cap and R63's zero rule — and the
-//! heal is one heal however the Lifesteal is read (printed keyword and flag), never two.
-//!
-//! The amount is the declared number `damage` (R386), read through `param`; both faces run this script.
+//! C #12 Book of Blood (SPEC §8.6 row 12).
+//! "A Unit" narrows §8's "target" to units, either side, so no hero is offered (R90). R85: the damage
+//! carries its own Lifesteal (`lifesteal: true`), so §4.4 step 8 heals the caster's hero the amount
+//! dealt (after Armor, the anti-oneshot cap and R63's zero rule), one heal however it is read, never
+//! two. The amount is `damage` (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -38,7 +30,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #12 Book of Blood — SPEC §8.6 row 12, BUILD M9 Classic row C 12 (R85, R63, R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,12 +41,11 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BOOK: &str = "classic-012";
-    const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
-    const SHIELDED: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const SHIELDED: &str = "core-003"; // Right-house defender: Divine Shield
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const ROCK: &str = "core-066"; // The Rock: Indestructible
-    // Classic+ #26 Tommy Tempo, a Radiant Taunt set to 18/18 (`statsOverride`; it prints 8/8 since issue
-    // #3138, 10/10 from patch v0.3.10): a big body with no Immutable, which kept a Spell off until R4353001.
+    // Tommy Tempo: a Radiant Taunt grown big by `statsOverride`, without Immutable (R4353001).
     const TEMPO: &str = "classicplus-026";
     const FILLER: &str = "core-005";
 

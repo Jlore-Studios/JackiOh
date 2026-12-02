@@ -1,27 +1,19 @@
-//! SPEC §8.12 S+ #102 Cosmic Bard (§2.4, §6.2 Combo, §6.3 Draw and Cost; R65, R129, R801, R1420,
-//! R3568001): (1) Unit, Rare, 3/2 → 6/4, a card of the Stinkyscape+ set. Built by S20 (#3568).
-//!   Base:    "Combo: Draw {summons} Units."  (summons 2)
-//!   Radiant: "Combo: Draw {summons} Units and set both their costs to the cheapest drawn."
-//!
-//! A Combo is met by one card played earlier this turn (§6.2): `played_earlier`, this play's own place in
-//! the turn's log, as Core #10 Rapid Replenish reads it. The hand's yellow glow (R195) is declared: a
-//! `conditionMet` hook asks the same count from the hand (R4189000).
-//! The Cry draws the topmost Units of its controller's library, top first (R801: a kind of card drawn from
-//! the deck takes the topmost matches, no random number), each its own named §2.4 draw, so the hand cap, a
-//! cast on draw and the draw limit apply to each (R135). The library may hold fewer Units than `summons`:
-//! it draws what there is, and none draws nothing and causes no fatigue (R129). The Radiant face then sets
-//! every Unit it drew that is in the hand to the cheapest price the drawn Units had in the deck: the
+//! SPEC §8.12 S+ #102 Cosmic Bard (§2.4, §6.2, §6.3; R65, R129, R801, R1420, R3568001).
+//! A Combo is met by one card played earlier this turn (§6.2): `played_earlier`, as Core #10 Rapid Replenish
+//! reads it. The hand's glow (R195) is a `conditionMet` hook asking the same count (R4189000). The Cry draws
+//! the topmost Units of its controller's library, top first (R801: no random number), each its own named
+//! §2.4 draw, so the hand cap, a cast on draw and the draw limit apply to each (R135). Fewer Units than
+//! `summons` draws what there is; none draws nothing and causes no fatigue (R129). The Radiant face then
+//! sets every Unit it drew that is in the hand to the cheapest price the drawn Units had in the deck: the
 //! effective cost as the library reads it (R65, R66: an X-cost Unit's is 0), so a Unit the hand cap burned
-//! or a cast on draw took still counts toward "the cheapest drawn" and gets nothing (R3568001).
+//! or a cast on draw took still counts toward the cheapest and gets nothing (R3568001).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-102";
 
-/// §6.2: a Combo is met by one card played earlier this turn.
 const COMBO: i32 = 1;
 
-/// R801: the topmost `summons` Units of the controller's library, top first.
 fn topmost_units(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
     let count = param(ctx, "summons").max(0) as usize;
     zone_cards(ctx.state, ctx.controller, OffFieldZone::Library)
@@ -31,10 +23,9 @@ fn topmost_units(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
         .collect()
 }
 
-/// R65: the set price replaces the printed one and the card's own cost change still adds to
-/// it, so the override takes that change off to leave each card at the cheapest price. A raise
-/// larger than the cheapest cannot fit under an override (one bottoms out at 0), so the override
-/// is 0 and the excess comes off the change itself, in the hand only.
+/// R65: the set price replaces the printed one and the card's own cost change still adds, so the override
+/// takes that change off; a raise larger than the cheapest cannot fit under an override (it bottoms out at
+/// 0), so the override is 0 and the excess comes off the change itself, in the hand only.
 fn set_to_cheapest(drawn: &[CardInstance], cheapest: i32) -> Vec<Effect> {
     drawn
         .iter()
@@ -63,8 +54,7 @@ fn set_to_cheapest(drawn: &[CardInstance], cheapest: i32) -> Vec<Effect> {
         .collect()
 }
 
-/// R65: the pre-#4832 set price, an override alone, which leaves a Unit carrying a raise larger
-/// than the cheapest above it; `KEPT_SCRIPTS` folds those replays under it.
+/// R65: the pre-#4832 set price, an override alone, replayed by `KEPT_SCRIPTS`.
 fn set_to_cheapest_kept(drawn: &[CardInstance], cheapest: i32) -> Vec<Effect> {
     drawn
         .iter()
@@ -80,8 +70,7 @@ fn set_to_cheapest_kept(drawn: &[CardInstance], cheapest: i32) -> Vec<Effect> {
 
 fn bard_with(radiant: bool, set_prices: fn(&[CardInstance], i32) -> Vec<Effect>) -> Script {
     Script {
-        // R4189000: in hand the card glows once a card was played earlier this turn, the same
-        // count the Cry reads, as Core #10 Rapid Replenish reads it.
+        // R4189000: in hand it glows once a card was played earlier this turn.
         condition_met: Some(condition_hook(|ctx: ConditionContext<'_>| {
             ctx.zone == ConditionZone::Hand
                 && played_earlier(ctx.state, ctx.controller, ctx.self_) >= COMBO
@@ -118,8 +107,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the script #4832 replaced, an override alone; `KEPT_SCRIPTS` folds the replays that
-/// ran it under it.
+/// R767000: the script #4832 replaced, an override alone.
 pub fn script_kept_4832() -> CardScripts {
     CardScripts {
         base: bard_with(false, set_to_cheapest_kept),
@@ -127,7 +115,6 @@ pub fn script_kept_4832() -> CardScripts {
     }
 }
 
-// S+ #102 Cosmic Bard — SPEC §8.12 row 102 (R65, R129, R801, R3568001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -146,7 +133,6 @@ mod tests {
     const MIDDLING: &str = "stand-in (2) 2/2";
     const X_UNIT: &str = "classicplus-069"; // Buff Billy: an X-cost Unit
 
-    /// p1 holds the Bard (of `radiant`'s face) behind a free play, p1's library is `library`.
     fn board(radiant: bool, library: Value) -> Scenario {
         scenario(json!({
             "seed": "cosmic-bard",
@@ -183,7 +169,6 @@ mod tests {
             library,
             vec![SPELL.to_string(), MIDDLING.to_string(), FILLER.to_string()]
         );
-        // The base face leaves every price as it was.
         assert_eq!(price(&s, DEAR), 3);
         assert_eq!(price(&s, CHEAPEST), 1);
     }
@@ -198,8 +183,8 @@ mod tests {
         assert_eq!(s.pile(P1, "library").len(), 3);
     }
 
-    /// R4189000: the Bard is dark with nothing played earlier, glows after one play, and the
-    /// play it promised draws the 2 Units.
+    /// R4189000: the Bard is dark with nothing played earlier, glows after one play, and that play draws the
+    /// 2 Units.
     #[test]
     fn r4189000_base_dark_first_glows_after_one_play_and_draws_2() {
         let mut s = board(false, json!([SPELL, DEAR, CHEAPEST, MIDDLING, FILLER]));
@@ -219,8 +204,7 @@ mod tests {
         );
     }
 
-    /// R4189000: the Radiant face asks the same count from the hand, and the play sets both
-    /// drawn Units to the cheapest drawn.
+    /// R4189000: the Radiant face asks the same count, and the play sets both drawn Units to the cheapest.
     #[test]
     fn r4189000_radiant_glows_after_one_play_and_sets_both_costs_to_the_cheapest() {
         let mut s = board(true, json!([SPELL, DEAR, CHEAPEST, MIDDLING]));
@@ -256,10 +240,8 @@ mod tests {
             def_ids(&s.hand(P1)),
             vec![FILLER.to_string(), DEAR.to_string(), CHEAPEST.to_string()]
         );
-        // The (3) Unit now costs what the (1) Unit does, both (1).
         assert_eq!(price(&s, DEAR), 1);
         assert_eq!(price(&s, CHEAPEST), 1);
-        // The Unit it did not draw is untouched.
         let left = s
             .pile(P1, "library")
             .into_iter()
@@ -298,8 +280,7 @@ mod tests {
             .into_iter()
             .find(|card| card.def_id == FREE_UNIT)
             .expect("drawn into the hand");
-        // The excess came off the change itself, with the override at 0: the carried +2 took
-        // a −1, leaving a change of exactly the cheapest price.
+        // The excess came off the change itself, override at 0: the carried +2 took a −1.
         assert_eq!(raised.cost_override, Some(0));
         assert_eq!(raised.cost_mod, 1);
     }
@@ -331,7 +312,6 @@ mod tests {
         let mut s = board(true, json!([SPELL, DEAR, SPELL]));
         s.play(CHEAP, json!({})).play(ID, json!({}));
         assert_eq!(def_ids(&s.hand(P1)), vec![FILLER.to_string(), DEAR.to_string()]);
-        // The cheapest of one is itself.
         assert_eq!(price(&s, DEAR), 3);
     }
 

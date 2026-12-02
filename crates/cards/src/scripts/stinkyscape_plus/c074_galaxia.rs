@@ -1,33 +1,20 @@
-//! SPEC §8.12 S+ #74 Galaxia (§6.2, §10.5 step 7; R83, R119, R174, R1420, R2179002, R3568000, R4826000): (2) Unit, Epic,
-//! 4/6 → 8/12, a card of the Stinkyscape+ set. Built by S20 (#3568).
-//!   Base:    "Aura: The first Unit you play each turn gets +{attack} Attack." (attack 3)
-//!   Radiant: the same at +6 attack.
-//! The designer's note binds: the first Unit played after Galaxia on the turn she is summoned counts as that
-//! turn's first.
-//!
-//! Her "Aura" is a trigger on her controller's resolved plays (§10.5 step 7, as Meditative #11 Double Header
-//! answers them): the first Unit its controller plays while she stands on the field each turn gets a
-//! permanent buff of attack (§10.4 layer 4) once its play resolves, its Cry included (R3568000). "First" is
-//! the first play she hears: a Unit played before she arrived this turn was never heard, so the first Unit
-//! played after her counts, whether she was played or summoned (the designer's note). She does not answer
-//! her own play (R119), nor a play that resolved as she arrived, so she never buffs herself. She remembers
-//! the turn she last gave the attack, which ends that turn's offer; a new turn, or a new arrival after she
-//! left, is a new offer. A card set face-down is no Unit (R783004), a cast on draw is no play (R2179002),
-//! and only her controller's plays count. A first Unit that leaves the field before resolving spends the
-//! turn's offer without receiving the buff, and the next Unit played that turn is not the first (R4826000);
-//! if it returned before resolution ends (e.g. via Reborn), it is a new arrival and not still in play on
-//! that stay (R83, R174). Both faces are one script: the Radiant face's 6 is her declared `attack`.
+//! SPEC §8.12 S+ #74 Galaxia (§6.2, §10.5 step 7; R83, R119, R174, R1420, R2179002, R3568000, R4826000).
+//! A trigger on her controller's resolved plays (§10.5 step 7, like #11 Double Header): the first Unit
+//! played while she stands each turn gets a permanent buff (§10.4 layer 4) once its play resolves, its Cry
+//! included (R3568000). "First" is the first play she hears, so a Unit played before she arrived this turn
+//! does not count (the designer's note). She ignores her own play (R119) and a play that resolved as she
+//! arrived. `GRANTED_TURN` remembers the turn of her last grant; a new turn or arrival is a new offer. A
+//! card set face-down is no Unit (R783004), a cast on draw no play (R2179002). A first Unit that leaves the
+//! field before resolving spends the offer unbuffed (R4826000); one that came back (Reborn) is a new
+//! arrival, not in play on that stay (R83, R174).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-074";
 
-/// The memory key of the turn she last gave her attack: once a turn (R3568000).
 const GRANTED_TURN: &str = "grantedTurn";
 
-/// Whether this event is her controller's resolved play of a Unit that the ruling counts
-/// (R119, R783004, R2179002, R3568000, R4826000), returning its instance id and whether it stayed
-/// in play on that stay (`permanent`, R174).
+/// Her controller's counted resolved Unit play: its id, and whether it stayed in play (`permanent`, R174).
 fn played_unit(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(String, bool)> {
     let GameEvent::CardResolved {
         player,
@@ -60,10 +47,8 @@ fn first_unit() -> TriggerDef {
             return vec![];
         }
         let mut effects = vec![remember(json_as(json!({ "key": GRANTED_TURN, "value": turn })))];
-        // R83, R174, R4826000: the attack buff is given only if the played Unit stayed in play
-        // (`permanent`) and still stands face-up on the field under her controller's control once its
-        // play resolves. A Unit that left the field during resolution (e.g. dying to its Cry and
-        // returning via Reborn) is a new arrival and not still in play on that stay (`permanent` is false).
+        // R83, R174, R4826000: buff only if the Unit stayed in play (`permanent`) and still stands face-up
+        // under her controller; one that left during resolution (e.g. Reborn after its Cry) is a new arrival.
         let state: &GameState = &*ctx.state;
         let standing = permanent
             && find_instance(state, &unit_id).is_some_and(|unit| {
@@ -90,7 +75,7 @@ fn galaxia() -> Script {
 
 pub fn script() -> CardScripts {
     let base = galaxia();
-    // The same script: the Radiant face's +6 is its declared `attack`, which `param` reads.
+    // Same script: the Radiant face's +6 is its declared `attack`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -111,16 +96,13 @@ mod tests {
     const ENEMY: &str = "stand-in (1) 6/6"; // p2's own Unit
     const SPELL: &str = "stand-in (0) Spell";
     const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    // Issue #4826: a first Unit that left the field before resolving spends the offer all the same (R4826000).
     const OCCIDENTAL: &str = "traininggrounds-028"; // Occidental
     const EXILE: &str = "classic-010"; // Exile
 
-    /// The attack a face adds: `attack` 3, Radiant 6.
     fn bonus(radiant: bool) -> i32 {
         if radiant { 6 } else { 3 }
     }
 
-    /// p1 stands Galaxia of `radiant`'s face and holds `hand`; p2 holds a Unit and a card.
     fn board(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({
             "p1": {
@@ -140,7 +122,6 @@ mod tests {
             let mut s = board(radiant, json!([FIRST, SECOND, FILLER]));
             s.play(FIRST, json!({}));
             s.expect_stats(FIRST, json!({ "attack": 2 + bonus(radiant), "health": 2 }));
-            // The second Unit of the turn is no first.
             s.play(SECOND, json!({}));
             s.expect_stats(SECOND, json!({ "attack": 3, "health": 3 }));
         }
@@ -168,7 +149,6 @@ mod tests {
     fn r3568000_a_unit_before_a_mid_turn_arrival_does_not_consume_it() {
         crate::register_all();
         for radiant in [false, true] {
-            // Galaxia is played from the hand, after a Unit and before another.
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [FIRST, { "def": ID, "radiant": radiant }, SECOND, FILLER],
@@ -182,7 +162,6 @@ mod tests {
             // Neither the Unit before her nor she herself (R119) took the aura, base attack 4, Radiant 8.
             s.expect_stats(FIRST, json!({ "attack": 2 }));
             s.expect_stats(ID, json!({ "attack": if radiant { 8 } else { 4 } }));
-            // The first Unit played after her counts as the turn's first.
             s.play(SECOND, json!({}));
             s.expect_stats(SECOND, json!({ "attack": 3 + bonus(radiant) }));
             s.expect_stats(FIRST, json!({ "attack": 2 }));
@@ -201,7 +180,6 @@ mod tests {
         s.play(THIRD, json!({})).play(FOURTH, json!({}));
         s.expect_stats(THIRD, json!({ "attack": 4 + bonus(false) }));
         s.expect_stats(FOURTH, json!({ "attack": 5 }));
-        // And the turn's first of the last turn kept its own.
         s.expect_stats(FIRST, json!({ "attack": 2 + bonus(false) }));
     }
 
@@ -226,10 +204,8 @@ mod tests {
             },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         }));
-        // Occidental destroys all permanents in lane 5, destroying itself upon arrival.
         s.play(OCCIDENTAL, json!({ "zone": 5 }));
         s.expect_in_zone(OCCIDENTAL, "graveyard");
-        // The second Unit played this turn is not the first, so it receives no buff.
         s.play(SECOND, json!({ "zone": 2 }));
         let second_id = s.unit_at(P1, 2).id;
         assert_eq!(
@@ -278,11 +254,8 @@ mod tests {
             },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         }));
-        // Give Occidental Reborn while in hand.
         s.card_mut(OCCIDENTAL).granted_keywords.push(Keyword::Reborn);
-        // Occidental destroys all permanents in lane 5, destroying itself upon arrival.
-        // Reborn brings it back to lane 5, but under R174/R83 it left the field during resolution
-        // and is a new arrival (*permanent is false).
+        // Occidental destroys lane 5 and itself on arrival; Reborn returns it as a new arrival (R174/R83).
         s.play(OCCIDENTAL, json!({ "zone": 5 }));
         let occ_id = s.unit_at(P1, 5).id;
         assert_eq!(
@@ -290,7 +263,6 @@ mod tests {
             9,
             "Occidental returned via Reborn does not receive the first-unit buff"
         );
-        // The turn's offer is spent, so the second Unit also receives no buff.
         s.play(SECOND, json!({ "zone": 2 }));
         let second_id = s.unit_at(P1, 2).id;
         assert_eq!(

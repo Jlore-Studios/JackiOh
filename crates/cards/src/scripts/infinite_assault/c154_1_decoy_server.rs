@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #154.1 Decoy Server ((2) Unit token, 0/8 → 0/16), Honeypot Protocol's token,
-//! a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt"
-//!   Radiant: "Taunt"
-//!
-//! Keywords only, so the script is empty: they are the catalog's data (§6.1).
+//! SPEC §8.13 IA #154.1 Decoy Server (R4577000).
+//! Keywords only, so the script is empty (§6.1).
 
 use jackioh_engine::prelude::*;
 
@@ -11,12 +7,11 @@ pub const ID: &str = "infiniteassault-154-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats: catalog data only.
+    // Radiant differs in catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #154.1 Decoy Server — SPEC §8.13 row 154.1.
 #[cfg(test)]
 mod tests {
     use super::ID;

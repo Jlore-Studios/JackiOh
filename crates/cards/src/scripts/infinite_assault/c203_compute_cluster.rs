@@ -1,11 +1,6 @@
-//! IA #203 Compute Cluster (SPEC §8.13 row 203), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Start of turn: Your Units gain +{buff}/+{buff}."
-//!   Radiant: "Start of turn: Your Units gain +{buff}/+{buff}."
-//!
-//! Engine: a Field Spell's `start_of_turn` hook (its controller's turn, R68, before the turn's
-//! draw, R62): a permanent `buff_all_units` of the declared `buff` on its controller's Units.
-//! Built by C9 (#4593).
+//! IA #203 Compute Cluster (SPEC §8.13 row 203, R4577000).
+//! A Field Spell's `start_of_turn` hook (R68, before the turn's draw, R62): a permanent
+//! `buff_all_units` on its controller's Units.
 
 use jackioh_engine::effects::buff_all_units;
 use jackioh_engine::prelude::*;
@@ -31,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #203 Compute Cluster — SPEC §8.13 row 203.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

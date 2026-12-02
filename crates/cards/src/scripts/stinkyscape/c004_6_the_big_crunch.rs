@@ -1,16 +1,9 @@
 //! S #4.6 The Big Crunch (SPEC §8.10 row S 4.6, SPEC §7; §6.3 Cast, R28, R70, R87, R423, R436, R452,
-//! R1420, R1857002, R1870006, R3869001): (4) Spell, Terminus, Token (printed Mythic), one of Olivian
-//! Expanse's picks.
-//!   Base:    "Cast one of each Call to Chaos."
-//!   Radiant: "Cast a Radiant one of each Call to Chaos."
-//!
-//! Engine: one `cast_new` per Call to Chaos edition, in catalog order: the Call to Chaos pool
-//! (`query::call_to_chaos_editions`, R3869001), every card tagged Call to Chaos of the sets that ship:
-//! Core #95, C+ #73, M #95, the set's own two, Training Grounds #39 and Stinkyscape+ #142, the seven it
-//! named by id through v0.6.2b, in the same order, so no game plays differently, and an edition a later
-//! set prints joins it: Felinors vs Humans #100 since its release (#5222). Each is a play for
-//! every rule, its choices its caster's (R70), rolling and naming its own effects to both players
-//! (R436), its nested casts held by `CALL_TO_CHAOS_CHAIN_CAP` (R28) and `RANDOM_CAST_CHAIN_CAP`
+//! R1420, R1857002, R1870006, R3869001).
+//! One `cast_new` per edition of the Call to Chaos pool (`query::call_to_chaos_editions`), in catalog
+//! order, so the seven it once named by id keep their order and a later set's edition joins. Each is a
+//! play for every rule, its choices its caster's (R70), naming its own effects to both players (R436),
+//! its nested casts held by `CALL_TO_CHAOS_CHAIN_CAP` (R28) and `RANDOM_CAST_CHAIN_CAP`.
 
 use jackioh_engine::prelude::*;
 
@@ -47,7 +40,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #4.6 The Big Crunch — SPEC §8.10 row S 4.6, BUILD M12 row S 4.6 (#2204, #39, R1870006).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::config::CALL_TO_CHAOS_CHAIN_CAP;
@@ -56,9 +48,7 @@ mod tests {
     use crate::js;
     use crate::scenario;
 
-    /// R3869001: the editions the pool holds today, pinned so a change to it is deliberate: the seven
-    /// this card named by id through v0.6.2b, in its order, and Felinors vs Humans #100, which joined them
-    /// as its set shipped (#5222).
+    /// R3869001: the pool's editions, pinned so a change to it is deliberate.
     const EDITIONS: [&str; 8] = [
         "core-095",
         "classicplus-073",
@@ -70,7 +60,7 @@ mod tests {
         "felinorsvshumans-100",
     ];
 
-    /// The Call to Chaos pool as the Crunch reads it (R3869001): `EDITIONS`, rotated under the pool probe.
+    /// R3869001: `EDITIONS`, rotated under the pool probe.
     fn pool() -> Vec<String> {
         crate::query::pool_ids(&crate::query::call_to_chaos_editions())
     }
@@ -85,7 +75,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const CRUNCH: &str = "stinkyscape-004-6";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
     const ANSWER_BOUND: usize = 200;
 
     fn played(seed: &str, radiant: bool) -> Scenario {
@@ -166,9 +156,7 @@ mod tests {
             }
         }
 
-        // Issue #2204: Training Grounds #39 is a Call to Chaos the catalog holds, so once its set ships
-        // it is the sixth cast, after Stinkyscape's two; issue #3573: Stinkyscape+ #142 is the seventh;
-        // issue #5222: Felinors vs Humans #100 is the eighth.
+        // Felinors vs Humans #100 casts eighth.
         #[test]
         fn r1870006_r2200004_casts_the_training_grounds_edition_sixth_and_the_stinkyscape_plus_one_seventh() {
             assert!(set_ships(SetName::TrainingGrounds));

@@ -1,22 +1,15 @@
-//! Meditative+ #22 Mountaintop Garden (SPEC §8.9 row 22, BUILD M11 row M+ 22, R1181002, R1178001,
-//! R1563004, R3140001): (2) Field Spell ((3) until issue #3996), Epic.
-//!   Base:    "Cry: Add a random Embiggen card to your hand.\nAura: Embiggen cards play their Embiggened
-//!            version at their normal price. Any card that isn't Radiant may be played Radiant for
-//!            ({premium}) more." (2)
-//!   Radiant: "Cry: Add a random Embiggen card to your hand. It costs (0).\nAura: …" the same. (1)
-//!
-//! Cry (since #3140; `script_v0_5_11o` has none): one `add_random_from_catalog` over the embiggen pool
-//! (R1178001: the non-token cards of the sets that ship that print two prices), never this card (R387),
-//! on the base face the card as printed, on the Radiant face with a `costOverride` of (0) (R3140001).
-//! Embiggen cards play Embiggened version at normal price via embiggenGarden (R1181002, R1178001, §10.5 step 3).
-//! Cost modifiers apply to both prices (R65, R545). Non-Radiant cards may be played Radiant for premium (R1563004, #1563).
-//! Declared premium read via declared_or (R386).
+//! Meditative+ #22 Mountaintop Garden (SPEC §8.9 row 22, BUILD M11 row M+ 22, R1181002, R1178001, R1563004,
+//! R3140001).
+//! Cry (`script_v0_5_11o` has none): one `add_random_from_catalog` over the embiggen pool (R1178001:
+//! non-token cards of shipped sets that print two prices), never this card (R387), as printed on the base
+//! face, with a `costOverride` of (0) on Radiant (R3140001). Embiggen cards play Embiggened at normal price
+//! via embiggenGarden (R1181002, §10.5 step 3); cost modifiers apply to both prices (R65, R545). Non-Radiant
+//! cards may be played Radiant for the premium (R1563004). Premium read via declared_or (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-022";
 
-/// The catalog's declared premium, read off the face that is up (R386).
 fn declared_premium(radiant: bool) -> i32 {
     match crate::card_def(ID)
         .params
@@ -29,13 +22,10 @@ fn declared_premium(radiant: bool) -> i32 {
     }
 }
 
-/// "Add a random Embiggen card": one card.
 const CARDS: i32 = 1;
 
-/// "It costs (0).": the price the Radiant face's card is given, before every modifier (R3140001).
 const RADIANT_CARD_COST: i32 = 0;
 
-/// One face. `cry` is the Cry the Garden has had since #3140, which `script_v0_5_11o` lacks.
 fn garden(radiant: bool, cry: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -63,7 +53,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r the Garden had no Cry; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r the Garden had no Cry.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: garden(false, false),
@@ -71,7 +61,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// Meditative+ #22 Mountaintop Garden — SPEC §8.9 row 22, BUILD M11 row M+ 22 (R545).
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_5_11o};
@@ -82,9 +71,9 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// Core #84 Going Long: (2, Embiggened 4) Field Spell, "Your hero has Armor 2. Embiggened (+2):
+    /// Core #84 Going Long.
     const GOING_LONG: &str = "core-084";
-    /// Core #36 Magic Jammed: (1) Spell, "Destroy target backrow card; Lock its zone".
+    /// Core #36 Magic Jammed.
     const MAGIC_JAMMED: &str = "core-036";
     const FILLER: &str = "core-008";
 
@@ -106,7 +95,6 @@ mod tests {
             .expect("the card is in the hand")
     }
 
-    /// The embiggen flags of p1's face-up plays of `id`, sorted and deduplicated.
     fn offered(s: &Scenario, id: &str) -> Vec<Option<bool>> {
         let mut flags: Vec<Option<bool>> = plays_in(s.state(), P1, id)
             .into_iter()
@@ -352,7 +340,6 @@ mod tests {
         }
     }
 
-    /// Runs its closure when dropped, on a panic too.
     struct Finally<F: FnOnce()>(Option<F>);
 
     impl<F: FnOnce()> Drop for Finally<F> {
@@ -372,7 +359,6 @@ mod tests {
             .collect()
     }
 
-    /// Registers `defs`; the guard puts the shipped catalog back.
     fn with_catalog(defs: CardDefs) -> Finally<impl FnOnce()> {
         jackioh_engine::testkit::register_catalog_as(defs, crate::CATALOG_VERSION);
         Finally(Some(|| {
@@ -380,14 +366,12 @@ mod tests {
         }))
     }
 
-    /// p1 holds the Garden (Radiant on `radiant`) to play, with `others` fillers beside it.
     fn holding_garden(seed: &str, radiant: bool, others: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(std::iter::repeat_n(json!(FILLER), others));
         game(seed, json!({ "hand": hand }), json!({}))
     }
 
-    /// The cards the Cry added to p1's hand: whatever is not a filler.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
     }
@@ -445,8 +429,7 @@ mod tests {
             assert_eq!(hero_armor_of(s.state(), P1), 5, "the Embiggened version's Armor");
         }
 
-        /// R5109000: the (0) override prices the normal version, and the Garden's dearer choice costs that
-        /// finished price plus the Garden's premium (Radiant 1), as every dearer price does.
+        /// R5109000: the (0) override prices the normal version; the dearer choice costs that plus the premium.
         #[test]
         fn r3140001_r5109000_the_gardens_dearer_choice_costs_the_premium_over_the_0_override() {
             let _restore = with_catalog(only_embiggen(GOING_LONG));
@@ -481,7 +464,7 @@ mod tests {
             assert!(added(&s).is_empty());
         }
 
-        /// R767000: through v0.5.11r the Garden had no Cry, so playing it added nothing to the hand.
+        /// R767000: through v0.5.11r the Garden had no Cry: playing it added nothing.
         #[test]
         fn r767000_a_game_on_v0_5_11o_adds_no_card_when_it_is_played() {
             for radiant in [false, true] {
@@ -494,8 +477,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for v0.5.11o still has the Aura: Going Long plays Embiggened at (2),
-        /// or Radiant and Embiggened at its dearer price.
+        /// R767000: the script kept for v0.5.11o still has the Aura (Going Long plays Embiggened at (2)).
         #[test]
         fn r767000_r1181002_a_game_on_v0_5_11o_keeps_the_aura() {
             for (radiant, dearer) in [(false, 4), (true, 3)] {

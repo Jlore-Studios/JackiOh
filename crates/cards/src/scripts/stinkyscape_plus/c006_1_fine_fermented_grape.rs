@@ -1,22 +1,15 @@
-//! SPEC §8.12 S+ #6.1 Fine Fermented Grape (1) Spell, Fruit, Token, a token of the Stinkyscape+ set
-//! (R1420; R3558005), made by #6 Wines McCheese.
-//!   Base:    "Woozy 2 / End of turn: Fuse a different Grape into this."
-//!   Radiant: "Woozy 2 / End of turn: Fuse a different Radiant Grape into this."
-//!
-//! Engine: Woozy 2 is the catalog's keyword (R3548000). The End of turn is a hand trigger (it is a
-//! Spell, so a hand is where it waits): at its controller's turn end, E8's `fuseRandomInto` fuses one
-//! random Grape — a card whose name holds "Grape", the `nameContains` filter (R3558005) — into it,
-//! never this card nor what is already in it (B4.1), so each End of turn adds a different one until
-//! none is left. It keeps its instance and its price (R470); the Radiant face's Grape goes in Radiant
-//! (R469). Since issue #5560 the Grape is of the pool's simplest complexity level, the pool narrowed after
-//! what is in it is left out, so it steps up once the simpler Grapes are in it (`simplest`, R5560000);
-//! `script_before_5560`, drawing every Grape, is kept (R767000).
+//! SPEC §8.12 S+ #6.1 Fine Fermented Grape (R1420; R3558005), made by #6 Wines McCheese.
+//! Woozy 2 is the catalog's keyword (R3548000). The End of turn is a hand trigger: at its controller's
+//! turn end E8's `fuseRandomInto` fuses one random Grape (`nameContains` "Grape", R3558005) into it,
+//! never this card nor what is already in it (B4.1). It keeps its instance and price (R470); the
+//! Radiant face's Grape goes in Radiant (R469).
+//! The Grape is of the pool's simplest level, narrowed after what is in it is left out, so it steps up
+//! once the simpler Grapes are in (`simplest`, R5560000); `script_before_5560` drew every Grape (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-006-1";
 
-/// R3558005: "a Grape is a card whose name holds 'Grape'".
 const GRAPE: &str = "grape";
 
 fn fermented(radiant: bool, simplest: bool) -> Script {
@@ -68,7 +61,6 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// p1 holds the Grape (`radiant` its face) and ends the turn: the Grape after it.
     fn fermented(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,

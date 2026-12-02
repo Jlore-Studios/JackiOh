@@ -1,19 +1,11 @@
-//! IA #233 Model Collapse (SPEC §8.13 row 233), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Start of turn: Nerf every enemy Unit and every card in your opponent's hand."
-//!   Radiant: "Start of turn: Nerf every enemy Unit and every card in your opponent's hand twice."
-//!
-//! Two Nerfs, each once on the base face and twice on the Radiant face: one over the enemy Units
-//! on the field, one over every card in the opponent's hand (the hand's changes silent to the
-//! other seat, R440). Its controller's cards are untouched.
-//!
-//! Engine: `degrade`. Built by C10 (#4594).
+//! IA #233 Model Collapse (SPEC §8.13 row 233, R4577000, R440).
+//! Two Nerfs, once (twice on Radiant) each: over the enemy Units on the field, and over every card
+//! in the opponent's hand (silent to the other seat, R440). Its controller's cards are untouched.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-233";
 
-/// How many times each Nerf lands.
 const TIMES: i32 = 1;
 const RADIANT_TIMES: i32 = 2;
 
@@ -39,7 +31,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: collapse(TIMES), radiant: collapse(RADIANT_TIMES) }
 }
 
-// IA #233 Model Collapse — SPEC §8.13 row 233.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -95,7 +86,6 @@ mod tests {
         #[test]
         fn the_enemy_unit_and_hand_are_nerfed_friends_untouched() {
             let s = standing(false, "collapse-base");
-            // One field Unit and two hand cards, once each.
             assert_eq!(degraded(&s), 1 + 2);
             assert_ne!(changed(&s), ((4, 4), vec![]), "the enemy Unit changed");
             assert_eq!(stats(&s, P1, 2), (4, 4));

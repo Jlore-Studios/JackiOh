@@ -1,21 +1,15 @@
-//! S #168 Drone Hanger (SPEC §8.10 row 168): (3) Field Spell, Rare, a card of the Stinkyscape set. It was (2)
-//! with a start-of-turn summon until #3041.
-//!   Base:    "Activate: Summon a Drone Interceptor."
-//!   Radiant: "Activate: Summon a Radiant Drone Interceptor."
-//! Engine: Activate (R384), once a turn, its controller's, in their main phase: a summon of the Drone
-//!   Interceptor into their leftmost open unit zone (R64), no Cry (R1), with a full unit row their
-//!   leftmost open backrow zone (R2248000); with no open zone nothing, and the use is spent all the same.
-//!   The Interceptor draws its own combat keyword as it arrives (R781004). Radiant: a Radiant Interceptor.
-//!   Through v0.5.11r (`script_v0_5_11o`, kept, R767000) it summoned one at its controller's start of turn
-//!   (R62), the opponent's summoning none.
+//! S #168 Drone Hanger (SPEC §8.10 row 168; R384, R64, R1, R2248000, R781004, R767000, R62).
+//! Activate (R384) once a turn in its controller's main phase: summon the Interceptor into their leftmost
+//! open unit zone (R64), no Cry (R1), a full unit row the leftmost open backrow zone (R2248000); no open
+//! zone summons nothing, the use still spent. The Interceptor draws its keyword on arrival (R781004).
+//! Through v0.5.11r the start-of-turn summon (R62) is kept as `script_v0_5_11o` (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-168";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-/// §8.10: "Activate" is once a turn (R384).
+/// §8.10: Activate is once a turn (R384).
 const USES: i32 = 1;
 
 fn summons(radiant: bool) -> Effect {
@@ -51,7 +45,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// Through v0.5.11r: "Start of turn: Summon a Drone Interceptor.", the same summon with no Activate.
+/// Through v0.5.11r: the same summon at start of turn, no Activate.
 fn start_of_turn_face(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |_ctx| vec![summons(radiant)])),
@@ -59,8 +53,7 @@ fn start_of_turn_face(radiant: bool) -> Script {
     }
 }
 
-/// R767000: through v0.5.11r the Hanger summoned its Interceptor at its controller's start of turn;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r it summoned at start of turn; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: start_of_turn_face(false),
@@ -68,7 +61,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// S #168 Drone Hanger — SPEC §8.10 row 168, BUILD M12 row S 168 (R384, R2248000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -147,8 +139,7 @@ mod tests {
         assert_eq!(units(&s, P1), vec![(INTERCEPTOR.to_string(), true)]);
     }
 
-    /// R767000: through v0.5.11r its controller's start of turn summoned the Interceptor, and it had no
-    /// Activate.
+    /// R767000: through v0.5.11r the start of turn summoned it, with no Activate.
     #[test]
     fn r62_r767000_the_kept_script_summons_at_its_controllers_start_of_turn_only() {
         for radiant in [false, true] {

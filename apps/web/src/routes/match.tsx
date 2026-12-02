@@ -274,7 +274,8 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     portraits: match.portraits,
     hands,
     emit: match.sendEmote,
-    engine: getAudioEngine(),
+    // R5633000: sound comes from the board's audio scope (Game); null shows silently.
+    engine: null,
     globalMute: globalMuteEmotes,
     you: view?.viewer ?? "p1",
   });

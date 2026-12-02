@@ -1,8 +1,6 @@
-//! A lesson's random pools over the real cards (SPEC §5.1, §9.10; R2201001): random-policy games whose
-//! decks hold no Legendary or Mythic card, one seat under `TUTORIAL_HUMAN` with `poolHold`. No
-//! Legendary or Mythic card ever appears anywhere in such a game, a prompt's options included: every
-//! card one of them shows was generated, and a held game generates none. The same games unheld do
-//! show some, so the sweep reaches the pools it guards.
+//! A lesson's random pools over the real cards (SPEC §5.1, §9.10; R2201001): random-policy games
+//! with no Legendary or Mythic card in the decks, one seat under `TUTORIAL_HUMAN` with `poolHold`,
+//! show none, since a held game generates none. The same games unheld show some.
 
 use jackioh_cards::{CATALOG, register_all};
 use jackioh_engine::catalog::{HELD_RARITIES, deckable, made_by_a_rule, self_def_ids};
@@ -10,49 +8,41 @@ use jackioh_engine::testkit::*;
 
 const GAMES: i32 = 15;
 
-/// The cards whose text names the Legendary or Mythic card it makes, so no pool is drawn: a named
-/// card reaches its hand or deck under the hold (R2201001), as a named card does under R1420's gate.
+/// Cards whose text names the Legendary or Mythic card it makes, so no pool is drawn: a named card
+/// reaches a game under the hold (R2201001), as under R1420's gate.
 const NAMES_A_HELD_CARD: &[&str] = &[
-    "stinkyscape-008", // Conjure Rosemary Triscuit: "Shuffle a Wardrum into your deck."
-    "stinkyscape-095", // Vanguard Coalition: "Add a Scornboi, Ocean Tsunami, Tylannt, … to your hand."
-    "stinkyscape-159", // ETHICS: "Add an iKwzki, Shockwave447, xxFreshJack, … Tylannt to your hand."
-    "stinkyscape-160", // Golden Accord: "Add a Paragon mk1, Paragon mk2, Paragon-X and Falcon …"
-    "stinkyscape-162", // Star-jumper Core: "Add a Badger, Honey Badger, Ozark, Orca and Galaxy …"
-    // Tylannt (Mythic), which reaches a held game only by name (ETHICS, Vanguard Coalition): its Radiant
-    // Cry "Summon The Greatest Heist" names S #7 (Legendary). The sweep's game 11 played one made Radiant
-    // under the pool probe (issue #5344).
+    "stinkyscape-008", // Conjure Rosemary Triscuit
+    "stinkyscape-095", // Vanguard Coalition
+    "stinkyscape-159", // ETHICS
+    "stinkyscape-160", // Golden Accord
+    "stinkyscape-162", // Star-jumper Core
+    // Tylannt (Mythic), reached only by name: its Radiant Cry names S #7 (Legendary).
     "stinkyscape-006",
-    // YileGPT Prime, a token: "Cry: … summon Claude's Datacenters". A random game reaches it as a
-    // Marketplace buy at (0) since #3047 (R3047001).
+    // YileGPT Prime, a token whose Cry names Claude's Datacenters; a Marketplace buy at (0) reaches it (R3047001).
     "meditative-049-1",
-    // The Stinkyscape+ release (#3573): the two cards of the set that name a held card, as a Faction's
-    // text does, so no pool is drawn.
-    "stinkyscapeplus-120", // Crawler: "add a Toxopid to your hand" (S+ #121, Legendary).
-    "stinkyscapeplus-136", // Crawler Assembly Line: "Summon a Crawler", whose Death adds a Toxopid.
-    "stinkyscapeplus-137", // The Perfect Pair: "Add an Automa-δ and its paired Automa-Ω card", Quad and Oct among them (R3565004).
-    // The Felinors vs Humans release (#5222): the cards of the set that name a held card.
-    "felinorsvshumans-028", // Book of Design Principles: "Add Goetzmann Game Designs to your hand" (TG #40, Mythic).
+    // Stinkyscape+: cards that name a held card.
+    "stinkyscapeplus-120", // Crawler: adds a Toxopid
+    "stinkyscapeplus-136", // Crawler Assembly Line: summons a Crawler
+    "stinkyscapeplus-137", // The Perfect Pair: adds Quad and Oct (R3565004)
+    // Felinors vs Humans.
+    "felinorsvshumans-028", // Book of Design Principles: adds Goetzmann Game Designs
 ];
-/// A held card the text of another card names, so it reaches a game wherever that other card stands, not
-/// only as it is played: Toxopid (S+ #121) comes with each Crawler (#120), which any Mindustrial pool
-/// can generate and which adds it by name as it dies, however it arrived; and Jogg's Box (C+ #47) with
-/// The Enigmata, a Terminus token whose rest-of-game effect casts it by name each turn, however The
-/// Enigmata was cast (a launch of The Last Voyage's, which since issue #4783 launches one as it is cast,
-/// R4783030), its record holding The Enigmata's id for the rest of the game.
+/// A held card another card's text names, so it reaches a game wherever that card stands: Toxopid
+/// with each Crawler (S+ #120); Jogg's Box (C+ #47) with The Enigmata, a Terminus token that casts it
+/// by name each turn (a launch of The Last Voyage's, R4783030).
 const NAMED_BY_A_CARD_IN_PLAY: &[(&str, &str)] = &[
     ("stinkyscapeplus-121", "stinkyscapeplus-120"),
     ("classicplus-047", "stinkyscapeplus-t-the-enigmata"),
 ];
 
-/// Whether `def_id` is one of `ids`, or a fused card (R179) with one of them among its ingredients:
-/// a fused card runs every ingredient's scripts (R77), so it names whatever they name.
+/// Whether `def_id` is one of `ids` or a fused card (R179) with one among its ingredients: it runs
+/// every ingredient's scripts (R77).
 fn stands_for_any(state: Option<&GameState>, def_id: &str, ids: &[&str]) -> bool {
     self_def_ids(state, def_id)
         .iter()
         .any(|id| ids.contains(&id.as_str()))
 }
 
-/// Whether `state` holds a card whose text names the held card `id` (`NAMED_BY_A_CARD_IN_PLAY`).
 fn named_by_a_card_in_play(state: &GameState, id: &str) -> bool {
     let text = serde_json::to_string(state).expect("the state serializes");
     NAMED_BY_A_CARD_IN_PLAY.iter().any(|(named, namer)| {
@@ -184,8 +174,7 @@ mod r2201001_a_held_lesson_shows_no_legendary_or_mythic_card {
 
     #[test]
     fn r2201001_a_fused_card_names_the_held_cards_its_ingredients_name() {
-        // The Perfect Pair fused (R77, R179) still adds Quad and Oct by name: the sweep's game 4 at
-        // v0.6.7k (#4272) played this very card.
+        // The Perfect Pair fused (R77, R179) still adds Quad and Oct by name.
         let fused = "t-13:stinkyscapeplus-137+stinkyscapeplus-135";
         assert!(stands_for_any(None, fused, NAMES_A_HELD_CARD));
         assert!(stands_for_any(
@@ -200,7 +189,6 @@ mod r2201001_a_held_lesson_shows_no_legendary_or_mythic_card {
             "t-1:stinkyscapeplus-135+core-001",
             NAMES_A_HELD_CARD
         ));
-        // A fused Crawler adds its Toxopid as the bare Crawler does.
         assert!(stands_for_any(
             None,
             "t-3:stinkyscapeplus-120*+core-001",

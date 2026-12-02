@@ -2985,6 +2985,10 @@ describe("practice plays on the full board, with sound and settings", () => {
   function speakingEngine(): { engine: AudioEngine; say(on: boolean): void } {
     let speaking = false;
     const listeners = new Set<() => void>();
+    const say = (on: boolean): void => {
+      speaking = on;
+      for (const listener of [...listeners]) listener();
+    };
     const engine: AudioEngine = {
       state: () => "running",
       unlock: () => undefined,
@@ -3007,15 +3011,11 @@ describe("practice plays on the full board, with sound and settings", () => {
       playSfx: () => true,
       playVoice: () => true,
       playEffect: () => true,
+      // R5633000: the board's scope releases the held line when it closes, as the real engine does.
+      scope: () => ({ state: () => "running", playSfx: () => true, playVoice: () => true, playEffect: () => true, close: () => say(false) }),
       playPickup: () => true,
     };
-    return {
-      engine,
-      say(on) {
-        speaking = on;
-        for (const listener of [...listeners]) listener();
-      },
-    };
+    return { engine, say };
   }
 
   it("a line the audio engine is speaking marks the board data-speaking and holds the AI's next step", async () => {
@@ -3058,6 +3058,27 @@ describe("practice plays on the full board, with sound and settings", () => {
     await waitFor(() => {
       expect(host.requests).toContainEqual({ type: "aiStep" });
     });
+  });
+
+  it("R5633000 a practice New game started mid-line mounts the new board without data-speaking", async () => {
+    const voice = speakingEngine();
+    setAudioEngineForTests(voice.engine);
+    visit("?seed=voice5&difficulty=easy&deck=random&seat=p1");
+    const host = routeHost();
+    voice.say(true);
+    renderRoute(host);
+    await screen.findByTestId("game");
+    expect(screen.getByTestId("game")).toHaveAttribute("data-speaking", "true");
+
+    // Leaving mid-line closes the old board's scope with it, releasing the held line.
+    fireEvent.click(screen.getByTestId(T.newGame));
+    fireEvent.click(await screen.findByTestId(T.leaveConfirm));
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "random" } });
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    expect(screen.getByTestId("game")).not.toHaveAttribute("data-speaking");
   });
 
   it("the settings panel's Reduce motion gives the AI the reduced pacing, as the media query does", async () => {

@@ -1,22 +1,16 @@
-//! SPEC §8.12 S+ #3 High Evolutionary (Unit 7/7 → 14/14, cost 3, Legendary), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Cry: Evolve a friendly permanent. / Aura: Your evolutions trigger twice."
-//!   Radiant: "Cry: Evolve a friendly permanent. / Aura: Your evolutions trigger thrice."
-//!
-//! R3542001: the Cry declares one friendly permanent (a Unit or a backrow card) that can evolve now: acting
-//! on the field, neither face-down nor Dormant, not evolved yet and printing an Evolve text
-//! (`evolution::can_evolve`); with no such permanent nothing is offered and the Cry does nothing. The
-//! `evolve` verb runs the pick's Evolve text, and the Aura (`Script.evolve_extra`, R3536003) gives its
-//! controller's evolutions 1 (twice) or 2 (thrice) extra runs of it while this acts on the field: the highest
-//! multiplier holds, never the sum, and this card's own Cry already runs under its own Aura.
+//! SPEC §8.12 S+ #3 High Evolutionary (R1420, R3535000).
+//! R3542001: the Cry declares one friendly permanent that can evolve now (`evolution::can_evolve`:
+//! on the field, not face-down or Dormant, not evolved, printing an Evolve text); none offered, no-op.
+//! The Aura (`Script.evolve_extra`, R3536003) gives 1 (twice) or 2 (thrice) extra runs while this
+//! acts on the field: the highest multiplier holds, never the sum, and this Cry runs under its own Aura.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-003";
 
-/// R3542001: the declared pick's check, so only a permanent that can evolve now is offered.
+/// R3542001: so only a permanent that can evolve now is offered.
 const CAN_EVOLVE: &str = "highEvolutionaryCanEvolve";
 
-/// R3536003: the extra runs "twice" and "thrice" give: one and two more than the evolution's own.
 const TWICE_EXTRA_RUNS: i32 = 1;
 const THRICE_EXTRA_RUNS: i32 = 2;
 
@@ -63,13 +57,12 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const EXPLORER: &str = "stinkyscapeplus-075"; // J-lease S-Space EX-plorer: EX-plorer: Evolve: a Pack on top of your deck.
-    const PACK: &str = "stinkyscapeplus-075-1"; // J-lease S-Space EX-plorer Pack: EX-plorer Pack
-    const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora: a Field Spell, Evolve: Plague Counters.
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, keywords only
+    const EXPLORER: &str = "stinkyscapeplus-075"; // J-lease S-Space EX-plorer
+    const PACK: &str = "stinkyscapeplus-075-1"; // J-lease S-Space EX-plorer Pack
+    const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora
+    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
-    /// p1 holds the Evolutionary (Radiant if `radiant`) and 10 mana, with `field` and a stocked library.
     fn board(seed: &str, radiant: bool, field: Value, backrow: Value) -> Scenario {
         scenario(json!({
             "seed": seed,

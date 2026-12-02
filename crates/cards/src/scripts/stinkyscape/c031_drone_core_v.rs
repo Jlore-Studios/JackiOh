@@ -1,16 +1,13 @@
-//! S #31 Drone Core V (SPEC §8.10 row 31): (4) Spell ((3) until issue #3996), Drone Core, Rare, a card of
-//! the Stinkyscape set.
-//!   Base:    "Summon a Drone Corvette."
-//!   Radiant: "Summon a Radiant Drone Corvette."
-//! Engine: a summon of the Drone Corvette into the caster's leftmost open unit zone (R64), no Cry (R1),
-//!   with a full unit row the leftmost open backrow zone (R2248000); with no open zone nothing. The Corvette draws its own two combat keywords as it arrives (R781004).
-//!   Radiant: summoned Radiant.
+//! S #31 Drone Core V (SPEC §8.10 row 31, R2248000).
+//! The Corvette into the leftmost open unit zone (R64), no Cry (R1); with a full unit row the leftmost open
+//! backrow zone (R2248000), with no open zone nothing. It draws its own two combat keywords as it arrives
+//! (R781004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-031";
 
-/// The Drone Corvette token (§8.10 T-drone-corvette).
+/// The Drone Corvette token.
 const CORVETTE: &str = "stinkyscape-t-drone-corvette";
 
 fn face(radiant: bool) -> Script {
@@ -29,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #31 Drone Core V — SPEC §8.10 row 31, BUILD M12 row S 31.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::drawn_combat_keywords;

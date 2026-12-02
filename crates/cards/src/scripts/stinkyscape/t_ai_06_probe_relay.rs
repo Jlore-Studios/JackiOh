@@ -1,19 +1,13 @@
-//! S T-AI-6 Probe Relay (SPEC §7, §8.10 row T-AI-6; §2.4, R65, R482): (1) Spell, AI, Token (no printed
-//! rarity), an AI generated token of the Stinkyscape set, built by S21.
-//!   Base:    "Add 2 Scanning Probe mk1s to your hand. They cost (0)."
-//!   Radiant: "Add 2 Scanning Probe mk2s to your hand. They cost (0)."
-//! Engine: two `add_to_hand`s of S #166 Scanning Probe mk1 (Radiant: S #167 Scanning Probe mk2), named, so
-//!   they reach the hand whether or not the set ships, each at a `costOverride` of 0 (R65); a full hand burns
-//!   what does not fit (§2.4). Declares no numbers (R482).
+//! S T-AI-6 Probe Relay (SPEC §7, §8.10 row T-AI-6; §2.4, R65, R482).
+//! Two `add_to_hand`s of S #166 (Radiant: S #167), named so they reach the hand whether or not the set
+//! ships, each at `costOverride` 0 (R65); a full hand burns the rest (§2.4). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-ai-06";
 
-/// S #166 Scanning Probe mk1 and S #167 Scanning Probe mk2.
 const PROBE_MK1: &str = "stinkyscape-166";
 const PROBE_MK2: &str = "stinkyscape-167";
-/// "Add 2", "They cost (0)".
 const PROBES: usize = 2;
 const PROBE_COST: i32 = 0;
 
@@ -41,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-AI-6 Probe Relay — SPEC §8.10 row T-AI-6, BUILD M12 row S T-AI-6.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

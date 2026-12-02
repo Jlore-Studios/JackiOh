@@ -1,13 +1,6 @@
-//! SPEC §8.12 S+ #142.1 Mindustrial Golem (R1420, R3535000, R3570006): (4) Unit, Token (printed Legendary),
-//! Mindustrial, 5/5 → 10/10, of the Stinkyscape+ set. Rush, Ranged.
-//!   Base:    "After this attacks summon a random Mindustrial card that can't attack."
-//!   Radiant: "After this attacks summon a random Radiant Mindustrial card that can't attack."
-//! Engine: Rush and Ranged are catalog keywords. `after_attack` (R1849001: once the state check closing
-//! each of its combats has run, only while it stands on the field, R2285001) summons one random permanent
-//! of the Mindustrial tag (R3570006: a Unit, Field Spell, Trap or Field Trap, never a Spell or a token,
-//! held sets' cards included, R1420), placed per R64 with no Cry (R1), `summon_random` drawing only when a
-//! zone is open (R129). It lands with Can't attack (`keywords`, the rider `summon` has), Radiant on the
-//! Radiant face. Its maker is S+ #142 Call to Chaos (Mindustrial-Swarm Edition), entry 9 (#3570).
+//! SPEC §8.12 S+ #142.1 Mindustrial Golem (R1420, R3535000, R3570006).
+//! `after_attack` (R1849001, R2285001) summons one random Mindustrial permanent, no Cry (R1), placed per R64;
+//! `summon_random` draws only when a zone is open (R129). It lands with Can't attack via `keywords`.
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +9,6 @@ pub const ID: &str = "stinkyscapeplus-142-1";
 /// R3570006: the permanents a Golem's pool takes, as every random summon's does (R64's rows).
 const PERMANENTS: [&str; 4] = ["Unit", "Field Spell", "Trap", "Field Trap"];
 
-/// "After this attacks summon a random [Radiant] Mindustrial card that can't attack."
 fn golem(radiant: bool) -> Script {
     Script {
         after_attack: Some(hook(move |_ctx| {
@@ -37,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #142.1 Mindustrial Golem — SPEC §8.12 row 142.1, R3570006.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -59,7 +50,6 @@ mod tests {
         }))
     }
 
-    /// What the Golem's attack summoned, off the Golem's own side.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         s.events()
             .iter()

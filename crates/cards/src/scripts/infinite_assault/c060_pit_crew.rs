@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #60 Pit Crew ((1) Unit, Rare, 2/3 → 4/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Your next Unit this turn costs ({discount}) less." (discount 2)
-//!   Radiant: "Cry: Your next Unit this turn costs ({discount}) less." (discount 3)
-//!
-//! Core #35 Lunar Eclipse's `costDiscount` narrowed to Units (`onlyType: "Unit"`): the next Unit its
-//! controller plays this turn costs the declared `discount` less, spent on that play
+//! SPEC §8.13 IA #60 Pit Crew (R4577000).
+//! Core #35's `costDiscount` narrowed to Units, spent on the next Unit its controller plays this turn
 //! (`oncePerTurn`, expiry `thisTurn`, §2.2); a Spell neither uses nor spends it.
 
 use jackioh_engine::prelude::*;
@@ -18,7 +14,6 @@ pub fn script() -> CardScripts {
                 "mod": {
                     "kind": "costDiscount",
                     "amount": param(&*ctx, "discount"),
-                    // "Your next Unit": Units only, and only the next one.
                     "onlyType": "Unit",
                     "oncePerTurn": true,
                     "expiry": { "until": "thisTurn", "turn": ctx.state.turn },
@@ -32,7 +27,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #60 Pit Crew — SPEC §8.13 row 60.
 #[cfg(test)]
 mod tests {
     use super::ID;

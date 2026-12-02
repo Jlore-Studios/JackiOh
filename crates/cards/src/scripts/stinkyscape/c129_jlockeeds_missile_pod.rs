@@ -1,35 +1,24 @@
-//! Stinkyscape #129 Jlockeed's Missile Pod (SPEC §8.10 row 129). (1, Embiggened 3) Unit, Jlockeed, Epic;
-//! 2/2 → 4/4 (1/1 → 2/2 through v0.6.7k, 2/1 → 4/2 until issue #3837).
-//!   Base:    "End of turn: Deal damage equal to its Attack split among all enemies.
-//!            Embiggened (+2): Starship Piece."
-//!   Radiant: "End of turn: Deal damage equal to twice its Attack split among all enemies.
-//!            Embiggened (+2): Starship Piece."
-//!
-//! End of turn (R62), R4285002: its Attack as it stands then, through the layers, buffs and auras included
-//! (§10.4, R1878002), times `ATTACK_MULTIPLE` (Radiant `RADIANT_ATTACK_MULTIPLE`), dealt by §4.4's split
-//! damage (`damage_split`, R59, R60): one point at a time, each to a random enemy still standing, the enemy
-//! hero or an enemy Unit, by the match rng; an Attack of 0 or less deals nothing (R63). R4285001: the
-//! Embiggened version is a Starship Piece and no longer has Equip, the piece lent by its text to the card
-//! stamped embiggened (R1878001). Equipped by a lent Equip (S #16 Rod of Ages, R1869000), its text runs on
-//! its host and reads the host's Attack (R102, R1086).
-//!
-//! Kept for replays (R767000): through v0.6.7k (`script_v0_6_7k`, issue #4285) one hit of ⌈Attack ÷
-//! divisor⌉ (the declared `divisor`, 4, Radiant 3) to the enemy hero and every enemy Unit (`damage_all`,
-//! R59), and Embiggened (2) a Starship Piece and Equip, so Equip was a play option only at (2), as Core #56
-//! Jilliax's (R831013), equipped onto a host it leaving no piece (R1852001); through v0.5.11r
-//! (`script_v0_5_11o`) the quotient was rounded down, so a 2/1 Pod hit nothing.
+//! Stinkyscape #129 Jlockeed's Missile Pod (SPEC §8.10 row 129; §4.4, §10.4, R59, R60, R62, R63, R102, R767000, R831013, R1086, R1852001, R1869000, R1878001, R1878002, R4285001, R4285002).
+//! End of turn: its layered Attack then (§10.4), times `ATTACK_MULTIPLE` (Radiant `RADIANT_ATTACK_MULTIPLE`),
+//! dealt by `damage_split` (R59, R60): one point at a time, each to a random enemy still standing, hero or
+//! Unit, by the match rng; 0 or less deals nothing. The Embiggened Starship Piece, with no Equip, is lent
+//! by its text to the card stamped embiggened. Equipped by a lent Equip (S #16, R1869000), its text runs
+//! on its host and reads the host's Attack.
+//! Kept for replays: through v0.6.7k (`script_v0_6_7k`) one hit of Attack / `divisor` rounded up
+//! (`damage_all`) to the hero and every enemy Unit, and Embiggened (2) a piece with Equip, as Core #56's,
+//! leaving no piece when equipped; through v0.5.11r (`script_v0_5_11o`) the quotient rounded down.
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-129";
 
-/// R4285002: "its Attack": the base face's hits are its Attack.
+/// R4285002: the base face's hits are its Attack.
 const ATTACK_MULTIPLE: i32 = 1;
-/// R4285002: "twice its Attack", on the Radiant face.
+/// R4285002: the Radiant face's twice its Attack.
 const RADIANT_ATTACK_MULTIPLE: i32 = 2;
 
-/// R4285001: "Embiggened (+2): Starship Piece.": it holds only on a card stamped embiggened (R1878001).
+/// R4285001: the keyword holds only on a card stamped embiggened (R1878001).
 fn embiggened_piece(args: HookArgs<'_>) -> Vec<Keyword> {
     if args.self_.embiggened == Some(true) {
         vec![Keyword::StarshipPiece]
@@ -38,8 +27,8 @@ fn embiggened_piece(args: HookArgs<'_>) -> Vec<Keyword> {
     }
 }
 
-/// R4285002: "Deal damage equal to [twice] its Attack split among all enemies", the Attack read as the turn
-/// ends: `multiple` × Attack points, each a hit of 1 on a random enemy still standing (`damage_split`).
+/// R4285002: `multiple` x the Attack as the turn ends, each point a hit of 1 on a random enemy still
+/// standing (`damage_split`).
 fn split_barrage(ctx: &mut EffectContext<'_>, multiple: i32) -> Vec<Effect> {
     let Some(attack) = ctx.live_self().map(|me| unit_view(&*ctx.state, me).attack) else {
         return Vec::new();
@@ -66,8 +55,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R1878001: "Embiggened (2): Starship Piece and Equip." through v0.6.7k: both held only on a card stamped
-/// embiggened.
+/// R1878001: through v0.6.7k, Starship Piece and Equip, both only on a card stamped embiggened.
 fn embiggened_piece_and_equip(args: HookArgs<'_>) -> Vec<Keyword> {
     if args.self_.embiggened == Some(true) {
         vec![Keyword::StarshipPiece, Keyword::Equip]
@@ -76,8 +64,7 @@ fn embiggened_piece_and_equip(args: HookArgs<'_>) -> Vec<Keyword> {
     }
 }
 
-/// R1878002: "its Attack divided by {divisor}, rounded up" (`round_up`; through v0.5.11r rounded down),
-/// read as the turn ends, through v0.6.7k.
+/// R1878002: Attack divided by `divisor`, rounded up (`round_up`; down through v0.5.11r), as the turn ends.
 fn barrage(ctx: &mut EffectContext<'_>, round_up: bool) -> Vec<Effect> {
     let Some(attack) = ctx.live_self().map(|me| unit_view(&*ctx.state, me).attack) else {
         return Vec::new();
@@ -94,28 +81,24 @@ fn missile_pod(round_up: bool) -> CardScripts {
         conditional_keywords: Some(read_hook(embiggened_piece_and_equip)),
         ..Script::default()
     };
-    // One script: the Radiant face's divisor 3 was catalog data.
+    // One script: the Radiant divisor 3 was catalog data.
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-/// R767000, R4285002: after v0.5.11r through v0.6.7k the hit was the Attack divided by the declared divisor,
-/// rounded up, to every enemy, and Embiggened it had Equip too (issue #4285); `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000, R4285002: v0.5.11r-v0.6.7k: Attack / `divisor` rounded up to every enemy, Embiggened with
+/// Equip too; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_7k() -> CardScripts {
     missile_pod(true)
 }
 
-/// R767000: through v0.5.11r the hit was the Attack divided by the divisor rounded down (R1878002);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r the quotient rounded down (R1878002); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     missile_pod(false)
 }
 
-// Stinkyscape #129 Jlockeed's Missile Pod — SPEC §8.10 row 129, BUILD M12 row S 129 (R1086, R63,
-// R4285001, R4285002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -161,7 +144,7 @@ mod tests {
         s.unit(P1, 1).expect("the Pod").id
     }
 
-    /// The enemy hero and the enemy Units' ids: every split hit lands on one of them.
+    /// The enemy hero and Units' ids: every split hit lands on one of them.
     fn enemies(s: &Scenario) -> Vec<String> {
         let mut out: Vec<String> =
             (1..=UNIT_ZONES).filter_map(|lane| s.unit(P2, lane)).map(|unit| unit.id).collect();
@@ -169,8 +152,8 @@ mod tests {
         out
     }
 
-    /// R4285002: the hits of a Pod of `attack` Attack on the face `radiant`: one point each, as many as the
-    /// face's multiple of its Attack, every one on an enemy.
+    /// R4285002: the hits of a Pod of `attack` Attack on `radiant`'s face: one point each, as many as its
+    /// multiple of its Attack, each on an enemy.
     fn splits(radiant: bool, attack: i32) {
         let mut s = standing_against(radiant, BIG);
         let id = pod(&s);
@@ -283,8 +266,8 @@ mod tests {
         s.expect_refused(|s| s.play(POD, json!({ "zone": 1, "equip": true, "embiggen": true })));
     }
 
-    /// R767000: through v0.6.7k (issue #4285): a 1/1 (Radiant 2/2) whose hit was its Attack divided by the
-    /// declared divisor, rounded up, to every enemy, and Embiggened (2) a Starship Piece with Equip.
+    /// R767000: through v0.6.7k: a 1/1 (Radiant 2/2) hitting for Attack / `divisor` rounded up to every
+    /// enemy, Embiggened (2) a piece with Equip.
     mod v0_6_7k {
         use super::*;
 

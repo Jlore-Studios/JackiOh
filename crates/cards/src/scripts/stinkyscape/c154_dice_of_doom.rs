@@ -1,20 +1,14 @@
 //! S #154 Dice of Doom (SPEC §8.10 row S 154; §2.4, §6.1 Lucky, §6.3 Embiggen, R62, R153, R155, R386,
-//! R640, R1178001, R1438, R1440, R1857002, R1870007, R3869000): (0) Spell, Quickdraw, Mythic; Embiggened (1).
-//!   Base:    "Roll a 100-sided die. If it lands on 67, add every Terminus card to your hand. They cost
-//!            (0). / End of turn: Add this back to your hand. / Embiggened (+1): This also gains Lucky +1
-//!            for good."
-//!   Radiant: "Roll an 80-sided die twice. If either lands on 67, …" and the same.
-//!
-//! Engine: a luck-based roll (§6.1) of 1 to `SIDES` from the match rng, a hit on `HIT`; the card's Lucky
-//! (`lucky_on`, printed plus given) and its player's Luck roll it again, any `HIT` a hit (R1440). The
-//! Radiant face rolls `RADIANT_ROLLS` dice of 1 to `RADIANT_SIDES`, each lucky the same way, either a
-//! hit. Every roll is made, hit or not, so the draws a play takes never hang on the faces. Embiggened,
-//! the instance first gains Lucky +1 for good (`gain_keyword_for_good`, R386, kept in every zone,
-//! R1438), counting toward this play's roll. A hit adds one of each card of the Terminus pool
-//! (`query::terminus_cards`, R3869000), in its order, at `costOverride` 0, a full hand burning the rest
-//! (§2.4); through v0.6.3b it added the seven S #4 named by id (R1857002; `script_v0_6_3b`, kept,
-//! R767000). The dice are reported to both players as one batch before the Lucky
-//! gain and the Terminus cards, every roll of each die with the one it kept (R2652001).
+//! R640, R1178001, R1438, R1440, R1857002, R1870007, R3869000).
+//! A luck-based roll (§6.1) of 1 to `SIDES`, a hit on `HIT`; the card's Lucky (`lucky_on`) and its
+//! player's Luck roll it again, any `HIT` a hit (R1440). Radiant rolls `RADIANT_ROLLS` dice of
+//! `RADIANT_SIDES`, either a hit. Every roll is made, hit or not, so the draws never hang on the faces.
+//! Embiggened, the instance first gains Lucky +1 for good (`gain_keyword_for_good`, R386, kept in every
+//! zone, R1438), counting toward this roll. A hit adds one of each Terminus card
+//! (`query::terminus_cards`, R3869000) at `costOverride` 0, a full hand burning the rest (§2.4);
+//! `script_v0_6_3b` keeps the seven S #4 named by id (R1857002, R767000). The dice are reported to both
+//! players as one batch before the Lucky gain and the Terminus cards, every roll of each die with the one
+//! it kept (R2652001).
 
 use jackioh_engine::effects::{add_to_hand, gain_keyword_for_good};
 use jackioh_engine::prelude::*;
@@ -23,15 +17,12 @@ use crate::scripts::stinkyscape::c004_olivian_expanse::TERMINUS_CARDS_V0_6_3B;
 
 pub const ID: &str = "stinkyscape-154";
 
-/// The die: 1 to 100, a hit on 67; the Radiant face's two dice of 1 to 80.
 const SIDES: i32 = 100;
 const RADIANT_SIDES: i32 = 80;
 const RADIANT_ROLLS: i32 = 2;
 const HIT: i32 = 67;
-/// "Embiggened (+1): This also gains Lucky +1 for good."
 const LUCKY_GAIN: i32 = 1;
 
-/// The roll; `kept`, the script through v0.6.3b.
 fn roll(ctx: &mut EffectContext<'_>, kept: bool) -> Vec<Effect> {
     let gain = if ctx.embiggened { LUCKY_GAIN } else { 0 };
     let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller) + gain;
@@ -53,14 +44,14 @@ fn roll(ctx: &mut EffectContext<'_>, kept: bool) -> Vec<Effect> {
         )));
     }
     if hit {
-        // R3869000: the Terminus pool, one of each; R767000: through v0.6.3b, the seven named by id.
+        // R3869000: the Terminus pool, one of each; R767000: through v0.6.3b, the seven by id.
         let cards = if kept { TERMINUS_CARDS_V0_6_3B.map(str::to_string).to_vec() } else { crate::query::pool_ids(&crate::query::terminus_cards()) };
         effects.extend(cards.iter().map(|def_id| add_to_hand(json_as(json!({ "defId": def_id, "costOverride": 0 })))));
     }
     effects
 }
 
-/// Core #31's return without the cost raise: from the graveyard, only on the turn it was played
+/// Core #31's return without the cost raise: only from the graveyard on the turn it was played
 /// (R153, R155). A full hand burns the bounce back (§2.4).
 fn return_to_hand(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(self_) = ctx.live_self().cloned() else {
@@ -72,7 +63,6 @@ fn return_to_hand(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![bounce(json_as(json!({ "target": { "of": "self" } })))]
 }
 
-/// Both faces; `kept`, the script through v0.6.3b.
 fn faces(kept: bool) -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
@@ -83,18 +73,15 @@ fn faces(kept: bool) -> CardScripts {
         end_of_turn: Some(hook(return_to_hand)),
         ..Script::default()
     };
-    // The face is read off the context, so both faces run the one script.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
 pub fn script() -> CardScripts { faces(false) }
 
-/// R767000: through v0.6.3b a hit added the seven Terminus cards S #4 named by id; `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: through v0.6.3b, the seven S #4 cards by id; `KEPT_SCRIPTS`.
 pub fn script_v0_6_3b() -> CardScripts { faces(true) }
 
-// S #154 Dice of Doom — SPEC §8.10 row S 154, BUILD M12 row S 154 (R1870007).
 #[cfg(test)]
 mod tests {
     use super::{HIT, ID, RADIANT_SIDES, script_v0_6_3b};
@@ -138,7 +125,6 @@ mod tests {
             .expect("the dice are in hand or in the graveyard")
     }
 
-    /// R3869000: the Terminus pool's ids, in its order.
     fn terminus() -> Vec<String> {
         crate::register_all();
         crate::query::pool_ids(&crate::query::terminus_cards())
@@ -208,8 +194,7 @@ mod tests {
                 .map(|card| card.def_id)
                 .filter(|def_id| pool.contains(def_id))
                 .collect();
-            // R11: a burned Unit token ceases to exist, so only the rest that are no Unit token reach
-            // the graveyard.
+            // R11: a burned Unit token ceases to exist, so only the rest reach the graveyard.
             let rest: Vec<String> = pool[HAND_CAP as usize - fillers..]
                 .iter()
                 .filter(|id| {
@@ -254,7 +239,7 @@ mod tests {
         #[test]
         fn r1870007_embiggened_rolls_once_more() {
             // A hit fills the hand with Terminus cards (R3869000), which would burn the bounce back; this
-            // test counts rolls, so it takes them out of the hand after each play.
+            // test counts rolls, so it clears them after each play.
             let clear = |s: &mut Scenario| {
                 let pool = terminus();
                 s.state_mut().players.p1.hand.retain(|card| !pool.contains(&card.def_id));
@@ -290,8 +275,6 @@ mod tests {
             assert!(crate::card_def(ID).tags.contains(&Tag::Quickdraw));
         }
 
-        /// The last step's one `rolled` batch, as `(sides, rolls)`, checking it is the dice's and comes
-        /// before every card the play added to the hand.
         fn report(s: &Scenario) -> (i32, Vec<RollResult>) {
             let at = |kind: GameEventType| s.last_events().iter().position(|event| event.event_type() == kind);
             let batches: Vec<&GameEvent> =
@@ -307,8 +290,7 @@ mod tests {
             (*sides, rolls.clone())
         }
 
-        /// R2652001: the base face's one d100 is reported with its one face; a hit keeps the 67 and adds
-        /// the Terminus cards, a miss keeps its face and adds nothing.
+        /// R2652001: the base d100 is reported with its one face; a hit keeps the 67 and adds the Terminus cards.
         #[test]
         fn r2652001_base_one_d100_reported_and_a_67_kept_on_a_hit() {
             let seed = seed_where("dice-of-doom-reported-hit", |seed| hits(seed, false));
@@ -327,8 +309,7 @@ mod tests {
             assert!(added(&s).is_empty());
         }
 
-        /// R2652001: the Radiant face's two d80s are one batch of two dice, each its own face in draw
-        /// order.
+        /// R2652001: the Radiant two d80s are one batch of two dice, each its face in draw order.
         #[test]
         fn r2652001_radiant_two_d80s_are_one_batch() {
             let seed = "dice-of-doom-reported-radiant";
@@ -346,8 +327,7 @@ mod tests {
             assert_eq!(added(&s).is_empty(), !faces.contains(&HIT));
         }
 
-        /// R1438, R2652001: Embiggened, the Lucky it gains rolls its die once more, so the die reports
-        /// both faces in draw order, a 67 kept if either is one.
+        /// R1438, R2652001: Embiggened's Lucky rolls the die once more; both faces in draw order.
         #[test]
         fn r2652001_embiggened_each_die_reports_two_faces() {
             for radiant in [false, true] {

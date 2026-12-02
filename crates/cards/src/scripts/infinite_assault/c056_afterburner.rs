@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #56 Afterburner ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Deal {damage} damage to the enemy hero. Deal {selfDamage} damage to your hero." (damage 4, selfDamage 2)
-//!   Radiant: "Deal {damage} damage to the enemy hero. Deal {selfDamage} damage to your hero." (damage 8, selfDamage 2)
-//!
-//! Two hits in the text's order (§4.4): the declared `damage` to the enemy hero, then the declared
-//! `selfDamage` to its controller's hero.
+//! SPEC §8.13 IA #56 Afterburner (R4577000).
+//! Two hits in the text's order (§4.4): the enemy hero, then its controller's.
 
 use jackioh_engine::prelude::*;
 
@@ -28,7 +24,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #56 Afterburner — SPEC §8.13 row 56.
 #[cfg(test)]
 mod tests {
     use super::ID;

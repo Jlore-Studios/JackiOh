@@ -1,13 +1,8 @@
-//! C+ #70 Chaos Machine (SPEC §8.7 row 70, R386; BUILD M9 row C+ 70). (3) Field Spell, Rare ((2) until
-//! issue #4783, catalog data).
-//!   Both faces: "Start of turn and end of turn: Buff {cards} random other card(s) in your hand or
-//!   field. Nerf {cards} random card(s) in your opponent's hand or field." — cards 1, Radiant 2
-//!
-//! At its controller's start and end of turn (R62). Each pick is uniform over the named hand and field
-//! cards but Chaos Machine itself (the tops of piles, face-down ones included, R585), different cards (R60);
-//! the engine draws it over the piles' sizes alone and reports in R242's order, public cards first, and
-//! a hidden card's change reaches the other seat as a bare cue (R177, R440). Empty zones draw nothing
-//! (R129). The Radiant face's two is its declared `cards`, so both faces run this one script.
+//! C+ #70 Chaos Machine (SPEC §8.7 row 70, R386, R62, R585, R60, R242, R177, R440, R129).
+//! Fires at its controller's start and end of turn (R62). Each pick is uniform over the named hand and field
+//! cards but this one (tops of piles, face-down ones included, R585), different cards (R60); the engine draws
+//! it over the piles' sizes alone and reports in R242's order, public cards first, a hidden card's change
+//! reaching the other seat as a bare cue (R177, R440). Empty zones draw nothing (R129).
 
 use jackioh_engine::effects::{degrade, upgrade};
 use jackioh_engine::prelude::*;
@@ -37,7 +32,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #70 Chaos Machine — SPEC §8.7 row 70, BUILD M9 row C+ 70.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,13 +42,13 @@ mod tests {
 
     const MACHINE: &str = "classicplus-070";
     const UNIT: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Radiant it is Immutable.
+    const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
     const FILLER: &str = "core-005";
-    const NETHER: &str = "core-088"; // Twisting Nether: Spell with no keywords and no declared numbers.
+    const NETHER: &str = "core-088"; // Twisting Nether: no keywords, no declared numbers
 
     use crate::js;
 
-    /// The `upgraded` or `degraded` events, as their JSON (`instanceId`, `defId`, `change`).
+    /// The `upgraded` or `degraded` events as JSON.
     fn tunes(events: &[GameEvent], kind: &str) -> Vec<Value> {
         events.iter().filter(|event| event.event_type().as_str() == kind).map(js).collect()
     }
@@ -79,7 +73,6 @@ mod tests {
         None
     }
 
-    /// Chaos Machine first in p1's backrow.
     fn machine(p1: Value, p2: Value, radiant: bool, seed: Option<&str>) -> Scenario {
         let mut backrow = vec![json!({ "def": MACHINE, "radiant": radiant })];
         if let Some(rest) = p1.get("backrow").and_then(Value::as_array) {

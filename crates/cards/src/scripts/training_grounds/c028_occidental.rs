@@ -1,13 +1,8 @@
-//! SPEC §8.11 Training Grounds 28 Occidental: (3) Unit, Human, Epic, 9/5 → 18/10, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//!
-//! Base:    "Cry: Destroy all permanents in the rightmost lane."
-//! Radiant: "Cry: Destroy all enemy permanents in the rightmost lane."
-//! Engine: C+ #24 Crushing Walls' sweep on one lane, each zone's top card (§3: lanes run left to right
-//! from each owner's seat, so the rightmost is the board's last,
-//! `UNIT_ZONES`), both sides and both rows (Radiant: the enemy's alone), passing a Unit standing on an
-//! Ivory Tower as its play resolves (R446, R653). A GIGA covering the lane is in it (R3546001). The base face destroys itself there too, as
-//! Hearthstone's "destroy all minions" (R2196003). TG #29 Easterner mirrors it on lane 1.
+//! SPEC §8.11 TG #28 Occidental (§3, §3.1, R446, R653, R1420, R2194000, R2196003, R3546001).
+//! C+ #24 Crushing Walls' sweep on the rightmost lane (`UNIT_ZONES`; §3: lanes run left to right from each
+//! owner's seat), each zone's top card, both sides and rows (Radiant: the enemy's alone), passing a Unit
+//! standing on an Ivory Tower as its play resolves (R446, R653). A GIGA covering the lane is in it
+//! (R3546001). The base face destroys itself there too, as Hearthstone's "destroy all minions" (R2196003).
 
 use jackioh_engine::prelude::*;
 
@@ -46,7 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #28 Occidental — SPEC §8.11 row 28, BUILD M13 row TG 28.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

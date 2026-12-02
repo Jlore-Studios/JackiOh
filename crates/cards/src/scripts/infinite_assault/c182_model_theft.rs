@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #182 Model Theft ((3) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Choose an enemy Unit. Summon a copy of it for yourself."
-//!   Radiant: "Choose an enemy Unit. Summon a Radiant copy of it for yourself."
-//!
-//! Built by C8 (#4592). R4592000.
+//! SPEC §8.13 IA #182 Model Theft (R4577000, R4592000).
 
 use jackioh_engine::effects::{
     ForEachCardArgs, SummonCopyArgs, for_each_card, set_radiant, summon_copy,
@@ -50,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #182 Model Theft — SPEC §8.13 row 182.
 #[cfg(test)]
 mod tests {
     use super::ID;

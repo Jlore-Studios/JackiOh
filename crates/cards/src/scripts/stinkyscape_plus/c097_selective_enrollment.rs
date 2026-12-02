@@ -1,25 +1,15 @@
-//! S+ #97 Selective Enrollment (SPEC §8.12 row 97). (6) Spell, Common ((5) until issue #4440).
-//!   Base:    "Float reduces cost.
-//!            Fill your hand with random Radiant S tier cards (or A tier if none exist)."
-//!   Radiant: "Float reduces cost.
-//!            Fill your hand with random Radiant S tier cards (or A tier if none exist). They cost
-//!            (2) less."
-//!
-//! Cry (R1): add Radiant S-tier cards (Radiant A-tier when no S card exists, R3538001) until the
-//! hand is full. The Radiant face's cards cost (2) less (`costMod`, a price, R1748003).
-//! "Float reduces cost" as S #35 Drone Core IX's (R1563000): a hand trigger on its owner's Float,
-//! never in the deck (R2657002), a `costMod` kept until a graveyard or exile (R766).
-//! Kept for replays (R767000): through v0.6.6h it cost (4) and had no Float (`script_v0_6_6h`,
-//! issue #4154).
+//! S+ #97 Selective Enrollment (SPEC §8.12 row 97; R1, R766, R767000, R1563000, R1748003, R2657002, R3538001).
+//! Cry (R1): add Radiant S-tier cards (Radiant A-tier when no S card exists, R3538001) until the hand is full;
+//! the Radiant face's cards cost (2) less (`costMod`, R1748003). "Float reduces cost" as S #35 Drone Core
+//! IX's (R1563000): a hand trigger on its owner's Float, never in the deck (R2657002), a `costMod` kept until
+//! a graveyard or exile (R766). `script_v0_6_6h` replays the older card, without Float (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-097";
 
-/// The Radiant face's discount: what each card filled costs less (a price, R1748003).
 const DISCOUNT: i32 = 2;
 
-/// R3538001: `first` unless its pool is empty, then `then`.
 fn tier_or(first: CardTier, then: CardTier) -> CardTier {
     if query(&json_as::<CatalogQueryArgs>(json!({ "tier": first }))).is_empty() {
         then
@@ -28,7 +18,7 @@ fn tier_or(first: CardTier, then: CardTier) -> CardTier {
     }
 }
 
-/// One face. `float`: whether "Float reduces cost" is printed (since issue #4154), a hand trigger.
+/// One face. `float`: whether the hand trigger of "Float reduces cost" is printed.
 fn face(radiant: bool, float: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -64,7 +54,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.6h it had no Float; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6h it had no Float.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -72,7 +62,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// S+ #97 Selective Enrollment — SPEC §8.12 row 97 (R3538001, R1563000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,7 +70,6 @@ mod tests {
     use crate::stinkyscape_family as fam;
     use crate::{filler, scenario};
 
-    /// Its printed cost since issue #4440 ((5) from issue #4154).
     const PRINTED: i32 = 6;
 
     const P1: PlayerId = PlayerId::P1;
@@ -170,8 +158,7 @@ mod tests {
         clear_overrides();
     }
 
-    /// R1563000, R2657002: since issue #4154 a Float of 2 makes it cost two less in hand, never in the
-    /// deck, on both faces.
+    /// R1563000, R2657002: a Float of 2 makes it cost two less in hand, never in the deck, on both faces.
     #[test]
     fn r1563000_a_float_lowers_its_cost_in_hand_never_in_the_deck() {
         fam::drone_float_two_less(ID, PRINTED);

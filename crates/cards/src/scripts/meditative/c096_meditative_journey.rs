@@ -1,23 +1,17 @@
-//! M #96 Meditative Journey (SPEC §8.8 row 96; §6.3 Exile, Shuffle into; R11, R80, R113, R311,
-//! R1246, R1247): (1) Spell, Rare.
-//!
-//! Base:    "Choose up to {cards|card|cards} in your hand to go on a journey: exile them and shuffle a
-//!          Journey Complete into your deck."
-//! Radiant: "Choose up to {cards|card|cards} in your hand to go on a journey: exile them and shuffle a
-//!          Radiant Journey Complete into your deck. Draw {draw}."
-//! Engine: as the Spell resolves, a `pick` prompt of up to `cards` cards of your hand (`choose_pick`,
-//! the chooser's alone, §10.8; `cards` tunes, so it is a resolution prompt, R386). Its step exiles each
-//! picked card in the order picked, hand order (R221) (a unit-token card ceases to exist instead, R11),
-//! then shuffles one Journey Complete (M #96.1) into your deck, Radiant on the Radiant face (R1247), its
-//! `memory.journey` the picked ids in that order (R1246).
-//! The Radiant face then draws `draw`, after the step (R113), or at once with an empty hand.
+//! M #96 Meditative Journey (SPEC §8.8 row 96; §6.3, §10.8; R11, R80, R113, R221, R311, R386, R1246,
+//! R1247).
+//! A `pick` prompt of up to `cards` cards of your hand, the chooser's alone (`choose_pick`, §10.8;
+//! `cards` tunes, so a resolution prompt, R386). Its step exiles each picked card in hand order (R221;
+//! a unit-token card ceases to exist, R11), then shuffles one Journey Complete (M #96.1) into your deck,
+//! Radiant on the Radiant face (R1247), its `memory.journey` the picked ids in order (R1246). The
+//! Radiant face then draws `draw`, after the step (R113), or at once with an empty hand.
 
 use jackioh_engine::effects::choose_pick;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-096";
 
-/// M #96.1 Journey Complete, which reads the same key (R1246).
+/// M #96.1, which reads the same key (R1246).
 const JOURNEY_COMPLETE: &str = "meditative-096-1";
 const JOURNEY_KEY: &str = "journey";
 const STEP: &str = "journey";
@@ -78,7 +72,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #96 Meditative Journey — SPEC §8.8 row 96, BUILD M10 row M 96.
 #[cfg(test)]
 mod tests {
     use super::{ID, JOURNEY_COMPLETE, JOURNEY_KEY};
@@ -98,8 +91,8 @@ mod tests {
     const BIG_FELINOR: &str = "core-043"; // Big Felinor
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: token
 
-    /// p1 holding the Journey on the given face, then `hand` (each def once), over `library`; 30 mana and a
-    /// spare card on each side, so no turn ends by itself.
+    /// p1 holding the Journey on the given face, then `hand`, over `library`; 30 mana and a spare card
+    /// each, so no turn ends by itself.
     fn holding(seed: &str, radiant: bool, hand: &[&str], library: Value) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend(hand.iter().map(|def| json!(def)));
@@ -117,7 +110,6 @@ mod tests {
             .unwrap_or_else(|| panic!("expected an open prompt"))
     }
 
-    /// The instance id of the one card of `def` in p1's hand.
     fn id_of(s: &Scenario, def: &str) -> String {
         s.hand(P1)
             .into_iter()
@@ -126,7 +118,6 @@ mod tests {
             .id
     }
 
-    /// The Journey Completes in p1's library.
     fn completes(s: &Scenario) -> Vec<CardInstance> {
         s.pile(P1, "library")
             .into_iter()
@@ -161,8 +152,8 @@ mod tests {
                 let pending = open(&s);
                 assert_eq!(pending.player_id, P1);
                 assert_eq!(js(&pending.kind), json!("pick"));
-                // R221: the picks are taken in the order the prompt offered them (the hand's), whatever
-                // order the answer lists them in, so this listing still means Pointmaster, then the 7/7.
+                // R221: picks are taken in the prompt's (hand) order, whatever order the answer lists:
+                // Pointmaster, then the 7/7.
                 s.answer(json!([seven, pointmaster]));
 
                 assert_eq!(ids(&s.pile(P1, "exile")), vec![pointmaster.clone(), seven.clone()]);
@@ -181,8 +172,7 @@ mod tests {
                 );
                 s.expect_in_zone(ID, "graveyard");
 
-                // R311: the shuffle-in is open, so p1's list names it, marked Created (R943); never
-                // where it went.
+                // R311: the shuffle-in is open, so p1's list names it, marked Created (R943).
                 assert_eq!(
                     js(&s.view(P1).you.own_library),
                     json!({
@@ -193,7 +183,6 @@ mod tests {
                         "unknown": 0,
                     })
                 );
-                // p2 watched it resolve: the picks lie in p1's public exile and the deck grew by one.
                 let theirs = s.view(P2);
                 assert_eq!(
                     theirs
@@ -244,7 +233,6 @@ mod tests {
                 s.play(ID, json!({}));
                 let pending = open(&s);
                 assert_eq!((pending.min, pending.max), (0, 2));
-                // Every card of the hand is offered; the Journey itself is resolving, not in hand.
                 assert_eq!(pending.options.len(), 4);
 
                 s.expect_refused(move |s| s.answer(three));
@@ -359,8 +347,8 @@ mod tests {
                 assert_eq!(pending.options.len(), 6);
                 s.answer(json!(picks));
 
-                // The deck held nothing but the Radiant Journey Complete, so the draw after the step
-                // (R113) drew it, it was cast, and every picked card came back Radiant, a (1) cheaper.
+                // The deck held only the Radiant Journey Complete, so the draw after the step (R113)
+                // drew and cast it: every pick came back Radiant, a (1) cheaper.
                 s.expect_events(json!(["exiled", "shuffledIn", "drawn", "addedToHand"]));
                 assert!(s.events().iter().any(|event| matches!(
                     event,

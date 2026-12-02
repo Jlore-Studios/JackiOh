@@ -1,9 +1,5 @@
-//! SPEC §8.10 Stinkyscape 69 Falcon, a card of the Stinkyscape set.
-//! (2) Unit, Rare, 4/1 → 8/2: Charge, Flying.
-//! Radiant: Charge, Flying, Pierce (8/2, ST9: Radiant stats doubled).
-//!
-//! Keywords only (§6.1): its script is empty. Since #2521 it is no Starship Piece: its death fuses
-//! nothing (R1852000 reads the keyword).
+//! SPEC §8.10 Stinkyscape 69 Falcon (§6.1, R1852000).
+//! Keywords only: its script is empty. No Starship Piece, so its death fuses nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -11,12 +7,11 @@ pub const ID: &str = "stinkyscape-069";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats and adds Pierce: catalog data only.
+    // Radiant stats and Pierce are catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #69 Falcon — SPEC §8.10 row 69, BUILD M12 row S 69 (#2521, R346).
 #[cfg(test)]
 mod tests {
     use super::*;

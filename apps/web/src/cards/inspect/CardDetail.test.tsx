@@ -13,12 +13,15 @@ import { loadSoundTables } from "../../audio/soundTablesLoader.ts";
 import { fakeAudioEngine } from "../../audio/test/fakeAudio.ts";
 import type { AudioEngine } from "../../audio/types.ts";
 import { locWords } from "./locWords.ts";
+import { complexityWords } from "./complexityWords.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../settings.ts";
+import { faceModel } from "../model.ts";
 import { detailMetaLine } from "./CardDetail.tsx";
 import { CardDetail } from "./CardDetail.tsx";
 import { closeInspect } from "./index.ts";
 import {
   INSPECT_CLOSE,
+  INSPECT_COMPLEXITY,
   INSPECT_DETAIL,
   INSPECT_FACE_BASE,
   INSPECT_FACE_RADIANT,
@@ -101,24 +104,44 @@ describe("CardDetail (B29)", () => {
     expect(screen.getByTestId(INSPECT_DETAIL)).toHaveTextContent(`${metaOf(def)}${SEP}Felinor`);
   });
 
-  it("B29 E36 a card with no tags goes from its type straight to its lines of code, which end the line", () => {
+  it("B29 E36 a card with no tags goes from its type to its lines of code and its level, which end the line", () => {
     const def = defOf("core-019");
     expect(def.tags, "the fixture card is untagged").toEqual([]);
     expect(def.loc, "the fixture card's script is counted").toBeGreaterThan(0);
     render(<CardDetail def={def} onClose={() => undefined} />);
     const text = screen.getByTestId(INSPECT_DETAIL).textContent ?? "";
-    const line = `${metaOf(def)}${SEP}${locWords(def.loc ?? 0)}`;
+    const line = detailMetaLine(def, faceModel({ defId: def.id, def, radiant: false }).complexity);
+    expect(line).toContain(`${metaOf(def)}${SEP}${locWords(def.loc ?? 0)}`);
     expect(text).toContain(line);
     expect(text).not.toContain(`${line}${SEP}`);
+  });
+
+  it("R5558000 the meta line prints the card's complexity level after its lines of code", () => {
+    for (const [id, level] of [
+      ["core-008", "Simple"],
+      ["meditative-053", "Complicated"],
+    ] as const) {
+      const def = defOf(id);
+      expect(def.loc, `${id} has counted lines`).toBeGreaterThan(0);
+      const { unmount } = render(<CardDetail def={def} onClose={() => undefined} />);
+      const text = screen.getByTestId(INSPECT_DETAIL).textContent ?? "";
+      expect(text, id).toContain(`${locWords(def.loc ?? 0)}${SEP}${complexityWords(level)}`);
+      expect(screen.getByTestId(INSPECT_COMPLEXITY)).toHaveTextContent(complexityWords(level));
+      expect(screen.getByTestId(INSPECT_COMPLEXITY)).toHaveAttribute("title", "From the card's current script");
+      unmount();
+    }
   });
 
   it("B29 a card whose script nobody counted ends its meta line at the type", () => {
     const { loc: _loc, ...uncounted } = defOf("core-019");
     render(<CardDetail def={uncounted} onClose={() => undefined} />);
-    const text = screen.getByTestId(INSPECT_DETAIL).textContent ?? "";
+    const detail = screen.getByTestId(INSPECT_DETAIL);
+    const text = detail.textContent ?? "";
     expect(text).toContain(metaOf(uncounted));
     expect(text).not.toContain(`${metaOf(uncounted)}${SEP}`);
     expect(text).not.toContain("lines of code");
+    // R5558000: with no lines of code there is no level either.
+    expect(within(detail).queryByTestId(INSPECT_COMPLEXITY)).toBeNull();
   });
 
   it("E36 the meta line ends with the card's lines of code, every catalog card that has a count", () => {

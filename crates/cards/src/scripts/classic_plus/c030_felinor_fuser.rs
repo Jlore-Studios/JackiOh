@@ -1,43 +1,31 @@
-//! C+ #30 Felinor Fuser (SPEC §8.7 row 30; §6.3 Discover and Fuse, R77, R102, R179, R352, R380,
-//! R387, R405). (4) Unit, Felinor, Epic, 3/3 → 6/6 since issue #2179 (1/1 → 2/2 from issue #1828).
-//!   Base:    "Cry: Discover a (2) Cost or less Felinor Unit, then another. Fuse both into this."
-//!   Radiant: "Cry: Discover a Radiant (3) Cost or less Felinor Unit, then another. Fuse both into
-//!            this."
-//!
-//! Two chained Discovers, the shape #98 Heroic Power's Stitching makes them (R352).
-//! Each Discover offers three different non-token Felinor-tagged Units of every set (R380, R405) whose
-//! printed cost (R65) is (2) or less, (3) or less on the Radiant face, never Felinor Fuser itself (R387).
-//!
-//! The Fuse target is this unit on the field (R77, R102, R179); fused Cries never run. Radiant
-//! ingredients lend their Radiant face to both forms (§6.3, R77).
+//! C+ #30 Felinor Fuser (SPEC §8.7 row 30, §6.3, R77, R102, R179, R352, R380, R387, R405, R65, R177).
+//! Two chained Discovers, the shape #98 Heroic Power's Stitching makes them (R352). Each offers three
+//! different non-token Felinor-tagged Units of every set (R380, R405) at or under the face's printed
+//! cost (R65), never Felinor Fuser itself (R387). The Fuse target is this unit on the field (R77, R102,
+//! R179); fused Cries never run. Radiant ingredients lend their Radiant face to both forms (§6.3, R77).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-030";
 
-/// R352's two Discovers: "Discover a Felinor Unit, then another".
 const PICKS: usize = 2;
 
-/// The printed "(2) Cost or less" (base) and "(3) Cost or less" (Radiant) since #2179.
+/// The printed cost limit: (2) base, (3) Radiant.
 const MAX_COST: i32 = 2;
 const MAX_COST_RADIANT: i32 = 3;
 
-/// The resume step each Discover's answer re-enters (§10.6).
 const PICKED: &str = "picked";
 
-/// The data key the picks so far travel in, from the first prompt to the second.
 const PICKS_KEY: &str = "picks";
 
-/// One face's Discover: the most a Felinor Unit it offers may cost, and its prompt.
 #[derive(Clone, Copy)]
 struct Offer {
     max_cost: Option<i32>,
     prompt: &'static str,
 }
 
-/// R405, R380: a Felinor-tagged Unit of any set, at most `max_cost` printed; `query` leaves tokens out
-/// (§5.1).
+/// R405, R380: `query` leaves tokens out (§5.1).
 fn felinor_units(max_cost: Option<i32>) -> Value {
     let mut query = json!({ "tags": ["Felinor"], "type": "Unit" });
     if let Some(max) = max_cost {
@@ -46,7 +34,6 @@ fn felinor_units(max_cost: Option<i32>) -> Value {
     query
 }
 
-/// The picks a paused Cry has made so far, read back out of the prompt's data.
 fn picks_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     match ctx.data.get(PICKS_KEY).and_then(Value::as_array) {
         Some(stored) => stored.iter().filter_map(|pick| pick.as_str().map(str::to_string)).collect(),
@@ -54,7 +41,6 @@ fn picks_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     }
 }
 
-/// One Discover of a Felinor Unit, the picks so far in its data.
 fn discover(offer: Offer, picks: &[String]) -> Effect {
     let mut args = json!({
         "step": PICKED,
@@ -116,8 +102,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 its Discovers offered a Felinor Unit of any cost; `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: kept for replays through v0.5.2, whose Discovers offered a Felinor Unit of any cost.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: felinor_fuser(
@@ -137,7 +122,6 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// C+ #30 Felinor Fuser — SPEC §8.7 row 30 (R177).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -148,11 +132,9 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const FUSER: &str = "classicplus-030";
-    /// R405: the non-token Felinor-tagged Units of every set, Felinor Fuser aside: Meditative's are §8.8
-    /// #25, #30, #67, #87 (all tribes), #93, #94 and #102 (whose card the catalog does not hold yet),
-    /// Stinkyscape's #87 Siva 1 (#1884), and Training Grounds' (#2204) #17, #22, #23, #33 and the
-    /// snapshots #44 (of Core #12) and #51 (of Core #43), which a Discover never offers beside their Core
-    /// card (R2204001), Stinkyscape+'s #4 Profe Yates (#3573) and Felinors vs Humans' sixteen (#5222).
+    /// R405: the non-token Felinor-tagged Units of every set, Felinor Fuser aside (Meditative's, §8.8).
+    /// Training Grounds' snapshots #44 and #51 are listed, though a Discover never offers them beside
+    /// their Core card (R2204001).
     const FELINOR_UNITS: [&str; 36] = [
         "core-012",
         "core-043",
@@ -191,9 +173,7 @@ mod tests {
         "felinorsvshumans-098",
         "felinorsvshumans-105",
     ];
-    /// The five of `FELINOR_UNITS` that cost (4), which the faces' "(2) or less" and "(3) or less" leave out:
-    /// FvH #70 Felinor Commander and #89 GIGA Felinor among them since their set ships (#5222).
-    /// Stinkyscape+ #4 Profe Yates cost (4) too until issue #4440 made it (2).
+    /// The five of `FELINOR_UNITS` that cost (4), which the faces' cost limits leave out.
     const COSTING_4: [&str; 5] = [
         "core-043",
         "meditative-094",
@@ -223,7 +203,6 @@ mod tests {
         is_felinor_unit(id) && !COSTING_4.contains(&id)
     }
 
-    /// Play the Fuser into lane 2 and answer both Discovers with their first option.
     fn fused(radiant: bool, seed: Option<&str>) -> (Scenario, Vec<String>) {
         let mut options = json!({
             "p1": { "hand": [{ "def": FUSER, "radiant": radiant }, FILLER] },
@@ -243,7 +222,6 @@ mod tests {
         (s, picks)
     }
 
-    /// §8.7 row 30: one Fuser on `radiant`'s face, set on the field, stands at `size`/`size`.
     fn stands_at(radiant: bool, size: i32) {
         let mut s = scenario(json!({ "p1": { "field": [{ "def": FUSER, "radiant": radiant }] } }));
         let fuser = s.unit(P1, 1).expect("the Fuser in lane 1");
@@ -344,8 +322,7 @@ mod tests {
                 let ingredients: Vec<CardDef> = ids.iter().map(|id| def_of(Some(s.state()), id).clone()).collect();
                 let attack: i32 = ingredients.iter().map(|entry| entry.base.attack.unwrap_or(0)).sum();
                 let health: i32 = ingredients.iter().map(|entry| entry.base.health.unwrap_or(0)).sum();
-                // R77: the fused definition prints the sums; the kept instance keeps its 1 damage (an ingredient's
-                // own aura, a Felinor Flagbearer's, may raise what the layers show on top of them).
+                // R77: the fused definition prints the sums; the kept instance keeps its 1 damage.
                 assert_eq!(fused_def.base.attack, Some(attack));
                 assert_eq!(fused_def.base.health, Some(health));
                 let stats = s.stats(&kept);
@@ -453,8 +430,7 @@ mod tests {
                 let faces: Vec<CardFace> = ids.iter().map(|id| def_of(Some(s.state()), id).radiant.clone()).collect();
                 let attack: i32 = faces.iter().map(|face| face.attack.unwrap_or(0)).sum();
                 let health: i32 = faces.iter().map(|face| face.health.unwrap_or(0)).sum();
-                // R77: the fused definition's Radiant form prints the sums (an ingredient's own aura, a Felinor
-                // Flagbearer's, may raise what the layers then show on top of them).
+                // R77: the Radiant form prints the sums too.
                 let fused_face = def_of(Some(s.state()), &kept.def_id).radiant.clone();
                 assert_eq!(fused_face.attack, Some(attack));
                 assert_eq!(fused_face.health, Some(health));
@@ -477,7 +453,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.2 and before, whose Discovers had no cost limit.
+        /// R767000: the script kept for v0.5.2 replays, whose Discovers had no cost limit.
         mod v0_5_2 {
             use super::*;
 

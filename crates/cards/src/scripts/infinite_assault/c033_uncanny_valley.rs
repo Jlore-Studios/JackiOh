@@ -1,14 +1,8 @@
-//! IA #33 Uncanny Valley (SPEC §8.13 row 33), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Cry: Enemy Units have −{debuff} Attack until your next turn." (2)
-//!   Radiant: "Cry: Enemy Units have −{debuff} Attack until your next turn." (4)
-//!
-//! A `unitsAttack` modifier on the opponent, read beside the auras: every enemy Unit on the
-//! field has the cut, those arriving later too, gated as the War Doctrines' lend (R1859007),
-//! and Attack is floored at 0 (§10.4). R757's expiry read for the caster: made on their turn it
-//! lasts through the affected side's next turn; made elsewhere, this turn. Several stack.
-//!
-//! Engine: `giveUnitsAttack` (R4586006). Built by C2 (#4586).
+//! IA #33 Uncanny Valley (SPEC §8.13 row 33) (R4577000).
+//! A `unitsAttack` modifier on the opponent (R4586006), read beside the auras: every enemy Unit on the
+//! field has the cut, later arrivals too, gated as the War Doctrines' lend (R1859007); Attack floors at 0
+//! (§10.4). R757's expiry, read for the caster: made on their turn it lasts through the affected side's
+//! next turn; made elsewhere, this turn. Several stack.
 
 use jackioh_engine::prelude::*;
 
@@ -35,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #33 Uncanny Valley — SPEC §8.13 row 33 (R4586006).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P2;
@@ -44,7 +37,7 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const BIG: &str = "core-008"; // Mr. Vanilla
     const SMALL: &str = "core-001"; // Big D-fender
 

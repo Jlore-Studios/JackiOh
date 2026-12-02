@@ -1,13 +1,7 @@
-//! SPEC §7, §8.10 Stinkyscape 150.1 Stinkyscape Golem (R11, R275, R783000, R1852000). (4) Unit, Token
-//! (printed Legendary). Summoned by S #150 Call to Chaos (Stinky Edition)'s ninth entry, as Core #95.1
-//! Chaos Golem is by #95's.
-//!   Base:    10/10 "Flying, Ranged, Rush".
-//!   Radiant: 20/20, the same keywords.
-//!
-//! No script: the keywords and stats of each face are printed on the catalog and §10.4 layer 1 reads
-//! them off the face the radiant flag picks. The behavior is the engine's: Rush §4.1 (unit targets
-//! only), Flying and Ranged (R783000). It printed Starship Piece, whose death fuses a copy of it into its
-//! owner's Dormant Starship (R1852000), until #3142: it is no piece now, so its death fuses nothing.
+//! SPEC §7, §8.10 Stinkyscape 150.1 Stinkyscape Golem (R11, R275, R783000, R1852000).
+//! No script: the keywords and stats are catalog data, read by §10.4 layer 1 off the radiant face. Rush
+//! §4.1 (unit targets only), Flying and Ranged (R783000). It is no Starship Piece, so its death fuses
+//! nothing (R1852000).
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +9,7 @@ pub const ID: &str = "stinkyscape-150-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face differs in data only (20/20), which layer 1 reads off `def.radiant`.
+    // Radiant differs in data only (20/20), read by layer 1 off `def.radiant`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -31,10 +25,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// Core #19 Midrange Menace, a 9/9 Taunt; 18/18 on its Radiant face.
+    /// Core #19 Midrange Menace, a 9/9 Taunt.
     const MENACE: &str = "core-019";
     const VANILLA: &str = "core-008";
-    /// Core #10 Rapid Replenish, a (0) Spell that keeps p1's turn from ending by itself.
+    /// Core #10 Rapid Replenish, a (0) Spell that keeps p1's turn alive.
     const ANCHOR: &str = "core-010";
 
     fn golem_of(s: &Scenario, player: PlayerId) -> CardInstance {

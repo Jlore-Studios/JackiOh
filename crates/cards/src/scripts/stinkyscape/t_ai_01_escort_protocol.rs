@@ -1,17 +1,12 @@
-//! S T-AI-1 Escort Protocol (SPEC §7, §8.10 row T-AI-1; R1, R64, R482): (1) Unit, AI, Token (no printed
-//! rarity), 1/3 → 2/6, Flying, an AI generated token of the Stinkyscape set, built by S21.
-//!   Base:    "Flying\nCry: Summon a Drone Interceptor."
-//!   Radiant: "Flying\nCry: Summon a Radiant Drone Interceptor."
-//! Engine: Flying is catalog data. Cry (R1): a summon of the Drone Interceptor into its controller's
-//!   leftmost open unit zone (R64), no Cry, with a full unit row the leftmost open backrow zone
-//!   (R2248000); with no open zone nothing. The Interceptor draws its own
-//!   combat keyword as it arrives (R781004). Radiant: a Radiant Interceptor. Declares no numbers (R482).
+//! S T-AI-1 Escort Protocol (SPEC §7, §8.10 row T-AI-1; R1, R64, R482, R2248000, R781004).
+//! Cry (R1): summon the Drone Interceptor into its controller's leftmost open unit zone (R64), no Cry, a
+//! full unit row the leftmost open backrow zone (R2248000); no open zone, nothing. The Interceptor draws its
+//! combat keyword on arrival (R781004). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-ai-01";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
 fn face(radiant: bool) -> Script {
@@ -30,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-AI-1 Escort Protocol — SPEC §8.10 row T-AI-1, BUILD M12 row S T-AI-1 (R2248000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

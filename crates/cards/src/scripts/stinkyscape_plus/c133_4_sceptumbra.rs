@@ -1,13 +1,7 @@
-//! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R386, R1420, R3535000, R3540002, R3565003, R5382004): (3) Unit,
-//! Mindustrial, Token, Automa-ζ, a card of the Stinkyscape+ set.
-//!   Base:    "Tribute 1, Rush, Windfury, Flying, Ranged, Armor 4. Damage also Burns {burns}." (burns 4)
-//!   Radiant: "Tribute 1, Rush, Windfury, Flying, Ranged, Pierce, Armor 8. Damage also Burns {burns}." (8)
-//!
-//! The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its own (R3565003). Since issue
-//! #5382 (R5382004) Tribute 1 is the one the two share (R101), through `crate::automa`, and the keywords, the
-//! two cards' union again, and the Armor are catalog data; "Damage also Burns N" is the rider (R3540002), N
-//! declared as `burns` per face (R386). Through v0.7.0 it printed Tribute 2, Immutable, Immune to Spells,
-//! Can't Defend, Pierce on both faces and Armor 3, with no Rush (R4292000; `script_before_5382`, R767000).
+//! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R386, R1420, R3535000, R3540002, R3565003, R5382004, R4292000, R767000).
+//! The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its own (R3565003). Tribute 1 is
+//! the one the two share (R101), through `crate::automa`; the Burns are the rider (R3540002), `burns` per face
+//! (R386). `script_before_5382` replays Tribute 2 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -15,12 +9,10 @@ use crate::automa::{automa, before_5382};
 
 pub const ID: &str = "stinkyscapeplus-133-4";
 
-/// "Tribute 1" (R101; R3565003: the one Tribute the two fused cards share).
+/// "Tribute 1" (R101; R3565003: the one the two fused cards share).
 const TRIBUTE: i32 = 1;
-/// "Tribute 2", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 2;
 
-/// The printed Burns of each face, which the catalog declares as `burns` (R386).
 const BASE_BURNS: i32 = 4;
 const RADIANT_BURNS: i32 = 8;
 
@@ -31,12 +23,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 2 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
 
-// S+ #133.4 Sceptumbra — SPEC §8.12 row 133.4.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44,7 +35,6 @@ mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
     use jackioh_engine::testkit::*;
 
-    /// The two cards it is the fusion of (S+ #113 and #118).
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-113", "stinkyscapeplus-118"];
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
@@ -52,12 +42,11 @@ mod tests {
     const ATTACK: [i32; 2] = [14, 28];
     const HEALTH: [i32; 2] = [18, 36];
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s133-4", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
 
-    /// The card in hand with `fodder` units to pay its Tribute.
+    /// In hand, with `fodder` units to pay its Tribute.
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         crate::weapon_board(
             "s133-4",
@@ -66,7 +55,6 @@ mod tests {
         )
     }
 
-    /// Plays it into lane 1, paying the units in lanes 1..=`tribute`.
     fn play(s: &mut Scenario, tribute: i32) {
         let tributes: Vec<String> = (1..=tribute).map(|lane| s.unit_at(P1, lane).id).collect();
         let opts = if tributes.is_empty() { json!({ "zone": 1 }) } else { json!({ "zone": 1, "tributes": tributes }) };
@@ -117,7 +105,7 @@ mod tests {
         assert_eq!(on_field(true, json!([])).stats(ID).armor, 8);
     }
 
-    /// Issue #5382 left Pierce on the Radiant face alone: the base face's hit meets the Armor; both burn.
+    /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.
     #[test]
     fn r5382004_only_the_radiant_face_pierces_and_both_burn() {
         for radiant in [false, true] {
@@ -172,7 +160,7 @@ mod tests {
         s.expect_refused(|s| s.attack(ID, wall.as_str()));
     }
 
-    /// R3565003, R5382004: since issue #5382 each face is the two cards' union again.
+    /// R3565003, R5382004: each face is the two cards' union.
     #[test]
     fn r3565003_carries_both_fused_cards_keywords() {
         crate::register_all();
@@ -187,8 +175,8 @@ mod tests {
         }
     }
 
-    /// R4292000 took Scepter's Rush off this Radiant face; since issue #5382 (R5382004) it prints Rush on
-    /// both faces, as Scepter's Radiant face and both of Antumbra's do.
+    /// R4292000 took Scepter's Rush off this Radiant face; it prints Rush on both faces now, as Scepter's
+    /// Radiant face and both of Antumbra's do.
     #[test]
     fn r4292000_r5382004_the_radiant_face_takes_scepter_s_rush_back() {
         crate::register_all();
@@ -220,7 +208,7 @@ mod tests {
         crate::automa::checks::r5382004_it_may_defend(ID);
     }
 
-    /// Issue #5382 gave both faces Rush: it attacks a Unit, never the hero, the turn it is played.
+    /// Both faces have Rush: it attacks a Unit, never the hero, the turn it is played.
     #[test]
     fn r5382004_both_faces_rush_a_unit_the_turn_it_is_played() {
         for radiant in [false, true] {
@@ -233,7 +221,7 @@ mod tests {
         }
     }
 
-    /// R767000: the kept scripts ask the Tribute v0.7.0 asked.
+    /// R767000: the kept scripts ask the old Tribute.
     #[test]
     fn r767000_the_kept_script_asks_the_old_tribute() {
         let kept = script_before_5382();

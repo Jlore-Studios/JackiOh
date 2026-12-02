@@ -1,22 +1,9 @@
-//! SPEC §8.14 FvH #191 Plagiarized: Everything You've Ever Played, a frozen copy of IA #230 Everything You've
-//! Ever Played (R2195003, FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Everything You've Ever Played`, tagged Plagiarized only, and a token it makes stays the IA
-//! token. Its change from IA #230: none. The IA file's notes, as they stood:
-//!
-//! IA #230 Everything You've Ever Played (SPEC §8.13 row 230), a card of the held Infinite
-//! Assault set (R4577000).
-//!   Base:    "Fill your board with copies of random Units your opponent played this game."
-//!   Radiant: "Fill your board with Radiant copies of random Units your opponent played this game."
-//!
-//! The copies come from the recursion log's Units played (`summonPlayedCopies` with `fill`, R4589000): one unique pick per
-//! open unit zone among the Units the opponent played this game — distinct, uniform and balanced
-//! (R4594009) — fresh on their printed face, Radiant ones on the Radiant face. With nothing played
-//! or nowhere to go it draws nothing (R129).
-//!
-//! Engine: `summonPlayedCopies` (R4594009). Built by C10 (#4594).
+//! SPEC §8.14 FvH #191 Plagiarized: Everything You've Ever Played, a frozen copy of IA #230 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! `summonPlayedCopies` with `fill` over the recursion log's Units played (R4589000, R4594009): one unique
+//! pick per open unit zone among the Units the opponent played, distinct, uniform and balanced, fresh on
+//! their printed face, Radiant ones on the Radiant face. With nothing played or nowhere to go it draws
+//! nothing (R129).
 
 use jackioh_engine::prelude::*;
 
@@ -35,8 +22,7 @@ pub fn script() -> CardScripts {
     CardScripts { base: everything(false), radiant: everything(true) }
 }
 
-// FvH #191 Plagiarized: Everything You've Ever Played — SPEC §8.14 row 191; IA #230's tests (SPEC §8.13 row
-// 230, R4594009), on this card.
+// IA #230's tests (R4594009), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

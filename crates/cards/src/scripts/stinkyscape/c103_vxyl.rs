@@ -1,13 +1,7 @@
-//! S #103 Vxyl (SPEC §8.10 row S 103; §4.4, §6.1, R348, R783004, R783005, R783006): (2) Unit, Human,
-//! Rare, 1/4 → 2/8.
-//!   Base:    "Cloaked, Poisonous / Cry: Add a No-No Words to your hand."
-//!   Radiant: "Cloaked, Poisonous, Divine Shield / Cry: Add a No-No Words to your hand."
-//!
-//! Engine: its keywords are the catalog's. Cloaked (R783004–R783006): it may be set face-down at its
-//! own (2) as a Trap and revealed by its Activate: Reveal, which takes it into a unit zone and runs
-//! its Cry; the designer's "On reveal" is that Cry (ST-S14-5), so a face-up play runs it too. The Cry
-//! is one `add_to_hand` of a base S #99 No-No Words, whose X its player chooses as they play it
-//! (R348), and nothing while the card is set (`is_set`).
+//! S #103 Vxyl (SPEC §8.10 row S 103; §4.4, §6.1, R348, R783004, R783005, R783006).
+//! Cloaked (R783004-R783006): set face-down as a Trap, revealed by Activate: Reveal, which runs its Cry
+//! (the designer's "On reveal", ST-S14-5), so a face-up play runs it too. The Cry is one `add_to_hand`
+//! of a base S #99, whose X its player chooses (R348), and nothing while the card is set (`is_set`).
 
 use jackioh_engine::prelude::*;
 
@@ -16,10 +10,9 @@ pub const ID: &str = "stinkyscape-103";
 /// S #99 No-No Words.
 const NO_NO_WORDS: &str = "stinkyscape-099";
 
-/// R783004: a card set by its Cloaked is a Field Trap whose own text is inert until it reveals, and
-/// the reveal clears its stamp before its Cry runs (R783006). The play pipeline runs the Cry of a card
-/// it sets face-down all the same (§10.5 step 5, `play_steps::resolve_step`), so the Cry reads the
-/// stamp and adds nothing while the card is set: one No-No Words, at the reveal.
+/// R783004: a set card is a Field Trap with inert text until it reveals, and the reveal clears its stamp
+/// before its Cry runs (R783006). The play pipeline runs the Cry of a set card all the same (§10.5 step 5,
+/// `play_steps::resolve_step`), so the Cry reads the stamp: one No-No Words, at the reveal.
 fn is_set(ctx: &EffectContext<'_>) -> bool {
     ctx.self_.as_ref().is_some_and(|card| card.set_as.is_some())
 }
@@ -38,7 +31,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #103 Vxyl — SPEC §8.10 row S 103, BUILD M12 row S 103.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

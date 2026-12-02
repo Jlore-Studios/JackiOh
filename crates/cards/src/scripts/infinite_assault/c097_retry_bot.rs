@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #97 Retry Bot ((1) Unit, Common, 2/1 → 4/2), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reborn"
-//!   Radiant: "Rush, Reborn"
-//!
-//! Reborn and Rush are the catalog's: the script is empty, as C+ #6 Wrong-House Attacker's is, and
-//! the Radiant face only adds Rush. Reborn's return is the engine's (§6.1); the log the Recursion
-//! cards read (`recursion_log.rs`, R4589000) needs nothing of this card beyond its set.
+//! SPEC §8.13 IA #97 Retry Bot (R4577000).
+//! Empty script, as C+ #6 Wrong-House Attacker's: Reborn (§6.1) and Rush are the catalog's; the log
+//! the Recursion cards read (`recursion_log.rs`, R4589000) needs nothing more.
 
 use jackioh_engine::prelude::*;
 
@@ -12,12 +8,11 @@ pub const ID: &str = "infiniteassault-097";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds Rush and doubles the stats: catalog data only.
+    // Radiant differs in catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #97 Retry Bot — SPEC §8.13 row 97.
 #[cfg(test)]
 mod tests {
     use super::ID;
