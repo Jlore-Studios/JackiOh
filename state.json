@@ -18347,6 +18347,7 @@
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check_n": 750,
       "started_at": "2026-12-01T20:20:06Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -44101,9 +44102,25 @@
         "title": "Patch: the Hard AI rarely plays base Tubbs and Half-True Craft a Card, though neither is banned",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {},
+        "builder": {},
+        "difficulty": "hard",
+        "every": 5,
+        "head": "ed9d257c40c59a5184921515f00cbab1d6b66c2b",
+        "issue": 5195,
+        "merged_at": "2026-12-02T06:34:12Z",
+        "n": 750,
+        "pr": 5600,
+        "queued_at": "2026-12-02T06:34:12Z",
+        "sha": "5511ab2437870935bdacce19b0ae95f2a31ece6c",
+        "status": "queued",
+        "title": "Patch: more card sounds for the Meditative+ and Training Grounds sets: trigger lines and effects",
+        "tries": 0
       }
     ],
-    "count": 749
+    "count": 750
   },
   "statistics": {
     "at": "2026-12-02T06:25:41Z"
