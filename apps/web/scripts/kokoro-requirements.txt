@@ -1,0 +1,20 @@
+# What gen-voice.mjs's Kokoro backend (kokoro-speak.py) needs, pinned to the versions the shipped
+# lines were rendered with (R5526000; assets/voice/SOURCES.md). Python 3.10 to 3.12 (kokoro's own
+# bound), and ffmpeg on the PATH. Install PyTorch's CPU build first, so Linux skips the CUDA wheels:
+#
+#   python3 -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+#   python3 -m pip install -r apps/web/scripts/kokoro-requirements.txt
+#
+# The weights (about 330 MB) download into the Hugging Face cache on the first render, at the commit
+# kokoro-speak.py pins. espeak-ng comes inside espeakng-loader; no system install is needed.
+kokoro==0.9.4
+misaki[en]==0.9.4
+espeakng-loader==0.2.4
+phonemizer-fork==3.3.2
+spacy==3.8.18
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+huggingface-hub==2.5.0
+transformers==5.24.1
+numpy==2.5.5
+soundfile==0.14.0
+torch==2.15.0

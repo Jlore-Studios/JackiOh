@@ -187,7 +187,25 @@ export type SapiPersona = PersonaCommon & {
   filter: string;
 };
 
-export type Persona = SayPersona | SapiPersona;
+/**
+ * A persona rendered by Kokoro-82M and shaped by ffmpeg (gen-voice.mjs's third backend, the one every
+ * shipped line uses): a blend of two or more of Kokoro's English voice packs, never one alone.
+ */
+export type KokoroPersona = PersonaCommon & {
+  backend: "kokoro";
+  /** Voice pack → whole weight, at least KOKORO_MIN_PACKS packs, the weights summing to KOKORO_BLEND_TOTAL. */
+  blend: Record<string, number>;
+  /** The phonemizer its lines are read with: American or British English. */
+  accent: "us" | "uk";
+  /** Kokoro's speed, a multiplier of its own pace, 0.5–2. */
+  speed: number;
+  /** ffmpeg pitch shift in semitones, -12 to 12, tempo kept. */
+  semitones: number;
+  /** An ffmpeg audio filter chain that colors the voice ("" for none). */
+  filter: string;
+};
+
+export type Persona = SayPersona | SapiPersona | KokoroPersona;
 
 /**
  * R655: a sound effect in the effects bank: one of the procedural recipes, shifted by `pitch` (a
@@ -241,8 +259,11 @@ export type VoiceManifest = {
   version: 1;
   /** Informative: "m4af aac@22050 mono 32000". */
   format: string;
-  /** Keyed by VoiceKey. `hash` = voiceHash(...) below; `bytes` = the file's size on disk. */
-  files: Record<string, { hash: string; bytes: number }>;
+  /**
+   * Keyed by VoiceKey. `hash` = voiceHash(...) below; `bytes` = the file's size on disk; `ms` = its
+   * length, from its MP4 header (gen-voice.mjs writes it for every file it renders or keeps).
+   */
+  files: Record<string, { hash: string; bytes: number; ms?: number }>;
 };
 
 /** How much a line matters when another is already speaking (constants.ts VOICE_PRIORITY). */

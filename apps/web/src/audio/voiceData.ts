@@ -136,9 +136,9 @@ export function emoteLineFor(
   if (entry === undefined) return null;
   const base = table.voices[entry.persona];
   if (base === undefined) return null;
-  // A SAPI voice takes no per-entry overrides (R501); a `say` one applies them.
+  // A SAPI or Kokoro voice takes no per-entry overrides (R501, R5526000); a `say` one applies them.
   const persona: Persona =
-    base.backend === "sapi"
+    base.backend === "sapi" || base.backend === "kokoro"
       ? base
       : { ...base, rate: entry.rate ?? base.rate, pbas: entry.pbas ?? base.pbas, pmod: entry.pmod ?? base.pmod };
   return { text: entry[line], persona };

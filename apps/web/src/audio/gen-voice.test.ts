@@ -1,7 +1,9 @@
 // Polish task 2 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md): `gen-voice.mjs` generates by default (B45; B37 covers
-// `--check`). B45 exits 2 without a synthesizer; macOS is hash-idempotent, removes orphans and
-// rerenders edited lines. R501 renders SAPI lines in the committed M4A format when available.
-// Every run uses a temporary `--root`; CI (Linux) covers the no-synthesizer case. A line's words are
+// `--check`). B45 exits 2 without a synthesizer; generating is hash-idempotent, removes orphans and
+// rerenders edited lines (with Kokoro, which voices every shipped line since R5526000). R501 renders
+// SAPI lines in the committed M4A format when available; R5526000 Kokoro lines, with their WAV masters,
+// and `--check` holds a Kokoro voice to a blend of two packs or more. Every run uses a temporary
+// `--root`; CI (Linux) covers the no-synthesizer case and the blend checks. A line's words are
 // edited in the copy's voice-text.json, which crates/cards/card-text.yaml writes (#2498).
 
 import { spawnSync } from "node:child_process";
@@ -23,8 +25,8 @@ const REL_MANIFEST = join("src", "audio", "voice-manifest.json");
 const REL_VOICE_DIR = join("public", "audio", "voice");
 const RUN_TIMEOUT_MS = 120_000;
 
-type Manifest = { version: 1; format: string; files: Record<string, { hash: string; bytes: number }> };
-type Voice = { say: string; rate: number; pbas: number; pmod: number };
+type Manifest = { version: 1; format: string; files: Record<string, { hash: string; bytes: number; ms?: number }> };
+type KokoroVoice = { blend: Record<string, number>; accent: string; speed: number; semitones: number; filter: string };
 type Assignment = { voice?: string; text?: string; effect?: string };
 type Audio = { voices: Record<string, unknown>; effects: Record<string, unknown>; cards: Record<string, Record<string, Assignment>> };
 type VoiceText = { cards: Record<string, Record<string, unknown>> };
@@ -41,13 +43,53 @@ const ON_SAPI =
   process.platform === "linux" &&
   existsSync(POWERSHELL_WSL) &&
   ["wslpath", "ffmpeg", "ffprobe"].every(hasTool);
+/** R5526000: a Python with kokoro-speak.py's packages (gen-voice.mjs's own probe), and ffmpeg: the Kokoro backend. */
+function kokoroPython(): string | null {
+  const probe = "import importlib.util as u, sys; sys.exit(0 if all(u.find_spec(m) for m in ('kokoro', 'soundfile')) else 1)";
+  const fromEnv = process.env.JACKIOH_KOKORO_PYTHON;
+  for (const python of fromEnv ? [fromEnv] : ["python3", "python"]) {
+    if (spawnSync(python, ["-c", probe], { stdio: "ignore" }).status === 0) return python;
+  }
+  return null;
+}
+const ON_KOKORO = ["ffmpeg", "ffprobe"].every(hasTool) && kokoroPython() !== null;
 const CATALOG_PATH = resolve(WEB, "../../crates/cards/catalog.json");
 /** VOICE_FILE_MAX_MS in constants.ts, in seconds. */
 const MAX_SECONDS = 4;
+/** R5526000: gen-voice.mjs's KOKORO_MODEL, and the rate its WAV masters are written at. */
+const KOKORO_MODEL = "hexgrad/Kokoro-82M@f3ff3571791e39611d31c381e3a41a3af07b4987";
+const KOKORO_RATE = 24000;
 
-function voiceHash(values: { say: string; rate: number; pbas: number; pmod: number; text: string }): string {
-  const { say, rate, pbas, pmod, text } = values;
-  return createHash("sha1").update(JSON.stringify({ v: 1, say, rate, pbas, pmod, text })).digest("hex").slice(0, 16);
+/** R5526000: a Kokoro line's hash, over its voice's fields, the weights' commit and its text as spoken (no sound word in these). */
+function kokoroHash(voice: KokoroVoice, text: string): string {
+  const { blend, accent, speed, semitones, filter } = voice;
+  return createHash("sha1")
+    .update(JSON.stringify({ v: 1, backend: "kokoro", model: KOKORO_MODEL, blend, accent, speed, semitones, filter, text }))
+    .digest("hex")
+    .slice(0, 16);
+}
+
+/** An ISO BMFF box of `type` in [start, end): its body and end, or null. */
+function findBox(buf: Buffer, type: string, start: number, end: number): { body: number; end: number } | null {
+  for (let at = start; at + 8 <= end; ) {
+    const size = buf.readUInt32BE(at);
+    if (size < 8) return null;
+    if (buf.toString("latin1", at + 4, at + 8) === type) return { body: at + 8, end: at + size };
+    at += size;
+  }
+  return null;
+}
+
+/** An M4A's length in whole ms, moov/mvhd's duration over its timescale, as gen-voice.mjs records it. */
+function movieMs(file: string): number | null {
+  const buf = readFileSync(file);
+  const moov = findBox(buf, "moov", 0, buf.length);
+  const mvhd = moov && findBox(buf, "mvhd", moov.body, moov.end);
+  if (!mvhd) return null;
+  const v1 = buf[mvhd.body] === 1;
+  const timescale = buf.readUInt32BE(mvhd.body + (v1 ? 20 : 12));
+  const duration = v1 ? Number(buf.readBigUInt64BE(mvhd.body + 24)) : buf.readUInt32BE(mvhd.body + 16);
+  return timescale > 0 ? Math.round((duration / timescale) * 1000) : null;
 }
 
 function run(
@@ -179,13 +221,15 @@ describe("B45 gen-voice.mjs generate mode", () => {
       const result = run(root, { ...process.env, PATH: empty });
 
       expect(result.status, result.output).toBe(2);
-      expect(result.output).toContain("gen-voice: needs macOS say and afconvert, or Windows SAPI (powershell.exe) and ffmpeg");
+      expect(result.output).toContain(
+        "gen-voice: needs Python with kokoro-requirements.txt and ffmpeg, macOS say and afconvert, or Windows SAPI (powershell.exe) and ffmpeg",
+      );
       expect(readFileSync(join(root, REL_MANIFEST), "utf8")).toBe(before);
     },
     RUN_TIMEOUT_MS,
   );
 
-  it.runIf(ON_MAC)(
+  it.runIf(ON_MAC || ON_KOKORO)(
     "B45 on an unchanged tree renders nothing and writes nothing",
     () => {
       const root = copyTree();
@@ -204,7 +248,7 @@ describe("B45 gen-voice.mjs generate mode", () => {
     RUN_TIMEOUT_MS,
   );
 
-  it.runIf(ON_MAC)(
+  it.runIf(ON_MAC || ON_KOKORO)(
     "B45 deletes an orphan file and an orphan manifest entry",
     () => {
       const root = copyTree();
@@ -225,13 +269,13 @@ describe("B45 gen-voice.mjs generate mode", () => {
     RUN_TIMEOUT_MS,
   );
 
-  it.runIf(ON_MAC)(
-    "B45 an edited line renders only its own key and records its new hash",
+  it.runIf(ON_KOKORO)(
+    "B45 R5526000 an edited line renders only its own key and records its new hash and length",
     () => {
       const root = copyTree();
       const audio = readAudio(root);
       const play = audio.cards["core-004"]?.play;
-      const voice = play?.voice === undefined ? undefined : (audio.voices[play.voice] as Voice | undefined);
+      const voice = play?.voice === undefined ? undefined : (audio.voices[play.voice] as KokoroVoice | undefined);
       if (play === undefined || voice === undefined) throw new Error("core-004's play hook and its voice should be in the file");
       editPlayLine(root, "Let it ride, baby!");
       const manifest = readManifest(root);
@@ -244,11 +288,9 @@ describe("B45 gen-voice.mjs generate mode", () => {
       expect(result.output).toContain(`rendered 1, kept ${String(before.size - 1)}`);
 
       const after = readManifest(root);
-      const hash = voiceHash({ say: voice.say, rate: voice.rate, pbas: voice.pbas, pmod: voice.pmod, text: "Let it ride, baby!" });
-      expect(after.files["core-004-play"]).toEqual({
-        hash,
-        bytes: statSync(join(root, REL_VOICE_DIR, "core-004-play.m4a")).size,
-      });
+      const file = join(root, REL_VOICE_DIR, "core-004-play.m4a");
+      const hash = kokoroHash(voice, "Let it ride, baby!");
+      expect(after.files["core-004-play"]).toEqual({ hash, bytes: statSync(file).size, ms: movieMs(file) });
       expect(hash).not.toBe(manifest.files["core-004-play"]?.hash);
       const { "core-004-play": _edited, ...rest } = after.files;
       const { "core-004-play": _original, ...unchanged } = manifest.files;
@@ -295,6 +337,7 @@ describe("B45 gen-voice.mjs generate mode", () => {
       expect(readManifest(root).files["classicplus-999-cast"]).toEqual({
         hash: sapiHash({ ...voice, text }),
         bytes: statSync(file).size,
+        ms: movieMs(file),
       });
 
       const again = run(root, process.env, ["--catalog", catalog]);
@@ -304,20 +347,92 @@ describe("B45 gen-voice.mjs generate mode", () => {
     RUN_TIMEOUT_MS,
   );
 
-  it.runIf(ON_SAPI)(
-    "R501 reports a stale macOS line as needing say, and leaves its file and entry alone",
+  it.runIf(ON_MAC || ON_SAPI)(
+    "R501 R5526000 reports a stale Kokoro line as needing Kokoro on a machine without it, and leaves its file and entry alone",
     () => {
       const root = copyTree();
       editPlayLine(root, "Let it ride, baby!");
       const manifest = readManifest(root);
       const before = mtimes(root, manifest);
 
-      const result = run(root);
+      const result = run(root, { ...process.env, JACKIOH_KOKORO_PYTHON: join(scratch, "no-such-python") });
 
       expect(result.status, result.output).toBe(1);
-      expect(result.output).toContain("core-004-play: needs macOS say to render");
+      expect(result.output).toContain("core-004-play: needs Python with kokoro-requirements.txt and ffmpeg to render");
       expect(readManifest(root).files["core-004-play"]).toEqual(manifest.files["core-004-play"]);
       expect(mtimes(root, manifest)).toEqual(before);
+    },
+    RUN_TIMEOUT_MS,
+  );
+
+  it.runIf(ON_KOKORO)(
+    "R5526000 renders a Kokoro line in the committed format, writes its 24 kHz WAV master, and records its hash and length",
+    () => {
+      const root = copyTree();
+      const voice = { backend: "kokoro", blend: { am_onyx: 60, bm_george: 40 }, accent: "uk", speed: 0.9, semitones: -3, filter: "lowpass=f=3500", web: { pitch: 1, rate: 1 } };
+      const text = "A blend of two voices.";
+      const audio = readAudio(root);
+      audio.voices["test-kokoro"] = voice;
+      audio.cards["classicplus-999"] = { cast: { voice: "test-kokoro", text } };
+      writeAudio(root, audio);
+      const catalog = join(root, "catalog.json");
+      const real = JSON.parse(readFileSync(CATALOG_PATH, "utf8")) as Record<string, unknown>;
+      writeFileSync(catalog, JSON.stringify({ ...real, "classicplus-999": { type: "Spell" } }));
+      const masters = join(root, "masters");
+
+      const result = run(root, process.env, ["--catalog", catalog, "--masters", masters]);
+
+      expect(result.status, result.output).toBe(0);
+      expect(result.output).toContain("gen-voice: rendered classicplus-999-cast");
+      const file = join(root, REL_VOICE_DIR, "classicplus-999-cast.m4a");
+      const head = readFileSync(file).subarray(0, 12);
+      expect(head.subarray(8, 12).toString("latin1")).toBe("M4A ");
+      const probe = (path: string) =>
+        JSON.parse(
+          spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=sample_rate,channels,codec_name", "-of", "json", path], { encoding: "utf8" }).stdout,
+        ) as { streams: { sample_rate: string; channels: number; codec_name: string }[] };
+      expect(probe(file).streams[0]).toMatchObject({ sample_rate: "22050", channels: 1, codec_name: "aac" });
+      expect(probe(join(masters, "classicplus-999-cast.wav")).streams[0]).toMatchObject({
+        sample_rate: String(KOKORO_RATE),
+        channels: 1,
+        codec_name: "pcm_s16le",
+      });
+      const ms = movieMs(file);
+      expect(ms).not.toBeNull();
+      expect(ms ?? Infinity).toBeLessThanOrEqual(MAX_SECONDS * 1000);
+      expect(readManifest(root).files["classicplus-999-cast"]).toEqual({ hash: kokoroHash(voice, text), bytes: statSync(file).size, ms });
+
+      const again = run(root, process.env, ["--catalog", catalog]);
+      expect(again.status, again.output).toBe(0);
+      expect(again.output).toContain("rendered 0, kept");
+    },
+    RUN_TIMEOUT_MS,
+  );
+});
+
+describe("R5526000 gen-voice.mjs holds a Kokoro voice to a blend", () => {
+  it(
+    "R5526000 --check refuses a voice of one pack, af_sky, and weights that do not sum to 100, and every line in it",
+    () => {
+      for (const [blend, problem] of [
+        [{ am_michael: 100 }, "voice plain: a blend of 1 pack(s), fewer than 2"],
+        [{ af_sky: 50, am_michael: 50 }, "voice plain: af_sky is excluded"],
+        [{ am_michael: 60, am_adam: 30 }, "voice plain: blend weights sum to 90, not 100"],
+      ] as const) {
+        const root = copyTree();
+        const audio = readAudio(root);
+        const plain = audio.voices.plain as Record<string, unknown> | undefined;
+        if (plain?.backend !== "kokoro") throw new Error("the plain voice should be a Kokoro one");
+        plain.blend = blend;
+        writeAudio(root, audio);
+
+        const check = run(root, process.env, ["--check"]);
+
+        expect(check.status, check.output).toBe(1);
+        const lines = check.output.split("\n");
+        expect(lines, check.output).toContain(problem);
+        expect(lines, check.output).toContain("core-008-play: voice plain cannot render");
+      }
     },
     RUN_TIMEOUT_MS,
   );

@@ -1,0 +1,20 @@
+// How gen-voice.mjs's Kokoro backend speaks a sound word its phonemizer would read as letters: misaki
+// spells out a word with no vowel ("Bzzt" as "B, Z, Z, T"). Each word here, matched whole and in any
+// case, is spoken as its phonemes (Kokoro's own symbols, ː holding the sound before it), while the
+// card's text and its subtitle keep the word as written. A line's hash covers the text as spoken, so
+// changing an entry renders its lines again. voice-lines.test.ts fails on a voiced word with no vowel
+// that is neither here nor among the words it lets be read as letters.
+{
+  brr: "bɹːː",
+  bzz: "bzːː",
+  bzzz: "bzːː",
+  bzzt: "bzːt",
+  bzzzt: "bzːːt",
+  mmph: "mːf",
+  mmmph: "mːf",
+  mrrf: "mɹːf",
+  mrrp: "mɹːp",
+  shh: "ʃːː",
+  shhh: "ʃːː",
+  zzt: "zːt",
+}

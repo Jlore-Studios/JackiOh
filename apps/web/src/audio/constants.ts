@@ -141,6 +141,14 @@ export const UI_HOVER_THROTTLE_MS = 80;
 export const VOICE_BUDGET_BYTES = 37 * 1024 * 1024;
 export const VOICE_FILE_MAX_MS = 4000;   // longest rendered line (gen-voice.mjs MAX_SECONDS; B35)
 /**
+ * R5526000: a Kokoro voice is a blend of at least this many of Kokoro-82M's voice packs, never one alone,
+ * by whole weights summing to KOKORO_BLEND_TOTAL (gen-voice.mjs holds the same numbers).
+ */
+export const KOKORO_MIN_PACKS = 2;
+export const KOKORO_BLEND_TOTAL = 100;
+/** R5526000: the voice packs no Kokoro voice may use. */
+export const KOKORO_EXCLUDED_PACKS: readonly string[] = ["af_sky"];
+/**
  * An attack line can repeat while the player fiddles with the Unit (R655), so it is the shortest; so can
  * a recurring hook's (R5188000, R5189001).
  */

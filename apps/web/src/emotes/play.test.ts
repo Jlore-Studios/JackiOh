@@ -21,6 +21,8 @@ import {
   EMOTE_BUBBLE_MAX_MS,
   EMOTE_BUBBLE_MIN_MS,
   EMOTE_EMOJI_MS,
+  FELINORS_ECHO_TAIL_MS,
+  KOKORO_BASELINE_WPM,
 } from "./config.ts";
 import {
   EMOJI_SFX,
@@ -109,6 +111,25 @@ describe("R644 the voice emotes", () => {
         expect(info.holdMs, `${portrait}.${emote}`).toBeLessThanOrEqual(EMOTE_BUBBLE_MAX_MS);
       }
     }
+  });
+
+  it("R5526000 a voice emote's bubble holds its file's length from the voice manifest, and estimates a line it gives none", () => {
+    const manifest = (files: Record<string, { hash: string; bytes: number; ms?: number }>) => ({ version: 1 as const, format: "m4af aac@22050 mono 32000", files });
+    expect(voiceBubbleMs("gary", "thanks", CARD_AUDIO, manifest({ "emote-gary-thanks": { hash: "0", bytes: 1, ms: 3100 } }))).toBe(3100);
+    expect(voiceBubbleMs("felinors", "oops", CARD_AUDIO, manifest({ "emote-felinors-oops": { hash: "0", bytes: 1, ms: 2500 } }))).toBe(
+      2500 + FELINORS_ECHO_TAIL_MS,
+    );
+    expect(voiceBubbleMs("gary", "thanks", CARD_AUDIO, manifest({ "emote-gary-thanks": { hash: "0", bytes: 1, ms: 9000 } }))).toBe(EMOTE_BUBBLE_MAX_MS);
+
+    // No length recorded: the line's words at Kokoro's baseline pace times the voice's speed, clamped.
+    const persona = CARD_AUDIO.voices[CARD_AUDIO.emotes.gary?.persona ?? ""];
+    const text = CARD_AUDIO.emotes.gary?.thanks ?? "";
+    if (persona?.backend !== "kokoro") throw new Error("gary's emote voice should be a Kokoro one");
+    const words = text.split(/\s+/).filter((word) => word.length > 0).length;
+    const estimate = Math.round((words / (KOKORO_BASELINE_WPM * persona.speed)) * 60_000);
+    expect(voiceBubbleMs("gary", "thanks", CARD_AUDIO, manifest({}))).toBe(
+      Math.min(EMOTE_BUBBLE_MAX_MS, Math.max(EMOTE_BUBBLE_MIN_MS, estimate)),
+    );
   });
 
   it("R644 a line the voice table cannot resolve shows no text and holds the bubble minimum", () => {

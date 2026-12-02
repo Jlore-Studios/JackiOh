@@ -21,6 +21,11 @@ export const EMOTE_MENU_EDGE_PX = 8;
  * documents at ~180 wpm. Felinors' echo runs past the base voice (issue §3's mix); the bubble holds for it.
  */
 export const SAPI_BASELINE_WPM = 180;
+/**
+ * R5526000: a Kokoro persona's pace at speed 1, for a line the voice manifest gives no length (its
+ * `ms`, which the bubble holds for when it has one). Kokoro's shipped lines run near this once trimmed.
+ */
+export const KOKORO_BASELINE_WPM = 165;
 export const FELINORS_ECHO_TAIL_MS = 120;
 
 /** The portrait's squash and glint when its menu or inspect view opens (R1331). */

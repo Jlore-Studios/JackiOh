@@ -6,7 +6,7 @@ verbs, keywords and filters the engine already has. Anything else is [§6](#6-a-
 It was first written by reading C+ #5 Guy Att, #6 Wrong-House Attacker, #77 Anti-Softlock and the Rush Token, grepping every file that
 names a card of each kind, and adding a dummy Classic+ unit (a vanilla (1) 1/1 Human) to a scratch worktree and running every gate;
 since v0.3.0 the cards are Rust, and the files and gates below are the Rust ones. The contract a card file is held to is
-[`crates/cards/README.md`](../crates/cards/README.md). One step cannot be done on Linux: [§7](#7-what-cannot-be-done-on-linux).
+[`crates/cards/README.md`](../crates/cards/README.md). Its voice lines are rendered by a synthesizer you install once, or by GitHub's runners: [§7](#7-rendering-the-voice-lines).
 
 ## 1. The files, in the order to touch them
 
@@ -52,7 +52,7 @@ A new tag needs no server migration: `seed-catalog` checks each entry's tags aga
 - `cargo jackioh fuzz` previews every set, so the card is fuzzed from the day it lands, while `golden record` deals from the
   shipped sets alone.
 - Its `card-audio.json5` and `card-text.yaml` entries are written as for any card, but no voice file is expected for it until the set ships
-  (`gen-voice.mjs --check` leaves it out), so [§7](#7-what-cannot-be-done-on-linux)'s rendering is owed by the release, not by the card.
+  (`gen-voice.mjs --check` leaves it out), so [§7](#7-rendering-the-voice-lines)'s rendering is owed by the release, not by the card.
   Its intro (row 10) is the release's too: the intros' totality test reads the sets that ship. (The Stinkyscape set's intros
   came early, with its look-and-sound part, issue #1883, R1883000, the Stinkyscape+ set's with its own, issue #3572,
   R3572000, and the single-player Infinite Assault set's with its own, issue #4596, R4596000, so no such release owes any.)
@@ -337,13 +337,15 @@ function in `crates/cards/src/query.rs` and a row of its `POOLS`, which the scri
 list of those effects (CLAUDE.md rules 4 and 5). A rule the spec does not decide is a new ruling note with a proving test (CLAUDE.md rule 3).
 No escalation step.
 
-## 7. What cannot be done on Linux
+## 7. Rendering the voice lines
 
 Every card needs its voice lines **rendered**: `apps/web/src/audio/voice-assets.test.ts` (B35, B36, B37, R501) expects an `.m4a` per line in
-`apps/web/public/audio/voice/` and a manifest entry. `pnpm --filter @jackioh/web gen:voice` renders them with macOS `say` and `afconvert` or
-Windows SAPI and ffmpeg, and has no Linux backend. From Linux, write the `card-audio.json5` entry and the `card-text.yaml` lines
-(the text needs no tool but the export, row 7; a Unit has a play, an attack and a death line, R1448) and push a commit whose message
-holds `[gen:voice]`: the `voice` workflow renders the lines on GitHub's
-macOS and Windows runners, commits them back to the branch, and runs `node apps/web/scripts/gen-voice.mjs --check` (R1448). Its commits start
-no CI, so push once more afterwards. Without it, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never owed. The asset tests run in the daily super run, not
-on a pull request.
+`apps/web/public/audio/voice/` and a manifest entry. Every voice is a Kokoro-82M blend (R5526000), so `pnpm --filter @jackioh/web gen:voice`
+renders them on Linux, macOS or Windows with ffmpeg and a Python 3.10 to 3.12 that has `apps/web/scripts/kokoro-requirements.txt` (its
+header says how to install it; the weights, about 330 MB, download on the first render). A new card's lines take a minute or two. Without
+that, write the `card-audio.json5` entry and the `card-text.yaml` lines (the text needs no tool but the export, row 7; a Unit has a play, an
+attack and a death line, R1448) and push a commit whose message holds `[gen:voice]`: the `voice` workflow renders the lines on GitHub's
+runners, commits them back to the branch, and runs `node apps/web/scripts/gen-voice.mjs --check` (R1448). Its commits start no CI, so push
+once more afterwards. Without either, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never
+owed. A line whose word has no vowel ("Bzzt", "Shh") needs a spoken form in `apps/web/scripts/kokoro-spoken.json5`, or Kokoro spells it
+out; `voice-lines.test.ts` names any that lacks one. The asset tests run in the daily super run, not on a pull request.

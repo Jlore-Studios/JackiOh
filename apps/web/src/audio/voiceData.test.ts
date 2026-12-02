@@ -176,22 +176,25 @@ describe("B41 voiceKey, voiceUrl and lineFor", () => {
     expect(lineFor(CARD_AUDIO, "core-004", "death")).toEqual({ text: entry.death.text, persona: CARD_AUDIO.voices[entry.death.voice] });
   });
 
-  it("B41 lineFor speaks core-016 in a voice of its own, the hustler at rate 170 and pbas 32", () => {
-    // https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Personas: core-016 is the hustler with `rate 170, pbas 32`, the voice
-    // `hustler-hitman` (R655).
+  it("B41 R5526000 lineFor speaks core-016 in a voice of its own, hustler-hitman: the hustler's lead pack, slower and lower", () => {
+    // https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Personas: core-016 is the hustler slowed and lowered, the voice
+    // `hustler-hitman` (R655); since R5526000 both are Kokoro blends.
     const entry = CARD_AUDIO.cards["core-016"];
     if (entry?.kind !== "spell" || entry.cast?.voice === undefined || !("text" in entry.cast)) {
       throw new Error("core-016 should be a spell with a cast line");
     }
     const hustler = CARD_AUDIO.voices.hustler;
-    if (hustler === undefined || hustler.backend === "sapi") throw new Error("no say voice hustler");
+    const hitman = CARD_AUDIO.voices["hustler-hitman"];
+    if (hustler?.backend !== "kokoro" || hitman?.backend !== "kokoro") throw new Error("hustler and hustler-hitman should be Kokoro voices");
 
     const spoken = lineFor(CARD_AUDIO, "core-016", "cast");
 
     expect(entry.cast.voice).toBe("hustler-hitman");
     expect(spoken?.text).toBe(entry.cast.text);
-    expect(spoken?.persona).toEqual({ ...hustler, rate: 170, pbas: 32 });
-    expect(hustler.rate).not.toBe(170);
+    expect(spoken?.persona).toEqual(hitman);
+    expect(Object.keys(hitman.blend)[0]).toBe(Object.keys(hustler.blend)[0]);
+    expect(hitman.speed).toBeLessThan(hustler.speed);
+    expect(hitman.semitones).toBeLessThan(hustler.semitones);
   });
 
   it("B41 lineFor returns the named voice whole, gain included, on a table of its own", () => {
@@ -345,7 +348,7 @@ describe("R501 SAPI voices", () => {
 
     const unknownBackend = tableWithSapi();
     unknownBackend.voices["test-sapi"] = { ...sapi, backend: "espeak" };
-    expect(parseError(unknownBackend)).toBe('card-audio.json5: voices.test-sapi.backend: must be "say" or "sapi"');
+    expect(parseError(unknownBackend)).toBe('card-audio.json5: voices.test-sapi.backend: must be "say", "sapi" or "kokoro"');
 
     // A `say` voice's pitch fields would never reach a SAPI render, so a SAPI voice may not carry them.
     for (const field of ["say", "pbas", "pmod"]) {
@@ -355,6 +358,51 @@ describe("R501 SAPI voices", () => {
         `card-audio.json5: voices.test-sapi.${field}: unknown field (expected backend, voice, rate, semitones, filter, web, gain)`,
       );
     }
+  });
+});
+
+describe("R5526000 Kokoro voices", () => {
+  const kokoro = {
+    backend: "kokoro",
+    blend: { am_onyx: 60, bm_george: 40 },
+    accent: "uk",
+    speed: 0.9,
+    semitones: -3,
+    filter: "lowpass=f=3500",
+    web: { pitch: 0.8, rate: 0.9 },
+  };
+
+  function tableWith(voice: Record<string, unknown>): RawTable {
+    const table = fixture();
+    table.voices["test-kokoro"] = voice;
+    table.cards["core-005"] = { cast: { voice: "test-kokoro", text: "A blend of two voices." } };
+    return table;
+  }
+
+  it("R5526000 parses a Kokoro voice, its blend as written, and speaks its line with it", () => {
+    const table = parseCardAudio(tableWith({ ...kokoro }), CATALOG);
+    expect(table.voices["test-kokoro"]).toEqual(kokoro);
+    expect(lineFor(table, "core-005", "cast")).toEqual({ text: "A blend of two voices.", persona: kokoro });
+  });
+
+  it("R5526000 refuses a voice of one pack, an excluded pack, an unknown pack and weights that are not whole or do not sum to 100", () => {
+    const at = "card-audio.json5: voices.test-kokoro";
+    expect(parseError(tableWith({ ...kokoro, blend: { am_onyx: 100 } }))).toBe(`${at}.blend: must blend at least 2 voice packs`);
+    expect(parseError(tableWith({ ...kokoro, blend: { af_sky: 50, af_heart: 50 } }))).toBe(`${at}.blend.af_sky: is excluded`);
+    expect(parseError(tableWith({ ...kokoro, blend: { zz_robot: 50, af_heart: 50 } }))).toBe(
+      `${at}.blend.zz_robot: is not one of Kokoro's English voice packs`,
+    );
+    expect(parseError(tableWith({ ...kokoro, blend: { am_onyx: 50.5, af_heart: 49.5 } }))).toBe(`${at}.blend.am_onyx: must be a whole number from 1`);
+    expect(parseError(tableWith({ ...kokoro, blend: { am_onyx: 60, af_heart: 60 } }))).toBe(`${at}.blend: weights must sum to 100 (found 120)`);
+  });
+
+  it("R5526000 names the path of a Kokoro voice's bad accent, speed or field", () => {
+    const at = "card-audio.json5: voices.test-kokoro";
+    expect(parseError(tableWith({ ...kokoro, accent: "au" }))).toBe(`${at}.accent: must be "us" or "uk"`);
+    expect(parseError(tableWith({ ...kokoro, speed: 3 }))).toBe(`${at}.speed: must be a number from 0.5 to 2`);
+    expect(parseError(tableWith({ ...kokoro, rate: 10 }))).toBe(
+      `${at}.rate: unknown field (expected backend, blend, accent, speed, semitones, filter, web, gain)`,
+    );
   });
 });
 
