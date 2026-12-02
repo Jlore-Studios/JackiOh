@@ -265,3 +265,5 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-02T10:03:34Z,46832614302,claude-7,opus,build,5663,hard,infra,infra,106.5,244,58782,13174371,5.0761,11,23,,,127.2,claude-7,fresh,,1
 2026-12-02T10:35:41Z,46848943581,claude-1,opus,build,5670,hard,infra,infra,33,68,16288,1733256,1.1239,1,4,,,19.6,claude-3,fresh,other,1
 2026-12-02T10:38:04Z,46848520321,claude-8,opus,build,5666,hard,infra,infra,52,126,26159,6130024,2.6318,9,21,,,9.3,claude-8,fresh,,1
+2026-12-02T11:19:37Z,46844365941,claude-7,opus,build,5653,hard,infra,infra,113.4,116,29711,4761306,2.3095,20,26,,,32.8,claude-1,fresh,cap,1
+2026-12-02T11:31:11Z,46858914781,claude-8,opus,build,5660,hard,infra,infra,26.8,96,30212,4024223,2.2623,22,26,,,79.2,claude-8,fresh,,1
