@@ -23,7 +23,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   },
   // #24 Efficiency Dividend.
   "core-024": {
-    damage: { label: "Deal X damage", detail: "Deal X damage." },
+    damage: { label: "Deal {damage}X damage", detail: "Deal {damage}X damage to a Unit." },
     heal: { label: "Heal {heal}X", detail: "Heal a target by {heal} times X." },
     mana: { label: "Mana next turn", detail: "Gain X mana next turn." },
   },
@@ -367,7 +367,7 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
   "meditative-098": lanes("Lock the other four lanes until the start of your next turn. This turn, Book of Buff is cast on each card you put into this one."),
   // #24 Efficiency Dividend, radiant (§8 #24, R275).
   "core-024": {
-    damage: { label: "Deal {damage}X damage", detail: "Deal {damage}X damage." },
+    damage: { label: "Deal {damage}X damage", detail: "Deal {damage}X damage to a Unit." },
     heal: { label: "Heal {heal}X", detail: "Heal a target by {heal} times X." },
     mana: { label: "Mana next turn", detail: "Gain X plus 1 mana next turn." },
   },

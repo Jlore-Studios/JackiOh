@@ -5120,13 +5120,13 @@ describe("R4676000 R4676001 Extended stats", () => {
     const named = async (scope: HTMLElement): Promise<(string | null)[]> =>
       (await within(scope).findAllByTestId(statsTestid.extendedRow, undefined, SLOW)).map((one) => one.querySelector("th")?.textContent ?? null);
     // The normal face's words, its heal filled from the card's numbers; a pair joined; X keeps the server's label.
-    expect(await named(panel)).toEqual(["Heal 3X", "Deal X damage + Mana next turn", "X = 2"]);
+    expect(await named(panel)).toEqual(["Heal 4X", "Deal 2X damage + Mana next turn", "X = 2"]);
     cleanup();
 
     at("/stats?card=core-024&extended=choices&face=radiant");
     render(<StatsRoute />);
     const radiant = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
-    expect(await named(radiant)).toEqual(["Heal 6X", "Deal 2X damage + Mana next turn", "X = 2"]);
+    expect(await named(radiant)).toEqual(["Heal 8X", "Deal 4X damage + Mana next turn", "X = 2"]);
   });
 
   it("R4676001 Escape closes the dialog with the panel open, and the address forgets both", async () => {
