@@ -20989,9 +20989,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T05:41:11Z",
+    "at": "2026-12-02T05:41:53Z",
     "url": "",
-    "what": "revise #5598 on claude-4"
+    "what": "suggestions (tests) on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-02T05:31:35Z",
@@ -46157,13 +46157,23 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-02T05:33:09Z",
-    "last_area": "client",
-    "last_run": "2026-12-02T04:43:04Z",
+    "idle_since": "2026-12-02T05:41:53Z",
+    "last_area": "tests",
+    "last_run": "2026-12-02T05:41:53Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
+    "running": {
+      "1": {
+        "area": "tests",
+        "count": 2,
+        "last_run": "2026-12-02T05:41:53Z",
+        "provider": "claude-7",
+        "rejudge": [],
+        "run_id": "pending:4bb7a608-1796190083",
+        "taken_asks": []
+      }
+    },
     "taken_asks": []
   },
   "usage": null,
