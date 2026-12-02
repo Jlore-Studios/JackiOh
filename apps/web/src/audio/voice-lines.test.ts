@@ -618,6 +618,21 @@ describe("every voice line is short, plain flavour (B34)", () => {
     expect(repeats, "added lines that repeat another line word for word").toEqual([]);
   });
 
+  it("#5187 adds no line since census-baseline.json that repeats another line word for word, the card's own included", () => {
+    const baseline = baselineJson as Readonly<Record<string, readonly string[]>>;
+    const setOf = (defId: string): string => defId.split("-")[0] ?? defId;
+    const baselineSets = new Set(Object.keys(baseline).map(setOf));
+    const words = (text: string): string => text.toLowerCase().replace(/[^a-z' ]+/g, " ").trim().split(/\s+/).join(" ");
+    expect(words("Oops - Surf's up!")).toBe(words("oops, surf's UP"));
+    const lines = allLines().filter((line): line is Line & { text: string } => typeof line.text === "string");
+    const spoken = lines.map(({ key, text }) => ({ key, said: words(text) }));
+    const added = lines.filter(({ defId, line }) => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line));
+    const repeats = added.flatMap(({ key, text }) =>
+      spoken.filter((other) => other.key !== key && other.said === words(text)).map((other) => `${key} repeats ${other.key}: ${JSON.stringify(text)}`),
+    );
+    expect(repeats, "lines added since census-baseline.json that repeat another line").toEqual([]);
+  });
+
   it("B34 passes a corpus with fewer than 2% of its lines restating rules vocabulary, and no more", () => {
     expect(BANNED_WORDS_MAX_SHARE).toBe(0.02);
     expect(withinBannedShare(0, 100)).toBe(true);

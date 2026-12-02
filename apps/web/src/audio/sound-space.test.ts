@@ -50,6 +50,8 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
   ["stinkyscape-001", "stinkyscape-100"],
   // #5197: Stinkyscape #101 to #177, the tokens they make and the set's 23 named tokens.
   ["stinkyscape-101", "stinkyscape-t-ai-10"],
+  // #5198 (part 11 of #5187): Stinkyscape+ #1–#90 and their tokens.
+  ["stinkyscapeplus-001", "stinkyscapeplus-090"],
 ];
 
 /**
@@ -76,6 +78,11 @@ const CENSUS_CAST_ONLY: readonly string[] = [
   // #5196: Stinkyscape #1 to #100 lists none; counted effect by effect (R5192000), each of its casts holds its floor.
   // #5197: Stinkyscape #101 to #177 lists none; counted effect by effect (R5192000), each of its casts, a
   // wind-up, a release and a tail, holds its floor.
+  // #5198: Stinkyscape+, the casts that still fall under their floor counted so; its casts of a wind-up, a release
+  // and a tail (#20, #23, #24, #32, #45, #46, #47, #48, #56, #62, #63, #69, #70, #77, #78, #89) hold theirs.
+  "stinkyscapeplus-022", "stinkyscapeplus-028", "stinkyscapeplus-030", "stinkyscapeplus-039", "stinkyscapeplus-042",
+  "stinkyscapeplus-043", "stinkyscapeplus-044", "stinkyscapeplus-049", "stinkyscapeplus-050", "stinkyscapeplus-068",
+  "stinkyscapeplus-071", "stinkyscapeplus-085",
 ];
 
 /**
