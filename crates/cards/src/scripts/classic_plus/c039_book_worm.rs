@@ -1,26 +1,16 @@
-//! C+ #39 Book Worm (SPEC §8.7 row 39): (1) Unit, Plague, Common, 1/4 → 2/8.
-//!   Base:    "Start of Turn: Place a Plague Counter on this. Death: Add a random Book to your hand for
-//!            each Plague Counter on this."
-//!   Radiant: the same, the Books Radiant.
-//!   Engine:  "It starts with no Plague Counters (balance patch 1: no N counter, no start-of-turn
-//!            increment — the tokens on itself are the count). At each start of its controller's turn
-//!            one Plague Counter is placed on it; its Death reads those tokens last-known (R78, R89) and
-//!            adds that many random Books. The pool is the non-token Books of every set (R380, R60);
-//!            a full hand burns what doesn't fit (§2.4). Tunes: none."
-//!
-//! The Death's count is the snapshot's own counters, so a bounced worm keeps nothing (R78) and a worm that
-//! died with none adds none. It carries the Plague tag (#1828), which §5 puts on every card that uses Plague
-//! Counters, so a Plague pool holds it.
+//! C+ #39 Book Worm (SPEC §8.7 row 39, §5, §2.4).
+//! No N counter and no start-of-turn increment: the Plague tokens on itself are the count. Each start of its
+//! controller's turn places one; the Death reads them last-known (R78, R89) and adds that many random Books
+//! (non-token, every set, R380, R60); a full hand burns the rest. A bounced worm keeps nothing (R78). The
+//! Plague tag (#1828) puts it in a Plague pool (§5).
 
 use jackioh_engine::effects::{add_random_from_catalog, place_plague};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-039";
 
-/// The printed "a Plague Counter": one per start of turn.
 const PLAGUE_PER_TURN: i32 = 1;
 
-/// The tokens on itself as it died (R89), or none when it has no self.
 fn tokens_on_self(self_: Option<&CardInstance>) -> i32 {
     match self_ {
         None => 0,
@@ -40,7 +30,7 @@ fn book_worm(radiant: bool) -> Script {
             }
             vec![add_random_from_catalog(json_as(args))]
         })),
-        // R280: the tokens stacked on itself are the Books its Death would add — the public count.
+        // R280: the tokens stacked on itself are the public Book count.
         preview: Some(condition_hook(|c| {
             vec![PreviewValue {
                 label: "Plague Counter".to_string(),
@@ -60,7 +50,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #39 Book Worm — SPEC §8.7 row 39, BUILD M9 Classic+ row C+ 39.
+// C+ #39 Book Worm (SPEC §8.7 row 39).
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -72,8 +62,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const WORM: &str = "classicplus-039";
-    const MENACE: &str = "core-019"; // Midrange Menace: the worm dies attacking it
-    const FLOOD: &str = "core-017"; // Flood: bounce all Units
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FLOOD: &str = "core-017"; // Flood
     const FILLER: &str = "core-005";
 
     use crate::scenario;
@@ -85,7 +75,6 @@ mod tests {
         }))
     }
 
-    /// The opponent's turn and back to the start of ours.
     fn next_own_turn(s: &mut Scenario) -> &mut Scenario {
         s.end_turn().end_turn()
     }
@@ -98,7 +87,7 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| !before.contains(&card.id)).map(|card| card.def_id).collect()
     }
 
-    /// The Plague Counters stacked on the Worm (§10.1, public in every view).
+    /// The Worm's Plague Counters (§10.1, public).
     fn tokens_of(s: &Scenario, card: &str) -> i32 {
         s.card(card).counters.plague.unwrap_or(0)
     }
@@ -215,7 +204,7 @@ mod tests {
             assert_eq!(tokens_of(&s, WORM), 1);
             s.play(FLOOD, json!({}));
             s.expect_in_zone(WORM, "hand");
-            // With no mana left the turn may end by itself (§2.5); come round to p1's next turn either way.
+            // With no mana left the turn may end by itself (§2.5).
             let turn = s.state().turn;
             while s.state().active != P1 || s.state().turn == turn {
                 s.end_turn();

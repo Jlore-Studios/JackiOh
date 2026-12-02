@@ -1,5 +1,4 @@
-//! SPEC §8.11 Training Grounds 4 Boulder Fist Ogre: (2) Unit, Common, 6/7 → 18/21, Rush on both faces,
-//! a card of the held Training Grounds set (R1420, R2194000). Keywords only (§6.1, `docs/radiant-audit.md`, S #68).
+//! SPEC §8.11 TG #4 Boulder Fist Ogre (R1420, R2194000). Keywords only (§6.1, `docs/radiant-audit.md`).
 
 use jackioh_engine::prelude::*;
 
@@ -7,12 +6,11 @@ pub const ID: &str = "traininggrounds-004";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Rush and the tripled stats are catalog data.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #4 Boulder Fist Ogre — SPEC §8.11 row 4, BUILD M13 row TG 4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

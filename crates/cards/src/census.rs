@@ -1,11 +1,9 @@
-//! The census of every set the catalog holds (#2581): each set's cards, the cards outside its
-//! numbers, its tokens, its rarities, and how many entries carry each tag. It is written once, here,
-//! and read by `tests/cross/catalog.rs` and `cargo jackioh catalog check` (`crates/tools/src/catalog.rs`);
-//! every total either of them holds the catalog to is a sum of it.
+//! The census of every set the catalog holds (#2581), written once, here, and read by
+//! `tests/cross/catalog.rs` and `cargo jackioh catalog check`: every total they hold the catalog to
+//! is a sum of it.
 //!
 //! Every number is a literal transcribed from SPEC §1, §7 and §8 and the set briefs, never computed
-//! from `catalog.json` (#108): the census is the independent proof the catalog is held to, so a card
-//! that drifts onto, off or across a count in the catalog alone fails both.
+//! from `catalog.json` (#108), so a card that drifts across a count in the catalog alone fails both.
 
 use jackioh_engine::{SetName, Tag, set_ships};
 
@@ -17,7 +15,7 @@ pub struct SetCensus {
     /// Non-token cards, indexed 1..=cards.
     pub cards: usize,
     /// Non-token cards outside the set's numbers, indexed T-name (R1857001: Stinkyscape's Dormant
-    /// Starship). Each counts as a card, beside `cards`.
+    /// Starship); each counts as a card.
     pub shared_cards: &'static [&'static str],
     /// Tokens a card defines, indexed N.k after card N.
     pub card_defined_tokens: &'static [&'static str],
@@ -36,8 +34,7 @@ impl SetCensus {
         self.card_defined_tokens.len() + self.shared_tokens.len()
     }
 
-    /// R1420: whether the set ships. One that does not is held to its shape alone and counts toward
-    /// no total and no tag.
+    /// R1420: whether the set ships; one that does not counts toward no total and no tag.
     pub fn ships(&self) -> bool {
         SetName::ALL
             .iter()
@@ -48,9 +45,8 @@ impl SetCensus {
 
 /// Every set the catalog holds, in the order `catalog check` prints them.
 pub const CENSUS: &[SetCensus] = &[
-    // §8 + §7: the Core indices, the tokens its cards define, and the named ones: the tokens several
-    // cards share, The Coin, which §2.1's setup deals (R244), and the Ghoul Token (R353). §8's
-    // distribution, as issue #44 (which made #27, #28 and #40 Rare) left it.
+    // §8 + §7: the Core indices, its cards' tokens and the named ones: shared tokens, The Coin (§2.1,
+    // R244) and the Ghoul Token (R353).
     SetCensus {
         set: "Core",
         segment: "core",
@@ -66,8 +62,8 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 5),
         ],
     },
-    // B2.1, B2.5: its cards and the designer's rarities, as issue #44 left them, and the shared token
-    // Glitch (issue #170), which only R673's roll ever makes (R674).
+    // B2.1, B2.5: its cards, the designer's rarities and the shared Glitch token, made only by R673's
+    // roll (R674).
     SetCensus {
         set: "Classic",
         segment: "classic",
@@ -83,8 +79,7 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 1),
         ],
     },
-    // B2.1, B2.3, B2.5, B8: its cards, the tokens they define and the AI generated cards, with the
-    // rarities as issue #44 left them.
+    // B2.1, B2.3, B2.5, B8: its cards, their tokens and the AI generated cards.
     SetCensus {
         set: "Classic+",
         segment: "classicplus",
@@ -107,8 +102,7 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 3),
         ],
     },
-    // R1420: the Meditative set (issue #496, docs/meditative-set.md M2): its cards and the tokens they
-    // define, and the designer's rarities, those it left out filled in by §8's rubric (shipped by #553).
+    // R1420: the Meditative set (docs/meditative-set.md M2); gaps in the rarities filled by §8's rubric.
     SetCensus {
         set: "Meditative",
         segment: "meditative",
@@ -128,10 +122,7 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 6),
         ],
     },
-    // R1420, R1178000: the Meditative+ set (issue #1173, docs/meditative-plus-set.md MP2): its cards
-    // and the tokens they define (#1.1 Base Camp, #1.2 Spa Day, #1.3 Garage Sale and #1.4 Leg Day
-    // (#1563), #1.5 Star Chart (#2521), the AI generated helpers of #1 Bob's Plan; #16.1 Jazakus Prime;
-    // #20.1 Lil' Kenny), the rarities the designer printed and #26 Scratch Pad's Mythic.
+    // R1420, R1178000: the Meditative+ set (docs/meditative-plus-set.md MP2); #26 is a Mythic.
     SetCensus {
         set: "Meditative+",
         segment: "meditativeplus",
@@ -147,12 +138,8 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 2),
         ],
     },
-    // R1420, R1857000, R1857001: the Stinkyscape set (issue #1836, docs/stinkyscape-set.md ST12): its
-    // cards (the designer's second #21 and #122 numbered #174 and #175, and #2521's #176 Preemptive
-    // Strike and #177 Cloaking Module), the tokens they define, the Dormant Starship (a card outside
-    // the numbers, the set's shared card), and its shared tokens: the drones, the Drone Battleship's
-    // layers, the Resources, Anomaly Found! and the AI generated cards. Its rarities count the Dormant
-    // Starship among the Legendaries (#2521: #137 Starfleet Commander and #176 are Legendary, #177 Rare).
+    // R1420, R1857000, R1857001: the Stinkyscape set (docs/stinkyscape-set.md ST12); its Legendaries
+    // count the Dormant Starship, #137 and #176.
     SetCensus {
         set: "Stinkyscape",
         segment: "stinkyscape",
@@ -195,9 +182,7 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 12),
         ],
     },
-    // R1420, R2194000: the Training Grounds set (issue #2193, docs/training-grounds-set.md TG2): its
-    // cards (the designer's, then part 2's Legacy cards) and the one token #39 defines, #39.1, with
-    // the designer's rarity bands and the Legacy cards' Core rarities.
+    // R1420, R2194000: the Training Grounds set (docs/training-grounds-set.md TG2); Legacy cards keep Core rarities.
     SetCensus {
         set: "Training Grounds",
         segment: "traininggrounds",
@@ -213,11 +198,8 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 1),
         ],
     },
-    // R1420, R3535000: the Stinkyscape+ set (issue #3535, docs/stinkyscape-plus-set.md SP1): its 166
-    // numbered cards (the second card on each reused number moved to #161 to #166), the 17 tokens
-    // its cards define (#4.1 Profe Yates Prime since issue #4440, R4440004), and its shared tokens: the four Terminus `#Token`s, the Warhero Token, the
-    // ten Terminus Starships and the seven AI generated cards. Shipped by #3573, so it counts toward
-    // every total from the release.
+    // R1420, R3535000: the Stinkyscape+ set (docs/stinkyscape-plus-set.md SP1): 166 numbered cards (the
+    // second card on a reused number moved to #161 to #166), 17 defined tokens (R4440004).
     SetCensus {
         set: "Stinkyscape+",
         segment: "stinkyscapeplus",
@@ -259,12 +241,8 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 12),
         ],
     },
-    // R1420, R5235000, R5222000: the Felinors vs Humans set (tracker #5220, docs/felinors-vs-humans-set.md
-    // FV1), held while wave 1 built it and shipped by its release (#5222): its 197 cards (#1 to #115 of
-    // its own and the 82 Plagiarized reprints, #116 to #197) and 35 tokens (the 22 sub-numbered tokens
-    // and Jilliax Deluxe's 13 modules, #112.1 to #112.13), from FV1 and §8.14. It follows Stinkyscape+
-    // in the catalog order, so its entry comes before the single-player sets'. It counts toward the
-    // totals and the tags since it ships.
+    // R1420, R5235000, R5222000: the Felinors vs Humans set (docs/felinors-vs-humans-set.md FV1, §8.14):
+    // 197 cards (#116 to #197 the 82 Plagiarized reprints) and 35 tokens, after Stinkyscape+.
     SetCensus {
         set: "Felinors vs Humans",
         segment: "felinorsvshumans",
@@ -285,11 +263,7 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 12),
         ],
     },
-    // R4577000: the Infinite Assault (tracker #4576, docs/infinite-assault.md IA11), a single-player set
-    // held while it was built card by card and open since its release (#4597). Its counts are IA11's table: C1 (issue #4577) wrote the Assault
-    // Core, #1 to #24, and the tokens #4.1 Drone and #10.1 Drone Escort, and CF (issue #4602) wrote every
-    // other entry, #25 to #240, and their 13 tokens (the doctrines' and the Commanders'); each card part
-    // then corrects its own rows. It ships in no total and no tag count.
+    // R4577000: the Infinite Assault (docs/infinite-assault.md IA11), single-player: in no total or tag count.
     SetCensus {
         set: "Infinite Assault",
         segment: "infiniteassault",
@@ -310,23 +284,18 @@ pub const CENSUS: &[SetCensus] = &[
     },
 ];
 
-/// §5, §7, §8, B2.4: how many catalog entries carry each tag, tokens included, so a tag that drifts
-/// onto or off a card fails catalog check (R278: Jlockeed is Core #13 and #14's and the three
-/// Classic+ Jlockeed cards'). Each count is Core's, Classic's and Classic+'s plus each later set's
-/// from its brief, counted once its set ships (R1420, R1178000, R1857000, R2194000); the Token count
-/// is the census's token total.
+/// §5, §7, §8, B2.4: how many catalog entries carry each tag, tokens included (R278: Jlockeed is
+/// Core #13 and #14's and the three Classic+ Jlockeed cards'), counted once its set ships (R1420,
+/// R1178000, R1857000, R2194000); Token is the census's token total.
 pub fn tag_count(tag: Tag) -> usize {
     match tag {
-        // Meditative+ #7 Life Mage, #8 Arch Mage, #10 Medina Grifter, #16 Jazakus and #16.1 Jazakus Prime.
-        // Stinkyscape #6, #14, #15, #17, #26, #37, #42, #45, #88, #94, #96, #103, #109, #110, #111, #113,
-        // #114, #115, #147 and #147.1, and #137 Starfleet Commander (#2521).
-        // Training Grounds #1, #2, #3, #5, #8, #9, #18, #25, #28, #32 and #38, and the Legacy cards #41, #43,
-        // #53 and #54.
-        // Stinkyscape+ #61 Jayaad joined them in issue #4154, and #4.1 Profe Yates Prime in issue #4440.
-        // Felinors vs Humans #1, #2, #5, #6, #10, #12, #13, #18, #22, #35, #40, #41, #42, #47, #48, #49,
-        // #52, #53, #54, #59, #60, #63, #64, #67, #68, #69, #73, #74, #74.1, #75, #76, #78, #78.1, #79, #83,
-        // #90, #95, #100.2, #101, #103, #106, #107, #108, #109, #110 and #113 (R5222000); issue #5382 took
-        // it off #15 Unstable Magma-Cell and gave it to #46 Manifestor and #99 Jlorewalker Cho.
+        // Meditative+ #7, #8, #10, #16 and #16.1. Stinkyscape #6, #14, #15, #17, #26, #37, #42, #45, #88,
+        // #94, #96, #103, #109, #110, #111, #113, #114, #115, #137, #147 and #147.1. Training Grounds #1,
+        // #2, #3, #5, #8, #9, #18, #25, #28, #32, #38 and Legacy #41, #43, #53, #54. Stinkyscape+ #61, #4.1.
+        // Felinors vs Humans #1, #2, #5, #6, #10, #12, #13, #18, #22, #35, #40, #41, #42, #46, #47, #48,
+        // #49, #52, #53, #54, #59, #60, #63, #64, #67, #68, #69, #73, #74, #74.1, #75, #76, #78, #78.1, #79,
+        // #83, #90, #95, #99, #100.2, #101, #103, #106, #107, #108, #109, #110 and #113 (R5222000; #15 left
+        // in #5382).
         Tag::Human => {
             39 + meditative(16)
                 + meditative_plus(5)
@@ -335,12 +304,9 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(13)
                 + felinors_vs_humans(48)
         }
-        // Not Core #62 Friend of Felinors nor Classic #32 Felinor Feelings (#1837, R1837000).
-        // Stinkyscape #87.
-        // Training Grounds #17, #22, #23 and #33, and the Legacy cards #44 and #51.
-        // Stinkyscape+ #4 Profe Yates and, since issue #4440, its #4.1 Profe Yates Prime.
-        // Felinors vs Humans #44, #57.4, #57.5, #57.6, #62, #65, #69, #70, #71, #81, #83, #84, #88, #89, #94,
-        // #96, #97, #98, #98.1, #100.1 and #105.
+        // Not Core #62 nor Classic #32 (R1837000). Stinkyscape #87; Training Grounds #17, #22, #23, #33,
+        // Legacy #44 and #51; Stinkyscape+ #4 and #4.1; Felinors vs Humans #44, #57.4, #57.5, #57.6, #62,
+        // #65, #69, #70, #71, #81, #83, #84, #88, #89, #94, #96, #97, #98, #98.1, #100.1 and #105.
         Tag::Felinor => {
             9 + meditative(11)
                 + stinkyscape(1)
@@ -348,9 +314,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(2)
                 + felinors_vs_humans(21)
         }
-        // Meditative+ #20 KY's Competition, #20.1 Lil' Kenny and #25 KY's Intuition.
-        // Stinkyscape #4.2 and #25.
-        // Felinors vs Humans #3, #4, #39, #91, #92 and #107.
+        // Meditative+ #20, #20.1, #25; Stinkyscape #4.2, #25; Felinors vs Humans #3, #4, #39, #91, #92, #107.
         Tag::Ky => {
             9 + meditative(6)
                 + meditative_plus(3)
@@ -358,10 +322,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(1)
                 + felinors_vs_humans(6)
         }
-        // Meditative+ #21 Harmony Spirit.
-        // Stinkyscape #142.
-        // Training Grounds #29 Easterner.
-        // Felinors vs Humans #83 Maomao.
+        // Meditative+ #21; Stinkyscape #142; Training Grounds #29; Felinors vs Humans #83.
         Tag::Cn => {
             7 + meditative(33)
                 + meditative_plus(1)
@@ -370,12 +331,8 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(2)
                 + felinors_vs_humans(1)
         }
-        // Meditative #4 Juicy Kumquat Melon and #55 Dragon Fruit; not C+ #61 Bauble Bubble (#831) nor
-        // Classic+ #63 Fruit Tree and #68 Organic Produce, the two Field Spells that make Fruit
-        // (#1837, R1837000). Meditative+ #23 Enormous Elderberry.
-        // Stinkyscape #21.
-        // Training Grounds' Legacy card #59 Legacy: Fig of Life.
-        // Felinors vs Humans #66 Fuzzyfruit.
+        // Meditative #4, #55, not C+ #61 nor Classic+ #63 and #68, the Field Spells that make Fruit
+        // (R1837000). Meditative+ #23; Stinkyscape #21; Training Grounds #59; Felinors vs Humans #66.
         Tag::Fruit => {
             12 + meditative(2)
                 + meditative_plus(1)
@@ -384,10 +341,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(7)
                 + felinors_vs_humans(1)
         }
-        // Meditative #95 Call to Chaos (Meditative Edition).
-        // Stinkyscape #150 and #151.
-        // Training Grounds #39.
-        // Felinors vs Humans #100 Call to Chaos (Felinors vs. Humans Edition).
+        // Meditative #95; Stinkyscape #150 and #151; Training Grounds #39; Felinors vs Humans #100.
         Tag::CallToChaos => {
             2 + meditative(1)
                 + stinkyscape(2)
@@ -395,11 +349,8 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(1)
                 + felinors_vs_humans(1)
         }
-        // Not Core #84 Going Long nor Meditative #80 Aluneth (#2521).
-        // Meditative+ #1 Bob's Plan.
-        // Stinkyscape #44, #116, #148 and #154 (#16 Rod of Ages lost it in #3041).
-        // Training Grounds #40 Goetzmann Game Design.
-        // Felinors vs Humans #73 Bloodforged Crusader.
+        // Not Core #84 nor Meditative #80. Meditative+ #1.
+        // Stinkyscape #44, #116, #148 and #154. Training Grounds #40. Felinors vs Humans #73.
         Tag::Quickdraw => {
             4 + meditative(4)
                 + meditative_plus(1)
@@ -408,11 +359,9 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(2)
                 + felinors_vs_humans(1)
         }
-        // Meditative #87 Tatches the Totem (every tribal tag, R1424), #97 and #97.9; Meditative+ #4
-        // Jlockeed's Supply Drop (the designer's "Jlockheed").
-        // Stinkyscape #124 to #130.
-        // Training Grounds' Legacy cards #45 and #48.
-        // Felinors vs Humans #17 Jlockeed Shredder-14 and #80 Support Chinook.
+        // Meditative #87 (every tribal tag, R1424), #97 and #97.9; Meditative+ #4.
+        // Stinkyscape #124 to #130. Training Grounds Legacy #45 and #48.
+        // Felinors vs Humans #17 and #80.
         Tag::Jlockeed => {
             6 + meditative(3)
                 + meditative_plus(1)
@@ -421,24 +370,17 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(4)
                 + felinors_vs_humans(2)
         }
-        // Meditative+ #15 Book of Potions.
-        // Stinkyscape #102.
-        // Felinors vs Humans #23, #24, #25, #26, #27, #28 and #29, the Books (not #30 Big Book, which prints
-        // no tag).
+        // Meditative+ #15. Stinkyscape #102.
+        // Felinors vs Humans #23 to #29, the Books (not #30, which prints no tag).
         Tag::Book => 14 + meditative_plus(1) + stinkyscape(1) + felinors_vs_humans(7),
         Tag::Pancake => 10,
-        // Meditative+ #1.1 Base Camp, #1.2 Spa Day, #1.3 Garage Sale, #1.4 Leg Day and #1.5 Star Chart
-        // (#2521), #1 Bob's Plan's AI generated helpers.
-        // Stinkyscape's ten AI generated cards, T-AI-1 to T-AI-10.
+        // Meditative+ #1.1 to #1.5, #1's helpers.
+        // Stinkyscape's ten, T-AI-1 to T-AI-10.
         Tag::Ai => 10 + meditative_plus(5) + stinkyscape(10) + stinkyscape_plus(7),
-        // Classic+ #7 The House (#1704) and #39 Book Worm (#1828).
-        // Stinkyscape #40 Poison Capsule.
+        // Classic+ #7 and #39. Stinkyscape #40.
         Tag::Plague => 19 + meditative(2) + stinkyscape(1),
-        // Meditative #45, #49 (#831) and #91; their Primes #45.1, #49.1 and #91.1.
-        // Meditative+ #16 Jazakus and its #16.1 Jazakus Prime.
-        // Stinkyscape #147 (Catalyst) and its #147.1 (Prime).
-        // Stinkyscape+ #4 Profe Yates (Catalyst) and, since issue #4440, its #4.1 (Prime).
-        // Felinors vs Humans #74, #78 and #98 (Catalyst) and their #74.1, #78.1 and #98.1 (Prime).
+        // Meditative #45, #49, #91 and their Primes; Meditative+ #16; Stinkyscape #147; Stinkyscape+ #4;
+        // Felinors vs Humans #74, #78, #98 (Catalyst) and their Primes.
         Tag::Catalyst => {
             2 + meditative(3)
                 + meditative_plus(1)
@@ -453,52 +395,39 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(1)
                 + felinors_vs_humans(3)
         }
-        // Meditative #49 and #49.1, not #49.2 nor #49.3 (#831).
-        // Stinkyscape #6, #26, #37, #87, #88, #109, #110, #111 and #115.
-        // Stinkyscape+ #4, #5 and #61, and since issue #4440 #4.1 Profe Yates Prime.
-        // Felinors vs Humans #74, #74.1 and #107.
+        // Meditative #49, #49.1, not #49.2 nor #49.3. Stinkyscape #6, #26, #37, #87, #88, #109 to #111, #115.
+        // Stinkyscape+ #4, #5, #61, #4.1. Felinors vs Humans #74, #74.1, #107.
         Tag::Acclaimed => 2 + meditative(2) + stinkyscape(9) + stinkyscape_plus(4) + felinors_vs_humans(3),
-        // Meditative #8 Reach the Summit and #20 Aestheticize the Game, the tag's only cards.
-        // Stinkyscape #148 and #148.1.
-        // Felinors vs Humans #196 Plagiarized: Singularity, beside its Plagiarized (R5235001).
+        // Meditative #8 and #20, the tag's only cards. Stinkyscape #148 and #148.1.
+        // Felinors vs Humans #196, beside its Plagiarized (R5235001).
         Tag::Wincon => meditative(2) + stinkyscape(2) + stinkyscape_plus(1) + felinors_vs_humans(1),
-        // Meditative+ #11, #12 and #13, the Living Potions (R1178000).
-        // Felinors vs Humans #85 Living Fire Potion and #86 Living Poison Potion.
+        // Meditative+ #11 to #13, the Living Potions (R1178000). Felinors vs Humans #85 and #86.
         Tag::Potion => meditative_plus(3) + felinors_vs_humans(2),
-        // #1837, ahead of the Stinkyscape set (R1837000): Core #100 Ceaseless Void; Classic #90 In Too
-        // Deep; Classic+ #32 Otherworldly Removal; its three tokens, #32.1 Execute, #32.2 Brawl and
-        // #32.3 Blade Storm; and Core #26 to #29, the four Glowy Jelly Beans.
-        // Stinkyscape: #4.1 to #4.6 (Terminus); #7 and #112 (Quest); #10 to #12 (Otherworldly) and
-        // their nine tokens, #10.1 to #12.3 (Other-Origins).
-        // Felinors vs Humans #82 The Last Meow (Terminus); #57 Otherworldly Hunting and #72
-        // Otherworldly Naturalism (Otherworldly) and their nine tokens, #57.1 to #57.6 and #72.1 to
-        // #72.3 (Other-Origins).
+        // R1837000, ahead of Stinkyscape: Core #100, #26 to #29; Classic #90; Classic+ #32 to #32.3.
+        // Stinkyscape #4.1 to #4.6, #7, #112, #10 to #12 and their nine tokens; Felinors vs Humans #82,
+        // #57, #72 and their nine tokens.
         Tag::Terminus => 1 + stinkyscape(6) + stinkyscape_plus(9) + felinors_vs_humans(1),
         Tag::Quest => 1 + stinkyscape(2),
         Tag::Otherworldly => 1 + stinkyscape(3) + felinors_vs_humans(2),
         Tag::OtherOrigins => 3 + stinkyscape(9) + felinors_vs_humans(9),
-        // Training Grounds #27 Hopeful Jelly Bean and the Legacy card #50 Legacy: Glowy Jelly Bean.
+        // Training Grounds #27 and Legacy #50.
         Tag::JellyBean => 4 + training_grounds(2) + stinkyscape_plus(2),
-        // R1857000, the Stinkyscape set's four: #27 to #36 (Drone Core); #50 to #61 and #140 to #143
-        // (Weapon); the four #137 tokens (War Doctrine); #91 and #92, its Swarm Units (Swarm).
+        // R1857000, Stinkyscape's four: #27 to #36; #50 to #61, #140 to #143; the four #137 tokens; #91, #92.
         Tag::DroneCore => stinkyscape(10),
         Tag::Weapon => stinkyscape(16) + stinkyscape_plus(9),
         Tag::WarDoctrine => stinkyscape(4),
-        // S01: C+ #49 Jay Fungus gains the tag, beside the Stinkyscape set's two.
-        // Felinors vs Humans #111 Vicious Fledgeling.
-        // Issue #5347: S+ #142.2 Swarm Golem is tagged Swarm, no longer Mindustrial.
+        // S01: C+ #49 gains the tag. Felinors vs Humans #111.
+        // S+ #142.2 is Swarm, no longer Mindustrial (#5347).
         Tag::Swarm => 1 + stinkyscape(2) + stinkyscape_plus(16) + felinors_vs_humans(1),
         // R2511000: Training Grounds #41 to #60, its twenty Legacy cards.
         Tag::Legacy => training_grounds(20),
-        // #2521: the Stinkyscape set's six Resources, T-reknite, T-korrelite, T-gellium, T-axnit,
-        // T-narcor and T-red-narcor (Resource), and its five Faction cards, #95 and #159 to #162
-        // (Faction). Issue #5524: S #89 Spice carries Resource too (R5524000).
+        // Stinkyscape's six Resources (T-reknite to T-red-narcor) and five Faction cards, #95 and #159
+        // to #162; S #89 Spice too (R5524000).
         Tag::Resource => stinkyscape(7) + stinkyscape_plus(1),
         Tag::Faction => stinkyscape(5),
         // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships.
         Tag::Starship => stinkyscape(1) + stinkyscape_plus(10),
-        // R3535002: the Stinkyscape+ set's family tags (counts from SP6, recounted against catalog.json
-        // for the release, #3573).
+        // R3535002: the Stinkyscape+ set's family tags (counts from SP6).
         Tag::Mindustrial => stinkyscape_plus(77),
         Tag::Mineral => stinkyscape_plus(7),
         Tag::AutomaAlpha => stinkyscape_plus(5),
@@ -509,9 +438,8 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::AutomaZeta => stinkyscape_plus(5),
         // S01: S #44 Great Paperclip Theory I gains the tag.
         Tag::Paperclip => stinkyscape(1) + stinkyscape_plus(2),
-        // R4577001: the Infinite Assault's doctrine tags and Commander, declared by issue #4577 for
-        // the set's later parts. Its cards are a single-player set's, which ships in no catalog
-        // total, so none counts here (its `AI` tags neither, R4577000).
+        // R4577001: the Infinite Assault's tags: its single-player cards count in no total, nor do
+        // its `AI` tags (R4577000).
         Tag::Hallucination
         | Tag::Overclock
         | Tag::Batch
@@ -521,17 +449,12 @@ pub fn tag_count(tag: Tag) -> usize {
         | Tag::Scraper
         | Tag::Singularity
         | Tag::Commander => 0,
-        // R5235002: the Felinors vs Humans set's three new tags (docs/felinors-vs-humans-set.md FV1,
-        // FV4). Plagiarized is every reprint's, FvH #116 to #197 (#196 Plagiarized: Singularity beside
-        // Wincon); the tokens the reprints make stay the Infinite Assault's and carry none. Roblox-Tool
-        // is FvH #19 Trowel's and #20 Bomb's; Golem FvH #100.1 Felinor Golem's and #100.2 Human
-        // Golem's (not #16.2 Travertine Golem, which prints no Golem tag and is Living Travertine since
-        // issue #5382).
+        // R5235002: FvH's three new tags. Plagiarized is every reprint's, #116 to #197; Roblox-Tool
+        // is #19 and #20; Golem #100.1 and #100.2 (not #16.2, which prints no Golem tag).
         Tag::Plagiarized => felinors_vs_humans(82),
         Tag::RobloxTool => felinors_vs_humans(2),
-        // R5382000: and the earlier sets' Golem tokens: Core #95.1 Chaos Golem, Classic+ #73.1 Classic
-        // Golem, Meditative #95.1 CN Golem, Stinkyscape #150.1 Stinkyscape Golem, Training Grounds
-        // #39.1 Training-Grounds Golem, and Stinkyscape+ #142.1 Mindustrial Golem and #142.2 Swarm Golem.
+        // R5382000: and the earlier sets' Golem tokens: Core #95.1, Classic+ #73.1, Meditative #95.1,
+        // Stinkyscape #150.1, Training Grounds #39.1, Stinkyscape+ #142.1, #142.2.
         Tag::Golem => {
             2 + meditative(1)
                 + stinkyscape(1)
@@ -539,8 +462,8 @@ pub fn tag_count(tag: Tag) -> usize {
                 + stinkyscape_plus(2)
                 + felinors_vs_humans(2)
         }
-        // R5382000: Stinkyscape #4.4 Last Word, Stinkyscape+ T-alnilam Alnilam and Felinors vs Humans
-        // #82 The Last Meow, the cards that lose their controller the game.
+        // R5382000: Stinkyscape #4.4, Stinkyscape+ T-alnilam and FvH #82: they lose their controller
+        // the game.
         Tag::Losecon => stinkyscape(1) + stinkyscape_plus(1) + felinors_vs_humans(1),
         // Every token of the sets that ship carries it, so its count is their tokens' sum (R1420).
         Tag::Token => CENSUS
@@ -551,13 +474,12 @@ pub fn tag_count(tag: Tag) -> usize {
     }
 }
 
-/// R1420: a Meditative entry counts toward the totals and the tag census only once its set ships,
-/// so the census holds on either side of the patch that lists it in `SHIPPED_SETS`.
+/// R1420: counts toward the totals only once its set ships.
 fn meditative(count: usize) -> usize {
     if set_ships(SetName::Meditative) { count } else { 0 }
 }
 
-/// R1420, R1178000: the same for a Meditative+ entry, held until its release (#1187).
+/// R1420, R1178000: likewise.
 fn meditative_plus(count: usize) -> usize {
     if set_ships(SetName::MeditativePlus) {
         count
@@ -566,12 +488,12 @@ fn meditative_plus(count: usize) -> usize {
     }
 }
 
-/// R1420, R1857000: the same for a Stinkyscape entry, held until its release (#1884).
+/// R1420, R1857000: likewise.
 fn stinkyscape(count: usize) -> usize {
     if set_ships(SetName::Stinkyscape) { count } else { 0 }
 }
 
-/// R2194000: `count` once the Training Grounds set ships (#2204), else 0.
+/// R2194000: `count` once Training Grounds ships, else 0.
 fn training_grounds(count: usize) -> usize {
     if set_ships(SetName::TrainingGrounds) {
         count
@@ -580,7 +502,7 @@ fn training_grounds(count: usize) -> usize {
     }
 }
 
-/// R3535000: `count` once the Stinkyscape+ set ships, else 0.
+/// R3535000: `count` once Stinkyscape+ ships, else 0.
 fn stinkyscape_plus(count: usize) -> usize {
     if set_ships(SetName::StinkyscapePlus) {
         count
@@ -589,7 +511,7 @@ fn stinkyscape_plus(count: usize) -> usize {
     }
 }
 
-/// R5235000, R5222000: `count` once the Felinors vs Humans set ships (#5222), else 0.
+/// R5235000, R5222000: `count` once Felinors vs Humans ships, else 0.
 fn felinors_vs_humans(count: usize) -> usize {
     if set_ships(SetName::FelinorsVsHumans) {
         count

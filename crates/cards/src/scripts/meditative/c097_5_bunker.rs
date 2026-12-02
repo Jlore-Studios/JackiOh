@@ -1,25 +1,16 @@
-//! M #97.5 Bunker (SPEC §8.8 row 97.5, R1283). (2) Unit, Token (printed Epic), 5/10 → 10/20.
-//!   Base:    "Tribute 2, Armor 3, Can't attack, First Strike\nThis strikes Units in its lane with {multiplier}× its Attack."
-//!   Radiant: "Tribute 2, Armor 6, Can't attack, First Strike\nThis strikes Units in its lane with {multiplier}× its Attack."
-//!   Engine:  "NEW: a lane multiplier (LANE-STRIKE): where combat reads both attacks once (R94), a
-//!            combatant whose face declares it has its attack multiplied when the other combatant stands
-//!            in the opposing unit zone of its own lane (§3.1), the hit then going through §4.4 as usual
-//!            (Divine Shield, the target's Armor). It strikes back, first, when attacked (First Strike,
-//!            §4.3) and in any forced attack, which skips Can't attack (§4.2); Cleave hits into other
-//!            lanes and every non-combat damage are not multiplied (MD-F14). The view may show the in-lane
-//!            number as a `preview` (R280). The designer's Radiant face printed 5/30, not doubling the
-//!            attack; R275's stat half made it 10/30 (⚠ designer), patch v0.3.10 10/20 with Armor 6, 30
-//!            in its lane. Tunes: multiplier 3 ↑ (step 1); Armor 3 ↑ (Radiant 6); Tribute 2 ↓ (never
-//!            below 1)."
+//! M #97.5 Bunker (SPEC §8.8 row 97.5, §3.1, §4.2, §4.3, §4.4; R94, R275, R280, R1283).
+//! LANE-STRIKE: where combat reads both attacks once (R94), a combatant whose face declares it has its
+//! attack multiplied when the other stands in the opposing unit zone of its own lane (§3.1); the hit
+//! then goes through §4.4 as usual. It strikes back first when attacked (§4.3) and in any forced
+//! attack (§4.2); Cleave into other lanes and non-combat damage are not multiplied. The view may show
+//! the in-lane number as a `preview` (R280). R275's stat half made the Radiant face 10/30 (designer).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-097-5";
 
-/// §8.8: "Tribute 2".
 const TRIBUTE_COST: i32 = 2;
 
-/// Multiplies attack by 3 when striking across its own lane.
 const MULTIPLIER: i32 = 3;
 
 pub fn script() -> CardScripts {
@@ -35,7 +26,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M 97.5 Bunker — SPEC §8.8 row 97.5, BUILD M10 row M 97.5.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -122,9 +112,8 @@ mod tests {
 
             s.attack(&big, &bunker);
 
-            // Bunker struck first for 5 * 3 = 15 damage!
+            // First Strike: 5 * 3 = 15 kills the attacker before it hits back.
             assert!(s.unit(P2, 1).is_none(), "attacker dies to First Strike 15 damage");
-            // Bunker took 0 damage because First Strike killed the attacker before it could hit.
             assert_eq!(s.unit(P1, 1).unwrap().damage, 0);
         }
 
@@ -169,11 +158,11 @@ mod tests {
 
             s.attack(&big, &bunker);
 
-            // Because attack is from lane 2 into lane 1, multiplier is 1!
+            // Attack from lane 2 into lane 1: multiplier 1.
             let big_unit = s.unit(P2, 2).expect("big attacker survived 5 damage");
             assert_eq!(big_unit.damage, 5);
 
-            // BIG_ATTACKER strikes back for 9. Bunker has Armor 3, so Bunker takes 9 - 3 = 6 damage.
+            // Strikes back for 9, less Armor 3: 6 damage.
             let bunker_unit = s.unit(P1, 1).expect("bunker survived");
             assert_eq!(bunker_unit.damage, 6);
         }
@@ -200,7 +189,6 @@ mod tests {
 
             s.attack(&armored, &bunker);
 
-            // ARMORED has Armor 7, so damage = 15 - 7 = 8!
             assert!(s.unit(P2, 1).is_none(), "Armor 7 attacker took 8 damage and died");
         }
 
@@ -219,11 +207,9 @@ mod tests {
                 },
             }));
 
-            // Pass turn to P2. P2 starts turn, triggering Moths to force P1's Bunker in lane 1 to attack Moths in lane 1.
             s.end_turn();
 
-            // Multiplier applies: 5 * 3 = 15 damage!
-            // Moths has 14 health, so 15 damage kills Moths!
+            // 5 * 3 = 15 kills the 14-health Moths.
             assert!(s.unit(P2, 1).is_none(), "Moths took 15 damage and died");
         }
         fn bunker_against(p2_field: Value) -> Scenario {
@@ -256,7 +242,6 @@ mod tests {
                 },
                 "p2": { "hand": [FILLER], "library": [SPARE, SPARE] },
             }));
-            // One Unit is not enough.
             let one = s.unit(P1, 1).unwrap().id;
             s.expect_refused(|s| s.play(ID, json!({ "zone": 2, "tributes": [one.clone()] })));
             assert!(!s.can_play(ID), "no play is offered with one Unit to pay");
@@ -279,7 +264,6 @@ mod tests {
                     .any(|k| k.kind() == KeywordKind::DivineShield),
                 "its Shield took the hit"
             );
-            // Then the Ghost's 5 reaches the Bunker through its Armor 3.
             assert_eq!(s.unit(P1, 1).unwrap().damage, 2);
         }
 
@@ -320,7 +304,7 @@ mod tests {
         #[test]
         fn r1283_radiant_strikes_for_30_across_lane_and_has_armor_6() {
             crate::register_all();
-            // In lane, strikes for 10 * 3 = 30.
+            // In lane: 10 * 3 = 30.
             let mut s = crate::scenario(json!({
                 "p1": {
                     "field": [{ "def": ID, "radiant": true, "lane": 1 }],
@@ -343,12 +327,11 @@ mod tests {
                 "radiant Bunker has Armor 6"
             );
 
-            // Pass turn to trigger Moths: Bunker attacks Moths across lane 1.
             s.end_turn();
 
             assert!(s.unit(P2, 1).is_none(), "Moths died to 30 damage");
 
-            // First Strike: Moths dies before it strikes back, so the Bunker takes nothing.
+            // First Strike: Moths dies first.
             assert_eq!(s.unit(P1, 1).unwrap().damage, 0);
         }
 

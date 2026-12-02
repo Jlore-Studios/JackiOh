@@ -1,20 +1,16 @@
-//! S #47 Circadian Fullcycler (SPEC §8.10 row 47): (4) Field Spell ((3) until #3041; (2) with Brittle 5 until #2657), Epic, a card of the Stinkyscape set.
-//!   Base:    "Brittle 3. Aura: The AI plays each of your turns. End of turn: Summon a Drone Corvette."
-//!   Radiant: "Brittle 3. Aura: The AI plays each of your turns. End of turn: Summon a Radiant Drone
-//!             Corvette."
-//! Engine: Brittle 3 is the catalog's numbered keyword, its count started as the card enters (R385). The
-//!   autopilot as an aura (R1844000), `pilotsTurn`: each of its controller's turns while it stands is
-//!   R1183002's autopilot's from its start, its first prompts too, within R1183003's bound; a whole turn
-//!   beats any count, and one that crumbles as a turn begins leaves that turn to its player. One that
-//!   arrives mid-turn waits for its controller's next turn. End of turn (R62), its controller's: a summon
-//!   of the Drone Corvette into their leftmost open unit zone (R64); with no open zone nothing. Radiant: a
-//!   Radiant Corvette.
+//! S #47 Circadian Fullcycler (SPEC §8.10 row 47; R62, R64, R385, R1183002, R1183003, R1844000).
+//! Brittle 3 is the catalog's numbered keyword, its count started as the card enters (R385). The autopilot
+//! as an aura (R1844000), `pilotsTurn`: each of its controller's turns while it stands is R1183002's
+//! autopilot's from its start, first prompts too, within R1183003's bound; a whole turn beats any count,
+//! and one that crumbles as a turn begins leaves that turn to its player. One arriving mid-turn waits for
+//! the next. End of turn (R62): the Corvette into their leftmost open unit zone (R64); with no open zone
+//! nothing.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-047";
 
-/// The Drone Corvette token (§8.10 T-drone-corvette).
+/// The Drone Corvette token.
 const CORVETTE: &str = "stinkyscape-t-drone-corvette";
 
 fn face(radiant: bool) -> Script {
@@ -37,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #47 Circadian Fullcycler — SPEC §8.10 row 47, BUILD M12 row S 47 (R1844000, R1183003, R385).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

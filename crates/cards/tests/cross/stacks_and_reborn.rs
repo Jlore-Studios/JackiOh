@@ -1,14 +1,12 @@
-//! Cards buried under a Stack pile, and what Reborn brings back (SPEC §3.2, §4.5, §7, R13, R175).
+//! Cards buried under a Stack pile, and what Reborn brings back (SPEC §3.2, §4.5, §6.2, §7, R13, R175).
 //! Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
 //!  - §3.2, R13: a card dormant under a Stack is not on the field, so §4.5's check never collects it
-//!    there. The top shields it: an aura or a layer-2 Felinor that stops reaching it cannot kill it,
-//!    and it is judged when it resumes on top, with the board's auras reaching it again.
+//!    there; the top shields it, and it is judged when it resumes on top.
 //!  - R175: a token summoned X/X comes back through Reborn with that X/X, its printed face (§7), at
-//!    1 health — not as a printed 0/0 that dies again.
-//!  - R212, R119: a card that resumes as its pile's top did not see what happened while it lay dormant
-//!    (§3.2, R153), so it answers neither the death that uncovered it nor the play that was resolving
-//!    when it resumed. That is kept against the one removal that uncovered it, so a later move of the
-//!    card that left does not make a card that resumed long before miss what its batch did first.
+//!    1 health, not as a printed 0/0 that dies again.
+//!  - R212, R119: a card that resumes as its pile's top did not see what happened while dormant (§3.2,
+//!    R153), so it answers neither the death that uncovered it nor the play resolving when it resumed.
+//!    Kept against the one removal that uncovered it.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -174,8 +172,7 @@ mod r13_the_state_check_never_reaches_under_a_stack_pile {
         g.play(HIT_JOB, json!({ "targets": pick::instance(&felinor) }));
         g.expect_in_zone(&felinor.id, "graveyard");
 
-        // B is not on the field, so it neither dies nor returns; A still acts for lane 1. R175 puts a
-        // body back on top of a pile only when it died on top of it.
+        // B is not on the field, so it neither dies nor returns; A still acts for lane 1 (R175).
         assert_eq!(unit_id(&g, PlayerId::P1, 1), Some(top.id.clone()));
         assert!(!destroyed_ids(&g).contains(&buried.id));
     }
@@ -217,8 +214,7 @@ mod r175_a_token_summoned_x_x_comes_back_through_reborn_as_that_x_x {
     }
 }
 
-/// No Core unit watches another card's event from the field (#32 and #91 watch their own), which is why these
-/// cases need one.
+/// No Core unit watches another card's event from the field (#32 and #91 watch their own).
 fn place_watcher(g: &mut Scenario, id: &str, lane: i32, on: GameEventType) -> CardInstance {
     let script = Script {
         triggers: vec![TriggerDef::new(format!("{id}:on-{on}"), &[on], |_ctx, _event| {
@@ -243,9 +239,8 @@ fn place_watcher(g: &mut Scenario, id: &str, lane: i32, on: GameEventType) -> Ca
 mod r212_r119_a_card_that_resumes_on_top_of_its_pile_did_not_see_what_uncovered_it_3_2_r153 {
     use super::*;
 
-    // When the top of a Stack pile leaves, the card beneath starts acting in that same step with no
-    // event of its own (§3.2), so the resolution loop must not offer it the very event that uncovered
-    // it: a resume records no move for R212 to read, and `stays.noteUncovered` keeps one.
+    // When a pile's top leaves, the card beneath acts in that step with no event of its own (§3.2), so the
+    // loop must not offer it the event that uncovered it: a resume records no move for R212.
     #[test]
     fn r212_r153_a_card_dormant_under_a_stack_does_not_answer_the_death_that_uncovers_it_3_2() {
         let mut g = scenario(json!({
@@ -255,7 +250,6 @@ mod r212_r119_a_card_that_resumes_on_top_of_its_pile_did_not_see_what_uncovered_
         let watcher = place_watcher(&mut g, "fixture:r10-death-watcher", 1, GameEventType::Destroyed);
         let fiender = g.card(FIENDER).clone();
 
-        // #92 Felinor Fiender has Stack (§6.2): played onto lane 1, it buries the watcher (§3.2, R13).
         g.play(&fiender.id, json!({ "zone": 1 }));
         assert_eq!(
             g.state().players.p1.units[0]
@@ -264,10 +258,8 @@ mod r212_r119_a_card_that_resumes_on_top_of_its_pile_did_not_see_what_uncovered_
             Some(vec![fiender.id.clone(), watcher.id.clone()])
         );
 
-        // #16 Hit Job destroys the Fiender, and the watcher resumes as its pile's top (§3.2). It was
-        // dormant when the Fiender died, registering nothing (R153), and R212 answers an event "as the
-        // board stood when it happened": like a Reborn body, it comes back into play because of that
-        // death and does not see it.
+        // #16 Hit Job destroys the Fiender; the watcher resumes as top (§3.2), dormant when it died, so it
+        // registered nothing (R153): R212 answers an event "as the board stood when it happened".
         g.play(HIT_JOB, json!({ "targets": pick::instance(&fiender) }));
         assert_eq!(unit_id(&g, PlayerId::P1, 1), Some(watcher.id.clone()));
         let hits = hits_from(g.last_events(), &watcher.id);
@@ -291,9 +283,8 @@ mod r212_r119_a_card_that_resumes_on_top_of_its_pile_did_not_see_what_uncovered_
         g.play(&fiender.id, json!({ "zone": 1 }));
         assert_eq!(g.state().players.p2.hero.health, 20);
 
-        // Hit Job kills the Fiender inside its own resolution, so the watcher resumes before step 7's
-        // `cardResolved`: it lay dormant as the play began and registered nothing then (R153), and R119
-        // counts it with the arrivals the play's `cardResolved` names, as it does a Reborn body.
+        // Hit Job kills the Fiender inside its resolution, so the watcher resumes before step 7's
+        // `cardResolved`: R119 counts it with the arrivals that names (R153), as a Reborn body.
         g.play(HIT_JOB, json!({ "targets": pick::instance(&fiender) }));
         assert_eq!(unit_id(&g, PlayerId::P1, 1), Some(watcher.id.clone()));
         let hits = hits_from(g.last_events(), &watcher.id);

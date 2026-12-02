@@ -22,6 +22,7 @@ import {
   QUIET_SFX_GAIN,
   RAPID_SFX,
   SCHEDULED_SFX,
+  SCOPE_CLOSE_FADE_S,
   SFX_DUCK_ATTACK_TC_S,
   SFX_DUCK_RELEASE_TC_S,
   SFX_MAX_VOICES,
@@ -46,6 +47,7 @@ import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { loadSfx, onSfxLoaded, sfxNow, type SfxRecipes } from "./sfxLoader.ts";
 import type {
   AudioEngine,
+  AudioScope,
   AudioSettings,
   AudioState,
   CardAudioTable,
@@ -223,6 +225,9 @@ type VoiceEntry = Extract<PlayedCue, { kind: "voice" }>;
 type EffectEntry = Extract<PlayedCue, { kind: "effect" }>;
 type Spoken = { text: string; persona: Persona } | null;
 
+/** R5633000: one board's open handle. `cues` holds every effect cue it booked that has not finished. */
+type ScopeRec = { id: number; closed: boolean; cues: Set<GainNode> };
+
 /** One accepted line, from its request until it has finished or been given up on. */
 type VoiceLine = {
   entry: VoiceEntry;
@@ -235,6 +240,8 @@ type VoiceLine = {
   /** The context's clock at the request, in seconds. */
   requestCtxTime: number;
   delayMs: number;
+  /** R5633000: the board scope that started this line; null for unscoped lines (previews, menus). */
+  scope: ScopeRec | null;
 };
 
 type VoiceChannel = {
@@ -246,6 +253,8 @@ type VoiceChannel = {
   until: number | null;
   /** Cuts the line short (fades and stops its source, or cancels the speech). */
   stop: (() => void) | null;
+  /** R5633000: the fade the stop closure uses; normally VOICE_FADE_S, SCOPE_CLOSE_FADE_S on scope close. */
+  fadeS: number;
 };
 
 /** The concrete browser engine exposes the crowd bus; generic test sinks remain plain AudioEngine. */
@@ -275,8 +284,11 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     priority: VoicePriority;
     requestedAt: number;
     requestCtxTime: number;
+    scope: ScopeRec | null;
   };
   let waitingForTables: WaitingVoice[] = [];
+  let nextScopeId = 1;
+  const scopes = new Set<ScopeRec>();
 
   function onTablesLoaded(tables: SoundTables): void {
     if (disposed) return;
@@ -292,6 +304,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         item.priority,
         item.requestedAt,
         ctx !== null ? ctx.currentTime : item.requestCtxTime,
+        item.scope,
       );
     }
     if (heldPreload !== null) {
@@ -547,7 +560,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   /* sfx */
 
-  function playSfx(id: SfxId, params?: SfxParams, delayMs?: number, options?: PlaySfxOptions): boolean {
+  function playSfx(
+    id: SfxId,
+    params?: SfxParams,
+    delayMs?: number,
+    options?: PlaySfxOptions,
+    scope: ScopeRec | null = null,
+  ): boolean {
     try {
       if (!accepting(options?.alarm) || ctx === null || buses === null) return false;
       // #4428: before the recipes land the cue is skipped, never built or logged; the kick keeps
@@ -587,6 +606,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
       const cue = ctx.createGain();
       cue.gain.value = spec.gain * (params?.quiet === true ? QUIET_SFX_GAIN : 1) * trimOf(params);
+      // R5633000: a scope's cues are tracked so close() can ramp the ones still sounding to silence.
+      if (scope !== null) scope.cues.add(cue);
       const { input, extra } = sfxInput(ctx, buses, params?.pan);
       cue.connect(input);
       const lengthMs = spec.recipe(ctx, cue, ctx.currentTime + delay / 1000, params ?? {}) * 1000;
@@ -600,6 +621,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       later(delay + lengthMs + DISCONNECT_GRACE_MS, () => {
         cue.disconnect();
         extra?.disconnect();
+        scope?.cues.delete(cue);
       });
       pushLog(logged());
       return true;
@@ -615,7 +637,12 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
    * context is not running, so nothing was built. Otherwise each effect's own gain node: R5188000's list
    * plays in order, each EFFECT_SEQUENCE_GAP_MS after the one before ends, guarded as one by its first.
    */
-  function startEffect(defId: string, hook: CardHook, delay: number): GainNode[] | null | false {
+  function startEffect(
+    defId: string,
+    hook: CardHook,
+    delay: number,
+    scope: ScopeRec | null = null,
+  ): GainNode[] | null | false {
     try {
       if (!accepting() || ctx === null || buses === null) return false;
       if (defId === HIDDEN_DEF_ID) return false;
@@ -645,6 +672,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       for (const { name, effect } of found) {
         const cue = ctx.createGain();
         cue.gain.value = recipes.SFX[effect.sfx].gain * effect.gain;
+        // R5633000: tracked like playSfx's cues, so the scope that booked them can silence them.
+        if (scope !== null) scope.cues.add(cue);
         cue.connect(buses.sfx);
         const startAt = ctx.currentTime + at / 1000;
         const pitch = effect.pitch * (1 + (random() * 2 - 1) * EFFECT_PITCH_JITTER);
@@ -653,7 +682,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         lastEffectAt.set(name, t);
         sfxEnds.push(t + at + lengthMs);
         if (sfxHeard()) duck(startAt, lengthMs / 1000);
-        later(at + lengthMs + DISCONNECT_GRACE_MS, () => cue.disconnect());
+        later(at + lengthMs + DISCONNECT_GRACE_MS, () => {
+          cue.disconnect();
+          scope?.cues.delete(cue);
+        });
         pushLog(logged(name, at));
         cues.push(cue);
         at += Math.round(lengthMs) + EFFECT_SEQUENCE_GAP_MS;
@@ -961,8 +993,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     ch.stop = () => {
       const t = c.currentTime;
       trim.gain.cancelScheduledValues(t);
-      trim.gain.setTargetAtTime(0, t, VOICE_FADE_S / 3);
-      source.stop(Math.max(startAt, t) + VOICE_FADE_S);
+      trim.gain.setTargetAtTime(0, t, ch.fadeS / 3);
+      source.stop(Math.max(startAt, t) + ch.fadeS);
     };
     source.onended = () => {
       release(ch);
@@ -1007,6 +1039,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       since: now(),
       until: null,
       stop: null,
+      fadeS: VOICE_FADE_S,
     };
     setChannel(ch);
     if (line.hasFile) {
@@ -1026,7 +1059,9 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     rank: VoicePriority,
     t: number,
     requestCtxTime: number,
+    scope: ScopeRec | null = null,
   ): boolean {
+    if (scope !== null && scope.closed) return false;
     if (loadedLines === null || loadedManifest === null) {
       waitingForTables.push({
         defId,
@@ -1035,6 +1070,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         priority: rank,
         requestedAt: t,
         requestCtxTime,
+        scope,
       });
       void loadSoundTables().then(onTablesLoaded).catch(() => {});
       return true;
@@ -1076,6 +1112,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       requestedAt: t,
       requestCtxTime,
       delayMs: delay,
+      scope,
     };
     pushLog(line.entry);
     // Start fetching now, so a line that waits in the queue is decoded by its turn.
@@ -1153,11 +1190,105 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     }
   }
 
+  /* board scopes (R5633000) */
+
+  /**
+   * A board that leaves cuts the voice lines and effects it started, as it cuts its music intro
+   * and sting (R1351, R3332002). Fades the scope's speaking line, drops its waiting and delayed
+   * lines as `dropped`, and ramps each cue the scope booked that has not finished to silence.
+   * Lines and cues sent outside any scope are untouched. `silenceVoice` is unchanged.
+   */
+  function closeScope(rec: ScopeRec): void {
+    if (rec.closed) return;
+    rec.closed = true;
+    scopes.delete(rec);
+    if (channel !== null && channel.line.scope === rec) {
+      channel.fadeS = SCOPE_CLOSE_FADE_S;
+      cut(channel);
+    }
+    for (const line of waiting) if (line.scope === rec) setOutcome(line, "dropped");
+    waiting = waiting.filter((line) => line.scope !== rec);
+    waitingForTables = waitingForTables.filter((item) => item.scope !== rec);
+    if (ctx !== null) {
+      const t = ctx.currentTime;
+      for (const cue of [...rec.cues]) {
+        try {
+          cue.gain.cancelScheduledValues(t);
+          cue.gain.setTargetAtTime(0, t, SCOPE_CLOSE_FADE_S / 3);
+        } catch {
+          // Already gone.
+        }
+      }
+      const cues = [...rec.cues];
+      later(SCOPE_CLOSE_FADE_S * 1000 + DISCONNECT_GRACE_MS, () => {
+        for (const cue of cues) {
+          try {
+            cue.disconnect();
+          } catch {
+            // Already gone.
+          }
+          rec.cues.delete(cue);
+        }
+      });
+    } else {
+      rec.cues.clear();
+    }
+    startNext();
+    notifySpeaking();
+  }
+
+  function scope(): AudioScope {
+    const rec: ScopeRec = { id: nextScopeId++, closed: false, cues: new Set<GainNode>() };
+    scopes.add(rec);
+    const guarded = <T>(run: () => T, fallback: T): T => {
+      try {
+        if (rec.closed || disposed) return fallback;
+        return run();
+      } catch {
+        return fallback;
+      }
+    };
+    return {
+      playSfx: (id, params, delayMs, options) =>
+        guarded(() => playSfx(id, params, delayMs, options, rec), false),
+      playVoice: (defId, line, delayMs, priority) =>
+        guarded(
+          () =>
+            queueOrPlayVoice(
+              defId,
+              line,
+              delayMs ?? 0,
+              priority ?? VOICE_PRIORITY.play,
+              now(),
+              ctx !== null ? ctx.currentTime : 0,
+              rec,
+            ),
+          false,
+        ),
+      playEffect: (defId, hook, delayMs) => guarded(() => startEffect(defId, hook, delayMs ?? 0, rec) !== false, false),
+      state: () => state(),
+      close: () => {
+        try {
+          closeScope(rec);
+        } catch {
+          // Sound is never worth an error boundary.
+        }
+      },
+    };
+  }
+
   /* lifetime */
 
   function dispose(): void {
     if (disposed) return;
     disposed = true;
+    for (const rec of [...scopes]) {
+      try {
+        closeScope(rec);
+      } catch {
+        // A scope that cannot close is not what dispose is about.
+      }
+    }
     for (const id of timers) clearTimeout(id);
     timers.clear();
     unsubscribeLifecycle?.();
@@ -1195,6 +1326,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     playSfx,
     playVoice,
     playEffect,
+    scope,
     playPickup,
     preloadVoices,
     setBusy,

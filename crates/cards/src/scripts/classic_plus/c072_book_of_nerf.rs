@@ -1,10 +1,7 @@
-//! C+ #72 Book of Nerf (SPEC §8.7 row 72, R386; BUILD M9 row C+ 72). (1) Spell, Book, Epic.
-//!   Base:    "Nerf a permanent {times|time|times}." — times 4
-//!   Radiant: "Nerf a card {times|time|times}. It may be a card in your hand." — times 8
-//!
-//! A declared target (R81): a permanent on either side, and on the Radiant face also a card in your own
-//! hand (a broader scope, R275). `times` separate Degrades, each its own draw (R386): attack floors at
-//! 0, current health at 1, cost stops at (4), no harmful keyword goes; an Immutable card is left alone.
+//! C+ #72 Book of Nerf (SPEC §8.7 row 72, R386, R81, R275).
+//! A declared target (R81): a permanent on either side, on Radiant also a card in your hand (R275). `times`
+//! separate Degrades, each its own draw (R386): attack floors at 0, health at 1, cost stops at (4), no
+//! harmful keyword goes; an Immutable card is left alone.
 
 use jackioh_engine::effects::degrade;
 use jackioh_engine::prelude::*;
@@ -30,7 +27,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #72 Book of Nerf — SPEC §8.7 row 72, BUILD M9 row C+ 72.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -43,19 +39,17 @@ mod tests {
 
     const BOOK: &str = "classicplus-072";
     const UNIT: &str = "core-008"; // Mr. Vanilla
-    const MROW: &str = "core-086"; // "Miss" Mrow: Can't attack
-    const MENACE: &str = "core-019"; // Midrange Menace: Radiant it is Immutable.
+    const MROW: &str = "core-086"; // "Miss" Mrow
+    const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
     const TRAP: &str = "core-041";
     const FILLER: &str = "core-005";
 
     use crate::js;
 
-    /// The `degraded` events, as their JSON (`instanceId`, `defId`, `change`).
     fn degrades(events: &[GameEvent]) -> Vec<Value> {
         events.iter().filter(|event| matches!(event, GameEvent::Degraded { .. })).map(js).collect()
     }
 
-    /// The instance ids a play of the Book is offered (`legalActions`).
     fn offered(s: &Scenario) -> Vec<String> {
         pick::instance_ids(&s.play_targets(BOOK))
     }

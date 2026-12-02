@@ -1,11 +1,6 @@
-//! SPEC §8.13 IA #63 Nitrous Injector ((2) Unit, Rare, 3/3 → 6/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Give your other Units +{attack} Attack and Rush this turn." (attack 2)
-//!   Radiant: "Cry: Give your other Units +{attack} Attack and Rush this turn." (attack 4)
-//!
-//! IA #9 Heavy Lifter mk2's scope of its own side's Units, this one left out, narrowed to no
-//! Created check: every other Unit its controller has gets the declared `attack` and Rush for this
-//! turn (`buffThisTurn`, R4587000), so a Unit played first can attack at once and the bonus is gone
-//! next turn.
+//! SPEC §8.13 IA #63 Nitrous Injector (R4577000).
+//! IA #9's own-side scope, this one left out, with no Created check: `attack` and Rush for this turn
+//! (`buffThisTurn`, R4587000), so a Unit played first can attack at once and the bonus is gone next turn.
 
 use jackioh_engine::prelude::*;
 
@@ -33,7 +28,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #63 Nitrous Injector — SPEC §8.13 row 63 (R4587000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -44,7 +38,7 @@ mod tests {
 
     const UNIT: &str = "stand-in (1) 2/2";
     const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    /// The enemy Unit the injected Unit's Rush may hit on its summon turn (Rush hits no hero then).
+    /// A target for the Rush: it hits no hero on the summon turn.
     const ENEMY: &str = "stand-in (1) 1/7";
 
     fn board(radiant: bool) -> Scenario {
@@ -54,7 +48,6 @@ mod tests {
         }))
     }
 
-    /// The sick Unit played first, then the Injector beside it.
     fn injected(s: &mut Scenario) {
         s.play(UNIT, json!({ "zone": 1 }));
         s.play(ID, json!({ "zone": 2 }));
@@ -70,10 +63,8 @@ mod tests {
             let (unit, injector, enemy) = (s.unit_at(P1, 1), s.unit_at(P1, 2), s.unit_at(P2, 1));
             s.expect_stats(&unit, json!({ "attack": 4, "health": 2 }));
             assert!(has_keyword(&s.stats(&unit).keywords, KeywordKind::Rush));
-            // The Injector is unchanged: no bonus on itself.
             s.expect_stats(&injector, json!({ "attack": 3, "health": 3 }));
             assert!(!has_keyword(&s.stats(&injector).keywords, KeywordKind::Rush));
-            // The enemy's Units get nothing.
             s.expect_stats(&enemy, json!({ "attack": 1, "health": 7 }));
             assert!(!has_keyword(&s.stats(&enemy).keywords, KeywordKind::Rush));
             // The sick Unit played first can attack at once, with its 4 Attack.

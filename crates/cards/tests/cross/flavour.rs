@@ -1,9 +1,6 @@
-//! R660: the flavour sidecar (`flavour.json`, which `crates/tools/tests/export_card_text.rs` writes from
-//! each card's `flavour` and `artist` in `crates/cards/card-text.yaml`, and the client's
-//! `apps/web/src/cards/flavour.ts` reads) against the catalog. Its keys are catalog ids and nothing
-//! else, every card and token has a line, and each entry is plain words under its caps. Whether a line
-//! speaks rules words is the client's test (apps/web/src/cards/flavour.test.ts), beside the list the
-//! voice lines answer to (issue #115).
+//! R660: the flavour sidecar (`flavour.json`, written by `crates/tools/tests/export_card_text.rs`, read by
+//! `apps/web/src/cards/flavour.ts`) against the catalog: keys are catalog ids only, every card and token has a line,
+//! each entry plain words under its caps.
 
 use indexmap::IndexMap;
 use jackioh_cards::{CATALOG, flavour_json};
@@ -11,8 +8,7 @@ use serde_json::{Map, Value};
 
 use super::sidecar;
 
-/// A flavour line's longest length, in characters (UTF-16 code units, as JS counts them): one or two
-/// short lines under the rules: the sidecar's contract (R660, SURFACE §7.4), held here.
+/// A flavour line's longest length, in UTF-16 code units, as JS counts them: the sidecar's contract (R660, SURFACE §7.4).
 const FLAVOUR_MAX_CHARS: usize = 120;
 
 const ARTIST_MAX_CHARS: usize = 60;

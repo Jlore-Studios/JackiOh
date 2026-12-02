@@ -1,19 +1,12 @@
-//! S #10.3 Power Word Shield (SPEC §8.10 row S 10.3; §2.4): (0) Spell, Other-Origins, Token
-//! (printed Epic).
-//!   Base and Radiant: "Give a Unit +{health} Health. Draw {draw|card|cards}." — +2 and 1 card, +4
-//!   and 2 on the Radiant face.
-//!
-//! Engine: a declared target, any Unit on either side (R81); `buff` its Health by the declared
-//! number, then `draw` the declared count (§2.4). Both faces run this one script: the Radiant
-//! face's numbers are its declared `health` and `draw` (R386).
+//! S #10.3 Power Word Shield (SPEC §8.10 row S 10.3; §2.4).
+//! `buff` the target's Health (R81), then `draw` (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-010-3";
 
-/// R81: any Unit on either side, picked with the play.
-/// R656: Health on the target helps (the draw is on the caster), so a random cast that targets
-/// enemies aims this at friends.
+/// R656: Health on the target helps (the draw is on the caster), so a random cast that targets enemies
+/// aims this at friends.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
@@ -32,13 +25,12 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's +4 and 2 cards are its declared numbers (R386).
+    // The same script: the Radiant face's numbers are its declared `health` and `draw` (R386).
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-/// R767000: until its help aim shipped, the target declared no aim (issue #4844); `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: no aim declared, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let now = script();
@@ -48,7 +40,6 @@ pub fn script_before_help_aim() -> CardScripts {
     }
 }
 
-// S #10.3 Power Word Shield — SPEC §8.10 row S 10.3, BUILD M12 row S 10.3.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -135,9 +126,8 @@ mod tests {
         }
     }
 
-    /// A (0) Cost Spell made a (2) Cost one by a `costMod` of 2: Palantir steals and casts it (R831001).
-    /// P1 holds the Spell and a Unit, P2 a Unit and a face-up Palantir: P1 plays it on their own
-    /// Unit, Palantir steals it and casts it at enemies.
+    /// A `costMod` of 2 makes the (0) Spell one Palantir steals (R831001); P1 plays it on their own Unit,
+    /// and Palantir casts it at enemies.
     fn stolen_rig() -> (Scenario, CardInstance, CardInstance) {
         let mut s = scenario(json!({
             "seed": "audit-aim",
@@ -175,7 +165,6 @@ mod tests {
 
         use crate::scripts::stinkyscape::c010_3_power_word_shield::{ID, script_before_help_aim};
 
-        /// R767000: a game from before the help aim shields the caster's enemy with a stolen cast.
         #[test]
         fn r767000_a_game_before_the_help_aim_shields_the_casters_enemy_with_a_stolen_cast() {
             crate::under_kept(ID, script_before_help_aim(), || {

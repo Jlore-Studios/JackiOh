@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #174 Scrape the Graveyard ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Add copies of two random cards in your opponent's graveyard to your hand."
-//!   Radiant: "Add copies of three random cards in your opponent's graveyard to your hand."
-//!
-//! Built by C8 (#4592). R4592000, R4592002.
+//! SPEC §8.13 IA #174 Scrape the Graveyard (R4577000, R4592000, R4592002).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -39,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #174 Scrape the Graveyard — SPEC §8.13 row 174.
 #[cfg(test)]
 mod tests {
     use super::ID;

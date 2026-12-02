@@ -24,6 +24,10 @@
 //! R4675001: `--versions` prints every deck card's play versions (R4675000) with their figures, the table
 //! `GET /api/stats/versions` sends, and with `--json` that table as JSON.
 //!
+//! R5368000: a version rolled up keeps its whole tallies only folded into its play version, which
+//! `--versions` reads as the route does. Every other read here keeps each total under its own patch, so a
+//! rolled version's rows there are its breakdowns alone: no swing figures (`--swing`) and no choices.
+//!
 //! The arithmetic is `card_stats_of` in `jackioh_engine::wire::stats`, which the AI's development run prints
 //! its own games with too, so a pre-release run and the live games after it compare figure for figure: run
 //! both with the same `--patch`.
@@ -42,6 +46,7 @@ use jackioh_engine::wire::{
     swing_report, swing_rows_of, windowed_card_stats,
 };
 
+use crate::api::stats::snapshot_filing;
 use crate::cli::{connect_one, database_url};
 use crate::db::store::{CardRows, Db, StatsTotalsQuery, StoreError};
 use crate::env::quoted;
@@ -242,22 +247,26 @@ pub async fn card_stats_window(
 /// R4675001: every deck card's play versions' figures off every patch's totals, as
 /// `GET /api/stats/versions` reads them (`play_version_figures`, the play versions compiled in), the
 /// live seats `options`' pilot names and the mode it names, or every mode; `--card` keeps that card's.
+/// SPEC §11 R5368000: the totals filed as the route files them (`snapshot_filing`), so a version rolled
+/// up is read whole from `card_rollups`, its swing tallies (Decisiveness) among them.
 pub async fn card_stats_versions(
     db: &Db,
     options: &CardStatsOptions,
 ) -> Result<PlayVersionTable, StoreError> {
-    let query = StatsTotalsQuery {
+    let read = |cards| StatsTotalsQuery {
         source: SourceFilter::All,
         mode: None,
         patch: None,
         drills: false,
-        cards: CardRows::All,
+        cards,
     };
-    let mut tx = db.begin(None).await?;
-    let totals = tx.stats_totals_load(&query).await?;
-    tx.commit().await?;
     let versions = jackioh_cards::deck_play_versions();
     let history = jackioh_cards::patch_history();
+    let mut tx = db.begin(None).await?;
+    let records = tx.stats_totals_load(&read(CardRows::None)).await?;
+    let filing = snapshot_filing(&history, &records, &versions, jackioh_cards::catalog_version());
+    let totals = tx.stats_totals_load(&read(CardRows::Filed(filing))).await?;
+    tx.commit().await?;
     let mut table = play_version_figures(
         &totals,
         &PlayVersionQuery {

@@ -1,29 +1,21 @@
-//! C #13 Boots on the Ground (SPEC §8.6 row 13). (1) Unit, Human, Common, 2/1 → 4/2.
-//!   Base:    "Charge\nWhen this attacks, draw {draw}." — draw 1
-//!   Radiant: "Charge\nWhen this attacks, Recruit {recruits|card|cards}." — recruits 1
-//!
-//! Charge is printed on both catalog faces, so §10.4 layer 1 grants it and nothing here does.
-//!
-//! "When this attacks" is the `whenAttacks` hook (R2285000, R2396000): the engine runs it before any
-//! damage of each attack this card makes, a declared one's once its trap window has closed and a forced
-//! one's before its combat (R53, #9 Moths to the Flame), so it draws or Recruits though it dies in that
-//! combat. An attack called off in its trap window runs nothing (R44), and defending is not attacking.
-//!
-//! Radiant: §6.3 Recruit, the first permanent from the top of your deck that can be summoned, into its
-//! row per R64 with no Cry (R1), a Trap face-down (R33): a match no zone takes is passed over, so with
-//! the unit row full a Trap beneath a top Unit is set (R4238000), and with none that can land, nothing.
-//! The numbers are the declared `draw` and `recruits` (R386), read through `param`.
+//! C #13 Boots on the Ground (SPEC §8.6 row 13).
+//! Charge is printed on both faces (§10.4 layer 1). "When this attacks" is `whenAttacks` (R2285000,
+//! R2396000): it runs before any damage of each attack, a declared one's once its trap window closes, a
+//! forced one's before its combat (R53, #9 Moths to the Flame), so it acts though it dies there; an
+//! attack called off in its trap window runs nothing (R44), and defending is not attacking. The Radiant
+//! Recruit (§6.3) takes the first permanent from your deck's top that can be summoned, into its row per
+//! R64, no Cry (R1), a Trap face-down (R33): a match no zone takes is passed over (R4238000). The
+//! numbers are `draw` and `recruits` (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-013";
 
-/// "Draw {draw}."
 fn draws() -> Hook {
     hook(|ctx| vec![draw(json_as(json!({ "count": param(&*ctx, "draw") })))])
 }
 
-/// "Recruit {recruits|card|cards}.": one top-down scan per recruit.
+/// One top-down scan per recruit.
 fn recruits() -> Hook {
     hook(|ctx| {
         (0..param(&*ctx, "recruits"))
@@ -33,12 +25,10 @@ fn recruits() -> Hook {
 }
 
 pub fn script() -> CardScripts {
-    // "When this attacks, draw {draw}."
     let base = Script {
         when_attacks: Some(draws()),
         ..Script::default()
     };
-    // "When this attacks, Recruit {recruits|card|cards}."
     let radiant = Script {
         when_attacks: Some(recruits()),
         ..Script::default()
@@ -46,7 +36,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts v0.5.11 and before ran: "After this attacks", only for a survivor (R2285001).
+/// R767000: v0.5.11's and earlier replays, "After this attacks", a survivor's only (R2285001).
 pub fn script_v0_5_11() -> CardScripts {
     let base = Script {
         after_attack: Some(draws()),
@@ -59,9 +49,6 @@ pub fn script_v0_5_11() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #13 Boots on the Ground — SPEC §8.6 row 13, BUILD M9 Classic row C 13: draws 1 when it attacks,
-// before the damage, forced attacks (#9 Moths to the Flame) included, though it dies in that combat
-// (R2285000, R2396000); an attack called off in its trap window (R44) draws nothing. Radiant 4/2: Recruits.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,14 +61,14 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BOOTS: &str = "classic-013";
-    const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
-    const MOTHS: &str = "core-009"; // Moths to the Flame: start of turn, every enemy Unit attacks this.
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const MOTHS: &str = "core-009"; // Moths to the Flame: forces attacks
     const TEMPO: &str = "core-011"; // Tempo Timmy: Rush
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
     const ANCHOR: &str = "core-010";
-    const PAWN: &str = "core-096"; // My Pawn: cancels an attack lethal to its controller's hero (R44)
+    const PAWN: &str = "core-096"; // My Pawn: calls off a lethal attack (R44)
     const A: &str = "core-020";
     const B: &str = "core-001";
 
@@ -104,8 +91,7 @@ mod tests {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Charge)
     }
 
-    /// R2285000, R2396000: whether the first event `hit` matches comes before the first damage, in the
-    /// last action's events.
+    /// R2285000, R2396000: the first `hit` event comes before the first damage, in the last action's events.
     fn before_the_damage(s: &Scenario, hit: impl Fn(&GameEvent) -> bool) -> bool {
         let events = s.events();
         let first = events.iter().position(hit);
@@ -237,8 +223,7 @@ mod tests {
                 "p2": { "hand": [ANCHOR], "field": [MENACE] },
             }));
 
-            // It draws as it attacks, though it dies there (R2396000), and from the graveyard it answers
-            // nothing.
+            // It draws as it attacks, though it dies there (R2396000).
             s.attack(BOOTS, MENACE);
             assert_eq!(draws_by(&s, P1), 1);
             s.expect_in_zone(BOOTS, "graveyard");
@@ -416,7 +401,7 @@ mod tests {
         }
     }
 
-    // R767000: a game on v0.5.11 folds under the script it ran, "After this attacks" for a survivor.
+    // R767000: v0.5.11's replays.
     mod v0_5_11 {
         use super::*;
 

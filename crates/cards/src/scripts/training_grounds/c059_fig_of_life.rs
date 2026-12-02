@@ -1,32 +1,14 @@
-//! SPEC §8.11 Training Grounds #59 Legacy: Fig of Life,
-//! the Legacy card of Core #47 Fig of Life (`core-047`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). The Core
-//! file's notes, as they stood:
-//!
-//! #47 Fig of Life (SPEC §8.2): "Heal a target 20", radiant "40" — a radiant cell that changes only
-//! a number changes only that number (§8 Conventions), so the two faces are one effect at two sizes.
-//!
-//! R19 is the whole of the §8.2 Engine cell ("any unit or hero"): `side: "any"` with
-//! `of: ["unit", "hero"]`, so either side's units and both heroes are offered.
-//!
-//! The pick is a DECLARED play-time target: it travels in the play action's `targets` and never
-//! pauses resolution (R81), and R90 validates what the play carried. It arrives as `{ of: "chosen" }`.
-//! An empty target set fizzles and the spell still counts as played (§8 Conventions).
-//!
-//! "Heal 20" is §6.3's Heal row, not this card's: a unit loses up to 20 damage and never rises past
-//! its max health, while a hero gains 20 with no cap, since §3 gives a hero no maximum.
+//! SPEC §8.11 Training Grounds #59 Legacy: Fig of Life (R1420, R2194000, R2195003, R2511000, R2511001).
+//! A copy of Core #47's code (SPEC §8.2, §8 Conventions), not a re-export. R19: `side: "any"` with
+//! `of: ["unit", "hero"]`. The pick is a DECLARED target in `targets` (R81, R90), arriving as `{ of: "chosen" }`.
+//! Heal is §6.3's: a unit never rises past max health, a hero gains with no cap (§3).
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-059";
 
-/// The two faces differ only in how much the target is healed: the declared number `heal` (R386), 20
-/// and 40 on the Radiant face, read off the face that is running.
+/// The declared `heal` (R386): 20, 40 Radiant.
 fn fig_of_life() -> Script {
     Script {
         // R19: any unit or hero, either side.
@@ -51,9 +33,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #47 Fig of Life — SPEC §8.2, BUILD M4-T4 (R19).
-// §8's "an empty target set fizzles" cannot arise: both heroes are always legal targets. The props
-// have no script beyond printed keywords.
+// "An empty target set fizzles" cannot arise: both heroes are always legal targets.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -61,14 +41,13 @@ mod tests {
 
     use crate::scenario;
 
-    /// The catalog card this file scripts.
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
 
     const FIG: &str = "traininggrounds-059";
-    /// The radiant face in hand, so the radiant text is the one that resolves (§5.2).
+    /// The radiant face in hand (§5.2).
     fn radiant_fig() -> Value {
         json!({ "def": FIG, "radiant": true })
     }
@@ -78,7 +57,6 @@ mod tests {
     /// A unit that does nothing, kept on the board so a turn never runs out of legal actions (R82).
     const BYSTANDER: &str = SEVEN_SEVEN;
 
-    /// The instance id of the unit in `player`'s lane `lane`, or the setup's message.
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32, setup: &str) -> String {
         match s.unit(player, lane) {
             Some(card) => card.id,
@@ -122,8 +100,7 @@ mod tests {
 
         #[test]
         fn r19_base_heals_your_own_hero_with_no_cap_30_becomes_50() {
-            // Both sides keep a unit on the board: a turn with nothing meaningful left auto-ends (R82),
-            // and a cascade of empty turns would add fatigue damage to the number under test.
+            // Both sides keep a unit so no turn auto-ends (R82) and fatigue stays out of the number under test.
             let mut g = scenario(json!({
                 "p1": { "hand": [FIG], "field": [BYSTANDER] },
                 "p2": { "field": [BYSTANDER] },
@@ -205,7 +182,7 @@ mod tests {
                         "filter": { "side": "any", "of": ["unit", "hero"] },
                     }]),
                 );
-                // A declared target is not a prompt (R81), so nothing here opens one.
+                // A declared target is no prompt (R81).
                 assert!(face.modes.is_empty());
             }
         }
@@ -229,7 +206,7 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-047, on both faces.
+    /// R2195003: plays exactly as core-047 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_047() {
         for radiant in [false, true] {

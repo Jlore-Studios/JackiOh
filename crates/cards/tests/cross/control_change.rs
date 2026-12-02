@@ -1,20 +1,15 @@
-//! R171 and R172 with the real cards (SPEC §4.1, §11; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md behaviors 1 to 10,
-//! 14 and 15). Every card that changes control — #36 radiant, #49, #50, #52, #86 and #87 — makes the
-//! unit it moves enter its new controller's side on that turn: summoning sick exactly as a unit
-//! summoned that turn is, with Rush and Charge applying as usual, and with a fresh exertion for its
-//! new controller. A unit that only moves between lanes on its own side has entered nothing.
-//! R172: a stolen unit dies as its controller's: its Death runs for that player (#81, radiant #3)
-//! and a Reborn body comes back on that player's side, sick. Radiant #52 still takes the
-//! opponent's card that crosses onto its side (R14), and a played #52 that crossed onto #85's side
-//! is not a Fuse target for itself (R61). A case that crosses a turn boundary keeps a card in hand
-//! or a unit on the board for both sides, so R82's automatic turn end never skips a turn.
+//! R171 and R172 with the real cards (SPEC §4.1, §11): every card that changes control (#36 radiant, #49,
+//! #50, #52, #86, #87) makes the unit enter its new controller's side that turn, summoning sick, with a
+//! fresh exertion; a lane move on its own side enters nothing.
+//! R172: a stolen unit dies as its controller's (#81, radiant #3). Radiant #52 still takes the opponent's
+//! card that crosses onto its side (R14); a played #52 that crossed onto #85's side is not a Fuse target
+//! for itself (R61). Cross-turn cases keep a card in hand or a unit on board so R82's auto turn end never
+//! skips a turn.
 
 use jackioh_engine::testkit::*;
 
 const MAGIC_JAMMED: &str = "core-036";
 const MIND_CONTROL: &str = "core-049";
-/// Issue #3139: Snom Bunny Mind Control costs (6) (5 until #4154), past the 4 mana a turn gives, so a game
-/// gives p1 the mana.
 const MIND_CONTROL_COST: i32 = 6;
 const KPOP: &str = "core-050";
 const SILAS: &str = "core-052";
@@ -70,7 +65,6 @@ fn offers_switch(g: &Scenario, card: &CardInstance) -> bool {
     )
 }
 
-/// R171's bookkeeping: entered on this turn, with a fresh exertion.
 fn expect_entered_now(g: &Scenario, card: &CardInstance) {
     let live = g.card(card).clone();
     assert_eq!(
@@ -187,7 +181,6 @@ mod r171_with_the_cards_that_change_control {
         g.end_turn();
         assert_eq!(g.state().active, PlayerId::P1);
         assert!(g.card(&duelist).exertion.attacked);
-        // p1's turn gives the 4 mana a turn gives, a Snom Bunny short (issue #3139).
         g.state_mut().players.p1.mana.current = MIND_CONTROL_COST;
 
         g.play(MIND_CONTROL, json!({ "targets": pick::instance(&duelist) }));
@@ -213,7 +206,6 @@ mod r171_with_the_cards_that_change_control {
         assert_eq!(g.card(&switcher).position, Some(Position::Def));
         g.end_turn();
         assert!(g.card(&switcher).exertion.switched);
-        // p1's turn gives the 4 mana a turn gives, a Snom Bunny short (issue #3139).
         g.state_mut().players.p1.mana.current = MIND_CONTROL_COST;
 
         g.play(MIND_CONTROL, json!({ "targets": pick::instance(&switcher) }));
@@ -297,7 +289,6 @@ mod r171_with_the_cards_that_change_control {
         g.expect_in_zone(&mrow, "graveyard");
         assert_eq!(g.card(&seven_seven).controller, PlayerId::P1);
         assert_eq!(g.card(&vanilla).controller, PlayerId::P2);
-        // The attacker's spent exertion stayed with p2: for p1 it is fresh (R171).
         expect_entered_now(&g, &seven_seven);
 
         g.end_turn();
@@ -397,11 +388,9 @@ mod r171_with_the_cards_that_change_control {
 
         g.play(SILAS, json!({ "zone": 1, "modes": ["right"] }));
 
-        // "Cards that would move to the opponent are bounced": p1's lane-5 Vanilla goes home at 0 and
-        // never changes sides, so it is not marked (R14).
+        // p1's lane-5 Vanilla bounces at 0 and never changes sides (R14).
         g.expect_in_zone(&outbound, "hand");
-        // p2's lane-1 7/7 moves to p1, which the radiant cell does not touch: it crosses, changes
-        // control, and has entered p1's side this turn (R14, R171).
+        // p2's lane-1 7/7 crosses and has entered p1's side (R14, R171).
         let changed: Vec<String> = g
             .last_events()
             .iter()
@@ -456,7 +445,6 @@ mod r171_with_the_cards_that_change_control {
             assert_eq!(offered_attacks(&g, unit), std::slice::from_ref(&target.id));
         }
 
-        // #36 Magic Jammed on p1's own Field Spell: the aura, and the Rush it granted, are gone.
         g.play(MAGIC_JAMMED, json!({ "targets": pick::instance(&weapons) }));
         g.expect_in_zone(&weapons, "graveyard");
 
@@ -470,8 +458,7 @@ mod r171_with_the_cards_that_change_control {
     #[test]
     fn r171_c49_radiant_making_a_stolen_c11_radiant_gives_it_charge_so_it_may_attack_the_hero_at_once() {
         let mut g = setup(json!({
-            // #49 costs (6) (#4154): a seventh mana keeps Mr. Vanilla playable, so the turn does not
-            // auto-end (R82) and hand p2 a fatigue draw before the hero is read.
+            // A seventh mana keeps Vanilla playable so the turn does not auto-end (R82) on a fatigue draw.
             "p1": { "hand": [{ "def": MIND_CONTROL, "radiant": true }, VANILLA], "mana": MIND_CONTROL_COST + 1 },
             "p2": { "field": [{ "def": TIMMY, "lane": 2 }, { "def": VANILLA, "lane": 4 }] },
         }));
@@ -498,8 +485,7 @@ mod r171_with_the_cards_that_change_control {
 
         g.play(SILAS, json!({ "zone": 1, "modes": ["right"] }));
         assert_eq!(g.card(&traveller).controller, PlayerId::P2);
-        // Each Silas lands in the zone its play names, p1's lane 1 and then lane 3 (issue #4353, R4353025);
-        // the first's Cry carries the traveller to p2's lane 5, and the second's carries it back.
+        // Each Silas lands in the zone its play names (R4353025); the first's Cry carries the traveller to p2's lane 5, the second's back.
         g.play(SILAS, json!({ "zone": 3, "modes": ["left"] }));
 
         assert_eq!(g.unit("p1", 5).map(|c| c.id), Some(traveller.id.clone()));
@@ -511,8 +497,7 @@ mod r171_with_the_cards_that_change_control {
     fn r171_c52_twice_a_charge_unit_that_attacked_and_made_the_round_trip_may_attack_once_more() {
         let mut g = setup(json!({
             "p1": { "hand": [SILAS, SILAS], "mana": 12, "field": [{ "def": TIMMY, "radiant": true, "lane": 5 }] },
-            // Both Silases are sick and the mana is spent, so p1 has nothing left once Timmy attacks and the
-            // turn ends (R82): p2's draw comes from a library, not fatigue.
+            // Both Silases are sick and the mana is spent, so the turn ends (R82) and p2 draws from a library.
             "p2": { "field": [{ "def": VANILLA, "lane": 3 }], "library": LIBRARY },
         }));
         let timmy = g.unit_at("p1", 5);
@@ -520,8 +505,6 @@ mod r171_with_the_cards_that_change_control {
         g.attack(&timmy, "hero");
 
         g.play(SILAS, json!({ "zone": 1, "modes": ["right"] }));
-        // Each Silas lands in the zone its play names, p1's lane 1 and then lane 3 (issue #4353, R4353025);
-        // the first's Cry carries Timmy to p2's lane 5, and the second's carries it back.
         g.play(SILAS, json!({ "zone": 3, "modes": ["left"] }));
 
         expect_entered_now(&g, &timmy);
@@ -530,7 +513,6 @@ mod r171_with_the_cards_that_change_control {
     }
 }
 
-/// R172 a stolen unit dies as its controller's
 mod r172_a_stolen_unit_dies_as_its_controllers {
     use super::*;
 
@@ -567,7 +549,6 @@ mod r172_a_stolen_unit_dies_as_its_controllers {
         );
         assert!(g.card(&mine).radiant);
         assert!(!g.card(&theirs).radiant);
-        // She died on the thief's side, so she is the thief's card in the thief's graveyard (R2618000).
         assert!(g.unit("p1", 2).is_none());
         assert!(
             g.pile("p1", "graveyard")
@@ -622,7 +603,6 @@ mod r172_a_stolen_unit_dies_as_its_controllers {
     }
 }
 
-/// R61: a played permanent rotated onto the trap's side is not its own Fuse target
 mod r61_a_played_permanent_rotated_onto_the_traps_side_is_not_its_own_fuse_target {
     use super::*;
 
@@ -642,12 +622,10 @@ mod r61_a_played_permanent_rotated_onto_the_traps_side_is_not_its_own_fuse_targe
         let silas = g.card(SILAS).clone();
         let pointmaster = g.unit_at("p2", 2);
 
-        // Silas enters p1's lane 5 and rotates right: he crosses to p2's lane 5 (§3.1), and
-        // Pointmaster steps from p2's lane 2 to p2's lane 1.
+        // Silas crosses to p2's lane 5 (§3.1); Pointmaster steps to lane 1.
         g.play(&silas, json!({ "zone": 5, "modes": ["right"] }));
 
-        // p2's trap answers p1's played Unit (R17): "Fuse it onto a random permanent of yours of that
-        // type".
+        // p2's trap answers p1's played Unit (R17): "Fuse it onto a random permanent of yours of that type".
         assert!(
             g.events()
                 .iter()
@@ -681,9 +659,7 @@ mod r14_radiant_silly_silas_bounces_only_the_cards_that_would_move_to_the_oppone
         }));
         let inbound = g.unit_at("p2", 1);
 
-        // That card moves to p1, not "to the opponent", so the radiant clause does not touch it and the base
-        // clause keeps it: it crosses and changes control (§8 Conventions: every base clause the radiant cell
-        // does not restate is kept), entering p1's side this turn (R171).
+        // That card moves to p1, not "to the opponent", so the base clause is kept (§8 Conventions): it crosses and enters p1's side (R171).
         g.play(SILAS, json!({ "zone": 3, "modes": ["right"] }));
 
         assert_eq!(g.unit("p1", 1).map(|c| c.id), Some(inbound.id.clone()));

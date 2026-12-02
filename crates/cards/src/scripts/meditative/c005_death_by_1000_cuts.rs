@@ -1,41 +1,31 @@
-//! M #5 Death by 1000 cuts (SPEC §8.8 row 5, BUILD M10 row M 5). (1) Spell, Rare.
-//!   Base:    "Echo X, Pierce\nDeal {damage} damage to a Unit. X is {echo|time|times} your mana left after
-//!            paying for this." (1; 2)
-//!   Radiant: "Echo X, Lifesteal, Pierce\n…" (1; 4)
-//!   Through v0.5.11r: "X is {echo} times your max mana", and every repeat asked a fresh target
-//!   (`script_v0_5_11o`, kept, R767000).
-//!
-//! A computed Echo X (R802, R3048001): `Script.echo_x` reads `param(echo) × unspent_mana_of(controller)`
-//! as the card is played (§10.5 step 4), after its own (1) is paid, so X stays fixed while the card
-//! resolves — mana gained mid-resolution changes nothing — and cast with exactly 1 mana it cuts once
-//! (X = 0). A cast pays nothing, so a random cast reads its caster's mana as it is. The larger of the
-//! hook and `staticFlags.echo` holds (here there is no fixed one); the card's "Echo" tuning step and a
-//! Twinspell grant then add on (`echo::printed_echo`, R30, R386). The target is any Unit (R81), picked
-//! once: `echo_keeps_targets` makes every repeat hit the first resolution's pick with no new prompt
-//! (R3048002), and once it has died or left the field the repeats left fizzle (R76, R90). Lifesteal, as
-//! on Core #93.1 Combo-Fodder, heals once per hit (§4.4 step 8). Pierce is printed on the Spell, so
-//! every hit skips Armor (§4.4 step 2, R346).
+//! M #5 Death by 1000 cuts (SPEC §8.8 row 5, R30, R76, R81, R90, R346, R386, R802, R3048001, R3048002).
+//! A computed Echo X: `Script.echo_x` reads `param(echo) × unspent_mana_of(controller)` as the card is
+//! played (§10.5 step 4), after its own cost is paid, so X stays fixed while it resolves; with exactly
+//! 1 mana it cuts once. A cast pays nothing, so a random cast reads its caster's mana as it is. The
+//! larger of the hook and `staticFlags.echo` holds (here no fixed one), then the "Echo" tuning step and
+//! a Twinspell grant add on (`echo::printed_echo`). The target is any Unit, picked once:
+//! `echo_keeps_targets` makes every repeat hit the first pick with no prompt, and once it left the
+//! field the repeats fizzle. Lifesteal heals once per hit (§4.4 step 8); Pierce skips Armor (§4.4 step 2).
+//! `script_v0_5_11o` (through v0.5.11r, R767000): X is `echo` times max mana, each repeat a fresh target.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-005";
 
-/// One script serves both faces: the Radiant face's Lifesteal is its catalog keyword, and its larger
-/// `echo` is its declared number, both read through `param`. `v0_5_11o` is the kept script's X and
-/// target prompts (R767000).
+/// One script serves both faces (Radiant's Lifesteal is a catalog keyword, its `echo` a declared
+/// number). `v0_5_11o` is the kept script's X and target prompts (R767000).
 fn cuts(v0_5_11o: bool) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))],
         echo_x: Some(if v0_5_11o {
-            // Through v0.5.11r: `echo` times the caster's max mana (R802).
+            // Through v0.5.11r: max mana (R802).
             read_hook(|args| param(&args, "echo") * max_mana_of(args.state, args.self_.controller))
         } else {
-            // R3048001: `echo` times the mana left once the card is paid for.
+            // R3048001: the mana left once the card is paid for.
             read_hook(|args| param(&args, "echo") * unspent_mana_of(args.state, args.self_.controller))
         }),
-        // R3048002: every Echo repeat hits the first resolution's pick, where through v0.5.11r each
-        // repeat asked a fresh target prompt (§6.2 Echo, R81).
+        // R3048002: every repeat hits the first pick (§6.2 Echo, R81).
         echo_keeps_targets: !v0_5_11o,
         cry: Some(hook(|ctx| {
             vec![damage(json_as(json!({
@@ -55,7 +45,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.5.11r and the versions before it ran, kept for their replays.
+/// R767000: v0.5.11r and before, kept for their replays.
 pub fn script_v0_5_11o() -> CardScripts {
     let both = cuts(true);
     CardScripts {
@@ -64,9 +54,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// M #5 Death by 1000 cuts — SPEC §8.8 row 5, BUILD M10 row M 5. X is the mana left once the card is
-// paid for (R3048001) and every repeat hits the first resolution's pick (R3048002); R802 fixes X as the
-// card is played, which still holds.
+// R3048001, R3048002; R802 fixes X as the card is played, which still holds.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -78,19 +66,17 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const CUTS: &str = "meditative-005";
-    const ECHO: &str = "classic-057"; // Echo: has the text of the last Spell either player played.
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const ECHO: &str = "classic-057"; // Echo
+    const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FODDER: &str = "core-015"; // Me and Mr Token
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const TWINSPELL: &str = "core-079"; // Twinspell: a Field Spell, Activate: the next Spell gains Echo +1.
+    const FILLER: &str = "core-005"; // Stockpile
+    const TWINSPELL: &str = "core-079"; // Twinspell
 
-    /// The ids of p2's units, lane by lane.
     fn p2_units(s: &Scenario) -> Vec<String> {
         (1..=5).filter_map(|lane| s.unit(P2, lane)).map(|card| card.id.clone()).collect()
     }
 
-    /// Answer every open prompt by cycling through `ids`; returns the answers given.
     fn answer_all(s: &mut Scenario, ids: &[String]) -> usize {
         let mut given = 0;
         for _ in 0..40 {
@@ -119,7 +105,6 @@ mod tests {
             .collect()
     }
 
-    /// The target of every hit, in order.
     fn damage_targets(events: &[GameEvent]) -> Vec<String> {
         events
             .iter()
@@ -151,7 +136,6 @@ mod tests {
         fn r3048001_cast_with_exactly_1_mana_it_cuts_once() {
             let (s, first) = cut("meditative-005-one-mana", false, 1);
 
-            // Paying (1) leaves 0: X = 2 × 0, so the play alone and no repeat, asking nothing.
             assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1]);
             assert_eq!(damage_targets(s.events()), vec![first]);
@@ -161,8 +145,7 @@ mod tests {
         fn r3048001_x_is_echo_times_the_mana_left_after_paying_for_it_base_with_3_mana_4_repeats() {
             let (mut s, first) = cut("meditative-005-three-mana", false, 3);
 
-            // Paying (1) leaves 2: X = 2 × 2 = 4, so the play and 4 repeats, five hits on the first pick
-            // with no prompt for any repeat (R3048002).
+            // Paying (1) leaves 2: X = 4, five hits on the first pick, no prompt (R3048002).
             assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1; 5]);
             assert_eq!(damage_targets(s.events()), vec![first; 5]);
@@ -180,7 +163,6 @@ mod tests {
             let first = pick::id(&p2_units(&s)[0]);
             s.play(CUTS, json!({ "targets": first }));
 
-            // 1 left of 4 max: X = 2 × 1, three hits (a max-mana X would be 2 × 4).
             assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1; 3]);
         }
@@ -213,8 +195,7 @@ mod tests {
                 }
                 state.rng_cursor = rng.cursor();
             }
-            // A cast pays nothing, so p1's 2 mana is what is left: X = 2 × 2 = 4, five hits. The pick was
-            // made once, at random, and every repeat hit it; no prompt ever opens.
+            // A cast pays nothing: 2 left, X = 4, five hits; one random pick, no prompt.
             let targets = damage_targets(&events);
             assert_eq!(targets.len(), 5);
             assert!(targets.iter().all(|target| *target == targets[0]));
@@ -251,8 +232,7 @@ mod tests {
             let menace = s.card(MENACE).id.clone();
             s.play(CUTS, json!({ "targets": pick::id(&fodder) }));
 
-            // The first hit kills the 1/1; the 16 repeats find it gone, ask nothing, and the 9/9 beside
-            // it, a legal Unit, takes none of them.
+            // The first hit kills the 1/1; the repeats find it gone and ask nothing.
             assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1]);
             s.expect_in_zone(FODDER, "graveyard");
@@ -271,8 +251,7 @@ mod tests {
             let menace = s.card(MENACE).id.clone();
             s.play(CUTS, json!({ "targets": pick::id(&vanilla) }));
 
-            // X = 2 × 2 = 4 repeats of 2 damage: the 4/4 dies on the first repeat, the three after it
-            // fizzle without a prompt, and the 9/9 is never reached.
+            // X = 4 repeats of 2: the 4/4 dies on the first, the rest fizzle unprompted; the 9/9 is never hit.
             assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![2, 2]);
             assert_eq!(damage_targets(s.events()), vec![vanilla.clone(); 2]);
@@ -288,12 +267,12 @@ mod tests {
                 "p2": { "hand": [FILLER], "field": [MENACE, MENACE] },
             }));
             let ids = p2_units(&s);
-            // 1 left: X = 2, so three hits on the first Unit, which makes Death by 1000 cuts the last Spell.
+            // 1 left: X = 2, three hits on the first Unit, which makes Death by 1000 cuts the last Spell.
             s.play(CUTS, json!({ "targets": pick::id(&ids[0]) }));
             assert_eq!(damage_targets(s.events()), vec![ids[0].clone(); 3]);
             s.state_mut().players.p1.mana.current = 3;
 
-            // Echo's own (1) is paid first, 2 left: X = 2 × 2 = 4, five hits on the one Unit it picks.
+            // Echo's own (1) is paid first, 2 left: X = 4, five hits on the one Unit it picks.
             s.play(ECHO, json!({ "targets": pick::id(&ids[1]) }));
             assert!(s.state().pending.is_none());
             assert_eq!(damage_targets(s.events())[3..].to_vec(), vec![ids[1].clone(); 5]);
@@ -311,7 +290,7 @@ mod tests {
             let first = p2_units(&s)[0].clone();
             s.play(CUTS, json!({ "targets": pick::id(&first) }));
 
-            // Echo 3 × 1 mana left: the play and 3 repeats, each dealing 2, all on the first pick.
+            // Echo 3 × 1 mana left: the play and 3 repeats of 2, all on the first pick.
             assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![2; 4]);
             assert_eq!(damage_targets(s.events()), vec![first; 4]);
@@ -327,7 +306,6 @@ mod tests {
                 assert!(s.state().pending.is_none());
                 assert_eq!(damage_amounts(&s), vec![1]);
                 assert_eq!(damage_targets(s.events()), vec![first]);
-                // Lifesteal (§4.4 step 8): one hit heals 1.
                 s.expect_health(P1, 11);
             }
 
@@ -335,8 +313,7 @@ mod tests {
             fn r3048001_with_3_mana_x_is_8_nine_hits_on_the_first_pick_each_healing_the_caster() {
                 let (mut s, first) = cut("meditative-005-radiant-three-mana", true, 3);
 
-                // 2 left: X = 4 × 2 = 8, the play and 8 repeats with no prompt. The ninth hit kills the
-                // 9/9 it was all aimed at; Lifesteal healed once per hit (§4.4 step 8).
+                // X = 8: nine hits kill the 9/9; Lifesteal healed once per hit (§4.4 step 8).
                 assert!(s.state().pending.is_none());
                 assert_eq!(damage_amounts(&s), vec![1; 9]);
                 assert_eq!(damage_targets(s.events()), vec![first; 9]);
@@ -345,7 +322,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.5.11r and before.
     mod v0_5_11o {
         use super::*;
 
@@ -370,8 +346,7 @@ mod tests {
                 let first = pick::id(&ids[0]);
                 s.play(CUTS, json!({ "targets": first }));
 
-                // X = 2 × 1 max mana, whatever mana is left: the play plus 2 repeats, each asking a
-                // fresh target of the caster.
+                // X = 2 × 1 max mana: the play plus 2 repeats, each asking a fresh target.
                 assert_eq!(answer_all(&mut s, &ids), 2);
                 assert_eq!(damage_amounts(&s), vec![1, 1, 1]);
             });
@@ -389,7 +364,6 @@ mod tests {
                 let ids = p2_units(&s);
                 s.play(CUTS, json!({ "targets": pick::id(&ids[0]) }));
 
-                // X = 2 × MAX_MANA, 8: the play plus 8 repeats, each asking a fresh target.
                 let x = (2 * MAX_MANA) as usize;
                 assert_eq!(answer_all(&mut s, &ids), x);
                 assert_eq!(damage_amounts(&s), vec![1; x + 1]);

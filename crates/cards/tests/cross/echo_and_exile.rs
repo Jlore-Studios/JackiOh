@@ -1,15 +1,10 @@
-//! Echo's repeats, the state check between them, and a Spell that exiles itself (SPEC §4.5,
-//! §6.2 Echo, §10.5 steps 4 to 7, R59, R178, R3044000). Found by the polish-4 edge-case hunt
-//! (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lens L7).
-//! Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
-//!  - §4.5: the state check runs after a Spell's first resolution, before its Echo repeat asks
-//!    anything, so a unit it killed is not offered again and a hero it killed ends the game.
-//!  - R178: "exile this" is where §10.5 step 7 sends a Spell, so a self-exiling Spell still takes
-//!    Twinspell's Echo and still resolves its repeat; and the Echo its Activate gave is its player's
-//!    (R3044000), so a Spell that moves a Radiant Twinspell away (#87's board swap) still takes it.
-//!  - Round 9, lens "card by card". R119: an Echo repeat is the same play resolving again, so its
-//!    granted Combo parts count neither a Quickstriker the first resolution summoned (#95) nor a
-//!    Combo modifier the play itself installed (#78's own "Combo: draw 1").
+//! Echo's repeats, the state check between them, and a Spell that exiles itself (SPEC §4.5, §6.2 Echo, §10.5 steps 4 to 7,
+//! R59, R178, R3044000; docs/v0.3.0/SURFACE.md §4.1, §8).
+//!  - §4.5: the state check runs after a Spell's first resolution, before its Echo repeat asks, so a killed unit is not offered again.
+//!  - R178: "exile this" is where §10.5 step 7 sends a Spell, so a self-exiling Spell still takes Twinspell's Echo and resolves its
+//!    repeat; the Echo its Activate gave is its player's (R3044000), so a Spell moving a Radiant Twinspell away (#87) still takes it.
+//!  - R119: an Echo repeat is the same play resolving again, so its granted Combo parts count neither a Quickstriker the first
+//!    resolution summoned (#95) nor a Combo modifier the play installed (#78).
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -129,7 +124,7 @@ mod r178_a_spells_exile_this_is_its_landing_and_its_echo_is_gained_as_it_is_play
             TRUE_STRIKE,
             json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
         );
-        // Still resolving, and still itself, while its repeat asks (R98).
+        // Still resolving, and itself, while its repeat asks (R98).
         assert_eq!(g.card(&strike.id).zone.z(), ZoneName::Resolving);
         g.answer(json!([{ "pick": "hero", "player": "p2" }]));
 
@@ -164,7 +159,6 @@ mod r178_a_spells_exile_this_is_its_landing_and_its_echo_is_gained_as_it_is_play
         );
         answer_first_selections(&mut g);
 
-        // The Radiant Twinspell stays on the field, wherever the swaps left it; the grant was p1's.
         g.expect_in_zone(&twin.id, "field");
         g.expect_in_zone(&chaos.id, "exile");
         assert_eq!(echo_mods(&g, P1), 0);
@@ -172,8 +166,7 @@ mod r178_a_spells_exile_this_is_its_landing_and_its_echo_is_gained_as_it_is_play
     }
 }
 
-// Round 9: an Echo repeat is the same play (R119, §10.5 step 6)
-
+// An Echo repeat is the same play (R119, §10.5 step 6).
 const STOCKPILE: &str = "core-005";
 const MR_VANILLA: &str = "core-008";
 const TEMPO_TIMMY: &str = "core-011";
@@ -183,10 +176,8 @@ const FULLSEND: &str = "core-078";
 const CALL_TO_CHAOS: &str = "core-095";
 
 const R119_LIBRARY: [&str; 6] = [MR_VANILLA; 6];
-/// The seed is arbitrary: `quickstriker_cursor` finds the cursor where #95 rolls what the test needs.
 const R119_SEED: &str = "r9-c2c-0";
 
-/// The scene before #95's play: Tempo Timmy on the board and Twinspell's Echo waiting for the next Spell.
 fn quickstriker_scene() -> Scenario {
     let mut s = scenario(json!({
         "seed": R119_SEED,
@@ -199,7 +190,6 @@ fn quickstriker_scene() -> Scenario {
     s
 }
 
-/// #95 played at `cursor` on `s`, every prompt it opens answered with its first option.
 fn call_played(s: &mut Scenario, cursor: u32) {
     s.state_mut().rng_cursor = cursor;
     s.play(CALL_TO_CHAOS, json!({}));
@@ -212,10 +202,8 @@ fn call_played(s: &mut Scenario, cursor: u32) {
     }
 }
 
-/// A cursor at which #95's first resolution rolls "summon 5 random Field Spells or Traps" and a
-/// Quickstriker is among the five it summons. The play is built and read at each cursor (#848): the
-/// picks are unique draws over the backrow pool of every set (R380, R3563000), so no model of the rng
-/// stands in for them.
+/// A cursor at which #95's first resolution rolls "summon 5 random Field Spells or Traps" with a Quickstriker among the five;
+/// built and read at each cursor (#848), as the picks are unique draws over the backrow pool (R380, R3563000).
 fn quickstriker_cursor() -> u32 {
     let backrow = subsystems::CHAOS_EFFECTS
         .iter()
@@ -259,7 +247,7 @@ mod r119_10_5_step_6_an_echo_repeats_granted_combo_parts_do_not_answer_what_its_
     fn r119_fullsend_echoed_by_twinspell_draws_nothing_from_the_combo_rider_its_own_first_resolution_installed_10_5_step_6()
      {
         let mut s = scenario(json!({
-            // A unit that can still switch keeps §2.5's auto-end from passing the turn once the hand is empty.
+            // A unit that can still switch keeps §2.5's auto-end away.
             "p1": { "hand": [TWINSPELL, { "def": FULLSEND, "radiant": true }], "field": [MR_VANILLA], "mana": 8, "library": R119_LIBRARY },
             "p2": { "hand": [STOCKPILE], "field": [MIDRANGE_MENACE], "library": R119_LIBRARY },
         }));
@@ -272,23 +260,17 @@ mod r119_10_5_step_6_an_echo_repeats_granted_combo_parts_do_not_answer_what_its_
                 .filter(|modifier| matches!(modifier.kind, ModifierKind::ComboDraw { .. }))
                 .count()
         };
-        // Twinspell is a card played earlier this turn, so every later card meets "Combo" (§6.2); its
-        // Activate is no play (R384), and gives the next Spell Echo +1 (R3044000).
+        // Twinspell is a card played earlier, so later cards meet "Combo" (§6.2); its Activate is no play (R384) and gives Echo +1 (R3044000).
         s.play(TWINSPELL, json!({}));
         s.activate(TWINSPELL, json!({}));
         assert_eq!(combo_draws(&s), 0);
 
         s.play(FULLSEND, json!({}));
 
-        // Twinspell's grant was taken, so /fullsend resolved twice (§10.5 step 6): two "Replenish 3 mana"
-        // (8 − 2 − 4 = 2, replenished to max 4, and the second has nothing to give back, R364) and two
-        // "Combo: Draw 1" riders.
+        // /fullsend resolved twice (§10.5 step 6): two "Replenish 3 mana" (8 − 2 − 4 = 2, replenished to 4; the second gives nothing, R364) and two Combo riders.
         s.expect_mana(P1, 4);
         assert_eq!(combo_draws(&s), 2);
-        // R119: the rider /fullsend installs does not answer /fullsend's own play. Its first resolution
-        // is counted before the rider exists (step 5's granted parts precede its script), and the repeat
-        // is the same play re-resolving (§6.2 Echo: "the same instance re-resolves"), so it draws
-        // nothing either.
+        // R119: the rider /fullsend installs does not answer its own play: the first resolution is counted before it exists (step 5), and the repeat is the same play (§6.2 Echo).
         assert_eq!(drawn_count(s.last_events()), 0);
         assert_eq!(s.hand(P1).len(), 0);
     }
@@ -296,10 +278,7 @@ mod r119_10_5_step_6_an_echo_repeats_granted_combo_parts_do_not_answer_what_its_
     #[test]
     fn r119_a_quickstriker_call_to_chaos_summons_in_its_first_resolution_deals_nothing_on_the_echo_repeat_of_that_same_play_10_5_step_6()
      {
-        // The roll is pinned (R423 left the base face's one roll as it was): the play's first rng draw is
-        // #95's roll, and the five picks of "summon 5 random Field Spells or Traps" follow it, from the
-        // pool of every set (R380). `quickstriker_cursor` finds a cursor at which the first resolution rolls
-        // that effect and a Quickstriker is among the five, so the fixture holds whatever the pools hold.
+        // The roll is pinned (R423): the play's first rng draw is #95's roll, then the five picks (R380); `quickstriker_cursor` finds one with a Quickstriker among them.
         let mut s = quickstriker_scene();
         assert!(quickstrikers_of(&s, P1).is_empty());
         let call = s.card(CALL_TO_CHAOS).clone();

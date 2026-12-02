@@ -3,6 +3,7 @@ import type { AnimatedFace } from "./AnimatedFace";
 import type { CardElement } from "./CardElement";
 import type { CardMark } from "./CardMark";
 import type { CardType } from "./CardType";
+import type { Complexity } from "./Complexity";
 import type { Copying } from "./Copying";
 import type { DormantFace } from "./DormantFace";
 import type { Enchantment } from "./Enchantment";
@@ -141,6 +142,10 @@ anomaly?: string, created: boolean, createdBy?: string,
  * E36: the lines of code of the card's script.
  */
 loc: number | null, 
+/**
+ * R5558000: the card's complexity level by R1846000's code lines, live from complexity_of; None where it is None.
+ */
+complexity: Complexity | null, 
 /**
  * R2521009: a Resource's sale prices.
  */

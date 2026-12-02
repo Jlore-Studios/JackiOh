@@ -1,18 +1,7 @@
-//! SPEC §8.14 FvH #132 Plagiarized: Pit Crew, a frozen copy of IA #60 Pit Crew (R2195003, FV4), a card of the
-//! held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Pit Crew`, tagged Plagiarized only, and a token it makes stays the IA token. Its change from
-//! IA #60: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #60 Pit Crew ((1) Unit, Rare, 2/3 → 4/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Your next Unit this turn costs ({discount}) less." (discount 2)
-//!   Radiant: "Cry: Your next Unit this turn costs ({discount}) less." (discount 3)
-//!
-//! Core #35 Lunar Eclipse's `costDiscount` narrowed to Units (`onlyType: "Unit"`): the next Unit its
-//! controller plays this turn costs the declared `discount` less, spent on that play
-//! (`oncePerTurn`, expiry `thisTurn`, §2.2); a Spell neither uses nor spends it.
+//! SPEC §8.14 FvH #132 Plagiarized: Pit Crew (R2195003, R4577000, §2.2).
+//! A copy of IA #60 as of the set's founding (FV4), not a re-export; no change. Core #35 Lunar Eclipse's
+//! `costDiscount` narrowed to Units (`onlyType`): the next Unit played this turn costs `discount` less, spent on
+//! that play (`oncePerTurn`, `thisTurn`, §2.2); a Spell neither uses nor spends it.
 
 use jackioh_engine::prelude::*;
 
@@ -26,7 +15,6 @@ pub fn script() -> CardScripts {
                 "mod": {
                     "kind": "costDiscount",
                     "amount": param(&*ctx, "discount"),
-                    // "Your next Unit": Units only, and only the next one.
                     "onlyType": "Unit",
                     "oncePerTurn": true,
                     "expiry": { "until": "thisTurn", "turn": ctx.state.turn },
@@ -35,12 +23,12 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 3 is its declared `discount`.
+    // Same script: the Radiant face's 3 is its declared `discount`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #132 Plagiarized: Pit Crew — SPEC §8.14 row 132; IA #60's tests (SPEC §8.13 row 60), on this card.
+// FvH #132 — SPEC §8.14 row 132; IA #60's tests (SPEC §8.13 row 60), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -73,7 +61,6 @@ mod tests {
             s.expect_mana(P1, 9);
 
             s.play(TWO, json!({ "zone": 2 }));
-            // The (2) Unit paid (0).
             s.expect_mana(P1, 9);
 
             s.play(TWO, json!({ "zone": 3 }));

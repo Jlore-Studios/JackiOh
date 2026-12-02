@@ -1,27 +1,23 @@
-//! #58 Rush Token Farm (SPEC §8.3): Field Spell, cost 2. "Start of turn: summon a Rush Token" /
-//! radiant "Aura: your Rush Tokens +3/+3; same". Engine cell: "Aura keyed on def T-rush".
-//! §8 Conventions: radiant ADDS aura and KEEPS summon.
-//! R62/§6.2: "Start of turn" is controller's turn start. Leftmost free zone (R64, §3.2).
-//! Radiant aura is §10.4 layer 5, keyed on def T-rush; §7 stats_override distinction.
+//! #58 Rush Token Farm (SPEC §8.3, §8 Conventions, R62, §6.2, R64, §3.2, §10.4, §7).
+//! Radiant ADDS the aura and KEEPS the summon (R62, §6.2). The aura is §10.4 layer 5, keyed on def T-rush.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-058";
 
-/// §7's shared Rush Token, 3/3 with Rush. The aura and the summon must name the same def.
+/// §7's shared Rush Token; the aura and summon name the same def.
 const RUSH_TOKEN: &str = "core-t-rush";
 
 fn start_of_turn() -> Hook {
     hook(|_ctx| vec![summon(json_as(json!({ "defId": RUSH_TOKEN })))])
 }
 
-/// §10.4 layer 5. `applies` reads instance data only — `controller` and `def_id`, never `unit_view` —
-/// because the layer stack would recurse otherwise (see `aura_mods` in engine/src/layers.rs).
-/// `ctx.self_.controller` rather than the owner: control is what "your" means on the field (R12).
+/// §10.4 layer 5. `applies` reads instance data only (`controller`, `def_id`), never `unit_view`, or the
+/// layers recurse. `ctx.self_.controller`, not the owner: control is what "your" means (R12).
 fn rush_token_aura() -> AuraHook {
     aura_hook(|ctx| {
-        // "+3/+3": the declared number `buff` (R386).
+        // `buff` is declared (R386).
         let buff = param(&ctx, "buff");
         let controller = ctx.self_.controller;
         vec![AuraEntry {
@@ -50,9 +46,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #58 Rush Token Farm (SPEC §8.3, BUILD M4-T4 row 58). Proved here: R62 and §6.2 (start of turn fires on the controller's turn only, after the
-// mana refresh, before the draw), R64 (leftmost empty unlocked zone; a full row summons nothing), §10.4
-// layer 5 (the aura is a computed layer, not a buff), §7, §8 Conventions ("same": the face summons AND pumps).
+// R62/§6.2: start of turn fires on the controller's turn only, after the mana refresh, before the draw; R64:
+// leftmost empty unlocked zone, a full row summons nothing. §8 Conventions: the face summons AND pumps.
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -64,19 +59,17 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// Every unit a side has on the field, lane 1 to 5.
     fn units_of(g: &Scenario, player: PlayerId) -> Vec<String> {
         (1..=5)
             .filter_map(|lane| g.unit(player, lane).map(|unit| unit.def_id))
             .collect()
     }
 
-    /// Both sides need something to do, or R82's auto-end cascades the turn onward.
+    /// Both sides need something to do, or R82's auto-end cascades.
     fn busy() -> Value {
         json!({ "hand": ["core-005"], "library": ["core-008", "core-011"] })
     }
 
-    /// A unit that must be there.
     fn present(unit: Option<CardInstance>) -> CardInstance {
         match unit {
             Some(unit) => unit,
@@ -111,12 +104,10 @@ mod tests {
             g.start_turn();
             assert_eq!(units_of(&g, P1).len(), 1);
 
-            // p2's turn: p1's Field Spell is in play but it is not p1's start of turn.
             g.end_turn();
             assert_eq!(units_of(&g, P1).len(), 1);
             assert_eq!(units_of(&g, P2).len(), 0);
 
-            // Back to p1: a second token.
             g.end_turn();
             assert_eq!(units_of(&g, P1), ["core-t-rush", "core-t-rush"]);
         }
@@ -191,7 +182,7 @@ mod tests {
                     "backrow": [{ "def": "core-058", "radiant": true, "lane": 1 }],
                     "field": [
                         { "def": "core-t-rush", "lane": 1 },
-                        // Tempo Timmy is also a 3/3 with Rush — a stats and keyword match is not a def match.
+                        // Tempo Timmy is also a 3/3 Rush: stats and keywords are not a def match.
                         { "def": "core-011", "lane": 2 },
                     ],
                 },
@@ -203,7 +194,6 @@ mod tests {
 
             g.expect_stats(&mine, json!({ "attack": 6, "maxHealth": 6 }));
             g.expect_stats("core-011", json!({ "attack": 3, "maxHealth": 3 }));
-            // "your Rush Tokens": control, not ownership of the def (R12).
             g.expect_stats(&theirs, json!({ "attack": 3, "maxHealth": 3 }));
         }
 
@@ -244,8 +234,7 @@ mod tests {
                 "p2": { "field": [{ "def": "core-019", "lane": 1 }] },
             }));
 
-            // 6 into Midrange Menace's 9/9, and 9 back into a 6-health token: the token dies (R11: a unit
-            // token that leaves the field ceases to exist rather than reaching a graveyard).
+            // 9 back kills the 6-health token: R11, a unit token leaving the field ceases to exist.
             let token = present(g.unit(P1, 1));
 
             g.attack(&token, "core-019");

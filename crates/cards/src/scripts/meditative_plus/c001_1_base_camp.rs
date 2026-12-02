@@ -1,18 +1,11 @@
-//! Meditative+ #1.1 Base Camp (SPEC §8.9 row 1.1, §7, R1185001, R429, R840, R850, R1178002).
-//! (0) Spell, AI, Token: an AI generated card M+ #1 Bob's Plan adds after M #8 Reach the Summit.
-//!   Base:    "Every Reach the Summit you own goes up {levels|Ascent level|Ascent levels}. Add
-//!            {coins|Coin|Coins} to your hand."
-//!   Radiant: "Every Reach the Summit you own goes up {levels|Ascent level|Ascent levels}. Add
-//!            {coins|Radiant Coin|Radiant Coins} to your hand."
-//!
-//! M #8 Ascent level is R429 play count (R840); `raise_times_played` on owned copies (R1185001, R841, R842, R850, R57).
-//! Adds Coin (§7, §2.4).
+//! Meditative+ #1.1 Base Camp (SPEC §8.9 row 1.1, §7, §2.4, R1185001, R429, R840, R850, R1178002).
+//! M #8's Ascent level is its R429 play count (R840): `raise_times_played` on each owned copy (R841, R842, R57).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-001-1";
 
-/// M #8 Reach the Summit, whose Ascent level this raises.
+/// M #8, whose Ascent level this raises.
 const REACH_THE_SUMMIT: &str = "meditative-008";
 /// The Coin (§7).
 const COIN: &str = "core-t-coin";

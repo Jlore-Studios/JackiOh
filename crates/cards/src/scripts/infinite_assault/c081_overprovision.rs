@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #81 Overprovision ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Summon two Instances. If you control {units} or more Units, draw a card." (units 4)
-//!   Radiant: "Summon two Radiant Instances. If you control {units} or more Units, draw two cards." (units 4)
-//!
-//! Two summons of IA #74.1, then IA #15 Drone Foundry's `forEachCard`, whose list is read once they
-//! have landed: the draw when its controller controls the declared `units` Units or more, counting
-//! the Instances just summoned, none otherwise.
+//! SPEC §8.13 IA #81 Overprovision (R4577000).
+//! Two summons of IA #74.1, then IA #15's `forEachCard`, its list read once they have landed: the draw at
+//! `units` Units or more, the new Instances counted.
 
 use jackioh_engine::prelude::*;
 
@@ -13,14 +9,12 @@ pub const ID: &str = "infiniteassault-081";
 /// IA #74.1 Instance.
 const INSTANCE: &str = "infiniteassault-074-1";
 
-/// "two Instances".
 const INSTANCES: usize = 2;
 
-/// "draw a card", Radiant "draw two cards".
 const DRAWS: i32 = 1;
 const RADIANT_DRAWS: i32 = 2;
 
-/// The draw the `forEachCard` carries: never read, only counted.
+/// Never read, only counted.
 const DRAW_MARK: &str = "draw";
 
 fn overprovision(radiant: bool, draws: i32) -> Script {
@@ -61,7 +55,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #81 Overprovision — SPEC §8.13 row 81.
 #[cfg(test)]
 mod tests {
     use super::{ID, INSTANCE};

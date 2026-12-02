@@ -1,22 +1,14 @@
-//! SPEC §8.12 S+ #149 Flaming Rounds (Unit 2/1 → 4/2, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            Dealing damage Burns {burns}." — burns 2
-//!   Radiant: the same text — burns 4
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then carries the rider. R3540002: each hit this card deals that its target
-//! survives adds N Burn after the hit; a hit that dealt nothing or killed its target adds nothing. N is
-//! the declared `burns` (R386): each face's flag holds that face's number, so an Equip adds its N to its
-//! host's and a launched Starship carries it.
+//! SPEC §8.12 S+ #149 Flaming Rounds (R1420, R3535000, R4285001).
+//! Equip fuses a piece into a Unit (R1086), which carries the rider. R3540002: each hit its target survives
+//! adds N Burn after the hit; a hit that dealt nothing or killed adds nothing. N is the declared `burns`
+//! (R386) per face, so an Equip adds it to the host's and a launched Starship carries it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-149";
 
-/// "Dealing damage Burns 2": the base face's rider (R3540002).
 const BURNS: i32 = 2;
 
-/// "Dealing damage Burns 4": the Radiant face's rider (R3540002).
 const RADIANT_BURNS: i32 = 4;
 
 fn rounds(burns: i32) -> Script {
@@ -36,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #149 Flaming Rounds — SPEC §8.12 row 149 (R3540002, R1086).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -47,14 +38,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A target that takes the hit and lives, striking nothing back.
     const TARGET: &str = "stand-in (1) 0/30";
-    /// A target the hit kills.
     const DOOMED: &str = "stand-in (1) 0/1";
-    /// An equipped host.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The printed attack and rider, and the Radiant face's.
     const ATTACK: i32 = 2;
     const RADIANT_ATTACK: i32 = 4;
 
@@ -70,7 +57,6 @@ mod tests {
         burn_on(s.card(id))
     }
 
-    /// Whether any Burn was gained in `events`.
     fn burned(events: &[GameEvent]) -> bool {
         events.iter().any(|event| {
             matches!(
@@ -83,7 +69,6 @@ mod tests {
         })
     }
 
-    /// R3540002: the attack hits for its attack and Burns N, the target surviving.
     fn strikes(radiant: bool, attack: i32, burns: i32) {
         let mut s = rounds_on(radiant, json!({ "field": [TARGET] }));
         let target = s.unit_at(P2, 1).id;

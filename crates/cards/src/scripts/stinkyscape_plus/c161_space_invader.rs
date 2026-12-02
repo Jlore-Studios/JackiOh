@@ -1,16 +1,7 @@
-//! SPEC §8.12 S+ #161 Space Invader (Unit, Swarm 2/2 → 4/4, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//! The list's second #74, renumbered by SP5.
-//!   Base:    "Start of turn: Evolve.
-//!            Evolve: Summon a copy of this."
-//!   Radiant: "Starship Piece
-//!            Start of turn: Evolve.
-//!            Evolve: Summon a copy of this."
-//!
-//! Start of turn (R62) runs the card's own `evolve` verb on it: it evolves at the start of its
-//! controller's turn, once (R3536000), so a copy evolves at its own next one. The Evolve text is
-//! `summon_copy` of this card (R57): a new instance, not yet evolved, in the leftmost open unit zone
-//! (R64, no Cry, R1), a Radiant one of a Radiant Space Invader; a full unit row summons none and it has
-//! evolved all the same. Starship Piece is the catalog's keyword (R1852000).
+//! SPEC §8.12 S+ #161 Space Invader (R1420, R3535000).
+//! Start of turn (R62) runs its own `evolve` once (R3536000), so a copy evolves at its own next one. The Evolve
+//! text is `summon_copy` (R57): a new unevolved instance in the leftmost open unit zone (R64, no Cry, R1),
+//! Radiant if this is; a full unit row summons none. Starship Piece is catalog data (R1852000).
 
 use jackioh_engine::prelude::*;
 
@@ -26,12 +17,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The Radiant face prints the same text and adds Starship Piece: catalog data.
+    // Same script: Starship Piece on the Radiant face is catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #161 Space Invader — SPEC §8.12 row 161.
 #[cfg(test)]
 mod tests {
     use super::ID;

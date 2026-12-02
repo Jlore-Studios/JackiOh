@@ -1,28 +1,19 @@
-//! Meditative+ #16.1 Jazakus Prime (SPEC §8.9 row 16.1, §7; ME-CRAFT's potion mode, R880–R883,
-//! R1182000, R1182001, R1563007, R1563008). (1) Unit, Human, Prime, Token (printed Epic), 8/8 → 16/16.
-//!   Base:    "Cry: Craft a HUGE custom Potion. It costs (3)."
-//!   Radiant: "Cry: Craft a HUGE custom Radiant Potion. It costs (3)."
-//!
-//! M+ #16 Jazakus's crafter in its HUGE frame (R1182001): the same fixed frame, a Spell tagged Potion
-//! with no stats whose one hat is When cast (R1563008), at cost (3) (`CRAFT_HUGE_POTION_COST`) with
-//! `CRAFT_HUGE_POTION_BUDGET_MULTIPLE` (5) times a Potion's points, 20 against 4: "about 5 times
-//! better than the normal custom potion". Its lines (24), effects (8) and numbers (1 to 10) are the
-//! frame's, its blocks the prompt's offer (R1563007). The prompt's seeded HUGE Potions answer for the
-//! AI, the policy and a timeout (R881). Only M+ #16's Death puts one in a deck (a Radiant one on its
-//! Radiant face).
-//!
-//! Voice audio is owed with the patch that ships the set (R1420): the `card-audio.json5` entry and
-//! its `card-text.yaml` lines are written, and the release renders it (`[gen:voice]`, R1448).
+//! Meditative+ #16.1 Jazakus Prime (SPEC §8.9 row 16.1, §7; ME-CRAFT's potion mode, R880–R883, R1182000,
+//! R1182001, R1563007, R1563008).
+//! M+ #16's crafter in its HUGE frame (R1182001): a fixed frame, a Spell tagged Potion with no stats and
+//! one When cast hat (R1563008), at `CRAFT_HUGE_POTION_COST` and `CRAFT_HUGE_POTION_BUDGET_MULTIPLE` (5)
+//! times a Potion's points. Blocks are the prompt's offer (R1563007); its seeded HUGE Potions answer for
+//! the AI, the policy and a timeout (R881). Only M+ #16's Death puts one in a deck.
+//! Voice audio is owed with the set's patch (R1420, `[gen:voice]` R1448).
 
 use jackioh_engine::effects::{choose_craft, chosen_recipe, craft_card};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-016-1";
 
-/// The `data`-less resume step the craft answer re-enters.
 const CRAFT: &str = "craft";
 
-/// The two faces differ only in `radiant`: the HUGE Potion is Radiant on the Radiant face.
+/// The faces differ only in `radiant`: the HUGE Potion is Radiant on the Radiant face.
 fn jazakus_prime(radiant: bool) -> Script {
     let mint: Hook = hook(move |ctx| match chosen_recipe(ctx) {
         Some(recipe) => vec![craft_card(json_as(json!({
@@ -52,7 +43,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative+ #16.1 Jazakus Prime — SPEC §8.9 row 16.1, §7, R70, R881, R1182001, R1563008.
 #[cfg(test)]
 mod tests {
     use super::*;

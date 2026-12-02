@@ -1,18 +1,10 @@
-//! Forced attacks and whose side their target is on, and when a run is over (SPEC §4.2, §6.3 Forced
-//! attack, R53, R96, R173, R174). Found by the polish-4 edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md,
-//! lenses L1 and L5).
-//!  - R173: a forced attack is made on an enemy. When #86 "Miss" Mrow dies to #9 Moths to the
-//!    Flame's strike back and its Death steals Moths, the rest of the run is on Moths's new side and
-//!    does not attack it; radiant #60 Bear Honeypot's tokens do not attack a played unit on their
-//!    own side, #52 Silly Silas summoned for them by his script through v0.6.8d (R3837000; since issue
-//!    #4353 he stays with his player, R4353025).
-//!  - R174: a run stops once its target has left the field, even when Reborn puts it straight back;
-//!    and (round 4, lens L2) an attacker the run named that died in an earlier combat of the run and
-//!    is back through Reborn is passed over, like one that is gone (R96).
-//!  - R1202, R1849005: when Moths forces #91 Windfast at it inside S #157 The Gauntlet, the stand-in
-//!    summoned outside the Gauntlet makes no attack, and the base face bounces it all the same.
-//!
-//! Test paths: SURFACE §4.1, §8.
+//! Forced attacks, whose side their target is on, and when a run is over (SPEC §4.2, §6.3 Forced attack, R53, R96, R173,
+//! R174; SURFACE §4.1, §8).
+//!  - R173: a forced attack is made on an enemy. When #86 Mrow dies to Moths's strike back and its Death steals Moths, the rest of
+//!    the run does not attack it; #60's tokens do not attack a played unit on their side; #52 Silas was summoned for them through v0.6.8d (R3837000), now stays with his player (R4353025).
+//!  - R174: a run stops once its target has left the field, even when Reborn puts it back; an attacker that died earlier in the run
+//!    and is back through Reborn is passed over (R96).
+//!  - R1202, R1849005: when Moths forces #91 inside S #157 The Gauntlet, the stand-in summoned outside makes no attack.
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -33,8 +25,7 @@ const LIBRARY: [&str; 6] = [VANILLA; 6];
 
 use super::scenario;
 
-/// R767000: `run` with #52 Silly Silas folding under his script kept for v0.6.8d, whose base face is
-/// summoned for the opponent (R3837000); since issue #4353 the build's stays with its player (R4353025).
+/// R767000: `run` under #52's script kept for v0.6.8d, whose base face is summoned for the opponent (R3837000).
 fn under_silas_v0_6_8b<T>(run: impl FnOnce() -> T) -> T {
     jackioh_cards::register_all();
     let (_, _, kept) = jackioh_cards::KEPT_SCRIPTS
@@ -83,7 +74,7 @@ mod r173_a_forced_attack_is_made_on_an_enemy {
     fn r173_once_moths_to_the_flame_is_stolen_by_the_attackers_side_mid_run_the_rest_of_the_run_does_not_attack_it_8_9_86()
      {
         let mut g = scenario(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test (#848).
             "seed": "hunt-cw-moths-mrow",
             "p1": { "hand": [VANILLA], "field": [{ "def": MOTHS, "lane": 3 }], "library": [TIMMY, TIMMY] },
             "p2": { "hand": [VANILLA], "field": [{ "def": MROW, "lane": 1 }, { "def": VANILLA, "lane": 2 }], "library": [TIMMY] },
@@ -92,13 +83,12 @@ mod r173_a_forced_attack_is_made_on_an_enemy {
         let mrow = g.unit_at(P2, 1);
         let vanilla = g.unit_at(P2, 2);
 
-        // Mrow goes first and dies to the strike back; its Death takes control of the unit that destroyed it
-        // — Moths — for p2 (R361).
+        // Mrow dies to the strike back; its Death takes Moths for p2 (R361).
         g.start_turn();
         g.expect_in_zone(&mrow.id, "graveyard");
         assert_eq!(g.card(&moths.id).controller, P2);
 
-        // Moths is p2's own unit now, so p2's Mr. Vanilla is passed over in silence (R96's way).
+        // Moths is p2's own now, so p2's Vanilla is passed over (R96).
         let attackers: Vec<String> = declared(g.events())
             .into_iter()
             .map(|event| event.attacker_id)
@@ -117,7 +107,7 @@ mod r173_a_forced_attack_is_made_on_an_enemy {
                 "p2": { "hand": [VANILLA], "backrow": [{ "def": HONEYPOT, "radiant": true, "lane": 3, "faceUp": false }] },
             }));
 
-            // p1 plays Silas, who is summoned for p2 (R3837000) and rotates left along p2's row: p2's (§3.1).
+            // Silas is summoned for p2 (R3837000) and rotates left along p2's row (§3.1).
             let silas = g.card(SILAS).clone();
             g.play(&silas.id, json!({ "zone": 5, "modes": ["left"] }));
             assert_eq!(g.card(&silas.id).controller, P2);
@@ -188,8 +178,7 @@ mod r174_a_forced_run_and_a_target_that_left_the_field {
                 "p1": { "field": [{ "def": MOTHS, "lane": 1 }], "hand": [STOCKPILE], "library": LIBRARY },
                 "p2": {
                     "hand": [SURGERY, STOCKPILE],
-                    // Big Felinor feeds the Fiender's layer 2 (§10.4) and dies to Moths' strike back; the
-                    // Fiender's damage is then more than it has without it.
+                    // Big Felinor feeds the Fiender's layer 2 (§10.4) and dies to the strike back.
                     "field": [
                         { "def": BIG_FELINOR, "lane": 1, "damage": 9 },
                         { "def": FIENDER, "lane": 2, "damage": 12 },
@@ -211,8 +200,7 @@ mod r174_a_forced_run_and_a_target_that_left_the_field {
                 .map(Keyword::kind)
                 .collect::<Vec<KeywordKind>>()
         };
-        // Plastic Surgery's random keyword for the Fiender is rolled from §6.1's pool (R21), and every
-        // keyword added to it moves the roll: search for a seed where it is Reborn.
+        // The Fiender's random keyword comes from §6.1's pool (R21), moved by its keywords: search a seed where it is Reborn.
         let seed = seed_where("surgery-reborn-fiender", |seed| {
             let (mut g, fiender) = setup(seed);
             surgery_on(&mut g, &fiender).contains(&KeywordKind::Reborn)
@@ -221,8 +209,7 @@ mod r174_a_forced_run_and_a_target_that_left_the_field {
         let kinds = surgery_on(&mut g, &fiender);
         assert!(kinds.contains(&KeywordKind::Reborn));
 
-        // p1's start of turn: every p2 unit attacks Moths, in lane order (R53). Big Felinor dies in
-        // its combat, the Fiender dies in the check after it and comes back at 1 health (§4.5 step 4).
+        // Every p2 unit attacks Moths in lane order (R53); the Fiender dies in the check after and returns at 1 health (§4.5 step 4).
         g.end_turn();
         let back = g.events().iter().position(
             |event| matches!(event, GameEvent::Summoned { instance_id, .. } if *instance_id == fiender.id),
@@ -231,8 +218,7 @@ mod r174_a_forced_run_and_a_target_that_left_the_field {
             panic!("the Fiender should come back through Reborn (a summoned event)");
         };
 
-        // The body that came back is a new arrival (R83, R174): the run named the unit that died, so
-        // the body is passed over like any attacker that is gone (R96), and stands at 1 health.
+        // The body is a new arrival (R83, R174): the run named the dead unit, so it is passed over (R96).
         let by_fiender: Vec<Declared> = declared(&g.events()[back..])
             .into_iter()
             .filter(|event| event.attacker_id == fiender.id)
@@ -275,8 +261,7 @@ mod r1202_a_forced_substitute_keeps_to_the_attack_rules {
         let moths = g.unit_at(P2, 3);
         let windfast = g.unit_at(P1, 2);
         g.play(GAUNTLET, json!({ "zone": 1 }));
-        // p2's start of turn: Moths forces Windfast, both inside the Gauntlet; the stand-in lands in the
-        // leftmost open zone, lane 1, outside it, from which it may not attack Moths.
+        // Moths forces Windfast inside the Gauntlet; the stand-in lands in lane 1, outside it.
         g.end_turn();
         let events = g.last_events().to_vec();
         assert_eq!(declared(&events), Vec::new(), "no attack is declared");

@@ -1,20 +1,15 @@
-//! M #38 H1B Printer (SPEC §8.8 row 38): (3) Field Spell, CN, KY, Rare.
-//!
-//! Base:    "Start of turn: Add a random Radiant KY or CN card to your hand."
-//! Radiant: "Start of turn: Add a random Radiant KY or CN card to your hand. It costs (0)."
-//! Engine: `anyTags` asks for any one of the tags (R1422); the Printer itself is excluded (R387),
-//! and R673 applies. The cards it makes are not Chinese (⚠ designer). Tunes: setCost 0 ↓, on the
-//! Radiant face only (R824000, R1748003).
+//! M #38 H1B Printer (SPEC §8.8 row 38; MD-B20, R824000, R1748003).
+//! `anyTags` asks for any one tag (R1422); the Printer is excluded (R387), and R673 applies. Its cards are not
+//! Chinese (⚠ designer).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-038";
 
-/// The Radiant face's printed "It costs (0)", which `script_v0_4_4b` keeps.
+/// The printed (0) that `script_v0_4_4b` keeps.
 const FREE: i32 = 0;
 
-/// One face; the Radiant face's card is priced at the declared `setCost`, or at the printed (0) when
-/// `declared` is off.
+/// The Radiant card is priced at the declared `setCost`, or the printed (0) when `declared` is off.
 fn printer(radiant: bool, declared: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |ctx| {
@@ -34,8 +29,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.4.4b its Radiant face's (0) was printed; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: replays through v0.4.4b, when the Radiant (0) was printed; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
         base: printer(false, false),
@@ -43,7 +37,6 @@ pub fn script_v0_4_4b() -> CardScripts {
     }
 }
 
-// M #38 H1B Printer — SPEC §8.8 row 38, BUILD M10 row M 38, MD-B20.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,8 +52,6 @@ mod tests {
     const PRINTER: &str = "meditative-038";
     const FILLER: &str = "core-005";
 
-    /// p1's Printer stands in the backrow (base unless `radiant_face`); both sides hold and draw
-    /// fillers, so turns pass normally.
     fn standing(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -78,8 +69,7 @@ mod tests {
         def.tags.contains(&Tag::Ky) || def.tags.contains(&Tag::Cn)
     }
 
-    /// The cards the Printer added to p1's hand at this start of turn, as `addedToHand` names them
-    /// (M #37 CN in a Bottle among them: added rather than drawn, it stays in the hand as itself).
+    /// The cards the Printer added to p1's hand at start of turn, per `addedToHand` (M #37 stays in hand).
     fn printed_at_start(s: &mut Scenario) -> Vec<(String, String)> {
         let mark = s.events().len();
         s.start_turn();
@@ -148,13 +138,12 @@ mod tests {
                 s.end_turn();
                 let held = s.hand(P1);
                 let fresh: Vec<&CardInstance> = held.iter().filter(|card| !ids.contains(&card.id)).collect();
-                // The turn draw plus the one printed card.
                 assert_eq!(fresh.len(), 2);
                 assert_eq!(fresh.iter().filter(|card| card.radiant).count(), 1);
             }
             #[test]
             fn r387_never_itself() {
-                // The Printer is a KY and CN card, so the pool would hold it but for R387.
+                // A KY and CN card: the pool would hold it but for R387.
                 let unexcluded = jackioh_engine::catalog::query(&json_as(json!({ "anyTags": ["KY", "CN"] })));
                 assert!(unexcluded.iter().any(|def| def.id == PRINTER));
                 for n in 0..60 {
@@ -245,7 +234,7 @@ mod tests {
                 assert_eq!(printed.chinese, None);
             }
 
-            /// The Radiant card the Printer adds at p1's next start of turn, its price riding on it.
+            /// The Radiant card the Printer adds at p1's next start of turn, its price on it.
             fn printed_override(s: &mut Scenario) -> Option<i32> {
                 let before: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
                 s.start_turn();

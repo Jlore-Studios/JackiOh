@@ -1,15 +1,12 @@
-//! M #28 Shade-iris (SPEC §8.8 row 28): (2) Unit, Common, 7/4 → 14/8.
-//!
-//! Base and Radiant: "Cry: Shuffle {curses|Ancient Curse|Ancient Curses} into your opponent's deck."
-//! Engine: `shuffle_into({ defId: "meditative-028-1", count: param("curses"), player: opponent })`
-//! (§6.3 Shuffle into, R80's library cap, a public `shuffledIn`), the same shape as Core #90
-//! Super-Virus Injection. The curses belong to the deck's owner and are Created cards (ME-CREATED).
+//! M #28 Shade-iris (SPEC §8.8 row 28, §7; R311).
+//! `shuffle_into` of the curse into the opponent's library (§6.3, R80's cap, a public `shuffledIn`), as Core #90;
+//! the curses are Created cards (ME-CREATED).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-028";
 
-/// M #28.1 Ancient Curse, the token this card shuffles (§7).
+/// M #28.1 Ancient Curse.
 const CURSE: &str = "meditative-028-1";
 
 fn iris() -> Script {
@@ -26,13 +23,12 @@ fn iris() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces share the one script: only the declared `curses` differs (1, radiant 2).
+    // Same script: only the declared `curses` differs.
     let base = iris();
     let radiant = iris();
     CardScripts { base, radiant }
 }
 
-// M #28 Shade-iris — SPEC §8.8 row 28, BUILD M10 row M 28, R311.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,14 +44,13 @@ mod tests {
     const IRIS: &str = "meditative-028";
     const FILLER: &str = "core-005";
 
-    /// R80's cap, restated from `engine/src/config.rs` so a change to it fails here by name.
+    /// R80's cap, mirrored from `engine/src/config.rs`.
     const LIBRARY_CAP: usize = 60;
 
     fn library_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.state().players[player].library.clone()
     }
 
-    /// p1 plays Shade-iris (base unless `radiant_face`) at `seed`.
     fn played(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -94,14 +89,13 @@ mod tests {
             fn r311_the_victim_s_list_names_the_curse() {
                 let s = played("iris-r311", false);
 
-                // The play was public and its text names the card, so p2 knows what went in; never
-                // where. The curse is a Created card, marked so on the list (R943).
+                // p2 sees what went in, never where; the curse is marked Created (R943).
                 let own = crate::js(&s.view(Some(P2)).you.own_library);
                 let cards = own["cards"].as_array().cloned().unwrap_or_default();
                 let curse = json!({ "defId": CURSE, "radiant": false, "created": true, "count": 1 });
                 assert!(cards.contains(&curse));
                 assert_eq!(own["unknown"], json!(0));
-                // The caster reads p2's library as a count and nothing else.
+                // The caster sees p2's library as a count only.
                 assert!(s.view(Some(P1)).opponent.own_library.is_none());
                 assert_eq!(s.view(Some(P1)).opponent.library_count, 5);
             }
@@ -118,8 +112,7 @@ mod tests {
 
                 assert_eq!(library_of(&s, P2).len(), LIBRARY_CAP);
                 assert!(!def_ids(&library_of(&s, P2)).contains(&CURSE.to_string()));
-                // §8 Conventions: a fizzled clause does not un-play the card, and a Unit that
-                // resolved stands on the field.
+                // §8 Conventions: a fizzled clause does not un-play the card.
                 s.expect_in_zone(IRIS, "field");
             }
 

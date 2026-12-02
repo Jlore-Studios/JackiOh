@@ -1,14 +1,8 @@
-//! Meditative #13 Gatling Pea (SPEC §8.8 row 13; docs/meditative-set.md M6 #13; R825).
-//! (2) Unit, Epic, 2/6 → 4/12.
-//!   Base:    "Armor 2 / End of turn: Deal {damage} damage to the enemy hero. Then this damage permanently
-//!            goes up by {growth}." (damage 1, growth 1)
-//!   Radiant: "Armor 4 / …" (damage 2, growth 2)
-//!
-//! At its controller's end of turn: one hit on the enemy hero through its Armor and caps (§4.4), then
-//! C+ #41 KY's Constant's `set_number` on its own `damage` to the damage plus the growth (R386's
-//! `tuning.set`, reported by `numberChanged`). "Permanently" is the card's own tuning, kept in every
-//! zone and by a copy (R57, R78), and moved by a Nerf or Buff; the growth comes after the hit, even one
-//! Armor took whole, and every extra run grows it (R825).
+//! Meditative #13 Gatling Pea (SPEC §8.8 row 13, §4.4, R57, R78, R386, R825).
+//! At its controller's end of turn: one hit on the enemy hero through its Armor and caps, then C+ #41
+//! KY's Constant's `set_number` on its own `damage` to damage plus growth (`tuning.set`, reported by
+//! `numberChanged`). "Permanently" is the card's own tuning, kept in every zone and by a copy, moved by
+//! a Nerf or Buff; growth comes after the hit, even one Armor took whole, and every extra run grows it.
 
 use jackioh_engine::effects::{damage, set_number};
 use jackioh_engine::prelude::*;
@@ -37,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative #13 Gatling Pea — SPEC §8.8 row 13, BUILD M10 row M 13.
 // Core #17 and #33 bounce and copy it; the tuning helpers step the number as C+ #71/#72's Buff and Nerf would.
 #[cfg(test)]
 mod tests {
@@ -49,10 +42,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine: shuffle 3 copies of each played card
+    const FLOOD: &str = "core-017"; // Flood
+    const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SPARE: &str = "core-010"; // Rapid Replenish: a Spell, never played: it only keeps the turn open (R82)
+    const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
 
     /// A side with mana to play and a stocked library, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {
@@ -168,13 +161,11 @@ mod tests {
             s.end_turn();
             s.expect_health(P2, 29);
             assert_eq!(number(&s, ID, "damage"), 2);
-            // Back to p1's turn, with the mana for the Flood (4) and the replay (2).
             s.end_turn();
             s.state_mut().players.p1.mana.current = 10;
             s.play(FLOOD, json!({}));
             s.expect_in_zone(ID, "hand");
             assert_eq!(number(&s, ID, "damage"), 2);
-            // The replay shuffles three copies at damage 2 and keeps 2 itself.
             s.play(ID, json!({}));
             assert_eq!(number(&s, ID, "damage"), 2);
             let grown = s

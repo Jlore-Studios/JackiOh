@@ -184,7 +184,8 @@ const EXPECTED_KEYS: readonly string[] = [...voicedKeys(AUDIO).filter(voicedNow)
 const EXPECTED_FILES: readonly string[] = EXPECTED_KEYS.map((key) => `${key}.m4a`);
 /** Core's own count (44 units with three lines each, 67 spells and traps) plus whatever the other sets bring. */
 const EXPECTED_FILE_COUNT = EXPECTED_KEYS.length;
-const CORE_FILE_COUNT = 199;
+/** Core's 199 required lines (44 units with three each, 67 spells and traps) and the 109 #5191 gave its hooks. */
+const CORE_FILE_COUNT = 308;
 
 const MANIFEST = readJson(MANIFEST_PATH);
 const MANIFEST_FILES: Json = isRecord(MANIFEST.files) ? MANIFEST.files : {};
@@ -387,7 +388,7 @@ function expectReported(root: string, keys: readonly string[]): void {
 }
 
 describe("the committed voice files (B35)", () => {
-  it("B35 R1448 expects a play, an attack and a death line per unit and one cast line per spell and trap, Core's 199 among them", () => {
+  it("B35 R1448 expects a play, an attack and a death line per unit and one cast line per spell and trap, Core's 308 among them", () => {
     expect(new Set(EXPECTED_KEYS).size, "no key twice").toBe(EXPECTED_FILE_COUNT);
     const voiced = new Set(EXPECTED_KEYS);
     expect(REQUIRED_KEYS.filter((key) => !voiced.has(key)), "lines SPEC §10.11 requires that no hook voices").toEqual([]);
@@ -650,7 +651,9 @@ describe("gen-voice.mjs --check (B37)", () => {
       // Every line in that voice goes stale, whichever card speaks it.
       const stale = EXPECTED_KEYS.filter((key) => {
         const { defId, line } = splitKey(key);
-        const assignment = committedCards[defId]?.[line];
+        // A pool's `cast2` and a trigger's `trigger1` speak in their hook's voice (R5188000), as
+        // core-096's pool does in this one.
+        const assignment = committedCards[defId]?.[/^[A-Za-z]+/.exec(line)?.[0] ?? line];
         return isRecord(assignment) && assignment.voice === voice;
       });
       expect(stale, "the voice speaks at least core-008's two lines").toEqual(

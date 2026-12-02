@@ -21,7 +21,7 @@ import {
 import { exposeAudioDebug, type AudioDebugHandle } from "./debug.ts";
 import { createAudioEngine, getAudioEngine, setAudioEngineForTests } from "./engine.ts";
 import { readAudioSettings, resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
-import { FakeClock, FakeFetch, fakeAudioEngine, fakeContextFactory, seedSoundTables, type FakeAudioEngine } from "./test/fakeAudio.ts";
+import { FakeClock, FakeFetch, fakeAudioEngine, fakeContextFactory, fakeScope, seedSoundTables, type FakeAudioEngine } from "./test/fakeAudio.ts";
 import type { AudioEngine, AudioState, PlayedCue, SoundSink, VoiceKey } from "./types.ts";
 import { installUiSounds } from "./uiSounds.ts";
 import { voiceKeysForView, voiceUrl } from "./voiceData.ts";
@@ -48,6 +48,14 @@ function recordingEngine(options: { state?: AudioState; contexts?: number; log?:
 
 function renderGame(view: PlayerView) {
   return render(<Game view={view} legal={[]} onAction={() => undefined} />);
+}
+
+/** The scope the mounted board opened (R5633000: the director sends through the board's scope, never straight to the engine). */
+function boardScopeOf(engine: FakeAudioEngine): ReturnType<typeof fakeScope> {
+  expect(engine.scope).toHaveBeenCalledTimes(1);
+  const scope = engine.scope.mock.results[0]?.value as ReturnType<typeof fakeScope> | undefined;
+  if (scope === undefined) throw new Error("the board opened no scope");
+  return scope;
 }
 
 function rerenderGame(rerender: (ui: ReactElement) => void, view: PlayerView): void {
@@ -137,19 +145,20 @@ describe("B28 Game plays sound in step with its runner", () => {
     rerenderGame(rerender, withEvents(first, [turnStarted, unitPlayed]));
 
     // The turn-start entry is in flight; the play is queued behind it.
-    expect(engine.playSfx.mock.calls.map((c) => c[0])).toContain("turnStart");
-    expect(engine.playVoice).not.toHaveBeenCalled();
+    const scope = boardScopeOf(engine);
+    expect(scope.playSfx.mock.calls.map((c) => c[0])).toContain("turnStart");
+    expect(scope.playVoice).not.toHaveBeenCalled();
 
     act(() => {
       vi.advanceTimersByTime(durationFor("turnStarted", false));
     });
-    expect(engine.playVoice).toHaveBeenCalledTimes(1);
-    expect(engine.playVoice).toHaveBeenCalledWith("core-004", "play", VOICE_DELAY_MS, VOICE_PRIORITY.play);
+    expect(scope.playVoice).toHaveBeenCalledTimes(1);
+    expect(scope.playVoice).toHaveBeenCalledWith("core-004", "play", VOICE_DELAY_MS, VOICE_PRIORITY.play);
 
     act(() => {
       vi.advanceTimersByTime(5_000);
     });
-    expect(engine.playVoice, "the runner going idle does not voice it again").toHaveBeenCalledTimes(1);
+    expect(scope.playVoice, "the runner going idle does not voice it again").toHaveBeenCalledTimes(1);
   });
 
   it("B28 under reduced motion the play line arrives through the flush, once", () => {
@@ -162,12 +171,13 @@ describe("B28 Game plays sound in step with its runner", () => {
 
     rerenderGame(rerender, withEvents(first, [turnStarted, unitPlayed]));
 
-    expect(engine.playVoice).toHaveBeenCalledTimes(1);
-    expect(engine.playVoice).toHaveBeenCalledWith("core-004", "play", VOICE_DELAY_MS, VOICE_PRIORITY.play);
+    const scope = boardScopeOf(engine);
+    expect(scope.playVoice).toHaveBeenCalledTimes(1);
+    expect(scope.playVoice).toHaveBeenCalledWith("core-004", "play", VOICE_DELAY_MS, VOICE_PRIORITY.play);
     act(() => {
       vi.advanceTimersByTime(5_000);
     });
-    expect(engine.playVoice).toHaveBeenCalledTimes(1);
+    expect(scope.playVoice).toHaveBeenCalledTimes(1);
   });
 
   it("B2 inside Game, the first click unlocks the engine", () => {

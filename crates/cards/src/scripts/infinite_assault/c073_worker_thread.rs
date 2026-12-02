@@ -1,15 +1,11 @@
-//! SPEC §8.13 IA #73 Worker Thread ((1) Unit, Common, 1/1 → 2/2), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Summon a copy of this."
-//!   Radiant: "Cry: Summon two copies of this."
-//!
-//! Core #12 Duplicating Felinors' copy of itself (R57, R64): the copy keeps the face that cried, is a
-//! summon that fires no Cry of its own (§6.2, R1), and fizzles on a full board.
+//! SPEC §8.13 IA #73 Worker Thread (R4577000).
+//! Core #12's copy of itself (R57, R64): it keeps the face that cried, is a summon that fires no Cry of
+//! its own (§6.2, R1), and fizzles on a full board.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-073";
 
-/// "a copy", Radiant "two copies".
 const COPIES: usize = 1;
 const RADIANT_COPIES: usize = 2;
 
@@ -31,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #73 Worker Thread — SPEC §8.13 row 73.
 #[cfg(test)]
 mod tests {
     use super::ID;

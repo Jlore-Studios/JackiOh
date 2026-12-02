@@ -1,8 +1,6 @@
-//! Issue #2521, "Patch: Stinkyscape balance changes I": behaviours B21 to B37 of its frozen spec
-//! (`.fullsend/SPEC.md`), written by the spec-tester from that spec and the catalog alone, before any
-//! script of the issue existed. Every test names the behavior it proves (`b21_…` to `b36_…`); about
-//! half of them check a refusal, a fallback or a boundary. B37 (the AI's shadow ban) cannot be reached
-//! from this crate, which does not depend on `jackioh-ai`; the gap note says so.
+//! Issue #2521's behaviours B21 to B37 of its frozen spec (`.fullsend/SPEC.md`), written by the spec-tester
+//! from the spec and catalog alone; tests are `b21_…` to `b36_…`. B37 (the AI's shadow ban) cannot be reached
+//! from this crate, which does not depend on `jackioh-ai`.
 
 use jackioh_cards::{CATALOG, card_def, register_all};
 use jackioh_engine::testkit::*;
@@ -12,11 +10,11 @@ use super::{scenario, targets_of};
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// Core #8 Mr. Vanilla: a 4/4 with no text, the filler of every hand, library and board here.
+/// Core #8 Mr. Vanilla: the filler.
 const VANILLA: &str = "core-008";
-/// Classic #86 Genn: a 14/14 (Radiant 42/42) with no text, a wall.
+/// Classic #86 Genn: a wall.
 const GENN: &str = "classic-086";
-/// Cards in each library, so no draw of these tests fatigues.
+/// Cards in each library, so no draw fatigues.
 const LIBRARY: usize = 10;
 
 const METEOR: &str = "stinkyscape-003";
@@ -31,11 +29,11 @@ const THE_SYNDICATE: &str = "stinkyscape-164";
 const SWEAR_LOYALITIES: &str = "stinkyscape-163";
 const MEMORY_LEAK: &str = "classicplus-034";
 const PESTILENT_SLIME: &str = "classic-027";
-/// Core #41 Sheepish Trap: reveals only when the opponent plays a Unit, so it lies face-down here.
+/// Core #41 Sheepish Trap: stays face-down here.
 const SHEEPISH_TRAP: &str = "core-041";
 const STARFLEET_COMMANDER: &str = "stinkyscape-137";
 const PREEMPTIVE_STRIKE: &str = "stinkyscape-176";
-/// S #100 AP Rounds: a 3/1 Starship Piece with no text, whose death gives its owner a Dormant Starship.
+/// S #100 AP Rounds: a Piece whose death gives a Dormant Starship.
 const AP_ROUNDS: &str = "stinkyscape-100";
 const WAR_DOCTRINES: [&str; 4] = [
     "stinkyscape-137-1",
@@ -63,20 +61,17 @@ const GRAPES: [&str; 5] = [
     "classicplus-065-5",
 ];
 
-/// B21: Meteor's damage on both faces.
 const METEOR_DAMAGE: i32 = 15;
-/// B32: Star Chart's `nodes`, base and Radiant.
 const STAR_CHART_NODES: i32 = 2;
 const RADIANT_STAR_CHART_NODES: i32 = 4;
-/// B36: the census of the two new tags: the six Stinkyscape Resources and, since the Stinkyscape+
-/// release (#3573), its Warhero Token, and since issue #5524 S #89 Spice (R5524000).
+/// B36: the two new tags' census: the six Resources, the Warhero Token and S #89 Spice (R5524000).
 const RESOURCE_CARDS: usize = 8;
 const FACTION_CARDS: usize = 5;
 
 // Shared helpers
 
-/// p1's main phase on the harness's mid-game turn: each side as given, a Mr. Vanilla in hand and a
-/// library of them where the side names none; neither side's turn ends by itself (R82).
+/// p1's main phase on the mid-game turn: each side as given, Mr. Vanilla filling hand and library; no turn
+/// ends by itself (R82).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     let side = |mut side: Value| {
         if side.get("library").is_none() {
@@ -109,7 +104,6 @@ fn slot(player: PlayerId, row: Row, lane: i32) -> ZoneSlot {
     ZoneSlot { player, row, lane }
 }
 
-/// The first option of the prompt open now, which must be `player`'s.
 fn answer_first(s: &mut Scenario, player: PlayerId) {
     let pending = s.state().pending.clone().expect("a prompt is open");
     assert_eq!(pending.player_id, player, "the prompt is {player:?}'s");
@@ -214,8 +208,6 @@ fn b21_radiant_meteor_stops_at_a_neighbour_that_takes_the_whole_excess() {
     );
 }
 
-// B22 Tmack Trav
-
 /// p1 holds Tmack Trav; p2 has a Mr. Vanilla in lanes 1 and 2.
 fn tmack_board(seed: &str, radiant: bool) -> Scenario {
     board(
@@ -238,7 +230,6 @@ fn attack_targets(s: &Scenario, attacker: &CardInstance) -> Vec<String> {
         .collect()
 }
 
-/// Tmack Trav played from p1's hand with Rush, then sent into p2's lane-1 Mr. Vanilla, which dies.
 fn tmack_kills_on_its_rush_turn(s: &mut Scenario) -> CardInstance {
     s.play(TMACK_TRAV, json!({}));
     let tmack = s.card(TMACK_TRAV).clone();
@@ -298,8 +289,6 @@ fn b22_tmack_on_a_later_turn_may_send_its_extra_attack_at_the_hero() {
     }
 }
 
-// B23, B24 ZolarKeth and its Universities
-
 fn activations_listed(s: &Scenario, card: &CardInstance) -> usize {
     legal_actions(s.state(), P1)
         .iter()
@@ -310,8 +299,8 @@ fn activations_listed(s: &Scenario, card: &CardInstance) -> usize {
         .count()
 }
 
-/// R767000: `run` folding under the build's catalog with ZolarKeth's script kept for v0.5.9f, the one
-/// #2521's B23 and B24 test: #2657 gave it a Cry of two modes and no Universities to run.
+/// R767000: `run` folding with ZolarKeth's script kept for v0.5.9f, which B23 and B24 test (the current one has
+/// two Cry modes, no Universities).
 fn under_v0_5_9f<T>(run: impl FnOnce() -> T) -> T {
     register_all();
     let (_, _, kept) = jackioh_cards::KEPT_SCRIPTS
@@ -376,8 +365,7 @@ fn b23_the_summoned_university_is_refused_its_own_activate_now_and_on_a_later_tu
     });
 }
 
-/// p1's ZolarKeths (on the faces given) from lane 1 on, then two Universities, both already on the
-/// field (so each keeps its own Activate).
+/// p1's ZolarKeths (on the given faces) from lane 1 on, then two Universities, each keeping its own Activate.
 struct Campus {
     s: Scenario,
     zolars: Vec<CardInstance>,
@@ -429,7 +417,6 @@ fn universities_action(s: &Scenario, zolar: &CardInstance) -> ActionBody {
         })
 }
 
-/// How many Buffs (`upgraded`) `events` gave `card`.
 fn buffs_on(events: &[GameEvent], card: &CardInstance) -> usize {
     events
         .iter()
@@ -437,8 +424,7 @@ fn buffs_on(events: &[GameEvent], card: &CardInstance) -> usize {
         .count()
 }
 
-/// Which of the two Universities ran in `events`: a University Buffs each of its OTHER permanents, so
-/// the first ran exactly when the second was Buffed, and the other way round.
+/// Which University ran: each Buffs its OTHER permanents, so one ran exactly when the other was Buffed.
 fn ran(events: &[GameEvent], first: &CardInstance, second: &CardInstance) -> (bool, bool) {
     (buffs_on(events, second) > 0, buffs_on(events, first) > 0)
 }
@@ -464,9 +450,8 @@ fn b24_zolarketh_activates_each_university_with_a_use_left() {
     });
 }
 
-/// Whether a Buff in `events` gave a card another use of its Activate (`Activate +1`). Each Buff a University
-/// applies is a random one, so one that ran first may be given a use after it ran, and then lists its Activate
-/// again whatever ZolarKeth spent.
+/// Whether a Buff gave a card another use of its Activate (`Activate +1`): a University's Buffs are random, so
+/// it may list again whatever ZolarKeth spent.
 fn gave_a_use(events: &[GameEvent]) -> bool {
     events.iter().any(|event| {
         matches!(event, GameEvent::Upgraded { change: TuningChange::X { key, .. }, .. } if key == "Activate")
@@ -476,8 +461,7 @@ fn gave_a_use(events: &[GameEvent]) -> bool {
 #[test]
 fn b24_a_university_zolarketh_ran_has_spent_its_use_and_is_refused_its_own_activate() {
     under_v0_5_9f(|| {
-        // The seed is one where no Buff gave a University another use in either face's run, searched for at
-        // run time (#848): which Buffs a run draws moves with every card that joins a pool.
+        // A seed where no Buff gave a University another use in either face's run, searched at run time (#848).
         let seed = seed_where("b24-spent", |seed| {
             [false, true].into_iter().all(|radiant| {
                 let Campus { mut s, zolars, .. } = campus(seed, &[radiant]);
@@ -542,7 +526,6 @@ fn b24_a_second_zolarketh_skips_the_universities_the_first_one_ran() {
             first,
             second,
         } = campus("b24-second", &[false, false]);
-        // The second ZolarKeth's ability as the client would send it, read while it is listed.
         let later = universities_action(&s, &zolars[1]);
         let action = universities_action(&s, &zolars[0]);
         s.act(action, P1, "the first ZolarKeth activates the Universities");
@@ -579,16 +562,13 @@ fn b24_a_new_turn_gives_each_university_its_use_back() {
     });
 }
 
-// B25 Going Long and Aluneth are no Quickdraw cards
-
-/// 24 plain Core cards, none Quickdraw and none cast on draw: with one more card, a deck.
+/// 24 plain Core cards (no Quickdraw, none cast on draw): with one more, a deck.
 const PLAIN_DECK: [&str; 24] = [
     "core-002", "core-005", "core-006", "core-008", "core-011", "core-012", "core-013", "core-015",
     "core-016", "core-019", "core-020", "core-025", "core-026", "core-032", "core-036", "core-043",
     "core-044", "core-053", "core-055", "core-001", "core-003", "core-004", "core-009", "core-010",
 ];
 
-/// Both seats' decks the plain cards and `card`, through setup's opening deal.
 fn opening_deal(seed: &str, card: &str) -> GameState {
     register_all();
     let mut deck: Vec<String> = PLAIN_DECK.iter().map(|id| (*id).to_string()).collect();
@@ -626,17 +606,14 @@ fn b25_aluneth_is_not_dealt_into_the_opening_hand() {
     not_dealt_by_setup(ALUNETH);
 }
 
-// B26 the costs
-
-/// Each card, the face its play is tested on (Memory Leak's Radiant face asks no "Choose one."), and
-/// its new cost.
+/// Each card, the face its play is tested on (Memory Leak's Radiant face asks no "Choose one."), and its cost.
 const COSTS: [(&str, bool, i32); 5] = [
     (OTHERWORLDLY_MAGIC, false, 2),
     (THE_NARCOR_PROJECT, false, 3),
-    // #2657 took The Syndicate to (0).
+    // The Syndicate: (0).
     (THE_SYNDICATE, false, 0),
     (SWEAR_LOYALITIES, false, 0),
-    // #4154 took Memory Leak to (1).
+    // Memory Leak: (1).
     (MEMORY_LEAK, true, 1),
 ];
 
@@ -687,10 +664,8 @@ fn b26_exactly_the_new_cost_plays_it() {
     }
 }
 
-// B27 Pestilent Slime
-
-/// p1's Pestilent Slime in lane 1 holding `plague` counters, then `field` and `backrow`; p2's Mr.
-/// Vanilla in lane 1, which the Slime attacks and dies to.
+/// p1's Pestilent Slime in lane 1 holding `plague` counters, then `field` and `backrow`; p2's Vanilla in lane
+/// 1, which it attacks and dies to.
 fn slime_board(seed: &str, radiant: bool, plague: i32, field: Value, backrow: Value) -> Scenario {
     let mut slime = on(PESTILENT_SLIME, radiant);
     if plague > 0 {
@@ -713,7 +688,6 @@ fn slime_dies(s: &mut Scenario) {
     s.expect_in_zone(&slime, "graveyard");
 }
 
-/// Every permanent `player` has on the field: the units on top of their zones, then the backrow.
 fn permanents(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
     (1..=UNIT_ZONES)
         .filter_map(|lane| s.unit(player, lane))
@@ -856,10 +830,7 @@ fn b27_with_no_counters_nothing_is_placed() {
     }
 }
 
-// B28 Memory Leak's Crater
-
-/// Memory Leak from p1's hand into backrow lane 2, by the play `legal_actions` lists for that zone (the
-/// base face's "Choose one." included), any prompt the play opens answered with its first option.
+/// Memory Leak into backrow lane 2 by the listed play, any prompt answered with its first option.
 fn memory_leak_into_lane_2(radiant: bool) -> Scenario {
     let mut s = board(
         &format!("b28-{radiant}"),
@@ -893,8 +864,8 @@ fn memory_leak_into_lane_2(radiant: bool) -> Scenario {
     s
 }
 
-/// B28's Crater (R1850006) held from #2521 through v0.6.7k; issue #4285 took it off both faces, so the zone
-/// Memory Leak enters stays open (catalog data, which a replay of those versions folds under, R767000).
+/// B28's Crater (R1850006) held through v0.6.7k and is off both faces now, so the zone stays open (catalog
+/// data a replay of those versions folds under, R767000).
 #[test]
 fn b28_issue_4285_memory_leak_no_longer_locks_its_backrow_zone_as_it_enters() {
     for face in [card_def(MEMORY_LEAK).base, card_def(MEMORY_LEAK).radiant] {
@@ -944,8 +915,6 @@ fn b28_memory_leak_locks_no_other_zone() {
     }
 }
 
-// B29 Starfleet Commander, B30 Preemptive Strike
-
 /// p1's AP Rounds attacks p2's Genn and dies, so p1 has a Dormant Starship; p1 holds `hand`.
 fn with_dormant_starship(seed: &str, hand: Value) -> (Scenario, String) {
     let mut s = board(
@@ -977,7 +946,6 @@ fn launches_of(s: &Scenario, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// The War Doctrines that resolved for p1, each with the face it resolved on.
 fn doctrines_cast(s: &Scenario) -> Vec<(String, bool)> {
     s.events()
         .iter()
@@ -993,8 +961,8 @@ fn doctrines_cast(s: &Scenario) -> Vec<(String, bool)> {
         .collect()
 }
 
-/// `card` (a Unit or a Spell) played with p1's Dormant Starship: the Starship launches, then a War
-/// Doctrine is Discovered and cast, on the card's face.
+/// `card` played with p1's Dormant Starship: it launches, then a War Doctrine is Discovered and cast, on the
+/// card's face.
 fn launches_then_casts_a_war_doctrine(card: &str, seed: &str) {
     for radiant in [false, true] {
         let (mut s, ship) = with_dormant_starship(seed, json!([on(card, radiant), VANILLA]));
@@ -1034,7 +1002,6 @@ fn launches_then_casts_a_war_doctrine(card: &str, seed: &str) {
     }
 }
 
-/// `card` played with no Dormant Starship on either side: nothing launches and nothing is asked.
 fn does_nothing_without_a_dormant_starship(card: &str, seed: &str) {
     for radiant in [false, true] {
         let mut s = board(seed, json!({ "hand": [on(card, radiant), VANILLA] }), json!({}));
@@ -1118,8 +1085,6 @@ fn b30_preemptive_strike_never_launches_the_opponents_dormant_starship() {
     );
 }
 
-// B31 Bob's Plan
-
 fn bobs_plan(seed: &str, radiant: bool) -> Scenario {
     let mut s = board(
         seed,
@@ -1172,8 +1137,6 @@ fn b31_aestheticize_the_game_keeps_its_discover_and_gets_no_star_chart() {
     assert!(hand_of(&s, STAR_CHART).is_empty());
 }
 
-// B32 Star Chart
-
 /// p1 holds a Star Chart and has `mana`; p2's hero at 100, so no node's damage ends the game.
 fn chart_board(seed: &str, radiant: bool, mana: i32) -> Scenario {
     board(
@@ -1183,7 +1146,6 @@ fn chart_board(seed: &str, radiant: bool, mana: i32) -> Scenario {
     )
 }
 
-/// 19 Heals, then the edge.
 fn heal_path() -> Vec<StarscapeReward> {
     let mut nodes = vec![StarscapeReward::Heal; (STARSCAPE_EDGE_TRAVELS - 1) as usize];
     nodes.push(StarscapeReward::Edge);
@@ -1296,8 +1258,6 @@ fn b32_star_chart_plays_at_no_mana_and_its_travels_cost_none() {
     }
 }
 
-// B33 CN Tech, B34 NA Tech
-
 fn win_rates(rows: &[(&str, i32, i32)]) -> WinRateTable {
     WinRateTable {
         cards: rows
@@ -1312,7 +1272,6 @@ fn win_rates(rows: &[(&str, i32, i32)]) -> WinRateTable {
     }
 }
 
-/// `card` played from p1's hand under the win-rate table `rows`.
 fn tech_played(seed: &str, card: &str, radiant: bool, rows: &[(&str, i32, i32)]) -> Scenario {
     let mut s = board(seed, json!({ "hand": [on(card, radiant), VANILLA] }), json!({}));
     register_win_rates(win_rates(rows));
@@ -1320,7 +1279,6 @@ fn tech_played(seed: &str, card: &str, radiant: bool, rows: &[(&str, i32, i32)])
     s
 }
 
-/// The cards CN Tech's play added to p1's hand, as (definition, face).
 fn cn_tech_adds(seed: &str, radiant: bool, rows: &[(&str, i32, i32)]) -> Vec<(String, bool)> {
     let s = tech_played(seed, CN_TECH, radiant, rows);
     s.last_events()
@@ -1338,7 +1296,7 @@ fn cn_tech_adds(seed: &str, radiant: bool, rows: &[(&str, i32, i32)]) -> Vec<(St
 }
 
 /// R3869005: whether `id` may stand in for a win-rate card the table cannot name: a non-token card of a
-/// set that ships, never the card `own` that adds it.
+/// shipped set, never `own`.
 fn a_random_stand_in(id: &str, own: &str) -> bool {
     let def = card_def(id);
     !def.is_token() && set_ships(def.set) && id != own
@@ -1385,7 +1343,6 @@ fn b33_cn_tech_with_a_leader_adds_the_leader() {
     }
 }
 
-/// The definitions NA Tech's fused card was fused from, sorted.
 fn na_tech_ends(seed: &str, radiant: bool, rows: &[(&str, i32, i32)]) -> Vec<String> {
     let s = tech_played(seed, NA_TECH, radiant, rows);
     let fused: Vec<Vec<String>> = s
@@ -1466,10 +1423,7 @@ fn b34_na_tech_with_both_ends_named_fuses_them() {
     );
 }
 
-// B35 Fruit Launcher
-
-/// p1's Fruit Launcher (lane 1) activated at p1's Mr. Vanilla (lane 2), by the activation
-/// `legal_actions` lists for that target; the definitions cast in that step, in order.
+/// p1's Fruit Launcher (lane 1) activated at p1's Vanilla (lane 2) by the listed activation; the casts, in order.
 fn fruit_cast(seed: &str, radiant: bool) -> Vec<String> {
     let mut s = board(
         seed,
@@ -1531,8 +1485,6 @@ fn b35_fruit_launcher_casts_nothing_but_a_fruit_of_a_set_that_ships() {
     }
 }
 
-// B36 the Resource and Faction tags
-
 const RESOURCES: [&str; 8] = [
     "stinkyscape-t-reknite",
     "stinkyscape-t-korrelite",
@@ -1540,7 +1492,7 @@ const RESOURCES: [&str; 8] = [
     "stinkyscape-t-axnit",
     "stinkyscape-t-narcor",
     "stinkyscape-t-red-narcor",
-    // R3548002: the Stinkyscape+ set's Warhero Token is a Resource (a Spell token, the Credits it pays).
+    // R3548002: the Warhero Token is a Resource (a Spell token paying Credits).
     "stinkyscapeplus-t-warhero-token",
     // R5524000: S #89 Spice carries the tag though it is no Resource: it pays Credits as one does.
     "stinkyscape-089",

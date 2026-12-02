@@ -1,13 +1,9 @@
-//! C #54 Rewind (SPEC §8.6 row 54; §6.3 Trigger a Cry; R70, R81, R90, R386). Spell, cost 1, Common.
-//!   Base:    "Trigger a Cry of one of your Units on the field or in your graveyard." (once, not tunable, R749)
-//!   Radiant: "Trigger the Cry of any Unit on the field or in a graveyard, {repeats|time|times}." (2)
-//!   Engine:  the declared target (R81) is a Unit that has a Cry — the top of a pile on the field, or a
-//!            Unit card in a graveyard; its Cry runs with that unit as `self`, under your control, its
-//!            choices yours as prompts (R70); out of a graveyard "this" finds nothing. Radiant: either
-//!            side, two separate runs, each with its own choices.
-//!
-//! `triggerCry` is the engine's whole sequence; this card only declares the pick (a `check` on
-//! `hasTriggerableCry`) and runs it `param(ctx, "repeats")` times on the chosen Unit.
+//! C #54 Rewind (SPEC §8.6 row 54; §6.3 Trigger a Cry; R70, R81, R90, R386, R749).
+//! The declared target (R81) is a Unit with a Cry: a pile top on the field or a Unit card in a
+//! graveyard; its Cry runs with that unit as `self`, under your control, its choices yours as prompts
+//! (R70); out of a graveyard "this" finds nothing. `triggerCry` is the engine's whole sequence; this
+//! card declares the pick (a `check` on `hasTriggerableCry`) and runs it `param(ctx, "repeats")` times
+//! (Radiant: two separate runs, each with its own choices).
 
 use jackioh_engine::effects::{has_triggerable_cry, trigger_cry};
 use jackioh_engine::prelude::*;
@@ -38,9 +34,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #54 — SPEC §8.6 row 54, BUILD M9 Classic row C 54: the chosen Unit's Cry runs with it as `self`
-// under your control, choices yours as prompts (R70). No Unit with a Cry still plays and fizzles (§8
-// conventions, R90). Radiant runs twice; repeats tuned on Radiant face only (R749; `param()`, R386).
+// R70: choices yours as prompts. No Unit with a Cry still plays and fizzles (§8 conventions, R90). R749, R386.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{TuneDirection, applicable_changes};
@@ -53,14 +47,14 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const REWIND: &str = "classic-054";
-    const GARY: &str = "core-004"; // Gary the Gambler: Cry: flip a coin 6 times, +1 attack per heads, +1 health per tails
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
-    const DUPLICATING: &str = "core-012"; // Duplicating Felinors: Cry: summon a copy of this
-    const SPECIESIST: &str = "core-002"; // Speciesist: Human, Cry: destroy target enemy non-Human Unit
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: Cry: deal 4 damage to a target (8 under 10 health)
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: no text
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const GARY: &str = "core-004"; // Gary the Gambler
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const DUPLICATING: &str = "core-012"; // Duplicating Felinors
+    const SPECIESIST: &str = "core-002"; // Speciesist
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FIENDER: &str = "core-092"; // Felinor Fiender
     const RUSH_TOKEN: &str = "core-t-rush";
     const LUNAR: &str = "core-035";
     const FILLER: &str = "core-005";

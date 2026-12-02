@@ -1,12 +1,6 @@
-//! FvH #57 Otherworldly Hunting (SPEC §8.14 row 57; §2.4, R1837000): (1) Spell, Otherworldly, Epic.
-//!   Base:    "Add a Kill Command, a Tackling and a Felinor Companion to your hand."
-//!   Radiant: "Add a Radiant Kill Command, a Radiant Tackling and a Radiant Felinor Companion to your
-//!            hand."
-//!
-//! Engine: three `add_to_hand`, FvH #57.1 Kill Command, #57.2 Tackling and #57.3 Felinor Companion,
-//! in that order (S #10 Otherworldly Endurance's shape), a full hand burning what does not fit (§2.4,
-//! R4). Radiant: each `radiant: true`, the designer's "Radiant {all}" reaching the whole list (R1867001's
-//! reading). Declares no numbers. Built by S05 (#5255).
+//! FvH #57 Otherworldly Hunting (SPEC §8.14 row 57; §2.4, R1837000, R1867001, R4).
+//! Three `add_to_hand` in order: FvH #57.1, #57.2, #57.3 (S #10's shape), a full hand burning the rest
+//! (§2.4, R4). Radiant: each `radiant: true`, "Radiant {all}" reaching the whole list (R1867001).
 
 use jackioh_engine::prelude::*;
 
@@ -14,7 +8,6 @@ use crate::scripts::felinors_vs_humans::{c057_1_kill_command, c057_2_tackling, c
 
 pub const ID: &str = "felinorsvshumans-057";
 
-/// FvH #57.1 Kill Command, #57.2 Tackling, #57.3 Felinor Companion — the order they are added in.
 const TOKENS: [&str; 3] = [c057_1_kill_command::ID, c057_2_tackling::ID, c057_3_felinor_companion::ID];
 
 fn hunting(radiant: bool) -> Script {
@@ -49,10 +42,8 @@ mod tests {
     const KILL_COMMAND: &str = "felinorsvshumans-057-1";
     const TACKLING: &str = "felinorsvshumans-057-2";
     const COMPANION: &str = "felinorsvshumans-057-3";
-    /// A textless (0) Spell: something left to play, so no turn ends by itself.
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// The cards the play added: p1's hand but the filler.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
     }

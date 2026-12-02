@@ -1,11 +1,7 @@
-//! SPEC §8.12 S+ #70 Spaceberry, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell, Fruit, Epic.
-//!   Base:    "Cast on draw: Shuffle {draw} Cast on draw into your deck."
-//!   Radiant: "Cast on draw: Shuffle {draw} Radiant Cast on draw into your deck."
-//!
-//! Cast on draw (§6.2, `StaticFlags.cast_on_draw`). R3566007: `shuffle_random_from_catalog` draws
-//! {draw} cards from the `castOnDraw` pool: the non-token cards of the shipped sets whose script casts on
-//! draw (R380, R382, R1420), never this card (R387), so it cannot chain forever. The Radiant face shuffles
-//! Radiant ones.
+//! SPEC §8.12 S+ #70 Spaceberry (R1420, R3535000).
+//! Cast on draw (§6.2, `StaticFlags.cast_on_draw`). R3566007: `shuffle_random_from_catalog` draws {draw}
+//! cards from the `castOnDraw` pool (non-token shipped cards that cast on draw, R380, R382, R1420), never
+//! this card (R387), so it cannot chain forever.
 
 use jackioh_engine::prelude::*;
 
@@ -35,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #70 Spaceberry — SPEC §8.12 row 70 (R3566007).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -57,8 +52,7 @@ mod tests {
         s
     }
 
-    /// The cards the Spaceberry shuffled in, by their `shuffledIn` events: they may be drawn again at
-    /// once (R58, R70: a card cast on draw is replaced by the next draw), so the library no longer holds them.
+    /// The `shuffledIn` cards: they may be drawn again at once (R58, R70), so the library no longer holds them.
     fn shuffled(s: &Scenario) -> Vec<CardInstance> {
         s.events()
             .iter()

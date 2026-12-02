@@ -1,29 +1,22 @@
-//! SPEC §8.12 S+ #54 Pneumatic Drill (§2.4, §5.1, R62, R1420, R1840002, R3535000, R3549001): (2) Field Spell,
-//! Mindustrial, Rare, a card of the Stinkyscape+ set.
-//!   Base:    "End of turn: Add a random Minerals or Resources to your hand."
-//!   Radiant: "End of turn: Add a random Radiant Minerals or Radiant Resources to your hand."
-//!
-//! Engine: at the end of its controller's turn (R62) one find (R3549001): a fair flip (`MINERAL_CHANCE`)
-//! between a Mineral and a Resource, one draw of the match rng. A Mineral is a random card of the
-//! Stinkyscape+ cards tagged Mineral (#44 to #50), tokens out (§5.1), at its printed price, the pool naming
-//! its set so that it reaches them while the set is held (R1420); a Resource is `gainResources` (R1840002),
-//! rolled by its own rarity odds. The Radiant face adds both Radiant, the Mineral still at its printed
-//! price (the text prints no discount). A full hand burns the find (§2.4). "A random Minerals or
-//! Resources" prints no number besides "a" (R1748003).
+//! SPEC §8.12 S+ #54 Pneumatic Drill (§2.4, §5.1; R62, R1420, R1748003, R1840002, R3535000, R3549001).
+//! At its controller's end of turn (R62) one find (R3549001): a fair flip (`MINERAL_CHANCE`, one
+//! draw of the match rng) between a Mineral (a random Stinkyscape+ Mineral, #44 to #50, tokens out,
+//! at printed price, the pool naming its set so it reaches them while held, R1420) and a Resource
+//! (`gainResources`, R1840002, its own rarity odds). Radiant adds both Radiant. A full hand burns the
+//! find (§2.4). "A random" prints no number (R1748003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-054";
 
-/// R3549001: the chance that a find is a Mineral rather than a Resource.
+/// R3549001: the chance a find is a Mineral rather than a Resource.
 const MINERAL_CHANCE: f64 = 0.5;
 
-/// R3549001: "a random Mineral": the held set's, tagged Mineral.
+/// R3549001: a random Mineral of the held set.
 fn minerals() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mineral] }))
 }
 
-/// R3549001: one find, a Mineral or a Resource by the flip.
 fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
     if ctx.rng.chance(MINERAL_CHANCE) {
         add_random_from_catalog(json_as(json!({ "query": minerals(), "radiant": radiant })))
@@ -46,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #54 Pneumatic Drill — SPEC §8.12 row S+ 54 (R3549001; R62, R1840002, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,7 +61,6 @@ mod tests {
         )
     }
 
-    /// The Minerals and Resources p1 gained in the last step, in order (a turn's draw is neither).
     fn gained(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -89,7 +80,6 @@ mod tests {
         crate::resources_in_hand(s, P1).iter().any(|held| held.id == card.id)
     }
 
-    /// The finds over `seeds` games' first end of turn.
     fn finds(radiant: bool, seeds: usize) -> Vec<(Scenario, CardInstance)> {
         (0..seeds)
             .map(|i| {

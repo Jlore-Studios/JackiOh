@@ -1,22 +1,15 @@
-//! SPEC §8.14 FvH #30 Big Book. (3) Spell, Epic. Built by S03 (#5253).
-//!   Base:    "Cast {casts|random Book|random Books}, with random targets." — 5
-//!   Radiant: "Cast {casts|random Radiant Book|random Radiant Books}. Each aims at enemies when it harms and
-//!            at your side when it helps." — 5
-//!
-//! M #60 Eschews' `cast_random` of the declared `casts` (R386) from the Book tag. R5253003: the Books of
-//! every set that ships (R380), FvH #23–#29 among them once their set ships (R1420); Big Book prints no
-//! Book tag, and a card never generates itself anyway (R387). Each cast is a free play that resolves
-//! before the next (R70, R113), X its caster's current mana (R453). The base face makes every choice at
-//! random (R452); the Radiant face's are Radiant and aim each target pick by its declaration, enemies for
-//! harm and its caster's side for help (R656). FvH #23–#29 declare no targets, so they cast whole on
-//! either face.
+//! SPEC §8.14 FvH #30 Big Book.
+//! M #60 Eschews' `cast_random` of `casts` (R386) from the Book tag. R5253003: the Books of every set that
+//! ships (R380), FvH #23–#29 among them once theirs ships (R1420); Big Book prints no Book tag, and a card
+//! never generates itself anyway (R387). Each cast is a free play resolved before the next (R70, R113), X
+//! its caster's current mana (R453). Base makes every choice at random (R452); Radiant's casts are Radiant
+//! and aim each pick by its declaration, enemies for harm and its side for help (R656).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-030";
 
-/// R5253003: every Book-tagged card of the sets that ship.
 fn books() -> CatalogQueryArgs {
     json_as(json!({ "tags": ["Book"] }))
 }
@@ -44,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #30 Big Book — SPEC §8.14 row 30 (R5253003, R452, R656, R387, R113).
 #[cfg(test)]
 mod tests {
     use super::{ID, books};
@@ -62,7 +54,7 @@ mod tests {
         (1..=8).map(|n| format!("big-book-{n}")).collect()
     }
 
-    /// p1 holds the Big Book (`radiant`), with two Units on each side for the casts to aim at.
+    /// p1 holds the Big Book, two Units on each side for the casts to aim at.
     fn holding(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -76,9 +68,8 @@ mod tests {
         }))
     }
 
-    /// Plays the Big Book; returns its instance id. A cast may hand the opponent a choice of their own,
-    /// theirs to make and never answered at random (R452 drives only the caster's): it is answered here
-    /// so the casts go on.
+    /// Returns its instance id. An opponent's choice a cast opens is answered here so the casts go on: R452
+    /// drives only the caster's.
     fn play_book(s: &mut Scenario) -> String {
         let book = s.card(ID).id.clone();
         s.play(ID, json!({}));
@@ -98,12 +89,12 @@ mod tests {
         book
     }
 
-    /// Whether a cast ended the game, which stops the rest of the chain.
+    /// A cast that ends the game stops the rest of the chain.
     fn game_over(s: &Scenario) -> bool {
         s.state().result.is_some()
     }
 
-    /// One of p1's casts, as its announcement names it.
+    /// As its announcement names it.
     struct Cast {
         instance_id: String,
         def_id: String,
@@ -111,7 +102,7 @@ mod tests {
         targets: Vec<String>,
     }
 
-    /// Everything p1 announced after the Big Book itself: its casts, since no Book casts a card.
+    /// p1's announcements after the Big Book: its casts, since no Book casts a card.
     fn casts(s: &Scenario, book: &str) -> Vec<Cast> {
         s.events_of(GameEventType::CardAnnounced)
             .into_iter()
@@ -133,7 +124,7 @@ mod tests {
         crate::query::query(&books()).into_iter().map(|def| def.id.clone()).collect()
     }
 
-    /// The set ships since wave 1's release (#5222, R5222000), so its own Books are among the shipped ones.
+    /// The set ships (R5222000), so its own Books are among the shipped ones.
     #[test]
     fn r5253003_its_books_are_every_shipped_sets_and_the_sets_own_once_it_ships() {
         crate::register_all();

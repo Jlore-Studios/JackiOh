@@ -1,11 +1,6 @@
-//! Stinkyscape #125 Jlockeed's Spacerace Propaganda (SPEC §8.10 row 125). (2) Field Spell, Jlockeed, Rare.
-//!   Base:    "Activate: Add a random Starship Piece to your hand."
-//!   Radiant: "Activate: Add a random Radiant Starship Piece to your hand."
-//!
-//! A Field Spell (ST8, R1857001): its Activate runs while it stands face-up in its backrow zone, once a
-//! turn (R384), and adds one card from S #124's Starship Piece pool (`query::starship_pieces()`, R1878000);
-//! a full hand burns it (§2.4). It declares no numbers: one card a use, and the Activate count is no
-//! param (R482).
+//! Stinkyscape #125 Jlockeed's Spacerace Propaganda (SPEC §8.10 row 125; §2.4, ST8, R384, R482, R1857001, R1878000).
+//! A Field Spell: its Activate runs face-up in its backrow zone, once a turn, adding one card from S
+//! #124's pool (`query::starship_pieces()`); a full hand burns it. It declares no numbers.
 
 use jackioh_engine::prelude::*;
 
@@ -47,8 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #125 Jlockeed's Spacerace Propaganda — SPEC §8.10 row 125, BUILD M12 row S 125
-// (R384).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

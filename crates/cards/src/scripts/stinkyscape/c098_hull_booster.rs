@@ -1,10 +1,6 @@
-//! SPEC §8.10 Stinkyscape 98 Hull Booster, a card of the Stinkyscape set.
-//! (1) Unit, Common, 1/1 → 2/2: Starship Piece, Armor 2 (Radiant Armor 4).
-//!
-//! Keywords only (§6.1): its script is empty. Equip (R1086): played onto one of your Units it
-//! fuses into it, the host keeping its zone and taking its stats, keywords and text (R77, R102),
-//! Starship Piece only into a piece (R1852001); played alone its death fuses a copy into its
-//! owner's Dormant Starship (R1852000).
+//! SPEC §8.10 Stinkyscape 98 Hull Booster (§6.1, R63, R77, R102, R1086, R1852000, R1852001).
+//! Keywords only, an empty script. Equip fuses it into a host, which keeps its zone and takes the stats,
+//! keywords and text; Starship Piece only into a piece. Played alone, its death fuses a copy into a Starship.
 
 use jackioh_engine::prelude::*;
 
@@ -12,12 +8,11 @@ pub const ID: &str = "stinkyscape-098";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats and the Armor: catalog data only.
+    // Same script: the Radiant stats and Armor are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #98 Hull Booster — SPEC §8.10 row 98, BUILD M12 row S 98 (§6.1).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,7 +41,6 @@ mod tests {
             "p1": { "hand": [ANCHOR], "field": [BOOSTER], "library": filler(4) },
             "p2": { "hand": [ANCHOR], "field": [WEAK], "library": filler(4) },
         }));
-        // A 1-attack hit through Armor 2 is nothing (R63): the 1/1 stands undamaged.
         s.attack(WEAK, BOOSTER);
         s.expect_in_zone(BOOSTER, "field");
         assert_eq!(s.card(BOOSTER).damage, 0);
@@ -67,7 +61,6 @@ mod tests {
         assert_eq!(s.stats(host.id.as_str()).armor, 2);
         let host_kinds = live_kinds(&s, host.id.as_str());
         assert!(host_kinds.contains(&"Armor".to_string()), "{host_kinds:?}");
-        // A piece equipped onto a Unit that is no piece leaves it no piece (R1852001).
         assert!(!host_kinds.contains(&"Starship Piece".to_string()), "{host_kinds:?}");
     }
 

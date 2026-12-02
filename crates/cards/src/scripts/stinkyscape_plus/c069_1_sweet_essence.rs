@@ -1,21 +1,13 @@
-//! SPEC §8.12 S+ #69.1 Sweet Essence (0) Spell, Jelly Bean, Token, a token of the Stinkyscape+ set
-//! (R1420; R3558001), made by #69 Exotic Jellybean.
-//!   Base:    "If this is the left most card in your hand, the card to the right of this is Radiant."
-//!   Radiant: "If this is the left most card in your hand, the card to the right of this is Radiant and
-//!            costs (1) less. The card to the left of this costs (1) less."
-//!
-//! Engine: E8's hand aura (`hand_aura_hook`, R3558001), read on the card in its owner's hand: while it is
-//! the leftmost card (`is_leftmost_in_hand`, index 0), the card to its right is Radiant, and on the
-//! Radiant face costs 1 less too; the Radiant face also takes 1 off the card to its left, which a
-//! leftmost Essence has none of. A lent Radiance and price last while the two sit side by side and
-//! are taken back at the next settled check once they do not, as a field aura's are; a lent card
-//! played stays Radiant (R3558001). Its own play does nothing.
+//! SPEC §8.12 S+ #69.1 Sweet Essence (R1420; R3558001), made by #69.
+//! E8's hand aura (`hand_aura_hook`, R3558001), read in the owner's hand: while leftmost
+//! (`is_leftmost_in_hand`), the card to its right is Radiant (Radiant face: 1 less too, and 1 off the card
+//! to its left). Lent Radiance and price are taken back at the next settled check once the two are not
+//! side by side; a lent card played stays Radiant. Its own play does nothing.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-069-1";
 
-/// "costs (1) less", to either side.
 const DISCOUNT: i32 = -1;
 
 fn essence() -> Script {
@@ -49,7 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #69.1 Sweet Essence — SPEC §8.12 row 69.1 (R3558001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

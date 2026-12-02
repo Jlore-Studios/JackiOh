@@ -1,29 +1,18 @@
-//! S T-propagation-layer Drone Battleship (Propagation Layer) (SPEC §8.10 row T-propagation-layer): (5)
-//! Unit, Token (printed Mythic), 12/12 → 24/24, a token of the Stinkyscape set.
-//!   Base:    "Flying, Ranged, Can't attack\nActivate 2: Summon a Drone Interceptor.\nActivate: Summon a
-//!            Drone Corvette."
-//!   Radiant: "Flying, Ranged, Can't attack\nActivate 2: Summon a Radiant Drone Interceptor.\nActivate:
-//!            Summon a Radiant Drone Corvette."
-//! Engine: the middle of the Drone Battleship's pile (S #36, R1842000): beneath the Shield Layer it acts for
-//!   nothing and offers no Activate (R13); on top, two Activate abilities (R384), their uses counted apart
-//!   (R1751000): "Activate 2" summons a Drone Interceptor, twice a turn at most, and "Activate" a Drone
-//!   Corvette, once, each into the leftmost open unit zone (R64), no Cry (R1), the drone drawing its own
-//!   combat keywords as it arrives (R781004). Flying, Ranged and Can't attack are catalog keywords. It is
-//!   no Starship (R3038002): no Starship tag, so it is never launched and no piece fuses into it. A unit
-//!   token: it ceases to exist off the field (R11). Radiant: Radiant drones.
+//! S T-propagation-layer Drone Battleship (Propagation Layer) (SPEC §8.10 row T-propagation-layer; R1842000, R13, R384, R1751000, R64, R1, R781004, R3038002, R11).
+//! Middle of the Drone Battleship's pile (S #36, R1842000): beneath the Shield Layer it acts for nothing and
+//! offers no Activate (R13); on top, two Activates (R384) with uses counted apart (R1751000): "Activate 2" an
+//! Interceptor (twice a turn), "Activate" a Corvette (once), each into the leftmost open unit zone (R64), no
+//! Cry (R1), the drone drawing its keywords on arrival (R781004). No Starship tag (R3038002), so never
+//! launched and nothing fuses into it. A unit token (R11).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-propagation-layer";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-/// The Drone Corvette token (§8.10 T-drone-corvette).
 const CORVETTE: &str = "stinkyscape-t-drone-corvette";
 
-/// "Activate 2": the Interceptor's uses a turn.
 const INTERCEPTOR_USES: i32 = 2;
-/// "Activate": the Corvette's use a turn.
 const CORVETTE_USES: i32 = 1;
 
 /// R384: one Activate that summons a `def_id` drone, Radiant on `radiant`.
@@ -63,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-propagation-layer — SPEC §8.10 row T-propagation-layer, BUILD M12 row S T-propagation-layer.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -146,9 +134,8 @@ mod tests {
         assert_eq!(drones(&s), vec![drone(INTERCEPTOR), drone(CORVETTE), None, None]);
     }
 
-    /// R3038002: no Starship. It prints Flying and Ranged where it printed the Starship keyword and
-    /// carries no Starship tag, so it offers no launch and takes no piece: a dying piece summons its
-    /// controller a Dormant Starship instead.
+    /// R3038002: no Starship. It prints Flying and Ranged and has no Starship tag, so it offers no launch
+    /// and takes no piece: a dying piece summons its controller a Dormant Starship instead.
     #[test]
     fn r3038002_it_has_flying_and_ranged_is_never_launched_and_takes_no_piece() {
         use jackioh_engine::prelude::{STARSHIP_LAUNCH_ABILITY, is_launched_starship, tags_of};

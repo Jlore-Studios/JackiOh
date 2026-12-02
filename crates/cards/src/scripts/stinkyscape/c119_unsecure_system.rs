@@ -1,13 +1,8 @@
-//! S #119 Unsecure System (SPEC §8.10 row S 119; §6.1, §10.4, R78, R1868001): (3) Spell, Epic.
-//!   Base:    "Double the Attack of all Units. All Units gain First Strike."
-//!   Radiant: "Double the Attack of all Units. Your Units gain First Strike."
-//!
-//! Engine: existing primitives (ST-S14-8): each Unit on the field of both sides is given a `buff` of
-//! its Attack as it is shown now through the layers (§10.4), floored at 0, so a 3/3 becomes 6/3 and a
-//! 0-Attack Unit stays at 0 (R1868001); then `grant_keyword` First Strike on every Unit of both
-//! sides, a granted keyword it keeps for its stay (R78), not for the turn. A Unit Immune to Spells is
-//! passed by. R4079000: the doubled Attack goes no higher than `MULTIPLIED_STAT_CAP`, and a Unit at or
-//! above it gains none.
+//! S #119 Unsecure System (SPEC §8.10 row S 119; §6.1, §10.4, R78, R1868001, R4079000, R767000).
+//! Existing primitives (ST-S14-8): each Unit of both sides is given a `buff` of its Attack as shown now
+//! through the layers (§10.4), floored at 0, so a 0-Attack Unit stays 0 (R1868001); then `grant_keyword`
+//! First Strike, kept for its stay (R78). Immune to Spells is passed by. The doubled Attack goes no higher
+//! than `MULTIPLIED_STAT_CAP` (R4079000).
 
 use jackioh_engine::prelude::*;
 
@@ -52,8 +47,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.6d the doubling had no cap (R4079000, issue #4079); `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.6.6d the doubling had no cap; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_6d() -> CardScripts {
     CardScripts {
         base: unsecure_system("any", false),
@@ -61,7 +55,6 @@ pub fn script_v0_6_6d() -> CardScripts {
     }
 }
 
-// S #119 Unsecure System — SPEC §8.10 row S 119, BUILD M12 row S 119 (#118, R1868001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -144,7 +137,7 @@ mod tests {
         }
     }
 
-    /// p1's 600-Attack and 400-Attack Units, Unsecure System on `radiant`'s face in hand.
+    /// p1's 600- and 400-Attack Units, Unsecure System on `radiant`'s face in hand.
     fn big_board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {

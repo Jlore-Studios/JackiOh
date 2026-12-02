@@ -1,25 +1,17 @@
-//! S #18 Imitated Instrumentality (SPEC §8.10 row S 18; §6.3, R1, R64, R1843000, R1843001, R1866000):
-//! (4) Spell, Tech, Legendary ((3) from issue #4154 until issue #4783, catalog data). Tribute 1 since issue
-//! #4154 (R101): `staticFlags.tribute`, the play's cost; through v0.6.6h it cost (4) and asked none
-//! (`script_v0_6_6h`, R767000).
-//!   Base:    "Summon MELCHIOR, BALTHASAR and CASPER. They offer great strategic value, but they can vote
-//!            to remove you."
-//!   Radiant: "Summon Radiant MELCHIOR, Radiant BALTHASAR and Radiant CASPER. They offer great strategic
-//!            value, but can vote to remove you." (reworded in #4221 to fit a 170 px face, R1017000; Radiant
-//!            before each since #5355, R5355001)
-//!
-//! Engine: three `summon`s, S #18.1 MELCHIOR, S #18.2 BALTHASAR and S #18.3 CASPER, in that order, each
-//! a fresh Field Spell into its caster's leftmost open backrow zone (R64), one with no zone left not
-//! summoned; summoned, so no Cry (R1). Radiant: each `radiant: true`. The ending is the Brains' own
-//! (R1843000): each votes at its controller's start of turn on its own condition, and three votes in one
-//! turn remove that player, a loss for them and a win for the opponent (R1843001).
+//! S #18 Imitated Instrumentality (SPEC §8.10 row S 18; §6.3, R1, R64, R1017000, R1843000, R1843001,
+//! R1866000, R5355001).
+//! Tribute 1 (R101): `staticFlags.tribute`, the play's cost; through v0.6.6h none (`script_v0_6_6h`,
+//! R767000). Three `summon`s in order, each a fresh Field Spell into the caster's leftmost open backrow zone
+//! (R64), one with no zone left not summoned; no Cry (R1). Radiant: each `radiant: true`. The ending is the
+//! Brains' own (R1843000): each votes at its controller's start of turn, and three votes in one turn
+//! remove that player (R1843001).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-018";
 
-/// S #18.1 MELCHIOR, S #18.2 BALTHASAR, S #18.3 CASPER — the order they are summoned in (R1866000).
+/// The order they are summoned in (R1866000).
 const BRAINS: [&str; 3] = ["stinkyscape-018-1", "stinkyscape-018-2", "stinkyscape-018-3"];
 
 fn instrumentality(radiant: bool) -> Script {
@@ -40,7 +32,7 @@ fn instrumentality(radiant: bool) -> Script {
     }
 }
 
-/// "Tribute 1" (R101, R366: printed, declared nowhere), since issue #4154.
+/// R101, R366: printed, declared nowhere.
 const TRIBUTE: i32 = 1;
 
 pub fn script() -> CardScripts {
@@ -54,7 +46,7 @@ pub fn script() -> CardScripts {
     scripts
 }
 
-/// R767000: no Tribute through v0.6.6h (issue #4154); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: no Tribute through v0.6.6h; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: instrumentality(false),
@@ -62,8 +54,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// S #18 Imitated Instrumentality — SPEC §8.10 row S 18, BUILD M12 row S 18 (R1843000, R1843001,
-// R1866000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -78,8 +68,8 @@ mod tests {
     const CASPER: &str = "stinkyscape-018-3";
     const MANA_WELL: &str = "core-006";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-016"; // Hit Job: inert in a hand.
-    /// The unit its Tribute 1 takes (issue #4154).
+    const FILLER: &str = "core-016"; // Hit Job
+    /// The unit its Tribute 1 takes.
     const BODY: &str = "stand-in (1) 1/1";
 
     fn backrow(s: &Scenario) -> Vec<Option<(String, bool)>> {
@@ -150,9 +140,8 @@ mod tests {
 
         #[test]
         fn r1866000_r1843000_three_votes_at_your_next_start_of_turn_remove_you() {
-            // At 10 health with no Unit against two (its Tribute took p1's one), after a turn that left 1 mana
-            // unspent (5 mana for the (4) it costs since issue #4783): each Brain's condition holds at p1's
-            // next start of turn.
+            // At 10 health with no Unit against two (its Tribute took p1's one), after a turn that left 1
+            // mana unspent (5 for the (4) it costs): each Brain's condition holds at p1's next turn start.
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [INSTRUMENTALITY, FILLER],
@@ -182,8 +171,8 @@ mod tests {
         }
     }
 
-    /// Issue #4154: Tribute 1 on both faces (R101): with no unit to pay it the play is refused; a game on
-    /// v0.6.6h plays it with none, under the kept script (R767000).
+    /// Tribute 1 on both faces (R101): with no unit to pay it the play is refused; v0.6.6h plays it with
+    /// none, under the kept script (R767000).
     #[test]
     fn issue_4154_both_faces_need_tribute_1() {
         for radiant in [false, true] {

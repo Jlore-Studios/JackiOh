@@ -1,15 +1,9 @@
-//! M #77 Bulk Booster (SPEC §8.8 row 77): (3) Spell, Common.
-//!
-//! Base:    "Fill your hand with random Common cards."
-//! Radiant: "Fill your hand with random Radiant Common cards."
-//! Engine:
-//! - **How many:** the room in this player's hand as it resolves (`room_in`: its hand cap, `HAND_CAP`
-//!   or the hand size Meditative #79 set, R1143, less the cards in it); Bulk Booster itself is
-//!   resolving, not in hand. "Fill" is C+ #42's reward wording, which reads the same. A full hand adds nothing and draws
-//!   nothing from the rng (R129).
-//! - **The pool:** `add_random_from_catalog` over `{ rarity: Common }`: non-token Commons of every set
-//!   that ships (R380, R382, R1420), never this card (R387), repeats allowed (R60), each on its base
-//!   face at its printed cost; the Radiant face's are Radiant (§5.2).
+//! M #77 Bulk Booster (SPEC §8.8 row 77, §5.2, R129, R380, R382, R387, R60, R1420, R1143).
+//! How many: the room in this player's hand as it resolves (`room_in`: hand cap R1143 less the cards in
+//! it; Bulk Booster is resolving, not in hand); "Fill" reads as C+ #42's reward wording. A full hand
+//! adds nothing and draws no rng.
+//! Pool: `add_random_from_catalog` over `{ rarity: Common }`: non-token Commons of every set that
+//! ships, never this card, repeats allowed, each on its base face at its printed cost.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -40,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #77 Bulk Booster — SPEC §8.8 row 77, BUILD M10 row M 77.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -50,8 +43,7 @@ mod tests {
 
     const FILLER: &str = "core-016";
 
-    /// p1 holds Bulk Booster (Radiant on `radiant`) and `others` fillers. Every test's assertions hold
-    /// for whatever the pool rolls, so its seed is only a label, save the one that searches for it.
+    /// p1 holds Bulk Booster and `others` fillers. Assertions hold for whatever the pool rolls, so the seed is only a label, save the searched one.
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend((0..others).map(|_| json!(FILLER)));
@@ -62,7 +54,6 @@ mod tests {
         }))
     }
 
-    /// The cards the play added: p1's hand past the fillers it kept.
     fn added(s: &Scenario, kept: usize) -> Vec<CardInstance> {
         s.hand(P1).into_iter().skip(kept).collect()
     }
@@ -93,8 +84,7 @@ mod tests {
 
             #[test]
             fn r1420_it_draws_only_the_shipped_sets() {
-                // The Meditative set ships, so its Commons are in the pool: search for a seed
-                // that draws at least one, which a pool change would otherwise move.
+                // The Meditative set ships: search a seed drawing one of its Commons, which a pool change would move.
                 let seed = seed_where("bulk-booster-shipped", |seed| {
                     let mut s = holding(seed, false, 0);
                     s.play(ID, json!({}));

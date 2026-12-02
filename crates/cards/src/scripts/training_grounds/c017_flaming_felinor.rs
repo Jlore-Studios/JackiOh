@@ -1,8 +1,5 @@
-//! SPEC §8.11 Training Grounds 17 Flaming Felinor: (2) Unit, Felinor, Rare, 3/6 → 6/12, a card of the
-//! held Training Grounds set (R1420, R2194000).
-//! Base:    "Cry: Deal 3 damage to all other Units."
-//! Radiant: "Cry: Deal 6 damage to all enemy Units."
-//! damage_all over other units (MP #21 Harmony Spirit excludeSelf); radiant enemy units only. Hits snapshotted before one state check (R59).
+//! SPEC §8.11 TG #17 Flaming Felinor (R1420, R2194000).
+//! `damage_all` over other units (excludeSelf); Radiant enemy units only. Hits snapshotted before one state check (R59).
 
 use jackioh_engine::prelude::*;
 
@@ -28,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #17 Flaming Felinor — SPEC §8.11 row 17, BUILD M13 row TG 17.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

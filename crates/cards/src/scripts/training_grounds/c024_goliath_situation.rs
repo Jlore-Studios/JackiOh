@@ -1,12 +1,9 @@
-//! TG #24 Goliath Situation (SPEC §8.11 row 24). (1) Field Trap, Rare. "Reveals when your opponent plays
-//! a Unit: Cards in your hand that cost less than that Unit cost ({setCost})." (Radiant: a ({minCost})
-//! Cost or more Unit, and cards that cost no more than that Unit.)
-//! A Field Trap stays after firing (§5.1, R33), so each Unit the opponent plays fires it, each firing the
-//! designer's "On reveal" (R2199005). C #10 Exile's trigger: §10.5's announce, the condition in `when`
-//! (R99, R61), "that Unit's cost" the cost paid (R56, R70). Then M+ #3 Wondrous Wand's `set_cost_override`
-//! on each hand card whose cost now (R65, R396: an X card
-//! in hand costs 0) is under it (Radiant: at or under it). A later discount adds to the override and
-//! never takes it below (0) (R65). The opponent never reads the new costs (R97).
+//! SPEC §8.11 TG #24 Goliath Situation (§5.1, §10.5, R33, R56, R61, R65, R70, R97, R99, R396, R2199005).
+//! A Field Trap stays after firing (§5.1, R33), so each Unit the opponent plays fires it ("On reveal",
+//! R2199005). C #10 Exile's trigger: §10.5's announce, the condition in `when` (R99, R61), "that Unit's cost"
+//! the cost paid (R56, R70). Then `set_cost_override` on each hand card whose cost now (R65, R396: an X
+//! card in hand costs 0) is under it (Radiant: at or under). A later discount adds to the override, never
+//! below (0) (R65). The opponent never reads the new costs (R97).
 
 use jackioh_engine::prelude::*;
 
@@ -61,7 +58,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #24 Goliath Situation — SPEC §8.11 row 24, BUILD M13 row TG 24.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

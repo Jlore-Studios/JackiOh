@@ -1,25 +1,18 @@
 //! C #1 Curse of the Forgotten Classic (SPEC §8.6 row 1, §4.4 Damage; §6.3 Draw, Recruit, Forced attack;
-//! R12, R33, R53, R63, R280). Spell, cost 1, Rare.
-//!   Base:    "Deal {damage} damage to the enemy hero for each card in their exile. Draw {draw}."
-//!   Radiant: "Deal {damage} damage to the enemy hero for each card in their exile. Draw {draw}.
-//!            Recruit a card from their exile. If it's a Unit, it attacks the enemy hero at once."
-//!
-//! One hit: the damage per card times their exile size as the Spell resolves is a single `damage`,
-//! so Armor applies once and a total of 0 is no hit (R63); then the draw. The preview (R280) is that
-//! total. The Radiant Recruit (§6.3) takes the newest permanent in their exile (chronological, §3)
-//! that can be summoned, passing over a newer one no zone takes (R4238000), under your control, owner
-//! unchanged (§3.2), no Cry (R1); a Trap is set face-down (R33). A Unit it
-//! took makes one forced attack on the enemy hero (R53). The attacker is named by its definition, as a
-//! Unit a card cast on the draw summoned (R58) is summoned by this list too and must not attack; the
-//! card is read by the Recruit's own scan (`recruit_takes`). Through v0.6.7e it was read as the newest
-//! permanent of their exile; `script_v0_6_7e` keeps that (R767000).
+//! R12, R33, R53, R63, R280, R386, R2618000).
+//! One `damage` of the per-card number times their exile size as it resolves: Armor applies once and 0
+//! is no hit (R63); the preview (R280) is that total. The Radiant Recruit (§6.3) takes the newest
+//! permanent of their exile (§3) a zone takes (R4238000), owner unchanged (§3.2), no Cry (R1); a Trap is
+//! set face-down (R33). A Unit it took makes one forced attack (R53), named by its definition so a Unit
+//! summoned by a card cast on the draw (R58) does not attack. `script_v0_6_7e` keeps the old read for
+//! replays (R767000).
 
 use jackioh_engine::effects::{damage, draw, forced_attacks, recruit};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-001";
 
-/// The label both faces print the formula under (R280).
+/// The formula's label on both faces (R280).
 const FORMULA: &str = "for each card in their exile";
 
 fn curse_damage(ctx: &impl ParamContext, state: &GameState, controller: PlayerId) -> i32 {
@@ -36,7 +29,7 @@ fn hit_and_draw(ctx: &EffectContext<'_>) -> Vec<Effect> {
     ]
 }
 
-/// The total under the formula's label (R280).
+/// R280.
 fn preview() -> PreviewHook {
     condition_hook(|c| {
         vec![PreviewValue {
@@ -48,7 +41,7 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// How the Radiant face names the card its Recruit will take, read as the Spell resolves.
+/// Names the card the Radiant Recruit will take, read as the Spell resolves.
 type Recruited = fn(&EffectContext<'_>, &RecruitArgs) -> Option<CardInstance>;
 
 fn base() -> Script {
@@ -59,7 +52,6 @@ fn base() -> Script {
     }
 }
 
-/// The Radiant face, its forced attacker named by `recruited`.
 fn radiant(recruited: Recruited) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -67,7 +59,7 @@ fn radiant(recruited: Recruited) -> Script {
             let recruited = recruited(ctx, &args);
             let mut effects = hit_and_draw(ctx);
             effects.push(recruit(args));
-            // Only a Unit of the recruited definition attacks, not one a card cast on the draw summoned (C+ #26).
+            // Not a Unit summoned by a card cast on the draw (C+ #26).
             if let Some(card) = recruited
                 && def_of(Some(&*ctx.state), &card.def_id).type_ == CardType::Unit
             {
@@ -83,8 +75,7 @@ fn radiant(recruited: Recruited) -> Script {
     }
 }
 
-/// The card is read by the scan the Recruit runs (R4238000): the newest permanent of their exile that
-/// can be summoned, R690's order kept.
+/// The card is read by the Recruit's own scan (R4238000), R690's order kept.
 pub fn script() -> CardScripts {
     CardScripts {
         base: base(),
@@ -92,8 +83,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// Through v0.6.7e the card was read as the newest permanent in the opponent's exile (a Spell is never
-/// recruited, and a unit token is never in an exile, R11), whether or not it could land and past R690.
+/// v0.6.7e's read: the newest permanent of their exile (a token is never there, R11), landing or not,
+/// past R690.
 fn newest_permanent_of_theirs(ctx: &EffectContext<'_>, _args: &RecruitArgs) -> Option<CardInstance> {
     let state: &GameState = &*ctx.state;
     let exile = zone_cards(state, opponent_of(ctx.controller), OffFieldZone::Exile);
@@ -104,8 +95,7 @@ fn newest_permanent_of_theirs(ctx: &EffectContext<'_>, _args: &RecruitArgs) -> O
         .cloned()
 }
 
-/// R767000: the scripts through v0.6.7e, before R4238000 read the recruited card by the Recruit's own
-/// scan. `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays from before R4238000 fold under this (`KEPT_SCRIPTS`).
 pub fn script_v0_6_7e() -> CardScripts {
     CardScripts {
         base: base(),
@@ -113,7 +103,6 @@ pub fn script_v0_6_7e() -> CardScripts {
     }
 }
 
-// C #1 — SPEC §8.6 row 1, BUILD M9 Classic row C 1 (R63, R280, §3.2, R2618000, R53, R33, R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,11 +118,11 @@ mod tests {
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: "Cry: Summon a Rush Token."
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const BILLY: &str = "classicplus-069"; // Buff Billy: an X-cost Unit
+    const BILLY: &str = "classicplus-069"; // Buff Billy: X-cost
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const RUSH_TOKEN: &str = "core-t-rush";
 
     use crate::js;
@@ -428,7 +417,7 @@ mod tests {
                 assert_eq!(js(&s.view(P2))["opponent"]["backrow"][0], json!({ "faceDown": true, "cost": 1 }));
                 assert!(matches_object(&js(&s.view(P1))["you"]["backrow"][0], &json!({ "defId": SHEEPISH })));
                 assert_eq!(hits_on(&s, P2), vec![2]);
-                // Its owner's event stream names it nowhere once it is set (R97: judged where it is now).
+                // R97: once set, it is hidden from its owner's view.
                 let theirs = serde_json::to_string(&s.view(P2)).expect("a view serializes");
                 let trap_id = trap.as_ref().map(|card| card.id.clone()).unwrap_or_else(|| "missing".to_string());
                 assert!(!theirs.contains(&format!("\"{trap_id}\"")));

@@ -1,24 +1,14 @@
-//! IA #221 Hivemaster Batch-01 (SPEC §8.13 row 221), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Aura: Your Drones have +{buff}/+{buff}. Start of turn: Fill your board with Drones."
-//!            (2)
-//!   Radiant: "Aura: Your Drones have +{buff}/+{buff}. Start of turn: Fill your board with Radiant
-//!            Drones." (4)
-//!
-//! "Drone" is IA #4.1 (R4577004): the aura reads its controller's Units of that definition in the
-//! unit row or standing in the backrow (R1081000), on either face. The Start of turn fills the
-//! board with Drones, Radiant ones on the Radiant face (R64).
-//!
-//! Engine: an aura over a definition, `fillBoard` (R4594003). Built by C10 (#4594).
+//! IA #221 Hivemaster Batch-01 (SPEC §8.13 row 221, R4577000, R4577004, R1081000, R4594003, R64).
+//! The aura reads its controller's Units of IA #4.1 (R4577004) in the unit row or standing in the
+//! backrow (R1081000), on either face. The Start of turn fills the board, Radiant Drones on the
+//! Radiant face (R64).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-221";
 
-/// "Drone": IA #4.1.
 const DRONE: &str = "infiniteassault-004-1";
 
-/// "Your Drones have +N/+N": its controller's Drones on the field.
 fn drones_aura() -> AuraHook {
     aura_hook(move |ctx| {
         let amount = param(&ctx, "buff");
@@ -51,7 +41,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: hivemaster(false), radiant: hivemaster(true) }
 }
 
-// IA #221 Hivemaster Batch-01 — SPEC §8.13 row 221 (R4594003).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -88,11 +77,8 @@ mod tests {
                 "p1": { "field": [{ "def": ID }, { "def": DRONE }, ESCORT], "hand": [STOCKPILE], "library": crate::filler(4) },
                 "p2": { "field": [DRONE], "hand": [STOCKPILE], "library": crate::filler(4) },
             }));
-            // Drone 1/1 with +2/+2.
             assert_eq!(stats(&s, P1, 2), (3, 3));
-            // A Drone Escort is no Drone.
             assert_eq!(stats(&s, P1, 3), (3, 3));
-            // The enemy's Drone is not yours.
             assert_eq!(stats(&s, P2, 1), (1, 1));
         }
 

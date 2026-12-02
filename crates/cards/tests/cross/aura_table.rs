@@ -1,8 +1,6 @@
-//! #892: `layers::AuraTable` over the shipped auras — Jlockeed's Weapons (core-014), Spikey Pillow
-//! (core-065-1), Siphon Squad (classic-088), Big D-fender (core-001) and Suppressive Aura (core-046) —
-//! reads every unit as `layers::unit_view` reads it alone, from both sides' units and backrows: a
-//! Vanilla'd source projects nothing (§6.1, §6.3) and a card dormant under a Stack takes no aura (§3.2,
-//! R13).
+//! #892: `layers::AuraTable` over the shipped auras reads every unit as `layers::unit_view` does alone, from
+//! both sides' units and backrows: a Vanilla'd source projects nothing (§6.1, §6.3) and a Stack-dormant
+//! card takes no aura (§3.2, R13).
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -99,7 +97,6 @@ fn a_table_reads_the_shipped_auras_as_a_single_read_does() {
         (
             "p1 lane 4 Back Breaker",
             s.unit_at(P1, 4),
-            // Taunt since issue #4665.
             view(3, 1, armed(&[Keyword::Stack, Keyword::Taunt]), 0, Position::Atk),
         ),
         (

@@ -1,23 +1,19 @@
-//! SPEC §8.12 S+ #130 Exponential Reconstructor (§2.4, §5.1, §6.3 Tribute; R62, R65, R78, R101, R215, R382, R1420, R3535000,
-//! R3563000, R3565000, R3565001): (4) Field Spell, Mindustrial, Epic, a card of the Stinkyscape+ set.
-//!   Base:    "Start of turn: Add a random Automa-δ card to your hand. It has no Tribute cost."
-//!   Radiant: "Start of turn: Add a random Radiant Automa-δ card to your hand. It has no Tribute cost."
-//!
-//! Since issue #5382 (R5382005) it asks no Tribute of its own: through v0.7.0 it printed Tribute 1, the play
-//! validator's (§6.3, R101), read off `staticFlags.tribute` (`script_before_5382`, R767000). At the start of its controller's turn (R62), before their draw, one
-//! `addRandomFromCatalog` from the Stinkyscape+ cards tagged Automa-δ (R3565001), tokens out (§5.1, R382:
-//! no Sceptumbra), the pool naming its set so that it reaches them while the set is held (R1420): Scepter, Antumbra, Quad, Sei and Vela.
-//! "It has no Tribute condition" is the add's `tribute` rider set to 0 (R3565000): the card asks no Tribute
-//! while it is in a hand or a deck, and the field's reset (R78) or a graveyard (R215) gives its printed one
-//! back. The Radiant face adds it Radiant. A full hand burns it (§2.4).
+//! SPEC §8.12 S+ #130 Exponential Reconstructor (§2.4, §5.1, §6.3; R62, R65, R78, R101, R215, R382, R1420,
+//! R3535000, R3563000, R3565000, R3565001, R5382005).
+//! It asks no Tribute of its own; `script_before_5382` replays Tribute 1 off `staticFlags.tribute` (§6.3, R101,
+//! R767000). At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the
+//! Stinkyscape+ cards tagged Automa-δ (R3565001), tokens out (§5.1, R382), the pool naming its set so it reaches
+//! them while the set is held (R1420): Scepter, Antumbra, Quad, Sei and Vela. "No Tribute" is the add's `tribute`
+//! rider set to 0 (R3565000): the card asks none in a hand or deck, and the field's reset (R78) or a graveyard
+//! (R215) gives its printed one back. Radiant adds it Radiant. A full hand burns it (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-130";
 
-/// "Tribute 1" (R101), through v0.7.0 (issue #5382).
+/// "Tribute 1" (R101), through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 1;
-/// R3565000: "it has no Tribute condition".
+/// R3565000: "no Tribute condition".
 const NO_TRIBUTE: i32 = 0;
 
 /// R3565001: "a random Automa-δ card", the held set's.
@@ -49,7 +45,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 1 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 1); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: reconstructor(false, Some(TRIBUTE_BEFORE_5382)),
@@ -57,7 +53,6 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #130 Exponential Reconstructor — SPEC §8.12 row S+ 130 (R3565000, R3565001; R62, R101, R1420, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,12 +64,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
     const VANILLA: &str = "stand-in (0) 1/1";
-    /// Scepter, Antumbra, Quad, Sei and Vela: the Automa-δ cards that are no token.
     const POOL: [&str; 5] = ["stinkyscapeplus-113", "stinkyscapeplus-118", "stinkyscapeplus-122", "stinkyscapeplus-124", "stinkyscapeplus-126"];
-    /// What each asks for when nothing has set it (R101), one each since issue #5382.
+    /// What each asks for when nothing has set it (R101).
     const PRINTED_TRIBUTE: [i32; 5] = [1, 1, 1, 1, 1];
 
-    /// The Field Spell already standing in p1's backrow.
     fn reconstructing(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
@@ -87,7 +80,6 @@ mod tests {
         )
     }
 
-    /// The Field Spell in p1's hand, `fodder` Units on the field.
     fn to_play(radiant: bool, seed: &str, fodder: usize) -> Scenario {
         weapon_board(
             seed,
@@ -101,8 +93,7 @@ mod tests {
         )
     }
 
-    /// The Stinkyscape+ cards p1 gained in the last step (the turn's draw reaches the hand too, as a Core
-    /// filler).
+    /// The Stinkyscape+ cards p1 gained in the last step (the turn's draw adds a Core filler).
     fn gained(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -114,7 +105,6 @@ mod tests {
             .collect()
     }
 
-    /// p1's next turn start, from their main phase; the one card it adds.
     fn next_turn(s: &mut Scenario) -> CardInstance {
         s.end_turn().end_turn();
         let mut cards = gained(s);
@@ -130,7 +120,7 @@ mod tests {
         assert_eq!(card.radiant, radiant, "{}", card.def_id);
     }
 
-    /// The card asks no Tribute, and is played onto an empty field, which its printed one would refuse.
+    /// The card asks no Tribute: it is played onto an empty field, which its printed one would refuse.
     fn check_asks_no_tribute(s: &mut Scenario, card: &CardInstance) {
         let at = POOL.iter().position(|id| *id == card.def_id).expect("a pool card");
         assert!(PRINTED_TRIBUTE[at] > 0, "{} prints a Tribute", card.def_id);
@@ -141,7 +131,7 @@ mod tests {
         s.expect_in_zone(card.id.as_str(), "field");
     }
 
-    /// R5382005: since issue #5382 it asks no Tribute: it is played with no Unit to pay one.
+    /// R5382005: it asks no Tribute: it is played with no Unit to pay one.
     #[test]
     fn r5382005_it_asks_no_tribute_since_issue_5382() {
         for radiant in [false, true] {

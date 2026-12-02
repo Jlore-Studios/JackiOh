@@ -1,36 +1,21 @@
-//! SPEC §8.10 Stinkyscape 116 Megabase, a card of the Stinkyscape set.
-//!   Base:    "Can't attack, Immune to Spells, Immutable, Untributable, Armor 15\nCan't be in
-//!            Defense Position.\nActivate: Choose one: Both players gain 5, 10 or 15 Credits.\nDeath:
-//!            Both players gain 100 Credits." (0/20)
-//!   Radiant: "… Armor 30 … Activate: Choose one: You gain 5, 10 or 15 Credits, and your opponent gains
-//!            5 fewer.\nDeath: Both players gain 200 Credits." (0/40)
-//!
-//! A Unit, played from hand into an open unit zone. Quickdraw (R640, `StaticFlags.quickdraw` on both
-//! faces): it starts in the opening hand. Its printed keywords are the engine's: Can't attack;
-//! Immune to Spells; Immutable, so nothing tunes it and its numbers are
-//! printed constants here rather than declared (R386); Untributable, so no Tribute takes it (R1220);
-//! Armor 15. Can't Defend (R2657000) keeps it out of Defense Position (§4.1). Activate (§6.2, R384),
-//! once a turn, three declared modes (R81): each player `gain_market_credits` the chosen 5, 10 or 15
-//! (R1840005), the first gain opening the Marketplace (R1853000). Death (§6.2): each player gains 100.
-//! Radiant: its Activate gives its controller N and the opponent N − 5; its Death 200 each.
+//! SPEC §8.10 Stinkyscape 116 Megabase (§4.1, §6.2, R81, R384, R386, R640, R1220, R1840005, R1853000, R2657000).
+//! Quickdraw (`StaticFlags.quickdraw`): it starts in the opening hand. Immutable, so nothing tunes it
+//! and its numbers are printed constants here (R386); Untributable (R1220). Can't Defend keeps it out
+//! of Defense Position. Activate, once a turn, three declared modes: each player `gain_market_credits`
+//! the chosen 5, 10 or 15, the first gain opening the Marketplace. Death: each gains 100. Radiant:
+//! Activate gives its controller N and the opponent N - 5; Death 200 each.
 
 use jackioh_engine::effects::gain_market_credits;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-116";
 
-/// The Activate's id.
 const CREDITS: &str = "credits";
-/// "Choose one: … gain 5, 10 or 15 Credits": each mode and the Credits it gives.
 const CREDIT_MODES: [(&str, i32); 3] = [("5 Credits", 5), ("10 Credits", 10), ("15 Credits", 15)];
-/// Radiant: "and your opponent gains 5 fewer".
 const OPPONENT_SHORTFALL: i32 = 5;
-/// "Death: Both players gain 100 Credits."
 const DEATH_CREDITS: i32 = 100;
-/// The Radiant face's Death: 200 each.
 const RADIANT_DEATH_CREDITS: i32 = 200;
 
-/// Both players' Credits: `own` to its controller, `theirs` to the opponent.
 fn both_gain(own: i32, theirs: i32) -> Vec<Effect> {
     vec![
         gain_market_credits(json_as(json!({ "amount": own }))),
@@ -96,13 +81,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both
-/// faces, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense`, before
+/// R2657000's keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }
 
-// S 116 Megabase — SPEC §8.10 row 116, BUILD M12 row S 116 (R640).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{destroy, summon};
@@ -114,7 +98,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
     const FILLER: &str = "core-005";
-    const TURTINATOR: &str = "classic-021"; // Turtinator: Activate: Tribute another Unit; deal damage equal to its attack.
+    const TURTINATOR: &str = "classic-021"; // Turtinator: Tribute another Unit; deal damage equal to its attack.
     const TRUE_STRIKE: &str = "core-044"; // True Strike: deal 4 damage to a target
 
     fn landed(radiant: bool, p1: Value) -> Scenario {
@@ -155,9 +139,8 @@ mod tests {
         );
     }
 
-    /// R5113000 (issue #5113, a practice game's replay): S #15 Arg Arg Defender's Cry gives the Units
-    /// beside it +1/+1 and Taunt, and Megabase, Immutable, takes neither on either face, while the
-    /// Defender's other neighbour takes both.
+    /// R5113000: S #15 Arg Arg Defender's Cry gives its neighbours +1/+1 and Taunt; Megabase, Immutable,
+    /// takes neither on either face, while the Defender's other neighbour takes both.
     #[test]
     fn r5113000_arg_arg_defender_gives_it_no_buff_and_no_taunt() {
         const ARG_ARG: &str = "stinkyscape-015"; // Arg Arg Defender: buffs its neighbours and gives them Taunt
@@ -209,7 +192,6 @@ mod tests {
             "p1": { "hand": [FILLER], "library": filler(4) },
             "p2": { "hand": [TRUE_STRIKE, FILLER], "library": filler(4) },
         }));
-        // Summoned into p1's open unit zone.
         run_as(&mut s, summon(json_as(json!({ "defId": ID }))), P1);
         let base = s.unit_at(P1, 1);
         assert_eq!(base.def_id, ID);
@@ -259,7 +241,6 @@ mod tests {
             let flags = face.static_flags.as_ref();
             assert_eq!(flags.and_then(|flags| flags.quickdraw), Some(true));
         }
-        // R2657000: Can't Defend, the keyword that took over from the flag.
         for face in [&crate::card_def(ID).base, &crate::card_def(ID).radiant] {
             assert!(has_keyword(&face.keywords, KeywordKind::CantDefend));
         }

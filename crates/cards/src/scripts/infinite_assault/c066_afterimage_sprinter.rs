@@ -1,10 +1,5 @@
-//! SPEC §8.13 IA #66 Afterimage Sprinter ((3) Unit, Epic, 8/3 → 16/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Brittle 1, Charge, Windfury"
-//!   Radiant: "Brittle 1, Charge, Windfury, First Strike"
-//!
-//! Keywords only: Charge, Windfury, Brittle 1 and, on the Radiant face, First Strike are the
-//! catalog's, so there is nothing to run (`Script::default` on both faces, as C+ #6
-//! Wrong-House Attacker's).
+//! SPEC §8.13 IA #66 Afterimage Sprinter (R4577000).
+//! Keywords only: catalog data (`Script::default`).
 
 use jackioh_engine::prelude::*;
 
@@ -12,12 +7,10 @@ pub const ID: &str = "infiniteassault-066";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds First Strike and doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #66 Afterimage Sprinter — SPEC §8.13 row 66.
 #[cfg(test)]
 mod tests {
     use super::ID;

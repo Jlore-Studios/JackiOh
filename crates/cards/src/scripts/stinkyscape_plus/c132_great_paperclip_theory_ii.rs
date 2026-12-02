@@ -1,34 +1,23 @@
-//! SPEC §8.12 S+ #132 Great Paperclip Theory II (§6.3 Choose one; R81, R169, R275, R640, R1420, R1863000,
-//! R3535000, R3565002): (2) Spell, Quickdraw, Mindustrial, Paperclip, Mythic, a card of the Stinkyscape+ set.
-//!   Base:    "At random: α or β." (since issue #5347; "Choose one α or β;" before it)
-//!            Add a Dagger/Flare to your hand. The first time you play each Automa-α/β cost card, add the
-//!            subsequent cost Automa-α/β to your hand."
-//!   Radiant: "Choose one α or β;
-//!            Add a Radiant Dagger/Flare to your hand. The first time you play each Automa-α/β cost card,
-//!            add the subsequent cost Radiant Automa-α/β to your hand."
-//!
+//! SPEC §8.12 S+ #132 Great Paperclip Theory II (§6.3; R81, R169, R275, R640, R1420, R1863000, R3535000, R3565002).
 //! Quickdraw deals in opening hand (R640). The choice is one of two modes made with the play (R81): α adds
 //! Dagger and climbs Dagger, Mace, Fortress, Scepter, Reign; β adds Flare and climbs Flare, Horizon, Zenith,
-//! Antumbra, Eclipse (S+ #110 to #119, one for each cost (0) to (4); R3565002), and no mode reads as α. It
-//! sets one `watch_first_plays` on its caster over the rungs (0) to (3) (R1863000): the first time they play
-//! each of them, the next rung up is added to their hand, Radiant on the Radiant face. The watch's badge is
-//! the face's text and the ladder, "(α)" or "(β)" (R169). The "Radiant … cost card" of the Radiant text does
-//! not narrow which plays count (R3565002, rejecting a watch only a Radiant play answers: R275).
-//!
-//! R5347004: since issue #5347 the base face chooses nothing: it declares no modes, so its play asks
-//! nothing, and as it resolves one coin from the match rng (R60) takes α or β, a half each; the Radiant
-//! face still chooses. `script_kept_5347` keeps the base face's choice for the replays before (R767000).
+//! Antumbra, Eclipse (S+ #110 to #119, R3565002); no mode reads as α. One `watch_first_plays` on the caster
+//! over the rungs (0) to (3) (R1863000): the first play of each adds the next rung up, Radiant on the Radiant
+//! face. The watch's badge is the face's text and the ladder, "(α)" or "(β)" (R169). "Radiant … cost card"
+//! does not narrow which plays count (R3565002; a watch only a Radiant play answers is rejected, R275).
+//! R5347004: the base face chooses nothing: it declares no modes and, as it resolves, one coin from the match
+//! rng (R60) takes α or β, a half each; the Radiant face still chooses. `script_kept_5347` keeps the base
+//! face's choice for the earlier replays (R767000).
 
 use jackioh_engine::effects::{WatchFirstPlaysArgs, watch_first_plays};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-132";
 
-/// "Choose one α or β": the two options.
 const ALPHA_MODE: &str = "α";
 const BETA_MODE: &str = "β";
 
-/// Dagger to Reign (S+ #110 to #114), by cost (0) to (4).
+/// Dagger to Reign, by cost (0) to (4).
 const ALPHA: [&str; 5] = [
     "stinkyscapeplus-110",
     "stinkyscapeplus-111",
@@ -36,7 +25,7 @@ const ALPHA: [&str; 5] = [
     "stinkyscapeplus-113",
     "stinkyscapeplus-114",
 ];
-/// Flare to Eclipse (S+ #115 to #119), by cost (0) to (4).
+/// Flare to Eclipse, by cost (0) to (4).
 const BETA: [&str; 5] = [
     "stinkyscapeplus-115",
     "stinkyscapeplus-116",
@@ -45,7 +34,6 @@ const BETA: [&str; 5] = [
     "stinkyscapeplus-119",
 ];
 
-/// The step the watcher re-enters for each rung's first resolved play.
 const NEXT_RUNG: &str = "next-rung";
 
 /// R3565002: the ladder a mode climbs; no mode reads as α.
@@ -53,7 +41,6 @@ fn ladder(mode: &str) -> &'static [&'static str; 5] {
     if mode == BETA_MODE { &BETA } else { &ALPHA }
 }
 
-/// The mode the play chose, α when it chose none.
 fn mode_of(ctx: &EffectContext<'_>) -> &'static str {
     if chosen_options(ctx).first().map(String::as_str) == Some(BETA_MODE) {
         BETA_MODE
@@ -81,8 +68,7 @@ fn rolled(ctx: &mut EffectContext<'_>) -> &'static str {
     if ctx.rng.coin() { BETA_MODE } else { ALPHA_MODE }
 }
 
-/// The face; `chooses`: whether its play chooses the mode (the Radiant face's, and the base face's before
-/// issue #5347), else a coin takes it as it resolves (R5347004).
+/// The face; `chooses`: whether its play chooses the mode (Radiant, and the base face before), else a coin takes it (R5347004).
 fn face(radiant: bool, chooses: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -126,7 +112,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5347 both faces chose α or β; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: before the coin both faces chose α or β; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: face(false, true),
@@ -134,7 +120,6 @@ pub fn script_kept_5347() -> CardScripts {
     }
 }
 
-// S+ #132 Great Paperclip Theory II — SPEC §8.12 row S+ 132 (R3565002; R81, R169, R640, R1863000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,7 +155,6 @@ mod tests {
             .collect()
     }
 
-    /// The Automa cards of both ladders in p1's hand.
     fn rungs_held(s: &Scenario) -> usize {
         s.hand(P1)
             .iter()
@@ -192,9 +176,8 @@ mod tests {
         rungs.iter().map(|rung| rung.to_string()).collect()
     }
 
-    /// p1 casts the first Great Paperclip Theory II in hand on `mode`: the Radiant face chooses it, and for
-    /// the base face (R5347004) the rng's cursor is set where its coin takes it, which the rung it adds
-    /// proves.
+    /// p1 casts the first Great Paperclip Theory II in hand on `mode`: Radiant chooses it; for the base face
+    /// (R5347004) the rng's cursor is set where its coin takes it, which the rung it adds proves.
     fn cast(s: &mut Scenario, mode: &str) {
         let card = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("one in hand");
         if card.radiant {
@@ -270,8 +253,8 @@ mod tests {
             assert_eq!(watched(&s), vec![rung_ids(&BETA[..4])]);
         }
 
-        /// R5347004: the base face declares no modes, so its play asks nothing, and a coin takes α or
-        /// β as it resolves: each seed lands one, and across seeds both come.
+        /// R5347004: the base face declares no modes and a coin takes α or β as it resolves: each seed lands one,
+        /// and across seeds both come.
         #[test]
         fn r5347004_the_base_face_chooses_nothing_and_a_coin_takes_alpha_or_beta() {
             assert!(super::super::script().base.modes.is_empty());
@@ -317,7 +300,7 @@ mod tests {
             for (at, rung) in ALPHA[..3].iter().enumerate() {
                 assert_eq!(held(&s, P1, rung), vec![false], "rung {at} is in hand");
                 assert_eq!(rungs_held(&s), 1);
-                // Since issue #5382 no rung below Scepter asks a Tribute (R5382004).
+                // No rung below Scepter asks a Tribute (R5382004).
                 s.play(*rung, json!({ "zone": at as i32 + 3 }));
             }
             assert_eq!(held(&s, P1, ALPHA[3]), vec![false], "Fortress added Scepter");

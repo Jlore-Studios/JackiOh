@@ -1,11 +1,7 @@
-//! SPEC §8.10 Stinkyscape 43 Healing Capsule, a card of the Stinkyscape set.
-//! (1) Unit, Rare, 2/2 → 4/4: Starship Piece.
-//! "End of turn: Heal your hero and each of your Units {heal}." — heal 2, Radiant 4 (R1860003).
-//!
-//! first if they have none (R1852000). End of turn (R62): `heal` on its controller's hero, no cap
-//! on a hero (§6.3 Heal), and on each of their Units, itself included, in lane order (R68) —
-//! Classic+ #19.4 Support Loser's line. The Radiant face runs the same script: its heal is the
-//! declared `heal` (R386).
+//! SPEC §8.10 Stinkyscape 43 Healing Capsule (R1852000, R1860003).
+//! End of turn (R62): `heal` on its controller's hero, no cap on a hero (§6.3 Heal), and on each of their
+//! Units, itself included, in lane order (R68), as Classic+ #19.4 Support Loser's line. Both faces run this
+//! script; the heal is the declared `heal` (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -36,14 +32,12 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // One script: the Radiant heal 4 is the declared `heal`, which `param` reads off the running
-    // face; its stats are the catalog's.
+    // One script: the Radiant heal 4 is the declared `heal`.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #43 Healing Capsule — SPEC §8.10 row 43, BUILD M12 row S 43.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -55,7 +49,7 @@ mod tests {
 
     const CAPSULE: &str = "stinkyscape-043";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
+    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn heals(s: &Scenario) -> Vec<i32> {
         s.events()
@@ -152,8 +146,8 @@ mod tests {
 
         const RADIANT_HEAL: i32 = 4;
 
-        /// R4334000: a launched Starship holding a Radiant copy heals its hero the Radiant `heal`
-        /// at the end of the turn, and shows it.
+        /// R4334000: a launched Starship holding a Radiant copy heals its hero the Radiant `heal` at end of
+        /// turn, and shows it.
         #[test]
         fn r4334000_a_starship_holding_a_radiant_copy_uses_its_radiant_number() {
             let (mut s, ship) = fam::piece_ship(

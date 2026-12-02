@@ -1,26 +1,8 @@
-//! SPEC §8.10 Stinkyscape 112 Job Application (§6.3 Quest stages, Hold beneath, Buff; §6.2 Death; §6.1
-//! Lucky; R81, R384, R1854000–R1854004, R1865000–R1865002). Field Spell, Quest, cost 0 (1 until issue
-//! #4353), Legendary, a card of the Stinkyscape set.
-//!   Base:    "Death: Resummon this at Stage 1.
-//!            Quest: Stage 1, Upload Resume. Activate this to send a card from your hand in as your
-//!            resume. Reward: Hear back in 1 to 2 turns.
-//!            Quest: Stage 2, The Interview. One of three, drawn at random: play a card that costs the
-//!            same as your resume; play 2 cards of different costs in one turn; or take or deal 8 or
-//!            more damage in one hit. Reward: Add your resume to your hand and Buff it
-//!            {buffs|time|times}. It costs (0).
-//!            Quest: Stage 3, The Offer. Activate this to accept the offer, or to send in another
-//!            application, back to Stage 1, with every reward tripled. Reward: From your next turn on,
-//!            add a Paycheck to your hand at the start of each of your turns." (buffs 5)
-//!   Radiant: "Lucky 1", and the same text. (buffs 10)
-//!
-//! Quest stages (R1854000): Stage 1 Activate sends hand card as resume (R384, R703, R1865000, R1854001); hears back (R1854004, R1865001).
-//! Stage 2 draws goal (R1854002); returns held resume at (0) buffed.
-//! Stage 3 accepts or reapplies (R81, #112.1, R1865002). Death resummon (R64, R78, R1865000).
-//! Radiant: Lucky 1 keeps shorter wait; buffs 10.
-//! Issue #4154 made the rewards easier to gain (R4154204): the resume hears back in 1 to 2 turns (1 to 4
-//! through v0.6.6h, 2 to 6 through v0.6.4c), and the Interview asks for 2 cards of different costs in a
-//! turn (3) or a hit of 8 or more (12); the same-cost goal and the tripling stay. `script_v0_6_6h` keeps
-//! the terms before it for those replays (R767000).
+//! SPEC §8.10 Stinkyscape 112 Job Application (§2.4, §6.3 Quest stages, Hold beneath, Buff; §6.2 Death; §6.1 Lucky; R64, R78, R81, R82, R384, R703, R1854000–R1854004, R1865000–R1865002, R4154204, R767000).
+//! Stage 1's Activate sends a hand card as the resume (R1854001, R1865000); it hears back (R1854004,
+//! R1865001). Stage 2 draws its goal (R1854002) and returns the held resume at (0) buffed. Stage 3
+//! accepts or reapplies with rewards tripled (#112.1, R1865002). Death resummons it (R1865000).
+//! `script_v0_6_6h` keeps the harder terms for older replays (R4154204, R767000).
 
 use jackioh_engine::effects::{
     AddToHandArgs, HearBackArgs, RememberArgs, ReturnHeldArgs, SetAsideArgs, SummonArgs, add_to_hand,
@@ -33,65 +15,47 @@ pub const ID: &str = "stinkyscape-112";
 
 /// Stage 3's reward, S #112.1.
 const PAYCHECK: &str = "stinkyscape-112-1";
-/// S #110 iKwzki: a resume that always hears back in `LONGEST_WAIT` (the designer's note).
+/// S #110 iKwzki: a resume that always hears back in `LONGEST_WAIT`.
 const IKWZKI: &str = "stinkyscape-110";
 
-/// Upload Resume, the stage the card starts at and a re-application opens again.
 const UPLOAD_STAGE: u32 = 1;
-/// The Interview, whose reward gives the resume back.
 const INTERVIEW_STAGE: u32 = 2;
-/// The Offer, the last stage.
 const OFFER_STAGE: u32 = 3;
 
-/// Stage 1's one goal, met by `SEND`.
 const RESUME_GOAL: &str = "resume";
-/// The Interview's three goals, one drawn as it opens.
 const PROVE: &str = "prove";
 const BEHAVIORAL: &str = "behavioral";
 const HARDBALL: &str = "hardball";
-/// Stage 3's one goal, met by `ANSWER`'s accept.
 const OFFER_GOAL: &str = "offer";
 
-/// The two Activates, each once a turn under its own id (R384).
 const SEND: &str = "send-resume";
 const ANSWER: &str = "answer-offer";
-/// `ANSWER`'s two modes (R81).
 const ACCEPT: &str = "Accept the offer";
 const REAPPLY: &str = "Send in another application";
 
-/// What the card remembers on its stay: the resume's cost, which the Interview's first goal reads
-/// (R1854002's `remembered`); the wait the resume earned, until Stage 1's reward reads it; the reward
-/// factor; and whether the Offer was accepted.
+/// What the card remembers: the resume's cost (the Interview's first goal reads it, R1854002), the
+/// wait the resume earned, the reward factor, and whether the Offer was accepted.
 const RESUME_COST_KEY: &str = "resumeCost";
 const RESUME_WAIT_KEY: &str = "resumeWait";
 const REWARD_FACTOR_KEY: &str = "rewardFactor";
 const HIRED_KEY: &str = "hired";
 
-/// "Hear back in 1 to 2 turns" (1 to 4 through v0.6.6h, issue #4154; 2 to 6 through v0.6.4c, issue #3951).
 const SHORTEST_WAIT: i32 = 1;
 const LONGEST_WAIT: i32 = 2;
-/// "Play 2 cards of different costs in one turn" (3 through v0.6.6h).
 const BEHAVIORAL_COSTS: i32 = 2;
-/// "Take or deal 8 or more damage in one hit" (12 through v0.6.6h).
 const HARDBALL_DAMAGE: i32 = 8;
-/// The Interview's two numbers through v0.6.6h (issue #4154).
 const BEHAVIORAL_COSTS_V0_6_6H: i32 = 3;
 const HARDBALL_DAMAGE_V0_6_6H: i32 = 12;
-/// The cost the Interview's first goal asks for while no resume's cost is noted (R1865001).
 const NO_RESUME_COST: i32 = 0;
-/// "It costs (0)".
 const RESUME_PRICE: i32 = 0;
-/// The reward factor before any re-application, what each one multiplies it by, and its cap (R1865002).
+/// The reward factor before any re-application, each one's multiplier, and its cap (R1865002).
 const BASE_FACTOR: i32 = 1;
 const REWARD_TRIPLING: i32 = 3;
 const REWARD_FACTOR_CAP: i32 = 9;
-/// R1865001: the merit from which a resume waits on the solid table, and on the strong one; and what a
-/// Radiant resume adds to it.
 const SOLID_MERIT: i32 = 3;
 const STRONG_MERIT: i32 = 6;
 const RADIANT_MERIT: i32 = 1;
 
-/// R1865001: each rarity's merit is its place here (a Token's, which is none of them, 0).
 const RARITY_LADDER: [Rarity; 5] = [
     Rarity::Common,
     Rarity::Rare,
@@ -100,14 +64,13 @@ const RARITY_LADDER: [Rarity; 5] = [
     Rarity::Mythic,
 ];
 
-/// R1865001: the weights of the waits `SHORTEST_WAIT` to `LONGEST_WAIT`, in that order, for a weak, a
-/// solid and a strong resume.
+/// R1865001: the wait weights, `SHORTEST_WAIT` to `LONGEST_WAIT`, for a weak, solid and strong resume.
 const WEAK_WAITS: [i32; 2] = [1, 3];
 const SOLID_WAITS: [i32; 2] = [1, 1];
 const STRONG_WAITS: [i32; 2] = [3, 1];
 
-/// R1865001: the waits a resume hears back in, `shortest` to `longest`, and each table's weights over
-/// them; and the Interview's two numbers, `behavioral` costs and `hardball` damage (R4154204).
+/// R1865001: the waits a resume hears back in and each table's weights over them; the Interview's
+/// two numbers (R4154204).
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Waits {
     shortest: i32,
@@ -119,7 +82,6 @@ struct Waits {
     hardball: i32,
 }
 
-/// Since issue #4154: 1 to 2 turns, 2 costs, 8 damage.
 const WAITS: Waits = Waits {
     shortest: SHORTEST_WAIT,
     longest: LONGEST_WAIT,
@@ -130,8 +92,6 @@ const WAITS: Waits = Waits {
     hardball: HARDBALL_DAMAGE,
 };
 
-/// From v0.6.4d through v0.6.6h: 1 to 4 turns, each table's weights over those four, 3 costs, 12 damage
-/// (R767000).
 const WAITS_V0_6_6H: Waits = Waits {
     shortest: 1,
     longest: 4,
@@ -142,7 +102,6 @@ const WAITS_V0_6_6H: Waits = Waits {
     hardball: HARDBALL_DAMAGE_V0_6_6H,
 };
 
-/// Through v0.6.4c: 2 to 6 turns, each table's weights over those five (R767000).
 const WAITS_V0_6_4C: Waits = Waits {
     shortest: 2,
     longest: 6,
@@ -153,7 +112,6 @@ const WAITS_V0_6_4C: Waits = Waits {
     hardball: HARDBALL_DAMAGE_V0_6_6H,
 };
 
-/// `remember` of one key.
 fn note(key: &str, value: Value) -> Effect {
     remember(RememberArgs {
         key: key.to_string(),
@@ -161,14 +119,12 @@ fn note(key: &str, value: Value) -> Effect {
     })
 }
 
-/// Whether `goal` is open on the card's line and not yet met, so its Activate is the card's now.
 fn open_now(card: &CardInstance, goal: &str) -> bool {
     subsystems::quest_memory_of(card)
         .is_some_and(|line| line.active.iter().any(|id| id == goal) && !line.met.iter().any(|id| id == goal))
 }
 
-/// R1865001: a resume's merit — its rarity's place on `RARITY_LADDER`, its cost now (0 to `MAX_MANA`),
-/// and `RADIANT_MERIT` more on its Radiant face.
+/// R1865001: a resume's merit: its rarity's place on `RARITY_LADDER`, its cost now, `RADIANT_MERIT` more if Radiant.
 fn merit_of(state: &GameState, resume: &CardInstance) -> i32 {
     let rarity = def_of(Some(state), &resume.def_id).rarity;
     let rank = RARITY_LADDER
@@ -179,7 +135,6 @@ fn merit_of(state: &GameState, resume: &CardInstance) -> i32 {
     rank + cost_now(state, resume).clamp(0, MAX_MANA) + radiant
 }
 
-/// R1865001: the table a resume of `merit` waits on.
 fn waits_for(merit: i32, waits: Waits) -> &'static [i32] {
     if merit >= STRONG_MERIT {
         waits.strong
@@ -190,7 +145,6 @@ fn waits_for(merit: i32, waits: Waits) -> &'static [i32] {
     }
 }
 
-/// One draw of the match rng over the weights' sum, walked from the shortest wait.
 fn draw_wait(rng: &mut Rng, weights: &[i32], waits: Waits) -> i32 {
     let mut at = rng.int(weights.iter().sum());
     for (index, weight) in weights.iter().enumerate() {
@@ -202,31 +156,28 @@ fn draw_wait(rng: &mut Rng, weights: &[i32], waits: Waits) -> i32 {
     waits.longest
 }
 
-/// R1865001, §6.1: the wait, a luck-based roll whose better side is the shorter wait, so the card's
-/// Lucky (printed and given, R1438) and its controller's Luck (R987) each draw it again.
+/// R1865001, §6.1: the wait, a luck-based roll whose better side is the shorter wait, so Lucky
+/// (R1438) and Luck (R987) each reroll it.
 fn roll_wait(ctx: &mut EffectContext<'_>, weights: &[i32], waits: Waits) -> i32 {
     let lucky =
         ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
     ctx.rng.lucky(lucky, |rng| draw_wait(rng, weights, waits), i32::min)
 }
 
-/// R1865002: the reward factor the card holds on its stay.
 fn factor_of(ctx: &EffectContext<'_>) -> i32 {
     factor_in(recalled(ctx, REWARD_FACTOR_KEY).as_ref())
 }
 
-/// R1865002: the reward factor as `memory.rewardFactor` holds it, 1 before any re-application.
 fn factor_in(stored: Option<&Value>) -> i32 {
     stored.and_then(Value::as_i64).map_or(BASE_FACTOR, |factor| {
         factor.clamp(i64::from(BASE_FACTOR), i64::from(REWARD_FACTOR_CAP)) as i32
     })
 }
 
-/// R2476000: on the field, to both seats, what its rewards come to now: after "Buff it 5 times" (its
-/// `buffs` as it stands, R386) the Buffs the resume would get, its `buffs` times the factor; after "add
-/// a Paycheck" the Paychecks a turn, the factor; and after "Add your resume" the resume held beneath
-/// it, by name, or the dash. Both seats read the resume while it waits (R1865000), and a re-application
-/// is a public Activate. Dying and coming back starts it over (R78).
+/// R2476000: both seats see what its rewards come to now: the Buffs the resume would get (`buffs`
+/// times the factor, R386), the Paychecks a turn (the factor), and the resume held beneath by name, or
+/// the dash. Both seats read the resume while it waits (R1865000); a re-application is a public
+/// Activate. Dying starts it over (R78).
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -244,7 +195,6 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// R1865002: "with every reward tripled", never past `REWARD_FACTOR_CAP`.
 fn tripled(factor: i32) -> i32 {
     (factor * REWARD_TRIPLING).min(REWARD_FACTOR_CAP)
 }
@@ -287,8 +237,7 @@ fn stages(waits: Waits) -> Vec<QuestStage> {
     ]))
 }
 
-/// Stage 1's Activate: the resume's cost and wait noted, the card set aside, the stage complete. A
-/// resume that is not there to send (R90) sends nothing.
+/// Stage 1's Activate: note the resume's cost and wait, set the card aside; a missing resume (R90) sends nothing.
 fn send(ctx: &mut EffectContext<'_>, waits: Waits) -> Vec<Effect> {
     let Some(resume) = instance_of(ctx, &TargetSpec::Chosen { index: None }) else {
         return vec![];
@@ -307,7 +256,6 @@ fn send(ctx: &mut EffectContext<'_>, waits: Waits) -> Vec<Effect> {
     ]
 }
 
-/// Stage 3's Activate: accept, or apply again with the factor tripled.
 fn answer(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     match chosen_options(ctx).first().map(String::as_str) {
         Some(ACCEPT) => vec![complete_this_quest()],
@@ -319,7 +267,6 @@ fn answer(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// Each stage's reward, on the card's own `questCompleted` (R1854000).
 fn stage_completed(waits: Waits) -> TriggerDef {
     TriggerDef::new(
         "stage-completed",
@@ -351,8 +298,6 @@ fn stage_completed(waits: Waits) -> TriggerDef {
     )
 }
 
-/// "From your next turn on, add a Paycheck to your hand at the start of each of your turns", a
-/// Paycheck for each step of the factor (R1865002).
 fn paychecks(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if recalled(ctx, HIRED_KEY) != Some(Value::Bool(true)) {
         return vec![];
@@ -367,16 +312,14 @@ fn paychecks(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .collect()
 }
 
-/// "Death: Resummon this at Stage 1" (R1865002): from the graveyard, into its own zone while it takes
-/// the summon. The hook reads the card as it died (R89), so it names the card by its id, which finds
-/// it where it is now.
+/// R1865002: resummon from the graveyard into its own zone while it takes the summon. The hook reads
+/// the card as it died (R89), so it names it by id.
 fn resummon(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(me) = ctx.self_.as_ref() else {
         return vec![];
     };
-    // R1884004: a Unit that died for want of health, its text fused onto a Unit the board holds at 0
-    // max health (Core #46 Suppressive Aura's −2/−2 on a 2/2), would come back to the same board and
-    // die again, without end: it stays dead. It is read as it died (R89).
+    // R1884004: a Unit that died of 0 max health (its text fused onto a Unit under Core #46's -2/-2)
+    // would return and die forever: it stays dead. Read as it died (R89).
     if card_type_of(&*ctx.state, me) == CardType::Unit
         && unit_view_as_it_died(&*ctx.state, me).max_health <= 0
     {
@@ -434,15 +377,13 @@ fn job_application(waits: Waits) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's Lucky 1 is its printed keyword, which `lucky_on` reads, and
-    // its 10 Buffs its declared `buffs`, which `param` reads.
+    // Same script: Lucky 1 is printed and `lucky_on` reads it; the 10 Buffs are the declared `buffs`.
     let base = job_application(WAITS);
     let radiant = job_application(WAITS);
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts from v0.6.4d through v0.6.6h, whose resume heard back in 1 to 4 turns and whose
-/// Interview asked for 3 costs or 12 damage (issue #4154). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.4d-v0.6.6h: 1 to 4 turns, 3 costs or 12 damage; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: job_application(WAITS_V0_6_6H),
@@ -450,8 +391,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.4c, whose resume heard back in 2 to 6 turns (issue #3951).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.4c: 2 to 6 turns; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: job_application(WAITS_V0_6_4C),
@@ -459,7 +399,6 @@ pub fn script_v0_6_4c() -> CardScripts {
     }
 }
 
-// S #112 Job Application — SPEC §8.10 row 112, BUILD M12 row S 112 (R1865000, R1865002).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -484,8 +423,6 @@ mod tests {
     const LIBRARY: usize = 10;
     const MANA: i32 = 10;
 
-    /// Each turn ends when the test
-    /// ends it (R82).
     fn setup(seed: &str, radiant: bool, extra: &[&str]) -> Scenario {
         let mut hand = vec![
             json!({ "def": ID, "radiant": radiant }),
@@ -592,7 +529,6 @@ mod tests {
             .count()
     }
 
-    /// The Paychecks the last step gave P1, added or burned by a full hand (§2.4).
     fn paychecks_given(s: &Scenario) -> usize {
         s.last_events()
             .iter()
@@ -708,7 +644,6 @@ mod tests {
             Some("Job Application cannot be played without 1 legal target")
         );
 
-        // A card in hand to send: usable, and nothing to say.
         let mut s = setup("ja-r3061000", false, &[]);
         played(&mut s, None);
         let views = activation_views_for(s.state(), P1, s.card(ID)).expect("Job Application's abilities");
@@ -802,7 +737,7 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.6.4c a resume heard back in 2 to 6 turns (issue #3951), and the stage said so.
+    /// R767000: through v0.6.4c a resume heard back in 2 to 6 turns, and the stage said so.
     #[test]
     fn r767000_the_script_kept_for_v0_6_4c_hears_back_in_2_to_6_turns() {
         let kept = script_v0_6_4c();
@@ -823,8 +758,7 @@ mod tests {
         assert_eq!(stage["reward"]["text"], json!("Hear back in 1 to 2 turns"));
     }
 
-    /// R767000: from v0.6.4d through v0.6.6h a resume heard back in 1 to 4 turns and the Interview asked
-    /// for 3 costs or 12 damage (issue #4154).
+    /// R767000: v0.6.4d-v0.6.6h: 1 to 4 turns, 3 costs or 12 damage.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_hears_back_in_1_to_4_turns_and_asks_3_costs_or_12_damage() {
         let kept = script_v0_6_6h();
@@ -844,7 +778,7 @@ mod tests {
         });
     }
 
-    /// R4154204: since issue #4154 the Interview asks for 2 cards of different costs or a hit of 8.
+    /// R4154204: the Interview asks for 2 cards of different costs or a hit of 8.
     #[test]
     fn r4154204_the_interview_asks_for_2_costs_or_8_damage_and_hears_back_in_1_to_2() {
         let stages = serde_json::to_value(&script().base.stages).expect("the stages serialize");

@@ -1,21 +1,15 @@
-//! M #53 Prestige (SPEC §8.8 row 53): (1) Spell, Common.
-//!
-//! Base:    "Tradable / De-Radiant a Radiant card on the field or in your hand. The next card you play
-//! this turn becomes Radiant."
-//! Radiant: "Tradable / De-Radiant every enemy card on the field. The next card you play this turn
-//! becomes Radiant."
-//! Engine: MD-D6 — De-Radiant is Make Radiant reversed (`clearRadiant`), §5.2's exception: the face
-//! swaps back while damage, buffs and tuning stay. Both faces then add a this-turn `radiantNextPlay`
-//! modifier (R831005): the next card its player plays, a cast included (R70), becomes Radiant as it
-//! is played (§10.5 step 3) and spends it. Both faces are Tradable (R1838000), catalog data the
-//! engine reads in the hand (`trade.rs`), so nothing here runs for it.
+//! M #53 Prestige (SPEC §8.8 row 53, §5.2, §10.5; R70, R831005, R1838000; MD-D6).
+//! De-Radiant is Make Radiant reversed (`clearRadiant`, MD-D6), §5.2's exception: the face swaps back while damage,
+//! buffs and tuning stay. Both faces then add a this-turn `radiantNextPlay` modifier (R831005): the next card its
+//! player plays, a cast included (R70), becomes Radiant as it is played (§10.5 step 3) and spends it. Tradable
+//! (R1838000) is catalog data the engine reads in the hand (`trade.rs`).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-053";
 
-/// The base face's pick: a Radiant Unit or face-up backrow card on either side, or a Radiant card
-/// in your hand. R1851003: the play needs it (R703), unless `needed` is off (through v0.4.11).
+/// The base face's pick: a Radiant Unit or face-up backrow card on either side, or a Radiant card in your hand;
+/// needed (R1851003, R703) unless `needed` is off.
 fn targets(needed: bool) -> Vec<TargetDecl> {
     let mut pick = TargetDecl::target(
         1,
@@ -28,9 +22,7 @@ fn targets(needed: bool) -> Vec<TargetDecl> {
     vec![pick]
 }
 
-/// A face-down backrow card: a Trap or Field Trap (a card set face-down reads as one) neither
-/// face-up nor revealed. Hidden information never shows (R440), so whether it is Radiant is not
-/// for its opponent to read.
+/// A face-down backrow card: whether it is Radiant is hidden from its opponent (R440).
 fn face_down(state: &GameState, card: &CardInstance) -> bool {
     matches!(
         card.zone,
@@ -48,8 +40,6 @@ fn face_down(state: &GameState, card: &CardInstance) -> bool {
 fn target_checks() -> IndexMap<&'static str, TargetCheck> {
     IndexMap::from([(
         "radiant",
-        // A Radiant card that is not a face-down backrow card: a face-down card is not a "face-up
-        // backrow card".
         target_check(|a| {
             a.candidate
                 .is_some_and(|candidate| candidate.radiant && !face_down(a.state, candidate))
@@ -57,8 +47,7 @@ fn target_checks() -> IndexMap<&'static str, TargetCheck> {
     )])
 }
 
-/// R831005 (#831): "The next card you play this turn becomes Radiant", a this-turn modifier its
-/// next play spends (it added AI generated cards before, R1421).
+/// R831005: a this-turn modifier the next play spends (it added AI generated cards before, R1421).
 fn next_play(ctx: &EffectContext<'_>) -> Effect {
     add_player_modifier(json_as(json!({
         "mod": {
@@ -68,7 +57,6 @@ fn next_play(ctx: &EffectContext<'_>) -> Effect {
     })))
 }
 
-/// MD-D8: every Radiant card of `player`'s opponent's field, face-down ones included.
 fn enemy_radiant_cards(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let enemy = opponent_of(player);
     permanents_on_field(state, enemy)
@@ -88,7 +76,6 @@ fn prestige(needed: bool) -> Script {
 
 fn prestige_radiant(gated: bool) -> Script {
     Script {
-        // R1851003: a Radiant enemy card the Cry would clear, standing where its player can see it.
         play_allowed: gated.then(|| {
             play_allowed_hook(|state, player| {
                 enemy_radiant_cards(state, player)
@@ -115,8 +102,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.4.11 either face could be played with nothing to De-Radiant (R90, R1103);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.4.11, when either face could be played with nothing to De-Radiant (R90, R1103);
+/// `KEPT_SCRIPTS` folds them.
 pub fn script_v0_4_11() -> CardScripts {
     CardScripts {
         base: prestige(false),
@@ -124,7 +111,6 @@ pub fn script_v0_4_11() -> CardScripts {
     }
 }
 
-// M #53 Prestige — SPEC §8.8 row 53, BUILD M10 row M 53.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,8 +124,7 @@ mod tests {
     const FILLER: &str = "core-005";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
-    /// p1 holds Prestige (base unless `radiant_face`) with a Radiant vanilla Unit on each side's
-    /// field; both sides keep cards in hand so no turn auto-ends.
+    /// p1 holds Prestige, a Radiant vanilla Unit on each field; both sides keep cards in hand so no turn auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -160,20 +145,17 @@ mod tests {
         s.unit(seat, lane).unwrap_or_else(|| panic!("{seat} lane {lane}"))
     }
 
-    /// Mark the unit with 1 damage and +1 Attack: De-Radiant keeps both.
     fn mark(s: &mut Scenario, unit: &CardInstance) {
         let live = s.card_mut(&unit.id);
         live.damage = 1;
         live.buffs = AttackHealth { attack: 1, health: 0 };
     }
 
-    /// Whether p1 holds a live `radiantNextPlay` modifier (R831005).
     fn next_play_radiant(s: &Scenario) -> bool {
         s.state().players.p1.mods.iter().any(|modifier| matches!(modifier.kind, ModifierKind::RadiantNextPlay))
     }
 
-    /// Plays the first `def_id` in p1's hand (a Unit into its leftmost open zone) and says whether it
-    /// arrived Radiant.
+    /// Plays the first `def_id` in p1's hand; whether it arrived Radiant.
     fn play_one(s: &mut Scenario, def_id: &str) -> bool {
         let card = s.hand("p1").into_iter().find(|card| card.def_id == def_id).expect("the card in hand");
         s.play(&card.id, json!({}));
@@ -208,8 +190,7 @@ mod tests {
     /// Sheepish (Core #41): a Trap, face-down.
     const TRAP: &str = "core-041";
 
-    /// p1 holds Prestige (base unless `radiant_face`) and plenty of mana; p2's backrow holds a
-    /// Radiant Field Spell and a Radiant face-down Trap, and its field a plain Unit.
+    /// p2's backrow holds a Radiant Field Spell and a Radiant face-down Trap, its field a plain Unit; p1 has mana.
     fn backrow_game(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -331,7 +312,6 @@ mod tests {
         #[test]
         fn r1104_radiant_clears_the_enemy_field_only_not_their_hand_deck_or_graveyard() {
             let mut s = casting("prestige-radiant", true);
-            // A Radiant card in the opponent's hand and library, and one in their graveyard.
             fn radiant_off_field(s: &mut Scenario, zone: Zone) -> CardInstance {
                 let mut card = new_instance(s.state_mut(), VANILLA, PlayerId::P2, zone);
                 card.radiant = true;
@@ -347,16 +327,14 @@ mod tests {
             assert!(!must_unit(&s, "p2", 1).radiant);
             assert!(s.hand("p2").iter().any(|card| card.radiant));
             assert!(s.pile("p2", "library").iter().any(|card| card.radiant));
-            // Never the graveyard (MD-D8).
             assert!(s.pile("p2", "graveyard").iter().all(|card| card.radiant));
             assert!(must_unit(&s, "p1", 1).radiant);
             assert!(next_play_radiant(&s));
         }
 
-        /// Me and Mr Token (Core #15): (1) Unit, "Cry: Summon a Rush Token" (Radiant: three).
+        /// Me and Mr Token (Core #15): its Cry summons a Rush Token (Radiant: three).
         const MR_TOKEN: &str = "core-015";
-        /// K-Pop Fanatic (Core #50): (3) 1/1 Unit with a Cry; Radiant 2/2 (with Divine Shield until issue
-        /// #4292).
+        /// K-Pop Fanatic (Core #50): 1/1 with a Cry; Radiant 2/2.
         const KPOP: &str = "core-050";
         const SUPER_SENIOR: &str = "meditative-093-3"; // Growing Felinor Super Senior
         #[test]
@@ -387,7 +365,6 @@ mod tests {
                     .map(|keyword| keyword.kind())
                     .collect()
             }
-            // A Radiant K-Pop Fanatic goes back to its base 1/1, and its Cry did not run: no prompt.
             let mut s = scenario(json!({
                 "seed": "prestige-kpop",
                 "p1": { "mana": 10, "hand": [PRESTIGE, FILLER], "library": filler(4) },
@@ -399,9 +376,8 @@ mod tests {
             assert!(!s.card(&kpop.id).radiant);
             s.expect_stats(&kpop.id, json!({ "attack": 1, "health": 1 }));
             assert!(s.state().pending.is_none());
-            // The Radiant-only keywords, on Super Senior since issue #4292 took K-Pop Fanatic's Radiant
-            // Divine Shield off: its Divine Shield and Rush are lost, and its Can't Defend, on both
-            // faces, stays.
+            // The Radiant-only keywords on Super Senior: its Divine Shield and Rush are lost, its Can't Defend (both
+            // faces) stays.
             let mut s = scenario(json!({
                 "seed": "prestige-super-senior",
                 "p1": { "mana": 10, "hand": [PRESTIGE, FILLER], "library": filler(4) },
@@ -435,9 +411,8 @@ mod tests {
                 .find(|card| card.def_id == MR_TOKEN)
                 .expect("Mr Token");
             s.play(PRESTIGE, pick::targets(pick::id(&held.id)));
-            // A Stockpile spends the next play's Radiant (R831005), so Mr Token is played as it stands.
+            // A Stockpile spends the next play's Radiant (R831005), so Mr Token plays as it stands.
             play_one(&mut s, FILLER);
-            // Played now, it runs its base Cry: one Rush Token, not the Radiant face's three.
             s.play(&held.id, json!({ "zone": 1 }));
             let p1_units = (1..=UNIT_ZONES)
                 .filter(|lane| s.unit("p1", *lane).is_some())
@@ -485,7 +460,6 @@ mod tests {
             play_one(&mut s, FILLER);
             let unit = must_unit(&s, "p1", 1);
             s.play(PRESTIGE, pick::targets(pick::id(&unit.id)));
-            // The view keeps the earlier actions' events too: the new one comes last.
             let seen = deradianted(&s);
             assert_eq!(seen.len(), 2);
             assert_eq!(seen[1]["instanceId"], json!(unit.id), "a field card's is public");
@@ -519,8 +493,8 @@ mod tests {
         }
     }
 
-    /// R1838000: Prestige is Tradable on both faces — Traded from the hand into the deck for a draw,
-    /// at no mana, one Trade a turn — and a Trade is no play of it (R1838002).
+    /// R1838000: Tradable on both faces: Traded from hand into the deck for a draw, no mana, one a turn; no play of
+    /// it (R1838002).
     mod r1838000_tradable {
         use super::*;
 
@@ -558,19 +532,17 @@ mod tests {
         }
     }
 
-    /// R1851003 (#1851): either face is offered, and its play accepted, only with a card to
-    /// De-Radiant: the base face's pick is needed (R703), and the Radiant face's play gate asks for a
-    /// Radiant enemy card on the field its player can see (R1851000). A cast is never refused (R70,
-    /// R1851001), and a Trade is no play (R1838002).
+    /// R1851003: a play is offered and accepted only with a card to De-Radiant: the base pick is needed (R703); the
+    /// Radiant gate wants a Radiant enemy card its player can see (R1851000). A cast is never refused (R70, R1851001);
+    /// a Trade is no play (R1838002).
     mod r1851003_only_with_a_card_to_deradiant {
         use super::*;
 
-        /// R703's refusal, the base face's.
+        /// R703's refusal.
         const NEEDS_A_TARGET: &str = "Prestige cannot be played without 1 legal target";
-        /// R1851000's refusal, the Radiant face's.
+        /// R1851000's refusal.
         const NOTHING_TO_ACT_ON: &str = "Prestige cannot be played without something to act on";
 
-        /// `casting` with nothing Radiant anywhere: both Units plain.
         fn bare(seed: &str, radiant_face: bool) -> Scenario {
             let mut s = casting(seed, radiant_face);
             for unit in [must_unit(&s, "p1", 1), must_unit(&s, "p2", 1)] {
@@ -579,12 +551,10 @@ mod tests {
             s
         }
 
-        /// Whether `legal_actions` offers p1 a play of a Prestige in their hand.
         fn offered(s: &Scenario) -> bool {
             s.hand("p1").iter().any(|card| card.def_id == PRESTIGE && s.can_play(card))
         }
 
-        /// Whether `legal_actions` offers p1 a Trade of the first Prestige in their hand.
         fn trade_offered(s: &Scenario) -> bool {
             let prestige = s.card(PRESTIGE).id.clone();
             legal_actions(s.state(), PlayerId::P1)
@@ -592,7 +562,6 @@ mod tests {
                 .any(|action| matches!(action, ActionBody::Trade { instance_id } if *instance_id == prestige))
         }
 
-        /// Why p1's own view says the first Prestige in their hand cannot be played (`playReason`).
         fn play_reason(s: &Scenario) -> Option<String> {
             let prestige = s.card(PRESTIGE).id.clone();
             let HandView::Cards(cards) = s.view(PlayerId::P1).you.hand else {
@@ -682,7 +651,6 @@ mod tests {
             s.play(PRESTIGE, json!({}));
             assert!(!s.card(&enemy.id).radiant);
             assert!(next_play_radiant(&s));
-            // A Radiant enemy Field Spell, face-up in the backrow.
             let mut s = backrow_game("prestige-radiant-backrow", true);
             let trap = s.backrow("p2", 2).expect("the Trap").id;
             s.card_mut(&trap).radiant = false;
@@ -694,7 +662,6 @@ mod tests {
             let mut s = backrow_game("prestige-radiant-face-down", true);
             let field_spell = s.backrow("p2", 1).expect("the Field Spell").id;
             let trap = s.backrow("p2", 2).expect("the Trap").id;
-            // Only the face-down Trap is Radiant, and p1 cannot see its face (§9.1).
             s.card_mut(&field_spell).radiant = false;
             assert!(!offered(&s));
             assert_eq!(play_reason(&s).as_deref(), Some(NOTHING_TO_ACT_ON));
@@ -757,8 +724,8 @@ mod tests {
             let own = must_unit(&s, "p1", 1);
             s.play(PRESTIGE, pick::targets(pick::id(&own.id)));
             assert!(next_play_radiant(&s));
-            // The second Prestige would resolve on its Radiant face (R831005, R214), so that face's gate
-            // decides: the Radiant card in p1's hand, a pick for the base face, does not open it.
+            // The second Prestige would resolve on its Radiant face (R831005, R214), so that gate decides: the
+            // Radiant card in p1's hand does not open it.
             assert!(!offered(&s));
             assert_eq!(play_reason(&s).as_deref(), Some(NOTHING_TO_ACT_ON));
             let enemy = must_unit(&s, "p2", 1);

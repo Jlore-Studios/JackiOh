@@ -1,30 +1,19 @@
-//! SPEC §8.12 S+ #17 Smoothie (3) Spell, Fruit, Rare, a card of the Stinkyscape+ set (R1420; R3558003,
-//! R3566001, R4440006).
-//!   Base:    "There is X and Y inside the smoothie. When added to your hand, select two random fruits
-//!            for it."
-//!   Radiant: "There is Radiant X and Radiant Y inside the smoothie."
-//!
-//! Engine: E8's `fuseRandomInto` with `count`, `unfusedOnly` (R3558003) and, since issue #4440, `asText`
-//! (R4440006). As it is added to a hand (`entersHand`), two random Fruit Spells of the shipped sets are
-//! drawn, and the Smoothie gains their text: their fusion is minted as a definition of its own and the
-//! Smoothie runs it (R1850000's record), so it stays a Smoothie, its instance, name, price, rarity and art
-//! its own, and is no fusion. Played, it does each Fruit's effect in turn, each asking its own targets
-//! (R77), and plays no Fruit. The pool is every Fruit Spell but the two Smoothies (R3566001), never this
-//! card (R387); a Smoothie that already runs Fruits' text is not filled again, and once it lands from a
-//! play its record is reset (R215), so one that comes back is filled anew. The Radiant face's Fruits go in
-//! on their Radiant faces (R469). Through v0.6.11d the Fruits were fused into it, a fusion
-//! "Smoothie + X + Y" (`script_v0_6_11d`, R767000). Since issue #5560 the Fruits are of the pool's
-//! simplest complexity level, both drawn from the one narrowed pool (`simplest`, R5560000);
-//! `script_before_5560`, drawing every Fruit Spell, is kept (R767000).
+//! SPEC §8.12 S+ #17 Smoothie (R1420; R3558003, R3566001, R4440006).
+//! E8's `fuseRandomInto` with `unfusedOnly`, `asText`: added to a hand, two random Fruit Spells are
+//! drawn and their text minted as a definition of its own (R1850000's record), so it stays a Smoothie,
+//! no fusion. Played, each Fruit's effect runs in turn, each asking its own targets (R77). The pool
+//! excludes both Smoothies (R3566001) and this card (R387); a filled one is not refilled, and its record
+//! resets on landing (R215). Radiant Fruits go in Radiant (R469). `script_v0_6_11d` fused them (R767000).
+//! The Fruits are of the pool's simplest level, both from the one narrowed pool (`simplest`, R5560000);
+//! `script_before_5560` drew every Fruit Spell (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-017";
 
-/// "select two random fruits".
 const FRUITS: i32 = 2;
 
-/// R3566001: the Fruit Spells a Smoothie is filled from, the Smoothies left out.
+/// R3566001: the Fruit Spells a Smoothie is filled from.
 pub(crate) fn fruit_pool() -> Value {
     json!({
         "tags": ["Fruit"],
@@ -33,9 +22,8 @@ pub(crate) fn fruit_pool() -> Value {
     })
 }
 
-/// `count` random Fruits for the arriving card, its face's (`radiant`): their text it gains (R4440006),
-/// or, `as_text` false, fused into it (R3558003, through v0.6.11d); only the pool's simplest with
-/// `simplest` (R5560000, since issue #5560).
+/// `count` random Fruits: their text it gains (R4440006), or, `as_text` false, fused (R3558003); only the
+/// pool's simplest with `simplest` (R5560000).
 fn filled(count: i32, radiant: bool, as_text: bool, simplest: bool) -> Script {
     Script {
         enters_hand: Some(hook(move |_ctx| {
@@ -56,18 +44,16 @@ fn filled(count: i32, radiant: bool, as_text: bool, simplest: bool) -> Script {
     }
 }
 
-/// R4440006: `count` random Fruits whose text the arriving card gains, its face's (`radiant`), of the
-/// pool's simplest level (R5560000).
 pub(crate) fn simplest_smoothie(count: i32, radiant: bool) -> Script {
     filled(count, radiant, true, true)
 }
 
-/// R767000: before issue #5560, `count` random Fruits of the whole pool whose text the card gains.
+/// R767000: the whole pool's Fruits, as before R5560000.
 pub(crate) fn smoothie_before_5560(count: i32, radiant: bool) -> Script {
     filled(count, radiant, true, false)
 }
 
-/// R767000: through v0.6.11d, `count` random Fruits fused into the arriving card (R3558003).
+/// R767000: through v0.6.11d, `count` Fruits fused into the card (R3558003).
 pub(crate) fn smoothie_v0_6_11d(count: i32, radiant: bool) -> Script {
     filled(count, radiant, false, false)
 }
@@ -87,8 +73,7 @@ pub fn script_before_5560() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.11d its Fruits were fused into it (issue #4440); `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.6.11d; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_11d() -> CardScripts {
     CardScripts {
         base: smoothie_v0_6_11d(FRUITS, false),
@@ -96,7 +81,6 @@ pub fn script_v0_6_11d() -> CardScripts {
     }
 }
 
-// S+ #17 Smoothie — SPEC §8.12 row 17 (R3558003, R3566001, R4440006).
 #[cfg(test)]
 pub(crate) mod tests {
     use jackioh_engine::subsystems::fuse::fused_ingredients;
@@ -109,8 +93,7 @@ pub(crate) mod tests {
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
 
-    /// The Fruits that add cards to a hand and ask for no target: a play of a Smoothie holding only these
-    /// is read off the hand it fills.
+    /// Fruits that add cards to a hand and ask for no target.
     const ADDING_FRUITS: &[&str] = &[
         "classicplus-058",
         "classicplus-065",
@@ -118,7 +101,6 @@ pub(crate) mod tests {
         "meditative-055",
     ];
 
-    /// p1 draws `id` (`radiant` its face) at the start of their turn: what it holds once it lands.
     pub(crate) fn handed(seed: &str, id: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -134,8 +116,7 @@ pub(crate) mod tests {
         (s, card)
     }
 
-    /// R4440006: the Fruits whose text `card` gained, in order; the card itself is still `own` and no
-    /// fusion.
+    /// R4440006: the Fruits whose text `card` gained, in order; it is still `own`.
     pub(crate) fn fruits_in(s: &Scenario, card: &CardInstance, own: &str) -> Vec<String> {
         assert_eq!(card.def_id, own, "it stays itself");
         assert!(fused_ingredients(s.state(), &card.def_id).is_none(), "it is no fusion");
@@ -143,7 +124,6 @@ pub(crate) mod tests {
         fused_ingredients(s.state(), &gained.def_id).expect("the Fruits' fusion, minted alone")
     }
 
-    /// The text the card gained, on the face it runs.
     pub(crate) fn gained_text(s: &Scenario, card: &CardInstance) -> String {
         let gained = unit_text_of(card).expect("a filled Smoothie");
         let def = def_of(Some(s.state()), &gained.def_id).clone();
@@ -154,7 +134,6 @@ pub(crate) mod tests {
         }
     }
 
-    /// Every Fruit is a Fruit Spell of a shipped set, never a Smoothie.
     pub(crate) fn assert_fruits(s: &Scenario, fruits: &[String], count: usize) {
         assert_eq!(fruits.len(), count, "{fruits:?}");
         for fruit in fruits {
@@ -258,8 +237,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// R4440006: its owner's view shows the Fruits' text it runs (`copies`); the opponent's names neither
-    /// the Smoothie nor its Fruits.
+    /// R4440006: its owner's view shows the Fruits' text (`copies`); the opponent's names nothing.
     #[test]
     fn r4440006_its_owner_sees_the_fruits_text_and_the_opponent_sees_none_of_it() {
         let (s, card) = handed("r4440006-view", ID, false);
@@ -275,8 +253,7 @@ pub(crate) mod tests {
         assert!(!theirs.to_string().contains(&gained.def_id), "the opponent reads no Fruit");
     }
 
-    /// R4440006: played, it does its Fruits' effects and plays no Fruit, and it lands as itself, its
-    /// record reset (R215).
+    /// R4440006: played, it does its Fruits' effects, plays no Fruit and lands as itself, record reset (R215).
     #[test]
     fn r4440006_played_it_does_its_fruits_effects_plays_no_fruit_and_lands_as_a_smoothie() {
         let found = (0..200).find_map(|n| {
@@ -313,7 +290,6 @@ pub(crate) mod tests {
         assert!(unit_text_of(&landed).is_none(), "R215 resets its record");
     }
 
-    /// R767000: the script kept for v0.6.11d fused the Fruits into it (R3558003).
     #[test]
     fn r767000_the_script_kept_for_v0_6_11d_fuses_its_fruits_into_it() {
         crate::under_kept(ID, super::script_v0_6_11d(), || {

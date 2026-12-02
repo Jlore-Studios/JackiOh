@@ -1,20 +1,16 @@
-//! SPEC §8.13 IA #13 Training Run ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Discover an Infinite Assault card. It costs ({discount}) less." (discount 2)
-//!   Radiant: "Discover an Infinite Assault card twice. Each costs ({discount}) less." (discount 2)
-//!
-//! S #89 Spice's Discover over the set-named pool (R1846001, R4577000; this card and the tokens left out, R387, §5.1), the pick
-//! added with `costMod` −`discount` (a price never below (0), R65). The Radiant face opens a second
-//! Discover once the first is answered, as Core #99 Craft a Card chains its (§10.6).
+//! SPEC §8.13 IA #13 Training Run (R4577000).
+//! S #89's Discover over the set-named pool (R1846001; this card and the tokens left out, R387, §5.1), the
+//! pick added with `costMod` −`discount` (never below (0), R65). The Radiant face opens a second Discover
+//! once the first is answered, as Core #99 chains its (§10.6).
 
 use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-013";
 
-/// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
-/// The resume steps: the first Discover's answer, and the Radiant face's second (§10.6).
+/// Resume steps: the first answer, and the Radiant face's second.
 const FIRST: &str = "training-run";
 const SECOND: &str = "training-run-again";
 
@@ -26,7 +22,6 @@ fn discover(step: &str) -> Effect {
     })))
 }
 
-/// The answered pick, added at its discount.
 fn add_pick(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(picked) = chosen_options(ctx).into_iter().next() else {
         return vec![];
@@ -63,7 +58,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #13 Training Run — SPEC §8.13 row 13 (§10.6).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -77,8 +71,7 @@ mod tests {
         scenario(json!({ "seed": "training-run", "p1": { "hand": [{ "def": ID, "radiant": radiant }] } }))
     }
 
-    /// Answers the open Discover with its first option, after checking every option is an Infinite
-    /// Assault card and no token.
+    /// Checks first that every option is an Infinite Assault card and no token.
     fn pick_first(s: &mut Scenario) -> String {
         let options = s.prompt_modes();
         for option in nonempty(options.clone(), "the Discover's options") {

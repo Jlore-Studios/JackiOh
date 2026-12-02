@@ -1,11 +1,9 @@
-//! Meditative #71, Pareto Optimality (docs/meditative-set.md M6): a (3) Field Spell, Mythic, the card face of ME-PARETO
+//! Meditative #71, Pareto Optimality (docs/meditative-set.md M6), the card face of ME-PARETO
 //! (MD-D28–MD-D30, R1125, R1126).
-//!
-//! Cry: summon The Cane (`meditative-071-1`), remembered as `"cane"` (`summon.rememberAs`). While
-//! this listens, each opponent play is judged against their other playable cards (`pareto.watching`);
-//! a `cardResolved` for one that was not optimal sends the remembered Cane at a random enemy, and it
-//! returns home after that combat's state check. Radiant: summon a Radiant Cane, and an opponent's
-//! emote sets the Cane off the same way (MD-D29). The judgement stays out of the view (§10.8).
+//! Cry: summon The Cane (`meditative-071-1`), remembered as `"cane"`. While this listens, each opponent
+//! play is judged against their other playable cards (`pareto.watching`); a `cardResolved` for a
+//! non-optimal one sends the Cane at a random enemy. Radiant: a Radiant Cane, and an opponent's emote
+//! sets it off too (MD-D29). The judgement stays out of the view (§10.8).
 
 use jackioh_engine::prelude::*;
 use serde_json::json;
@@ -14,7 +12,7 @@ use std::sync::Arc;
 pub const ID: &str = "meditative-071";
 pub const CANE: &str = "meditative-071-1";
 
-/// The remembered Cane's attack and its way home, or nothing when no Cane is remembered.
+/// The remembered Cane's attack and its way home, or nothing.
 fn cane_effects(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(cane) = recalled(ctx, "cane").and_then(|found| found.as_str().map(str::to_string)) else {
         return Vec::new();
@@ -25,7 +23,7 @@ fn cane_effects(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     ]
 }
 
-/// An opponent's play the judge scored below their best, on this turn.
+/// An opponent's play the judge scored below their best.
 fn non_optimal_play(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardResolved {
         player, instance_id, ..
@@ -42,7 +40,6 @@ fn non_optimal_play(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     !judgement.optimal && judgement.instance_id == *instance_id && judgement.turn == ctx.state.turn
 }
 
-/// An opponent's emote.
 fn opponent_emoted(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::Emoted { player, .. } = event else {
         return false;
@@ -50,8 +47,7 @@ fn opponent_emoted(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     *player == opponent_of(ctx.controller)
 }
 
-/// A Field Spell's trigger: its `when` is read as it resolves (R2271000), and the run checks the same
-/// predicate and answers nothing when it does not hold.
+/// A Field Spell's trigger: its `when` is read as it resolves (R2271000); the run checks the same predicate.
 fn answering(
     id: &str,
     on: GameEventType,
@@ -127,15 +123,13 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A good play and a bad one at the same price: a 4/4 for (1) and a 1/1 for (1), so the judge's
-    /// best-scored card is the Vanilla.
+    /// A 4/4 for (1) and a 1/1 for (1): the judge's best is the Vanilla.
     const GOOD: &str = "core-008";
     const BAD: &str = "core-t-felinor";
-    /// A (0) Spell p1 never plays: with it in hand p1's turn does not end by itself once Pareto is out
-    /// (R82), the Indestructible Cane having no switch to Defense (#2179, R2179000).
+    /// A Spell p1 never plays: in hand, p1's turn does not end by itself (R82; the Indestructible Cane
+    /// has no switch to Defense, R2179000).
     const SPARE: &str = "core-010";
 
-    /// The Cane `pareto` remembers.
     fn remembered_cane(s: &Scenario, pareto: &str) -> Option<String> {
         s.card(pareto)
             .memory
@@ -143,7 +137,6 @@ mod tests {
             .and_then(|found| found.as_str().map(str::to_string))
     }
 
-    /// The last step's event types.
     fn last_kinds(s: &Scenario) -> Vec<&'static str> {
         s.last_events()
             .iter()
@@ -151,8 +144,7 @@ mod tests {
             .collect()
     }
 
-    /// p1 plays Pareto (Radiant when asked) on its own turn, so its Cry summons the Cane, and hands
-    /// the turn over. p2 holds the good play and the bad one, with a Scarab on its field.
+    /// p1 plays Pareto on its own turn (its Cry summons the Cane) and hands over; p2 holds the good and bad plays and a Scarab.
     fn pareto_game(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "mana": 10, "hand": [{ "def": ID, "radiant": radiant }, SPARE] },
@@ -166,15 +158,13 @@ mod tests {
     #[test]
     fn cry_summons_remembers_cane() {
         crate::register_all();
-        // p2's Scarab gives p2 something to do, so its turn does not end by itself (R82) and hand
-        // the turn straight back.
+        // p2's Scarab keeps its turn from ending by itself (R82).
         let mut s = scenario(json!({
             "p1": { "mana": 10, "hand": [ID, SPARE] },
             "p2": { "field": ["core-007"] },
         }));
         s.play(ID, json!({}));
-        // The Cane took backrow lane 2 behind Pareto and, entering on its controller's turn, animated
-        // as it entered (R383).
+        // The Cane took backrow lane 2 and animated as it entered (R383).
         let cane_id = remembered_cane(&s, ID).expect("Pareto remembers its Cane");
         let cane = s.card(&cane_id);
         assert_eq!(cane.def_id, CANE);
@@ -191,7 +181,6 @@ mod tests {
             "the Cane animated into its lane's unit zone, not {:?}",
             cane.zone
         );
-        // At its controller's cleanup it goes home, to the backrow zone it was summoned into.
         s.end_turn();
         assert!(
             matches!(
@@ -211,7 +200,6 @@ mod tests {
     fn non_optimal_sends_cane() {
         let mut s = pareto_game(false);
         let cane = remembered_cane(&s, ID).expect("Pareto remembers its Cane");
-        // The 1/1 under the 4/4 at the same price: the worse-scored play sends the Cane.
         s.play(BAD, json!({}));
         s.expect_events(json!([
             "cardResolved",
@@ -246,8 +234,7 @@ mod tests {
 
     #[test]
     fn no_cane_no_attack() {
-        // Pareto played into the last open backrow zone has no room to summon: it holds no Cane, so
-        // even a bad play sends nothing. p1's Vanilla keeps p1's turn from ending by itself (R82).
+        // No room to summon: no Cane, so even a bad play sends nothing. p1's Vanilla keeps its turn alive (R82).
         let mut s = scenario(json!({
             "p1": {
                 "mana": 10,
@@ -279,7 +266,6 @@ mod tests {
         let mut s = pareto_game(true);
         let cane = remembered_cane(&s, ID).expect("Pareto remembers its Cane");
         assert!(s.card(&cane).radiant);
-        // The opponent's emote is an action while Pareto hears it, and it sets the Cane off.
         s.act(
             ActionBody::Emote {
                 emote: EmoteId::Greetings,
@@ -289,7 +275,6 @@ mod tests {
         );
         s.expect_events(json!(["emoted", "attackDeclared"]));
         assert!(last_kinds(&s).contains(&"attackDeclared"));
-        // Pareto's own controller emoting is no action at all: its own card does not hear it.
         assert!(
             !jackioh_engine::reduce::legal_actions(s.state(), P1)
                 .iter()
@@ -297,16 +282,16 @@ mod tests {
         );
     }
 
-    /// Counterspell (Classic #17): "Reveals when your opponent plays a Spell: Counter it."
+    /// Counterspell (Classic #17).
     const COUNTERSPELL: &str = "classic-017";
-    /// Stockpile (Core #5): a (1) Spell.
+    /// Stockpile (Core #5).
     const SPELL: &str = "core-005";
 
     fn attacked(s: &Scenario) -> bool {
         last_kinds(s).contains(&"attackDeclared")
     }
 
-    /// Apply `effects` as `controller`'s, outside any card.
+    /// Apply `effects` as `controller`'s.
     fn run_as(s: &mut Scenario, effects: &[Effect], controller: PlayerId) -> Vec<GameEvent> {
         use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
         use jackioh_engine::rng::Rng;

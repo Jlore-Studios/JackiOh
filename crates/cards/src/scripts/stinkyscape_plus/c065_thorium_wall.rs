@@ -1,34 +1,18 @@
-//! SPEC §8.12 S+ #65 Thorium Wall, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! 0/10 embiggen 0/40 (0/8 embiggen 0/32 until issue #4353)  
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **Embiggen: GIGA**  
-//! \~\~\~  
-//! 0/20 embiggen 0/80 (0/16 embiggen 0/64 until issue #4353)  
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **Armor 2**  
-//! **Embiggen: GIGA**
-//!
-//! An embiggened Wall is GIGA at four times its printed face stats (R3555001): `conditional_keywords`
-//! lends GIGA to the card stamped embiggened (R1878001, R3546002), and `set_stat` adds three times the
+//! SPEC §8.12 S+ #65 Thorium Wall (R1420, R3535000; R3555001, R1878001, R3546002, R3935000, R115, R767000, §10.4).
+//! An embiggened Wall is GIGA at four times its printed face (R3555001): `conditional_keywords` lends
+//! GIGA to the card stamped embiggened (R1878001, R3546002), and `set_stat` adds three times the
 //! printed face (§10.4 layer 2, read off the definition, never `face_of` or `unit_view`, or the layers
-//! recurse), none once a Set stats has replaced the stat line (R3935000), so a set stands at exactly its
-//! stats and a Buff or Nerf counts once, through layer 1. A Vanilla takes both back to the printed stats
-//! (R115) while the size stays (R3546002). Armor 2 on the Radiant face is catalog data. Through v0.6.5c
-//! the bonus was three times `face_of`, which a set or a Buff multiplied (issue #3935); `script_v0_6_5c`
-//! keeps that for those replays (R767000).
+//! recurse), none once a Set stats replaced the stat line (R3935000): a set stands at its stats, a
+//! Buff or Nerf counts once, at layer 1. A Vanilla restores the printed stats (R115), the size stays
+//! (R3546002). `script_v0_6_5c` (R767000) kept: the bonus was three times `face_of`, which a set multiplied.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-065";
 
-/// "Embiggened (+3): GIGA, 0/40": the embiggened stats are this many times the face.
 pub const EMBIGGENED_SCALE: i32 = 4;
 
-/// R3555001: the Walls' shared text. Embiggened, the card is GIGA at `EMBIGGENED_SCALE` times its printed
-/// face stats; played at its base price it is neither. R3935000: no bonus once a Set stats has replaced
-/// its stat line, and a Buff or Nerf counts once, at layer 1.
+/// R3555001: the Walls' shared text: embiggened, GIGA at `EMBIGGENED_SCALE` times the printed face.
 pub fn embiggened_wall() -> Script {
     Script {
         conditional_keywords: embiggened_giga(),
@@ -47,8 +31,7 @@ pub fn embiggened_wall() -> Script {
     }
 }
 
-/// R767000: the Walls' shared text through v0.6.5c: three times `face_of`, which a set or a Buff
-/// multiplied (issue #3935).
+/// R767000: through v0.6.5c: three times `face_of`.
 pub fn embiggened_wall_v0_6_5c() -> Script {
     Script {
         conditional_keywords: embiggened_giga(),
@@ -66,7 +49,6 @@ pub fn embiggened_wall_v0_6_5c() -> Script {
     }
 }
 
-/// R1878001, R3546002: GIGA for the card stamped embiggened.
 fn embiggened_giga() -> Option<ConditionalKeywordsHook> {
     Some(read_hook(|a| {
         if a.self_.embiggened == Some(true) {
@@ -78,14 +60,12 @@ fn embiggened_giga() -> Option<ConditionalKeywordsHook> {
 }
 
 pub fn script() -> CardScripts {
-    // Armor 2 on the Radiant face is catalog data.
     let base = embiggened_wall();
     let radiant = embiggened_wall();
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts through v0.6.5c, whose bonus a set or a Buff multiplied (issue #3935).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.6.5c; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_5c() -> CardScripts {
     CardScripts {
         base: embiggened_wall_v0_6_5c(),
@@ -93,8 +73,7 @@ pub fn script_v0_6_5c() -> CardScripts {
     }
 }
 
-/// The Walls' tests share these: the wall `id` played embiggened from p1's hand, a Set stats on every
-/// Unit, and a tuning (a Buff or Nerf's stat change) laid on a card.
+/// Shared by the Walls' tests: the wall played embiggened, a Set stats on every Unit, a tuning on a card.
 #[cfg(test)]
 pub(super) mod fixture {
     use jackioh_engine::effects::set_stats_all;
@@ -124,7 +103,6 @@ pub(super) mod fixture {
         s.card_mut(id).tuning = Some(json_as(tuning));
     }
 
-    /// R3935000: a set stands at the stats it sets, whatever the card's size.
     pub fn assert_a_set_stands_at_its_stats(id: &str) {
         for radiant in [false, true] {
             let mut s = embiggened(id, radiant, &format!("{id}-set-{radiant}"));
@@ -137,7 +115,6 @@ pub(super) mod fixture {
         }
     }
 
-    /// R3935000: a Buff counts once, on the field or taken in hand first.
     pub fn assert_a_buff_counts_once(id: &str, faces: [i32; 2]) {
         for (radiant, face) in [(false, faces[0]), (true, faces[1])] {
             let mut s = embiggened(id, radiant, &format!("{id}-buff-{radiant}"));
@@ -151,7 +128,6 @@ pub(super) mod fixture {
     }
 }
 
-// S+ #65 Thorium Wall — SPEC §8.12 row S+ 65 (R115, R1878001, R3546002, R3555001, R3935000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,7 +141,6 @@ mod tests {
 
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
-    /// The wall in p1's hand with mana to play it either way.
     fn holding(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
@@ -174,7 +149,6 @@ mod tests {
         )
     }
 
-    /// Every unit lane a play of the wall is offered, sorted, embiggened or not.
     fn offered_lanes(s: &Scenario, embiggen: bool) -> Vec<i32> {
         let mut lanes: Vec<i32> = s
             .plays_of(ID)
@@ -284,7 +258,6 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.6.5c a set was multiplied by the size (issue #3935).
     #[test]
     fn r767000_the_script_kept_for_v0_6_5c_multiplies_a_set() {
         crate::under_kept(ID, script_v0_6_5c(), || {

@@ -29,14 +29,27 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
  * ends included. A part adds its own range as it lands.
  */
 const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5191: Core's 100 cards and 11 tokens.
+  ["core-001", "core-t-ghoul"],
   // #5192: Classic 1 to 90 and its token.
   ["classic-001", "classic-t-glitch"],
+  // #5199: Stinkyscape+ #91–#166, their tokens and the set's named tokens.
+  ["stinkyscapeplus-091", "stinkyscapeplus-t-ai-07"],
   // #5194: Meditative's 102 cards and its 30 tokens.
   ["meditative-001", "meditative-102"],
   // #5200: Infinite Assault #1 to #120 and their tokens.
   ["infiniteassault-001", "infiniteassault-120"],
+  // #5193: Classic+ and its 38 tokens.
+  ["classicplus-001", "classicplus-t-ai-10"],
   // #5201: the Infinite Assault's #121 to #240 and their five tokens.
   ["infiniteassault-121", "infiniteassault-240"],
+  // #5195 (part 8 of #5187): Meditative+ and Training Grounds, tokens included.
+  ["meditativeplus-001", "meditativeplus-026"],
+  ["traininggrounds-001", "traininggrounds-060"],
+  // #5196 (part 9 of #5187): Stinkyscape #1 to #100 and their 20 tokens.
+  ["stinkyscape-001", "stinkyscape-100"],
+  // #5197: Stinkyscape #101 to #177, the tokens they make and the set's 23 named tokens.
+  ["stinkyscape-101", "stinkyscape-t-ai-10"],
 ];
 
 /**
@@ -45,7 +58,11 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
  * R2783000), held to its cast's effect and its ceiling of lines. Each card part lists its own.
  */
 const CENSUS_CAST_ONLY: readonly string[] = [
+  // #5191: Core lists none; counted effect by effect (R5192000), each of its cards holds its floor.
   // #5192: Classic lists none; counted effect by effect (R5192000), each of its casts holds its floor.
+  // #5199: Stinkyscape+, its casts of one effect; its casts of a wind-up, a release and a tail (#95, #98, #99, #132,
+  // #133, #138, #139, #142, #155, #164) hold theirs.
+  "stinkyscapeplus-094", "stinkyscapeplus-100", "stinkyscapeplus-137", "stinkyscapeplus-158",
   // #5194: Meditative, its Rare casts of one effect; its casts of a wind-up, a release and a tail hold their floor.
   "meditative-033", "meditative-034", "meditative-043", "meditative-050", "meditative-052", "meditative-055",
   "meditative-062", "meditative-081", "meditative-096",
@@ -56,7 +73,20 @@ const CENSUS_CAST_ONLY: readonly string[] = [
   "infiniteassault-088", "infiniteassault-108", "infiniteassault-111",
   // #5201: Infinite Assault #121 to #240 lists none; counted effect by effect (R5192000), each of its casts, a
   // wind-up, a release and a tail, holds its floor.
+  // #5196: Stinkyscape #1 to #100 lists none; counted effect by effect (R5192000), each of its casts holds its floor.
+  // #5197: Stinkyscape #101 to #177 lists none; counted effect by effect (R5192000), each of its casts, a
+  // wind-up, a release and a tail, holds its floor.
 ];
+
+/**
+ * R5200000: words in a card's text that name a turn hook's or a delayed effect's moment, or a Whenever,
+ * so mark a card that sounds on more than its cast. S #153 Stimmycheck's "At the end of this turn" is a
+ * delayed step its `delayed` hook sounds (R5189000), and it was once listed in CENSUS_CAST_ONLY (#5610).
+ */
+const NOT_CAST_ONLY_WORDS = /\bat the (start|end) of\b|\bwhenever\b/i;
+
+/** R5200000: listed cards whose text holds NOT_CAST_ONLY_WORDS though no hook of theirs fires on them, with why. */
+const CAST_ONLY_DESPITE_WORDS: Readonly<Record<string, string>> = {};
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -149,6 +179,16 @@ describe("the sound tables' room (R5188001)", () => {
     expect(CENSUS_CAST_ONLY.filter((id) => !ids.has(id)), "CENSUS_CAST_ONLY cards outside CENSUS_RANGES").toEqual([]);
   });
 
+  it("R5200000 lists no card whose text names a turn's start or end or a Whenever", () => {
+    const named = (id: string): boolean => {
+      const def = CATALOG[id];
+      return def !== undefined && NOT_CAST_ONLY_WORDS.test(`${def.base.text}\n${def.radiant.text}`);
+    };
+    expect(named("stinkyscape-153"), "S #153 Stimmycheck's delayed add").toBe(true);
+    expect(CENSUS_CAST_ONLY.filter((id) => named(id) && !Object.hasOwn(CAST_ONLY_DESPITE_WORDS, id))).toEqual([]);
+    expect(Object.keys(CAST_ONLY_DESPITE_WORDS).filter((id) => !CENSUS_CAST_ONLY.includes(id) || !named(id))).toEqual([]);
+  });
+
   it("R5200000 repeatedLines finds an added line another line repeats word for word, its own card's included", () => {
     expect(lineWords("Wait... it's - ME!")).toBe("wait its me");
     const cards = {
@@ -235,6 +275,46 @@ describe("the sound tables' room (R5188001)", () => {
     expect(census(["core-006"], { "core-006": ["cast", "fx:cast", "fx:cast2"] }, baseline, common)).toEqual([
       `core-006: 1 sounds added, below the Common floor of ${String(CENSUS_SOUND_FLOOR.Common)}`,
     ]);
+  });
+
+  it("R5193000 a sequence grown from one effect adds the effects after its first", () => {
+    expect(soundUnits({ cast: { voice: "v", text: "a", effect: ["w", "x", "t"] } })).toEqual([
+      "cast",
+      "fx:cast",
+      "fx:cast2",
+      "fx:cast3",
+    ]);
+    const baseline = { "core-004": ["cast", "fx:cast"] };
+    const rare = (): Rarity => "Rare";
+    // The single effect became the release of a wind-up, release and tail: two sounds added, under a Rare's three.
+    expect(census(["core-004"], { "core-004": ["cast", "fx:cast", "fx:cast2", "fx:cast3"] }, baseline, rare)).toEqual([
+      `core-004: 2 sounds added, below the Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare)}`,
+    ]);
+    // A line of a pool beside it reaches the floor.
+    expect(census(["core-004"], { "core-004": ["cast", "cast2", "fx:cast", "fx:cast2", "fx:cast3"] }, baseline, rare)).toEqual([]);
+  });
+
+  it("R5193000 gives no sound to a Classic+ hook that runs every time but acts only when a condition holds", () => {
+    // R2783000 marks a hook that fizzles, so a sound here would play on every turn or event it does nothing.
+    const silent: readonly (readonly [string, string, string])[] = [
+      ["classicplus-012-8", "whenever", "its condition is read in run"],
+      ["classicplus-018", "startOfTurn", "it tributes itself only with no Field Spell or Trap of yours"],
+      ["classicplus-019-5", "startOfTurn", "it attacks only while Berserk"],
+      ["classicplus-019-5", "endOfTurn", "it attacks only while Berserk"],
+      ["classicplus-033", "whenever", "its condition is read in run"],
+      ["classicplus-034", "endOfTurn", "it locks only in its end-of-turn mode"],
+      ["classicplus-034", "whenever", "its condition is read in run"],
+      ["classicplus-037", "endOfTurn", "it casts only after a non-Unit you played that turn"],
+      ["classicplus-037", "whenever", "its condition is read in run"],
+      ["classicplus-073-1", "whenAttacks", "it transforms only a Unit it attacks"],
+    ];
+    const now = soundsNow();
+    const sounding = silent.flatMap(([id, hook, why]) =>
+      (now[id] ?? [])
+        .filter((unit) => new RegExp(`^(fx:)?${hook}\\d*$`).test(unit))
+        .map((unit) => `${id} ${unit}: ${why}`),
+    );
+    expect(sounding).toEqual([]);
   });
 
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {

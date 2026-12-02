@@ -1,12 +1,11 @@
-//! A Vanilla copy has no text at all, and R46's knock-down reports only a real switch (SPEC §6.3
-//! Vanilla, §6.2, R46, R49, R91, R115). Found by the polish-4 edge-case hunt
-//! (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lens L3).
-//! #61 Prejudiced Postdoc summons a Vanilla copy (R57, R23). §6.3's Vanilla "clears printed keywords
-//! and scripts", and R115 says so of every hook, so the copy keeps none of the card's text: not Deft
-//! Duelist's second exertion, not Spikey Pillow's "cannot be in Defense Position", not Fed Fauci's
-//! on-damage trigger and not radiant Right-house defender's Death.
-//! Also: a keyword two sources give is listed once in the view (§6.1, §10.4, §10.8), Armor apart;
-//! R46's knock-down changes nothing silently (§10.3); a unit's view says its text is gone (R243).
+//! A Vanilla copy has no text at all, and R46's knock-down reports only a real switch (SPEC §6.3 Vanilla,
+//! §6.2, R46, R49, R91, R115). From the polish-4 edge-case hunt (lens L3).
+//! #61 Prejudiced Postdoc summons a Vanilla copy (R57, R23). §6.3's Vanilla "clears printed keywords and
+//! scripts", and R115 says so of every hook, so the copy keeps none of the card's text: not Deft Duelist's
+//! second exertion, Spikey Pillow's "cannot be in Defense Position", Fed Fauci's on-damage trigger or
+//! radiant Right-house defender's Death.
+//! Also: a keyword two sources give is listed once in the view (§6.1, §10.4, §10.8), Armor apart; R46's
+//! knock-down changes nothing silently (§10.3); a unit's view says its text is gone (R243).
 
 use jackioh_engine::testkit::*;
 
@@ -183,8 +182,8 @@ mod r46_r91_the_knock_down_reports_a_switch_only_when_there_is_one {
     #[test]
     fn r46_r2179000_an_indestructible_unit_is_never_in_defense_so_the_knock_down_finds_it_in_attack_position()
     {
-        // Set up in Defense Position, which an Indestructible unit may not be (R2179000): it stands in
-        // Attack Position before anything is played, so the knock-down has no switch to make or report.
+        // Set up in Defense Position, which an Indestructible unit may not be (R2179000): it stands in Attack
+        // Position, so the knock-down has no switch to report.
         let mut s = scenario(json!({
             "p1": { "hand": [HIT_JOB, HINDER], "library": LIBRARY },
             "p2": { "field": [{ "def": ROCK, "lane": 1, "position": "DEF" }], "library": LIBRARY },
@@ -202,9 +201,8 @@ mod r46_r91_the_knock_down_reports_a_switch_only_when_there_is_one {
         );
     }
 
-    // R347 takes Taunt off every Indestructible unit (#55 and #56 radiant once printed both), so R46's
-    // knock-down has none to take: the view shows none before the destroy and none after, and the
-    // action reports none.
+    // R347 takes Taunt off every Indestructible unit, so R46's knock-down has none to take: the view shows
+    // none before or after, and the action reports none.
     #[test]
     fn r46_r347_r91_an_indestructible_unit_given_taunt_shows_none_so_shrugging_off_a_destroy_changes_nothing_a_view_shows_s10_3()
      {
@@ -224,8 +222,7 @@ mod r46_r91_the_knock_down_reports_a_switch_only_when_there_is_one {
             .expect("p2's unit zone 1 holds The Rock");
         assert!(!kinds(&shown.keywords).contains(&"Taunt".to_string()));
 
-        // #16 Hit Job: "Destroy target unit". R46: an Indestructible unit that would be destroyed
-        // switches to Attack Position (it already is in it).
+        // R46: an Indestructible unit that would be destroyed switches to Attack Position (it already is in it).
         s.play(HIT_JOB, json!({ "targets": pick::instance(&rock) }));
 
         s.expect_in_zone(&rock, "field");
@@ -259,10 +256,9 @@ mod r46_r91_the_knock_down_reports_a_switch_only_when_there_is_one {
 
 // A unit's keywords are a set (§6.1, §10.4, §10.8)
 
-const TIMMY: &str = "core-011"; // Tempo Timmy: Rush, First Strike
-const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: your units have +1 attack, Rush, First Strike
-// Unit, 3: printed Taunt, and no Can't Defend: Right-house defender has it since issue #3136 (R2657000),
-// so it cannot stand in Defense Position, which this set test needs.
+const TIMMY: &str = "core-011"; // Tempo Timmy
+const WEAPONS: &str = "core-014"; // Jlockeed's Weapons
+// Printed Taunt and no Can't Defend (Right-house defender has it, R2657000), which this set test needs.
 const MENACE: &str = "core-019";
 
 mod a_units_keywords_are_a_set_s6_1_s10_4_s10_8 {

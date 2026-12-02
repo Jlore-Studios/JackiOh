@@ -1,17 +1,12 @@
-//! SPEC §8.12 S+ #134 Basket of Crawlers (§2.4, §6.3 Add to hand; R386, R1420, R3535000): (1) Spell,
-//! Mindustrial, Common, a card of the Stinkyscape+ set.
-//!   Base:    "Add 2 Crawlers to your hand." (3 until issue #4353)
-//!   Radiant: "Add 2 Radiant Crawlers to your hand." (3 until issue #4353)
-//!
-//! Engine: its Cry adds `crawlers` fresh Crawlers (S+ #120) to its caster's hand, one `addToHand` for each,
-//! the number declared per face (R386, 2 on both; 3 until issue #4353). The Radiant face adds them Radiant. A full hand burns
-//! the overflow (§2.4). No prompt opens and nothing is drawn from the rng.
+//! SPEC §8.12 S+ #134 Basket of Crawlers (§2.4, §6.3; R386, R1420, R3535000).
+//! Its Cry adds `crawlers` fresh Crawlers (S+ #120) to its caster's hand, one `addToHand` each, the number
+//! declared per face (R386). A full hand burns the overflow (§2.4). No prompt opens and nothing is drawn
+//! from the rng.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-134";
 
-/// The Crawler (S+ #120).
 const CRAWLER: &str = "stinkyscapeplus-120";
 
 fn basket(radiant: bool) -> Script {
@@ -32,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #134 Basket of Crawlers — SPEC §8.12 row S+ 134 (R386, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -42,7 +36,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
-    /// "Add 2 Crawlers", declared as `crawlers` (3 until issue #4353).
+    /// "Add 2 Crawlers", declared as `crawlers`.
     const CRAWLERS: usize = 2;
 
     fn basketing(radiant: bool, others: usize) -> Scenario {

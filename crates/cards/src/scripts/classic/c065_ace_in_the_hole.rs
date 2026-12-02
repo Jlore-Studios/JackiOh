@@ -1,26 +1,7 @@
-//! C #65 Ace in the Hole (SPEC §8.6 row 65; §2.2, §6.3 Recruit; R33, R62, R78, R99, R386). Trap, cost 2,
-//! Common.
-//!   Base:    "End of turn: Flip a coin. On heads, this reveals: Recruit {recruits|card|cards}." (1)
-//!   Radiant: "Revealed. End of turn: Flip a coin. On tails, Recruit a card. On heads, this reveals:
-//!            Recruit {recruits|card|cards}." (3)
-//!   Engine:  one seeded coin at each end of its controller's turn. Heads fires it in the end-of-turn trap
-//!            window (R62; consumed); Recruit scans the deck top down for a permanent, "3 cards" three
-//!            scans. The Radiant's tails recruits one without firing: the trap stays set, face-down.
-//!
-//! The coin is the `endOfTurn` hook's: a backrow card answers it at its controller's end of turn alone,
-//! in the end-of-turn triggers, which R62 runs before the trap window. The hook flips once, remembers a
-//! heads on the instance under the turn's number, and on the Radiant's tails recruits there and then —
-//! no `trapFired`, so the trap stays face-down. The window's check (R99) only reads that memory, so no
-//! predicate draws from the rng, and a memory from another turn or another stay (R78) arms nothing.
-//!
-//! The coin is a luck-based roll whose better side is heads on both faces (R1440): the trap's own
-//! Lucky (`lucky_on`: printed plus given, R1438) flips that many more coins, heads kept. It prints
-//! none, so with nothing given the flip is the one draw it always was.
-//!
-//! The coin is reported as it lands (`report_rolls`, R2652001), every coin a Lucky flipped with it.
-//! The base face flips face-down, so the opponent sees that flip only on heads, when the trap fires in
-//! the same action, as a Secret's is seen; the Radiant face is Revealed before it flips, so both see
-//! every flip (R2652000).
+//! C #65 Ace in the Hole (SPEC §8.6 row 65; §2.2, §6.3 Recruit; R33, R62, R78, R99, R386, R1438, R1440, R2652000, R2652001).
+//! One seeded coin in the `endOfTurn` hook, at its controller's end of turn only (R62, before the trap window). The hook flips once, remembers a heads on the instance under the turn's number, and on the Radiant's tails recruits there and then (no `trapFired`, the trap stays face-down). The window's check (R99) only reads that memory, so no predicate draws from the rng; a memory from another turn or stay (R78) arms nothing.
+//! Heads is better on both faces (R1440): the trap's own Lucky (`lucky_on`, R1438) flips that many more coins, heads kept.
+//! Coins are reported as they land (`report_rolls`, R2652001). The base face flips face-down, so the opponent sees the flip only on heads, when the trap fires in the same action; Radiant is Revealed first, so both see every flip (R2652000).
 
 use jackioh_engine::effects::{recruit, remember, reveal};
 use jackioh_engine::prelude::*;
@@ -65,8 +46,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The Radiant face is Revealed regardless of the coin flip (balance patch 1, R686): the end of turn
-    // shows its face to both players first, then flips as usual.
+    // Radiant is Revealed regardless of the coin (R686): shown to both first, then flipped.
     let radiant = Script {
         end_of_turn: Some(hook(|ctx| {
             let tails = flip(true)(ctx);
@@ -81,11 +61,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #65 Ace in the Hole — SPEC §8.6 row 65, BUILD M9 Classic row C 65 (R33, R62, R386).
-// The coin is the match rng's next draw as its controller's turn ends (the trap's end-of-turn hook,
-// which R62 runs before the window the trap fires in), so each case picks a seed whose next coin is the
-// face it needs (`with_coin`) and then checks the trap did what that coin says — which is what "one
-// seeded coin each time" means.
+// R33, R62, R386: the coin is the match rng's next draw as its controller's turn ends, so each case picks a seed whose next coin is the face it needs (`with_coin`).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -160,7 +136,6 @@ mod tests {
         panic!("no seed gave {}", coin.as_str());
     }
 
-    /// The `rolled` batches among `events`.
     fn rolled(events: &[GameEvent]) -> Vec<GameEvent> {
         events
             .iter()
@@ -169,7 +144,6 @@ mod tests {
             .collect()
     }
 
-    /// The types of `events` from the first `rolled` on, in the order the view lists them.
     fn from_the_flip(events: &[GameEvent]) -> Vec<GameEventType> {
         events
             .iter()
@@ -221,8 +195,7 @@ mod tests {
                 );
             }
 
-            /// R1438, R1440: set from the hand with Lucky 1 given to it, it flips twice and keeps heads,
-            /// so tails then heads fires it.
+            /// R1438, R1440: set from the hand with Lucky 1 given, it flips twice and keeps heads.
             #[test]
             fn r1438_r1440_given_lucky_1_tails_then_heads_fires_it() {
                 crate::register_all();
@@ -251,8 +224,7 @@ mod tests {
                 panic!("no seed flipped tails then heads");
             }
 
-            /// R1440: given Lucky 1 it fires wherever it fires with none (its first coin is the plain
-            /// flip), and at more seeds besides.
+            /// R1440: given Lucky 1 it fires wherever it fires with none, and at more seeds.
             #[test]
             fn r1440_given_lucky_1_it_fires_more_often_over_100_seeds() {
                 crate::register_all();
@@ -313,8 +285,7 @@ mod tests {
                 assert_eq!(s.view(P2).events, plain.view(P2).events);
             }
 
-            /// R2652000: a tails flipped face-down is one coin reported to its controller alone: the
-            /// raw event marks it face-down, p1's view shows the coin and p2's has no `rolled` at all.
+            /// R2652000: a face-down tails is one coin reported to its controller alone.
             #[test]
             fn r2652000_base_tails_the_flip_reaches_its_controller_alone() {
                 crate::register_all();
@@ -347,9 +318,8 @@ mod tests {
             }
 
             /// R2652000, R645: a host that slices a view by the step's event count (the server's bot
-            /// personas) is told the opponent's view holds two events fewer, the flip and the marker of
-            /// the face-down card's hook that flipped it (R2783000), so it reads exactly the step's
-            /// events the view carries, the flip's controller every one of them.
+            /// personas) is told the opponent's view holds two events fewer (the flip and the marker of
+            /// the hook that flipped it, R2783000), so it reads exactly the events the view carries.
             #[test]
             fn r2652000_a_host_slicing_a_view_by_the_step_reads_the_step_alone() {
                 crate::register_all();
@@ -372,15 +342,12 @@ mod tests {
                     seen.iter().map(GameEvent::event_type).collect::<Vec<_>>(),
                     step.iter().map(GameEvent::event_type).collect::<Vec<_>>()
                 );
-                // Asked for more than the log holds, it counts what there is.
                 let total: usize = s.state().applied.iter().map(|entry| entry.events.len()).sum();
                 assert_eq!(jackioh_engine::viewed_of_newest(s.state(), P1, total + 5), total);
             }
 
-            /// R2652000, R168: deep in a game, with more events behind it than the window holds, the
-            /// opponent's window is still full after a tails flipped face-down, and the very one a
-            /// face-down Sheepish leaves them: the flip is out before the window is taken, since a
-            /// window one event short would tell them a hidden card rolled.
+            /// R2652000, R168: deep in a game the opponent's window is still full after a face-down tails
+            /// or Sheepish: the flip is out before the window is taken, or it would tell a card rolled.
             #[test]
             fn r2652000_a_withheld_flip_leaves_the_opponent_a_full_window_as_a_face_down_sheepishs() {
                 crate::register_all();
@@ -410,8 +377,7 @@ mod tests {
                 assert_eq!(theirs, plain.view(P2).events);
             }
 
-            /// R2652000: on heads the trap fires in the same action, so the opponent sees the flip too,
-            /// naming the card as its graveyard does, before the `trapFired` it caused.
+            /// R2652000: on heads the trap fires in the same action, so the opponent sees the flip too.
             #[test]
             fn r2652000_base_heads_the_opponent_sees_the_flip_with_the_trap_it_fired() {
                 crate::register_all();
@@ -426,7 +392,6 @@ mod tests {
                         GameEvent::Rolled { def_id, rolls, face_down: None, .. }
                             if def_id == ACE && rolls[0].heads()
                     ));
-                    // The flip is the end-of-turn hook's, before `turnEnded`; the trap fires after it.
                     let order = from_the_flip(&view.events);
                     assert_eq!(order[0], GameEventType::Rolled);
                     assert!(order.contains(&GameEventType::TrapFired));
@@ -557,7 +522,7 @@ mod tests {
                 assert_eq!(units(&s), lanes([Some(VANILLA), None, None, None, None]));
                 s.expect_in_zone(&ace, "field");
                 assert_ne!(s.card(&ace).face_up, Some(true));
-                // R686: Revealed regardless of the coin flip — the opponent reads its face, but it never fired.
+                // R686: Revealed regardless of the coin: the opponent reads its face, but it never fired.
                 assert_eq!(s.card(&ace).revealed, Some(true));
                 let theirs = js(&s.view(P2));
                 assert!(theirs.to_string().contains(ACE));
@@ -625,8 +590,7 @@ mod tests {
                 );
             }
 
-            /// R2652000: the Radiant face is Revealed before it flips, so its tails, which fires nothing,
-            /// reaches both players, the coin after the reveal and before the recruit.
+            /// R2652000: Radiant is Revealed before it flips, so its tails reaches both players.
             #[test]
             fn r2652000_radiant_the_revealed_trap_flips_in_both_views() {
                 crate::register_all();
@@ -646,8 +610,7 @@ mod tests {
                 }
             }
 
-            /// R1440, R2652001: given Lucky 1 its two coins are one batch, both faces in draw order
-            /// and the heads kept when either lands it.
+            /// R1440, R2652001: given Lucky 1 its two coins are one batch, in draw order, heads kept.
             #[test]
             fn r2652001_given_lucky_1_its_two_coins_are_one_report() {
                 crate::register_all();

@@ -1,8 +1,6 @@
-//! The cross-card tests (SURFACE §1): those that are not a card's own (each card's are the `mod tests`
-//! of its script).
-//! The helpers the files share live here, beside `scenario`: `register_fixture_script`, `fixture`,
-//! `in_hand`, `targets_of`, `tributes_of`, `ids` (#1826, #2930; crates/tools/tests/acceptance.rs refuses
-//! a copy) and `sidecar`.
+//! The cross-card tests (SURFACE §1): those that are not a card's own. The helpers the files share
+//! live here (`register_fixture_script`, `fixture`, `in_hand`, `targets_of`, `tributes_of`, `ids`,
+//! `sidecar`; crates/tools/tests/acceptance.rs refuses a copy, #1826, #2930).
 
 use indexmap::IndexMap;
 use jackioh_engine::testkit::{
@@ -12,9 +10,8 @@ use jackioh_engine::testkit::{
 use serde_json::{Map, Value};
 
 /// A sidecar `crates/tools/tests/export_card_text.rs` writes from `crates/cards/card-text.yaml`
-/// (`flavour.json`, `chinese.json`; #2498): its entries by catalog id, each kept as raw JSON so an
-/// unknown field or a value that is not a string is seen, not refused by a typed parse. The file's
-/// `"//"` entry, which says where it comes from, is checked and dropped.
+/// (#2498): entries by catalog id as raw JSON, so an unknown field or non-string value is seen. Its
+/// `"//"` entry is checked and dropped.
 pub fn sidecar(json: &str, file: &str) -> IndexMap<String, Map<String, Value>> {
     let mut entries: IndexMap<String, Value> =
         serde_json::from_str(json).unwrap_or_else(|error| panic!("{file} is an object: {error}"));
@@ -37,16 +34,13 @@ pub fn scenario(setup: serde_json::Value) -> jackioh_engine::testkit::Scenario {
     jackioh_engine::testkit::scenario(setup)
 }
 
-/// The cards' ids, in order (#2930).
 pub fn ids(cards: &[CardInstance]) -> Vec<String> {
     cards.iter().map(|card| card.id.clone()).collect()
 }
 
 /// §8 #99 Craft a Card's result, made the way the card makes it (R77) without its two Discovers: the
-/// definitions go into `subsystems.fuse` as ingredients that were never cards, and the result is a fresh,
-/// non-Radiant hand card costing 0. A test about the fused card, not about which two offers the Discovers
-/// make, builds it here, so a card or keyword joining the pools (R380) moves nothing it depends on
-/// (issue #848). `re_entry.rs`'s `craft` is the same body.
+/// definitions go into `subsystems.fuse` as never-cards, and the result is a fresh non-Radiant hand
+/// card costing 0, so a card joining the pools (R380) moves nothing. `re_entry.rs`'s `craft` is the same.
 pub fn craft_fused(
     g: &mut jackioh_engine::testkit::Scenario,
     player: jackioh_engine::PlayerId,

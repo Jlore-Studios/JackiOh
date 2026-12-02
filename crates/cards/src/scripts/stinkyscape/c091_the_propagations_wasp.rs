@@ -1,14 +1,8 @@
-//! S #91 The Propagation's Wasp (SPEC §8.10 row 91): (1) Unit, Swarm, Common, 3/3 → 6/6, of the
-//! Stinkyscape set.
-//!   Base:    "After this attacks, summon a copy of this, then evolve. / Evolve: Gain Flying."
-//!   Radiant: "After this attacks, summon a copy of this, then evolve. / Evolve: Gain Flying."
-//! Engine: `after_attack` (R1849001): once the state check closing each of its combats has run, declared
-//! or forced, `summon_copy` of it (R57, into R64's zone, no Cry, R1), made from it before it evolves,
-//! then `evolve` on it, which runs its `Script.evolve` hook: Gain Flying (`grant_keyword`). The copy has
-//! no Flying and the original has it; one that died attacking does nothing, neither copy nor evolve
-//! (R2285001); a full unit row summons no copy. It evolves once: a later attack copies it again but
-//! evolves nothing (R3536000). Radiant: the same
-//! text, the copy of a Radiant Wasp a Radiant 6/6.
+//! S #91 The Propagation's Wasp (SPEC §8.10 row 91; R1849001, R57, R64, R1, R2285001, R3536000).
+//! `after_attack` (R1849001), once the combat's state check has run, declared or forced: `summon_copy`
+//! (R57, R64's zone, no Cry, R1) made before it evolves, then `evolve` runs its `Script.evolve`: Gain
+//! Flying. The copy has no Flying; one that died attacking does neither (R2285001); a full row summons no
+//! copy. It evolves once: a later attack copies it again but evolves nothing (R3536000).
 
 use jackioh_engine::prelude::*;
 

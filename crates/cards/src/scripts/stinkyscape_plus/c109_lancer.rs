@@ -1,30 +1,20 @@
-//! SPEC §8.12 S+ #109 Lancer (Unit 2/4 → 4/8, Mindustrial, Rare, cost 2), a card of the Stinkyscape+ set (R1420).
-//!   Base:    "Armor 2, Can't attack, Can't Defend, Flexible
-//!            Activate: Discover an enemy tile, then deal {damage} Pierce damage to every Unit between
-//!            that tile and this." — damage 5
-//!   Radiant: "Armor 4, Can't attack, Can't Defend, Flexible
-//!            Activate 2: …the same…" — damage 8
-//!
-//! Engine: Flexible is a catalog keyword (R3543000): played into the backrow Lancer is a Unit there and still
-//! activates, drawing its line from there. The Activate is `discover` uses a turn (R384, R1857003: 1 on the
-//! base face, 2 on the Radiant face). R3554005: it opens a Discover of `DISCOVER_OPTIONS` enemy tiles (a lane's
-//! Units cell or its backrow cell, drawn from the game's Rng as the prompt opens), a `mode` prompt that
-//! `legal_actions`, the AI's policy, the random policy and the timeout all answer; the answer draws the line
-//! between Lancer and the tile as KY's Papaya draws it (R422) and deals `damage` to every Unit on it — friend
-//! or foe — piercing Armor, one damage instance each. Both faces share the script; the number is the declared
-//! `damage` (R386), read through `param`.
+//! SPEC §8.12 S+ #109 Lancer (R1420, R3554005, R384, R386, R422, R1857003, R3543000).
+//! Flexible (R3543000): in the backrow it is a Unit and still activates. The Activate uses a turn (R384,
+//! R1857003). It opens a Discover of `DISCOVER_OPTIONS` enemy tiles drawn from the game's Rng as the prompt
+//! opens (R3554005), a `mode` prompt that `legal_actions`, the AI, the random policy and the timeout all
+//! answer; the answer draws the line as KY's Papaya does (R422) and hits every Unit on it, friend or foe,
+//! piercing Armor, one damage instance each. The number is the declared `damage` (R386), read via `param`.
 
 use jackioh_engine::effects::{LINE_STEP, LineRules, line_damage_answered, line_damage_begin};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-109";
 
-/// "Activate": 1 use a turn on the base face, a label and no param (R384, R482, R1857003).
+/// "Activate": 1 use a turn on the base face (R384, R482).
 const USES: i32 = 1;
-/// "Activate 2": 2 uses a turn on the Radiant face.
+/// "Activate 2" on the Radiant face.
 const RADIANT_USES: i32 = 2;
 
-/// The activation's id.
 const ABILITY: &str = "lance";
 
 /// R3554005: Lancer's line deals `amount`, Discovered from `DISCOVER_OPTIONS` tiles, no Cleave, no laser.
@@ -34,7 +24,7 @@ fn rules(amount: i32) -> LineRules {
         offers: Some(DISCOVER_OPTIONS),
         cleave: false,
         laser: false,
-        // R3571000: Lancer prints Pierce on its line.
+        // R3571000: Pierce on its line.
         pierce: true,
     }
 }
@@ -71,7 +61,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #109 Lancer — SPEC §8.12 row 109 (R3554005; R384, R386, R422, R1857003, R3543000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,25 +72,22 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A target no line brings down, and one whose Armor a plain hit would not get through.
     const TOUGH: &str = "stand-in (1) 0/60";
     const ARMORED: &str = "stand-in (1) 0/60 Armor 3";
 
-    /// What the line deals, base and Radiant (the catalog's `damage`), and the Radiant face's health.
+    /// What the line deals (the catalog's `damage`), and the Radiant face's health.
     const DAMAGE: i32 = 5;
     const RADIANT_DAMAGE: i32 = 8;
     const RADIANT_HEALTH: i32 = 12;
-    /// The tile straight ahead of lane 3: x is the lane less one, y 2 the enemy Units' row (R3554005).
+    /// The tile straight ahead of lane 3: x is the lane less one, y 2 the enemy Units' row.
     const AHEAD: &str = "2,2";
 
-    /// Lancer for p1 as `p1` places it, p2's Units as given.
     fn board(radiant: bool, seed: &str, p1: Value, p2: Value) -> Scenario {
         let mut mine = vec![json!({ "def": ID, "radiant": radiant, "lane": 3 })];
         mine.extend(p1.as_array().cloned().unwrap_or_default());
         weapon_board(seed, json!({ "field": mine }), json!({ "field": p2 }))
     }
 
-    /// Whether the Discover Lancer's activation opened on `s` offers `tile`.
     fn offers_tile(s: &Scenario, tile: &str) -> bool {
         s.state().pending.as_ref().is_some_and(|pending| {
             pending
@@ -111,8 +97,8 @@ mod tests {
         })
     }
 
-    /// `build`'s board on the first seed whose Discover, opened by Lancer's Activate, offers `tile`
-    /// (the offer is the match rng's, so no seed is pinned), with that Discover open.
+    /// `build`'s board on the first seed whose Discover offers `tile` (the offer is the match rng's, so no
+    /// seed is pinned), with that Discover open.
     fn offering(prefix: &str, tile: &str, build: impl Fn(&str) -> Scenario) -> Scenario {
         let seed = seed_where(prefix, |seed| {
             let mut s = build(seed);

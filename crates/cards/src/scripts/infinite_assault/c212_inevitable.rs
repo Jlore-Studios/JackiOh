@@ -1,21 +1,12 @@
-//! IA #212 Inevitable (SPEC §8.13 row 212), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "End of turn: Give your Units +{buff}/+{buff} for each turn this has been on the
-//!            field."
-//!   Radiant: "End of turn: Give your Units +{buff}/+{buff} for each turn this has been on the
-//!            field."
-//!
-//! Engine: a Field Spell's `end_of_turn` hook (its controller's ends): its memory `turns` rises
-//! by one — this end included — and a permanent `buff_all_units` of the declared `buff` times
-//! that count lands on its controller's Units (R4593008; R78 resets the count when it leaves the
-//! field). Built by C9 (#4593).
+//! IA #212 Inevitable (SPEC §8.13 row 212, R4577000, R4593008).
+//! A Field Spell's `end_of_turn` hook: memory `turns` rises by one (this end included), then a
+//! `buff_all_units` of `buff` times it (R78 resets the count when it leaves the field).
 
 use jackioh_engine::effects::{buff_all_units, remember};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-212";
 
-/// The memory counting its controller's ends of turn while this stands.
 const TURNS: &str = "turns";
 
 fn inevitable() -> Script {
@@ -42,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #212 Inevitable — SPEC §8.13 row 212 (R4593008).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
