@@ -20729,7 +20729,16 @@
       "feedback_since": "2026-12-02T04:28:06Z",
       "issue": 5657,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse",
+        "rejections": [],
+        "reviews": [],
+        "sha": "df3e52921d98315e5593afd32b3a43c04c64c9ff",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
