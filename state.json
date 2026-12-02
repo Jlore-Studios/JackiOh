@@ -20428,6 +20428,7 @@
       "run_id": "46785525628",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check_n": 745,
       "started_at": "2026-12-02T01:13:48Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -43542,9 +43543,33 @@
         "title": "Patch (part 4 of 4): show each card's complexity level",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "e911d17b0e5a07256d29fc6ece635bedfc079a0c",
+        "issue": 5419,
+        "merged_at": "2026-12-02T02:05:22Z",
+        "n": 745,
+        "pr": 5650,
+        "queued_at": "2026-12-02T02:05:22Z",
+        "sha": "b373f5a097948d5214219e07129c247450b0bbfd",
+        "status": "queued",
+        "title": "Patch: the Hard AI rarely plays base Tubbs and Half-True Craft a Card, though neither is banned",
+        "tries": 0
       }
     ],
-    "count": 744
+    "count": 745
   },
   "statistics": {
     "at": "2026-12-02T02:02:56Z"
