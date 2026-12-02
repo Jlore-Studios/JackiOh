@@ -20579,11 +20579,11 @@
       "asks": [],
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-02T05:10:13Z",
-        "difficulty": "medium",
-        "provider": "muse",
-        "tier": "medium",
-        "why": "Client-only local signal plus call sites: no engine rules, AI, cross-crate design, migration, or ~40 files."
+        "at": "2026-12-02T09:47:59Z",
+        "difficulty": "hard",
+        "provider": "step-up",
+        "tier": "",
+        "why": "failed 3 times at difficulty:medium"
       },
       "failures": 0,
       "forced": false,
