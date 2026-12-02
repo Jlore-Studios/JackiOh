@@ -1,35 +1,17 @@
 //! #52 Silly Silas (SPEC §8.3, §3.1's rotation-topology ruling, §3.2, §6.3 Rotate; R4, R11, R12,
-//! R14, R33, R78, R81, R88, R3837000, R3837001, R3837002, R4353025). Unit 7/7 → 14/14, Human, cost 6,
-//! Legendary (cost 4 until issue #4353; 4/4 → 8/8 until issue #4154; 2/2 → 4/4 until issue #3996; 4/4 →
-//! 8/8 until issue #3136). BUILD wave 3 (rotation).
-//!   Base:    "Float reduces cost. Cry: choose left or right; rotate every card on the field one step
-//!            around its ring (3.1); cards crossing sides change control"
-//!   Radiant: "Float reduces cost. Cards that would move to the opponent are bounced to their
-//!            controller's hand costing 0 instead" — §8 Conventions: the cell restates only what happens
-//!            to a crossing card, so the direction choice and the rotation itself are kept.
-//!
-//! Issue #4353 took "Summon this for your opponent" off the base face and gave both faces "Float reduces
-//! cost" (R4353025): both faces stay with their player, as the Radiant face always has, and each Float of
-//! its owner's lowers its cost by that much while it is in their hand (§6.2, R1563000, the engine's
-//! `float_reduces_cost` hand trigger, R464, as #29 GIGA Glowy Jelly Bean's). At (6) it is past
-//! `MAX_MANA`, so it is played after a Float or with mana an effect gave.
-//!
-//! Issue #3837 had taken Crater off both faces (issue #3136 had put it on) and given the base face
-//! "Summon this for your opponent", as #55 Lava Golem's base face is (R360) but with no condition: every
-//! play of it landed in the opponent's leftmost open unit zone, under their control (R3837000, the
-//! `summonForOpponent` flag), or where the play named when they had none (R3837001). It was still the
-//! player's play and card, so the Cry that followed was the player's and read "left" and "right" from the
-//! player's seat (R3837002); Silas rotated with the rest and could cross back. `script_v0_6_8b` keeps
-//! those scripts, with no Float, for the replays from v0.6.2d through v0.6.8d, and `script_v0_6_2c` the
-//! scripts through v0.6.2c, both faces staying with their player, for those replays (R767000). A
-//! face-down play by a lent Cloaked (M #45) of the v0.6.8b base face is set, and revealed, on the
+//! R14, R33, R78, R81, R88, R3837000, R3837001, R3837002, R4353025).
+//! Both faces stay with their player and each Float lowers the cost (R4353025, §6.2, R1563000, the engine's
+//! `float_reduces_cost` hand trigger, R464); at (6) it is past `MAX_MANA`, so it is played after a Float.
+//! `script_v0_6_8b` keeps the base face summoned for the opponent, no Float, for the replays v0.6.2d through
+//! v0.6.8d (R3837000, the `summonForOpponent` flag; the zone the play named when none was open, R3837001; the
+//! Cry stays the player's, "left" and "right" from their seat, R3837002), `script_v0_6_2c` the scripts through
+//! v0.6.2c (R767000). A face-down play by a lent Cloaked (M #45) of the v0.6.8b base face is set on the
 //! player's own side (R4265000).
-//!
-//! The direction is a play-time choice, not a prompt: R81 names this card and §10.6 says no Core card
-//! opens a `direction` prompt, so the script declares `modes` and `chosen_options(ctx)` reads `ctx.modes`.
-//! The rotation is `subsystems/rotation.rs`'s (R14), which mutates the board and so is not in the
-//! effects barrel (CLAUDE.md rule 5); the `rotate` verb (engine/src/effects/rotate.rs) wraps it with
-//! the controller's perspective and the running face's `radiant`, so both faces share one hook.
+//! The direction is a play-time choice, not a prompt: R81 names this card and §10.6 says no Core card opens
+//! a `direction` prompt, so the script declares `modes` and `chosen_options(ctx)` reads `ctx.modes`.
+//! The rotation is `subsystems/rotation.rs`'s (R14), not in the effects barrel (CLAUDE.md rule 5); the
+//! `rotate` verb wraps it with the controller's perspective and the running face's `radiant`, so both faces
+//! share one hook.
 //!   * both rings turn together, read whole before anything is placed (§3.1); a Stack travels whole
 //!     (§3.2, R13); a card never leaves the field, so R78's reset never runs and damage travels;
 //!   * a crossing card enters summoning sick (R171); `controller` changes and `owner` does not (R12,
@@ -52,16 +34,14 @@ fn direction_decl() -> ModeDecl {
     }
 }
 
-/// The declared pick, narrowed rather than cast. `chosen_options(ctx)` reads a prompt answer's mode,
-/// then `ctx.modes`, so it covers an Echo repeat too. R90 keeps a play to the answers that exist; one
-/// carrying no direction fizzles here instead of guessing a side for the whole board.
+/// `chosen_options(ctx)` reads a prompt answer's mode, then `ctx.modes` (an Echo repeat too); R90: a play
+/// carrying no direction fizzles rather than guess a side.
 fn direction_of(ctx: &EffectContext<'_>) -> Option<&'static str> {
     let chosen = chosen_options(ctx);
     let picked = chosen.first().map(String::as_str);
     DIRECTIONS.iter().copied().find(|direction| Some(*direction) == picked)
 }
 
-/// §8: one step around each ring, in the direction the play declared.
 fn silas(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     match direction_of(ctx) {
         None => vec![],
@@ -69,8 +49,8 @@ fn silas(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// Both faces, with the base face summoned for the opponent when `for_opponent` (R3837000), and "Float
-/// reduces cost" on both when `float` (R4353025, since issue #4353), a hand trigger (R1563000).
+/// Both faces; the base summoned for the opponent when `for_opponent` (R3837000), "Float reduces cost" on
+/// both when `float` (R4353025), a hand trigger (R1563000).
 fn silly_silas(for_opponent: bool, float: bool) -> CardScripts {
     let hand_triggers = || {
         if float {
@@ -90,8 +70,7 @@ fn silly_silas(for_opponent: bool, float: bool) -> CardScripts {
             }),
             ..Script::default()
         },
-        // The same declaration and hook: the radiant difference is `ctx.radiant`, which the rotation
-        // subsystem reads for itself (R14, R747).
+        // Same hook: the radiant difference is `ctx.radiant`, read by the rotation subsystem (R14, R747).
         radiant: Script {
             modes: vec![direction_decl()],
             cry: Some(hook(silas)),
@@ -105,22 +84,19 @@ pub fn script() -> CardScripts {
     silly_silas(false, true)
 }
 
-/// R767000: from v0.6.2d through v0.6.8d the base face was summoned for the opponent and neither face
-/// had "Float reduces cost" (issue #4353); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.2d through v0.6.8d: base face summoned for the opponent, no Float; `KEPT_SCRIPTS` folds
+/// those replays under it.
 pub fn script_v0_6_8b() -> CardScripts {
     silly_silas(true, false)
 }
 
-/// R767000: through v0.6.2c both faces stayed with their player; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.6.2c both faces stayed with their player; `KEPT_SCRIPTS` folds them under it.
 pub fn script_v0_6_2c() -> CardScripts {
     silly_silas(false, false)
 }
 
-// #52 Silly Silas (SPEC §8.3, §3.1's rotation-topology ruling, §3.2, §6.3 Rotate; R4, R11, R12,
-// R14, R33, R78, R81, R88). BUILD M4-T4 row 52 (R831000). The ring, from p1's seat (§3.1): p1 lanes 1→5, then
-// p2 lanes 5→1, back to p1 lane 1; "right" is one step forward along it, "left" one back. At (6) Silas is
-// past the 4 mana a turn gives, so every board that plays him gives p1 `MANA`.
+// The ring, from p1's seat (§3.1): p1 lanes 1→5, then p2 lanes 5→1, back to p1 lane 1; "right" is one step
+// forward along it, "left" one back. At (6) Silas is past the 4 mana a turn gives, so boards give p1 `MANA`.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -130,7 +106,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// The mana a board that plays Silas gives p1: more than his (6).
     const MANA: i32 = 10;
 
     fn backrow_at(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
@@ -139,7 +114,6 @@ mod tests {
             .clone()
     }
 
-    /// Where a card sits now, as the one thing a rotation test is about.
     fn slot_of(card: &CardInstance) -> String {
         match &card.zone {
             Zone::Field { player, row, lane } => format!("{} {} {}", player.as_str(), row.as_str(), lane),
@@ -159,7 +133,6 @@ mod tests {
         );
     }
 
-    /// The `summoned` event that landed Silas: its side and lane.
     fn landed(s: &Scenario) -> (PlayerId, i32) {
         s.last_events()
             .iter()
@@ -174,8 +147,7 @@ mod tests {
         jackioh_engine::mana::effective_cost(s.state(), s.card(id), jackioh_engine::mana::CostOptions::default())
     }
 
-    /// Issue #3837 took Crater off both faces (issue #3136 had put it on): no zone is Locked as he
-    /// arrives, and nothing is Locked after the Rotate.
+    /// No zone is Locked as he arrives, and nothing is Locked after the Rotate.
     #[test]
     fn issue_3837_neither_face_has_crater_and_no_zone_is_locked() {
         for radiant in [false, true] {
@@ -196,12 +168,10 @@ mod tests {
         }
     }
 
-    /// R4353025: issue #4353 took "Summon this for your opponent" off the base face and gave both faces
-    /// "Float reduces cost", at (6).
     mod n52_silly_silas_stays_with_its_player_and_a_float_lowers_its_cost_r4353025 {
         use super::*;
 
-        const FILLER: &str = "core-005"; // Stockpile: a card kept in hand, so a Float has mana to leave.
+        const FILLER: &str = "core-005"; // Stockpile: a card kept in hand
 
         /// p1 holds Silas and has one in the deck, with `mana` left to Float.
         fn floating(mana: i32, radiant: bool) -> (Scenario, String, String) {
@@ -248,8 +218,6 @@ mod tests {
             }
         }
 
-        /// R4353025: at (6) it is past the 4 mana a turn gives: unplayable at 4, playable once a Float
-        /// lowered it by 2.
         #[test]
         fn r4353025_at_6_it_cannot_be_played_on_4_mana_until_a_float_has_lowered_it() {
             let mut s = scenario(json!({ "p1": { "hand": ["core-052", FILLER], "mana": 4 } }));
@@ -275,18 +243,16 @@ mod tests {
         }
     }
 
-    /// R3837000: from v0.6.2d through v0.6.8d the base face was summoned for the opponent, which
-    /// `script_v0_6_8b` keeps (issue #4353).
+    /// R3837000: the base face summoned for the opponent, kept by `script_v0_6_8b`.
     mod n52_silly_silas_summoned_for_the_opponent_through_v0_6_8b_r3837000 {
         use super::*;
 
-        /// `run` under the script kept for v0.6.8b, the base face summoned for the opponent.
         fn through_v0_6_8b(run: impl FnOnce()) {
             crate::under_kept(super::super::ID, super::super::script_v0_6_8b(), run);
         }
 
-        /// R4265000: Silas set by the Cloaked M #45.1 lends (M #45's did through v0.6.13h) stays on p1's side and
-        /// reveals there, sick (fuzz seed 9854).
+        /// R4265000: Silas set by the Cloaked M #45.1 lends stays on p1's side and reveals there, sick (fuzz
+        /// seed 9854).
         #[test]
         fn r4265000_a_cloaked_play_sets_him_on_his_players_side_and_his_reveal_keeps_him_there() {
             through_v0_6_8b(|| {
@@ -332,7 +298,6 @@ mod tests {
                 assert_eq!(s.card("core-052").owner, P1);
                 assert_eq!(slot_of(s.card(&felinor)), "p2 units 2");
                 assert!(s.state().players.p1.units.iter().all(Option::is_none));
-                // It is still p1's play (R360).
                 assert!(
                     s.last_events()
                         .iter()
@@ -387,7 +352,6 @@ mod tests {
         #[test]
         fn r3837002_the_cry_rotates_after_the_landing_from_the_players_seat() {
             through_v0_6_8b(|| {
-                // "right" from p2's lane 1 is one step forward along p1's ring: home, to p1's lane 1.
                 let mut right = scenario(json!({ "p1": { "hand": ["core-052"], "mana": MANA } }));
                 right.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
                 assert_eq!(landed(&right), (P2, 1));
@@ -399,7 +363,6 @@ mod tests {
                 assert!(summoned.is_some() && rotated.is_some());
                 assert!(summoned < rotated);
 
-                // "left" is one step back: on along p2's row, still theirs.
                 let mut left = scenario(json!({ "p1": { "hand": ["core-052"], "mana": MANA } }));
                 left.play("core-052", json!({ "zone": 1, "modes": ["left"] }));
                 assert_eq!(landed(&left), (P2, 1));
@@ -469,7 +432,6 @@ mod tests {
             assert_eq!(s.card(&reno).owner, P1);
             assert_eq!(s.card(&felinor).controller, P1);
             assert_eq!(s.card(&felinor).owner, P2);
-            // Played into p1's lane 1, Silas steps to their lane 2 and stays theirs.
             assert_eq!(slot_of(s.card("core-052")), "p1 units 2");
             assert_eq!(s.card("core-052").controller, P1);
             assert_eq!(s.card("core-052").owner, P1);
@@ -484,7 +446,6 @@ mod tests {
 
             s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
 
-            // A rotation never takes a card off the field, so R78's reset never runs: 4/6 with 2 damage.
             s.expect_stats(&reno, json!({ "attack": 4, "health": 4, "maxHealth": 6 }));
             assert_eq!(s.card(&reno).damage, 2);
             assert_eq!(s.card(&reno).position, Some(Position::Def));
@@ -524,7 +485,6 @@ mod tests {
 
             s.play("core-052", json!({ "zone": 3, "modes": ["left"] }));
 
-            // Played into p1's lane 3, Silas steps back along the ring to their lane 2.
             assert_eq!(s.unit_at(P1, 2).def_id, "core-052");
             assert_eq!(slot_of(s.card(&reno)), "p2 units 1");
             assert_eq!(s.card(&reno).controller, P2);
@@ -566,7 +526,6 @@ mod tests {
             assert_eq!(s.card(&reno).owner, P1);
             assert_eq!(s.card(&reno).damage, 2);
             s.expect_events(json!(["rotated", "controlChanged"]));
-            // Played into p1's lane 1, Silas steps on to their lane 2.
             assert_eq!(s.unit_at(P1, 2).def_id, "core-052");
         }
 
@@ -603,13 +562,12 @@ mod tests {
 
             s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
 
-            // "Cards that would move to the opponent": Reno would move from p1's lane 5 to p2's, so it goes
-            // home instead, at cost 0 (R747: the CONTROLLER's hand, R65).
+            // "Cards that would move to the opponent": Reno goes home at cost 0 (R747: the CONTROLLER's hand, R65).
             s.expect_in_zone(&reno, "hand");
             assert_eq!(s.card(&reno).owner, P1);
             assert_eq!(s.card(&reno).cost_override, Some(0));
-            // Midrange Menace moves to Silas's controller, not to the opponent, so the base clause holds:
-            // it crosses and changes control, still p2's and at its printed cost (§8 Conventions, R14, R171).
+            // Menace moves to Silas's controller, so the base clause holds: it crosses and changes control
+            // (§8 Conventions, R14, R171).
             assert_eq!(s.unit_at(P1, 1).id, menace);
             assert_eq!(s.card(&menace).controller, P1);
             assert_eq!(s.card(&menace).owner, P2);
@@ -634,7 +592,6 @@ mod tests {
 
             s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
 
-            // Neither card crosses, so the radiant clause never applies and both simply step one lane.
             assert_eq!(s.unit_at(P1, 2).def_id, "core-052");
             assert_eq!(s.unit_at(P1, 4).def_id, "core-053");
             s.expect_stats("core-052", json!({ "attack": 14, "maxHealth": 14 }));

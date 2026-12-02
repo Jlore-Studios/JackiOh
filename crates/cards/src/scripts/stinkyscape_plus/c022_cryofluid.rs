@@ -1,24 +1,17 @@
-//! SPEC §8.12 S+ #22 Cryofluid (§6.1 Deft, Frozen; §6.3 Buff, Freeze; R81, R1174000, R1420, R3535000, R3547000): (1)
-//! Spell, Rare, Mindustrial, a card of the Stinkyscape+ set.
-//!   Base:    "Give a Unit +{buff}/+{buff}, Deft, and Freeze it." — 6.
-//!   Radiant: "Give a Unit +{buff2}/+{buff2}, Deft, and Freeze it." — 12.
-//!
-//! Engine: a declared target, any Unit on either side (R81, R3547000), then in the text's order a `buff` of
-//! attack and health by the same number, `grant_keyword` Deft and `freeze` on the chosen Unit. The
-//! two faces differ by the number alone, `buff` and `buff2`, each tuned on its own face. A Freeze
-//! is R1174000's: the Unit loses its next attack or position switch, a Unit Immune to Spells is
-//! passed by (and a Spell cannot pick one), an Immutable one is frozen all the same.
+//! SPEC §8.12 S+ #22 Cryofluid (§6.1, §6.3; R81, R1174000, R1420, R3535000, R3547000).
+//! A declared target, any Unit on either side (R81, R3547000), then in the text's order a `buff` of
+//! attack and health, `grant_keyword` Deft and `freeze`. The faces differ by the number alone, `buff`
+//! and `buff2`. A Freeze is R1174000's: the Unit loses its next attack or position switch, a Unit
+//! Immune to Spells is passed by (and a Spell cannot pick one), an Immutable one is frozen all the same.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-022";
 
-/// R81, R3547000: any Unit on either side, picked with the play.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// Both faces run the same three verbs; `key` names the number the face prints.
 fn cryofluid(key: &'static str) -> Script {
     Script {
         targets: targets(),
@@ -41,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #22 Cryofluid — SPEC §8.12 row S+ 22 (R81, R1174000, R3547000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -55,8 +47,8 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005";
 
-    /// A filler in each hand: with nothing meaningful left the harness would end the turn, and a
-    /// freeze on the caster's own Unit would thaw at its cleanup before the assert reads it (R1174000).
+    /// A filler in each hand: with nothing meaningful left the harness would end the turn, and a freeze
+    /// on the caster's own Unit would thaw at its cleanup before the assert reads it (R1174000).
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": CRYO, "radiant": radiant }, FILLER], "field": mine },

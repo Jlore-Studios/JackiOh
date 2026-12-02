@@ -1,36 +1,20 @@
-//! SPEC §8.11 Training Grounds #55 Legacy: Reminisce,
-//! the Legacy card of Core #72 Reminisce (`core-072`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). The Core
-//! file's notes, as they stood:
-//!
-//! #72 Reminisce (SPEC §8.3): "Discover a card from your GY; it costs 1 less; exile this", radiant
-//! "It costs 0" — the radiant cell restates only the cost clause, so the Discover and the self-exile
-//! are kept and only the discount changes (§8 Conventions).
-//!
-//! R50: the Discover's options come from the ACTUAL graveyard (`discover_from_graveyard`), so spell
-//! tokens there are eligible; a pool-based `discover_from_catalog` would exclude them.
-//!
-//! Two steps (§10.6): the cry opens the Discover and parks "exile this"; the answer runs `resume.chosen`
-//! first, then the parked exile. An empty graveyard opens nothing (§6.3: the card still resolves), so
-//! `exile` runs straight through. The resume step never reads `ctx.self`: its instance may be gone.
-//!
-//! Cost (R65): "1 less" is `costMod -1` (travels with the card, R78); "costs 0" is a `costOverride` of 0
-//! (R77), and `costMod` is still added after it. R4: `add_to_hand` moves the pick (§6.3 "Creates OR
-//! MOVES"), so a card picked into a full hand is burned.
+//! SPEC §8.11 Training Grounds #55 Legacy: Reminisce (R1420, R2194000, R2195003, R2511000, R2511001).
+//! A copy of Core #72's code (SPEC §8.3, §8 Conventions), not a re-export. R50: the Discover reads the ACTUAL
+//! graveyard (`discover_from_graveyard`), so spell tokens are eligible. Two steps (§10.6): the cry opens the
+//! Discover and parks "exile this"; the answer runs `resume.chosen`, then the exile; an empty graveyard opens
+//! nothing (§6.3), so `exile` runs straight through. The resume step never reads `ctx.self`. Cost (R65): "1
+//! less" is `costMod -1` (travels with the card, R78); "costs 0" is a `costOverride` of 0 (R77), `costMod`
+//! added after it. R4: `add_to_hand` moves the pick, so a full hand burns it.
 
 use jackioh_engine::effects::{add_to_hand, discover_from_graveyard, exile, set_cost_mod, set_cost_override};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-055";
 
-/// The name the prompt's continuation is filed under, in `resume` and in `step` (§10.6).
+/// The continuation's name in `resume` and `step` (§10.6).
 const STEP_CHOSEN: &str = "chosen";
 
-/// `price` is the whole of the radiant text: −1 on the base face, a flat 0 on it.
+/// `price` is the radiant text: -1 on the base face, a flat 0 on the other.
 fn reminisce(price: impl Fn(&EffectContext<'_>) -> Effect + Send + Sync + 'static) -> Script {
     Script {
         cry: Some(hook(|_ctx| {
@@ -44,7 +28,7 @@ fn reminisce(price: impl Fn(&EffectContext<'_>) -> Effect + Send + Sync + 'stati
             ]
         })),
         resume: IndexMap::from([(
-            // The answered selection arrives in `ctx.targets`, which `{ of: "chosen" }` reads (§10.6).
+            // The answer arrives in `ctx.targets` (§10.6).
             STEP_CHOSEN,
             hook(move |ctx| vec![add_to_hand(json_as(json!({ "instance": { "of": "chosen" } }))), price(ctx)]),
         )]),
@@ -54,8 +38,7 @@ fn reminisce(price: impl Fn(&EffectContext<'_>) -> Effect + Send + Sync + 'stati
 
 pub fn script() -> CardScripts {
     CardScripts {
-        // R4: the price is the card's in the hand it reached, so a pick a full hand burns keeps its cost.
-        // "It costs (1) less" and "It costs (0)" are the declared numbers `discount` and `setCost` (R386).
+        // R4: the price is the card's in the hand it reached, so a burned pick keeps its cost. Numbers are declared (R386).
         base: reminisce(|ctx| {
             let amount = -param(ctx, "discount");
             set_cost_mod(json_as(json!({ "target": { "of": "chosen" }, "amount": amount, "inHandOnly": true })))
@@ -67,10 +50,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #72 Reminisce — SPEC §8.3, BUILD M4-T4 (R50).
-// Each test asserts both halves (where the pick went and its cost, and that Reminisce was exiled);
-// one covers each path of the Cry's list: prompt opened (tail parked), graveyard empty (tail ran).
-// core-013 Jlockeed Shredder-10 (printed cost 3) is the Discover subject in the cost tests.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -80,24 +59,21 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// `scenario(opts)` with the shipped cards registered first.
     fn setup(opts: Value) -> Scenario {
         scenario(opts)
     }
 
     use crate::js;
 
-    /// Every `costChanged` event.
     fn costs_changed(s: &Scenario) -> Vec<Value> {
         s.events().iter().map(js).filter(|event| event["type"] == "costChanged").collect()
     }
 
-    /// The open prompt, as JSON (`null` when none).
     fn pending(s: &Scenario) -> Value {
         js(&s.state().pending)
     }
 
-    /// R386: a Reminisce of the given face, with one Mana Well (printed 3) in the graveyard to take back.
+    /// R386: a Reminisce with one Mana Well (printed 3) in the graveyard.
     fn tuned(radiant: bool, key: &str, upgrade: bool) -> CardInstance {
         let mut s = setup(json!({
             "seed": "core-072-tuned",
@@ -137,8 +113,7 @@ mod tests {
                 "seed": "core-072-r50",
                 "p1": {
                     "hand": ["traininggrounds-055"],
-                    // core-051-1 is KY's Empty Notebook, a spell token (§7), which a pool-based Discover
-                    // would exclude (R50).
+                    // core-051-1 is a spell token (§7) a pool-based Discover would exclude (R50).
                     "graveyard": ["core-051-1", "core-005", "core-023"],
                     "library": ["core-035"],
                 },
@@ -154,7 +129,6 @@ mod tests {
             assert!(!pending.is_null());
             assert_eq!(pending["kind"], "discover");
             assert_eq!(pending["playerId"], "p1");
-            // Drawn without replacement from a graveyard of exactly three: all three, each once.
             let options = pending["options"].as_array().cloned().unwrap_or_default();
             assert_eq!(options.len(), 3);
             let offered: Vec<Value> = options
@@ -192,14 +166,14 @@ mod tests {
             s.play("traininggrounds-055", json!({})).answer(json!(picked.id));
 
             s.expect_in_zone(&picked, "hand");
-            // R65: printed 3 plus a costMod of −1 is 2, and the mod travels with the card (R78).
+            // R65: printed 3 plus costMod -1 is 2, travelling with the card (R78).
             assert_eq!(s.card(&picked).cost_mod, -1);
             assert_eq!(s.card(&picked).cost_override, None);
             assert_eq!(
                 costs_changed(&s).last().cloned(),
                 Some(json!({ "type": "costChanged", "instanceId": picked.id, "cost": 2 }))
             );
-            // "Exile this" — not the graveyard every other Spell goes to (§10.5 step 7).
+            // Exiled, not the graveyard (§10.5 step 7).
             s.expect_in_zone(&spell, "exile");
         }
 
@@ -213,8 +187,7 @@ mod tests {
             let picked = s.pile(P1, "graveyard")[0].clone();
 
             s.play("traininggrounds-055", json!({}));
-            // The prompt paused the Cry's list: "exile this" has NOT happened yet. (A Spell mid-resolution
-            // sits in the `resolving` zone, which `ZoneName` does not name, so this reads the exile pile.)
+            // Prompt open, so "exile this" has not happened (a resolving Spell is in no named zone: this reads the exile pile).
             assert!(s.state().pending.is_some());
             assert_eq!(s.pile(P1, "exile").len(), 0);
 
@@ -241,7 +214,7 @@ mod tests {
 
             s.play("traininggrounds-055", json!({}));
 
-            // §6.3: an effect with nothing to offer fizzles and the card still resolves.
+            // §6.3: nothing to offer fizzles; the card still resolves.
             assert!(s.state().pending.is_none());
             assert_eq!(def_ids(&s.hand(P1)), ["core-005"]);
             s.expect_in_zone(&spell, "exile").expect_events(json!(["cardPlayed", "exiled"]));
@@ -249,7 +222,6 @@ mod tests {
 
         #[test]
         fn r4_a_card_the_discover_picks_into_a_full_hand_is_burned_to_the_graveyard() {
-            // Eleven cards in hand, so playing Reminisce leaves exactly HAND_CAP (10) behind it.
             let mut s = setup(json!({
                 "seed": "core-072-hand-cap",
                 "p1": {
@@ -303,7 +275,7 @@ mod tests {
             s.play("traininggrounds-055", json!({})).answer(json!(picked.id));
 
             s.expect_in_zone(&picked, "hand");
-            // R65/R77: "it costs 0" is a costOverride, the same reading Craft a Card's 0-cost card gets.
+            // R65/R77: "costs 0" is a costOverride.
             assert_eq!(s.card(&picked).cost_override, Some(0));
             assert_eq!(s.card(&picked).cost_mod, 0);
             assert_eq!(
@@ -359,7 +331,7 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-072, on both faces.
+    /// R2195003: plays exactly as core-072 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_072() {
         for radiant in [false, true] {

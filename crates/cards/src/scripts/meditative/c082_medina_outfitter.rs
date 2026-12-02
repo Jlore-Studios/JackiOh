@@ -1,21 +1,15 @@
-//! M #82 Medina Outfitter (SPEC §8.8 row 82): (1) Unit, Common, 1/1 → 2/2.
-//!
-//! Base:    "Cry: Buff every card in your hand. Overload ({mana})."
-//! Radiant: "Cry: Buff every card in your hand {times|time|times}. Overload ({mana})."
-//! Engine: `upgrade({ scope: { side: "self", zones: ["hand"] }, times: param("times") })`: each card
-//! in the hand takes `times` separate Buffs (R386), each one draw (R442); an Immutable card is left
-//! alone; a hand is a pile the opponent cannot read, so every application is cued and none counted
-//! (R440). Issue #4665 gave both faces' Cry "Overload ({mana})." (R4665005), as
-//! Core #2 Speciesist's (R4353021): `next_turn_mana` of the declared `mana` (1 on both faces, R386),
-//! read with `param_or` at 0, so a replay of a version that declared no `mana` loses none (R2657006)
-//! and needs no kept script.
+//! M #82 Medina Outfitter (SPEC §8.8 row 82, R386, R442, R440, R4665005, R4353021, R2657006).
+//! `upgrade({ scope: { side: "self", zones: ["hand"] }, times: param("times") })`: each card in the hand
+//! takes `times` separate Buffs, each one draw (R442); an Immutable card is left alone; a hand is a pile
+//! the opponent cannot read, so every application is cued and none counted (R440). "Overload ({mana})." as
+//! Core #2 Speciesist's: `next_turn_mana` of the declared `mana`, read with `param_or` at 0, so a replay of
+//! a version declaring none loses none and needs no kept script.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-082";
 
-/// R4665005: the Cry's "Overload ({mana})."; 0 under a definition that declares no
-/// `mana`, as every one through v0.6.12c (R2657006).
+/// R4665005: the Cry's Overload; 0 under a definition that declares no `mana` (R2657006).
 const NO_LOSS: i32 = 0;
 
 fn outfitter() -> Script {
@@ -36,13 +30,12 @@ fn outfitter() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face Buffs each card three times; the count reads through `param()`.
+    // Same script: the Radiant face's `times` is declared.
     let base = outfitter();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// M #82 Medina Outfitter — SPEC §8.8 row 82, BUILD M10 row M 82.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -57,8 +50,7 @@ mod tests {
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human Unit, no text
     const STOCKPILE: &str = "core-005"; // Stockpile: draw 2
     const MENACE: &str = "core-019"; // Midrange Menace: Radiant: Immutable
-    /// (3) Field Spell, none of the hand cards above: p2's own hand shows in p2's view, so a filler
-    /// that were Stockpile would put its id there and hide the leak the view check looks for.
+    /// Field Spell, none of the hand cards: a Stockpile filler would put its id in p2's view and hide the leak the check looks for.
     const FILLER: &str = "core-006";
 
     fn filler(count: usize) -> Value {
@@ -103,12 +95,10 @@ mod tests {
                 let menace =
                     s.hand(P1).iter().find(|card| card.def_id == MENACE).expect("menace").id.clone();
                 s.play(OUTFITTER, json!({}));
-                // One Buff each: three `upgraded` events.
                 assert_eq!(upgraded_for(s.events(), &vanilla).len(), 1);
                 assert_eq!(upgraded_for(s.events(), &stockpile).len(), 1);
                 let menace_events = upgraded_for(s.events(), &menace);
                 assert_eq!(menace_events.len(), 1);
-                // The Immutable one is unchanged, cued `none`.
                 assert_eq!(change_of(&menace_events[0]), TuningChange::None);
                 assert_ne!(change_of(&upgraded_for(s.events(), &vanilla)[0]), TuningChange::None);
                 // P2's view names none of the hand cards.
@@ -179,11 +169,10 @@ mod tests {
         }
     }
 
-    /// R4665005: issue #4665's "Overload ({mana}).", on both faces.
+    /// R4665005: Overload ({mana}), on both faces.
     mod m82_less_mana_next_turn_r4665005 {
         use super::*;
 
-        /// The declared `mana`, 1 on both faces.
         const LOSS: i32 = 1;
 
         fn board(radiant: bool) -> Scenario {

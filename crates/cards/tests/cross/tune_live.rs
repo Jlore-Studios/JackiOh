@@ -1,8 +1,8 @@
-//! Issue #3888's sweep over the real cards (R3888000, SPEC §6.3's table of where a Buff or a Nerf is
-//! live): every catalog card and token, on each face, in each zone the table names, offers only the
-//! changes the table calls live there (soundness), and every change its hand or deck copy offers that
-//! the table calls live in another zone is offered there too (completeness). The table is restated
-//! here, footnotes and all, so a change to the engine's table that is not a change to the spec fails.
+//! The sweep over the real cards (R3888000, SPEC §6.3's table of where a Buff or a Nerf is live): every
+//! catalog card and token, on each face, in each zone the table names, offers only the changes the table
+//! calls live there (soundness), and every change its hand or deck copy offers that the table calls live
+//! elsewhere is offered there too (completeness). The table is restated here, footnotes and all, so an
+//! engine change that is not a spec change fails.
 
 use jackioh_engine::effects::{
     TuneDirection, TuneItem, TuneOffer, TuneRow, TuneZone, menu_offers, tune_zone_of,
@@ -129,7 +129,6 @@ fn live(state: &GameState, card: &CardInstance, zone: TuneZone, acts: Acts) -> b
     }
 }
 
-/// Where the sweep puts a copy of the card.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Place {
     Deck,
@@ -141,10 +140,10 @@ enum Place {
     Dormant,
 }
 
-/// A fresh p1 copy of `def` on `face`, put where `place` says on a clone of `base`, or `None` where
-/// the card has no such place: on the field face-up only a Unit (in its unit row, entered last turn),
-/// a Field Spell or a Field Trap; face-down a printed Trap or Field Trap, or any other card set by a
-/// Cloaked (R783004); Dormant only a Unit or a Field Spell (R1839000, R3556000).
+/// A fresh p1 copy of `def` on `face`, put where `place` says on a clone of `base`, or `None` where the
+/// card has no such place: on the field face-up a Unit (in its row, entered last turn), Field Spell or
+/// Field Trap; face-down a printed Trap or Field Trap, or any card set by a Cloaked (R783004); Dormant a
+/// Unit or Field Spell (R1839000, R3556000).
 fn placed(base: &GameState, def: &CardDef, radiant: bool, place: Place) -> Option<(GameState, CardInstance)> {
     let mut state = base.clone();
     let printed = jackioh_engine::faces::card_type_of_face(&state, &def.id, radiant);
@@ -221,7 +220,6 @@ fn placed(base: &GameState, def: &CardDef, radiant: bool, place: Place) -> Optio
     Some((state, card))
 }
 
-/// The column a placement is read in.
 fn zone_of(place: Place) -> TuneZone {
     match place {
         Place::Deck => TuneZone::Deck,
@@ -234,10 +232,9 @@ fn zone_of(place: Place) -> TuneZone {
     }
 }
 
-/// Whether the copy in `zone` could take `offer` at all, the table aside: a keyword added only to a
-/// card that lacks it there, one removed only from a card that has it of its own there, and a numbered
-/// keyword only on a card that carries it there (a set card's sleeps with its text, R1487000), the rest
-/// as the hand copy reads them. An offer that fails this is no completeness claim.
+/// Whether the copy in `zone` could take `offer` at all, the table aside: a keyword only added to a card
+/// lacking it there, removed only from a card with it of its own, a numbered keyword only on a card
+/// carrying it there (R1487000), the rest as the hand copy reads them.
 fn could_take(state: &GameState, card: &CardInstance, offer: &TuneOffer) -> bool {
     match &offer.item {
         Some(TuneItem::X(key)) if key != "X" => numbered_keywords_on(state, card)

@@ -1,29 +1,17 @@
-//! SPEC §8.10 Stinkyscape 164 The Syndicate, a card of the Stinkyscape set.
-//!   (1) Field Spell, Epic (#2521: was (2)).
-//!   Base:    "Tradable / Aura: Cards in your hand have Tradable. / Whenever you Trade a card, the card
-//!            you put into your deck has a {exileChance}% chance to be exiled and a {radiantChance}%
-//!            chance to become Radiant." (30% and 30%)
-//!   Radiant: the same words, at 30% and 70%.
-//! Engine: Tradable on both faces is catalog data the engine reads in the hand (R1838000). The aura
-//!   lends Tradable to every card in its controller's hand while it acts on their field
-//!   (`tradable_hand_aura`, R1864002). A trigger on its controller's own `traded` (R1864003) is handed
-//!   the card the Trade put into the deck (`traded_card_of`) and rolls once out of `PERCENT` as it
-//!   resolves: below `exileChance` the card is exiled from the deck, below `exileChance` plus
-//!   `radiantChance` it is made Radiant where it lies, and otherwise nothing; the two chances are
-//!   exclusive, so the Radiant face (30 and 70) never leaves the card as it was. A card no longer in
-//!   that deck (the Trade's own draw took it straight back) rolls nothing (R129), and the draw stands
-//!   either way. The exile names the card, as every exile does; a card made Radiant in a deck stays
-//!   hidden (R97, R1838001). The roll has no better side, so Luck does not touch it (R987).
+//! S #164 The Syndicate (SPEC §8.10 row 164; R1838000, R1838001, R1864002, R1864003, R129, R97, R987).
+//! Tradable is catalog data read in hand (R1838000); the aura is `tradable_hand_aura` (R1864002). The
+//! `traded` trigger (R1864003) gets the card the Trade put in the deck and rolls once out of `PERCENT`:
+//! below `exileChance` exile, below the sum make it Radiant in place, else nothing (Radiant 30/70 always
+//! changes it). A card no longer in the deck rolls nothing (R129); the draw stands. A Radiant card in a
+//! deck stays hidden (R97, R1838001). Luck does not touch the roll (R987).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-164";
 
-/// The trigger's id.
 const ROLL: &str = "syndicateRoll";
 
-/// R1864003: the one roll on the card the Trade put into the deck, or nothing when it is no longer
-/// there (R129).
+/// R1864003: one roll on the card the Trade put into the deck, none if it left (R129).
 fn roll(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(traded) = traded_card_of(ctx) else {
         return vec![];
@@ -59,12 +47,11 @@ fn syndicate() -> Script {
 
 pub fn script() -> CardScripts {
     let base = syndicate();
-    // The faces differ only in their declared numbers, catalog data `param()` reads.
+    // Same script: the faces differ only in declared numbers `param()` reads.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #164 The Syndicate — SPEC §8.10 row 164, BUILD M12 row S 164.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,8 +137,8 @@ mod tests {
         }
     }
 
-    /// R4821001: the aura lends a Unit-token card Tradable too, but R11 would end it on the way into
-    /// the deck, so it has no Trade, and an empty deck's draw never follows to fatigue its player.
+    /// R4821001: the aura lends a Unit-token card Tradable, but R11 ends it on the way into the deck, so no
+    /// Trade, and an empty deck's draw never fatigues.
     #[test]
     fn r4821001_a_unit_token_card_lent_tradable_has_no_trade_and_an_empty_deck_fatigues_nobody() {
         let mut s = scenario(json!({
@@ -197,7 +184,7 @@ mod tests {
                     .last_events()
                     .iter()
                     .any(|event| matches!(event, GameEvent::Exiled { instance_id, .. } if *instance_id == id))),
-                // A card made Radiant in a deck stays hidden from the other seat (R97, R1838001).
+                // Radiant in a deck stays hidden (R97, R1838001).
                 Outcome::Radiant => {
                     assert!(s
                         .last_events()
@@ -253,8 +240,8 @@ mod tests {
 
     #[test]
     fn r1864003_r129_a_card_drawn_straight_back_rolls_nothing() {
-        // The Trade Union lends the same Tradable and never rolls, so its cursor is the Trade's alone. A
-        // traded card is drawn straight back only from a deck it is alone in (R2657003).
+        // The Trade Union lends the same Tradable and never rolls, so its cursor is the Trade's alone; a
+        // traded card is drawn back only from a deck it is alone in (R2657003).
         let back = |field_spell: &str| {
             let mut s = scenario(json!({
                 "seed": "syndicate-back",
@@ -270,7 +257,7 @@ mod tests {
         assert_eq!(cursor_after(&kept, ID, &[]), cursor_after(&kept, TRADE_UNION, &[]) + 1, "one roll");
     }
 
-    /// The cursor after a Trade with a Lucky 3 given to `field_spell` (R1438).
+    /// Cursor after a Trade with Lucky 3 given to `field_spell` (R1438).
     fn cursor_after_lucky(seed: &str, field_spell: &str) -> u32 {
         let mut s = with(seed, field_spell, false, &[]);
         crate::give_lucky(&mut s, field_spell, 3);
@@ -280,8 +267,7 @@ mod tests {
 
     #[test]
     fn r1864003_r987_lucky_rolls_it_no_more_times() {
-        // The roll is a pick from a table, not a best-of (R32): a Lucky X given to the Syndicate (R1438) adds
-        // no roll, as the Luck M #40 Feng Shui gave through v0.5.11r added none (R3140000).
+        // The roll is a pick from a table, not a best-of (R32): Lucky X given to it (R1438) adds no roll (R3140000).
         let kept = seed_where("syndicate-luck", |seed| {
             let mut s = with(seed, ID, false, &[]);
             crate::give_lucky(&mut s, ID, 3);

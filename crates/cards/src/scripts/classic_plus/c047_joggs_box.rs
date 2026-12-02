@@ -1,20 +1,13 @@
-//! C+ #47 Jogg's Box (SPEC §8.7 row 47). (4) Spell, Legendary.
-//!   Engine:  "Random casts (Cast, §6.3), one after another: each a random non-token card of the Spell
-//!            type (not Field Spell or Trap) of every set (R380) but Jogg's Box (R387), repeats allowed
-//!            (R60), cast from no zone. Every choice of a random cast is random, targets, modes and
-//!            Discover picks alike, as "Targets chosen randomly" (§6.2), and its X is your current mana,
-//!            at least 1; so nothing pauses for a prompt. Each cast is free and counts as a play (R70),
-//!            and each cast Spell goes to your graveyard when it resolves (R87)."
-//!
-//! `castRandom` (B5 E12, R452) is the card's casts: each cast draws its Spell as it begins, never this
-//! card's definition, and makes every choice from the match rng; a Call to Chaos it casts is the first
-//! link of its chain (R28, R593). "End the turn" (since #3140) is the verb `end_turn` last in the list
-//! (R456): the casts and everything they set off resolve first, and the turn then ends as if its player
-//! had pressed End turn, every end-of-turn step running (R62); on the opponent's turn it does nothing.
-//! Base "Cast {casts} random Spells. End the turn." (8); Radiant the same, 16 (`casts` 8 → 16; 10 → 20
-//! until issue #4440, a declared number the shipped catalogs keep, so the script is the same). The
-//! Radiant face had Echo 1 through v0.5.11r, a repeat that ran the Cry again with fresh picks, and the
-//! Box ended no turn (`script_v0_5_11o`, R767000).
+//! C+ #47 Jogg's Box (SPEC §8.7 row 47, §6.2, §6.3).
+//! `castRandom` (B5 E12, R452): random casts (Cast, §6.3), each a random non-token Spell (not Field Spell or
+//! Trap) of every set (R380) but the Box (R387), repeats allowed (R60), cast from no zone. Each draws its
+//! Spell as it begins, never this card's definition, and makes every choice from the match rng (targets,
+//! modes, Discover picks: "Targets chosen randomly", §6.2); X is your current mana, at least 1, so nothing
+//! pauses. Each cast is free and a play (R70) and goes to your graveyard on resolving (R87); a Call to Chaos
+//! it casts is the first link of its chain (R28, R593). "End the turn" is `end_turn` last in the list (R456):
+//! the casts and what they set off resolve first, then the turn ends as if End turn were pressed, every
+//! end-of-turn step running (R62); on the opponent's turn it does nothing. Radiant differs only in its
+//! declared `casts`; `script_v0_5_11o` keeps the Box that ended no turn, with Echo 1 on Radiant (R767000).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
@@ -43,8 +36,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.11r the Box ended no turn, and its Radiant face had Echo 1 (20 casts as two runs of
-/// 10); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r the Box ended no turn and its Radiant face had Echo 1; `KEPT_SCRIPTS` folds
+/// those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| vec![cast_spells(param(&*ctx, "casts"))])),
@@ -62,7 +55,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #47 Jogg's Box — SPEC §8.7 row 47, BUILD M9 Classic+ row C+ 47.
+// C+ #47 Jogg's Box (SPEC §8.7 row 47).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -72,14 +65,13 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BOX: &str = "classicplus-047";
-    /// The declared `casts` since issue #4440 (10 and 20 before it), and its step (R386).
+    /// The declared `casts` (R386).
     const CASTS: usize = 8;
     const RADIANT_CASTS: usize = 16;
     const STEP: usize = 2;
     const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
-    /// Every Call to Chaos edition (R380): Core #95, C+ #73, M #95, Stinkyscape #150 and #151 (#1884),
-    /// Training Grounds #39 (#2204, R2200004), Stinkyscape+ #142 (#3573) and Felinors vs Humans #100 (#5222).
+    /// Every Call to Chaos edition (R380, R2200004).
     const CALLS: [&str; 8] = [
         "core-095",
         "classicplus-073",
@@ -99,7 +91,6 @@ mod tests {
         cost_paid: i32,
     }
 
-    /// `box_`'s options (`box` is a Rust keyword).
     #[derive(Default)]
     struct BoxOpts {
         seed: String,
@@ -171,7 +162,6 @@ mod tests {
         out
     }
 
-    /// A prompt's first options, at least one.
     fn first_picks(pending: &PendingChoice) -> Vec<Selection> {
         pending
             .options
@@ -181,13 +171,11 @@ mod tests {
             .collect()
     }
 
-    /// Answer the standing prompt with its first options.
     fn answer_first(s: &mut Scenario) {
         let picks = first_picks(s.state().pending.as_ref().expect("a prompt"));
         s.answer(json!(picks));
     }
 
-    /// Play the Box and answer every prompt the other player is asked with its first options.
     fn open(s: &mut Scenario) -> Vec<Played> {
         let id = s.card(BOX).id.clone();
         let from = s.events().len();
@@ -207,8 +195,8 @@ mod tests {
             let id = s.card(BOX).id.clone();
             s.play(BOX, json!({}));
             let cast = casts(s.last_events(), &id);
-            // R456: the Box ends the turn, so p2 holds it with nothing asked of anyone; keep a seed whose casts
-            // asked nothing, ended no game and gave no extra turn.
+            // R456: the Box ends the turn, so p2 holds it; keep a seed whose casts asked nothing, ended no game
+            // and gave no extra turn.
             let quiet = s.state().pending.is_none() && s.state().result.is_none() && s.state().active == P2;
             if quiet && cast.len() == want {
                 return (s, cast);
@@ -217,7 +205,6 @@ mod tests {
         panic!("no quiet seed");
     }
 
-    /// Runs its closure when dropped, on a panic too.
     struct Finally<F: FnOnce()>(Option<F>);
 
     impl<F: FnOnce()> Drop for Finally<F> {
@@ -237,7 +224,6 @@ mod tests {
             .collect()
     }
 
-    /// Registers `defs`; the guard puts the shipped catalog back.
     fn with_catalog(defs: CardDefs) -> Finally<impl FnOnce()> {
         jackioh_engine::testkit::register_catalog_as(defs, crate::CATALOG_VERSION);
         Finally(Some(|| {
@@ -318,8 +304,7 @@ mod tests {
             assert!(!seen.contains(BOX));
             assert!(defs.iter().all(|entry| entry.type_ == CardType::Spell && !entry.token));
             let sets: IndexSet<SetName> = defs.iter().map(|entry| entry.set).collect();
-            // Spells of every set that ships, Meditative+ (#1187), Stinkyscape+ (#3573) and Felinors vs Humans
-            // (#5222) among them.
+            // Spells of every set that ships.
             assert_eq!(
                 sets,
                 IndexSet::from([
@@ -339,7 +324,7 @@ mod tests {
         #[test]
         fn r387_with_jogg_s_box_and_fig_of_life_the_only_spells_all_eight_casts_are_fig_of_life() {
             crate::register_all();
-            const FIG: &str = "core-047"; // Fig of Life: heal a target 20
+            const FIG: &str = "core-047"; // Fig of Life
             let _restore = with_catalog(only_spells(FIG));
             let mut s = scenario(json!({
                 "seed": "jogg-only-fig",
@@ -355,7 +340,7 @@ mod tests {
         #[test]
         fn r656_jogg_s_box_aims_nothing_its_helpful_casts_land_on_both_sides_across_seeds() {
             crate::register_all();
-            const FIG: &str = "core-047"; // Fig of Life: heal a target 20 — aimed help, but the Box carries no targetEnemies
+            const FIG: &str = "core-047"; // Fig of Life: aimed help, but the Box carries no targetEnemies
             let mut sides: IndexSet<String> = IndexSet::new();
             {
                 let _restore = with_catalog(only_spells(FIG));
@@ -382,7 +367,7 @@ mod tests {
         #[test]
         fn r452_r471_a_cast_book_of_plague_c_n70_places_its_tokens_at_random_its_caster_is_never_asked() {
             crate::register_all();
-            const PLAGUE_BOOK: &str = "classic-070"; // Book of Plague: "Place {tokens} Plague Counters."
+            const PLAGUE_BOOK: &str = "classic-070"; // Book of Plague
             let _restore = with_catalog(only_spells(PLAGUE_BOOK));
             let mut s = scenario(json!({
                 "seed": "jogg-only-plague",
@@ -494,8 +479,8 @@ mod tests {
         fn r593_r28_a_call_to_chaos_among_them_is_the_first_cast_of_its_chain_which_stops_at_call_to_chaos_chain_cap() {
             crate::register_all();
             let saved = jackioh_engine::scripts::registered_scripts();
-            // Each real cast's depth by instance: a Zephyrs-style scorer among the casts runs a Call's Cry on a
-            // simulated state too, and those runs are no cast of this game (R29).
+            // Each real cast's depth by instance: a Zephyrs-style scorer runs a Call's Cry on a simulated state
+            // too, and those runs are no cast of this game (R29).
             let (runs_in, runs) = std::sync::mpsc::channel::<(String, i32)>();
             let recurse: Hook = hook(move |ctx| {
                 let id = ctx.self_.as_ref().map(|card| card.id.clone()).unwrap_or_default();
@@ -525,7 +510,6 @@ mod tests {
             for i in 0..80 {
                 let mut s = box_(seeded(format!("jogg-chaos-{i}")));
                 s.play(BOX, json!({}));
-                // This seed's runs are the ones sent since the last drain.
                 let seed_runs: Vec<(String, i32)> = runs.try_iter().collect();
                 let played: IndexSet<String> = s
                     .last_events()
@@ -610,16 +594,15 @@ mod tests {
                 if s.state().result.is_some() {
                     continue;
                 }
-                // R1279000: even a cast Pickle asks nothing at once, so the box casts all eight without
-                // pausing on the other player's prompt, and then ends p1's turn (R456).
+                // R1279000: even a cast Pickle asks nothing at once, so the box casts all eight, then ends p1's
+                // turn (R456).
                 assert_eq!(casts(s.last_events(), &id).len(), CASTS);
-                // ...unless the box cast no Pickle: the deferred question opens on p2's turn, which began as p1's
-                // ended, pausing the rest of the turn-start order behind it.
+                // ...unless the box cast no Pickle: the deferred question opens on p2's turn, pausing the
+                // rest of the turn-start order behind it.
                 let Some(pending) = s.state().pending.clone() else {
                     continue;
                 };
-                // A box that cast a card asking its own caster (#2521's pool) pauses on p1's prompt instead:
-                // this test wants the other player's.
+                // A box that cast a card asking its own caster (#2521's pool) pauses on p1's prompt instead.
                 if pending.player_id != P2 {
                     continue;
                 }
@@ -649,10 +632,9 @@ mod tests {
                     guard += 1;
                 }
                 if s.state().result.is_none() {
-                    // The paused rest followed the answers: the owed start-of-turn draw landed. The first
-                    // game that pauses has the box cast Core #90 Super-Virus Injection (#2204), so p2's draw
-                    // takes a Super-Virus, cast on its draw (§2.4), and goes on to the next card; one card of
-                    // p2's draws reached its hand.
+                    // The owed start-of-turn draw landed. The first game that pauses has the box cast Core #90
+                    // Super-Virus Injection, so p2's draw takes a Super-Virus (cast on its draw, §2.4) and goes
+                    // on to the next card.
                     assert!(s.state().pending.is_none());
                     assert_eq!(
                         s.events()[from..]
@@ -754,8 +736,8 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.5.11r and before: no End the turn, and Echo 1 on the
-    /// Radiant face, whose `casts` was 10, as the base face's was through v0.6.9n (issue #4440).
+    /// R767000: the script kept for replays through v0.5.11r: no End the turn, Echo 1 on Radiant, whose
+    /// `casts` was 10 (as the base face's was through v0.6.9n).
     mod v0_5_11o {
         use super::*;
 
@@ -781,7 +763,7 @@ mod tests {
                         s.play(BOX, json!({}));
                         let cast = casts(s.last_events(), &id);
                         // A cast Spell may end the turn itself, on seeds every Spell joining the pool moves
-                        // (#848): keep one whose turn is still p1's, which none is if the kept Box ends it.
+                        // (#848): keep one whose turn is still p1's.
                         let quiet =
                             s.state().pending.is_none() && s.state().result.is_none() && s.state().active == P1;
                         (quiet && cast.len() == want).then(|| s.state().active)

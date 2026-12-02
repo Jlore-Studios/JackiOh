@@ -1,7 +1,5 @@
-//! S+ Dying Ember, a Terminus Starship (SPEC §8.12; §6.1 Dormant, Starship; R3539001): 0/0
-//! Unit, Starship Token, Flying, Ranged. "Dormant until it launches. It comes holding After Burner,
-//! Ultralight Chassis, Spacemine and AP Rounds, and can't be launched by hand." The Last Voyage and
-//! The Far Vagabond summon it holding its loadout; its script is the shared Terminus hull
+//! S+ Dying Ember, a Terminus Starship (SPEC §8.12; §6.1 Dormant, Starship; R3539001).
+//! The Last Voyage and The Far Vagabond summon it holding its loadout; its script is the shared Terminus hull
 //! (`c080_the_last_voyage::terminus_hull`).
 
 use jackioh_engine::prelude::*;
@@ -13,7 +11,7 @@ const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis (1)
 const SPACEMINE: &str = "stinkyscape-049"; // Spacemine (2)
 const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds (1)
 
-/// R3539001: the fixed loadout it comes holding: 6 mana of Starship Pieces.
+/// R3539001: the fixed loadout it comes holding.
 pub const PIECES: &[&str] = &[AFTER_BURNER, CHASSIS, SPACEMINE, AP_ROUNDS];
 
 pub fn script() -> CardScripts {

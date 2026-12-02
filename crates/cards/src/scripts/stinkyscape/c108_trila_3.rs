@@ -1,9 +1,5 @@
-//! SPEC §8.10 Stinkyscape 108 Trila 3, a card of the Stinkyscape set.
-//! (3) Unit, Common, 7/4 → 14/8 (7/5 → 14/10 until issue #4665): Starship Piece, Ranged, Windfury.
-//! Radiant: Starship Piece, Ranged, Rush, Windfury.
-//!
-//! Keywords only (§6.1): its script is empty. Starship Piece: its death fuses a copy into its
-//! owner's Dormant Starship, summoned first if they have none (R1852000).
+//! SPEC §8.10 Stinkyscape 108 Trila 3 (§6.1, R783000, R1852000).
+//! Keywords only, an empty script; Starship Piece's death fuses a copy into a Dormant Starship.
 
 use jackioh_engine::prelude::*;
 
@@ -11,12 +7,11 @@ pub const ID: &str = "stinkyscape-108";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats and adds Rush: catalog data only.
+    // Same script: the Radiant stats and Rush are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #108 Trila 3 — SPEC §8.10 row 108, BUILD M12 row S 108 (R783000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,7 +47,7 @@ mod tests {
         s.expect_in_zone(VANILLA, "graveyard");
     }
 
-    /// Issue #4665: a 7/4 (Radiant 14/8) since, from a 7/5 (14/10).
+    /// A 7/4 (Radiant 14/8) since, from a 7/5 (14/10).
     #[test]
     fn stands_at_7_4_radiant_at_14_8() {
         for (radiant, attack, health) in [(false, 7, 4), (true, 14, 8)] {

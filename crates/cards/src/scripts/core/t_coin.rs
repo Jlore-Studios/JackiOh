@@ -1,22 +1,15 @@
-//! T-coin The Coin (SPEC §7, §2.1, §2.3; R244, R245). Spell, Token, cost 0.
-//!   Base:    "Gain 1 mana this turn"
-//!   Radiant: "Gain 2 mana this turn" — §8 Conventions: a cell that changes only a number changes
-//!            only that number, as #51.1's "Draw 2" does.
-//!
-//! No card generates it: §2.1 deals one to the seat going second once both mulligans are answered
-//! (R244), which is the engine's setup (`dealCoins`), not this file. The mana is §2.3's temporary mana,
-//! on `mana.current` and never `max`, so it may go above the cap (or a handicapped seat's `manaCap`,
-//! R181) until the next refresh. It lands on the caster: `gainMana` defaults `player` to "self" (§6.3).
-//! Being a token is data, not script (§7): `token: true` and the `Token` tag keep it out of every
-//! deck (§2.6, §9.4 L3, R184), every random pool and Discover (§5.1); `isUnitToken` is false for a
-//! Spell, so it goes to the graveyard when it resolves (R11).
+//! T-coin The Coin (SPEC §7, §2.1, §2.3; R244, R245). Radiant changes only the number (§8 Conventions).
+//! No card generates it: §2.1 deals one to the seat going second (R244), the engine's setup
+//! (`dealCoins`). The mana is §2.3's temporary mana, on `mana.current` and never `max` (or a
+//! handicapped seat's `manaCap`, R181); `gainMana` defaults `player` to "self" (§6.3). Token-ness is
+//! data (§7): it keeps the card out of every deck (§2.6, §9.4 L3, R184), pool and Discover (§5.1);
+//! `isUnitToken` is false for a Spell, so it goes to the graveyard (R11).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-t-coin";
 
-/// A spell's script is its `cry` hook, the on-resolve hook (§10.9). The 1 or 2 is the declared number
-/// `mana` (R386), read off the face that is running.
+/// A spell's script is its `cry` hook (§10.9); the 1 or 2 is the declared number `mana` (R386).
 fn coin() -> Script {
     Script {
         cry: Some(hook(|ctx| vec![gain_mana(json_as(json!({ "amount": param(&*ctx, "mana") })))])),
@@ -31,8 +24,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-coin The Coin (SPEC §7, §2.1, §2.3; R244, R245). BUILD M4-T4's row. R244's deal is §2.1's setup, which `scenario()` skips, so its
-// tests build real games with `create_game` and `begin_game`.
+// T-coin (SPEC §7, §2.1, §2.3; R244, R245). R244's deal is §2.1's setup, which `scenario()` skips,
+// so its tests build real games with `create_game` and `begin_game`.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,13 +45,12 @@ mod tests {
 
     const SEED: &str = "t-coin";
 
-    /// `core-NNN` for NNN in [from, from + count): a run of deckable cards.
     fn run(from: i32, count: i32) -> Vec<String> {
         (0..count).map(|at| format!("core-{:03}", from + at)).collect()
     }
 
-    /// Two legal DECK_SIZE-card decks with no cast-on-draw card (#21, #27, #90.1) and no Quickdraw card
-    /// (#65, #84, #98), so the opening hands are exactly §2.1's table and nothing asks during setup (R224).
+    /// Two legal decks with no cast-on-draw card (#21, #27, #90.1) and no Quickdraw card (#65, #84, #98),
+    /// so the opening hands are exactly §2.1's table and nothing asks during setup (R224).
     fn deck_a() -> Vec<String> {
         run(1, DECK_SIZE + 1).into_iter().filter(|id| id != "core-021").collect()
     }
@@ -67,7 +59,6 @@ mod tests {
         run(36, DECK_SIZE)
     }
 
-    /// A Hard seat's deck (R184), from the same card-free-of-casts stretch: core-028 onwards.
     fn deck_hard() -> Vec<String> {
         run(28, AI_DIFFICULTY.hard.deck_size)
     }
@@ -82,7 +73,6 @@ mod tests {
         events: Vec<GameEvent>,
     }
 
-    /// Every seat keeps its whole opening hand, then the game is at p1's turn 1 (§2.1 step 5).
     fn through_mulligans(decks: (Vec<String>, Vec<String>), handicaps: Option<PerPlayerOpt<Handicap>>) -> Game {
         let created = create_game(&CreateGameOptions {
             seed: SEED.into(),
@@ -121,14 +111,12 @@ mod tests {
         cards.iter().filter(|card| card.def_id == COIN_DEF_ID).count()
     }
 
-    /// The ids of a query's answer.
     fn ids_of_defs<'a>(defs: impl IntoIterator<Item = &'a CardDef>) -> Vec<String> {
         defs.into_iter().map(|card| card.id.clone()).collect()
     }
 
     use crate::js;
 
-    /// Stamp the body with its player and the next nonce, reduce, and log it.
     fn step(state: &mut GameState, log: &mut Vec<Action>, player_id: PlayerId, action: ActionBody) {
         let stamped = Action::new(action, player_id, format!("s{}", log.len()));
         let result = reduce(state, &stamped);
@@ -152,7 +140,7 @@ mod tests {
             assert!(def.token);
             assert_eq!(def.tags, vec![Tag::Token]);
             assert_eq!(js(&def.rarity), json!("Token"));
-            // As printed: its declared `mana` filled in (R386, R482).
+            // As printed: the declared `mana` filled in (R386, R482).
             assert_eq!(fill_params(&def, FaceKind::Base, None), "Gain 1 mana this turn.");
             assert_eq!(fill_params(&def, FaceKind::Radiant, None), "Gain 2 mana this turn.");
             let scripts = script();
@@ -355,7 +343,6 @@ mod tests {
                 .collect();
             let types: Vec<Value> = named.iter().map(|event| event["type"].clone()).collect();
             assert_eq!(types, vec![json!("addedToHand")]);
-            // Four opening draws for p2, three for p1, and p1's turn-1 draw: the Coin is not among them.
             assert_eq!(state.counters.drawn as usize, opening_draw(0) + opening_draw(1) + 1);
         }
 
@@ -418,7 +405,6 @@ mod tests {
         #[test]
         fn r244_a_full_hand_burns_it_into_the_graveyard_as_any_card_added_to_one_s2_4_r4() {
             crate::register_all();
-            // No Core opening hand reaches HAND_CAP, so the hand is filled by hand before the deal.
             let mut state = create_game(&CreateGameOptions {
                 seed: SEED.into(),
                 decks: (deck_a(), deck_b()),
@@ -465,7 +451,6 @@ mod tests {
                 P2,
                 json_as(json!({ "type": "play", "instanceId": coin_id, "tributes": [], "targets": [], "modes": [] })),
             );
-            // Hard's first turn refreshes to 2 (R181), and The Coin adds 1.
             assert_eq!(state.players.p2.mana.current, 3);
 
             let replayed = fold(&json_as::<FoldArgs>(json!({

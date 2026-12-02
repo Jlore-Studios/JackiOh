@@ -1,16 +1,9 @@
-//! M #26 Alternate Fate (SPEC §8.8 row 26): (4) Field Spell, Legendary.
-//!
-//! Base:    "Aura: Players don't generate mana naturally.
-//!           End of turn: Summon a Mana Well into every empty backrow, for its owner."
-//! Radiant: the same, plus " Yours are Radiant."
-//! Engine:
-//! - **The aura** is ME-TURN's zeroed refresh held by a card: `static_flags.no_natural_mana`, which
-//!   `mana::refresh_mana` reads for both players while this card acts on the field (MD-B2, R941).
-//!   Max mana is still computed; current mana becomes the next-turn rider only.
-//! - **End of turn** (the controller's, §6.2): `fill_board` with `row: backrow, side: any` summons a
-//!   Core #6 Mana Well into every empty, unlocked backrow zone of both players, the active player's
-//!   side first (R68), each owned and controlled by the player whose zone it is (MD-B3, R942).
-//!   Summoned, so no Cry (R1).
+//! M #26 Alternate Fate (SPEC §8.8 row 26, §6.2; MD-B2, R941; MD-B3, R942; R68, R1).
+//! - Aura: ME-TURN's zeroed refresh as `static_flags.no_natural_mana`, read by `mana::refresh_mana` for both
+//!   players while this acts on the field; max mana is still computed, only current mana is the next-turn rider.
+//! - End of turn (the controller's): `fill_board` (`row: backrow, side: any`) summons Core #6 Mana Well into
+//!   every empty unlocked backrow zone of both players, the active player's side first (R68), each owned by
+//!   its zone's player; summoned, so no Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -43,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #26 Alternate Fate — SPEC §8.8 row 26, BUILD M10 row M 26.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,16 +50,14 @@ mod tests {
     const WELL: &str = "core-006";
     const COIN: &str = "core-t-coin";
     const FILLER: &str = "core-005";
-    const HINDER: &str = "core-021"; // Hinder: your opponent has less mana next turn
-    const JAMMED: &str = "core-036"; // Magic Jammed: destroy a backrow card
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap to fill a backrow zone.
+    const HINDER: &str = "core-021"; // Hinder
+    const JAMMED: &str = "core-036"; // Magic Jammed
+    const SHEEPISH: &str = "core-041"; // Sheepish
 
     fn library() -> Value {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])
     }
 
-    /// p1 holds Fate (Radiant on `radiant`); both sides hold fillers in hand and library so no
-    /// turn auto-ends (R82).
     fn casting(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -202,7 +192,6 @@ mod tests {
         assert_eq!(summoned, 8, "eight Wells summoned");
     }
 
-    /// `casting`, with every backrow zone but Fate's own lane 1 locked: no Well is ever summoned.
     fn alone(seed: &str, hand: Value, p2_hand: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -304,7 +293,6 @@ mod tests {
         let mut s = casting("fate-wells", false);
         s.play(FATE, json!({ "zone": 1 }));
         s.end_turn();
-        // p2's five Wells, one each, on top of an empty refresh.
         assert_eq!(s.state().players[P2].mana.current, 5);
         s.end_turn();
         assert_eq!(s.state().players[P1].mana.current, 4);

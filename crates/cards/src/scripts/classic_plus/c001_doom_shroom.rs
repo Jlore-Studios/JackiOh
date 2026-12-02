@@ -1,15 +1,13 @@
-//! C+ #1 Doom Shroom (SPEC §8.7 row 1). (4) Trap, Epic. "Crater\nReveals when an enemy Unit attacks
-//! your hero: Exile all Units." (Radiant: all enemy Units.)
-//! Fires in §4.2 step 4's trap window (as Core #96 My Pawn) when an enemy Unit declares an attack on
-//! your hero. Its Crater Locks its own backrow zone (E20) as it is revealed (R783011, before its
-//! effects), then it exiles every Unit (Radiant: every enemy Unit), tops of piles only, so the
-//! attacker is gone and no combat happens (R44, R220), and is consumed.
+//! C+ #1 Doom Shroom (SPEC §8.7 row 1, R33, R97).
+//! Fires in §4.2 step 4's trap window (as Core #96) on an enemy Unit's declared attack on your hero. Its
+//! Crater Locks its own backrow zone (E20) as it is revealed (R783011, before its effects); the exile takes
+//! tops of piles only, so the attacker is gone and no combat happens (R44, R220).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-001";
 
-/// A declared attack (a forced one opens no window, R121) by an enemy Unit on this trap's controller's hero.
+/// R121: a forced attack opens no window.
 fn attacks_your_hero(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::AttackDeclared { attacker_id, target_id, forced, .. } = event else {
         return false;
@@ -41,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #1 Doom Shroom — SPEC §8.7 row 1, BUILD M9 Classic+ row C+ 1 (R33, R97).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -53,10 +50,10 @@ mod tests {
     const DOOM: &str = "classicplus-001";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn; Radiant: Death summons a base one.
-    const TOKEN: &str = "core-t-rush"; // Rush Token: a unit token
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
+    const FIENDER: &str = "core-092";
+    const DEFENDER: &str = "core-003";
+    const TOKEN: &str = "core-t-rush";
+    const SHEEPISH: &str = "core-041";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
@@ -166,8 +163,7 @@ mod tests {
         #[test]
         fn r11_s6_3_no_death_fires_reborn_does_not_return_and_an_exiled_token_ceases_to_exist() {
             crate::register_all();
-            // The Radiant defender (Reborn; Death: summon a base one) stands on the attacker's side, where
-            // its Taunt binds nobody.
+            // The Radiant defender stands on the attacker's side, where its Taunt binds nobody.
             let mut s = setup(
                 json!({ "field": [TOKEN] }),
                 json!({ "field": [TIMMY, { "def": DEFENDER, "radiant": true }] }),
@@ -241,8 +237,7 @@ mod tests {
             );
             s.expect_health(P1, 30);
             assert_eq!(s.count("damage"), 0);
-            // R783011: its Crater Locked the zone as it was revealed, before the Exile, and the Lock
-            // outlasts it.
+            // R783011: the Lock lands before the Exile and outlasts the trap.
             s.expect_events(json!(["trapFired", "locked", "exiled"]));
             assert!(s.view(P1).you.locks.backrow[1]);
             s.expect_in_zone(DOOM, "graveyard");

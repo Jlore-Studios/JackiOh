@@ -1,17 +1,6 @@
-//! SPEC §8.10 Stinkyscape 167 Scanning Probe mk2 (row S 167; §2.4, §6.1 Lucky, §6.3; R987, R1438,
-//! R1855003). (2) Spell, Rare, a card of the Stinkyscape set.
-//!   Base:    "Lucky 1 / 5% chance to add a Radiant Anomaly Found! to your hand. / 20% chance to add an
-//!            Anomaly Found! to your hand instead. / Otherwise, your future Scanning Probes have +1% and
-//!            +4% to these chances."
-//!   Radiant: "Lucky 3", and the same text.
-//!
-//! Engine: `scan_for_anomaly` (#1855's Anomaly scan, R1855003), one roll of 100 against its
-//! controller's chances, 5 for a Radiant Anomaly Found! and 20 more for a plain one, each earlier miss
-//! of that player's adding 1 and 4, the count per player and shared by both Probes (ST-S20-1); a find
-//! is added to the hand, a full hand burning it (§2.4), and keeps the count; a miss is silent. The
-//! roll is luck-based: the card's Lucky (Lucky 1, Lucky 3 on the Radiant face (ST8: the designer's "Luck 3" is Lucky 3)) and its controller's Luck roll again and keep
-//! the best, Radiant over plain over a miss (R1438, R987). Declares no numbers: the chances and their
-//! steps are the engine's (`ANOMALY_*`, R1748003).
+//! S #167 Scanning Probe mk2 (SPEC §8.10 row S 167; §2.4, §6.1, §6.3; R987, R1438, R1855003, R1748003).
+//! Same scan as S #166: `scan_for_anomaly`, one roll of 100, misses shared by both Probes (ST-S20-1). Card
+//! Lucky (1, Radiant 3; ST8: the designer's "Luck 3" is Lucky 3) and Luck keep the best (R1438, R987).
 
 use jackioh_engine::prelude::*;
 
@@ -26,16 +15,15 @@ pub fn script() -> CardScripts {
                 def_id: t_anomaly_found::ID.to_string(),
             })]
         })),
-        // R2476000: the chances its scan rolls at, as S #166 shows them.
+        // R2476000: the chances, as S #166 shows them.
         preview: Some(super::c166_scanning_probe_mk1::probe_preview()),
         ..Script::default()
     };
-    // The same script: each face's Lucky (1, Radiant 3) is its printed keyword, which the scan reads.
+    // Same script: each face's Lucky (1, Radiant 3) is its printed keyword.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #167 Scanning Probe mk2 — SPEC §8.10 row S 167, BUILD M12 row S 167. (R1855003).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::anomaly_chances;
@@ -109,7 +97,7 @@ mod tests {
         let mut s = setup(&seed, json!([PROBE, OTHER_PROBE]), None);
         s.play(PROBE, json!({}));
         assert_eq!(s.state().players[P1].anomaly_misses, Some(1), "the miss counts");
-        // At 95 misses the other probe always finds; at 1 its bands are 6 and 24 (R1855003).
+        // At 95 misses the other probe always finds; at 1 its bands are 6 and 24.
         assert_eq!(anomaly_chances(1), (6, 24));
         s.state_mut().players[P1].anomaly_misses = Some(95);
         s.play(OTHER_PROBE, json!({}));
@@ -153,8 +141,7 @@ mod tests {
         }
     }
 
-    /// R2476000: in hand, the mk2 previews the chances its scan rolls at as the mk1 does: 5 and 20, and
-    /// 6 and 24 after a miss of either Probe's.
+    /// R2476000: the mk2 previews the chances as the mk1 does: 5 and 20, then 6 and 24 after a miss.
     #[test]
     fn r2476000_in_hand_it_previews_the_chances_its_misses_have_grown_to() {
         for radiant in [false, true] {

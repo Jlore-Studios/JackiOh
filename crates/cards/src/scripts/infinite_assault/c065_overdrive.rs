@@ -1,21 +1,15 @@
-//! SPEC §8.13 IA #65 Overdrive ((3) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Gain {mana} mana this turn. End of turn: Deal {damage} damage to your hero for each mana you didn't spend." (mana 4, damage 2)
-//!   Radiant: "Gain {mana} mana this turn. End of turn: Deal {damage} damage to your hero for each mana you didn't spend." (mana 6, damage 2)
-//!
-//! Core #78 /fullsend's shape: the declared `mana` gained this turn (`gain_mana`, §2.3), plus a
-//! `delay` to its controller's end of turn (R62) carrying the declared `damage` in its data
-//! (§10.6). The resume deals that much to its controller's hero for each mana left unspent then —
-//! every unspent mana counts, not just the gained mana, read at its R62 end-of-turn point
-//! (R4587002).
+//! SPEC §8.13 IA #65 Overdrive (R4577000).
+//! Core #78's shape: `mana` gained this turn (`gain_mana`, §2.3) and a `delay` to its controller's end
+//! of turn (R62) carrying `damage` in its data (§10.6). The resume deals that much per mana left unspent
+//! then, of the whole pool, not just the gain (R4587002).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-065";
 
-/// The delayed end-of-turn step the Cry names; it labels the pause.
 const BLOWBACK_STEP: &str = "blowback";
 
-/// §10.6's data carried across the boundary, or the printed value when it is missing.
+/// The data carried, or the printed value when it is missing.
 fn carried(ctx: &EffectContext<'_>, key: &str) -> i32 {
     match ctx.data.get(key).and_then(Value::as_i64) {
         Some(value) => value as i32,
@@ -23,8 +17,6 @@ fn carried(ctx: &EffectContext<'_>, key: &str) -> i32 {
     }
 }
 
-/// R4587002: the blowback, at its R62 end-of-turn point: the carried `damage` for each mana of the
-/// whole pool left unspent, none when it is all spent.
 fn blowback(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let amount = carried(ctx, "damage") * unspent_mana_of(ctx.state, ctx.controller);
     if amount <= 0 {
@@ -54,7 +46,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #65 Overdrive — SPEC §8.13 row 65 (R4587002).
 #[cfg(test)]
 mod tests {
     use super::ID;

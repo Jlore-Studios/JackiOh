@@ -1,19 +1,7 @@
-//! SPEC §8.11 Training Grounds #43 Legacy: Mr. Vanilla,
-//! the Legacy card of Core #8 Mr. Vanilla (`core-008`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). The Core
-//! file's notes, as they stood:
-//!
-//! #8 Mr. Vanilla (SPEC §8.1): a 1-cost 4/4 → 12/12 Human Unit with no text on either face (patch
-//! v0.1.1 took away its Immutable and the Radiant face's Divine Shield, and made it a true vanilla:
-//! its Radiant face is its stats alone, tripled). A card with no text has no hooks, so both Scripts
-//! are empty — an empty Script is the answer, not a placeholder.
-//!
-//! Nothing about it is special any more: Transform, Vanilla and Fuse-onto all reach it like any unit,
-//! and making it Radiant on the field swaps its stat layer in place (§5.2), keeping its damage.
+//! SPEC §8.11 Training Grounds #43 Legacy: Mr. Vanilla (R1420, R2194000, R2195003, R2511000, R2511001).
+//! A copy of Core #8's code (SPEC §8.1), not a re-export, so a later Core patch does not move it. No text,
+//! so both Scripts are empty; Transform, Vanilla and Fuse-onto reach it like any unit, and going Radiant
+//! on the field swaps its stat layer in place, keeping damage (§5.2, §10.4).
 
 use jackioh_engine::prelude::*;
 
@@ -25,14 +13,12 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #8 Mr. Vanilla — SPEC §8.1 row 8, BUILD M4-T4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// The §10.4-computed keyword kinds of a card on the field.
     fn keyword_kinds(s: &Scenario, card: &CardInstance) -> Vec<String> {
         s.stats(card)
             .keywords
@@ -61,8 +47,7 @@ mod tests {
             s.expect_stats("traininggrounds-043", json!({ "attack": 4, "health": 4, "maxHealth": 4 }));
             let vanilla = s.card("traininggrounds-043").clone();
             assert_eq!(keyword_kinds(&s, &vanilla), Vec::<String>::new());
-            // No text: the play emits the play itself and nothing else — no Cry, no trigger. Its
-            // announce (§10.5 step 3a, R448) is part of the play.
+            // No text: the play emits itself and nothing else (announce is part of it, §10.5, R448).
             let types: Vec<&str> = s.last_events().iter().map(|event| event.event_type().as_str()).collect();
             assert_eq!(
                 types,
@@ -75,7 +60,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-008-sheepish",
                 "p1": { "hand": ["traininggrounds-043"], "mana": 4 },
-                // #41 Sheepish: "When your opponent plays a Unit: Transform it into a Sheep Token" (§8.2).
+                // #41 Sheepish (§8.2).
                 "p2": { "backrow": ["core-041"], "field": ["core-020"] }
             }));
             let vanilla = s.card("traininggrounds-043").clone();
@@ -98,7 +83,6 @@ mod tests {
         fn r275_the_radiant_face_is_a_12_12_with_no_keywords_its_stats_are_its_whole_upgrade() {
             let mut s = scenario(json!({
                 "seed": "core-008-radiant",
-                // #26 Glowy Jelly Bean makes a chosen hand card Radiant (§8.2 row 26).
                 "p1": { "hand": ["core-026", "traininggrounds-043"], "mana": 8 },
                 "p2": { "field": ["core-020"] }
             }));
@@ -115,9 +99,7 @@ mod tests {
         fn s5_2_made_radiant_on_the_field_it_takes_the_12_12_face_at_once_and_keeps_its_damage() {
             let mut s = scenario(json!({
                 "seed": "core-008-radiant-flip",
-                // Radiant #29 GIGA Glowy Jelly Bean: "every card in your hand and every permanent you
-                // control becomes Radiant" (§8.2 row 29); cost 7, so the mana is seeded above the
-                // refresh (§2.3).
+                // Radiant #29 costs 7: mana seeded above the refresh (§2.3).
                 "p1": {
                     "hand": [{ "def": GIGA, "radiant": true }, FILLER],
                     "field": [{ "def": "traininggrounds-043", "damage": 3 }],
@@ -134,7 +116,7 @@ mod tests {
             assert!(s.card(&vanilla).radiant);
             s.expect_stats(&vanilla, json!({ "attack": 12, "health": 9, "maxHealth": 12 }));
 
-            // The damage came along (R22): at 9 health it trades with #19's 9 on p2's turn.
+            // The damage came along (R22): at 9 health it trades with #19's 9.
             s.end_turn();
             s.attack(MENACE, &vanilla);
             s.expect_in_zone(&vanilla, "graveyard");
@@ -142,7 +124,7 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-008, on both faces: a vanilla body enters and stays.
+    /// R2195003: plays exactly as core-008 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_008() {
         for radiant in [false, true] {

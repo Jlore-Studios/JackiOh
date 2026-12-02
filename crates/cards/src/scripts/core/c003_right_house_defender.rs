@@ -1,15 +1,8 @@
-//! SPEC §8.1 #3 Right-house defender — 1/1 → 2/2 Unit, Human, cost 1.
-//! Base: "Taunt, Divine Shield, Reborn, Can't Defend" — printed on both faces and applied by the layer
-//! system (§10.4), so the base script has nothing to do. Never re-grant a printed keyword from a script.
-//! Can't Defend is issue #3136's (R2657000): it is never in Defense Position, so its Taunt only ever
-//! stands in Attack Position, as it always did, and House Party's board of them never defends.
-//! Radiant: "Taunt, Divine Shield, Reborn, Can't Defend; Death: summon a base Right-house defender"
-//! (§8 Conventions).
-//!
-//! Death fires on both deaths of a Reborn unit (§4.5's ruling, R8) and the reborn body keeps the
-//! radiant flag (R78), so the radiant form summons twice. It summons a new base face, with no Death
-//! hook, so the chain ends. The dying unit's zone is reserved for its Reborn return, so R64's leftmost
-//! free zone is beside it.
+//! SPEC §8.1 #3 Right-house defender.
+//! Its keywords are printed and applied by the layers (§10.4), Can't Defend (R2657000) keeping its Taunt
+//! in Attack Position. The Radiant Death (§8) fires on both deaths of a Reborn unit (§4.5, R8), the
+//! reborn body staying Radiant (R78); each summon is a base face, so the chain ends. Its zone is held for
+//! the Reborn return, so R64's leftmost free zone is beside it.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
@@ -25,18 +18,15 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// BUILD M4-T4 row 3 (R8, R64).
-// Four #8 Mr. Vanilla (3/3, survives the retaliation) give four hits in one turn; the shield absorbs
-// a whole hit (§4.4 step 1), so each death costs two. The reborn body's shield is back (§4.5 step 4's
-// reset instance, R78, clears `divineShieldSpent`): R78's list does not name Divine Shield, so this
-// reading deserves its own ruling row.
+// Four #8 give four hits in one turn; the shield absorbs a whole hit (§4.4 step 1), so each death costs
+// two. §4.5 step 4's reset instance brings the shield back, though R78's list does not name it.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// p2's attacker in `lane`, as an instance id: a string reference survives every later step.
+    /// As an id, which survives every later step.
     fn foe(s: &Scenario, lane: i32) -> String {
         match s.unit(PlayerId::P2, lane) {
             Some(unit) => unit.id.clone(),
@@ -85,7 +75,6 @@ mod tests {
 
                 let kinds = keywords_of(s.state(), &defender);
                 assert!(kinds.contains(&Keyword::CantDefend));
-                // The Taunt it always had stays beside it.
                 assert!(kinds.contains(&Keyword::Taunt));
                 s.expect_refused_with(|s| s.switch_position(&defender), "Defense Position");
                 assert_ne!(s.card(&defender).position, Some(Position::Def));
@@ -117,7 +106,7 @@ mod tests {
             let first = foe(&s, 1);
             s.attack(first.as_str(), rhd.as_str()); // burns the shield
             let second = foe(&s, 2);
-            s.attack(second.as_str(), rhd.as_str()); // kills it; Reborn brings it straight back
+            s.attack(second.as_str(), rhd.as_str()); // kills it; Reborn brings it back
 
             s.expect_in_zone(rhd.as_str(), "field")
                 .expect_stats(rhd.as_str(), json!({ "health": 1, "maxHealth": 1 }));
@@ -137,11 +126,11 @@ mod tests {
             let first = foe(&s, 1);
             s.attack(first.as_str(), rhd.as_str());
             let second = foe(&s, 2);
-            s.attack(second.as_str(), rhd.as_str()); // first death: Reborn returns it at 1 health
+            s.attack(second.as_str(), rhd.as_str()); // first death
             let third = foe(&s, 3);
-            s.attack(third.as_str(), rhd.as_str()); // the returned body's shield takes this one
+            s.attack(third.as_str(), rhd.as_str()); // the returned body's shield
             let fourth = foe(&s, 4);
-            s.attack(fourth.as_str(), rhd.as_str()); // second death: nothing brings it back
+            s.attack(fourth.as_str(), rhd.as_str()); // second death
 
             s.expect_in_zone(rhd.as_str(), "graveyard");
             assert!(s.unit(PlayerId::P1, 3).is_none());
@@ -157,9 +146,9 @@ mod tests {
             let rhd = s.card("core-003").id.clone();
 
             let first = foe(&s, 1);
-            s.attack(first.as_str(), rhd.as_str()); // burns the shield on the 2/2
+            s.attack(first.as_str(), rhd.as_str()); // burns the shield
             let second = foe(&s, 2);
-            s.attack(second.as_str(), rhd.as_str()); // first death → Death fires
+            s.attack(second.as_str(), rhd.as_str()); // first death: Death fires
 
             // Lane 1 is reserved for the Reborn return (R64), so the summon takes lane 2.
             let reborn = s.unit(PlayerId::P1, 1);
@@ -168,7 +157,7 @@ mod tests {
                 None => panic!("the radiant Death trigger summoned nothing in lane 2"),
             };
             assert_eq!(reborn.as_ref().map(|unit| unit.id.clone()), Some(rhd.clone()));
-            // R78: the radiant flag survives leaving the field
+            // R78: still Radiant
             assert_eq!(reborn.as_ref().map(|unit| unit.radiant), Some(true));
             s.expect_stats(rhd.as_str(), json!({ "health": 1, "maxHealth": 2 }));
             assert_eq!(summoned.def_id, "core-003");
@@ -188,11 +177,11 @@ mod tests {
             let first = foe(&s, 1);
             s.attack(first.as_str(), rhd.as_str());
             let second = foe(&s, 2);
-            s.attack(second.as_str(), rhd.as_str()); // first death  → base body #1 in lane 2
+            s.attack(second.as_str(), rhd.as_str()); // first death: base body #1 in lane 2
             let third = foe(&s, 3);
             s.attack(third.as_str(), rhd.as_str()); // the returned body's shield
             let fourth = foe(&s, 4);
-            s.attack(fourth.as_str(), rhd.as_str()); // second death → base body #2, lane 1 being free again
+            s.attack(fourth.as_str(), rhd.as_str()); // second death: base body #2, lane 1 free again
 
             s.expect_in_zone(rhd.as_str(), "graveyard");
             let bodies: Vec<CardInstance> = (1..=5).filter_map(|lane| s.unit(PlayerId::P1, lane)).collect();
@@ -200,7 +189,7 @@ mod tests {
                 bodies.iter().map(|unit| unit.def_id.as_str()).collect::<Vec<_>>(),
                 vec!["core-003", "core-003"]
             );
-            // Both are base bodies, so neither has a Death hook and the chain ends (§8 Engine cell).
+            // Base bodies: the chain ends (§8 Engine cell).
             assert_eq!(bodies.iter().map(|unit| unit.radiant).collect::<Vec<_>>(), vec![false, false]);
             assert!(!bodies.iter().any(|unit| unit.id == rhd));
         }

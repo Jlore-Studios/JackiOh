@@ -1,27 +1,19 @@
-//! SPEC §8.13 IA #84 Distributed Mind ((3) Unit, Rare, 3/5 → 6/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Once per turn, when another friendly Unit dies, draw a card."
-//!   Radiant: "Twice per turn, when another friendly Unit dies, draw a card."
-//!
-//! TG #35 Corpse Recycler's trigger on `destroyed`, narrowed to another friendly Unit's death
-//! (`is_unit_death`, R4423000): the draw, counted in the card's own memory against this turn alone
-//! (R4588002), so deaths at the same moment are counted one by one (R2271000) and leaving the field
-//! loses the count (R78).
+//! SPEC §8.13 IA #84 Distributed Mind (R4577000).
+//! TG #35 Corpse Recycler's `destroyed` trigger on another friendly Unit's death (`is_unit_death`,
+//! R4423000); draws counted in the card's own memory under this turn (R4588002), one per death
+//! (R2271000), lost on leaving the field (R78).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-084";
 
-/// The draws this card has taken, under this turn's number.
 const DRAWN_KEY: &str = "drawnThisTurn";
 
-/// "draw a card".
 const DRAWS: i32 = 1;
 
-/// "Once per turn", Radiant "Twice per turn".
 const ONCE: i32 = 1;
 const TWICE: i32 = 2;
 
-/// R4588002: the draws this card has taken this turn (`state.turn`), counted in its own memory.
 fn draws_this_turn(ctx: &EffectContext<'_>) -> i32 {
     let Some(remembered) = recalled(ctx, DRAWN_KEY) else {
         return 0;
@@ -36,8 +28,8 @@ fn draws_this_turn(ctx: &EffectContext<'_>) -> i32 {
         .unwrap_or(0)
 }
 
-/// Another friendly Unit's death with draws left under the cap: its controller's (R172), a Unit's by
-/// what the card was as it died (`is_unit_death`), never this card's own.
+/// Another friendly Unit's death with draws left: its controller's (R172), by what the card was as
+/// it died, never this card's own.
 fn answers(ctx: &EffectContext<'_>, event: &GameEvent, cap: i32) -> bool {
     let GameEvent::Destroyed {
         instance_id,
@@ -83,7 +75,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #84 Distributed Mind — SPEC §8.13 row 84 (R4588002).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -107,7 +98,6 @@ mod tests {
         }))
     }
 
-    /// Kill one of p1's other Units, and count p1's hand after.
     fn kill(s: &mut Scenario) -> usize {
         let unit = active_units_of(s.state(), P1)
             .into_iter()

@@ -1,13 +1,10 @@
-//! R1846000–R1846003 (issue #1846): the card metrics over the real catalog. `crates/cards/build.rs`
-//! counts every script's code lines and compiles in the BUSTED and complicated lists, which
-//! `register_all` hands to the engine and the catalog query reaches (`busted`, `complicated`). Both
-//! lists are computed on every build, so they grow with the catalog and this file names no card it
-//! expects in them: it holds each list to its threshold and to the cards on each side of it. The
-//! query's options on fixture cards, `everySet` among them, are the engine's
-//! (`crates/engine/tests/rules/card_metrics.rs`). #3116: the build also lists the cards whose script
-//! owes an extra turn, which the AI prices in hand (R846). The comment scanner every count reads
-//! (`without_comments`) and the readers of the lists (R2173000) and of the win rates of record
-//! (R3882000) are held on fixture sources at the end (#3836).
+//! R1846000–R1846003: the card metrics over the real catalog. `crates/cards/build.rs` counts each
+//! script's code lines and compiles in the BUSTED and complicated lists; they grow with the catalog, so
+//! this file names no card it expects in them but holds each list to its threshold and the cards beside
+//! it. The query's options on fixture cards are the engine's
+//! (`crates/engine/tests/rules/card_metrics.rs`). Fixture sources at the end hold the scanners:
+//! `without_comments`, the extra-turn list (R846) and the readers of the lists (R2173000) and of the
+//! win rates of record (R3882000).
 
 use jackioh_cards::code_lines::{
     owes_extra_turn, reads_card_lists, reads_win_rate_record, rewrites_text, without_comments,
@@ -66,8 +63,8 @@ fn r1846000_every_catalog_entry_has_its_scripts_code_lines_sorted_by_id() {
 #[test]
 fn r1846000_a_count_is_its_scripts_code_lines_above_its_tests() {
     register_all();
-    // Two scripts with no block comment, read here as text: Core #91 Fed Fauci, near the complicated
-    // threshold, and Classic #19 Lizard's Breath, near the BUSTED one.
+    // Two scripts with no block comment, read as text: Core #91 near the complicated threshold, Classic
+    // #19 near the BUSTED one.
     for (id, source) in [
         (
             "core-091",
@@ -167,8 +164,7 @@ fn r1846000_the_query_draws_each_list_from_the_sets_that_ship() {
     }
 }
 
-// R1846001, R4577000: since the Infinite Assault opened (#4597), an `everySet` pool adds its cards, and
-// only theirs, to the pool of the sets that ship: the first single-player set to hold a card.
+// R1846001, R4577000: Infinite Assault is the first single-player set to hold a card.
 #[test]
 fn r1846001_every_set_adds_the_open_single_player_sets_cards() {
     register_all();
@@ -205,8 +201,8 @@ fn r1846003_r2173000_a_fold_under_a_carried_version_reads_its_own_lists_or_the_b
     assert!(!versions.is_empty(), "the build carries older versions");
     for version in versions {
         let shipped = shipped_catalog(version).expect("a carried version's catalog");
-        // R2173000: a version that kept its own lists folds against them; one that kept none (every
-        // version before the first card that reads them shipped) against the build's.
+        // R2173000: a version that kept its own lists folds against them; one that kept none (from before the
+        // first card reading them) against the build's.
         let expected = match shipped.card_lists() {
             None => build,
             Some(lists) => jackioh_engine::CardMetrics {
@@ -224,10 +220,8 @@ fn r1846003_r2173000_a_fold_under_a_carried_version_reads_its_own_lists_or_the_b
     }
 }
 
-/// R5558000: every carried version from v0.7.0 (the first holding FvH #114 Kethspiracy) keeps its simple
-/// list, and its folds' `is_simple` answers that list, not the build's count; a version before it reads
-/// the build's count, as before. `card_lists_at`, which a past id reads its level off, is each version's
-/// catalog's own lists, without building it.
+/// R5558000: v0.7.0 is the first to hold FvH #114; a version before it reads the build's count.
+/// `card_lists_at`, which a past id reads its level off, is each version's own lists, unbuilt.
 #[test]
 fn r5558000_every_version_from_v0_7_0_keeps_a_simple_list_its_folds_read() {
     register_all();
@@ -261,7 +255,6 @@ fn r5558000_every_version_from_v0_7_0_keeps_a_simple_list_its_folds_read() {
                 );
             }
         });
-        // Each listed card is a catalog entry the version's lists keep out of the complicated ones.
         let complicated = &shipped.card_lists().expect("its lists").complicated;
         for id in simple {
             assert!(CATALOG.contains_key(*id), "{version}: {id}");
@@ -272,14 +265,13 @@ fn r5558000_every_version_from_v0_7_0_keeps_a_simple_list_its_folds_read() {
             "{version}: sorted"
         );
     }
-    // The build's own count is the rule the lists were counted by.
+    // The rule the lists were counted by.
     assert_eq!(SIMPLE_CODE_LINES, 10);
     assert!(from_on > 0, "the build carries a version from v0.7.0");
 }
 
-/// R5558000: `busted` and `complicated` are the Busted level and the Complicated and Busted ones, so
-/// under every carried version that kept its lists each answers exactly that version's list, and outside
-/// any fold the build's; each level outside a fold is its count's.
+/// R5558000: `busted` is the Busted level and `complicated` the Complicated and Busted ones; outside a
+/// fold each level is its count's.
 #[test]
 fn r5558000_the_aliases_answer_each_versions_kept_lists_exactly() {
     register_all();
@@ -313,9 +305,8 @@ fn r5558000_the_aliases_answer_each_versions_kept_lists_exactly() {
     }
 }
 
-/// R5558000: a script reads the levels or the simple cards once its code spells a query's `complexity`
-/// (in JSON or as a Rust field) or the engine's `complexity_of` or `is_simple`; a mention in a comment or
-/// its tests is no read.
+/// R5558000: a query's `complexity` (JSON or a Rust field), `complexity_of` or `is_simple` is a read; a
+/// mention in a comment or the tests is not.
 #[test]
 fn r5558000_a_script_reads_the_levels_once_its_code_spells_one() {
     for read in [
@@ -335,9 +326,8 @@ fn r5558000_a_script_reads_the_levels_once_its_code_spells_one() {
     }
 }
 
-/// R5560000: a random fuse that draws its pool's simplest cards reads the levels: a script whose code names
-/// `simplest` (the verbs' flag, a builder's parameter, S+ #18's `simplest_smoothie`) reads them, unless the
-/// line sets it off, as M+ #2 NA Tech's does; a mention in a comment or its tests is no read.
+/// R5560000: code naming `simplest` reads the levels unless the line sets it off (M+ #2 NA Tech's); a
+/// mention in a comment or its tests is no read.
 #[test]
 fn r5560000_a_script_reads_the_levels_once_a_random_fuse_names_simplest() {
     for read in [
@@ -358,9 +348,8 @@ fn r5560000_a_script_reads_the_levels_once_a_random_fuse_names_simplest() {
     assert!(!reads_card_lists(off), "a fuse that sets it off reads nothing");
 }
 
-/// #3116: the build lists every script whose code names `take_extra_turn`, sorted by id, and hands the
-/// list to the engine, where the AI prices it in hand (R846): M #19.1 Temporal Rift's and S #4.3 Event
-/// Horizon's cry, and S #4.4 Last Word's Trap step, but not S #4.1 Farewell, a Terminus Spell beside them.
+/// R846: M #19.1's and S #4.3's cries and S #4.4's Trap step are listed, not S #4.1 Farewell, a
+/// Terminus Spell beside them.
 #[test]
 fn r846_the_build_lists_the_scripts_that_owe_an_extra_turn_sorted_by_id() {
     register_all();
@@ -399,9 +388,8 @@ fn r846_the_build_lists_the_scripts_that_owe_an_extra_turn_sorted_by_id() {
     assert!(!is_extra_turn_card("stinkyscape-004-1"));
 }
 
-/// #3116: a script owes an extra turn once its code, above its tests and outside its comments, names
-/// `take_extra_turn` as a whole word, whichever hook returns it: a Unit's cry, or a Trap's step that
-/// resumes its reveal. So a card added later is priced with no list to join.
+/// R846: whichever hook returns it, a Unit's cry or a Trap's resumed reveal, so a card added later is
+/// priced with no list to join.
 #[test]
 fn r846_a_fixture_script_owes_an_extra_turn_once_its_code_names_take_extra_turn_in_any_hook() {
     let cry = r#"
@@ -454,9 +442,8 @@ pub fn script() -> CardScripts {
     assert!(!owes_extra_turn(longer), "only inside longer names");
 }
 
-/// R1846000: the scanner every count reads takes out `//` to a line's end and `/* */` blocks, nested
-/// ones and ones over several lines too, while a lone slash, a string (escaped or raw) or a character
-/// literal stays code (#3836: cards-lib's mutants of `without_comments` lived).
+/// R1846000: nested and multi-line `/* */` blocks go too; a lone slash, a string (escaped or raw) or a
+/// character literal stays code.
 #[test]
 fn r1846000_a_comment_goes_and_a_string_or_character_literal_stays_code() {
     let cases: &[(&str, &[&str])] = &[
@@ -473,8 +460,8 @@ fn r1846000_a_comment_goes_and_a_string_or_character_literal_stays_code() {
         // A raw string ends at its own quote and hashes, and a backslash in it escapes nothing.
         (r#"let s = r"a\"; // c"#, &[r#"let s = r"a\"; "#]),
         (r#"let b = br"a\"; // c"#, &[r#"let b = br"a\"; "#]),
-        // A name run into a quote opens a plain string, not a raw one: classify reads TypeScript
-        // here (R2050000).
+        // A name run into a quote opens a plain string, not a raw one: classify reads TypeScript here
+        // (R2050000).
         (r#"x = bar"a\" // b"; // c"#, &[r#"x = bar"a\" // b"; "#]),
         (r##"let s = r#"a\"#; // c"##, &[r##"let s = r#"a\"#; "##]),
         (
@@ -486,8 +473,8 @@ fn r1846000_a_comment_goes_and_a_string_or_character_literal_stays_code() {
             "let s = r#\"a \"b\"\n// c\n\"#; // d",
             &["let s = r#\"a \"b\"", "// c", "\"#; "],
         ),
-        // A character literal is one token, so its quote opens no string, and an escaped one
-        // closes after its escaped character, a quote among them.
+        // A character literal's quote opens no string, and an escaped one closes after its escaped
+        // character, a quote among them.
         ("let c = '\"'; // c", &["let c = '\"'; "]),
         (
             r#"let q = ['a','\n','"']; // c"#,
@@ -504,9 +491,8 @@ fn r1846000_a_comment_goes_and_a_string_or_character_literal_stays_code() {
     }
 }
 
-/// R2173000: a script reads the BUSTED or complicated lists once its code, above its tests and outside
-/// its comments, spells a reader of them; R3882000: the win rates of record likewise (#3836: cards-lib's
-/// mutants returning `true` or `false` from either lived).
+/// R2173000 (the BUSTED and complicated lists), R3882000 (the win rates of record): a reader spelled
+/// above the tests and outside comments.
 #[test]
 fn r2173000_r3882000_a_script_reads_the_lists_or_the_record_once_its_code_spells_a_reader() {
     let lists = r#"
@@ -553,9 +539,8 @@ mod tests {
     );
 }
 
-/// #4609, R4609000: a script rewrites a card's text once its code, above its tests and outside its
-/// comments, calls one of the verbs Immutable stops; a `"vanilla": true` field (a Vanilla copy's), the
-/// `use` bringing a verb in, a comment and a test's call are not one.
+/// R4609000: a verb Immutable stops; a `"vanilla": true` field (a Vanilla copy's), the verb's `use`, a
+/// comment or a test's call is none.
 #[test]
 fn rewrites_text_reads_a_rewriting_call_above_the_tests_and_outside_comments() {
     let calls = r#"
@@ -592,9 +577,8 @@ mod tests {
     );
 }
 
-/// #4609, R4609000: the build lists every catalog script that calls a verb rewriting a card's text,
-/// sorted by id: Core #83 Transmogulate's Transform, Meditative #24 Polymorph's and C+ #9 Silence's
-/// Vanilla, but not Core #8 Mr. Vanilla or Core #61 Prejudiced Postdoc, whose Vanilla copy is a field.
+/// R4609000: Core #83's Transform and Meditative #24's and C+ #9's Vanilla, not Core #8 or Core #61,
+/// whose Vanilla copy is a field.
 #[test]
 fn text_rewriters_lists_the_scripts_that_call_a_rewriting_verb_sorted_by_id() {
     let mut sorted = TEXT_REWRITERS.to_vec();

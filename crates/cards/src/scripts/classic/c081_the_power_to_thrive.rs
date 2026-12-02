@@ -1,23 +1,14 @@
-//! C #81 The Power to Thrive (SPEC §8.6 row 81). (2) Field Spell, Rare.
-//!   Base:    "Activate: Choose one: Heal your hero {heal}; draw {draw}; or reduce the Cost of a card in
-//!            your hand by ({discount})." — 3, 1, 1
-//!   Radiant: the same text — 6, 2, 2
-//!   Engine:  "Activate (§6.2, R384), once per turn, the mode declared in the action (R81). "Active" is
-//!            Activate. Tunes: heal 3 ↑; draw 1 ↑; discount 1 ↑."
-//!
-//! One ability, once per turn, its mode carried in the `activate` action. Heal has no cap on a hero (R19).
-//! The third mode gained temporary mana until patch v0.3.10 (#831); it now reduces the Cost of a card in
-//! your hand, a `costMod` (R65, R78) on the card its controller picks as the activation resolves, and
-//! with an empty hand it does nothing (R831009). The three numbers are declared (R386).
+//! C #81 The Power to Thrive (SPEC §8.6 row 81; §2.5, §6.2, R19, R65, R78, R81, R384, R386, R831009).
+//! One once-per-turn ability, its mode in the `activate` action. Heal has no cap (R19). Reduce is a
+//! `costMod` on the card its controller picks as the activation resolves; an empty hand does nothing.
 
 use jackioh_engine::effects::{choose_from_hand, draw, heal, set_cost_mod};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-081";
 
-/// One ability, once per turn, its mode carried in the `activate` action (R81). The third mode reduces
-/// the Cost of a card in your hand (patch v0.3.10, #831; it gained mana before): the card is chosen as
-/// the activation resolves, a prompt the `resume` step answers (R831009).
+/// One ability, once per turn, its mode in the `activate` action (R81); reduce's card is chosen as the
+/// activation resolves, a prompt the `resume` step answers (R831009).
 const MODES: [&str; 3] = ["heal", "draw", "reduce"];
 
 const REDUCE_STEP: &str = "reduce";
@@ -73,7 +64,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #81 The Power to Thrive — SPEC §8.6 row 81, BUILD M9 Classic row C 81 (R384, R19, R386).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -81,8 +71,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const THRIVE: &str = "classic-081";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
+    const FILLER: &str = "core-005"; // Stockpile
+    const ANCHOR: &str = "core-010"; // Rapid Replenish
     const X: &str = "core-020"; // Pointmaster: library filler
 
     use crate::scenario;

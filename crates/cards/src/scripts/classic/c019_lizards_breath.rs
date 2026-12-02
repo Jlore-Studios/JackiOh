@@ -1,13 +1,8 @@
-//! C #19 Lizard's Breath (SPEC §8.6 row 19). (1) Spell, Rare.
-//!   Base:    "Deal {damage} damage. Your largest pile adds: Deck, draw {draw}; Graveyard, gain {mana}
-//!            mana; Exile, deal {extraDamage} more damage. Ties go to the first listed." — 2, 1, 2, 4
-//!   Radiant: "Deal {damage} damage. Your two largest piles add: …" — 4, 1, 2, 4
-//!
-//! Targeted (§8's Conventions), chosen with the play (R81). The piles are your own, counted as the
-//! Spell resolves (it is in none of them, §10.5); three empty piles tie and pick the Deck, whose draw is
-//! a fatigue (§2.4). Exile's extra damage joins the one hit; then the draw and the temporary mana (§2.3).
-//! R280: the preview lists the counting piles in rank order, by name and size (public, §10.8). Numbers
-//! read through `param` (R386).
+//! C #19 Lizard's Breath (SPEC §8.6 row 19).
+//! Targeted (§8's Conventions), chosen with the play (R81). The piles are your own, counted as the Spell
+//! resolves (it is in none of them, §10.5); three empty piles tie and pick the Deck, whose draw is a fatigue
+//! (§2.4). Exile's extra damage joins the one hit; then the draw and the temporary mana (§2.3). R280: the
+//! preview lists the counting piles in rank order, by name and size (public, §10.8). `param` (R386).
 
 use jackioh_engine::effects::{damage, draw, gain_mana};
 use jackioh_engine::prelude::*;
@@ -37,7 +32,7 @@ struct Pile {
     name: PileName,
 }
 
-/// The three piles in the text's order, which is the tie order.
+/// The text's order, the tie order.
 const PILES: [Pile; 3] = [
     Pile {
         zone: OffFieldZone::Library,
@@ -69,7 +64,7 @@ fn counting_piles(state: &GameState, player: PlayerId, count: usize) -> Vec<Rank
         .enumerate()
         .map(|(order, pile)| (pile.name, zone_count(state, player, pile.zone), order))
         .collect();
-    // Stable (SURFACE §4.4.1): the larger first, a tie by the text's order.
+    // Stable (SURFACE §4.4.1): larger first, ties by the text's order.
     sized.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.cmp(&b.2)));
     sized
         .into_iter()
@@ -102,7 +97,7 @@ fn lizards_breath(piles_counted: usize, label: &'static str) -> Script {
             }
             effects
         })),
-        // R280: the pile or piles that would count now, in rank order.
+        // R280: the piles that would count now.
         preview: Some(condition_hook(move |ctx| -> Vec<PreviewValue> {
             counting_piles(ctx.state, ctx.controller, piles_counted)
                 .into_iter()
@@ -125,8 +120,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// BUILD M9 Classic row C 19: one hit (2, or 6 with Exile; radiant 4, or 8), then the largest pile's
-// draw or mana (the two largest on radiant), ties to the pile listed first; numbers via `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,8 +130,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BREATH: &str = "classic-019";
-    // Classic+ #26 Tommy Tempo, a Radiant Taunt set to 18/18 (`statsOverride`; it prints 8/8 since issue #3138): a big
-    // body with no Immutable, which kept a Spell off until R4353001.
+    // Classic+ #26, a Radiant Taunt set to 18/18 (`statsOverride`): a big body with no Immutable to keep a
+    // Spell off (R4353001).
     const BIG: &str = "classicplus-026";
     const FILLER: &str = "core-005";
     const ANCHOR: &str = "core-010";

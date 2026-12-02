@@ -1,26 +1,14 @@
-//! SPEC §8.14 FvH #156 Plagiarized: Prompt Engineer, a frozen copy of IA #18 Prompt Engineer (R2195003, FV4),
-//! a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Prompt Engineer`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #18: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #18 Prompt Engineer ((2) Unit, Rare, 2/4 → 4/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your Created cards cost ({discount}) less, but not less than (1)." (discount 1)
-//!   Radiant: "Aura: Your Created cards cost ({discount}) less, but not less than (1), and your Created Units
-//!             have +{buff}/+{buff}." (discount 1, buff 1)
-//!
-//! C #77 Anti-Magic Monkey's `costAura` over its controller's cards, as a rule of Created cards (R943)
-//! with a floor of (1): the discount stops at (1) and never lifts a card already below it, and two
-//! Engineers stop at the same floor (R4577003). The Radiant face adds IA #22 Assault Mainframe's aura
-//! over its controller's Created Units on the field.
+//! SPEC §8.14 FvH #156 Plagiarized: Prompt Engineer, a frozen copy of IA #18 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! C #77 Anti-Magic Monkey's `costAura` over Created cards (R943) with a floor of (1): the discount never
+//! lifts a card already below it, and two Engineers stop at the same floor (R4577003). The Radiant face
+//! adds IA #22's aura over Created Units on the field.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-156";
 
-/// "but not less than (1)": the floor the discount stops at (R4577003).
+/// The discount's floor (R4577003).
 const PRICE_FLOOR: i32 = 1;
 
 fn created_discount() -> CostAuraHook {
@@ -38,7 +26,7 @@ fn created_discount() -> CostAuraHook {
     })
 }
 
-/// "your Created Units have +N/+N": its controller's Created Units on the field.
+/// Created Units on the field.
 fn created_units_aura() -> AuraHook {
     aura_hook(move |ctx| {
         let amount = param(&ctx, "buff");
@@ -69,8 +57,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #156 Plagiarized: Prompt Engineer — SPEC §8.14 row 156; IA #18's tests (SPEC §8.13 row 18, R4577003),
-// on this card.
+// IA #18's tests (R4577003), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

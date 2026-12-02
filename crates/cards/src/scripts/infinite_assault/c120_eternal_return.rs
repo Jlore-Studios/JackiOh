@@ -1,19 +1,13 @@
-//! SPEC §8.13 IA #120 Eternal Return ((4) Spell, Mythic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Shuffle every card you've played this game into your deck. They cost ({discount}) less. Draw three cards." (discount 1)
-//!   Radiant: "Shuffle every card you've played this game into your deck. They cost ({discount}) less. Draw four cards." (discount 2)
-//!
-//! Every entry of the controller's `played_this_game` log (R4589000) but this card's own (R4589002:
-//! never itself) is shuffled into its deck with `shuffleInto`'s `costMod` of the declared `discount`
-//! — a fresh copy on the face it was played with (R4577002), up to the library cap (R80, R316) —
-//! then the draw (§2.4's pipeline). The discount is R65's floor: never below (0).
+//! SPEC §8.13 IA #120 Eternal Return (R4577000).
+//! Every `played_this_game` entry (R4589000) but this card's own (R4589002) is shuffled in with
+//! `shuffleInto`'s `costMod` of `discount`, a fresh copy on the face played (R4577002), up to the
+//! library cap (R80, R316); then the draw (§2.4). The discount is R65's floor: never below (0).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-120";
 
-/// "Draw three cards", the base face's.
 const DRAW: i32 = 3;
-/// "Draw four cards", the Radiant face's.
 const RADIANT_DRAW: i32 = 4;
 
 fn eternal_return(draws: i32) -> Script {
@@ -48,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #120 Eternal Return — SPEC §8.13 row 120 (R4589002).
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,19 +1,13 @@
-//! SPEC §8.12 S+ #14 Hull Repairer mk1 (Unit 1/4 → 2/8, 0/2 → 0/4 through v0.6.7k, Starship Piece, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000, R4334000).
-//!   Base:    "Starship Piece
-//!            End of turn: Heal this {health} health" — health 4
-//!   Radiant: "Starship Piece
-//!            End of turn: Heal this {health} health" — health 8
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped
-//! onto one of your Units it fuses into it (R1086), which then takes the End-of-turn trigger and heals itself (R1852000). `heal` restores
-//! the declared number, read through `param` on the face the piece fused on (R4334000) so a Radiant piece heals its 8
-//! wherever it stands, never past full health (§6.3).
+//! SPEC §8.12 S+ #14 Hull Repairer mk1 (R1420, R3535000, R4334000).
+//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
+//! it fuses into it (R1086), which then takes the End-of-turn trigger and heals itself (R1852000).
+//! `heal` restores the declared number, read through `param` on the face the piece fused on (R4334000)
+//! so a Radiant piece heals its 8 wherever it stands, never past full health (§6.3).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-014";
 
-/// "End of turn: Heal this {health} health".
 fn repairer() -> Script {
     Script {
         end_of_turn: Some(hook(|ctx| {
@@ -43,11 +37,9 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// The printed heals, base and Radiant.
     const HEAL: i32 = 4;
     const RADIANT_HEAL: i32 = 8;
 
-    /// An equipped host with room to be hurt, and a durable enemy.
     const HOST: &str = "stand-in (1) 4/30 R8/60";
     const ENEMY: &str = "stand-in (1) 2/30";
 

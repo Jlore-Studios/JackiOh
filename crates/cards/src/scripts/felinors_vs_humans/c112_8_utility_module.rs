@@ -1,21 +1,15 @@
-//! FvH #112.8 Utility Module (SPEC §8.14 row 112.8): (3) Unit, Token (printed Mythic), 3/1 → 6/2, of the
-//! held Felinors vs Humans set. A module FvH #112 Jilliax Deluxe offers and fuses (FV2 #112).
-//!   Base:    "Pierce, Cleave"
-//!   Radiant: "Deft, Pierce, Cleave"
-//! Engine: every word is a catalog keyword (§6.1); the Radiant face adds Deft.
+//! FvH #112.8 Utility Module (SPEC §8.14 row 112.8; §6.1).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-112-8";
 
 pub fn script() -> CardScripts {
-    // Keywords only: catalog data.
     let base = Script::default();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #112.8 Utility Module — SPEC §8.14 row 112.8.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

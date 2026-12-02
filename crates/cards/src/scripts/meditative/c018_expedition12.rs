@@ -1,17 +1,11 @@
-//! Meditative #18 Expedition12 (SPEC §8.8 row 18). (1) Spell, Quickdraw, Epic.
-//!   Base:    "Overload ({loss}). Make a card in your hand Radiant, then Buff it."
-//!   Radiant: "Cleave. Overload ({loss}). Make a card in your hand Radiant, then Buff it."
-//!
-//! The loss is a next-turn rider (§6.3 Mana, `next_turn_mana`, #1563): your next refresh gives `loss`
-//! less, never below 0, as #21 Hinder's does to the opponent's. The pick is a declared hand pick (R81,
-//! as C+ #41's): your other non-Radiant hand cards, made Radiant (§5.2). With no other non-Radiant hand
-//! card the pick has nothing and the Spell still resolves (§8 Conventions). The Radiant face's Cleave
-//! (R1563001) also makes the cards beside the pick in your hand Radiant.
-//!
-//! Issue #4783 added "then Buff it" to both faces: one Buff (`upgrade`, §6.3, R386) on each card the
-//! Spell makes Radiant, right after it turns, the pick first and then the Cleave's neighbours, a
-//! neighbour already Radiant Buffed all the same (R4783031). `script_v0_6_13h` keeps the faces with no
-//! Buff for the replays after v0.4.0f through v0.6.13h (R767000).
+//! Meditative #18 Expedition12 (SPEC §8.8 row 18, §5.2, §6.3, §8, R81, R386, R1563001, R4783031).
+//! The loss is a next-turn rider (`next_turn_mana`, #1563): your next refresh gives `loss` less, never
+//! below 0, as #21 Hinder's does to the opponent's. The pick is a declared hand pick (R81, as C+ #41's):
+//! your other non-Radiant hand cards. With none the pick has nothing and the Spell still resolves (§8
+//! Conventions). The Radiant face's Cleave (R1563001) also makes the cards beside the pick Radiant. One
+//! Buff (`upgrade`, R386) goes on each card made Radiant right after it turns, the pick first, then the
+//! neighbours, one already Radiant Buffed all the same (R4783031).
+//! `script_v0_6_13h` is kept for replays through v0.6.13h (R767000): no Buff.
 
 use jackioh_engine::prelude::*;
 
@@ -39,8 +33,7 @@ fn picked(ctx: &EffectContext<'_>) -> Option<String> {
     })
 }
 
-/// R1563001: the hand cards on either side of the pick, in hand order as the Spell resolves (the
-/// Spell itself is resolving, out of the hand).
+/// R1563001: the hand cards on either side of the pick, in hand order (the resolving Spell is out of it).
 fn beside_the_pick(ctx: &EffectContext<'_>) -> Vec<String> {
     let Some(pick) = picked(ctx) else {
         return vec![];
@@ -59,7 +52,7 @@ fn beside_the_pick(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// `buff`: whether each card made Radiant is then Buffed once (R4783031), as since issue #4783.
+/// `buff`: whether each card made Radiant is then Buffed once (R4783031).
 fn cry(ctx: &mut EffectContext<'_>, cleave: bool, buff: bool) -> Vec<Effect> {
     let mut effects = vec![
         next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "loss") }))),
@@ -99,8 +92,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: after v0.4.0f through v0.6.13h each card made Radiant was not Buffed (issue #4783,
-/// R4783031); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.4.0f through v0.6.13h, kept for its replays: no Buff.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -108,8 +100,7 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-/// R767000: Expedition12 through v0.4.0f: "Lose all mana next turn" (R844's lost refresh), and Echo 1
-/// on the Radiant face.
+/// R767000: through v0.4.0f, kept for its replays: "Lose all mana next turn" (R844), Echo 1 on Radiant.
 fn face_v0_4_0f(echo: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -136,7 +127,6 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-// Meditative #18 Expedition12 — SPEC §8.8 row 18, BUILD M10 row M 18.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,8 +140,8 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const COIN: &str = "core-t-coin"; // The Coin: gain 1 mana
+    const FILLER: &str = "core-005"; // Stockpile
+    const COIN: &str = "core-t-coin"; // The Coin
 
     /// A board where p1 can play the expedition and neither side auto-ends its turn, on p1's turn 9,
     /// so its next turn's max mana is 4.
@@ -168,7 +158,6 @@ mod tests {
         }))
     }
 
-    /// The hand cards `legalActions` offers as the expedition's pick.
     fn offered(s: &Scenario) -> Vec<String> {
         pick::instance_ids(&s.play_targets(EXPEDITION))
     }
@@ -177,7 +166,6 @@ mod tests {
         state.players.p1.hand.iter().filter(|card| card.radiant).map(|card| card.id.clone()).collect()
     }
 
-    /// How many Buffs (`upgraded`) the card took.
     fn buffs_on(s: &Scenario, id: &str) -> usize {
         s.events()
             .iter()
@@ -185,7 +173,6 @@ mod tests {
             .count()
     }
 
-    /// p1's next turn: the opponent's turn passes, and p1's refresh has run.
     fn next_turn(s: &mut Scenario) {
         s.end_turn();
         s.end_turn();
@@ -235,7 +222,6 @@ mod tests {
             s.play(EXPEDITION, pick::targets(pick::card(&s, FILLER)));
             next_turn(&mut s);
             let before = s.state().players.p1.mana.current;
-            // The Coin's gain is an effect, not the refresh: it adds.
             s.play(COIN, json!({}));
             assert_eq!(s.state().players.p1.mana.current, before + 1);
         }
@@ -257,7 +243,6 @@ mod tests {
 
         #[test]
         fn r386_the_loss_reads_through_param_a_buff_makes_it_1_a_nerf_3() {
-            // A step down is the Buff's direction for a loss (`better: down`).
             for (steps, loss) in [(-1, 1), (1, 3)] {
                 crate::register_all();
                 let mut s = board(json!([EXPEDITION, FILLER]));
@@ -283,7 +268,6 @@ mod tests {
             assert!(s.card(FILLER).radiant, "the pick becomes Radiant");
         }
 
-        /// R4783031: since issue #4783 the pick turns Radiant and then takes one Buff.
         #[test]
         fn r4783031_the_pick_becomes_radiant_then_takes_one_buff() {
             crate::register_all();
@@ -299,7 +283,6 @@ mod tests {
                 |event| matches!(event, GameEvent::Upgraded { instance_id, .. } if *instance_id == chosen),
             );
             assert!(radiant_at.is_some() && radiant_at < buff_at, "made Radiant, then Buffed");
-            // No Cleave on the base face: the cards beside the pick take nothing.
             assert_eq!(s.count(GameEventType::Upgraded), 1);
         }
 
@@ -350,13 +333,11 @@ mod tests {
             assert!(s.card(VANILLA).radiant, "the card before it");
             assert!(s.card(TIMMY).radiant, "the card after it");
             assert!(!s.card(MENACE).radiant, "two away stays");
-            // No Echo: no second pick opens, and the loss is the base face's (2).
             assert!(s.state().pending.is_none());
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -2);
         }
 
-        /// R4783031, R1563001: the cards beside the pick are made Radiant and Buffed too, once each, and
-        /// one already Radiant takes its Buff all the same; a card two away takes nothing.
+        /// R4783031, R1563001: the neighbours are made Radiant and Buffed too, once each.
         #[test]
         fn r4783031_cleave_buffs_the_pick_and_each_card_beside_it_once() {
             crate::register_all();
@@ -391,7 +372,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays after v0.4.0f through v0.6.13h: no Buff on the cards made Radiant.
     mod v0_6_13h {
         use super::*;
 
@@ -409,8 +389,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.4.0f and before: "Lose all mana next turn"
-    /// (R844's lost refresh), and Echo 1 on the Radiant face.
     mod v0_4_0f {
         use super::*;
 
@@ -433,7 +411,6 @@ mod tests {
                 s.play(EXPEDITION, pick::targets(pick::card(&s, FILLER)));
                 assert!(s.card(FILLER).radiant, "the pick becomes Radiant");
                 assert!(s.state().pending.is_none(), "no Echo on the base face");
-                // No next-turn rider: the whole refresh is lost (R844).
                 assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
 
                 next_turn(&mut s);
@@ -451,7 +428,6 @@ mod tests {
                 s.play(EXPEDITION, pick::targets(pick::card(&s, FILLER)));
                 assert!(s.card(FILLER).radiant);
                 assert!(!s.card(MENACE).radiant, "no Cleave reaches the card beside the pick");
-                // Echo 1: the repeat asks a pick of its own.
                 assert!(s.state().pending.is_some());
                 let menace = s.card(MENACE).id.clone();
                 s.answer(pick::id(&menace));

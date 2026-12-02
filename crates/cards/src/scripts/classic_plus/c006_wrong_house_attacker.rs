@@ -1,6 +1,5 @@
-//! C+ #6 Wrong-House Attacker (SPEC §8.7 row 6). (1) Unit, Human, Common, 1/1 → 2/2.
-//! Rush, Lifesteal, Poisonous (Radiant: plus Reborn): keywords only, printed in the catalog and applied
-//! by the layers (§10.4), so neither face has anything to run.
+//! C+ #6 Wrong-House Attacker (SPEC §8.7 row 6).
+//! Keywords only: catalog data, applied by the layers (§10.4).
 
 use jackioh_engine::prelude::*;
 
@@ -8,12 +7,11 @@ pub const ID: &str = "classicplus-006";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds Reborn and doubles the stats: catalog data only.
+    // The same script: the Radiant face's Reborn and stats are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #6 Wrong-House Attacker — SPEC §8.7 row 6, BUILD M9 Classic+ row C+ 6.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -23,9 +21,9 @@ mod tests {
     use crate::scenario;
 
     const WRONG: &str = "classicplus-006";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: no keywords
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
+    const MENACE: &str = "core-019";
+    const VANILLA: &str = "core-008";
+    const HIT_JOB: &str = "core-016";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
@@ -45,7 +43,6 @@ mod tests {
         keywords.iter().map(|k| k.kind()).collect()
     }
 
-    /// A script with no hook, no declaration and no flag.
     fn is_empty_script(face: &Script) -> bool {
         face.cost.is_none()
             && face.cry.is_none()
@@ -104,7 +101,6 @@ mod tests {
         );
         let scripts = script();
         assert!(is_empty_script(&scripts.base));
-        // The one empty script runs both faces.
         assert!(is_empty_script(&scripts.radiant));
     }
 
@@ -181,12 +177,10 @@ mod tests {
             assert!(s.unit(P1, 1).is_none());
         }
 
-        /// R4817001, §5.2, §10.4: a base one back through a Reborn an effect gave it (the grant gone with
-        /// R78's reset, its Reborn used) and then made Radiant where it stands (C+ #65.4 Golden Grape)
-        /// has the Reborn its Radiant face newly prints, as a Reborn granted again would be.
+        /// R4817001, §5.2, §10.4: the grant is gone with R78's reset; C+ #65.4 makes it Radiant where it stands.
         #[test]
         fn r4817001_a_base_one_back_through_a_granted_reborn_and_made_radiant_has_its_radiant_faces_reborn() {
-            const GRAPE: &str = "classicplus-065-4"; // Golden Grape: "Make a card … Radiant."
+            const GRAPE: &str = "classicplus-065-4";
             let mut s = scenario(json!({
                 "seed": "reborn-face",
                 "p1": { "hand": [GRAPE, STOCKPILE], "field": [WRONG],
@@ -194,8 +188,7 @@ mod tests {
                 "p2": { "hand": [STOCKPILE], "field": [{ "def": VANILLA, "lane": 1 }],
                         "library": [STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE] },
             }));
-            // An effect's grant, as `buff::grant_onto` writes it (Core #63 Plastic Surgery's and #80 Zao
-            // Gao's random keywords are drawn from R21's pool, which holds Reborn).
+            // An effect's grant, as `buff::grant_onto` writes it (R21's random pool holds Reborn).
             let id = s.card(WRONG).id.clone();
             s.card_mut(id.as_str()).granted_keywords.push(Keyword::Reborn);
             s.card_mut(id.as_str()).summoned_turn = None;

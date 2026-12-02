@@ -1,28 +1,19 @@
 //! S #144 Prepare For Liftoff (SPEC §8.10 row 144; R1, R17, R64, R1838000, R1852000, R1852002,
-//! R1852006, R1859012): (1) Trap, Common, Tradable, Flashback, a card of the Stinkyscape set.
-//!
-//! Base:    "Tradable, Flashback\nReveals when one of your Starship Pieces dies: Your Starship launch
-//!          costs (0)."
-//! Radiant: "Tradable, Flashback\nReveals when one of your Starship Pieces dies: Summon it from your
-//!          graveyard. Your Starship launch costs (0)."
-//! Engine: Tradable (R1838000) and Flashback (§6.1, set again from its owner's graveyard once) are
-//! catalog keywords. Set face-down, it reveals (R17) when "one of your Starship Pieces" dies: a piece
-//! whose copy fuses into their Dormant Starship (`starshipFused` for them, R1852000, R1852002), one that
-//! died on their side, into their graveyard, a stolen one included (R1859012, R2618000). Then
-//! `starship_launch_costs { cost: 0 }` (R1852006): their next launch by the Activate is free. The
-//! Radiant face first summons that piece out of its owner's graveyard into the leftmost open unit zone
-//! (R64), a summon with no Cry (R1), its copy staying fused in the Starship. Declares no numbers: (0)
-//! is the verb's price.
+//! R1852006, R1859012).
+//! Tradable (R1838000) and Flashback (§6.1) are catalog keywords. Set face-down, it reveals (R17) when a
+//! piece of its controller's dies whose copy fuses into their Dormant Starship (R1852000, R1852002), one
+//! that died on their side into their graveyard, a stolen one included (R1859012, R2618000). Then
+//! `starship_launch_costs { cost: 0 }` (R1852006). Radiant first summons that piece out of the graveyard
+//! into the leftmost open unit zone (R64), no Cry (R1), its copy staying fused.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-144";
 
-/// R1852006's "(0)": what the next launch costs.
+/// R1852006's "(0)": the next launch's price.
 const LAUNCH_COST: i32 = 0;
 
-/// The piece whose copy `event` fuses into the controller's Starship, by id: one of their Starship
-/// Pieces has died (R1859012).
+/// The piece whose copy `event` fuses into the controller's Starship, by id (R1859012).
 fn fused_piece(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     match event {
         GameEvent::StarshipFused { player, piece_id, .. } if *player == ctx.controller => {
@@ -62,8 +53,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #144 Prepare For Liftoff — SPEC §8.10 row 144, BUILD M12 row S 144 (R1838000, R1852006,
-// R1859012).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -74,13 +63,12 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const FEELINGS: &str = "classic-032"; // Felinor Feelings: steal an enemy Unit in a lane with your Unit.
-    const COMMANDER: &str = "stinkyscape-137"; // Starfleet Commander: Cry: launch your Dormant Starship
+    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const FEELINGS: &str = "classic-032"; // Felinor Feelings: steals an enemy Unit
+    const COMMANDER: &str = "stinkyscape-137"; // Starfleet Commander: launches the Starship
 
-    /// p1's Prepare For Liftoff set (Radiant if `radiant`) in backrow lane 1, and an AP Rounds of p1's in
-    /// lane 2 and of p2's in lane 1, p1 holding two Hit Jobs.
+    /// p1's Prepare For Liftoff set in backrow lane 1, an AP Rounds of p1's in lane 2 and of p2's in lane 1.
     fn setup(seed: &str, radiant: bool) -> Scenario {
         board(seed, radiant, "p1", json!({}), json!({}))
     }
@@ -109,8 +97,7 @@ mod tests {
         s
     }
 
-    /// `player` steals the enemy Unit in `lane` with Felinor Feelings, their own AP Rounds, a (1) Unit,
-    /// standing in that lane: the stolen card's id.
+    /// `player` steals the enemy Unit in `lane` with Felinor Feelings: the stolen card's id.
     fn steal(s: &mut Scenario, player: PlayerId, lane: i32) -> String {
         let id = s.unit_at(opponent_of(player), lane).id;
         s.play(FEELINGS, json!({ "targets": pick::id(&id) }));
@@ -201,9 +188,8 @@ mod tests {
 
     #[test]
     fn r1859012_r2618000_a_piece_it_owns_dying_under_the_enemy_leaves_it_set() {
-        // p2 steals p1's AP Rounds and destroys it: it dies under p2's control into p2's graveyard as
-        // p2's own card (R2618000), and its copy fuses into p2's Starship (R1852002), so it is not one
-        // of p1's Starship Pieces.
+        // p2 steals p1's AP Rounds and destroys it: it dies into p2's graveyard as p2's own card (R2618000)
+        // and its copy fuses into p2's Starship (R1852002), so it is not one of p1's pieces.
         let mut s = board(
             "r1859012-stolen-own",
             false,
@@ -224,8 +210,8 @@ mod tests {
 
     #[test]
     fn r1859012_r2618000_an_enemy_piece_dying_under_its_controller_fuses_into_its_starship_and_reveals_it() {
-        // p1 steals p2's AP Rounds and destroys it: it dies under p1's control into p1's graveyard as
-        // p1's own card (R2618000), and its copy fuses into p1's Starship, so it is one of p1's pieces.
+        // p1 steals p2's AP Rounds and destroys it: it dies into p1's graveyard as p1's own card (R2618000),
+        // and its copy fuses into p1's Starship, so it is one of p1's pieces.
         let mut s = board(
             "r1859012-stolen-enemy",
             false,

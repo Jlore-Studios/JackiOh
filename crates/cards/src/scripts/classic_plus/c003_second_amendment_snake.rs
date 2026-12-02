@@ -1,17 +1,14 @@
-//! C+ #3 Second Amendment Snake (SPEC §8.7 row 3). (2) Unit, Rare, 1/6 → 2/12, Pierce (since #1704,
-//! catalog data: its damage ignores Armor, §6.1).
-//! End of turn: one placement of {tokens} Plague Counters on itself (E19). Death: its last-known tokens
-//! (R78) become that many hits of {damage}, each on a random enemy still standing (E37, R59). Both faces
-//! run this script; the numbers are the face's declared `params` (R386). Preview: the hits (R280).
+//! C+ #3 Second Amendment Snake (SPEC §8.7 row 3, R129).
+//! End of turn: one placement of Plague Counters (E19). The Death reads last-known tokens (R78) as that
+//! many hits, each on a random enemy still standing (E37, R59). Both faces run this script (R386); §6.1, R280.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-003";
 
-/// R280: the words the preview's value follows, on both faces.
+/// R280: the words the preview's value follows.
 const HITS_LABEL: &str = "for each Plague Counter on this";
 
-/// One hit per Plague Counter on the card — the Death's count and the preview's (R78: last-known).
 fn hits(self_: Option<&CardInstance>) -> i32 {
     self_.and_then(|card| card.counters.plague).unwrap_or(0)
 }
@@ -32,12 +29,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The Radiant face differs only in its stats and its `tokens` value (3), both catalog data.
+    // The same script: the Radiant face's difference is catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #3 Second Amendment Snake — SPEC §8.7 row 3 (R129).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -47,16 +43,15 @@ mod tests {
     use crate::scenario;
 
     const SNAKE: &str = "classicplus-003";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
+    const HIT_JOB: &str = "core-016";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
+    const MR_TOKEN: &str = "core-015";
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const HITS_LABEL: &str = "for each Plague Counter on this";
 
-    /// One of the Snake's `damage` events: where it sits in the event list, what it hit, how hard.
     struct Hit {
         index: usize,
         target_id: String,
@@ -110,7 +105,6 @@ mod tests {
         s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": id }] }))
     }
 
-    /// The Snake's `preview` as `viewer` reads it on the board (`None`: no Snake, or no preview).
     fn snake_preview(s: &Scenario, viewer: PlayerId) -> Option<Vec<PreviewValue>> {
         let view = s.view(viewer);
         let side = if viewer == P1 { view.you } else { view.opponent };
@@ -123,7 +117,6 @@ mod tests {
         serde_json::to_value(shown).unwrap()
     }
 
-    /// The Snake attacks a 7/7 with Armor 7; the 7/7's health after it.
     fn into_armor(radiant: bool) -> i32 {
         let mut s = with_snake(0, json!({ "field": [ARMORED] }), Extra { radiant, ..Extra::default() });
         let armored = s.unit(P2, 1).expect("the 7/7").id;

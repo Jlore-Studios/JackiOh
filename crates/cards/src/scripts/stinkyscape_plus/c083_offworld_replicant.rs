@@ -1,24 +1,14 @@
-//! SPEC §8.12 S+ #83 Offworld Replicant (Unit, Swarm 6/6 → 12/12, cost 2, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Stack
-//!            Evolves when this is Stacked on something.
-//!            Evolve: Add a copy of this to your hand."
-//!   Radiant: "Stack
-//!            Evolves when this is Stacked on something.
-//!            Evolve: Add a copy of this to your hand."
-//!
-//! Stack is the catalog's keyword (§3.2): played onto an occupied unit zone it tops the pile and the
-//! card beneath it goes beneath a Stack (R13). "Stacked on something" is a standing condition, read at
-//! the settled state check (`evolves_when`, R3536001): the zone it tops holds a card beneath it
-//! (`zones::beneath_at`), so it evolves as it lands and not while it stands alone. The Evolve text runs
-//! once (R3536000): `add_to_hand` of a fresh Offworld Replicant on the face this one wears, a Radiant
-//! copy of a Radiant one (R3541001); it carries none of this card's buffs or damage, and a full hand adds
-//! none. The copy in the hand evolves only when it is Stacked in its turn.
+//! SPEC §8.12 S+ #83 Offworld Replicant (R1420, R3535000).
+//! Stack is the catalog's keyword (§3.2): played onto an occupied unit zone it tops the pile (R13). "Stacked
+//! on something" is a standing condition read at the settled state check (`evolves_when`, R3536001): the zone
+//! it tops holds a card beneath it (`zones::beneath_at`). The Evolve text runs once (R3536000): `add_to_hand`
+//! of a fresh copy on this one's face, Radiant for a Radiant one (R3541001), carrying none of this card's
+//! buffs or damage; a full hand adds none. The copy in hand evolves only when Stacked in its turn.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-083";
 
-/// R3536001: the card tops a pile, with another card beneath it.
 fn stacked_on_something() -> HasHook {
     read_hook(|a| slot_of(a.state, a.self_).is_some_and(|slot| !beneath_at(a.state, slot).is_empty()))
 }
@@ -40,12 +30,11 @@ pub fn script() -> CardScripts {
         evolve: Some(copy_to_hand()),
         ..Script::default()
     };
-    // The Radiant face prints the same text; its copy is a Radiant one (`ctx.radiant`).
+    // Same script: its copy is Radiant on the Radiant face (`ctx.radiant`).
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #83 Offworld Replicant — SPEC §8.12 row 83.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -67,7 +56,6 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id == ID).collect()
     }
 
-    /// Plays the Replicant of `face` onto a Vanilla Unit holding zone 1.
     fn stack_onto_a_unit(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

@@ -1,19 +1,16 @@
-//! #61 Prejudiced Postdoc (SPEC §8.3, R23, R57, R64, R81, R90).
-//! Base: "Cry: choose a Human unit on the field; summon a Vanilla copy". The radiant cell is "Any
-//! unit", which per §8's Conventions restates only which units the pick may name.
-//! Copy is R57 with summon_copy args (CLAUDE.md rule 5): Vanilla (R781003) and no granted keywords.
-//! Immutable blocks Vanilla on Immutable target itself (R23); auras computed on read (§10.4).
-//! Pick travels in play action (R81, R90; §10.5 step 1; leftmost free zone R64; §8).
+//! #61 Prejudiced Postdoc (SPEC §8.3, R23, R57, R64, R81, R90; §8 Conventions).
+//! The copy is R57 with summon_copy args: Vanilla (R781003), no granted keywords. Immutable blocks Vanilla
+//! on an Immutable target itself (R23); auras computed on read (§10.4). The pick travels in the play action
+//! (R81, R90; §10.5 step 1; leftmost free zone R64; §8).
 
 use jackioh_engine::effects::summon_copy;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-061";
 
-/// The one difference between the faces: base narrows the pick to Humans, radiant does not.
+/// Base narrows the pick to Humans, radiant does not.
 fn postdoc(humans_only: bool) -> Script {
     let mut filter = json!({
-        // "on the field" and §8's Conventions: either side unless the cell narrows it.
         "side": "any",
         "of": ["unit"],
     });
@@ -27,7 +24,6 @@ fn postdoc(humans_only: bool) -> Script {
         cry: Some(hook(|_ctx| {
             vec![summon_copy(json_as(json!({
                 "of": { "of": "chosen" },
-                // §8.3: the copy has no text and no granted keywords of its own.
                 "vanilla": true,
                 "grantedKeywords": false,
             })))]
@@ -43,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #61 Prejudiced Postdoc — SPEC §8.3, BUILD M4-T4 row 61.
 #[cfg(test)]
 mod tests {
     use super::script;
@@ -66,12 +61,10 @@ mod tests {
         json!({ "pick": "instance", "instanceId": card.id })
     }
 
-    /// The Postdoc is a Unit, so it takes p1's leftmost free lane itself (R64) and its copy takes the
-    /// next one. With an empty p1 board that is lane 1 for the Postdoc and lane 2 for the copy.
+    /// The Postdoc takes p1's leftmost free lane (R64), its copy the next: lane 2 on an empty board.
     const COPY_LANE: i32 = 2;
 
-    /// The message a refused step panics with; the caller matches it by hand (no regex crate in a
-    /// pure crate).
+    /// Matched by hand (no regex in a pure crate).
     fn refusal(s: &mut Scenario, step: impl FnOnce(&mut Scenario)) -> String {
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| step(s))) {
             Ok(()) => panic!("expected the step to be refused"),
@@ -101,8 +94,7 @@ mod tests {
 
             let copy = s.unit_at(P1, COPY_LANE);
             assert_eq!(copy.def_id, TIMMY);
-            // The target's form at its printed 3/3: a Vanilla copy is a Vanilla'd Unit like any other, so
-            // the buffs R57 would carry go (R781003), and R57 resets its damage.
+            // A Vanilla copy of the printed 3/3: R57's buffs go (R781003), damage resets.
             s.expect_stats(&copy, json!({ "attack": 3, "maxHealth": 3, "health": 3 }));
             assert_eq!((copy.buffs.attack, copy.buffs.health), (0, 0));
             assert_eq!(copy.damage, 0);
@@ -122,12 +114,9 @@ mod tests {
             s.play(POSTDOC, json!({ "targets": [sel(&timmy)] }));
 
             let copy = s.unit_at(P1, COPY_LANE);
-            // Vanilla: §10.4 drops the printed keywords (Rush, First Strike) on the read.
             assert!(copy.vanilla);
-            // "no granted keywords": Plastic Surgery's keyword stayed on the original.
             assert!(copy.granted_keywords.is_empty());
             assert_eq!(s.card(&timmy).granted_keywords.len(), 1);
-            // The original is untouched: only the copy is Vanilla.
             assert!(!s.card(&timmy).vanilla);
         }
 
@@ -138,12 +127,11 @@ mod tests {
                 "p2": { "field": [PILLOW, TIMMY] },
             }));
             let timmy = s.card(TIMMY).clone();
-            // p2's Spikey Pillow drains p2's units: 3 attack − 2.
+            // p2's Spikey Pillow drains p2's units: 3 − 2.
             s.expect_stats(&timmy, json!({ "attack": 1 }));
 
             s.play(POSTDOC, json!({ "targets": [sel(&timmy)] }));
 
-            // The copy lands on p1, where no aura reaches it, so it reads its own layers from scratch.
             let copy = s.unit_at(P1, COPY_LANE);
             s.expect_stats(&copy, json!({ "attack": 3, "maxHealth": 3 }));
         }
@@ -152,7 +140,6 @@ mod tests {
         fn r23_an_immutable_target_is_legal_and_the_copy_is_the_one_that_is_made_vanilla() {
             let mut s = scenario(json!({
                 "p1": { "hand": [POSTDOC], "mana": 4 },
-                // A Radiant The Rock is an Immutable Human (§8.3 row 66).
                 "p2": { "field": [{ "def": ROCK, "radiant": true }] },
             }));
             let immutable = s.card(ROCK).clone();
@@ -162,10 +149,9 @@ mod tests {
             let copy = s.unit_at(P1, COPY_LANE);
             assert_eq!(copy.def_id, ROCK);
             s.expect_stats(&copy, json!({ "attack": 20, "maxHealth": 20 }));
-            // The copy is Vanilla, so neither Indestructible nor Immutable reaches it.
             assert!(s.stats(&copy).keywords.is_empty());
             assert!(copy.vanilla);
-            // R23 blocks Vanilla on the Immutable card itself, and nothing here touched it.
+            // R23 blocks Vanilla on the Immutable card itself.
             assert!(!s.card(&immutable).vanilla);
         }
 
@@ -187,7 +173,7 @@ mod tests {
 
         #[test]
         fn radiant_prejudiced_postdoc_copies_a_unit_with_no_human_tag() {
-            // §5.2's in-hand swap: the card is Radiant before it is played, so its radiant Cry runs.
+            // §5.2's in-hand swap: Radiant before it is played.
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": POSTDOC, "radiant": true }], "mana": 4 },
                 "p2": { "field": [SHREDDER] },
@@ -196,7 +182,6 @@ mod tests {
 
             s.play(POSTDOC, json!({ "targets": [sel(&shredder)] }));
 
-            // The radiant face's own stats prove the radiant text is the one that ran.
             let postdoc = s.unit_at(P1, 1);
             s.expect_stats(&postdoc, json!({ "attack": 4, "maxHealth": 8 }));
             let copy = s.unit_at(P1, COPY_LANE);
@@ -222,8 +207,7 @@ mod tests {
 
         #[test]
         fn r81_the_base_face_declares_a_human_only_pick_and_the_radiant_face_declares_any_unit() {
-            // The pick travels in the play action, so the narrowing lives in the declaration `legalActions`
-            // and R90 read — not in the hook. This is the only place the base/radiant difference exists.
+            // The narrowing lives in the declaration `legalActions` and R90 read, not the hook.
             crate::register_all();
             let faces = script();
             assert_eq!(

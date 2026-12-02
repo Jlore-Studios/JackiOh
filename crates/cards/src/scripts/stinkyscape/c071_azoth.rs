@@ -1,19 +1,15 @@
-//! S #71 A'Zoth (SPEC §8.10 row 71): (4) Unit, Legendary, 7/5 → 14/10, of the Stinkyscape set.
-//!   Base:    "Cry: Summon every Unit with a Cry from your graveyard. Trigger each of their Cries with
-//!            random targets."
-//!   Radiant: "Cry: Summon every Unit with a Cry from your graveyard. Trigger each of their Cries
-//!            {repeats|time|times}, with random targets."
-//! Cry (R1, R1869001): summons GY units with Cry (C #44, R113, has_triggerable_cry, R78, §3, R64).
-//! Triggers each summoned Cry in order with random choices (R136, R467, R1855001). Radiant repeats {repeats} times.
+//! S #71 A'Zoth (SPEC §8.10 row 71, R1, R1869001, C #44, R113, R78, §3, R64, R136, R467, R1855001).
+//! Cry: summons GY Units with a Cry (`has_triggerable_cry`), oldest first, then triggers each summoned
+//! Cry in order with random choices.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-071";
 
-/// "Trigger each of their Cries": once on the base face, which declares no `repeats` (`tunedOn: radiant`).
+/// Once on the base face, which declares no `repeats`.
 const BASE_TRIGGERS: i32 = 1;
 
-/// Your graveyard's Units with a Cry to trigger, oldest first (§3).
+/// Your graveyard's Units with a Cry to trigger, oldest first.
 fn graveyard_cry_units(ctx: &EffectContext<'_>) -> Vec<String> {
     let state: &GameState = ctx.state;
     zone_cards(state, ctx.controller, OffFieldZone::Graveyard)
@@ -59,7 +55,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #71 A'Zoth — SPEC §8.10 row 71, BUILD M12 row S 71.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -70,9 +65,9 @@ mod tests {
 
     const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
     const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no Cry.
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: "Cry: Summon a Rush Token."
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: "Cry: Summon a copy of this."
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: "Cry: Deal 4 damage" to any Unit or hero.
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const FELINORS: &str = "core-012"; // Duplicating Felinors
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer: Cry deals 4 damage.
     const SORCERER_DAMAGE: i32 = 4;
     const RUSH_TOKEN: &str = "core-t-rush";
 

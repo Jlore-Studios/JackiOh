@@ -1,10 +1,7 @@
-//! SPEC §8.10 Stinkyscape 48 Ultralight Chassis, a card of the Stinkyscape set.
-//! (1) Unit, Common, 3/1 → 6/2 (4/1 → 8/2 until issue #3837): Starship Piece, Rush.
-//!
-//! Keywords only (§6.1): its script is empty. Equip (R1086): played onto one of your Units it
-//! fuses into it, the host keeping its zone and taking its stats, keywords and text (R77, R102),
-//! Starship Piece only into a piece (R1852001); played alone its death fuses a copy into its
-//! owner's Dormant Starship (R1852000).
+//! SPEC §8.10 Stinkyscape 48 Ultralight Chassis (R1852000, R1852001).
+//! Keywords only (§6.1): its script is empty. Equip (R1086): played onto one of your Units it fuses into
+//! it, the host keeping its zone and taking its stats, keywords and text (R77, R102), Starship Piece only
+//! into a piece (R1852001); played alone its death fuses a copy into its owner's Dormant Starship (R1852000).
 
 use jackioh_engine::prelude::*;
 
@@ -12,12 +9,11 @@ pub const ID: &str = "stinkyscape-048";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats: catalog data only.
+    // Radiant doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #48 Ultralight Chassis — SPEC §8.10 row 48, BUILD M12 row S 48 (R1852000, R1852001).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -28,8 +24,8 @@ mod tests {
 
     const CHASSIS: &str = "stinkyscape-048";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card)
@@ -47,10 +43,10 @@ mod tests {
         }));
         s.play(CHASSIS, json!({ "zone": 1 }));
 
-        // §4.2: Rush cannot hit the hero on its summon turn, but it may hit a unit.
+        // §4.2: Rush cannot hit the hero on its summon turn, but may hit a unit.
         s.expect_refused(|s| s.attack(CHASSIS, "hero"));
         s.attack(CHASSIS, VANILLA);
-        // Its 3 Attack leaves the 4/4 on 1, and the 4 struck back kills it.
+        // Its 3 Attack leaves the 4/4 on 1; the 4 struck back kills it.
         s.expect_stats(VANILLA, json!({ "health": 1 }));
         s.expect_in_zone(CHASSIS, "graveyard");
     }
@@ -90,7 +86,7 @@ mod tests {
         s.expect_stats(host.id.as_str(), json!({ "attack": 7, "health": 5 }));
         let host_kinds = kinds(&s, host.id.as_str());
         assert!(host_kinds.contains(&"Rush".to_string()), "{host_kinds:?}");
-        // A piece equipped onto a Unit that is no piece leaves it no piece (R1852001).
+        // A piece equipped onto a non-piece leaves it no piece (R1852001).
         assert!(!host_kinds.contains(&"Starship Piece".to_string()), "{host_kinds:?}");
     }
 }

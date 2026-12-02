@@ -1,36 +1,19 @@
-//! SPEC §8.14 FvH #196 Plagiarized: Singularity, a frozen copy of IA #216.1 Singularity (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Singularity`, tagged Plagiarized and Wincon (FV4's one exception, so M+ #1 Bob's Plan's
-//! pool holds it once the set ships). Its change from IA #216.1: it is a card, not a token: Mythic, with
-//! Immutable on both faces, played from the hand; its badge names it. The IA file's notes, as they stood:
-//!
-//! IA #216.1 Singularity (SPEC §8.13 row 216.1), the token IA #216 The Singularity
-//! summons, a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Can't attack, Taunt\nIn {turns|turn|turns}: If this is still on the field, you win
-//!            the game."
-//!   Radiant: "Can't attack, Taunt\nIn {turns|turn|turns}: If this is still on the field, you win
-//!            the game."
-//!
-//! Engine: Taunt and Can't attack are the catalog's. "In N turns" starts when the token arrives
-//! on the field (R4593005): the arrival's `Summoned` names it, and the trigger plants the
-//! arrival controller's watched `delay` (R1181000) of the declared `turns` with its badge, so it
-//! drops when the token leaves the field (R174); due, its controller wins the game. Built by C9
-//! (#4593).
+//! SPEC §8.14 FvH #196 Plagiarized: Singularity, a frozen copy of IA #216.1 (R2195003, R4577000, FV4; §8.13).
+//! Differs from IA: a Mythic card, not a token, tagged Plagiarized and Wincon (FV4's one exception, so M+ #1
+//! Bob's Plan's pool holds it), Immutable on both faces, played from the hand.
+//! "In N turns" starts when it arrives (R4593005): the arrival's `Summoned` names it, and the trigger plants
+//! the controller's watched `delay` (R1181000) of the declared `turns` with a badge, so it drops when the
+//! card leaves the field (R174); due, its controller wins.
 
 use jackioh_engine::effects::{delay, win_game};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-196";
 
-/// The countdown's badge (R169), naming the card (FV4: IA #216.1's reads "Singularity: …").
+/// The countdown's badge (R169), naming the card.
 const BADGE: &str = "Plagiarized: Singularity: you win the game";
-/// The delayed step, which the `delayed` hook runs.
 const STEP: &str = "singularity";
 
-/// This card arrived on the field: its `Summoned` names its own id.
 fn arrived(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = ctx.live_self() else {
         return false;
@@ -70,8 +53,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #196 Plagiarized: Singularity — SPEC §8.14 row 196; IA #216.1's tests (SPEC §8.13 row 216.1, R4593005),
-// on this card.
+// IA #216.1's tests (R4593005), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::catalog::def_of;

@@ -1,14 +1,11 @@
-//! #41 Sheepish (SPEC §8.2). Trap, cost 1, Epic.
-//!   Base:    "Reveals when your opponent plays a Unit: After it resolves, transform it into a Sheep Token."
-//!   Radiant: the same, "Add a Lava Golem to your hand. It costs (0)." (keeps every clause of base, §8, R277).
+//! #41 Sheepish (SPEC §8.2; R277, §8).
 //! TIMING (R427; rewrites R17's Sheepish half): it answers §10.5 step 7's `cardResolved`, after the Cry and
-//! every Echo repeat (a cast Unit too, R70). Not `summoned`, which also covers Recruit, copies, tokens and
-//! Reborn, none of them a play (R1, R61). A `run` returning `[]` still consumes the trap, so every
-//! condition lives in `when` (R61). A Unit that left the field in its own resolution still fires it, with
-//! nothing to Transform (R83) and the Lava Golem still added (R120); one an earlier trap took off the
-//! field is no play left to answer (R174). Immutable (R17, R23): `transform` refuses it and the trap is
-//! consumed regardless. A face-down trap's identity is the view's (R33). No glow (R662): what a glow
-//! would tell, a Unit in the opponent's hand, is hidden (§9.1).
+//! every Echo repeat (a cast Unit too, R70), not `summoned`, which also covers Recruit, copies, tokens and
+//! Reborn (R1, R61). A `run` returning `[]` still consumes the trap, so every condition lives in `when`
+//! (R61). A Unit that left the field in its own resolution still fires it, with nothing to Transform (R83)
+//! and the Lava Golem still added (R120); one an earlier trap took off the field is no play (R174).
+//! Immutable (R17, R23): `transform` refuses it, the trap is consumed regardless. A face-down trap's
+//! identity is the view's (R33). No glow (R662): it would reveal a hidden Unit in the hand (§9.1).
 
 use jackioh_engine::effects::{add_to_hand, transform};
 use jackioh_engine::prelude::*;
@@ -18,11 +15,9 @@ pub const ID: &str = "core-041";
 
 /// §7: the Sheep Token, whose only generator is this card.
 const SHEEP_TOKEN: &str = "core-t-sheep";
-/// #55 Lava Golem, added by the radiant text at cost 0 (`costOverride`, R65): the declared number
-/// `setCost` (R386).
+/// #55 Lava Golem: the radiant text adds it at cost 0 (`costOverride`, R65; `setCost`, R386).
 const LAVA_GOLEM: &str = "core-055";
 
-/// The two faces differ only in whether the Lava Golem comes with the Sheep.
 fn sheepish(lava_golem: bool) -> TriggerDef {
     TriggerDef::new(
         if lava_golem { "sheepish-radiant" } else { "sheepish" },
@@ -34,15 +29,13 @@ fn sheepish(lava_golem: bool) -> TriggerDef {
             else {
                 return vec![];
             };
-            // Named by the event, not by a TargetSpec: nobody chose this unit, the play produced it. R427:
-            // only a Unit still in play from that play is transformed; one that has left finds nothing.
+            // R427: named by the event (the play produced this unit); only a Unit still in play transforms.
             let mut effects: Vec<Effect> = if *permanent {
                 vec![transform(json_as(json!({ "instanceId": instance_id, "defId": SHEEP_TOKEN })))]
             } else {
                 vec![]
             };
-            // R120: §8's conventions make an "Also" clause independent, so it still lands when an
-            // Immutable target refused the Transform (R17, R23) and the trap is still consumed (R61).
+            // R120: §8's "Also" clause is independent: it lands even when Immutable refused the Transform.
             if lava_golem {
                 let cost = param(&*ctx, "setCost");
                 effects.push(add_to_hand(json_as(json!({ "defId": LAVA_GOLEM, "costOverride": cost }))));
@@ -59,16 +52,15 @@ fn sheepish(lava_golem: bool) -> TriggerDef {
         else {
             return false;
         };
-        // §8: "your opponent". A trap never answers its own controller's play.
+        // §8: "your opponent".
         if *player == ctx.controller {
             return false;
         }
-        // §5.1: a Unit, so a Spell or a backrow card leaves the trap armed (R61), or a Unit set by its
-        // Cloaked, a Field Trap play (R783005).
+        // §5.1: a Unit only; a Spell, backrow card or Cloaked-set Unit leaves the trap armed (R783005).
         if played_type_of(&*ctx.state, event) != Some(CardType::Unit) {
             return false;
         }
-        // R174, R427: not a Unit an earlier answer to this play has already taken off the field.
+        // R174, R427: not a Unit an earlier answer already took off the field.
         *permanent || !left_field_since_resolved(&*ctx.state, event)
     })
 }
@@ -89,8 +81,7 @@ pub fn script() -> CardScripts {
 }
 
 // #41 Sheepish (SPEC §8.2, §5.1, §10.3, §10.5 step 7; R17, R23, R33, R61, R70, R120, R174, R427).
-// Must-pass row: BUILD M4-T4 #41, as R427 rewrites it. That the Sheep comes after the Cry is proved with an
-// observable Cry: #53 Reno heals a p1 hero left at 10 up to 30.
+// The Sheep comes after the Cry, proved with #53 Reno healing a p1 hero left at 10.
 #[cfg(test)]
 mod tests {
     use super::script;
@@ -99,13 +90,11 @@ mod tests {
 
     use crate::scenario;
 
-    /// Registers the catalog first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
 
-    /// p1 is active with `card` to play; p2 holds Sheepish face-down in backrow lane 1.
-    /// #16 Hit Job rides along so the turn does not auto-end into p2's turn after the play (R82).
+    /// p1 active with `card`; p2 holds Sheepish face-down in lane 1; #16 Hit Job keeps the turn alive (R82).
     fn trap_set(card: Value, radiant_trap: bool) -> Scenario {
         scn(json!({
             "seed": "sheepish",
@@ -139,13 +128,12 @@ mod tests {
             let mut s = trap_set(json!("core-053"), false);
             s.play("core-053", json!({ "zone": 1 }));
 
-            // §10.5 step 5 runs the Cry, step 7 emits `cardResolved`, and only then does the trap fire.
             s.expect_events(json!(["cardPlayed", "healed", "cardResolved", "trapFired", "transformed"]));
             assert_eq!(unit_def(&s, "p1", 1).as_deref(), Some("core-t-sheep"));
             s.expect_health("p1", 30);
         }
 
-        /// R783005: a Unit set face-down by its Cloaked is a Field Trap play, no Unit played.
+        /// R783005: a Unit set face-down by its Cloaked is a Field Trap play.
         #[test]
         fn r783005_a_unit_set_face_down_by_its_cloaked_leaves_sheepish_set() {
             let mut s = trap_set(json!(crate::CLOAKED_UNIT), false);
@@ -205,7 +193,6 @@ mod tests {
             }));
             s.play("core-044", json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
 
-            // The spell resolved, so the play really happened and the trap really saw the event.
             s.expect_health("p2", 26);
             assert!(!fired_trap(s.events()));
             s.expect_in_zone("core-041", "field");
@@ -235,9 +222,8 @@ mod tests {
         #[test]
         fn r427_r174_a_unit_an_earlier_trap_answering_the_same_play_has_taken_off_the_field_is_no_play_left_to_answer_sheepish_stays_set()
         {
-            // p2's backrow: Bear Honeypot in lane 1, Sheepish in lane 2. Both answer the same `cardResolved`
-            // in lane order (R68): the Honeypot's two Rush Tokens attack the played 1/1 and kill it, so by the
-            // time Sheepish is offered the play its Unit has been taken off the field after it resolved.
+            // p2's backrow: Honeypot lane 1, Sheepish lane 2, in lane order (R68): the Honeypot's Rush
+            // Tokens kill the played 1/1 before Sheepish is offered it.
             let mut s = scn(json!({
                 "seed": "sheepish-honeypot",
                 "p1": { "hand": ["core-086", "core-016"], "mana": 10 },
@@ -270,8 +256,7 @@ mod tests {
         #[test]
         fn r427_a_unit_that_left_the_field_in_its_own_resolution_still_fires_sheepish_which_is_consumed_and_transforms_nothing()
         {
-            // A Radiant #52 Silly Silas played into lane 5 and rotating right crosses to the other side in
-            // its own Cry, and its Radiant face bounces what crosses: it is in p1's hand as the play resolves.
+            // A Radiant #52 Silly Silas rotating right crosses sides in its Cry and bounces what crosses.
             let mut s = scn(json!({
                 "seed": "sheepish-silas",
                 "p1": { "hand": [{ "def": "core-052", "radiant": true }, "core-016"], "mana": 10 },
@@ -295,7 +280,6 @@ mod tests {
         #[test]
         fn r427_r113_a_cry_that_asks_the_unit_becomes_a_sheep_only_once_the_answer_has_resolved_the_cry_across_a_round_trip()
         {
-            // #7 Jewelosco Scarab's Cry is a Discover: the play pauses at step 5 with the trap unfired.
             let mut s = trap_set(json!("core-007"), false);
             s.play("core-007", json!({ "zone": 1 }));
             assert_eq!(s.state().pending.as_ref().map(|pending| pending.kind), Some(PromptKind::Discover));
@@ -428,7 +412,6 @@ mod tests {
             }));
             assert!(!backrow_glows(&theirs, 1, PlayerId::P1));
 
-            // And it still fires on the Unit: the missing glow hides nothing the trap would do.
             theirs.play("core-008", json!({}));
             assert_eq!(unit_def(&theirs, "p2", 1).as_deref(), Some("core-t-sheep"));
         }

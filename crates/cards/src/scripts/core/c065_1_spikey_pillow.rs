@@ -1,26 +1,22 @@
-//! #65.1 Spikey Pillow (SPEC §8.3, §4.1, §10.4, §7; the token #65 summons).
-//! Base 0/2: "Cannot be in Defense Position. Aura: your units have −2 attack".
-//! Radiant 0/4: "Aura: your non-Spikey-Pillow units have −2 attack" (§8 Conventions, §5.2).
+//! #65.1 Spikey Pillow (SPEC §8.3, §4.1, §10.4, §7, §5.2; the token #65 summons; §8 Conventions).
 //! Defense Position prohibited (§4.1, R91; R46 Indestructible; R13, #48, R20, §3). Aura computed on read (§10.4 layer 5, §7).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-065-1";
 
-/// −2 attack to the controller's units in the unit row. `spares_own_kind` is the radiant text: every
-/// unit that is not a Spikey Pillow, so this Pillow itself is spared. The test is against `ID`, never
-/// `self.def_id`: a Pillow #85 fused with another card carries this text (R102) but is named "A +
-/// Spikey Pillow", and its aura still spares every Spikey Pillow while draining the fused card itself.
+/// −2 attack to the controller's units in the unit row; radiant spares every Spikey Pillow. Tests against
+/// `ID`, never `self.def_id`: a fused Pillow #85 carries this text (R102) as "A + Spikey Pillow", still
+/// sparing Pillows while draining the fused card.
 fn attack_drain_aura(spares_own_kind: bool) -> AuraHook {
     aura_hook(move |args| {
-        // "−2 attack": the declared number `drain` (R386), less being better for the Pillow's controller.
+        // `drain` is declared (R386).
         let drain = param(&args, "drain");
         let controller = args.self_.controller;
         let state = args.state;
         vec![AuraEntry {
             applies: Box::new(move |unit: &CardInstance| {
                 unit.controller == controller
-                    // R1081000: a Unit standing in the backrow is one of "your units".
                     && in_units_row_or_standing(state, unit)
                     && !(spares_own_kind && unit.def_id == ID)
             }),
@@ -45,13 +41,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both
-/// faces, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f "Can't be in Defense Position" was the flag `never_defense` (before R2657000's
+/// Can't Defend keyword); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }
 
-// #65.1 Spikey Pillow — SPEC §8.3, §4.1, §10.4, BUILD M4-T4 row 65.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -102,10 +97,9 @@ mod tests {
         fn s10_4_attack_floors_at_0_and_max_health_is_untouched() {
             let mut s = scenario(json!({ "p1": { "field": [PILLOW, FELINOR] } }));
 
-            // 1 − 2 would be −1; `layers.rs` clamps the total at 0.
+            // 1 − 2 clamps at 0 (`layers.rs`).
             let felinor = s.unit_at(P1, 2);
             s.expect_stats(&felinor, json!({ "attack": 0, "maxHealth": 1, "health": 1 }));
-            // The Pillow's own 0 attack is likewise floored, not negative.
             let pillow = s.unit_at(P1, 1);
             s.expect_stats(&pillow, json!({ "attack": 0, "maxHealth": 2, "health": 2 }));
         }
@@ -138,7 +132,7 @@ mod tests {
 
             s.play(SURGERY, json!({ "targets": [sel(&pillow)] }));
 
-            // 0/2 buffed to 3/5, then its own "your units" aura takes 2 off.
+            // 0/2 buffed to 3/5, then its own aura takes 2.
             s.expect_stats(&pillow, json!({ "attack": 1, "maxHealth": 5 }));
         }
 
@@ -151,7 +145,7 @@ mod tests {
 
             s.play(SURGERY, json!({ "targets": [sel(&pillow)] }));
 
-            // 0/4 buffed to 3/7; "your non-Spikey-Pillow units" excludes it, so nothing is drained.
+            // 0/4 buffed to 3/7; its own kind is excluded.
             s.expect_stats(&pillow, json!({ "attack": 3, "maxHealth": 7 }));
         }
 
@@ -180,7 +174,7 @@ mod tests {
 
             s.play(SURGERY, json!({ "targets": [sel(&second)] }));
 
-            // Lane 1 is on its base face — "your units" — so the buffed radiant Pillow loses 2.
+            // Lane 1 is on its base face, so the buffed radiant Pillow loses 2.
             s.expect_stats(&second, json!({ "attack": 1, "maxHealth": 7 }));
         }
 
@@ -200,7 +194,6 @@ mod tests {
             s.expect_refused_with(|s| s.switch_position(&pillow), "Defense Position");
             assert_eq!(s.card(&pillow).position.unwrap_or(Position::Atk), Position::Atk);
 
-            // The flag is the Pillow's alone: an ordinary unit beside it still switches.
             let timmy = s.unit_at(P1, 2);
             s.switch_position(&timmy);
             let timmy = s.unit_at(P1, 2);

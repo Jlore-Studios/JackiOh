@@ -1,14 +1,9 @@
-//! SPEC §8.12 S+ #85 Body Snatch, a card of the Stinkyscape+ set (R1420, R3535000). (2) Spell, Rare.
-//!   Base:    "Transform a Unit into an Ayy in Defense Position."
-//!   Radiant: "Transform a Unit into an Ayy."
-//!
-//! A declared target: any Unit on either side (R81). `transform` rewrites it in place into S+ #76.1 Ayy,
-//! the base token, no Cry (R691); an Immutable Unit, an Indestructible one included (R4353000), may be
-//! its target and is left as it is (R4353001, R23). A Transform keeps the position of the card it
-//! replaces, so the base face then switches the new Ayy, found in the zone the old Unit stood in, to
-//! Defense Position (`switch_position_of`, no exertion spent, R20); the Radiant face
-//! leaves the position as the Unit had it (R3557003's reading: both faces make the base Ayy, the Radiant
-//! face's gain is the stance).
+//! SPEC §8.12 S+ #85 Body Snatch (R1420, R3535000).
+//! A declared target: any Unit on either side (R81). `transform` rewrites it in place into S+ #76.1 Ayy, the
+//! base token, no Cry (R691); an Immutable Unit, Indestructible included (R4353000), may be targeted and is
+//! left as is (R4353001, R23). A Transform keeps the replaced card's position, so the base face then switches
+//! the new Ayy to Defense Position (`switch_position_of`, no exertion spent, R20); the Radiant face leaves it
+//! (R3557003: both faces make the base Ayy).
 
 use std::sync::Arc;
 
@@ -17,7 +12,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-085";
 
-/// S+ #76.1 Ayy.
 const AYY: &str = "stinkyscapeplus-076-1";
 
 fn snatch(defense: bool) -> Script {
@@ -59,7 +53,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #85 Body Snatch — SPEC §8.12 row 85.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

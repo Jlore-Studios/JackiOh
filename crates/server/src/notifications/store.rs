@@ -157,6 +157,21 @@ impl Tx<'_> {
         notifications_dispatch!(self, invitees(subject))
     }
 
+    /// R5638000: marks `profile_id`'s unread rows about the daily game `match_id` read at
+    /// `at`: how many it marked. A board read (and every action answer and purged-log read
+    /// through it) calls this: the game's `dailyMove` and `dailyEnded` rows (by subject), and
+    /// the accepted `dailyAnswered` row that started it (by its payload's `matchId`). A declined
+    /// answer carries no `matchId` and is still marked only by the inbox. Deletes nothing, never
+    /// touches another account's rows, never marks a read row unread.
+    pub async fn notifications_mark_game(
+        &mut self,
+        profile_id: &str,
+        match_id: &str,
+        at: i64,
+    ) -> StoreResult<u64> {
+        notifications_dispatch!(self, mark_game(profile_id, match_id, at))
+    }
+
     /// R4233000: marks `profile_id`'s unread rows of one of `kinds` about `subject` (by `actor`
     /// when `Some`), read at `at`: how many it marked. Opening or answering what a row is about
     /// calls this, so the bell's dot follows only news not yet dealt with. Deletes nothing, never
@@ -398,6 +413,34 @@ mod pg {
         Ok(done.rows_affected())
     }
 
+    /// R5638000: one statement marking the unread rows about one daily game: `dailyMove` and
+    /// `dailyEnded` rows by subject, and the accepted `dailyAnswered` row by its payload's
+    /// `matchId`. `->>` on a non-object payload yields NULL, never an error, so a declined
+    /// answer (no `matchId`) never matches.
+    pub async fn mark_game(
+        t: &mut PgTx<'_>,
+        profile_id: &str,
+        match_id: &str,
+        at: i64,
+    ) -> Result<u64, StoreError> {
+        run_as(t, None).await?;
+        if !is_uuid(profile_id) {
+            return Ok(0);
+        }
+        let done = sqlx::query(
+            "update public.notifications set read_at = $3::bigint
+              where profile_id = $1::uuid and read_at is null
+                and ((kind = any('{dailyMove,dailyEnded}'::text[]) and subject is not distinct from $2::text)
+                     or (kind = 'dailyAnswered' and payload->>'matchId' = $2::text))",
+        )
+        .bind(profile_id)
+        .bind(match_id)
+        .bind(at)
+        .execute(&mut **t)
+        .await?;
+        Ok(done.rows_affected())
+    }
+
     /// R5476000: every profile whose feed holds a `lobbyInvite` about `subject`, read or
     /// not, sorted.
     pub async fn invitees(t: &mut PgTx<'_>, subject: &str) -> Result<Vec<String>, StoreError> {
@@ -595,6 +638,32 @@ mod fake {
         let mut marked = 0;
         for row in tables.rows.iter_mut().filter(|row| {
             row.profile_id == profile_id && row.read_at.is_none() && up_to.is_none_or(|up_to| row.id <= up_to)
+        }) {
+            row.read_at = Some(at);
+            marked += 1;
+        }
+        Ok(marked)
+    }
+
+    /// R5638000: the fake half of the board read's mark: unread `dailyMove`/`dailyEnded`
+    /// rows by subject, and the accepted `dailyAnswered` row by its payload's `matchId`.
+    pub fn mark_game(
+        f: &mut FakeTx<'_>,
+        profile_id: &str,
+        match_id: &str,
+        at: i64,
+    ) -> Result<u64, StoreError> {
+        let tables = call(f, "notifications.markGame")?;
+        let mut marked = 0;
+        for row in tables.rows.iter_mut().filter(|row| {
+            row.profile_id == profile_id
+                && row.read_at.is_none()
+                && ((matches!(
+                    row.kind,
+                    NotificationKind::DailyMove | NotificationKind::DailyEnded
+                ) && row.subject.as_deref() == Some(match_id))
+                    || (row.kind == NotificationKind::DailyAnswered
+                        && row.payload.get("matchId").and_then(serde_json::Value::as_str) == Some(match_id)))
         }) {
             row.read_at = Some(at);
             marked += 1;

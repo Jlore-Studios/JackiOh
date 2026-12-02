@@ -1,17 +1,13 @@
-//! TG #18 Knife Juggler (SPEC §8.11 row 18; R2197000): (1) Unit, Human, Rare, 3/2 → 6/4, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//!   Base and Radiant: "Pierce / After you summon a Unit, deal {damage} damage to a random enemy." — damage
-//!   1, Radiant 3
-//! Arrival trigger (S #23, R1875003, R2197000): friendly unit arrival (Recruit, token, copy, Reborn, resolved play after Cry as C #5; not itself).
-//! Deals damage to random enemy (damage_random_enemies, R60). Source unit prints Pierce (§6.1). Tunes: damage 1 ↑.
+//! SPEC §8.11 TG #18 Knife Juggler (R1420, R2194000, R2197000).
+//! Arrival trigger (S #23, R1875003, R2197000): friendly unit arrival (Recruit, token, copy, Reborn, resolved
+//! play after Cry; not itself). `damage_random_enemies` (R60); the source prints Pierce (§6.1).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-018";
 
-/// R2197000: the Unit this event brings onto its controller's side, or None: a summon of a Unit onto it
-/// (Recruit, a token, a copy, Reborn), or a played one once it resolves — its play's own placement (§10.5
-/// step 4, which carries `exitsFrom`) waits for that. Never this card itself.
+/// R2197000: the Unit this event brings onto its controller's side, or None: a summon of a Unit onto it, or
+/// a played one once it resolves (its play's own placement, §10.5 step 4, waits for that). Never this card.
 fn arrival(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let state: &GameState = &*ctx.state;
     let me = ctx.self_.as_ref()?;
@@ -64,14 +60,13 @@ fn juggler() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face is the same text at 3 damage, a catalog value.
+    // Same script on both faces.
     CardScripts {
         base: juggler(),
         radiant: juggler(),
     }
 }
 
-// TG #18 Knife Juggler — SPEC §8.11 row 18, BUILD M13 row TG 18 (Core #15, TG #16, #2196).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -108,7 +103,6 @@ mod tests {
         s.unit_at(P1, 5).id
     }
 
-    /// The Juggler's hits among the last step's events: (target, amount).
     fn throws(s: &Scenario) -> Vec<(String, i32)> {
         let me = juggler(s);
         s.last_events()
@@ -125,7 +119,6 @@ mod tests {
             .collect()
     }
 
-    /// Whether `target` is an enemy of p1's: p2's hero or a Unit of p2's.
     fn is_enemy(s: &Scenario, target: &str) -> bool {
         target == "hero-p2" || s.unit(P2, 1).is_some_and(|unit| unit.id == target)
     }
@@ -143,14 +136,12 @@ mod tests {
             assert_eq!(hits[0].1, 1);
             assert!(is_enemy(&s, &hits[0].0), "{hits:?}");
             assert!(s.state().rng_cursor > cursor, "drawn from the match rng");
-            // The hit follows the play's resolution.
             let types: Vec<GameEventType> = s.last_events().iter().map(GameEvent::event_type).collect();
             let resolved = types.iter().position(|t| *t == GameEventType::CardResolved);
             let hit = types.iter().rposition(|t| *t == GameEventType::Damage);
             assert!(resolved < hit, "{types:?}");
         }
 
-        /// R783005: a Unit set face-down by its Cloaked is a Trap play, no Unit played.
         #[test]
         fn r783005_a_unit_you_set_face_down_by_its_cloaked_throws_no_knife() {
             let mut s = board(false, json!([crate::CLOAKED_UNIT, FILLER]), crate::filler(4));
@@ -168,7 +159,6 @@ mod tests {
 
         #[test]
         fn r2197000_a_token_your_spell_summons_draws_a_hit() {
-            // Core #80 Zao Gao, a Spell, summons two Rush Tokens: each is an arrival, so two hits.
             let mut s = board(false, json!([ZAO_GAO, FILLER, FILLER, FILLER]), crate::filler(4));
             s.play(ZAO_GAO, json!({}));
             let tokens = s
@@ -225,8 +215,7 @@ mod tests {
 
         #[test]
         fn r2197000_a_field_spell_you_play_draws_no_hit() {
-            // §8.11 row 18: only a Unit's arrival throws. A Field Spell is still in play once it resolves
-            // (`permanent`), on its controller's field, but it is no Unit.
+            // §8.11 row 18: only a Unit's arrival throws; a Field Spell resolved in play is no Unit.
             let mut s = board(false, json!([FIELD_SPELL, FILLER]), crate::filler(4));
             s.play(FIELD_SPELL, json!({}));
             assert!(s.last_events().iter().any(|event| matches!(

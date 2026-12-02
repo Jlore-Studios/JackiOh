@@ -1,14 +1,9 @@
-//! C #53 Plague Crawler (SPEC §8.6 row 53). (1) Unit, Common, 2/2 → 4/4.
-//!   Base:    "Cry: Place {tokens|Plague Counter|Plague Counters} on another permanent.
-//!             Whenever Plague Counters are placed on this, draw {draw}." — 1 token, draw 1
-//!   Radiant: the same text — 2 tokens, draw 2
-//!
+//! C #53 Plague Crawler (SPEC §8.6 row 53; R831016, R177, R99, R386).
 //! The Cry places on a permanent on either side, itself included, picked in a prompt as it resolves
-//! (patch v0.3.10, #831: "another permanent", a declared target, before; R831016), so placing on itself
-//! wakes its own draw; face-down cards are offered by id alone (R177). "Whenever Plague Counters are placed on this" triggers once per placement naming
-//! it, however many tokens and whoever placed them (removal draws nothing). The condition is the trigger's
-//! `when` (R99), checked again in `run`.
-//! Tuned numbers `tokens` and `draw` (R386) read through `param` on the running face.
+//! (R831016), so placing on itself wakes its own draw; face-down cards are offered by id alone (R177).
+//! "Whenever Plague Counters are placed on this" triggers once per placement naming it, however many
+//! tokens and whoever placed them (removal draws nothing). The condition is the trigger's `when` (R99),
+//! checked again in `run`. `tokens` and `draw` read through `param` (R386).
 
 use jackioh_engine::effects::{choose_target, draw, place_plague};
 use jackioh_engine::prelude::*;
@@ -41,9 +36,8 @@ fn draw_on_placement() -> TriggerDef {
 
 pub fn script() -> CardScripts {
     let base = Script {
-        // "a permanent": the top of any unit pile or any backrow card, either side, this one included
-        // (patch v0.3.10, #831; "another permanent", a declared target, before), so the pick is a prompt
-        // made once this stands on the field (R831016).
+        // "a permanent": any unit-pile top or backrow card, either side, this one included, so the pick
+        // is a prompt made once this stands on the field (R831016).
         cry: Some(hook(|_ctx| {
             vec![choose_target(json_as(json!({
                 "step": PLACED_STEP,
@@ -68,9 +62,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #53 — SPEC §8.6 row 53, BUILD M9 Classic row C 53: Cry places plague tokens on a permanent picked as
-// it resolves, itself included (R831016; face-down carries only id, R177); draws on placement on it; tuned numbers read via `param()` (R386).
-// Fusing Crawler onto C #27 Pestilent Slime (R77) tests multiplier and trigger sitting on one card.
+// R831016, R177, R386. Fusing Crawler onto C #27 Pestilent Slime (R77) puts multiplier and trigger on
+// one card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -81,16 +74,16 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const CRAWLER: &str = "classic-053";
-    const SLIME: &str = "classic-027"; // Pestilent Slime: Plague Counters placed on this are doubled.
+    const SLIME: &str = "classic-027"; // Pestilent Slime
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt; Radiant adds Immutable.
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const UNLICENSED: &str = "core-085"; // Unlicensed Experimentation: a Trap, answers only a permanent of a type its controller controls
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell to keep a hand from auto-ending (§2.5).
-    const X: &str = "core-020"; // Pointmaster: library filler
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const UNLICENSED: &str = "core-085"; // Unlicensed Experimentation
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const FLOOD: &str = "core-017"; // Flood
+    const FILLER: &str = "core-005"; // Stockpile: keeps a hand from auto-ending (§2.5)
+    const ANCHOR: &str = "core-010"; // Rapid Replenish
+    const X: &str = "core-020"; // Pointmaster
 
     use crate::js;
 
@@ -130,8 +123,7 @@ mod tests {
         ids.into_iter().collect()
     }
 
-    /// Plays `crawler` and answers its Cry's prompt with `target`: the pick is made as the Cry
-    /// resolves (patch v0.3.10, #831; a declared target before), so the Crawler itself may be it (R831016).
+    /// Plays `crawler` and answers its Cry's prompt with `target`; the Crawler itself may be it (R831016).
     fn crawl(s: &mut Scenario, crawler: impl Into<CardRef>, target: &CardInstance) {
         s.play(crawler, json!({}));
         s.answer(json!(target.id));

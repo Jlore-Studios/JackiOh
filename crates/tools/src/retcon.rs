@@ -870,6 +870,10 @@ const MIGRATIONS_REL: &str = "crates/server/migrations";
 /// R5366000: the migration that made `card_tallies` (0106), which a retcon after it renames.
 const CARD_TALLIES_MIGRATION: u32 = 106;
 
+/// R5368000: the migration that made `card_rollups` and `card_thin_tallies` (0107), which a retcon after it
+/// renames.
+const CARD_ROLLUPS_MIGRATION: u32 = 107;
+
 /// Which retcon a migration is: the issue its temporary table and function are named after, its
 /// heading, the scheme marker a game record takes, and its file's suffix.
 pub struct RetconSql {
@@ -992,6 +996,26 @@ end $$;
 update public.card_tallies t set patch = '~' || m.new
   from retcon_{issue} m where t.patch = m.old;
 update public.card_tallies set patch = substr(patch, 2) where starts_with(patch, '~');"
+        )
+    } else {
+        String::new()
+    };
+    // R5368000: and after 0107 the rolled-up totals. A rolled row is filed under its play version's first
+    // version but holds the record ids of every version the play version spans, so each row's co-played map
+    // that names a version is renamed, whatever its patch.
+    let rollups_sql = if number > CARD_ROLLUPS_MIGRATION {
+        format!(
+            "
+-- The rolled-up card totals and their thin rows (0107, R5368000), keyed by
+-- patch as the others are.
+update public.card_rollups set co = pg_temp.retcon_{issue}(co::text)::jsonb
+ where co::text ~ 'v[0-9]';
+update public.card_rollups t set patch = '~' || m.new
+  from retcon_{issue} m where t.patch = m.old;
+update public.card_rollups set patch = substr(patch, 2) where starts_with(patch, '~');
+update public.card_thin_tallies t set patch = '~' || m.new
+  from retcon_{issue} m where t.patch = m.old;
+update public.card_thin_tallies set patch = substr(patch, 2) where starts_with(patch, '~');"
         )
     } else {
         String::new()
@@ -1150,7 +1174,7 @@ update public.decklist_totals set patch = substr(patch, 2) where starts_with(pat
 -- The whole games' totals (0063), keyed by patch as the others are.
 update public.game_totals t set patch = '~' || m.new
   from retcon_{issue} m where t.patch = m.old;
-update public.game_totals set patch = substr(patch, 2) where starts_with(patch, '~');{tallies_sql}
+update public.game_totals set patch = substr(patch, 2) where starts_with(patch, '~');{tallies_sql}{rollups_sql}
 {season_sql}
 -- Last: the live version, after the cards it names.
 update app.settings s set value = to_jsonb(m.new)
@@ -1924,6 +1948,37 @@ mod tests {
         assert!(later.contains(
             "update public.card_tallies set patch = substr(patch, 2) where starts_with(patch, '~');"
         ));
+    }
+
+    // R5368000: a retcon after migration 0107 renames the rolled-up card totals and their thin rows too, and
+    // every rolled row's co-played record ids, whatever its patch; one before it has neither table.
+    #[test]
+    fn r5368000_a_retcon_after_0107_renames_the_rolled_up_and_thin_totals() {
+        let renamed = |old: &str, new: &str| Renamed {
+            old: old.to_string(),
+            new: new.to_string(),
+            tier: Tier::Micro,
+            plays: Vec::new(),
+        };
+        let map = [renamed("v0.5.13", "v0.5.12aa"), renamed("v0.5.13b", "v0.5.12ab")];
+        let at = migration_sql_for(CARD_ROLLUPS_MIGRATION, &map, &V0513_RETCON);
+        assert!(at.contains("public.card_tallies"), "0107's retcon follows 0106's");
+        assert!(!at.contains("public.card_rollups"));
+        assert!(!at.contains("public.card_thin_tallies"));
+        let later = migration_sql_for(CARD_ROLLUPS_MIGRATION + 1, &map, &V0513_RETCON);
+        for statement in [
+            "update public.card_rollups set co = pg_temp.retcon_3631(co::text)::jsonb\n where co::text ~ 'v[0-9]';",
+            "update public.card_rollups t set patch = '~' || m.new\n  from retcon_3631 m where t.patch = m.old;",
+            "update public.card_rollups set patch = substr(patch, 2) where starts_with(patch, '~');",
+            "update public.card_thin_tallies t set patch = '~' || m.new\n  from retcon_3631 m where t.patch = m.old;",
+            "update public.card_thin_tallies set patch = substr(patch, 2) where starts_with(patch, '~');",
+        ] {
+            assert!(later.contains(statement), "{statement}");
+        }
+        // After the functions they call, and before the live version, last.
+        let at = |text: &str| later.find(text).unwrap_or_else(|| panic!("{text}"));
+        assert!(at("create function pg_temp.retcon_3631") < at("update public.card_rollups set co"));
+        assert!(at("update public.card_thin_tallies set patch") < at("update app.settings s"));
     }
 
     // R3631001: a third run carries each older marked scheme's names on to today's, and adds the

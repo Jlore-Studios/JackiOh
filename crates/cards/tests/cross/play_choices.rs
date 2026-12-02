@@ -1,5 +1,5 @@
 //! What a play may choose, what choices do, and legalActions (SPEC §2.5, §8, §10.2, R43, R81, R90,
-//! R102, R151, R211; CLAUDE.md rule 7; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md lenses L7, L9).
+//! R102, R151, R211; CLAUDE.md rule 7).
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -49,10 +49,8 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
     fn r151_a_heroic_power_95_call_to_chaos_summons_straight_into_the_backrow_rolls_a_power_so_activatepower_is_offered_and_accepted_for_it_r43()
      {
         register_all();
-        // R43, R151: a Heroic Power created later rolls "as it arrives anywhere a card can be looked at".
-        // #95's "summon 5 random Field Spells or Traps into your backrow" puts one straight onto the field,
-        // never through a hand or a library (not a Cube's meal, R428). The roll is searched for at run
-        // time, so a card joining the pool of every set (R380) moves nothing.
+        // R43, R151: a Heroic Power created later rolls as it arrives anywhere. #95 puts Field Spells
+        // or Traps straight onto the field (not a Cube's meal, R428); the roll is searched for at run time (R380).
         let seed = "r151-chaos";
         let pool = catalog::query(&json_as(json!({ "type": ["Field Spell", "Trap", "Field Trap"] })));
         let backrow = subsystems::CHAOS_EFFECTS
@@ -100,7 +98,6 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
             .filter(|card| card.def_id == HEROIC_POWER)
             .collect();
         assert!(!powers.is_empty());
-        // Each one rolled its power as it arrived (R151).
         for power in &powers {
             assert!(
                 power
@@ -139,9 +136,9 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
 }
 
 mod r90_r102_a_fused_card_s_declarations_each_read_their_own_slice_of_the_play_s_choices {
-    // Craft a Card fuses two Discovered Units into one hand card whose declared targets and modes are
-    // the ingredients' lists concatenated in ingredient order (R102), so `legalActions` offers — and
-    // `reduce` validates — one flat list read declaration by declaration (R90).
+    // Craft a Card fuses two Discovered Units into one hand card whose targets and modes are the
+    // ingredients' lists concatenated in order (R102): `legalActions` offers and `reduce` validates
+    // one flat list read declaration by declaration (R90).
     use super::*;
 
     #[test]
@@ -152,8 +149,7 @@ mod r90_r102_a_fused_card_s_declarations_each_read_their_own_slice_of_the_play_s
             "p1": { "hand": [RENO], "mana": 4 },
             "p2": { "hand": [RENO], "field": [PREM_PANTHER] },
         }));
-        // Craft a Card's result for Speciesist and Twisted Sorcerer, made directly (R77): the test is about the
-        // fused card, not about which two Discover offers the pools of every set (R380) make.
+        // Craft a Card's result made directly (R77): the test is about the fused card, not the Discover pools (R380).
         craft_fused(&mut g, P1, &[SPECIESIST, TWISTED_SORCERER]);
         let crafted = must(
             g.hand(P1)
@@ -198,7 +194,6 @@ mod r90_r102_a_fused_card_s_declarations_each_read_their_own_slice_of_the_play_s
             "p1": { "hand": [RENO], "mana": 4, "library": [MR_VANILLA, MIDRANGE_MENACE, MR_VANILLA] },
             "p2": { "hand": [RENO], "field": [MR_VANILLA] },
         }));
-        // Craft a Card's result for Archivist and Silly Silas, made directly (R77), as above.
         craft_fused(&mut g, P1, &[ARCHIVIST, SILLY_SILAS]);
         let crafted = must(
             g.hand(P1)
@@ -218,9 +213,8 @@ mod r90_r102_a_fused_card_s_declarations_each_read_their_own_slice_of_the_play_s
 
         g.play(&crafted.id, json!({ "zone": 2, "modes": ["highest", "right"] }));
 
-        // Since issue #4353 Silas's base face is not summoned for the opponent (R4353025), so the crafted card
-        // lands in the zone the play named, p1's lane 2. Rotating right moves it on to p1's lane 3, and p2's
-        // lane-1 card, the last step of the ring, onto p1's lane 1 (§3.1).
+        // Silas's base face is not summoned for the opponent (R4353025), so the crafted card lands in
+        // p1's lane 2. Rotating right moves it to lane 3, and p2's lane-1 card onto p1's lane 1 (§3.1).
         let hand: Vec<String> = g.hand(P1).iter().map(|card| card.def_id.clone()).collect();
         assert_eq!(
             json!({
@@ -241,9 +235,8 @@ mod s8_conventions_r90_a_mode_that_deals_damage_or_heals_needs_its_target {
     fn r90_efficiency_dividend_s_damage_and_heal_modes_are_never_offered_or_accepted_without_a_target_while_one_exists_and_its_mana_mode_names_none_8_conventions()
      {
         register_all();
-        // §8: "target" means the player picks from all legal units and heroes, and only a target SET that
-        // is empty lets the Cry fizzle; R90: "a declaration the board cannot satisfy does not refuse the
-        // play".
+        // §8: "target" means any legal unit or hero, and only an empty target SET fizzles the Cry;
+        // R90: an unsatisfiable declaration does not refuse the play.
         let g = scenario(json!({
             "p1": { "hand": [EFFICIENCY_DIVIDEND, RENO], "mana": 4 },
             "p2": { "hand": [RENO], "field": [MR_VANILLA] },
@@ -295,9 +288,7 @@ mod r211_concede_is_on_offer_while_a_prompt_is_open {
     fn r211_legalactions_offers_concede_to_both_players_while_a_prompt_is_open_as_reduce_accepts_it_2_5_10_2()
     {
         register_all();
-        // reduce accepts a concede from either seat while a prompt is open (BUILD M1-T3), so legalActions,
-        // which the client's Concede button reads (§10.2), must list it for both, beside the holder's
-        // answers.
+        // reduce accepts a concede from either seat during a prompt (BUILD M1-T3): legalActions (§10.2) must list it.
         let mut g = scenario(json!({
             "p1": { "hand": [KYS_TUTOR], "library": [RENO, MR_VANILLA, "core-005"] },
             "p2": { "field": [{ "def": MR_VANILLA, "lane": 1 }], "library": [RENO] },
@@ -334,9 +325,9 @@ mod r211_concede_is_on_offer_while_a_prompt_is_open {
 
 // Round 9: every pick a play may make is one legalActions offers (R81, R90, R101, R102)
 
-const LAVA_GOLEM: &str = "core-055"; // Lava Golem: Tribute 3; may tribute enemy units (§8 #55, R101)
-const KPOP_FANATIC: &str = "core-050"; // K-Pop Fanatic: Cry: choose an enemy permanent (unit or backrow)
-const RUSH_TOKEN_FARM: &str = "core-058"; // Rush Token Farm: a public Field Spell that acts only at its start of turn
+const LAVA_GOLEM: &str = "core-055"; // Lava Golem: may tribute enemy units (§8 #55, R101)
+const KPOP_FANATIC: &str = "core-050"; // K-Pop Fanatic: Cry chooses an enemy permanent
+const RUSH_TOKEN_FARM: &str = "core-058"; // Rush Token Farm: a public Field Spell
 
 fn units_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
     [1, 2, 3, 4, 5]
@@ -375,7 +366,6 @@ mod r81_r90_r101_every_tribute_a_play_may_pay_is_one_legalactions_offers {
         let enemies: Vec<String> = units_of(&s, P2).into_iter().map(|unit| unit.id).collect();
         let all_enemy = vec![enemies[2].clone(), enemies[3].clone(), enemies[4].clone()];
 
-        // reduce accepts the play: #55 "may tribute enemy units" (R101), three units pay Tribute 3.
         let accepted = reduce(
             s.state(),
             &json_as::<Action>(json!({
@@ -392,8 +382,6 @@ mod r81_r90_r101_every_tribute_a_play_may_pay_is_one_legalactions_offers {
             "reduce accepts Lava Golem tributing three enemy units"
         );
 
-        // …so legalActions, which the client narrows and the AI policy draws from (§10.2, CLAUDE.md
-        // rule 7), must offer it.
         let offered = plays_in(s.state(), P1, &golem.id);
         assert!(!offered.is_empty());
         let enemy_only: Vec<&ActionBody> = offered
@@ -461,8 +449,6 @@ mod r81_r90_r102_every_pick_a_crafted_card_s_declaration_may_make_is_one_legalac
                 .cloned(),
             "the K-Pop Fanatic",
         );
-        // §8 #99: "Discover a Unit, then Discover another; Fuse them; the result costs 0 and goes to your
-        // hand" — the fusion #99's last step makes, called where the rule lives (R77, R102).
         let crafted = {
             let state = s.state_mut();
             let mut events: Vec<GameEvent> = Vec::new();
@@ -493,7 +479,6 @@ mod r81_r90_r102_every_pick_a_crafted_card_s_declaration_may_make_is_one_legalac
             "zone": { "row": "units", "lane": 5 },
             "targets": [{ "pick": "hero", "player": "p2" }, { "pick": "instance", "instanceId": enemy_units[0] }],
         }));
-        // reduce accepts it: the Sorcerer's part names the enemy hero, Kpop's an enemy unit (R90, R102).
         let accepted = reduce(s.state(), &play);
         assert_eq!(
             accepted.error, None,

@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #53 Overvolt Grunt ((1) Unit, Common, 4/3 → 8/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Deal {damage} damage to your hero." (damage 2)
-//!   Radiant: "Cry: Deal {damage} damage to your hero." (damage 1)
-//!
-//! Its Cry deals the declared `damage` to its controller's hero (§4.4), read off the face that is
-//! running, so one hook serves both faces.
+//! SPEC §8.13 IA #53 Overvolt Grunt (R4577000).
+//! Its Cry hits its controller's hero (§4.4) for the running face's `damage`.
 
 use jackioh_engine::prelude::*;
 
@@ -23,7 +19,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #53 Overvolt Grunt — SPEC §8.13 row 53.
 #[cfg(test)]
 mod tests {
     use super::ID;

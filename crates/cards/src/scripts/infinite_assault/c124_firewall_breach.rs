@@ -1,9 +1,6 @@
-//! SPEC §8.13 IA #124 Firewall Breach ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Destroy an enemy face-down card. Draw a card."
-//!   Radiant: "Destroy two enemy face-down cards. Draw a card."
-//!
-//! A declared enemy backrow pick only a face-down card satisfies (S #9 Ticketed's shape, R1850003:
-//! a face-up Field Spell is never offered), destroyed where it stands (§6.3 Destroy); then a draw.
+//! SPEC §8.13 IA #124 Firewall Breach (R4577000).
+//! Declared enemy backrow pick only a face-down card satisfies (S #9's shape, R1850003: a face-up
+//! Field Spell is never offered), destroyed in place (§6.3); then a draw.
 
 use jackioh_engine::effects::{destroy, draw};
 use jackioh_engine::preview::is_face_down;
@@ -11,10 +8,8 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-124";
 
-/// "An enemy face-down card": the check is data the script's `target_checks` reads (R1850003).
 const FACE_DOWN: &str = "faceDown";
 
-/// "Draw a card" on both faces.
 const DRAWS: i32 = 1;
 
 fn targets(count: i32) -> Vec<TargetDecl> {
@@ -50,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #124 Firewall Breach — SPEC §8.13 row 124.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -62,7 +56,6 @@ mod tests {
     const TRAP: &str = "core-041"; // Sheepish: a Trap, to sit face-down
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a face-up Field Spell
     const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    /// A second Trap, to sit face-down beside the first.
     const SET_TRAP: &str = "stand-in (1) Trap";
 
     fn board(radiant: bool, backrow: Value) -> Scenario {

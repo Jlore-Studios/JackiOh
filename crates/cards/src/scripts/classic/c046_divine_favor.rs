@@ -1,23 +1,17 @@
-//! C #46 Divine Favor (SPEC §8.6 row 46, BUILD M9 Classic row C 46). (1) Spell, Rare.
-//!   Base:    "Draw until you have as many cards in hand as your opponent." (1×, not tunable, R749)
-//!   Radiant: the same, at 2× — "draw until you have twice as many cards in hand as your opponent".
-//!   Engine:  "Read as it resolves, with this Spell already out of your hand: before each draw it
-//!            compares your hand with the opponent's (Radiant: with twice the opponent's) and draws one
-//!            card while yours is smaller; a draw that adds no card to your hand (a fatigue hit, a burn at
-//!            the hand cap, a card cast on draw, R58, or a draw the draw limit stops, §2.4) ends it, so it
-//!            can't loop; a hand already at the mark draws nothing. A `preview` (R280) shows how many
-//!            cards it would draw now. Tunes: multiplier 2 ↑, on the Radiant face only (R749)."
-//!
-//! The loop is the engine's `drawWhile`; the Spell is resolving, out of the hand (§10.5 step 4). The
-//! `preview` (R280, proved in `test/preview.test.ts`) is the draws it asks for now, from the two hands'
-//! public sizes, this card left out of "yours"; `param(ctx, "multiplier")` (R386).
+//! C #46 Divine Favor (SPEC §8.6 row 46; R749).
+//! Read as it resolves, this Spell already out of your hand (§10.5 step 4): the engine's `drawWhile`
+//! compares your hand with the opponent's (Radiant: twice) before each draw and draws while yours is
+//! smaller; a draw that adds no card (a fatigue hit, a burn at the hand cap, a card cast on draw, R58,
+//! or one the draw limit stops, §2.4) ends it, so it can't loop. The `preview` (R280, proved in
+//! `test/preview.test.ts`) is the draws it asks for now, from the two hands' public sizes, this card
+//! left out of "yours"; `param(ctx, "multiplier")` (R386) is tunable on the Radiant face only.
 
 use jackioh_engine::effects::{DrawWhileArgs, draw_while};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-046";
 
-/// R280: the label the preview's value follows, an exact substring of both faces' text.
+/// R280: the label the preview's value follows, a substring of both faces' text.
 const PREVIEW_LABEL: &str = "Draw";
 
 fn draws_wanted(state: &GameState, player: PlayerId, multiplier: i32, leaving: i32) -> i32 {
@@ -58,8 +52,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #46 Divine Favor — SPEC §8.6 row 46, BUILD M9 Classic row C 46 (R280, R386, R749). The preview's
-// proofs are in `tests/cross/preview.rs` (its C #46 section).
+// R280, R386, R749. The preview's proofs are in `tests/cross/preview.rs` (its C #46 section).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -69,12 +62,12 @@ mod tests {
     use crate::scenario;
 
     const FAVOR: &str = "classic-046";
-    const MACHINE: &str = "classic-049"; // Anti-Greed Machine: players can't draw more than 1 card each turn.
-    const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
+    const MACHINE: &str = "classic-049"; // Anti-Greed Machine
+    const FILLER: &str = "core-010"; // Rapid Replenish
     const STOCKPILE: &str = "core-005";
     const MENACE: &str = "core-019";
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw: … Discard 1 at random (R682: no prompt).
+    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
+    const HINDER: &str = "core-021"; // Hinder: Discard 1 at random (R682: no prompt)
 
     use crate::js;
 
@@ -170,7 +163,6 @@ mod tests {
                     .iter()
                     .map(js)
                     .any(|event| event["type"] == "cardPlayed" && event["defId"] == SUPER_VIRUS));
-                // The draw's chain repeats into one card (§2.4), and the draws stop there.
                 assert_eq!(s.hand(PlayerId::P1).len(), 1);
                 assert_eq!(s.pile(PlayerId::P1, "library").len(), 2);
             }

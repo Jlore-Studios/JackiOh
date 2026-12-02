@@ -1,31 +1,13 @@
-//! C #66 EU Striker (SPEC §8.6 row 66, BUILD M9 Classic row C 66). (2) Unit, Human, 5/4 → 10/8, Common.
-//!   Base:    "While this is in your hand: After you play a Unit, summon this. / After you play a card,
-//!            return this to your hand."
-//!   Radiant: "Rush / (the same)."
-//!   Engine:  "Hand and deck triggers (§6.2): a hand trigger on your play of a Unit once it has
-//!            resolved (its `cardResolved`, R548), summoning this (no Cry, R1; summoning sick, §4.1)
-//!            into your leftmost open, unlocked, unreserved unit zone (R64; none open: it stays in hand);
-//!            a field trigger on your play of any card once it has resolved (its `cardResolved`, R548),
-//!            returning this to your hand (R78's reset; the hand cap applies).
-//!            Neither trigger answers the play that moved the card (R401, R119): the Unit that summons it
-//!            doesn't bounce it, and the card that bounces it doesn't summon it back. Tunes: none."
-//!
-//! R548: both triggers answer a play of yours once it has resolved, §10.5 step 7's `cardResolved`, which a
-//! cast's play emits too (R70) and a countered play never does (B5 E1). R401 then holds by the dispatch
-//! itself (§10.3, R212): an event is offered to the cards where they stand as it is dispatched, so the Unit
-//! that summons the Striker reaches it in hand and never on the field, and the card that bounces it reaches
-//! it on the field and never in hand. Its own play does not bounce it (R119): the field trigger passes over
-//! the play naming this card. "Summon this" is B5 E26's `summonThis`: from the hand only, no Cry (R1),
-//! summoning sick, R64's leftmost open zone; a summon is no play, so it answers nothing that answers plays.
-//! The return is §6.3 Bounce: R78's reset, and the hand cap burns a card to the graveyard (§2.4). Rush on
-//! the Radiant face is printed (§10.4 layer 1).
+//! C #66 EU Striker (SPEC §8.6 row 66; §6.2, §6.3, §10.3, §10.4, §10.5, §2.4, §4.1; R1, R64, R70, R78, R119, R212, R401, R548).
+//! A hand trigger on your resolved play of a Unit (`cardResolved`, R548) summons this (`summonThis`: hand only, no Cry R1, summoning sick §4.1, R64's leftmost open zone; none open: it stays); a field trigger on your resolved play of any card returns it (§6.3 Bounce, R78's reset; the hand cap burns to the graveyard, §2.4). `cardResolved` is §10.5 step 7's, which a cast emits too (R70) and a countered play never does.
+//! Neither trigger answers the play that moved the card (R401, R119): events are offered to the cards where they stand as dispatched (§10.3, R212), so the summoner reaches it in hand never on the field, and the bouncer on the field never in hand. A summon is no play. Rush on Radiant is printed (§10.4).
 
 use jackioh_engine::effects::{bounce, summon_this};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-066";
 
-/// R548: a play of this card's controller's that has resolved, other than this card's own (R119).
+/// R548: a resolved play of this card's controller's, other than its own (R119).
 fn your_other_play<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<&'e GameEvent> {
     let GameEvent::CardResolved { player, instance_id, .. } = event else {
         return None;
@@ -75,8 +57,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #66 EU Striker (SPEC §8.6 row 66). R548: both triggers answer a play of yours once it has
-// resolved (§10.5); neither answers the play that moved it (R401, R119; R78 reset; R70 cast).
+// Both triggers answer a resolved play of yours (R548, §10.5); neither the play that moved it (R401, R119).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -88,12 +69,12 @@ mod tests {
 
     const STRIKER: &str = "classic-066";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor: Cry: Destroy all non-Felinor Units.
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
-    const GRAND: &str = "classic-072"; // Grand Counterspell: counters the opponent's non-Unit plays.
-    const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
+    const BIG_FELINOR: &str = "core-043"; // Big Felinor
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
+    const GRAND: &str = "classic-072"; // Grand Counterspell
+    const FILLER: &str = "core-010"; // Rapid Replenish
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const LOCKDOWN: &str = "classic-084"; // Lockdown: After a permanent is played, Lock its zone.
 
     use crate::js;

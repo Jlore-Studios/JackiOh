@@ -1,10 +1,6 @@
-//! Meditative+ #1.4 Leg Day (SPEC §8.9 row 1.4, §7, R1178002, R1563003). (3) Spell, AI, Token: an AI
-//! generated card M+ #1 Bob's Plan offers after M #20 Aestheticize the Game (#1563).
-//!   Both faces: "Give your Units +{buff}/+{buff}." — buff 5, Radiant 10
-//!
-//! M #20's board line (your Units total 100 Attack and 100 Health, Radiant 90) wants big Units: every
-//! Unit you control gains the stats (#43's `buff_all_units`, in lane order, one `buffed` each). With no
-//! Unit it does nothing. The Radiant ten is the declared `buff`, so both faces run this one script.
+//! Meditative+ #1.4 Leg Day (SPEC §8.9 row 1.4, §7, R1178002, R1563003).
+//! Every Unit you control gains the stats (#43's `buff_all_units`, in lane order, one `buffed` each);
+//! no Unit, nothing. Both faces run this script: the Radiant ten is the declared `buff`.
 
 use jackioh_engine::prelude::*;
 
@@ -22,7 +18,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Meditative+ #1.4 Leg Day — SPEC §8.9 row 1.4, BUILD M11 row M+ 1.4.
 #[cfg(test)]
 mod tests {
     use super::*;

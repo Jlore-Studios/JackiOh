@@ -1,17 +1,12 @@
-//! SPEC §8.13 IA #52 Thermal Paste ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Give a friendly Unit +{attack} Attack and Rush. Give it Brittle 1." (attack 3)
-//!   Radiant: "Give a friendly Unit +{attack} Attack and Rush. Give it Brittle 1." (attack 6)
-//!
-//! A declared friendly Unit, aimed to help (R81, as IA #6 Hotfix's): a permanent Attack `buff`, the
-//! Rush keyword granted, then Brittle 1 given (R385's "Give Brittle N", as S+ #48 Thorium's). The
-//! Brittle's 1 is the script's literal, never a declared number (R1748003's numbered keyword).
+//! SPEC §8.13 IA #52 Thermal Paste (R4577000).
+//! A friendly Unit, aimed to help (R81): a permanent Attack `buff`, Rush, then Brittle given (R385, as
+//! S+ #48's). The Brittle's 1 is a literal, a numbered keyword's, never declared (R1748003).
 
 use jackioh_engine::effects::{buff, give_brittle, grant_keyword};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-052";
 
-/// "Brittle 1": the text's number, a numbered keyword's, not a declared param (R1748003).
 const BRITTLE: i32 = 1;
 
 fn targets() -> Vec<TargetDecl> {
@@ -40,7 +35,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #52 Thermal Paste — SPEC §8.13 row 52.
 #[cfg(test)]
 mod tests {
     use super::ID;

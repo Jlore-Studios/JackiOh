@@ -1,20 +1,15 @@
-//! FvH #53 Jay Sharpshooter (SPEC §8.14 row 53): (1) Unit, Human, Common, 1/4 → 2/8.
-//!   Base:    "Activate: Pay (1) to deal {damage} Pierce damage." (3)
-//!   Radiant: "Activate: Pay (1) to deal {damage} Pierce damage." (6)
-//!
-//! Engine: Activate, once a turn (R384), an `ActivationCost` of (1) mana: one declared target, any Unit or
-//! hero on either side (R81), `damage` of the declared `damage` with `ignore_armor`, the effect's own
-//! Pierce (R346); summoning sickness does not apply to an Activate (§6.2). Its (1) is a price, fixed. The
-//! Radiant face differs only in its stats and its declared `damage`, so it runs the same script. Tunes:
-//! damage 3 ↑ (Radiant 6).
+//! FvH #53 Jay Sharpshooter (SPEC §8.14 row 53; R384, R81, R346).
+//! Activate once a turn (R384) with an `ActivationCost` of (1): one target, Unit or hero on either side
+//! (R81), `damage` with `ignore_armor`, the effect's own Pierce (R346); no summoning sickness (§6.2).
+//! Radiant differs only in data, so it runs the same script.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-053";
 
-/// "Activate" is once a turn (R384).
+/// Once a turn (R384).
 const USES: i32 = 1;
-/// "Pay (1)": the Activate's mana price.
+/// The Activate's mana price.
 const PRICE: i32 = 1;
 
 fn face() -> Script {
@@ -46,7 +41,7 @@ fn face() -> Script {
 
 pub fn script() -> CardScripts {
     let base = face();
-    // The Radiant face's 2/8 and its 6 damage are catalog data only.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -62,18 +57,17 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
+    /// A textless Spell each seat can always play (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
     const FRIEND: &str = "stand-in (1) 4/4";
-    /// The heroes' health before any hit (§2.1).
+    /// Hero health before any hit (§2.1).
     const HERO: i32 = 30;
-    /// Its printed `damage`, base and Radiant.
+    /// Its printed `damage`.
     const DAMAGE: i32 = 3;
     const RADIANT_DAMAGE: i32 = 6;
-    /// What Jay costs to play.
     const COST: i32 = 1;
-    /// The mana p1 starts with: Jay's (1) and the Activate's (1).
+    /// p1's mana: Jay's (1) and the Activate's (1).
     const MANA: i32 = COST + PRICE;
 
     /// p1 holds Jay in hand with 2 mana; p2 an armored 7/7.

@@ -1,10 +1,6 @@
-//! SPEC §8.10 Stinkyscape 122 Vamp Rounds, a card of the Stinkyscape set.
-//! (1) Unit, Common, 2/1 → 4/2: Starship Piece, Lifesteal.
-//!
-//! Keywords only (§6.1): its script is empty. Equip (R1086): played onto one of your Units it
-//! fuses into it, the host keeping its zone and taking its stats, keywords and text (R77, R102),
-//! Starship Piece only into a piece (R1852001); played alone its death fuses a copy into its
-//! owner's Dormant Starship (R1852000).
+//! SPEC §8.10 Stinkyscape 122 Vamp Rounds (§6.1, R77, R102, R1086, R1852000, R1852001).
+//! Keywords only, an empty script. Equip fuses it into a host, which keeps its zone and takes the stats,
+//! keywords and text; Starship Piece only into a piece. Played alone, its death fuses a copy into a Starship.
 
 use jackioh_engine::prelude::*;
 
@@ -12,12 +8,11 @@ pub const ID: &str = "stinkyscape-122";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats: catalog data only.
+    // Same script: the Radiant stats are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #122 Vamp Rounds — SPEC §8.10 row 122, BUILD M12 row S 122.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -45,8 +40,7 @@ mod tests {
             "p2": { "hand": [ANCHOR], "field": [VANILLA], "library": filler(4) },
         }));
         s.play(VAMP, json!({ "zone": 1 }));
-        // Its 2 damage heals its
-        // controller's hero 2 (§4.4 step 8), though it dies to the 4-attack strike back.
+        // Its 2 damage heals its controller's hero 2 (§4.4 step 8), though it dies to the strike back.
         s.end_turn();
         s.end_turn();
         s.attack(VAMP, VANILLA);
@@ -69,7 +63,6 @@ mod tests {
         s.expect_stats(host.id.as_str(), json!({ "attack": 6, "health": 5 }));
         let host_kinds = live_kinds(&s, host.id.as_str());
         assert!(host_kinds.contains(&"Lifesteal".to_string()), "{host_kinds:?}");
-        // A piece equipped onto a Unit that is no piece leaves it no piece (R1852001).
         assert!(!host_kinds.contains(&"Starship Piece".to_string()), "{host_kinds:?}");
     }
 

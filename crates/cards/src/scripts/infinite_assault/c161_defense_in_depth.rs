@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #161 Defense in Depth ((2) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Your hero gains {armor} Armor. If you control a Taunt Unit, your hero gains {extra} more Armor." (8, 4)
-//!   Radiant: "Your hero gains {armor} Armor. If you control a Taunt Unit, your hero gains {extra} more Armor." (16, 8)
-//!
-//! Engine: the declared {armor} Armor, then the declared {extra} more when any of the controller's
-//! Units has Taunt — read through the layers (R4591006), so a Unit in Defense Position counts
-//! (§4.1). One script: the Radiant face's numbers are its declared params.
+//! SPEC §8.13 IA #161 Defense in Depth (R4577000).
+//! The declared Armor, then the declared extra when any Unit has Taunt, read through the layers
+//! (R4591006) so a Unit in Defense Position counts (§4.1).
 
 use jackioh_engine::effects::gain_hero_armor;
 use jackioh_engine::prelude::*;
@@ -33,7 +29,7 @@ fn defense_in_depth() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's 16 and 8 are its declared params, read off the running face.
+    // One script: Radiant's numbers are its declared params, read off the running face.
     let base = defense_in_depth();
     CardScripts {
         base: base.clone(),
@@ -41,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #161 Defense in Depth — SPEC §8.13 row 161 (R4591006).
 #[cfg(test)]
 mod tests {
     use super::ID;

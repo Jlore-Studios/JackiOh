@@ -1,29 +1,20 @@
-//! SPEC §8.12 S+ #7 Churnwalker, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    3/15, Armor 4, Tribute 1 (since issue #4665); "Cry: Choose one — Chain all enemy Units together, when one takes
-//!            damage all other chained Units also take the damage; Chain all friendly Units
-//!            together, when one takes damage it is split between all allies (rounded down)."
-//!   Radiant: 6/30, Armor 8, Tribute 1; "Cry:" the same choice.
-//!
-//! Engine: the Cry's two modes are declared at play (R81), in the order the card prints them,
-//! and the Cry chains every Unit of the chosen side: `chain_units` shared for the enemy,
-//! split for its controller's side (R3554007). Both faces choose (SP5); Armor is catalog data. Tribute 1
-//! (§6.3) is the static flag `play_choices.rs` validates, as #66 The Rock's: one of your Units, which
-//! the play action's `tributes` names (R81, R90); `script_v0_6_12c` keeps the free play before issue
-//! #4665 (R767000).
-//! Its catalog row, sound, flavour and Chinese entries are already written.
+//! SPEC §8.12 S+ #7 Churnwalker (R1420, R3535000).
+//! The Cry's two modes are declared at play (R81), in printed order, and chain every Unit of the
+//! chosen side: `chain_units` shared for the enemy, split for its controller's (R3554007). Both faces
+//! choose (SP5); Armor is catalog data. Tribute 1 (§6.3) is the static flag `play_choices.rs`
+//! validates, as #66 The Rock's: one of your Units, which the play's `tributes` names (R81, R90);
+//! `script_v0_6_12c` keeps the free play before it (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-007";
 
-/// The Cry's two modes, in the order the card prints them (R81).
 const ENEMY: &str = "enemy";
 const FRIENDLY: &str = "friendly";
 
-/// §6.3 "Tribute 1", since issue #4665.
 const TRIBUTE_COST: i32 = 1;
 
-/// Both faces; `tribute`: whether the play costs `TRIBUTE_COST`, as since issue #4665.
+/// Both faces; `tribute`: whether the play costs `TRIBUTE_COST`.
 fn churnwalker(tribute: bool) -> Script {
     Script {
         static_flags: tribute.then(|| StaticFlags {
@@ -50,8 +41,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.12c it had no Tribute (issue #4665); `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.6.12c, no Tribute; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_12c() -> CardScripts {
     CardScripts {
         base: churnwalker(false),
@@ -71,11 +61,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A durable Unit: it survives the test's hits.
     const TOUGH: &str = "stand-in (1) 2/30";
-    /// The Unit its Tribute 1 takes.
     const FODDER: &str = "stand-in (1) 1/1";
-    /// The Rock's refusal word for a play that names no Tribute.
     const TRIBUTE_TEXT: &str = "ribute";
 
     fn hit(s: &mut Scenario, id: &str, amount: i32) {
@@ -175,7 +162,7 @@ mod tests {
         }
     }
 
-    /// §6.3: Tribute 1 since issue #4665: a play that names none is refused, and the one it names dies.
+    /// §6.3: a play that names no Tribute is refused, and the one it names dies.
     #[test]
     fn s6_3_tribute_1_a_play_must_name_a_unit_of_yours_which_dies() {
         for radiant in [false, true] {
@@ -193,7 +180,6 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.6.12c it was played with no Tribute.
     #[test]
     fn r767000_the_script_kept_for_v0_6_12c_plays_with_no_tribute() {
         crate::under_kept(ID, script_v0_6_12c(), || {

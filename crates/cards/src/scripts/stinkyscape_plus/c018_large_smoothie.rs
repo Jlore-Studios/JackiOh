@@ -1,18 +1,11 @@
-//! SPEC §8.12 S+ #18 Large Smoothie (4) Spell, Fruit, Rare, a card of the Stinkyscape+ set (R1420;
-//! R3558003, R3566001, R4440006).
-//!   Base:    "There is X, Y and Z inside the smoothie. When added to your hand, select three random
-//!            fruits for it."
-//!   Radiant: "There is Radiant X, Radiant Y and Radiant Z inside the smoothie." (SP5: the list's
-//!            "Radiant X, Radiant X, & Radiant X" means X, Y and Z.)
-//!
-//! Engine: #17 Smoothie's script with three Fruits (`c017_smoothie::simplest_smoothie`): as it is added to a hand,
-//! three random Fruit Spells of the shipped sets, the Smoothies left out (R3566001), are drawn and it gains
-//! their text (R4440006): it stays a Large Smoothie, no fusion, at its own price; played, it does each
-//! Fruit's effect in turn, each asking its own targets (R77), and plays no Fruit; the Radiant face's go in
-//! Radiant (R469). Through v0.6.11d they were fused into it (`script_v0_6_11d`, R767000). Since issue
-//! #5560 the three are of the pool's simplest complexity level (`c017_smoothie::simplest_smoothie`,
-//! R5560000); the script before is kept as `history::large_smoothie_before_5560`, built there so this
-//! script's code lines stay Simple (R767000).
+//! SPEC §8.12 S+ #18 Large Smoothie (R1420; R3558003, R3566001, R4440006).
+//! #17 Smoothie's script with three Fruits (`c017_smoothie::simplest_smoothie`) (SP5: the Radiant list's
+//! "Radiant X, Radiant X, & Radiant X" means X, Y and Z): as it is added to a hand, three random Fruit
+//! Spells of the pool's simplest level (R5560000), the Smoothies left out (R3566001), are drawn and it
+//! gains their text (R4440006), no fusion, at its own price; played, it does each Fruit's effect in turn,
+//! each asking its own targets (R77), and plays no Fruit; the Radiant face's go in Radiant (R469).
+//! `script_v0_6_11d` fused them; `history::large_smoothie_before_5560` drew the whole pool, built there
+//! so this script's code lines stay Simple (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -20,7 +13,6 @@ use super::c017_smoothie::{simplest_smoothie, smoothie_v0_6_11d};
 
 pub const ID: &str = "stinkyscapeplus-018";
 
-/// "select three random fruits".
 pub(crate) const FRUITS: i32 = 3;
 
 pub fn script() -> CardScripts {
@@ -30,8 +22,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.11d its Fruits were fused into it (issue #4440); `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.6.11d its Fruits were fused into it; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_11d() -> CardScripts {
     CardScripts {
         base: smoothie_v0_6_11d(FRUITS, false),
@@ -92,7 +83,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for v0.6.11d fused the three Fruits into it (R3558003).
     #[test]
     fn r767000_the_script_kept_for_v0_6_11d_fuses_its_three_fruits_into_it() {
         crate::under_kept(ID, super::script_v0_6_11d(), || {

@@ -1,36 +1,18 @@
-//! SPEC §8.14 FvH #180 Plagiarized: Rollback Point, a frozen copy of IA #224 Rollback Point (R2195003, FV4),
-//! a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Rollback Point`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #224: none. The IA file's notes, as they stood:
-//!
-//! IA #224 Rollback Point (SPEC §8.13 row 224), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Summon copies of the three most expensive friendly Units that died this game."
-//!   Radiant: "Summon copies of the three most expensive friendly Units that died this game. They
-//!            have Rush."
-//!
-//! The deaths are the recursion log's (`deaths_this_game`, R4589000): one record per death under its controller
-//! (R172), tokens in; a discard is no death. The three most expensive are read by printed cost
-//! (`query_cost`), the list stable-sorted highest first; a tie at the cut is drawn from the match
-//! rng, and with no tie no number is drawn (R129). Each is a fresh copy on its printed face, most
-//! expensive first, with Rush on the Radiant face. With nothing to summon, nothing is drawn and
-//! the cursor stands. Issue #5431: this copy was taken before IA #224's fix (issue #5158), so its Radiant
-//! face summoned Radiant copies (`script_before_printed_face`, R767000); it now matches IA #224's live script.
-//!
-//! Engine: `recursion_log::deaths_this_game`, `summon` (R4594005). Built by C10 (#4594).
+//! SPEC §8.14 FvH #180 Plagiarized: Rollback Point, a frozen copy of IA #224 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! `deaths_this_game` (R4589000): one record per death under its controller (R172), tokens in; a discard is
+//! no death. The three most expensive by printed cost (`query_cost`), stable-sorted highest first; a tie at
+//! the cut is drawn from the match rng, no tie draws no number (R129). Each is a fresh copy on its printed
+//! face, most expensive first, Rush on the Radiant face (`summon`, R4594005). `script_before_printed_face`
+//! replays the games from before the Radiant face stopped summoning Radiant copies (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-180";
 
-/// How many of the dead come back.
 const COPIES: i32 = 3;
 
-/// `copies_radiant`: whether each copy is summoned on the Radiant face, which only the script kept for the
-/// games before issue #5431 does.
+/// `copies_radiant`: whether each copy is on the Radiant face (only the replay script does).
 fn rollback(radiant: bool, copies_radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -84,14 +66,12 @@ pub fn script() -> CardScripts {
     CardScripts { base: rollback(false, false), radiant: rollback(true, false) }
 }
 
-/// R767000: what it ran before issue #5431, the Radiant face summoning Radiant copies (doubled stats and
-/// their Radiant text); `KEPT_SCRIPTS` folds the games before it under this.
+/// R767000: the Radiant face summoning Radiant copies; `KEPT_SCRIPTS` folds earlier games under this.
 pub fn script_before_printed_face() -> CardScripts {
     CardScripts { base: rollback(false, false), radiant: rollback(true, true) }
 }
 
-// FvH #180 Plagiarized: Rollback Point — SPEC §8.14 row 180; IA #224's tests (SPEC §8.13 row 224, R4594005),
-// on this card.
+// IA #224's tests (R4594005), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -201,8 +181,7 @@ mod tests {
             }
         }
 
-        /// R4594005, issue #5431: the Radiant face adds only Rush; each copy is on its printed face, not
-        /// Radiant, with its printed stats.
+        /// R4594005: the Radiant face adds only Rush; copies keep their printed faces and stats.
         #[test]
         fn r4594005_the_copies_are_on_their_printed_face_with_rush() {
             let s = wipe_and_point(true, "rollback-radiant");
@@ -214,8 +193,7 @@ mod tests {
         use super::super::script_before_printed_face;
         use super::*;
 
-        /// R767000, R4594005: the script kept for the games before issue #5431 summoned Radiant copies
-        /// on the Radiant face, with doubled stats (a stand-in's Radiant fallback).
+        /// R767000, R4594005: the replay script summoned Radiant copies, with doubled stats.
         #[test]
         fn r767000_r4594005_a_game_before_issue_5431_summons_radiant_copies_on_the_radiant_face() {
             let kept = crate::under_kept(ID, script_before_printed_face(), || {

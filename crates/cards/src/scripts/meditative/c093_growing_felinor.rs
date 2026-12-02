@@ -1,22 +1,14 @@
-//! M #93 Growing Felinor (SPEC §8.8 row 93): (1) Unit, Felinor, Common, 1/1 → 2/2.
-//!
-//! Base:    "Can't Defend
-//!           Death: Summon a Growing Felinor Sr."
-//! Radiant: "Rush, Can't Defend
-//!           Death: Summon a Radiant Growing Felinor Sr."
-//!          (Divine Shield too until issue #4292.)
-//! Engine:
-//! - **Can't Defend** (R2657000, the static flag `never_defense` through v0.5.9f), as #65.1 Spikey Pillow: `reduce.rs` refuses the switch
-//!   and `legal_actions` leaves it out, and `combat.rs` checks a switch made as an effect (§6.1).
-//! - **The Death:** summons the next size up, `meditative-093-1`, into the leftmost open unit zone
-//!   (R64): a fresh card, on its Radiant face when this is the Radiant face (R1180). With no zone open it
-//!   summons nothing. A named token, so no pool and no R387.
+//! M #93 Growing Felinor (SPEC §8.8 row 93, §6.1, R64, R387, R1180, R2657000).
+//! - Can't Defend (R2657000), as #65.1 Spikey Pillow: `reduce.rs` refuses the switch, `legal_actions`
+//!   omits it, `combat.rs` checks a switch made as an effect (§6.1).
+//! - The Death summons `meditative-093-1` into the leftmost open unit zone (R64), Radiant on the
+//!   Radiant face (R1180); no zone open, nothing. A named token: no pool, no R387.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-093";
 
-/// The next size up the chain, which this card's Death summons (R1180).
+/// The next size up the chain, which the Death summons (R1180).
 const NEXT: &str = "meditative-093-1";
 
 fn growing(radiant: bool) -> Script {
@@ -37,13 +29,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both
-/// faces, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.5.9f, where Can't Defend was the static flag `never_defense`.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }
 
-// M #93 Growing Felinor — SPEC §8.8 row 93, BUILD M10 row M 93.
 #[cfg(test)]
 mod tests {
     use super::{ID, NEXT, script_v0_5_9f};
@@ -87,9 +77,9 @@ mod tests {
             assert_eq!([def.base.attack, def.base.health], [Some(1), Some(1)]);
             assert_eq!([def.radiant.attack, def.radiant.health], [Some(2), Some(2)]);
             assert_eq!(def.base.keywords, vec![Keyword::CantDefend]);
-            // Radiant adds Rush alone: it added Divine Shield too until issue #4292.
+            // Radiant adds Rush alone.
             assert_eq!(def.radiant.keywords, vec![Keyword::Rush, Keyword::CantDefend]);
-            // R767000: the script kept for v0.5.9f carries the flag the keyword took over from.
+            // R767000: the kept script carries the flag the keyword took over from.
             let scripts = script_v0_5_9f();
             assert_eq!(
                 scripts.base.static_flags.and_then(|flags| flags.never_defense),
@@ -167,7 +157,7 @@ mod tests {
                 assert_eq!(next.def_id, NEXT);
                 assert!(next.radiant);
                 s.expect_stats(&next, json!({ "attack": 4, "maxHealth": 4 }));
-                // No Divine Shield since issue #4292.
+                // No Divine Shield.
                 assert_eq!(keywords_of(s.state(), &next), vec![Keyword::Rush, Keyword::CantDefend]);
                 assert_eq!(s.unit_at(P1, 1).id, next.id);
                 assert!(s.unit(P1, 3).is_none());
@@ -203,7 +193,7 @@ mod tests {
             #[test]
             fn r1180_the_radiant_chain_stays_radiant_up_to_super_senior() {
                 let mut s = game(json!([{ "def": ID, "radiant": true }]), 4);
-                // Since issue #4292 only Super Senior, the chain's end, prints Divine Shield.
+                // Only Super Senior, the chain's end, prints Divine Shield.
                 for (def, size, keywords) in [
                     ("meditative-093-1", 4, vec![Keyword::Rush, Keyword::CantDefend]),
                     ("meditative-093-2", 6, vec![Keyword::Rush, Keyword::CantDefend]),

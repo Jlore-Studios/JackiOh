@@ -1,17 +1,12 @@
-//! Meditative #39 赌石 Addict (SPEC §8.8 row 39). (2) Unit, CN, Rare, 4/4 → 8/8.
-//!
-//!   Base:    "Cry: Add an Auspicious Rock to your hand."
-//!   Radiant: "Cry: Add a Radiant Auspicious Rock to your hand."
-//!
-//! Engine: `add_to_hand` the Rock (M #39.1), named, so no pool rule applies (R382); a full hand
-//! burns it (§2.4). R1: the Cry fires when played or cast only — recruited, it adds no Rock.
-//! Tunes: none. 赌石 (dǔshí) is jade gambling, buying uncut stones in the hope of jade.
+//! Meditative #39 赌石 Addict (SPEC §8.8 row 39, §2.4; R1, R382).
+//! `add_to_hand` the named Rock (M #39.1), so no pool rule applies (R382); a full hand burns it (§2.4). R1: the
+//! Cry fires when played or cast only; recruited, it adds no Rock.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-039";
 
-/// The token this adds: Auspicious Rock (M #39.1).
+/// Auspicious Rock (M #39.1).
 pub const ROCK: &str = "meditative-039-1";
 
 pub fn script() -> CardScripts {
@@ -31,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative #39 赌石 Addict — SPEC §8.8 row 39, BUILD M10 row M 39.
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,31 +1,20 @@
-//! SPEC §8.14 FvH #168 Plagiarized: Undo, a frozen copy of IA #103 Undo (R2195003, FV4), a card of the held
-//! Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Undo`, tagged Plagiarized only, and a token it makes stays the IA token. Its change from IA
-//! #103: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #103 Undo ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Bounce an enemy Unit. It costs (1) more."
-//!   Radiant: "Bounce an enemy Unit. It costs (2) more. Draw a card."
-//!
-//! `bounce` the chosen enemy Unit — a bounce off the field, so it says "Bounce" (R692) and the card
-//! returns to its controller's hand (R747) — with the tax as the bounce's `costMod`: the card is gone
-//! for the run's later effects once off the field (R174), so the bounce prices the card that reaches
-//! the hand itself, and a token or a burned card takes nothing (R11, R4589008). The tax is a fixed
-//! price, not a param (R482's `PRICE` row). The Radiant face doubles the step and draws a card.
+//! SPEC §8.14 FvH #168 Plagiarized: Undo, a frozen copy of IA #103 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! `bounce` of the chosen enemy Unit (R692, R747), the tax its `costMod`: the card is gone for later effects
+//! once off the field (R174), so the bounce prices the card reaching the hand, and a token or burned card
+//! takes nothing (R11, R4589008). The tax is a fixed price, not a param (R482). The Radiant face doubles it
+//! and draws.
 
 use jackioh_engine::effects::{bounce, draw};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-168";
 
-/// "It costs (1) more", the base face's.
+/// Base face's tax.
 const TAX: i32 = 1;
-/// "It costs (2) more", the Radiant face's.
+/// Radiant face's tax.
 const RADIANT_TAX: i32 = 2;
-/// "Draw a card", the Radiant face's.
+/// Radiant face's draw.
 const DRAW: i32 = 1;
 
 fn undo(tax: i32, draws: bool) -> Script {
@@ -52,8 +41,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #168 Plagiarized: Undo — SPEC §8.14 row 168; IA #103's tests (SPEC §8.13 row 103, R4589008), on this
-// card.
+// IA #103's tests (R4589008), on this card.
 #[cfg(test)]
 mod tests {
     use super::*;

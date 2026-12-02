@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #93 Gestalt ((4) Unit, Epic, 2/2 → 4/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Fuse every other friendly Unit into this."
-//!   Radiant: "Cry: Fuse every other friendly Unit into this. Then it gains Rush and Divine Shield."
-//!
-//! Every other friendly Unit in lane order, fused into itself (R77, R4588003): the fused-in cards
-//! cease to exist with no Death, and a fused-in Cry never runs. The Radiant face then grants itself
-//! Rush and Divine Shield, fused anything or not.
+//! SPEC §8.13 IA #93 Gestalt (R4577000).
+//! Every other friendly Unit in lane order fused into itself (R77, R4588003): no Death, no Cry of
+//! the fused-in cards; the Radiant face then grants itself Rush and Divine Shield, fused or not.
 
 use jackioh_engine::prelude::*;
 
@@ -49,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #93 Gestalt — SPEC §8.13 row 93 (R4588003).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -69,7 +64,7 @@ mod tests {
         s
     }
 
-    /// The fused survivor: Gestalt keeps itself and takes the others (R4588003), so one Unit stands.
+/// The fused survivor: Gestalt keeps itself and takes the others, so one Unit stands.
     fn survivor(s: &Scenario) -> CardInstance {
         let units: Vec<CardInstance> = active_units_of(s.state(), P1).into_iter().cloned().collect();
         assert_eq!(units.len(), 1, "the others are gone");

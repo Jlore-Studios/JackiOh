@@ -1,26 +1,15 @@
 //! Meditative+ #16 Jazakus (SPEC §8.9 row 16, ME-CRAFT's potion mode, R880–R883, R1182000, R1182001,
-//! R1563007, R1563008).
-//! (1) Unit, Human, Catalyst, Epic, 2/2 → 4/4.
-//!   Base:    "Cry: Craft a custom Potion. It costs (1).
-//!             Death: Shuffle a Jazakus Prime into your deck."
-//!   Radiant: "Cry: Craft a custom Radiant Potion. It costs (1).
-//!             Death: Shuffle a Radiant Jazakus Prime into your deck."
-//!
-//! THE CRY (R1182000, R1563008). Meditative #17's `craft` prompt in its potion mode, with no cost
-//! prompt: the frame is fixed, a Spell tagged Potion with no stats whose one hat is When cast, with
-//! the effects the player snaps under it, at cost (1) (`CRAFT_POTION_COST`), `CRAFT_POTION_POINTS`
-//! points and 24 lines. The blocks are the prompt's offer (R1563007): the keywords a Spell takes, its
-//! When cast, and three verbs that fit the points, drawn as the prompt opens. A valid recipe compiles
-//! into a transient definition named by its digest (R882), of the Meditative+ set, tagged Potion, and
-//! a fresh card of it reaches the hand at (1), Radiant on the Radiant face, or burns on a full one
-//! (§2.4). The prompt's options are seeded Potions of the offer, so the AI, the random policy and a
-//! timeout answer with one (R881). The picks travel in `ctx.targets`, read with `chosen_recipe`.
-//!
-//! THE DEATH (Catalyst, C+ #38's shape, R1421): a Jazakus Prime (M+ #16.1) shuffled into its owner's
-//! deck, Radiant on the Radiant face.
-//!
-//! Voice audio is owed with the patch that ships the set (R1420): the `card-audio.json5` entry and
-//! its `card-text.yaml` lines are written, and the release renders it (`[gen:voice]`, R1448).
+//! R1563007, R1563008, R79, R97, R882, R1421).
+//! THE CRY (R1182000, R1563008): Meditative #17's `craft` prompt in potion mode, no cost prompt: a fixed
+//! frame, a Spell tagged Potion with no stats and one When cast hat, at `CRAFT_POTION_COST`,
+//! `CRAFT_POTION_POINTS` points and 24 lines. The blocks are the prompt's offer (R1563007), drawn as it
+//! opens. A valid recipe compiles into a transient definition named by its digest (R882), tagged Potion;
+//! a fresh card of it reaches the hand (Radiant on the Radiant face) or burns on a full one (§2.4).
+//! Seeded Potions answer for the AI, the random policy and a timeout (R881). Picks travel in
+//! `ctx.targets`, read with `chosen_recipe`.
+//! THE DEATH (Catalyst, C+ #38's shape, R1421): a Jazakus Prime shuffled into the deck, Radiant on the
+//! Radiant face.
+//! Voice audio is owed with the set's patch (R1420, `[gen:voice]` R1448).
 
 use jackioh_engine::effects::{choose_craft, chosen_recipe, craft_card, shuffle_into};
 use jackioh_engine::prelude::*;
@@ -28,10 +17,9 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "meditativeplus-016";
 pub const PRIME: &str = "meditativeplus-016-1";
 
-/// The `data`-less resume step the craft answer re-enters.
 const CRAFT: &str = "craft";
 
-/// The two faces differ only in `radiant`: the potion and the Prime are Radiant on the Radiant face.
+/// The faces differ only in `radiant`: the potion and the Prime are Radiant on the Radiant face.
 fn jazakus(radiant: bool) -> Script {
     let mint: Hook = hook(move |ctx| match chosen_recipe(ctx) {
         Some(recipe) => vec![craft_card(json_as(json!({
@@ -68,8 +56,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative+ #16 Jazakus — SPEC §8.9 row 16, R79, R97, R881, R882, R1182000, R1421, R1563007,
-// R1563008.
 #[cfg(test)]
 mod tests {
     use super::*;

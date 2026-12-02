@@ -1,19 +1,13 @@
-//! S #147 IN33DH3 (SPEC §8.10 row 147): (0) Unit, Catalyst, Human, Legendary, 1/2 → 2/4, a card of
-//! the Stinkyscape set.
-//!   Base:    "Cry: For the rest of your turn, an AI helps you make the Pareto Optimal decisions.
-//!             Death: Shuffle an IN33DH3 Prime into your deck."
-//!   Radiant: "Cry: For the rest of your turn, an AI helps you make the Pareto Optimal decisions.
-//!             Death: Shuffle a Radiant IN33DH3 Prime into your deck."
-//! Engine: Cry (R1): the Pareto hint (R1844001), on its caster's own turn only, until that turn's
-//!   cleanup: their own view marks each hand card the judge rates best to play now, ties sharing it,
-//!   plays only. Death: a fresh S #147.1 IN33DH3 Prime shuffled into its owner's deck, C+ #38's shape
-//!   (R1421). Radiant: a Radiant Prime.
+//! S #147 IN33DH3 (SPEC §8.10 row 147; R1844001).
+//! Cry (R1): the Pareto hint (R1844001) on its caster's own turn only, until that turn's cleanup: their
+//! view marks each hand card the judge rates best to play now, ties sharing it, plays only. Death: a fresh
+//! S #147.1 shuffled into its owner's deck, C+ #38's shape (R1421); Radiant shuffles a Radiant Prime.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-147";
 
-/// S #147.1 IN33DH3 Prime, the Catalyst's Prime.
+/// S #147.1 IN33DH3 Prime.
 const PRIME: &str = "stinkyscape-147-1";
 
 fn face(radiant: bool) -> Script {
@@ -33,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #147 IN33DH3 — SPEC §8.10 row 147, BUILD M12 row S 147 (R1844001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::summon;
@@ -47,7 +40,7 @@ mod tests {
     const IN33DH3: &str = "stinkyscape-147";
     const PRIME: &str = "stinkyscape-147-1";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const FILLER: &str = "core-005";
 
     fn marked(s: &Scenario) -> Vec<String> {

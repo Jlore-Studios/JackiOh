@@ -1,14 +1,12 @@
 //! #95 Call to Chaos (Core Edition) (SPEC §8.4, R28, R58, R60, R70, R87, R423, R436, BUILD M4-T4 row 95).
-//! Base: "One random effect" out of ten. Radiant (R423): "Three different random effects, resolved
-//! in the order listed", the shape Classic+ #73 has. Recursion is one of ten.
-//! Handled by subsystems::call_to_chaos; board read at resolution (R87); chain key stored on cast memory (§10.1, CHAOS_CHAIN_KEY).
-//! R28 cap of 20 (CALL_TO_CHAOS_CHAIN_CAP); R436 chaosRolled names clauses. Recursion is Cast (R70, R87, §10.5 step 7).
+//! Handled by subsystems::call_to_chaos; board read at resolution (R87); chain key on cast memory
+//! (§10.1, CHAOS_CHAIN_KEY). R28 cap of 20 (CALL_TO_CHAOS_CHAIN_CAP); R436 chaosRolled names
+//! clauses. Recursion is one of ten and is a Cast (R70, R87, §10.5 step 7).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-095";
 
-/// §8: "One random effect" out of the ten.
 fn base() -> Script {
     Script {
         cry: Some(hook(|_ctx| {
@@ -21,7 +19,7 @@ fn base() -> Script {
     }
 }
 
-/// §8, R423: three different random effects of the ten, resolved in the order the list writes them.
+/// §8, R423: three different random effects of the ten, resolved in the order listed.
 fn radiant() -> Script {
     Script {
         cry: Some(hook(|_ctx| {
@@ -41,9 +39,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #95 Call to Chaos and #95.1 Chaos Golem — SPEC §8.4, §7, §5.1, §10.5, §10.8, §5.2, §9.3, §10.7,
-// R4, R11, R28, R60, R64, R70, R87, R275, R276, R423, R436; BUILD M4-T4 row 95, Row 95.1.
-// Setting rngCursor pins which of the 10 effects resolves in the test.
+// #95 and #95.1 — SPEC §8.4, §7, §5.1, §10.5, §10.8, §5.2, §9.3, §10.7, R4, R11, R28, R60, R64, R70,
+// R87, R275, R276, R423, R436; BUILD M4-T4 rows 95, 95.1. Setting rngCursor pins which effect resolves.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,19 +53,15 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    // R28's number lives in `config.rs` (`CALL_TO_CHAOS_CHAIN_CAP`) and is used by name below.
 
     const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): a Spell, Legendary, tag "Call to Chaos"
     const GOLEM: &str = "core-095-1"; // Chaos Golem: #95.1, Unit token
     const RUSH_TOKEN: &str = "core-t-rush";
 
-    /// Fillers with known data: #19 is a 3-cost 9/9 Taunt Unit, #36 a 1-cost Spell, #53 a 3-cost Unit.
     const MENACE: &str = "core-019";
     const JAMMED: &str = "core-036";
     const RENO: &str = "core-053";
-    /// A radiant #91 Fed Fauci is 2/12: the one enemy body that survives a 10-attack First Strike.
     const FAUCI: &str = "core-091";
-    /// #81 Radiant Saintess (2/2, Reborn; Death: your other units become Radiant) and #44 True Strike.
     const SAINTESS: &str = "core-081";
     const TRUE_STRIKE: &str = "core-044";
 
@@ -76,7 +69,6 @@ mod tests {
 
     const CURSOR_SEARCH: u32 = 500;
 
-    /// A radiant #19 is 18/18, which is lethal to a 10/10 whose Divine Shield is already spent.
     fn big_menace() -> Value {
         json!({ "def": MENACE, "radiant": true })
     }
@@ -95,7 +87,6 @@ mod tests {
         out
     }
 
-    /// The keys of every member the face sets.
     fn members(script: &Script) -> Vec<&'static str> {
         let mut keys = Vec::new();
         let mut note = |present: bool, key: &'static str| {
@@ -149,14 +140,13 @@ mod tests {
             .collect()
     }
 
-    /// What the engine's base roll picks for (SEED, cursor).
     fn rolled_at(cursor: u32) -> Option<String> {
         subsystems::roll_chaos_effects(&mut Rng::new(SEED, cursor), false, None)
             .first()
             .map(|effect| effect.name.to_string())
     }
 
-    /// R423: the three the engine's Radiant roll picks for (SEED, cursor), in the order they resolve.
+    /// R423: the three picks of the Radiant roll for (SEED, cursor), in resolve order.
     fn radiant_roll_at(cursor: u32) -> Vec<String> {
         subsystems::roll_chaos_effects(&mut Rng::new(SEED, cursor), true, None)
             .iter()
@@ -173,7 +163,6 @@ mod tests {
         panic!("no cursor below {CURSOR_SEARCH} rolls \"{effect}\" from seed \"{SEED}\"");
     }
 
-    /// R423: a cursor whose Radiant roll the predicate accepts.
     fn radiant_cursor_where(accept: impl Fn(&[String]) -> bool, what: &str) -> u32 {
         for cursor in 0..CURSOR_SEARCH * 4 {
             if accept(&radiant_roll_at(cursor)) {
@@ -190,7 +179,7 @@ mod tests {
         rolled.iter().any(|entry| entry == name)
     }
 
-    /// §2.5: holds #95 and spare card with spare mana so auto-end never fires.
+    /// §2.5: spare card and mana so auto-end never fires.
     fn side(extra: Value) -> Value {
         merge(json!({ "hand": [CHAOS, MENACE], "mana": 8 }), extra)
     }
@@ -200,7 +189,6 @@ mod tests {
         p1: Option<Value>,
         p2: Option<Value>,
         radiant_cursor: Option<u32>,
-        /// A base roll pinned by its cursor rather than by the effect's name.
         cursor: Option<u32>,
         chain: Option<i32>,
     }
@@ -213,7 +201,6 @@ mod tests {
             .insert(key.to_string(), value);
     }
 
-    /// Play #95 with roll pinned; `chain` seeds R28's counter.
     fn chaos(effect: Option<&str>, opts: ChaosOpts) -> Scenario {
         let radiant_face = opts.radiant_cursor.is_some();
         let mut p1 = opts.p1.unwrap_or_else(|| side(json!({})));
@@ -248,9 +235,8 @@ mod tests {
         s
     }
 
-    /// R380: cursor whose base roll casts #95 itself from all Call to Chaos editions, and whose cast, rolling
-    /// for itself in turn (at chain count `chain`), neither casts on nor sends itself anywhere but the
-    /// graveyard (R87): the nested roll is another random pick, so it is searched for like the first (#848).
+    /// R380: cursor whose base roll casts #95 itself and whose nested cast (at chain count `chain`)
+    /// casts on nowhere but the graveyard (R87); the nested roll is another random pick, so it is searched (#848).
     fn recast_of_core_cursor(chain: Option<i32>) -> u32 {
         for cursor in 0..CURSOR_SEARCH {
             if rolled_at(cursor).as_deref() != Some("recast") {
@@ -268,10 +254,8 @@ mod tests {
         panic!("no cursor below {CURSOR_SEARCH} rolls \"recast\" into #95 itself from seed \"{SEED}\"");
     }
 
-    /// R3563000: the first cursor whose base roll is "backrow" and whose five picks all stay in the backrow.
-    /// The picks are the match rng's from a pool that holds every set's Traps and Field Spells, and one may
-    /// leave the zone it was summoned into at once (C #88 Siphon Squad Tributes itself while p2 holds no
-    /// Units, R403), so the cursor is searched for, as a new card in the pool would move a pinned one.
+    /// R3563000: first cursor whose base roll is "backrow" and whose five picks all stay there. A pick
+    /// may leave at once (C #88 Siphon Squad Tributes itself with p2 holding no Units, R403), so the cursor is searched.
     fn backrow_cursor_keeping_five() -> u32 {
         for cursor in 0..CURSOR_SEARCH {
             if rolled_at(cursor).as_deref() != Some("backrow") {
@@ -289,7 +273,6 @@ mod tests {
         chaos(None, ChaosOpts { cursor: Some(recast_of_core_cursor(opts.chain)), ..opts })
     }
 
-    // Differs from Scenario::events_of: the events as JSON (`Vec<Value>`), not typed `GameEvent`s.
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         events_json(s).into_iter().filter(|event| event["type"] == kind).collect()
     }
@@ -315,7 +298,6 @@ mod tests {
         list
     }
 
-    /// How many times a #95 was played or cast: R70 makes a cast a play, so both emit `cardPlayed`.
     fn chaos_plays(s: &Scenario) -> Vec<Value> {
         events_of(s, "cardPlayed")
             .into_iter()
@@ -331,7 +313,6 @@ mod tests {
         event["instanceId"].as_str().unwrap_or_default().to_string()
     }
 
-    // The card, its two faces and the fixture assumption.
 
     mod n95_call_to_chaos_the_card {
         use super::*;
@@ -354,7 +335,6 @@ mod tests {
         #[test]
         fn s9_3_the_roll_is_a_pure_function_of_seed_cursor_so_pinning_the_cursor_pins_the_effect() {
             crate::register_all();
-            // Asserts roll is the play's first RNG draw; Golem token is made only by #95.
             let golem_cursor = cursor_for("golem");
             let play = || -> Scenario {
                 let mut s = scenario(json!({ "seed": SEED, "p1": side(json!({})) }));
@@ -364,7 +344,6 @@ mod tests {
             };
             let ids = |s: &Scenario| -> Vec<String> { units_of(s, P1).into_iter().map(|unit| unit.def_id).collect() };
             assert_eq!(ids(&play()), vec![GOLEM.to_string()]);
-            // …and the same seed and cursor replay to the same roll (R60, §9.3).
             assert_eq!(ids(&play()), vec![GOLEM.to_string()]);
         }
 
@@ -384,7 +363,7 @@ mod tests {
         }
     }
 
-    // The ten effects of §8.4, in the order the card lists them.
+            // The ten effects of §8.4, in card order.
 
     mod n95_call_to_chaos_base_the_ten_effects {
         use super::*;
@@ -398,7 +377,6 @@ mod tests {
             assert_eq!(summoned.iter().map(|event| event["lane"].clone()).collect::<Vec<_>>(), vec![json!(1), json!(2), json!(3)]);
             assert!(summoned.iter().all(|event| event["row"] == "units"));
 
-            // The pool is the real catalog's 3-cost non-token Units, read per R65.
             let pool = query_ids(json!({ "type": "Unit", "cost": 3 }));
             assert!(pool.len() > 1);
             for unit in units_of(&s, P1) {
@@ -408,7 +386,7 @@ mod tests {
                 assert_eq!(query_cost(&def), 3);
                 assert!(pool.contains(&unit.def_id));
             }
-            // A summon is not a play: none of the three fired its Cry (R1).
+            // A summon is not a play (R1).
             assert_eq!(events_of(&s, "cardPlayed").len(), 1);
         }
 
@@ -467,8 +445,7 @@ mod tests {
                 .collect();
             assert_eq!(fresh.len(), 3);
             for card in &fresh {
-                // The 0 is a `costOverride` on the new instance (R65), and it is the price the play
-                // validator reads — not merely a rider nothing consults.
+                // The 0 is a `costOverride` (R65), the price the play validator reads.
                 assert_eq!(card.cost_override, Some(0));
                 assert_eq!(effective(&s, card), 0);
                 assert!(!crate::card_def(&card.def_id).token);
@@ -488,7 +465,7 @@ mod tests {
             let hand = s.hand(P1);
             assert_eq!(hand.len(), 2); // #95 left the hand to resolve
             assert!(hand.iter().all(|card| card.radiant));
-            // R177, R97: hidden card cue must not depend on its face.
+            // R177, R97: the hidden-card cue must not depend on the face.
             assert_eq!(
                 events_of(&s, "radiantSet").iter().map(id_of).collect::<Vec<_>>(),
                 hand.iter().map(|card| card.id.clone()).collect::<Vec<_>>(),
@@ -504,7 +481,6 @@ mod tests {
                 tokens.iter().map(|unit| unit.def_id.clone()).collect::<Vec<_>>(),
                 vec![RUSH_TOKEN.to_string(); 5],
             );
-            // §7: #95 summons token's own Radiant face (6/6) without statsOverride.
             let token_def = js(&crate::card_def(RUSH_TOKEN));
             assert_eq!(token_def["base"]["attack"], 3);
             assert_eq!(token_def["radiant"]["attack"], 6);
@@ -512,7 +488,6 @@ mod tests {
                 assert!(token.radiant);
                 assert!(token.stats_override.is_none(), "no bespoke stats any more");
                 s.expect_stats(token, json!({ "attack": 6, "health": 6, "maxHealth": 6 }));
-                // §7: the Radiant Rush Token prints Rush and Cleave (R275), and #95 grants nothing more.
                 assert_eq!(sorted(keywords_of(&s, token)), vec!["Cleave".to_string(), "Rush".to_string()]);
             }
         }
@@ -525,7 +500,6 @@ mod tests {
                 ChaosOpts { p1: Some(side(json!({ "field": [MENACE, MENACE, MENACE] }))), ..ChaosOpts::default() },
             );
             assert_eq!(units_of(&s, P1).iter().filter(|unit| unit.def_id == RUSH_TOKEN).count(), 2);
-            // The summons never reach across the board (§3.2).
             assert!(units_of(&s, P2).is_empty());
         }
 
@@ -547,7 +521,6 @@ mod tests {
                 assert_eq!(card.cost_mod, -2);
             }
 
-            // The price the validator reads: #19 costs 3 → 1, #36 costs 1 → 0 rather than −1 (R65's floor).
             assert_eq!(effective(&s, &menace), 1);
             assert_eq!(effective(&s, &jammed), 0);
             assert_eq!(effective(&s, &reno), 1);
@@ -566,7 +539,7 @@ mod tests {
                 },
             );
 
-            // R78: the -2 discount rides on instances in hand and library, not the player.
+            // R78: the -2 discount rides on instances, not the player.
             let discounts: Vec<Value> = js(&s.state().players.p1.mods)
                 .as_array()
                 .cloned()
@@ -575,13 +548,11 @@ mod tests {
                 .filter(|modifier| modifier["kind"] == "costDiscount")
                 .collect();
             assert_eq!(discounts, Vec::<Value>::new());
-            // …and the discount travels WITH the card it landed on, out of the library and into the hand.
             s.start_turn();
             let drawn = must(s.hand(P1).into_iter().find(|card| card.def_id == RENO), "the drawn #53");
             assert_eq!(drawn.cost_mod, -2);
             assert_eq!(effective(&s, &drawn), 1); // 3 − 2
 
-            // "your hand and library": the opponent's cards are untouched.
             for card in s.hand(P2).into_iter().chain(s.pile(P2, "library")) {
                 assert_eq!(card.cost_mod, 0);
             }
@@ -612,17 +583,14 @@ mod tests {
 
             let placed = backrow_of(&s, P1);
             assert_eq!(placed.len(), 5);
-            // R3563000: the five picks of one effect are five different cards.
             assert_eq!(placed.iter().map(|card| card.def_id.as_str()).collect::<IndexSet<_>>().len(), 5);
             for card in &placed {
                 let def = js(&crate::card_def(&card.def_id));
-                // "Field Spells or Traps (Field Traps included)".
                 assert!([json!("Field Spell"), json!("Trap"), json!("Field Trap")].contains(&def["type"]));
-                // §3.2, R33: a Field Spell is public and a Trap or Field Trap is face-down.
+            // §3.2, R33: a Field Spell is public, a Trap or Field Trap face-down.
                 assert_eq!(card.face_up == Some(true), def["type"] == "Field Spell");
             }
 
-            // §10.8: the opponent is told a face-down zone is occupied and nothing more.
             let as_seen_by_p2 = js(&s.view(P2))["opponent"]["backrow"].clone();
             for (at, card) in placed.iter().enumerate() {
                 let seen = &as_seen_by_p2[at];
@@ -641,30 +609,25 @@ mod tests {
             let mut s = recast_of_core(ChaosOpts::default());
             let plays = chaos_plays(&s);
             assert_eq!(plays.len(), 2);
-            // R70: "a cast is free … with cost paid 0".
             assert_eq!(plays[0]["costPaid"], 4);
             assert_eq!(plays[1]["costPaid"], 0);
-            // R70: "counts as a play for every rule that counts or reacts to plays".
             assert_eq!(s.state().counters.played, 2);
             assert_eq!(s.state().players.p1.turn_log.cards_played, 2);
             assert!(s.state().players.p1.turn_log.played_ids.contains(&id_of(&plays[1])));
 
-            // §5.1's exception: the pool for "a random Call to Chaos" includes #95 itself, and the card
-            // cast is the BASE form however the caster was rolled (R28).
+            // §5.1: the pool for "a random Call to Chaos" includes #95 itself; the cast is the BASE form (R28).
             let cast = s.card(id_of(must(plays.get(1), "the cast card's event")).as_str()).clone();
             assert_eq!(cast.def_id, CHAOS);
             assert!(!cast.radiant);
-            // R215: chain count stays with chain, not the card in graveyard.
+            // R215: the chain count stays with the chain.
             assert!(cast.memory.get(subsystems::CHAOS_CHAIN_KEY).is_none());
 
-            // R87: a card cast from no zone goes to the caster's graveyard when it resolves, which is
-            // what feeds Gravedigger and Reminisce down a long chain.
+            // R87: a card cast from no zone goes to the caster's graveyard (feeds Gravedigger, Reminisce).
             s.expect_in_zone(&cast, "graveyard");
             assert_eq!(s.pile(P1, "graveyard").iter().filter(|card| card.def_id == CHAOS).count(), 2);
         }
     }
 
-    // R4's hand cap and R28's chain cap.
 
     mod n95_call_to_chaos_the_two_caps {
         use super::*;
@@ -672,7 +635,7 @@ mod tests {
         #[test]
         fn r4_a_full_hand_takes_what_it_can_and_burns_the_rest() {
             crate::register_all();
-            // §2.4: hand cap is 10; 1 added card fits and 2 burn to graveyard.
+            // §2.4: hand cap 10.
             let mut hand = vec![json!(CHAOS)];
             hand.extend(std::iter::repeat_n(json!(MENACE), 9));
             let s = chaos(
@@ -691,7 +654,6 @@ mod tests {
                 Some("recast"),
                 ChaosOpts { chain: Some(CALL_TO_CHAOS_CHAIN_CAP), ..ChaosOpts::default() },
             );
-            // R87: at cap, rolled recursion casts nothing and rolls no substitute.
             assert_eq!(chaos_plays(&s).len(), 1);
             assert_eq!(s.state().counters.played, 1);
             s.expect_in_zone(CHAOS, "graveyard");
@@ -703,7 +665,6 @@ mod tests {
             let mut s = recast_of_core(ChaosOpts { chain: Some(CALL_TO_CHAOS_CHAIN_CAP - 1), ..ChaosOpts::default() });
             let plays = chaos_plays(&s);
             assert_eq!(plays.len(), 2);
-            // R215: card at cap casts nothing further.
             let cast = s.card(id_of(must(plays.get(1), "the cast card's event")).as_str()).clone();
             s.expect_in_zone(&cast, "graveyard");
             assert!(cast.memory.get(subsystems::CHAOS_CHAIN_KEY).is_none());
@@ -730,16 +691,13 @@ mod tests {
                 ..ChaosOpts::default()
             });
             assert_eq!(chaos_plays(&s).len(), 2);
-            // The second copy still carries no counter: nothing global was spent on the first chain.
             let second = must(s.hand(P1).into_iter().next(), "the second #95");
             assert_eq!(second.def_id, CHAOS);
             assert!(second.memory.get(subsystems::CHAOS_CHAIN_KEY).is_none());
         }
     }
 
-    // The radiant face (§8.4, R423: "Three different random effects, resolved in the order listed").
 
-    /// The labels `chaosRolled` named, in order (R436).
     fn announced(s: &Scenario) -> Vec<Vec<String>> {
         events_of(s, "chaosRolled")
             .iter()
@@ -778,7 +736,6 @@ mod tests {
             let order: Vec<String> = subsystems::CHAOS_EFFECTS.iter().map(|effect| effect.name.to_string()).collect();
             let mut reached: IndexSet<String> = IndexSet::new();
             for cursor in 0..60 {
-                // At the cap, so a rolled recursion casts nothing and each play is this card alone (R87).
                 let mut s = scenario(json!({
                     "seed": SEED,
                     "p1": { "hand": [{ "def": CHAOS, "radiant": true }, MENACE], "mana": 8 },
@@ -796,7 +753,6 @@ mod tests {
                 let mut in_order = at.clone();
                 in_order.sort();
                 assert_eq!(at, in_order);
-                // R436: the card itself named exactly those three, in that order.
                 assert_eq!(announced(&s), vec![labels_of(&rolled)]);
                 for name in rolled {
                     reached.insert(name);
@@ -830,7 +786,6 @@ mod tests {
                 },
             );
             let all = events_json(&s);
-            // R28, #1884: recursion casts a random edition.
             let edition = |def_id: &Value| {
                 def_id
                     .as_str()
@@ -869,7 +824,6 @@ mod tests {
             );
             assert_eq!(chaos_plays(&s).len(), 1);
             assert!(units_of(&s, P1).iter().any(|unit| unit.def_id == GOLEM));
-            // R436: the recursion was rolled, and is named, though it did nothing.
             assert!(announced(&s)[0].contains(&"Cast a random Call to Chaos".to_string()));
         }
 
@@ -887,7 +841,6 @@ mod tests {
         }
     }
 
-    // R436: what was rolled, named to both players.
 
     mod n95_call_to_chaos_r436_names_what_it_rolled_to_both_players {
         use super::*;
@@ -909,8 +862,7 @@ mod tests {
                 .map_or(-1, |found| found as isize);
             assert!((at as isize) < summon_at);
 
-            // R4707000: the roll's place in the table and the table's size are the game record's, which
-            // no view forwards; the rest each seat reads as it is.
+            // R4707000: the roll's place in the table and the table's size are the game record's only.
             assert_eq!((&event["indices"], &event["tableSize"]), (&json!([7]), &json!(10)));
             let mut shown = event.clone();
             if let Some(fields) = shown.as_object_mut() {
@@ -944,7 +896,7 @@ mod tests {
         #[test]
         fn r436_hinder_s_random_discard_pauses_nothing_the_whole_deck_draw_runs_through_announced_once() {
             crate::register_all();
-            // R682, R431: library's Hinder is cast by draw and discards at random without prompt.
+            // R682, R431: the library's Hinder is cast by draw and discards at random.
             let cursor = radiant_cursor_where(
                 |rolled| has(rolled, "draw") && has(rolled, "golem") && !has(rolled, "recast") && !has(rolled, "tokens"),
                 "the draw and the Golem, with room for it",
@@ -961,7 +913,7 @@ mod tests {
                     ..ChaosOpts::default()
                 },
             );
-            // No question was asked at any point: with no prompt open the roll cannot have paused (R113).
+            // No prompt open, so the roll cannot have paused (R113).
             assert!(s.state().pending.is_none());
             assert_eq!(events_of(&s, "chaosRolled").len(), 1);
             assert!(s.pile(P1, "library").is_empty());
@@ -971,12 +923,10 @@ mod tests {
             let jammed = s.hand(P1).iter().any(|card| card.def_id == JAMMED);
             assert!(menace != jammed);
             s.expect_in_zone(if menace { JAMMED } else { MENACE }, "graveyard");
-            // The Golem behind the draw resolved too, and nothing was rolled or announced again.
             assert!(events_of(&s, "summoned").iter().any(|event| event["defId"] == GOLEM));
         }
     }
 
-    // #95.1 Chaos Golem (§8.4, §7, R11).
 
     mod n95_1_chaos_golem {
         use super::*;
@@ -994,7 +944,7 @@ mod tests {
                 vec!["Charge".to_string(), "Divine Shield".to_string(), "First Strike".to_string(), "Lifesteal".to_string()],
             );
 
-            // §10.4: layer 1 reads stats and keywords off the face chosen by flag.
+            // §10.4: layer 1 reads the face chosen by flag.
             let golem_scripts = crate::scripts::core::c095_1_chaos_golem::script();
             assert_eq!(members(&golem_scripts.radiant), members(&golem_scripts.base));
             assert!(members(&golem_scripts.base).is_empty());
@@ -1005,7 +955,7 @@ mod tests {
         #[test]
         fn r275_a_chaos_golem_made_radiant_the_turn_it_arrives_is_a_20_20_that_may_charge_the_hero() {
             crate::register_all();
-            // R22: Saintess Death makes Golem Radiant on field (base layer swaps).
+            // R22: Saintess Death makes the Golem Radiant.
             let mut s = chaos(
                 Some("golem"),
                 ChaosOpts {
@@ -1020,7 +970,6 @@ mod tests {
             let golem = must(s.unit(P1, 1), "the summoned Chaos Golem");
             assert_eq!(golem.def_id, GOLEM);
             assert!(!golem.radiant);
-            // Rush alone: the hero is out of reach on the turn it arrived.
             s.expect_refused(|s| s.attack(&golem, "hero"));
 
             let saintess = must(s.unit(P1, 5), "the Saintess");
@@ -1032,7 +981,6 @@ mod tests {
             assert!(keywords_of(&s, &now).contains(&"Charge".to_string()));
             assert!(!keywords_of(&s, &now).contains(&"Rush".to_string()));
 
-            // Charge lifts summoning sickness for the hero too.
             s.attack(&golem, "hero");
             s.expect_health(P2, 10);
         }
@@ -1063,7 +1011,7 @@ mod tests {
             s.expect_refused(|s| s.attack(&golem, "hero"));
             let victim = must(s.unit(P2, 1), "the enemy #19");
             s.attack(&golem, &victim);
-            // §4.3: #19 is 9/9, so First Strike kills it before it strikes back and the shield is intact.
+            // §4.3: First Strike kills it before it strikes back.
             s.expect_in_zone(&victim, "graveyard");
             assert!(s.card(&golem).divine_shield_spent.is_none());
             s.expect_stats(&golem, json!({ "health": 10 }));
@@ -1072,7 +1020,7 @@ mod tests {
         #[test]
         fn s4_4_step_1_divine_shield_negates_the_whole_first_hit_and_is_spent() {
             crate::register_all();
-            // Radiant #91 Fed Fauci is 2/12: survives 10-atk First Strike and strikes back into shield.
+            // Radiant #91 is 2/12: it survives 10-atk First Strike and strikes back into shield.
             let mut s = scenario(json!({
                 "p1": { "field": [GOLEM], "hand": [MENACE], "health": 15 },
                 "p2": { "field": [{ "def": FAUCI, "radiant": true }] },
@@ -1106,7 +1054,7 @@ mod tests {
         #[test]
         fn r11_it_is_a_unit_token_dying_is_ceasing_to_exist_with_no_graveyard_and_no_card_to_eat() {
             crate::register_all();
-            // §4.4 step 1: divineShieldSpent allows lethal 18/18 exchange from radiant #19.
+            // §4.4 step 1: divineShieldSpent allows the lethal 18/18 exchange.
             let mut s = scenario(json!({
                 "p1": { "field": [GOLEM], "hand": [MENACE] },
                 "p2": { "field": [big_menace()] },
@@ -1119,7 +1067,6 @@ mod tests {
 
             let target = must(s.unit(P2, 1), "the radiant #19");
             s.attack(&golem, &target);
-            // §3.2, R11, #89: token never enters graveyard.
             s.expect_in_zone(&golem, "gone");
             assert!(!s.pile(P1, "graveyard").iter().any(|card| card.def_id == GOLEM));
             assert!(!s.pile(P1, "exile").iter().any(|card| card.def_id == GOLEM));
@@ -1130,7 +1077,6 @@ mod tests {
             crate::register_all();
             assert!(!query_ids(json!({})).contains(&GOLEM.to_string()));
             assert!(!query_ids(json!({ "type": "Unit" })).contains(&GOLEM.to_string()));
-            // …which is what makes #99 Craft a Card unable to craft one.
             assert!(!query_ids(json!({ "type": "Unit", "cost": 4 })).contains(&GOLEM.to_string()));
         }
     }

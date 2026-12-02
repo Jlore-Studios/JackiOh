@@ -1,19 +1,13 @@
-//! SPEC §8.12 S+ #T-AI-1 Hallucinated Kiwi, a card of the Stinkyscape+ set (R1420, R3535000). Built by S25 (#3571).
-//!   Base:    "Woozy 1
-//!            Draw a card."
-//!   Radiant: "Draw 2 cards."
-//! Engine: a (0) Spell, Fruit, AI, Token (no printed rarity, R482). Woozy 1 is catalog data (§6.1): the engine
-//!   raises its controller's Woozy counter as the card is played, and the Radiant face prints none. The Cry (R1)
-//!   draws (§2.4): 1, Radiant 2. Declares no numbers (R482: its numbers are the script's).
+//! SPEC §8.12 S+ #T-AI-1 Hallucinated Kiwi (R482, R1420, R3535000).
+//! Woozy 1 is catalog data (§6.1): the engine raises the Woozy counter as the card is played. The Cry (R1)
+//! draws (§2.4). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-ai-01";
 
-/// "Draw a card" (§2.4).
 const DRAWS: i32 = 1;
 
-/// "Draw 2 cards".
 const RADIANT_DRAWS: i32 = 2;
 
 fn face(draws: i32) -> Script {
@@ -35,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #T-AI-1 Hallucinated Kiwi — SPEC §8.12 row T-AI-1.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -44,7 +37,6 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// A textless (0) Spell: what the hand holds beside the Kiwi.
     const BLANK: &str = "stand-in (0) Spell";
 
     fn cast(radiant: bool) -> Scenario {

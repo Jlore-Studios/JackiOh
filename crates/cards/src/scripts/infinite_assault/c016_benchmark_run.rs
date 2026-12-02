@@ -1,12 +1,7 @@
-//! SPEC §8.13 IA #16 Benchmark Run ((1) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Set a friendly Unit's Attack to the highest Attack and its Health to the highest Health among
-//!             enemy Units."
-//!   Radiant: "Set a friendly Unit's Attack to the highest Attack and its Health to the highest Health among
-//!             enemy Units, and give it Rush."
-//!
-//! TG #34 Dino-size's `setStats` on a friendly target, its two numbers read off the enemy Units on the
-//! field as it resolves: the highest Attack and, apart, the highest current Health (R4577007). With no
-//! enemy Unit no stat changes, though the Radiant face still gives Rush; Immutable refuses the set (R23).
+//! SPEC §8.13 IA #16 Benchmark Run (R4577000).
+//! TG #34's `setStats` on a friendly target, read off the enemy Units as it resolves: the highest Attack
+//! and, apart, the highest current Health (R4577007). No enemy Unit: no stat changes, though Radiant still
+//! gives Rush; Immutable refuses the set (R23).
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::prelude::*;
@@ -20,7 +15,6 @@ fn targets() -> Vec<TargetDecl> {
     }]
 }
 
-/// R4577007: the highest Attack and the highest Health among the enemy Units, if there is one.
 fn benchmark(ctx: &EffectContext<'_>) -> Option<(i32, i32)> {
     let views: Vec<UnitView> = active_units_of(ctx.state, opponent_of(ctx.controller))
         .into_iter()
@@ -59,7 +53,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #16 Benchmark Run — SPEC §8.13 row 16 (R4577007).
 #[cfg(test)]
 mod tests {
     use super::ID;

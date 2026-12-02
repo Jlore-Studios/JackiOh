@@ -1,15 +1,9 @@
 //! SPEC §7 Stinkyscape T-anomaly-found Anomaly Found! (§8.10 row T-anomaly-found; §3.2, §6.3; R452,
-//! R1081000, R1839000, R1842000, R1855000–R1855002, R1879000–R1879002, R2204002). (4) Spell, a token
-//! (printed Mythic) of the Stinkyscape set, found by S #166 and S #167's scan and S #7's reward.
-//!   Base:    "Replace your side of the field with a random Anomaly: exile every card on it, then lay
-//!            that Anomaly's board in its place. Every Cry on the new board fires, with random targets
-//!            and choices."
-//!   Radiant: the same with "a random rich Anomaly".
-//!
-//! Board swap via replace_board (#1855) on caster's side: exiles board except Dormant (R1839000); lays zones and fires Cries with random choices (R1855000, R1855001).
-//! Rolls BASE_BOARDS / RICH_BOARDS (R43, R151, R1879000, ST-S20-2, ST-S20-3, R2247000).
-//! Asteroid resourcePool (R1855002, #169); Flying backrow drones (R1879001); Drone Battleship stack (R1879002, R1842000, #151).
-//! Its `boardReplaced` names the board's code, for the client's set piece (R3337000).
+//! R1081000, R1839000, R1842000, R1855000–R1855002, R1879000–R1879002, R2204002, R43, R151, R2247000, R3337000).
+//! `replace_board` on the caster's side: exiles all but Dormant (R1839000), lays zones, fires Cries with
+//! random choices (R1855000, R1855001). Rolls BASE_BOARDS / RICH_BOARDS (R43, R151, R1879000, ST-S20-2,
+//! ST-S20-3, R2247000). Asteroid `resourcePool` (R1855002), Flying drones (R1879001), Drone Battleship stack
+//! (R1879002, R1842000). `boardReplaced` names the board for the client (R3337000).
 
 use jackioh_engine::prelude::*;
 
@@ -28,7 +22,6 @@ const SANCTUM: &str = "stinkyscape-152";
 const HALO: &str = "stinkyscape-083";
 const PHALANX: &str = "stinkyscape-082";
 const THE_SYNDICATE: &str = "stinkyscape-164";
-/// ST-S20-3: the designer's "Small Asteroid".
 const TINY_ASTEROID: &str = "stinkyscape-169";
 const MEDIUM_ASTEROID: &str = "stinkyscape-170";
 const LARGE_ASTEROID: &str = "stinkyscape-171";
@@ -37,19 +30,17 @@ const NARCOR: &str = "stinkyscape-t-narcor";
 const RED_NARCOR: &str = "stinkyscape-t-red-narcor";
 const AXNIT: &str = "stinkyscape-t-axnit";
 
-/// One card of a board, as the designer lists it.
 #[derive(Clone, Copy, Debug)]
 pub struct Lay {
     pub def_id: &'static str,
     pub row: Row,
     pub lane: i32,
     pub radiant: bool,
-    /// R1879002: laid on top of the card the entry before it laid in its zone.
+    /// R1879002: laid on top of the entry before it in its zone.
     pub stack: bool,
 }
 
-/// One of the ten Anomalies: the designer's code and name, its cards in list order, and the Resources
-/// its asteroids give in place of every Resource (R1855002), none for an unrestricted board.
+/// One Anomaly: code, name, cards in list order, and the Resources its asteroids give (R1855002).
 #[derive(Clone, Copy, Debug)]
 pub struct Board {
     pub code: &'static str,
@@ -211,15 +202,11 @@ pub const AA: Board = Board {
     resource_pool: &[AXNIT],
 };
 
-/// ST-S20-2: the base face's seven, the list's boards less the Radiant three.
 pub const BASE_BOARDS: [Board; 7] = [WH, BF, AL, AT, SP, MT, DH];
-/// The Radiant face's three rich boards.
 pub const RICH_BOARDS: [Board; 3] = [AN, AA, FO];
-/// All ten, S #151's "any Anomaly" (ST-S25-7).
 pub const ALL_BOARDS: [Board; 10] = [WH, BF, AL, AT, SP, MT, DH, FO, AN, AA];
 
-/// `board` as `replace_board`'s preset (R1855000), its pool a rider on every card it lays (R1855002)
-/// and its code the one `boardReplaced` names (R3337000).
+/// `replace_board`'s preset (R1855000): pool rider on every card (R1855002), `boardReplaced` code (R3337000).
 pub fn preset(board: &Board) -> ReplaceBoardArgs {
     let memory = (!board.resource_pool.is_empty()).then(|| {
         IndexMap::from([(
@@ -241,13 +228,11 @@ pub fn preset(board: &Board) -> ReplaceBoardArgs {
                 stack: lay.stack.then_some(true),
             })
             .collect(),
-        // R3337000: `boardReplaced` names the Anomaly laid.
         anomaly: Some(board.code.to_string()),
     }
 }
 
-/// R2204002: `boards` but those a held game's pools leave out (R2201001), a board that lays a
-/// Legendary or Mythic card (MT's Sanctum); every board when the game holds nothing.
+/// R2204002: `boards` less those a held game (R2201001) leaves out (MT's Sanctum lays a Legendary).
 fn unheld(boards: &[Board]) -> Vec<Board> {
     boards
         .iter()
@@ -256,8 +241,7 @@ fn unheld(boards: &[Board]) -> Vec<Board> {
         .collect()
 }
 
-/// R1879000: one of `boards`, drawn from the match rng as the Spell resolves, each equally likely
-/// (R2204002: of those a held game leaves in).
+/// R1879000: one of `boards` from the match rng as the Spell resolves (R2204002: of those a held game leaves in).
 pub fn replace_with_random(rng: &mut Rng, boards: &[Board]) -> Vec<Effect> {
     let boards = unheld(boards);
     let Ok(count) = i32::try_from(boards.len()) else {
@@ -269,16 +253,14 @@ pub fn replace_with_random(rng: &mut Rng, boards: &[Board]) -> Vec<Effect> {
     vec![replace_board(preset(board))]
 }
 
-/// R2247000: the board this card holds, by the code its label remembers, any of the ten: a card made
-/// Radiant after it drew keeps the board it shows.
+/// R2247000: the board this card holds by its label's code; a card made Radiant after drawing keeps it.
 pub fn held_board(card: Option<&CardInstance>) -> Option<&'static Board> {
     let code = card?.memory.get(CARD_LABEL_KEY)?.as_str()?;
     ALL_BOARDS.iter().find(|board| board.code == code)
 }
 
-/// R2247000: as the card arrives in a hand, a library or on the field, it draws one of `boards`, each
-/// equally likely (R2204002: of those a held game leaves in), and remembers its code as its label; a
-/// card that holds a board already draws nothing.
+/// R2247000: on arrival it draws one of `boards` (R2204002: of those a held game leaves in) and keeps its
+/// code as its label; a card already holding one draws nothing.
 fn draw_board(ctx: &EffectContext<'_>, boards: &[Board]) -> Vec<Effect> {
     if held_board(ctx.self_.as_ref()).is_some() {
         return vec![];
@@ -289,7 +271,7 @@ fn draw_board(ctx: &EffectContext<'_>, boards: &[Board]) -> Vec<Effect> {
     })]
 }
 
-/// R2247000: the board the card holds, else (R1879000) one of `boards` drawn as it resolves.
+/// R2247000: the held board, else (R1879000) one of `boards`.
 fn lay(ctx: &mut EffectContext<'_>, boards: &[Board]) -> Vec<Effect> {
     match held_board(ctx.self_.as_ref()) {
         Some(board) => vec![replace_board(preset(board))],
@@ -311,8 +293,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Stinkyscape T-anomaly-found Anomaly Found! — SPEC §8.10 row T-anomaly-found, BUILD M12 row S
-// (R1855000, R1855001, R1879000, R1879002).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -506,8 +486,7 @@ mod tests {
 
         #[test]
         fn r1855001_no_laid_cry_ever_asks_its_caster() {
-            // Every board's laid Cries (FO's Halo and Phalanx Discover) draw their caster's choices at
-            // random (R452's mode): no play leaves a question for P1.
+            // Laid Cries draw their caster's choices at random (R452's mode): no question left for P1.
             for seed in 0..SEEDS {
                 for radiant in [false, true] {
                     let mut s = setup(&format!("anomaly-cry-{radiant}-{seed}"), radiant, json!([]));
@@ -538,8 +517,7 @@ mod tests {
 
         #[test]
         fn r1855001_fo_s_halo_and_phalanx_arm_themselves_with_random_picks() {
-            // Their Cries (S15, R1862002) Discover Weapons and Equip them; laid, every pick is drawn
-            // at random, so each ends armed with no question left for its caster.
+            // Their Cries (S15, R1862002) Discover and Equip Weapons; every pick is random, so each ends armed.
             let seed = seed_laying("FO", true, &RICH_BOARDS);
             let mut s = setup(&seed, true, json!([]));
             s.play(ID, json!({}));
@@ -684,12 +662,11 @@ mod tests {
         }
     }
 
-    /// R3337000: the cast's `boardReplaced` names the code of the board it lays, which both seats read.
+    /// R3337000: `boardReplaced` names the laid board's code, which both seats read.
     mod r3337000_its_board_replaced_names_the_board {
         use super::*;
 
-        /// Holds `board` (R2247000), plays the card, and finds its code on the `boardReplaced` its caster
-        /// steps through and the one its opponent's view reads.
+        /// Holds `board` (R2247000), plays it; the caster's `boardReplaced` and the opponent's view carry its code.
         fn names_its_code(board: &Board) {
             let radiant = RICH_BOARDS.iter().any(|rich| rich.code == board.code);
             let mut s = setup(&format!("r3337000-{}", board.code), radiant, json!([]));
@@ -769,8 +746,7 @@ mod tests {
         }
     }
 
-    /// R2204002: a held game (R2201001) never draws MT, the one board that lays a Legendary card (S #152
-    /// Sanctum), neither as the card resolves nor as it arrives; the same seeds unheld do.
+    /// R2204002: a held game (R2201001) never draws MT (S #152 Sanctum), on resolving or arriving; unheld it does.
     mod r2204002_a_held_game_draws_no_board_that_lays_a_held_card {
         use super::*;
 

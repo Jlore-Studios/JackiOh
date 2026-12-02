@@ -1,22 +1,14 @@
-//! SPEC §8.14 FvH #60.2 Tools of Cremation ((2) Field Spell, Token, printed Legendary), the token FvH #60
-//! Toolmaster Luna summons. Built by S10 (#5260).
-//!   Base:    "After you play the leftmost card in your hand, give {cards|random card|random cards} in your
-//!            graveyard Flashback." (cards 1)
-//!   Radiant: the same text. (cards 3)
-//!
-//! FvH #60.1's `cardPlayed` trigger with `played_leftmost` (FV2 #60.2, R5237005): a play of its
-//! controller's whose card left the hand from its left end, the one card of a one-card hand included; a
-//! cast or a play from no hand never counts (R70). Then the declared `cards` (R386) different cards of its
-//! controller's graveyard that lack Flashback, drawn at random as the trigger resolves (R60), each
-//! `gain_keyword_for_good` Flashback, kept in every zone so its graveyard play is offered (R4154202,
-//! Classic #37 Last Hurrah's shape). Fewer such cards, all of them with no draw; none, nothing (R129).
-//! Tunes: cards 1 ↑ (Radiant 3).
+//! SPEC §8.14 FvH #60.2 Tools of Cremation (R5237005, R4154202, R60, R129, R386, R70).
+//! FvH #60.1's `cardPlayed` trigger with `played_leftmost` (FV2 #60.2): a play whose card left the hand
+//! from its left end, the one card of a one-card hand included; a cast or a play from no hand never counts
+//! (R70). Then `cards` (R386) different graveyard cards lacking Flashback, drawn at random as the trigger
+//! resolves (R60), each `gain_keyword_for_good` Flashback, kept in every zone so its graveyard play is
+//! offered (R4154202, Classic #37's shape). Fewer such cards: all, no draw; none: nothing (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-060-2";
 
-/// "After you play the leftmost card in your hand" (R5237005).
 fn you_played_the_leftmost(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::CardPlayed { player, .. } if *player == ctx.controller)
         && played_leftmost(event)
@@ -57,7 +49,7 @@ fn cremation() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The faces differ only in the declared number: catalog data.
+    // Same script on both faces: the number is catalog data.
     let base = cremation();
     CardScripts {
         radiant: base.clone(),
@@ -75,17 +67,14 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// The cards the base face gives Flashback, and the Radiant face's.
     const CARDS: usize = 1;
     const RADIANT_CARDS: usize = 3;
 
     /// A Unit to play from the hand: it stays on the field, so the graveyard holds only what the test
     /// put there.
     const UNIT: &str = "stand-in (0) 1/1";
-    /// A textless card lying in the graveyard.
     const DEAD: &str = "stand-in (1) Spell";
 
-    /// p1's Tools in its backrow, `hand` Units in its hand and `graveyard` cards in its graveyard.
     fn tools_out(radiant: bool, hand: usize, graveyard: usize) -> Scenario {
         weapon_board(
             "fvh060-2",
@@ -100,7 +89,6 @@ mod tests {
         )
     }
 
-    /// How many of p1's graveyard cards have Flashback now.
     fn with_flashback(s: &Scenario) -> usize {
         s.pile(P1, "graveyard").iter().filter(|card| has_flashback(s.state(), card)).count()
     }

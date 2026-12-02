@@ -1,9 +1,7 @@
-//! FvH #112.5 Pylon Module (SPEC §8.14 row 112.5): (2) Unit, Token (printed Mythic), 2/2 → 4/4, of the held
-//! Felinors vs Humans set. A module FvH #112 Jilliax Deluxe offers and fuses (FV2 #112).
-//!   Base and Radiant: "Aura: Your other Units have +{buff}/+{buff}." — buff 1, Radiant 2.
-//! Engine: Aura (§10.4): every other Unit its controller has on the field (one standing in the backrow too,
-//! R1081000) has +`buff`/+`buff`, TG #3 Group Leader's aura with Health. Fused, it runs as the fused card
-//! (`fused_aura`), so "other" is every Unit but the fused card.
+//! FvH #112.5 Pylon Module (SPEC §8.14 row 112.5; §10.4, R1081000).
+//! Aura (§10.4): every other Unit its controller has on the field (the backrow too, R1081000) has
+//! +`buff`/+`buff`, as TG #3's. Fused, it runs as the fused card (`fused_aura`), so "other" is every Unit
+//! but the fused card.
 
 use jackioh_engine::prelude::*;
 
@@ -34,13 +32,12 @@ fn pylon() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's 2 is its declared `buff`, which `param` reads.
+    // Same script: the Radiant face's 2 is its declared `buff`, which `param` reads.
     let base = pylon();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #112.5 Pylon Module — SPEC §8.14 row 112.5.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -63,7 +60,6 @@ mod tests {
         (view.attack, view.health)
     }
 
-    /// Your other Units have +`buff`/+`buff`; the Pylon itself and the enemy's do not.
     fn powers(radiant: bool, buff: i32, own: (i32, i32)) {
         let s = board(radiant);
         assert_eq!(stats_at(&s, P1, 2), (3 + buff, 3 + buff), "your other Unit");

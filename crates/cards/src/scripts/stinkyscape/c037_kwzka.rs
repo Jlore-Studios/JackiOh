@@ -1,25 +1,17 @@
-//! S #37 Kwzka (SPEC §8.10 row 37): (3) Unit, Human, Acclaimed, Legendary, 6/9 → 12/18, of the
-//! Stinkyscape set.
-//!   Base:    "Aura: Each enemy Unit played that costs less than this is Allured. / Death: Remove every
-//!            Allure on the field."
-//!   Radiant: "Divine Shield / Aura: …" the same text.
-//! Engine: while it acts on the field, each Unit its controller's opponent plays (a play, R70: a summon is
-//! none) whose cost paid (R56, the `cardPlayed` event's) is less than this card's cost now (R66) is
-//! Allured as it arrives (R963, R1045000): the engine's delayed steal at the start of this card's
-//! controller's next turn, destroyed with no room, aimed at its stay and carrying the public pink
-//! `allure` mark while it waits (R1876004). Death (§6.2): `remove_allures` (R1876002): every Allure mark
-//! on the field, both sides' and whoever made it, comes off and its steal is canceled. Divine Shield on
-//! the Radiant face is catalog data.
+//! S #37 Kwzka (SPEC §8.10 row 37; §6.2, R56, R62, R66, R70, R82, R963, R1045000, R1876002, R1876004).
+//! While it acts on the field, each Unit the opponent plays (a play, R70: a summon is none) whose cost paid
+//! (R56) is less than this card's cost now (R66) is Allured as it arrives (R963, R1045000): the engine's
+//! delayed steal at its controller's next turn start, destroyed with no room, carrying the public pink
+//! `allure` mark while it waits (R1876004). Death (§6.2): `remove_allures` (R1876002) clears every Allure
+//! mark on the field, both sides', and cancels its steal.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-037";
 
-/// The step the engine's delayed Allure stores (`DELAYED_ALLURE_HOOK` resolves it by its data).
 const ALLURE_STEP: &str = "unit";
 
-/// R1045000, R963: Allure one enemy Unit — stolen at the start of this player's next turn, destroyed
-/// with no open zone in its row, aimed at its stay on the field and marked pink while it waits.
+/// R1045000, R963: Allure one enemy Unit at the start of this player's next turn.
 fn allure(instance_id: &str) -> Effect {
     delay(json_as(json!({
         "at": { "phase": "start", "player": "self" },
@@ -31,8 +23,7 @@ fn allure(instance_id: &str) -> Effect {
     })))
 }
 
-/// R1876004: the enemy Unit a `cardPlayed` names, still on the field, played for less than this card
-/// costs now.
+/// R1876004: the enemy Unit a `cardPlayed` names, still on the field, played for less than this costs now.
 fn cheaper_enemy_unit(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::CardPlayed {
         player,
@@ -67,14 +58,13 @@ pub fn script() -> CardScripts {
         death: Some(hook(|_ctx| vec![remove_allures()])),
         ..Script::default()
     };
-    // The Radiant face adds Divine Shield, catalog data.
+    // Radiant adds Divine Shield, catalog data.
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// S #37 Kwzka — SPEC §8.10 row 37, BUILD M12 row S 37 (R62, R82, R963).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::ALLURE_MARK;
@@ -87,8 +77,8 @@ mod tests {
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const MENACE: &str = "core-019"; // Midrange Menace
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
-    const FANATIC: &str = "core-050"; // K-Pop Fanatic: Cry: Allure an enemy permanent.
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const FANATIC: &str = "core-050"; // K-Pop Fanatic
     const FILLER: &str = "core-005";
 
     fn board(radiant: bool, p2_hand: Value, p2_field: Value) -> Scenario {
@@ -154,7 +144,7 @@ mod tests {
     fn r1876002_its_death_removes_every_allure_on_the_field_so_nothing_is_stolen() {
         let mut s = board(false, json!([FANATIC, FILLER]), json!([{ "def": MENACE, "lane": 5 }]));
         let vanilla = s.unit_at(P1, 2);
-        // K-Pop Fanatic costs (3) since issue #4154, as Kwzka does: paid at (2) it costs less (R56).
+        // K-Pop Fanatic costs (3), as Kwzka does: paid at (2) it costs less (R56).
         s.card_mut(FANATIC).cost_mod = -1;
         s.play(FANATIC, json!({ "zone": 1, "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
         let fanatic = s.unit_at(P2, 1);

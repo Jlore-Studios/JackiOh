@@ -1,16 +1,12 @@
-//! M #67 Sentient Cat Ears (SPEC §8.8 row 67, R1086): (1) Unit, Felinor, Epic, 1/1 → 2/2.
-//!
-//! Base and Radiant: "Equip\nEnd of turn: Shuffle {bombs|Love Bomb|Love Bombs} into your deck."
-//! Engine: ME-EQUIP (R1086) comes from the engine — the printed Equip keyword offers the play
-//! onto your acting, non-Immutable Units, resolving on top before fusing into the host. The script
-//! is the end-of-turn shuffle of a fresh Love Bomb (M #30.1), `param("bombs")` copies (1, radiant
-//! 2), R80's cap turning a full library away.
+//! M #67 Sentient Cat Ears (SPEC §8.8 row 67, R1086, §7).
+//! ME-EQUIP is the engine's printed Equip keyword; the script is the end-of-turn shuffle of
+//! `param("bombs")` fresh Love Bombs, R80's cap turning a full library away.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-067";
 
-/// M #30.1 Love Bomb, the token this card shuffles (§7).
+/// M #30.1 Love Bomb, the token this card shuffles.
 const BOMB: &str = "meditative-030-1";
 
 fn ears() -> Script {
@@ -26,13 +22,12 @@ fn ears() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces share the one script: only the declared `bombs` differs (1, radiant 2).
+    // One script: only the declared `bombs` differs.
     let base = ears();
     let radiant = ears();
     CardScripts { base, radiant }
 }
 
-// M #67 Sentient Cat Ears — SPEC §8.8 row 67, BUILD M10 row M 67.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -45,9 +40,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const EARS: &str = "meditative-067";
-    /// (1) 4/4 Unit with no hooks: the Equip host.
+    /// Unit with no hooks: the Equip host.
     const VANILLA: &str = "core-008";
-    /// (1) Spell, deals 3 to a target.
+    /// Spell, deals 3.
     const ECLIPSE: &str = "core-035";
     const FILLER: &str = "core-005";
 

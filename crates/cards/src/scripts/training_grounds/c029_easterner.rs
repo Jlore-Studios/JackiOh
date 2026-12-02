@@ -1,13 +1,7 @@
-//! SPEC §8.11 Training Grounds 29 Easterner: (3) Unit, CN, Epic, 5/9 → 10/18, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//!
-//! Base:    "Cry: Destroy all permanents in the leftmost lane."
-//! Radiant: "Cry: Destroy all enemy permanents in the leftmost lane."
-//! Engine: C+ #24 Crushing Walls' sweep on one lane, each zone's top card (§3: lanes run left to right
-//! from each owner's seat, so the leftmost is lane 1,
-//! never mirrored), both sides and both rows (Radiant: the enemy's alone), passing a Unit standing on an
-//! Ivory Tower as its play resolves (R446, R653). The base face destroys itself there too, as
-//! Hearthstone's "destroy all minions" (R2196003). TG #28 Occidental mirrors it on the last lane.
+//! SPEC §8.11 TG #29 Easterner (§3, §3.1, R446, R653, R1420, R2194000, R2196003).
+//! C+ #24 Crushing Walls' sweep on lane 1, never mirrored (§3), each zone's top card, both sides and rows
+//! (Radiant: the enemy's alone), passing a Unit standing on an Ivory Tower as its play resolves (R446, R653).
+//! The base face destroys itself there too, as Hearthstone's "destroy all minions" (R2196003).
 
 use jackioh_engine::prelude::*;
 
@@ -45,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #29 Easterner — SPEC §8.11 row 29, BUILD M13 row TG 29.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

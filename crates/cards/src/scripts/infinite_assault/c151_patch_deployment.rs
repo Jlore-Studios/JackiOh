@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #151 Patch Deployment ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Give your Units +{attack}/+{health}." (1/2)
-//!   Radiant: "Give your Units +{attack}/+{health}." (2/4)
-//!
-//! Engine: one `buffAllUnits` over the controller's Units (R4453000: a Unit Immune to Spells is
-//! passed by); the Radiant face's numbers are its declared params.
+//! SPEC §8.13 IA #151 Patch Deployment (R4577000).
+//! One `buffAllUnits` over the controller's Units (R4453000: a Unit Immune to Spells is passed by).
 
 use jackioh_engine::effects::buff_all_units;
 use jackioh_engine::prelude::*;
@@ -24,7 +20,7 @@ fn deployment() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's +2/+4 are its declared params, read off the running face.
+    // One script: Radiant's numbers are its declared params, read off the running face.
     let base = deployment();
     CardScripts {
         base: base.clone(),
@@ -32,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #151 Patch Deployment — SPEC §8.13 row 151.
 #[cfg(test)]
 mod tests {
     use super::ID;
