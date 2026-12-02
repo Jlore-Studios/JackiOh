@@ -546,132 +546,6 @@
   "halt": {},
   "halted": false,
   "handled": {
-    "c:7179114636": {
-      "at": "2026-11-26T01:03:25Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7179114939": {
-      "at": "2026-11-26T00:47:39Z",
-      "lines": [
-        "reject"
-      ]
-    },
-    "c:7179115201": {
-      "at": "2026-11-26T00:47:39Z",
-      "lines": [
-        "reject"
-      ]
-    },
-    "c:7179115536": {
-      "at": "2026-11-26T00:47:44Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7179115875": {
-      "at": "2026-11-26T00:47:38Z",
-      "lines": [
-        "reject"
-      ]
-    },
-    "c:7179116169": {
-      "at": "2026-11-26T00:47:45Z",
-      "lines": [
-        "reject"
-      ]
-    },
-    "c:7179116446": {
-      "at": "2026-11-26T00:47:44Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7179116677": {
-      "at": "2026-11-26T01:03:11Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7181098640": {
-      "at": "2026-11-26T02:46:17Z",
-      "lines": [
-        "Approve"
-      ]
-    },
-    "c:7181103198": {
-      "at": "2026-11-26T02:46:33Z",
-      "lines": [
-        "Approve"
-      ]
-    },
-    "c:7181110377": {
-      "at": "2026-11-26T02:47:33Z",
-      "lines": [
-        "Approve"
-      ]
-    },
-    "c:7183069549": {
-      "at": "2026-11-26T04:58:58Z",
-      "lines": [
-        "reject"
-      ]
-    },
-    "c:7183069760": {
-      "at": "2026-11-26T05:19:29Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7183069987": {
-      "at": "2026-11-26T04:59:02Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7183070234": {
-      "at": "2026-11-26T05:19:16Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7183070443": {
-      "at": "2026-11-26T04:59:01Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7183070685": {
-      "at": "2026-11-26T04:59:08Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7184768312": {
-      "at": "2026-11-26T06:46:48Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7184768581": {
-      "at": "2026-11-26T06:46:45Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7200966059": {
-      "at": "2026-11-26T18:54:12Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7204762409": {
-      "at": "2026-11-26T22:32:11Z",
-      "lines": [
-        "Approve"
-      ]
-    },
     "c:7227640215": {
       "at": "2026-11-27T20:35:14Z",
       "lines": [
@@ -778,6 +652,12 @@
       "at": "2026-11-30T20:25:25Z",
       "lines": [
         "/harness build The plan is fully built on bot/issue-5189 (run 4's notes: every suite green after the c090 pin fix). Both runs since died when the hosted runner lost communication (memory or CPU starvation), so: merge main, verify with the targeted subsets one at a time in the foreground, run clippy and the workspace suite at most once each and never side by side or in the background, then open the pull request. The handoff above has the list."
+      ]
+    },
+    "c:7354690234": {
+      "at": "2026-12-02T18:30:35Z",
+      "lines": [
+        "(named the bot)"
       ]
     }
   },
