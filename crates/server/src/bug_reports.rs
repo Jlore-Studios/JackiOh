@@ -1,21 +1,20 @@
-//! Bug reports. Not in SPEC, and no R-row: operational, as #861's probes are.
+//! Bug reports. Not in SPEC, and no R-row: operational.
 //!
-//! When the server finds a match its own log does not reproduce (§9.3's determinism break), it keeps
-//! the match going ("a live match is better than a dead one", `actor::registry::rebuild`), logs the
-//! finding (`bug.found`) and files one GitHub issue the night bot builds (`BUG_REPORT_LABELS`:
-//! `bot:build`, bot/README.md).
+//! When the server finds a match its own log does not reproduce (§9.3's determinism break), it keeps the
+//! match going ("a live match is better than a dead one", `actor::registry::rebuild`), logs the finding
+//! (`bug.found`) and files one GitHub issue the night bot builds (`BUG_REPORT_LABELS`: `bot:build`,
+//! bot/README.md).
 //!
-//! The repository is public and the match may still be live, so a report names each match, where it
-//! was found, the build, the catalog, and each refused row's seq, seat and action type: never a
-//! refusal's text, a panic's message, a card or an instance id, which could show a hand to the
-//! opponent. A maintainer reads the rest from the database (crates/server/README.md, "A match its
-//! log does not reproduce").
+//! The repository is public and the match may still be live, so a report names each match, where it was
+//! found, the build, the catalog, and each refused row's seq, seat and action type: never a refusal's
+//! text, a panic's message, a card or an instance id, which could show a hand to the opponent. A
+//! maintainer reads the rest from the database (crates/server/README.md, "A match its log does not
+//! reproduce").
 //!
 //! Findings group by `Signature`: one issue per signature, titled with its first match and the signature,
-//! listing each match the process sees with it once, up to `BUG_REPORT_LISTED_MATCHES`. At most
-//! `BUG_REPORTS_PER_WINDOW` issues are opened in `BUG_REPORT_WINDOW_MS`, and none when an issue (open or
-//! closed) whose title holds the signature exists, so a restart files nothing twice; later matches are only
-//! logged.
+//! listing each match once, up to `BUG_REPORT_LISTED_MATCHES`. At most `BUG_REPORTS_PER_WINDOW` issues are
+//! opened in `BUG_REPORT_WINDOW_MS`, and none when an issue (open or closed) whose title holds the
+//! signature exists, so a restart files nothing twice; later matches are only logged.
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
@@ -33,12 +32,11 @@ use crate::config::{
 use crate::db::store::MatchActionRow;
 use crate::env::Env;
 
-/// Where a finding was made.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FoundIn {
-    /// A 1v1 match's actor rebuilt from its log (§9.5).
+    /// A 1v1 match rebuilt from its log (§9.5).
     Rebuild,
-    /// A co-op match's actor rebuilt from its log (§13).
+    /// A co-op match rebuilt from its log (§13).
     DuosRebuild,
     /// The reaper's fold of a match past its ceiling (R833000).
     Reaper,
@@ -46,7 +44,6 @@ pub enum FoundIn {
     FinishedLog,
     /// A 1v1 match's live action whose `reduce` panicked (R1253000).
     Live,
-    /// A co-op match's live action that did.
     DuosLive,
 }
 
@@ -93,7 +90,6 @@ impl FoundIn {
     }
 }
 
-/// One logged action the fold refused, as much of it as a public issue may show.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RefusedRow {
     pub seq: i64,
@@ -102,8 +98,7 @@ pub struct RefusedRow {
 }
 
 impl RefusedRow {
-    /// The row's seq, and its seat and type read off the logged action's JSON: a 1v1 action's
-    /// `playerId` and `type`, a co-op action's `seat` and `body.type`.
+    /// The row's seq, and its seat and type read off the logged action's JSON.
     pub fn of(seq: i64, action: &Value) -> RefusedRow {
         let text = |value: &Value| value.as_str().unwrap_or("?").to_string();
         let seat = action.get("playerId").or_else(|| action.get("seat"));
@@ -118,7 +113,6 @@ impl RefusedRow {
     }
 }
 
-/// The rows of a 1v1 log whose actions a fold refused, matched by nonce (a log holds each nonce once).
 pub fn refused_rows(log: &[MatchActionRow], errors: &[FoldError]) -> Vec<RefusedRow> {
     log.iter()
         .filter(|row| errors.iter().any(|error| error.nonce == row.action.nonce))
@@ -126,8 +120,7 @@ pub fn refused_rows(log: &[MatchActionRow], errors: &[FoldError]) -> Vec<Refused
         .collect()
 }
 
-/// What was found: the match, where, its catalog, how many actions the log held and the ones the
-/// fold refused.
+/// What was found: the match, where, its catalog, how many actions the log held and the ones refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finding {
     pub match_id: String,
@@ -137,9 +130,8 @@ pub struct Finding {
     pub refused: Vec<RefusedRow>,
 }
 
-/// What a report groups findings by: where they were found, the build and the catalog, and the
-/// first refused action's type (`none` when nothing was refused). Findings that share one are one
-/// bug as far as a report can tell; each match's rows let a reader split them.
+/// What a report groups findings by: where they were found, the build and the catalog, and the first
+/// refused action's type (`none` when nothing was refused). Each match's rows let a reader split them.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Signature {
     pub found_in: FoundIn,
@@ -161,7 +153,6 @@ impl Signature {
         }
     }
 
-    /// The text a report's title shows and the exists-check searches for.
     pub fn text(&self) -> String {
         format!(
             "{:?}/{}/{}/{}",
@@ -170,7 +161,6 @@ impl Signature {
     }
 }
 
-/// An issue as it is filed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BugReport {
     pub title: String,
@@ -178,21 +168,16 @@ pub struct BugReport {
     pub labels: Vec<String>,
 }
 
-/// Where a report goes.
 enum Sink {
-    /// No token: findings are only logged.
     Off,
-    /// `CREATE_ISSUES_TOKEN` set: an issue in `repo`.
     GitHub {
         http: reqwest::Client,
         token: String,
         repo: String,
     },
-    /// A test's app: its groups are what would be filed (`recorded`).
     Recording,
 }
 
-/// The matches listed, the signatures reported, and when each issue of the window was opened.
 #[derive(Default)]
 struct Filed {
     matches: IndexSet<String>,
@@ -200,24 +185,21 @@ struct Filed {
     at: VecDeque<i64>,
 }
 
-/// One signature's findings, one per match, oldest first, and where its issue stands.
 struct Group {
     findings: Vec<Finding>,
     issue: Issue,
 }
 
-/// Where a group's GitHub issue stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Issue {
     /// A task is opening it or editing its body, and lists any finding added meanwhile before it stops.
     Busy,
     /// Opened as issue `number`, its body listing the group's first `listed` findings; no task on it.
     Listed { number: u64, listed: usize },
-    /// Filed already by an earlier process: never edited, so the group's later findings are only logged.
+    /// Filed already by an earlier process: never edited, so later findings are only logged.
     Left,
 }
 
-/// What `Filed::take` made of a finding.
 #[derive(Debug, PartialEq, Eq)]
 enum Taken {
     /// A new signature within the window's allowance: open its issue.
@@ -276,22 +258,16 @@ impl Filed {
     }
 }
 
-/// The response header `GET /api/catalog` says whether reports can be filed in
-/// (`Readiness::as_str`), beside `x-deployed-commit`, so the live check after a deploy shows it.
+/// The response header `GET /api/catalog` says whether reports can be filed in (`Readiness::as_str`),
+/// beside `x-deployed-commit`, so the live check after a deploy shows it.
 pub const BUG_REPORTS_HEADER: &str = "x-bug-reports";
 
-/// Whether a report can be filed, as the boot's `probe` found it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Readiness {
-    /// No token (or a test's app): findings are only logged.
     Off,
-    /// A token, not yet probed.
     Checking,
-    /// GitHub accepted the token for opening issues in the repository.
     Ready,
-    /// GitHub refused it: expired, revoked, or without Issues write on the repository.
     Refused,
-    /// GitHub did not answer.
     Unreachable,
 }
 
@@ -307,7 +283,6 @@ impl Readiness {
     }
 }
 
-/// The app's reporter (`App::bug_reports`).
 pub struct BugReports {
     sink: Sink,
     filed: Arc<Mutex<Filed>>,
@@ -327,15 +302,13 @@ impl BugReports {
         }
     }
 
-    /// What the boot's `probe` found.
     pub fn readiness(&self) -> Readiness {
         *lock(&self.readiness)
     }
 
-    /// At boot: asks GitHub to open an issue with no title, which it refuses as unprocessable (422)
-    /// when the token may open issues in the repository and as forbidden or not found otherwise, so
-    /// the token is checked and nothing is filed. Logs `bug.reports.ready`, or the alert
-    /// `bug.reports.refused` with GitHub's answer.
+    /// At boot: asks GitHub to open an issue with no title, which it refuses as unprocessable (422) when
+    /// the token may open issues in the repository and as forbidden or not found otherwise, so the token
+    /// is checked and nothing is filed. Logs `bug.reports.ready`, or the alert `bug.reports.refused`.
     pub async fn probe(&self) {
         let Sink::GitHub { http, token, repo } = &self.sink else {
             return;
@@ -369,7 +342,6 @@ impl BugReports {
         *lock(&self.readiness) = readiness;
     }
 
-    /// A deployment's: GitHub when the token is set and the server is not the end-to-end one.
     pub fn from_env(env: &Env) -> BugReports {
         match &env.github_issues_token {
             Some(token) if !env.e2e => BugReports::with(Sink::GitHub {
@@ -381,12 +353,10 @@ impl BugReports {
         }
     }
 
-    /// A test's: records what it would file.
     pub fn recording() -> BugReports {
         BugReports::with(Sink::Recording)
     }
 
-    /// One report per signature, oldest first, as GitHub would show it now; nothing for any other.
     pub fn recorded(&self) -> Vec<BugReport> {
         match self.sink {
             Sink::Recording => lock(&self.filed)
@@ -398,8 +368,8 @@ impl BugReports {
         }
     }
 
-    /// Logs every finding and files it under its signature (see the module docs). Never waits on
-    /// GitHub: the request runs on its own task, and its failure is logged.
+    /// Logs every finding and files it under its signature (see the module docs). Never waits on GitHub:
+    /// the request runs on its own task, and its failure is logged.
     pub fn file(&self, deployed_commit: Option<&str>, finding: Finding) {
         let signature = Signature::of(deployed_commit, &finding);
         let refused: Vec<i64> = finding.refused.iter().map(|row| row.seq).collect();
@@ -439,7 +409,6 @@ impl BugReports {
     }
 }
 
-/// One signature's GitHub work, on its own task.
 struct Filing {
     http: reqwest::Client,
     token: String,
@@ -502,8 +471,7 @@ impl Filing {
         }
     }
 
-    /// Files `report` in `repo` unless an issue whose title holds its signature exists:
-    /// `Ok(Some((number, url)))` filed, `Ok(None)` already there.
+    /// Files `report` in `repo` unless an issue whose title holds its signature exists.
     async fn post(&self, report: &BugReport) -> Result<Option<(u64, String)>, String> {
         let request = |builder: reqwest::RequestBuilder| github(builder, &self.token);
         let query = format!(
@@ -554,9 +522,8 @@ impl Filing {
     }
 }
 
-/// The issue a signature files: the micro patch's title (docs/issues-and-patches.md, Titles)
-/// naming the first match and the signature, so the next process finds the issue, and a body that
-/// shows no hidden information.
+/// The issue a signature files: the micro patch's title (docs/issues-and-patches.md, Titles) naming the
+/// first match and the signature, and a body that shows no hidden information.
 pub fn report_of(signature: &Signature, findings: &[Finding]) -> BugReport {
     let first = findings.first().map_or("?", |finding| finding.match_id.as_str());
     let title = format!(
@@ -647,8 +614,7 @@ pub fn report_of(signature: &Signature, findings: &[Finding]) -> BugReport {
     }
 }
 
-/// A request to GitHub's REST API with the token and the headers it asks for: the bug reports' and
-/// the alerts' (`alerts.rs`).
+/// A request to GitHub's REST API with the token and the headers it asks for.
 pub(crate) fn github(builder: reqwest::RequestBuilder, token: &str) -> reqwest::RequestBuilder {
     builder
         .bearer_auth(token)
@@ -658,7 +624,7 @@ pub(crate) fn github(builder: reqwest::RequestBuilder, token: &str) -> reqwest::
         .timeout(Duration::from_millis(BUG_REPORT_TIMEOUT_MS))
 }
 
-/// A GitHub request's JSON answer, or why there is none: the bug reports', the alerts' and the CI runs'.
+/// A GitHub request's JSON answer, or why there is none.
 pub(crate) async fn github_answer(request: reqwest::RequestBuilder) -> Result<Value, String> {
     request
         .send()

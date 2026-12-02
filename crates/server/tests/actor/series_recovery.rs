@@ -1,6 +1,5 @@
-//! SPEC §11 R263: a Best-of-3 series survives a restart.
-//! Tests compare-and-set recovery, crash resilience, and atomic result transactions.
-//! Surface contract: docs/v0.3.0/SURFACE.md §11.2, §11.3.
+//! SPEC §11 R263: a Best-of-3 series survives a restart: compare-and-set recovery, crash
+//! resilience, atomic result transactions. Surface contract: docs/v0.3.0/SURFACE.md §11.2, §11.3.
 
 use std::sync::Arc;
 
@@ -36,10 +35,8 @@ fn give_up_ms() -> i64 {
     SERIES_START_GIVE_UP_SECONDS * 1000
 }
 
-// Time and logs
-
-/// The server's clock, read as the epoch-ms stamp it wrote on the series row at `begin` plus the
-/// tokio time (paused, moved only by `advance_and_yield`) since.
+/// The server's clock: the epoch-ms stamp on the series row at `begin` plus the paused tokio time
+/// (moved only by `advance_and_yield`) since.
 #[derive(Clone, Copy)]
 struct Clock {
     base_ms: i64,
@@ -52,7 +49,6 @@ impl Clock {
     }
 }
 
-/// Every `tracing` line the server writes on this thread while the guard lives, as JSON.
 #[derive(Clone, Default)]
 struct Logs(Arc<std::sync::Mutex<Vec<u8>>>);
 
@@ -108,9 +104,6 @@ fn event_of(entry: &Value) -> Option<&str> {
     })
 }
 
-// Trios, processes and the series
-
-/// The cards of `owner`'s deck in `slot`: a legal deck of real ids, disjoint from every other deck here.
 fn trio_deck(owner: &str, slot: usize) -> Vec<String> {
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
     let first = if owner == "alice" { 0 } else { 3 } + slot;
@@ -123,18 +116,16 @@ fn trio(owner: &str) -> Value {
     json!({ "name": format!("{owner}'s trio"), "decks": [deck(0), deck(1), deck(2)] })
 }
 
-/// One server process.
 struct Process {
     app: Arc<App>,
     alice: String,
     bob: String,
     clock: Clock,
-    /// How many matches had started in the store when this process booted: its own starts follow.
     started_before: usize,
 }
 
-/// Boots a process. With `from`, "restarts" over the database `from` left: `from`'s actors leave
-/// memory first (a crashed process holds none), and the new app shares `from`'s store and clock.
+/// Boots a process. With `from`, "restarts" over `from`'s database: `from`'s actors leave memory
+/// first (a crashed process holds none); the new app shares its store and clock.
 async fn boot(from: Option<&Process>) -> Process {
     let app = match from {
         None => {
@@ -181,7 +172,6 @@ async fn boot(from: Option<&Process>) -> Process {
     }
 }
 
-/// The matches started in the store, oldest first (every row past an `open` reservation).
 async fn started(app: &App) -> Vec<Value> {
     table(app, |data| json!(data.tables.matches))
         .await
@@ -190,7 +180,6 @@ async fn started(app: &App) -> Vec<Value> {
         .collect()
 }
 
-/// A started row as the match row recorded it (seat order is the row's).
 fn as_start(row: &Value) -> Value {
     json!({
         "matchId": row["id"],
@@ -269,7 +258,6 @@ async fn pick_both(process: &Process, slots: [usize; 2]) -> Value {
     answer
 }
 
-/// Game in play ends as actor reports from match row seats.
 async fn finish_game(process: &Process, winner: &str) -> Result<(), String> {
     let series = row(&process.app).await;
     let match_id = series["nextMatchId"]
@@ -304,7 +292,6 @@ async fn finish_game(process: &Process, winner: &str) -> Result<(), String> {
     .map_err(|error| format!("{error:?}"))
 }
 
-/// State left when process dies after committing second pick before start.
 async fn write_picks_only(app: &Arc<App>, series: &Value, slots: [usize; 2], now: i64) -> Value {
     let series: SeriesRow = from(series.clone());
     let one = pick_deck(&series, PlayerId::P1, slots[0] as _, now, None).expect("p1's pick");
@@ -350,10 +337,8 @@ mod r263_a_series_survives_a_restart {
      {
         let mut a = boot(None).await;
         let series = begin(&mut a).await;
-        // The crash: both picks are in the row, and the process died before `matches.start`.
         write_picks_only(&a.app, &series, [0, 1], a.clock.now()).await;
 
-        // Inside the grace the sweeper leaves it to the request that may be starting it right now.
         advance_and_yield(grace_ms() - 1).await;
         assert_eq!(sweep(&a.app).await, nothing_swept());
         assert_eq!(a.started().await, Vec::<Value>::new());
@@ -391,13 +376,12 @@ mod r263_a_series_survives_a_restart {
      {
         let mut a = boot(None).await;
         begin(&mut a).await;
-        // Every start fails: the frozen decks no longer build a game (a catalog change, say) — here
-        // the match row's insert is refused every time.
+        // Every start fails: the frozen decks no longer build a game (a catalog change, say); here
+        // the match row's insert is refused.
         fail_on(&a.app, "matches.create", "createGame refused the frozen decks").await;
         pick_both(&a, [1, 2]).await;
         assert!(active_for(&a.app, ALICE).await);
 
-        // Inside the give-up window the sweeper keeps trying to start it.
         advance_and_yield(give_up_ms() - 1).await;
         assert_eq!(sweep(&a.app).await, nothing_swept());
         assert_eq!(row(&a.app).await["status"], "playing");
@@ -412,7 +396,6 @@ mod r263_a_series_survives_a_restart {
         assert_eq!(ended["winner"], Value::Null);
         assert_eq!(ended["endReason"], "abandoned");
         assert_eq!(ended["ratingBefore"], Value::Null);
-        // The game that never started is not on the record.
         assert_eq!(ended["games"], json!([]));
         assert!(!active_for(&a.app, ALICE).await);
         assert!(!active_for(&a.app, BOB).await);
@@ -424,7 +407,6 @@ mod r263_a_series_survives_a_restart {
         let mut a = boot(None).await;
         begin(&mut a).await;
         pick_both(&a, [0, 0]).await;
-        // A restart: the match row is live in the store, its actor not yet rebuilt in memory.
         let b = boot(Some(&a)).await;
         advance_and_yield(give_up_ms() * 2).await;
         assert_eq!(sweep(&b.app).await, nothing_swept());
@@ -436,7 +418,6 @@ mod r263_a_series_survives_a_restart {
         let (logs, _recording) = Logs::record();
         let mut a = boot(None).await;
         begin(&mut a).await;
-        // The first process accepts both picks and dies as it starts the match.
         fail_on(&a.app, "matches.create", "the process exited").await;
         let view = pick_both(&a, [2, 2]).await;
         assert_eq!(view["status"], "playing");
@@ -445,7 +426,6 @@ mod r263_a_series_survives_a_restart {
         assert!(logs.has("series.start_failed"));
         assert!(store!(a.app, t => t.matches_get(FIRST_MATCH).await.expect("matches.get")).is_none());
 
-        // The failure was the dead process's, not the database's.
         stop_failing(&a.app).await;
         let b = boot(Some(&a)).await;
         advance_and_yield(grace_ms()).await;
@@ -469,16 +449,14 @@ mod r263_a_series_survives_a_restart {
         pick_both(&a, [0, 0]).await;
         assert_eq!(a.started().await.len(), 1);
 
-        // Restart: the match row is in the store, its actor is not in the new process's memory.
         let b = boot(Some(&a)).await;
         assert!(!b.app.matches.has(FIRST_MATCH));
         advance_and_yield(grace_ms()).await;
-        // The match exists, so the sweeper does not start it again: the registry folds its log back on
-        // the first socket (§9.5).
+        // The match exists, so the sweeper does not start it again: the registry folds its log back
+        // on the first socket (§9.5).
         assert_eq!(sweep(&b.app).await, nothing_swept());
         assert_eq!(b.started().await, Vec::<Value>::new());
 
-        // Its actor, rebuilt in the new process, reports the result.
         finish_game(&b, ALICE).await.expect("game 1's result");
         let after_game_1 = row(&b.app).await;
         assert_eq!(after_game_1["status"], "picking");
@@ -491,8 +469,8 @@ mod r263_a_series_survives_a_restart {
         assert_eq!(second["seed"], "seed-base:2");
         assert_eq!(second["seats"][0]["profileId"], BOB);
 
-        // Alice wins again: her last deck is picked for her (R332), and that pick is in the row, so a
-        // third process finds it there and only waits for Bob's.
+        // Alice wins again: her last deck is picked for her (R332) and is in the row, so a third
+        // process finds it and only waits for Bob's.
         finish_game(&b, ALICE).await.expect("game 2's result");
         let c = boot(Some(&b)).await;
         let (_, _, alice_sees) = call(
@@ -541,7 +519,6 @@ mod r263_a_series_survives_a_restart {
         .await;
         assert_eq!(bob_sees["opponent"]["picked"], json!(true));
         assert!(!bob_sees.to_string().contains("alice"), "{bob_sees}");
-        // Sealed across the restart too: Alice cannot change it in the new process.
         assert_eq!(pick(&b, &b.alice, 1).await.0, 409);
         assert_eq!(pick(&b, &b.bob, 1).await.0, 200);
         let first = b.started().await.remove(0);
@@ -572,7 +549,7 @@ mod r263_a_series_survives_a_restart {
         assert!(failed.contains("connection dropped"), "{failed}");
 
         // Nothing of the ending landed: no result row, the series still playing that game, the match
-        // still live and both players still in it.
+        // live and both players in it.
         assert_eq!(
             table(&a.app, |data| json!(data.tables.results)).await,
             Vec::<Value>::new()
@@ -605,7 +582,6 @@ mod r263_a_series_survives_a_restart {
         finish_game(&a, ALICE).await.expect("game 1's result");
         pick_both(&a, [1, 1]).await;
         finish_game(&a, ALICE).await.expect("game 2's result");
-        // Alice's last deck is picked for her (R332); Bob's pick starts the deciding game.
         assert_eq!(pick(&a, &a.bob, 0).await.0, 200);
         let deciding = row(&a.app).await;
 
@@ -645,7 +621,6 @@ mod r263_every_write_is_a_compare_and_set {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    /// `rival` rewrites the series row once, just before the first update runs.
     async fn race_first_update(app: &App, rival: impl Fn(&SeriesRow) -> SeriesRow + Send + Sync + 'static) {
         let raced = AtomicBool::new(false);
         fake(app).lock().await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
@@ -654,7 +629,6 @@ mod r263_every_write_is_a_compare_and_set {
                 && let Some(current) = tables.series.iter_mut().find(|row| row.id == SERIES_ID)
             {
                 let next = rival(current);
-                // The rival's own update, which wins: the version it read, plus one.
                 assert_eq!(
                     next.version,
                     current.version + 1,
@@ -672,7 +646,6 @@ mod r263_every_write_is_a_compare_and_set {
         let mut a = boot(None).await;
         begin(&mut a).await;
         let clock = a.clock;
-        // Bob's pick lands between alice's read and her write.
         race_first_update(&a.app, move |current| {
             pick_deck(current, PlayerId::P2, 2, clock.now(), None).expect("bob's pick")
         })
@@ -712,7 +685,6 @@ mod r263_every_write_is_a_compare_and_set {
         let mut a = boot(None).await;
         begin(&mut a).await;
         pick_both(&a, [0, 0]).await;
-        // Another writer touched the row (same state, next version) just before this one.
         race_first_update(&a.app, |current| SeriesRow {
             version: current.version + 1,
             ..current.clone()
@@ -739,8 +711,8 @@ mod r263_every_write_is_a_compare_and_set {
         let now = a.clock.now();
         let playing = write_picks_only(&a.app, &series, [0, 0], now).await;
 
-        // Another process won the start a moment earlier: its row is in the store, so this start's
-        // insert of the same id is refused.
+        // Another process won the start a moment earlier: its row is in the store, so this insert of
+        // the same id is refused.
         let winner = from(json!({
             "id": FIRST_MATCH,
             "seed": "seed-base:1",
@@ -767,7 +739,6 @@ mod r263_every_write_is_a_compare_and_set {
             .expect("the winner's row");
         assert_eq!(to_json(&game)["status"], "live");
 
-        // A start that fails for any other reason is not swallowed.
         let mut broken = boot(None).await;
         let other = begin(&mut broken).await;
         let playing_too: SeriesRow =
@@ -804,7 +775,6 @@ mod r263_every_write_is_a_compare_and_set {
         let mut a = boot(None).await;
         begin(&mut a).await;
         pick_both(&a, [0, 0]).await;
-        // The actor's own `finish` landed but its result write did not.
         let now = a.clock.now();
         store!(a.app, t => t.matches_finish(FIRST_MATCH, now as _).await.expect("matches.finish"));
 
@@ -813,7 +783,6 @@ mod r263_every_write_is_a_compare_and_set {
         assert_eq!(sweep(&b.app).await, nothing_swept());
         assert_eq!(b.started().await, Vec::<Value>::new());
         assert!(logs.has("series.game_unrecorded"));
-        // The rules still refuse to end a game twice.
         let series: SeriesRow = from(row(&b.app).await);
         let once =
             game_ended(&series, Winner::P1, GameOverReason::Concede, 0, "x").expect("the first ending");

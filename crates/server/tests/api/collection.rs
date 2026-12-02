@@ -24,7 +24,7 @@ use crate::support::store::{fail_on, fake};
 const PROFILE: &str = "p1";
 const USER: &str = "u1";
 
-/// `E2E=1` (the fake store and fixture auth) at the compiled-in catalog version (SURFACE §11.3).
+/// `E2E=1` at the compiled-in catalog version (SURFACE §11.3).
 fn test_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [("E2E", "1"), ("NODE_ENV", "test"), ("TRUSTED_PROXY_HOPS", "1")] {
@@ -37,13 +37,11 @@ fn test_env() -> IndexMap<String, String> {
     source
 }
 
-/// One App and its router.
 struct Server {
     app: Arc<App>,
     router: axum::Router,
 }
 
-/// One response, read whole.
 struct Reply {
     status: u16,
     text: String,
@@ -63,8 +61,7 @@ async fn built_app() -> App {
         .expect("app::build keeps no second handle on the App it returns")
 }
 
-/// An App with R144's fixtures wiped, so its store starts empty (the launch grant R144 hands the
-/// active fixtures would otherwise fill both ledger tables).
+/// An App with R144's fixtures wiped, so its store starts empty.
 async fn serve(app: App) -> Server {
     let app = Arc::new(app);
     fake(&app).lock().await.reset();
@@ -121,23 +118,19 @@ fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
         .collect()
 }
 
-/// The collection table's rows.
 async fn collection_rows(server: &Server) -> Vec<Value> {
     json_rows(&fake(&server.app).lock().await.tables.collection)
 }
 
-/// The grants table's rows.
 async fn grant_rows(server: &Server) -> Vec<Value> {
     json_rows(&fake(&server.app).lock().await.tables.grants)
 }
 
-/// The server's clock (`app::now_ms`): what it stamps rows with and counts its windows on. Not the
 /// wall clock, which the test clock (tokio's) does not move.
 fn now_ms() -> i64 {
     jackioh_server::app::now_ms()
 }
 
-/// An active profile row and an auth user who verifies as it; answers the bearer token.
 async fn active_profile(server: &Server, id: &str, user_id: &str) -> String {
     let _ = fake(&server.app)
         .lock()
@@ -146,7 +139,6 @@ async fn active_profile(server: &Server, id: &str, user_id: &str) -> String {
     deps::add_user(&server.app, user_id, &format!("{id}@example.test"), true)
 }
 
-/// Fresh deps and an active `p1` with its token.
 async fn setup() -> (Server, String) {
     let server = fresh_server().await;
     let token = active_profile(&server, PROFILE, USER).await;
@@ -165,7 +157,6 @@ async fn grant(server: &Server, profile_id: &str, entries: Value, reason: &str) 
     .await
 }
 
-/// Quantities widened so a literal compares whatever their width.
 async fn owned(server: &Server, profile_id: &str) -> IndexMap<String, i64> {
     owned_map(&server.app, profile_id)
         .await
@@ -174,7 +165,6 @@ async fn owned(server: &Server, profile_id: &str) -> IndexMap<String, i64> {
         .collect()
 }
 
-/// The row without its `at`, which the server stamps from its own clock.
 fn without_at(row: &Value) -> Value {
     let mut row = row.clone();
     if let Some(object) = row.as_object_mut() {
@@ -183,7 +173,6 @@ fn without_at(row: &Value) -> Value {
     row
 }
 
-/// A ban held as server state: the catalog data is untouched, only the handle answers differently.
 fn with_ban(catalog: &Catalog, banned_id: &str) -> Catalog {
     Catalog {
         banned: [banned_id.to_string()].into_iter().collect(),
@@ -656,7 +645,7 @@ mod r1310000_the_starter_cards {
             assert!(!listed.contains(id), "{id} is listed twice");
             listed.push(id);
         }
-        // One copy each (R111) still fills a deck (L2).
+        // One copy each (R111) still fills a deck.
         assert!(STARTER_CARDS.len() >= usize::try_from(DECK_SIZE).expect("a deck size"));
     }
 }

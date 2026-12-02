@@ -1,4 +1,4 @@
-//! Online replays on the server (SPEC §9.3, R768, #510): `GET /api/replays` and `GET /api/replays/:matchId`.
+//! Online replays on the server (SPEC §9.3, R768): `GET /api/replays` and `GET /api/replays/:matchId`.
 //! R677: steps follow seat after Glitch swap; paging, cache and rate limits.
 
 use std::sync::Arc;
@@ -33,22 +33,17 @@ use crate::support::store::{fake_lock, from, q, to_json};
 const A: &str = "profile-a";
 const B: &str = "profile-b";
 const C: &str = "profile-c";
-/// B's username, which A's and C's lists show for B's seat (R1436).
 const B_NAME: &str = "Bea";
 const DAY_MS: i64 = 86_400_000;
-/// How many log actions `played_game` lets a game run before its seat to act concedes.
 const PLAYED_ACTIONS: usize = 36;
-/// A catalog version no build has: a match played on it is refused before anything is folded.
 const OLD_CATALOG: &str = "v0.0.1-old";
 
-/// The three accounts' tokens: A and B play, C never holds a seat.
 struct Tokens {
     a: String,
     b: String,
     c: String,
 }
 
-/// The test app over an empty store, with A, B and C active and signed in, B as `B_NAME`.
 async fn app_with_players() -> (Arc<App>, Tokens) {
     let app = empty_test_app().await;
     let mut tokens = Vec::new();
@@ -69,7 +64,6 @@ async fn get(app: &Arc<App>, path: &str, token: &str) -> (u16, Value) {
 
 // Games
 
-/// A finished game: what made it and the state it ended on.
 #[derive(Clone)]
 struct Played {
     seed: String,
@@ -79,7 +73,6 @@ struct Played {
 }
 
 impl Played {
-    /// The state after the first `k` log actions, folded afresh as the actor's rebuild folds it.
     fn state_at(&self, k: usize) -> GameState {
         let folded = fold(
             Pinned::default(),
@@ -102,7 +95,6 @@ impl Played {
     }
 }
 
-/// One action by the seat to act, logged under the test's nonce.
 fn act(state: &GameState, log: &mut Vec<Action>, seat: PlayerId, body: ActionBody) -> GameState {
     let action = Action::new(body, seat, format!("logged-action-{}", log.len() + 1));
     let result = reduce(state, &action);
@@ -113,8 +105,6 @@ fn act(state: &GameState, log: &mut Vec<Action>, seat: PlayerId, body: ActionBod
     result.state
 }
 
-/// Plays `state` on: the seat to act ends its turn when it may, and otherwise takes its first legal
-/// action, until the game ends or the log holds `max` actions; then the seat to act concedes.
 fn play_out(mut state: GameState, mut log: Vec<Action>, max: usize) -> (GameState, Vec<Action>) {
     while state.result.is_none() && log.len() < max {
         let seat = seat_to_act(&state).expect("a seat to act");
@@ -133,7 +123,6 @@ fn play_out(mut state: GameState, mut log: Vec<Action>, max: usize) -> (GameStat
     (state, log)
 }
 
-/// A game of real cards under `seed`, played to its end (`play_out`).
 fn played_game(seed: &str, max: usize) -> Played {
     install_test_cards();
     let decks = decks_that_open_on_the_mulligans(&real_pool(), seed);
@@ -146,17 +135,12 @@ fn played_game(seed: &str, max: usize) -> Played {
     }
 }
 
-/// What a finished match is written with besides its game.
 struct Finish<'a> {
     id: &'a str,
-    /// The seats as the match began (A first unless a test says otherwise).
     players: (&'a str, &'a str),
-    /// The final hash `api/results.rs` records; `None` for a match from before migration 0035.
     hash: Option<String>,
     ended_at: i64,
-    /// Fields laid over the match row's JSON (`catalogVersion`, `mode`, `portraits`).
     row: Value,
-    /// Fields laid over the results row's JSON (`turns`).
     result: Value,
 }
 
@@ -182,7 +166,6 @@ fn spread(mut base: Value, over: &Value) -> Value {
     base
 }
 
-/// A match row as the registry writes one, live.
 fn match_row(id: &str, players: (&str, &str), played: &Played, created_at: i64, over: &Value) -> MatchRow {
     from(spread(
         json!({
@@ -200,8 +183,7 @@ fn match_row(id: &str, players: (&str, &str), played: &Played, created_at: i64, 
     ))
 }
 
-/// The results row the writer leaves for `played`: its players are the seats as the game ended
-/// (R677), so a Glitch's swap crosses them.
+/// The results row the writer leaves for `played`: its players are the seats as the game ended (R677).
 fn result_row(finish: &Finish<'_>, played: &Played) -> ResultRow {
     let (first, second) = finish.players;
     let players = if seat_played_by(&played.last, PlayerId::P1) == PlayerId::P1 {
@@ -230,7 +212,6 @@ fn result_row(finish: &Finish<'_>, played: &Played) -> ResultRow {
     ))
 }
 
-/// A finished match, written as the actor and the results writer leave one.
 async fn seed_finished(app: &Arc<App>, finish: Finish<'_>, played: &Played) {
     let created_at = finish.ended_at - DAY_MS / 24;
     q!(
@@ -262,8 +243,6 @@ async fn seed_finished(app: &Arc<App>, finish: Finish<'_>, played: &Played) {
     }
 }
 
-/// Every step of the caller's replay, a page at a time from step 0, each page's body checked for
-/// its keys; the pages' `from` is the last page's end.
 async fn all_steps(app: &Arc<App>, match_id: &str, token: &str) -> Vec<Value> {
     let mut steps: Vec<Value> = Vec::new();
     loop {
@@ -275,8 +254,8 @@ async fn all_steps(app: &Arc<App>, match_id: &str, token: &str) -> Vec<Value> {
         .await;
         assert_eq!(status, 200, "{body}");
         let keys: Vec<&String> = body.as_object().expect("an object").keys().collect();
-        // R1834002, R1834003, R3976000: the seats' loadouts, the page's card picks and the seats'
-        // portraits ride beside the steps.
+        // R1834002, R1834003, R3976000: the seats' loadouts, the page's card picks and the seats' portraits
+        // ride beside the steps.
         assert_eq!(
             keys,
             vec![
@@ -303,7 +282,6 @@ async fn all_steps(app: &Arc<App>, match_id: &str, token: &str) -> Vec<Value> {
     }
 }
 
-/// What step `k` of a seat's replay must be.
 fn step_of(played: &Played, k: usize, seat: PlayerId) -> Value {
     let state = played.state_at(k);
     json!({ "step": k, "turn": state.turn, "view": to_json(&view_for(&state, seat)) })
@@ -312,8 +290,6 @@ fn step_of(played: &Played, k: usize, seat: PlayerId) -> Value {
 fn error_code(body: &Value) -> &str {
     body["error"]["code"].as_str().unwrap_or("")
 }
-
-// The steps
 
 mod r768_the_steps {
     use super::*;
@@ -336,7 +312,6 @@ mod r768_the_steps {
                 assert_eq!(keys, vec!["step", "turn", "view"]);
                 assert_eq!(step, &step_of(&played, k, seat), "{seat} step {k}");
             }
-            // No seed, no log: a nonce appears in no view.
             let text = Value::Array(steps).to_string();
             assert!(!text.contains(&played.seed), "the seed left the server");
             assert!(!text.contains("logged-action-"), "the log left the server");
@@ -359,7 +334,6 @@ mod r768_the_steps {
                 .is_some()
             })
             .expect("a seed that deals the swap to p1");
-        // Both mulligans keeping the whole hand, the swap, two more actions, a concede.
         let mut state = begun_game(&seed, decks.clone());
         let mut log = Vec::new();
         for seat in [PlayerId::P1, PlayerId::P2] {
@@ -387,7 +361,6 @@ mod r768_the_steps {
         assert_eq!(seat_played_by(&played.last, PlayerId::P1), PlayerId::P2);
         seed_finished(&app, Finish::new("m-glitch", &played, now_ms()), &played).await;
 
-        // A's first page ends at the swap: steps 0-2 are p1's view, every later one p2's.
         let (status, body) = get(&app, "/api/replays/m-glitch", &tokens.a).await;
         assert_eq!(status, 200, "{body}");
         let first: Vec<Value> = body["steps"].as_array().expect("steps").clone();
@@ -397,7 +370,6 @@ mod r768_the_steps {
             let seat = if k < 3 { PlayerId::P1 } else { PlayerId::P2 };
             assert_eq!(step, &step_of(&played, k, seat), "A's step {k}");
         }
-        // B, who began in p2, plays p1 after the swap.
         let steps = all_steps(&app, "m-glitch", &tokens.b).await;
         for (k, step) in steps.iter().enumerate() {
             let seat = if k < 3 { PlayerId::P2 } else { PlayerId::P1 };
@@ -437,8 +409,6 @@ mod r768_the_steps {
     }
 }
 
-// The refusals
-
 mod r768_the_refusals {
     use super::*;
 
@@ -453,7 +423,6 @@ mod r768_the_refusals {
         assert_eq!((status, unknown_status), (404, 404));
         assert_eq!(held, unknown);
         assert_eq!(error_code(&held), "not_found");
-        // A seat reads it.
         assert_eq!(get(&app, "/api/replays/m-seat", &tokens.a).await.0, 200);
     }
 
@@ -469,7 +438,6 @@ mod r768_the_refusals {
         assert_eq!(status, 409, "{body}");
         assert_eq!(error_code(&body), "conflict");
 
-        // A claimed room: the match id is reserved and nothing plays it yet.
         let now = now_ms();
         let room: Room = from(json!({
             "code": "ABC234",
@@ -590,8 +558,6 @@ mod r768_the_refusals {
     }
 }
 
-// The list
-
 mod r768_the_list {
     use super::*;
     use std::sync::Mutex;
@@ -644,7 +610,7 @@ mod r768_the_list {
         )
         .await;
 
-        // The list folds nothing (#1825): it says `rules_changed` once an opening has found it.
+        // The list folds nothing: it says `rules_changed` once an opening has found it.
         let (status, opened) = get(&app, "/api/replays/m-bad-hash", &tokens.a).await;
         assert_eq!(status, 422, "{opened}");
 
@@ -699,7 +665,6 @@ mod r768_the_list {
         assert!(!text.contains(&played.seed), "the seed left the server");
         assert!(!text.contains("logged-action-"), "the log left the server");
 
-        // C held a seat in one of them.
         let (_, others) = get(&app, "/api/replays", &tokens.c).await;
         assert_eq!(others["replays"][0]["matchId"], "m-others");
         assert_eq!(
@@ -802,9 +767,9 @@ mod r768_the_list {
         assert_eq!(get(&app, "/api/replays?offset=x", &tokens.a).await.0, 400);
     }
 
-    /// The result a listing gives the caller is the one their record counts (`results_record_for`):
-    /// a winnerless row is a loss when its ending always names a winner, an effect's win included
-    /// (R1412), since its winner has deleted their account; a winnerless `alt-win` is a draw (R850).
+    /// The result a listing gives the caller is the one their record counts (`results_record_for`): a
+    /// winnerless row is a loss when its ending always names a winner, an effect's win included (R1412),
+    /// since its winner has deleted their account; a winnerless `alt-win` is a draw (R850).
     #[tokio::test]
     async fn r768_r1412_a_winnerless_result_reads_as_the_record_counts_it() {
         let (app, tokens) = app_with_players().await;
@@ -862,8 +827,7 @@ mod r768_the_list {
         assert_eq!(listed, expected);
     }
 
-    /// A page costs one list read plus the one batched opponent read, however many rows it holds:
-    /// the per-row mode, result and log reads are gone.
+    /// A page costs one list read plus the one batched opponent read, however many rows it holds.
     #[tokio::test]
     async fn r768_the_list_reads_a_page_in_a_constant_number_of_store_calls() {
         let (app, tokens) = app_with_players().await;
@@ -872,8 +836,7 @@ mod r768_the_list {
         for id in ["m-cost-0", "m-cost-1"] {
             seed_finished(&app, Finish::new(id, &played, now), &played).await;
         }
-        // R3210000: A's first signed-in request also refreshes A's presence, so the count is the
-        // page's own.
+        // R3210000: A's first signed-in request also refreshes A's presence, so the count is the page's own.
         let (status, _) = get(&app, "/api/replays", &tokens.a).await;
         assert_eq!(status, 200);
         let calls = Arc::new(Mutex::new(Vec::<String>::new()));
@@ -903,8 +866,7 @@ mod r768_the_list {
             first, second,
             "the page costs the same calls however many rows it holds"
         );
-        // `profiles.getByUserId` is the request's own sign-in, not the page: the page itself is
-        // the batched list read plus the batched opponent read, whatever it holds.
+        // `profiles.getByUserId` is the request's own sign-in, not the page.
         assert_eq!(
             first,
             vec![
@@ -916,8 +878,6 @@ mod r768_the_list {
     }
 }
 
-// Bounded cost
-
 mod r768_bounded_cost {
     use super::*;
 
@@ -928,7 +888,6 @@ mod r768_bounded_cost {
             let (status, body) = get(&app, "/api/replays", &tokens.a).await;
             assert_eq!(status, 200, "request {n}: {body}");
         }
-        // Both routes draw on the one allowance.
         let (status, headers, body) = call(
             &app,
             "GET",
@@ -940,7 +899,6 @@ mod r768_bounded_cost {
         assert_eq!(status, 429, "{body}");
         assert_eq!(error_code(&body), "rate_limited");
         assert!(headers.contains_key("retry-after"));
-        // Another account's allowance is its own.
         assert_eq!(get(&app, "/api/replays", &tokens.b).await.0, 200);
     }
 
@@ -959,11 +917,9 @@ mod r768_bounded_cost {
             assert!(cache.held(0) <= REPLAY_CACHE_MATCHES);
         }
         assert_eq!(cache.held(0), REPLAY_CACHE_MATCHES);
-        // The ones put first went first.
         for n in 0..extra {
             assert!(cache.get(&format!("m-{n}"), 0).is_none(), "m-{n}");
         }
-        // A replay just read is kept past the next eviction; the one used longest ago goes.
         let oldest = format!("m-{extra}");
         assert!(cache.get(&oldest, 0).is_some());
         cache.put("m-new", refused(), 0);
@@ -971,15 +927,13 @@ mod r768_bounded_cost {
         assert!(cache.get(&format!("m-{}", extra + 1), 0).is_none());
         assert_eq!(cache.held(0), REPLAY_CACHE_MATCHES);
 
-        // Each is kept for less than its TTL from when it was opened.
         let ttl_ms = REPLAY_CACHE_TTL_SECONDS * 1000;
         assert!(cache.get("m-new", ttl_ms - 1).is_some());
         assert_eq!(cache.held(ttl_ms), 0);
         assert!(cache.get("m-new", ttl_ms).is_none());
     }
 
-    /// The retention purge's clear (the co-op registry's cache is this one, over a co-op match's
-    /// steps): every replay goes, however recently it was opened.
+    /// The retention purge's clear: every replay goes, however recently it was opened.
     #[test]
     fn the_cache_forgets_every_replay_when_cleared() {
         let cache = ReplayCache::default();
@@ -992,7 +946,6 @@ mod r768_bounded_cost {
 }
 
 // Older shipped versions (R767000)
-
 mod r767000_the_versions {
     use super::*;
 
@@ -1002,11 +955,8 @@ mod r767000_the_versions {
     };
     use jackioh_engine::{CardDefs, ShippedCatalog, find_instance};
 
-    /// The version the matches below were played on: carried by this thread's build, not its own.
     const PLAYED_ON: &str = "v-n";
 
-    /// A game that plays a card whenever it can, else attacks, else ends its turn, to its end or
-    /// `max` actions (then the seat to act concedes): one that puts units on the board.
     fn played_with_plays(seed: &str, max: usize) -> Played {
         install_test_cards();
         let decks = decks_that_open_on_the_mulligans(&real_pool(), seed);
@@ -1035,8 +985,6 @@ mod r767000_the_versions {
         }
     }
 
-    /// The catalog `played` ran under with the first unit it played one attack higher on both
-    /// faces, or `None` when it played none.
     fn patched_unit(played: &Played, catalog: &CardDefs) -> Option<CardDefs> {
         let unit = played.log.iter().enumerate().find_map(|(k, action)| {
             let ActionBody::Play { instance_id, .. } = &action.body else {
@@ -1052,8 +1000,6 @@ mod r767000_the_versions {
         Some(patched)
     }
 
-    /// A game on `PLAYED_ON` whose fold under the build's patched catalog misses its hash, each
-    /// seat's every step as the live game showed it, recorded before the patch.
     fn played_before_a_patch() -> (Played, [Vec<Value>; 2]) {
         for n in 1..=8 {
             let played = played_with_plays(&format!("replay-versions-{n}"), PLAYED_ACTIONS);
@@ -1133,8 +1079,6 @@ mod r767000_the_versions {
     }
 }
 
-// The fold off the runtime (#1035)
-
 mod off_the_runtime {
     use super::*;
 
@@ -1143,13 +1087,9 @@ mod off_the_runtime {
         FOLD_GATE_WAIT, FoldGate, TEST_FOLD_GATE, install_gated_test_cards, keep_whole_hand,
     };
 
-    /// How many seeds `gate_game` tries before it gives up.
     const SEED_SEARCH: usize = 5_000;
-    /// The log actions a gate game runs: the mulligans, the gate and two more, then a concede.
     const GATE_ACTIONS: usize = 5;
 
-    /// A game in which p1 plays `TEST_FOLD_GATE` (installed by the caller, `install_gated_test_cards`)
-    /// right after the mulligans, folded here with its gate disarmed.
     fn gate_game() -> Played {
         let decks = (fake_deck(&[TEST_FOLD_GATE]), fake_deck(&[]));
         let seed = (0..SEED_SEARCH)
@@ -1237,8 +1177,6 @@ mod off_the_runtime {
     }
 }
 
-// R3500000 — the server-wide cap on replay folds
-
 /// R3500000: one account opening many uncached replays folds them one at a time, the opens of a match
 /// share one fold, and an open that waits too long is a 429 stating its wait.
 mod r3500000_the_fold_cap {
@@ -1246,19 +1184,15 @@ mod r3500000_the_fold_cap {
 
     use jackioh_server::api::replays::REPLAY_BUSY_MESSAGE;
 
-    /// The threads of the folds counted below are the process's: these tests take turns.
     static COUNTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    /// How many folds' jobs began, and how many run now and ran at once at most.
     static STARTED: AtomicUsize = AtomicUsize::new(0);
     static RUNNING: AtomicUsize = AtomicUsize::new(0);
     static PEAK: AtomicUsize = AtomicUsize::new(0);
-    /// How long a counted job stays running, so jobs that were let run at once overlap.
     const JOB_PAUSE: Duration = Duration::from_millis(30);
-    /// How many uncached replays the burst opens at once.
     const BURST: usize = 20;
 
-    /// The test app's `EngineThread` (`tests/support/test_app.rs`) that also counts the jobs
-    /// running at once: each job, setup included, holds the fold's permit while it counts.
+    /// The test app's `EngineThread` that also counts the jobs running at once: each job holds the fold's
+    /// permit while it counts.
     fn counting_thread() -> Box<dyn FnOnce() + Send> {
         let overrides = jackioh_engine::testkit::thread_overrides();
         Box::new(move || {
@@ -1331,7 +1265,6 @@ mod r3500000_the_fold_cap {
             }
         }
 
-        // Each fold ran for an open that answered, and no two ran at once past the cap.
         assert!(opened >= 2, "{opened} of {BURST} opens were answered");
         assert_eq!(STARTED.load(Ordering::SeqCst), opened);
         let peak = PEAK.load(Ordering::SeqCst);
@@ -1357,12 +1290,10 @@ mod r3500000_the_fold_cap {
         assert_eq!((first, second), (200, 200), "{first_body} {second_body}");
         assert_eq!(first_body, second_body);
         assert_eq!(STARTED.load(Ordering::SeqCst), 1);
-        // The replay is kept now: a third open folds nothing.
         assert_eq!(get(&app, "/api/replays/m-fold-one", &tokens.a).await.0, 200);
         assert_eq!(STARTED.load(Ordering::SeqCst), 1);
     }
 
-    /// Paused time passes the wait at once, the permit taken for all of it.
     #[tokio::test(start_paused = true)]
     async fn r3500000_an_open_past_the_wait_answers_429_with_retry_after_ms() {
         let _turn = COUNTING.lock().await;
@@ -1395,16 +1326,13 @@ mod r3500000_the_fold_cap {
         assert!(started.elapsed() >= Duration::from_millis(REPLAY_FOLD_WAIT_MS));
         assert_eq!(STARTED.load(Ordering::SeqCst), 0);
 
-        // The permits back, the same replay opens.
         drop(taken);
         assert_eq!(get(&app, "/api/replays/m-fold-wait", &tokens.a).await.0, 200);
         assert_eq!(STARTED.load(Ordering::SeqCst), 1);
     }
 }
 
-// R1834002, R1834003 — the loadouts on a replay's pages
-
-/// R1834002, R1834003: replay pages carry frozen seat loadouts and revealed card picks without leaking hidden cards.
+/// Replay pages carry frozen seat loadouts and revealed card picks without leaking hidden cards.
 mod r1834003_a_replays_pages_carry_the_loadouts {
     use super::*;
     use crate::support::store::named_cards;
@@ -1428,7 +1356,6 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
         })
     }
 
-    /// One entry per distinct card of `deck`, sorted, wearing `id` as its `key`.
     fn entries(deck: &[String], key: &str, id: &str) -> Vec<Value> {
         deck.iter()
             .collect::<BTreeSet<_>>()
@@ -1482,14 +1409,12 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
                     let seat = group["seat"].as_str().unwrap_or_default().to_string();
                     for entry in group["cards"].as_array().into_iter().flatten() {
                         let card = entry["cardId"].as_str().unwrap_or_default().to_string();
-                        // Only what this page's steps show, exactly as frozen, once a page.
                         assert!(shown.contains(&(seat.clone(), card.clone())), "{seat}'s {card}");
                         assert_eq!(*entry, frozen(&seat, &card));
                         assert!(!sent.contains(&(seat.clone(), card.clone())) || from > 0);
                         sent.push((seat.clone(), card));
                     }
                 }
-                // Each card the page's hands show has its picks on the page.
                 for step in &steps {
                     for card in step["view"]["you"]["hand"].as_array().into_iter().flatten() {
                         let instance = card["instanceId"].as_str().unwrap_or_default();
@@ -1512,7 +1437,6 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
             assert!(!sent.is_empty());
         }
 
-        // A match from before loadouts.
         let old = played_game("replay-loadouts-old", PLAYED_ACTIONS);
         seed_finished(&app, Finish::new("replay-plain", &old, now_ms()), &old).await;
         let (status, body) = get(&app, "/api/replays/replay-plain?from=0", &tokens.a).await;
@@ -1521,8 +1445,6 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
         assert_eq!(body["cardLoadouts"], json!([]));
     }
 }
-
-// R3976000 — the portraits on a replay's pages
 
 /// R3976000: every page of a replay carries both seats' portraits, whoever of its seats reads it,
 /// and `vanilla` for a match from before portraits.
@@ -1555,7 +1477,6 @@ mod r3976000_a_replays_pages_carry_the_portraits {
             assert!(pages > 1, "the replay spans more than one page");
         }
 
-        // A match from before portraits.
         seed_finished(
             &app,
             Finish::new("replay-unportrayed", &played, now_ms()),

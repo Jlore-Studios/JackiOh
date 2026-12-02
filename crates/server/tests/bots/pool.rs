@@ -62,7 +62,6 @@ fn draw_trio(
     jackioh_shared::bots::pool::draw_trio(seed, own, &catalog.snapshot(), strength, win_rates)
 }
 
-/// A new bot, its name judged as the pool's refresh judges it (`bot_name_filter`).
 fn draw_new_bot(seed: &str, profile_id: &str, now: i64) -> (NewBot, Option<String>) {
     jackioh_shared::bots::pool::draw_new_bot(seed, profile_id, now, &mut |name| bot_name_filter(name))
 }
@@ -75,7 +74,6 @@ use crate::support::deps::empty_test_app;
 use crate::support::engine::playable;
 use crate::support::store::{fake_lock, q};
 
-/// Unit conversion, not configuration: a day in milliseconds.
 const DAY: i64 = 86_400_000;
 
 fn bot(id: &str, created_at: i64, retired_at: Option<i64>) -> BotRow {
@@ -105,7 +103,6 @@ fn deck_size() -> usize {
     usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size")
 }
 
-/// A record of one game: `p1` piloted by `pilot` on `deck`, in `source` and `mode`.
 fn record(id: &str, source: &str, mode: &str, pilot: &str, deck: &[String], patch: &str) -> GameRecord {
     let value: Value = json!({
         "id": id,
@@ -127,22 +124,19 @@ fn record(id: &str, source: &str, mode: &str, pilot: &str, deck: &[String], patc
     serde_json::from_value(value).expect("a well-formed game record")
 }
 
-/// `record`, with `p1` winning or losing.
 fn scored(id: &str, deck: &[String], patch: &str, won: bool) -> GameRecord {
     let mut value = serde_json::to_value(record(id, "live", "bo1", "human", deck, patch)).expect("a record");
     value["game"]["winner"] = json!(if won { "p1" } else { "p2" });
     serde_json::from_value(value).expect("a well-formed game record")
 }
 
-/// `games` live human Best-of-1 games of `deck`, `wins` of them won.
 fn games_of(name: &str, deck: &[String], patch: &str, wins: usize, games: usize) -> Vec<GameRecord> {
     (0..games)
         .map(|n| scored(&format!("{name}-{n}"), deck, patch, n < wins))
         .collect()
 }
 
-/// R1044000: the patch's live Best-of-1 human decklists in `records`, as the store's totals hold
-/// them once the records are written (`Tx::stats_decklists`).
+/// R1044000: the patch's live Best-of-1 human decklists in `records`, as the store's totals hold them.
 fn lists_of(records: &[GameRecord], patch: &str) -> Vec<ListTotal> {
     let mut totals = StatsTotals::default();
     for record in records {
@@ -154,24 +148,21 @@ fn lists_of(records: &[GameRecord], patch: &str) -> Vec<ListTotal> {
 #[test]
 fn r2778001_the_pool_holds_enough_bots_on_at_any_hour_to_grind_against() {
     const {
-        // At the floor, with every bot on its fewest hours, the bots on at an hour are on average more
-        // than twice the opponents a player may not meet again (and the one they last met), so a
-        // grinder always finds one the last few games have not used up.
+        // At the floor, with every bot on its fewest hours, the bots on at an hour are on average more than
+        // twice the opponents a player may not meet again, so a grinder always finds one.
         assert!(
             BOT_POOL_MIN as i64 * BOT_ACTIVE_HOURS_MIN as i64
                 >= 2 * (BOT_RECENT_OPPONENTS as i64 + 1) * BOT_HOURS_PER_DAY as i64
         );
         assert!(BOT_ACTIVE_HOURS_MIN <= BOT_ACTIVE_HOURS_MAX);
         assert!(BOT_POOL_MIN <= BOT_POOL_MAX);
-        // One bot per weekly player: the pool grows with the people, not a quarter of them.
         assert!(BOT_POOL_PER_WEEKLY_ACTIVE >= 1.0);
     }
     assert_eq!(pool_target(0), BOT_POOL_MIN);
     assert_eq!(pool_target(BOT_POOL_MIN as i64 * 2), BOT_POOL_MIN * 2);
 }
 
-/// The server's bot row reads through `BotRecord` (the shared crate's `bot_record_of_fields!`) as its own
-/// fields, each ladder's rating its own (R2778000).
+/// The server's bot row reads through `BotRecord` as its own fields, each ladder's rating its own (R2778000).
 #[test]
 fn a_bot_row_reads_through_bot_record_as_its_fields() {
     let deck = BotDeck {
@@ -259,7 +250,6 @@ fn r1454_plan_pool_retires_newest_reinstates_first() {
         bot("new-retired", 600, Some(20_000)),
     ];
 
-    // Three active, one wanted: the two youngest accounts (latest `created_at`) go.
     assert_eq!(
         plan_pool(&bots, 1),
         PoolChange {
@@ -268,9 +258,7 @@ fn r1454_plan_pool_retires_newest_reinstates_first() {
             create: 0,
         }
     );
-    // Exactly enough: nothing changes.
     assert_eq!(plan_pool(&bots, 3), PoolChange::default());
-    // One short: the most recently retired comes back.
     assert_eq!(
         plan_pool(&bots, 4),
         PoolChange {
@@ -279,7 +267,6 @@ fn r1454_plan_pool_retires_newest_reinstates_first() {
             create: 0,
         }
     );
-    // Four short: both come back, then two are made.
     assert_eq!(
         plan_pool(&bots, 7),
         PoolChange {
@@ -300,7 +287,6 @@ fn r1454_drawn_bots_in_range_valid_names() {
     for k in 0..200 {
         let seed = format!("pool-seed-{k}");
         let (drawn, name) = draw_new_bot(&seed, "bot-id", now);
-        // The same seed draws the same bot.
         assert_eq!(draw_new_bot(&seed, "bot-id", now), (drawn.clone(), name.clone()));
         assert_eq!(drawn.profile_id, "bot-id");
         assert!(drawn.strength < BOT_STRENGTHS.len());
@@ -331,7 +317,6 @@ fn r1454_drawn_bots_in_range_valid_names() {
         personas.insert(drawn.persona.as_str());
         strengths.insert(drawn.strength);
     }
-    // Both kinds of name, every persona and every strength turn up.
     assert!(named > 0 && defaults > 0, "{named} named, {defaults} defaults");
     assert_eq!(personas.len(), 4);
     assert_eq!(strengths.len(), BOT_STRENGTHS.len());
@@ -348,7 +333,6 @@ async fn r1454_decks_prefer_human_bo1_lists_legal() {
     let patch = app.catalog.version.clone();
     let records = vec![
         record("live-1", "live", "bo1", "human", &human, &patch),
-        // The same list reordered is the same list.
         record(
             "live-2",
             "live",
@@ -376,7 +360,6 @@ async fn r1454_decks_prefer_human_bo1_lists_legal() {
             "{} decks",
             decks.len()
         );
-        // The one human list comes first; the rest are the AI's own.
         assert_eq!(decks[0].cards, human);
         for deck in &decks[1..] {
             assert_ne!(deck.cards, ai_piloted);
@@ -389,8 +372,8 @@ async fn r1454_decks_prefer_human_bo1_lists_legal() {
         );
     }
 
-    // With no human list at all, every deck is one All Random would deal a player (R1453: no shadow
-    // ban and no soft gate, which would tell the bot's deck from a person's), and still legal.
+    // With no human list at all, every deck is one All Random would deal a player (R1453: no shadow ban and
+    // no soft gate, which would tell the bot's deck from a person's), and still legal.
     let decks = draw_decks("decks-none", &[], &app.catalog, 0.0, None);
     assert!((BOT_DECKS_MIN..=BOT_DECKS_MAX).contains(&decks.len()));
     assert!(decks.iter().all(|deck| queueable(&app.catalog, &deck.cards)));
@@ -403,8 +386,7 @@ async fn r1454_decks_prefer_human_bo1_lists_legal() {
     );
 }
 
-/// Whether a player owning exactly `cards` could queue them for Best of 1: §9.4's validator, as the
-/// queue runs it.
+/// Whether a player owning exactly `cards` could queue them for Best of 1: §9.4's validator.
 fn queueable(catalog: &Catalog, cards: &[String]) -> bool {
     let mut owned: IndexMap<String, i32> = IndexMap::new();
     for card in cards {
@@ -431,8 +413,8 @@ async fn r1454_decks_skip_a_list_no_player_could_queue() {
     let pool = playable();
     let size = deck_size();
     let legal: Vec<String> = pool[..size].to_vec();
-    // People's records can hold lists that no longer queue: one card short, one card past its copy
-    // limit, a card the catalog no longer has.
+    // People's records can hold lists that no longer queue: a card short, one past its copy limit, a card the
+    // catalog no longer has.
     let short: Vec<String> = pool[size..size * 2 - 1].to_vec();
     let over_copied: Vec<String> = vec![pool[size].clone(); size];
     let mut unknown: Vec<String> = pool[size * 2..size * 3 - 1].to_vec();
@@ -462,7 +444,6 @@ async fn r1454_decks_skip_a_list_no_player_could_queue() {
             "{} decks",
             decks.len()
         );
-        // The one legal human list is dealt; none of the others ever is, and every deck queues.
         assert!(decks.iter().any(|deck| deck.cards == legal), "seed {k}");
         for deck in &decks {
             assert!(!illegal.contains(&deck.cards), "seed {k} dealt {:?}", deck.cards);
@@ -487,7 +468,6 @@ async fn r1454_refresh_seeds_ratings_no_collection() {
     let bots = q!(app, bots_list());
     assert_eq!(bots.len(), BOT_POOL_MIN);
     for bot in &bots {
-        // Its R610 row starts at its strength's rating, with no games.
         let rating = q!(app, ranked_bot(&bot.profile_id, Ladder::Constructed)).expect("an R610 row");
         assert_eq!(rating.glicko.rating, BOT_STRENGTHS[bot.strength].seed_rating);
         assert_eq!(rating.games, 0);
@@ -498,13 +478,11 @@ async fn r1454_refresh_seeds_ratings_no_collection() {
             bot.decks_catalog_version.as_deref(),
             Some(app.catalog.version.as_str())
         );
-        // A bot owns nothing: no grant, no collection.
         assert!(q!(app, collection_get(&bot.profile_id)).is_empty());
         let profile = q!(app, profiles_get_by_id(&bot.profile_id)).expect("its profile");
         assert!(profile.created_at < now);
     }
 
-    // A second refresh with nothing changed changes nothing.
     let again = refresh_pool(&app, "refresh-2", now).await.expect("a refresh");
     assert_eq!(
         (again.created, again.retired, again.reinstated, again.dealt),
@@ -522,12 +500,10 @@ async fn r1454_new_catalog_redraws_decks() {
     let stale = &bots[0];
     let kept = &bots[1];
     q!(app, bots_set_decks(&stale.profile_id, &stale.decks, "v0.0.1"));
-    // A retired bot's decks wait until it is back.
     q!(app, bots_set_retired(&kept.profile_id, Some(now)));
     q!(app, bots_set_decks(&kept.profile_id, &kept.decks, "v0.0.1"));
 
     let done = refresh_pool(&app, "catalog-2", now).await.expect("a refresh");
-    // The retired one is put back to keep the floor, and both are dealt for this catalog.
     assert_eq!((done.reinstated, done.created, done.dealt), (1, 0, 2));
     for bot in q!(app, bots_list()) {
         assert_eq!(
@@ -537,7 +513,7 @@ async fn r1454_new_catalog_redraws_decks() {
     }
 }
 
-/// R1705001: bot holding EARLIER_DECK_SIZE cards redealt to avoid L2 refusal.
+/// R1705001: a bot holding EARLIER_DECK_SIZE cards is redealt to avoid an L2 refusal.
 #[tokio::test(start_paused = true)]
 async fn r1705001_a_bot_holding_a_twenty_card_deck_is_dealt_again() {
     let app = empty_test_app().await;
@@ -587,8 +563,8 @@ async fn r1705001_a_bot_holding_a_twenty_card_deck_is_dealt_again() {
 
 #[tokio::test]
 async fn r1705001_twenty_card_lists_never_crowd_out_a_bots_decks() {
-    // Until the catalog version moves, the patch's totals still hold every list played at the earlier
-    // size: more of them than `draw_decks` has attempts, each failing L2.
+    // Until the catalog version moves, the patch's totals still hold every list played at the earlier size:
+    // more than `draw_decks` has attempts, each failing L2.
     let app = empty_test_app().await;
     let pool = playable();
     let earlier = usize::try_from(EARLIER_DECK_SIZE).expect("a deck size");
@@ -632,8 +608,7 @@ async fn r1454_a_bot_whose_start_was_cut_off_is_let_go() {
     let (cut, going) = (&bots[0], &bots[1]);
     let stale_ms = BOT_STALE_START_SECONDS * 1000;
     let later = now + stale_ms;
-    // Two claims whose matches never started: one a whole BOT_STALE_START_SECONDS ago (a start a
-    // restart cut off), one just now (a start still going on).
+    // Two claims whose matches never started: one a whole BOT_STALE_START_SECONDS ago, one just now.
     let mut claimed = Vec::new();
     for (bot, at) in [(cut, now), (going, later)] {
         let ticket: Ticket = serde_json::from_value(json!({
@@ -674,8 +649,8 @@ async fn r1454_a_bot_whose_start_was_cut_off_is_let_go() {
 
 #[tokio::test(start_paused = true)]
 async fn r1454_the_sweeper_lets_a_cut_off_start_go_with_the_bots_off() {
-    // A start cut off by a restart whose new deploy turned the bots off: nothing will seat a bot
-    // again, but the bot and its player are still let go.
+    // A start cut off by a restart whose new deploy turned the bots off: the bot and its player are still
+    // let go.
     let app = empty_test_app().await;
     assert!(!app.env.ladder_bots, "PREMISE: the bots are off");
     let now = now_ms();
@@ -712,13 +687,11 @@ async fn r1454_the_sweeper_lets_a_cut_off_start_go_with_the_bots_off() {
     assert_eq!(held, None, "the cut-off start's bot is free");
 }
 
-/// A trio's three decks' cards, in slot order.
 fn trio_cards(trio: &FrozenTrio) -> [&Vec<String>; 3] {
     [&trio.decks.0.cards, &trio.decks.1.cards, &trio.decks.2.cards]
 }
 
-/// Whether a player owning exactly the trio's cards could queue it for Conquest: §9.4's L1–L6, as
-/// the queue runs them (R253).
+/// Whether a player owning exactly the trio's cards could queue it for Conquest: §9.4's L1–L6 (R253).
 fn queueable_trio(catalog: &Catalog, trio: &FrozenTrio) -> bool {
     let mut owned: IndexMap<String, i32> = IndexMap::new();
     for card in trio_cards(trio).into_iter().flatten() {
@@ -777,7 +750,6 @@ async fn r641000_a_trio_takes_the_bot_s_own_disjoint_decks_first() {
         portrait: portrait.to_string(),
         slots: None,
     };
-    // B shares half its cards with A, so it is passed over; C shares none with A.
     let (a, b, c) = (
         own_deck(0, "portrait-a"),
         own_deck(size / 2, "portrait-b"),
@@ -826,7 +798,6 @@ async fn r641000_a_trio_takes_the_bot_s_own_disjoint_decks_first() {
         );
     }
 
-    // A bot with no deck of its own is dealt all three.
     let trio = draw_trio("trio-none", &[], &app.catalog, 0.0, None).expect("a trio");
     let [first, second, third] = trio_cards(&trio);
     assert!(
@@ -858,12 +829,10 @@ async fn r641000_refresh_deals_every_active_bot_a_trio_once_per_catalog() {
         );
     }
 
-    // Nothing changed: nothing is dealt again.
     let again = refresh_pool(&app, "trios-2", now).await.expect("a refresh");
     assert_eq!(again.trios, 0);
     assert_eq!(q!(app, bots_list()), bots);
 
-    // A trio dealt for another catalog is dealt again.
     let stale = &bots[0];
     let old_trio = stale.trio.clone().expect("a trio");
     q!(app, bots_set_trio(&stale.profile_id, &old_trio, "v0.0.1"));
@@ -904,12 +873,11 @@ async fn r750000_ranked_lists_deal_in_the_order_of_the_bots_strength() {
     let worse: Vec<String> = pool[size..size * 2].to_vec();
     let thin: Vec<String> = pool[size * 2..size * 3].to_vec();
     let patch = app.catalog.version.clone();
-    // The worse list's games come first, and the thin list won the one game it played: neither goes
-    // ahead of the list that won 25 of its 30.
+    // The worse list's games come first, and the thin list won the one game it played: neither goes ahead of
+    // the list that won 25 of its 30.
     let mut records = games_of("worse", &worse, &patch, 5, 30);
     records.push(scored("thin", &thin, &patch, true));
     records.extend(games_of("best", &best, &patch, 25, 30));
-    // The strongest bot takes the best list first and the weakest the worst; the thin list follows.
     for (strength, first, second) in [(1.0, &best, &worse), (0.0, &worse, &best)] {
         for k in 0..10 {
             let decks = draw_decks(
@@ -936,8 +904,7 @@ async fn r750000_below_threshold_lists_fall_back_to_the_shuffle() {
     let first: Vec<String> = pool[..size].to_vec();
     let second: Vec<String> = pool[size..size * 2].to_vec();
     let patch = app.catalog.version.clone();
-    // Each list one game short of a ranking: the seed's shuffle decides, as it did before any list
-    // had its games.
+    // Each list one game short of a ranking: the seed's shuffle decides.
     let mut records = games_of("first", &first, &patch, 19, 19);
     records.extend(games_of("second", &second, &patch, 0, 19));
     let mut led: IndexSet<Vec<String>> = IndexSet::new();
@@ -956,12 +923,8 @@ async fn r750000_below_threshold_lists_fall_back_to_the_shuffle() {
     assert_eq!(led.len(), 2, "both lists lead some seed");
 }
 
-// R1555000 — the top bots' grind
-
-/// Unit conversion, not configuration: the gap between two bots' matches speaks seconds.
 const MS_PER_SECOND: i64 = 1000;
 
-/// A bot of the grind's tests: active, on all day, rated `rating`, and grinding or not.
 fn rated_bot(id: &str, rating: f64, grinding: bool) -> BotRow {
     BotRow {
         rating,
@@ -970,18 +933,16 @@ fn rated_bot(id: &str, rating: f64, grinding: bool) -> BotRow {
     }
 }
 
-/// The 3rd person's rating at which the grind is exactly at its gap from a top bot rated 1200.
 const AT_THE_GAP: f64 = 1200.0 + BOT_GRIND_GAP;
 
 #[test]
 fn r1555000_the_grind_s_constants_hold_together() {
     const {
-        // A grind that starts and stops at the same gap would flap; one that started beyond the fair
-        // gap would leave the people who started it unable to meet a grinder at all.
+        // A grind that starts and stops at the same gap would flap; one that started beyond the fair gap would
+        // leave the people who started it unable to meet a grinder at all.
         assert!(0.0 < BOT_GRIND_HYSTERESIS);
         assert!(BOT_GRIND_HYSTERESIS < BOT_GRIND_GAP);
         assert!(BOT_GRIND_GAP <= MAX_FAIR_GAP as f64);
-        // A grinder plays more than any bot's own schedule has it, and a day holds that many hours.
         assert!(BOT_ACTIVE_HOURS_MAX < BOT_GRIND_ACTIVE_HOURS);
         assert!(BOT_GRIND_ACTIVE_HOURS <= BOT_HOURS_PER_DAY);
         assert!(BOT_GRIND_REFERENCE_RANK >= 1);
@@ -994,7 +955,6 @@ fn r1555000_the_grind_s_constants_hold_together() {
 
 #[test]
 fn r1555000_grinding_starts_past_the_gap_for_the_top_bots_alone() {
-    // A retired bot rated above them all is not the top: only active bots grind or set the gap.
     let mut retired = rated_bot("e", 1500.0, false);
     retired.retired_at = Some(1);
     let bots = vec![
@@ -1004,7 +964,6 @@ fn r1555000_grinding_starts_past_the_gap_for_the_top_bots_alone() {
         rated_bot("c", 1100.0, false),
         rated_bot("b", 1150.0, false),
     ];
-    // The 3rd-highest person is what counts: one or two far ahead start nothing on their own.
     let people = [AT_THE_GAP + 50.0, 900.0, AT_THE_GAP + 40.0, AT_THE_GAP + 1.0];
     const { assert!(BOT_GRIND_REFERENCE_RANK == 3 && BOT_GRINDERS <= 4) };
     let top: Vec<String> = ["a", "b", "c", "d"][..BOT_GRINDERS]
@@ -1017,10 +976,8 @@ fn r1555000_grinding_starts_past_the_gap_for_the_top_bots_alone() {
         "the highest first, ties on id"
     );
 
-    // At the gap, not past it: none.
     let at = [AT_THE_GAP + 50.0, AT_THE_GAP + 40.0, AT_THE_GAP];
     assert!(plan_grind(&bots, &at, Ladder::Constructed).is_empty());
-    // Too few placed people: none, however far ahead.
     assert!(
         plan_grind(
             &bots,
@@ -1029,7 +986,6 @@ fn r1555000_grinding_starts_past_the_gap_for_the_top_bots_alone() {
         )
         .is_empty()
     );
-    // No active bot: none.
     let mut all_retired = bots.clone();
     for bot in &mut all_retired {
         bot.retired_at = Some(1);
@@ -1055,14 +1011,13 @@ fn r1555000_grinding_stops_only_past_the_hysteresis() {
     assert_eq!(plan_grind(&grinding, &people_at(stays), Ladder::Constructed), top);
     assert!(plan_grind(&grinding, &people_at(stops), Ladder::Constructed).is_empty());
 
-    // The grinders are chosen again at each refresh: a bot that grinds now but is no longer among the
-    // top hands its place on.
+    // The grinders are chosen again at each refresh: a bot that grinds now but is no longer among the top
+    // hands its place on.
     let mut handed = grinding.clone();
     handed[2].grinding = false;
     handed[3].grinding = true;
     assert_eq!(plan_grind(&handed, &people_at(stays), Ladder::Constructed), top);
 
-    // A grind not yet started needs the whole gap.
     let idle: Vec<BotRow> = grinding
         .iter()
         .map(|bot| BotRow {
@@ -1075,8 +1030,8 @@ fn r1555000_grinding_stops_only_past_the_hysteresis() {
 
 #[test]
 fn r2778000_the_grind_is_planned_on_the_ladder_it_reads() {
-    // The bots are far below the people on Constructed and level with them on All Random: Constructed's
-    // plan grinds the top bots, All Random's grinds none.
+    // The bots are far below the people on Constructed and level with them on All Random: Constructed's plan
+    // grinds the top bots, All Random's grinds none.
     let bots: Vec<BotRow> = ["a", "b", "c", "d"]
         .iter()
         .enumerate()
@@ -1123,7 +1078,6 @@ fn r1555000_a_grinder_s_schedule_widens_and_its_own_comes_back() {
     assert_eq!(back, own, "its own schedule comes back");
 }
 
-/// A rated game between two sides, each a bot's (`Some`) or a person's, that ended at `ended_at`.
 fn rated_game(bots: [Option<&str>; 2], ended_at: i64) -> RatedGameRow {
     let side = |bot: Option<&str>| {
         let glicko = json!({ "rating": 1000.0, "deviation": 100.0, "volatility": 0.06 });
@@ -1151,7 +1105,6 @@ fn rated_game(bots: [Option<&str>; 2], ended_at: i64) -> RatedGameRow {
     .expect("a rated game")
 }
 
-/// What puts a bot out of a match between two bots' reach.
 type Unready = fn(&mut BotRow);
 
 #[test]
@@ -1180,14 +1133,11 @@ fn r1555000_the_bot_pair_is_the_lowest_grinder_and_its_closest_ready_bot() {
     };
     let named = |a: &str, b: &str| Some((a.to_string(), b.to_string()));
 
-    // The lowest grinder, against the closest bot: n1 and n2 are 10 off each, so the id decides.
     assert_eq!(pair(&pool, &none_recent, &none_busy), named("g1", "n1"));
-    // Not one of the grinder's recent opponents.
     let mut recent = IndexMap::new();
     recent.insert("g1".to_string(), vec!["n1".to_string()]);
     assert_eq!(pair(&pool, &recent, &none_busy), named("g1", "n2"));
 
-    // n1 and n2 each out of reach the same way: the closest ready bot is the other grinder.
     let mut busy = IndexSet::new();
     busy.insert("n1".to_string());
     busy.insert("n2".to_string());
@@ -1216,11 +1166,9 @@ fn r1555000_the_bot_pair_is_the_lowest_grinder_and_its_closest_ready_bot() {
         assert_eq!(pair(&bots, &none_recent, &none_busy), named("g1", "g2"), "{why}");
     }
 
-    // g1 out of reach: g2 grinds against its own closest.
     let mut bots = pool.clone();
     bots[3].in_match_id = Some("elsewhere".to_string());
     assert_eq!(pair(&bots, &none_recent, &none_busy), named("g2", "n2"));
-    // No grinder: no pair.
     let idle: Vec<BotRow> = pool
         .iter()
         .map(|bot| BotRow {
@@ -1230,7 +1178,6 @@ fn r1555000_the_bot_pair_is_the_lowest_grinder_and_its_closest_ready_bot() {
         .collect();
     assert_eq!(pair(&idle, &none_recent, &none_busy), None);
 
-    // A match two bots hold is a match between two bots; one a bot holds alone (a person's) is not.
     let mut held = pool.clone();
     held[0].in_match_id = Some("between-bots".to_string());
     held[1].in_match_id = Some("with-a-person".to_string());
@@ -1241,7 +1188,6 @@ fn r1555000_the_bot_pair_is_the_lowest_grinder_and_its_closest_ready_bot() {
         vec!["between-bots".to_string()]
     );
 
-    // The gap runs from the last game between two bots; a game against a person does not count.
     let gap = BOT_VS_BOT_MIN_GAP_SECONDS * MS_PER_SECOND;
     let ended = 1_000_000;
     let games = [rated_game([Some("g1"), Some("n1")], ended)];
@@ -1251,7 +1197,6 @@ fn r1555000_the_bot_pair_is_the_lowest_grinder_and_its_closest_ready_bot() {
     assert!(bot_match_gap_passed(&with_a_person, ended));
 }
 
-/// A person rated `rating` with a row in this season, placed or not.
 async fn season_person(app: &App, id: &str, rating: f64, placed: bool) {
     fake_lock(app)
         .await
@@ -1286,12 +1231,10 @@ async fn r1555000_a_refresh_marks_the_top_bots_grinding_and_clears_them() {
         .map(|bot| bot.profile_id.clone())
         .collect();
 
-    // Two placed people past the gap and one who has not placed yet: too few placed to start it.
     let season = season_id_of(jackioh_cards::catalog_version());
     season_person(&app, "grind-person-1", top + BOT_GRIND_GAP + 50.0, true).await;
     season_person(&app, "grind-person-2", top + BOT_GRIND_GAP + 20.0, true).await;
     season_person(&app, "grind-person-unplaced", top + BOT_GRIND_GAP + 30.0, false).await;
-    // A retired bot's placed row, rated past the gap too, is no person's.
     let retired: NewBot = serde_json::from_value(json!({
         "profileId": "grind-retired-bot",
         "strength": 0,
@@ -1314,8 +1257,7 @@ async fn r1555000_a_refresh_marks_the_top_bots_grinding_and_clears_them() {
     assert_eq!(refreshed.grinding, 0);
     assert!(q!(app, bots_list()).iter().all(|bot| !bot.grinding));
 
-    // A third placed person past the gap: exactly the top bots grind, their hours and strengths as
-    // they were (the widening is read, never written).
+    // A third placed person past the gap: exactly the top bots grind, their hours and strengths as they were.
     season_person(&app, "grind-person-3", top + BOT_GRIND_GAP + 1.0, true).await;
     let refreshed = refresh_pool(&app, "grind-3", now).await.expect("a refresh");
     assert_eq!(refreshed.grinding, BOT_GRINDERS);
@@ -1340,7 +1282,6 @@ async fn r1555000_a_refresh_marks_the_top_bots_grinding_and_clears_them() {
         );
     }
 
-    // The top bot climbs to within the gap less the hysteresis of the third person: the grind stops.
     let climber = &expected[0];
     let mut rating = q!(app, ranked_bot(climber, Ladder::Constructed)).expect("its rating");
     rating.glicko.rating = top + BOT_GRIND_GAP + 1.0 - (BOT_GRIND_GAP - BOT_GRIND_HYSTERESIS);

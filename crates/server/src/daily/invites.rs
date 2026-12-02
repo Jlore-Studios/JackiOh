@@ -1,20 +1,19 @@
 //! Starting a daily game (SPEC §9.13, #3727): a challenge to a friend, or a seek in the daily queue.
 //!
 //! - `POST /api/daily/challenges` `{friendId, mode, perMoveDays, deckId?, leanSet?}`: any friend, online
-//!   or not, in a game or not; one open to each friend at a time (`already_challenged`). It makes no
-//!   room and reserves nothing, and it lapses `DAILY_CHALLENGE_TTL_DAYS` after it was sent. A block or
-//!   an unfriending cancels it (R3727007, `social::friends`).
+//!   or not; one open to each friend at a time (`already_challenged`). It reserves nothing and lapses
+//!   after `DAILY_CHALLENGE_TTL_DAYS`. A block or unfriending cancels it (R3727007).
 //! - `POST /api/daily/challenges/:id/accept` `{mode, deckId?, leanSet?}`: its friend starts the game
-//!   with a deck of their own; `…/:id/decline` and `DELETE /api/daily/challenges/:id` close it.
+//!   with their own deck; `…/:id/decline` and `DELETE …/:id` close it.
 //! - `POST /api/daily/seeks` `{mode, perMoveDays, …}`: pairs at once with the oldest open seek of the
 //!   same mode and time from someone else (no rating window while daily games are unranked, never a
 //!   ladder bot: R1452's fallback is the live queue's), or else waits up to `DAILY_SEEK_TTL_DAYS`;
 //!   `DELETE /api/daily/seeks/:id` cancels it.
 //!
 //! An account holds at most `DAILY_MAX_ACTIVE_GAMES` running games, open seeks and sent challenges
-//! together (`daily_full`), and none of them is a seat of R1523000's ledger (R3727004). Each is
-//! counted again in the transaction that writes it, under the account's daily lock
-//! (`Tx::daily_lock_account`), so requests at once never pass the cap (#3842).
+//! together (`daily_full`), and none is a seat of R1523000's ledger (R3727004). Each is counted again in
+//! the transaction that writes it, under `Tx::daily_lock_account`, so simultaneous requests never pass
+//! the cap (#3842).
 
 use std::sync::Arc;
 
@@ -39,7 +38,6 @@ use crate::social::live::{push_social, send_notification_gone};
 use crate::social::{created, no_content, not_found, param, refused};
 use jackioh_shared::host::daily::is_daily_time;
 
-/// The time per move a body names, if it is one of `DAILY_TIME_PER_MOVE_DAYS`.
 fn time_of(body: &Value) -> Option<i32> {
     body.get("perMoveDays")
         .and_then(Value::as_i64)
@@ -47,7 +45,6 @@ fn time_of(body: &Value) -> Option<i32> {
         .filter(|days| is_daily_time(*days))
 }
 
-/// The mode a choice plays: Best of 1 or All Random; a Conquest trio is no daily game (§9.13).
 fn daily_mode(choice: &ModeChoiceInput) -> Option<QueueMode> {
     match choice {
         ModeChoiceInput::Bo1 { .. } => Some(QueueMode::Bo1),
@@ -56,10 +53,8 @@ fn daily_mode(choice: &ModeChoiceInput) -> Option<QueueMode> {
     }
 }
 
-/// What a body asks for: its choice and its mode, and its time per move when `timed`.
 type Asked = (ModeChoiceInput, QueueMode, i32);
 
-/// Reads a challenge's or a seek's body, or the refusal to answer it with.
 fn asked(body: &Value, timed: bool) -> Result<Result<Asked, ApiResult>, ApiError> {
     let choice = read_mode_choice(body)?;
     let Some(mode) = daily_mode(&choice) else {
@@ -86,12 +81,10 @@ fn asked(body: &Value, timed: bool) -> Result<Result<Asked, ApiResult>, ApiError
     Ok(Ok((choice, mode, days)))
 }
 
-/// R3727004: whether `profile_id` may hold one daily game, seek or challenge more, read before the
-/// choice is frozen or the game prepared, so a full account is refused cheaply; the write's
-/// transaction counts again ([`has_room_locked`]). At the cap the caller's games past their
-/// deadline are settled first (R3727000, as the list does), so a game already lost on time counts
-/// no more; a game that fails to settle still counts, and the request is refused `daily_full`,
-/// never 500.
+/// R3727004: whether `profile_id` may hold one more daily game, seek or challenge, read before the
+/// choice is frozen so a full account is refused cheaply; the write counts again ([`has_room_locked`]).
+/// At the cap, games past their deadline are settled first (R3727000); one that fails to settle still
+/// counts, and the request is refused `daily_full`, never 500.
 async fn has_room(app: &Arc<App>, profile_id: &str, now: i64) -> Result<bool, ApiError> {
     let mut tx = app.db.begin(Some(profile_id)).await?;
     let held = tx.daily_active_count(profile_id, now).await?;
@@ -106,9 +99,8 @@ async fn has_room(app: &Arc<App>, profile_id: &str, now: i64) -> Result<bool, Ap
     Ok(held < i64::from(DAILY_MAX_ACTIVE_GAMES))
 }
 
-/// R3727004, #3842: the same question in `tx`, the transaction that writes the challenge, seek or
-/// game, under the account's daily lock: requests at once take it in turn, each counting what those
-/// before it wrote.
+/// R3727004, #3842: the same question in the transaction that writes the challenge, seek or game,
+/// under the account's daily lock: simultaneous requests count in turn what the earlier ones wrote.
 async fn has_room_locked(tx: &mut Tx<'_>, profile_id: &str, now: i64) -> Result<bool, ApiError> {
     tx.daily_lock_account(profile_id).await?;
     let held = tx.daily_active_count(profile_id, now).await?;
@@ -123,14 +115,12 @@ fn full() -> ApiResult {
     )
 }
 
-/// The frozen choice an invite stored for its sender.
 fn stored_choice(row: &DailyInviteRow) -> Result<FrozenChoice, ApiError> {
     serde_json::from_value(row.choice.clone())
         .map_err(|error| ApiError::internal(format!("daily invite {} holds no choice: {error}", row.id)))
 }
 
-/// Seats the sender of `invite` (who froze its choice) and `joiner_id` (who froze `joiner`) by the
-/// seed's coin (R1989000), and prepares their game, starting at `now`, for the caller to write.
+/// Seats `invite`'s sender and `joiner_id` by the seed's coin (R1989000); prepares their game.
 async fn prepare_between(
     app: &Arc<App>,
     invite: &DailyInviteRow,
@@ -145,7 +135,6 @@ async fn prepare_between(
     let seed = new_seed();
     let host_is_p1 = seat_coin_p1_first(&seed);
     let (host_seat, joiner_seat) = seats_of_sides(&host, joiner_id, joiner, &seed, host_is_p1)?;
-    // The row is seat-ordered: index 0 is p1.
     let seats = if host_is_p1 {
         (host_seat, joiner_seat)
     } else {
@@ -154,7 +143,6 @@ async fn prepare_between(
     prepare_daily(app, match_id, seed, seats, invite.mode, invite.per_move_days, now).await
 }
 
-/// `POST /api/daily/challenges`: `201 {id}`.
 pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let friend_id = crate::api::http::str(&req.body, "friendId")?.to_ascii_lowercase();
@@ -182,7 +170,7 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
     if !has_room(app, &me, now).await? {
         return full();
     }
-    // R253: checked and frozen now, as a room freezes it; the friend's is frozen at its accept.
+    // R253: frozen now, as a room freezes it; the friend's at its accept.
     let frozen = freeze_choice(app, &me, &choice).await?;
     let row = DailyInviteRow {
         id: new_uuid(),
@@ -198,13 +186,12 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
         expires_at: now + DAILY_CHALLENGE_TTL_DAYS * MS_PER_DAY,
     };
     let mut tx = app.db.begin(Some(&me)).await?;
-    // R1689000, R3727007: read again where the challenge is written, so a block or an unfriending
-    // made meanwhile leaves none open.
+    // R1689000, R3727007: read again where it is written, so a block made meanwhile leaves none open.
     if !are_friends(&mut tx, &me, &friend_id).await? {
         tx.commit().await?;
         return Err(not_found("that player is not your friend"));
     }
-    // R3727004, #3842: counted again where the challenge is written, under the account's lock.
+    // R3727004, #3842: as `has_room_locked`.
     if !has_room_locked(&mut tx, &me, now).await? {
         tx.commit().await?;
         return full();
@@ -231,7 +218,6 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(created(json!({ "id": row.id })))
 }
 
-/// The open, unlapsed challenge `:id` whose side `mine` says the caller holds, or 404.
 async fn open_challenge(
     app: &App,
     req: &Req,
@@ -247,7 +233,6 @@ async fn open_challenge(
         .ok_or_else(|| not_found("no such daily challenge"))
 }
 
-/// `POST /api/daily/challenges/:id/accept`: `201 {matchId}`.
 pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let now = app.daily.now();
@@ -270,8 +255,7 @@ pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
         return full();
     }
     let frozen = freeze_choice(app, &me, &choice).await?;
-    // The game is prepared first and written in the accept's own transaction, so a start that fails
-    // leaves the challenge open, and an accepted challenge always names a game that exists.
+    // Prepared first, written in the accept's transaction: a failed start leaves the challenge open.
     let game = prepare_between(app, &invite, new_uuid(), &me, &frozen, now).await?;
     let mut tx = app.db.begin(Some(&me)).await?;
     // R1689000: still friends as it starts.
@@ -279,7 +263,7 @@ pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
         tx.commit().await?;
         return Err(not_found("no such daily challenge"));
     }
-    // R4019000: a banned challenger's challenge waits out the ban: no game starts on it.
+    // R4019000: a banned challenger's challenge waits out the ban.
     if !matches!(
         tx.profiles_get_by_id(&invite.from_profile).await?,
         Some(profile) if profile.status == ProfileStatus::Active
@@ -287,13 +271,11 @@ pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
         tx.commit().await?;
         return Err(not_found("no such daily challenge"));
     }
-    // R3727004, #3842: counted again where the game is written, under the account's lock; a refusal
-    // leaves the challenge open.
+    // R3727004, #3842: as `has_room_locked`.
     if !has_room_locked(&mut tx, &me, now).await? {
         tx.commit().await?;
         return full();
     }
-    // One accept wins: a cancel, a decline or a second accept meanwhile finds it closed.
     let closed = tx
         .daily_invites_close(&invite.id, DailyInviteState::Accepted, Some(game.match_id()))
         .await?;
@@ -307,7 +289,6 @@ pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
     let match_id = game.match_id().to_string();
     push_social(app, &[&me, &invite.from_profile]).await;
     crate::daily::notify::after_move(app, &[&me, &invite.from_profile]);
-    // R4039000: the challenger is told of the accept, which links the board, and no `dailyMove` too.
     notify(
         app,
         vec![
@@ -321,12 +302,10 @@ pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
         ],
     )
     .await;
-    // R4233000: answering the challenge marks its row read, after the accept committed.
     mark_subject(app, &me, &[NotificationKind::DailyChallenge], &invite.id, None).await;
     Ok(created(json!({ "matchId": match_id })))
 }
 
-/// Closes the open invite `:id` the caller holds the side of to `state`: 204, or 404.
 async fn close(
     app: &Arc<App>,
     req: Req,
@@ -342,8 +321,7 @@ async fn close(
     if closed.is_none() {
         return Err(not_found("no such daily challenge"));
     }
-    // R5535000: a challenger's cancel tells its friend's tabs the toast is gone, before the count
-    // (a seek names nobody).
+    // R5535000: a cancel drops the toast in the friend's tabs, before the count.
     if state == DailyInviteState::Cancelled
         && let Some(friend) = invite.to_profile.as_deref()
     {
@@ -352,7 +330,7 @@ async fn close(
     let mut told = vec![invite.from_profile.as_str()];
     told.extend(invite.to_profile.as_deref());
     push_social(app, &told).await;
-    // R4039000: a decline is told to the challenger; a cancel tells nobody.
+    // R4039000: a decline is told to the challenger, a cancel to nobody.
     if state == DailyInviteState::Declined {
         notify(
             app,
@@ -367,14 +345,12 @@ async fn close(
             ],
         )
         .await;
-        // R4233000: answering the challenge marks its row read, after the decline committed. A
-        // cancel (and a seek's) marks nothing.
+        // R4233000: answering marks its row read, after the decline committed.
         mark_subject(app, &me, &[NotificationKind::DailyChallenge], &invite.id, None).await;
     }
     Ok(no_content())
 }
 
-/// `POST /api/daily/challenges/:id/decline` (its friend): 204.
 pub async fn decline(app: &Arc<App>, req: Req) -> ApiResult {
     close(app, req, DailyInviteState::Declined, |row, me| {
         row.kind == DailyInviteKind::Challenge && row.to_profile.as_deref() == Some(me)
@@ -382,7 +358,6 @@ pub async fn decline(app: &Arc<App>, req: Req) -> ApiResult {
     .await
 }
 
-/// `DELETE /api/daily/challenges/:id` (its challenger): 204.
 pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
     close(app, req, DailyInviteState::Cancelled, |row, me| {
         row.kind == DailyInviteKind::Challenge && row.from_profile == me
@@ -390,7 +365,6 @@ pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
     .await
 }
 
-/// `DELETE /api/daily/seeks/:id` (its seeker): 204.
 pub async fn cancel_seek(app: &Arc<App>, req: Req) -> ApiResult {
     close(app, req, DailyInviteState::Cancelled, |row, me| {
         row.kind == DailyInviteKind::Seek && row.from_profile == me
@@ -398,7 +372,7 @@ pub async fn cancel_seek(app: &Arc<App>, req: Req) -> ApiResult {
     .await
 }
 
-/// `POST /api/daily/seeks`: `201 {matchId}` when it paired at once, else `201 {seekId}`. The waiting
+/// `POST /api/daily/seeks`: `201 {matchId}` when it paired at once, else `201 {seekId}`; the waiting
 /// seek's claim and the game commit together (R5440000).
 pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
@@ -412,8 +386,8 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
     }
     let frozen = freeze_choice(app, &me, &choice).await?;
     // R5440000: the waiting seek is read, not claimed; the game is prepared against it (the statistics'
-    // first load can take a minute, and the client gives up at 75 s); then one transaction claims it
-    // by id and writes the game. A request cut off before that commit leaves the seek open as it was.
+    // first load can take a minute, the client gives up at 75 s); then one transaction claims it by id
+    // and writes the game, so a request cut off before that commit leaves the seek open.
     for _ in 0..DAILY_SEEK_PAIR_ATTEMPTS {
         let mut tx = app.db.begin(None).await?;
         let waiting = tx.daily_seek_peek(mode, days, &me, now).await?;
@@ -421,8 +395,7 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
         let Some(other) = waiting else { break };
         let game = prepare_between(app, &other, new_uuid(), &me, &frozen, now).await?;
         let mut tx = app.db.begin(None).await?;
-        // R3727004, #3842: counted again where the game is written, under the account's lock, before
-        // anything is claimed.
+        // R3727004, #3842: as `has_room_locked`, before anything is claimed.
         if !has_room_locked(&mut tx, &me, now).await? {
             tx.commit().await?;
             return full();
@@ -441,7 +414,7 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
         let match_id = game.match_id().to_string();
         push_social(app, &[&me, &other.from_profile]).await;
         crate::daily::notify::after_move(app, &[&me, &other.from_profile]);
-        // R4039000: the seeker who waited is told the game began on their move (the mulligan).
+        // R4039000: the seeker who waited is told the game began.
         notify(
             app,
             vec![Notice::new(
@@ -468,7 +441,7 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
         expires_at: now + DAILY_SEEK_TTL_DAYS * MS_PER_DAY,
     };
     let mut tx = app.db.begin(Some(&me)).await?;
-    // R3727004, #3842: counted again where the seek is written, under the account's lock.
+    // R3727004, #3842: as `has_room_locked`.
     if !has_room_locked(&mut tx, &me, now).await? {
         tx.commit().await?;
         return full();

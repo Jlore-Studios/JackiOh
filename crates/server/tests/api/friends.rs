@@ -12,14 +12,12 @@ use crate::support::deps::{TEST_CATALOG_VERSION, add_user, call, empty_test_app,
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::store::{Account, account, advance, befriend, fake, uuid};
 
-/// Unit conversions, not configuration.
 const MINUTE_MS: u64 = 60_000;
 const HOUR_MS: u64 = 3_600_000;
 
-/// How many accepts the cap test makes before it lets §9.8's per-account minute pass.
+/// Accepts the cap test makes before §9.8's per-account minute passes.
 const ACCEPTS_PER_MINUTE: usize = 100;
 
-/// A config count as a `usize`, whichever integer type `config.rs` gives it.
 fn count<T>(value: T) -> usize
 where
     usize: TryFrom<T>,
@@ -28,7 +26,6 @@ where
     usize::try_from(value).expect("a count fits a usize")
 }
 
-/// A config duration as milliseconds, whichever integer type `config.rs` gives it.
 fn millis<T>(value: T) -> u64
 where
     u64: TryFrom<T>,
@@ -37,7 +34,6 @@ where
     u64::try_from(value).expect("a duration fits a u64")
 }
 
-/// One signed-in account: its profile id, its username as shown (`name#tag`) and its token.
 /// An account seeded with `status`, username `base#n`.
 async fn seeded(app: &Arc<App>, n: u32, base: &str, status: &str) -> Account {
     let id = uuid(n);
@@ -87,15 +83,14 @@ async fn request(app: &Arc<App>, from: &Account, username: &str) -> (u16, Value)
     .await
 }
 
-/// `from` asks `to`; answers the request id.
 async fn requested(app: &Arc<App>, from: &Account, to: &Account) -> String {
     let (status, body) = request(app, from, &to.name).await;
     assert_eq!(status, 201, "{body}");
     body["requestId"].as_str().expect("a request id").to_string()
 }
 
-/// `requested`, from the address of `friend`'s own: R4008001's per-address limit counts every account
-/// behind one address, and a test that makes more requests than it allows names each its own.
+/// `requested`, from `friend`'s own address: R4008001's per-address limit counts every account behind one
+/// address.
 async fn requested_from_own_address(app: &Arc<App>, from: &Account, to: &Account, friend: u32) -> String {
     let ip = format!("198.51.{}.{}", friend / 256, friend % 256);
     let body = json!({ "username": to.name });
@@ -142,7 +137,6 @@ async fn heartbeat(app: &Arc<App>, who: &Account) {
     assert_eq!(status, 204, "{body}");
 }
 
-/// `GET /api/friends` for `who`.
 async fn lists(app: &Arc<App>, who: &Account) -> Value {
     let (status, body) = api(app, "GET", "/api/friends", &who.token, Value::Null).await;
     assert_eq!(status, 200, "{body}");
@@ -153,7 +147,6 @@ fn len(list: &Value) -> usize {
     list.as_array().map_or(0, Vec::len)
 }
 
-/// The `profileId`s of a `friends` or `blocked` list.
 fn profile_ids(list: &Value) -> Vec<String> {
     list.as_array()
         .map(|entries| {
@@ -165,7 +158,6 @@ fn profile_ids(list: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The entry of `friends` for `profile_id`.
 fn friend_entry(lists: &Value, profile_id: &str) -> Value {
     lists["friends"]
         .as_array()
@@ -183,8 +175,7 @@ fn assert_player_ref(value: &Value, account: &Account) {
     assert_eq!(value["username"], json!(account.name), "{value}");
 }
 
-/// A live, unranked or ranked, 1v1 match between `p1` and `p2` on the real registry, with both
-/// profiles marked in it.
+/// A live 1v1 match between `p1` and `p2` on the real registry, both profiles marked in it.
 async fn live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, ranked: bool) {
     install_test_cards();
     let input: StartMatchInput = serde_json::from_value(json!({
@@ -467,7 +458,6 @@ mod b45_accept_decline_cancel_and_unfriend {
             assert_eq!(len(&held["incoming"]), 0, "{held}");
             assert_eq!(len(&held["outgoing"]), 0, "{held}");
         }
-        // The request is gone: accepting it again finds nothing.
         assert_eq!(accept(&app, &bea, &request_id).await.0, 404);
     }
 
@@ -519,7 +509,6 @@ mod b45_accept_decline_cancel_and_unfriend {
             assert_eq!(len(&held["incoming"]), 0, "{held}");
             assert_eq!(len(&held["outgoing"]), 0, "{held}");
         }
-        // Declined, not remembered: Ada may ask again.
         assert_eq!(request(&app, &ada, &bea.name).await.0, 201);
     }
 
@@ -582,7 +571,6 @@ mod b45_accept_decline_cancel_and_unfriend {
         assert_eq!(status, 204, "{body}");
         assert_eq!(len(&lists(&app, &ada).await["friends"]), 0);
         assert_eq!(len(&lists(&app, &bea).await["friends"]), 0);
-        // Not friends any more, so a new request is a request again.
         assert_eq!(request(&app, &bea, &ada.name).await.0, 201);
     }
 }
@@ -620,7 +608,6 @@ mod b46_blocks {
         let ada = account(&app, 1, "Ada").await;
         let bea = account(&app, 2, "Bea").await;
         let cy = account(&app, 3, "Cy").await;
-        // Ada asked Bea; Cy asked Ada.
         requested(&app, &ada, &bea).await;
         requested(&app, &cy, &ada).await;
 
@@ -665,7 +652,6 @@ mod b46_blocks {
 mod r3732001_a_friends_row_says_more {
     use super::*;
 
-    /// `who`'s heartbeat written as the store keeps it, `ago_ms` before now; answers its time.
     async fn seen(app: &Arc<App>, who: &Account, ago_ms: i64) -> i64 {
         let at = now_ms() - ago_ms;
         fake(app)
@@ -688,7 +674,6 @@ mod r3732001_a_friends_row_says_more {
         for friend in [&bea, &cyd, &dov] {
             befriend(&app, &ada, friend).await;
         }
-        // Bea is past the TTL, Cyd beat just now, and Dov has no heartbeat on record at all.
         let at = seen(&app, &bea, millis(PRESENCE_TTL_MS) as i64 + 5_000).await;
         seen(&app, &cyd, 1_000).await;
         fake(&app)
@@ -837,7 +822,6 @@ mod r3732001_a_friends_row_says_more {
         let code = body["code"].as_str().expect("a lobby code").to_string();
         heartbeat(&app, &bea).await;
 
-        // The first two entrants each leave an empty seat, so the row keeps the code.
         for who in [&cyd, &dov] {
             let (status, body) = api(
                 &app,
@@ -852,7 +836,6 @@ mod r3732001_a_friends_row_says_more {
             assert_eq!(entry["lobbyCode"], json!(code), "{entry}");
         }
 
-        // The third fills the last seat, and the row names no lobby.
         let (status, body) = api(
             &app,
             "POST",
@@ -878,7 +861,6 @@ mod b47_status {
         let ada = account(&app, 1, "Ada").await;
         let bea = account(&app, 2, "Bea").await;
         befriend(&app, &ada, &bea).await;
-        // Bea never sends `POST /api/presence`; whatever else her accept counted for is past too.
         advance(millis(PRESENCE_TTL_MS) + 1).await;
 
         let friend = friend_entry(&lists(&app, &ada).await, &bea.id);
@@ -911,7 +893,6 @@ mod b47_status {
         let friend = friend_entry(&lists(&app, &ada).await, &bea.id);
         assert_eq!(friend["status"], "offline", "{friend}");
 
-        // Another heartbeat brings them back.
         heartbeat(&app, &bea).await;
         assert_eq!(
             friend_entry(&lists(&app, &ada).await, &bea.id)["status"],
@@ -949,7 +930,6 @@ mod b47_status {
                 .contains_key(&bea.id)
         );
 
-        // Once she agrees, her next beat counts.
         let (status, body) = api(
             &app,
             "POST",
@@ -1049,7 +1029,6 @@ mod b47_status {
         let bea = account(&app, 2, "Bea").await;
         befriend(&app, &ada, &bea).await;
 
-        // Bea hosts and Ada joins: they are each other's teammate.
         let match_id = duos_match(&app, &bea, &ada).await;
 
         let friend = friend_entry(&lists(&app, &ada).await, &bea.id);
@@ -1073,7 +1052,6 @@ mod b47_status {
             befriend(&app, viewer, &bea).await;
         }
         let match_id = duos_match(&app, &bea, &gus).await;
-        // Bea's teammate Gus blocks Ada, and Cyd blocks Gus; Dov stands blocked with neither.
         block(&app, &gus, &ada).await;
         block(&app, &cyd, &gus).await;
 
@@ -1085,7 +1063,6 @@ mod b47_status {
         }
     }
 
-    /// Every store method the fake is asked to run from here on, by name, in order.
     async fn record_store_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
         let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
         let sink = Arc::clone(&calls);
@@ -1097,8 +1074,7 @@ mod b47_status {
         calls
     }
 
-    /// The store methods one `GET /api/friends` of `who`'s asked for, by name, the social ones only
-    /// (a match or co-op actor running beside the request may be writing too).
+    /// The store methods one `GET /api/friends` of `who`'s asked for, the social ones only.
     async fn friends_list_reads(app: &Arc<App>, who: &Account) -> (Value, Vec<String>) {
         const SOCIAL: [&str; 7] = [
             "friends.",
@@ -1131,7 +1107,6 @@ mod b47_status {
         heartbeat(&app, &bea).await;
         let (_, one_friend) = friends_list_reads(&app, &ada).await;
 
-        // Four more friends: in a live unranked 1v1, between the games of a Conquest series, in a
         // co-op match, and offline.
         let cyd = account(&app, 3, "Cyd").await;
         let rex = account(&app, 4, "Rex").await;
@@ -1215,7 +1190,6 @@ mod b47_status {
                 "{set_based}: {five_friends:?}"
             );
         }
-        // And what it reads is what it read before.
         let status_of = |account: &Account| friend_entry(&listed, &account.id);
         assert_eq!(status_of(&bea)["status"], "online");
         assert_eq!(status_of(&cyd)["status"], "inMatch");
@@ -1251,7 +1225,6 @@ mod r4039000_friend_feed {
     use super::*;
     use crate::support::store::{feed, feed_kinds};
 
-    /// `who`'s rows as `(kind, actor, subject)`, newest first.
     async fn rows(app: &Arc<App>, who: &Account) -> Vec<(String, String, String)> {
         feed(app, who).await["notifications"]
             .as_array()
@@ -1290,7 +1263,6 @@ mod r4039000_friend_feed {
         assert_eq!(feed_kinds(&feed(&app, &bea).await), vec!["friendRequest"]);
         assert_eq!(feed_kinds(&feed(&app, &cy).await), Vec::<String>::new());
 
-        // A declined request tells the asker nothing.
         let request_id = requested(&app, &cy, &ada).await;
         let (status, body) = api(
             &app,
@@ -1330,8 +1302,7 @@ mod r4039000_friend_feed {
         let bea = account(&app, 2, "Bea").await;
         let request_id = requested(&app, &ada, &bea).await;
         block(&app, &bea, &ada).await;
-        // A block deletes the request's row (R4348000) and refuses its accept; nothing new
-        // reaches either feed.
+        // A block deletes the request's row (R4348000) and refuses its accept.
         let (status, _) = accept(&app, &bea, &request_id).await;
         assert_eq!(status, 404);
         let (status, _) = request(&app, &ada, &bea.name).await;
@@ -1357,7 +1328,6 @@ mod r4039000_friend_feed {
 
         block(&app, &bea, &ada).await;
 
-        // Neither feed lists a row whose actor is the other; Cy's row stays on Ada's. Bea's
         // unread drops by the row removed; Ada's removed row was already read.
         let adas = rows(&app, &ada).await;
         let beas = rows(&app, &bea).await;
@@ -1371,7 +1341,6 @@ mod r4039000_friend_feed {
         assert_eq!(feed(&app, &ada).await["unread"].as_i64().unwrap_or_default(), 1);
         assert_eq!(feed(&app, &bea).await["unread"].as_i64().unwrap_or_default(), 0);
 
-        // Unblocking restores nothing; a new request after it arrives as before.
         let (status, body) = api(
             &app,
             "DELETE",
@@ -1400,7 +1369,6 @@ mod r4233000_read_on_open {
     use super::*;
     use crate::support::store::feed;
 
-    /// `who`'s `friendRequest` rows as `(actor, subject, read)`, newest first.
     async fn requests(app: &Arc<App>, who: &Account) -> Vec<(Value, Value, Value)> {
         feed(app, who).await["notifications"]
             .as_array()
@@ -1427,7 +1395,6 @@ mod r4233000_read_on_open {
         let from_cy = requested(&app, &cy, &bea).await;
         assert_eq!(feed(&app, &bea).await["unread"], 2);
 
-        // Declining Cy's request marks only Cy's row; Ada's stays unread.
         let (status, body) = api(
             &app,
             "POST",
@@ -1446,7 +1413,6 @@ mod r4233000_read_on_open {
         );
         assert_eq!(feed(&app, &bea).await["unread"], 1);
 
-        // Accepting Ada's marks it too; both rows stay listed, newest first.
         let (status, body) = accept(&app, &bea, &from_ada).await;
         assert_eq!(status, 200, "{body}");
         assert_eq!(
@@ -1465,7 +1431,6 @@ mod r4233000_read_on_open {
         let ada = account(&app, 1, "Ada").await;
         let bea = account(&app, 2, "Bea").await;
         let from_ada = requested(&app, &ada, &bea).await;
-        // Bea asks back: the mutual add answers Ada's request, marking Bea's row read.
         let (status, body) = request(&app, &bea, &ada.name).await;
         assert!((200..300).contains(&status), "{status}: {body}");
         assert_eq!(
@@ -1475,7 +1440,6 @@ mod r4233000_read_on_open {
         assert_eq!(feed(&app, &bea).await["unread"], 0);
     }
 
-    /// `who`'s `notificationsUnread` in the social read.
     async fn social_unread(app: &Arc<App>, who: &Account) -> Value {
         let (status, social) = api(app, "GET", "/api/social", &who.token, Value::Null).await;
         assert_eq!(status, 200, "{social}");

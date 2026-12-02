@@ -1,7 +1,6 @@
-//! R2575000 (issue #2575): the practice AI's budget doubled, and the server's two other users of it
-//! kept on the budget of before, each on a named constant: the ladder bots' middle strengths, whose
-//! seed ratings were calibrated on it (R748000), and the Duos AI seats, so the server's work per AI
-//! step does not double.
+//! R2575000: the practice AI's budget doubled, and the server's two other users of it kept on the budget
+//! of before, each on a named constant: the ladder bots' middle strengths, whose seed ratings were
+//! calibrated on it (R748000), and the Duos AI seats, so the server's work per AI step does not double.
 
 use jackioh_ai::SearchBudget;
 use jackioh_server::config::{
@@ -9,7 +8,6 @@ use jackioh_server::config::{
     SERIES_PICK_SECONDS, SERIES_SWEEP_INTERVAL_SECONDS,
 };
 
-/// The practice AI's `AI_BUDGET` before issue #2575.
 const BEFORE: SearchBudget = SearchBudget {
     nodes: 600,
     lethal_nodes: 150,
@@ -38,9 +36,8 @@ fn r2575000_the_duos_ai_seats_keep_the_budget_of_before() {
     assert_eq!(DUOS_AI_BUDGET, BEFORE);
 }
 
-/// R641000: a bot's latest pick, one series sweep late (the sweep is what makes it), still comes inside
-/// the pick clock, so a bot never lets the clock run out. The pick's delays are `jackioh-shared`'s
-/// (`tests/bots_pick.rs`), the sweep's pace the server's.
+/// R641000: a bot's latest pick, one series sweep late, still comes inside the pick clock, so a bot never
+/// lets the clock run out. The pick's delays are `jackioh-shared`'s, the sweep's pace the server's.
 #[test]
 fn r641000_a_bots_latest_pick_one_sweep_late_still_beats_the_pick_clock() {
     const {

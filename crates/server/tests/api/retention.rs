@@ -1,6 +1,5 @@
 //! The retention purge (`crates/server/src/api/retention.rs`): which cutoffs it hands the store
-//! (docs/v0.3.0/SURFACE.md §11.2). What the store then deletes is asserted in `tests/store/contract.rs`
-//! and `tests/sql/07_retention_purge.sql`.
+//! (docs/v0.3.0/SURFACE.md §11.2). What the store then deletes is asserted in `tests/store/contract.rs`.
 
 use std::time::Duration;
 
@@ -26,8 +25,6 @@ const DAY_MS: i64 = 86_400_000;
 const HOUR_MS: i64 = 3_600_000;
 const MINUTE_MS: i64 = 60_000;
 
-// Harness (a private copy per file)
-
 fn finished_match(id: &str, finished_at: Option<i64>) -> MatchRow {
     from(json!({
         "id": id,
@@ -43,7 +40,7 @@ fn finished_match(id: &str, finished_at: Option<i64>) -> MatchRow {
     }))
 }
 
-/// One private lobby row (SPEC §9.5, §13.9, R3730004), shaped like `tests/store/contract.rs`'s.
+/// One private lobby row (SPEC §9.5, §13.9, R3730004).
 fn lobby(code: &str, host: &str, at: i64, expires_at: i64) -> Lobby {
     from(json!({
         "code": code,
@@ -70,7 +67,6 @@ fn action_row(match_id: &str) -> MatchActionRow {
     )
 }
 
-/// R1442: one seat's end-of-game signals, the smallest row of a match's play telemetry.
 fn signals_row(match_id: &str) -> MatchSignalRow {
     from(json!({
         "matchId": match_id,
@@ -84,7 +80,6 @@ fn signals_row(match_id: &str) -> MatchSignalRow {
     }))
 }
 
-/// A live game record with nothing in it but its id.
 fn game_record(id: &str) -> GameRecord {
     from(json!({
         "id": id,
@@ -105,7 +100,6 @@ fn game_record(id: &str) -> GameRecord {
     }))
 }
 
-/// Logs one code attempt in a transaction of its own.
 async fn log_attempt(app: &App, ip_hash: &str, at: i64) {
     let attempt: CodeAttempt = from(
         json!({ "profileId": null, "ipHash": ip_hash, "result": "rejected", "reason": "missing", "at": at }),
@@ -115,7 +109,6 @@ async fn log_attempt(app: &App, ip_hash: &str, at: i64) {
     t.commit().await.expect("commit");
 }
 
-/// Whether the ticket's row is still held.
 async fn holds_ticket(app: &App, ticket_id: &str) -> bool {
     let mut tx = app.db.begin(None).await.expect("begin");
     let held = tx.tickets_get(ticket_id).await.expect("tickets.get").is_some();
@@ -123,15 +116,13 @@ async fn holds_ticket(app: &App, ticket_id: &str) -> bool {
     held
 }
 
-// The retention purge
-
 mod the_retention_purge {
     use super::*;
 
     #[tokio::test(start_paused = true)]
     async fn asks_the_store_for_the_cutoffs_config_ts_names_counted_back_from_now() {
-        // The store is an enum with no spy seam, so the cutoffs are pinned from outside: a row exactly
-        // at each is kept and one a millisecond older is purged.
+        // The store has no spy seam, so the cutoffs are pinned from outside: a row exactly at each is kept
+        // and one a millisecond older is purged.
         let app = test_app().await;
         let now = now_ms();
         let code_attempts_before = now - CODE_ATTEMPT_RETENTION_DAYS * DAY_MS;
@@ -164,7 +155,7 @@ mod the_retention_purge {
                 data.tables.match_signals.push(signals_row(match_id));
             }
         }
-        // R1044001: a game record's detail, on its own cutoff, written then dated by hand.
+        // R1044001: a game record's detail has its own cutoff.
         let game_records_recorded_before = now - GAME_RECORD_RAW_RETENTION_DAYS * DAY_MS;
         for (id, recorded_at) in [
             ("g-at-cutoff", game_records_recorded_before),
@@ -214,7 +205,6 @@ mod the_retention_purge {
             .map(|row| row.id.clone())
             .collect();
         assert_eq!(records, vec!["g-at-cutoff".to_string()]);
-        // The emptied record's row stays, so the same game is never written again.
         assert!(data.tables.game_record_ledger.contains_key("g-past-cutoff"));
     }
 
@@ -311,8 +301,8 @@ mod the_retention_purge {
             tx.lobbies_create(&lobby("LOBBCC", &host.id, now - 900_000, now + 900_000))
                 .await
                 .expect("lobbies.create started");
-            // The fake's `lobbies_create` drops `started_at`/`match_id`, so a started row is
-            // created live then marked started, as `tests/store/contract.rs` does.
+            // The fake's `lobbies_create` drops `started_at`/`match_id`, so a started row is created live
+            // then marked started.
             let mut started = lobby("LOBBCC", &host.id, now - 900_000, now + 900_000);
             started.guest = Some(guest.id.clone());
             started.rev = 1;
@@ -379,8 +369,8 @@ mod the_retention_purge {
         );
     }
 
-    /// R4390001: the share step deletes a share whose match's log the purge took, and keeps one whose
-    /// log is held. It reads no clock: the purge's cutoff alone decides which log is gone.
+    /// R4390001: the share step deletes a share whose match's log the purge took, and keeps one whose log
+    /// is held. It reads no clock.
     #[tokio::test(start_paused = true)]
     async fn r4390001_the_share_step_takes_a_share_whose_log_the_purge_took_and_keeps_one_whose_log_is_held()
     {
@@ -417,9 +407,8 @@ mod the_retention_purge {
         assert_eq!(purge_shares(&app).await.expect("the share step"), 0);
     }
 
-    /// R4446000: the ticket step deletes a ticket `DELETE /api/queue` cancelled once it was enqueued
-    /// more than `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago, and not a moment before; the account then
-    /// queues, leaves and queues again as it did.
+    /// R4446000: the ticket step deletes a ticket `DELETE /api/queue` cancelled once it was enqueued more
+    /// than `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago, and not before.
     #[tokio::test(start_paused = true)]
     async fn r4446000_the_ticket_step_takes_a_ticket_left_by_delete_queue_once_past_its_keep_and_the_account_queues_again()
      {

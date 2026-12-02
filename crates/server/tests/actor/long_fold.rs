@@ -25,13 +25,10 @@ use crate::support::store::from;
 
 const MATCH_ID: &str = "match-long-fold";
 
-/// The co-op match `#4430`'s tests rebuild.
 const DUOS_MATCH_ID: &str = "match-duos-long-fold";
 
-/// How many seeds `gate_seed` tries before it gives up.
 const SEED_SEARCH: usize = 5_000;
 
-/// A live match row, as the registry writes one.
 fn live_row(seed: &str, decks: &(Vec<String>, Vec<String>)) -> MatchRow {
     let created_at = now_ms();
     from(json!({
@@ -47,7 +44,6 @@ fn live_row(seed: &str, decks: &(Vec<String>, Vec<String>)) -> MatchRow {
     }))
 }
 
-/// The row and its log written straight into the fake store, both profiles seeded.
 async fn write_match(app: &App, row: &MatchRow, log: &[Action]) {
     let Db::Fake(data) = &app.db else {
         panic!("the test app runs on the fake store")
@@ -75,7 +71,6 @@ async fn write_match(app: &App, row: &MatchRow, log: &[Action]) {
     tx.commit().await.expect("commit");
 }
 
-/// The first seed that deals `TEST_FOLD_GATE` to p1.
 fn gate_seed(decks: &(Vec<String>, Vec<String>)) -> String {
     (0..SEED_SEARCH)
         .map(|k| format!("long-fold-{k}"))
@@ -90,7 +85,6 @@ fn gate_seed(decks: &(Vec<String>, Vec<String>)) -> String {
         .expect("a seed that deals the gate to p1")
 }
 
-/// Both mulligans keeping the whole hand, then p1 playing the gate: the log, and the state it ends on.
 fn gate_log(seed: &str, decks: &(Vec<String>, Vec<String>)) -> (Vec<Action>, GameState) {
     let mut state = begun_game(seed, decks.clone());
     let mut log = Vec::new();
@@ -172,8 +166,6 @@ async fn a_rebuild_whose_fold_panics_is_an_internal_error_and_registers_no_actor
     assert_eq!(status, 200);
 }
 
-/// A live co-op match row as a join writes one: two people against the easy AI team, its decks as
-/// given.
 fn duos_row(seed: &str, a1: Vec<String>, a2: Vec<String>) -> DuosMatch {
     let random = DuosChoice::Random { lean: None };
     let mut options = duos_engine::match_options(
@@ -201,15 +193,14 @@ fn duos_row(seed: &str, a1: Vec<String>, a2: Vec<String>) -> DuosMatch {
     }
 }
 
-/// The co-op row written straight into the fake store.
 async fn write_duos_match(app: &App, row: &DuosMatch) {
     let mut tx = app.db.begin(None).await.expect("begin");
     tx.duos_matches_create(row).await.expect("duos_matches_create");
     tx.commit().await.expect("commit");
 }
 
-/// #4430: a co-op rebuild folds off the runtime (#1035), so a panic in the fold is an internal
-/// error and registers no actor, as a 1v1 rebuild's is.
+/// #4430: a co-op rebuild folds off the runtime (#1035), so a panic in the fold is an internal error
+/// and registers no actor, as a 1v1 rebuild's does.
 #[tokio::test]
 async fn a_duos_rebuild_whose_fold_panics_is_an_internal_error_and_registers_no_actor() {
     install_test_cards();
@@ -229,9 +220,9 @@ async fn a_duos_rebuild_whose_fold_panics_is_an_internal_error_and_registers_no_
     assert_eq!(status, 200);
 }
 
-/// #4430: a co-op rebuild runs its fold through `app.engine_thread`, so the test harness's card
-/// overrides apply on the worker thread: decks of test-only cards fold to what a direct fold
-/// reads. On bare `spawn_blocking` the worker thread holds no overrides and the fold panics.
+/// #4430: a co-op rebuild runs its fold through `app.engine_thread`, so the harness's card overrides
+/// apply on the worker thread: decks of test-only cards fold to what a direct fold reads. On bare
+/// `spawn_blocking` the worker holds no overrides and the fold panics.
 #[tokio::test]
 async fn a_duos_rebuild_installs_the_test_cards_before_folding() {
     install_test_cards();

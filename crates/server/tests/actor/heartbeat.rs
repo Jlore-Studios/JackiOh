@@ -1,17 +1,16 @@
-//! R1441 (SPEC §9.5, §9.8): a match socket that stops answering is found and dropped, and one that stops
-//! reading is let go.
+//! R1441 (SPEC §9.5, §9.8): a match socket that stops answering is found and dropped, and one that
+//! stops reading is let go.
 //!
-//!  - the pump pings every `WS_PING_INTERVAL_SECONDS`; a socket that has sent no frame for
-//!    `WS_IDLE_TIMEOUT_SECONDS` is dropped, which is a disconnect: its seat's grace starts and the opponent
+//!  - the pump pings every `WS_PING_INTERVAL_SECONDS`; a socket with no frame for
+//!    `WS_IDLE_TIMEOUT_SECONDS` is dropped, a disconnect: its seat's grace starts and the opponent
 //!    is shown it, while one that answers its pings stays;
 //!  - an outgoing queue holds `WS_OUTBOX_MAX_FRAMES` frames, and one more closes the socket;
-//!  - the wake probe reopens a socket at most once per ping interval, a pace the account's request budget,
-//!    which every upgrade counts against (R2478000), never refuses.
+//!  - the wake probe reopens a socket at most once per ping interval, a pace the account's request
+//!    budget, which every upgrade counts against (R2478000), never refuses.
 //!
-//! The ping tests run the real `/ws/match` upgrade and registry on tokio's paused clock. Real TCP races a
-//! paused clock, so the connection is an in-memory pipe (`MemoryListener`: `axum::serve` accepts the server
-//! end of a `tokio::io::duplex`). Every duration is read from `config.rs`, so these tests state R1441's
-//! numbers nowhere.
+//! The ping tests run the real `/ws/match` upgrade and registry on tokio's paused clock. Real TCP
+//! races a paused clock, so the connection is an in-memory pipe (`MemoryListener`: `axum::serve`
+//! accepts the server end of a `tokio::io::duplex`). Every duration is read from `config.rs`.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -35,7 +34,7 @@ use crate::support::socket::{FakeSocket, create_fake_socket, read_frame_now, set
 /// pump and the paused clock has nothing to race.
 const PIPE_BYTES: usize = 64 * 1024;
 
-/// Unit conversion, not configuration: the minute R109's request allowance is stated over.
+/// Unit conversion: the minute R109's request allowance is stated over.
 const MINUTE: Duration = Duration::from_secs(60);
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(WS_IDLE_TIMEOUT_SECONDS as u64);
@@ -44,7 +43,6 @@ const PING_INTERVAL: Duration = Duration::from_secs(WS_PING_INTERVAL_SECONDS as 
 const PING: u8 = 0x9;
 const PONG: u8 = 0xA;
 
-/// The listener `axum::serve` accepts from: each stream a test sends is a connection.
 struct MemoryListener(mpsc::UnboundedReceiver<DuplexStream>);
 
 impl axum::serve::Listener for MemoryListener {
@@ -54,7 +52,6 @@ impl axum::serve::Listener for MemoryListener {
     async fn accept(&mut self) -> (Self::Io, Self::Addr) {
         match self.0.recv().await {
             Some(stream) => (stream, ()),
-            // The test is over: nothing accepts any more.
             None => std::future::pending::<(DuplexStream, ())>().await,
         }
     }
@@ -68,7 +65,6 @@ struct Served {
     app: Arc<App>,
     streams: mpsc::UnboundedSender<DuplexStream>,
     server: tokio::task::JoinHandle<()>,
-    /// Each profile's token, in profile order: `profile-1` plays p1 of `match-1`.
     tokens: Vec<String>,
 }
 
@@ -78,8 +74,6 @@ impl Drop for Served {
     }
 }
 
-/// `match-1` between `profile-1` and `profile-2`, started on the real registry, with the app served
-/// over `MemoryListener`.
 async fn served() -> Served {
     let (app, tokens) = seed_matches(1).await;
     let (streams, incoming) = mpsc::unbounded_channel();
@@ -98,7 +92,6 @@ async fn served() -> Served {
 }
 
 impl Served {
-    /// `profile-2` attached with an in-memory socket, which is how the opponent sees what p1 does.
     async fn attach_opponent(&self) -> FakeSocket {
         let opponent = create_fake_socket();
         self.app
@@ -109,7 +102,6 @@ impl Served {
         opponent
     }
 
-    /// The upgrade of `profile-1` onto `match-1`, over a new pipe.
     async fn connect_p1(&self) -> Client {
         let (stream, server_end) = tokio::io::duplex(PIPE_BYTES);
         self.streams.send(server_end).expect("the listener is serving");
@@ -145,13 +137,11 @@ impl Served {
     }
 }
 
-/// A hand-rolled RFC 6455 client over the pipe, as in `actor/ws_server.rs`.
 struct Client {
     stream: DuplexStream,
 }
 
 impl Client {
-    /// One masked frame, as a client must send them.
     async fn send_frame(&mut self, opcode: u8, payload: &[u8]) {
         let mask = [0x12u8, 0x34, 0x56, 0x78];
         let mut frame = vec![0x80 | opcode];
@@ -161,7 +151,6 @@ impl Client {
         self.stream.write_all(&frame).await.expect("the frame is written");
     }
 
-    /// The first `view` frame: the actor pushes one when the registry attaches the socket (§9.5).
     async fn first_view(&mut self) -> Value {
         loop {
             let (opcode, payload) = read_frame_now(&mut self.stream)
@@ -186,7 +175,6 @@ async fn r1441_drops_a_socket_that_answers_no_ping_after_the_idle_timeout_and_sh
     p1.first_view().await;
     let opened = tokio::time::Instant::now();
 
-    // Pings arrive and none is answered, until the server ends the connection.
     let mut pings = 0;
     while let Some((opcode, _)) = read_frame_now(&mut p1.stream).await {
         if opcode == PING {
@@ -198,11 +186,10 @@ async fn r1441_drops_a_socket_that_answers_no_ping_after_the_idle_timeout_and_sh
         );
     }
     assert_eq!(opened.elapsed().as_secs(), IDLE_TIMEOUT.as_secs());
-    // A ping at each interval, and none at the instant of the drop.
     assert_eq!(pings, (WS_IDLE_TIMEOUT_SECONDS - 1) / WS_PING_INTERVAL_SECONDS);
 
     // The drop is a disconnect: the seat is absent and its grace runs, shown to the opponent. The
-    // clock has not moved since the close, so the deadline is exactly one grace from now.
+    // clock has not moved since the close, so the deadline is one grace from now.
     settle().await;
     let presence = served
         .app
@@ -227,7 +214,6 @@ async fn r1441_keeps_a_socket_that_answers_its_pings_open_past_the_idle_timeout(
     p1.first_view().await;
     let opened = tokio::time::Instant::now();
 
-    // Three idle timeouts' worth of pings, each answered with a pong that carries its payload.
     let mut pongs = 0;
     while opened.elapsed() < IDLE_TIMEOUT * 3 {
         let (opcode, payload) = read_frame_now(&mut p1.stream)
@@ -255,7 +241,6 @@ async fn r2478000_a_reconnect_loop_at_the_wake_probes_pace_is_never_refused() {
     let _opponent = served.attach_opponent().await;
     let started = tokio::time::Instant::now();
 
-    // R1441's wake check reopens at most once per ping interval; each upgrade counts as a request.
     let mut reconnects = 0;
     while started.elapsed() < MINUTE * 3 {
         let mut p1 = served.connect_p1().await;
@@ -286,11 +271,9 @@ fn r1441_overflowing_the_outbox_closes_the_socket_instead_of_growing_the_queue()
 
     socket.send("one too many");
     assert!(!socket.is_open());
-    // Not the close handler: the actor sends while it holds its own lock, and that handler takes it.
     assert_eq!(closed.load(Ordering::SeqCst), 0);
     socket.send("after the close");
 
-    // The queue holds what it held, nothing more, and then it ends.
     let mut held = 0;
     while let Ok(frame) = frames.try_recv() {
         assert_eq!(frame, SocketFrame::Text(held.to_string()));
@@ -299,7 +282,6 @@ fn r1441_overflowing_the_outbox_closes_the_socket_instead_of_growing_the_queue()
     assert_eq!(held, WS_OUTBOX_MAX_FRAMES);
     assert_eq!(frames.try_recv(), Err(mpsc::error::TryRecvError::Disconnected));
 
-    // The transport finds it ended and reports the close, once.
     socket.transport_closed();
     assert_eq!(closed.load(Ordering::SeqCst), 1);
 }

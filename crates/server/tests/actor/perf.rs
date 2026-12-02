@@ -1,12 +1,12 @@
 //! The match actor's speed (#3429): matches played at once through the actor on the in-memory store,
-//! both seats on the random policy (§10.7), on a runtime of `SERVER_PERF_WORKER_THREADS` workers.
+//! both seats on the random policy (§10.7), on `SERVER_PERF_WORKER_THREADS` workers.
 //!
-//! The latency is `submit`'s round trip: the actor answers an action only after it has carried out
-//! every output of the change, both seats' views among them (`jackioh_shared::host::duel`'s
+//! The latency is `submit`'s round trip: the actor answers an action only after carrying out every
+//! output of the change, both seats' views among them (`jackioh_shared::host::duel`'s
 //! `after_change`), so the answer marks the broadcast. The daily test holds its median to
-//! `SERVER_PERF_BROADCAST_MS_BUDGET` and the matches finished per second to
-//! `SERVER_PERF_MATCHES_PER_SECOND_FLOOR`; the smoke test plays `SERVER_PERF_SMOKE_MATCHES` matches
-//! per pull request with no budget, so the harness keeps working.
+//! `SERVER_PERF_BROADCAST_MS_BUDGET` and matches finished per second to
+//! `SERVER_PERF_MATCHES_PER_SECOND_FLOOR`; the smoke test plays `SERVER_PERF_SMOKE_MATCHES` per pull
+//! request with no budget, so the harness keeps working.
 
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -32,17 +32,12 @@ use crate::support::store::{fake, from, to_json};
 const MEDIAN: f64 = 0.5;
 const P95: f64 = 0.95;
 
-/// What a run of matches measured.
 struct Measured {
-    /// Each action's `submit` round trip, in milliseconds.
     latencies_ms: Vec<f64>,
     matches: usize,
-    /// From the first action of any match to the last match's end.
     wall_seconds: f64,
 }
 
-/// Plays one match to its end, each seat to act taking the random policy's action from the match's
-/// own stream: each action's round trip, in milliseconds.
 async fn drive_match(seed: String, actor: MatchActor, one: FakeSocket, two: FakeSocket) -> Vec<f64> {
     let mut policy = Rng::new(&format!("{seed}:policy"), 0);
     let mut latencies = Vec::new();
@@ -81,7 +76,6 @@ async fn drive_match(seed: String, actor: MatchActor, one: FakeSocket, two: Fake
     latencies
 }
 
-/// Starts `count` matches on the test app, both accounts attached, then plays them all at once.
 async fn play_matches(count: usize) -> Measured {
     jackioh_cards::register_all();
     let app = test_app().await;
@@ -144,7 +138,6 @@ async fn play_matches(count: usize) -> Measured {
     }
 }
 
-/// `play_matches` on a runtime of `SERVER_PERF_WORKER_THREADS` workers.
 fn play_on_workers(count: usize) -> Measured {
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(SERVER_PERF_WORKER_THREADS)
@@ -154,13 +147,11 @@ fn play_on_workers(count: usize) -> Measured {
         .block_on(play_matches(count))
 }
 
-/// The value at nearest rank `p` (0 < p <= 1) of a sorted, non-empty list.
 fn nearest_rank(sorted: &[f64], p: f64) -> f64 {
     let len = sorted.len();
     sorted[((p * len as f64).ceil() as usize).clamp(1, len) - 1]
 }
 
-/// What a row is held to: a ceiling or a floor, with its constant's name.
 enum Bound {
     AtMost(f64, &'static str),
     AtLeast(f64, &'static str),
@@ -192,8 +183,6 @@ fn server_rows(measured: &Measured) -> Vec<ServerRow> {
     )
 }
 
-/// The two rows: the latency's median and p95, in milliseconds, and the matches finished per second,
-/// one figure for both columns.
 fn rows_of(median_ms: f64, p95_ms: f64, matches_per_second: f64) -> Vec<ServerRow> {
     vec![
         ServerRow {
@@ -216,7 +205,6 @@ fn rows_of(median_ms: f64, p95_ms: f64, matches_per_second: f64) -> Vec<ServerRo
     ]
 }
 
-/// One message per row past its bound, naming the measure, the median, the p95 and the bound.
 fn judge_server(rows: &[ServerRow]) -> Vec<String> {
     rows.iter()
         .filter_map(|row| {
@@ -239,8 +227,6 @@ fn judge_server(rows: &[ServerRow]) -> Vec<String> {
         .collect()
 }
 
-/// The rows as the tools' `perf` table prints its own (measure, unit, median, p95 and bound), at two
-/// decimals: a run finishes about one match a second.
 fn server_table(measured: &Measured, rows: &[ServerRow]) -> String {
     let mut out = format!(
         "perf (server): {} matches at once on {SERVER_PERF_WORKER_THREADS} workers, {} actions in {:.2} s\n",
@@ -317,7 +303,6 @@ fn perf_server_holds_its_budgets() {
     let measured = play_on_workers(SERVER_PERF_MATCHES);
     let rows = server_rows(&measured);
     let table = server_table(&measured, &rows);
-    // libtest captures `print!` and `eprint!` alone, so the table reaches the daily log this way.
     let _ = writeln!(std::io::stderr().lock(), "{table}");
     let failures = judge_server(&rows);
     assert!(failures.is_empty(), "{table}{}", failures.join("\n"));

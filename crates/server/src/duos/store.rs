@@ -1,9 +1,7 @@
 //! The Duos co-op store (fullsend SPEC S6, B33, B34, B40, B42; migrations 0039, 0051, 0091 and 0097):
 //! rooms, matches, logs and live matches' checkpoints (#4169) over Postgres or fake `FakeTables::duos`.
-//! A 2v2's match row holds team B's people too (`b1`, `b2`, R3731002).
-//!
-//! Store methods on `Tx` dispatch to `pg` or `fake`. Nonces logged at their own seq return that
-//! row; other clashes error as `StoreError::SeqClash` (R776000). Timestamps are `i64` epoch ms.
+//! A 2v2's match row holds team B's people too (`b1`, `b2`, R3731002). Nonces logged at their own seq
+//! return that row; other clashes error as `StoreError::SeqClash` (R776000). Timestamps are `i64` epoch ms.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -36,23 +34,20 @@ pub enum DuosChoice {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosRoom {
-    /// Room code (`ROOM_CODE_LENGTH`, normalized).
     pub code: String,
-    /// Host profile (seat a1).
     pub host: String,
-    /// Guest profile (seat a2; `None` while waiting).
     pub guest: Option<String>,
-    /// AI team tier (§9.9: rules and handicaps).
+    /// AI team tier (§9.9).
     pub difficulty: Difficulty,
     pub host_choice: DuosChoice,
     pub guest_choice: Option<DuosChoice>,
     pub match_id: Option<String>,
     pub created_at: i64,
-    /// Expiry timestamp (`DUOS_ROOM_TTL_MS`, B34).
+    /// Expiry (`DUOS_ROOM_TTL_MS`, B34).
     pub expires_at: i64,
 }
 
-/// B33: atomic room claim outcome; distinguishes blocks from unavailable (§13.9).
+/// B33: atomic room claim outcome; tells blocks from unavailable (§13.9).
 #[derive(Clone, Debug, PartialEq)]
 pub enum DuosRoomClaimOutcome {
     Claimed(Box<DuosRoom>),
@@ -60,7 +55,6 @@ pub enum DuosRoomClaimOutcome {
     Unavailable,
 }
 
-/// Every seat's deck in library order (`DuosDecks`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SeatDecks {
@@ -77,7 +71,6 @@ pub struct TeamRules {
     pub b: DuosTeamRules,
 }
 
-/// §9.9 handicap per seat (`None` is `HUMAN_HANDICAP`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SeatHandicaps {
@@ -87,7 +80,6 @@ pub struct SeatHandicaps {
     pub b2: Option<Handicap>,
 }
 
-/// Match options frozen at creation for deterministic rebuilds and replays.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosMatchOptions {
@@ -99,7 +91,7 @@ pub struct DuosMatchOptions {
     /// R767000: catalog version the match was dealt and played on.
     #[serde(default)]
     pub catalog_version: String,
-    /// R3731002: who plays team B. Written only for a 2v2, so a co-op match's options read as before.
+    /// R3731002: who plays team B; written only for a 2v2, so a co-op match's options read as before.
     #[serde(default, skip_serializing_if = "DuosTeamB::is_ai")]
     pub team_b: DuosTeamB,
 }
@@ -110,12 +102,11 @@ pub struct DuosMatchOptions {
 pub struct DuosMatch {
     pub id: String,
     pub seed: String,
-    /// Host seat (cleared on deleted account after match ends, R1497000).
+    /// Host seat (cleared on a deleted account after the match ends, R1497000).
     pub a1: String,
-    /// Guest seat (cleared on deleted account).
     pub a2: String,
-    /// R3731002: team B's people in a 2v2 (migration 0091); empty for the AI team's seats, and cleared on
-    /// a deleted account as a1's is.
+    /// R3731002: team B's people in a 2v2 (migration 0091); empty for the AI team, cleared on a deleted
+    /// account as a1's is.
     #[serde(default)]
     pub b1: String,
     #[serde(default)]
@@ -124,19 +115,15 @@ pub struct DuosMatch {
     pub difficulty: Difficulty,
     pub options: DuosMatchOptions,
     pub created_at: i64,
-    /// End timestamp when finished (`None` while live).
     pub ended_at: Option<i64>,
-    /// Engine result as JSON.
     pub result: Option<Value>,
 }
 
 impl DuosMatch {
-    /// R3731002: who plays team B.
     pub fn team_b(&self) -> DuosTeamB {
         self.options.team_b
     }
 
-    /// The profile at `seat`: empty for an AI team's seat or a deleted account's.
     pub fn profile_at(&self, seat: DuosSeat) -> &str {
         match seat {
             DuosSeat::A1 => &self.a1,
@@ -146,7 +133,6 @@ impl DuosMatch {
         }
     }
 
-    /// The match's people's seats (`DuosTeamB::people`), each with its profile (empty once deleted).
     pub fn people(&self) -> Vec<(DuosSeat, &str)> {
         self.team_b()
             .people()
@@ -155,7 +141,6 @@ impl DuosMatch {
             .collect()
     }
 
-    /// The seat `profile_id` plays, if any.
     pub fn seat_of(&self, profile_id: &str) -> Option<DuosSeat> {
         if profile_id.is_empty() {
             return None;
@@ -166,14 +151,12 @@ impl DuosMatch {
     }
 }
 
-/// One row of `public.duos_match_actions` (B40).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosActionRow {
     pub match_id: String,
     pub seq: i64,
     pub nonce: String,
-    /// Applied `DuosAction` JSON (`{ seat, nonce, body }`).
     pub action: Value,
     pub at: i64,
 }
@@ -183,11 +166,10 @@ pub struct DuosTables {
     pub rooms: Vec<DuosRoom>,
     pub matches: Vec<DuosMatch>,
     pub actions: Vec<DuosActionRow>,
-    /// #4169: migration 0097's `public.duos_match_checkpoints`, one row per live match at most.
+    /// #4169: migration 0097's `public.duos_match_checkpoints`, at most one row per live match.
     pub checkpoints: Vec<MatchCheckpointRow>,
 }
 
-/// Logged action JSON (`{ seat, nonce, body }`).
 #[derive(Serialize)]
 struct LoggedRef<'a> {
     seat: DuosSeat,
@@ -206,7 +188,6 @@ pub fn action_json(seat: DuosSeat, nonce: &str, body: &DuosActionBody) -> Result
     serde_json::to_value(LoggedRef { seat, nonce, body })
 }
 
-/// Parses a logged action.
 pub fn action_of(value: &Value) -> Result<DuosAction, serde_json::Error> {
     let logged = Logged::deserialize(value)?;
     Ok(DuosAction {
@@ -216,12 +197,10 @@ pub fn action_of(value: &Value) -> Result<DuosAction, serde_json::Error> {
     })
 }
 
-/// Reads seat from action JSON without parsing body.
 pub fn seat_of_logged(value: &Value) -> Option<DuosSeat> {
     value.get("seat")?.as_str()?.parse::<DuosSeat>().ok()
 }
 
-/// Dispatches to `pg` or `fake`.
 macro_rules! duos_dispatch {
     ($self:ident, $name:ident ( $($arg:expr),* $(,)? )) => {
         match $self {
@@ -232,18 +211,17 @@ macro_rules! duos_dispatch {
 }
 
 impl Tx<'_> {
-    /// B33: a new room. False when the code is already held by a room (the caller mints another).
+    /// B33: a new room. False when the code is held (the caller mints another).
     pub async fn duos_rooms_create(&mut self, room: &DuosRoom) -> StoreResult<bool> {
         duos_dispatch!(self, rooms_create(room))
     }
 
-    /// The room under `code` (normalized), joined or not, expired or not.
     pub async fn duos_rooms_get(&mut self, code: &str) -> StoreResult<Option<DuosRoom>> {
         duos_dispatch!(self, rooms_get(code))
     }
 
-    /// B33's atomic single-claim: claims unjoined, unexpired room if unblocked (§13.9).
-    /// Distinguishes blocks from other refusals in the same statement.
+    /// B33's atomic single-claim: claims an unjoined, unexpired room if unblocked (§13.9); the same
+    /// statement tells blocks from other refusals.
     pub async fn duos_rooms_claim(
         &mut self,
         code: &str,
@@ -255,7 +233,6 @@ impl Tx<'_> {
         duos_dispatch!(self, rooms_claim(code, guest, guest_choice, match_id, at))
     }
 
-    /// B34: deletes `host`'s unjoined room `code`. False when there is no such room.
     pub async fn duos_rooms_delete(&mut self, code: &str, host: &str) -> StoreResult<bool> {
         duos_dispatch!(self, rooms_delete(code, host))
     }
@@ -265,7 +242,7 @@ impl Tx<'_> {
         duos_dispatch!(self, rooms_reap(unjoined_before, joined_before))
     }
 
-    /// R890000, R1047002: counts unjoined unexpired rooms for host (`MAX_OPEN_ROOMS_PER_HOST`).
+    /// R890000, R1047002: counts a host's unjoined unexpired rooms (`MAX_OPEN_ROOMS_PER_HOST`).
     pub async fn duos_rooms_count_open_by_host(&mut self, host: &str, at: i64) -> StoreResult<i64> {
         duos_dispatch!(self, rooms_count_open_by_host(host, at))
     }
@@ -278,19 +255,16 @@ impl Tx<'_> {
         duos_dispatch!(self, matches_get(match_id))
     }
 
-    /// B42: the newest live co-op match that holds `profile_id` in either seat.
     pub async fn duos_matches_live_for(&mut self, profile_id: &str) -> StoreResult<Option<String>> {
         duos_dispatch!(self, matches_live_for(profile_id))
     }
 
-    /// Live co-op matches in creation order for restart sweeper.
     pub async fn duos_matches_live(&mut self) -> StoreResult<Vec<String>> {
         duos_dispatch!(self, matches_live())
     }
 
-    /// #4169: stores the match's checkpoint, only while the match is live (no `ended_at`) and its log
-    /// holds `row.seq` under `row.nonce`, and in place of an earlier seq's only. Answers whether it was
-    /// stored.
+    /// #4169: stores the match's checkpoint, only while the match is live and its log holds `row.seq` under
+    /// `row.nonce`, replacing an earlier seq's only. Returns whether it was stored.
     pub async fn duos_matches_put_checkpoint(&mut self, row: &MatchCheckpointRow) -> StoreResult<bool> {
         duos_dispatch!(self, matches_put_checkpoint(row))
     }
@@ -302,8 +276,7 @@ impl Tx<'_> {
         duos_dispatch!(self, matches_checkpoint(match_id))
     }
 
-    /// B40: writes result and `ended_at` once (first write stands), and drops the match's checkpoint
-    /// (#4169).
+    /// B40: writes result and `ended_at` once (first write stands) and drops the match's checkpoint (#4169).
     pub async fn duos_matches_finish(
         &mut self,
         match_id: &str,
@@ -313,7 +286,7 @@ impl Tx<'_> {
         duos_dispatch!(self, matches_finish(match_id, result, at))
     }
 
-    /// B40: appends one row (idempotent on duplicate nonce at same seq; `SeqClash` on clash, R776000).
+    /// B40: appends one row (idempotent on a duplicate nonce at the same seq; else `SeqClash`, R776000).
     pub async fn duos_actions_append(&mut self, row: &DuosActionRow) -> StoreResult<()> {
         duos_dispatch!(self, actions_append(row))
     }
@@ -322,13 +295,12 @@ impl Tx<'_> {
         duos_dispatch!(self, actions(match_id))
     }
 
-    /// Retention purge (`api/retention.rs`): deletes match action logs before `ended_before`.
     pub async fn duos_actions_purge(&mut self, ended_before: i64) -> StoreResult<u64> {
         duos_dispatch!(self, actions_purge(ended_before))
     }
 }
 
-/// Migrations 0051 and 0091: profile seated in live co-op match or 2v2 cannot be deleted (R1497000).
+/// Migrations 0051 and 0091: a profile seated in a live co-op match or 2v2 cannot be deleted (R1497000).
 pub fn refuse_live_seat(tables: &DuosTables, profile_id: &str) -> StoreResult<()> {
     match tables
         .matches
@@ -344,7 +316,7 @@ pub fn refuse_live_seat(tables: &DuosTables, profile_id: &str) -> StoreResult<()
     }
 }
 
-/// Cascade delete for rooms (0039) and set null for seats (0051); match stays for teammate (R1497000).
+/// Cascade delete for rooms (0039), set null for seats (0051); the match stays for the teammate (R1497000).
 pub fn remove_duos_rows(tables: &mut DuosTables, profile_id: &str) {
     tables
         .rooms
@@ -369,8 +341,8 @@ mod pg {
     use super::{DuosActionRow, DuosChoice, DuosMatch, DuosRoom, DuosRoomClaimOutcome};
     use crate::auth::is_uuid;
     use crate::db::store::MatchCheckpointRow;
-    // `db::pg`'s session and row helpers: every method re-stamps its subject first (`run_as`), so it
-    // runs as `service_role` with `request.jwt.claim.sub` the profile the call is about (or none).
+    // `db::pg`'s helpers: every method re-stamps its subject first (`run_as`), so it runs as
+    // `service_role` with `request.jwt.claim.sub` the profile the call is about (or none).
     use crate::db::pg::{PgTx, json, ms_of, run_as, uuid_text, uuid_text_or_null};
     use crate::db::store::StoreError;
 
@@ -412,8 +384,7 @@ mod pg {
         Ok(DuosMatch {
             id: uuid_text(row, "id")?,
             seed: row.try_get("seed")?,
-            // R1497000: a deleted account's seat (migration 0051) reads back empty, as a 1v1 seat does
-            // (db::pg, KNOWN DIVERGENCES, deleted accounts).
+            // R1497000: a deleted account's seat (migration 0051) reads back empty, as a 1v1 seat does.
             a1: uuid_text_or_null(row, "a1")?.unwrap_or_default(),
             a2: uuid_text_or_null(row, "a2")?.unwrap_or_default(),
             b1: uuid_text_or_null(row, "b1")?.unwrap_or_default(),
@@ -596,7 +567,6 @@ mod pg {
 
     pub async fn matches_get(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<DuosMatch>, StoreError> {
         run_as(t, None).await?;
-        // Non-UUID IDs match nothing rather than failing the cast.
         if !is_uuid(match_id) {
             return Ok(None);
         }
@@ -658,7 +628,7 @@ mod pg {
         .bind(at)
         .execute(&mut **t)
         .await?;
-        // #4169: a match that has ended is never rebuilt from its checkpoint, so it goes with the ending.
+        // #4169: an ended match is never rebuilt from its checkpoint, so it goes with the ending.
         sqlx::query("delete from public.duos_match_checkpoints where match_id = $1::uuid")
             .bind(match_id)
             .execute(&mut **t)
@@ -752,7 +722,6 @@ mod pg {
         if done.rows_affected() == 1 {
             return Ok(());
         }
-        // Same nonce at same seq is idempotent retry; anything else clashes.
         let held = sqlx::query(
             "select seq, nonce from public.duos_match_actions
               where match_id = $1::uuid and (seq = $2::bigint or nonce = $3::text)",
@@ -822,7 +791,6 @@ mod fake {
     use crate::db::fake::FakeTx;
     use crate::db::store::{MatchCheckpointRow, StoreError};
 
-    /// Fault-injection and race hooks for fake calls (`db::fake`).
     fn call<'t>(f: &'t mut FakeTx<'_>, method: &str) -> Result<&'t mut DuosTables, StoreError> {
         crate::db::fake::call(f, method)?;
         Ok(&mut f.tables().duos)
@@ -1164,7 +1132,6 @@ mod tests {
             .await
             .expect("a claim");
         assert_eq!(by_third, DuosRoomClaimOutcome::Unavailable);
-        // B34: joined rooms cannot be deleted by host.
         assert_eq!(t.duos_rooms_delete("ABCDEF", "host").await.ok(), Some(false));
     }
 

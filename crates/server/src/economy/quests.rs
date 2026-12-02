@@ -1,8 +1,8 @@
-//! Daily quests (SPEC §14.9, #1304): the store's half. The pool (`crates/shared/quests.json`), the rhythm
-//! quests arrive on, what a finished game counts toward each quest and the decisions over an account's quests
-//! (a top-up, a replace, a dev give) are `jackioh_shared::economy::quests` since #3104, re-exported here so
-//! the server names them as it always has; this module reads an account's quests, calls the decision and
-//! writes its grants in the caller's transaction.
+//! Daily quests (SPEC §14.9): the store's half. The pool (`crates/shared/quests.json`), the rhythm
+//! quests arrive on, what a finished game counts toward each and the decisions over an account's quests
+//! (a top-up, a replace, a dev give) are `jackioh_shared::economy::quests`, re-exported here; this
+//! module reads an account's quests, calls the decision and writes its grants in the caller's
+//! transaction.
 //!
 //! Nothing here checks `ECONOMY_LIVE` (§14.12): its callers top up and pay only while it is on
 //! ([[R1304002]]). Every number is read through its [`crate::config`] constant (CLAUDE.md rule 9).
@@ -22,16 +22,16 @@ use super::store::{EconomyReason, QuestBook};
 use crate::api::crypto::SystemIds;
 use crate::db::store::{StoreError, StoreResult, Tx};
 
-/// A draw's seed, fresh from the operating system as every roll's is (§14.11), so no seed an account can read
-/// foretells its next quest.
+/// A draw's seed, fresh from the operating system as every roll's is (§14.11), so no seed an account
+/// can read foretells its next quest.
 pub fn fresh_seed() -> String {
     SystemIds.seed()
 }
 
-/// [[R1304000]]: tops the account up at `now`, in the caller's transaction, and answers its
-/// quests after. With nothing due it writes nothing. The store's read locks the account's
-/// schedule to the end of the transaction, so a second top-up of the same account waits for this
-/// one and then reads what it wrote: two at once bring each quest that fell due once.
+/// [[R1304000]]: tops the account up at `now` in the caller's transaction, answering its quests after;
+/// nothing due writes nothing. The store's read locks the account's schedule to the end of the
+/// transaction, so a second top-up waits and then reads what this one wrote: two at once bring each
+/// quest that fell due once.
 pub async fn top_up_quests(tx: &mut Tx<'_>, profile_id: &str, now: i64) -> StoreResult<QuestBook> {
     let book = tx.economy_quests_get(profile_id).await?;
     let topped = top_up_book(&book, &fresh_seed(), now);
@@ -106,11 +106,11 @@ async fn removed_today(tx: &mut Tx<'_>, profile_id: &str, now: i64) -> StoreResu
     tx.economy_quests_removed_count(profile_id, from, until).await
 }
 
-/// [[R2210000]]: replaces the held quest `quest_id` at `now`, in the caller's transaction. The
-/// account is locked first (R1301003), so a second replace at once waits and then reads what this one
-/// wrote: at most `QUEST_REPLACES_PER_DAY` land in a UTC day. The decision tops the account up, then
-/// removes the quest with its progress and draws one as an arrival is to take its slot; a refusal writes
-/// nothing, and the caller drops the transaction.
+/// [[R2210000]]: replaces the held quest `quest_id` at `now` in the caller's transaction. The account is
+/// locked first (R1301003), so a second replace at once waits and reads what this one wrote: at most
+/// `QUEST_REPLACES_PER_DAY` land in a UTC day. The decision tops the account up, then removes the quest
+/// with its progress and draws one, as an arrival, to take its slot; a refusal writes nothing, and the
+/// caller drops the transaction.
 pub async fn replace_quest(
     tx: &mut Tx<'_>,
     profile_id: &str,

@@ -12,7 +12,6 @@ use jackioh_server::api::cors::{CorsOptions, VITE_DEV_ORIGINS, is_origin_allowed
 use jackioh_server::app::browser_origins;
 use jackioh_server::env::{Env, load_env};
 
-/// A complete environment, so `browser_origins` is called with the shape it is declared for.
 fn test_env(public_origins: &str, e2e: bool) -> Env {
     let mut source: IndexMap<String, String> = IndexMap::new();
     for (name, value) in [
@@ -41,7 +40,6 @@ fn test_env(public_origins: &str, e2e: bool) -> Env {
     }
 }
 
-/// Two allowed origins, so "echoes the one that asked" can be told from "echoes the first".
 const APP: &str = "http://localhost:5173";
 const OTHER: &str = "https://play.jackioh.test";
 const ALLOWED: [&str; 2] = [APP, OTHER];
@@ -66,7 +64,6 @@ impl Reply {
     }
 }
 
-/// What a test sends: an `Origin` or none, a method, and whether it is a preflight.
 #[derive(Default)]
 struct Init<'a> {
     origin: Option<&'a str>,
@@ -75,7 +72,6 @@ struct Init<'a> {
 }
 
 struct Wrapped {
-    /// How many times the wrapped handler was entered — the premise every negative leans on.
     calls: Arc<AtomicUsize>,
     service: axum::Router,
 }
@@ -118,8 +114,8 @@ impl Wrapped {
     }
 }
 
-/// `with_cors` around a handler that records every entry and answers the same 200 every time, so a
-/// difference in any response below comes from the CORS layer and from nothing else.
+/// `with_cors` around a handler that records every entry and answers the same 200, so any difference below
+/// comes from the CORS layer.
 fn wrapped(origins: &[&str]) -> Wrapped {
     let calls = Arc::new(AtomicUsize::new(0));
     let seen = calls.clone();
@@ -170,7 +166,6 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
             })
             .await;
 
-        // The premise: the layer is awake and the handler's own answer came through untouched.
         assert_eq!(layer.calls(), 2);
         assert_eq!(first.status, 200);
         assert_eq!(first.text, BODY);
@@ -186,7 +181,6 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
                 response.header("access-control-allow-origin").as_deref(),
                 Some("*")
             );
-            // §9.1's bearer token is in a header, so no cookie is ever in play.
             assert_eq!(response.header("access-control-allow-credentials"), None);
             // The answer depends on the request's origin: a shared cache must key on it.
             assert_eq!(response.header("vary").as_deref(), Some("Origin"));
@@ -236,8 +230,7 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
     async fn r162_gives_an_unlisted_origin_the_ordinary_response_with_no_cors_headers_not_a_403() {
         let layer = wrapped(&ALLOWED);
 
-        // PREMISE FIRST. Without this the assertions below would pass against a layer that never ran,
-        // a handler that always 403s, or an `origins` list this test misspelled.
+        // PREMISE FIRST: without it the assertions below would pass against a layer that never ran.
         let allowed = layer
             .send(Init {
                 origin: Some(APP),
@@ -258,7 +251,6 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
             .await;
 
         assert_eq!(layer.calls(), 2);
-        // The *ordinary* response: byte for byte what the allowed origin got, minus the headers.
         assert_eq!(unlisted.status, 200);
         assert_ne!(unlisted.status, 403);
         assert_eq!(unlisted.text, BODY);
@@ -274,7 +266,6 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
     async fn r162_refuses_an_unlisted_preflight_by_silence_rather_than_by_a_status() {
         let layer = wrapped(&ALLOWED);
 
-        // PREMISE: the allowed preflight really is decorated, so "no headers" below means something.
         let allowed = layer
             .send(Init {
                 origin: Some(APP),
@@ -330,8 +321,7 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
 
     #[test]
     fn r162_reads_one_list_for_both_doors_so_cors_and_the_websocket_origin_check_cannot_diverge() {
-        // `app.rs` builds the list once and hands the same list to `with_cors` and to the WebSocket
-        // upgrade's origin check; `is_origin_allowed` is the predicate the CORS half applies to it.
+        // `app.rs` builds the list once for `with_cors` and the WebSocket upgrade's origin check.
         let origins = browser_origins(&test_env(OTHER, true));
         assert!(origins.iter().any(|origin| origin == OTHER));
         for dev in VITE_DEV_ORIGINS {
@@ -352,7 +342,6 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
     async fn r162_carries_vary_origin_on_every_response_the_layer_touches_refusals_included() {
         let layer = wrapped(&ALLOWED);
 
-        // Premise: the allowed path really does set it, so a blanket failure cannot pass this test.
         let allowed = layer
             .send(Init {
                 origin: Some(APP),
@@ -361,7 +350,6 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
             .await;
         assert_eq!(allowed.header("vary").as_deref(), Some("Origin"));
 
-        // A refused preflight: no CORS headers, but still an origin-dependent answer, so still varied.
         let refused = layer
             .send(Init {
                 origin: Some(STRANGER),
@@ -373,7 +361,6 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
         assert_eq!(refused.header("access-control-allow-origin"), None);
         assert_eq!(refused.header("vary").as_deref(), Some("Origin"));
 
-        // An unlisted origin gets the ordinary answer — body intact, no CORS headers, still varied.
         let unlisted = layer
             .send(Init {
                 origin: Some(STRANGER),

@@ -27,13 +27,11 @@ use jackioh_shared::economy::math::total_xp_for_level;
 use crate::support::deps::{TestAppOptions, add_user, call, env_with, test_app_with};
 use crate::support::store::fake;
 
-/// The dev account `DEV_PROFILE_IDS` lists.
 const DEV: &str = "d0000000-0000-4000-8000-000000001300";
-/// An active account it does not.
 const OTHER: &str = "d0000000-0000-4000-8000-000000001301";
 
-/// The app with `DEV` listed (in upper case, which the list reads as the same id) and both accounts
-/// seeded active; their tokens, dev's first.
+/// The app with `DEV` listed (in upper case, which the list reads as the same id) and both accounts seeded
+/// active; their tokens, dev's first.
 async fn dev_app() -> (Arc<App>, String, String) {
     let app = test_app_with(TestAppOptions {
         skip_fixtures: true,
@@ -46,7 +44,6 @@ async fn dev_app() -> (Arc<App>, String, String) {
     (app, dev, other)
 }
 
-/// `id`, seeded active with a username, and its token.
 async fn account(app: &Arc<App>, id: &str, n: u32) -> String {
     let user_id = format!("user-{n}");
     fake(app).lock().await.seed_profile(json!({
@@ -64,15 +61,13 @@ async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value)
     (status, body)
 }
 
-/// `api`, which must answer 200.
 async fn ok(app: &Arc<App>, path: &str, token: &str, body: Value) -> Value {
     let (status, answer) = api(app, "POST", path, token, body).await;
     assert_eq!(status, 200, "{path}: {answer}");
     answer
 }
 
-/// Every store method the fake is asked to run from here on, by name, in order
-/// (`tests/api/friends.rs`'s).
+/// Every store method the fake is asked to run from here on, by name, in order.
 async fn record_store_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
     let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink = Arc::clone(&calls);
@@ -84,8 +79,8 @@ async fn record_store_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
     calls
 }
 
-/// The economy's and the collection's methods among `calls`, in order: what a handler reads and
-/// writes of the account's holdings (resolving the caller reads only `profiles.`).
+/// The economy's and the collection's methods among `calls`, in order (resolving the caller reads only
+/// `profiles.`).
 fn economy_calls(calls: &std::sync::Mutex<Vec<String>>) -> Vec<String> {
     calls
         .lock()
@@ -96,7 +91,6 @@ fn economy_calls(calls: &std::sync::Mutex<Vec<String>>) -> Vec<String> {
         .collect()
 }
 
-/// §14.10: holdings tracked for profile: cards, cosmetics, Jlore, counters, tracks.
 #[derive(Clone, Debug, PartialEq)]
 struct Holdings {
     cards: Vec<CollectionEntry>,
@@ -156,7 +150,6 @@ async fn card_grants(app: &App, profile_id: &str) -> Vec<CollectionGrant> {
     fake(app).lock().await.grants_for(profile_id)
 }
 
-/// Every economy ledger row past `before`'s, table by table: `(table, reason is Dev, dev mark)`.
 fn new_marks(before: &EconomyLedger, after: &EconomyLedger) -> Vec<(&'static str, bool, bool)> {
     let mut marks = Vec::new();
     let mut push = |table, rows: Vec<(bool, bool)>| {
@@ -382,7 +375,6 @@ async fn r1300000_giving_xp_moves_the_track_through_the_level_curve_marked_dev()
         i64::from(SET_TRACK_LEVELS) - 10
     );
 
-    // The server judges what it is sent: a set that does not ship, no set, and XP that is not a
     // positive whole number write nothing.
     for body in [
         json!({ "setId": "Boss", "xp": 100 }),
@@ -433,7 +425,6 @@ async fn r1300000_giving_jlore_adds_it_marked_dev() {
 
 // Fill
 
-/// R2725001: each version and augment of `registry` on each of `cards` it is offered, as `(card, id)`.
 fn offered_pairs<'a>(registry: &'a [Cosmetic], cards: &'a [String]) -> Vec<(&'a str, &'a str)> {
     registry
         .iter()
@@ -453,7 +444,6 @@ async fn r2725001_r3017000_dev_fill_grants_each_version_on_every_offered_card() 
     let cards = collectable(&app);
     let registry = shipped().expect("the registry parses");
     let expected = offered_pairs(&registry, &cards);
-    // Every version and augment, and each on some card of every shipped set but none of the others.
     for cosmetic in registry.iter().filter(|cosmetic| cosmetic.kind.is_offered()) {
         let on: Vec<&str> = expected
             .iter()
@@ -554,7 +544,6 @@ async fn r1300000_r2755000_fill_grants_every_card_and_every_cosmetic_but_the_jlo
     assert_eq!(held.cosmetics.cards.len(), on_cards);
     assert_eq!(held.cosmetics.account, account_cosmetics);
     assert!(!held.cosmetics.account.iter().any(|id| id == JLORIOUS_CARD_BACK));
-    // No default: every account owns those with no row (§14.2).
     assert!(
         held.cosmetics.cards.iter().all(|owned| {
             card_cosmetics.contains(&owned.cosmetic_id.as_str())
@@ -585,7 +574,6 @@ async fn r1300000_r2755000_fill_grants_every_card_and_every_cosmetic_but_the_jlo
             .all(|(table, dev_reason, dev)| *table == "cosmetics" && *dev_reason && *dev)
     );
 
-    // What is owned is left as it is: a second fill writes nothing.
     assert_eq!(
         ok(&app, "/api/dev/fill", &dev, json!({})).await,
         json!({ "cards": 0, "cosmetics": 0 })
@@ -636,7 +624,6 @@ async fn r3156001_unlocking_cosmetics_grants_what_the_fill_does_of_them_and_no_c
     assert!(written > 0, "{answer}");
     assert_eq!(answer, json!({ "cosmetics": written }));
 
-    // Cosmetics alone: no card, no collection row, no proficiency.
     let held = holdings(&app, DEV).await;
     assert_eq!(held.cards, cards_before);
     assert_eq!(card_grants(&app, DEV).await, Vec::<CollectionGrant>::new());
@@ -657,14 +644,12 @@ async fn r3156001_unlocking_cosmetics_grants_what_the_fill_does_of_them_and_no_c
             .all(|(table, dev_reason, dev)| *table == "cosmetics" && *dev_reason && *dev)
     );
 
-    // A second press writes nothing.
     assert_eq!(
         ok(&app, "/api/dev/cosmetics", &dev, json!({})).await,
         json!({ "cosmetics": 0 })
     );
     assert_eq!(ledger(&app, DEV).await, after);
 
-    // What the fill grants of cosmetics, exactly: the fill finds every one owned, and a fresh dev
     // account's fill grants as many.
     assert_eq!(
         ok(&app, "/api/dev/fill", &dev, json!({})).await["cosmetics"],
@@ -705,7 +690,6 @@ async fn r2715000_fill_grants_each_full_art_card_its_animated_art() {
 
     ok(&app, "/api/dev/fill", &dev, json!({})).await;
 
-    // Each is owned on its own card, and on no other, as a dev grant.
     let held = holdings(&app, DEV).await;
     for (card, id) in &animated {
         let on: Vec<&str> = held
@@ -749,8 +733,8 @@ async fn r3343000_dev_fill_writes_no_default_look_and_owns_it_by_rule() {
             .iter()
             .any(|owned| owned.card_id == card && owned.cosmetic_id == id)
     };
-    // R3343000: a Mythic's Default draws Full art's first level and a Legendary's Extended art's, so the fill writes
-    // neither there, as nothing offered would, nor any other card's default look.
+    // R3343000: a Mythic's Default draws Full art's first level and a Legendary's Extended art's, so the fill
+    // writes neither there, nor any other card's default look.
     let defaults: Vec<(&str, &str)> = held
         .cosmetics
         .cards
@@ -768,12 +752,12 @@ async fn r3343000_dev_fill_writes_no_default_look_and_owns_it_by_rule() {
         .map(|owned| (owned.card_id.as_str(), owned.cosmetic_id.as_str()))
         .collect();
     assert_eq!(defaults, Vec::<(&str, &str)>::new());
-    // Where they are no default look, it writes them as ever: Full art on The Mother Pancake, a Legendary Unit, and
-    // Extended art on Scratch Pad, a Mythic Spell.
+    // Where they are no default look, it writes them as ever: Full art on The Mother Pancake, Extended art on
+    // Scratch Pad.
     assert!(row("classicplus-012", VERSION_FULL_ART_ID));
     assert!(row("meditativeplus-026", VERSION_EXTENDED_ART_ID));
-    // Yet the account owns each default look there by rule, as one with no row at all does, so the level above it,
-    // which the fill wrote, has every level below it owned (R3015004).
+    // The account owns each default look there by rule, so the level above it, which the fill wrote, has
+    // every level below it owned (R3015004).
     for owned in [&held.cosmetics, &OwnedCosmetics::default()] {
         assert!(owns(full_art, Some("core-100"), owned));
         assert!(owns(extended, Some("core-052"), owned));
@@ -791,7 +775,6 @@ async fn r3343000_dev_fill_writes_no_default_look_and_owns_it_by_rule() {
 
 // Clear
 
-/// Dev account populated with cards, cosmetics, Jlore, track XP, and pity counter.
 async fn stocked() -> (Arc<App>, String) {
     let (app, dev, _other) = dev_app().await;
     ok(&app, "/api/dev/fill", &dev, json!({})).await;
@@ -865,7 +848,6 @@ async fn r1300000_each_clear_removes_only_what_it_names() {
             "{part}: the tracks"
         );
 
-        // Every row the clear wrote is a dev row, and it says how many it wrote.
         let grants = card_grants(&app, DEV).await;
         let new_grants = &grants[grants_before..];
         assert!(
@@ -881,7 +863,6 @@ async fn r1300000_each_clear_removes_only_what_it_names() {
         assert!(written > 0, "{part}");
         assert_eq!(answer, json!({ "written": written }), "{part}");
 
-        // A second clear finds nothing left to clear.
         assert_eq!(
             ok(&app, &format!("/api/dev/clear/{part}"), &dev, json!({})).await,
             json!({ "written": 0 }),
@@ -968,7 +949,6 @@ async fn fill_and_every_clear_take_the_accounts_economy_lock_before_they_read() 
 
 // A bar filled (R1310003)
 
-/// How many of `item` under `key` `profile_id` holds.
 async fn held(app: &App, profile_id: &str, item: InventoryItem, key: &str) -> i64 {
     let mut tx = app.db.begin(Some(profile_id)).await.expect("begin");
     let inventory = tx.economy_inventory_get(profile_id).await.expect("the inventory");
@@ -980,7 +960,6 @@ async fn held(app: &App, profile_id: &str, item: InventoryItem, key: &str) -> i6
         .sum()
 }
 
-/// `counter`'s account-wide value for `profile_id`; a counter never written is 0.
 async fn counter_of(app: &App, profile_id: &str, counter: Counter) -> i64 {
     let mut tx = app.db.begin(Some(profile_id)).await.expect("begin");
     let counters = tx.economy_counters_get(profile_id).await.expect("the counters");
@@ -995,8 +974,7 @@ async fn counter_of(app: &App, profile_id: &str, counter: Counter) -> i64 {
 async fn r1310003_filling_a_bar_pays_its_token_marked_dev() {
     let (app, dev, _other) = dev_app().await;
 
-    // The card bar, part way to its size as a pack's duplicates leave it: the fill tops it up, it
-    // pays one card token and keeps nothing.
+    // The card bar part way to its size: the fill tops it up, pays one card token and keeps nothing.
     let mut tx = app.db.begin(Some(DEV)).await.expect("begin");
     tx.economy_counters_grant(&CounterGrant {
         profile_id: DEV.to_string(),
@@ -1020,12 +998,10 @@ async fn r1310003_filling_a_bar_pays_its_token_marked_dev() {
     let marks = new_marks(&before, &ledger(&app, DEV).await);
     assert_eq!(marks, vec![("inventory", true, true), ("counters", true, true)]);
 
-    // An empty bar fills whole and pays again; its points need no row.
     ok(&app, "/api/dev/bar/card", &dev, json!({})).await;
     assert_eq!(held(&app, DEV, InventoryItem::CardToken, "").await, 2);
 
-    // The cosmetic bar pays the cycle's steps in order (§14.5): a Rare token, then an Epic one,
-    // the cycle's place moving on with each.
+    // The cosmetic bar pays the cycle's steps in order (§14.5): a Rare token, then an Epic one.
     let before = ledger(&app, DEV).await;
     ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
     assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 1);
@@ -1043,7 +1019,6 @@ async fn r1310003_filling_a_bar_pays_its_token_marked_dev() {
         "{marks:?}"
     );
 
-    // A `:bar` that names no bar is no fill, and writes nothing.
     let before = ledger(&app, DEV).await;
     let (status, answer) = api(&app, "POST", "/api/dev/bar/bogus", &dev, json!({})).await;
     assert_eq!(status, 404, "{answer}");
@@ -1051,7 +1026,6 @@ async fn r1310003_filling_a_bar_pays_its_token_marked_dev() {
     assert_eq!(ledger(&app, DEV).await, before);
 }
 
-/// `delta` more of the account-wide `counter` for `DEV`, as an opening would leave it.
 async fn grant_counter_of(app: &App, counter: Counter, delta: i64) {
     let mut tx = app.db.begin(Some(DEV)).await.expect("begin");
     tx.economy_counters_grant(&CounterGrant {
@@ -1074,8 +1048,9 @@ async fn grant_counter_of(app: &App, counter: Counter, delta: i64) {
 async fn r2728000_a_dev_fill_fills_the_cosmetic_bar_to_its_current_step_s_size() {
     let (app, dev, _other) = dev_app().await;
 
-    // At the cycle's Legendary step with 30 points: the fill tops the bar up to that step's size,
-    // pays a Legendary token and keeps nothing, the cycle's place moved on.
+    // At the cycle's Legendary step with 30 points: the fill tops the bar up, pays a Legendary token and
+    // keeps
+    // nothing, the cycle's place moved on.
     grant_counter_of(&app, Counter::CosmeticTokenCycle, 2).await;
     grant_counter_of(&app, Counter::CosmeticTokenBar, 30).await;
     let answer = ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
@@ -1087,17 +1062,16 @@ async fn r2728000_a_dev_fill_fills_the_cosmetic_bar_to_its_current_step_s_size()
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenBar).await, 0);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenCycle).await, 3);
 
-    // The next step is the second lap's Rare at its own size: an empty bar fills whole to it, its
-    // points needing no row.
+    // The next step is the second lap's Rare: an empty bar fills whole to it, its points needing no row.
     let answer = ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
     assert_eq!(answer, json!({ "written": 2 }));
     assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 1);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenBar).await, 0);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenCycle).await, 4);
 
-    // A bar the 200-point bar left past its step's size (R1953000) pays every step it holds
-    // first, as an opening would, then tops up the step it rests on: at the Epic step, 199 points
-    // pay Epic (75) and the pack (100), keeping 24, and the fill tops up the next Rare (50).
+    // A bar the 200-point bar left past its step's size (R1953000) pays every step it holds first, as an
+    // opening would, then tops up the step it rests on: at the Epic step, 199 points pay Epic (75) and the
+    // pack (100), keeping 24, and the fill tops up the next Rare (50).
     grant_counter_of(&app, Counter::CosmeticTokenBar, 199).await;
     let answer = ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
     assert_eq!(answer, json!({ "written": 5 }));

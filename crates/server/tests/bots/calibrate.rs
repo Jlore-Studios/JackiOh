@@ -20,7 +20,6 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{BotRow, RatedGameRow};
 
-/// The file `bot-calibrate --write` rewrites, as this build was compiled from it.
 const CONFIG: &str = include_str!("../../../shared/src/config.rs");
 
 fn args(values: &[&str]) -> Vec<String> {
@@ -197,12 +196,10 @@ fn bot(id: &str, strength: usize) -> BotRow {
 fn r748000_the_live_anchor_reads_the_reference_s_games_against_people() {
     let bots = [bot("bot-ref", 4), bot("bot-other-ref", 4), bot("bot-weak", 1)];
     let games = [
-        // The reference on side 1 beats a person rated 1100.
         game(
             [side(Some("p"), None, 1100.0), side(None, Some("bot-ref"), 1200.0)],
             Some(1),
         ),
-        // A draw with a person rated 1250, the reference on side 0.
         game(
             [
                 side(None, Some("bot-other-ref"), 1200.0),
@@ -210,12 +207,10 @@ fn r748000_the_live_anchor_reads_the_reference_s_games_against_people() {
             ],
             None,
         ),
-        // A loss to a person rated 1300.
         game(
             [side(None, Some("bot-ref"), 1200.0), side(Some("p"), None, 1300.0)],
             Some(1),
         ),
-        // A weaker bot's game, a bot id that names no bot, and two bots.
         game(
             [side(Some("p"), None, 1000.0), side(None, Some("bot-weak"), 800.0)],
             Some(0),
@@ -253,8 +248,8 @@ fn r748000_a_calibration_game_is_a_function_of_its_seed() {
         },
         temperature: 1.0,
         missed_lethal_chance: 0.5,
-        // R747000: half the decisions follow the search and half the skill miss (R2214000), so the game
-        // takes both paths and must still be a function of its seed.
+        // R747000: half the decisions follow the search and half the skill miss (R2214000), so the game takes
+        // both paths and must still be a function of its seed.
         skill: 0.5,
         seed_rating: 1000.0,
     };

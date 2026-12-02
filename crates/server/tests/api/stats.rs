@@ -15,19 +15,15 @@ use serde_json::{Map, Value, json};
 use crate::support::deps::{call, test_app};
 use crate::support::store::from;
 
-/// The active account's bearer token (`e2e-p1`).
 const USER_TOKEN: &str = "e2e-token-p1";
-/// The pending account's bearer token (`e2e-pending`).
 const PENDING_TOKEN: &str = "e2e-token-pending";
 /// R1310004: the end-to-end dev account's bearer token (`e2e-econ`), which reads every patch (R4677000).
 const DEV_TOKEN: &str = "e2e-token-econ";
 
-/// The patch the server counts as current.
 fn current_patch() -> String {
     jackioh_cards::catalog_version().to_string()
 }
 
-/// A config count as a `usize`, whichever integer type `config.rs` gives it.
 fn count<T>(value: T) -> usize
 where
     usize: TryFrom<T>,
@@ -36,7 +32,6 @@ where
     usize::try_from(value).expect("a count fits a usize")
 }
 
-/// Options for constructing game records.
 #[derive(Default)]
 struct RecordOptions {
     source: Option<&'static str>,
@@ -52,23 +47,21 @@ struct RecordOptions {
     p1_played_radiant: Option<Vec<bool>>,
     p2_played_radiant: Option<Vec<bool>>,
     turns: Option<i32>,
-    /// p1's pilot and p2's: by default a live game is two people's, a development one two AIs'.
     pilots: Option<[&'static str; 2]>,
     /// R2089000: p1's Created cards used (`createdUsed`) and made but never used (`createdUnused`).
     p1_created_used: Option<Value>,
     p1_created_unused: Option<Vec<&'static str>>,
-    /// R2777002: the cards of p1's deck that reached its hand (the first three its opening hand, the
-    /// rest drawn); by default the whole deck, so no card goes unseen.
+    /// R2777002: the cards of p1's deck that reached its hand (the first three its opening hand); by default
+    /// the whole deck, so no card goes unseen.
     p1_hand: Option<Vec<&'static str>>,
-    /// R4552000: p1's turn rows (`swingTurns`), absent by default as from a record written before them.
+    /// R4552000: p1's turn rows (`swingTurns`), absent by default.
     p1_swing_turns: Option<Value>,
-    /// R4672000: p1's plays' variants (`playedVariants`), beside `played`.
+    /// R4672000: p1's plays' variants (`playedVariants`).
     p1_played_variants: Option<Value>,
-    /// R4672002: p1's picks (`picks`), each Discover-like choice a card of its asked.
+    /// R4672002: p1's picks (`picks`).
     p1_picks: Option<Value>,
 }
 
-/// One seat's summary: the first three cards of `hand` are the opening hand, the rest drawn.
 fn seat(
     deck: &[&str],
     hand: &[&str],
@@ -84,8 +77,8 @@ fn seat(
         "playedTurns": played_turns.unwrap_or_else(|| (1..=played.len()).collect()),
     });
     if let Some(flags) = played_radiant {
-        // R5054000: a record written since also lists the cards its seat held Radiant, each once; a play from the
-        // hand on its Radiant face was held so.
+        // R5054000: a record written since also lists the cards its seat held Radiant, each once; a play
+        // from the hand on its Radiant face was held so.
         let mut held: Vec<&str> = Vec::new();
         for (card, _) in played.iter().zip(&flags).filter(|(_, radiant)| **radiant) {
             if !held.contains(card) {
@@ -98,7 +91,6 @@ fn seat(
     val
 }
 
-/// A `GameRecord`, as the JSON the store takes it from.
 fn make_game_record(id: &str, options: RecordOptions) -> Value {
     let p1_deck = options.p1_deck.unwrap_or_else(|| vec!["core-001", "core-002"]);
     let p2_deck = options.p2_deck.unwrap_or_else(|| vec!["core-003", "core-004"]);
@@ -165,7 +157,6 @@ fn make_game_record(id: &str, options: RecordOptions) -> Value {
     })
 }
 
-/// `gameRecords.insert` for every record, in one transaction.
 async fn insert_records(app: &App, records: Vec<Value>) {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     for record in records {
@@ -176,7 +167,6 @@ async fn insert_records(app: &App, records: Vec<Value>) {
     tx.commit().await.expect("commit");
 }
 
-/// R5364000: the answer the store keeps at `key` under the current catalog version.
 async fn kept_answer(app: &App, key: &str) -> Option<StatsAnswerRow> {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     let row = tx
@@ -187,7 +177,6 @@ async fn kept_answer(app: &App, key: &str) -> Option<StatsAnswerRow> {
     row
 }
 
-/// New active profile picking username at time 0; answers id.
 async fn seed_profile(app: &App, user_id: &str, username: &str) -> String {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     let profile = tx
@@ -225,7 +214,6 @@ async fn claim_username(app: &App, profile_id: &str, base: &str, at: i64) {
     tx.commit().await.expect("commit");
 }
 
-/// `playerStats.put(profileId, stats, isPrivate, at)`.
 async fn put_player_stats(app: &App, profile_id: &str, stats: Value, is_private: bool, at: i64) {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     tx.player_stats_put(profile_id, &from(stats), is_private, at)
@@ -234,7 +222,6 @@ async fn put_player_stats(app: &App, profile_id: &str, stats: Value, is_private:
     tx.commit().await.expect("commit");
 }
 
-/// One request through the whole app.
 async fn request(
     app: &Arc<App>,
     method: &str,
@@ -245,17 +232,16 @@ async fn request(
     call(app, method, path, token, body.unwrap_or(Value::Null)).await
 }
 
-/// `GET <path>` with no token, answering the status, headers and body.
 async fn get_public(app: &Arc<App>, path: &str) -> (u16, HeaderMap, Value) {
     request(app, "GET", path, None, None).await
 }
 
-/// R5245000: how many turns of the runtime `settle` gives the refreshes the reads started: each runs to its
-/// end in a turn or two, as the fake store never waits.
+/// R5245000: how many turns `settle` gives the refreshes the reads started: each runs to its end in a turn
+/// or two, as the fake store never waits.
 const SETTLE_TURNS: usize = 64;
 
-/// R5245000: lets every refresh the reads so far started finish, without moving a paused clock: a sleep
-/// would, and push a read meant for within the TTL past it.
+/// R5245000: lets every refresh the reads started finish, without moving a paused clock (a sleep would, and
+/// push a read meant for within the TTL past it).
 async fn settle() {
     for _ in 0..SETTLE_TURNS {
         tokio::task::yield_now().await;
@@ -263,10 +249,9 @@ async fn settle() {
 }
 
 /// R5245000: how many reads figures held past their time take to show their next: the first answers what is
-/// held and loads the next snapshot, the second answers what is held and cuts its figures from that snapshot.
+/// held and loads the next snapshot, the second cuts its figures from that snapshot.
 const REFRESH_READS: usize = 2;
 
-/// R5245000: `path`'s answer once the figures held past their time are worked out again.
 async fn refreshed(app: &Arc<App>, path: &str) -> Value {
     for _ in 0..REFRESH_READS {
         let (status, _, _) = get_public(app, path).await;
@@ -280,13 +265,11 @@ fn cache_control(headers: &HeaderMap) -> Option<&str> {
     headers.get("cache-control").and_then(|value| value.to_str().ok())
 }
 
-/// The entry of `list` whose `key` is `value`.
 fn find<'a>(list: &'a Value, key: &str, value: &Value) -> Option<&'a Value> {
     list.as_array()
         .and_then(|entries| entries.iter().find(|entry| &entry[key] == value))
 }
 
-/// The ids of a response's cards, sorted.
 fn ids_of(data: &Value) -> Vec<String> {
     let mut ids: Vec<String> = data["cards"]
         .as_array()
@@ -298,7 +281,6 @@ fn ids_of(data: &Value) -> Vec<String> {
     ids
 }
 
-/// The catalog's deckable (non-token) cards, by id.
 fn deckable() -> Map<String, Value> {
     let catalog: Map<String, Value> =
         serde_json::from_str(jackioh_cards::catalog_json()).expect("catalog.json");
@@ -308,13 +290,12 @@ fn deckable() -> Map<String, Value> {
         .collect()
 }
 
-/// R1420: whether an entry's set ships: the server serves, seeds and counts only those.
+/// R1420: whether an entry's set ships.
 fn ships(def: &Value) -> bool {
     serde_json::from_value::<jackioh_engine::SetName>(def["set"].clone())
         .map_or(true, jackioh_engine::set_ships)
 }
 
-/// The deckable ids `keep` accepts, sorted.
 fn deckable_ids(keep: impl Fn(&Value) -> bool) -> Vec<String> {
     let mut ids: Vec<String> = deckable()
         .into_iter()
@@ -325,7 +306,6 @@ fn deckable_ids(keep: impl Fn(&Value) -> bool) -> Vec<String> {
     ids
 }
 
-/// A def's cost as a number: `X` is 0 and an embiggen cost is its base, as the handler reads it.
 fn numeric_cost(def: &Value) -> i64 {
     match &def["cost"] {
         Value::Number(cost) => cost.as_i64().unwrap_or(0),
@@ -340,7 +320,6 @@ mod r654_public_card_and_player_stats {
     #[tokio::test]
     async fn r654_get_api_stats_cards_pads_with_ai_development_runs_below_1000_live_games_provisional() {
         let app = test_app().await;
-        // 999 live games and 50 dev games
         let mut records = Vec::new();
         for i in 1..=999 {
             records.push(make_game_record(
@@ -380,7 +359,6 @@ mod r654_public_card_and_player_stats {
         assert_eq!(data["sourceLabel"], "AI games + live games (provisional)");
         assert_eq!(data["minSample"], json!(CARD_STATS_MIN_SAMPLE));
 
-        // AI games are included below 1000 live games (999 live + 50 dev = 1049 games; tutorial excluded)
         assert_eq!(data["totalGames"], json!(1049));
         let card001 = find(&data["cards"], "id", &json!("core-001")).expect("core-001 is listed");
         assert_eq!(card001["games"], json!(1049));
@@ -390,7 +368,6 @@ mod r654_public_card_and_player_stats {
     #[tokio::test]
     async fn r654_get_api_stats_cards_switches_strictly_to_live_games_only_at_exactly_1000_live_games() {
         let app = test_app().await;
-        // Exactly 1000 live games and 100 dev games
         let mut records = Vec::new();
         for i in 1..=1000 {
             records.push(make_game_record(
@@ -424,17 +401,15 @@ mod r654_public_card_and_player_stats {
         assert_eq!(data["source"], "live");
         assert_eq!(data["sourceLabel"], "Live games");
 
-        // At/above 1000 live games, AI dev games are strictly ignored (totalGames is exactly 1000 live)
         assert_eq!(data["totalGames"], json!(1000));
         let card001 = find(&data["cards"], "id", &json!("core-001")).expect("core-001 is listed");
         assert_eq!(card001["games"], json!(1000));
-        assert_eq!(card001["winRate"].as_f64(), Some(1.0)); // all 1000 live games won by p1
+        assert_eq!(card001["winRate"].as_f64(), Some(1.0));
     }
 
     #[tokio::test]
     async fn r654_respects_sample_floor_card_stats_min_sample_20_for_win_rate_and_best_worst_summary() {
         let app = test_app().await;
-        // 19 games with core-001, 25 games with core-002
         let mut records = Vec::new();
         for i in 1..=19 {
             records.push(make_game_record(
@@ -466,14 +441,14 @@ mod r654_public_card_and_player_stats {
         let c2 = find(&data["cards"], "id", &json!("core-002")).expect("core-002 is listed");
 
         assert_eq!(c1["games"], json!(19));
-        assert_eq!(c1["hasEnoughGames"], json!(false)); // below 20
+        assert_eq!(c1["hasEnoughGames"], json!(false));
 
         assert_eq!(c2["games"], json!(25));
-        assert_eq!(c2["hasEnoughGames"], json!(true)); // >= 20
+        assert_eq!(c2["hasEnoughGames"], json!(true));
         assert_eq!(c2["winRate"].as_f64(), Some(15.0 / 25.0));
 
-        // Summary best/worst card only considers cards with hasEnoughGames === true
-        // core-001 has 100% win rate (19/19) but is excluded because games < 20
+        // The summary's best and worst card only count cards with `hasEnoughGames`: core-001 is 19/19 but
+        // under 20 games.
         assert_eq!(data["summary"]["bestCard"]["id"], "core-002");
         assert_eq!(data["summary"]["bestCard"]["winRate"].as_f64(), Some(15.0 / 25.0));
         assert_eq!(
@@ -500,7 +475,6 @@ mod r654_public_card_and_player_stats {
         let (_, _, cost_cards) = get_public(&app, "/api/stats/cards?cost=3").await;
         assert_eq!(ids_of(&cost_cards), deckable_ids(|def| numeric_cost(def) == 3));
 
-        // Cost 6+ bucket includes every card of cost 6 and above
         let six_and_up = deckable_ids(|def| numeric_cost(def) >= 6);
         let (_, _, cost6_cards) = get_public(&app, "/api/stats/cards?cost=6").await;
         assert_eq!(ids_of(&cost6_cards), six_and_up);
@@ -511,7 +485,6 @@ mod r654_public_card_and_player_stats {
         let (_, _, single_card) = get_public(&app, "/api/stats/cards?card=core-001").await;
         assert_eq!(ids_of(&single_card), ["core-001"]);
 
-        // Source filtering
         let (_, _, live_stats) = get_public(&app, "/api/stats/cards?source=live").await;
         assert_eq!(live_stats["source"], "live");
         assert_eq!(live_stats["sourceLabel"], "Live games");
@@ -533,8 +506,8 @@ mod r654_public_card_and_player_stats {
         let app = test_app().await;
         for set in jackioh_engine::SHIPPED_SETS {
             let name = set.as_str();
-            // `+` is a space in a query unless it is encoded, and a space is no URI character
-            // ("Training Grounds", #2204).
+            // `+` is a space in a query unless encoded, and a space is no URI character ("Training
+            // Grounds", #2204).
             let param = name.to_lowercase().replace('+', "%2B").replace(' ', "%20");
             let prefix = format!("{}-", name.to_lowercase().replace('+', "plus").replace(' ', ""));
             let (status, _, data) = get_public(&app, &format!("/api/stats/cards?set={param}")).await;
@@ -581,17 +554,15 @@ mod r654_public_card_and_player_stats {
         assert_eq!(drill["card"]["id"], "core-001");
         assert_eq!(drill["card"]["name"], "Big D-fender");
 
-        // Co-played synergy cards
         let co_played = find(&drill["coPlayed"], "id", &json!("core-002")).expect("core-002 is co-played");
         assert_eq!(co_played["games"], json!(30));
 
-        // Turn played distribution: core-001 was played on turn 1 in 15 games, and turn 3 in 15 games
+        // core-001 was played on turn 1 in 15 games, and turn 3 in 15.
         let turn1 = find(&drill["byTurn"], "turn", &json!(1)).expect("turn 1 is tallied");
         let turn3 = find(&drill["byTurn"], "turn", &json!(3)).expect("turn 3 is tallied");
         assert_eq!(turn1["games"], json!(15));
         assert_eq!(turn3["games"], json!(15));
 
-        // 404 on missing card
         let (not_found, _, _) = get_public(&app, "/api/stats/cards/nonexistent-card").await;
         assert_eq!(not_found, 404);
     }
@@ -601,7 +572,6 @@ mod r654_public_card_and_player_stats {
         let app = test_app().await;
         // 50 games: core-001 played in 30 (21 won) and drawn but not played in 20 (10 won); core-002 never played.
         let mut records = Vec::new();
-        // 21 played games won by p1
         for i in 1..=21 {
             records.push(make_game_record(
                 &format!("rec-p-win-{i}"),
@@ -614,7 +584,6 @@ mod r654_public_card_and_player_stats {
                 },
             ));
         }
-        // 9 played games lost by p1
         for i in 1..=9 {
             records.push(make_game_record(
                 &format!("rec-p-loss-{i}"),
@@ -627,7 +596,6 @@ mod r654_public_card_and_player_stats {
                 },
             ));
         }
-        // 10 unplayed games won by p1
         for i in 1..=10 {
             records.push(make_game_record(
                 &format!("rec-u-win-{i}"),
@@ -640,7 +608,6 @@ mod r654_public_card_and_player_stats {
                 },
             ));
         }
-        // 10 unplayed games lost by p1
         for i in 1..=10 {
             records.push(make_game_record(
                 &format!("rec-u-loss-{i}"),
@@ -658,8 +625,8 @@ mod r654_public_card_and_player_stats {
         let (status, _, data) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(status, 200);
 
-        // Every row carries these keys and no others: no drawn, played, face, drawn-not-played or never-drawn
-        // breakdown and no played or drawn delta, which no client reads.
+        // Every row carries these keys and no others: no breakdown, no played or drawn delta, which no client
+        // reads.
         for row in data["cards"].as_array().expect("the cards") {
             let mut keys: Vec<&str> = row
                 .as_object()
@@ -697,7 +664,6 @@ mod r654_public_card_and_player_stats {
         assert_eq!(card001["games"], json!(50));
         assert_eq!(card001["winRate"].as_f64(), Some(31.0 / 50.0));
         assert_eq!(card001["hasEnoughGames"], json!(true));
-        // Its adjusted rate and tier are still read off the tallies the row no longer carries.
         assert!(card001["adjustedWinRate"].as_f64().is_some());
         assert!(card001["tier"].is_string());
     }
@@ -706,8 +672,8 @@ mod r654_public_card_and_player_stats {
     async fn r3185000_r2427000_the_adjusted_rate_and_tier_still_read_the_drawn_games_against_the_never_drawn_unsent()
      {
         let app = test_app().await;
-        // 40 live games with p1 holding core-001, core-002, core-005, core-006 and core-007 and
-        // playing nothing: 20 won drawing core-006, 19 lost drawing core-007, 1 lost drawing neither.
+        // 40 live games with p1 holding core-001, core-002, core-005, core-006 and core-007 and playing
+        // nothing: 20 won drawing core-006, 19 lost drawing core-007, 1 lost drawing neither.
         let deck = vec!["core-001", "core-002", "core-005", "core-006", "core-007"];
         let mut records = Vec::new();
         let groups: [(&str, usize, Vec<&str>, &str); 3] = [
@@ -743,19 +709,15 @@ mod r654_public_card_and_player_stats {
             let prior = 0.05_f64 * 0.05;
             0.5 + prior / (prior + 0.25 * (1.0 / seen + 1.0 / never)) * delta
         };
-        // core-006 is drawn in the 20 games p1 won and never in the 20 it lost: a drawn delta of 100 points.
         let six = card("core-006");
         let rate = six["adjustedWinRate"].as_f64().expect("core-006 has both sides");
         assert!((rate - adjusted(20.0, 20.0, 1.0)).abs() < 1e-9, "{rate}");
-        // Above the band, but its range still reaches 50%: A, not S.
         assert_eq!(six["tier"], json!("A"));
-        // core-007 is drawn in 19 games, all lost, and never in 21, 20 of them won.
         let seven = card("core-007");
         let rate = seven["adjustedWinRate"]
             .as_f64()
             .expect("core-007 has both sides");
         assert!((rate - adjusted(19.0, 21.0, -20.0 / 21.0)).abs() < 1e-9, "{rate}");
-        // Below the band, but its range still reaches 50%: D, not F.
         assert_eq!(seven["tier"], json!("D"));
         // R3185000: none of the tallies they were read from is sent.
         for row in [six, seven] {
@@ -768,7 +730,6 @@ mod r654_public_card_and_player_stats {
     #[tokio::test]
     async fn r654_get_and_put_api_stats_player_requires_active_auth_stores_stats_and_privacy_opt_out() {
         let app = test_app().await;
-        // Unauthenticated requests
         let (unauth_get, _, _) = request(&app, "GET", "/api/stats/player", None, None).await;
         assert_eq!(unauth_get, 401);
         let (unauth_put, _, _) = request(
@@ -781,18 +742,15 @@ mod r654_public_card_and_player_stats {
         .await;
         assert_eq!(unauth_put, 401);
 
-        // Pending account
         let (pending_get, _, _) = request(&app, "GET", "/api/stats/player", Some(PENDING_TOKEN), None).await;
         assert_eq!(pending_get, 403);
 
-        // Active account initially empty
         let (init_get, _, init_data) =
             request(&app, "GET", "/api/stats/player", Some(USER_TOKEN), None).await;
         assert_eq!(init_get, 200);
         assert_eq!(init_data["stats"], json!({}));
         assert_eq!(init_data["isPrivate"], json!(false));
 
-        // Save stats with privacy opt-out
         let sample_stats = json!({
             "games": 15,
             "wins": 10,
@@ -813,12 +771,10 @@ mod r654_public_card_and_player_stats {
         assert_eq!(put_data["stats"], sample_stats);
         assert_eq!(put_data["isPrivate"], json!(true));
 
-        // Verify GET reads it back
         let (_, _, after_data) = request(&app, "GET", "/api/stats/player", Some(USER_TOKEN), None).await;
         assert_eq!(after_data["stats"], sample_stats);
         assert_eq!(after_data["isPrivate"], json!(true));
 
-        // Rejects body exceeding PLAYER_STATS_BYTES_MAX
         let huge_stats = json!({ "data": "x".repeat(count(PLAYER_STATS_BYTES_MAX) + 10) });
         let (huge_status, _, _) = request(
             &app,
@@ -831,8 +787,8 @@ mod r654_public_card_and_player_stats {
         assert_eq!(huge_status, 400);
     }
 
-    /// R1142000: PUT /api/stats/player accepts a body under PLAYER_STATS_BYTES_MAX (131072)
-    /// and summarises it on GET /api/stats/players; a body exceeding it returns 400.
+    /// R1142000: PUT /api/stats/player accepts a body under PLAYER_STATS_BYTES_MAX (131072); a body over it
+    /// gets 400.
     #[tokio::test]
     async fn r1142000_put_player_stats_accepts_body_under_new_cap_and_refuses_past_it() {
         let app = test_app().await;
@@ -842,7 +798,6 @@ mod r654_public_card_and_player_stats {
         let overhead = base_prefix.len() + base_suffix.len();
         assert!(overhead < PLAYER_STATS_BYTES_MAX);
 
-        // 1. Body just under cap (exactly PLAYER_STATS_BYTES_MAX bytes)
         let pad_len = PLAYER_STATS_BYTES_MAX - overhead;
         let body_str = format!("{base_prefix}{}{base_suffix}", "a".repeat(pad_len));
         let body: Value = serde_json::from_str(&body_str).expect("valid JSON");
@@ -853,7 +808,6 @@ mod r654_public_card_and_player_stats {
         assert_eq!(status, 200);
         assert_eq!(put_res["stats"]["games"], 20);
 
-        // Verified summarized in public players list
         let (list_status, _, list_body) = get_public(&app, "/api/stats/players").await;
         assert_eq!(list_status, 200);
         let players = list_body["players"].as_array().expect("players list");
@@ -866,7 +820,6 @@ mod r654_public_card_and_player_stats {
         assert_eq!(player["favouriteCards"][0]["id"], "core-001");
         assert_eq!(player["favouriteCards"][0]["count"], 10);
 
-        // 2. Body exceeding cap by 1 byte returns 400
         let over_body_str = format!("{base_prefix}{}{base_suffix}", "a".repeat(pad_len + 1));
         let over_body: Value = serde_json::from_str(&over_body_str).expect("valid JSON");
         assert_eq!(
@@ -889,12 +842,10 @@ mod r654_public_card_and_player_stats {
     async fn r654_get_api_stats_players_lists_public_player_summaries_respects_privacy_and_search_omits_elo()
     {
         let app = test_app().await;
-        // Setup profiles
         let alice_id = seed_profile(&app, "u-alice", "Alice_Wonder").await;
         let bob_id = seed_profile(&app, "u-bob", "Bob_Builder").await;
         let charlie_id = seed_profile(&app, "u-charlie", "Charlie_Secret").await;
 
-        // Alice: public, 50 games
         put_player_stats(
             &app,
             &alice_id,
@@ -913,7 +864,6 @@ mod r654_public_card_and_player_stats {
         )
         .await;
 
-        // Bob: public, 100 games
         put_player_stats(
             &app,
             &bob_id,
@@ -923,7 +873,6 @@ mod r654_public_card_and_player_stats {
         )
         .await;
 
-        // Charlie: opted out (isPrivate: true), 200 games
         put_player_stats(
             &app,
             &charlie_id,
@@ -940,7 +889,6 @@ mod r654_public_card_and_player_stats {
             Some(format!("public, max-age={PLAYER_STATS_CACHE_TTL_SECONDS}").as_str())
         );
 
-        // Charlie is private, so only Bob and Alice appear
         let players = data["players"].as_array().expect("players is a list");
         let ids: Vec<&str> = players
             .iter()
@@ -952,11 +900,9 @@ mod r654_public_card_and_player_stats {
         assert_eq!(alice["username"], "Alice_Wonder");
         assert!(bob.get("displayName").is_none());
 
-        // Elo/rating must NOT be exposed
         assert!(bob.get("rating").is_none());
         assert!(alice.get("rating").is_none());
 
-        // Alice's favorite cards and fun stats
         assert_eq!(
             alice["favouriteCards"],
             json!([{ "id": "core-001", "count": 25 }, { "id": "core-002", "count": 15 }])
@@ -966,7 +912,6 @@ mod r654_public_card_and_player_stats {
             json!({ "nemesisCardId": "core-nemesis", "totalDestroyed": 2, "totalDefeated": 4 })
         );
 
-        // Search by username, by its case fold (R1436)
         let (_, _, search_data) = get_public(&app, "/api/stats/players?search=ALICE").await;
         let found: Vec<&str> = search_data["players"]
             .as_array()
@@ -977,11 +922,11 @@ mod r654_public_card_and_player_stats {
         assert_eq!(found, [alice_id.as_str()]);
 
         let (_, _, search_none_data) = get_public(&app, "/api/stats/players?search=Charlie").await;
-        assert_eq!(search_none_data["players"], json!([])); // Charlie opted out
+        assert_eq!(search_none_data["players"], json!([]));
     }
 
-    /// R1436: the stats rows name nobody; each row's `username` is joined in from `profiles`, so a
-    /// rename shows on the next read, with the row it labels left as it was.
+    /// R1436: the stats rows name nobody; each row's `username` is joined in from `profiles`, so a rename
+    /// shows on the next read.
     #[tokio::test]
     async fn r1436_get_api_stats_players_shows_a_rename_at_once_and_rewrites_no_stats_row() {
         let app = test_app().await;
@@ -1028,8 +973,8 @@ mod r654_public_card_and_player_stats {
         assert_eq!(rows(&found), vec![json!([alice_id, "Alicia", 1000])]);
     }
 
-    /// R3911000: a banned account drops off GET /api/stats/players and its search,
-    /// and is restored when unbanned without modifying stored stats.
+    /// R3911000: a banned account drops off GET /api/stats/players and its search, and is restored when
+    /// unbanned without modifying stored stats.
     #[tokio::test]
     async fn r3911000_get_api_stats_players_excludes_banned_profile_and_restores_when_unbanned() {
         let app = test_app().await;
@@ -1049,7 +994,6 @@ mod r654_public_card_and_player_stats {
             .collect();
         assert_eq!(ids, [alice_id.as_str(), bob_id.as_str()]);
 
-        // Ban Alice
         {
             let mut tx = app.db.begin(Some(&alice_id)).await.expect("tx");
             tx.profiles_set_status(&alice_id, from(json!("banned")))
@@ -1058,7 +1002,6 @@ mod r654_public_card_and_player_stats {
             tx.commit().await.expect("commit");
         }
 
-        // Alice is excluded from /api/stats/players
         let (_, _, banned_data) = get_public(&app, "/api/stats/players").await;
         let banned_ids: Vec<&str> = banned_data["players"]
             .as_array()
@@ -1068,11 +1011,9 @@ mod r654_public_card_and_player_stats {
             .collect();
         assert_eq!(banned_ids, [bob_id.as_str()]);
 
-        // Alice is excluded from search
         let (_, _, search_data) = get_public(&app, "/api/stats/players?search=Alice").await;
         assert_eq!(search_data["players"], json!([]));
 
-        // Unban Alice
         {
             let mut tx = app.db.begin(Some(&alice_id)).await.expect("tx");
             tx.profiles_set_status(&alice_id, from(json!("active")))
@@ -1081,7 +1022,6 @@ mod r654_public_card_and_player_stats {
             tx.commit().await.expect("commit");
         }
 
-        // Alice is restored
         let (_, _, restored_data) = get_public(&app, "/api/stats/players").await;
         let restored_ids: Vec<&str> = restored_data["players"]
             .as_array()
@@ -1093,11 +1033,10 @@ mod r654_public_card_and_player_stats {
     }
 }
 
-/// R1771000: the server keeps the account copy in R1142000's shape, whatever the PUT holds.
+/// R1771000: the server keeps the account copy in R1142000's shape.
 mod r1771000_player_stats_account_copy {
     use super::*;
 
-    /// PUT `stats` as the caller (`e2e-p1`); answers the echoed and the read-back copy.
     async fn put_and_read(app: &Arc<App>, stats: Value) -> (Value, Value) {
         let (status, _, put) = request(
             app,
@@ -1183,7 +1122,6 @@ mod r5274000_fetch_live {
     /// pending and so refused every dev route.
     const DEV_ID: &str = "d0000000-0000-4000-8000-000000005274";
 
-    /// The app with `DEV_ID` seeded active and listed, and its token.
     async fn app_with_an_active_dev() -> (Arc<App>, String) {
         let app = test_app_with(TestAppOptions {
             env: vec![("DEV_PROFILE_IDS".to_string(), DEV_ID.to_string())],
@@ -1211,9 +1149,8 @@ mod r5274000_fetch_live {
         )
     }
 
-    /// R5274000: the figures are kept six hours, so a game filed meanwhile waits for them; a dev account's
-    /// Fetch live lets them go, and the next read answers the games filed since, where anyone else's ask is
-    /// refused and changes nothing.
+    /// R5274000: the figures are kept six hours, so a game filed meanwhile waits; a dev account's Fetch live
+    /// lets them go, where anyone else's ask is refused and changes nothing.
     #[tokio::test(start_paused = true)]
     async fn r5274000_fetch_live_answers_the_games_filed_since_and_is_a_dev_accounts_alone() {
         let (app, dev) = app_with_an_active_dev().await;
@@ -1238,12 +1175,10 @@ mod r5274000_fetch_live {
         assert_eq!(live["totalGames"], json!(2));
     }
 
-    /// R5481000: the loading route sends how long ago the kept snapshot finished loading: none before the
-    /// first load, the age after one, and about zero again once a dev account's Fetch live has let the
-    /// snapshot go and a read has loaded another.
+    /// R5481000: the loading route sends how long ago the snapshot finished loading: none before the first
+    /// load, the age after one, about zero after a Fetch live and a read that loads another.
     #[tokio::test(start_paused = true)]
     async fn r5481000_the_loading_route_sends_how_long_ago_the_snapshot_loaded() {
-        /// Ninety minutes, inside the six hours the figures are kept.
         const AGE_MS: u64 = 5_400_000;
         let (app, dev) = app_with_an_active_dev().await;
         let (status, headers, body) = get_public(&app, "/api/stats/loading").await;
@@ -1269,8 +1204,7 @@ mod r5274000_fetch_live {
         assert_eq!(body["loadedAgoMs"], json!(0), "{body}");
     }
 
-    /// R5364000: Fetch live drops the answers kept in the database too, so neither this server nor the next to
-    /// boot answers them again; the load the next read waits for keeps its own.
+    /// R5364000: Fetch live drops the answers kept in the database too, so no server answers them again.
     #[tokio::test(start_paused = true)]
     async fn r5364000_fetch_live_drops_the_stored_answers() {
         const KEY: &str = "cards?mode=all&face=all";
@@ -1308,12 +1242,10 @@ mod r978000_kept_card_stats {
     use super::*;
     use std::time::Duration;
 
-    /// The cache's time to live, in milliseconds.
     fn ttl_ms() -> u64 {
         u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("the TTL is not negative") * 1000
     }
 
-    /// A live game on `patch` (the current one when `None`) whose first seat plays `p1_deck`.
     fn live_game(id: &str, p1_deck: Vec<&'static str>, patch: Option<&str>) -> Value {
         make_game_record(
             id,
@@ -1326,7 +1258,6 @@ mod r978000_kept_card_stats {
         )
     }
 
-    /// The games of the card `card` in a cards response, 0 when it is not listed.
     fn games_of(data: &Value, card: &str) -> Value {
         find(&data["cards"], "id", &json!(card))
             .map(|stat| stat["games"].clone())
@@ -1352,7 +1283,6 @@ mod r978000_kept_card_stats {
         assert_eq!(first["gate"]["liveGames"], json!(1));
         assert_eq!(games_of(&first, "core-001"), json!(1));
 
-        // A record inserted within the TTL is not in what the server kept.
         insert_records(
             &app,
             vec![live_game("kept-2", vec!["core-001", "core-002"], None)],
@@ -1360,10 +1290,8 @@ mod r978000_kept_card_stats {
         .await;
         let (_, _, again) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(again, first);
-        // The filters are applied to the kept report, not kept apart.
         let (_, _, core_only) = get_public(&app, "/api/stats/cards?set=Core").await;
         assert_eq!(core_only["totalGames"], json!(1));
-        // R3067000: another pilot's report is cut from the snapshot the first read loaded.
         let (_, _, humans) = get_public(&app, "/api/stats/cards?pilot=human").await;
         assert_eq!(humans["totalGames"], json!(1));
 
@@ -1371,7 +1299,6 @@ mod r978000_kept_card_stats {
         let (_, _, within) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(within, first);
 
-        // R5245000: the read at the TTL answers what is held at once, and the figures refresh beside it.
         tokio::time::advance(Duration::from_millis(1)).await;
         let (_, _, at_ttl) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(at_ttl, first);
@@ -1379,7 +1306,6 @@ mod r978000_kept_card_stats {
         assert_eq!(after["totalGames"], json!(2));
         assert_eq!(after["gate"]["liveGames"], json!(2));
         assert_eq!(games_of(&after, "core-001"), json!(2));
-        // R3067000: the snapshot is read again with it, so another pilot's report counts both records.
         let humans = refreshed(&app, "/api/stats/cards?pilot=human").await;
         assert_eq!(humans["totalGames"], json!(2));
     }
@@ -1401,8 +1327,6 @@ mod r978000_kept_card_stats {
             json!(gate)
         );
 
-        // A game inserted within the TTL is in neither card's page: the second card reads what the
-        // first one's page kept.
         insert_records(
             &app,
             vec![live_game("kept-drill-late", vec!["core-002", "core-005"], None)],
@@ -1470,9 +1394,9 @@ mod r2491000_kept_card_history {
     use jackioh_server::api::catalog::load_patch_versions;
     use jackioh_server::db::store::{Db, StoreError};
 
-    /// What the fake store was asked to read: every `statsTotals.load`, and among them the loads of
-    /// every patch's totals (R3067000), which it charges as `statsTotals.loadAllPatches` too. R5174000:
-    /// and among those the reads no list of patches bounds, `statsTotals.loadWholeTable`.
+    /// What the fake store was asked to read: every `statsTotals.load`, among them the loads of every patch's
+    /// totals (R3067000), charged as `statsTotals.loadAllPatches` too. R5174000: and among those the reads no
+    /// list of patches bounds, `statsTotals.loadWholeTable`.
     #[derive(Default)]
     struct Loads {
         all: AtomicUsize,
@@ -1480,7 +1404,6 @@ mod r2491000_kept_card_history {
         whole: AtomicUsize,
     }
 
-    /// Counts the fake store's totals loads from here on, through its `on_call` hook.
     async fn count_loads(app: &App) -> Arc<Loads> {
         let loads = Arc::new(Loads::default());
         let counter = Arc::clone(&loads);
@@ -1501,12 +1424,11 @@ mod r2491000_kept_card_history {
         loads
     }
 
-    /// The loads one request to `path` made, which answers 200, as (every load, those of every
-    /// patch's totals); the counts start again after it.
+    /// The loads one request to `path` made, which answers 200, as (every load, those of every patch's
+    /// totals); the counts start again after it.
     async fn reads_of(app: &Arc<App>, loads: &Loads, path: &str) -> (usize, usize) {
         let (status, _, _) = get_public(app, path).await;
         assert_eq!(status, 200, "{path}");
-        // R5245000: and the refresh it started beside it.
         settle().await;
         (
             loads.all.swap(0, Ordering::SeqCst),
@@ -1514,12 +1436,10 @@ mod r2491000_kept_card_history {
         )
     }
 
-    /// The loads one request to `path` made.
     async fn loads_of(app: &Arc<App>, loads: &Loads, path: &str) -> usize {
         reads_of(app, loads, path).await.0
     }
 
-    /// A live game of `mode` on `patch` whose first seat, on `core-001` and `core-002`, `winner` wins.
     fn game(id: String, patch: &str, mode: &'static str, winner: &'static str) -> Value {
         make_game_record(
             &id,
@@ -1540,9 +1460,8 @@ mod r2491000_kept_card_history {
         let loads = count_loads(&app).await;
         assert!(load_patch_versions().await.len() > 2);
 
-        // R3067000: the first view loads the snapshot of every patch's totals, however many patches
-        // ship, and the current patch's drills. Each view after it misses its history alone, cut
-        // from that snapshot, so only its drills load.
+        // R3067000: the first view loads the snapshot of every patch's totals, however many patches ship, and
+        // the current patch's drills. Each view after it misses its history alone, so only its drills load.
         for (path, made) in [
             ("/api/stats/cards/core-001", 2),
             ("/api/stats/cards/core-001?mode=bo1", 1),
@@ -1552,7 +1471,6 @@ mod r2491000_kept_card_history {
             assert_eq!(loads_of(&app, &loads, path).await, made, "{path}");
         }
 
-        // Every view is kept now, for every card's page.
         for path in ["/api/stats/cards/core-001", "/api/stats/cards/core-002?mode=bo3"] {
             assert_eq!(loads_of(&app, &loads, path).await, 0, "{path}");
         }
@@ -1578,22 +1496,19 @@ mod r2491000_kept_card_history {
 
         let row = |patch: &str, games: usize, rate: Value| json!({ "patch": patch, "games": games, "winRate": rate });
 
-        // `short` is below the gate: it is not listed.
         let (_, _, all) = get_public(&app, "/api/stats/cards/core-001").await;
         assert_eq!(
             all["patches"],
             json!([row(&old, gate, json!(1.0)), row(&current, gate, json!(0.0))])
         );
 
-        // The gate counts every mode, so a patch whose games are all of another mode is listed
-        // with no games.
+        // The gate counts every mode, so a patch whose games are all of another mode is listed with no games.
         let (_, _, bo1) = get_public(&app, "/api/stats/cards/core-001?mode=bo1").await;
         assert_eq!(
             bo1["patches"],
             json!([row(&old, gate, json!(1.0)), row(&current, 0, Value::Null)])
         );
 
-        // A card no counted deck held is listed on each cleared patch with no games.
         let (_, _, unheld) = get_public(&app, "/api/stats/cards/core-005").await;
         assert_eq!(
             unheld["patches"],
@@ -1601,12 +1516,11 @@ mod r2491000_kept_card_history {
         );
     }
 
-    /// The cache's time to live, in milliseconds.
     fn ttl_ms() -> u64 {
         u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("the TTL is not negative") * 1000
     }
 
-    /// A past shipped patch, which is not the current one: the newest, which anyone may read (R4677000).
+    /// A past shipped patch, not the current one: the newest, which anyone may read (R4677000).
     async fn past_patch() -> String {
         let current = current_patch();
         load_patch_versions()
@@ -1664,10 +1578,8 @@ mod r2491000_kept_card_history {
                 paths.push(format!("/api/stats/games?source={source}&mode={mode}"));
             }
         }
-        // One key is held back to be asked for after the snapshot has aged.
         let late = paths.pop().expect("a key");
 
-        // The first request loads every patch's totals once; no other key loads them again.
         assert_eq!(reads_of(&app, &loads, &paths[0]).await, (1, 1), "{}", paths[0]);
         let mut bodies: Vec<Value> = Vec::new();
         for path in &paths {
@@ -1685,7 +1597,6 @@ mod r2491000_kept_card_history {
             paths.len()
         );
 
-        // A card's drill-down reads its history off the snapshot too: only its current patch's drills load.
         for path in [
             "/api/stats/cards/core-001",
             "/api/stats/cards/core-001?mode=bo1&pilot=ai",
@@ -1708,8 +1619,8 @@ mod r2491000_kept_card_history {
             assert_eq!(bodies[index], own, "{path}");
         }
 
-        // Within the TTL a new key is cut from the snapshot already held; at the TTL it is loaded again, beside
-        // the read (R5245000).
+        // Within the TTL a new key is cut from the snapshot already held; at the TTL it is loaded again,
+        // beside the read (R5245000).
         tokio::time::advance(Duration::from_millis(ttl_ms() - 1)).await;
         assert_eq!(reads_of(&app, &loads, &late).await, (0, 0), "{late}");
         tokio::time::advance(Duration::from_millis(1)).await;
@@ -1718,10 +1629,9 @@ mod r2491000_kept_card_history {
     }
 
     // R5174000: the cards, the game figures, a drill-down and the win-rate snapshot every match starts with
-    // read only the versions the snapshot keeps as filed, so their load never goes over every version's card
-    // totals. The play versions' table reads the older ones folded, once, beside the cards' snapshot and with
-    // its time; the Hall of Fame and the cards then share it, and every figure is what an app that read the
-    // older versions first answers.
+    // read only the versions the snapshot keeps as filed. The play versions' table reads the older ones
+    // folded, once, beside the cards' snapshot and with its time; the Hall of Fame and the cards then share
+    // it, and every figure is what an app that read the older versions first answers.
     #[tokio::test(start_paused = true)]
     async fn r5174000_only_the_play_versions_read_every_versions_card_totals() {
         let past = past_patch().await;
@@ -1778,16 +1688,15 @@ mod r2491000_kept_card_history {
             assert_eq!(ours, theirs, "{path}");
         }
 
-        // At the TTL both are dropped together: the cards load the kept versions again, alone.
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/cards?mode=all").await, (1, 1));
         assert_eq!(loads.whole.load(Ordering::SeqCst), 0);
     }
 
-    // R5368000: once the retention loop rolls up the versions before the run the snapshot keeps as filed, every
-    // public route answers what an app that never rolled them up answers: the play versions' table and the Hall
-    // of Fame (which read the rolled play versions), the cards, the game figures, a drill-down and the play
-    // rates. A second pass straight after rolls up nothing.
+    // R5368000: once the retention loop rolls up the versions before the run the snapshot keeps as filed,
+    // every public route answers what an app that never rolled them up answers: the play versions' table, the
+    // Hall of Fame, the cards, the game figures, a drill-down and the play rates. A second pass rolls up
+    // nothing.
     #[tokio::test(start_paused = true)]
     async fn r5368000_every_route_answers_the_same_after_the_roll_up() {
         let past = past_patch().await;
@@ -1830,7 +1739,7 @@ mod r2491000_kept_card_history {
     }
 
     // R4675001: the play versions' table is cut from the snapshot the cards read, once per `?pilot=` and
-    // `?mode=`, so the whole history costs one load of every patch's totals however many keys ask.
+    // `?mode=`, so the whole history costs one load however many keys ask.
     #[tokio::test(start_paused = true)]
     async fn r4675001_the_route_reads_every_patch_once_and_shares_the_snapshot_with_the_cards() {
         let past = past_patch().await;
@@ -1847,20 +1756,17 @@ mod r2491000_kept_card_history {
         ] {
             assert_eq!(reads_of(&app, &loads, path).await, (0, 0), "{path}");
         }
-        // A key's table is what a load of its own gives from the same records.
         let (_, _, kept) = get_public(&app, "/api/stats/versions?mode=bo1&pilot=human").await;
         let reference = test_app().await;
         insert_records(&reference, mixed_records(&past)).await;
         let (_, _, own) = get_public(&reference, "/api/stats/versions?mode=bo1&pilot=human").await;
         assert_eq!(kept, own);
 
-        // At the TTL the snapshot is loaded again.
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (1, 1));
     }
 
-    // R5040000: Major patch running's table is cut from the same snapshot, kept once per `?scope=` beside
-    // `?pilot=` and `?mode=`.
+    // R5040000: Major patch running's table is cut from the same snapshot, kept once per `?scope=`.
     #[tokio::test(start_paused = true)]
     async fn r5040000_each_scope_is_kept_once_and_cut_from_the_same_snapshot() {
         let past = past_patch().await;
@@ -1880,13 +1786,11 @@ mod r2491000_kept_card_history {
         ] {
             assert_eq!(reads_of(&app, &loads, path).await, (0, 0), "{path}");
         }
-        // A scope's table is what a load of its own gives from the same records.
         let (_, _, kept) = get_public(&app, "/api/stats/versions?scope=major&mode=bo1").await;
         let reference = test_app().await;
         insert_records(&reference, mixed_records(&past)).await;
         let (_, _, own) = get_public(&reference, "/api/stats/versions?scope=major&mode=bo1").await;
         assert_eq!(kept, own);
-        // Each scope keeps its own table.
         let (_, _, bare) = get_public(&app, "/api/stats/versions").await;
         let (_, _, major) = get_public(&app, "/api/stats/versions?scope=major").await;
         assert_ne!(bare, major);
@@ -1901,8 +1805,8 @@ mod r2491000_kept_card_history {
         records.extend((0..10).map(|i| game(format!("odd-{i}"), &made_up(i), "bo1", "p1")));
         insert_records(&app, records).await;
 
-        // The first one loads what the page's own report is cut from, once, and its patch's totals; the
-        // nine after it load their patch's totals alone.
+        // The first loads what the page's own report is cut from, once, and its patch's totals; the nine after
+        // it load their patch's totals alone.
         for i in 0..10 {
             let patch = made_up(i);
             let path = format!("/api/stats/cards?patch={patch}");
@@ -1918,7 +1822,6 @@ mod r2491000_kept_card_history {
             );
             assert_eq!(made, expected, "{path}");
         }
-        // The games' page reads an unshipped patch the same way.
         let (_, _, games) = get_public(&app, &format!("/api/stats/games?patch={}", made_up(3))).await;
         assert_eq!(games["totalGames"], json!(1));
         assert_eq!(
@@ -1929,7 +1832,6 @@ mod r2491000_kept_card_history {
             (1, 0)
         );
 
-        // The page's own report was kept by the first of them.
         assert_eq!(reads_of(&app, &loads, "/api/stats/cards").await, (0, 0));
 
         // R978000: an unshipped patch is still not kept.
@@ -1946,7 +1848,6 @@ mod r2491000_kept_card_history {
             .map(|i| game(format!("own-{i}"), patch, "bo1", if i == 0 { "p2" } else { "p1" }))
             .collect();
 
-        // One app holds the shipped patches' games too; the other holds only the unshipped patch's.
         let shipped = test_app().await;
         let mut records = mixed_records(&past);
         records.extend(own.clone());
@@ -1954,8 +1855,8 @@ mod r2491000_kept_card_history {
         let alone = test_app().await;
         insert_records(&alone, own).await;
 
-        // The page's figures are the patch's own, whatever else the store holds; only its list of
-        // patches counts every shipped patch's games, as the page's own report lists them.
+        // The page's figures are the patch's own, whatever else the store holds; only its list of patches
+        // counts every shipped patch's games.
         let path = format!("/api/stats/cards?patch={patch}");
         let (_, _, mut with) = get_public(&shipped, &path).await;
         let (_, _, mut without) = get_public(&alone, &path).await;
@@ -1985,8 +1886,8 @@ mod r1044000_condensed_card_stats {
 
     const DAY_MS: i64 = 86_400_000;
 
-    /// Every public card figure the records give: the cards for each source and pilot, and two
-    /// cards' drill-downs, which read the turns and the co-played cards.
+    /// Every public card figure the records give: the cards for each source and pilot, and two cards'
+    /// drill-downs.
     async fn figures(app: &Arc<App>) -> Vec<Value> {
         let mut bodies = Vec::new();
         for path in [
@@ -2026,7 +1927,6 @@ mod r1044000_condensed_card_stats {
                     ..RecordOptions::default()
                 },
             );
-            // Some live games against a ladder bot, whose side is the AI's.
             if i % 4 == 1 {
                 record["pilots"]["p2"] = json!("ai");
             }
@@ -2036,7 +1936,6 @@ mod r1044000_condensed_card_stats {
         let before = figures(&app).await;
         assert_eq!(before[0]["totalGames"], json!(24));
 
-        // A week and a day on, the purge empties every record's detail.
         match &app.db {
             Db::Fake(data) => {
                 for row in data.lock().await.tables.game_record_ledger.values_mut() {
@@ -2071,13 +1970,12 @@ mod r1044000_condensed_card_stats {
     }
 }
 
-// R1367000: `GET /api/stats/cards` reads each card over its patch-history window.
-// Query `?patch=` tests micro version stability across releases (#1832).
+// R1367000: `GET /api/stats/cards` reads each card over its patch-history window. `?patch=` tests micro
+// version stability across releases (#1832).
 mod r1367000_card_stats_by_window {
     use super::*;
     use jackioh_engine::wire::stats::{PatchTier, WindowRequest, card_window};
 
-    /// Newest micro version and card whose previous window opens at X.
     fn x_and_micro() -> (String, String, &'static str) {
         let history = jackioh_cards::patch_history();
         for micro in (1..history.len()).rev() {
@@ -2131,7 +2029,6 @@ mod r1367000_card_stats_by_window {
         )
     }
 
-    /// Live and development game figures across X and micro versions.
     async fn cards(x_games: i64, micro_games: i64) -> (Value, &'static str, String, String) {
         let (x, micro, card) = x_and_micro();
         let app = test_app().await;
@@ -2148,7 +2045,6 @@ mod r1367000_card_stats_by_window {
     async fn r1367000_the_provisional_label_follows_the_card_window_not_the_patch() {
         let short = PUBLIC_STATS_MIN_LIVE_GAMES - 300;
         let (data, card, x, micro) = cards(300, short).await;
-        // The window every card shares holds both versions' live games, and clears.
         assert_eq!(data["gate"]["liveGames"], json!(PUBLIC_STATS_MIN_LIVE_GAMES));
         assert_eq!(data["gate"]["cleared"], json!(true));
         assert_eq!(data["source"], "live");
@@ -2156,8 +2052,8 @@ mod r1367000_card_stats_by_window {
         assert_eq!(core["window"]["from"], json!(x));
         assert_eq!(core["window"]["source"], "live");
         assert_eq!(core["games"], json!(PUBLIC_STATS_MIN_LIVE_GAMES));
-        // The micro reopened the card's window: its 700 live games are short, and so is the previous
-        // window's 300, so AI games pad it.
+        // The micro reopened the card's window: its 700 live games are short, and so is the previous window's
+        // 300, so AI games pad it.
         let stat = find(&data["cards"], "id", &json!(card)).expect("the card is listed");
         assert_eq!(stat["window"]["from"], json!(micro));
         assert_eq!(stat["window"]["liveGames"], json!(short));
@@ -2172,7 +2068,6 @@ mod r1367000_card_stats_by_window {
         assert_eq!(stat["window"]["source"], "previous");
         assert_eq!(stat["window"]["counted"][0], json!(x));
         assert_eq!(stat["games"], json!(PUBLIC_STATS_MIN_LIVE_GAMES));
-        // At 1,000 the card's own window clears and counts its own live games alone.
         let (data, card, _, micro) = cards(0, PUBLIC_STATS_MIN_LIVE_GAMES).await;
         let stat = find(&data["cards"], "id", &json!(card)).expect("the card is listed");
         assert_eq!(stat["window"]["source"], "live");
@@ -2201,17 +2096,15 @@ mod r1367000_card_stats_by_window {
                 .map(|version| version.as_str().expect("a version").to_string())
                 .collect()
         };
-        // Newest first: the first window ends at the newest version.
         assert_eq!(versions(&patches[0]).last(), Some(newest));
-        // X's window holds its five live games and the micro's three development games.
         let held = patches
             .iter()
             .find(|window| versions(window)[0] == x)
             .expect("X opens a window");
         assert_eq!((&held["games"], &held["liveGames"]), (&json!(8), &json!(5)));
         assert!(versions(held).contains(&micro));
-        // R1973001: no other patch had a game, so each folds into the window before it, and only a
-        // major, X or (R3526000) the newest patch, whose window holds the newest version, opens one.
+        // R1973001: no other patch had a game, so each folds into the window before it, and only a major, X or
+        // (R3526000) the newest patch opens one.
         let newest_patch = &history
             .iter()
             .rfind(|step| step.tier != PatchTier::Micro)
@@ -2228,7 +2121,6 @@ mod r1367000_card_stats_by_window {
                 "{first} opens a window with no game played on it"
             );
         }
-        // Every version is listed once, in the history's order.
         let listed: Vec<String> = patches.iter().rev().flat_map(versions).collect();
         let shipped: Vec<String> = history.iter().map(|step| step.version.clone()).collect();
         assert_eq!(listed, shipped);
@@ -2237,8 +2129,8 @@ mod r1367000_card_stats_by_window {
     #[tokio::test]
     async fn r3526000_a_patch_whose_games_are_its_micros_opens_its_window_as_does_the_newest_patch() {
         let history = jackioh_cards::patch_history();
-        // A patch a later patch replaced, with a micro right after it: as v0.5.11 shipped in one
-        // commit with v0.5.11b, every game was filed under the micro and none under the patch.
+        // A patch a later patch replaced, with a micro right after it: as v0.5.11 shipped in one commit with
+        // v0.5.11b, every game was filed under the micro and none under the patch.
         let at = (0..history.len().saturating_sub(1))
             .rev()
             .find(|&at| {
@@ -2263,7 +2155,6 @@ mod r1367000_card_stats_by_window {
             .expect("the patch opens a window");
         assert_eq!((&held["games"], &held["liveGames"]), (&json!(4), &json!(4)));
         assert_eq!(held["versions"][1], json!(micro));
-        // The newest patch opens the newest window, with no game on any of its versions yet.
         let newest_patch = &history
             .iter()
             .rfind(|step| step.tier != PatchTier::Micro)
@@ -2274,7 +2165,7 @@ mod r1367000_card_stats_by_window {
 }
 
 // R4677000: anyone but a dev account reads the newest patches alone: every patch of the newest line and two
-// of the line before, or the five newest, whichever run is longer. A dev account reads every patch.
+// of the line before, or the five newest, whichever is longer. A dev account reads every patch.
 mod r4677000_patches_by_reader {
     use super::*;
     use std::time::Duration;
@@ -2286,12 +2177,10 @@ mod r4677000_patches_by_reader {
     use crate::support::deps::{TestAppOptions, add_user, test_app_with};
     use crate::support::store::fake;
 
-    /// `GET path` with `token`, when there is one.
     async fn get_as(app: &Arc<App>, path: &str, token: Option<&str>) -> (u16, HeaderMap, Value) {
         request(app, "GET", path, token, None).await
     }
 
-    /// Each listed patch's name, the version that opened it, newest first.
     fn names(data: &Value) -> Vec<String> {
         data["patches"]
             .as_array()
@@ -2301,12 +2190,10 @@ mod r4677000_patches_by_reader {
             .collect()
     }
 
-    /// A version's line, its `major.minor`.
     fn line(version: &str) -> String {
         version.split('.').take(2).collect::<Vec<_>>().join(".")
     }
 
-    /// One live game filed under `patch`.
     fn live_on(id: String, patch: &str) -> Value {
         make_game_record(
             &id,
@@ -2318,7 +2205,6 @@ mod r4677000_patches_by_reader {
         )
     }
 
-    /// A window of the fixture histories: its name and nothing else read.
     fn window(name: &str) -> PatchWindow {
         PatchWindow {
             versions: vec![name.to_string()],
@@ -2331,8 +2217,8 @@ mod r4677000_patches_by_reader {
         names.iter().map(|name| window(name)).collect()
     }
 
-    /// The shipped versions that open a window once a game is played on each, newest first, of the
-    /// newest line and of the line before it.
+    /// The shipped versions that open a window once a game is played on each, newest first, of the newest
+    /// line and of the line before it.
     fn the_two_newest_lines() -> (Vec<String>, Vec<String>) {
         let history = jackioh_cards::patch_history();
         let opening: Vec<String> = history
@@ -2358,13 +2244,11 @@ mod r4677000_patches_by_reader {
 
     #[test]
     fn r4677000_the_longer_run_of_the_newest_line_with_two_of_the_line_before_or_the_five_newest() {
-        // Just after a major, the newest line holds one patch: the five newest are the longer run.
         let after_a_major = windows(&[
             "v0.7.0", "v0.6.3", "v0.6.2", "v0.6.1", "v0.6.0", "v0.5.1", "v0.5.0",
         ]);
         assert_eq!(1 + PUBLIC_STATS_PATCHES_LINE_BEFORE, 3);
         assert_eq!(public_patch_count(&after_a_major), PUBLIC_STATS_PATCHES_NEWEST);
-        // A long newest line: all of it and the two newest of the line before.
         let long_line = windows(&[
             "v0.6.3", "v0.6.2", "v0.6.1", "v0.6.0", "v0.5.9", "v0.5.8", "v0.5.7", "v0.4.0",
         ]);
@@ -2372,14 +2256,12 @@ mod r4677000_patches_by_reader {
             public_patch_count(&long_line),
             4 + PUBLIC_STATS_PATCHES_LINE_BEFORE
         );
-        // A line before of one patch gives one; and nothing past the list.
         let thin_before = windows(&[
             "v0.6.5", "v0.6.4", "v0.6.3", "v0.6.2", "v0.6.1", "v0.6.0", "v0.5.0", "v0.4.0",
         ]);
         assert_eq!(public_patch_count(&thin_before), 7);
         assert_eq!(public_patch_count(&windows(&["v0.1.1", "v0.1.0"])), 2);
         assert_eq!(public_patch_count(&[]), 0);
-        // A line is its major and minor: v0.10 is not v0.1.
         let tenth = windows(&[
             "v0.10.2", "v0.10.1", "v0.10.0", "v0.1.9", "v0.1.8", "v0.1.7", "v0.1.6",
         ]);
@@ -2388,8 +2270,8 @@ mod r4677000_patches_by_reader {
 
     #[tokio::test]
     async fn r4677000_with_a_game_on_every_patch_of_the_two_newest_lines_anyone_reads_the_longer_run() {
-        // Holds for any history `patches ship` ships (#5339): while the newest line is long, all of it and
-        // two of the line before are the longer run; just after a major (v0.7.0) the five newest are.
+        // Holds for any history `patches ship` ships (#5339): while the newest line is long, all of it and two
+        // of the line before are the longer run; just after a major (v0.7.0) the five newest are.
         let (current, before) = the_two_newest_lines();
         let app = test_app().await;
         // A game on each patch of the two lines opens its window (R1973001).
@@ -2408,14 +2290,12 @@ mod r4677000_patches_by_reader {
         let readable = (current.len() + before.len().min(PUBLIC_STATS_PATCHES_LINE_BEFORE))
             .max(PUBLIC_STATS_PATCHES_NEWEST);
         assert!(every.len() > readable, "{every:?}");
-        // Signed out, and signed in as an account that is no dev account, alike.
         for token in [None, Some(USER_TOKEN)] {
             let (status, _, data) = get_as(&app, "/api/stats/cards", token).await;
             assert_eq!(status, 200);
             assert_eq!(names(&data), every[..readable].to_vec(), "{token:?}");
             assert_eq!(data["olderPatchesForDevs"], json!(true));
         }
-        // The first patch past them is a dev account's alone.
         let next = &every[readable];
         let (status, _, refused) = get_public(&app, &format!("/api/stats/cards?patch={next}")).await;
         assert_eq!(
@@ -2427,9 +2307,8 @@ mod r4677000_patches_by_reader {
     #[tokio::test]
     async fn r4677000_anyone_reads_the_five_newest_patches_when_that_run_is_longer() {
         // No game anywhere: the newest line is its major, and its newest patch when that is no major
-        // (R1973001 folds every other patch into it), and each line before is its major alone, so the
-        // newest line and one of the line before are at most three, short of five, whatever history
-        // ships (#5339).
+        // (R1973001 folds every other patch into it), and each line before is its major alone, so the newest
+        // line and one before are at most three, short of five, whatever history ships (#5339).
         let newest = jackioh_cards::patch_history()
             .into_iter()
             .rfind(|step| step.tier != PatchTier::Micro)
@@ -2474,7 +2353,6 @@ mod r4677000_patches_by_reader {
         assert_eq!(versions, shipped);
         assert_eq!(data["olderPatchesForDevs"], json!(false));
         assert_eq!(cache_control(&headers), Some("private, no-store"));
-        // Its oldest patch reads on both routes, a micro of it too.
         for path in [
             format!("/api/stats/cards?patch={first}"),
             format!("/api/stats/games?patch={first}"),
@@ -2513,7 +2391,6 @@ mod r4677000_patches_by_reader {
     async fn r4677000_a_patch_past_the_callers_is_403_patch_dev_only_on_both_routes() {
         let history = jackioh_cards::patch_history();
         let first = &history[0].version;
-        // A micro of the first patch, read as the patch that holds it.
         let micro = &history
             .iter()
             .find(|step| step.tier == PatchTier::Micro)
@@ -2540,11 +2417,9 @@ mod r4677000_patches_by_reader {
         )
         .await;
         assert_eq!(status, 403);
-        // No patch, the current one, is open to everyone.
         let (status, _, _) = get_public(&app, &format!("/api/stats/cards?patch={}", current_patch())).await;
         assert_eq!(status, 200);
 
-        // The patch before the oldest readable patch is past it: anyone is told none, a dev account the version.
         let (_, _, page) = get_public(&app, "/api/stats/cards").await;
         let oldest = names(&page).last().expect("a patch").clone();
         let path = format!("/api/stats/cards?patch={oldest}");
@@ -2619,11 +2494,10 @@ mod r4677000_patches_by_reader {
         }
         let (_, anyone_headers, anyone_page) = get_public(&app, "/api/stats/cards").await;
         assert!(names(&anyone_page).len() < names(&dev_page).len());
-        // And the other way: what anyone was answered never stands in for the dev account's.
+        // What anyone was answered never stands in for the dev account's.
         let (_, dev_headers, dev_again) = get_as(&app, "/api/stats/cards", Some(DEV_TOKEN)).await;
         assert_eq!(names(&dev_again), names(&dev_page));
 
-        // No cache in front keeps the dev account's answer, and every answer varies by who asks.
         assert_eq!(cache_control(&dev_headers), Some("private, no-store"));
         assert_eq!(
             cache_control(&anyone_headers),
@@ -2661,7 +2535,6 @@ mod r4675001_play_versions {
     use super::*;
     use jackioh_engine::wire::stats::{PatchTier, major_line_versions};
 
-    /// The keys of a JSON object, sorted.
     fn keys(value: &Value) -> Vec<String> {
         let mut keys: Vec<String> = value.as_object().expect("an object").keys().cloned().collect();
         keys.sort();
@@ -2681,6 +2554,7 @@ mod r4675001_play_versions {
         assert_eq!(status, 200);
         let ttl = format!("public, max-age={CARD_STATS_MAX_AGE_SECONDS}");
         assert_eq!(cache_control(&headers), Some(ttl.as_str()));
+        // Figures only, and no source (R661).
         assert_eq!(
             keys(&data),
             [
@@ -2699,7 +2573,6 @@ mod r4675001_play_versions {
         let rows = data["versions"].as_array().expect("versions is a list");
         let versions = jackioh_cards::deck_play_versions();
         assert_eq!(rows.len(), versions.len());
-        // Figures only, and no source (R661): a client reads each definition from its catalog at `last`.
         assert_eq!(
             keys(&rows[0]),
             [
@@ -2726,7 +2599,6 @@ mod r4675001_play_versions {
         );
         for (row, version) in rows.iter().zip(&versions) {
             assert_eq!(row["id"], json!(version.id));
-            // R5035000: its play version's iteration, as a label.
             assert_eq!(row["iteration"], json!(version.iteration_label()));
             // R5479000: its separate sortable key; the client parses no label.
             assert_eq!(row["iterationSort"], json!(version.iteration_sort_key()));
@@ -2743,12 +2615,11 @@ mod r4675001_play_versions {
         assert_eq!(live["hasEnoughGames"], json!(true));
         assert!(live["tier"].is_string(), "{live}");
         assert!(live["adjustedWinRate"].is_number(), "{live}");
-        // R4678001: the patches its versions reach, the newest among them.
+        // R4678001: the patches its versions reach.
         assert!(
             live["patches"].as_u64().is_some_and(|patches| patches >= 1),
             "{live}"
         );
-        // Its first version's position in the shipped history, which the client never orders names for.
         let shipped = jackioh_cards::shipped_versions();
         let first = live["first"].as_str().expect("first is a version");
         assert_eq!(
@@ -2756,11 +2627,9 @@ mod r4675001_play_versions {
             json!(shipped.iter().position(|version| *version == first))
         );
 
-        // Its oldest play version began before the records: no games and no figure.
         let oldest = core[0];
         assert_eq!(oldest["first"], json!(jackioh_cards::shipped_versions()[0]));
         assert_eq!(oldest["firstShipped"], json!(0));
-        // R5035000: counted though it began before the records.
         assert_eq!(oldest["iteration"], json!("v1"));
         let oldest_version = versions
             .iter()
@@ -2786,7 +2655,6 @@ mod r4675001_play_versions {
         // R5036000: nor a Decisiveness, sent as null.
         assert_eq!(oldest["decisiveness"], Value::Null);
 
-        // `?mode=` and `?pilot=` name what the figures count; every game here is a Best of 1.
         let (_, _, conquest) = get_public(&app, "/api/stats/versions?mode=bo3&pilot=human").await;
         assert_eq!(
             (&conquest["pilot"], &conquest["mode"]),
@@ -2799,9 +2667,9 @@ mod r4675001_play_versions {
         assert_eq!(row["iterationSort"], live["iterationSort"]);
     }
 
-    // R5040000: `?scope=major` sends the live play versions alone, each cut to the newest major's line,
-    // the last `major` of the shipped history through the newest; no scope, or one the route does not
-    // know, answers the whole table as before.
+    // R5040000: `?scope=major` sends the live play versions alone, each cut to the newest major's line, the
+    // last `major` of the shipped history through the newest; no scope, or an unknown one, answers the whole
+    // table.
     #[tokio::test]
     async fn r5040000_scope_major_answers_the_live_play_versions_cut_to_the_newest_major_and_no_scope_answers_as_before()
      {
@@ -2853,7 +2721,6 @@ mod r4675001_play_versions {
         assert_eq!(status, 200);
         let ttl = format!("public, max-age={CARD_STATS_MAX_AGE_SECONDS}");
         assert_eq!(cache_control(&headers), Some(ttl.as_str()));
-        // The body never names the scope.
         assert_eq!(keys(&cut), keys(&whole));
         let rows = cut["versions"].as_array().expect("versions is a list");
         let expected: Vec<Value> = major_line_versions(&plays, &history)
@@ -2875,13 +2742,10 @@ mod r4675001_play_versions {
         let id = json!(spanning.id);
         let cut_row = find(&cut["versions"], "id", &id).expect("the spanning row, cut");
         assert_eq!(cut_row["first"], json!(history[major].version));
-        // R5035000: a cut row keeps its play version's iteration.
         assert_eq!(cut_row["iteration"], json!(spanning.iteration_label()));
-        // R5479000: and the same sortable key as its whole play version.
         assert_eq!(cut_row["iterationSort"], json!(spanning.iteration_sort_key()));
         assert_eq!(cut_row["games"], json!(floor));
 
-        // No scope: every play version over its whole span.
         let all = whole["versions"].as_array().expect("versions is a list");
         assert_eq!(all.len(), plays.len());
         let whole_row = find(&whole["versions"], "id", &id).expect("the spanning row");
@@ -2890,7 +2754,6 @@ mod r4675001_play_versions {
         let patches = |row: &Value| row["patches"].as_u64().expect("a patch count");
         assert!(patches(whole_row) > patches(cut_row), "{whole_row} {cut_row}");
 
-        // A scope the route does not know answers as none does.
         let (_, _, unknown) = get_public(&app, "/api/stats/versions?scope=nonsense").await;
         assert_eq!(unknown, whole);
     }
@@ -2899,7 +2762,6 @@ mod r4675001_play_versions {
 mod r377_public_stats_match_type {
     use super::*;
 
-    /// 25 live games of `mode` with p1 on `core-001`/`core-002`, won by `winner`.
     fn mode_games(mode: &'static str, winner: &'static str, from: usize, count: usize) -> Vec<Value> {
         (from..from + count)
             .map(|i| {
@@ -3055,8 +2917,8 @@ mod r3070000_every_card {
         find(&data["cards"], "id", &json!(id)).expect("the card is listed")
     }
 
-    /// `count` live Best of 1 games p1 wins when `won`: p1 holds core-001 to core-040 and core-041, sees
-    /// `hand` and plays none, p2 holds core-100, and p1 made `made` Dormant Starships, each used at once.
+    /// `count` live Best of 1 games p1 wins when `won`: p1 holds core-001 to core-040 and core-041, sees `hand`
+    /// and plays none, p2 holds core-100, and p1 made `made` Dormant Starships, each used at once.
     fn games(tag: &str, hand: &[&'static str], won: bool, made: usize, count: usize) -> Vec<Value> {
         let mut deck: Vec<&'static str> = FIELD.to_vec();
         deck.push("core-041");
@@ -3084,7 +2946,6 @@ mod r3070000_every_card {
             .collect()
     }
 
-    /// Forty Core cards, half seen in some games and half in others, as R3022000's test reads them.
     const FIELD: [&str; 40] = [
         "core-001", "core-002", "core-003", "core-004", "core-005", "core-006", "core-007", "core-008",
         "core-009", "core-010", "core-011", "core-012", "core-013", "core-014", "core-015", "core-016",
@@ -3127,7 +2988,6 @@ mod r3070000_every_card {
             0.5 + spread * spread / (spread * spread + noise) * (rate - baseline)
         };
 
-        // core-041 was never left undrawn, yet answers a rate read against the average deck, and a tier.
         let always = card(&page, "core-041");
         let rate = always["adjustedWinRate"]
             .as_f64()
@@ -3135,7 +2995,6 @@ mod r3070000_every_card {
         assert!((rate - held(0.6, 120.0)).abs() < 1e-9, "{always}");
         assert!(always["tier"].is_string(), "{always}");
 
-        // The Dormant Starship's row reads the 48 seats that made one, all of which won: S.
         let starship = card(&page, "stinkyscape-t-dormant-starship");
         assert_eq!(starship["games"], json!(48));
         assert_eq!(starship["winRate"].as_f64(), Some(1.0));
@@ -3152,8 +3011,8 @@ mod r3070000_every_card {
 mod r4082000_created_tiers {
     use super::*;
 
-    /// Thirty-two Core cards, each made as a Created copy in some games: the first sixteen in the games of
-    /// one group, the rest in the other's.
+    /// Thirty-two Core cards, each made as a Created copy in some games: the first sixteen in one group's
+    /// games, the rest in the other's.
     const MADE: [&str; 32] = [
         "core-050", "core-051", "core-052", "core-053", "core-054", "core-055", "core-056", "core-057",
         "core-058", "core-059", "core-060", "core-061", "core-062", "core-063", "core-064", "core-065",
@@ -3203,7 +3062,7 @@ mod r4082000_created_tiers {
             .expect("the average deck's win rate");
         assert!(close(deck, 0.5), "{}", page["tiers"]);
         // The Created cards' seats won 70% and 50%, 50 games each: their centre is the mean lift over the
-        // average deck, and their spread their lifts' variance less the noise.
+        // average deck, their spread their lifts' variance less the noise.
         let field = &page["tiers"]["created"];
         assert_eq!(field["cards"], json!(32), "{field}");
         let noise: f64 = 0.25 / 50.0;
@@ -3261,7 +3120,6 @@ mod r4082000_created_tiers {
         insert_records(&app, games("few", &["core-050"], 10, 10)).await;
         let (status, _, page) = get_public(&app, "/api/stats/cards?source=live&mode=bo1").await;
         assert_eq!(status, 200);
-        // Too few Created cards for a field: read against the average deck, as the Dormant Starship is.
         assert_eq!(page["tiers"]["created"]["cards"], json!(0));
         assert_eq!(page["tiers"]["created"]["center"], json!(0.0));
         let row = find(&page["created"], "id", &json!("core-050")).expect("listed");
@@ -3274,7 +3132,6 @@ mod r4082000_created_tiers {
 mod r3022000_tiers {
     use super::*;
 
-    /// Forty Core cards, the field the test reads.
     const FIELD: [&str; 40] = [
         "core-001", "core-002", "core-003", "core-004", "core-005", "core-006", "core-007", "core-008",
         "core-009", "core-010", "core-011", "core-012", "core-013", "core-014", "core-015", "core-016",
@@ -3283,8 +3140,8 @@ mod r3022000_tiers {
         "core-033", "core-034", "core-035", "core-036", "core-037", "core-038", "core-039", "core-040",
     ];
 
-    /// `count` live Best of 1 games: p1 holds the forty, sees `hand` of them and plays none, and wins
-    /// when `won`.
+    /// `count` live Best of 1 games: p1 holds the forty, sees `hand` of them and plays none, and wins when
+    /// `won`.
     fn games(tag: &str, hand: &[&'static str], won: bool, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -3315,10 +3172,10 @@ mod r3022000_tiers {
         let app = test_app().await;
         let (top, bottom) = FIELD.split_at(20);
         let mut records = Vec::new();
-        // The first twenty seen in 60 games (48 won), the last twenty in 60 others (24 won), all forty
-        // in 60 more (all won): the first twenty's drawn delta is 108/120 − 24/60 = +50 points, the last
-        // twenty's 84/120 − 48/60 = −10. A deck that sees more of its cards wins more here, so the
-        // average card's delta is +20, not 0.
+        // The first twenty seen in 60 games (48 won), the last twenty in 60 others (24 won), all forty in 60
+        // more (all won): the first twenty's drawn delta is 108/120 − 24/60 = +50 points, the last twenty's
+        // 84/120 − 48/60 = −10. A deck that sees more of its cards wins more here, so the average card's delta
+        // is +20, not 0.
         records.extend(games("top-won", top, true, 48));
         records.extend(games("top-lost", top, false, 12));
         records.extend(games("bottom-won", bottom, true, 24));
@@ -3345,8 +3202,8 @@ mod r3022000_tiers {
             (Some(0.45), Some(0.55))
         );
 
-        // Each half keeps its 30 points from the centre as far as its games back it: the top is S, the
-        // bottom F, though a raw −10 points would have read C under R2777000's centre of 0.
+        // Each half keeps its 30 points from the centre as far as its games back it: the top is S, the bottom
+        // F, though a raw −10 points would have read C under R2777000's centre of 0.
         let weight = spread_squared / (spread_squared + noise);
         let first = card(&page, "core-001");
         let last = card(&page, "core-040");
@@ -3370,7 +3227,6 @@ mod r3022000_tiers {
         );
         assert_eq!(card(&page, "core-100")["tier"], json!("F"));
 
-        // A filtered page reads its cards against the same field.
         let (_, _, one) = get_public(&app, "/api/stats/cards?source=live&mode=bo1&card=core-040").await;
         assert_eq!(ids_of(&one), vec!["core-040".to_string()]);
         assert_eq!(one["tiers"], page["tiers"]);
@@ -3408,8 +3264,8 @@ mod r3950000_play_rate {
         find(&data["cards"], "id", &json!(id)).expect("the card is listed")
     }
 
-    /// `count` live All Random games p1 wins: p1 holds core-001 to core-004, sees `hand`, plays `played`,
-    /// and makes a Dormant Starship it uses (`Some(true)`), one it never uses (`Some(false)`) or none.
+    /// `count` live All Random games p1 wins: p1 holds core-001 to core-004, sees `hand`, plays `played`, and
+    /// makes a Dormant Starship it uses (`Some(true)`), one it never uses (`Some(false)`) or none.
     fn games(
         tag: &str,
         hand: &[&'static str],
@@ -3420,7 +3276,6 @@ mod r3950000_play_rate {
         games_won_by("p1", tag, hand, played, starship, count)
     }
 
-    /// `games`, won by `winner`.
     fn games_won_by(
         winner: &'static str,
         tag: &str,
@@ -3456,9 +3311,8 @@ mod r3950000_play_rate {
     async fn r3950000_a_cards_play_rate_is_its_played_games_over_its_seen_games_in_every_mode() {
         let app = test_app().await;
         let mut records = Vec::new();
-        // core-001 is held in 80 games, seen in 40 of them and played in 10 of those. core-002 is seen in
-        // all 80 and never played, and core-004 is never seen. A Dormant Starship is made in 40 games and
-        // used in 30 of them.
+        // core-001 is held in 80 games, seen in 40 and played in 10 of those. core-002 is seen in all 80 and
+        // never played, core-004 never seen. A Dormant Starship is made in 40 games and used in 30.
         let seen = ["core-001", "core-002", "core-003"];
         records.extend(games("played", &seen, &["core-001"], Some(true), 10));
         records.extend(games("held-used", &seen, &[], Some(true), 20));
@@ -3472,13 +3326,12 @@ mod r3950000_play_rate {
         let a = card(&random, "core-001");
         assert_eq!(a["games"], json!(40));
         assert_eq!(a["playRate"].as_f64(), Some(0.25));
-        // Every mode counts all 80 decks that held it, and its play rate is still 10 of 40 seen, not 80
-        // held of the 160 seats counted.
+        // Every mode counts all 80 decks that held it, and its play rate is still 10 of 40 seen, not 80 held of
+        // the 160 seats counted.
         let (_, _, all) = get_public(&app, "/api/stats/cards?source=live").await;
         let a = card(&all, "core-001");
         assert_eq!(a["games"], json!(80));
         assert_eq!(a["playRate"].as_f64(), Some(0.25));
-        // Seen every game and never played: 0. Never seen: 0, not a share of no games.
         assert_eq!(card(&all, "core-002")["playRate"].as_f64(), Some(0.0));
         assert_eq!(card(&all, "core-004")["playRate"].as_f64(), Some(0.0));
         // A card only a rule makes (R3070000): used in 30 of the 40 games a seat made one.
@@ -3519,20 +3372,18 @@ mod r3950000_play_rate {
         assert_eq!(a["playRate"].as_f64(), Some(0.25));
         assert_eq!(row["playRate"], a["playRate"]);
 
-        // core-002 was seen every game and never played: both read 0, as on the Cards tab.
         let b = card(&cards, "core-002");
         let row = live("core-002");
         assert_eq!(row["winRate"], b["winRate"]);
         assert_eq!(row["playRate"].as_f64(), Some(0.0));
         assert_eq!(row["playRate"], b["playRate"]);
 
-        // core-004 was held and never seen: the Cards tab reads 0, the play version none rather than 0%.
         let never = live("core-004");
         assert_eq!(card(&cards, "core-004")["playRate"].as_f64(), Some(0.0));
         assert_eq!(never["playRate"], Value::Null);
         assert_eq!(never["winRate"], Value::Null);
 
-        // The Dormant Starship (R3070000): used in 30 of the 40 games a seat made one, and won in 10 of them.
+        // The Dormant Starship (R3070000): used in 30 of the 40 games a seat made one, won in 10.
         assert_eq!(live(STARSHIP)["playRate"].as_f64(), Some(0.75));
         assert_eq!(live(STARSHIP)["playRate"], card(&cards, STARSHIP)["playRate"]);
         assert_eq!(live(STARSHIP)["winRate"], card(&cards, STARSHIP)["winRate"]);
@@ -3542,8 +3393,8 @@ mod r3950000_play_rate {
 mod r2777000_adjusted_and_split_card_stats {
     use super::*;
 
-    /// `count` live games of `mode`: p1 holds `core-001` to `core-004`, sees only `hand` of them and
-    /// plays none, and wins when `won`.
+    /// `count` live games of `mode`: p1 holds `core-001` to `core-004`, sees only `hand` of them and plays
+    /// none, and wins when `won`.
     fn games(tag: &str, mode: &'static str, hand: Vec<&'static str>, won: bool, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -3574,8 +3425,8 @@ mod r2777000_adjusted_and_split_card_stats {
      {
         let app = test_app().await;
         let mut records = Vec::new();
-        // Constructed: core-001 seen in 30 Best of 1 games (24 won) and 30 Conquest games (24 won),
-        // never drawn in 60 more (30 won); core-002 seen in all 120 (78 won).
+        // Constructed: core-001 seen in 30 Best of 1 games (24 won) and 30 Conquest games (24 won), never
+        // drawn in 60 more (30 won); core-002 seen in all 120 (78 won).
         let all = vec!["core-001", "core-002", "core-003", "core-004"];
         let without = vec!["core-002", "core-003", "core-004"];
         records.extend(games("bo1-seen-won", "bo1", all.clone(), true, 24));
@@ -3584,8 +3435,7 @@ mod r2777000_adjusted_and_split_card_stats {
         records.extend(games("bo3-seen-lost", "bo3", all.clone(), false, 6));
         records.extend(games("bo1-unseen-won", "bo1", without.clone(), true, 30));
         records.extend(games("bo1-unseen-lost", "bo1", without.clone(), false, 30));
-        // All Random: core-001 dealt in 40 games, seen in 10 of them (all won), never drawn in 30
-        // (10 won).
+        // All Random: core-001 dealt in 40 games, seen in 10 (all won), never drawn in 30 (10 won).
         records.extend(games("random-seen", "random", all.clone(), true, 10));
         records.extend(games("random-unseen-won", "random", without.clone(), true, 10));
         records.extend(games("random-unseen-lost", "random", without.clone(), false, 20));
@@ -3600,8 +3450,7 @@ mod r2777000_adjusted_and_split_card_stats {
         assert_eq!(constructed["totalGames"], json!(120));
         let a = card(&constructed, "core-001");
         assert_eq!(a["games"], json!(120));
-        // R2777000: 50% plus the 30-point drawn delta, kept as far as 60 games a side (seen and never drawn)
-        // back it.
+        // R2777000: 50% plus the 30-point drawn delta, kept as far as 60 games a side back it.
         let prior = 0.05_f64 * 0.05;
         let kept = prior / (prior + 0.25 * (1.0 / 60.0 + 1.0 / 60.0));
         let adjusted = a["adjustedWinRate"].as_f64().expect("both sides have games");
@@ -3616,7 +3465,6 @@ mod r2777000_adjusted_and_split_card_stats {
             (always - (0.5 + held * (0.65 - 354.0 / 600.0))).abs() < 1e-9,
             "{always}"
         );
-        // It still lists after core-001, whose rate is higher.
         let order = ids_of(&constructed);
         let at = |id: &str| order.iter().position(|listed| listed == id);
         assert!(at("core-001") < at("core-002"), "{order:?}");
@@ -3629,11 +3477,9 @@ mod r2777000_adjusted_and_split_card_stats {
         assert_eq!(a["hasEnoughGames"], json!(false));
         // R3950000 amends R2777002's play rate: played over seen, and none of its 10 seen games played it.
         assert_eq!(a["playRate"].as_f64(), Some(0.0));
-        // Best of 1 alone still counts every deck that held it.
         let (_, _, bo1) = get_public(&app, "/api/stats/cards?source=live&mode=bo1").await;
         assert_eq!(card(&bo1, "core-001")["games"], json!(90));
 
-        // The game figures and the drill-down read the same two modes.
         let (_, _, games) = get_public(&app, "/api/stats/games?source=live&mode=constructed").await;
         assert_eq!(games["totalGames"], json!(120));
         let (status, _, drill) = get_public(&app, "/api/stats/cards/core-001?mode=constructed").await;
@@ -3664,10 +3510,8 @@ mod r2777000_adjusted_and_split_card_stats {
             get_public(&app, "/api/stats/cards?source=live&mode=constructed").await;
         assert_eq!(status, 200);
         let a = card(&constructed, "core-001");
-        // The win rate's is Wilson's, over every deck that held it: 78 wins in 120 games.
         let (low, high) = wilson_interval(78, 120);
         assert_eq!(range(a, "winRateLow", "winRateHigh"), (Some(low), Some(high)));
-        // The adjusted rate's is its posterior: ± z · √(weight · SE²) about it, for 60 games a side.
         let adjusted = a["adjustedWinRate"].as_f64().expect("both sides have games");
         let prior = 0.05_f64 * 0.05;
         let noise = 0.25 * (1.0 / 60.0 + 1.0 / 60.0);
@@ -3675,8 +3519,8 @@ mod r2777000_adjusted_and_split_card_stats {
         let (from, to) = range(a, "adjustedLow", "adjustedHigh");
         assert!((adjusted - from.unwrap() - half).abs() < 1e-9, "{from:?}");
         assert!((to.unwrap() - adjusted - half).abs() < 1e-9, "{to:?}");
-        // R3070000: always seen, it is read against the average deck, its range its seen games' alone; no
-        // game at all, neither range.
+        // R3070000: always seen, it is read against the average deck, its range its seen games' alone; no game
+        // at all, neither range.
         let b = card(&constructed, "core-002");
         assert!(b["winRateLow"].as_f64().is_some());
         let always = b["adjustedWinRate"]
@@ -3709,13 +3553,12 @@ mod r1583000_play_rates {
 
     const PATH: &str = "/api/stats/play-rates";
 
-    /// How long the server keeps the play rates, in milliseconds.
     fn refresh_ms() -> u64 {
         u64::try_from(PLAY_RATES_REFRESH_SECONDS).expect("the refresh is not negative") * 1000
     }
 
-    /// A live game on the current patch, p1 holding core-001 and core-002, p2 core-003 and core-004,
-    /// each seat playing the cards given.
+    /// A live game on the current patch, p1 holding core-001 and core-002, p2 core-003 and core-004, each seat
+    /// playing the cards given.
     fn game(id: &str, p1_played: Vec<&'static str>, p2_played: Vec<&'static str>) -> Value {
         make_game_record(
             id,
@@ -3728,13 +3571,12 @@ mod r1583000_play_rates {
         )
     }
 
-    /// The rate the response lists for `card`, if it lists it.
     fn rate_of(data: &Value, card: &str) -> Option<f64> {
         find(&data["cards"], "id", &json!(card)).and_then(|stat| stat["rate"].as_f64())
     }
 
-    /// `PLAY_RATES_MIN_GAMES` games, so each of the four cards is held by just enough seats: p1 plays
-    /// core-001 in every other one, and p2 plays both its cards in each.
+    /// `PLAY_RATES_MIN_GAMES` games, so each of the four cards is held by just enough seats: p1 plays core-001
+    /// in every other one, and p2 plays both its cards in each.
     async fn base(app: &App) -> usize {
         let n = count(PLAY_RATES_MIN_GAMES);
         let records = (0..n)
@@ -3770,7 +3612,6 @@ mod r1583000_play_rates {
                 )
             })
             .collect();
-        // In catalog-id order; a card held but never played is listed at 0.
         assert_eq!(
             listed,
             vec![
@@ -3781,7 +3622,6 @@ mod r1583000_play_rates {
             ]
         );
 
-        // Counts and rates only: nothing names a game or a player.
         let keys = |value: &Value| {
             let mut keys: Vec<String> = value.as_object().expect("an object").keys().cloned().collect();
             keys.sort();
@@ -3822,8 +3662,8 @@ mod r1583000_play_rates {
         insert_records(&app, vec![dev, bot, older]).await;
 
         let (_, _, data) = get_public(&app, PATH).await;
-        // The base's 40 seats, the bot game's human seat and both seats of the older Conquest game;
-        // neither development seat, nor the bot's.
+        // The base's 40 seats, the bot game's human seat and both seats of the older Conquest game; neither
+        // development seat, nor the bot's.
         assert_eq!(data["decks"], json!(43));
         assert_eq!(rate_of(&data, "core-001"), Some(12.0 / 43.0));
         assert_eq!(rate_of(&data, "core-003"), Some(20.0 / 43.0));
@@ -3883,7 +3723,6 @@ mod r1583000_play_rates {
 mod r1994000_game_figures {
     use super::*;
 
-    /// `count` records of `source`, piloted `pilots`, p1 winning those `p1_wins` picks.
     fn games(
         prefix: &str,
         count: usize,
@@ -3924,7 +3763,6 @@ mod r1994000_game_figures {
         assert_eq!(data["source"], "provisional");
         assert_eq!(data["sourceLabel"], "AI games + live games (provisional)");
         assert_eq!(data["minSample"], json!(CARD_STATS_MIN_SAMPLE));
-        // The AI games pad the window below the gate, as they pad the cards' (1049 games).
         assert_eq!(data["totalGames"], json!(short + 50));
         assert_eq!(data["figures"]["games"], json!(short + 50));
         assert_eq!(data["figures"]["firstWins"], json!(short / 2 + 50));
@@ -3957,7 +3795,6 @@ mod r1994000_game_figures {
 
         let (status, _, data) = get_public(&app, "/api/stats/games").await;
         assert_eq!(status, 200);
-        // A game is read whole, whoever piloted it: all sixty count.
         assert_eq!(data["totalGames"], json!(60));
         assert_eq!(data["figures"]["games"], json!(60));
         assert_eq!(data["figures"]["firstWins"], json!(20));
@@ -3982,7 +3819,6 @@ mod r1994000_game_figures {
             ]
         );
 
-        // A mode nobody played has no figures.
         let (_, _, conquest) = get_public(&app, "/api/stats/games?mode=bo3").await;
         assert_eq!(conquest["mode"], "bo3");
         assert_eq!(conquest["figures"], Value::Null);
@@ -3991,15 +3827,15 @@ mod r1994000_game_figures {
     }
 }
 
-// R2089000: `GET /api/stats/cards` lists the Created cards, tokens among them, apart from the deck
-// cards and under the same filters.
+// R2089000: `GET /api/stats/cards` lists the Created cards, tokens among them, apart from the deck cards
+// and under the same filters.
 mod r2089000_created_card_stats {
     use super::*;
 
     #[tokio::test]
     async fn r2089000_get_api_stats_cards_lists_created_cards_apart_from_the_deck_table() {
         let app = test_app().await;
-        // p1 plays dealt core-001 in both games with Rush tokens and Created card.
+        // p1 plays dealt core-001 in both games with Rush tokens and a Created card.
         let records = vec![
             make_game_record(
                 "live-1",
@@ -4029,14 +3865,12 @@ mod r2089000_created_card_stats {
 
         let (status, _, data) = get_public(&app, "/api/stats/cards?source=live").await;
         assert_eq!(status, 200);
-        // The deck table counts the dealt copies alone and holds no token.
         let card001 = find(&data["cards"], "id", &json!("core-001")).expect("core-001 is listed");
         assert_eq!(card001["games"], json!(2));
         assert!(find(&data["cards"], "id", &json!("core-t-rush")).is_none());
 
         let created = data["created"].as_array().expect("a Created table");
         let ids: Vec<&str> = created.iter().filter_map(|row| row["id"].as_str()).collect();
-        // Both are short of the floor, so the one with more games comes first.
         assert_eq!(ids, ["core-t-rush", "core-001"]);
         let rush = &created[0];
         assert_eq!(rush["name"], json!(jackioh_cards::CATALOG["core-t-rush"].name));
@@ -4046,7 +3880,6 @@ mod r2089000_created_card_stats {
         let made001 = &created[1];
         assert_eq!(made001["games"], json!(1));
 
-        // `?card=` filters both tables alike.
         let (status, _, only) = get_public(&app, "/api/stats/cards?source=live&card=core-t-rush").await;
         assert_eq!(status, 200);
         assert_eq!(only["cards"], json!([]));
@@ -4126,10 +3959,8 @@ mod r2089000_created_card_stats {
                 row["id"]
             );
         }
-        // The games still count every seat that made one, used or not.
         let rush = find(&data["created"], "id", &json!("core-t-rush")).expect("the Rush token is listed");
         assert_eq!(rush["games"], json!(2));
-        // The Created cards' field stays, as the tiers are read against it.
         let mut field: Vec<&str> = data["tiers"]["created"]
             .as_object()
             .expect("the Created field")
@@ -4148,8 +3979,8 @@ mod r3049000_the_win_rate_snapshot {
     use jackioh_engine::WinRateSource;
     use jackioh_server::api::stats::win_rate_snapshot;
 
-    /// `count` records of `source` with core-001 and core-002 in p1's deck, p1 winning every even one,
-    /// their ids `prefix` and a number.
+    /// `count` records of `source` with core-001 and core-002 in p1's deck, p1 winning every even one, their
+    /// ids `prefix` and a number.
     fn records(prefix: &str, source: &'static str, count: usize) -> Vec<Value> {
         (1..=count)
             .map(|i| {
@@ -4218,9 +4049,8 @@ mod r3049000_the_win_rate_snapshot {
     }
 }
 
-/// #4011 (cache poisoning): every route answered through `cached_ok` is `public`, so shared
-/// caches key on the URL alone. The same path and query must answer byte-identical bodies
-/// whatever else the request carries.
+/// #4011 (cache poisoning): every route answered through `cached_ok` is `public`, so shared caches key on the
+/// URL alone: the same path and query must answer byte-identical bodies whatever else the request carries.
 mod cache_poisoning {
     use super::*;
     use axum::http::{HeaderName, HeaderValue};
@@ -4228,7 +4058,6 @@ mod cache_poisoning {
 
     use crate::support::deps::{json_request, send};
 
-    /// `GET path` carrying `headers`, signed in when `token` is `Some`.
     async fn get_with(
         app: &Arc<App>,
         path: &str,
@@ -4245,8 +4074,8 @@ mod cache_poisoning {
         send(app, request).await
     }
 
-    /// The same `path` seven ways: bare, signed in, another language, a cookie, forged
-    /// forward/rewrite headers, an unknown query parameter, and all of those at once.
+    /// The same `path` seven ways: bare, signed in, another language, a cookie, forged forward/rewrite
+    /// headers, an unknown query parameter, and all of those at once.
     async fn seven_ways(app: &Arc<App>, path: &str) -> Vec<(u16, HeaderMap, Value)> {
         let poisoned = if path.contains('?') {
             format!("{path}&poison=1")
@@ -4272,8 +4101,8 @@ mod cache_poisoning {
         ]
     }
 
-    /// Every variant answers 200 with `public, max-age=<ttl>` and the same bytes (`cached_ok`
-    /// sends `body.to_string()`, so equal serializations are byte-identity).
+    /// Every variant answers 200 with `public, max-age=<ttl>` and the same bytes (`cached_ok` sends
+    /// `body.to_string()`, so equal serializations are byte-identity).
     fn assert_same_bytes(responses: &[(u16, HeaderMap, Value)], ttl: i64) {
         let expected = format!("public, max-age={ttl}");
         let mut bodies = Vec::with_capacity(responses.len());
@@ -4350,7 +4179,6 @@ mod r4673000_card_faces {
     use super::*;
     use jackioh_engine::config::{RADIANT_TIER_BAND_HIGH, RADIANT_TIER_BAND_LOW, STATS_INTERVAL_Z};
 
-    /// Forty Core cards, the field the test reads.
     const FIELD: [&str; 40] = [
         "core-001", "core-002", "core-003", "core-004", "core-005", "core-006", "core-007", "core-008",
         "core-009", "core-010", "core-011", "core-012", "core-013", "core-014", "core-015", "core-016",
@@ -4359,19 +4187,13 @@ mod r4673000_card_faces {
         "core-033", "core-034", "core-035", "core-036", "core-037", "core-038", "core-039", "core-040",
     ];
 
-    /// How p1 met the forty in a game.
     #[derive(Clone, Copy)]
     enum Met {
-        /// Played every one, Radiant, and used a Created core-050, Radiant.
         Radiant,
-        /// Played every one, normal, and used a Created core-050, normal.
         Normal,
-        /// Never drew one.
         Unseen,
     }
 
-    /// `count` live Best of 1 games of p1's forty met as `met`, p1 winning the first `won`; p2 holds core-100
-    /// and plays nothing.
     fn games(tag: &str, met: Met, won: usize, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -4427,7 +4249,7 @@ mod r4673000_card_faces {
         assert_eq!(status, 200);
         let (_, _, normal) = get_public(&app, "/api/stats/cards?source=live&mode=bo1&face=normal").await;
 
-        // Each face's field: its own centre, every card alike so its spread is the floor; the bands are its own.
+        // Each face's field: its own centre, every card alike so its spread is the floor.
         let floor = jackioh_engine::config::ADJUSTED_FIELD_SPREAD_FLOOR;
         for (page, center) in [(&radiant, 0.4), (&normal, 0.2)] {
             let tiers = &page["tiers"];
@@ -4443,7 +4265,6 @@ mod r4673000_card_faces {
             ),
             (Some(RADIANT_TIER_BAND_LOW), Some(RADIANT_TIER_BAND_HIGH))
         );
-        // All's field reads every card's seen games, both faces together: 30 points over the never-drawn.
         assert!(
             close(all["tiers"]["center"].as_f64().unwrap(), 0.3),
             "{}",
@@ -4470,7 +4291,6 @@ mod r4673000_card_faces {
             assert_eq!(row["playRate"], card(&all, "core-001")["playRate"]);
         }
         assert_eq!(card(&all, "core-001")["games"], json!(90));
-        // p2's card, never played, has no games and no tier on a face.
         for page in [&radiant, &normal] {
             let unplayed = card(page, "core-100");
             assert_eq!(unplayed["games"], json!(0), "{unplayed}");
@@ -4479,7 +4299,6 @@ mod r4673000_card_faces {
             assert_eq!(unplayed["hasEnoughGames"], json!(false));
         }
 
-        // A Created card's faces are the seats that used a copy on each.
         let created = |page: &Value| {
             find(&page["created"], "id", &json!("core-050"))
                 .expect("listed")
@@ -4537,7 +4356,6 @@ mod r4673000_card_faces {
             held["adjustedWinRate"].as_f64().unwrap() < typical["adjustedWinRate"].as_f64().unwrap(),
             "{held} {typical}"
         );
-        // Its normal face is untouched: it was never seen normal in those games.
         let (_, _, normal) = get_public(&app, "/api/stats/cards?source=live&mode=bo1&face=normal").await;
         assert_eq!(card(&normal, "core-001")["games"], json!(30));
     }
@@ -4559,13 +4377,11 @@ mod r4673000_card_faces {
                 assert_eq!(status, 200);
                 assert_eq!(asked, plain, "{base} face={face}");
             }
-            // A face is read whatever its case and spaces.
             let (_, _, radiant) = get_public(&app, &format!("{base}&face=Radiant")).await;
             let (_, _, lower) = get_public(&app, &format!("{base}&face=radiant")).await;
             assert_eq!(radiant, lower, "{base}");
             assert_ne!(radiant, plain, "{base}");
         }
-        // The default answer's rows carry no new field.
         let (_, _, page) = get_public(&app, "/api/stats/cards?source=live&mode=bo1").await;
         let keys: Vec<&String> = card(&page, "core-001").as_object().unwrap().keys().collect();
         assert!(
@@ -4626,7 +4442,6 @@ mod r4673000_card_faces {
         assert_eq!(normal["byTurn"], json!([turn(3, normal_games, 0.0)]));
         assert_eq!(normal["coPlayed"], co(normal_games, 0.0));
 
-        // All holds every seat, the flagless ones among them.
         let every = radiant_games + normal_games + 10;
         let won = radiant_games + 10;
         assert_eq!(all["patches"][0]["games"], json!(every));
@@ -4644,7 +4459,6 @@ mod r4673000_card_faces {
             won as f64 / every as f64
         ));
 
-        // A card whose plays never carried a face reads empty on each face, never All's figures.
         let (_, _, unsplit) = get_public(&app, "/api/stats/cards/core-003?face=radiant").await;
         assert_eq!(unsplit["byTurn"], json!([]));
         assert_eq!(unsplit["coPlayed"], json!([]));
@@ -4652,7 +4466,6 @@ mod r4673000_card_faces {
         let (_, _, unsplit_all) = get_public(&app, "/api/stats/cards/core-003").await;
         assert_ne!(unsplit_all["byTurn"], json!([]));
 
-        // The face line, on every face: each face's games; no never-drawn games, so no rate and no gap.
         for page in [&all, &radiant, &normal] {
             let faces = &page["faces"];
             assert_eq!(faces["radiant"]["games"], json!(radiant_games), "{faces}");
@@ -4701,8 +4514,8 @@ mod r4673000_card_faces {
         assert!(close(gap["low"].as_f64().unwrap(), value - spread), "{gap}");
         assert!(close(gap["high"].as_f64().unwrap(), value + spread), "{gap}");
 
-        // At a patch with none of these games, each face is below the floor: no rates and no gap. R4677000: the
-        // patch before the current one that anyone may read, asked at its newest version.
+        // At a patch with none of these games, each face is below the floor. R4677000: the patch before the
+        // current one that anyone may read, asked at its newest version.
         let (_, _, page) = get_public(&app, "/api/stats/cards").await;
         let past = page["patches"][1]["versions"]
             .as_array()
@@ -4733,7 +4546,6 @@ mod r4673000_card_faces {
                 "{token:?}"
             );
         }
-        // A dev account reads it; and no patch, the current one, stays open to everyone.
         let (status, _, dev) = request(&app, "GET", &path, Some(DEV_TOKEN), None).await;
         assert_eq!(status, 200);
         assert_eq!(dev["faces"]["radiant"]["games"], json!(0));
@@ -4786,7 +4598,7 @@ mod r4673000_card_faces {
         for face in ["normal", "radiant"] {
             let (status, _, data) = get_public(&app, &format!("/api/stats/cards?face={face}")).await;
             assert_eq!(status, 200);
-            // The face's own games, but All's Decisiveness, the card's, the token's and each field's typical.
+            // The face's own games, but All's Decisiveness.
             assert_eq!(card(&data, "core-001")["games"], json!(20), "{face}");
             assert_eq!(card(&data, "core-001")["decisiveness"], decisive, "{face}");
             assert_eq!(token(&data), token(&all), "{face}");
@@ -4807,7 +4619,6 @@ mod r4673000_card_faces {
 mod r4552003_decisiveness {
     use super::*;
 
-    /// Every key of a JSON value, at any depth.
     fn keys_of(value: &Value, out: &mut Vec<String>) {
         match value {
             Value::Object(map) => {
@@ -4821,9 +4632,8 @@ mod r4552003_decisiveness {
         }
     }
 
-    /// 40 games, their ids `<prefix>-<i>`: p1 plays core-001 on its first turn and its chance then swings
-    /// far one way or the other; a Rush Token core-015 made acts on its second turn. core-002 is never
-    /// played.
+    /// 40 games, their ids `<prefix>-<i>`: p1 plays core-001 on its first turn and its chance then swings far
+    /// one way or the other; a Rush Token core-015 made acts on its second turn. core-002 is never played.
     fn swing_records(prefix: &str) -> Vec<Value> {
         let mut records = Vec::new();
         for i in 0..40 {
@@ -4862,10 +4672,8 @@ mod r4552003_decisiveness {
         let played = find(&data["cards"], "id", &json!("core-001")).expect("core-001 is listed");
         let decisive = played["decisiveness"].as_f64().expect("a Decisiveness");
         assert!(decisive > 0.0 && decisive <= 1.0, "{decisive}");
-        // Never played and never acting: no turn of its own to read.
         let quiet = find(&data["cards"], "id", &json!("core-002")).expect("core-002 is listed");
         assert_eq!(quiet["decisiveness"], Value::Null);
-        // The typical card's value of each field, beside the tiers' centres.
         assert!(
             data["tiers"]["decisiveness"]
                 .as_f64()
@@ -4876,10 +4684,8 @@ mod r4552003_decisiveness {
                 .as_f64()
                 .is_some_and(|typical| typical > 0.0)
         );
-        // The token its maker put onto the field reads its acting turns.
         let token = find(&data["created"], "id", &json!("core-t-rush")).expect("the Rush Token is listed");
         assert!(token["decisiveness"].as_f64().is_some(), "{token}");
-        // No key of the response names a swing.
         let mut keys = Vec::new();
         keys_of(&data, &mut keys);
         assert!(
@@ -4888,8 +4694,8 @@ mod r4552003_decisiveness {
         );
     }
 
-    // R5036000: every record is on one patch, so a live play version's span and the Cards tab's window
-    // count the same turns, and its Decisiveness, in both scopes, is its card's there.
+    // R5036000: every record is on one patch, so a live play version's span and the Cards tab's window count
+    // the same turns, and its Decisiveness, in both scopes, is its card's there.
     #[tokio::test]
     async fn r5036000_the_versions_route_sends_a_rows_decisiveness_as_the_cards_tab_reads_it() {
         let app = test_app().await;
@@ -4913,7 +4719,6 @@ mod r4552003_decisiveness {
             };
             assert_eq!(live("core-001")["decisiveness"], decisive, "{path}");
             assert_eq!(data["decisiveness"], cards["tiers"]["decisiveness"], "{path}");
-            // Never played and never acting: no turn of its own to read.
             assert_eq!(live("core-002")["decisiveness"], Value::Null, "{path}");
         }
     }
@@ -4960,20 +4765,18 @@ mod r4681001_hall_of_fame {
     use jackioh_server::api::catalog::load_patch_versions;
     use jackioh_server::config::HALL_OF_FAME_LIST_LEN;
 
-    /// The cache's time to live, in milliseconds.
     fn ttl_ms() -> u64 {
         u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("the TTL is not negative") * 1000
     }
 
-    /// What the fake store was asked to read: every `statsTotals.load`, and among them the loads of
-    /// every patch's totals (R3067000), which it charges as `statsTotals.loadAllPatches` too.
+    /// What the fake store was asked to read: every `statsTotals.load`, among them the loads of every
+    /// patch's totals (R3067000), charged as `statsTotals.loadAllPatches` too.
     #[derive(Default)]
     struct Loads {
         all: AtomicUsize,
         full: AtomicUsize,
     }
 
-    /// Counts the fake store's totals loads from here on, through its `on_call` hook.
     async fn count_loads(app: &App) -> Arc<Loads> {
         use jackioh_server::db::store::{Db, StoreError};
         let loads = Arc::new(Loads::default());
@@ -4994,12 +4797,11 @@ mod r4681001_hall_of_fame {
         loads
     }
 
-    /// The loads one request to `path` made, which answers 200, as (every load, those of every
-    /// patch's totals); the counts start again after it.
+    /// The loads one request to `path` made, which answers 200, as (every load, those of every patch's
+    /// totals); the counts start again after it.
     async fn reads_of(app: &Arc<App>, loads: &Loads, path: &str) -> (usize, usize) {
         let (status, _, _) = get_public(app, path).await;
         assert_eq!(status, 200, "{path}");
-        // R5245000: and the refresh it started beside it.
         settle().await;
         (
             loads.all.swap(0, Ordering::SeqCst),
@@ -5007,7 +4809,6 @@ mod r4681001_hall_of_fame {
         )
     }
 
-    /// A live Best of 1 game on `patch` whose first seat, on `core-001` and `core-002`, `winner` wins.
     fn game(id: String, patch: &str, winner: &'static str) -> Value {
         make_game_record(
             &id,
@@ -5022,7 +4823,7 @@ mod r4681001_hall_of_fame {
         )
     }
 
-    /// A past shipped patch, which is not the current one: the newest, which anyone may read (R4677000).
+    /// A past shipped patch, not the current one: the newest, which anyone may read (R4677000).
     async fn past_patch() -> String {
         let current = current_patch();
         load_patch_versions()
@@ -5033,7 +4834,6 @@ mod r4681001_hall_of_fame {
             .expect("a past patch")
     }
 
-    /// One entry's two rows, their dates, and its balance line: the shape every list shares.
     fn assert_entry(entry: &Value) {
         for side in ["before", "after"] {
             let row = &entry[side];
@@ -5077,8 +4877,8 @@ mod r4681001_hall_of_fame {
         let past = past_patch().await;
         let current = current_patch();
         let app = test_app().await;
-        // The floor's games on the past patch, all won, and on the current one, all lost: the live
-        // versions read both spans, and versions closed before today read the past one's.
+        // The floor's games on the past patch, all won, and on the current one, all lost: the live versions
+        // read both spans, and versions closed before today read the past one's.
         let floor = count(CARD_STATS_MIN_SAMPLE);
         let mut records: Vec<Value> = (0..floor)
             .map(|i| game(format!("hall-old-{i}"), &past, "p1"))
@@ -5087,7 +4887,6 @@ mod r4681001_hall_of_fame {
         insert_records(&app, records).await;
         let loads = count_loads(&app).await;
 
-        // The lists are cut from the snapshot the cards read: one load of every patch's totals.
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (1, 1));
         let (status, headers, data) = get_public(&app, "/api/stats/hall-of-fame").await;
         assert_eq!(status, 200);
@@ -5105,9 +4904,8 @@ mod r4681001_hall_of_fame {
                 assert_entry(entry);
             }
         }
-        // The definition cases live in the engine's tests on fabricated versions; here the shape of
-        // what ranks: broken and changed are never empty on a history that changed cards, and every
-        // ranked pair runs the ranked way.
+        // The definition cases live in the engine's tests; here only the shape of what ranks: broken and
+        // changed are never empty on a history that changed cards, and every ranked pair runs the ranked way.
         assert!(!data["broken"].as_array().expect("a list").is_empty());
         assert!(!data["changed"].as_array().expect("a list").is_empty());
         let broken = data["broken"].as_array().expect("a list");
@@ -5139,19 +4937,17 @@ mod r4681001_hall_of_fame {
             assert!(entry["changesBetween"].as_u64().is_some(), "{entry}");
         }
 
-        // `?mode=` names what the figures count; every game here is a Best of 1.
         let (_, _, bo1) = get_public(&app, "/api/stats/hall-of-fame?mode=bo1").await;
         assert_eq!((&bo1["pilot"], &bo1["mode"]), (&json!("merged"), &json!("bo1")));
 
-        // Within the TTL a repeat read folds nothing new, whatever its key, and the versions read
-        // off the same snapshot: the Hall of Fame's table is the versions' table.
+        // Within the TTL a repeat read folds nothing new, whatever its key: the Hall of Fame's table is the
+        // versions' table.
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (0, 0));
         assert_eq!(
             reads_of(&app, &loads, "/api/stats/hall-of-fame?mode=bo1").await,
             (0, 0)
         );
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (0, 0));
-        // At the TTL the snapshot is loaded again.
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (1, 1));
     }
@@ -5162,14 +4958,14 @@ mod r4681001_hall_of_fame {
 mod r4676000_extended_stats {
     use super::*;
 
-    const FLOOD: &str = "core-017"; // Flood: Radiant, Choose one of three.
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: X, and Choose one.
-    const PREP: &str = "classic-035"; // Prep: an Embiggen Spell.
+    const FLOOD: &str = "core-017";
+    const DIVIDEND: &str = "core-024";
+    const PREP: &str = "classic-035";
     const PLAIN: &str = "core-001";
     const DECK: [&str; 4] = [FLOOD, DIVIDEND, PREP, PLAIN];
 
     /// `count` live Best of 1 games, p1 winning the first `won`. With `variants`, p1 plays the four cards with
-    /// them (Flood's, Dividend's, Prep's), Flood on its Radiant face when `radiant`; without, it never draws one.
+    /// them (Flood's, Dividend's, Prep's), Flood on its Radiant face when `radiant`; without, it draws none.
     fn games(tag: &str, variants: Option<[Value; 3]>, radiant: bool, won: usize, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -5272,7 +5068,6 @@ mod r4676000_extended_stats {
         assert_eq!(status, 200);
         assert_eq!(kinds(&drill), ["mode"]);
         let modes = rows(&drill, "mode");
-        // By share, most chosen first; the 10-game option below the floor reads no tier.
         assert_eq!(
             keys(modes),
             [
@@ -5282,21 +5077,18 @@ mod r4676000_extended_stats {
             ]
         );
         assert_eq!(modes[0]["label"], json!("bounce all units"));
-        // Each option apart, for the page to name in the card's own words.
         assert_eq!(modes[0]["options"], json!(["bounce all units"]));
         assert_eq!(modes[0]["games"], json!(30));
         let share = modes[0]["share"].as_f64().expect("a share");
         assert!((share - 30.0 / 70.0).abs() < 1e-3, "{share}");
         assert_eq!(modes[0]["hasEnoughGames"], json!(true));
         assert!(modes[0]["tier"].is_string());
-        // The option that won more reads above its sibling.
         let rate = |row: &Value| row["adjustedWinRate"].as_f64().expect("a rate");
         assert!(rate(&modes[0]) > rate(&modes[1]));
         assert!(modes[0]["adjustedLow"].as_f64().unwrap() < rate(&modes[0]));
         assert!(modes[0]["adjustedHigh"].as_f64().unwrap() > rate(&modes[0]));
         assert_eq!(modes[2]["hasEnoughGames"], json!(false));
         assert_eq!(modes[2]["tier"], Value::Null);
-        // A card with no choice answers an empty list.
         let (_, _, plain) = get_public(&app, &format!("/api/stats/cards/{PLAIN}?mode=bo1")).await;
         assert_eq!(plain["variants"], json!([]));
     }
@@ -5312,7 +5104,6 @@ mod r4676000_extended_stats {
         assert_eq!(x[0]["label"], json!("X ≥ 5"));
         assert_eq!(x[0]["games"], json!(40));
         assert_eq!(x[1]["label"], json!("X = 2"));
-        // Only a mode row names options.
         assert!(x[0].get("options").is_none());
         assert_eq!(keys(rows(&dividend, "mode")), ["heal", "deal"]);
 
@@ -5327,7 +5118,7 @@ mod r4676000_extended_stats {
     #[tokio::test]
     async fn r4676000_the_face_and_the_patch_scope_the_variants() {
         let app = seeded().await;
-        // Flood was played Radiant only with its first option: on Radiant that is its one row, all its plays.
+        // Flood was played Radiant only with its first option: on Radiant that is its one row.
         let (_, _, radiant) =
             get_public(&app, &format!("/api/stats/cards/{FLOOD}?mode=bo1&face=radiant")).await;
         let modes = rows(&radiant, "mode");
@@ -5339,7 +5130,6 @@ mod r4676000_extended_stats {
             keys(rows(&normal, "mode")),
             ["destroy all enemy units", "bounce all enemy units"]
         );
-        // At a patch with none of these games, there is nothing to split.
         let (_, _, page) = get_public(&app, "/api/stats/cards").await;
         let past = page["patches"][1]["versions"]
             .as_array()
@@ -5359,11 +5149,10 @@ mod r4676000_extended_stats {
 mod r4679000_outputs {
     use super::*;
 
-    const PANCAKE: &str = "classicplus-012"; // The Mother Pancake: a random Pancake each end of turn.
-    const BLUEPRINTS: &str = "meditative-097"; // Jlockeed's Evil Blueprints: Discover a building.
+    const PANCAKE: &str = "classicplus-012";
+    const BLUEPRINTS: &str = "meditative-097";
     const PLAIN: &str = "core-001";
 
-    /// A `createdUsed` entry: `card`, made by `source` on its Radiant face or not.
     fn made(card: &str, source: &str, radiant: bool) -> Value {
         json!({ "card": card, "turn": 3, "radiant": false, "source": { "card": source, "radiant": radiant } })
     }
@@ -5445,7 +5234,6 @@ mod r4679000_outputs {
         let (status, _, drill) = get_public(&app, &format!("/api/stats/cards/{PANCAKE}?mode=bo1")).await;
         assert_eq!(status, 200);
         let rows = outputs(&drill);
-        // Best adjusted first; the 10-game Pancake below the floor after both.
         assert_eq!(keys(rows), [pancake(1), pancake(2), pancake(3)]);
         let devour = &rows[0];
         assert_eq!(devour["label"], json!("Devour"));
@@ -5458,11 +5246,9 @@ mod r4679000_outputs {
         assert!(devour["tier"].is_string());
         assert!(devour["adjustedLow"].as_f64().unwrap() < rate(devour));
         assert!(devour["adjustedHigh"].as_f64().unwrap() > rate(devour));
-        // Devour's seats won more than its siblings': it reads above the Pancake that won less.
         assert!(rate(devour) > rate(&rows[1]));
         assert_eq!(rows[2]["hasEnoughGames"], json!(false));
         assert_eq!(rows[2]["tier"], Value::Null);
-        // No Pancake was offered: no row names offers or a pick rate.
         assert!(
             rows.iter()
                 .all(|row| row.get("offered").is_none() && row.get("pickRate").is_none())
@@ -5478,7 +5264,6 @@ mod r4679000_outputs {
         let (_, _, normal) =
             get_public(&app, &format!("/api/stats/cards/{PANCAKE}?mode=bo1&face=normal")).await;
         assert_eq!(keys(outputs(&normal)), [pancake(2), pancake(3)]);
-        // At a patch with none of these games, it made nothing.
         let (_, _, page) = get_public(&app, "/api/stats/cards").await;
         let past = page["patches"][1]["versions"]
             .as_array()
@@ -5491,7 +5276,6 @@ mod r4679000_outputs {
         assert_eq!(status, 200);
         assert_eq!(before["outputs"], json!([]));
 
-        // A card that made nothing answers an empty list.
         let (_, _, plain) = get_public(&app, &format!("/api/stats/cards/{PLAIN}?mode=bo1")).await;
         assert_eq!(plain["outputs"], json!([]));
     }
@@ -5536,7 +5320,6 @@ mod r4679000_outputs {
         let (status, _, drill) = get_public(&app, &format!("/api/stats/cards/{BLUEPRINTS}?mode=bo1")).await;
         assert_eq!(status, 200);
         let rows = outputs(&drill);
-        // The two built read against each other; the two never picked come after, by id.
         assert_eq!(keys(rows), [building(1), building(2), building(3), building(4)]);
         assert!(rate(&rows[0]) > rate(&rows[1]));
         let pick_rate = |row: &Value| row["pickRate"].as_f64().expect("a pick rate");
@@ -5562,9 +5345,9 @@ mod r4679000_outputs {
 mod r4707001_rolled {
     use super::*;
 
-    const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): one random effect of ten.
-    const CLASSIC_CHAOS: &str = "classicplus-073"; // Call to Chaos (Classic+ Edition), a Recursion's cast.
-    const DOOM: &str = "stinkyscape-154"; // Dice of Doom: a d100, which does something on a 67.
+    const CHAOS: &str = "core-095";
+    const CLASSIC_CHAOS: &str = "classicplus-073";
+    const DOOM: &str = "stinkyscape-154";
     const PLAIN: &str = "core-001";
 
     /// `count` live Best of 1 games of p1 playing `card` on its normal face once, rolling `rolled`, p1
@@ -5638,7 +5421,6 @@ mod r4707001_rolled {
             32,
             60,
         ));
-        // Ten plays rolled the Recursion, whose Classic+ cast rolled one of its own table's (R28).
         records.extend(games(
             "chain",
             CHAOS,
@@ -5661,14 +5443,13 @@ mod r4707001_rolled {
             .collect();
         assert_eq!(kinds, ["effect"]);
         let rows = group(&drill, "effect");
-        // Best adjusted first; the Classic+ edition's entry, which has no sibling to read against, last.
+        // A Recursion's cast rolls one of its own table's (R28).
         assert_eq!(keys(rows), ["core-095:1", "core-095:3", "classicplus-073:2"]);
         let heal = &rows[0];
         assert_eq!(heal["label"], json!("Heal your hero 30"));
         assert_eq!(heal["games"], json!(30));
         assert!((number(heal, "share") - 30.0 / 100.0).abs() < 1e-3, "{heal}");
         assert!((number(&rows[1], "share") - 70.0 / 100.0).abs() < 1e-3);
-        // One in ten of the Core table's, whatever came up.
         assert!((number(heal, "expected") - 0.1).abs() < 1e-9, "{heal}");
         assert!((number(&rows[1], "expected") - 0.1).abs() < 1e-9);
         assert_eq!(heal["hasEnoughGames"], json!(true));
@@ -5676,7 +5457,6 @@ mod r4707001_rolled {
         assert!(number(heal, "adjustedWinRate") > number(&rows[1], "adjustedWinRate"));
         assert!(number(heal, "adjustedLow") < number(heal, "adjustedWinRate"));
         assert!(number(heal, "adjustedHigh") > number(heal, "adjustedWinRate"));
-        // A Recursion's cast's entry names its edition, as the catalog does.
         let chain = &rows[2];
         assert_eq!(
             chain["label"],
@@ -5686,7 +5466,6 @@ mod r4707001_rolled {
         assert_eq!(chain["adjustedWinRate"], Value::Null);
         assert_eq!(chain["hasEnoughGames"], json!(false));
 
-        // None of it was rolled on the Radiant face, and a card that rolls nothing answers an empty list.
         let (_, _, radiant) =
             get_public(&app, &format!("/api/stats/cards/{CHAOS}?mode=bo1&face=radiant")).await;
         assert_eq!(radiant["rolled"], json!([]));
@@ -5707,7 +5486,7 @@ mod r4707001_rolled {
         assert_eq!(keys(rows), ["stinkyscape-154:hit", "stinkyscape-154:miss"]);
         assert_eq!(rows[0]["label"], json!("Lands on 67"));
         assert_eq!(rows[1]["label"], json!("Misses 67"));
-        // Expected 1 in 100 against 30 in 100 observed: the gap a test fixture makes, not a balance figure.
+        // Expected 1 in 100 against 30 in 100 observed: a fixture's gap, not a balance figure.
         assert!((number(&rows[0], "expected") - 0.01).abs() < 1e-9);
         assert!((number(&rows[1], "expected") - 0.99).abs() < 1e-9);
         assert!((number(&rows[0], "share") - 0.3).abs() < 1e-9);
@@ -5731,7 +5510,6 @@ mod r4965000_bounded_snapshot {
 
     const MODES: [&str; 3] = ["bo1", "bo3", "random"];
 
-    /// A game on `patch` whose seats hold `p1` and `p2`, of the source, mode and pilots `n` turns through.
     fn game_on(n: usize, patch: &str, p1: &[&str], p2: &[&str]) -> GameRecord {
         let (source, pilots): (&'static str, [&'static str; 2]) = match n % 3 {
             0 => ("dev", ["ai", "ai"]),
@@ -5754,9 +5532,9 @@ mod r4965000_bounded_snapshot {
         from(record)
     }
 
-    /// Every shipped version's totals: two games on each, of every source, mode and pilot by turns, on
-    /// decks of the deck cards the first version shipped (a card a version did not hold counts too, and
-    /// is held by no play version there), with a card no deck can hold among them.
+    /// Every shipped version's totals: two games on each, of every source, mode and pilot by turns, on decks of
+    /// the deck cards the first version shipped (a card a version did not hold counts too, and is held by no
+    /// play version there), with a card no deck can hold among them.
     fn every_version_totals(history: &[PatchStep], plays: &[PlayVersion]) -> StatsTotals {
         let first = history[0].version.as_str();
         let mut cards: Vec<&str> = plays
@@ -5790,8 +5568,6 @@ mod r4965000_bounded_snapshot {
         )
     }
 
-    /// Every figure a play version's table sends is what the whole totals give, under every pilot and
-    /// match type.
     fn same_play_versions(
         filed: &StatsTotals,
         whole: &StatsTotals,
@@ -5822,7 +5598,6 @@ mod r4965000_bounded_snapshot {
         }
     }
 
-    /// Every card's window at `at` is what the whole totals give, under every pilot and match type.
     fn same_windows(filed: &StatsTotals, whole: &StatsTotals, history: &[PatchStep], at: &str) {
         for live_pilot in [PilotFilter::Unified, PilotFilter::Human] {
             for mode in [ModeFilter::All, ModeFilter::Only(GameMode::Bo3)] {
@@ -5850,7 +5625,6 @@ mod r4965000_bounded_snapshot {
         let filing = snapshot_filing(&history, &whole, &plays, &current_patch());
         let filed = file_card_totals(whole.clone(), &CardRows::Filed(filing.clone()));
 
-        // Its reach: the patches anyone may read and the window before the oldest of them.
         let windows = windows_of(&history, &whole);
         let public = public_patch_count(&windows);
         assert!(public + 1 < windows.len(), "patches older than the reach");
@@ -5861,15 +5635,14 @@ mod r4965000_bounded_snapshot {
         assert_eq!(filing.kept_to, history.len() - 1);
         let place = |patch: &str| filing.versions.get_index_of(patch).unwrap_or(usize::MAX);
 
-        // From there on every total is kept as filed.
         for (key, cards) in &whole.cards {
             if place(&key.patch) >= filing.kept_from {
                 assert_eq!(filed.cards.get(key), Some(cards), "{key:?}");
             }
         }
 
-        // Before it, a deck card's totals are one per play version and key, under the play version's
-        // first version, and no other card's are kept.
+        // Before it, a deck card's totals are one per play version and key, under the play version's first
+        // version, and no other card's are kept.
         let firsts: IndexSet<(&str, &str)> = plays
             .iter()
             .map(|play| (play.card.as_str(), play.first()))
@@ -5909,8 +5682,6 @@ mod r4965000_bounded_snapshot {
             rows_before(&filed)
         );
 
-        // Every figure anyone is sent from it is what the whole totals give: the play versions' table,
-        // and every card's window at each patch anyone may read.
         same_play_versions(&filed, &whole, &history, &plays);
         for window in &windows[..public] {
             for at in &window.versions {
@@ -5962,11 +5733,8 @@ mod r5186000_load_progress {
     use std::sync::{Mutex, mpsc};
     use std::time::{Duration, Instant};
 
-    /// How long a test waits on the held load before it calls it stuck.
     const STUCK: Duration = Duration::from_secs(20);
 
-    /// At rest the route answers no load, the steps a load takes and no time to expect; after a read
-    /// has loaded the snapshot, how long that load took. No cache keeps the answer.
     #[tokio::test]
     async fn r5186000_the_loading_route_at_rest_and_after_a_load() {
         let app = test_app().await;
@@ -5985,9 +5753,8 @@ mod r5186000_load_progress {
         assert!(body["expectedMs"].as_i64().is_some_and(|ms| ms >= 0), "{body}");
     }
 
-    /// A read that gives up while the snapshot loads leaves the load running: meanwhile the load reports
-    /// its first step, and once the store answers it finishes on its own, so the next read finds the
-    /// snapshot and reads every patch's card totals no second time.
+    /// A read that gives up while the snapshot loads leaves the load running: it reports its first step, and
+    /// once the store answers it finishes on its own, so the next read finds the snapshot.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r5186000_a_read_that_gives_up_leaves_the_load_to_finish() {
         let app = test_app().await;
@@ -6087,17 +5854,17 @@ mod r5186000_load_progress {
         }
     }
 
-    /// What `hold_once` hands the test: the held calls' names as they are held, the key that lets each go on, and
-    /// how many times every patch's card totals were loaded.
+    /// What `hold_once` hands the test: the held calls' names, the key that lets each go on, and the count of
+    /// every patch's card totals' loads.
     struct Held {
         entered: mpsc::Receiver<String>,
         release: mpsc::Sender<()>,
         whole_loads: Arc<AtomicUsize>,
     }
 
-    /// R3067000: reads that miss the snapshot together join one load of it, whatever each cuts from it: the
-    /// cards, a pilot's cards, the game figures and a card's details all wait on the load held at its first
-    /// step, and once it goes on every one answers and every patch's card totals were read once.
+    /// R3067000: reads that miss the snapshot together join one load of it, whatever each cuts from it: all
+    /// wait on the load held at its first step, and once it goes on every one answers and every patch's card
+    /// totals were read once.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r3067000_reads_that_miss_together_join_one_load() {
         const PATHS: [&str; 4] = [
@@ -6139,9 +5906,8 @@ mod r5186000_load_progress {
         );
     }
 
-    /// R5186000: while the snapshot loads, `GET /api/stats/loading` names the step it is on, the records first and
-    /// the card totals next, with no time to expect before a load has finished; once it has, no load and the time
-    /// that one took.
+    /// R5186000: while the snapshot loads, `GET /api/stats/loading` names the step it is on, with no time to
+    /// expect before a load has finished; once it has, no load and the time that one took.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r5186000_the_loading_route_follows_the_loads_steps() {
         let app = test_app().await;
@@ -6198,10 +5964,8 @@ mod r5245000_kept_while_they_refresh {
 
     const PATH: &str = "/api/stats/cards?mode=all";
 
-    /// How many reads arrive at the TTL before the refresh is let finish.
     const READS_AT_TTL: usize = 3;
 
-    /// A live game on the current patch whose first seat plays `core-001` and `core-002`.
     fn live_game(id: &str) -> Value {
         make_game_record(
             id,
@@ -6213,7 +5977,6 @@ mod r5245000_kept_while_they_refresh {
         )
     }
 
-    /// Counts the fake store's loads of every patch's card totals from here on, through its `on_call` hook.
     async fn count_snapshot_loads(app: &App) -> Arc<AtomicUsize> {
         let loads = Arc::new(AtomicUsize::new(0));
         let counter = Arc::clone(&loads);
@@ -6261,7 +6024,6 @@ mod r5245000_kept_while_they_refresh {
 
         let fresh = refreshed(&app, PATH).await;
         assert_eq!(fresh["totalGames"], json!(2));
-        // The match a game starts reads the same refreshed figures, without loading them again.
         let table = jackioh_server::api::stats::win_rate_snapshot(&app).await;
         let row = table
             .cards
@@ -6272,8 +6034,8 @@ mod r5245000_kept_while_they_refresh {
         assert_eq!(loads.load(Ordering::SeqCst), 1);
     }
 
-    /// A refresh that fails leaves the held figures in place: the read that started it and the next both answer
-    /// them, the next starting another refresh, and once one lands the figures follow.
+    /// A refresh that fails leaves the held figures in place: the read that started it and the next both
+    /// answer them, the next starting another refresh, and once one lands the figures follow.
     #[tokio::test(start_paused = true)]
     async fn r5245000_a_failed_refresh_keeps_the_held_figures_and_the_next_read_loads_again() {
         let app = test_app().await;
@@ -6323,7 +6085,7 @@ mod r5245000_kept_while_they_refresh {
     }
 
     /// A figure no read renewed for `CARD_STATS_KEPT_IDLE_SECONDS` past its time is let go: the next read
-    /// waits for its next figures, as the first read after a boot does, and answers no figure that old.
+    /// waits for its next figures, as the first read after a boot does.
     #[tokio::test(start_paused = true)]
     async fn r5245000_a_figure_no_read_renewed_for_an_idle_hour_past_its_time_waits_for_the_next() {
         let app = test_app().await;
@@ -6347,9 +6109,9 @@ mod r5245000_kept_while_they_refresh {
     }
 }
 
-// R5364000: the card statistics' first public answers are kept in the database with the totals' generation, so a
-// server that boots holding no figures answers them at once, and beside them starts one refresh when the totals
-// moved or the build changed since they were built. Every other answer is read as before.
+// R5364000: the card statistics' first public answers are kept in the database with the totals' generation, so
+// a server that boots holding no figures answers them at once, and starts one refresh beside them when the
+// totals moved or the build changed. Every other answer is read as before.
 mod r5364000_stored_answers {
     use super::*;
     use crate::support::deps::{TestAppOptions, add_user, json_request, test_app_with};
@@ -6361,10 +6123,8 @@ mod r5364000_stored_answers {
     const CARDS_KEY: &str = "cards?mode=all&face=all";
     const GAMES_KEY: &str = "games?mode=all";
 
-    /// A dev account (`DEV_PROFILE_IDS`) every booted server lists.
     const DEV_ID: &str = "d0000000-0000-4000-8000-000000005364";
 
-    /// The calls of the store that load the totals: the records alone, or with card totals.
     const LOADS: [&str; 2] = ["statsTotals.loadRecords", "statsTotals.load"];
 
     fn live_game(id: &str) -> Value {
@@ -6377,7 +6137,6 @@ mod r5364000_stored_answers {
         )
     }
 
-    /// `GET <path>`: its status, its headers and the bytes of its body.
     async fn get_bytes(app: &Arc<App>, path: &str, token: Option<&str>) -> (u16, HeaderMap, Vec<u8>) {
         let response = jackioh_server::app::router(Arc::clone(app))
             .oneshot(json_request("GET", path, &Value::Null, token, None))
@@ -6391,7 +6150,6 @@ mod r5364000_stored_answers {
         (status, headers, body.to_vec())
     }
 
-    /// The headers a cache keys on: `Cache-Control` and every `Vary`.
     fn cache_headers(headers: &HeaderMap) -> (Option<String>, Vec<String>) {
         (
             cache_control(headers).map(str::to_string),
@@ -6403,7 +6161,6 @@ mod r5364000_stored_answers {
         )
     }
 
-    /// The first server, with one live game filed, its dev account seeded.
     async fn first_server() -> Arc<App> {
         let app = test_app().await;
         fake(&app).lock().await.seed_profile(json!({
@@ -6417,8 +6174,8 @@ mod r5364000_stored_answers {
         app
     }
 
-    /// A server booted over `app`'s store with `env` beside its dev account, holding no figures, as a deploy or a
-    /// wake from sleep boots one.
+    /// A server booted over `app`'s store with `env` beside its dev account, holding no figures, as a deploy
+    /// or a wake from sleep boots one.
     async fn boot(app: &Arc<App>, env: &[(&str, &str)]) -> Arc<App> {
         let mut env: Vec<(String, String)> = env
             .iter()
@@ -6433,7 +6190,6 @@ mod r5364000_stored_answers {
         .await
     }
 
-    /// How many of `calls` are one of `names`.
     fn calls_of(calls: &std::sync::Mutex<Vec<String>>, names: &[&str]) -> usize {
         calls
             .lock()
@@ -6489,8 +6245,8 @@ mod r5364000_stored_answers {
         assert_eq!(calls_of(&calls, &["statsTotals.loadAllPatches"]), 0);
     }
 
-    /// An answer kept before the totals moved is answered at once all the same, and one refresh beside it loads
-    /// the totals and keeps the new generation's answer, which is what the server then answers.
+    /// An answer kept before the totals moved is answered at once all the same, and one refresh beside it
+    /// keeps the new generation's answer.
     #[tokio::test(start_paused = true)]
     async fn r5364000_an_answer_at_an_older_generation_answers_at_once_and_one_refresh_writes_the_new_one() {
         let first = first_server().await;
@@ -6530,8 +6286,8 @@ mod r5364000_stored_answers {
         assert_eq!(kept_games.generation, moved);
     }
 
-    /// A dev account's read, every query but the first read's, and a server of another catalog version read the
-    /// figures as before: each loads the totals. The load then keeps its answers under its own catalog version.
+    /// A dev account's read, every query but the first read's, and a server of another catalog version read
+    /// the figures as before: each loads the totals, then keeps its answers under its own catalog version.
     #[tokio::test(start_paused = true)]
     async fn r5364000_a_dev_account_the_other_queries_and_another_catalog_version_load_as_before() {
         let first = first_server().await;
@@ -6586,7 +6342,6 @@ mod r5364000_stored_answers {
         assert_eq!(kept.body, body);
     }
 
-    /// An answer another build kept is answered at once, and one refresh keeps this build's.
     #[tokio::test(start_paused = true)]
     async fn r5364000_an_answer_another_build_kept_answers_at_once_and_refreshes() {
         let first = first_server().await;
@@ -6612,8 +6367,8 @@ mod r5364000_stored_answers {
         assert_eq!(kept.build, Some(commit));
     }
 
-    /// The Versions tab's two tables and the play rates are kept too, and a server that boots answers each byte
-    /// for byte, with the same headers, without reading every version's card totals or the live totals.
+    /// The Versions tab's two tables and the play rates are kept too, and a server that boots answers each
+    /// byte for byte, with the same headers, without reading any card totals or the live totals.
     #[tokio::test(start_paused = true)]
     async fn r5364000_the_play_versions_tables_and_the_play_rates_are_stored() {
         let first = first_server().await;

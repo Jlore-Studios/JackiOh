@@ -1,5 +1,5 @@
-//! Daily quests and progression (`src/api/quests.rs`, SPEC §14.9, #1304, #1333, #2204).
-//! Tests rhythm, game updates, completion payouts, replacing held quests, and dev tools.
+//! Daily quests and progression (`src/api/quests.rs`, SPEC §14.9).
+//! Rhythm, game updates, completion payouts, replacing held quests, and dev tools.
 //! Rulings: R1300000, R1304000–R1304002, R2210000.
 
 use std::collections::BTreeSet;
@@ -32,27 +32,22 @@ use jackioh_server::economy::store::{
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake, store};
 
-/// The caller's bearer token and managed-auth user id (`e2e/support/config.ts`'s `e2e-p1`).
+/// The caller's bearer token and managed-auth user id (`e2e/support/config.ts`).
 const TOKEN: &str = "e2e-token-p1";
 const USER: &str = "e2e-p1";
-/// The other active account (`e2e-p2`).
 const OTHER_TOKEN: &str = "e2e-token-p2";
 const OTHER_USER: &str = "e2e-p2";
-/// The pending account (`e2e-pending`), which no `Active` route answers.
 const PENDING_TOKEN: &str = "e2e-token-pending";
-/// When each clock test's account first shows up.
 const T0: i64 = 1_800_000_000_000;
 
 fn interval() -> i64 {
     quest_interval_ms()
 }
 
-/// The test app with the economy on (§14.12), as `rewards.rs`'s.
 async fn test_app() -> Arc<App> {
     economy_app(true).await
 }
 
-/// The test app with the economy switched to `live`, as `rewards.rs`'s.
 async fn economy_app(live: bool) -> Arc<App> {
     let mut app = built_app().await;
     Arc::get_mut(&mut app)
@@ -72,8 +67,8 @@ async fn profile_id_of(app: &App, user_id: &str) -> String {
     profile.id
 }
 
-/// The test app with `e2e-p1` listed in `DEV_PROFILE_IDS`, so the quest tools answer it as they
-/// answer a dev account (R1300000); and its profile id.
+/// The test app with `e2e-p1` listed in `DEV_PROFILE_IDS`, so the quest tools answer it as a dev account
+/// (R1300000); and its profile id.
 async fn dev_app() -> (Arc<App>, String) {
     let mut app = built_app().await;
     let p1 = profile_id_of(&app, USER).await;
@@ -88,7 +83,6 @@ async fn ledger_of(app: &App, profile: &str) -> EconomyLedger {
     store!(app, |t| t.economy_ledger_get(profile))
 }
 
-/// The ids `profile` holds, oldest first.
 async fn held_ids(app: &App, profile: &str) -> Vec<String> {
     store!(app, |t| t.economy_quests_get(profile))
         .held
@@ -97,7 +91,6 @@ async fn held_ids(app: &App, profile: &str) -> Vec<String> {
         .collect()
 }
 
-/// `profile` holds `def` at `progress`, written as a dev grant without the clock.
 async fn hold(app: &App, profile: &str, def: &QuestDef, progress: i64, at: i64) {
     let grant = |change: QuestChange, progress: i64| QuestGrant {
         profile_id: profile.to_owned(),
@@ -120,7 +113,6 @@ async fn set_due(app: &App, profile: &str, at: i64) {
     store!(app, |t| t.economy_quests_set_next_due(profile, Some(at)));
 }
 
-/// The pool's entry of `goal` with the smallest target.
 fn easiest(goal: &QuestGoal) -> &'static QuestDef {
     pool()
         .iter()
@@ -129,7 +121,6 @@ fn easiest(goal: &QuestGoal) -> &'static QuestDef {
         .unwrap_or_else(|| panic!("the pool has a {goal:?} quest"))
 }
 
-/// A won ladder game of `profile`'s, as the reward hook takes it.
 fn won_game(profile: &str, match_id: &str, tally: GameTally, at: i64) -> GameSummary {
     GameSummary {
         mode: GameMode::Ladder,
@@ -146,8 +137,8 @@ fn won_game(profile: &str, match_id: &str, tally: GameTally, at: i64) -> GameSum
     }
 }
 
-/// A game that moves every goal kind the pool has: a Unit, a Spell and a Trap of every shipped
-/// set, each Radiant, a Trap that fired, an attack, a position switch and a Radiant upgrade.
+/// A game that moves every goal kind the pool has: a Unit, a Spell and a Trap of every shipped set, each
+/// Radiant, a Trap that fired, an attack, a position switch and a Radiant upgrade.
 fn tally_of_everything() -> GameTally {
     let played = SHIPPED_SETS
         .iter()
@@ -205,7 +196,6 @@ async fn r1304000_quests_arrive_by_the_injected_clock() {
 async fn r1304000_a_long_absence_returns_exactly_the_cap() {
     let app = test_app().await;
     let i = interval();
-    // By the injected clock: a first visit, then a hundred intervals away.
     let p2 = profile_id_of(&app, OTHER_USER).await;
     store!(app, |t| top_up_quests(&mut t, &p2, T0));
     let book = store!(app, |t| top_up_quests(&mut t, &p2, T0 + 100 * i));
@@ -214,7 +204,6 @@ async fn r1304000_a_long_absence_returns_exactly_the_cap() {
     assert_eq!(ids.len(), QUEST_MAX_HELD, "no quest is held twice");
     assert_eq!(book.next_due_at, Some(T0 + 101 * i));
 
-    // And through the route, by the server's own clock: the caller shows up after the same absence.
     let p1 = profile_id_of(&app, USER).await;
     set_due(&app, &p1, now_ms() - 100 * i).await;
     let (status, body) = get_quests(&app, TOKEN).await;
@@ -240,8 +229,7 @@ async fn r1304002_no_quest_arrives_while_the_economy_is_off() {
 
 #[tokio::test]
 async fn get_api_quests_answers_only_the_callers_own() {
-    // The economy off, so no visit schedules or delivers a quest (R1304000) and each answer is
-    // exactly what the store holds for its caller.
+    // The economy off, so no visit schedules or delivers a quest (R1304000).
     let app = economy_app(false).await;
     let p1 = profile_id_of(&app, USER).await;
     let win_3 = quest_def("win-3").expect("the pool has win-3");
@@ -282,12 +270,10 @@ async fn r1304001_a_game_that_ends_as_a_quest_arrives_counts_toward_it() {
     let i = interval();
     store!(app, |t| top_up_quests(&mut t, &p1, T0));
 
-    // A game that ends a moment before the first quest falls due moves nothing: none is held.
     let before = won_game(&p1, "match-1", tally_of_everything(), T0 + i - 1);
     store!(app, |t| pay_game_rewards(&mut t, &before));
     assert!(held_ids(&app, &p1).await.is_empty());
 
-    // One that ends as it falls due counts toward it.
     let at = won_game(&p1, "match-2", tally_of_everything(), T0 + i);
     store!(app, |t| pay_game_rewards(&mut t, &at));
     let rows = ledger_of(&app, &p1).await.quests;
@@ -382,7 +368,6 @@ async fn r1304001_a_completed_quest_pays_its_jlore_and_xp_exactly_once() {
     );
     assert!(held_ids(&app, &p1).await.is_empty());
 
-    // A second win pays it no more: it is no longer held.
     store!(app, |t| pay_game_rewards(
         &mut t,
         &won_game(&p1, "match-2", GameTally::default(), now + 1)
@@ -480,7 +465,6 @@ async fn r2253000_a_finished_game_moves_held_switch_and_upgrade_quests() {
     hold(&app, &p1, switches, 0, now - 1).await;
     hold(&app, &p1, upgrades, 0, now).await;
 
-    // The seat's record as the ladder's payout reads it (`tally_seat`).
     let seat = SeatSummary {
         position_switches: Some(3),
         radiant_upgrades: Some(1),
@@ -577,15 +561,12 @@ async fn dev_quest_tools_answer_an_account_the_dev_list_does_not_name_403() {
     assert_eq!(ledger_of(&app, &p2).await, before, "nothing is written");
 }
 
-/// `POST /api/quests/:questId/replace`.
 async fn post_replace(app: &Arc<App>, token: Option<&str>, quest_id: &str) -> (u16, Value) {
     let path = format!("/api/quests/{quest_id}/replace");
     let (status, _, body) = call(app, "POST", &path, token, Value::Null).await;
     (status, body)
 }
 
-/// `profile` holds nothing but what `ids` names, arrived a millisecond apart from `since` on, and
-/// its next quest falls due long after.
 async fn hold_only(app: &App, profile: &str, ids: &[&str], since: i64) {
     set_due(app, profile, since + 1_000 * interval()).await;
     for (at, id) in (since..).zip(ids) {
@@ -593,7 +574,6 @@ async fn hold_only(app: &App, profile: &str, ids: &[&str], since: i64) {
     }
 }
 
-/// How many of `profile`'s ledger rows are a quest's `removed` change for the reason `quest`.
 async fn replaced_rows(app: &App, profile: &str) -> usize {
     ledger_of(app, profile)
         .await
@@ -641,7 +621,6 @@ async fn r2210000_a_replace_swaps_a_held_quest_in_one_go() {
     assert_eq!(body["replacesLeft"], json!(QUEST_REPLACES_PER_DAY - 1));
     assert_eq!(body["nextDueAt"], json!(due), "the arrival rhythm did not move");
 
-    // One transaction's two rows: the quest that left, then the one that took its slot.
     let after = ledger_of(&app, &p1).await;
     let rows = &after.quests[before.quests.len()..];
     assert_eq!(
@@ -708,7 +687,6 @@ async fn r2210000_the_replacement_is_never_held_nor_the_one_replaced() {
     let app = test_app().await;
     let p1 = profile_id_of(&app, USER).await;
     set_due(&app, &p1, T0 + 1_000 * interval()).await;
-    // The account holds every entry but the last, so the draw has exactly one to give.
     let (last, rest) = pool().split_last().expect("a pool");
     for (at, def) in (T0..).zip(rest) {
         hold(&app, &p1, def, 0, at).await;
@@ -731,7 +709,6 @@ async fn r2210000_the_replacement_is_never_held_nor_the_one_replaced() {
         );
     }
 
-    // Hold the one entry left open: nothing is left to draw, and the refusal writes nothing.
     let held = held_ids(&app, &p1).await;
     let open = pool()
         .iter()
@@ -771,7 +748,6 @@ async fn r2210000_a_replace_is_refused_for_a_quest_not_held_a_guest_and_while_th
         "no refusal spent one"
     );
 
-    // The economy off (§14.12): no replace, and none is offered.
     let off = economy_app(false).await;
     let p1 = profile_id_of(&off, USER).await;
     hold(&off, &p1, quest_def("win-3").expect("a pool entry"), 0, T0).await;
@@ -794,7 +770,6 @@ async fn r2210000_two_replaces_at_once_land_at_most_one() {
         easiest(&QuestGoal::PlayUnits).id.as_str(),
     ];
     hold_only(&app, &p1, &held, now_ms() - 1_000).await;
-    // The day's other replaces go on the newest quest, so the first two stay held.
     let others = usize::try_from(QUEST_REPLACES_PER_DAY - 1).unwrap_or(0);
     for _ in 0..others {
         let newest = held_ids(&app, &p1).await.pop().expect("a held quest");
@@ -852,9 +827,9 @@ async fn r2210000_a_replace_that_fails_midway_writes_nothing() {
     );
 }
 
-/// Real games, played by SPEC §10.7's policy over real decks as `crates/cards/tests/cross/
-/// game_summary.rs` plays them, and read as the ladder's payout reads them: every entry of the pool
-/// is moved by at least one seat of one of them.
+/// Real games, played by SPEC §10.7's policy over real decks as `crates/cards/tests/cross/game_summary.rs`
+/// plays them, and read as the ladder's payout reads them: every entry of the pool is moved by at least
+/// one seat of one of them.
 #[test]
 fn fixture_games_move_every_goal_kind_in_the_pool() {
     const GAMES: usize = 10;
@@ -866,9 +841,8 @@ fn fixture_games_move_every_goal_kind_in_the_pool() {
         .map(|(id, _)| id.clone())
         .collect();
     cards.sort();
-    // Re-pinned for the Training Grounds release (#2204), when a deck held a Core card or its copy,
-    // never both: the pool keeps the Core card and leaves out its Legacy card (R2511000), the deals
-    // they always were.
+    // Re-pinned when a deck held a Core card or its copy, never both: the pool keeps the Core card and
+    // leaves out its Legacy card (R2511000).
     cards.retain(|id| !CATALOG[id].tags.contains(&Tag::Legacy));
     let size = usize::try_from(DECK_SIZE).expect("a deck size");
     let mut moved: BTreeSet<String> = BTreeSet::new();

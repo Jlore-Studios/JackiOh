@@ -20,14 +20,11 @@ use jackioh_server::config::{
 use crate::support::deps::{add_user, empty_test_app, json_request, send, test_app};
 use crate::support::store::{Account, account, advance, fake, fake_ref, uuid};
 
-/// One address the tests use for the second address; the first is the harness's default.
 const OTHER_IP: &str = "198.51.100.9";
 const IP: &str = "198.51.100.7";
 
-/// A well-formed invite code that is never minted.
 const UNMINTED_INVITE: &str = "ABCD-EFGH-JKMN-PQRT";
 
-/// A request from `ip`: its status and its JSON body.
 async fn from_ip(
     app: &Arc<App>,
     method: &str,
@@ -40,7 +37,6 @@ async fn from_ip(
     (status, body)
 }
 
-/// The `n`th well-formed room code, so each `n` is a distinct code nobody holds.
 fn unheld_code(n: usize) -> String {
     let alphabet: Vec<char> = CODE_ALPHABET.chars().collect();
     let base = alphabet.len();
@@ -57,7 +53,7 @@ fn error_code(body: &Value) -> &str {
     body["error"]["code"].as_str().unwrap_or_default()
 }
 
-/// A pending account with a verified email, the caller §9.4's redemption is for.
+/// A pending account with a verified email: §9.4's redemption caller.
 async fn pending_account(app: &Arc<App>, n: usize) -> String {
     let id = format!("pending-{n}");
     let user_id = format!("user-{id}");
@@ -69,7 +65,6 @@ async fn pending_account(app: &Arc<App>, n: usize) -> String {
     token
 }
 
-/// `GET /api/duos/rooms/:code`, the cheapest code door.
 async fn duos_get(app: &Arc<App>, who: &Account, ip: &str, code: &str) -> (u16, Value) {
     from_ip(
         app,
@@ -82,7 +77,6 @@ async fn duos_get(app: &Arc<App>, who: &Account, ip: &str, code: &str) -> (u16, 
     .await
 }
 
-/// The seven code doors, each asked for `code`.
 async fn door(app: &Arc<App>, which: usize, who: &Account, ip: &str, code: &str) -> (u16, Value) {
     let (method, path, body) = match which {
         0 => (
@@ -361,7 +355,6 @@ async fn r4008000_the_people_of_a_lobby_and_a_room_use_their_own_with_the_allowa
     assert_eq!(duos_get(&app, &host, IP, &unheld_code(500)).await.0, 429);
 }
 
-/// A friend request for the unknown name `Ghost#n`.
 async fn ghost_request(app: &Arc<App>, who: &Account, ip: &str, n: usize) -> (u16, Value) {
     from_ip(
         app,

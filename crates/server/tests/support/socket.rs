@@ -1,5 +1,5 @@
-//! In-memory `Socket`s over mpsc channels (SURFACE §11.2).
-//! Fake socket feeds actor via same `Socket` struct as `/ws/match` upgrade.
+//! In-memory `Socket`s over mpsc channels (SURFACE §11.2): they feed the actor through the same
+//! `Socket` struct as the `/ws/match` upgrade.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -8,21 +8,18 @@ use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::mpsc;
 
-/// How many times `settle` yields to the scheduler: enough for a frame to cross the inbox, the
-/// actor's reducer and the outgoing channel, on the current-thread runtime `#[tokio::test]` uses.
+/// Yields in `settle`: enough for a frame to cross the inbox, reducer and outgoing channel on
+/// `#[tokio::test]`'s current-thread runtime.
 const SETTLE_YIELDS: usize = 64;
 
-/// How many frames a fake socket's outgoing queue holds. Far past `WS_OUTBOX_MAX_FRAMES`: a test reads
-/// frames when it chooses, so the actor tests never meet the cap; R1441's is proved on
-/// `Socket::channel()` (`actor/heartbeat.rs`).
+/// Frames a fake socket's outgoing queue holds: far past `WS_OUTBOX_MAX_FRAMES`, so actor tests never
+/// meet the cap; R1441's is proved on `Socket::channel()` (`actor/heartbeat.rs`).
 const FAKE_OUTBOX_FRAMES: usize = 1 << 16;
 
-/// The close code the transport reports when the connection drops without a close frame (1006).
 const ABNORMAL_CLOSE: u16 = 1006;
 
-/// The next frame on a hand-rolled RFC 6455 client's stream, as it stands on the wire (server frames
-/// are unmasked), or `None` at the end of the stream: the TCP clients of `actor/ws_server.rs` and the
-/// piped ones of `actor/heartbeat.rs` read with it.
+/// The next frame on a hand-rolled RFC 6455 client's stream (server frames are unmasked), or `None`
+/// at its end: the TCP clients of `actor/ws_server.rs` and the piped ones of `actor/heartbeat.rs`.
 pub async fn read_frame_now<S: AsyncRead + Unpin>(stream: &mut S) -> Option<(u8, Vec<u8>)> {
     let mut head = [0u8; 2];
     stream.read_exact(&mut head).await.ok()?;
@@ -42,26 +39,20 @@ pub async fn read_frame_now<S: AsyncRead + Unpin>(stream: &mut S) -> Option<(u8,
     Some((opcode, payload))
 }
 
-/// Let the actor and every other task on this runtime run until they are idle.
 pub async fn settle() {
     for _ in 0..SETTLE_YIELDS {
         tokio::task::yield_now().await;
     }
 }
 
-/// One fake client connection.
 pub struct FakeSocket {
-    /// The server half, until a test takes it to attach (`socket()`).
     socket: Mutex<Option<Socket>>,
-    /// What the server sent: text frames and its close.
     outgoing: tokio::sync::Mutex<mpsc::Receiver<SocketFrame>>,
     state: Mutex<State>,
 }
 
 struct State {
-    /// What the client sends; `None` once the transport is gone (closed or dropped).
     incoming: Option<mpsc::UnboundedSender<String>>,
-    /// Every frame the server sent, in order.
     sent: Vec<String>,
     close_code: Option<u16>,
     close_reason: Option<String>,
@@ -77,7 +68,6 @@ impl State {
             SocketFrame::Close { code, reason } => {
                 self.close_code = Some(code);
                 self.close_reason = Some(reason);
-                // The transport is gone for the actor too: the end of the client's stream tells it.
                 self.incoming = None;
             }
         }
@@ -89,15 +79,14 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl FakeSocket {
-    /// The server half, for `Registry::attach`. Taken once; a reconnect is a new `FakeSocket`.
     pub fn socket(&self) -> Socket {
         lock(&self.socket)
             .take()
             .expect("this fake socket's server half was already attached")
     }
 
-    /// Moves every frame the server has sent into `sent`, and notes its close. A frame sent after
-    /// the close is dropped.
+    /// Moves every frame the server has sent into `sent`, noting its close. A frame sent after the
+    /// close is dropped.
     fn drain(&self) -> MutexGuard<'_, State> {
         let mut state = lock(&self.state);
         if let Ok(mut outgoing) = self.outgoing.try_lock() {
@@ -112,27 +101,22 @@ impl FakeSocket {
         self.drain().close_code.is_none()
     }
 
-    /// The close code: the server's, `1006` after `drop()`, or `None` while open.
     pub fn close_code(&self) -> Option<u16> {
         self.drain().close_code
     }
 
-    /// The server's close reason, or `None` while open and after `drop()`.
     pub fn close_reason(&self) -> Option<String> {
         self.drain().close_reason.clone()
     }
 
-    /// Every frame the server sent, in order.
     pub fn sent(&self) -> Vec<String> {
         self.drain().sent.clone()
     }
 
-    /// Every frame the server sent, parsed.
     pub fn messages(&self) -> Vec<Value> {
         self.drain().sent.iter().map(|text| parse(text)).collect()
     }
 
-    /// Frames of one `type`, parsed.
     pub fn of_type(&self, frame_type: &str) -> Vec<Value> {
         self.messages()
             .into_iter()
@@ -140,22 +124,19 @@ impl FakeSocket {
             .collect()
     }
 
-    /// Simulate the client sending a frame.
     pub fn receive(&self, text: &str) {
         let state = self.drain();
         let Some(incoming) = &state.incoming else {
             panic!("receive on a closed socket");
         };
-        // A frame sent after the actor dropped its receiver is lost, as on a real connection.
         let _ = incoming.send(text.to_string());
     }
 
-    /// Simulate the client sending JSON.
     pub fn receive_json(&self, value: Value) {
         self.receive(&value.to_string());
     }
 
-    /// Simulate the transport dropping: no close frame, code 1006, and the actor sees the stream end.
+    /// Simulate the transport dropping: no close frame, code 1006; the actor sees the stream end.
     pub fn drop(&self) {
         let mut state = self.drain();
         if state.close_code.is_some() {
@@ -165,7 +146,6 @@ impl FakeSocket {
         state.incoming = None;
     }
 
-    /// Forget every frame received so far.
     pub fn clear(&self) {
         self.drain().sent.clear();
     }

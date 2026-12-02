@@ -1,14 +1,13 @@
 //! The actor registry (SURFACE §11.2).
 //!
-//! Manages match lifecycles and rebuilds:
-//!  - `start` writes `matches` row and creates the actor (§9.2: one actor per match).
-//!  - `actor_for` rebuilds missing actors by folding `(seed, log)` (SPEC §9.5), sound because §9.3
-//!    makes `reduce` pure and the log append-only.
+//! Match lifecycles and rebuilds:
+//!  - `start` writes the `matches` row and creates the actor (§9.2).
+//!  - `actor_for` rebuilds a missing actor by folding `(seed, log)` (SPEC §9.5), sound because §9.3 makes
+//!    `reduce` pure and the log append-only.
 //!  - `stop` drops the in-memory actor, leaving the log alone: what a crash looks like outside.
 //!
-//! Finished actors remain in memory while rematch presence reads sockets, until `reap_finished`
-//! drops them once the window has passed, closing any socket still open (R3694000), or a restart
-//! drains them (SURFACE §11.3).
+//! Finished actors stay in memory while rematch presence reads sockets, until `reap_finished` drops them
+//! past the window, closing any open socket (R3694000), or a restart drains them (SURFACE §11.3).
 
 use std::panic::AssertUnwindSafe;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -38,8 +37,6 @@ use crate::db::store::{
 };
 use crate::loadout::read_seat_picks;
 
-/// Why `attach` could not hand the socket to a seat. `ws_server.rs` closes with 4404 for an
-/// `Api` error whose code is `not_found`, 4403 for any other `Api` error, and 1011 for `Internal`.
 #[derive(Debug)]
 pub enum AttachError {
     Api(ApiError),
@@ -57,7 +54,6 @@ impl std::fmt::Display for AttachError {
 
 impl std::error::Error for AttachError {}
 
-/// A rebuild's failure, kept so every caller awaiting the same rebuild hears the same answer.
 #[derive(Clone, Debug)]
 enum RebuildError {
     NotFound,
@@ -77,10 +73,8 @@ impl From<RebuildError> for AttachError {
 
 type Rebuild = Arc<OnceCell<Result<MatchActor, RebuildError>>>;
 
-/// §9.5: one rebuild of `match_id` for every caller that wants it at once, on a match or a co-op game,
-/// so two sockets arriving together fold the log once, not twice. The first caller makes the cell, every
-/// caller waits on its one `rebuild`, and the first removes it once it is done, unless it was replaced
-/// in the meantime.
+/// §9.5: one rebuild of `match_id` for every caller at once, on a match or a co-op game. The first caller
+/// makes the cell, all wait on its one `rebuild`, and the first removes it, unless it was replaced.
 pub(crate) async fn rebuild_once<T: Clone, F: Future<Output = T>>(
     rebuilding: &Mutex<IndexMap<String, Arc<OnceCell<T>>>>,
     match_id: &str,
@@ -110,13 +104,11 @@ pub(crate) async fn rebuild_once<T: Clone, F: Future<Output = T>>(
     outcome
 }
 
-/// Live actors by match id; a finished one stays until `reap_finished` or a restart (SURFACE §11.2).
 pub struct Registry {
     actors: Mutex<IndexMap<String, MatchActor>>,
-    /// In-flight rebuilds, so two sockets arriving together fold the log once, not twice.
     rebuilding: Mutex<IndexMap<String, Rebuild>>,
-    /// #4114: set by `drain`, the restart drain, and never cleared, so an actor that `start` or a
-    /// rebuild makes after it (a rebuild in flight across it or begun after it) is stopped, not kept.
+    /// #4114: set by `drain`, never cleared, so an actor that `start` or a rebuild makes after it (or across
+    /// it) is stopped, not kept.
     draining: AtomicBool,
 }
 
@@ -126,7 +118,6 @@ impl Default for Registry {
     }
 }
 
-/// String message from a panic payload.
 pub(crate) fn panic_text(payload: Box<dyn std::any::Any + Send>) -> String {
     if let Some(text) = payload.downcast_ref::<&str>() {
         (*text).to_string()
@@ -137,7 +128,7 @@ pub(crate) fn panic_text(payload: Box<dyn std::any::Any + Send>) -> String {
     }
 }
 
-/// R79: the hard wall-clock ceiling is measured from the moment the match row is written.
+/// R79: the hard ceiling runs from the moment the match row is written.
 fn initial_clocks(now: i64, ceiling_minutes: i64) -> MatchClocks {
     MatchClocks {
         turn_deadline: None,
@@ -147,9 +138,8 @@ fn initial_clocks(now: i64, ceiling_minutes: i64) -> MatchClocks {
     }
 }
 
-/// R258, R433: an All Random match deals both decks, so `create_game` and every `fold` are told both
-/// were dealt. The row has no mode, so it is read off what made the match (`matches_mode_of`), the
-/// same at start and rebuild, as `timing-backfill` folds too (R1442).
+/// R258, R433: an All Random match deals both decks, so `create_game` and every `fold` are told so. The row
+/// has no mode, so it is read off what made the match (`matches_mode_of`), as `timing-backfill` does (R1442).
 pub(crate) fn dealt_for(mode: Option<QueueMode>) -> Option<Vec<PlayerId>> {
     if matches!(mode, Some(QueueMode::Random)) {
         Some(PLAYER_IDS.to_vec())
@@ -158,8 +148,6 @@ pub(crate) fn dealt_for(mode: Option<QueueMode>) -> Option<Vec<PlayerId>> {
     }
 }
 
-/// R388, R767000: catalog live match is played under. One this build cannot fold falls back to this
-/// build's, logged: without an actor its players would be held until the ceiling.
 pub(crate) fn pinned_for(match_row: &MatchRow) -> engine::Pinned {
     engine::Pinned::of(&match_row.catalog_version).unwrap_or_else(|reason| {
         tracing::error!(
@@ -172,9 +160,8 @@ pub(crate) fn pinned_for(match_row: &MatchRow) -> engine::Pinned {
     })
 }
 
-/// R1452: the ladder bot at each home seat of a match between `players` (seat order), or none for a
-/// person. The bots' rows are read only when a seat's profile is a bot's, inside the caller's
-/// transaction, so a match `start` makes and the same match `rebuild` folds read the same seats.
+/// R1452: the ladder bot at each home seat, or none; read inside the caller's transaction, so `start` and
+/// `rebuild` read the same seats.
 async fn bots_of(
     t: &mut Tx<'_>,
     players: &(String, String),
@@ -199,8 +186,6 @@ async fn bots_of(
     Ok(PerPlayer::new(bot(&players.0), bot(&players.1)))
 }
 
-/// What [`prepare_match`] made of a `StartMatchInput`: the row to write and the begun game, with what
-/// a live actor is built from beside them.
 pub(crate) struct Prepared {
     pub match_row: MatchRow,
     pub state: engine::EngineState,
@@ -210,9 +195,6 @@ pub(crate) struct Prepared {
     pub dealt_cards: std::collections::BTreeMap<String, (PlayerId, String)>,
 }
 
-/// The `matches` row a start writes and the game it begins, nothing written yet (§9.2): what a live
-/// match's [`Registry::start`] and a daily game's start (`daily::games`, which has no actor, §9.13)
-/// share.
 pub(crate) async fn prepare_match(
     app: &Arc<App>,
     input: &StartMatchInput,
@@ -221,14 +203,14 @@ pub(crate) async fn prepare_match(
     let (first, second) = &input.seats;
     let profile_ids = vec![first.profile_id.clone(), second.profile_id.clone()];
     let players = (first.profile_id.clone(), second.profile_id.clone());
-    // R3049000: the win-rate snapshot the game is handed, the cached card stats as it starts: always
-    // one, so no new game reads a version's frozen table.
+    // R3049000: the win-rate snapshot the game is handed, always one, so no new game reads a version's
+    // frozen table.
     let snapshot = match input.win_rates.clone() {
         Some(table) => table,
         None => crate::api::stats::win_rate_snapshot(app).await,
     };
     let (boards, sampled, derived_mode, bots, picks) = one_tx!(app.db, |t| {
-        // R417: each seat's last server-match board, frozen on the match as it starts.
+        // R417: each seat's last server-match board, frozen at start.
         let boards = (
             t.last_boards_get(&first.profile_id, LastBoardKind::Server)
                 .await?
@@ -237,21 +219,19 @@ pub(crate) async fn prepare_match(
                 .await?
                 .unwrap_or_default(),
         );
-        // R678: two other players' last boards, never a seat's own, sampled once and frozen on
-        // the row so every rebuild folds the same Glitch.
+        // R678: two other players' last boards, never a seat's own, sampled once and frozen so every rebuild
+        // folds the same Glitch.
         let sampled = t
             .last_boards_sample_others(&profile_ids, GLITCH_BOARDS_SAMPLED as i64)
             .await?;
-        // R433: mode read from tickets/room/series, the same before the row is written as
-        // `rebuild` reads it after. R672: a rematch states its mode.
+        // R433: mode read from tickets/room/series, the same before the row is written as in `rebuild`.
+        // R672: a rematch states its mode.
         let derived_mode = match input.mode {
             Some(mode) => Some(mode),
             None => t.matches_mode_of(&input.match_id).await?,
         };
-        // R1452: the ladder bot at either seat, which the actor plays.
         let bots = bots_of(&mut t, &players).await?;
-        // R1834002: what each seat's loadout freezes from, as the match starts; R1834005: a
-        // bot's from its own row, through the same path.
+        // R1834002: what each loadout freezes from; R1834005: a bot's from its own row.
         let picks = (
             read_seat_picks(&mut t, &first.profile_id, bots.p1.as_ref()).await?,
             read_seat_picks(&mut t, &second.profile_id, bots.p2.as_ref()).await?,
@@ -270,7 +250,7 @@ pub(crate) async fn prepare_match(
         decks: (first.deck.clone(), second.deck.clone()),
         catalog_version: input.catalog_version.clone(),
         ranked: Some(input.ranked),
-        // R672, R1555000: rematch and bot-vs-bot matches state mode/stakes explicitly.
+        // R672, R1555000: rematch and bot-vs-bot matches state mode/stakes.
         mode: input.mode,
         stake: input.stake,
         status: MatchStatus::Live,
@@ -287,23 +267,20 @@ pub(crate) async fn prepare_match(
         } else {
             Some(glitch_boards)
         },
-        // R642: the portraits the seats were dealt, frozen on the row so a rebuilt actor (and a
-        // reconnected client) reads the same pair.
+        // R642: the portraits dealt, frozen so a rebuilt actor reads the same pair.
         portraits: Some((
             portrait_or_default(first.portrait.as_deref()),
             portrait_or_default(second.portrait.as_deref()),
         )),
-        // R1834002: frozen below, once the opening shows which cards each deck dealt.
+        // R1834002: frozen below.
         loadouts: None,
-        // R768: written with the result, never at the start.
+        // R768: written with the result.
         final_hash: None,
-        // R3049000: frozen below, as the game kept it.
         win_rates: None,
     };
     let dealt = dealt_for(derived_mode);
-    // R388, R767000: the match is pinned to the catalog its row froze. A version this build
-    // neither is nor carries is refused before anything is written, as a co-op join refuses
-    // (`duos::rooms`).
+    // R388, R767000: pinned to the catalog the row froze. A version this build neither is nor carries is
+    // refused before anything is written, as a co-op join refuses (`duos::rooms`).
     let pinned = engine::Pinned::of(&match_row.catalog_version).map_err(|reason| {
         ApiError::internal(format!(
             "catalog {} cannot be played: {reason}",
@@ -311,9 +288,9 @@ pub(crate) async fn prepare_match(
         ))
     })?;
 
-    // The opening draw is the engine's, not the log's (§9.3). It runs before the row is written,
-    // so a game the engine cannot begin leaves no `live` row nothing but the ceiling could end;
-    // an `open` skeleton stays for `matches_discard_open` (R263). The engine's panic is the error.
+    // The opening draw is the engine's, not the log's (§9.3). It runs before the row is written, so a game
+    // the engine cannot begin leaves no `live` row; an `open` skeleton stays for `matches_discard_open`
+    // (R263).
     let (last_boards, glitch) = last_boards_of(&match_row);
     let args = engine::create_game_args(
         &match_row.seed,
@@ -327,10 +304,7 @@ pub(crate) async fn prepare_match(
         engine::begin_game(pinned, &engine::create_game(pinned, &args)).state
     }))
     .map_err(|payload| ApiError::internal(panic_text(payload)))?;
-    // R3049000: the rows of the snapshot the game kept, which every fold of the row is handed.
     match_row.win_rates = state.win_rates.clone();
-    // R1834002: each seat's loadout, frozen on the row beside its portrait, over the cards its
-    // deck dealt (an All Random seat's dealt deck among them).
     let dealt_cards = engine::dealt_cards(&state);
     let deck_cards = |seat: PlayerId| -> Vec<String> {
         dealt_cards
@@ -367,9 +341,8 @@ impl Registry {
         }
     }
 
-    /// R679: a voided match is gone, so its actor leaves the map without `stop` (which waits on the
-    /// actor's own queue, and the void runs inside it). A series game started again under the same id
-    /// then finds no actor in the way.
+    /// R679: a voided match's actor leaves the map without `stop` (which waits on the actor's own queue, and
+    /// the void runs inside it).
     pub(crate) fn forget(&self, match_id: &str) {
         lock(&self.actors).shift_remove(match_id);
         tracing::info!(event = "match.forgotten", matchId = %match_id);
@@ -381,8 +354,6 @@ impl Registry {
         Box::new(move || app.matches.forget(&match_id))
     }
 
-    /// Writes the `matches` row and creates the actor (§9.2). Called by queue pairing, a room's
-    /// join, a series' game and a rematch.
     pub async fn start(&self, app: &Arc<App>, input: StartMatchInput) -> Result<(), ApiError> {
         let Prepared {
             match_row,
@@ -413,9 +384,8 @@ impl Registry {
             },
         );
         if !self.keep(&match_id, &actor) {
-            // #4114: the restart drain began first (a series' next game, started as a drained actor's
-            // result lands). The row is written, so the next process rebuilds it; this actor goes the
-            // way the drain's did.
+            // #4114: the restart drain began first. The row is written, so the next process rebuilds it; this
+            // actor goes the drain's way.
             Registry::drain_one(&match_id, &actor).await;
             return Ok(());
         }
@@ -427,18 +397,15 @@ impl Registry {
         let store = |error: crate::db::store::StoreError| RebuildError::Internal(error.to_string());
         let (match_row, log, mode, bots, saved, daily) = one_tx!(app.db, |t| {
             let match_row = t.matches_get(match_id).await?;
-            // §9.13 (#3727): a daily game is played over HTTPS a request at a time (`daily::games`),
-            // never by an actor in memory.
+            // §9.13 (#3727): a daily game is played over HTTPS (`daily::games`), never by an actor.
             let daily = t.daily_games_get(match_id).await?.is_some();
             let log = t.matches_actions(match_id).await?;
             let mode = t.matches_mode_of(match_id).await?;
-            // R1452: a restart resumes a bot's seat as it resumes the match.
             let bots = match &match_row {
                 Some(row) => bots_of(&mut t, &row.players).await?,
                 None => PerPlayer::new(None, None),
             };
-            // #1169: the checkpoint the last restart drain, or since #4224 the last periodic one,
-            // stored, read with the log it follows.
+            // #1169: the checkpoint the last drain or (#4224) periodic write stored.
             let saved = match &match_row {
                 Some(_) => t.matches_checkpoint(match_id).await?,
                 None => None,
@@ -450,8 +417,7 @@ impl Registry {
             return Err(RebuildError::NotFound);
         };
         if match_row.status == MatchStatus::Finished && log.is_empty() {
-            // R1285000: a finished match whose log the retention purge has taken (`api/retention.rs`):
-            // nothing left to show, so nothing is folded or filed, as the co-op rebuild answers.
+            // R1285000: the retention purge took the log (`api/retention.rs`): nothing to show or fold.
             return Err(RebuildError::NotFound);
         }
         let pinned = pinned_for(&match_row);
@@ -467,8 +433,8 @@ impl Registry {
             dealt.clone(),
             match_row.win_rates.clone(),
         );
-        // R1834003: the cards each deck dealt, read off the opening, when a loadout names a card of
-        // its own (a match from before 0061 names none, and sends no card's picks).
+        // R1834003: the cards each deck dealt, when a loadout names a card (a match from before 0061 names
+        // none).
         let opening = match_row
             .loadouts
             .as_ref()
@@ -489,8 +455,7 @@ impl Registry {
         let has_bot = bots.p1.is_some() || bots.p2.is_some();
         let saved_seq = saved.as_ref().map(|saved| saved.seq);
         let (row, rows) = (match_row.clone(), log.clone());
-        // #1035: the three folds in one job off the runtime, as Duos's rebuild folds: a long log is a
-        // long fold. A panic in the first is the rebuild's internal error.
+        // #1035: the three folds in one job off the runtime. A panic in the first is the internal error.
         let (folded, replayed, bot_turns, from, dealt_cards) =
             engine::off_runtime(app.engine_thread, move || {
                 let dealt_cards = opening
@@ -517,15 +482,12 @@ impl Registry {
                     return (folded, replayed, bot_turns, Ok(seq), dealt_cards);
                 }
                 let folded = engine::fold(pinned, &args);
-                // R1442: the play telemetry the log holds, so a rebuilt actor's think times carry on. A
-                // match already finished has none left to write, and is not replayed twice.
                 let replayed = live.then(|| {
                     std::panic::catch_unwind(AssertUnwindSafe(|| {
                         telemetry::replay(pinned, &row, &rows, dealt.clone()).0
                     }))
                     .map_err(panic_text)
                 });
-                // R639000: where each bot's turn stands, so a restart mid-turn does not begin it again.
                 let bot_turns = (has_bot && live).then(|| {
                     std::panic::catch_unwind(AssertUnwindSafe(|| bot_moved_turns(pinned, &row, &rows, dealt)))
                         .map_err(panic_text)
@@ -549,8 +511,6 @@ impl Registry {
                 reason = reason.as_str(),
             );
         }
-        // R1442: a replay that panics costs the telemetry alone: the actor records afresh from the
-        // match's creation.
         let telemetry = match replayed {
             Some(Ok(recorder)) => Some(recorder),
             Some(Err(message)) => {
@@ -569,8 +529,6 @@ impl Registry {
             None => PerPlayer::new(None, None),
         };
         if !folded.errors.is_empty() {
-            // Determinism break: engine refused already accepted action (§9.3). Rebuild anyway, a
-            // live match beats a dead one, but file it for the night bot.
             tracing::error!(event = "match.fold.errors", matchId = %match_id, errors = ?folded.errors);
             app.bug_reports.file(
                 app.env.deployed_commit.as_deref(),
@@ -602,9 +560,8 @@ impl Registry {
             },
         );
         if !self.keep(match_id, &actor) {
-            // #4114: the restart drain began before this rebuild landed, so it never saw this actor. It
-            // goes the way the drain's did, so the socket `attach` hands it hears 1001 (S10) and
-            // reconnects to the next process.
+            // #4114: the restart drain began before this rebuild landed and never saw this actor; it goes the
+            // drain's way, so the socket `attach` hands it hears 1001 (S10) and reconnects.
             Registry::drain_one(match_id, &actor).await;
             return Ok(actor);
         }
@@ -613,9 +570,9 @@ impl Registry {
         Ok(actor)
     }
 
-    /// #4114: inserts `actor` unless the restart drain has begun, and answers whether it did. The mark is
-    /// read under the actors lock, so an actor inserted before `stop_all` takes the map is drained with
-    /// it, and one that finds the mark is the caller's to drain.
+    /// #4114: inserts `actor` unless the restart drain has begun. The mark is read under the actors lock, so
+    /// an actor inserted before `stop_all` takes the map is drained with it; one that finds the mark is the
+    /// caller's to drain.
     fn keep(&self, match_id: &str, actor: &MatchActor) -> bool {
         let mut actors = lock(&self.actors);
         let kept = !self.draining.load(Ordering::SeqCst);
@@ -625,7 +582,6 @@ impl Registry {
         kept
     }
 
-    /// The live actor, folding `(seed, log)` when it is not in memory (§9.5).
     pub async fn actor_for(&self, app: &Arc<App>, match_id: &str) -> Result<MatchActor, AttachError> {
         if let Some(existing) = lock(&self.actors).get(match_id).cloned() {
             return Ok(existing);
@@ -640,18 +596,17 @@ impl Registry {
         lock(&self.actors).contains_key(match_id)
     }
 
-    /// R672: the seats' open sockets, or `None` once actor is gone. Never rebuilds.
+    /// R672: the seats' open sockets, or `None` once the actor is gone.
     pub fn presence_of(&self, match_id: &str) -> Option<PerPlayer<bool>> {
         let actor = lock(&self.actors).get(match_id).cloned();
         actor.map(|actor| actor.presence())
     }
 
-    /// R639000: actor in memory, never rebuilt; rematch offer notifies ladder bot.
+    /// R639000: the actor in memory, never rebuilt.
     pub fn get(&self, match_id: &str) -> Option<MatchActor> {
         lock(&self.actors).get(match_id).cloned()
     }
 
-    /// Drop the in-memory actor; the log stays. Used by the reaper and by tests.
     pub async fn stop(&self, match_id: &str) {
         let actor = lock(&self.actors).shift_remove(match_id);
         let Some(actor) = actor else { return };
@@ -659,10 +614,9 @@ impl Registry {
         tracing::info!(event = "match.stopped", matchId = %match_id);
     }
 
-    /// #861 drain: stops every actor as `stop` does, 1001 to open sockets, its queue drained so a
-    /// result being written lands. `halt` sets `stopped` first, so `on_socket_gone` stores no grace.
-    /// Next process rebuilds from log (§9.5) or checkpoint (#1169); unreturned seats start grace (R744).
-    /// The registry stays open: a test drains and rebuilds in one process. The process's drain is `drain`.
+    /// #861 drain: stops every actor as `stop` does, 1001 to open sockets, its queue drained so a result
+    /// being written lands. `halt` sets `stopped` first, so `on_socket_gone` stores no grace. The next
+    /// process rebuilds from the log (§9.5) or checkpoint (#1169); unreturned seats start grace (R744).
     pub async fn stop_all(&self) -> usize {
         let actors: Vec<(String, MatchActor)> = lock(&self.actors).drain(..).collect();
         let count = actors.len();
@@ -681,16 +635,16 @@ impl Registry {
         self.stop_all().await
     }
 
-    /// #861, #1169: one actor of the restart drain: checkpointed before its 1001 frames, so a socket
-    /// that reconnects at once finds it stored, then stopped.
+    /// #861, #1169: one actor of the restart drain: checkpointed before its 1001 frames, so a socket that
+    /// reconnects at once finds it stored.
     async fn drain_one(match_id: &str, actor: &MatchActor) {
         actor.checkpoint().await;
         actor.stop().await;
         tracing::info!(event = "match.stopped", matchId = %match_id);
     }
 
-    /// Hands a socket to the seat this profile holds, rebuilding if not in memory (SURFACE §11.2).
-    /// Socket is only told its own `view_for` (§10.8).
+    /// Hands a socket to the seat this profile holds, rebuilding if needed (SURFACE §11.2); only its own
+    /// `view_for` (§10.8).
     pub async fn attach(
         &self,
         app: &Arc<App>,
@@ -699,8 +653,7 @@ impl Registry {
         socket: Socket,
     ) -> Result<(), AttachError> {
         let actor = self.actor_for(app, match_id).await?;
-        // Identical to a missing match on purpose: a socket learns nothing about matches it is not a
-        // player in (§9.1).
+        // Identical to a missing match on purpose: a socket learns nothing about matches it is not in (§9.1).
         let Some(seat) = actor.seat_of(profile_id) else {
             return Err(AttachError::Api(ApiError::new(
                 ApiErrorCode::NotFound,
@@ -712,9 +665,8 @@ impl Registry {
     }
 
     /// R672, R3694000: drops finished actors past their rematch window (`REMATCH_OFFER_TTL_MS` since
-    /// the actor's `finished_at`) whatever their presence, closing a seat's or watcher's socket still
-    /// open with `MATCH_OVER_CLOSE_CODE`. The reaper calls it every tick (`api::results::run_reaper`);
-    /// the check and the removal share the map's lock.
+    /// `finished_at`), closing open sockets with `MATCH_OVER_CLOSE_CODE`. The reaper calls it every tick
+    /// (`api::results::run_reaper`); the check and the removal share the map's lock.
     pub async fn reap_finished(&self, now: i64) -> Vec<String> {
         let reaped: Vec<(String, MatchActor)> = {
             let mut actors = lock(&self.actors);
@@ -740,18 +692,15 @@ impl Registry {
         ids
     }
 
-    /// The match ids currently held in memory.
     pub fn live(&self) -> Vec<String> {
         lock(&self.actors).keys().cloned().collect()
     }
 }
 
-// Social: watching and shared replays (#939, #940)
-
 impl Registry {
-    /// B50: hands a watcher's socket to friend's seat, rebuilding if not in memory; `social::watch`
-    /// has judged it may watch. A seatless friend reads as a missing match, a full match a conflict.
-    /// `watcher_name` is the username the watcher's emotes are shown under (R2990000).
+    /// B50: hands a watcher's socket to a friend's seat, rebuilding if needed; `social::watch` has judged
+    /// it may watch. A seatless friend reads as a missing match, a full match a conflict. `watcher_name` is
+    /// the name its emotes carry (R2990000).
     pub async fn attach_watcher(
         &self,
         app: &Arc<App>,
@@ -773,19 +722,18 @@ impl Registry {
             .map_err(|refused| AttachError::Api(ApiError::new(ApiErrorCode::Conflict, refused.message())))
     }
 
-    /// B51, S7's `watchable`: how many sockets watch the match now; none for one not in memory.
+    /// B51, S7's `watchable`: how many sockets watch the match.
     pub fn watcher_count(&self, match_id: &str) -> usize {
         self.get(match_id).map_or(0, |actor| actor.watcher_count())
     }
 
-    /// B50, B46: drops revoked watchers in memory; returns count evicted.
+    /// B50, B46: drops revoked watchers in memory.
     pub fn revoke_watchers(&self, revoked: impl Fn(&str, &str) -> bool) -> usize {
         let actors: Vec<MatchActor> = lock(&self.actors).values().cloned().collect();
         actors.iter().map(|actor| actor.revoke_watchers(&revoked)).sum()
     }
 
-    /// R1351000: mutes emotes between blocked users across live matches; returns count muted. A
-    /// match not in memory reads the block as its rebuilt actor arms.
+    /// R1351000: mutes emotes between blocked users across live matches; returns the count.
     pub fn mute_emotes_between(&self, x: &str, y: &str) -> usize {
         let actors: Vec<MatchActor> = lock(&self.actors).values().cloned().collect();
         actors
@@ -801,8 +749,6 @@ mod tests {
 
     use super::*;
 
-    /// §9.5: two callers that want the same match at once share its one rebuild, and its cell goes once
-    /// the rebuild is done.
     #[tokio::test]
     async fn one_rebuild_serves_every_caller_at_once_and_leaves_no_cell() {
         let rebuilding: Mutex<IndexMap<String, Arc<OnceCell<u32>>>> = Mutex::new(IndexMap::new());

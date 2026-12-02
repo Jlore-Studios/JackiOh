@@ -4,26 +4,23 @@
 //! hello. It is let in when the two accounts are friends with neither blocking the other and the friend
 //! holds a seat in the live 1v1 it names, or a person's seat in the live co-op game it names (R2881000),
 //! in which the watcher holds none and whose other person neither blocks nor is blocked by the watcher;
-//! no setting turns watching off (R2615000). The match's actor, the 1v1's
-//! or the co-op one, then judges room (SPECTATORS_PER_MATCH) and sends the friend's seat's views, each
-//! SPECTATE_DELAY_MS after the state it shows, with `legal: []`.
+//! no setting turns watching off (R2615000). The match's actor then judges room (SPECTATORS_PER_MATCH)
+//! and sends the friend's seat's views, each SPECTATE_DELAY_MS after the state it shows, `legal: []`.
 //!
 //! Every refusal is one `forbidden` frame and a close with R148's 4403 (4401 before sign-in, 4429 past
 //! the account's budget (R2478000), 1011 for a fault), all with one message, so a socket never learns
 //! which check said so. A later hello is answered with the view last sent (R1103000, so R1441's wake
-//! probe hears a live socket), and before the hello the socket waits behind `HelloGate` (R835002).
-//! R2990000: a watcher throws emotes from the sidelines, `{ type: "emote", emote }` as a seat sends,
-//! from its own hand of emoji (R2990001, `deal_spectator_emote_hand`) under its own limit (R2990002,
-//! `SPECTATOR_EMOTE_LIMITS`); the actor relays each live as `spectatorEmote` to both people's seats and
-//! the other watchers, never the sender, and never to one either way of a block (R2990003,
-//! `send_spectator_emote`). An emote frame naming no pool id is answered `malformed`; every other frame
-//! is dropped unanswered, all within R2609000's limits. Being let in is no standing leave (§9.8; B46):
-//! an unfriend or a block closes the watcher's socket at once, and so does a block between a co-op
-//! watcher and the friend's teammate.
+//! probe hears a live socket); before the hello the socket waits behind `HelloGate` (R835002).
+//! R2990000: a watcher throws emotes, `{ type: "emote", emote }` as a seat sends, from its own hand
+//! (R2990001, `deal_spectator_emote_hand`) under its own limit (R2990002, `SPECTATOR_EMOTE_LIMITS`);
+//! the actor relays each as `spectatorEmote` to both people's seats and the other watchers, never the
+//! sender, never to one either way of a block (R2990003, `send_spectator_emote`). An emote frame naming
+//! no pool id is answered `malformed`; every other frame is dropped unanswered, all within R2609000's
+//! limits. Being let in is no standing leave (§9.8; B46): an unfriend or a block closes the watcher's
+//! socket at once, as does a block between a co-op watcher and the friend's teammate.
 //!
-//! S7's `Friend.watchable` is `social::presence::standings`'s, which judges what these checks judge for
-//! every friend at once (`Tx::presence_watchable`; `Tx::presence_in_duos` and `Tx::presence_duos_blocked`
-//! for a co-op game).
+//! S7's `Friend.watchable` is `social::presence::standings`'s, which judges these checks for every
+//! friend at once (`Tx::presence_watchable`, `Tx::presence_in_duos`, `Tx::presence_duos_blocked`).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -48,24 +45,20 @@ use crate::db::store::{MatchPhase, MatchStatus, StoreError, Tx};
 use crate::duos::registry::{registry, registry_if_made};
 use crate::social::friends::are_friends;
 
-/// Which kind of game a hello's match is, once B50's checks let it be watched (R2881000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Watched {
-    /// A live 1v1 match, on `app.matches`.
     Match,
-    /// A live co-op game, on the co-op registry (`duos::registry`).
     Duos,
 }
 
-/// The watcher's one frame (S7).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WatchHello {
     pub match_id: String,
     pub friend_id: String,
 }
 
-/// Total, never panics: a JSON object whose `type` is `"hello"`, with `matchId` and `friendId`
-/// non-empty strings; any other field is ignored. The error is the reason a `malformed` frame gives.
+/// Total, never panics: a JSON object whose `type` is `"hello"`, with non-empty string `matchId` and
+/// `friendId`; the error is the reason a `malformed` frame gives.
 pub fn parse_watch_hello(text: &str) -> Result<WatchHello, String> {
     let Ok(parsed) = serde_json::from_str::<Value>(text) else {
         return Err("every frame must be JSON".to_string());
@@ -92,15 +85,11 @@ pub fn parse_watch_hello(text: &str) -> Result<WatchHello, String> {
     }
 }
 
-/// A frame a watcher sends once it is in, as its actor reads it (R1103000, R2990000, R2609000).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WatchFrame {
-    /// A hello (`parse_watch_hello`): answered with the view last sent (R1103000).
     Hello,
-    /// R2990000: an emote naming a pool id, for the actor to check against the hand and the limit.
     Emote(EmoteId),
-    /// An emote frame naming no pool id, answered `malformed` with this reason, as `/ws/match` answers
-    /// one (R643), and counted against the malformed budget (R2609000).
+    /// An emote frame naming no pool id: answered `malformed` (R643), counted against R2609000's budget.
     Malformed(String),
     /// Anything else: counted against the malformed budget, unanswered (R2609000).
     Junk,
@@ -128,17 +117,15 @@ pub fn parse_watch_frame(text: &str) -> WatchFrame {
     }
 }
 
-/// R2990002: a watcher's emote limit, the server config's numbers, stricter than a seat's
-/// (`SEAT_EMOTE_LIMITS`); the watcher's menu greys out from the same numbers (`serverConfig.ts`).
+/// R2990002: a watcher's emote limit, stricter than a seat's (`SEAT_EMOTE_LIMITS`), as `serverConfig.ts`.
 pub const SPECTATOR_EMOTE_LIMITS: EmoteLimits = EmoteLimits {
     cooldown_ms: SPECTATOR_EMOTE_COOLDOWN_MS,
     window_ms: SPECTATOR_EMOTE_WINDOW_MS,
     window_max: SPECTATOR_EMOTE_WINDOW_MAX,
 };
 
-/// R2990002: whether the watching account `profile_id` may send an emote at `now`, on a match or a co-op
-/// game, under `SPECTATOR_EMOTE_LIMITS`. One let through is kept in `sent_at`, by account; one past the
-/// limit is dropped and spends nothing.
+/// R2990002: whether the watching account `profile_id` may send an emote at `now`; one let through is
+/// kept by account, one past the limit spends nothing.
 pub fn spectator_emote_allowed(sent_at: &mut BTreeMap<String, Vec<i64>>, profile_id: &str, now: i64) -> bool {
     let history = sent_at.get(profile_id).map_or(&[][..], Vec::as_slice);
     let gate = emote_gate_within(history, now, SPECTATOR_EMOTE_LIMITS);
@@ -151,17 +138,14 @@ pub fn spectator_emote_allowed(sent_at: &mut BTreeMap<String, Vec<i64>>, profile
     true
 }
 
-/// R2990001: the seed of a watcher's own emote stream, the match seed and the watcher's account, so
-/// the deal never draws from the match rng (`state.rng`), and no state, log or replay hash moves.
+/// R2990001: a watcher's own emote stream, so the deal never moves the match rng or any replay hash.
 pub fn spectator_emote_stream(seed: &str, profile_id: &str) -> String {
     format!("{seed}:spectator-emotes:{profile_id}")
 }
 
 /// R2990001: the hand the watcher `profile_id` is dealt in the match seeded `seed`:
-/// `SPECTATOR_EMOTE_HAND_SIZE` of the emoji and no voice line (a voice line would sound like a player
-/// speaking), a uniform draw without repeats on the watcher's own stream, listed in the pool's order
-/// as a seat's hand is (R1341). A pure function of its two inputs, so a watcher who reconnects, or
-/// whose match's actor is rebuilt, holds the same hand.
+/// `SPECTATOR_EMOTE_HAND_SIZE` emoji, no voice line, in the pool's order as a seat's hand is (R1341).
+/// Pure, so a reconnecting watcher or a rebuilt actor holds the same hand.
 pub fn deal_spectator_emote_hand(seed: &str, profile_id: &str) -> Vec<EmoteId> {
     let mut rng = Rng::new(&spectator_emote_stream(seed, profile_id), 0);
     let dealt: Vec<EmoteId> = rng
@@ -176,10 +160,10 @@ pub fn deal_spectator_emote_hand(seed: &str, profile_id: &str) -> Vec<EmoteId> {
         .collect()
 }
 
-/// R2990000, R2990003: sends a watcher's emote `frame` to each of `recipients` (its account and its
-/// socket) that neither blocks the watcher `sender_id` nor is blocked by it, as the store answers in
-/// one read. An actor calls it off its lock, once its hand and its limit have let the emote through.
-/// A failed read sends it to no one: an emote is worth less than a block.
+/// R2990000, R2990003: sends a watcher's emote `frame` to each of `recipients` that neither blocks the
+/// watcher `sender_id` nor is blocked by it, in one store read. An actor calls it off its lock, once its
+/// hand and limit let the emote through. A failed read sends it to no one: an emote is worth less than a
+/// block.
 pub async fn send_spectator_emote(
     app: Arc<App>,
     sender_id: String,
@@ -207,17 +191,14 @@ pub async fn send_spectator_emote(
     }
 }
 
-/// The watch socket's handlers until its hello is answered: the gate `/ws/duos` waits behind too.
 pub type WatchListener = HelloGate<WatchHello>;
 
-/// Puts the watch's frame handlers on `socket` before its pump starts: the first hello is kept and
-/// every frame after it dropped unread (B50). The handlers hold the gate weakly and `serve` owns it,
-/// so a socket refused or gone frees itself; the actor's handlers replace them once it takes it.
+/// Puts the watch's frame handlers on `socket` before its pump starts: the first hello is kept, later
+/// frames dropped unread (B50). The handlers hold the gate weakly, so a refused socket frees itself.
 pub fn listen(socket: &Socket) -> WatchListener {
     HelloGate::install(socket, parse_watch_hello)
 }
 
-/// Why a watch socket was not handed to the actor.
 enum WatchFailure {
     Refused {
         code: u16,
@@ -250,10 +231,7 @@ impl From<UpgradeFailure> for WatchFailure {
     }
 }
 
-/// A watch socket's life after `listen`: who it is, its hello, B50's checks, and the actor; or the
-/// one refusal.
 pub async fn serve(app: &Arc<App>, socket: &Socket, token: Option<String>, listener: WatchListener) {
-    // A socket that went before its handlers were in has no close left to tell them.
     if !socket.is_open() {
         return;
     }
@@ -263,7 +241,6 @@ pub async fn serve(app: &Arc<App>, socket: &Socket, token: Option<String>, liste
     };
     match admit(app, socket, token, listener).await {
         Ok(()) => app.route_health.answered(SOCKET_METHOD, WATCH_PATH),
-        // No one was answered, so the route's run is neither counted nor ended.
         Err(WatchFailure::Gone) => {}
         Err(WatchFailure::Refused { code, message }) => {
             app.route_health.answered(SOCKET_METHOD, WATCH_PATH);
@@ -287,8 +264,7 @@ async fn admit(
     // profile, §9.4's gate.
     let watcher = authenticate_upgrade(app, token, WATCH_PATH).await?;
     let Some(hello) = listener.wait().await else {
-        // R835002: still open means no hello came in `WS_IDLE_TIMEOUT_SECONDS`; gone, or closed for
-        // its malformed frames, has no one to answer.
+        // R835002: still open means no hello came in `WS_IDLE_TIMEOUT_SECONDS`; else no one to answer.
         return Err(if socket.is_open() {
             refused(WS_CLOSE.forbidden, NOT_ALLOWED)
         } else {
@@ -308,7 +284,6 @@ async fn admit(
                 .attach_watcher(app, match_id, friend_id, &watcher.id, &name, socket.clone())
                 .await
         }
-        // R2881000: a co-op game's watcher is the co-op actor's.
         Watched::Duos => {
             registry(app)
                 .attach_watcher(app, match_id, friend_id, &watcher.id, &name, socket.clone())
@@ -317,7 +292,7 @@ async fn admit(
     };
     match attached {
         Ok(()) => {
-            // An unfriend or a block committed after the checks above, and revoked before this socket
+            // An unfriend or block committed after the checks above, whose revoke ran before this socket
             // was in, is read now; from here on such a change revokes the socket itself.
             if may_watch(app, &watcher.id, &hello).await? != Some(watched) {
                 tracing::info!(event = "watch.revoked_at_hello", matchId = %hello.match_id);
@@ -338,9 +313,8 @@ async fn admit(
     }
 }
 
-/// B50, as the store answers it: `watcher_id` may watch `hello`'s friend in `hello`'s match, a 1v1 one
-/// or a co-op one (R2881000), or none. Room is the actor's to judge, under its own lock
-/// (`MatchActor::attach_watcher`, `DuosActor::attach_watcher`).
+/// B50, as the store answers it: `watcher_id` may watch `hello`'s friend in `hello`'s match, 1v1 or
+/// co-op (R2881000), or none. Room is the actor's to judge, under its own lock.
 pub async fn may_watch(
     app: &App,
     watcher_id: &str,
@@ -352,22 +326,18 @@ pub async fn may_watch(
     Ok(allowed)
 }
 
-/// B51: how many sockets watch `match_id` now, a 1v1 match or a co-op game (R2881000); none for one
-/// whose actor is not in memory.
 pub fn watcher_count(app: &App, match_id: &str) -> usize {
     app.matches.watcher_count(match_id) + registry_if_made(app).map_or(0, |duos| duos.watcher_count(match_id))
 }
 
-/// B50, B45: `x` and `y` are no longer friends: a socket of either watching the other's seat, in a
-/// 1v1 match or a co-op game, is let go. Answers how many went.
+/// B50, B45: `x` and `y` are no longer friends: a socket of either watching the other's seat is let go.
 pub fn revoke_between(app: &App, x: &str, y: &str) -> usize {
     let between = |a: &str, b: &str| (a == x && b == y) || (a == y && b == x);
     revoke(app, between, |watcher, friend, _| between(watcher, friend))
 }
 
-/// B50, B46: one of `x` and `y` blocked the other: as `revoke_between`, and a socket of either
-/// watching a co-op seat whose teammate is the other is let go too, since a watcher is shown the
-/// teammate's duel (§13.6, R2881000). Answers how many went.
+/// B50, B46: one of `x` and `y` blocked the other: as `revoke_between`, and a socket of either watching
+/// a co-op seat whose teammate is the other goes too (§13.6, R2881000).
 pub fn revoke_blocked(app: &App, x: &str, y: &str) -> usize {
     let between = |a: &str, b: &str| (a == x && b == y) || (a == y && b == x);
     revoke(app, between, |watcher, friend, teammate| {
@@ -375,8 +345,7 @@ pub fn revoke_blocked(app: &App, x: &str, y: &str) -> usize {
     })
 }
 
-/// B50: every watch by `profile_id`, whoever it watches, is let go (its account is deleted, and its
-/// friendships with it). Answers how many went.
+/// B50: every watch by `profile_id` is let go (its account is deleted).
 pub fn revoke_watcher(app: &App, profile_id: &str) -> usize {
     revoke(
         app,
@@ -385,9 +354,8 @@ pub fn revoke_watcher(app: &App, profile_id: &str) -> usize {
     )
 }
 
-/// Lets go every watcher of a 1v1 match for which `in_match(watcher's account, its friend's)` holds,
-/// and of a co-op game (R2881000) for which `in_duos(watcher's account, its friend's, the friend's
-/// teammate's)` does. A co-op registry this app never made holds no watcher.
+/// Lets go every watcher of a 1v1 match for which `in_match(watcher's, friend's)` holds, and of a
+/// co-op game (R2881000) for which `in_duos(watcher's, friend's, friend's teammate's)` does.
 fn revoke(
     app: &App,
     in_match: impl Fn(&str, &str) -> bool,
@@ -399,10 +367,8 @@ fn revoke(
 
 /// B50's store checks, in one transaction: `viewer_id` and `friend_id` are friends with neither
 /// blocking the other; `match_id` is live, seats `friend_id` and not `viewer_id`. The match is a row
-/// of `matches` (a 1v1 match) or, when it is none, of `duos_matches`, whose people hold a1 and a2 (and
-/// b1 and b2 in a 2v2),
-/// and then neither blocks the other with the friend's teammate either, whose duel a watcher is
-/// shown (§13.6, R2881000).
+/// of `matches` or else of `duos_matches`, and neither blocks the friend's teammate either (§13.6,
+/// R2881000).
 async fn watchable_in(
     tx: &mut Tx<'_>,
     viewer_id: &str,
@@ -414,7 +380,7 @@ async fn watchable_in(
     }
     // `matches_seats` first: it reads any id, where `matches_get` is handed match ids only.
     let Some(seats) = tx.matches_seats(match_id).await? else {
-        // R2881000: no 1v1 match; a co-op game, perhaps (`duos_matches_get` reads any id).
+        // R2881000: no 1v1 match; a co-op game, perhaps.
         let Some(row) = tx.duos_matches_get(match_id).await? else {
             return Ok(None);
         };
@@ -493,7 +459,6 @@ mod tests {
             );
             assert_eq!(hand, deal_spectator_emote_hand(&seed, "watcher-a"), "{seed}");
         }
-        // Each watcher its own stream: two accounts in one match, or one account in two, seldom agree.
         let same_match = (0..200)
             .filter(|n| {
                 let seed = format!("{n:032x}");
@@ -520,7 +485,6 @@ mod tests {
             parse_watch_frame(r#"{"type":"emote","emote":"heart"}"#),
             WatchFrame::Emote(EmoteId::Heart)
         );
-        // A voice line is a pool id: the hand, not the parser, turns it away (R2990001).
         assert_eq!(
             parse_watch_frame(r#"{"type":"emote","emote":"greetings"}"#),
             WatchFrame::Emote(EmoteId::Greetings)
@@ -539,7 +503,6 @@ mod tests {
             parse_watch_frame(r#"{"type":"hello","matchId":"m-1","friendId":"p-2"}"#),
             WatchFrame::Hello
         );
-        // Every other frame stays unanswered junk (R2609000), a well-formed seat's frame among them.
         for junk in [
             "not json",
             "[]",
@@ -558,7 +521,6 @@ mod tests {
         assert_eq!(SPECTATOR_EMOTE_LIMITS.cooldown_ms, SPECTATOR_EMOTE_COOLDOWN_MS);
         assert_eq!(SPECTATOR_EMOTE_LIMITS.window_ms, SPECTATOR_EMOTE_WINDOW_MS);
         assert_eq!(SPECTATOR_EMOTE_LIMITS.window_max, SPECTATOR_EMOTE_WINDOW_MAX);
-        // Stricter than a seat's, held at compile time.
         const {
             assert!(SPECTATOR_EMOTE_LIMITS.cooldown_ms > SEAT_EMOTE_LIMITS.cooldown_ms);
             assert!(SPECTATOR_EMOTE_LIMITS.window_max < SEAT_EMOTE_LIMITS.window_max);
@@ -580,8 +542,6 @@ mod tests {
         }
     }
 
-    /// R2990002: a watcher's emote past the limit is dropped and spends nothing; one let through is
-    /// kept under its account, whose limit is its own.
     #[test]
     fn r2990002_an_emote_past_the_limit_spends_nothing_and_one_let_through_is_kept_by_account() {
         let mut sent_at = BTreeMap::new();
@@ -601,7 +561,6 @@ mod tests {
         assert_eq!(sent_at.get("a"), Some(&vec![0, SPECTATOR_EMOTE_COOLDOWN_MS]));
         assert_eq!(sent_at.get("b"), Some(&vec![1]));
 
-        // The window's count: SPECTATOR_EMOTE_WINDOW_MAX sends, each a cooldown apart, fill it.
         let max = i64::try_from(SPECTATOR_EMOTE_WINDOW_MAX).expect("a small count");
         assert!(max * SPECTATOR_EMOTE_COOLDOWN_MS < SPECTATOR_EMOTE_WINDOW_MS);
         let mut counted = BTreeMap::new();

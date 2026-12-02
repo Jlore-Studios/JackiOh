@@ -1,5 +1,5 @@
 //! API per-account rate limit (SPEC §9.8, §9.4, R109, R1717000, SURFACE §11.2, §11.3).
-//! Enforces router-wide rate limiting across all auth levels.
+//! Router-wide rate limiting across all auth levels.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -27,21 +27,18 @@ use super::auth::{Harness, sign};
 use crate::support::deps::{add_user, record_logs, test_app};
 use crate::support::store::{fake_lock, record_calls};
 
-/// R109's allowance, as the server itself carries it.
 const LIMIT: usize = API_REQUESTS_PER_MINUTE;
 const MINUTE_MS: u64 = 60_000;
 
-/// The default `x-forwarded-for`, the entry one proxy hop writes (the Worker's, wrangler.jsonc).
+/// The default `x-forwarded-for`, the entry one proxy hop writes (the Worker's).
 const DEFAULT_IP: &str = "203.0.113.7";
 
-/// The stand-ins: one route of each auth level.
 const OPEN: &str = "/api/stats/players";
 const MINE: &str = "/api/auth/me";
 const GATED: &str = "/api/tutorial";
 
 // Harness (a private copy per file, SURFACE rule 5)
 
-/// One response, read whole.
 struct Reply {
     status: u16,
     text: String,
@@ -53,8 +50,7 @@ impl Reply {
     }
 }
 
-/// One request through the real router, with the `x-forwarded-for` entry the deployed proxy writes
-/// (the test app trusts one hop).
+/// One request through the real router, with the `x-forwarded-for` entry the deployed proxy writes.
 async fn send(app: &Arc<App>, method: &str, path: &str, token: Option<&str>, ip: Option<&str>) -> Reply {
     let mut request = Request::builder()
         .method(method)
@@ -78,15 +74,13 @@ async fn send(app: &Arc<App>, method: &str, path: &str, token: Option<&str>, ip:
     }
 }
 
-/// The test app with another auth provider in place of the fixture one.
 async fn app_with_auth(auth: Auth) -> Arc<App> {
     let app = Arc::try_unwrap(test_app().await)
         .unwrap_or_else(|_| panic!("test_app() hands back its only reference"));
     Arc::new(App { auth, ..app })
 }
 
-/// Every log line the server writes while the guard lives: each event's fields by name, read off
-/// `tracing` (SURFACE §11.3).
+/// Every log line the server writes while the guard lives, read off `tracing` (SURFACE §11.3).
 #[derive(Clone, Default)]
 struct Logged(Arc<std::sync::Mutex<Vec<IndexMap<String, String>>>>);
 
@@ -95,7 +89,6 @@ impl Logged {
         crate::support::deps::set_log_default(tracing_subscriber::registry().with(self.clone()))
     }
 
-    /// The lines whose `event` (or, failing that, whose message) is `name`.
     fn events(&self, name: &str) -> Vec<IndexMap<String, String>> {
         let lines = self.0.lock().expect("log lock");
         lines
@@ -115,7 +108,6 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Logged {
     fn on_event(&self, event: &tracing::Event<'_>, _context: tracing_subscriber::layer::Context<'_, S>) {
         let mut fields = Fields::default();
         event.record(&mut fields);
-        // `api::http::log_warn(event, data)` writes its data object as one `data` field of JSON text.
         let mut line = fields.0;
         if let Some(Ok(Value::Object(data))) =
             line.get("data").map(|text| serde_json::from_str::<Value>(text))
@@ -142,7 +134,6 @@ impl tracing::field::Visit for Fields {
     }
 }
 
-/// An active account whose token verifies.
 async fn sign_in(app: &App, id: &str) -> String {
     let user_id = format!("user-{id}");
     let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
@@ -152,7 +143,6 @@ async fn sign_in(app: &App, id: &str) -> String {
     token
 }
 
-/// Sends `n` requests to one path and returns the status of each.
 async fn burst(app: &Arc<App>, n: usize, path: &str, token: Option<&str>, ip: Option<&str>) -> Vec<u16> {
     let mut statuses = Vec::with_capacity(n);
     for _ in 0..n {
@@ -165,7 +155,6 @@ fn count(statuses: &[u16], status: u16) -> usize {
     statuses.iter().filter(|&&candidate| candidate == status).count()
 }
 
-/// How many times the store was asked for a profile by its auth user, in a `record_calls` log.
 fn profile_reads(calls: &std::sync::Mutex<Vec<String>>) -> usize {
     let calls = calls.lock().expect("call log");
     calls
@@ -173,8 +162,6 @@ fn profile_reads(calls: &std::sync::Mutex<Vec<String>>) -> usize {
         .filter(|called| called.as_str() == "profiles.getByUserId")
         .count()
 }
-
-// §9.8: the per-account API rate limit (R109)
 
 mod the_per_account_api_rate_limit_r109 {
     use super::*;
@@ -213,7 +200,7 @@ mod the_per_account_api_rate_limit_r109 {
         let statuses = burst(&app, LIMIT + 5, MINE, Some(&flooder), None).await;
         assert_eq!(count(&statuses, 429), 5);
 
-        // The victim of a shared counter would be refused here. The key is the account, so they are not.
+        // The key is the account, so the bystander is not refused for another's flood.
         let theirs = send(&app, "GET", MINE, Some(&bystander), None).await;
         assert_eq!(theirs.status, 200);
     }
@@ -543,8 +530,8 @@ mod a_flood_of_bad_tokens_costs_the_auth_provider_nothing_past_the_address_budge
 
     const FLOOD: usize = LIMIT + 100;
 
-    /// A stand-in for the Supabase project: `GET /auth/v1/user` answers 401 and counts itself,
-    /// and nothing else exists, so the JWKS is never published.
+    /// A stand-in for the Supabase project: `GET /auth/v1/user` answers 401 and counts itself, and the
+    /// JWKS is never published.
     async fn upstream() -> (String, Arc<AtomicUsize>) {
         let calls = Arc::new(AtomicUsize::new(0));
         let counted = calls.clone();
@@ -575,8 +562,8 @@ mod a_flood_of_bad_tokens_costs_the_auth_provider_nothing_past_the_address_budge
         (url, calls)
     }
 
-    /// The real provider with the network replaced by a counter. Tier 1 fails (no JWKS) and there
-    /// is no shared secret, so the only way a token reaches `GET /auth/v1/user` is tier 3.
+    /// The real provider with the network replaced by a counter. Tier 1 fails (no JWKS) and there is no
+    /// shared secret, so a token reaches `GET /auth/v1/user` only by tier 3.
     async fn flood_harness() -> (Arc<App>, Arc<AtomicUsize>) {
         let (url, calls) = upstream().await;
         let auth = SupabaseAuth::new(SupabaseAuthInput {
@@ -587,7 +574,6 @@ mod a_flood_of_bad_tokens_costs_the_auth_provider_nothing_past_the_address_budge
         (app_with_auth(Auth::Supabase(auth)).await, calls)
     }
 
-    /// A legacy HS256 token for `sub`, signed with a secret this server was never given.
     fn hs256_token(sub: &str, secret: &[u8]) -> String {
         let header = URL_SAFE_NO_PAD.encode(json!({ "alg": "HS256" }).to_string());
         let claims = URL_SAFE_NO_PAD.encode(json!({ "sub": sub }).to_string());

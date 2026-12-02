@@ -1,10 +1,9 @@
-//! The `/ws/duos` frames (fullsend SPEC S6, B35, B39).
-//! Client: `hello`, `action`, `ping`. Server: `view`, `ack`, `error`, `clock`, `teammate`, `ping`.
-//!
-//! A `duel` body parses through `actor::protocol::parse_client_message`: refuses server-only types
-//! (R79: `timeout`, `disconnectExpired`, `ceilingReached`; R1127: `emote`), smuggled `playerId`,
-//! server nonces (R270: `srv-`), and `duos:` nonces (`DUOS_NONCE_PREFIX`).
-//! Pings are cosmetic (R643, R738), never logged or viewed (B39).
+//! The `/ws/duos` frames (fullsend SPEC S6, B35, B39). Client: `hello`, `action`, `ping`. Server: `view`,
+//! `ack`, `error`, `clock`, `teammate`, `ping`. A `duel` body parses through
+//! `actor::protocol::parse_client_message`: refuses server-only types (R79: `timeout`,
+//! `disconnectExpired`, `ceilingReached`; R1127: `emote`), smuggled `playerId`, server nonces (R270:
+//! `srv-`) and `duos:` nonces (`DUOS_NONCE_PREFIX`). Pings are cosmetic (R643, R738), never logged or
+//! viewed (B39).
 
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -21,9 +20,8 @@ use crate::actor::protocol::{
 };
 use crate::economy::rewards::GameEconomy;
 
-// Pings (S6, B39, B64)
+// ---- Pings (S6, B39, B64) ----
 
-/// S6's `PingKind`.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PingKind {
     #[serde(rename = "thumbsUp")]
@@ -62,7 +60,6 @@ impl PingKind {
     }
 }
 
-/// What a ping points at (S6's `PingTarget`'s `at`).
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum PingAt {
@@ -73,28 +70,24 @@ pub enum PingAt {
 }
 
 /// S6's `PingTarget`: `{duel, at: "hero", side}`, `{duel, at: "unit" | "backrow", side, lane}` or
-/// `{duel, at: "hand", side, index}`, written back in that shape.
+/// `{duel, at: "hand", side, index}`.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PingTarget {
-    /// 0 or 1.
     pub duel: u8,
     pub at: PingAt,
     pub side: PlayerId,
-    /// A zone of the row, under `UNIT_ZONES` or `BACKROW_ZONES`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lane: Option<usize>,
-    /// A position in the hand, under its size (the actor checks the size).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub index: Option<usize>,
 }
 
-// Client -> server
+// ---- Client -> server ----
 
-/// A frame a co-op socket may send.
 #[derive(Debug)]
 pub enum DuosClientMessage {
-    /// S6: the match this socket is for. Before the socket is attached it chooses the match; after,
-    /// it asks for a fresh view (§9.5: a reconnect gets a fresh view, never a log replay).
+    /// S6: the match this socket is for. Before attach it chooses the match; after, it asks for a fresh
+    /// view (§9.5: a reconnect gets a fresh view, never a log replay).
     Hello { match_id: Option<String> },
     /// S6: one action for the authenticated seat.
     Action { nonce: String, body: DuosActionBody },
@@ -108,7 +101,6 @@ fn malformed(reason: impl Into<String>) -> MalformedMessage {
     }
 }
 
-/// A whole number in `0..below`, read as the 1v1 parser reads one (JS reads `3.0` as 3).
 fn index_under(value: Option<&Value>, below: usize) -> Option<usize> {
     let number = is_int(value)?;
     if number < 0.0 || number >= below as f64 {
@@ -117,7 +109,7 @@ fn index_under(value: Option<&Value>, below: usize) -> Option<usize> {
     Some(number as usize)
 }
 
-/// The two duels (S2: duel 0 is A1 against B1, duel 1 A2 against B2).
+/// The two duels (S2: A1 against B1, A2 against B2).
 const DUELS: usize = 2;
 
 fn parse_target(value: &Value) -> Option<PingTarget> {
@@ -153,8 +145,7 @@ fn parse_target(value: &Value) -> Option<PingTarget> {
     })
 }
 
-/// R270 and §9.8's nonce rules, the 1v1 parser's own (`client_nonce`), and the Duos wrapper's own
-/// namespace.
+/// R270 and §9.8's nonce rules, the 1v1 parser's own (`client_nonce`), plus the Duos namespace.
 fn check_nonce(value: Option<&Value>) -> Result<String, MalformedMessage> {
     let nonce = client_nonce(value)?;
     if nonce.starts_with(DUOS_NONCE_PREFIX) {
@@ -165,8 +156,8 @@ fn check_nonce(value: Option<&Value>) -> Result<String, MalformedMessage> {
     Ok(nonce.to_string())
 }
 
-/// S2's `DuosActionBody`, rebuilt field by field. A `duel` body is parsed by the 1v1 parser, so
-/// exactly what a 1v1 socket may send reaches the duel.
+/// S2's `DuosActionBody`, rebuilt field by field; a `duel` body goes through the 1v1 parser, so a duel
+/// gets exactly what a 1v1 socket may send.
 fn parse_body(raw: &Value, nonce: &str) -> Result<DuosActionBody, MalformedMessage> {
     let Some(record) = raw.as_object() else {
         return Err(malformed(r#""body" must be an object"#));
@@ -245,10 +236,10 @@ pub fn parse_duos_message(text: &str) -> Result<DuosClientMessage, MalformedMess
     }
 }
 
-// Server -> client
+// ---- Server -> client ----
 
-/// S6's `graceDeadlines`: each person's disconnect grace, epoch ms, or null. R3731002: team B's
-/// people's only while one runs, which only a 2v2's can.
+/// S6's `graceDeadlines`: each person's disconnect grace, epoch ms, or null. R3731002: team B's people's
+/// only while one runs, which only a 2v2's can.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GraceDeadlines {
     pub a1: Option<i64>,
@@ -259,14 +250,12 @@ pub struct GraceDeadlines {
     pub b2: Option<i64>,
 }
 
-/// Every frame the co-op socket sends, tagged on `type`.
 #[derive(Serialize, Debug)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DuosServerMessage {
-    /// B23, B35: the seat's own view and legal actions. `jlore_capped` indicates whether
-    /// `JLORE_GAMES_DAILY_CAP` held back Jlore for this seat (R1483000). `economy` is what the
-    /// result paid this seat's person (#1657). R3477000: `forecast` is the engine's forecast of the
-    /// attacks among `legal`, never a watcher's.
+    /// B23, B35: the seat's own view and legal actions. `jlore_capped`: whether `JLORE_GAMES_DAILY_CAP` held
+    /// back Jlore for this seat (R1483000). `economy`: what the result paid this seat's person (#1657).
+    /// R3477000: `forecast` is the engine's forecast of the attacks among `legal`, never a watcher's.
     View {
         view: Box<DuosView>,
         legal: Vec<DuosActionBody>,
@@ -279,15 +268,13 @@ pub enum DuosServerMessage {
     },
     /// §9.3: the nonce accepted and the log seq it was written at.
     Ack { nonce: String, seq: i64 },
-    /// `nonce` is present exactly when the failure belongs to an action the client sent.
     Error {
         code: SocketErrorCode,
         message: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         nonce: Option<String>,
     },
-    /// S6: the deadline the seat is playing against (its round's, its prompt's, or the mulligans'),
-    /// both people's disconnect graces, and the server's `now` to measure them by.
+    /// S6: the seat's deadline (round, prompt or mulligans'), both people's graces, and the server's `now`.
     Clock {
         now: i64,
         round_deadline: Option<i64>,

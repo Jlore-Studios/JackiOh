@@ -1,9 +1,9 @@
-//! R388, R767000 (#1085): a live 1v1 match is played, rebuilt and reaped under the catalog
-//! version its row froze when it started, as Duos is. A start on a version this build neither is
-//! nor carries is refused; a rebuild of such a match logs `match.catalog.unpinned` and plays on
-//! this build's own catalog. The win-rate table is the snapshot the match started with, frozen on
-//! its row (R3049000); a row with none, as every match from before it, folds against the
-//! started-on version's frozen table (R1266000, R1329000).
+//! R388, R767000 (#1085): a live 1v1 match is played, rebuilt and reaped under the catalog version
+//! its row froze at start, as Duos is. A start on a version this build neither is nor carries is
+//! refused; a rebuild of such a match logs `match.catalog.unpinned` and plays on this build's
+//! catalog. The win-rate table is the snapshot the match started with, frozen on its row (R3049000);
+//! a row with none, as every match from before it, folds against the started-on version's frozen
+//! table (R1266000, R1329000).
 
 use std::sync::Arc;
 
@@ -32,12 +32,10 @@ const MATCH_ID: &str = "match-pinned";
 const P1: &str = "profile-1";
 const P2: &str = "profile-2";
 const SEED: &str = "pinned-seed";
-/// The catalog version the matches below started on: carried by this thread's build, not its own.
+/// The catalog version the matches started on: carried by this thread's build, not its own.
 const PLAYED_ON: &str = "v-pinned";
-/// A newer build's price for every filler: past what any opening hand can pay (R388's patch).
 const PRICED_OUT: i32 = jackioh_engine::config::MAX_MANA + 1;
 
-/// The next build's catalog: every filler repriced past any mana it could meet.
 fn priced_out() -> CardDefs {
     let mut defs = test_catalog();
     for def in defs.values_mut() {
@@ -48,7 +46,6 @@ fn priced_out() -> CardDefs {
     defs
 }
 
-/// The deploy the tests play under: the cards as they shipped, and the next build's.
 fn deploy() {
     install_test_cards();
     register_shipped(vec![ShippedCatalog::new(
@@ -59,7 +56,6 @@ fn deploy() {
     register_catalog(priced_out());
 }
 
-/// The test app over the fake store, both profiles seeded, as `dealt_deck.rs` seeds them.
 async fn world() -> Arc<App> {
     jackioh_cards::register_all();
     let app = empty_test_app().await;
@@ -74,12 +70,10 @@ async fn world() -> Arc<App> {
     app
 }
 
-/// `dealt_deck.rs`'s start, with `fake_deck(&[])` for both seats, on `version`.
 fn start_input(version: &str) -> StartMatchInput {
     start_input_with(version, &[])
 }
 
-/// `start_input`, with `fake_deck(extra)` for both seats.
 fn start_input_with(version: &str, extra: &[&str]) -> StartMatchInput {
     serde_json::from_value(json!({
         "matchId": MATCH_ID,
@@ -94,7 +88,6 @@ fn start_input_with(version: &str, extra: &[&str]) -> StartMatchInput {
     .expect("a StartMatchInput")
 }
 
-/// A win-rate table of one row, `id`'s, which leads it.
 fn led_by(id: &str) -> WinRateTable {
     WinRateTable {
         cards: vec![WinRateRow {
@@ -106,7 +99,6 @@ fn led_by(id: &str) -> WinRateTable {
     }
 }
 
-/// The card ids `seat` holds, in hand order.
 fn hand_defs(actor: &MatchActor, seat: PlayerId) -> Vec<String> {
     actor.engine_state().players[seat]
         .hand
@@ -126,7 +118,7 @@ fn hand_costs(actor: &MatchActor, seat: PlayerId) -> Vec<Value> {
         .collect()
 }
 
-/// Both seats keep their whole opening hands (R265), through the actor's own `submit`.
+/// Both seats keep their whole opening hands (R265).
 async fn keep_both(actor: &MatchActor) {
     for seat in PLAYER_IDS {
         let body = ActionBody::Mulligan {
@@ -138,7 +130,6 @@ async fn keep_both(actor: &MatchActor) {
     }
 }
 
-/// The match row and its logged actions in one transaction.
 async fn match_log(app: &Arc<App>) -> (MatchRow, Vec<Action>) {
     let mut tx = app.db.begin(None).await.expect("begin");
     let row = tx
@@ -160,7 +151,6 @@ async fn r388_a_live_match_plays_on_the_catalog_it_started_on() {
         .await
         .expect("the match starts");
     let actor = app.matches.actor_for(&app, MATCH_ID).await.expect("the actor");
-    // `view_for` reads the shipped catalog: every filler costs nothing, as it shipped.
     for seat in PLAYER_IDS {
         assert!(
             hand_costs(&actor, seat).iter().all(|cost| *cost == json!(0)),
@@ -173,7 +163,6 @@ async fn r388_a_live_match_plays_on_the_catalog_it_started_on() {
     let socket = create_fake_socket();
     actor.attach(seat, socket.socket());
     actor.idle().await;
-    // `legal_actions` reads it too: the view frame lists a play of a 0-cost filler.
     let legal = socket.of_type("view").last().cloned().expect("a view frame")["legal"]
         .as_array()
         .cloned()
@@ -183,14 +172,12 @@ async fn r388_a_live_match_plays_on_the_catalog_it_started_on() {
         .find(|entry| entry["type"] == "play")
         .cloned()
         .expect("a play in legal");
-    // Under this build's own (priced) catalog no play is legal: the two legal sets differ.
     assert!(
         legal_actions(Pinned::default(), &actor.engine_state(), seat)
             .iter()
             .all(|body| !matches!(body, ActionBody::Play { .. })),
         "a play is still legal when priced out"
     );
-    // And `reduce` reads it: the shipped play is accepted.
     let body: ActionBody = serde_json::from_value(play).expect("an ActionBody");
     let reply = actor.submit(seat, "pinned-play".to_string(), body).await;
     let reply = serde_json::to_value(&reply).expect("ServerMessage serializes");
@@ -254,19 +241,15 @@ async fn r388_r767000_a_rebuilt_match_folds_under_the_catalog_it_started_on_as_i
         ),
         "the replay opens under the started-on catalog"
     );
-    // Rebuild under build's own catalog.
     assert_ne!(hash_state(&fold(Pinned::default(), &args).state), live);
     clear_overrides();
 }
 
-/// The leader of the table `PLAYED_ON` shipped with.
 const SHIPPED_LEADER: &str = "core-001";
-/// The leader of the snapshot the match is handed.
 const SNAPSHOT_LEADER: &str = "core-008";
 
-/// R1266000, R3049000: the tech cards, with `PLAYED_ON` carried and shipped with `SHIPPED_LEADER`'s
-/// table, and a match started on it with `TEST_TECH` in both decks, handed `SNAPSHOT_LEADER`'s
-/// snapshot.
+/// R1266000, R3049000: the tech cards, `PLAYED_ON` carried and shipped with `SHIPPED_LEADER`'s table,
+/// a match started on it with `TEST_TECH` in both decks, handed `SNAPSHOT_LEADER`'s snapshot.
 async fn tech_match() -> Arc<App> {
     install_tech_test_cards();
     register_shipped(vec![
@@ -282,7 +265,6 @@ async fn tech_match() -> Arc<App> {
     app
 }
 
-/// `seat` plays its `TEST_TECH` through the actor, as the started-on catalog allows.
 async fn play_tech(actor: &MatchActor, seat: PlayerId) {
     let tech = hand_card(&actor.engine_state(), seat, TEST_TECH).expect("Quickdraw deals it");
     let pinned = Pinned::of(PLAYED_ON).expect("the played-on catalog");
@@ -346,7 +328,6 @@ async fn r1266000_r3049000_a_rebuilt_match_folds_against_the_snapshot_on_its_row
         live,
         "a whole refold with the row's snapshot"
     );
-    // Without it, the fold reads the version's frozen table: another game.
     assert_ne!(hash_state(&fold(pinned, &args(None)).state), live);
     clear_overrides();
 }
@@ -355,7 +336,6 @@ async fn r1266000_r3049000_a_rebuilt_match_folds_against_the_snapshot_on_its_row
 async fn r1266000_r1329000_a_row_with_no_snapshot_folds_against_its_versions_frozen_table() {
     let app = tech_match().await;
     app.matches.stop(MATCH_ID).await;
-    // A match started before #3049 has no snapshot on its row.
     for row in &mut fake(&app).lock().await.tables.matches {
         row.win_rates = None;
     }
@@ -396,7 +376,6 @@ async fn r388_a_start_on_a_catalog_this_build_does_not_carry_is_refused_and_a_re
         .await
         .expect("the match starts");
     app.matches.stop(MATCH_ID).await;
-    // Next build does not carry started-on catalog.
     register_shipped(Vec::new());
     let rebuilt = app
         .matches
@@ -412,7 +391,6 @@ async fn r388_a_start_on_a_catalog_this_build_does_not_carry_is_refused_and_a_re
         unpinned[0].data["reason"],
         json!(ReplayRefusal::EarlierPatch.to_string())
     );
-    // The rebuild plays on this build's own catalog: every filler repriced.
     for seat in PLAYER_IDS {
         assert!(
             hand_costs(&rebuilt, seat)

@@ -24,11 +24,10 @@ use jackioh_shared::economy::rewards::utc_day_bounds;
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::store;
 
-/// The caller's bearer token and managed-auth user id (`e2e/support/config.ts`'s `e2e-p1`).
 const TOKEN: &str = "e2e-token-p1";
 const USER: &str = "e2e-p1";
 
-/// The test app with the economy on (§14.12), as `rewards.rs`'s.
+/// The test app with the economy on (§14.12).
 async fn test_app() -> Arc<App> {
     let mut app = built_app().await;
     Arc::get_mut(&mut app)
@@ -48,7 +47,6 @@ async fn profile_id_of(app: &App, user_id: &str) -> String {
     profile.id
 }
 
-/// A Stinkyscape card that is no token, a Stinkyscape token and another set's card, of the server's catalog.
 fn cards(app: &App) -> (String, String, String) {
     let find = |stinkyscape: bool, token: bool| {
         app.catalog
@@ -68,7 +66,6 @@ fn cards(app: &App) -> (String, String, String) {
     (find(true, false), find(true, true), find(false, false))
 }
 
-/// One finished game of `mode` for `profile_id` at `at`, doing `fleet`.
 fn game(
     mode: GameMode,
     profile_id: &str,
@@ -92,13 +89,11 @@ fn game(
     }
 }
 
-/// `profile_id`'s Fleet track as a payout at `at` reads it.
 async fn track_of(app: &App, profile_id: &str, at: i64) -> FleetTrack {
     let (from, until) = utc_day_bounds(at);
     store!(app, |t| t.economy_fleet_get(profile_id, from, until))
 }
 
-/// `profile_id`'s Fleet ledger rows and the cosmetic rows a Fleet level paid it (reason `track`).
 async fn ledger_of(app: &App, profile_id: &str) -> (Vec<FleetGrant>, Vec<(String, Option<String>)>) {
     let ledger = store!(app, |t| t.economy_ledger_get(profile_id));
     let rewards = ledger
@@ -110,12 +105,10 @@ async fn ledger_of(app: &App, profile_id: &str) -> (Vec<FleetGrant>, Vec<(String
     (ledger.fleet, rewards)
 }
 
-/// Pays `summary` in its own transaction.
 async fn pay(app: &App, summary: &GameSummary) {
     store!(app, |t| pay_game_rewards(&mut t, summary));
 }
 
-/// A game paying `launches` launches and nothing else.
 fn launches(launches: i32) -> FleetPlay {
     FleetPlay {
         launched: launches,
@@ -128,9 +121,10 @@ async fn r3335001_a_ladder_game_pays_each_fleet_source_once() {
     let app = test_app().await;
     let a = profile_id_of(&app, USER).await;
     let (stinky, token, other) = cards(&app);
-    // The seat's fold: its deck's Stinkyscape card played twice, another set's card, a token and a Created copy
-    // played too, which count nothing; three Pieces fused and one Starship launched; and a deck that is half
-    // Stinkyscape, so its win pays the bonus.
+    // The seat's fold: its deck's Stinkyscape card played twice; another set's card, a token and a Created
+    // copy
+    // played too, which count nothing; three Pieces fused, one Starship launched; a half-Stinkyscape deck, so
+    // its win pays the bonus.
     let seat = SeatSummary {
         deck: vec![stinky.clone(), stinky.clone(), other.clone(), other.clone()],
         played: vec![stinky.clone(), other.clone(), token.clone(), stinky.clone()],
@@ -164,7 +158,6 @@ async fn r3335001_a_ladder_game_pays_each_fleet_source_once() {
             xp_today: xp,
         }
     );
-    // One ledger row, of reason `game`, naming the match.
     let (rows, rewards) = ledger_of(&app, &a).await;
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!(
@@ -198,9 +191,10 @@ async fn r3335001_practice_and_coop_games_pay_no_fleet_xp() {
     let app = test_app().await;
     let a = profile_id_of(&app, USER).await;
     let at = now_ms();
-    // Whatever a summary says the seat did, a game against the AI (the browser ran it) and a co-op game (its log
-    // is not folded) pay the Fleet track nothing, while they still pay their XP. Hotseat and a dungeon run are
-    // never recorded by the server, so nothing reaches the payout from them at all.
+    // Whatever a summary says the seat did, a game against the AI and a co-op game (its log is not folded)
+    // pay
+    // the Fleet track nothing, while they still pay their XP. Hotseat and a dungeon run are never recorded by
+    // the server.
     let did = FleetPlay {
         stinkyscape_played: 5,
         pieces_fused: 3,
@@ -253,7 +247,6 @@ async fn r3335001_the_daily_cap_holds_and_the_next_day_pays() {
         rows.iter().all(|row| row.xp > 0),
         "a capped game writes no row of nothing"
     );
-    // The next UTC day starts the count again.
     let tomorrow = at + MS_PER_DAY;
     pay(
         &app,
@@ -297,7 +290,6 @@ async fn r3335001_a_level_grants_its_reward_once_with_reason_track() {
     assert_eq!(rewards, vec![(level_1.clone(), Some("m-level".to_owned()))]);
     let owned = store!(app, |t| t.economy_cosmetics_get(&a));
     assert!(owned.account.contains(&level_1));
-    // The next game reaches no new level and pays no reward again.
     pay(
         &app,
         &game(GameMode::Ladder, &a, "m-after", at, false, launches(1)),
@@ -330,7 +322,6 @@ async fn r3335001_get_tracks_answers_the_fleet_track() {
             "nextRewards": first,
         })
     );
-    // A game today moves it, its XP today among it.
     pay(
         &app,
         &game(GameMode::Ladder, &a, "m-get", now_ms(), false, launches(1)),

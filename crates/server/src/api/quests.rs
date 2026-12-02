@@ -1,15 +1,15 @@
-//! The daily quests an account holds, and the dev tools that give and complete one (SPEC §14.9,
-//! §14.10, #1304). `GET /api/quests` answers the caller's own held quests and nobody else's (§14).
-//! While the economy is live it tops the account up first (R1304000), so a player back after a long
-//! absence finds `QUEST_MAX_HELD` waiting; while it is off nothing arrives (R1304002). The rhythm and
-//! the payout are `economy::quests`'s.
+//! The daily quests an account holds, and the dev tools that give and complete one (SPEC §14.9, §14.10,
+//! #1304). `GET /api/quests` answers the caller's own held quests and nobody else's (§14). While the
+//! economy is live it tops the account up first (R1304000), so a player back after a long absence finds
+//! `QUEST_MAX_HELD` waiting; while it is off nothing arrives (R1304002). The rhythm and the payout are
+//! `economy::quests`'s.
 //!
-//! `POST /api/quests/:questId/replace` swaps a held quest, `QUEST_REPLACES_PER_DAY` times a UTC day,
-//! while the economy is live (R2210000).
+//! `POST /api/quests/:questId/replace` swaps a held quest, `QUEST_REPLACES_PER_DAY` times a UTC day, while
+//! the economy is live (R2210000).
 //!
-//! The dev tools (`POST /api/dev/quests`, `POST /api/dev/quests/:questId/complete`) give and complete
-//! a quest at once as rows marked `dev` (§14.10), so quests are tested without waiting. They answer a
-//! dev account alone (`api::dev::dev_caller`, R1300000), anyone else 403 `forbidden`.
+//! The dev tools (`POST /api/dev/quests`, `POST /api/dev/quests/:questId/complete`) give and complete a
+//! quest at once as rows marked `dev` (§14.10), so quests are tested without waiting. They answer a dev
+//! account alone (`api::dev::dev_caller`, R1300000), anyone else 403 `forbidden`.
 
 use std::sync::Arc;
 
@@ -29,7 +29,6 @@ use crate::economy::quests::{
 use crate::economy::store::{EconomyReason, HeldQuest, QuestBook};
 use jackioh_shared::economy::ledger::LedgerGrant;
 
-/// A held quest as the client reads it; `None` for an id the pool no longer has.
 fn quest_view(held: &HeldQuest) -> Option<Value> {
     let def = quest_def(&held.quest_id)?;
     Some(json!({
@@ -52,8 +51,8 @@ async fn quests_at(app: &App, tx: &mut Tx<'_>, profile_id: &str, now: i64) -> Re
     })
 }
 
-/// The answer of both quest routes: `{ quests, nextDueAt, replacesLeft }`, the held quests oldest
-/// first; `nextDueAt` is `null` while the economy is off or the account holds `QUEST_MAX_HELD`.
+/// The answer of both quest routes: `{ quests, nextDueAt, replacesLeft }`, oldest first; `nextDueAt` is
+/// `null` while the economy is off or the account holds `QUEST_MAX_HELD`.
 fn quests_answer(app: &App, book: &QuestBook, replaces_left: i64) -> Value {
     let quests: Vec<Value> = book.held.iter().filter_map(quest_view).collect();
     let next_due_at = book
@@ -62,8 +61,8 @@ fn quests_answer(app: &App, book: &QuestBook, replaces_left: i64) -> Value {
     json!({ "quests": quests, "nextDueAt": next_due_at, "replacesLeft": replaces_left })
 }
 
-/// `GET /api/quests` (`AuthLevel::Active`): the quests ([`quests_answer`]); `replacesLeft` is the
-/// replaces the account may still spend today ([[R2210000]]), 0 while the economy is off.
+/// `GET /api/quests` (`AuthLevel::Active`); `replacesLeft` is what the account may still spend today
+/// ([[R2210000]]), 0 while the economy is off.
 pub async fn get_quests(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let now = now_ms();
@@ -78,10 +77,10 @@ pub async fn get_quests(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, quests_answer(app, &book, left)))
 }
 
-/// `POST /api/quests/:questId/replace` (`AuthLevel::Active`): replaces a held quest
-/// ([`replace_quest`], [[R2210000]]), answering as `GET /api/quests`. 409 while the economy is off,
-/// today's replaces are spent or no other quest is left; 404 for a quest not held; a refusal writes
-/// nothing. Past the requests waiting their economy turn it is 429 `rate_limited` (R2378000).
+/// `POST /api/quests/:questId/replace` (`AuthLevel::Active`): replaces a held quest ([`replace_quest`],
+/// [[R2210000]]). 409 while the economy is off, today's replaces are spent or no other quest is left; 404
+/// for a quest not held; a refusal writes nothing. Past the requests waiting their economy turn it is 429
+/// `rate_limited` (R2378000).
 pub async fn post_replace_quest(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     if !app.economy_live {
@@ -92,8 +91,8 @@ pub async fn post_replace_quest(app: &Arc<App>, req: Req) -> ApiResult {
     }
     let not_held = || ApiError::new(ApiErrorCode::NotFound, "That quest is not held.");
     let quest_id = req.params.get("questId").cloned().ok_or_else(not_held)?;
-    // R2378000: the account's turn first, so a burst waits here holding no database
-    // connection, not on the economy lock `replace_quest` takes.
+    // R2378000: the account's turn first, so a burst waits here holding no connection, not on the lock
+    // `replace_quest` takes.
     let _turn = app.spends.claim(&profile.id).await?;
     let now = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -119,8 +118,8 @@ pub async fn post_replace_quest(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, quests_answer(app, &book, left)))
 }
 
-/// `POST /api/dev/quests` (`AuthLevel::Active`, the dev tools): a quest at once, drawn as an
-/// arrival is, marked `dev`; `{ quest }`. 409 while the account holds `QUEST_MAX_HELD`.
+/// `POST /api/dev/quests` (`AuthLevel::Active`, the dev tools): a quest at once, drawn as an arrival is,
+/// marked `dev`. 409 while the account holds `QUEST_MAX_HELD`.
 pub async fn dev_give_quest(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = dev_caller(app, &req)?;
     let now = now_ms();
@@ -150,7 +149,7 @@ pub async fn dev_give_quest(app: &Arc<App>, req: Req) -> ApiResult {
         progress: 0,
         arrived_at: now,
     });
-    // R3074000: every dev tool writes its audit row in its own transaction.
+    // R3074000: the audit row, in this transaction.
     crate::api::admin::audit(
         &mut tx,
         &profile.id,
@@ -165,9 +164,8 @@ pub async fn dev_give_quest(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, json!({ "quest": quest })))
 }
 
-/// `POST /api/dev/quests/:questId/complete` (`AuthLevel::Active`, the dev tools): completes a held
-/// quest and pays it as a completion does, every row marked `dev`; `{ completed, jlore, xp }`. 404
-/// for a quest the account does not hold.
+/// `POST /api/dev/quests/:questId/complete` (`AuthLevel::Active`, the dev tools): completes a held quest
+/// and pays it as a completion does, every row marked `dev`. 404 for a quest the account does not hold.
 pub async fn dev_complete_quest(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = dev_caller(app, &req)?;
     let not_held = || ApiError::new(ApiErrorCode::NotFound, "That quest is not held.");
@@ -183,7 +181,6 @@ pub async fn dev_complete_quest(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_held());
     }
     let answer = json!({ "completed": def.id, "jlore": def.jlore, "xp": quest_xp(def) });
-    // R3074000: every dev tool writes its audit row in its own transaction.
     crate::api::admin::audit(
         &mut tx,
         &profile.id,

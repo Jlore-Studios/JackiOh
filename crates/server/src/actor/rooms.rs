@@ -1,9 +1,9 @@
 //! The room-code challenge (SPEC §9.5, R79) in the queue's modes (R264), under the queue's rules: an
-//! active account (§9.4) in no match, unfinished series or live co-op match (R1065000), its deck
-//! validated (§9.4, R253) and frozen into the room (§9.5, §9.8). `rooms_claim` is the atomic
-//! single-claim: a join race's loser gets a 409, never a second match. A joiner plays the room's mode
-//! or is refused with it named; All Random deals both decks (R258), Conquest makes the series (R259).
-//! R1075000: `mine` and `cancel`. Surface contract: docs/v0.3.0/SURFACE.md §4.1.
+//! active account (§9.4) in no match, unfinished series or live co-op match (R1065000), its deck validated
+//! (§9.4, R253) and frozen into the room (§9.5, §9.8). `rooms_claim` is the atomic single-claim: a join
+//! race's loser gets a 409, never a second match. A joiner plays the room's mode or is refused with it
+//! named; All Random deals both decks (R258), Conquest makes the series (R259). R1075000: `mine` and
+//! `cancel`. Surface contract: docs/v0.3.0/SURFACE.md §4.1.
 
 use std::cell::RefCell;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -32,11 +32,10 @@ use crate::seats::{Seat, Taken};
 use crate::social::live::push_social;
 use jackioh_shared::deck::FrozenDeck;
 
-/// SPEC §11 R149: bounded retries against the codes in use; eight is far more than a 30-bit space
-/// (R104) needs against the codes R110 has not released. Config's, like R79's clocks.
+/// SPEC §11 R149: bounded retries against the codes in use; eight is far more than a 30-bit space (R104)
+/// needs against the codes R110 has not released.
 const CODE_ATTEMPTS: usize = 8;
 
-/// Held seed, requested seat (R1989000), and room expiry.
 #[derive(Clone, Debug)]
 struct HeldSeed {
     seed: String,
@@ -57,7 +56,6 @@ fn seeds() -> std::sync::MutexGuard<'static, IndexMap<String, HeldSeed>> {
     }
 }
 
-/// Exported for the R143 tests; nothing in `src/` calls it.
 pub fn e2e_room_seed_count() -> usize {
     seeds().len()
 }
@@ -92,24 +90,20 @@ fn take_seed_for_room(
 }
 
 thread_local! {
-    /// The test seam for R149's bound; absent, as outside a test, codes are random.
     static SCRIPTED_CODES: RefCell<Option<ScriptedCodes>> = const { RefCell::new(None) };
 }
 
-/// The codes a test scripted, and how many have been minted from them.
 struct ScriptedCodes {
     codes: Vec<String>,
     minted: usize,
 }
 
-/// Scripts room codes for the calling thread until the guard drops, so only that test sees them.
 pub fn script_room_codes(codes: &[&str]) -> ScriptedRoomCodes {
     let codes = codes.iter().map(|code| (*code).to_string()).collect();
     SCRIPTED_CODES.with(|scripted| *scripted.borrow_mut() = Some(ScriptedCodes { codes, minted: 0 }));
     ScriptedRoomCodes { _private: () }
 }
 
-/// `script_room_codes`' guard: dropped, the thread mints random codes again.
 pub struct ScriptedRoomCodes {
     _private: (),
 }
@@ -120,7 +114,6 @@ impl Drop for ScriptedRoomCodes {
     }
 }
 
-/// R79, §9.5: a room code, 6 characters from the invite-code alphabet — or the next scripted one.
 fn mint_code() -> String {
     SCRIPTED_CODES.with(|scripted| {
         let mut scripted = scripted.borrow_mut();
@@ -135,7 +128,6 @@ fn mint_code() -> String {
     })
 }
 
-/// R264: refusal naming the room's mode; the client reads it from `details.mode`.
 fn mode_refusal(mode: QueueMode) -> &'static str {
     match mode {
         QueueMode::Bo1 => "This room plays Best of 1: pick one of your decks.",
@@ -144,7 +136,6 @@ fn mode_refusal(mode: QueueMode) -> &'static str {
     }
 }
 
-/// The mode a frozen choice was made in.
 fn frozen_mode(frozen: &FrozenChoice) -> QueueMode {
     match frozen {
         FrozenChoice::Bo1 { .. } => QueueMode::Bo1,
@@ -153,7 +144,6 @@ fn frozen_mode(frozen: &FrozenChoice) -> QueueMode {
     }
 }
 
-/// A wiring fault, never a player's: logged as `handler.threw`, answered 500 `internal`.
 fn wiring_fault(message: String) -> ApiError {
     tracing::warn!(event = "handler.threw", message = %message);
     ApiError::new(ApiErrorCode::Internal, "something went wrong")
@@ -197,8 +187,8 @@ async fn joinable_room(app: &App, typed: &str) -> Result<Room, ApiError> {
     Ok(room)
 }
 
-/// The host's side of a two-seat start, what they froze before the joiner came: a room's, or a daily
-/// challenge's or seek's (§9.13, which keeps no room).
+/// The host's side of a two-seat start, frozen before the joiner came: a room's, or a daily challenge's or
+/// seek's (§9.13, which keeps no room).
 pub(crate) struct HostSide {
     pub profile_id: String,
     pub mode: QueueMode,
@@ -220,8 +210,6 @@ impl HostSide {
         }
     }
 
-    /// The side `choice` freezes for `profile_id`: a Best-of-1 deck or an All Random lean; `None`
-    /// for a Conquest trio, which seats through its series.
     pub(crate) fn of_choice(profile_id: &str, choice: &FrozenChoice) -> Option<HostSide> {
         let side = |mode, deck: Option<&FrozenDeck>, lean| HostSide {
             profile_id: profile_id.to_string(),
@@ -239,7 +227,6 @@ impl HostSide {
     }
 }
 
-/// The two seats of a room's match: R1989000 seats host and joiner by seed coin.
 fn room_seats(
     room: &Room,
     joiner_id: &str,
@@ -250,8 +237,6 @@ fn room_seats(
     seats_of_sides(&HostSide::of_room(room), joiner_id, joiner, seed, host_is_p1)
 }
 
-/// The two seats, host's then joiner's, of a start between `host` and `joiner_id`, who froze
-/// `joiner`: R1989000 seats them by the seed's coin (`host_is_p1`).
 pub(crate) fn seats_of_sides(
     host: &HostSide,
     joiner_id: &str,
@@ -283,7 +268,6 @@ pub(crate) fn seats_of_sides(
                         .as_str()
                         .to_string(),
                 ),
-                // R1834002: an All Random seat plays no deck of its own: the account's slots.
                 deck_slots: None,
             },
             MatchSeat {
@@ -314,7 +298,6 @@ pub(crate) fn seats_of_sides(
             player: host_player,
             deck: host.deck.clone(),
             portrait: host.portrait.clone(),
-            // R1834002: each deck's slots, frozen with it: the host's at the room's making.
             deck_slots: host.deck_slots.clone(),
         },
         MatchSeat {
@@ -327,14 +310,11 @@ pub(crate) fn seats_of_sides(
     ))
 }
 
-/// The room row a host's frozen choice opens under `code` (§9.4, §9.5): `open_room`'s, and a private
-/// lobby's at its Start (R3730002).
 fn room_row(app: &App, code: &str, host_id: &str, frozen: &FrozenChoice, now: i64, expires_at: i64) -> Room {
     Room {
         code: code.to_string(),
         host_profile_id: host_id.to_string(),
         mode: frozen_mode(frozen),
-        // §9.4, §9.5: the deck or the trio is frozen here, exactly as it is into a queue ticket.
         host_deck: match frozen {
             FrozenChoice::Bo1 { deck } => deck.cards.clone(),
             _ => Vec::new(),
@@ -343,7 +323,7 @@ fn room_row(app: &App, code: &str, host_id: &str, frozen: &FrozenChoice, now: i6
             FrozenChoice::Bo1 { deck } => Some(deck.portrait.clone().flatten()),
             _ => Some(None),
         },
-        // R1834002: and its slots with it.
+        // R1834002: and its slots.
         host_deck_slots: match frozen {
             FrozenChoice::Bo1 { deck } => deck.slots.clone(),
             _ => None,
@@ -352,7 +332,6 @@ fn room_row(app: &App, code: &str, host_id: &str, frozen: &FrozenChoice, now: i6
             FrozenChoice::Bo3 { trio } => Some(trio.as_ref().clone()),
             _ => None,
         },
-        // R1372, R924000: an All Random host's lean waits with the room for the deal at the join.
         host_lean: match frozen {
             FrozenChoice::Random { lean } => *lean,
             _ => None,
@@ -365,8 +344,6 @@ fn room_row(app: &App, code: &str, host_id: &str, frozen: &FrozenChoice, now: i6
     }
 }
 
-/// POST /api/rooms — create a room in a mode and return its code (§9.5, R264); a challenge (B48,
-/// #937, #938, #941) opens its room through `open_room` too.
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let room = open_room(app, &req, ROOM_CODE_TTL_SECONDS * 1000).await?;
     Ok(json_response(
@@ -375,7 +352,6 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// A room `open_room` opened: its code, when it stops being joinable, and its mode.
 pub struct OpenedRoom {
     pub code: String,
     pub expires_at: i64,
@@ -385,14 +361,13 @@ pub struct OpenedRoom {
 /// Opens a room for `ttl_ms` unjoined; a challenge's lapses with it (B48, B49).
 pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, ApiError> {
     let profile_id = caller_of(req)?.profile.id.clone();
-    // R257, R264: the same choice the queue takes.
+    // R257, R264: the queue's choice.
     let choice = read_mode_choice(&req.body)?;
     // R143, R1989000: e2e seed and seat, read first so a refused one makes no room.
     let seed = seed_override_of(app, &req.body)?;
     let seat = seat_override_of(app, &req.body)?;
     assert_free_to_play(app, &profile_id).await?;
 
-    // R253: checked now and frozen into the room — a deck, a trio, or nothing for All Random.
     let frozen = freeze_choice(app, &profile_id, &choice).await?;
     let mode = frozen_mode(&frozen);
 
@@ -413,7 +388,6 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
     }
 
     for _attempt in 0..CODE_ATTEMPTS {
-        // R79, §9.5: 6 characters from the invite-code alphabet.
         let code = mint_code();
         let room = room_row(app, &code, &profile_id, &frozen, now, expires_at);
         let mut tx = app.db.begin(None).await?;
@@ -448,13 +422,12 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
     ))
 }
 
-/// POST /api/rooms/:code/join — claim room and start game (§9.5, R264); `&Arc<App>`, not SURFACE
+/// POST /api/rooms/:code/join: claim the room and start the game (§9.5, R264); `&Arc<App>`, not SURFACE
 /// §11.2's `&App`, since `Registry::start` takes one. R5352000: from its claim on it runs on its own task
 /// (`app::spawn_start`), so a request cut off midway still ends with the game started or the join undone.
 pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let profile_id = caller_of(&req)?.profile.id.clone();
     let choice = read_mode_choice(&req.body)?;
-    // R143, R1989000: joiner seed and seat overrides in e2e mode.
     let joiner_seed = seed_override_of(app, &req.body)?;
     let joiner_seat = seat_override_of(app, &req.body)?;
     assert_free_to_play(app, &profile_id).await?;
@@ -482,8 +455,7 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     }
 
     let frozen = freeze_choice(app, &profile_id, &choice).await?;
-    // R5352000: from its claim on, the join runs on a task of its own (R5296000's), so a request cut off
-    // midway still ends with the game started or everything put back.
+    // R5352000: the join runs on a task of its own (R5296000's) from its claim on.
     let task_app = Arc::clone(app);
     let (task_room, task_profile, task_frozen) = (room.clone(), profile_id.clone(), frozen);
     let started = crate::app::spawn_start(app, async move {
@@ -506,24 +478,18 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
             "matchId": started.match_id,
             "seriesId": started.series_id,
             "code": room.code,
-            // R1989000: the joiner's actual seat, which the coin may have given the host's away.
             "seat": if started.host_is_p1 { "p2" } else { "p1" },
             "mode": room.mode,
         }),
     ))
 }
 
-/// What `claim_and_start` began: a match, or a Conquest series (whose first game has its own id),
-/// and whether the coin gave the host p1 (R1989000).
 pub(crate) struct RoomStarted {
     pub match_id: Option<String>,
     pub series_id: Option<String>,
     pub host_is_p1: bool,
 }
 
-/// Reserves both seats, claims `room` for `joiner_id` and starts its game with the joiner's frozen
-/// choice (§9.5, R1523000): a room's join, and a private lobby's Start (R3730002) over the room it
-/// opens. `refusal` answers a seat the ledger refused.
 pub(crate) async fn claim_and_start(
     app: &Arc<App>,
     room: &Room,
@@ -534,8 +500,8 @@ pub(crate) async fn claim_and_start(
     refusal: impl FnOnce(&Taken) -> ApiError,
 ) -> Result<RoomStarted, ApiError> {
     let profile_id = joiner_id.to_string();
-    // R5351000: the statistics first (R3049000): no seat is held, no room claimed and no flag set
-    // while they load, so the room stays open and nobody is told a game that does not exist yet.
+    // R5351000: the statistics first (R3049000): no seat is held, no room claimed and no flag set while
+    // they load, so the room stays open and nobody is told of a game that does not exist yet.
     let win_rates = if matches!(frozen, FrozenChoice::Bo3 { .. }) {
         None
     } else {
@@ -573,7 +539,6 @@ pub(crate) async fn claim_and_start(
             "someone already joined that room",
         ));
     };
-    // R143: minted unless an e2e room asked for one. R1989000: a honored pin skips the seed's coin.
     let (seed_held, host_pin, guest_pin) = take_seed_for_room(&claimed.code, joiner_seed, joiner_seat);
     let seed = seed_held.filter(|held| !held.is_empty()).unwrap_or_else(new_seed);
     let host_is_p1 = match (host_pin, guest_pin) {
@@ -619,7 +584,6 @@ pub(crate) async fn claim_and_start(
             sides: (first, second),
             seed_base: seed.clone(),
             catalog_version: app.catalog.version.clone(),
-            // R604: a room's series is unranked.
             ranked: false,
         };
         // One transaction, so a half-landed 'picking' row cannot hold both out until R333's deadline.
@@ -637,7 +601,6 @@ pub(crate) async fn claim_and_start(
                 series
             }
             Err(error) => {
-                // Discard open match row on series start failure.
                 let cleanup: Result<(), ApiError> = async {
                     let mut tx = app.db.begin(None).await?;
                     tx.matches_discard_open(&match_id).await?;
@@ -664,7 +627,7 @@ pub(crate) async fn claim_and_start(
             guestProfileId = %profile_id,
         );
         if accepted {
-            // R3214000: the challenge is gone from both, once the series the challenger follows exists.
+            // R3214000: the challenge is gone from both once the series exists.
             push_social(app, &[&claimed.host_profile_id, &profile_id]).await;
         }
         return Ok(RoomStarted {
@@ -675,15 +638,15 @@ pub(crate) async fn claim_and_start(
     }
 
     let (host_seat, joiner_seat) = room_seats(&claimed, &profile_id, frozen, &seed, host_is_p1)?;
-    // The row is seat-ordered — index 0 is p1 — whatever the coin gave the host.
+    // The row is seat-ordered (index 0 is p1) whatever the coin gave the host.
     let seats = if host_is_p1 {
         (host_seat, joiner_seat)
     } else {
         (joiner_seat, host_seat)
     };
 
-    // §9.5, R890000: in-match flags set compare-and-set before the start, a second guard behind
-    // R1523000's seats, so a refusal is drift.
+    // §9.5, R890000: in-match flags set compare-and-set before the start, a second guard behind R1523000's
+    // seats, so a refusal is drift.
     {
         let mut tx = app.db.begin(None).await?;
         let fenced = tx.seats_fence(app.seats.epoch()).await;
@@ -695,7 +658,7 @@ pub(crate) async fn claim_and_start(
         if host_seated && guest_seated {
             tx.commit().await?;
         } else {
-            // Discard claim and free room code; `tx` drops first, as it holds the fake store's lock.
+            // Discard the claim and free the room code; `tx` drops first, as it holds the fake store's lock.
             drop(tx);
             let mut cleanup = app.db.begin(None).await?;
             cleanup.matches_discard_open(&match_id).await?;
@@ -708,7 +671,7 @@ pub(crate) async fn claim_and_start(
             return Err(host_busy());
         }
     }
-    // R1523000: commit seat lease once match row holds both seats.
+    // R1523000: commit the seat lease once the match row holds both seats.
     lease.commit();
     if let Err(error) = app
         .matches
@@ -718,7 +681,7 @@ pub(crate) async fn claim_and_start(
                 match_id: match_id.clone(),
                 seed: seed.clone(),
                 catalog_version: app.catalog.version.clone(),
-                // R604: a room challenge is unranked: it moves neither rating nor rank.
+                // R604: a room challenge is unranked.
                 ranked: false,
                 seats,
                 mode: None,
@@ -728,8 +691,8 @@ pub(crate) async fn claim_and_start(
         )
         .await
     {
-        // Revert in-match flags (R890000, R1450) and release seats on start failure; a conditional
-        // clear never wipes a rival flag.
+        // Revert in-match flags (R890000, R1450) and release seats on start failure; a conditional clear
+        // never wipes a rival flag.
         let cleanup: Result<(), ApiError> = async {
             let mut tx = app.db.begin(None).await?;
             tx.profiles_clear_in_match(&claimed.host_profile_id, &match_id)
@@ -764,7 +727,7 @@ pub(crate) async fn claim_and_start(
         guestProfileId = %profile_id,
     );
     if accepted {
-        // R3214000: the challenge is gone from both, once the game the challenger follows has started.
+        // R3214000: the challenge is gone from both once the game has started.
         push_social(app, &[&claimed.host_profile_id, &profile_id]).await;
     }
     Ok(RoomStarted {
@@ -774,9 +737,8 @@ pub(crate) async fn claim_and_start(
     })
 }
 
-/// R3730002: a private 1v1 lobby's Start. Opens the host's room under the lobby's `code` with the
-/// host's frozen pick and claims it for the guest with theirs, as a join would (`claim_and_start`),
-/// so the game starts as every room game does. A room nobody claimed is freed again on a refusal.
+/// R3730002: a private 1v1 lobby's Start. Opens the host's room under the lobby's `code` and claims it for
+/// the guest, as a join would (`claim_and_start`). A room nobody claimed is freed again on a refusal.
 pub(crate) async fn start_lobby_room(
     app: &Arc<App>,
     code: &str,
@@ -808,8 +770,8 @@ pub(crate) async fn start_lobby_room(
     started
 }
 
-/// DELETE /api/rooms/:code — the host frees an unjoined room via `release_room` (§9.5, R1075000);
-/// one an open challenge holds is 409, as its challenge's cancel frees it (B49).
+/// DELETE /api/rooms/:code: the host frees an unjoined room via `release_room` (§9.5, R1075000); one an
+/// open challenge holds is 409, as its challenge's cancel frees it (B49).
 pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
     let profile_id = caller_of(&req)?.profile.id.clone();
     let code = normalize_code(&req.params.get("code").cloned().unwrap_or_default());
@@ -841,7 +803,7 @@ pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json_response(200, json!({ "cancelled": canceled })))
 }
 
-/// GET /api/rooms — list caller's active unjoined rooms (§9.5, R1075000).
+/// GET /api/rooms: the caller's active unjoined rooms (§9.5, R1075000).
 pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
     let profile_id = caller_of(&req)?.profile.id.clone();
     let now = now_ms();
@@ -861,7 +823,6 @@ pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json_response(200, json!({ "rooms": rooms })))
 }
 
-/// B49: frees a declined or canceled challenge's unjoined room and its e2e seed (R110, R143).
 pub async fn release_room(
     tx: &mut crate::db::store::Tx<'_>,
     code: &str,

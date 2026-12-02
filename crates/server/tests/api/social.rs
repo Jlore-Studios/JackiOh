@@ -1,5 +1,5 @@
-//! R3210000 (#3210): `GET /api/social`, the social poll's one read of the challenges and the unread
-//! counts, and presence on every signed-in request that passes auth, the rate limit and the gate.
+//! R3210000: `GET /api/social`, the social poll's one read of the challenges and the unread counts, and
+//! presence on every signed-in request that passes auth, the rate limit and the gate.
 
 use std::sync::Arc;
 
@@ -19,7 +19,6 @@ async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value)
     (status, body)
 }
 
-/// An account seeded with `status`, username `base#n`.
 async fn seeded(app: &Arc<App>, n: u32, base: &str, status: &str) -> Account {
     let id = uuid(n);
     let user_id = format!("user-{n}");
@@ -40,17 +39,16 @@ async fn seeded(app: &Arc<App>, n: u32, base: &str, status: &str) -> Account {
     }
 }
 
-/// `who`'s `GET` of `path`, which answers 200.
 async fn read(app: &Arc<App>, who: &Account, path: &str) -> Value {
     let (status, body) = api(app, "GET", path, &who.token, Value::Null).await;
     assert_eq!(status, 200, "{path}: {body}");
     body
 }
 
-/// `GET /api/challenges` and `GET /api/chat/unread` as one answer, `{incoming, outgoing, unread}`, and
-/// the social read's `dailyWaiting` (#3727), which neither route answers: none of these accounts has a
-/// daily game, so none waits on them. R4039000: its `notificationsUnread` is the unread count
-/// `GET /api/notifications` answers (`feed`), since making friends writes the feed.
+/// `GET /api/challenges` and `GET /api/chat/unread` as one answer, `{incoming, outgoing, unread}`, and the
+/// social read's `dailyWaiting`, which neither route answers: none of these accounts has a daily game.
+/// R4039000: its `notificationsUnread` is the unread count `GET /api/notifications` answers (`feed`),
+/// since making friends writes the feed.
 fn merged(challenges: &Value, unread: &Value, feed: &Value) -> Value {
     json!({
         "incoming": challenges["incoming"],
@@ -61,7 +59,6 @@ fn merged(challenges: &Value, unread: &Value, feed: &Value) -> Value {
     })
 }
 
-/// What `who` reads from the two routes the social read stands in for, and the feed's unread count.
 async fn two_reads(app: &Arc<App>, who: &Account) -> Value {
     let challenges = read(app, who, "/api/challenges").await;
     let unread = read(app, who, "/api/chat/unread").await;
@@ -69,7 +66,6 @@ async fn two_reads(app: &Arc<App>, who: &Account) -> Value {
     merged(&challenges, &unread, &feed)
 }
 
-/// `friend`'s status as `viewer`'s friends list reads it.
 async fn status_of(app: &Arc<App>, viewer: &Account, friend: &Account) -> String {
     let listed = read(app, viewer, "/api/friends").await;
     listed["friends"]
@@ -108,7 +104,6 @@ fn len(list: &Value) -> usize {
     list.as_array().map_or(0, Vec::len)
 }
 
-/// A config duration as milliseconds, whichever integer type `config.rs` gives it.
 fn millis<T>(value: T) -> u64
 where
     u64: TryFrom<T>,
@@ -117,7 +112,6 @@ where
     u64::try_from(value).expect("a duration fits a u64")
 }
 
-/// How many of the store calls logged were `method`.
 fn calls_to(calls: &std::sync::Mutex<Vec<String>>, method: &str) -> usize {
     calls
         .lock()
@@ -126,8 +120,6 @@ fn calls_to(calls: &std::sync::Mutex<Vec<String>>, method: &str) -> usize {
         .filter(|called| *called == method)
         .count()
 }
-
-// The one social read
 
 mod r3210000_the_social_read {
     use super::*;
@@ -147,7 +139,6 @@ mod r3210000_the_social_read {
         chat(&app, &bea, &ada).await;
         chat(&app, &bea, &ada).await;
         chat(&app, &cyd, &ada).await;
-        // Between two others: no read of Ada's names it.
         chat(&app, &bea, &cyd).await;
 
         let adas = read(&app, &ada, "/api/social").await;
@@ -226,8 +217,6 @@ mod r3210000_the_social_read {
     }
 }
 
-// Presence on every signed-in request
-
 mod r3210000_presence_on_every_request {
     use super::*;
 
@@ -300,7 +289,6 @@ mod r3210000_presence_on_every_request {
         let banned = seeded(&app, 2, "Ban", "banned").await;
 
         for who in [&pending, &banned] {
-            // A route open to every signed-in account, and one the gate refuses it.
             api(&app, "GET", "/api/auth/me", &who.token, Value::Null).await;
             let (status, body) = api(&app, "GET", "/api/social", &who.token, Value::Null).await;
             assert_eq!(status, 403, "{body}");
@@ -345,7 +333,6 @@ mod r3210000_presence_on_every_request {
         )
         .await;
         assert_eq!(status, 200, "{body}");
-        // Agreeing cleared the touch's mark: the next request counts at once, not a period later.
         read(&app, &bea, "/api/social").await;
         assert_eq!(status_of(&app, &ada, &bea).await, "online");
     }

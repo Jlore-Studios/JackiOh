@@ -1,12 +1,10 @@
 //! Recently played (R3732000, issue #3732): `GET /api/friends/recent`, the people the caller lately
-//! played an unranked game with and has no friendship or block with, each one with an Add friend
-//! on the Friends page.
+//! played an unranked game with and has no friendship or block with.
 //!
-//! A game the queue paired is ranked (R604) and a room, lobby, challenge or daily game is not, so
-//! the ranked flag alone keeps every queue opponent out. That is what R1452 asks: a ladder bot must
-//! be indistinguishable from a person, and a list of the queue's opponents with an Add friend on each
-//! would hand the bots over. Nothing here reads a name, a rating or a profile's kind to decide; a
-//! bot's profile that somehow sat in an unranked game would be left out as well, not shown.
+//! A queue game is ranked (R604); a room, lobby, challenge or daily game is not, so the ranked flag
+//! alone keeps every queue opponent out: R1452 asks that a ladder bot be indistinguishable from a
+//! person. Nothing here reads a name, a rating or a profile's kind to decide; a bot's profile that
+//! somehow sat in an unranked game is left out as well.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -21,19 +19,17 @@ use crate::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_SCAN};
 use crate::db::store::ProfileKind;
 use crate::social::{iso, profiles_by_id};
 
-/// One opponent of `GET /api/friends/recent`: who, and when the game with them ended.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RecentOpponent {
     pub profile_id: String,
     pub username: String,
-    /// When the newest unranked game with them ended, ISO-8601.
     pub played_at: String,
 }
 
-/// `GET /api/friends/recent`: `{ recent: [{ profileId, username, playedAt }] }`, newest first, at
-/// most `RECENT_OPPONENTS_MAX`, read from the caller's newest `RECENT_OPPONENTS_SCAN` games. Left
-/// out: ranked games (R3732000), the caller, a friend, and anyone a block stands between.
+/// `GET /api/friends/recent`: newest first, at most `RECENT_OPPONENTS_MAX`, from the newest
+/// `RECENT_OPPONENTS_SCAN` games. Left out: ranked games (R3732000), the caller, a friend, and anyone a
+/// block stands between.
 pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
 
@@ -46,8 +42,7 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
         .map(|row| row.other(&me).to_string())
         .collect();
 
-    // Newest first, one entry for each opponent; the block read runs for a person once, and the
-    // walk stops at the cap.
+    // Newest first, one entry per opponent; the block read runs once per person.
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut found: Vec<(String, i64)> = Vec::new();
     for entry in games.iter().filter(|entry| entry.ranked != Some(true)) {

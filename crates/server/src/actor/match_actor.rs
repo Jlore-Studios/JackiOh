@@ -1,18 +1,17 @@
-//! One actor per match (SPEC §9.2, §9.3, §9.5): it holds a socket per player and carries out what the
-//! match host's machine asks of it, and appends every resolved action to the log. It decides no rule and
-//! owns no clock: the decisions are `jackioh_shared::host`'s (#3101) — which clock runs and what an
-//! expiry becomes (R79; R268's mulligan clock times out each seat still owing), what a disconnect and a
-//! reconnect do (§9.5, R744), what a rematch offer meets (R672), what an aim may show (R738), the order
-//! every view is sent in — and the actor feeds the machine its events (a frame, a socket gone, a timer
-//! that fired, a row written) and does what it answers with: a tokio timer, a socket send, a store write.
-//! The rules are `actor::engine`'s (SURFACE §11.3) under the match's pinned catalog (R388, R767000), and
-//! a refusal is relayed verbatim, never re-derived. Every clock expiry is a server action on a client's
-//! path, since "(seed, log) reconstructs any match" (§9.3). A socket is only sent `view_for` its player
-//! (§9.1, §10.8). R1452, R639000: a ladder bot's seat has no socket; the machine asks for its moves and
-//! paces them, aims, emotes and rematches itself (#3103), and the actor only runs the AI's search when
-//! asked. Every task runs on one serialized queue, so two `reduce` calls or log appends never
-//! interleave; a panicking `reduce` is caught (R1253000). The lock is never held across an `.await` nor
-//! while a socket is closed (a close calls back into the actor).
+//! One actor per match (SPEC §9.2, §9.3, §9.5): a socket per player, what the match host's machine asks of
+//! it, and every resolved action appended to the log. It decides no rule and owns no clock:
+//! `jackioh_shared::host` decides which clock runs and what an expiry becomes (R79; R268's mulligan clock),
+//! what a disconnect and a reconnect do (§9.5, R744), what a rematch offer meets (R672), what an aim may show
+//! (R738) and the order views are sent in. The actor feeds the machine its events and does what it answers:
+//! a tokio timer, a socket send, a store write.
+//! The rules are `actor::engine`'s (SURFACE §11.3) under the match's pinned catalog (R388, R767000); a
+//! refusal is relayed verbatim. Every clock expiry is a server action on a client's path, since "(seed, log)
+//! reconstructs any match" (§9.3). A socket is only sent `view_for` its player (§9.1, §10.8). R1452, R639000:
+//! a ladder bot's seat has no socket; the machine asks for its moves and paces them, and the actor only runs
+//! the AI's search when asked.
+//! Every task runs on one serialized queue, so two `reduce` calls or log appends never interleave; a
+//! panicking `reduce` is caught (R1253000). The lock is never held across an `.await` nor while a socket is
+//! closed (a close calls back into the actor).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
@@ -68,8 +67,7 @@ use crate::ranked::ladder::RankTier;
 
 const PLAYERS: [PlayerId; 2] = PLAYER_IDS;
 
-/// R639000: a bot home's rematch answer on its way (the machine's `bot_rematch_replying`), taken off when
-/// the task that sends it ends, however it ends.
+/// R639000: a bot home's rematch answer on its way, dropped when the sending task ends.
 struct Replying {
     actor: Weak<Shared>,
     home: PlayerId,
@@ -86,45 +84,26 @@ impl Drop for Replying {
     }
 }
 
-/// Input parameters for creating a match actor.
 pub struct MatchActorInput {
     pub match_row: MatchRow,
-    /// The live state: the opening `Registry::start` began, or the fold `Registry::rebuild` ran off the
-    /// runtime (#1035).
     pub state: EngineState,
-    /// The rows already in `match_actions`: the seq counter and the nonce map are rebuilt from them.
     pub log: Vec<MatchActionRow>,
-    /// R679: called once, synchronously, when a Glitch voids the match, before the store forgets it —
-    /// the registry drops the actor here, so nothing can reach a match that no longer exists.
+    /// R679: called once, synchronously, when a Glitch voids the match, before the store forgets it.
     pub on_voided: Option<Box<dyn Fn() + Send + Sync>>,
-    /// R1442: the play telemetry a rebuild replayed from `log` (`telemetry::replay`). `None`, the
-    /// actor starts recording from the match's creation.
     pub telemetry: Option<Recorder>,
-    /// R1452: the ladder bot at each home seat, which the actor plays itself; `None` for a person.
     pub bots: PerPlayer<Option<BotRow>>,
-    /// R639000: by home seat, the turn each bot last moved in, which a rebuild reads off `log`
-    /// (`bot_moved_turns`); a new match has none.
     pub bot_moved_turn: PerPlayer<Option<i32>>,
-    /// R641000: the match is a game of a Conquest series, which offers no rematch (R672), so a bot
-    /// draws no rematch plan when it ends: the series' next pick phase is what comes next.
     pub series_game: bool,
-    /// R3213000: the mode the match was made in (`registry`'s `matches_mode_of`), which names the mode
-    /// a rematch of it plays in its seats' rematch frames.
     pub mode: Option<QueueMode>,
-    /// R388, R767000: the catalog the match is played under (`registry`'s `pinned_for`).
     pub pinned: Pinned,
-    /// R1834003: every card the decks dealt, by instance id (`engine::dealt_cards` of the opening),
-    /// which says whose deck a card a view shows came from; empty when no loadout names a card.
     pub dealt_cards: BTreeMap<String, (PlayerId, String)>,
 }
 
-/// R417, R678: the boards a match was created with: `(last_boards, glitch_boards)`.
+/// R417, R678: the boards a match was created with.
 pub fn last_boards_of(match_row: &MatchRow) -> (Option<LastBoards>, Option<LastBoards>) {
     (match_row.last_boards.clone(), match_row.glitch_boards.clone())
 }
 
-/// R417, R678: the match's opening state, nothing of its log folded, under its pinned catalog (R388,
-/// R767000).
 pub fn opening_state(pinned: Pinned, match_row: &MatchRow, dealt: Option<Vec<PlayerId>>) -> EngineState {
     let (last_boards, glitch_boards) = last_boards_of(match_row);
     engine::fold(
@@ -142,8 +121,8 @@ pub fn opening_state(pinned: Pinned, match_row: &MatchRow, dealt: Option<Vec<Pla
     .state
 }
 
-/// R1452, R639000: each bot's last move's turn, so an actor rebuilt mid-turn draws no second think
-/// time, concession or idle roll for it. Folded under the pinned catalog (R388, R767000).
+/// R1452, R639000: each bot's last move's turn, so an actor rebuilt mid-turn draws no second think time.
+/// Folded under the pinned catalog (R388, R767000).
 pub fn bot_moved_turns(
     pinned: Pinned,
     match_row: &MatchRow,
@@ -154,7 +133,6 @@ pub fn bot_moved_turns(
     bot_moved_turns_from(pinned, state, log, PerPlayer::new(None, None))
 }
 
-/// Resumes bot turns from checkpoint state (#1169).
 pub fn bot_moved_turns_from(
     pinned: Pinned,
     mut state: EngineState,
@@ -182,14 +160,12 @@ pub fn bot_moved_turns_from(
     moved
 }
 
-/// One task on the actor's serialized queue.
 enum Task {
-    /// The machine is armed: the clocks are brought up to date and the opening is driven (R79).
     Arm,
     Hello {
         home: PlayerId,
-        /// R835001: the socket generation that sent it (`Core::socket_generation`), so a Hello
-        /// queued by an older socket is never mistaken for the newer socket's own.
+        /// R835001: the socket generation that sent it, so an older socket's Hello is never taken for the
+        /// newer one's.
         generation: u64,
     },
     Action {
@@ -197,8 +173,7 @@ enum Task {
         nonce: String,
         body: ActionBody,
     },
-    /// MD-D29, R1127: an emote that passed the rate gate, to mint as an `Emote` action once it runs
-    /// — the seat resolved then, the legality read off the live state.
+    /// MD-D29, R1127: an emote that passed the rate gate, minted as an `Emote` action when it runs.
     Emote {
         home: PlayerId,
         emote: EmoteId,
@@ -209,7 +184,6 @@ enum Task {
         body: ActionBody,
         reply: oneshot::Sender<ServerMessage>,
     },
-    /// A clock's timer came due (R79): the machine says which clock ran out.
     Timer {
         key: TimerKey,
         id: u32,
@@ -220,14 +194,10 @@ enum Task {
     Attach {
         home: PlayerId,
     },
-    /// Resolves once every task queued before it has run.
     Idle(oneshot::Sender<()>),
-    /// #4224: a checkpoint of the state after the log's newest row. `Some` is the restart drain's,
-    /// answered once it is written or passed over; `None` is the one every
-    /// `MATCH_CHECKPOINT_MIN_ACTIONS`-th row queues while the match is played.
+    /// #4224: a checkpoint after the log's newest row. `Some` is the restart drain's; `None` is periodic.
     Checkpoint(Option<oneshot::Sender<()>>),
-    /// R1452: the move the search for a bot home came back with, decided on the state as it stood
-    /// when the log's next seq was `version`, in turn `turn`.
+    /// R1452: a bot home's move, decided when the log's next seq was `version`, in turn `turn`.
     Decided {
         home: PlayerId,
         version: i64,
@@ -237,7 +207,6 @@ enum Task {
 }
 
 impl Task {
-    /// Label for `match.task.threw` telemetry.
     fn what(&self) -> String {
         match self {
             Task::Arm => "arm".to_string(),
@@ -254,7 +223,6 @@ impl Task {
     }
 }
 
-/// The word a timer is named by in a log label.
 fn timer_name(key: TimerKey) -> &'static str {
     match key {
         TimerKey::Turn => "turn",
@@ -293,41 +261,26 @@ fn queued_timer(key: TimerKey) -> bool {
     )
 }
 
-/// The actor's in-memory state (§9.2): the machine's, and what is the actor's own — its sockets and the
-/// abuse guards on them, the emote relay, the bots' personas, the telemetry and the watchers.
+/// The actor's in-memory state (§9.2): the machine's, plus sockets, guards, emote relay and watchers.
 struct Core {
-    /// The match host's machine (#3101): the game, the clocks, the log's bookkeeping, who is here.
     host: DuelHost,
-    /// The timers the machine asked for, by key, each with the id it was asked under.
     timers: IndexMap<TimerKey, (u32, Timer)>,
-    /// Keyed by the seat each account BEGAN in (`home`).
     sockets: PerPlayer<Option<Socket>>,
-    /// R137, R835000, R835002, R2686000: abuse guard per home seat (flood window, refusals, malformed
-    /// frames, last answered hello).
+    /// R137, R835000, R835002, R2686000: abuse guard per home seat.
     guards: PerPlayer<SeatGuard>,
-    /// R835001: socket generation for queued unrun Hello per seat.
     hello_pending: PerPlayer<Option<u64>>,
-    /// R835001: bumped on every `attach` (the first included, so generations start at 1), keying
-    /// `hello_pending` so a reattach's Hello is never swallowed by the older socket's queued one.
+    /// R835001: bumped on every `attach`, keying `hello_pending` so a reattach's Hello is not swallowed.
     socket_generation: PerPlayer<u64>,
-    /// R3694000: the close `halt_with` gave its sockets; a socket handed to the stopped actor gets it too.
+    /// R3694000: the close `halt_with` gave its sockets; a socket handed to the stopped actor gets it.
     halted_with: Option<(u16, &'static str)>,
-    /// R643: recent emote sends for the shared `emote_gate`, which the client runs too.
     emote_history: PerPlayer<Vec<i64>>,
-    /// R1351000: mutes emotes if either blocks the other; never cleared until the next match.
+    /// R1351000: mutes emotes if either blocks the other; never cleared.
     emotes_blocked: bool,
-    /// R1483000: daily Jlore cap status per seat.
     jlore_capped: PerPlayer<bool>,
-    /// #1657: what the result's write paid each seat; `None` when nothing was, so nothing is told.
     economy: PerPlayer<Option<GameEconomy>>,
-    /// R1442: the match's play telemetry, written once its result has landed.
     telemetry: Recorder,
-    /// R1442: each player's ladder tier as the actor armed (seat order, `MatchRow.players`), the
-    /// telemetry's rank bucket; `None` until then, or when it could not be read.
     tiers: Option<PerPlayer<RankTier>>,
-    /// Social (#939): B50's watchers and the delayed views they are sent (`Spectate`).
     spectate: Spectate,
-    /// R1834003: card picks sent to each socket; every hello and attach empties it.
     card_picks_sent: PerPlayer<BTreeSet<(PlayerId, String)>>,
     /// R3213000: the newest series `version` the seats were sent, so an older read never follows it.
     series_told: Option<i64>,
@@ -336,34 +289,25 @@ struct Core {
 struct Shared {
     deps: ActorDeps,
     match_row: MatchRow,
-    /// The seats as the match began: `.0` is the account that started in p1.
     seats: (MatchSeat, MatchSeat),
-    /// R642: the pair the `portraits` frame carries, `vanilla` for a match that predates them.
     portraits: (PortraitId, PortraitId),
-    /// R1834002: both seats' loadouts, by engine seat as the row froze them, every default for a
-    /// match that predates them.
+    /// R1834002: both seats' loadouts by engine seat, as the row froze them.
     loadouts: (Loadout, Loadout),
-    /// R1834003: `MatchActorInput::dealt_cards`.
     dealt_cards: BTreeMap<String, (PlayerId, String)>,
-    /// R1341, R1342: each account's emote hand, keyed by the seat it began in (`home`) like the
-    /// sockets, dealt once from the match seed when the actor is built — the same eight after a
-    /// restart, a reconnect or a Glitch's swap (R677), since a hand belongs to the player.
+    /// R1341, R1342: each account's emote hand by home seat, dealt once from the match seed (same after a
+    /// restart, reconnect or swap, R677).
     emote_hands: PerPlayer<Vec<EmoteId>>,
     inbox: mpsc::UnboundedSender<Task>,
     on_voided: Option<Box<dyn Fn() + Send + Sync>>,
-    /// R1452: the ladder bot at each home seat, played by this actor; `None` for a person.
     bots: PerPlayer<Option<BotRow>>,
-    /// R388, R767000: the catalog the match is played under.
     pinned: Pinned,
-    /// R641000, R3213000: the match is a game of a Conquest series, whose seats are sent its series'
-    /// view, not a rematch status.
+    /// R641000, R3213000: a Conquest series game, sent its series' view, not a rematch status.
     series_game: bool,
-    /// R1372, R3213000: the mode a rematch of the match plays, read as the rematch status reads it.
+    /// R1372, R3213000: the mode a rematch plays.
     rematch_mode: RematchMode,
     core: Mutex<Core>,
 }
 
-/// Cheap handle (`Clone`) on one match's actor.
 #[derive(Clone)]
 pub struct MatchActor {
     shared: Arc<Shared>,
@@ -377,15 +321,13 @@ impl std::fmt::Debug for MatchActor {
     }
 }
 
-/// R677: the seat the account that began in `home` plays now — and, read the other way, the account
-/// (by its home) that plays engine seat `seat`; a swap is its own inverse.
+/// R677: the seat the account that began in `home` plays now (and the reverse); a swap is its own inverse.
 fn playing(core: &Core, home: PlayerId) -> PlayerId {
     core.host.playing(home)
 }
 
-/// What the machine is told of the ladder bot at a home seat (R1452): who it is. The server's bots pass
-/// for people (`hidden`), so the machine gives them a person's pace, aim, emotes, habits and rematches
-/// (R639000, R645); the rest the machine draws from the match's seed.
+/// What the machine is told of the ladder bot at a home seat (R1452). Bots pass for people (`hidden`)
+/// (R639000, R645).
 fn bot_seat_for(bot: Option<&BotRow>) -> Option<BotSeat> {
     bot.map(|bot| BotSeat {
         strength: u32::try_from(bot.strength).unwrap_or(u32::MAX),
@@ -395,7 +337,6 @@ fn bot_seat_for(bot: Option<&BotRow>) -> Option<BotSeat> {
     })
 }
 
-/// The frame the machine's answer to an action is sent as (§9.3).
 fn answer_message(nonce: &str, answer: ActionAnswer) -> ServerMessage {
     answer_frame(nonce, answer, ack_message, error_message)
 }
@@ -407,7 +348,6 @@ fn panic_message(error: tokio::task::JoinError) -> String {
     jackioh_ai::panic_message(&*error.into_panic())
 }
 
-/// The serialized queue: one task at a time, so nothing interleaves.
 async fn run_queue(shared: Weak<Shared>, mut inbox: mpsc::UnboundedReceiver<Task>) {
     while let Some(task) = inbox.recv().await {
         let Some(strong) = shared.upgrade() else { break };
@@ -420,7 +360,6 @@ async fn run_queue(shared: Weak<Shared>, mut inbox: mpsc::UnboundedReceiver<Task
     }
 }
 
-/// Spawns the actor's queue and arms the clock; must be called inside a tokio runtime.
 pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor {
     let MatchActorInput {
         match_row,
@@ -472,8 +411,7 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         bot_moved_turn,
     };
     // R79: the turn clock runs when the match opens, and the ceiling from its start; both armed
-    // synchronously so callers see them armed, while the queued task persists the clocks and resolves a
-    // finished match.
+    // synchronously, the queued task persists the clocks and resolves a finished match.
     let (host, opening_outputs) = engine::run_pinned(pinned, || DuelHost::new(setup, now_ms()));
 
     let core = Core {
@@ -510,7 +448,6 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         bots,
         pinned,
         series_game,
-        // R1372: as `api::rematch::rematch_mode` reads it, a match nothing named a mode for is a Best of 1.
         rematch_mode: if mode == Some(QueueMode::Random) {
             RematchMode::Random
         } else {
@@ -523,7 +460,6 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         let mut core = actor.lock();
         actor.exec_now(&mut core, opening_outputs);
     }
-    // Social (#939): B50's record starts with the state the actor opens on.
     actor.spectate_record();
     actor.enqueue(Task::Arm);
     tokio::spawn(run_queue(Arc::downgrade(&actor.shared), inbox_rx));
@@ -539,7 +475,6 @@ impl MatchActor {
         &self.shared.match_row.id
     }
 
-    /// Enqueues task; panicking tasks are logged by `run_queue`.
     fn enqueue(&self, task: Task) {
         if self.shared.inbox.send(task).is_err() {
             tracing::warn!(event = "match.queue.closed", matchId = %self.match_id_str());
@@ -550,9 +485,8 @@ impl MatchActor {
         match task {
             Task::Arm => self.on_arm().await,
             Task::Hello { home, generation } => {
-                // §9.5: "Reconnect gets a fresh full view, never a log replay." R835001: the flag is
-                // cleared only for the generation that set it, so a newer socket's queued Hello is
-                // never unmarked by the older one's run.
+                // §9.5: "Reconnect gets a fresh full view, never a log replay." R835001: the flag is cleared
+                // only for the generation that set it.
                 {
                     let mut core = self.lock();
                     if core.hello_pending[home] == Some(generation) {
@@ -562,9 +496,8 @@ impl MatchActor {
                 self.drive(DuelEvent::Hello { home }).await;
             }
             Task::Action { home, nonce, body } => {
-                // R677: the seat is the one this account plays when the action runs — a swap queued
-                // ahead of it has already moved the account — and the reply goes to the account that
-                // sent it.
+                // R677: the seat is the one the account plays when the action runs; the reply goes to the
+                // sender.
                 let reply = self.answer_action(ActionBy::Home { home }, nonce, body).await;
                 let core = self.lock();
                 self.send_to_home(&core, home, &reply);
@@ -581,13 +514,12 @@ impl MatchActor {
                 let _ = reply.send(answer);
             }
             Task::Emote { home, emote } => {
-                // MD-D29, R1127: the machine mints an `Emote` action only if a card hears it; otherwise
-                // the relay suffices (R643). The sender showed it already, so the reply is dropped.
+                // MD-D29, R1127: an `Emote` action is minted only if a card hears it (R643).
                 self.drive(DuelEvent::Emote { home, emote }).await;
             }
             Task::Timer { key, id } => {
                 {
-                    // The timer that reported is spent; a newer one under the same key is not.
+                    // The reporting timer is spent; a newer one under the same key is not.
                     let mut core = self.lock();
                     if core.timers.get(&key).is_some_and(|(held, _)| *held == id) {
                         core.timers.shift_remove(&key);
@@ -627,15 +559,13 @@ impl MatchActor {
         }
     }
 
-    /// Arms the machine (R79): the opening's reads the actor makes first, then the machine brings the
-    /// clocks up to date and drives the opening or ends a game that is over.
+    /// Arms the machine (R79): the actor's opening reads, clocks brought up to date, the opening driven.
     async fn on_arm(&self) {
         let (snapshot, was_finished) = {
             let core = self.lock();
             (engine::snapshot(core.host.game()), core.host.is_finished())
         };
-        // R1351000: a block either way between the two accounts mutes their emotes; one made after
-        // this read reaches the actor through `mute_emotes_between`, and `|=` never undoes it.
+        // R1351000: a block either way mutes their emotes; a later one arrives via `mute_emotes_between`.
         let (first, second) = &self.shared.match_row.players;
         match one_tx!(self.shared.deps.db, |t| t.blocks_between(first, second).await?) {
             Ok(true) => {
@@ -647,7 +577,6 @@ impl MatchActor {
                 tracing::warn!(event = "match.emote.blocks_failed", matchId = %self.match_id_str(), message = %error);
             }
         }
-        // R1442: the rank bucket is the tier each player holds as the match arms.
         if !was_finished {
             let tiers = telemetry::ladder_tiers_or_none(
                 &self.shared.deps,
@@ -657,25 +586,19 @@ impl MatchActor {
             .await;
             self.lock().tiers = tiers;
         }
-        // R1452: a bot that owes the match a move, as it opens or after a restart, makes it.
         self.drive(DuelEvent::Arm).await;
-        // R1483000: an actor rebuilt on a match whose result is already in learns what the cap held back
-        // from the ledger; one that is about to write it does so as the result lands.
+        // R1483000: an actor rebuilt on a finished match learns what the cap held back from the ledger.
         if snapshot.result.is_some() && was_finished {
             self.load_jlore_caps(false).await;
         }
     }
 
-    // The machine: events in, outputs carried out
-
-    /// Steps the machine under the match's pinned catalog (R388, R767000).
     fn step_in(&self, core: &mut Core, event: DuelEvent) -> Vec<DuelOutput> {
         let now = now_ms();
         engine::run_pinned(self.shared.pinned, || core.host.step(event, now))
     }
 
-    /// Feeds the machine one event and carries out what it answers with, the awaits included, in order.
-    /// The answers it gave to actions, by nonce.
+    /// Feeds the machine one event and carries out its answer in order. Returns answers by nonce.
     async fn drive(&self, event: DuelEvent) -> Vec<(String, ActionAnswer)> {
         let outputs = {
             let mut core = self.lock();
@@ -686,7 +609,7 @@ impl MatchActor {
         answers
     }
 
-    /// One action for a seat, through the machine (§9.3): the frame its sender is answered with.
+    /// One action for a seat through the machine (§9.3).
     async fn answer_action(&self, by: ActionBy, nonce: String, body: ActionBody) -> ServerMessage {
         let answers = self
             .drive(DuelEvent::Action {
@@ -701,7 +624,6 @@ impl MatchActor {
         }
     }
 
-    /// Carries out `outputs` in order: what needs no await under the lock as it comes, the rest apart.
     async fn exec(&self, outputs: Vec<DuelOutput>, answers: &mut Vec<(String, ActionAnswer)>) {
         for output in outputs {
             let deferred = {
@@ -725,7 +647,6 @@ impl MatchActor {
         }
     }
 
-    /// One output that needs no await; `Some(output)` back when it does.
     fn run_sync(
         &self,
         core: &mut Core,
@@ -737,15 +658,13 @@ impl MatchActor {
             DuelOutput::Timer { command } => self.apply_timer(core, command),
             DuelOutput::Answer { nonce, answer } => answers.push((nonce, answer)),
             DuelOutput::Greeting { home, part } => match part {
-                // R1834003: the seats' loadouts ride before the view, and the cards' picks after it
-                // anew: the page may have lost what it was sent.
+                // R1834003: the loadouts ride before the view, the card picks after it.
                 GreetingPart::Before => {
                     core.card_picks_sent[home].clear();
                     self.send_to_home(core, home, &loadouts_message(&self.shared.loadouts));
                 }
-                // R642: portraits ride again on a reconnect, as on join, with the account's hand (R1342).
-                // R3213000: then the seat's rematch status, or its series' view, so the page knows from
-                // its greeting on that this socket tells it of either.
+                // R642: portraits ride again on a reconnect, with the hand (R1342), then the rematch
+                // status or series view (R3213000).
                 GreetingPart::After => {
                     self.send_to_home(core, home, &self.portraits_for(home));
                     if self.shared.series_game {
@@ -754,12 +673,11 @@ impl MatchActor {
                         self.push_rematch(core, &[home]);
                     }
                 }
-                // Social (#939): B51's count, which a socket that was away missed.
+                // Social (#939): B51's count, missed while away.
                 GreetingPart::Watchers => self.push_watchers_to(core, home),
             },
             DuelOutput::Refused { home } => {
-                // R835000: reducer refusals count toward the unusual-rejection alert; dedupes and store
-                // failures never count.
+                // R835000: reducer refusals count toward the unusual-rejection alert; dedupes never do.
                 if let Some((profile_id, rejected)) = self.note_rejection(core, home, now_ms()) {
                     alert_unusual_rejections(self.match_id_str(), &profile_id, rejected);
                 }
@@ -784,21 +702,21 @@ impl MatchActor {
             DuelOutput::SeatsSwapped { swapped } => {
                 tracing::info!(event = "match.seats.swapped", matchId = %self.match_id_str(), swapped = swapped);
             }
-            // The machine's own bookkeeping: a bot's persona reads the change inside it (R645).
+            // The machine's bookkeeping; a bot's persona reads the change inside it (R645).
             DuelOutput::Changed { .. } => {}
-            // R645: a bot's emote goes out as a person's does (the hand, the rate gate, the relay).
+            // R645: a bot's emote goes out as a person's does.
             DuelOutput::BotEmote { home, emote } => self.relay_emote(core, home, emote),
             DuelOutput::Pushed { snapshot, mut views } => {
                 // R1442: a seat's think time runs from this push.
                 core.telemetry.on_pushed(&snapshot, now_ms());
-                // Social (#939): B50, the watchers' record of the change, sent SPECTATE_DELAY_MS on.
+                // Social (#939): B50, sent SPECTATE_DELAY_MS on.
                 self.spectate_record_in(core, &mut views);
             }
             DuelOutput::Decide { request } => self.spawn_bot(core, request),
             DuelOutput::OfferRematch { home, stakes, reply } => {
                 self.spawn_rematch_offer(home, stakes, reply);
             }
-            // R3213000: a bot's linger ended, so the person opposite is told it is gone.
+            // R3213000: a bot's linger ended; the person opposite is told.
             DuelOutput::PresenceChanged => self.push_rematch(core, &PLAYERS),
             DuelOutput::Note { note } => self.log_note(note),
             other => return Some(other),
@@ -806,7 +724,6 @@ impl MatchActor {
         None
     }
 
-    /// One output that awaits: a write to the store, or the end of the match.
     async fn run_async(&self, output: DuelOutput, answers: &mut Vec<(String, ActionAnswer)>) {
         match output {
             DuelOutput::PersistClocks { clocks } => self.persist_clocks(clocks).await,
@@ -832,8 +749,7 @@ impl MatchActor {
                         }
                     }
                 };
-                // #4224: every MATCH_CHECKPOINT_MIN_ACTIONS-th row is checkpointed, queued behind this
-                // task so no answer waits on the write.
+                // #4224: every MATCH_CHECKPOINT_MIN_ACTIONS-th row is checkpointed, queued behind this task.
                 let due = outcome == jackioh_shared::host::LogOutcome::Written
                     && seq % MATCH_CHECKPOINT_MIN_ACTIONS == 0;
                 let outputs = {
@@ -870,7 +786,6 @@ impl MatchActor {
                 action_type,
                 reason,
             } => {
-                // §9.8: "Every rejected action is logged with its reason."
                 tracing::warn!(
                     event = "match.action.rejected",
                     matchId = %self.match_id_str(),
@@ -887,8 +802,7 @@ impl MatchActor {
         }
     }
 
-    /// Carries out a timer the machine asked for: a tokio wait that comes back as the machine's own
-    /// `TimerFired` (the clocks' on the queue, the relays' at once).
+    /// Carries out a timer the machine asked for: a tokio wait that returns as its `TimerFired`.
     fn apply_timer(&self, core: &mut Core, command: TimerCommand) {
         match command {
             TimerCommand::Set { key, id, at } => {
@@ -912,7 +826,6 @@ impl MatchActor {
         }
     }
 
-    /// A relay's or a bot's timer came due: answered at once, off the queue, as the relays always were.
     fn on_relay_timer(&self, key: TimerKey, id: u32) {
         let mut core = self.lock();
         if core.timers.get(&key).is_some_and(|(held, _)| *held == id)
@@ -924,9 +837,8 @@ impl MatchActor {
         self.exec_now(&mut core, outputs);
     }
 
-    // Sending. §10.8: a socket only ever carries this player's own view.
+    // Sending. §10.8: a socket carries only its player's own view.
 
-    /// R642, R1342: the portraits frame for the account that began in `home`, with its own hand.
     fn portraits_for(&self, home: PlayerId) -> ServerMessage {
         portraits_message(
             self.shared.portraits.0,
@@ -935,12 +847,10 @@ impl MatchActor {
         )
     }
 
-    /// Sends to the account playing engine seat `player` now.
     fn send(&self, core: &Core, player: PlayerId, message: &ServerMessage) {
         self.send_to_home(core, playing(core, player), message);
     }
 
-    /// Sends to the account that began the match in `home`, whatever seat it plays.
     fn send_to_home(&self, core: &Core, home: PlayerId, message: &impl Serialize) {
         let Some(socket) = &core.sockets[home] else { return };
         if !socket.is_open() {
@@ -949,14 +859,12 @@ impl MatchActor {
         socket.send(encode(message));
     }
 
-    /// §10.8: the seat's view, its clock filled in (R79), read under the match's catalog (R388, R767000).
     fn view_of(&self, core: &Core, player: PlayerId) -> PlayerView {
         engine::run_pinned(self.shared.pinned, || core.host.view_for(player, now_ms()))
     }
 
-    /// A message of the machine's, framed for the account's socket. §10.8: the view and its legal
-    /// actions are both for the seat — the opponent's would name its hand (§9.1). R1834003: then new card
-    /// picks (`cards_due`).
+    /// A machine message framed for the account's socket. §10.8: the view and legal actions are for the
+    /// seat only (§9.1). R1834003: then new card picks (`cards_due`).
     fn send_seat(&self, core: &mut Core, home: PlayerId, message: SeatMessage) {
         match message {
             SeatMessage::View {
@@ -1007,8 +915,6 @@ impl MatchActor {
         }
     }
 
-    /// The seat's view, legal actions and their forecast (R3477000), sent anew to the account that
-    /// plays it; both read under the match's catalog (R388, R767000).
     fn push_view(&self, core: &mut Core, player: PlayerId) {
         let home = playing(core, player);
         let view = Box::new(self.view_of(core, player));
@@ -1026,8 +932,6 @@ impl MatchActor {
         );
     }
 
-    // The clock's stored copy (§9.5)
-
     async fn persist_clocks(&self, clocks: MatchClocks) {
         // §9.5: "the grace countdown is stored on the match so both clients show it".
         let written = one_tx!(self.shared.deps.db, |t| t
@@ -1038,10 +942,8 @@ impl MatchActor {
         }
     }
 
-    // The end of the match
-
-    /// R679: match voided with no result, ratings, or records. Closes sockets with
-    /// `MATCH_VOIDED_CLOSE_CODE`, drops the actor, and `void_match` deletes it from the store.
+    /// R679: match voided with no result, ratings or records. Closes sockets with
+    /// `MATCH_VOIDED_CLOSE_CODE`, drops the actor; `void_match` deletes it from the store.
     async fn on_void(&self, at: i64) {
         let sockets = {
             let mut core = self.lock();
@@ -1052,7 +954,7 @@ impl MatchActor {
                 socket.close(Some(MATCH_VOIDED_CLOSE_CODE), Some(MATCH_VOIDED_CLOSE_REASON));
             }
         }
-        // Social (#939): the watchers go with the match.
+        // Social (#939): the watchers go too.
         self.spectate_close(MATCH_VOIDED_CLOSE_CODE, MATCH_VOIDED_CLOSE_REASON);
         if let Some(on_voided) = &self.shared.on_voided {
             on_voided();
@@ -1063,15 +965,13 @@ impl MatchActor {
             at,
         };
         if let Err(error) = crate::api::results::void_match(&self.shared.deps, input).await {
-            // The row stays live, so the next socket for it rebuilds this actor, folds to the same void
-            // and tries again.
+            // The row stays live: the next socket rebuilds this actor, folds to the same void, retries.
             tracing::error!(event = "match.void.failed", matchId = %self.match_id_str(), message = %error);
         }
     }
 
-    /// R677: the seats as the results writer credits them — engine seat p1 with the account that plays
-    /// it NOW, and its deck — so the winning seat's current account gets the win (Elo included), and
-    /// the last board each seat ended with goes to the account that ended it.
+    /// R677: the seats as the results writer credits them: engine seat p1 with the account that plays it
+    /// NOW, so the winning seat's account gets the win and each last board goes to the account that ended it.
     fn credited_seats(&self, swapped: bool) -> (MatchSeat, MatchSeat) {
         let (first, second) = &self.shared.match_row.players;
         let (first_deck, second_deck) = &self.shared.match_row.decks;
@@ -1093,7 +993,6 @@ impl MatchActor {
         )
     }
 
-    /// §9.5: "Every ending records a result and clears both players' in-match state." Once.
     async fn on_record(&self, request: RecordRequest, answers: &mut Vec<(String, ActionAnswer)>) {
         let RecordRequest {
             outcome,
@@ -1103,11 +1002,10 @@ impl MatchActor {
             last_boards,
             final_hash,
         } = request;
-        // The results row, the rating move and clearing `inMatchId` are `api/results.rs` (M7-T2); the
-        // actor never writes them itself.
+        // The results row, rating move and clearing `inMatchId` are `api/results.rs` (M7-T2).
         let input = RecordResultInput {
             match_id: self.shared.match_row.id.clone(),
-            // R677: credited by who plays each seat now, not by who began in it.
+            // R677: credited by who plays each seat now.
             seats: self.credited_seats(seats_swapped),
             outcome,
             turns,
@@ -1117,18 +1015,15 @@ impl MatchActor {
             // R768: the final state's hash, which the match's replay is held to.
             final_hash: Some(final_hash),
         };
-        // The write finishes the match row in the same transaction, so nothing else here does: a row
-        // finished apart from it would outlive a failed write, with no result and both players stuck
-        // in the match. R1437: a write that never lands leaves the match `live` for the next socket.
+        // The write finishes the match row in the same transaction. R1437: a write that never lands leaves
+        // the match `live` for the next socket.
         let Some(mut economy) = self.record_result_with_retries(input, true).await else {
             self.let_go_unrecorded();
             return;
         };
-        // #1657: the write answers each seat by the engine seat it credited, the core keeps each
-        // account's by home; `load_jlore_caps` sends it.
-        // #4711: a write that paid every person's seat says itself whether the daily cap held pay back
-        // (`GameEconomy::jlore_capped`, what `game_jlore_caps` reads back off the ledger), so its caps
-        // need no second transaction; a repeat, or an economy that is off, paid none and is read.
+        // #1657: the write answers by engine seat, the core keeps each account's by home. #4711: a write
+        // that paid every person's seat says itself whether the daily cap held pay back, so no second
+        // transaction; a repeat, or an economy that is off, paid none and is read.
         let paid = {
             let mut core = self.lock();
             for seat in PLAYERS {
@@ -1145,8 +1040,8 @@ impl MatchActor {
             Some(capped) => self.apply_jlore_caps(capped.map(|_, held| held.unwrap_or(false)), true),
             None => self.load_jlore_caps(true).await,
         }
-        // R1442: the play telemetry goes after the result, so its write can never cost it.
-        // R1452: a bot home's rows are the AI's, so no human figure reads them unasked.
+        // R1442: the telemetry goes after the result, so its write can never cost it. R1452: a bot home's
+        // rows are the AI's, so no human figure reads them unasked.
         let pilot = |home: PlayerId| {
             if self.shared.bots[home].is_some() {
                 Pilot::Ai
@@ -1160,7 +1055,6 @@ impl MatchActor {
             core.telemetry.finish(&pilots, core.tiers.as_ref())
         };
         telemetry::record(&self.shared.deps, &played).await;
-        // R639000: the bots' rematch offers, once the result has landed.
         let outputs = {
             let mut core = self.lock();
             self.step_in(&mut core, DuelEvent::ResultRecorded)
@@ -1176,8 +1070,8 @@ impl MatchActor {
         );
     }
 
-    /// R1483000: whether the daily Jlore cap held back pay; with `announce`, capped or paid
-    /// (`Core::economy`, #1657) seats get fresh views. A failed read is only logged.
+    /// R1483000: whether the daily Jlore cap held back pay; with `announce`, capped or paid seats get
+    /// fresh views. A failed read is only logged.
     async fn load_jlore_caps(&self, announce: bool) {
         let caps = match crate::api::results::game_jlore_caps(&self.shared.deps, self.match_id_str()).await {
             Ok(caps) => caps,
@@ -1189,7 +1083,6 @@ impl MatchActor {
         self.apply_jlore_caps(caps, announce);
     }
 
-    /// R1483000: takes `caps`, keyed by home; with `announce`, capped or paid seats get fresh views.
     fn apply_jlore_caps(&self, caps: PerPlayer<bool>, announce: bool) {
         let mut core = self.lock();
         if caps.p1 || caps.p2 {
@@ -1203,8 +1096,8 @@ impl MatchActor {
         }
     }
 
-    /// R639000: the bot home offers a rematch at `stakes` through the route a person's offer takes
-    /// (`api::rematch::offer_for_bot`), off the queue. A reply keeps the bot on the match until it lands.
+    /// R639000: the bot home offers a rematch at `stakes` through a person's route, off the queue. A reply
+    /// keeps the bot on the match until it lands.
     fn spawn_rematch_offer(&self, home: PlayerId, stakes: RematchStakes, reply: bool) {
         let deps = Arc::clone(&self.shared.deps);
         let match_id = self.shared.match_row.id.clone();
@@ -1213,7 +1106,7 @@ impl MatchActor {
             home,
         });
         tokio::spawn(async move {
-            // Dropped however the task ends, a panic included, so the bot never stays for good.
+            // Dropped however the task ends, a panic included.
             let _replying = replying;
             if let Err(error) = offer_for_bot(&deps, &match_id, home, stakes).await {
                 tracing::warn!(event = "bot.rematch.failed", matchId = %match_id, home = %home, message = %error.message);
@@ -1221,7 +1114,6 @@ impl MatchActor {
         });
     }
 
-    /// R639000, R672: the person at `from` offered a rematch at `stakes`: the bot opposite may meet it.
     pub fn on_rematch_offer(&self, from: PlayerId, stakes: RematchStakes) {
         let mut core = self.lock();
         let outputs = self.step_in(&mut core, DuelEvent::RematchOffered { from, stakes });
@@ -1230,10 +1122,9 @@ impl MatchActor {
 
     // The post-game frames (R3213000)
 
-    /// R3213000: tells each of `homes` with an open socket its rematch status: what its own
-    /// `GET /api/matches/:id/rematch` answers, built from the book and the presence alone, so no lean ever
-    /// rides it (CLAUDE.md rule 7). Sent under the core lock, so the last frame a seat gets reads the book
-    /// as it last changed. The locks are taken registry, then core, then book, never the other way.
+    /// R3213000: tells each of `homes` with an open socket its rematch status, as `GET
+    /// /api/matches/:id/rematch` answers it (CLAUDE.md rule 7). Sent under the core lock, so a seat's last
+    /// frame reads the book as it last changed. Lock order: registry, core, book.
     fn push_rematch(&self, core: &Core, homes: &[PlayerId]) {
         if self.shared.series_game || core.host.is_voided() || core.host.is_stopped() {
             return;
@@ -1253,16 +1144,15 @@ impl MatchActor {
         }
     }
 
-    /// R3213000: the rematch book changed for this match: each seat is told its status again.
+    /// R3213000: the rematch book changed: each seat is told its status again.
     pub fn tell_rematch(&self) {
         let core = self.lock();
         self.push_rematch(&core, &PLAYERS);
     }
 
-    /// R3213000, R336: tells each of `homes` with an open socket its own view of `series`
-    /// (`project_series_when`, what its `GET /api/matches/:id/series` answers); `joinable` is the profiles whose
-    /// in-match flag names the game the series names, the only ones it is named to (R5417000). A row older than one already
-    /// sent is dropped, so a slow read never takes a seat back.
+    /// R3213000, R336: tells each of `homes` with an open socket its view of `series` (as `GET
+    /// /api/matches/:id/series` answers); `joinable` is the profiles whose in-match flag names the game
+    /// (R5417000). A row older than one already sent is dropped, so a slow read never takes a seat back.
     pub fn push_series(&self, series: &SeriesRow, homes: &[PlayerId], joinable: &[String]) {
         let mut core = self.lock();
         if core.host.is_voided()
@@ -1290,8 +1180,6 @@ impl MatchActor {
         }
     }
 
-    /// R3213000: reads the series this game is of, off the queue, and tells the seat at `home` its view
-    /// (its greeting's series frame).
     fn read_series_for(&self, home: PlayerId) {
         let actor = Arc::downgrade(&self.shared);
         let deps = Arc::clone(&self.shared.deps);
@@ -1312,9 +1200,8 @@ impl MatchActor {
         });
     }
 
-    /// R1437: retries `record_result` with exponential backoff; idempotent, as a write that finds the
-    /// row answers it (`api/results.rs`). Returns payouts (`results::Recorded`, #1657) once landed, or
-    /// `None` if exhausted. Ceiling draws pay seats but return no payouts as the actor halts at once.
+    /// R1437: retries `record_result` with exponential backoff; idempotent. Returns payouts once landed,
+    /// `None` if exhausted. Ceiling draws pay seats but return none: the actor halts at once.
     async fn record_result_with_retries(
         &self,
         input: RecordResultInput,
@@ -1345,9 +1232,8 @@ impl MatchActor {
         None
     }
 
-    /// R1253000, R112: a clock action whose `reduce` panicked ends the match as a ceiling draw with
-    /// turns=0 and ratings unchanged, written as R1437 writes any ending. Halts the actor without
-    /// waiting on the queue; unrecorded writes invoke `let_go_unrecorded`.
+    /// R1253000, R112: a clock action whose `reduce` panicked ends the match as a ceiling draw (turns=0,
+    /// ratings unchanged), written as R1437 writes any ending. Halts without waiting on the queue.
     async fn end_as_ceiling_draw(&self, at: i64) {
         let input = crate::api::results::ceiling_draw_input(&self.shared.match_row, at);
         if self.record_result_with_retries(input, false).await.is_none() {
@@ -1359,24 +1245,23 @@ impl MatchActor {
         self.halt();
     }
 
-    /// R1437, R679: unrecorded result leaves match live; registry forgets actor (`stop` would wait on
-    /// this queue) and closes sockets, so the reconnect's rebuilt actor writes the result.
+    /// R1437, R679: an unrecorded result leaves the match live; the registry forgets the actor (`stop`
+    /// would wait on this queue), so the reconnect's rebuilt actor writes the result.
     fn let_go_unrecorded(&self) {
         self.shared.deps.matches.forget(self.match_id_str());
         self.halt();
         tracing::warn!(event = "match.result.unrecorded", matchId = %self.match_id_str());
     }
 
-    /// R776000: the log holds this actor's next seq already, so it lets go as `let_go_unrecorded`
-    /// does (the machine says so unless it is stopped: the registry may hold its rebuilt successor).
+    /// R776000: the log holds this actor's next seq already: lets go as `let_go_unrecorded` does.
     fn let_go_diverged(&self) {
         self.shared.deps.matches.forget(self.match_id_str());
         self.halt();
         tracing::warn!(event = "match.log.diverged", matchId = %self.match_id_str());
     }
 
-    /// R1253000: pure `reduce` panicked; state and log stand untouched. Files a bug report with seq and
-    /// action type (omitting private panic text); the machine remembers the nonce.
+    /// R1253000: pure `reduce` panicked; state and log stand. Files a bug report with seq and action type
+    /// (no private panic text).
     fn on_reduce_panicked(&self, action: &jackioh_engine::Action, seq: i64, message: &str) {
         tracing::error!(
             event = "match.action.panicked",
@@ -1403,14 +1288,11 @@ impl MatchActor {
 
     // The bot seat (R1452)
 
-    /// R1452: runs the search the machine asked for, off the queue and off the lock, under the match's
-    /// pinned catalog and the machine's deadline (`BOT_DECISION_DEADLINE_MS`, less the clock's margin).
-    /// The move comes back as a `Decided` task; the machine paces it (the think time, the aim, the
-    /// moment it goes), so the actor keeps no bot timer of its own.
+    /// R1452: runs the machine's search off the queue and off the lock, under the pinned catalog and
+    /// `BOT_DECISION_DEADLINE_MS` less the clock's margin. The move returns as a `Decided` task.
     fn spawn_bot(&self, core: &mut Core, request: DecideRequest) {
         let (home, version, turn) = (request.home, request.version, request.turn);
         let Some(job) = core.host.job(&request) else {
-            // No bot to decide for: nothing found, and the machine is told so.
             self.enqueue(Task::Decided {
                 home,
                 version,
@@ -1424,12 +1306,10 @@ impl MatchActor {
         let fallback_cursor = request.ai_cursor;
         tokio::spawn(async move {
             let found = tokio::task::spawn_blocking(move || {
-                // R388, R767000: runs under the match's pinned catalog.
                 jackioh_cards::register_all();
                 let started = std::time::Instant::now();
                 let deadline = started + Duration::from_millis(u64::try_from(job.deadline_ms).unwrap_or(0));
-                // R3498000: past the wrap-up the beam explores no further; the reply and the other worlds
-                // run on to the deadline.
+                // R3498000: past the wrap-up the beam explores no further.
                 let wrap_up_at = started
                     + Duration::from_millis(
                         u64::try_from(jackioh_ai::wrap_up_after_ms(job.deadline_ms)).unwrap_or(0),
@@ -1451,10 +1331,9 @@ impl MatchActor {
         });
     }
 
-    /// R643, R1342: drops undealt or rate-limited emotes silently. Passes relay to opponent and
-    /// enqueue `Emote` if a card listens (R1127), and the machine, which offers a person's emote to the
-    /// bot opposite (R645: bots never answer bots) when it is fed it. R1351000: blocked accounts relay
-    /// to no one.
+    /// R643, R1342: drops undealt or rate-limited emotes silently. Relays to the opponent and enqueues
+    /// `Emote` if a card listens (R1127); the machine offers it to a bot opposite (R645). R1351000:
+    /// blocked accounts relay to no one.
     fn relay_emote(&self, core: &mut Core, home: PlayerId, emote: EmoteId) {
         let player = playing(core, home);
         if !hand_holds(&self.shared.emote_hands[home], emote) {
@@ -1469,9 +1348,8 @@ impl MatchActor {
         let mut sent_at = gate.sent_at;
         sent_at.push(now);
         core.emote_history[home] = sent_at;
-        // R1351000: between two accounts either of which blocks the other, the emote is relayed to no
-        // one, as silently as the gate's drop, recorded nowhere and answered by no persona; a card that
-        // hears emotes still hears it.
+        // R1351000: if either blocks the other the emote is relayed to no one, recorded nowhere and
+        // answered by no persona; a card that hears emotes still hears it.
         if core.emotes_blocked {
             self.enqueue(Task::Emote { home, emote });
             return;
@@ -1482,15 +1360,11 @@ impl MatchActor {
             let turn = core.host.game().turn;
             core.telemetry.on_emote(home, emote, turn, now);
         }
-        // MD-D29, R1127: after the relay, the emote also runs as a task, so a card that hears it
-        // answers it in turn order behind every action queued ahead of it. A bot's emote is minted
-        // like a person's (R1452): a hearing card answers either.
+        // MD-D29, R1127: also a task, so a hearing card answers in turn order behind every queued
+        // action. A bot's emote is minted like a person's (R1452).
         self.enqueue(Task::Emote { home, emote });
     }
 
-    // Sockets
-
-    /// A frame from the account that began in `home`; the seat it acts for is read as it runs.
     fn on_frame(&self, home: PlayerId, text: &str) {
         let message = parse_client_message(text);
         let mut core = self.lock();
@@ -1498,12 +1372,10 @@ impl MatchActor {
 
         match message {
             Err(malformed) => {
-                // A bad frame is answered, not fatal: the actor stays up and the other seat is untouched.
+                // A bad frame is answered, not fatal: the other seat is untouched.
                 tracing::warn!(event = "match.frame.malformed", matchId = %self.match_id_str(), player = %player, reason = %malformed.reason);
-                // R835002: past `MALFORMED_FRAMES_PER_WINDOW` in the window the seat is a flooder,
-                // not a stale client, so its socket is closed after the usual answer. The guard is
-                // dropped first: the socket's close handler re-locks the actor (`attach` closes a
-                // replaced socket the same way).
+                // R835002: past `MALFORMED_FRAMES_PER_WINDOW` the seat is a flooder: its socket is closed
+                // after the usual answer. The guard is dropped first: the close handler re-locks the actor.
                 let over = core.guards[home].note_malformed(now_ms());
                 self.send_to_home(
                     &core,
@@ -1519,10 +1391,9 @@ impl MatchActor {
                 }
             }
             Ok(ClientMessage::Hello(_)) => {
-                // §9.5: "Reconnect gets a fresh full view, never a log replay." R835001: a Hello
-                // while one for the same home and socket generation is still queued is absorbed, so
-                // a flood costs one view push. R2686000: one within WATCH_HELLO_INTERVAL_MS of the
-                // last answered is dropped, the socket left open; a reattach always enqueues.
+                // §9.5: "Reconnect gets a fresh full view, never a log replay." R835001: a Hello while one
+                // for the same home and generation is queued is absorbed. R2686000: one within
+                // WATCH_HELLO_INTERVAL_MS of the last answered is dropped; a reattach always enqueues.
                 let generation = core.socket_generation[home];
                 if core.hello_pending[home] != Some(generation)
                     && core.guards[home].hello_answer_allowed(generation, now_ms())
@@ -1551,7 +1422,7 @@ impl MatchActor {
                 if !core.guards[home].action_allowed(now) {
                     // §9.8: reject the overflow; the socket stays open.
                     tracing::warn!(event = "match.action.flooded", matchId = %self.match_id_str(), player = %player);
-                    // R835000: a flood rejection counts toward the seat's unusual-rejection alert.
+                    // R835000: a flood rejection counts toward the unusual-rejection alert.
                     let alert = self.note_rejection(&mut core, home, now);
                     self.send_to_home(
                         &core,
@@ -1579,14 +1450,13 @@ impl MatchActor {
     fn on_socket_gone(&self, home: PlayerId) {
         {
             let mut core = self.lock();
-            // A socket that has already been replaced (the seat holds its open successor) or dropped
-            // by `stop()` is not a disconnect: only the seat's own socket, now closed, is.
+            // A socket already replaced or dropped by `stop()` is not a disconnect: only the seat's own
+            // socket, now closed, is.
             if core.sockets[home].as_ref().is_none_or(Socket::is_open) {
                 return;
             }
             core.sockets[home] = None;
-            // R738, R2739001: the aim and the choice hover of the seat this account plays (R677) end
-            // with its socket.
+            // R738, R2739001: the aim and choice hover of the seat (R677) end with its socket.
             let outputs = self.step_in(&mut core, DuelEvent::Left { home });
             self.exec_now(&mut core, outputs);
             // R3213000: the seat still here is told the other is gone.
@@ -1602,14 +1472,10 @@ impl MatchActor {
 
     // The actor's surface
 
-    /// The seats as the match began: `.0` is the account that started in p1.
     pub fn seats(&self) -> &(MatchSeat, MatchSeat) {
         &self.shared.seats
     }
 
-    /// The seat a profile BEGAN the match in, or `None` when it is not in this match. It names the
-    /// account's connection, not the seat it plays: after a Glitch's swap (R677) the account that
-    /// began in p1 plays p2, and the actor routes its socket there (`playing`).
     pub fn seat_of(&self, profile_id: &str) -> Option<PlayerId> {
         let (first, second) = &self.shared.seats;
         [first, second]
@@ -1618,9 +1484,8 @@ impl MatchActor {
             .map(|seat| seat.player)
     }
 
-    /// R1351000: `x` and `y` were just blocked one way or the other. When they are this match's two
-    /// accounts, their emotes are muted toward each other from now until the actor goes. Answers
-    /// whether they were.
+    /// R1351000: `x` and `y` were just blocked one way or the other. If they are this match's two
+    /// accounts, their emotes are muted toward each other until the actor goes. Answers whether they are.
     pub fn mute_emotes_between(&self, x: &str, y: &str) -> bool {
         let (first, second) = &self.shared.match_row.players;
         let seated = (first == x && second == y) || (first == y && second == x);
@@ -1634,13 +1499,11 @@ impl MatchActor {
     }
 
     /// Hands a connection to the account that began in `home` (`seat_of`). Replaces (and closes, with
-    /// `SEAT_TAKEN_CLOSE_CODE`, R3767000) a socket that account already held.
+    /// `SEAT_TAKEN_CLOSE_CODE`, R3767000) a socket already held.
     pub fn attach(&self, home: PlayerId, socket: Socket) {
-        // A socket that went before its handler was in has no close left to run: it takes no seat,
-        // steps nothing and closes nothing. The seat keeps what it held, `socket_generation`, the
-        // rematch push and `Task::Attach` are left alone, and `Registry::attach` still answers `Ok`.
-        // An empty seat stays empty, so R744's absent grace starts as the other seat attaches (R744,
-        // R3767000).
+        // A socket that went before its handler was in has no close left to run: it takes no seat and
+        // steps nothing. An empty seat stays empty, so R744's absent grace starts as the other seat
+        // attaches (R3767000). `Registry::attach` still answers `Ok`.
         if !socket.is_open() {
             return;
         }
@@ -1651,12 +1514,10 @@ impl MatchActor {
             } else if core.host.is_stopped() {
                 // #3678: a stopped actor (`halt`: a restart's drain, the reaper, R776000's let-go) has let
                 // its sockets go and left the registry, so a socket handed to it now (a held handle, as
-                // `Registry::attach` holds one between finding the actor and this call) would be greeted
-                // by an actor nothing reaches again, and its greeting would write the match's stored
-                // clocks. It is closed as `halt` closed the ones it held, so the client reconnects and the
-                // registry rebuilds the match (§9.5), as `DuosActor::attach` does; R3694000: when the
-                // reaper let a finished match go, with `MATCH_OVER_CLOSE_CODE`, which no client
-                // reconnects on.
+                // `Registry::attach` holds one) would get a greeting that writes the match's stored
+                // clocks. It is closed as `halt` closed the others, so the client reconnects and the
+                // registry rebuilds the match (§9.5), as `DuosActor::attach` does; R3694000: after the
+                // reaper let a finished match go, with `MATCH_OVER_CLOSE_CODE` (no client reconnects on it).
                 let (code, reason) = core
                     .halted_with
                     .unwrap_or((CLOSE_GOING_AWAY, "the actor is going away"));
@@ -1670,15 +1531,14 @@ impl MatchActor {
                 self.exec_now(&mut core, outputs);
                 // R3213000: the seat already here is told the other arrived.
                 self.push_rematch(&core, &[home.opponent()]);
-                // R835001: every attach — the first included — moves the seat to a new socket
-                // generation, so a Hello from this socket is never absorbed by an older one's
-                // queued Hello.
+                // R835001: every attach moves the seat to a new socket generation, so a Hello from this
+                // socket is never absorbed by an older one's queued Hello.
                 core.socket_generation[home] += 1;
                 Some(previous)
             }
         };
         let Some(previous) = previous else {
-            // R679: the match no longer exists; a socket that arrives late hears only that.
+            // R679: the match no longer exists; a late socket hears only that.
             socket.close(Some(MATCH_VOIDED_CLOSE_CODE), Some(MATCH_VOIDED_CLOSE_REASON));
             return;
         };
@@ -1697,17 +1557,16 @@ impl MatchActor {
                 }
             }),
         });
-        // The socket may have dropped while it was being seated; its close handler was not in yet, so
-        // nothing will report it. `on_socket_gone` acts only when the seat holds a closed socket, so
-        // this starts the grace exactly as any other drop does (§9.5).
+        // The socket may have dropped while being seated: this starts the grace as any other drop does
+        // (`on_socket_gone` acts only on a closed socket; §9.5).
         if !socket.is_open() {
             self.on_socket_gone(home);
         }
         if let Some(previous) = previous
             && previous != socket
         {
-            // R3767000: the seat was never empty (no grace, R744), and the replaced socket's client
-            // must not reconnect by itself, or two tabs of one account take the seat in turn.
+            // R3767000: the seat was never empty (no grace, R744), and the replaced socket's client must
+            // not reconnect by itself, or two tabs of one account take the seat in turn.
             previous.close(Some(SEAT_TAKEN_CLOSE_CODE), Some(SEAT_TAKEN_CLOSE_REASON));
         }
 
@@ -1716,7 +1575,6 @@ impl MatchActor {
         self.enqueue(Task::Attach { home });
     }
 
-    /// §9.5: lets go of that account's socket and starts its disconnect grace.
     pub fn detach(&self, home: PlayerId) {
         let socket = self.lock().sockets[home].clone();
         let Some(socket) = socket else { return };
@@ -1727,8 +1585,7 @@ impl MatchActor {
         self.on_socket_gone(home);
     }
 
-    /// Applies one action as engine seat `player` — the seat is stamped here, never taken from the
-    /// client (§9.1). Answers the `ack` or the `error` the client is sent.
+    /// Applies one action as engine seat `player`, stamped here, never taken from the client (§9.1).
     pub async fn submit(&self, player: PlayerId, nonce: String, body: ActionBody) -> ServerMessage {
         let (reply, answer) = oneshot::channel();
         let failed = error_message(
@@ -1745,7 +1602,6 @@ impl MatchActor {
         answer.await.unwrap_or(failed)
     }
 
-    /// Resolves when the actor's queue has drained (every task queued before this call has run).
     pub async fn idle(&self) {
         let (done, drained) = oneshot::channel();
         if self.shared.inbox.send(Task::Idle(done)).is_err() {
@@ -1754,11 +1610,9 @@ impl MatchActor {
         let _ = drained.await;
     }
 
-    /// #1169, #4224: resolves once the checkpoint of the state after the log's newest row is
-    /// written (or passed over, `write_checkpoint`), after every task queued before it. The restart
-    /// drain calls it before `stop`; a crash or the reaper's `stop` writes none, and the next rebuild
-    /// folds from the last checkpoint there is (the drain's, or the last periodic one) or from the
-    /// start.
+    /// #1169, #4224: resolves once the checkpoint of the state after the log's newest row is written (or
+    /// passed over), after every task queued before it. The restart drain calls it before `stop`; a crash
+    /// or the reaper's `stop` writes none, and the next rebuild folds from the last checkpoint there is.
     pub async fn checkpoint(&self) {
         let (done, written) = oneshot::channel();
         if self.shared.inbox.send(Task::Checkpoint(Some(done))).is_err() {
@@ -1767,9 +1621,8 @@ impl MatchActor {
         let _ = written.await;
     }
 
-    /// #1169: writes state checkpoint, telemetry (R1442), and bot turns (R639000) for rebuilds.
-    /// Skipped if ended, voided, stopped, or below `MATCH_CHECKPOINT_MIN_ACTIONS`.
-    /// Failed writes are logged (no state in the line) and fall back to full log folds on rebuild.
+    /// #1169: writes state checkpoint, telemetry (R1442), and bot turns (R639000) for rebuilds. Skipped if
+    /// ended, voided, stopped, or below `MATCH_CHECKPOINT_MIN_ACTIONS`. A failed write is logged.
     async fn write_checkpoint(&self) {
         let (seq, nonce, body) = {
             let core = self.lock();
@@ -1810,7 +1663,6 @@ impl MatchActor {
         }
     }
 
-    /// R1442: the play telemetry the actor holds now, as both seats' people would write it. For tests.
     pub fn telemetry(&self) -> PlayTelemetry {
         self.lock().telemetry.finish(&telemetry::LIVE_PILOTS, None)
     }
@@ -1824,18 +1676,14 @@ impl MatchActor {
         engine::snapshot(self.lock().host.game())
     }
 
-    /// For the server's tests (`crates/server/tests/actor/`); never sent to a socket.
     pub fn engine_state(&self) -> EngineState {
         self.lock().host.game().clone()
     }
 
-    /// For the server's tests (`crates/server/tests/actor/`): how many frames the record has encoded for a
-    /// watcher, none while nobody watches.
     pub fn spectate_frames_encoded(&self) -> u64 {
         self.lock().spectate.encoded
     }
 
-    /// For the server's tests (`crates/server/tests/actor/`): how many engine views the machine has built.
     pub fn seat_views_built(&self) -> u64 {
         self.lock().host.views_built()
     }
@@ -1844,14 +1692,12 @@ impl MatchActor {
         self.lock().host.clocks()
     }
 
-    /// Drops the actor: stops the clock and lets both sockets go, leaving the log alone.
     pub async fn stop(&self) {
         self.halt();
         self.idle().await;
     }
 
-    /// R3694000: `stop` for a finished match past its rematch window: its seats' and watchers' sockets
-    /// close with `MATCH_OVER_CLOSE_CODE`.
+    /// R3694000: `stop` for a finished match past its rematch window: `MATCH_OVER_CLOSE_CODE`.
     pub async fn stop_match_over(&self) {
         self.halt_with(MATCH_OVER_CLOSE_CODE, MATCH_OVER_CLOSE_REASON);
         self.idle().await;
@@ -1862,14 +1708,13 @@ impl MatchActor {
         self.halt_with(CLOSE_GOING_AWAY, "the actor is going away");
     }
 
-    /// `halt`, its sockets closed with `code` and `reason`.
     fn halt_with(&self, code: u16, reason: &'static str) {
         let sockets = {
             let mut core = self.lock();
             // R3694000: kept under the lock that stops the machine, for a socket `attach` is handed later;
-            // a second stop finds no socket left to close, so the first close is the one kept.
+            // the first close is the one kept.
             core.halted_with.get_or_insert((code, reason));
-            // The machine stops its clocks and relays, and takes their timers back.
+            // The machine stops its clocks and relays and takes their timers back.
             let outputs = self.step_in(&mut core, DuelEvent::Stop);
             self.exec_now(&mut core, outputs);
             PLAYERS.map(|home| core.sockets[home].take())
@@ -1879,21 +1724,19 @@ impl MatchActor {
                 socket.close(Some(code), Some(reason));
             }
         }
-        // Social (#939): and so do its watchers.
+        // Social (#939): and its watchers.
         self.spectate_close(code, reason);
     }
 
-    /// R672: seats with an open socket, read by the registry's `presence_of`. R1452: bot seats are
-    /// present during play; R639000: post-game they linger until rematch plans or pending replies
-    /// finish, after which they report as absent.
+    /// R672: seats with an open socket, read by the registry's `presence_of`. R1452: bot seats are present
+    /// during play; R639000: post-game they linger until rematch plans or replies finish.
     pub fn presence(&self) -> PerPlayer<bool> {
         self.presence_in(&self.lock())
     }
 
     /// `presence`, under a lock already held.
     fn presence_in(&self, core: &Core) -> PerPlayer<bool> {
-        // A socket the machine has not heard of closing is closed all the same: the actor's is the
-        // truth about its socket, the machine's the truth about a bot.
+        // The actor's word is the truth about its socket, the machine's about a bot.
         let machine = core.host.presence(now_ms());
         PerPlayer::new(
             machine.p1
@@ -1903,12 +1746,10 @@ impl MatchActor {
         )
     }
 
-    /// When this actor's rematch window opened, or `None` while the game is on.
     pub fn finished_at(&self) -> Option<i64> {
         self.lock().host.finished_at()
     }
 
-    /// A handle that does not keep the actor alive, for a test to watch it go.
     pub fn downgrade(&self) -> WeakMatchActor {
         WeakMatchActor {
             shared: Arc::downgrade(&self.shared),
@@ -1916,24 +1757,22 @@ impl MatchActor {
     }
 }
 
-/// `MatchActor::downgrade`. Everything else that outlives a call holds the actor this way too (its
-/// queue task, its sockets' handlers, its timers), and `Shared` owns the queue's only sender, so the
-/// queue task ends once no `MatchActor` is left.
+/// `MatchActor::downgrade`. Everything else that outlives a call holds the actor this way too, and `Shared`
+/// owns the queue's only sender, so the queue task ends once no `MatchActor` is left.
 #[derive(Clone)]
 pub struct WeakMatchActor {
     shared: Weak<Shared>,
 }
 
 impl WeakMatchActor {
-    /// Whether any `MatchActor` still holds the actor: its state, its log's acks and its queue task.
     pub fn is_alive(&self) -> bool {
         self.shared.strong_count() > 0
     }
 }
 
 impl MatchActor {
-    /// R835000: tracks refused actions per seat, triggering at most one alert per match when
-    /// crossing `REJECTION_ALERT_THRESHOLD` within `REJECTION_ALERT_WINDOW_MS`.
+    /// R835000: refused actions per seat; at most one alert per match, on crossing
+    /// `REJECTION_ALERT_THRESHOLD` within `REJECTION_ALERT_WINDOW_MS`.
     fn note_rejection(&self, core: &mut Core, home: PlayerId, now: i64) -> Option<(String, usize)> {
         let rejected = core.guards[home].note_rejection(now)?;
         let (first, second) = self.seats();
@@ -1948,44 +1787,38 @@ impl MatchActor {
 
 pub use jackioh_shared::host::relay::{aim_is_public, hover_is_shown};
 
-// Social: watching and shared replays (#939, #940)
-//
-// B50, B51: a friend's live 1v1 game watched from their seat. Each change records each seat's view,
-// keyed by home (R677: a Glitch's swap moves the record with the account), and a watcher is sent each
-// view of its friend's seat SPECTATE_DELAY_MS after the state it shows, by one armed wait. Nothing a
-// watcher's socket sends reaches a reducer, log or clock: its emotes alone are relayed, live, to the
-// players and the other watchers, from its own hand under its own limit (R2990000-R2990003), and never
-// to a persona, a card that hears emotes or the telemetry. Past its malformed budget it is closed with
-// 1008. Its leaving changes only the count the players are told.
+// ---- Social: watching and shared replays (#939, #940) ----
+// B50, B51: a friend's live 1v1 game watched from their seat. Each change records each seat's view, keyed by
+// home (R677); a watcher is sent each view SPECTATE_DELAY_MS after the state it shows, by one armed wait.
+// Nothing a watcher's socket sends reaches a reducer, log or clock: its emotes alone are relayed, live, from
+// its own hand under its own limit (R2990000-R2990003), never to a persona, a card or the telemetry. Past its
+// malformed budget it is closed with 1008.
 
 use crate::actor::protocol::{spectator_emote_message, spectator_hand_message, watchers_frame};
-// A watcher's socket closes with `CLOSE_NORMAL` when a newer socket of its account replaces it or
-// after a finished match's last view (R1107000), and with `CLOSE_GOING_AWAY` when the actor goes, or
-// `MATCH_OVER_CLOSE_CODE` when the reaper lets a finished match go past its window (R3694000).
+// A watcher's socket closes with `CLOSE_NORMAL` when a newer socket of its account replaces it or after a
+// finished match's last view (R1107000), `CLOSE_GOING_AWAY` when the actor goes, or `MATCH_OVER_CLOSE_CODE`
+// when the reaper lets a finished match go (R3694000).
 use crate::actor::ws_server::{CLOSE_GOING_AWAY, CLOSE_NORMAL, WS_CLOSE};
 use crate::config::{SPECTATE_DELAY_MS, SPECTATORS_PER_MATCH};
 use crate::social::watch::{
     WatchFrame, deal_spectator_emote_hand, parse_watch_frame, send_spectator_emote, spectator_emote_allowed,
 };
 
-/// What a revoked watcher's `forbidden` frame and close say: the words every refused hello carries
-/// (`social::watch`), so a socket learns that it may no longer watch, never which change said so.
+/// What a revoked watcher's `forbidden` frame and close say (`social::watch`); it never says which change
+/// revoked it.
 pub const WATCH_NOT_ALLOWED: &str = "you may not watch this match";
 
-/// R1107000: what a finished match's watcher's close says, once it has been sent its seat's last view.
+/// R1107000: what a finished match's watcher's close says, after its seat's last view.
 pub(crate) const MATCH_OVER_CLOSE_REASON: &str = "the match is over";
 
-/// What a recorded view is kept as: the view the seat was sent, until a watcher is first due it, then its
-/// encoded `view` frame (`legal: []`, B50), which every watcher of that seat is sent as it is.
 enum FrameBody {
     View(Box<PlayerView>),
     Encoded(String),
 }
 
-/// One recorded view of a seat: its `view` frame (`legal: []`, B50), encoded the first time a watcher is
-/// due it, when the state it shows was reached, and its place in the record. R1834003: and the
-/// `(seat, card)` pairs it shows (`shown_defs`), whose card picks follow it to a watcher that has not had
-/// them.
+/// One recorded view of a seat: its `view` frame (`legal: []`, B50), encoded when a watcher is first due it,
+/// when its state was reached, and its place in the record. R1834003: and the `(seat, card)` pairs it shows
+/// (`shown_defs`), whose card picks follow it.
 struct SpectateFrame {
     seq: u64,
     shown_at: i64,
@@ -1994,7 +1827,6 @@ struct SpectateFrame {
 }
 
 impl SpectateFrame {
-    /// The encoded frame, encoding it now if no watcher has been due it yet (`encoded` counts that).
     fn text(&mut self, encoded: &mut u64) -> &str {
         if matches!(self.body, FrameBody::View(_))
             && let FrameBody::View(view) =
@@ -2011,10 +1843,8 @@ impl SpectateFrame {
     }
 }
 
-/// One watching socket: the account behind it, the seat its friend began the match in, the last
-/// recorded view it was sent, and (R1834003) the pairs whose card picks it has been sent.
-/// R2609000: and its own `SeatGuard`, holding a seat's malformed budget and its answered hellos.
-/// R2990000, R2990001: and the name its emotes are shown under, and its own emote hand.
+/// One watching socket. R1834003: the pairs whose card picks it has been sent. R2609000: its own
+/// `SeatGuard`. R2990000, R2990001: the name its emotes are shown under, and its own emote hand.
 struct Watcher {
     id: u64,
     profile_id: String,
@@ -2027,7 +1857,6 @@ struct Watcher {
     emote_hand: Vec<EmoteId>,
 }
 
-/// R1834003: sends `socket` the card picks `shown` makes due, marking them in `sent`.
 fn send_cards_due(
     socket: &Socket,
     shown: &BTreeSet<(PlayerId, String)>,
@@ -2039,22 +1868,18 @@ fn send_cards_due(
     }
 }
 
-/// B50, B51: what the actor keeps for its watchers, for any live 1v1 match, ranked or unranked.
-/// Each seat's record holds the newest view at least SPECTATE_DELAY_MS old and
-/// every view since: all a watcher can still be owed, and nothing older.
+/// B50, B51: what the actor keeps for its watchers. Each seat's record holds the newest view at least
+/// SPECTATE_DELAY_MS old and every view since.
 struct Spectate {
     records: PerPlayer<VecDeque<SpectateFrame>>,
     watchers: Vec<Watcher>,
-    /// How many frames have been encoded for a watcher: none while nobody watches. For tests.
     encoded: u64,
     next_seq: u64,
     next_id: u64,
-    /// The one wait armed for the next view due to a watcher, and when it is due.
     timer: Option<(Timer, i64)>,
-    /// Set once the actor stops or the match is voided: no watcher is taken or sent anything more.
     closed: bool,
-    /// R2990002: each watching account's recent emote sends for `emote_gate_within`, kept by account
-    /// for the actor's life, so a new socket of the account starts from where its last one stopped.
+    /// R2990002: each watching account's recent emote sends for `emote_gate_within`, kept for the actor's
+    /// life, so a new socket of the account starts where its last one stopped.
     emote_sent_at: BTreeMap<String, Vec<i64>>,
 }
 
@@ -2073,9 +1898,8 @@ impl Spectate {
     }
 }
 
-/// R1107000: closes the sockets of the watchers `MatchActor::spectate_let_go_finished` let go, each
-/// with CLOSE_NORMAL. Called without the actor's lock, which each socket's close handler takes; the
-/// handler finds its watcher already out of the list.
+/// R1107000: closes the sockets of the watchers `MatchActor::spectate_let_go_finished` let go, each with
+/// CLOSE_NORMAL. Called without the actor's lock, which each socket's close handler takes.
 fn close_finished_watchers(watchers: Vec<Watcher>) {
     for watcher in watchers {
         if watcher.socket.is_open() {
@@ -2089,9 +1913,7 @@ fn close_finished_watchers(watchers: Vec<Watcher>) {
 /// Why `MatchActor::attach_watcher` turned a watcher away.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WatchRefused {
-    /// SPECTATORS_PER_MATCH sockets already watch the match.
     Full,
-    /// The match is voided, or its actor is going away.
     Closed,
 }
 
@@ -2104,9 +1926,8 @@ impl WatchRefused {
     }
 }
 
-/// B50: makes room for a watcher socket of the account `of_account` picks out, on a match or a co-op
-/// game. A newer socket of the account takes its older one's place, and the older one is answered for
-/// the caller to close; otherwise a match SPECTATORS_PER_MATCH sockets already watch is `Full`.
+/// B50: makes room for a watcher socket of the account `of_account` picks out, on a match or a co-op game. A
+/// newer socket takes its older one's place (answered for the caller to close); else a full match is `Full`.
 pub(crate) fn make_room<W>(
     watchers: &mut Vec<W>,
     of_account: impl Fn(&W) -> bool,
@@ -2118,8 +1939,8 @@ pub(crate) fn make_room<W>(
     Ok(replaced)
 }
 
-/// B50, B46: sends each revoked watcher's open socket `forbidden` and closes it with R148's 4403, on a
-/// match or a co-op game. Called off the lock, once the watchers are out of the list.
+/// B50, B46: sends each revoked watcher's open socket `forbidden` and closes it with R148's 4403, off the
+/// lock.
 pub(crate) fn refuse_watchers<'a>(sockets: impl IntoIterator<Item = &'a Socket>) {
     let refusal = encode(&error_message(
         SocketErrorCode::Forbidden,
@@ -2135,10 +1956,8 @@ pub(crate) fn refuse_watchers<'a>(sockets: impl IntoIterator<Item = &'a Socket>)
 }
 
 impl MatchActor {
-    /// B50: `profile_id`'s watcher socket on the seat `home`'s account plays. A newer socket of the
-    /// account replaces its older one; otherwise a match with SPECTATORS_PER_MATCH watchers is `Full`.
-    /// Its hellos are answered (R1103000), its emotes relayed under `name` (R2990000), its other
-    /// frames count against its malformed budget (R2609000).
+    /// B50: `profile_id`'s watcher socket on the seat `home`'s account plays. Hellos are answered (R1103000),
+    /// emotes relayed under `name` (R2990000), other frames count against its malformed budget (R2609000).
     pub fn attach_watcher(
         &self,
         home: PlayerId,
@@ -2156,8 +1975,8 @@ impl MatchActor {
             let replaced = make_room(&mut core.spectate.watchers, |watcher| {
                 watcher.profile_id == profile_id
             })?;
-            // Those already watching are sent what has come due first, so each record is down to
-            // the view the newcomer starts from.
+            // Those already watching are sent what has come due first, so each record is down to the view
+            // the newcomer starts from.
             self.spectate_flush(&mut core, now_ms());
             let done = self.spectate_let_go_finished(&mut core);
             let id = core.spectate.next_id;
@@ -2179,9 +1998,8 @@ impl MatchActor {
         let actor = Arc::downgrade(&self.shared);
         let heard = actor.clone();
         socket.attach(SocketHandlers {
-            // B50: nothing a watcher sends reaches the reducer. R1103000: a hello is answered;
-            // R2990000: an emote is relayed, and one naming no pool id answered `malformed`;
-            // R2609000: the latter and anything else count against the watcher's malformed budget.
+            // B50: nothing a watcher sends reaches the reducer. R1103000: a hello is answered; R2990000:
+            // an emote is relayed; R2609000: junk counts against the malformed budget.
             message: Box::new(move |text: String| {
                 let Some(shared) = heard.upgrade() else { return };
                 let actor = MatchActor { shared };
@@ -2205,7 +2023,6 @@ impl MatchActor {
                 .socket
                 .close(Some(CLOSE_NORMAL), Some("replaced by a new socket"));
         }
-        // R1107000: a watcher already in may just have had the finished match's last view.
         close_finished_watchers(done);
         // A socket that went before its handler was in has no close left to run.
         if !socket.is_open() {
@@ -2216,7 +2033,6 @@ impl MatchActor {
         let mut core = self.lock();
         // R1834002: the seats' loadouts before any view, as a seat's socket has them.
         socket.send(encode(&loadouts_message(&self.shared.loadouts)));
-        // R2990001: the watcher's own emote hand, to it alone.
         socket.send(encode(&spectator_hand_message(&hand)));
         // The newcomer's first view, when one is already SPECTATE_DELAY_MS old.
         self.spectate_flush(&mut core, now_ms());
@@ -2224,20 +2040,19 @@ impl MatchActor {
             self.push_watchers(&core);
         }
         tracing::info!(event = "match.watcher.attached", matchId = %self.match_id_str(), home = %home, watchers = core.spectate.watchers.len());
-        // R1107000: the newcomer's first view may be the finished match's last, and then it goes at once.
+        // R1107000: the newcomer's first view may be the finished match's last; it then goes at once.
         let done = self.spectate_let_go_finished(&mut core);
         drop(core);
         close_finished_watchers(done);
         Ok(())
     }
 
-    /// B51: how many sockets watch this match now.
     pub fn watcher_count(&self) -> usize {
         self.lock().spectate.watchers.len()
     }
 
-    /// B50, B46: revokes matching watchers (watching turned off, unfriended, blocked), sending
-    /// forbidden and closing with R148's 4403; updates players' count (B51). Answers how many.
+    /// B50, B46: revokes matching watchers (watching off, unfriended, blocked): `forbidden`, then R148's
+    /// 4403; updates the players' count (B51). Answers how many.
     pub fn revoke_watchers(&self, revoked: &dyn Fn(&str, &str) -> bool) -> usize {
         let gone: Vec<Watcher> = {
             let mut core = self.lock();
@@ -2265,10 +2080,9 @@ impl MatchActor {
         gone.len()
     }
 
-    /// R1103000: a watcher's later hello is answered with its last view again, so its page hears the
-    /// socket is alive (R1441's probe); one sent no view yet is sent nothing. R1834003: no loadouts
-    /// ride with it (a page that lost them comes back on a new socket). R2609000: at most once per
-    /// `WATCH_HELLO_INTERVAL_MS`; a hello that finds no view to send starts no interval.
+    /// R1103000: a watcher's later hello is answered with its last view again (R1441's probe). R1834003: no
+    /// loadouts ride with it. R2609000: at most once per `WATCH_HELLO_INTERVAL_MS`; a hello that finds no
+    /// view starts no interval.
     fn answer_watcher_hello(&self, id: u64) {
         let mut core = self.lock();
         if core.host.is_stopped() || core.spectate.closed {
@@ -2289,19 +2103,17 @@ impl MatchActor {
         else {
             return;
         };
-        // R2609000: one answer per WATCH_HELLO_INTERVAL_MS; a hello sooner is dropped unanswered. The
-        // watcher's id is its one generation (R2686000 gives a seat's socket the same gate).
+        // R2609000: one answer per WATCH_HELLO_INTERVAL_MS. The watcher's id is its one generation
+        // (R2686000 gives a seat's socket the same gate).
         if !watcher.guard.hello_answer_allowed(id, now_ms()) {
             return;
         }
         watcher.socket.send(record.text(encoded));
     }
 
-    /// R2609000: a frame of a watcher's that is neither a hello nor an emote is still unanswered
-    /// (R1103000) but counts against the watcher's own `MALFORMED_FRAMES_PER_WINDOW`, as a seat's does
-    /// (R835002); R2990000: an emote frame naming no pool id counts too, and is answered `malformed`
-    /// with `answer` first, as a seat's is. Past the budget the socket is closed with 1008, and its
-    /// close handler takes the watcher off and tells the players the new count (B51).
+    /// R2609000: a watcher frame that is neither a hello nor an emote counts against its own
+    /// `MALFORMED_FRAMES_PER_WINDOW` (R835002); R2990000: an emote naming no pool id counts too, and is
+    /// answered `malformed` with `answer` first. Past the budget the socket is closed with 1008 (B51).
     fn note_watcher_junk(&self, id: u64, answer: Option<&str>) {
         let socket = {
             let mut core = self.lock();
@@ -2328,12 +2140,10 @@ impl MatchActor {
     }
 
     /// R2990000: watcher `id`'s emote. R2990001: one its hand does not hold is dropped silently, and
-    /// R2990002: so is one past its limit (`SPECTATOR_EMOTE_LIMITS`), neither spending any of it nor
-    /// counting as a refusal. One let through goes out live, as `spectatorEmote` under the watcher's
-    /// name, to each player's own socket and every other watcher, never back to its sender, and
-    /// (R2990003) to none that blocks it or is blocked by it (`send_spectator_emote`, off the lock). It
-    /// is never queued, so no reducer, log, hash, record, telemetry, persona (R645) or card that hears
-    /// emotes (R1127) ever sees it.
+    /// R2990002: so is one past its limit (`SPECTATOR_EMOTE_LIMITS`), spending nothing. One let through goes
+    /// out live as `spectatorEmote` to each player's socket and every other watcher, and (R2990003) to none
+    /// that blocks it or is blocked by it (`send_spectator_emote`, off the lock). It is never queued: no
+    /// reducer, log, hash, record, telemetry, persona (R645) or card that hears emotes (R1127) sees it.
     fn relay_spectator_emote(&self, id: u64, emote: EmoteId) {
         let (sender_id, frame, recipients) = {
             let mut core = self.lock();
@@ -2375,7 +2185,6 @@ impl MatchActor {
         ));
     }
 
-    /// A watcher's socket went: it leaves, and the players hear the new count (B51).
     fn detach_watcher(&self, id: u64) {
         let mut core = self.lock();
         let before = core.spectate.watchers.len();
@@ -2387,7 +2196,6 @@ impl MatchActor {
         self.push_watchers(&core);
     }
 
-    /// B51: the count, to both players' own sockets.
     fn push_watchers(&self, core: &Core) {
         let frame = watchers_frame(core.spectate.watchers.len());
         for home in PLAYERS {
@@ -2395,8 +2203,6 @@ impl MatchActor {
         }
     }
 
-    /// B51: the count, to the account that began in `home`, when anyone watches: what its socket
-    /// missed while it was away.
     fn push_watchers_to(&self, core: &Core, home: PlayerId) {
         let count = core.spectate.watchers.len();
         if count > 0 {
@@ -2412,15 +2218,14 @@ impl MatchActor {
         }
     }
 
-    /// B50: the record's first views, of the state the actor opens on.
     fn spectate_record(&self) {
         let mut core = self.lock();
         self.spectate_record_in(&mut core, &mut PerPlayer::new(None, None));
     }
 
-    /// B50: records each seat's view of the state as it stands now, the clock's time left in it as
-    /// its player was shown, and sends whatever has come due. `pushed` holds the views the machine just
-    /// sent each seat, which the record takes as they were; it builds a view only for a seat sent none.
+    /// B50: records each seat's view of the state as it stands, its clock as its player was shown, and
+    /// sends whatever has come due. `pushed` holds the views the machine just sent; it builds only for a
+    /// seat sent none.
     fn spectate_record_in(&self, core: &mut Core, pushed: &mut PerPlayer<Option<Box<PlayerView>>>) {
         if core.spectate.closed {
             return;
@@ -2444,9 +2249,8 @@ impl MatchActor {
         self.spectate_flush(core, now);
     }
 
-    /// Sends each watcher, oldest first, every view of its friend's seat that has come due
-    /// (SPECTATE_DELAY_MS after the state it shows) and that it has not had; then drops each
-    /// record's views older than its newest due one, and arms the wait for the next view due.
+    /// Sends each watcher, oldest first, every view that has come due (SPECTATE_DELAY_MS after its state)
+    /// and not yet had; then drops views older than the newest due one, and arms the wait for the next.
     fn spectate_flush(&self, core: &mut Core, now: i64) {
         let Spectate {
             records,
@@ -2523,9 +2327,8 @@ impl MatchActor {
         *timer = Some((armed, due));
     }
 
-    /// R1107000, B51: removes watchers who received the final view of a finished match and
-    /// updates player counts. Returns watchers to be closed via `close_finished_watchers`; called
-    /// after each `spectate_flush` that can send that view.
+    /// R1107000, B51: removes watchers who received the final view of a finished match and updates counts.
+    /// Returns them for `close_finished_watchers`; called after each `spectate_flush` that can send it.
     #[must_use]
     fn spectate_let_go_finished(&self, core: &mut Core) -> Vec<Watcher> {
         if !core.host.is_finished() || core.spectate.closed {
@@ -2547,8 +2350,7 @@ impl MatchActor {
         done
     }
 
-    /// The actor stops or the match is voided: every watcher's socket closes with `code` and
-    /// `reason`, the wait is canceled, and nothing more is kept or taken.
+    /// The actor stops or the match is voided: every watcher's socket closes with `code` and `reason`.
     fn spectate_close(&self, code: u16, reason: &str) {
         let watchers = {
             let mut core = self.lock();
@@ -2572,8 +2374,8 @@ impl MatchActor {
 mod tests {
     use super::*;
 
-    /// B50: a newer socket of the account takes its older one's place, even in a full match; a socket of
-    /// another account finds room only below SPECTATORS_PER_MATCH, and a full match keeps its watchers.
+    /// B50: a newer socket takes its older one's place, even in a full match; another account finds room
+    /// only below SPECTATORS_PER_MATCH.
     #[test]
     fn a_newer_socket_of_the_account_takes_its_place_and_a_full_match_is_full() {
         let mut watchers: Vec<usize> = (0..SPECTATORS_PER_MATCH).collect();

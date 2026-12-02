@@ -1,5 +1,5 @@
-//! SPEC §14.7: overlapping account payouts against both stores (R1301003).
-//! Proves levels pay once and older set tracks unlock in order under concurrent reward writes.
+//! SPEC §14.7: overlapping account payouts against both stores (R1301003): levels pay once and older
+//! set tracks unlock in order under concurrent reward writes.
 
 use jackioh_engine::PlayerId;
 use jackioh_engine::wire::{SHIPPED_SETS, newest_shipped_set};
@@ -15,7 +15,6 @@ use jackioh_shared::economy::track_rewards::reward_for_level;
 
 use super::contract::{PG_SERIAL, StoreHarness};
 
-/// Runs cases against memory store and postgres when DATABASE_URL is set.
 macro_rules! both_stores {
     ($($case:ident),+ $(,)?) => {
         mod memory {
@@ -71,8 +70,8 @@ async fn profile(harness: &StoreHarness) -> Profile {
     created
 }
 
-/// No quest may arrive or complete while the tracks are counted: a win-goal quest's XP would move
-/// them. Quest arrivals stay suppressed to `at`, far past the payouts.
+/// No quest may arrive or complete while the tracks are counted (a win-goal quest's XP would move
+/// them); arrivals stay suppressed to `at`.
 async fn suppress_quests(harness: &StoreHarness, profile: &Profile, at: i64) {
     let mut tx = harness
         .db
@@ -87,12 +86,10 @@ async fn suppress_quests(harness: &StoreHarness, profile: &Profile, at: i64) {
         .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 }
 
-/// The actions of one finished ladder loss whose [`game_xp`] is exactly the XP of one level step. A
-/// win cannot be: its bonus alone (`XP_WIN_BONUS`) passes a step.
+/// Actions of one finished ladder loss whose [`game_xp`] is exactly one level step's XP (a win's
+/// bonus alone, `XP_WIN_BONUS`, passes a step).
 const STEP_ACTIONS: i64 = (SET_TRACK_XP_PER_LEVEL / XP_PER_ACTION) as i64;
 
-/// One finished ladder game for the account: a loss of [`STEP_ACTIONS`] actions, so [`game_xp`] is
-/// exactly the XP of one level step.
 fn summary(profile_id: &str, match_id: &str, at: i64) -> GameSummary {
     GameSummary {
         mode: GameMode::Ladder,
@@ -109,8 +106,8 @@ fn summary(profile_id: &str, match_id: &str, at: i64) -> GameSummary {
     }
 }
 
-/// [`pay_game_rewards`] in its own transaction, as the practice claim and the dev grant each run
-/// it; the ladder hook runs it in the transaction that records the result.
+/// [`pay_game_rewards`] in its own transaction, as the practice claim and the dev grant each run it;
+/// the ladder hook runs it in the transaction that records the result.
 async fn payout(db: &Db, name: &str, summary: GameSummary) {
     let mut tx = db
         .begin(Some(&summary.profile_id))
@@ -128,8 +125,7 @@ fn is_race(reference: &Option<String>) -> bool {
     matches!(reference.as_deref(), Some("race-a") | Some("race-b"))
 }
 
-/// Two overlapping payouts that each cross the same level pay it once: the track ends at its XP's
-/// level, and the level's reward is in the ledger exactly once.
+/// Two overlapping payouts crossing the same level pay it once: one ledger row for its reward.
 async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
     let step = game_xp(GameMode::Ladder, STEP_ACTIONS, false);
     assert_eq!(
@@ -246,8 +242,8 @@ async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
     );
 }
 
-/// Overlapping payouts crossing `SET_TRACK_UNLOCK_LEVEL` unlock one older set each (§14.7).
-/// Lock ensures sequential execution without duplicate unlocks or stale track reads.
+/// Overlapping payouts crossing `SET_TRACK_UNLOCK_LEVEL` unlock one older set each (§14.7). The lock
+/// makes them sequential: no duplicate unlocks, no stale track reads.
 async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
     let step = game_xp(GameMode::Ladder, STEP_ACTIONS, false);
     let seed_xp = total_xp_for_level(SET_TRACK_UNLOCK_LEVEL) - step;
@@ -366,7 +362,7 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 
     // The first payout pays the newest track's unlock level and the unlocked track's first two
-    // levels; the second payout pays the next-older track's first two. Each exactly once.
+    // levels; the second the next-older track's first two. Each once.
     let paid = [
         (i64::from(SET_TRACK_UNLOCK_LEVEL), newest.as_str()),
         (1, older.as_str()),

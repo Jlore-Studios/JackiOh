@@ -1,5 +1,5 @@
-//! The helpers every server test file carried its own copy of (#1491, #2385). A copy that behaved
-//! differently keeps a name of its own; `tests/support/shared_helpers.rs` refuses a new copy.
+//! The helpers every server test file carried its own copy of (#1491, #2385).
+//! `tests/support/shared_helpers.rs` refuses a new copy.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,15 +16,14 @@ use jackioh_server::db::store::{Db, StoreError, TicketStatus};
 
 use crate::support::deps::{add_user, call};
 
-/// How many times `sleep_settled` yields after its sleep: as many as the actor tests' own `settle`.
+/// Yields after `sleep_settled`'s sleep, as many as the actor tests' own `settle`.
 const SLEEP_SETTLE_YIELDS: usize = 8;
 
-/// The fake store behind the test app, as a handle of its own.
 pub fn fake(app: &App) -> Arc<Mutex<FakeData>> {
     Arc::clone(fake_ref(app))
 }
 
-/// The fake store behind the test app, borrowed from it, so a lock on it can be held in a `let`.
+/// The fake store behind the test app, borrowed so a lock on it can be held in a `let`.
 pub fn fake_ref(app: &App) -> &Arc<Mutex<FakeData>> {
     match &app.db {
         Db::Fake(data) => data,
@@ -32,22 +31,18 @@ pub fn fake_ref(app: &App) -> &Arc<Mutex<FakeData>> {
     }
 }
 
-/// The fake store behind the test app, locked.
 pub async fn fake_lock(app: &App) -> MutexGuard<'_, FakeData> {
     fake_ref(app).lock().await
 }
 
-/// A value as its JSON.
 pub fn to_json<T: serde::Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a serializable value")
 }
 
-/// A JSON answer as the type it holds, panicking with the error and the JSON when it is not one.
 pub fn from<T: DeserializeOwned>(value: Value) -> T {
     serde_json::from_value(value.clone()).unwrap_or_else(|error| panic!("{error}: {value}"))
 }
 
-/// One table of the fake store: rows as JSON.
 pub async fn table(app: &App, pick: impl Fn(&FakeData) -> Value) -> Vec<Value> {
     let data = fake(app);
     let data = data.lock().await;
@@ -57,13 +52,11 @@ pub async fn table(app: &App, pick: impl Fn(&FakeData) -> Value) -> Vec<Value> {
     }
 }
 
-/// One read of the fake's raw tables, as JSON: a table, a row or a count.
 pub async fn fake_read(app: &App, read: impl Fn(&FakeData) -> Value) -> Value {
     let data = fake_ref(app).lock().await;
     read(&data)
 }
 
-/// Every store method named `method` fails with `message` until `stop_failing`.
 pub async fn fail_on(app: &App, method: &'static str, message: &'static str) {
     fake(app).lock().await.on_call = Some(Arc::new(move |called: &str| {
         if called == method {
@@ -74,12 +67,10 @@ pub async fn fail_on(app: &App, method: &'static str, message: &'static str) {
     }));
 }
 
-/// Every store method answers again.
 pub async fn stop_failing(app: &App) {
     fake(app).lock().await.on_call = None;
 }
 
-/// Every store method called from now on, by name and in order, until `stop_failing`.
 pub async fn record_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
     let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = Arc::clone(&calls);
@@ -90,29 +81,25 @@ pub async fn record_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
     calls
 }
 
-/// R5351000: what the store held at the card statistics' first load.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoadSample {
     /// Tickets still `open`, which `GET /api/auth/me` answers `queued: true` for.
     pub open_tickets: usize,
-    /// Profiles (a bot's too) with an in-match flag set.
     pub flagged: usize,
-    /// Watched profiles holding a seat in the ledger.
     pub seated: usize,
-    /// Rooms a guest has claimed.
     pub claimed_rooms: usize,
 }
 
-/// R5351000: a sampler that records the tables at the first `statsTotals.loadRecords` (the start of
-/// the card statistics' load) without blocking it: a hook that held the load would hold the fake's one
-/// lock, and with it every other read. Read the sample once the start has run; `stop_sampling` clears it.
+/// R5351000: records the tables at the first `statsTotals.loadRecords` (the card statistics' load
+/// start) without blocking it: a hook holding the load would hold the fake's one lock and every other
+/// read. Read the sample once the start has run; `stop_sampling` clears it.
 pub async fn sample_at_first_load(
     app: &Arc<App>,
     watched: &[&str],
 ) -> Arc<std::sync::Mutex<Option<LoadSample>>> {
     let sample = Arc::new(std::sync::Mutex::new(None));
     let slot = Arc::clone(&sample);
-    // A weak handle: the hook lives in the app's own store, so a strong one would be a cycle.
+    // Weak: the hook lives in the app's own store, so a strong handle would be a cycle.
     let weak = Arc::downgrade(app);
     let watched: Vec<String> = watched.iter().map(|id| id.to_string()).collect();
     fake(app).lock().await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
@@ -143,12 +130,11 @@ pub async fn sample_at_first_load(
     sample
 }
 
-/// Ends `sample_at_first_load`'s hook.
 pub async fn stop_sampling(app: &App) {
     fake(app).lock().await.before_call = None;
 }
 
-/// HMAC-SHA256 as lower-case hex (RFC 2104 over `sha2`, so a test needs no MAC crate's API).
+/// HMAC-SHA256 as lower-case hex (RFC 2104 over `sha2`, no MAC crate).
 pub fn hmac_sha256_hex(key: &str, message: &str) -> String {
     const BLOCK: usize = 64;
     let mut block = [0u8; BLOCK];
@@ -174,7 +160,6 @@ pub fn hmac_sha256_hex(key: &str, message: &str) -> String {
         .collect()
 }
 
-/// A client-minted id: a UUID whose last twelve digits are `n`, whichever integer type `n` is.
 pub fn uuid<T>(n: T) -> String
 where
     u64: TryFrom<T>,
@@ -184,7 +169,6 @@ where
     format!("00000000-0000-4000-8000-{n:012}")
 }
 
-/// Moves tokio's paused clock `ms` milliseconds forward, whichever integer type `ms` is.
 pub async fn advance<T>(ms: T)
 where
     u64: TryFrom<T>,
@@ -194,14 +178,13 @@ where
     tokio::time::advance(Duration::from_millis(ms)).await;
 }
 
-/// `advance`, then one yield, so the task a due timer woke gets to run.
 pub async fn advance_and_yield(ms: i64) {
     advance(ms).await;
     tokio::task::yield_now().await;
 }
 
-/// Sleeps `ms` milliseconds on tokio's paused clock, so every timer due by then fires in deadline
-/// order, then yields `SLEEP_SETTLE_YIELDS` times so what they woke runs. A negative `ms` sleeps 0.
+/// Sleeps `ms` on tokio's paused clock so every due timer fires in deadline order, then yields
+/// `SLEEP_SETTLE_YIELDS` times so what they woke runs. A negative `ms` sleeps 0.
 pub async fn sleep_settled(ms: i64) {
     tokio::time::sleep(Duration::from_millis(u64::try_from(ms.max(0)).unwrap_or(0))).await;
     for _ in 0..SLEEP_SETTLE_YIELDS {
@@ -209,14 +192,12 @@ pub async fn sleep_settled(ms: i64) {
     }
 }
 
-/// One signed-in account: its profile id, its username as shown (`name#tag`) and its token.
 pub struct Account {
     pub id: String,
     pub name: String,
     pub token: String,
 }
 
-/// An active account, username `base#n`, its profile seeded on the fake store and its user signed in.
 pub async fn account(app: &Arc<App>, n: u32, base: &str) -> Account {
     let id = uuid(n);
     let user_id = format!("user-{n}");
@@ -237,7 +218,6 @@ pub async fn account(app: &Arc<App>, n: u32, base: &str) -> Account {
     }
 }
 
-/// `a` asks `b` to be friends by username (201) and `b` accepts (200).
 pub async fn befriend(app: &Arc<App>, a: &Account, b: &Account) {
     let (status, _headers, body) = call(
         app,
@@ -260,8 +240,7 @@ pub async fn befriend(app: &Arc<App>, a: &Account, b: &Account) {
     assert_eq!(status, 200, "{body}");
 }
 
-/// R4039000: `who`'s notification feed, `GET /api/notifications?limit=NOTIFICATIONS_PAGE_MAX`'s 200 body
-/// (`{notifications, nextBefore, unread}`).
+/// R4039000: `who`'s `GET /api/notifications?limit=NOTIFICATIONS_PAGE_MAX` 200 body.
 pub async fn feed(app: &Arc<App>, who: &Account) -> Value {
     let (status, _headers, body) = call(
         app,
@@ -275,7 +254,6 @@ pub async fn feed(app: &Arc<App>, who: &Account) -> Value {
     body
 }
 
-/// R4039000: the kinds of a feed body's rows, newest first.
 pub fn feed_kinds(body: &Value) -> Vec<String> {
     body["notifications"]
         .as_array()
@@ -287,7 +265,6 @@ pub fn feed_kinds(body: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Every `(instanceId, defId)` a view JSON names, wherever it names one.
 pub fn named_cards(view: &Value) -> Vec<(String, String)> {
     let mut named = Vec::new();
     let mut stack = vec![view];
@@ -309,7 +286,7 @@ pub fn named_cards(view: &Value) -> Vec<(String, String)> {
 }
 
 /// Every key `expected` names holds the same value in `actual` (objects partially, arrays element
-/// for element), and nothing else is compared (#2160).
+/// for element); nothing else is compared (#2160).
 pub fn assert_match(actual: &Value, expected: &Value) {
     fn matches(actual: &Value, expected: &Value) -> bool {
         match (actual, expected) {
@@ -325,7 +302,6 @@ pub fn assert_match(actual: &Value, expected: &Value) {
     assert!(matches(actual, expected), "expected {actual} to match {expected}");
 }
 
-/// One store call in its own transaction.
 macro_rules! q {
     ($app:expr, $method:ident($($arg:expr),* $(,)?)) => {{
         let mut tx = $app.db.begin(None).await.expect("begin");
@@ -336,7 +312,6 @@ macro_rules! q {
 }
 pub(crate) use q;
 
-/// Runs store call in own transaction, evaluating expr or awaiting call.
 macro_rules! store {
     ($app:expr, $t:ident => $call:expr) => {{
         let mut $t = $app
@@ -365,7 +340,6 @@ macro_rules! store {
 }
 pub(crate) use store;
 
-/// `store!(db, method(args…))`, answering its `Result` instead of insisting on `Ok`.
 macro_rules! try_store {
     ($db:expr, $method:ident($($arg:expr),* $(,)?)) => {{
         let mut t = $db.begin(None).await.expect("begin");

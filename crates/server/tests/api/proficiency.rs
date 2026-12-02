@@ -1,6 +1,6 @@
-//! Card proficiency and stamps (`src/economy/proficiency.rs`, `src/api/proficiency.rs`, SPEC §14.14,
-//! #3013). Counting a game's plays in the payout's transaction (R3013000), and the stamp picks a card's
-//! level unlocks, the dev fill among them (R3013001).
+//! Card proficiency and stamps (`src/economy/proficiency.rs`, `src/api/proficiency.rs`, SPEC §14.14).
+//! Counting a game's plays in the payout's transaction (R3013000), and the stamp picks a card's level
+//! unlocks, the dev fill among them (R3013001).
 
 use std::sync::Arc;
 
@@ -22,20 +22,16 @@ use jackioh_server::economy::store::CardProficiency;
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake, store};
 
-/// The caller's bearer token and managed-auth user id (`e2e/support/config.ts`'s `e2e-p1`).
 const TOKEN: &str = "e2e-token-p1";
 const USER: &str = "e2e-p1";
-/// The other active account (`e2e-p2`).
 const OTHER_TOKEN: &str = "e2e-token-p2";
 const OTHER_USER: &str = "e2e-p2";
-/// The pending account (`e2e-pending`), which no `Active` route answers.
 const PENDING_TOKEN: &str = "e2e-token-pending";
 
-/// Two cards of the catalog, no token.
 const X: &str = "core-008";
 const Y: &str = "core-009";
 
-/// The test app with the economy on (§14.12), as `rewards.rs`'s.
+/// The test app with the economy on (§14.12).
 async fn test_app() -> Arc<App> {
     let mut app = built_app().await;
     Arc::get_mut(&mut app)
@@ -55,7 +51,6 @@ async fn profile_id_of(app: &App, user_id: &str) -> String {
     profile.id
 }
 
-/// A token of the catalog.
 fn token_of(app: &App) -> String {
     app.catalog
         .card_ids
@@ -78,7 +73,6 @@ async fn rows_of(app: &App, profile_id: &str) -> Vec<CardProficiency> {
     store!(app, |t| t.economy_card_proficiency_get(profile_id))
 }
 
-/// `profile_id` holds `rows`, written as a game's pay writes them.
 async fn hold(app: &App, profile_id: &str, rows: &[CardProficiency]) {
     store!(app, |t| t.economy_card_proficiency_put(
         profile_id,
@@ -97,7 +91,6 @@ async fn hold(app: &App, profile_id: &str, rows: &[CardProficiency]) {
     }
 }
 
-/// One finished game of `mode` for `profile_id`, counting `plays`.
 fn game(mode: GameMode, profile_id: &str, player: PlayerId, plays: Vec<String>) -> GameSummary {
     GameSummary {
         mode,
@@ -128,7 +121,6 @@ async fn put(app: &Arc<App>, bearer: &str, body: Value) -> (u16, Value) {
     (status, body)
 }
 
-/// A refused write's message, after checking it is a 400 `bad_request`.
 #[track_caller]
 fn refusal((status, body): (u16, Value)) -> String {
     assert_eq!(status, 400, "{body}");
@@ -136,8 +128,6 @@ fn refusal((status, body): (u16, Value)) -> String {
     body["error"]["message"].as_str().unwrap_or_default().to_owned()
 }
 
-/// Every store method the fake is asked to run from here on, by name, in order
-/// (`tests/api/card_picks.rs`'s).
 async fn record_store_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
     let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink = Arc::clone(&calls);
@@ -149,7 +139,6 @@ async fn record_store_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
     calls
 }
 
-/// The proficiency methods among `calls`, in order.
 fn proficiency_calls(calls: &std::sync::Mutex<Vec<String>>) -> Vec<String> {
     calls
         .lock()
@@ -170,8 +159,8 @@ async fn r3013000_a_ladder_game_adds_the_seats_own_plays_and_nothing_else() {
         profile_id_of(&app, OTHER_USER).await,
     );
     let token = token_of(&app);
-    // Seat A's fold: X played from hand three times, one of them Radiant, and a token and a Created
-    // copy of X played from hand, which count for nothing.
+    // Seat A's fold: X played from hand three times, one of them Radiant, and a token and a Created copy
+    // of X played from hand, which count for nothing.
     let seat_a = SeatSummary {
         deck: ids(&[X, X, X, Y]),
         played: ids(&[X, X, X]),
@@ -272,12 +261,10 @@ async fn r3013000_crossing_a_threshold_raises_the_level() {
         &mut t,
         &game(GameMode::Ladder, &a, PlayerId::P1, plays)
     ));
-    // Each crossed its next threshold; Y keeps the stamp it wears.
     assert_eq!(
         rows_of(&app, &a).await,
         vec![row(X, first, 1, None), row(Y, second, 2, Some(1))]
     );
-    // A level never falls: a row already past what its plays reach keeps its level.
     hold(&app, &a, &[row(X, first, 3, None)]).await;
     store!(app, |t| pay_game_rewards(
         &mut t,
@@ -298,7 +285,6 @@ async fn r3013000_a_rolled_back_result_changes_nothing() {
         pay_game_rewards(&mut tx, &game(GameMode::Ladder, &a, PlayerId::P1, ids(&[X])))
             .await
             .expect("the payout");
-        // Dropped without a commit: the rollback.
     }
     assert_eq!(rows_of(&app, &a).await, Vec::new());
     assert_eq!(store!(app, |t| t.economy_jlore_get(&a)), jlore);
@@ -363,7 +349,6 @@ async fn r3013001_a_stamp_above_the_cards_level_is_400_and_writes_nothing() {
         refusal(put(&app, TOKEN, json!({ "cardId": X, "stamp": 3 })).await),
         "\"stamp\" needs level 3 of this card"
     );
-    // A card never played is at level 0: every stamp is locked.
     assert_eq!(
         refusal(put(&app, TOKEN, json!({ "cardId": Y, "stamp": 1 })).await),
         "\"stamp\" needs level 1 of this card"
@@ -405,7 +390,6 @@ async fn r3013001_an_unlocked_stamp_round_trips_and_clears() {
         (200, worn.clone())
     );
     assert_eq!(get(&app, Some(TOKEN)).await, (200, worn));
-    // Another account's read is its own.
     assert_eq!(get(&app, Some(OTHER_TOKEN)).await, (200, json!({ "cards": [] })));
     assert_eq!(
         put(&app, OTHER_TOKEN, json!({ "cardId": X, "stamp": null })).await,
@@ -425,7 +409,6 @@ async fn r3013001_an_unlocked_stamp_round_trips_and_clears() {
     );
 }
 
-/// The test app with `e2e-p1` listed in `DEV_PROFILE_IDS` (`quests.rs`'s), and its profile id.
 async fn dev_app() -> (Arc<App>, String) {
     let mut app = built_app().await;
     let p1 = profile_id_of(&app, USER).await;
@@ -471,14 +454,13 @@ async fn r3013001_the_dev_fill_sets_every_card_to_its_top_level() {
         };
         assert_eq!((held.plays, held.stamp), expected, "{held:?}");
     }
-    // Progress, no holding: the fill writes no proficiency row to any ledger, and a second fill
-    // leaves every row as it is.
+    // Progress, no holding: the fill writes no proficiency row to any ledger, and a second fill leaves
+    // every row as it is.
     let after = store!(app, |t| t.economy_ledger_get(&dev));
     assert_eq!(after.jlore, ledger.jlore);
     let (status, _, _) = call(&app, "POST", "/api/dev/fill", Some(TOKEN), json!({})).await;
     assert_eq!(status, 200);
     assert_eq!(rows_of(&app, &dev).await, rows);
-    // A topped card's every stamp is unlocked.
     let top = top_level();
     assert_eq!(
         put(&app, TOKEN, json!({ "cardId": Y, "stamp": top })).await.0,

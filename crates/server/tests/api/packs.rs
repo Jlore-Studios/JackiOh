@@ -1,6 +1,6 @@
-//! Buying and opening card packs (`src/economy/packs.rs`, SPEC §14.1, §14.3, #1301).
-//! Rulings: R1301002 (cosmetics drop), R1313000 (full art), R1827000 (portraits), R2378000 (spend serialization),
-//! R3212000 (Open all).
+//! Buying and opening card packs (`src/economy/packs.rs`, SPEC §14.1, §14.3).
+//! Rulings: R1301002 (cosmetics drop), R1313000 (full art), R1827000 (portraits), R2378000 (spend
+//! serialization), R3212000 (Open all).
 
 use std::sync::{Arc, Mutex};
 
@@ -58,7 +58,6 @@ pub(super) async fn open_pack(
 }
 const USER: &str = "u1";
 
-/// The four routes, as `(method, path)`.
 const ROUTES: [(&str, &str); 4] = [
     ("GET", "/api/packs"),
     ("POST", "/api/packs/buy"),
@@ -66,7 +65,6 @@ const ROUTES: [(&str, &str); 4] = [
     ("POST", "/api/packs/open-all"),
 ];
 
-/// An empty app with the active `p1` and its bearer token.
 async fn setup() -> (Arc<App>, String) {
     let app = empty_test_app().await;
     fake(&app)
@@ -77,12 +75,12 @@ async fn setup() -> (Arc<App>, String) {
     (app, token)
 }
 
-/// `jlore` more Jlore in `p1`'s wallet, as a game pays it (§14.8).
+/// Funds `p1`'s wallet as a game pays it (§14.8).
 async fn fund(app: &App, jlore: i64) {
     fund_of(app, PROFILE, jlore).await;
 }
 
-/// `jlore` more Jlore in `profile_id`'s wallet, as a game pays it (§14.8).
+/// Funds `profile_id`'s wallet as a game pays it (§14.8).
 async fn fund_of(app: &App, profile_id: &str, jlore: i64) {
     let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
     tx.economy_jlore_grant(&JloreGrant {
@@ -99,12 +97,10 @@ async fn fund_of(app: &App, profile_id: &str, jlore: i64) {
     tx.commit().await.expect("the commit");
 }
 
-/// The pack price as a wallet amount.
 fn price() -> i64 {
     i64::from(PACK_PRICE_JLORE)
 }
 
-/// One pack of `pack` bought through the route.
 async fn buy(app: &Arc<App>, token: &str, pack: &str) {
     fund(app, price()).await;
     let (status, _, body) = call(
@@ -118,7 +114,6 @@ async fn buy(app: &Arc<App>, token: &str, pack: &str) {
     assert_eq!(status, 200, "{body}");
 }
 
-/// Opens one pack of `pack` through the route.
 async fn open(app: &Arc<App>, token: &str, pack: &str) -> OpenedPack {
     let (status, _, body) = call(
         app,
@@ -132,7 +127,6 @@ async fn open(app: &Arc<App>, token: &str, pack: &str) -> OpenedPack {
     serde_json::from_value(body).expect("an opened pack")
 }
 
-/// A store value as JSON.
 fn to<T: serde::Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a store value serializes")
 }
@@ -153,7 +147,6 @@ async fn everything(app: &App) -> Value {
     json!({ "state": state, "collectionGrants": grants })
 }
 
-/// `p1`'s count of one counter (0 when never written).
 async fn counter(app: &App, counter: Counter) -> i64 {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let counters = tx.economy_counters_get(PROFILE).await.expect("the counters");
@@ -164,7 +157,6 @@ async fn counter(app: &App, counter: Counter) -> i64 {
         .map_or(0, |entry| entry.value)
 }
 
-/// Sets one counter to `value`, as if earlier openings had left it there.
 async fn set_counter(app: &App, which: Counter, value: i64) {
     let current = counter(app, which).await;
     if current == value {
@@ -187,7 +179,6 @@ async fn set_counter(app: &App, which: Counter, value: i64) {
     tx.commit().await.expect("the commit");
 }
 
-/// `p1`'s holdings as an opening reads them.
 async fn holdings(app: &App) -> Holdings {
     let owned = owned_map(app, PROFILE).await.expect("the collection");
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
@@ -206,7 +197,6 @@ async fn holdings(app: &App) -> Holdings {
     }
 }
 
-/// How many packs of `item` under `key` `p1` holds.
 async fn held(app: &App, item: InventoryItem, key: &str) -> i64 {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let inventory = tx.economy_inventory_get(PROFILE).await.expect("the inventory");
@@ -217,7 +207,6 @@ async fn held(app: &App, item: InventoryItem, key: &str) -> i64 {
         .map_or(0, |entry| entry.count)
 }
 
-/// A per-card cosmetic a pack may drop.
 fn foil(id: &str, rarity: CosmeticRarity) -> Cosmetic {
     Cosmetic {
         id: id.to_string(),
@@ -354,7 +343,6 @@ async fn buying_debits_exactly_the_pack_price() {
 #[tokio::test]
 async fn buying_with_a_short_wallet_is_refused_and_changes_nothing() {
     let (app, token) = setup().await;
-    // No wallet at all.
     let before = everything(&app).await;
     let (status, _, body) = call(
         &app,
@@ -371,7 +359,6 @@ async fn buying_with_a_short_wallet_is_refused_and_changes_nothing() {
     );
     assert_eq!(everything(&app).await, before);
 
-    // A wallet one Jlore short.
     fund(&app, price() - 1).await;
     let before = everything(&app).await;
     let (status, _, body) = call(
@@ -414,7 +401,6 @@ async fn an_opening_grants_exactly_its_slots_one_rare_or_better() {
             .iter()
             .all(|slot| defs(&app)[&slot.card_id].set == SetName::Core)
     );
-    // Every slot drew its rolled rarity: Core holds all five.
     assert!(
         opened
             .slots
@@ -442,7 +428,6 @@ async fn an_opening_grants_exactly_its_slots_one_rare_or_better() {
     assert_eq!(reasons, vec![json!(PACK_GRANT_REASON); unlocked.len()]);
     assert_eq!(counter(&app, Counter::CardTokenBar).await, points(&opened.slots));
 
-    // The pack is spent, and the pity counters stored are the ones answered.
     assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 0);
     assert_eq!(holdings(&app).await.pity, opened.pity);
 }
@@ -521,7 +506,6 @@ async fn r1301002_an_opening_on_a_full_collection_grants_cosmetics_or_bar_points
         .cards;
     tx.commit().await.expect("the commit");
     let mut cosmetics = 0;
-    // What the openings granted so far, slot by slot, as (card, cosmetic).
     let mut granted: Vec<(String, String)> = Vec::new();
     for slot in &slots {
         match &slot.grant {
@@ -566,7 +550,6 @@ async fn r1301002_an_opening_on_a_full_collection_grants_cosmetics_or_bar_points
     assert_eq!(counter(&app, Counter::CosmeticTokenBar).await, bars);
 }
 
-/// The route's answer carries `bars` in camelCase, and it is what the opening left in the store.
 #[tokio::test]
 async fn an_opening_answers_the_bars_it_left() {
     let (app, token) = setup().await;
@@ -616,15 +599,13 @@ async fn an_opening_answers_the_bars_it_left() {
     );
 }
 
-/// R1999000: a slot that unlocks a new card still adds its rolled rarity's points to both bars, so
-/// an opening of new cards alone moves both, and the answer carries every slot's points.
+/// R1999000: a slot that unlocks a new card still adds its rolled rarity's points to both bars.
 #[tokio::test]
 async fn r1999000_an_opening_of_new_cards_adds_every_slot_s_points_to_both_bars() {
     let (app, token) = setup().await;
     set_counter(&app, Counter::CardTokenBar, 7).await;
     set_counter(&app, Counter::CosmeticTokenBar, 11).await;
     buy(&app, &token, "Core").await;
-    // A fresh collection: every slot unlocks a card, unless one card rolls twice in this pack.
     let opened = open_pack(&app, PROFILE, PackKind::Set(SetName::Core), &[], "bars-unspent")
         .await
         .expect("the opening");
@@ -663,7 +644,6 @@ async fn r1999000_an_opening_of_new_cards_adds_every_slot_s_points_to_both_bars(
     assert_eq!(counter(&app, Counter::CardTokenBar).await, 7 + gained);
     assert_eq!(counter(&app, Counter::CosmeticTokenBar).await, 11 + gained);
 
-    // On the wire, through the route, every slot's points are `bars.slotPoints`.
     buy(&app, &token, "Core").await;
     let (status, _, body) = call(
         &app,
@@ -681,16 +661,16 @@ async fn r1999000_an_opening_of_new_cards_adds_every_slot_s_points_to_both_bars(
     assert_eq!(body["bars"]["slotPoints"], json!(points));
 }
 
-/// R1999000: a duplicate that becomes a new per-card cosmetic, and one whose global roll drops an
-/// account cosmetic (R1661001), each still add their slot's card rarity's points to both bars.
+/// R1999000: a duplicate that becomes a new per-card cosmetic, and one whose global roll drops an account
+/// cosmetic (R1661001), each still add their slot's card rarity's points to both bars.
 #[tokio::test]
 async fn r1999000_a_duplicate_s_cosmetic_and_a_global_roll_s_account_cosmetic_add_their_slot_s_points() {
     let (app, token) = setup().await;
     grant_entire_catalog(&app, PROFILE, None)
         .await
         .expect("R111's grant");
-    // A foil at every tier, so every duplicate that misses the global roll drops one, and one
-    // account cosmetic the global roll may drop.
+    // A foil at every tier, so every duplicate that misses the global roll drops one, and one account
+    // cosmetic the global roll may drop.
     let playmat = Cosmetic {
         kind: CosmeticKind::Table,
         ..foil("table-fixture-epic", GLOBAL_COSMETIC_FLOOR_RARITY)
@@ -700,8 +680,7 @@ async fn r1999000_a_duplicate_s_cosmetic_and_a_global_roll_s_account_cosmetic_ad
         .map(|rarity| foil(&format!("foil-fixture-{rarity}"), rarity))
         .collect();
     registry.push(playmat.clone());
-    // The roll is pure, so a seed whose pack holds both is found before the opening, over the
-    // holdings it will read.
+    // The roll is pure, so a seed whose pack holds both is found before the opening.
     let pool = pack_pool(defs(&app), PackKind::Set(SetName::Core));
     let before = holdings(&app).await;
     let is_playmat = |slot: &Slot| matches!(&slot.grant, SlotGrant::Cosmetic { cosmetic_id, .. } if *cosmetic_id == playmat.id);
@@ -746,7 +725,6 @@ async fn spent_duplicates_carrying_the_card_bar_past_its_size_answer_one_pay() {
         .expect("R111's grant");
     set_counter(&app, Counter::CardTokenBar, CARD_TOKEN_BAR_SIZE - 1).await;
     buy(&app, &token, "Core").await;
-    // An empty registry drops no cosmetic: every slot is spent.
     let opened = open_pack(&app, PROFILE, PackKind::Set(SetName::Core), &[], "bars-card-pays")
         .await
         .expect("the opening");
@@ -759,7 +737,6 @@ async fn spent_duplicates_carrying_the_card_bar_past_its_size_answer_one_pay() {
         pays: 1,
     };
     assert_eq!(opened.bars.card, card);
-    // The cosmetic bar only gained, so it paid nothing and no step.
     assert_eq!(
         opened.bars.cosmetic,
         BarSettle {
@@ -771,7 +748,6 @@ async fn spent_duplicates_carrying_the_card_bar_past_its_size_answer_one_pay() {
     );
     assert!(opened.bars.cosmetic_paid.is_empty());
 
-    // The token it paid is held, and the bar reads back where the answer left it.
     let (status, _, body) = call(&app, "GET", "/api/tokens", Some(&token), Value::Null).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["tokens"]["card"], json!(card.pays));
@@ -780,15 +756,13 @@ async fn spent_duplicates_carrying_the_card_bar_past_its_size_answer_one_pay() {
 }
 
 /// R1953000: a spent duplicate adds its slot's rarity's points to each bar, so a pack whose spent
-/// duplicates rolled one of each rarity adds 1 + 2 + 3 + 5 + 10 = 21 to both, and the answer
-/// carries each slot's points in slot order.
+/// duplicates rolled one of each rarity adds 1 + 2 + 3 + 5 + 10 = 21 to both.
 #[tokio::test]
 async fn r1953000_spent_duplicates_of_each_rarity_add_21_to_each_bar() {
     let (app, token) = setup().await;
     grant_entire_catalog(&app, PROFILE, None)
         .await
         .expect("R111's grant");
-    // Roll is deterministic; finds seed rolling one of each rarity.
     let pool = pack_pool(defs(&app), PackKind::Set(SetName::Core));
     let before = holdings(&app).await;
     let every = [
@@ -838,7 +812,6 @@ async fn r2728000_one_opening_pays_every_step_it_crosses_each_at_its_own_size() 
     grant_entire_catalog(&app, PROFILE, None)
         .await
         .expect("R111's grant");
-    // This opening's gain, every slot spent: its roll is pure, so it is known before it opens.
     let rolled = roll_opening(
         &pack_pool(defs(&app), PackKind::Set(SetName::Core)),
         &holdings(&app).await,
@@ -847,9 +820,9 @@ async fn r2728000_one_opening_pays_every_step_it_crosses_each_at_its_own_size() 
     )
     .expect("the roll");
     let gain = points(&rolled.slots);
-    // At the cycle's Epic step, short of this opening's gain from the Epic, Legendary and Rare
-    // steps' sizes together: the bar pays all three in order, each at its own size, and rests on
-    // the next Epic step (R2728000).
+    // At the cycle's Epic step, short of this opening's gain from the Epic, Legendary and Rare steps' sizes
+    // together: the bar pays all three in order, each at its own size, and rests on the next Epic step
+    // (R2728000).
     let crossed =
         COSMETIC_TOKEN_BAR_SIZE_EPIC + COSMETIC_TOKEN_BAR_SIZE_LEGENDARY + COSMETIC_TOKEN_BAR_SIZE_RARE;
     set_counter(&app, Counter::CosmeticTokenCycle, 1).await;
@@ -917,7 +890,6 @@ async fn r2728000_one_opening_pays_every_step_it_crosses_each_at_its_own_size() 
 #[tokio::test]
 async fn r1301003_an_opening_replays_from_its_stored_seed() {
     let (app, token) = setup().await;
-    // Some cards owned and the counters running, so the replay reads real holdings.
     grant_cards(
         &app,
         GrantInput {
@@ -937,7 +909,6 @@ async fn r1301003_an_opening_replays_from_its_stored_seed() {
     buy(&app, &token, "Core").await;
     open(&app, &token, "Core").await;
 
-    // Through the route: the shipped registry and a fresh seed.
     buy(&app, &token, "Core").await;
     let before = holdings(&app).await;
     let opened = open(&app, &token, "Core").await;
@@ -960,8 +931,7 @@ async fn r1301003_an_opening_replays_from_its_stored_seed() {
     assert_eq!(replayed.pity, log.pity);
     assert_eq!(replayed.draws, log.draws);
 
-    // Every economy row of the opening carries its log: the pack spent, each pity counter that
-    // moved and each bar that gained.
+    // Every economy row of the opening carries its log.
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let ledger = tx.economy_ledger_get(PROFILE).await.expect("the ledger");
     tx.commit().await.expect("the commit");
@@ -992,7 +962,6 @@ async fn r1301003_an_opening_replays_from_its_stored_seed() {
             .all(|row| row.reason == EconomyReason::PackOpen && !row.dev)
     );
 
-    // On a full collection, with cosmetics to drop: the replay draws the same cosmetics.
     grant_entire_catalog(&app, PROFILE, None)
         .await
         .expect("R111's grant");
@@ -1088,7 +1057,6 @@ async fn a_fault_on_the_counters_leaves_no_partial_grant() {
     assert_eq!(everything(&app).await, before);
     assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 1);
     assert_eq!(counter(&app, Counter::CardTokenBar).await, 0);
-    // Healed, the same pack opens.
     open(&app, &token, "Core").await;
     assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 0);
 }
@@ -1112,7 +1080,6 @@ async fn opening_without_a_pack_is_refused() {
     );
     assert_eq!(everything(&app).await, before);
 
-    // A pack of another kind is not one of this kind.
     buy(&app, &token, GLOBAL_PACK_NAME).await;
     let before = everything(&app).await;
     let (status, _, body) = call(
@@ -1134,7 +1101,6 @@ async fn opening_without_a_pack_is_refused() {
 #[tokio::test]
 async fn an_unknown_pack_is_a_bad_request() {
     let (app, token) = setup().await;
-    // A pack held and a price in the wallet, so only the name can refuse either route.
     buy(&app, &token, "Core").await;
     fund(&app, price()).await;
     let before = everything(&app).await;
@@ -1196,8 +1162,8 @@ async fn the_routes_refuse_a_signed_out_caller() {
 #[tokio::test]
 async fn r3015003_the_odds_list_the_out_of_order_chance() {
     let (app, token) = setup().await;
-    // Both odds `GET`s list the chance a pull that finds a level open past the next takes it with every level below
-    // it (R1665000: the Purchases page shows the server's odds), the same share of the same total.
+    // Both odds `GET`s list the chance a pull that finds a level open past the next takes it with every
+    // level below it (R1665000: the Purchases page shows the server's odds).
     let chance = f64::from(LEVEL_SKIP_WEIGHT) / f64::from(TIER_WEIGHT_TOTAL);
     assert!(chance > 0.0 && chance < 1.0);
     for path in ["/api/packs", "/api/cosmetic-packs"] {
@@ -1233,8 +1199,8 @@ async fn r1339000_get_reads_the_pity_counters_and_the_tables() {
             "levelSkip": f64::from(LEVEL_SKIP_WEIGHT) / f64::from(TIER_WEIGHT_TOTAL),
         })
     );
-    // The tables as percentages' fractions, the computed fallback included, and no Common in the
-    // floored slot.
+    // The tables as percentages' fractions, the computed fallback included, and no Common in the floored
+    // slot.
     let total = f64::from(TIER_WEIGHT_TOTAL);
     assert_eq!(
         body["odds"]["slot"]["common"],
@@ -1262,7 +1228,6 @@ async fn r1661001_get_answers_the_global_cosmetic_line() {
     let (status, _, body) = call(&app, "GET", "/api/packs", Some(&token), Value::Null).await;
     assert_eq!(status, 200, "{body}");
     let line = &body["odds"]["globalCosmetic"];
-    // The hit's share of one draw, and the floored table's odds, the floor taking what is below it.
     let total = f64::from(TIER_WEIGHT_TOTAL);
     assert_eq!(
         line["chance"],
@@ -1298,8 +1263,8 @@ async fn r1661001_an_account_cosmetic_a_duplicate_drops_is_owned_on_no_card_and_
     grant_entire_catalog(&app, PROFILE, None)
         .await
         .expect("R111's grant");
-    // One account cosmetic a pack may drop, and nothing per card: every slot a duplicate, so each
-    // takes the global draw until the playmat is owned.
+    // One account cosmetic a pack may drop, and nothing per card: every slot a duplicate, so each takes
+    // the global draw until the playmat is owned.
     let playmat = Cosmetic {
         kind: CosmeticKind::Table,
         ..foil("table-fixture-epic", GLOBAL_COSMETIC_FLOOR_RARITY)
@@ -1345,7 +1310,6 @@ async fn r1661001_an_account_cosmetic_a_duplicate_drops_is_owned_on_no_card_and_
     }
     let log = dropped.expect("a seed that drops the playmat");
 
-    // Owned for the account, on no card, by one `pack_open` row carrying the opening's log.
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let cosmetics = tx.economy_cosmetics_get(PROFILE).await.expect("the cosmetics");
     let ledger = tx.economy_ledger_get(PROFILE).await.expect("the ledger");
@@ -1370,8 +1334,7 @@ async fn r1661001_an_account_cosmetic_a_duplicate_drops_is_owned_on_no_card_and_
         Some(serde_json::to_string(&log).expect("a log"))
     );
 
-    // Owned, it leaves nothing to drop: the next opening takes no global draw, each duplicate its
-    // tier's, its card's and its cosmetic tier's three, and every slot is spent.
+    // Owned, it leaves nothing to drop: the next opening takes no global draw and every slot is spent.
     buy(&app, &token, "Core").await;
     let opened = open_pack(
         &app,
@@ -1392,9 +1355,9 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
     grant_entire_catalog(&app, PROFILE, None)
         .await
         .expect("R111's grant");
-    // The shipped registry, whose global roll drops the five portraits but vanilla (R1827000) and
-    // #1833's six playmats, six backdrops and six card backs (R1833000): every slot a duplicate, so
-    // each takes the global draw while one is left unowned.
+    // The shipped registry, whose global roll drops the five portraits but vanilla (R1827000) and the six
+    // playmats, six backdrops and six card backs (R1833000): every slot a duplicate, so each takes the
+    // global draw while one is left unowned.
     let registry = shipped().expect("the registry");
     let global: Vec<String> = global_cosmetics(&registry)
         .into_iter()
@@ -1404,8 +1367,8 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
     assert_eq!(global.iter().filter(|id| portrait_of(id).is_some()).count(), 5);
     let pool = pack_pool(defs(&app), PackKind::Set(SetName::Core));
     let mut dropped = 0;
-    // A duplicate's global roll hits GLOBAL_COSMETIC_ROLL_WEIGHT times in TIER_WEIGHT_TOTAL, so a
-    // few dozen openings own them all.
+    // A duplicate's global roll hits GLOBAL_COSMETIC_ROLL_WEIGHT times in TIER_WEIGHT_TOTAL, so a few dozen
+    // openings own them all.
     for at in 0..400 {
         let before = holdings(&app).await;
         if global.iter().all(|id| before.account_cosmetics.contains(id)) {
@@ -1416,7 +1379,6 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
         let opened = open_pack(&app, PROFILE, PackKind::Set(SetName::Core), &registry, &seed)
             .await
             .expect("the opening");
-        // The log holds the per-card cosmetics, then the global ones, and replays (R1301003).
         let log = last_log(&app).await;
         assert_eq!(
             log.cosmetics,
@@ -1441,8 +1403,6 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
             else {
                 continue;
             };
-            // An account cosmetic at the floor or above, at its own rarity, owned on the account
-            // and on no card.
             dropped += 1;
             assert_eq!(*cosmetic_rarity, entry.rarity, "{slot:?}");
             assert!(*cosmetic_rarity >= GLOBAL_COSMETIC_FLOOR_RARITY, "{slot:?}");
@@ -1462,7 +1422,6 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
     }
     assert_eq!(dropped, global.len());
 
-    // All of them owned, each by one `pack_open` row on no card.
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let cosmetics = tx.economy_cosmetics_get(PROFILE).await.expect("the cosmetics");
     let ledger = tx.economy_ledger_get(PROFILE).await.expect("the ledger");
@@ -1482,8 +1441,7 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
         assert_eq!(rows, vec![(None, 1, EconomyReason::PackOpen)], "{id}");
     }
 
-    // Nothing is left to own: a later duplicate takes no global draw, so an opening rolls as it
-    // would over the per-card cosmetics alone (R1661001).
+    // Nothing is left to own: a later duplicate takes no global draw (R1661001).
     for at in 0..3 {
         buy(&app, &token, "Core").await;
         let before = holdings(&app).await;
@@ -1521,7 +1479,6 @@ async fn get_lists_the_unopened_packs_held() {
 
 // R2124000: a buy or an opening sent again under its Idempotency-Key runs once
 
-/// `profile_id`'s wallet and the packs it holds, each kind with its count.
 async fn wallet_and_packs(app: &App, profile_id: &str) -> (i64, Value) {
     let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
     let jlore = tx.economy_jlore_get(profile_id).await.expect("the wallet");
@@ -1530,12 +1487,10 @@ async fn wallet_and_packs(app: &App, profile_id: &str) -> (i64, Value) {
     (jlore, inventory)
 }
 
-/// How many idempotency keys the store holds, every account's.
 async fn keys_held(app: &App) -> usize {
     fake(app).lock().await.tables.economy.idempotency_keys.len()
 }
 
-/// The ledger's `pack_purchase` Jlore rows of `p1`.
 fn purchases(everything: &Value) -> usize {
     everything["state"]["ledger"]["jlore"]
         .as_array()
@@ -1729,10 +1684,8 @@ async fn r2124000_the_same_key_twice_opens_one_pack_and_answers_the_same_slots()
 
 // R2378000: an account runs one spend at a time, the rest waiting their turn
 
-/// How many times `until_claims` lets the spawned requests run before it gives up.
 const YIELDS: usize = 1_000;
 
-/// Lets the spawned requests run until `profile_id` has `claims` spends running or waiting.
 async fn until_claims(app: &App, profile_id: &str, claims: usize) {
     for _ in 0..YIELDS {
         if app.spends.claims(profile_id) == claims {
@@ -1746,15 +1699,14 @@ async fn until_claims(app: &App, profile_id: &str, claims: usize) {
     );
 }
 
-/// `count` spends of `profile_id`'s own, running or waiting their turn, each held until the
-/// sender this answers is dropped.
+/// `count` spends of `profile_id`'s own, running or waiting their turn, each held until the sender this
+/// answers is dropped.
 async fn hold_turns(app: &Arc<App>, profile_id: &'static str, count: usize) -> watch::Sender<()> {
     let (release, held) = watch::channel(());
     for _ in 0..count {
         let (app, mut held) = (Arc::clone(app), held.clone());
         tokio::spawn(async move {
             let _turn = app.spends.claim(profile_id).await;
-            // Errs once the sender is dropped.
             held.changed().await.ok();
         });
     }
@@ -1762,12 +1714,10 @@ async fn hold_turns(app: &Arc<App>, profile_id: &'static str, count: usize) -> w
     release
 }
 
-/// As many spends as an account runs and keeps waiting at once.
 fn full() -> usize {
     ECONOMY_SPENDS_RUNNING_MAX + ECONOMY_SPENDS_WAITING_MAX
 }
 
-/// The refusal of a spend sent past the waiting ones.
 fn assert_busy(status: u16, body: &Value) {
     assert_eq!(status, 429, "{body}");
     assert_eq!(body["error"]["code"], json!("rate_limited"), "{body}");
@@ -1779,7 +1729,6 @@ fn assert_busy(status: u16, body: &Value) {
     );
 }
 
-/// A spend of `{ pack: "Core" }` on `path`, sent from its own task, with `key` when given.
 fn spawn_spend(
     app: &Arc<App>,
     token: &str,
@@ -1961,8 +1910,8 @@ async fn r2378000_another_account_spends_while_one_account_s_turns_are_full() {
 
 // R3212000: Open all opens several packs of one kind in one spend
 
-/// `value` without any key named `at`, at any depth: the stamps one Open all shares where one open
-/// at a time takes a new one each.
+/// `value` without any key named `at`, at any depth: the stamps one Open all shares where one open at a
+/// time takes a new one each.
 fn without_at(value: Value) -> Value {
     match value {
         Value::Object(fields) => Value::Object(
@@ -1977,7 +1926,6 @@ fn without_at(value: Value) -> Value {
     }
 }
 
-/// `POST /api/packs/open-all` of `count` Core packs, with `key` when given.
 async fn open_all(app: &Arc<App>, token: &str, body: Value, key: Option<&str>) -> (u16, Value) {
     let (status, _, answer) = match key {
         Some(key) => call_with_key(app, "POST", "/api/packs/open-all", Some(token), body, key).await,
@@ -1986,9 +1934,9 @@ async fn open_all(app: &Arc<App>, token: &str, body: Value, key: Option<&str>) -
     (status, answer)
 }
 
-/// An app whose `p1` holds `packs` Core packs, every Core Common of the pool once (so a Common slot
-/// is a duplicate and drops a cosmetic or bar points, while a better one unlocks a card), the card
-/// bar one point short and the Epic pity one pack short, so a batch crosses both.
+/// An app whose `p1` holds `packs` Core packs, every Core Common of the pool once (so a Common slot is a
+/// duplicate, while a better one unlocks a card), the card bar one point short and the Epic pity one pack
+/// short, so a batch crosses both.
 async fn open_all_state(packs: usize) -> (Arc<App>, String) {
     let (app, token) = setup().await;
     let commons = pack_pool(defs(&app), PackKind::Set(SetName::Core))
@@ -2080,14 +2028,12 @@ async fn r3212000_open_all_of_n_equals_n_opens_for_the_same_seeds_and_state() {
     assert!(slots.iter().any(|slot| slot.grant != SlotGrant::Card));
     assert!(opened.iter().any(|opened| opened.bars.card.pays > 0));
     assert!(opened.iter().any(|opened| opened.pity.epic == 0));
-    // Every holding and every ledger row, in order, the opening logs as their refs.
     assert_eq!(
         without_at(everything(&one_at_a_time).await),
         without_at(everything(&all_at_once).await)
     );
 }
 
-/// The store calls of `run`'s request on the collection and the economy, by name, in order.
 async fn store_calls<F: std::future::Future<Output = (u16, Value)>>(
     app: &App,
     run: impl FnOnce() -> F,
@@ -2189,7 +2135,6 @@ async fn r3212000_open_all_with_its_key_replays_and_the_key_is_its_own_route() {
 
 #[tokio::test]
 async fn r3212000_open_all_is_refused_off_short_or_miscounted_and_writes_nothing() {
-    // While the economy is off, writing nothing.
     let (mut off, off_token) = setup().await;
     Arc::get_mut(&mut off)
         .expect("the test app has no second handle yet")
@@ -2238,7 +2183,6 @@ async fn r3212000_open_all_is_refused_off_short_or_miscounted_and_writes_nothing
     );
     assert_eq!(everything(&app).await, before);
     assert_eq!(app.spends.claims(PROFILE), 0, "a refusal gives its turn back");
-    // Both held open.
     let (status, answer) = open_all(&app, &token, json!({ "pack": "Core", "count": 2 }), None).await;
     assert_eq!(status, 200, "{answer}");
     assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 0);

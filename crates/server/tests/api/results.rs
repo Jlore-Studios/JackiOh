@@ -30,7 +30,7 @@ use crate::support::engine::{
 use crate::support::store::{assert_match, fake_read, fake_ref, store, to_json};
 
 const MINUTE: i64 = 60 * 1000;
-/// A minute past the ceiling (R79, R389), whatever it is.
+/// A minute past the ceiling (R79, R389).
 const PAST_CEILING_MS: i64 = (MATCH_CEILING_MINUTES + 1) * MINUTE;
 const MATCH_ID: &str = "match-1";
 const A: &str = "profile-a";
@@ -47,7 +47,6 @@ fn map(array: &Value, f: impl Fn(&Value) -> Value) -> Value {
     )
 }
 
-/// A slot in whatever integer type the series rules take.
 fn int<T: TryFrom<i64>>(n: i64) -> T
 where
     T::Error: std::fmt::Debug,
@@ -55,13 +54,11 @@ where
     T::try_from(n).expect("a slot the rules' signature can hold")
 }
 
-/// `test_app()` holds the E2E fixtures
-/// (R144), so they go first and every row a test reads is one it wrote.
+/// `test_app()` holds the E2E fixtures (R144), so they go first.
 async fn fresh_store(app: &App) {
     fake_ref(app).lock().await.reset();
 }
 
-/// A profile written without the API (status `active` unless set).
 async fn seed_profile(app: &App, input: Value) {
     let _ = fake_ref(app).lock().await.seed_profile(input);
 }
@@ -78,18 +75,16 @@ async fn reap(app: &Arc<App>) -> Vec<String> {
     reap_stuck_matches(app).await.expect("the reaper sweeps")
 }
 
-/// The catalog version every match here is created at.
 fn catalog_version() -> &'static str {
     jackioh_cards::catalog_version()
 }
 
-/// Starts a match through the registry, which writes its row and runs its actor (R79, R417).
+/// Starts a match through the registry (R79, R417).
 async fn start(app: &Arc<App>, input: Value) {
     let input: StartMatchInput = serde_json::from_value(input).expect("a StartMatchInput");
     app.matches.start(app, input).await.expect("the match starts");
 }
 
-/// The seats of a match as its row records them: index 0 is p1.
 async fn started_seats(app: &App, match_id: &str) -> (MatchSeat, MatchSeat) {
     let row = match_row(app, match_id).await;
     if row.is_null() {
@@ -106,7 +101,6 @@ fn seat_of(profile_id: Value, player: &str, deck: Value) -> MatchSeat {
         .expect("a MatchSeat")
 }
 
-/// A recording logger: every `tracing` line this thread writes, kept for the test to read.
 #[derive(Clone, Default)]
 struct Logs(Arc<StdMutex<Vec<u8>>>);
 
@@ -141,20 +135,15 @@ impl Logs {
             .collect()
     }
 
-    /// The first line naming `event`.
     fn find(&self, event: &str) -> Option<String> {
         let quoted = format!("\"{event}\"");
         self.lines().into_iter().find(|line| line.contains(&quoted))
     }
 }
 
-// The file's own helpers
-
-/// The two seats every scenario plays.
 fn seats() -> (MatchSeat, MatchSeat) {
-    // Hand slot 0 is `test-lethal` (one hero dies) and slot 1 `test-mutual-lethal` (both do), so the
-    // two §2.5 endings that differ only in how many heroes the state check finds dead are reachable
-    // from the same fixture and differ by nothing but which card is played.
+    // Hand slot 0 is `test-lethal` (one hero dies) and slot 1 `test-mutual-lethal` (both do), so the two
+    // §2.5 endings that differ only in how many heroes the state check finds dead come from one fixture.
     (
         seat_of(
             json!(A),
@@ -165,12 +154,11 @@ fn seats() -> (MatchSeat, MatchSeat) {
     )
 }
 
-/// Runs engine with scripted cards (`support/engine.rs`) to terminal state (R345).
+/// Runs the engine with scripted cards to terminal state (R345).
 fn play(inputs: &[Value]) -> (TerminalOutcome, i32) {
     play_from(1, inputs)
 }
 
-/// `play`, from a later turn (the turn cap is reached from the turn before it).
 fn play_from(turn: i32, inputs: &[Value]) -> (TerminalOutcome, i32) {
     let s = jackioh_engine::testkit::scenario(json!({
         "seed": "seed-1",
@@ -213,8 +201,8 @@ fn play_from(turn: i32, inputs: &[Value]) -> (TerminalOutcome, i32) {
     )
 }
 
-/// R603: the Glicko-2 move one ranked game makes between two players new to it (each at a new
-/// player's deviation and volatility), `score_a` being the first one's score.
+/// R603: the Glicko-2 move one ranked game makes between two players new to it, `score_a` being the first
+/// one's score.
 fn rating_move(rating_a: f64, rating_b: f64, score_a: f64) -> (f64, f64) {
     let fresh = |rating: f64| Glicko {
         rating,
@@ -225,9 +213,8 @@ fn rating_move(rating_a: f64, rating_b: f64, score_a: f64) -> (f64, f64) {
     (next.a.rating, next.b.rating)
 }
 
-/// The last two player-turns before the cap end the match in a draw (§2.5). The cap is reached
-/// here from the turn before it (`play_from`), since that many real turns of empty libraries
-/// would end in fatigue first.
+/// The last two player-turns before the cap end the match in a draw (§2.5). The cap is reached here from
+/// the turn before it (`play_from`), since that many real turns would end in fatigue first.
 fn to_the_turn_cap() -> Vec<Value> {
     (0..2)
         .map(|i| {
@@ -237,8 +224,6 @@ fn to_the_turn_cap() -> Vec<Value> {
         .collect()
 }
 
-/// Scenario options: both ratings, how long ago the match started, and whether the queue
-/// paired it.
 #[derive(Default)]
 struct ScenarioOptions {
     ratings: Option<(f64, f64)>,
@@ -265,7 +250,6 @@ async fn scenario(options: ScenarioOptions) -> Arc<App> {
     let (first, second) = seats();
     match options.started_offset_ms {
         Some(offset) => {
-            // Started long ago and not answering: the row alone, as a crashed actor leaves it.
             let started_at = now_ms() - offset;
             let row: MatchRow = serde_json::from_value(json!({
                 "id": MATCH_ID,
@@ -337,13 +321,10 @@ async fn paired_tickets(app: &App, mode: &str) {
     }
 }
 
-/// The log a match the actor never finished holds: `inputs` as the rows the actor writes, in order.
-/// Every input carries its `playerId`; each gets the nonce `log-<seq>`.
 async fn append_log(app: &App, inputs: &[Value]) {
     append_log_for(app, MATCH_ID, inputs).await;
 }
 
-/// `append_log` for the match `match_id`.
 async fn append_log_for(app: &App, match_id: &str, inputs: &[Value]) {
     let rows: Vec<MatchActionRow> = inputs
         .iter()
@@ -363,7 +344,6 @@ async fn append_log_for(app: &App, match_id: &str, inputs: &[Value]) {
     store!(app, |t| t.matches_append_actions(&rows));
 }
 
-/// Log of game on decks under scenario seed ending at p1 play of card on turn 1.
 fn p1_plays_log(decks: &(Vec<String>, Vec<String>), card: &str) -> Vec<Value> {
     let opening = begun_game("seed-1", decks.clone());
     let played = hand_card(&opening, PlayerId::P1, card).expect("the card is dealt to p1");
@@ -374,8 +354,6 @@ fn p1_plays_log(decks: &(Vec<String>, Vec<String>), card: &str) -> Vec<Value> {
     ]
 }
 
-/// `seats()`' decks, p1's holding `card` as well (the scripted cards `scenario` deals are fixed): in
-/// the match row, as every fold of it reads them. Answers the decks.
 async fn deal_p1(app: &App, card: &str) -> (Vec<String>, Vec<String>) {
     let mut data = fake_ref(app).lock().await;
     let row = &mut data.tables.matches[0];
@@ -383,15 +361,12 @@ async fn deal_p1(app: &App, card: &str) -> (Vec<String>, Vec<String>) {
     row.decks.clone()
 }
 
-/// What `expect_one_ending` checks: the winner (a profile, or `None` for a draw), the reason and
-/// both ratings after.
 struct Ending {
     winner: Option<&'static str>,
     reason: &'static str,
     rating_after: (f64, f64),
 }
 
-/// §9.5: "Every ending records a result and clears both players' in-match state."
 async fn expect_one_ending(app: &App, expected: Ending) {
     let results = fake_read(app, |data| to_json(&data.tables.results)).await;
     assert_eq!(results.as_array().map(Vec::len), Some(1));
@@ -410,7 +385,7 @@ async fn expect_one_ending(app: &App, expected: Ending) {
         json!([profile_a["rating"], profile_b["rating"]]),
         json!([expected.rating_after.0, expected.rating_after.1]),
     );
-    // Both, for every reason — M7-T1's "both can queue again".
+    // Both, for every reason (M7-T1).
     assert!(profile_a["inMatchId"].is_null());
     assert!(profile_b["inMatchId"].is_null());
 
@@ -420,7 +395,6 @@ async fn expect_one_ending(app: &App, expected: Ending) {
 mod results_m7_t2 {
     use super::*;
 
-    /// R603: two new players at 1000, equally rated, so the winner gains exactly what the loser gives.
     fn win_loss() -> (f64, f64) {
         rating_move(1000.0, 1000.0, 1.0)
     }
@@ -453,7 +427,6 @@ mod results_m7_t2 {
 
     #[tokio::test]
     async fn both_heroes_dead_both_heroes_dying_in_the_same_check_is_a_draw_and_rates_as_one_2_5() {
-        // Draw produced by lethal damage: scored 0.5/0.5 with no winner (0004_matches.sql).
         install_test_cards();
         let app = scenario(ScenarioOptions {
             ratings: Some((1200.0, 1000.0)),
@@ -468,13 +441,11 @@ mod results_m7_t2 {
             .await,
         );
 
-        // PREMISE: the scripted engine really produced this reason, so the assertions below are about
-        // the writer and not about a string this file typed out.
+        // PREMISE: the scripted engine really produced this reason, so the assertions below test the writer.
         assert_eq!(row["reason"], "both-heroes-dead");
         assert_eq!(row["turns"], json!(1));
         assert_eq!(row["ratingBefore"], json!([1200.0, 1000.0]));
 
-        // The same move a draw gets anywhere else (R603): the favorite gives, the underdog takes.
         let expected = rating_move(1200.0, 1000.0, 0.5);
         assert!(expected.0 < 1200.0);
         assert!(expected.1 > 1000.0);
@@ -526,7 +497,6 @@ mod results_m7_t2 {
         );
         let expected = rating_move(1200.0, 1000.0, 0.5);
         assert_eq!(row["ratingBefore"], json!([1200.0, 1000.0]));
-        // The favorite gives points away on a draw; the underdog takes them.
         assert!(expected.0 < 1200.0);
         assert!(expected.1 > 1000.0);
         expect_one_ending(
@@ -616,7 +586,7 @@ mod results_m7_t2 {
         .await;
     }
 
-    /// R1843004: ranked game engine ends by fled rates fleer win and other player draw.
+    /// R1843004: a ranked game ended by a flee rates the fleer's win and the other player's draw.
     #[tokio::test]
     async fn r1843004_a_fled_game_rates_the_fleers_win_and_the_others_draw() {
         install_test_cards();
@@ -648,7 +618,6 @@ mod results_m7_t2 {
             },
         )
         .await;
-        // The fleer's move is a win's; the other side's is a draw's, not a loss's.
         let (won, lost) = rating_move(1000.0, 1200.0, 1.0);
         assert_eq!(rated.a.rating, won);
         assert!(rated.b.rating > lost, "a draw costs less than a loss");
@@ -686,7 +655,6 @@ mod results_m7_t2 {
             RecordResultInput {
                 match_id: MATCH_ID.to_owned(),
                 seats: seats(),
-                // Even a different outcome cannot rewrite history: the row already written is returned.
                 outcome: TerminalOutcome {
                     winner: Winner::P2,
                     reason: GameOverReason::HeroDeath,
@@ -711,7 +679,6 @@ mod results_m7_t2 {
         .await;
     }
 
-    /// R768: the input the actor hands over for p1's concede win, with the final state's hash.
     fn hashed(final_hash: &str, at: i64) -> RecordResultInput {
         RecordResultInput {
             match_id: MATCH_ID.to_owned(),
@@ -727,8 +694,8 @@ mod results_m7_t2 {
         }
     }
 
-    /// R768: the final state's hash is written with the result, and a second write of the same
-    /// match writes no other.
+    /// R768: the final state's hash is written with the result, and a second write of the same match
+    /// writes no other.
     #[tokio::test]
     async fn r768_records_the_final_hash_with_the_result_once() {
         install_test_cards();
@@ -749,7 +716,6 @@ mod results_m7_t2 {
         );
     }
 
-    /// R768: the hash is part of the result's transaction, so a failure to write it writes nothing.
     #[tokio::test]
     async fn r768_a_failed_final_hash_write_rolls_the_whole_result_back() {
         install_test_cards();
@@ -779,7 +745,6 @@ mod results_m7_t2 {
     async fn returns_the_racing_first_writers_row_when_two_writes_collide_on_the_result_key_9_5() {
         install_test_cards();
         let app = scenario(ScenarioOptions::default()).await;
-        // Race resolution: Duplicate collision returns first committed result row via retry.
         let winner_row: ResultRow = serde_json::from_value(json!({
             "matchId": MATCH_ID,
             "players": [A, B],
@@ -833,8 +798,7 @@ mod results_m7_t2 {
         .expect("the result is written");
         assert!(collided.load(Ordering::SeqCst), "the first insert collided");
         assert_eq!(to_json(&row), to_json(&winner_row));
-        // One effective write: the winner's row, and the loser added nothing — no second row, no
-        // rating move of its own, and the match still finished exactly once.
+        // One effective write: the winner's row; the loser added no row and no rating move.
         assert_eq!(
             fake_read(&app, |data| json!(data.tables.results.len())).await,
             json!(1)
@@ -873,13 +837,12 @@ mod results_m7_t2 {
         assert!(store!(&app, |t| t.tickets_open_for_profile(A)).is_none());
     }
 
-    /// R1896000: a result clears a seat's in-match flag only while it names the result's match, so
-    /// a late result never takes a player out of the match they are in now.
+    /// R1896000: a result clears a seat's in-match flag only while it names the result's match, so a late
+    /// result never takes a player out of the match they are in now.
     #[tokio::test]
     async fn r1896000_a_result_clears_only_the_in_match_flag_that_names_its_match() {
         install_test_cards();
         let app = scenario(ScenarioOptions::default()).await;
-        // B was seated in a newer match before this one's result landed.
         store!(&app, |t| t.profiles_clear_in_match(B, MATCH_ID));
         assert!(store!(&app, |t| t.profiles_set_in_match(B, Some("match-2"))));
         record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await;
@@ -926,7 +889,6 @@ mod results_m7_t2 {
                 fake_read(&app, |data| to_json(&data.tables.rated_games)).await,
                 json!([])
             );
-            // Deviation and volatility do not move either.
             assert_eq!(
                 profile(&app, A).await["ratingDeviation"].as_f64(),
                 Some(RATING_DEVIATION_START)
@@ -970,7 +932,6 @@ mod results_m7_t2 {
             let games = fake_read(&app, |data| to_json(&data.tables.rated_games)).await;
             assert_eq!(games.as_array().map(Vec::len), Some(1));
             let game = &games[0];
-            // The server rates in the season of the patch it was built at.
             let patch = catalog_version();
             assert_match(
                 game,
@@ -980,7 +941,6 @@ mod results_m7_t2 {
                     "seasonId": season_id_of(patch),
                     "patchVersion": patch,
                     "catalogVersion": catalog_version(),
-                    // R603: a disconnect is a loss like any other.
                     "winnerSide": 1,
                     "reason": "disconnect",
                 }),
@@ -1038,12 +998,10 @@ mod results_m7_t2 {
                 },
             )
             .await;
-            // The in-memory actor is dropped; the log stays.
             assert!(!app.matches.has(MATCH_ID));
         }
 
-        /// R768: the reaper reads no state, so it has no final hash to write; the match's replay is
-        /// held to its results row.
+        /// R768: the reaper reads no state, so it has no final hash to write.
         #[tokio::test]
         async fn r768_the_reaper_records_no_final_hash() {
             install_test_cards();
@@ -1058,7 +1016,7 @@ mod results_m7_t2 {
             assert!(row.get("finalHash").is_none());
         }
 
-        /// R833000: if result write never landed (R1437), reaper folds terminal log and records real win.
+        /// R833000: if the result write never landed (R1437), the reaper folds the log and records it.
         #[tokio::test]
         async fn r833000_reaped_terminal_log_records_the_real_win() {
             install_test_cards();
@@ -1086,7 +1044,6 @@ mod results_m7_t2 {
             )
             .await;
             let results = fake_read(&app, |data| to_json(&data.tables.results)).await;
-            // R112's ceiling draw records 0; the log's own game ended on turn 1.
             assert_eq!(results[0]["turns"], json!(turns));
             assert_eq!(results[0]["ratingBefore"], json!([1200.0, 1000.0]));
             assert!(match_row(&app, MATCH_ID).await["finalHash"].is_string());
@@ -1096,8 +1053,8 @@ mod results_m7_t2 {
             assert!(!app.matches.has(MATCH_ID));
         }
 
-        /// R833000: a log that does not end is R112's stalled match: the ceiling draw, `turns = 0`,
-        /// both ratings unchanged, no hash and no game record.
+        /// R833000: a log that does not end is R112's stalled match: the ceiling draw, `turns = 0`, no hash
+        /// and no game record.
         #[tokio::test]
         async fn r833000_reaped_unfinished_log_still_draws_the_ceiling() {
             install_test_cards();
@@ -1137,8 +1094,8 @@ mod results_m7_t2 {
             );
         }
 
-        /// R833000, R677: credited by who plays each seat as the log ends, as the actor's write is: a
-        /// Glitch's swap left A in p2, so p1's concede is A's win.
+        /// R833000, R677: credited by who plays each seat as the log ends: a Glitch's swap left A in p2, so
+        /// p1's concede is A's win.
         #[tokio::test]
         async fn r833000_reaped_log_after_a_seat_swap_credits_the_account_now_in_the_seat() {
             install_test_cards();
@@ -1159,15 +1116,13 @@ mod results_m7_t2 {
             assert_eq!(results.as_array().map(Vec::len), Some(1));
             assert_eq!(results[0]["reason"], "concede");
             assert_eq!(results[0]["winnerProfileId"], A);
-            // The row's players are the seats as credited, p1 first: B holds p1 now.
             assert_eq!(results[0]["players"], json!([B, A]));
             let (win, loss) = rating_move(1200.0, 1000.0, 1.0);
             assert_eq!(profile(&app, A).await["rating"], json!(win));
             assert_eq!(profile(&app, B).await["rating"], json!(loss));
         }
 
-        /// R833000, R679: a Glitch's void records nothing, so the reaper leaves it to R112's draw
-        /// rather than writing a `voided` result.
+        /// R833000, R679: a Glitch's void records nothing, so the reaper leaves it to R112's draw.
         #[tokio::test]
         async fn r833000_reaped_voided_log_still_draws_the_ceiling() {
             install_test_cards();
@@ -1192,8 +1147,8 @@ mod results_m7_t2 {
             .await;
         }
 
-        /// R833000: a log whose fold refuses an action it holds does not reconstruct the game (§9.3),
-        /// so no permanent result is written from it: the ceiling's draw, as before.
+        /// R833000: a log whose fold refuses an action it holds does not reconstruct the game (§9.3), so no
+        /// permanent result is written from it.
         #[tokio::test]
         async fn r833000_reaped_log_the_engine_refuses_still_draws_the_ceiling() {
             install_test_cards();
@@ -1204,7 +1159,6 @@ mod results_m7_t2 {
             .await;
             let (first, second) = seats();
             let mut log = p1_plays_log(&(first.deck, second.deck), "test-lethal");
-            // p2 cannot end a turn that is p1's, ahead of the lethal play that does end the game.
             log.insert(2, json!({ "type": "endTurn", "playerId": "p2" }));
             append_log(&app, &log).await;
 
@@ -1284,8 +1238,7 @@ mod results_m7_t2 {
 
         const SERIES_ID: &str = "series-1";
 
-        /// A trio whose decks are named after their owner and slot. Their cards are the scripted
-        /// filler deck, so the real engine accepts every game they play.
+        /// A trio whose decks are named after their owner and slot, from the scripted filler deck.
         fn trio(owner: &str) -> Value {
             let deck = |slot: i64| json!({ "name": format!("{owner} {slot}"), "cards": fake_deck(&[]) });
             json!({ "name": owner, "decks": [deck(0), deck(1), deck(2)] })
@@ -1298,8 +1251,8 @@ mod results_m7_t2 {
             }
         }
 
-        /// The picks a side still owes, one compare-and-set each, then the game started as the pick
-        /// route starts it. A side whose last deck was picked for it (R332) is not asked.
+        /// The picks a side still owes, then the game started as the pick route starts it. A side whose
+        /// last deck was picked for it (R332) is not asked.
         async fn play_next(app: &Arc<App>, slots: [i64; 2]) -> SeriesRow {
             let now = now_ms();
             let mut row = series_row(app).await;
@@ -1316,7 +1269,6 @@ mod results_m7_t2 {
             row
         }
 
-        /// The game in play ends with `winner` (a profile, or "draw"), reported with the match's own seats.
         async fn finish(app: &Arc<App>, winner: &str) {
             let series = series_row(app).await;
             let match_id = to_json(&series)["nextMatchId"]
@@ -1358,7 +1310,6 @@ mod results_m7_t2 {
             .expect("the result is written");
         }
 
-        /// A in series seat p1 at 1200, B in p2 at 1000, game 1 (match `MATCH_ID`) being played.
         async fn series_scenario() -> Arc<App> {
             let app = test_app().await;
             fresh_store(&app).await;
@@ -1395,7 +1346,6 @@ mod results_m7_t2 {
             install_test_cards();
             let (logs, _logging) = Logs::capture();
             let app = series_scenario().await;
-            // Game 1: series p1 (A) goes first, so the match's p1 is A, as in `seats`.
             let row = to_json(&record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await);
 
             assert_match(
@@ -1415,7 +1365,6 @@ mod results_m7_t2 {
                 &json!({ "matchId": MATCH_ID, "winner": "p1", "reason": "concede" }),
             );
             assert_eq!(map(&series["sides"], |side| side["wins"].clone()), json!([1, 0]));
-            // Everything else a result does, it still does.
             assert!(profile(&app, A).await["inMatchId"].is_null());
             assert_eq!(match_row(&app, MATCH_ID).await["status"], "finished");
             let ended = logs.find("match.ended").expect("the result logs match.ended");
@@ -1435,14 +1384,13 @@ mod results_m7_t2 {
             finish(&app, A).await;
             play_next(&app, [2, 1]).await;
             finish(&app, B).await;
-            // Two wins each: game 5 began by itself, on each side's last deck.
             let game5 = to_json(&series_row(&app).await);
             assert_eq!(game5["status"], "playing");
             let game5_id = game5["nextMatchId"].as_str().unwrap_or_default().to_owned();
             assert_match(&game5["games"][4], &json!({ "gameNo": 5, "slots": [2, 2] }));
 
-            // The row has the real ceiling (R79), so game 5's actor is stopped, as a crashed
-            // one would be, and its ceiling moved to 0: the reaper is for a match nobody answers for.
+            // The row has the real ceiling (R79), so game 5's actor is stopped, as a crashed one would be,
+            // and its ceiling moved to 0: the reaper is for a match nobody answers for.
             app.matches.stop(&game5_id).await;
             let clocks = {
                 let mut clocks = match_row(&app, &game5_id).await["clocks"].clone();
@@ -1493,7 +1441,6 @@ mod results_m7_t2 {
             let app = series_scenario().await;
             record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await;
             play_next(&app, [1, 1]).await;
-            // Game 2: B is the match's p1. A wins it.
             finish(&app, A).await;
             // Game 3: A's last deck is picked for A (R332); B picks, and A wins with every deck.
             let game3 = to_json(&play_next(&app, [2, 2]).await);
@@ -1511,7 +1458,6 @@ mod results_m7_t2 {
                     "ratingAfter": [expected.0, expected.1],
                 }),
             );
-            // Every game row is unrated.
             let results = fake_read(&app, |data| to_json(&data.tables.results)).await;
             assert_eq!(results.as_array().map(Vec::len), Some(3));
             for result in results.as_array().into_iter().flatten() {
@@ -1521,15 +1467,14 @@ mod results_m7_t2 {
     }
 }
 
-/// #2213: finished match log folded once before transaction; quests and game record share it.
+/// Finished match log folded once before the transaction; quests and game record share it.
 mod one_fold_per_result {
     use super::*;
 
-    /// How many seeds `gated_match` tries before it gives up.
     const SEED_SEARCH: usize = 5_000;
 
-    /// A match `MATCH_ID` between A and B, never started by an actor, whose log has both mulligans keep
-    /// the whole hand, p1 play each of `cards` (all dealt to it) and `conceder` concede.
+    /// A match `MATCH_ID` between A and B, never started by an actor, whose log has both mulligans keep the
+    /// whole hand, p1 play each of `cards` and `conceder` concede.
     async fn gated_match(ranked: bool, cards: &[&str], conceder: &str) -> Arc<App> {
         let app = scenario(ScenarioOptions {
             started_offset_ms: Some(0),
@@ -1558,8 +1503,6 @@ mod one_fold_per_result {
         app
     }
 
-    /// The log of a game on `decks` under `seed`: both mulligans keep the whole hand, p1 plays each of
-    /// `cards`, then `conceder` concedes.
     fn concede_log(
         seed: &str,
         decks: &(Vec<String>, Vec<String>),
@@ -1579,7 +1522,6 @@ mod one_fold_per_result {
         log
     }
 
-    /// The result of a game that ended by a concede, `winner` the other seat.
     fn conceded(match_id: &str, seats: (MatchSeat, MatchSeat), winner: Winner) -> RecordResultInput {
         RecordResultInput {
             match_id: match_id.to_owned(),
@@ -1595,7 +1537,6 @@ mod one_fold_per_result {
         }
     }
 
-    /// How many plays of the gate card `record_result` ran: one for each fold of the log.
     async fn folds_of(gate: &FoldGate, app: &Arc<App>, input: RecordResultInput) -> usize {
         let before = gate.passes();
         record_result(app, input).await.expect("the result is written");
@@ -1639,7 +1580,6 @@ mod one_fold_per_result {
             };
             assert_eq!(records[0]["pilots"], pilots, "a match {kind}");
         }
-        // The quests read the same fold: a log that did not fold would have said so.
         assert!(logs.find("quests.game.unread").is_none());
     }
 
@@ -1649,8 +1589,8 @@ mod one_fold_per_result {
         install_gated_test_cards(Arc::clone(&gate));
         let app = gated_match(true, &[TEST_FOLD_GATE, TEST_GLITCH_SWAP], "p1").await;
         make_bot(&app, B).await;
-        // The swap moved B to engine seat p1 and A to p2, as the actor credits them (R677); p1 conceded,
-        // so the account now in p2 won.
+        // The swap moved B to engine seat p1 and A to p2, as the actor credits them (R677); p1 conceded, so
+        // the account now in p2 won.
         let mut seats = started_seats(&app, MATCH_ID).await;
         std::mem::swap(&mut seats.0.profile_id, &mut seats.1.profile_id);
 
@@ -1695,7 +1635,6 @@ mod one_fold_per_result {
         let (logs, _guard) = Logs::capture();
         install_test_cards();
         let app = gated_match(true, &[], "p2").await;
-        // The log's last row, the concede, never landed: the fold reaches no result.
         fake_ref(&app).lock().await.tables.match_actions.pop();
         let seats = started_seats(&app, MATCH_ID).await;
 
@@ -1728,7 +1667,6 @@ mod one_fold_per_result {
         let (gate, release, parked) = FoldGate::new();
         install_gated_test_cards(Arc::clone(&gate));
         let app = gated_match(true, &[TEST_FOLD_GATE], "p2").await;
-        // A second rated match between two other people, whose log has no card that parks.
         let (c, d) = ("profile-c", "profile-d");
         for id in [c, d] {
             seed_profile(

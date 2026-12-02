@@ -1,14 +1,12 @@
-//! The WebSocket protocol (BUILD M6-T4, SPEC §9.1, §9.3, §10.8).
-//!
-//! Message names: hello, view, action, ack, error, prompt, clock.
+//! The WebSocket protocol (BUILD M6-T4, SPEC §9.1, §9.3, §10.8): hello, view, action, ack, error, prompt,
+//! clock.
 //!  - §9.1: client sends intent, never state; `view` carries `PlayerView` and legal actions.
-//!  - §9.3: actions carry client nonce, deduped server-side; `ack` reports nonce and seq; `error`
-//!    relays the reducer's reason verbatim.
-//!  - §9.5: `clock` carries `MatchClocks` (the shape `matches.clocks` persists) and the server's `now`.
-//!  - §10.6, §10.8: `prompt` is split on `forYou`; opponent only sees prompt is open.
+//!  - §9.3: actions carry a client nonce, deduped server-side; `error` relays the reducer's reason verbatim.
+//!  - §9.5: `clock` carries `MatchClocks` and the server's `now`.
+//!  - §10.6, §10.8: `prompt` is split on `forYou`; the opponent only sees that a prompt is open.
 //!
-//! Security asymmetry: client `action` frame has `playerId` discarded; actor stamps authenticated seat.
-//! SURFACE §11.3: action nonce read only inside `action`; `joinRoom` answered `malformed`.
+//! Security asymmetry: a client `action` frame has `playerId` discarded; the actor stamps the seat.
+//! SURFACE §11.3: the action nonce is read only inside `action`; `joinRoom` is answered `malformed`.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -24,12 +22,11 @@ use crate::economy::rewards::GameEconomy;
 use crate::economy::store::CardPicks;
 use crate::loadout::{CardStamp, Loadout, SeatCards, SeatLoadout};
 
-// Client -> server
+// ---- Client -> server ----
 
-/// The first frame on a socket. Authentication happens at the upgrade (`ws_server.rs`), so the
-/// actor treats `hello` purely as "push me a fresh full view" (§9.5: "Reconnect gets a fresh full
-/// view, never a log replay") and ignores every field on it — a token here can never re-seat a
-/// socket that is already attached to a seat.
+/// The first frame on a socket. Authentication happens at the upgrade (`ws_server.rs`), so `hello` means
+/// "push me a fresh full view" (§9.5: "Reconnect gets a fresh full view, never a log replay"); its fields
+/// are ignored, so a token here can never re-seat a socket.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct HelloMessage {
     pub token: Option<String>,
@@ -37,31 +34,29 @@ pub struct HelloMessage {
     pub room_code: Option<String>,
 }
 
-/// An action the client wants applied. `playerId` never survives parsing (see the file header).
+/// An action the client wants applied. `playerId` never survives parsing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActionMessage {
     pub nonce: String,
     pub body: ActionBody,
 }
 
-/// R643: cosmetic emote not in `ActionBody` (bypasses reduce/log/hash with no nonce/ack).
-/// Unpooled IDs are malformed; undealt or rate-limited emotes drop silently (R1342).
+/// R643: cosmetic emote, outside `ActionBody` (no reduce, log, hash, nonce or ack). Unpooled ids are
+/// malformed; undealt or rate-limited emotes drop silently (R1342).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EmoteMessage {
     pub emote: EmoteId,
 }
 
-/// R738: what the sender is aiming at for the opponent's board to draw — `None` when aim ends.
-/// Cosmetic top-level message: never reaches `reduce` or the log, carries no nonce.
-/// Ends are public handles only (`jackioh_engine::wire::aim`).
+/// R738: what the sender aims at for the opponent's board; `None` when aim ends. Cosmetic: never reaches
+/// `reduce` or the log, no nonce. Ends are public handles only (`jackioh_engine::wire::aim`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AimMessage {
     pub aim: Option<Aim>,
 }
 
-/// R2739001: the option of the sender's own card picker under its pointer or focus, by its place in
-/// the prompt's options — `None` when it leaves. Cosmetic like R738's aim: never reaches `reduce` or
-/// the log, carries no nonce; whether the opponent may see it is the actor's call.
+/// R2739001: the option of the sender's own card picker under its pointer, by place in the prompt's
+/// options; `None` when it leaves. Cosmetic like R738: whether the opponent sees it is the actor's call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChoiceHoverMessage {
     pub index: Option<i32>,
@@ -77,15 +72,14 @@ pub enum ClientMessage {
     ChoiceHover(ChoiceHoverMessage),
 }
 
-/// What `parse_client_message` answers when parsing fails.
+/// What `parse_client_message` answers on failure.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MalformedMessage {
     pub reason: String,
 }
 
-/// R79: `timeout`, `disconnectExpired` and `ceilingReached` are server-only: one from a socket could
-/// end the opponent's turn or the match, so parsing rejects them outright.
-/// MD-D29, R1127: `emote` is server-minted after R643 rate gate, never accepted directly.
+/// R79: `timeout`, `disconnectExpired` and `ceilingReached` are server-only: one from a socket could end the
+/// opponent's turn or the match. MD-D29, R1127: `emote` is server-minted after R643's rate gate.
 pub const SERVER_ONLY_ACTION_TYPES: &[ActionType] = &[
     ActionType::Timeout,
     ActionType::DisconnectExpired,
@@ -93,12 +87,11 @@ pub const SERVER_ONLY_ACTION_TYPES: &[ActionType] = &[
     ActionType::Emote,
 ];
 
-/// R923000: the actions only a practice game takes, which no match the server runs is: the sandbox's
-/// tools. A socket that sends one is answered `malformed`, naming it a practice tool.
+/// R923000: the practice sandbox's tools; a socket that sends one is answered `malformed`.
 pub const PRACTICE_ONLY_ACTION_TYPES: &[ActionType] = &[ActionType::Sandbox];
 
-/// Actions a socket may carry (§10.2 union). R384's `activate` covers Activate abilities and
-/// Heroic Powers (R752); without it all are refused online (#491).
+/// Actions a socket may carry (§10.2 union). R384's `activate` covers Activate abilities and Heroic Powers
+/// (R752); without it all are refused online (#491).
 pub const CLIENT_ACTION_TYPES: &[ActionType] = &[
     ActionType::Mulligan,
     ActionType::Play,
@@ -111,9 +104,9 @@ pub const CLIENT_ACTION_TYPES: &[ActionType] = &[
     ActionType::AnswerDraw,
     ActionType::Concede,
     ActionType::EndTurn,
-    // R1838000: a Trade of a Tradable hand card, judged by the reducer as `legal_actions` lists it.
+    // R1838000: a Trade of a Tradable card.
     ActionType::Trade,
-    // R1853003: a buy or a sale at the Marketplace, judged by the reducer as `legal_actions` lists it.
+    // R1853003: Marketplace buy or sale.
     ActionType::MarketBuy,
     ActionType::MarketSell,
     ActionType::SetAutoEndTurn,
@@ -122,15 +115,12 @@ pub const CLIENT_ACTION_TYPES: &[ActionType] = &[
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum SocketErrorCode {
-    /// The frame was not a protocol message.
     Malformed,
-    /// §9.3: the reducer refused the action; `message` is its reason, relayed verbatim.
     IllegalAction,
     /// A server-only action type, or an action for a seat this socket does not hold.
     Forbidden,
     /// §9.8: the per-match action rate limit.
     RateLimited,
-    /// The match already has a result; no further action will be applied.
     MatchOver,
     Internal,
 }
@@ -139,11 +129,9 @@ pub enum SocketErrorCode {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ServerMessage {
-    /// §10.8 `PlayerView`, plus the viewer's own `legalActions` (BUILD M5-T2, §10.2), here so they
-    /// never disagree and BUILD §1 needs no seventh name; never the opponent's, which would name its
-    /// hand (§9.1). `jlore_capped` (R1483000) and `economy`, the result's pay (#1657), are only the
-    /// receiving seat's, never a watcher's or a bot's, and are left off until set. R3477000: `forecast`,
-    /// the engine's forecast of the receiving seat's attacks, likewise; a watcher's view has none.
+    /// §10.8 `PlayerView` plus the viewer's own `legalActions` (BUILD M5-T2, §10.2); never the opponent's,
+    /// which would name its hand (§9.1). `jlore_capped` (R1483000) and `economy` (#1657) are only the
+    /// receiving seat's, never a watcher's or a bot's. R3477000: `forecast` likewise; a watcher's has none.
     View {
         view: Box<PlayerView>,
         legal: Vec<ActionBody>,
@@ -154,7 +142,7 @@ pub enum ServerMessage {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         economy: Option<GameEconomy>,
     },
-    /// §9.3: the nonce that was accepted and the append-only log seq it was written at.
+    /// §9.3: the nonce accepted and the append-only log seq it was written at.
     Ack { nonce: String, seq: i64 },
     /// `nonce` is present exactly when the failure belongs to an action the client sent.
     Error {
@@ -174,55 +162,48 @@ pub enum ServerMessage {
         kind: Option<PromptKind>,
         deadline: Option<i64>,
     },
-    /// §9.5: the deadlines both clients render, including the per-player disconnect grace and the
-    /// hard ceiling. `now` is the server's clock at send time, so the client computes remaining time
-    /// as `deadline - now` against its own monotonic delta instead of trusting its wall clock.
+    /// §9.5: the deadlines both clients render. `now` is the server's clock at send time, so the client
+    /// counts `deadline - now` on its own monotonic clock, never trusting its wall clock.
     Clock { now: i64, clocks: MatchClocks },
-    /// R642: both seats' hero portraits, sent on join and again on reconnect — a row on the match,
-    /// never a field of `PlayerView` (portraits are cosmetic; `PlayerView` is a rules surface).
-    /// R1342: `emotes` is the receiving account's own hand of `EMOTE_HAND_SIZE`, dealt from the match
-    /// seed (`deal_emote_hand`), never the opponent's: a socket learns nothing it does not show.
+    /// R642: both seats' hero portraits, with the account's emote hand.
     Portraits {
         p1: PortraitId,
         p2: PortraitId,
         emotes: Vec<EmoteId>,
     },
-    /// R643: an opponent's emote, relayed. The sender already sees their own locally and gets
-    /// nothing back — the one asymmetry this frame has.
+    /// R643: an opponent's emote, relayed; the sender sees its own locally and gets nothing back.
     Emote { from: PlayerId, emote: EmoteId },
     /// R738: the opponent's aim, relayed — never to the sender, never part of `PlayerView`, and only
     /// once the actor has checked that every end names something the receiver may see.
     Aim { from: PlayerId, aim: Option<Aim> },
-    /// R2739001: the option the opponent's open card picker hovers, relayed — never to the sender,
-    /// never part of `PlayerView`, and only while the receiver's view shows that picker's count
-    /// (R2739000) and `index` is under it; `null` when the hover ends.
+    /// R2739001: the option the opponent's open card picker hovers, relayed never to the sender, only while
+    /// the receiver's view shows that picker's count (R2739000) and `index` is under it; `null` when it ends.
     ChoiceHover { from: PlayerId, index: Option<i32> },
-    /// R1834002, R1834003: both seats' loadouts as the match froze them, naming no card (R1953001
-    /// defaults); sent on join and reconnect before the view, and to watchers. Never in `PlayerView`
-    /// (CLAUDE.md rule 7). Each half boxed since #3335's Starship picks grew it (R3335000), so this frame does
-    /// not size every other; the wire shape is the same.
+    /// R1834002, R1834003: both seats' loadouts as frozen, naming no card (R1953001 defaults); sent before
+    /// the view on join and reconnect, and to watchers. Never in `PlayerView` (CLAUDE.md rule 7). Each half
+    /// is boxed (R3335000) so this frame does not size every other.
     Loadouts {
         p1: Box<SeatLoadout>,
         p2: Box<SeatLoadout>,
     },
-    /// R1834003: card picks for `seat`'s deck, each sent after the first view showing it, not again
-    /// until a hello or attach (`loadout::cards_due`); an unshown card never travels (§10.8).
-    /// R3013002: with the stamps of those cards that wear one, left out when none does.
+    /// R1834003: card picks for `seat`'s deck, each sent after the first view showing it, not again until a
+    /// hello or attach (`loadout::cards_due`); an unshown card never travels (§10.8). R3013002: with the
+    /// stamps of those cards that wear one.
     CardLoadouts {
         seat: PlayerId,
         cards: Vec<CardPicks>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         stamps: Vec<CardStamp>,
     },
-    /// R2990001: a watcher's own emote hand, emoji only, dealt from the match seed and the watcher's
-    /// account (`social::watch::deal_spectator_emote_hand`); sent to that watcher alone as it attaches.
+    /// R2990001: a watcher's own emote hand, dealt from the match seed and the watcher's account
+    /// (`social::watch::deal_spectator_emote_hand`); sent to that watcher alone.
     SpectatorHand { emotes: Vec<EmoteId> },
-    /// R2990000: a watcher's emote, relayed live to both people's seats and every other watcher, never
-    /// to its sender. `watcher` is the username every friend list already shows (R1436), never an id.
+    /// R2990000: a watcher's emote, relayed live to both seats and every other watcher. `watcher` is the
+    /// username friend lists show (R1436), never an id.
     SpectatorEmote { watcher: String, emote: EmoteId },
 }
 
-// Builders
+// ---- Builders ----
 
 /// `legal` must be `legal_actions(state, view.viewer)`; the actor is the only caller (`push_view`).
 /// `forecast` is `combat_forecast(state, view.viewer)`, `None` for a watcher (R3477000),
@@ -263,7 +244,6 @@ pub fn clock_message(now: i64, clocks: MatchClocks) -> ServerMessage {
     ServerMessage::Clock { now, clocks }
 }
 
-/// R642, R1342: the portraits frame one account receives, carrying that account's own emote hand.
 pub fn portraits_message(p1: PortraitId, p2: PortraitId, emotes: &[EmoteId]) -> ServerMessage {
     ServerMessage::Portraits {
         p1,
@@ -272,7 +252,6 @@ pub fn portraits_message(p1: PortraitId, p2: PortraitId, emotes: &[EmoteId]) -> 
     }
 }
 
-/// R1834002: the seat-level loadouts frame, the same for every receiver.
 pub fn loadouts_message(loadouts: &(Loadout, Loadout)) -> ServerMessage {
     ServerMessage::Loadouts {
         p1: Box::new(loadouts.0.seat.clone()),
@@ -280,7 +259,6 @@ pub fn loadouts_message(loadouts: &(Loadout, Loadout)) -> ServerMessage {
     }
 }
 
-/// R1834003: one seat's due card picks (`loadout::cards_due`).
 pub fn card_loadouts_message(cards: SeatCards) -> ServerMessage {
     ServerMessage::CardLoadouts {
         seat: cards.seat,
@@ -293,14 +271,12 @@ pub fn emote_relay_message(from: PlayerId, emote: EmoteId) -> ServerMessage {
     ServerMessage::Emote { from, emote }
 }
 
-/// R2990001: the hand frame one watcher receives, its own and no one else's.
 pub fn spectator_hand_message(emotes: &[EmoteId]) -> ServerMessage {
     ServerMessage::SpectatorHand {
         emotes: emotes.to_vec(),
     }
 }
 
-/// R2990000: a watcher's emote, as both seats and the other watchers hear it.
 pub fn spectator_emote_message(watcher: &str, emote: EmoteId) -> ServerMessage {
     ServerMessage::SpectatorEmote {
         watcher: watcher.to_string(),
@@ -316,7 +292,6 @@ pub fn choice_hover_relay_message(from: PlayerId, index: Option<i32>) -> ServerM
     ServerMessage::ChoiceHover { from, index }
 }
 
-/// For the holder of the prompt: the choiceId it must answer and the kind to render.
 pub fn prompt_for_you(
     pending_for: PlayerId,
     choice_id: &str,
@@ -332,7 +307,6 @@ pub fn prompt_for_you(
     }
 }
 
-/// For the other player: that a prompt is open, and nothing about it (§10.6).
 pub fn prompt_for_opponent(pending_for: PlayerId, deadline: Option<i64>) -> ServerMessage {
     ServerMessage::Prompt {
         for_you: false,
@@ -343,17 +317,15 @@ pub fn prompt_for_opponent(pending_for: PlayerId, deadline: Option<i64>) -> Serv
     }
 }
 
-/// R679: the close reason both sockets of a voided match carry, with `MATCH_VOIDED_CLOSE_CODE`
-/// (`crate::config`). No new frame: the last `view` already shows the game over with reason
-/// `voided`, and the close tells the client the match is gone rather than to reconnect.
+/// R679: the close reason of a voided match's sockets, with `MATCH_VOIDED_CLOSE_CODE`. No new frame: the
+/// last `view` already shows the game over, and the close says the match is gone, not to reconnect.
 pub const MATCH_VOIDED_CLOSE_REASON: &str = "voided";
 
 /// R1253000: the `internal` answer to an action the reducer panicked on, on 1v1 and co-op sockets.
 pub const ACTION_PANICKED_MESSAGE: &str = "the server could not apply this action; it has been reported";
 
-/// The frame an action's answer is sent as (§9.3) on a 1v1 or co-op socket, `ack` and `error` being
-/// that socket's `ack_message` and `error_message`. A panicked action (R1253000) gets the same answer
-/// first and on every resend of its nonce.
+/// The frame an action's answer is sent as (§9.3), on a 1v1 or co-op socket. A panicked action (R1253000)
+/// gets the same answer first and on every resend of its nonce.
 pub fn answer_frame<M>(
     nonce: &str,
     answer: ActionAnswer,
@@ -374,7 +346,7 @@ pub fn answer_frame<M>(
             "the action could not be recorded; try again",
             Some(nonce),
         ),
-        // R4013000: a 1v1 nonce is its own seat's duplicate check, as a co-op host's is: another seat's copy is taken.
+        // R4013000: a 1v1 nonce is its own seat's duplicate check, as a co-op host's is.
         ActionAnswer::NonceTaken => error(
             SocketErrorCode::Malformed,
             "that nonce is already taken",
@@ -383,11 +355,8 @@ pub fn answer_frame<M>(
     }
 }
 
-/// A frame's JSON text, the match socket's and the co-op one's.
 pub fn encode<M: Serialize>(message: &M) -> String {
     serde_json::to_string(message).unwrap_or_else(|error| {
-        // Every field of every frame is plain data; this cannot fail. Answer a frame the client
-        // can read rather than an empty one.
         format!(r#"{{"type":"error","code":"internal","message":"the frame could not be encoded: {error}"}}"#)
     })
 }
@@ -407,8 +376,6 @@ fn is_bool(value: Option<&Value>) -> Option<bool> {
     value.and_then(Value::as_bool)
 }
 
-/// `typeof value === "number" && Number.isInteger(value)`: a JSON number with no fraction (JS reads
-/// `3.0` as the integer 3). The co-op parser reads its pings' numbers with it (`duos::protocol`).
 pub(crate) fn is_int(value: Option<&Value>) -> Option<f64> {
     let number = value?.as_f64()?;
     if number.is_finite() && number.fract() == 0.0 {
@@ -424,8 +391,6 @@ fn malformed(reason: impl Into<String>) -> MalformedMessage {
     }
 }
 
-/// A non-negative whole number as the `i32` the action types hold (a value past `i32::MAX`
-/// saturates, and the reducer refuses it as it refused the exact number).
 fn non_negative_int(value: Option<&Value>) -> Option<i32> {
     let number = is_int(value)?;
     if number < 0.0 { None } else { Some(number as i32) }
@@ -435,7 +400,7 @@ fn parse_zone(value: &Value) -> Option<ZoneChoice> {
     let record = (value).as_object()?;
     let row = is_row(record.get("row"))?;
     let lane = non_negative_int(record.get("lane"))?;
-    // R5238002: the side the zone is on, absent (or null) for the player's own.
+    // R5238002: the zone's side; absent means the player's own.
     let player = match record.get("player") {
         None | Some(Value::Null) => None,
         Some(side) => Some(is_player_id(Some(side))?),
@@ -469,9 +434,8 @@ fn parse_selection(value: &Value) -> Option<Selection> {
         Some("mode") => is_string(record.get("option")).map(|option| Selection::Mode {
             option: option.to_string(),
         }),
-        // ME-CRAFT (Meditative #17, R880): a recipe the block editor answers with. Structural
-        // validation only — whether it crafts is the reducer's call — so a malformed recipe is
-        // refused here and an over-budget one by the engine.
+        // ME-CRAFT (Meditative #17, R880): a recipe from the block editor. Structural validation only; the
+        // engine refuses an over-budget one.
         Some("craft") => serde_json::from_value(record.get("recipe")?.clone())
             .ok()
             .map(|recipe| Selection::Craft { recipe }),
@@ -489,9 +453,8 @@ fn parse_selections(value: &Value) -> Option<Vec<Selection>> {
     Some(out)
 }
 
-/// Structural validation only. Whether the action is *legal* is the reducer's call (§9.3), so this
-/// checks shapes and nothing else — but it rebuilds the body field by field, which is what keeps a
-/// client-supplied `playerId` (or any other smuggled key) from reaching `reduce`.
+/// Structural validation only; legality is the reducer's call (§9.3). It rebuilds the body field by field,
+/// which keeps a client-supplied `playerId` (or any other smuggled key) from reaching `reduce`.
 pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, MalformedMessage> {
     let Some(type_) = is_string(raw.get("type")) else {
         return Err(malformed(r#""action.type" must be a string"#));
@@ -506,8 +469,7 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
     if parsed.is_some_and(|kind| SERVER_ONLY_ACTION_TYPES.contains(&kind)) {
         return Err(malformed(format!(r#""{type_}" is a server-only action (R79)"#)));
     }
-    // R923000: the practice sandbox's tools work in a practice game alone; no match the server runs is
-    // a sandbox, and none takes one.
+    // R923000: the practice sandbox's tools work in a practice game alone.
     if parsed.is_some_and(|kind| PRACTICE_ONLY_ACTION_TYPES.contains(&kind)) {
         return Err(malformed(
             r#""sandbox" is a practice tool, never an action of a match (R923000)"#,
@@ -549,8 +511,7 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
                 };
                 embiggen = Some(parsed);
             }
-            // R1086: an Equip play onto one of the player's Units; a client that still sends the
-            // old name, `magnetic`, is read the same (R781000).
+            // R1086: Equip; the old name `magnetic` is read the same (R781000).
             let mut equip = None;
             if let Some(value) = raw.get("equip").or_else(|| raw.get("magnetic")) {
                 let Some(parsed) = is_bool(Some(value)) else {
@@ -580,7 +541,7 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
                 modes = Some(parsed);
             }
             // B5 E11, R454: the Plague Counters that pay for a play from the graveyard (Classic #74
-            // Corpse Plantation), as `legal_actions` lists them; whether they may pay is the reducer's.
+            // Corpse Plantation); whether they may pay is the reducer's.
             let mut plague = None;
             if let Some(value) = raw.get("plague") {
                 let Some(parsed) = parse_plague(value) else {
@@ -588,7 +549,7 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
                 };
                 plague = Some(parsed);
             }
-            // R783004, R1044: how a face-down play reveals travels as `faceDown`.
+            // R783004, R1044: how a face-down play reveals.
             let mut face_down = None;
             if let Some(value) = raw.get("faceDown") {
                 let Ok(parsed) = serde_json::from_value::<RevealAt>(value.clone()) else {
@@ -629,8 +590,7 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
             })
         }
         ActionType::Activate => {
-            // R384: the ability, its declared targets and modes and a Tribute cost's units travel in
-            // the action, as a play's do (R81); whether they are legal is the reducer's call.
+            // R384, R81: the ability and its targets travel as a play's do.
             let Some(instance_id) = is_string(raw.get("instanceId")) else {
                 return Err(malformed(r#""activate.instanceId" must be a string"#));
             };
@@ -735,7 +695,6 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
             };
             Ok(ActionBody::SetAutoEndTurn { enabled })
         }
-        // Unreachable: `CLIENT_ACTION_TYPES` admitted none of these.
         ActionType::Timeout
         | ActionType::DisconnectExpired
         | ActionType::CeilingReached
@@ -744,17 +703,15 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
     }
 }
 
-/// Longest nonce held in dedupe map (§9.8), in UTF-16 code units.
+/// Longest nonce in the dedupe map (§9.8), in UTF-16 code units.
 pub const MAX_NONCE_LENGTH: usize = 128;
 
-/// SPEC §11 R270: prefix for server-minted nonces (`timeout`, `disconnectExpired`, `ceilingReached`).
-/// Clients may not send one: a known nonce is acked and not applied, so it would swallow an expiry. The
-/// match host's machine mints them (`jackioh_shared::host`, #3101).
+/// SPEC §11 R270: prefix for server-minted nonces. A client may not send one: a known nonce is acked and not
+/// applied, so it would swallow an expiry. The match host's machine mints them (`jackioh_shared::host`).
 pub use jackioh_shared::host::SERVER_NONCE_PREFIX;
 
-/// SPEC §9.3, §9.8 and R270's rules for a client's nonce: a non-empty string of at most
-/// `MAX_NONCE_LENGTH`, outside the server's own namespace. The co-op parser holds them too, and its
-/// round's namespace on top (`duos::protocol`).
+/// SPEC §9.3, §9.8 and R270: a client nonce is a non-empty string of at most `MAX_NONCE_LENGTH`, outside
+/// the server's namespace. The co-op parser holds them too (`duos::protocol`).
 pub(crate) fn client_nonce(value: Option<&Value>) -> Result<&str, MalformedMessage> {
     let nonce = match is_string(value) {
         Some(nonce) if !nonce.is_empty() => nonce,
@@ -771,8 +728,7 @@ pub(crate) fn client_nonce(value: Option<&Value>) -> Result<&str, MalformedMessa
     Ok(nonce)
 }
 
-/// Frames exceeding this are rejected before parsing (§9.8), the transport's 1009 bound (SURFACE
-/// §11.3) held again so the parser stays total on its own.
+/// Frames over this are rejected before parsing (§9.8), the transport's 1009 bound (SURFACE §11.3).
 pub const MAX_FRAME_BYTES: usize = 64 * 1024;
 
 /// Total client message parser, never panics; every kept field is rebuilt.
@@ -832,8 +788,7 @@ pub fn parse_client_message(text: &str) -> Result<ClientMessage, MalformedMessag
             }))
         }
         "emote" => {
-            // R643, R1340: the pool's ids are the whole vocabulary; anything else is malformed, and there
-            // is nothing else on the frame to validate (no nonce, no seat — the actor stamps the seat).
+            // R643, R1340: the pool's ids are the whole vocabulary; there is nothing else on the frame.
             let value = parsed.get("emote").unwrap_or(&Value::Null);
             let emote = if is_emote_id(value) {
                 value.as_str().and_then(|text| text.parse::<EmoteId>().ok())
@@ -846,8 +801,7 @@ pub fn parse_client_message(text: &str) -> Result<ClientMessage, MalformedMessag
             }
         }
         "aim" => {
-            // R738: shape check only; a missing `aim` (not `null`) is malformed. Visibility is the
-            // actor's call (`match_actor.rs`).
+            // R738: shape check only; a missing `aim` (not `null`) is malformed. Visibility is the actor's.
             match parsed.get("aim").and_then(parse_aim) {
                 Some(aim) => Ok(ClientMessage::Aim(AimMessage { aim })),
                 None => Err(malformed(
@@ -856,8 +810,7 @@ pub fn parse_client_message(text: &str) -> Result<ClientMessage, MalformedMessag
             }
         }
         "choiceHover" => {
-            // R2739001: shape check only; a missing `index` (not `null`) is malformed. Whether a prompt
-            // is open and the index under its count is the actor's call (`match_actor.rs`).
+            // R2739001: shape check only; a missing `index` (not `null`) is malformed.
             let index = match parsed.get("index") {
                 Some(Value::Null) => Some(None),
                 value => non_negative_int(value).map(Some),
@@ -873,17 +826,15 @@ pub fn parse_client_message(text: &str) -> Result<ClientMessage, MalformedMessag
     }
 }
 
-// Social: watching and shared replays (#939, #940)
+// ---- Social: watching and shared replays (#939, #940) ----
 
-/// B51: `{"type":"watchers","count":n}`, sent to the players' own match sockets when the number of
-/// sockets watching the match changes (S7). A frame of its own rather than a `ServerMessage`: it
-/// carries nothing about the game, and no other frame changes for it.
+/// B51: `{"type":"watchers","count":n}`, sent to the players' match sockets when the number of watching
+/// sockets changes (S7). Not a `ServerMessage`: it carries nothing about the game.
 pub fn watchers_frame(count: usize) -> String {
     format!(r#"{{"type":"watchers","count":{count}}}"#)
 }
 
-/// The parser's own checks (#3490's malformed intents, #3516): each shape SURFACE §11.3 lets a
-/// client send is read as sent, and anything else is refused with its reason.
+/// The parser's checks (#3490, #3516): each shape SURFACE §11.3 lets a client send is read as sent.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::Row;
@@ -891,13 +842,11 @@ mod tests {
 
     use super::*;
 
-    /// An `action` frame around `body`, its nonce "n".
     fn action(mut body: Value) -> Result<ClientMessage, MalformedMessage> {
         body["nonce"] = json!("n");
         parse_client_message(&json!({ "type": "action", "action": body }).to_string())
     }
 
-    /// The body `action(body)` parses to.
     fn body_of(body: Value) -> ActionBody {
         match action(body) {
             Ok(ClientMessage::Action(message)) => message.body,
@@ -965,7 +914,6 @@ mod tests {
             client_nonce(Some(&json!(format!("{longest}n")))),
             Err(too_long.clone())
         );
-        // The count is in UTF-16 units, as the client's `nonce.length` counts it: two to an emoji.
         let longest = "😀".repeat(MAX_NONCE_LENGTH / 2);
         assert_eq!(client_nonce(Some(&json!(longest))), Ok(longest.as_str()));
         assert_eq!(client_nonce(Some(&json!(format!("{longest}😀")))), Err(too_long));
@@ -1357,9 +1305,8 @@ mod tests {
         );
     }
 
-    /// §9.3, R1253000, R4013000: each answer an action gets is the frame it was before the two actors
-    /// shared `answer_frame`, and the same bytes on a match socket and a co-op one; so is the
-    /// `forbidden` frame `refuse_watchers` sends a revoked watcher of either.
+    /// §9.3, R1253000, R4013000: each answer an action gets is the same bytes on a match socket and a co-op
+    /// one; so is the `forbidden` frame `refuse_watchers` sends a revoked watcher of either.
     #[test]
     fn an_actions_answer_is_the_same_frame_on_a_match_and_a_co_op_socket() {
         use crate::actor::match_actor::WATCH_NOT_ALLOWED;

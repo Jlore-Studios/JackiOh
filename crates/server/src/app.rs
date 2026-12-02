@@ -1,13 +1,8 @@
-//! The composition root (SURFACE §11.2): the only file that knows about the host, the framework and
-//! the driver. Everything below it depends on `App`, so this is where the abstract runtime becomes a
-//! concrete one: Supabase Auth, Postgres, axum for HTTP and the WebSocket on one port, the real engine.
+//! The composition root (SURFACE §11.2): the only file that knows the host (Supabase Auth, Postgres,
+//! axum serving HTTP and the WebSocket on one port) and the real engine. No rule or constant here (R79).
 //!
-//! Nothing here decides a rule or states a constant: every number is `crate::config`'s (R79).
-//!
-//! BUILD M8's `E2E=1` mode is chosen here and nowhere else. When `env.e2e` is true this file binds
-//! the in-memory store of `db/fake.rs` and the fixture provider of `auth.rs` (`E2eAuth`), and runs
-//! R144's reseed before the port opens; the route table is the same. `env.rs` refuses `E2E` together
-//! with `NODE_ENV=production`, so none of it is reachable in a production deployment.
+//! It alone picks BUILD M8's `E2E=1` mode: `db/fake.rs`'s store, `auth.rs`'s `E2eAuth` and R144's
+//! reseed before the port opens. `env.rs` refuses `E2E` with `NODE_ENV=production`.
 
 use std::future::Future;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -31,93 +26,72 @@ use crate::db;
 use crate::env::{self, Env};
 use crate::loops;
 
-/// The server: every port bound exactly once (SURFACE §11.2). What it keeps in memory is one per app,
-/// so a fresh app starts empty and one test's floods, offers or seats never leak into another's.
+/// The server (SURFACE §11.2); its memory is per app, so tests never share it.
 pub struct App {
     pub env: Env,
     pub db: db::store::Db,
     pub auth: Auth,
-    /// The live match actors. Queue, rooms and series start matches through it while the actor
-    /// inside it reduces them.
     pub matches: actor::registry::Registry,
     /// §9.8's per-account rate limit at the API (R109, R157).
     pub limiter: api::http::RateLimiter,
-    /// SPEC §11 R2478000: the profile id each verified auth user was last resolved to, which refuses
-    /// an account whose R109 budget is spent before the store is read.
+    /// SPEC §11 R2478000: each auth user's last profile id, to refuse a spent R109 budget before the store.
     pub known_profiles: api::http::KnownProfiles,
-    /// #3826: each route's run of internal errors (`api::http::RouteHealth`), which raises
-    /// `api.route.failing`.
+    /// Each route's run of internal errors (`api.route.failing`).
     pub route_health: api::http::RouteHealth,
-    /// R1443: sign-ins by username, counted per address and, apart, per username.
+    /// R1443: username sign-ins, per address and per username.
     pub sign_in_limiter: api::http::RateLimiter,
-    /// R4008000: the wrong room, co-op room and lobby codes each account and address has tried.
+    /// R4008000: wrong room, co-op and lobby codes, per account and address.
     pub code_guesses: api::guesses::CodeGuesses,
-    /// The catalog this build ships, its version and the deployed commit.
+    /// The shipped catalog, version and deployed commit.
     pub catalog: api::catalog::Catalog,
-    /// The operator's redemption pause, as this process mirrors it (§9.4, R4131000).
+    /// The operator's redemption pause, mirrored (§9.4, R4131000).
     pub redemption_pause: Mutex<api::codes::PauseState>,
     /// R768: the opened replays and the replay routes' own allowance.
     pub replays: api::replays::Replays,
-    /// SPEC §11 R978000: the public card statistics' computed per-patch reports and R1583000's play
-    /// rates.
+    /// R978000's per-patch card statistics and R1583000's play rates.
     pub card_stats: api::stats::KeptReports,
-    /// SPEC §11 R897000: when each queued profile was last heard from.
+    /// R897000: when each queued profile was last heard from.
     pub queue_presence: api::queue::QueuePresence,
-    /// SPEC §11 R1996000: the queue readout last counted, kept for `QUEUE_READOUT_CACHE_TTL_SECONDS`.
+    /// R1996000: the last queue readout, kept for `QUEUE_READOUT_CACHE_TTL_SECONDS`.
     pub queue_readout: api::queue::KeptReadout,
-    /// SPEC §11 R672: the rematch offers in memory (`api::rematch`).
+    /// R672's rematch offers.
     pub rematch_offers: api::rematch::RematchOffers,
-    /// SPEC §11 R2092000: the co-op Play again offers in memory (`duos::again`).
+    /// R2092000's co-op Play again offers.
     pub duos_again_offers: crate::duos::again::DuosAgainOffers,
-    /// SPEC §11 R1523000: the seat ledger, the one game each profile holds (`seats`); `serve` boots it
-    /// before the port opens.
+    /// R1523000: the seat ledger, one game per profile; `serve` boots it before the port opens.
     pub seats: crate::seats::Seats,
-    // Social: friends, presence, challenges, chat (#937, #938, #941)
     /// SPEC S7: the friend requests' and chat's own allowances (B43, B53).
     pub social: crate::social::Social,
-    /// #3619: the allowances of `POST /api/client-errors`, per address and per account.
+    /// `POST /api/client-errors`'s allowances, per address and per account.
     pub client_errors: api::client_errors::ClientErrors,
-    /// #1035: the setup of the blocking job a whole-log fold runs in (`actor::engine::off_runtime`):
-    /// `actor::engine::registered_thread` here; a test's carries its thread's cards over.
+    /// A whole-log fold's blocking-job setup (`actor::engine::off_runtime`); a test's keeps its cards.
     pub engine_thread: actor::engine::EngineThread,
-    /// A match its own log does not reproduce, logged and filed for the night bot
-    /// (`bug_reports.rs`): GitHub with `CREATE_ISSUES_TOKEN`, a record in a test's app.
+    /// Files a match its log does not reproduce for the night bot (`CREATE_ISSUES_TOKEN`).
     pub bug_reports: crate::bug_reports::BugReports,
-    /// SPEC §11 R1935000: the daily super run's last runs, read from GitHub for `/stats` and kept
-    /// (`api::ci_runs`); a test's app answers what the test gives it.
+    /// R1935000: the daily super run's last runs, from GitHub, for `/stats`.
     pub ci_runs: api::ci_runs::CiRuns,
-    /// §14.12: whether the economy pays out, `config::ECONOMY_LIVE` at boot, on since the economy
-    /// went live (R1310000). A field so a test can turn it off; nothing else sets it.
+    /// §14.12, R1310000: whether the economy pays out (`config::ECONOMY_LIVE`); only a test changes it.
     pub economy_live: bool,
-    /// §14.8, #1303: the permits of the practice claims being verified at once,
-    /// `PRACTICE_VERIFY_CONCURRENCY` of them (`api::practice`).
+    /// §14.8: permits for the practice claims verified at once.
     pub practice_verifications: tokio::sync::Semaphore,
-    /// SPEC §11 R2422000: how many practice claims are settling now (`api::practice`), so the
-    /// shutdown drain waits for every one before it closes the store.
+    /// R2422000: the practice claims settling now, which the shutdown drain waits for.
     pub practice_settles: tokio::sync::watch::Sender<usize>,
-    /// SPEC §11 R5296000: how many rematch creates and lobby Starts run now on a task of their own
-    /// ([`spawn_start`]), so the shutdown drain waits for every one before it closes the store.
+    /// R5296000: rematch creates and lobby Starts now on their own task ([`spawn_start`]), drained alike.
     pub starts_running: tokio::sync::watch::Sender<usize>,
-    /// SPEC §11 R3500001: the seeds whose settle runs now in this process (`api::practice`), so the
-    /// retention sweep never folds a claim a live settle still works on.
+    /// R3500001: the seeds settling in this process, which the retention sweep never folds.
     pub practice_settling: Mutex<std::collections::BTreeSet<String>>,
-    /// SPEC §11 R2378000: each account's spends, one running and the rest waiting their turn
-    /// (`economy::spend_slots`).
+    /// R2378000: each account's spends, one running, the rest queued.
     pub spends: crate::economy::spend_slots::SpendSlots,
-    /// SPEC §14.13, R2875000: the news entries this build ships (`news.json`, checked at boot by
-    /// `economy::news::parse`), oldest first. A field so a test can post its own.
+    /// §14.13, R2875000: this build's `news.json` entries, oldest first.
     pub news: Vec<crate::economy::news::NewsEntry>,
-    /// SPEC §9.13 (#3727): the daily games' mail and push channels, each `None` while its keys are
-    /// unset, and the e2e mode's clock offset (`daily::DailyState`).
+    /// §9.13: the daily games' mail and push channels (`None` while unkeyed) and e2e clock offset.
     pub daily: crate::daily::DailyState,
 }
 
 // The clock
 
-/// Epoch milliseconds, anchored once to the wall clock and advanced by tokio's, so a test's
-/// `tokio::time::pause()` and `advance()` move every deadline the server reads. The anchor is a `std`
-/// instant, the same in every runtime: anchoring on the first caller's tokio instant would freeze
-/// every other runtime's reading at that caller's paused clock.
+/// Epoch ms: the wall clock once, then tokio's, so `pause()` and `advance()` move every deadline. The
+/// anchor is `std`: a tokio one would freeze other runtimes at the first caller's pause.
 pub fn now_ms() -> i64 {
     static ANCHOR: OnceLock<(std::time::Instant, i64)> = OnceLock::new();
     let (at, epoch_ms) = *ANCHOR.get_or_init(|| {
@@ -130,8 +104,7 @@ pub fn now_ms() -> i64 {
     reading_at(at, epoch_ms, tokio::time::Instant::now().into_std())
 }
 
-/// `now_ms`'s reading at `now` for its anchor, `at` reading `epoch_ms`. `now` comes before `at` only
-/// on a test's paused clock, paused before the anchor was taken.
+/// `now_ms` at `now`, `at` reading `epoch_ms`; `now` precedes `at` only on a clock paused before it.
 fn reading_at(at: std::time::Instant, epoch_ms: i64, now: std::time::Instant) -> i64 {
     let nanos: i128 = match now.checked_duration_since(at) {
         Some(after) => after.as_nanos() as i128,
@@ -143,10 +116,9 @@ fn reading_at(at: std::time::Instant, epoch_ms: i64, now: std::time::Instant) ->
 
 // BUILD M8's `E2E=1` mode
 
-/// Not in SPEC: placeholders so `E2E=1 jackioh-server` (`e2e/README.md`) boots with no `.env`, each
-/// filled in ONLY when the variable is unset; `env.rs` validates the whole contract whatever the mode.
-/// `CATALOG_VERSION` must equal the version this build compiled in (SURFACE §11.3). `CODE_PEPPER` is a
-/// throwaway: the fixture invite codes are checked into `e2e/support/config.ts`.
+/// Not in SPEC: placeholders for unset variables, so `E2E=1 jackioh-server` boots with no `.env`.
+/// `CATALOG_VERSION` is the compiled one (SURFACE §11.3); `CODE_PEPPER` is a throwaway (the fixture
+/// codes are in `e2e/support/config.ts`).
 fn e2e_env_defaults() -> Vec<(&'static str, String)> {
     vec![
         ("SUPABASE_URL", "https://e2e-fixture-auth.invalid".to_string()),
@@ -161,8 +133,7 @@ fn e2e_env_defaults() -> Vec<(&'static str, String)> {
         ),
         ("PUBLIC_ORIGINS", VITE_DEV_ORIGINS.join(",")),
         ("CATALOG_VERSION", jackioh_cards::catalog_version().to_string()),
-        // R3074000: no fixture account has an authenticator app, so the dev dashboard is as
-        // staging's: no two-step code.
+        // R3074000: no fixture account has an authenticator app, so no two-step code.
         ("DEV_STRICT", "off".to_string()),
     ]
 }
@@ -172,9 +143,7 @@ fn e2e_requested(source: &IndexMap<String, String>) -> bool {
     raw == Some("1") || raw == Some("true")
 }
 
-/// `env::load_env`, with the end-to-end placeholders applied first when `E2E` asks for them. The
-/// production path is `load_env(environment)` exactly: when `E2E` is unset or false this function
-/// adds nothing and changes no message.
+/// `env::load_env` after the `E2E` placeholders; without `E2E` it is exactly `load_env(environment)`.
 pub fn load_server_env(source: &IndexMap<String, String>) -> anyhow::Result<Env> {
     if !e2e_requested(source) {
         return env::load_env(source).map_err(|error| anyhow!("{error}"));
@@ -189,8 +158,7 @@ pub fn load_server_env(source: &IndexMap<String, String>) -> anyhow::Result<Env>
     env::load_env(&merged).map_err(|error| anyhow!("{error}"))
 }
 
-/// The browser origins this deployment trusts: `PUBLIC_ORIGINS` for CORS and the WebSocket `Origin`
-/// check (`env.rs`), plus Vite's dev origins in end-to-end mode.
+/// The origins CORS and the WebSocket `Origin` check trust: `PUBLIC_ORIGINS`, plus Vite's in E2E mode.
 pub fn browser_origins(env: &Env) -> Vec<String> {
     let configured: Vec<String> = env
         .public_origins
@@ -211,17 +179,16 @@ pub fn browser_origins(env: &Env) -> Vec<String> {
 
 // The route table
 
-/// What a handler returns before it is awaited: boxed, so every route fits one table.
+/// Boxed, so every route fits one table.
 pub type HandlerFuture<'a> = Pin<Box<dyn Future<Output = ApiResult> + Send + 'a>>;
 
-/// Every handler, boxed by `h!`. SURFACE §11.2 writes `&App`, but a handler that starts a match hands
-/// `Registry::start` the `&Arc<App>` its actor keeps, so every handler takes the `Arc`.
+/// Every handler, boxed by `h!`, takes `&Arc<App>` (not SURFACE §11.2's `&App`) for `Registry::start`.
 pub type Handler = for<'a> fn(&'a Arc<App>, Req) -> HandlerFuture<'a>;
 
-/// One route: method, path (`:name` segments land in `req.params`), auth level, handler.
+/// Method, path (`:name` segments land in `req.params`), auth level, handler.
 pub type Route = (&'static str, &'static str, AuthLevel, Handler);
 
-/// Wraps `pub async fn name(app: &Arc<App>, req: Req) -> ApiResult` into a `Handler`.
+/// Boxes `async fn(&Arc<App>, Req) -> ApiResult` into a `Handler`.
 macro_rules! h {
     ($handler:path) => {{
         fn boxed<'a>(app: &'a Arc<App>, req: Req) -> HandlerFuture<'a> {
@@ -231,11 +198,9 @@ macro_rules! h {
     }};
 }
 
-/// Every route the server serves, in one table, in the order the router tries them in
-/// (`api::http::dispatch`), which tests assert. Auth levels (§9.4): `None` is open; `User` is a
-/// verified token and a profile of any status (the code screen); `Active` also needs `status = 'active'`.
+/// Every route, in `api::http::dispatch`'s order, which tests assert. §9.4's levels: `None` is open,
+/// `User` a verified token and any profile status (the code screen), `Active` also `status = 'active'`.
 pub static ROUTES: &[Route] = &[
-    // api/auth.rs
     (
         "POST",
         "/api/auth/signin",
@@ -261,14 +226,13 @@ pub static ROUTES: &[Route] = &[
         h!(api::auth::delete_account),
     ),
     ("GET", "/api/auth/me", AuthLevel::User, h!(api::auth::get_me)),
-    // api/consent.rs (R757000, R757001)
+    // R757000, R757001
     (
         "POST",
         "/api/account/consent",
         AuthLevel::User,
         h!(api::consent::post_consent),
     ),
-    // api/catalog.rs
     (
         "GET",
         "/api/catalog",
@@ -281,7 +245,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(api::catalog::get_catalog_version),
     ),
-    // api/codes.rs
     (
         "POST",
         "/api/codes/redeem",
@@ -294,14 +257,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::User,
         h!(api::codes::get_status),
     ),
-    // api/collection.rs
     (
         "GET",
         "/api/collection",
         AuthLevel::Active,
         h!(api::collection::get_collection),
     ),
-    // economy/packs.rs (SPEC §14.3, §14.4; #1301)
+    // §14.3, §14.4
     (
         "GET",
         "/api/packs",
@@ -327,7 +289,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::economy::packs::post_open_all),
     ),
-    // economy/tokens.rs (SPEC §14.5; #1305)
+    // §14.5
     (
         "GET",
         "/api/tokens",
@@ -346,7 +308,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::economy::tokens::post_redeem_cosmetic),
     ),
-    // economy/cosmetic_packs.rs (SPEC §14.6; #1306)
+    // §14.6
     (
         "GET",
         "/api/cosmetic-packs",
@@ -365,7 +327,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::economy::cosmetic_packs::post_chase),
     ),
-    // api/economy.rs (#1302)
     (
         "GET",
         "/api/wallet",
@@ -378,7 +339,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::economy::get_tracks),
     ),
-    // api/quests.rs (#1304)
     (
         "GET",
         "/api/quests",
@@ -403,7 +363,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::quests::dev_complete_quest),
     ),
-    // api/admin.rs (#3074): the dev dashboard (R3074000-R3074003)
+    // The dev dashboard (R3074000-R3074003)
     ("GET", "/api/admin/me", AuthLevel::Active, h!(api::admin::get_me)),
     (
         "GET",
@@ -453,7 +413,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::admin::get_audit),
     ),
-    // api/news.rs (#2875)
     ("GET", "/api/news", AuthLevel::Active, h!(api::news::get_news)),
     (
         "POST",
@@ -468,7 +427,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::news::post_claim_all_news),
     ),
-    // api/practice.rs (#1303)
     (
         "POST",
         "/api/practice/seeds",
@@ -487,14 +445,14 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::practice::post_claim),
     ),
-    // api/cosmetics.rs (R1313000)
+    // R1313000
     (
         "GET",
         "/api/cosmetics",
         AuthLevel::Active,
         h!(api::cosmetics::get_owned_cosmetics),
     ),
-    // api/card_picks.rs (R1834000, R1834001)
+    // R1834000, R1834001
     (
         "GET",
         "/api/card-picks",
@@ -513,7 +471,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::card_picks::upload_card_picks),
     ),
-    // api/proficiency.rs (R3013001)
+    // R3013001
     (
         "GET",
         "/api/proficiency",
@@ -526,7 +484,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::proficiency::put_proficiency_stamp),
     ),
-    // api/decks.rs
     ("GET", "/api/decks", AuthLevel::Active, h!(api::decks::list_decks)),
     (
         "PUT",
@@ -540,14 +497,14 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::decks::delete_deck),
     ),
-    // R3212001: every dirty deck and trio, and every deletion, in one request.
+    // R3212001: one request saves every dirty deck and trio, and every deletion.
     (
         "POST",
         "/api/decks/sync",
         AuthLevel::Active,
         h!(api::decks::sync_decks),
     ),
-    // R2100000: a deck's earlier versions, and the restore of one.
+    // R2100000: a deck's earlier versions, and restoring one.
     (
         "GET",
         "/api/decks/:id/versions",
@@ -578,7 +535,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::decks::delete_trio),
     ),
-    // api/queue.rs
     ("POST", "/api/queue", AuthLevel::Active, h!(api::queue::enqueue)),
     ("DELETE", "/api/queue", AuthLevel::Active, h!(api::queue::dequeue)),
     (
@@ -587,7 +543,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::User,
         h!(api::queue::population),
     ),
-    // actor/rooms.rs (R1075000's `mine` and `cancel`)
+    // R1075000's `mine` and `cancel`
     ("GET", "/api/rooms", AuthLevel::Active, h!(actor::rooms::mine)),
     ("POST", "/api/rooms", AuthLevel::Active, h!(actor::rooms::create)),
     (
@@ -602,7 +558,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(actor::rooms::cancel),
     ),
-    // api/series.rs
     (
         "GET",
         "/api/series/:id",
@@ -627,7 +582,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::series::match_series),
     ),
-    // api/tutorial.rs
     (
         "GET",
         "/api/tutorial",
@@ -640,7 +594,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::tutorial::put_tutorial),
     ),
-    // api/ranked.rs
     (
         "GET",
         "/api/ranked",
@@ -659,7 +612,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::ranked::get_match_ranks),
     ),
-    // api/rematch.rs
     (
         "POST",
         "/api/matches/:matchId/rematch",
@@ -672,7 +624,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::rematch::rematch_status),
     ),
-    // api/settings.rs
     (
         "GET",
         "/api/settings",
@@ -685,7 +636,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::settings::put_settings),
     ),
-    // api/stats.rs
     (
         "GET",
         "/api/stats/cards",
@@ -722,7 +672,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(api::stats::get_versions),
     ),
-    // R4681001: the Hall of Fame's four lists, public and cached as the versions are.
+    // R4681001: the Hall of Fame, public and cached as the versions are.
     (
         "GET",
         "/api/stats/hall-of-fame",
@@ -753,7 +703,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(api::stats::get_players),
     ),
-    // api/username.rs (R1435)
+    // R1435
     (
         "GET",
         "/api/username/preview",
@@ -772,7 +722,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::username::post_skip),
     ),
-    // api/dev.rs (R1300000): a dev account's own tools; each answers anyone else 403 itself.
+    // R1300000: a dev account's own tools; each answers anyone else 403 itself.
     ("POST", "/api/dev/xp", AuthLevel::Active, h!(api::dev::give_xp)),
     (
         "POST",
@@ -801,16 +751,14 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::dev::fill_bar),
     ),
-    // R5274000: `/stats`' Fetch live, which lets go of the card statistics the server keeps.
+    // R5274000: `/stats`' Fetch live drops the server's kept card statistics.
     (
         "POST",
         "/api/dev/stats-refresh",
         AuthLevel::Active,
         h!(api::stats::post_refresh),
     ),
-    // Social: watching and shared replays (#939, #940)
-    // social/shares.rs (B52). Ahead of `GET /api/replays/:matchId`, which would read `shared` as a
-    // match id.
+    // B52, before `GET /api/replays/:matchId`, which would read `shared` as an id.
     (
         "GET",
         "/api/replays/shared",
@@ -836,8 +784,6 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::social::shares::unshare_replay),
     ),
-    // end Social: watching and shared replays
-    // api/replays.rs
     (
         "GET",
         "/api/replays",
@@ -850,9 +796,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::replays::get_replay),
     ),
-    // Social: friends, presence, challenges, chat (#937, #938, #941)
-    // social/*.rs (SPEC S7). `/api/chat/unread` comes before `/api/chat/:friendId`, which would
-    // otherwise take it as a friend's id.
+    // SPEC S7. `/api/chat/unread` precedes `/api/chat/:friendId`, which would take it as a friend's id.
     (
         "GET",
         "/api/friends",
@@ -919,7 +863,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::social::reads::get_social),
     ),
-    // R4039000: the notification feed, the caller's own rows.
+    // R4039000: the caller's own notification feed.
     (
         "GET",
         "/api/notifications",
@@ -980,9 +924,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::social::chat::send),
     ),
-    // end Social
-    // Duos co-op (#946)
-    // Fullsend SPEC S6: duos/rooms.rs and duos/replay.rs.
+    // Duos co-op (Fullsend SPEC S6).
     (
         "POST",
         "/api/duos/rooms",
@@ -1031,8 +973,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::duos::again::again_status),
     ),
-    // end Duos co-op (#946)
-    // Private lobbies (#3730, #3731; R3730000 to R3730006, R3731000): lobby/mod.rs.
+    // Private lobbies (R3730000 to R3730006, R3731000).
     (
         "POST",
         "/api/lobbies",
@@ -1107,7 +1048,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::lobby::move_member),
     ),
-    // daily/ (SPEC §9.13, #3727): daily games over plain HTTPS.
+    // daily/ (§9.13), over plain HTTPS.
     (
         "GET",
         "/api/daily",
@@ -1199,56 +1140,53 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(crate::daily::notify::unsubscribe_post),
     ),
-    // The Worker's hourly cron (apps/edge `DAILY_SWEEP_PATH`): outside `/api` and `/ws`, which the
-    // Worker never forwards from the public, so only it reaches the sweep.
+    // The Worker's hourly cron (apps/edge `DAILY_SWEEP_PATH`), outside the `/api` and `/ws` it
+    // forwards from the public, so only it gets here.
     (
         "POST",
         crate::config::DAILY_SWEEP_PATH,
         AuthLevel::None,
         h!(crate::daily::notify::sweep_route),
     ),
-    // R4691000: what the Worker asks as the server goes to sleep (apps/edge `DAILY_NEXT_PATH`), outside
-    // `/api` and `/ws` as the sweep is.
+    // R4691000: the Worker's ask on going to sleep (apps/edge `DAILY_NEXT_PATH`), outside `/api` and
+    // `/ws` too.
     (
         "GET",
         crate::config::DAILY_NEXT_PATH,
         AuthLevel::None,
         h!(crate::daily::notify::next_due_route),
     ),
-    // api/e2e.rs (R144): the reseed on demand, end-to-end mode only; anywhere else its handler
-    // answers as a path nobody serves.
+    // R144: the reseed on demand, E2E mode only; elsewhere it answers as an unserved path.
     (
         "POST",
         api::e2e::E2E_RESEED_PATH,
         AuthLevel::None,
         h!(api::e2e::post_reseed),
     ),
-    // #3727: the daily clock's offset, end-to-end mode only, so a spec can watch a move run out.
+    // The daily clock's offset, E2E mode only, so a spec can watch a move run out.
     (
         "POST",
         api::e2e::E2E_DAILY_CLOCK_PATH,
         AuthLevel::None,
         h!(api::e2e::post_daily_clock),
     ),
-    // api/client_errors.rs (#3619): a crash in a player's browser, told to the owners.
     (
         "POST",
         "/api/client-errors",
         AuthLevel::None,
         h!(api::client_errors::post_client_error),
     ),
-    // api/health.rs (#861): the Worker reads /healthz's commit, and its daily cron requests /readyz.
+    // The Worker reads /healthz's commit; its daily cron requests /readyz.
     ("GET", "/healthz", AuthLevel::None, h!(api::health::get_healthz)),
     ("GET", "/readyz", AuthLevel::None, h!(api::health::get_readyz)),
 ];
 
 // Boot
 
-/// Unit conversion, not configuration: R109 states its API allowance *per minute*, and
-/// `API_REQUESTS_PER_MINUTE` is the number itself.
+/// A unit, not configuration: R109 states its allowance per minute; `API_REQUESTS_PER_MINUTE` is the number.
 const API_RATE_WINDOW_MS: i64 = 60_000;
 
-/// Assembles the app from the environment. Every port is bound exactly once, here.
+/// Assembles the app, binding every port once.
 pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     let mut catalog = api::catalog::load_catalog(api::catalog::LoadCatalogOptions {
         version: Some(env.catalog_version.to_string()),
@@ -1271,10 +1209,8 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         });
         (store, Auth::E2e(E2eAuth::new()))
     } else {
-        // The pool connects lazily: a store that cannot be reached fails the first request that
-        // needs it, loudly, rather than the boot. Its idle timeout closes a connection before
-        // Supavisor drops it, except the few it keeps warm, which the `db.heartbeat` loop pings
-        // under that timeout (#3208).
+        // Lazy: an unreachable store fails its first request, not the boot. The idle timeout beats
+        // Supavisor's drop; `db.heartbeat` keeps the warm few alive.
         let pool = db::pg::create_postgres_store(&db::pg::PostgresStoreOptions {
             connection_string: env.database_url.to_string(),
             max: None,
@@ -1319,8 +1255,6 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         rematch_offers: api::rematch::RematchOffers::default(),
         duos_again_offers: crate::duos::again::DuosAgainOffers::default(),
         seats: crate::seats::Seats::default(),
-        // Social: friends, presence, challenges, chat (#937, #938, #941)
-        // SPEC S7: B49's sweep that marks lapsed challenges expired.
         social: crate::social::Social::default(),
         client_errors: Default::default(),
         engine_thread: actor::engine::registered_thread,
@@ -1337,16 +1271,16 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     });
 
     if app.env.e2e {
-        // Loud, and at `alert` level, because a server holding fixture accounts that accept three
-        // hard-coded bearer tokens must never be mistaken for a real one.
+        // Loud (`alert` level): fixture accounts take three hard-coded bearer tokens; never mistake
+        // this for a real server.
         tracing::error!(
             event = "server.e2e_mode",
             warning = "BUILD M8 fixture mode: static test tokens, an in-memory store and no database. Never a production deployment.",
             store = "in-memory",
             auth = "fixture",
         );
-        // R144: reseeded on every start, before the port opens, so no request can land on half a
-        // fixture set and so spec 10 is repeatable run after run.
+        // R144: reseeded each start, before the port opens: no request meets half a fixture set, and
+        // spec 10 repeats.
         api::e2e::seed_e2e_fixtures(&app)
             .await
             .map_err(|error| anyhow!("{error:?}"))?;
@@ -1354,8 +1288,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     Ok(app)
 }
 
-/// A WebSocket handshake (`Upgrade: websocket`), which `actor::ws_server::handle` answers; anything
-/// else on the same path is an ordinary request for the API router.
+/// `Upgrade: websocket`; anything else on a socket's path is the API's.
 fn is_websocket_upgrade(request: &Request) -> bool {
     request
         .headers()
@@ -1364,9 +1297,8 @@ fn is_websocket_upgrade(request: &Request) -> bool {
         .is_some_and(|value| value.eq_ignore_ascii_case("websocket"))
 }
 
-/// The API: CORS first (preflights never reach the router), then the server's own router over `ROUTES`.
-/// The browser and the API are separate origins (§9.2); without CORS every `fetch` from `apps/web`
-/// is blocked before a handler runs.
+/// CORS first (preflights skip the router), then `ROUTES`: the browser and API are separate origins
+/// (§9.2).
 async fn serve_api(app: Arc<App>, cors: Arc<CorsOptions>, request: Request) -> Response {
     api::cors::with_cors(&cors, request, move |request| async move {
         api::http::dispatch(&app, ROUTES, request).await
@@ -1374,11 +1306,10 @@ async fn serve_api(app: Arc<App>, cors: Arc<CorsOptions>, request: Request) -> R
     .await
 }
 
-/// SURFACE §11.2: `/ws/match` for the match socket (SPEC §9.2: one WebSocket per player, upgraded on
-/// the same listener the API serves) and one fallback that runs `api::http::dispatch`, so its
-/// matcher, its order and its 404 for a wrong method, decides every API answer, never axum's.
-/// R190: the socket's peer address travels with the request (`ConnectInfo<SocketAddr>`, installed by
-/// `serve`), because a request outside the trusted proxy chain is keyed on it.
+/// SURFACE §11.2: `/ws/match` (SPEC §9.2: one WebSocket per player, on the API's listener) and a
+/// fallback to `api::http::dispatch`, which decides every answer (its order, its wrong-method 404),
+/// never axum. R190: `serve` attaches the peer address (`ConnectInfo<SocketAddr>`), the key of a
+/// request outside the trusted proxy chain.
 pub fn router(app: Arc<App>) -> Router {
     let cors = Arc::new(CorsOptions {
         origins: browser_origins(&app.env),
@@ -1398,9 +1329,7 @@ pub fn router(app: Arc<App>) -> Router {
         }
     };
 
-    // Social: watching and shared replays (#939, #940)
-    // S7's `/ws/watch`, a friend's seat watched SPECTATE_DELAY_MS behind (`social::watch`); as on
-    // `/ws/match`, anything but an upgrade on its path is the API's.
+    // S7's `/ws/watch`, a friend's seat SPECTATE_DELAY_MS behind; non-upgrades go to the API.
     let watch_app = app.clone();
     let watch_cors = cors.clone();
     let watch = move |request: Request| {
@@ -1414,9 +1343,7 @@ pub fn router(app: Arc<App>) -> Router {
             }
         }
     };
-    // end Social: watching and shared replays
-    // R3214000: `/ws/social`, a tab's challenges, unread counts and chat and friends nudges pushed
-    // (`social::live`); as on `/ws/match`, anything but an upgrade on its path is the API's.
+    // R3214000: `/ws/social` pushes a tab's challenges, unread counts and chat and friends nudges.
     let social_app = app.clone();
     let social_cors = cors.clone();
     let social_socket = move |request: Request| {
@@ -1430,11 +1357,8 @@ pub fn router(app: Arc<App>) -> Router {
             }
         }
     };
-    // api/replays.rs
 
-    // end Social
-    // Duos co-op (#946)
-    // Fullsend SPEC S6: `/ws/duos`, the co-op socket, beside `/ws/match` (`actor::ws_server::handle_duos`).
+    // Fullsend SPEC S6: `/ws/duos`, the co-op socket.
     let duos_app = app.clone();
     let duos_cors = cors.clone();
     let duos_socket = move |request: Request| {
@@ -1448,9 +1372,6 @@ pub fn router(app: Arc<App>) -> Router {
             }
         }
     };
-    // end Duos co-op (#946)
-    // api/e2e.rs (R144): the reseed on demand, end-to-end mode only; anywhere else its handler
-    // answers as a path nobody serves.
 
     let fallback = move |request: Request| {
         let app = app.clone();
@@ -1460,18 +1381,14 @@ pub fn router(app: Arc<App>) -> Router {
 
     Router::new()
         .route(actor::ws_server::WS_PATH, axum::routing::any(socket))
-        // Social (#939): S7's watch socket.
         .route(actor::ws_server::WATCH_PATH, axum::routing::any(watch))
-        // R3214000: the social socket.
         .route(actor::ws_server::SOCIAL_PATH, axum::routing::any(social_socket))
-        // Duos co-op (#946)
         .route(actor::ws_server::WS_DUOS_PATH, axum::routing::any(duos_socket))
         .fallback(fallback)
 }
 
-/// One line of JSON per event on stdout: enough for a hosted log drain, nothing to configure.
-/// `RUST_LOG` narrows it; the default is `info`. `alerts`, when the deployment can tell anyone,
-/// hands every alert line to people as well (`alerts.rs`, #3595).
+/// JSON lines on stdout for a log drain; `RUST_LOG` narrows it (default `info`). `alerts` also tells
+/// people of every alert line.
 fn init_logging(alerts: Option<crate::alerts::AlertLayer>) {
     use tracing_subscriber::layer::SubscriberExt;
     use tracing_subscriber::util::SubscriberInitExt;
@@ -1490,13 +1407,11 @@ fn init_logging(alerts: Option<crate::alerts::AlertLayer>) {
         .try_init();
 }
 
-/// Starts the background loops through `loops::spawn_supervised` and keeps their handles, so
-/// `stop_loops` can abort them on shutdown (#861).
+/// Starts the supervised loops, keeping the handles `stop_loops` aborts.
 fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
-    // §9.5: the matchmaker's sweeper and the reaper; R260, R263: the series sweeper runs the pick
-    // clock and starts a game a restart left unstarted. The retention purge runs once now, since the
-    // container sleeps after five idle minutes (apps/edge's `SLEEP_AFTER`). R1454: with `LADDER_BOTS=on`, the bot pool
-    // is sized once now and then hourly.
+    // §9.5: matchmaker, reaper; R260, R263: the series sweeper runs the pick clock and starts games a
+    // restart left unstarted. The retention purge runs at once, as the container sleeps when idle
+    // (apps/edge's `SLEEP_AFTER`). R1454: `LADDER_BOTS=on` sizes the bot pool now, then hourly.
     let mut running = vec![
         (
             "matchmaker",
@@ -1514,9 +1429,7 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
             "retention.purge",
             loops::spawn_supervised("retention.purge", app.clone(), api::retention::run_purge),
         ),
-        // Social: friends, presence, challenges, chat (#937, #938, #941)
-        // SPEC S7: B49's sweep that marks lapsed challenges expired. (B53's chat purge runs inside
-        // `retention.purge`.)
+        // SPEC S7: B49's sweep expires lapsed challenges (B53's chat purge is in `retention.purge`).
         (
             "challenges.sweeper",
             loops::spawn_supervised(
@@ -1525,23 +1438,20 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
                 crate::social::challenges::run_sweeper,
             ),
         ),
-        // end Social
-        // Duos co-op (#946)
-        // Fullsend SPEC S6, B34, B40: expired co-op rooms go, finished actors leave memory, and a live
-        // co-op match a restart left without an actor is folded back.
+        // Fullsend SPEC S6, B34, B40: expired co-op rooms go, finished actors leave memory, a live match
+        // left actorless by a restart folds back.
         (
             "duos.sweeper",
             loops::spawn_supervised("duos.sweeper", app.clone(), crate::duos::run_sweeper),
         ),
-        // end Duos co-op (#946)
-        // SPEC §9.13 (#3727): the daily games' sweep while the server is awake; the Worker's hourly
-        // cron runs the same sweep through `POST /daily-sweep` while it sleeps, once one is due (R4691000).
+        // §9.13: the daily sweep while awake; asleep, the Worker's hourly cron runs it via
+        // `POST /daily-sweep` once due (R4691000).
         (
             "daily.sweeper",
             loops::spawn_supervised("daily.sweeper", app.clone(), crate::daily::notify::run_sweeper),
         ),
     ];
-    // #3208: the store's heartbeat keeps the pool's warm connections open while the server is quiet.
+    // Keeps the pool's warm connections open while the server is quiet.
     if let db::store::Db::Pg(pool) = &app.db {
         running.push((
             "db.heartbeat",
@@ -1557,8 +1467,7 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
     running
 }
 
-/// Aborts every loop `spawn_loops` started and waits for the tasks to end (#861's drain). An abort
-/// also cancels a supervisor's restart wait, so no loop starts again (#1093).
+/// Aborts every loop and waits for the tasks; an abort also cancels a supervisor's restart wait.
 async fn stop_loops(running: Vec<(&'static str, JoinHandle<()>)>) {
     for (_, handle) in &running {
         handle.abort();
@@ -1569,9 +1478,8 @@ async fn stop_loops(running: Vec<(&'static str, JoinHandle<()>)>) {
     }
 }
 
-/// SIGTERM or Ctrl-C, whichever comes first (#861). The SIGTERM handler is installed when this is
-/// called, not when the future is first polled, so a signal in between is not lost. The `Ok(())`
-/// pattern turns the Ctrl-C branch off if its handler fails, instead of shutting the server down.
+/// SIGTERM or Ctrl-C. The SIGTERM handler is installed now, not on first poll, so no signal is lost;
+/// a failed Ctrl-C handler only turns its branch off (`Ok(())`).
 pub fn shutdown_signal() -> std::io::Result<impl Future<Output = ()> + Send + 'static> {
     #[cfg(unix)]
     let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
@@ -1589,8 +1497,7 @@ pub fn shutdown_signal() -> std::io::Result<impl Future<Output = ()> + Send + 's
     })
 }
 
-/// [[R5296000]]: one start running on its own task, counted on `App::starts_running` from before the task
-/// is spawned until it ends, so the shutdown drain waits for it ([`all_started`]).
+/// [[R5296000]]: an own-task start, counted on `App::starts_running` from before the spawn to its end.
 struct Starting(Arc<App>);
 
 impl Drop for Starting {
@@ -1601,9 +1508,8 @@ impl Drop for Starting {
     }
 }
 
-/// [[R5296000]]: runs `start` (a rematch's create, a lobby's Start) on a task of its own, which outlives the
-/// request that awaits it: a request cut off midway no longer stops the start between its steps, so it
-/// ends made or undone. The caller awaits the handle; a panic inside answers as its `JoinError`.
+/// [[R5296000]]: runs `start` (a rematch's create, a lobby's Start) on its own task, so a request cut
+/// off midway cannot stop it between steps: it ends made or undone. A panic answers as the `JoinError`.
 pub fn spawn_start<T: Send + 'static>(
     app: &Arc<App>,
     start: impl Future<Output = T> + Send + 'static,
@@ -1616,20 +1522,19 @@ pub fn spawn_start<T: Send + 'static>(
     })
 }
 
-/// [[R5296000]]: resolves once no start runs on its own task, those whose callers have gone included. The
-/// shutdown drain awaits it before it closes the store (`serve_until`).
+/// [[R5296000]]: resolves once no own-task start runs, abandoned ones included; the drain awaits it.
 pub async fn all_started(app: &App) {
     let mut running = app.starts_running.subscribe();
     let _ = running.wait_for(|running| *running == 0).await;
 }
 
-/// Serves `app` on `listener` until `shutdown` resolves, then drains and answers `Ok`.
+/// Serves `app` on `listener` until `shutdown`, then drains; answers `Ok`.
 ///
-/// NOT IN SPEC (#861): probes and shutdown are operational, like `loops.rs` (#842). The drain, at
-/// most `drain` long, stops every actor so result writes land and waits for every socket (axum's
-/// graceful shutdown counts no upgraded one), settling practice claim (R2422000) and rematch create or
-/// lobby Start on its own task (R5296000) before it closes the store. `pg::close` waits for checked-out connections, so it sits inside the `drain` timeout:
-/// do not move it out. Past `drain` it logs `server.drain_timed_out` and still answers `Ok`.
+/// NOT IN SPEC: operational, like `loops.rs`. The drain (at most `drain`) stops every actor so result
+/// writes land, waits for every socket (axum's graceful shutdown counts no upgraded one), practice
+/// settle (R2422000) and own-task start (R5296000), then closes the store: inside the timeout, as
+/// `pg::close` waits for checked-out connections. Past `drain` it logs `server.drain_timed_out`, still
+/// `Ok`.
 pub async fn serve_until<F>(
     app: Arc<App>,
     listener: tokio::net::TcpListener,
@@ -1657,18 +1562,15 @@ where
     let drained = tokio::time::timeout(drain, async {
         stop_loops(running).await;
         let served = server.await;
-        // #4114: `drain`, not `stop_all`, so a match started or rebuilt after it is stopped too.
+        // `drain`, not `stop_all`, so a match started or rebuilt after it is stopped too.
         let matches = app.matches.drain().await;
-        // #936, #4169: the co-op actors too, each checkpointed, then stopped, so none writes its log
-        // after the store closes; each match's log stays, and the next boot folds it back from the
-        // checkpoint (`duos::registry`).
+        // The co-op actors too, checkpointed then stopped, so none writes after the store closes.
         crate::duos::registry::registry(&app).drain().await;
         actor::ws_server::close_all(&app);
         actor::ws_server::all_closed(&app).await;
         // R2422000: a claim's check and pay outlive its request, so they are waited for apart.
         crate::api::practice::all_settled(&app).await;
-        // R5296000: so does a rematch's create or a lobby's Start. One that lands after `matches.drain`
-        // drains the actor it starts (#4114).
+        // R5296000: so do own-task starts; one landing after `matches.drain` drains its actor.
         all_started(&app).await;
         app.db.close().await;
         (served, matches)
@@ -1684,10 +1586,9 @@ where
     Ok(())
 }
 
-/// The listener `serve` answers on: `[::]`, which takes IPv4 too while `net.ipv6.bindv6only` is 0,
-/// or every IPv4 interface where the host has no IPv6. `localhost` names `::1` first on the CI runners
-/// and macOS, so an IPv4-only listener would leave Chrome depending on a fallback from a refused
-/// `::1`. An IPv4 peer arrives as `::ffff:a.b.c.d`, which `rate_limit_address` keys as `a.b.c.d` (R190).
+/// `[::]`, which takes IPv4 too while `net.ipv6.bindv6only` is 0, else every IPv4 interface.
+/// `localhost` is `::1` first on CI runners and macOS, where IPv4-only would need Chrome's fallback.
+/// An IPv4 peer comes as `::ffff:a.b.c.d`, keyed as `a.b.c.d` (R190).
 async fn bind_listener(port: u16) -> std::io::Result<tokio::net::TcpListener> {
     match tokio::net::TcpListener::bind((Ipv6Addr::UNSPECIFIED, port)).await {
         Ok(listener) => Ok(listener),
@@ -1698,10 +1599,9 @@ async fn bind_listener(port: u16) -> std::io::Result<tokio::net::TcpListener> {
     }
 }
 
-/// Build, open the season, listen on `$PORT`, spawn the background loops, serve until SIGTERM or
-/// Ctrl-C, drain.
+/// Build, open the season, listen on `$PORT`, spawn the loops, serve until a signal, drain.
 pub async fn serve(env: Env) -> anyhow::Result<()> {
-    // #3595: an alert reaches people through a GitHub issue and an email, when either is set.
+    // Alerts go out by GitHub issue and email, when either is set.
     let alerts = crate::alerts::Notifier::from_env(&env);
     let ready = alerts.as_ref().map(crate::alerts::Notifier::ready);
     init_logging(alerts.map(crate::alerts::Notifier::start));
@@ -1710,20 +1610,18 @@ pub async fn serve(env: Env) -> anyhow::Result<()> {
         None => tracing::info!(event = "alerts.off"),
     }
     let app = build(env).await?;
-    // R1523000: the seat epoch moves on, then the ledger is filled from the database, before the
-    // port opens (so before `/readyz` can pass) and before any loop starts. Fatal, as a failed
-    // migration is: a server that cannot fence would seat a player its predecessor already seated.
+    // R1523000: the seat epoch moves and the ledger fills before the port opens (and `/readyz`
+    // passes) and any loop starts. Fatal: an unfenced server would seat a player its predecessor seated.
     crate::seats::boot(&app)
         .await
         .map_err(|error| anyhow!("the seat ledger could not boot: {error}"))?;
 
-    // `bug_reports.rs`: whether GitHub takes the token, which `GET /api/catalog` then reports.
+    // Whether GitHub takes the `bug_reports.rs` token, which `GET /api/catalog` reports.
     let probing = Arc::clone(&app);
     tokio::spawn(async move { probing.bug_reports.probe().await });
 
-    // R609: the build's season is open before the first request, with its soft reset if this build
-    // begins one. A failure is loud but not fatal: the first rated game opens it in its own
-    // transaction all the same.
+    // R609: the season (and any soft reset this build begins) opens before the first request. Not
+    // fatal: the first rated game opens it in its own transaction.
     match api::ranked::open_season(&app).await {
         Ok(opened) => tracing::info!(
             event = "season.current",
@@ -1765,13 +1663,10 @@ mod tests {
 
     use super::reading_at;
 
-    /// `now_ms` floors on both sides of its anchor, so a clock moved by `n` ms always reads `n` ms
-    /// later, before the anchor (a test's runtime paused before the first reading) as after it.
     #[test]
     fn now_ms_reads_a_clock_moved_n_ms_n_ms_later_on_both_sides_of_its_anchor() {
         let epoch_ms = 1_700_000_000_000;
         let early = Instant::now();
-        // The anchor, 5.3 ms after `early`.
         let at = early + Duration::from_micros(5_300);
         let reading = |now: Instant| reading_at(at, epoch_ms, now);
 
