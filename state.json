@@ -20981,12 +20981,12 @@
     "what": "suggestions (client) on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-02T05:55:37Z",
+    "at": "2026-12-02T06:03:43Z",
     "notes": [
-      "delivered suggest on claude-7 (run 46819008304): suggested",
-      "started suggest on claude-7 (run 46820912222)",
-      "nothing more to start: nothing is queued",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for a slot"
+      "delivered suggest on claude-1 (run 46819097837): suggested",
+      "started suggest on claude-3 (run 46821948411)",
+      "started suggest on claude-3 (run 46822037935)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21692,7 +21692,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T05:55:37Z",
+  "loop_tick": "2026-12-02T06:03:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
