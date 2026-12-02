@@ -21153,16 +21153,18 @@
     "what": "plan #5671 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-02T07:10:12Z",
+    "at": "2026-12-02T07:22:15Z",
     "notes": [
-      "delivered plan #5670 on claude-3 (run 46827603847): planned",
-      "could not deliver revise #5598 on claude-4 (run 46818926786), try 1 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5598/comments: HTTP 403: Unable to create comment because issue is locked.): it is tried again next tick (2 more)",
-      "could not deliver revise #5612 on claude-6 (run 46818830322), try 1 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5612/comments: HTTP 403: Unable to create comment because issue is locked.): it is tried again next tick (2 more)",
-      "delivered plan #5663 on claude-7 (run 46816925784): failed",
-      "delivered build #5659 on muse (run 46815698880): infra",
-      "could not deliver review #5661 on muse (run 46815618541), try 2 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5661/comments: HTTP 403: Unable to create comment because issue is locked.): it is tried again next tick (1 more)",
-      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5658/comments: HTTP 403: Unable to create comment because issue is locked.)",
-      "#5671: typed it Bug",
+      "delivered plan #5663 on claude-7 (run 46831182199): planned",
+      "could not deliver revise #5598 on claude-4 (run 46818926786), try 2 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5598/comments: HTTP 403: Unable to create comment because issue is locked.): it is tried again next tick (1 more)",
+      "could not deliver revise #5612 on claude-6 (run 46818830322), try 2 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5612/comments: HTTP 403: Unable to create comment because issue is locked.): it is tried again next tick (1 more)",
+      "could not deliver review #5661 on muse (run 46815618541), try 3 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5661/comments: HTTP 403: Unable to create comment because issue is locked.): its item is left to housekeeping, as a dead run's",
+      "started build #5663 on claude-7 (run 46832614302)",
+      "started build #5670 on claude-3 (run 46832727630)",
+      "started build #5659 on muse (run 46832842653)",
+      "started plan #5671 on muse (run 46832956240)",
+      "nothing more to start: nothing is queued",
+      "pruned 4 plan file(s) older than 7 days",
       "runner gate: started 0 of 3 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve; run 46827977295 on bot/issue-5194: it waits on nothing this account may approve; run 46827984658 on bot/issue-5198: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -21863,7 +21865,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T07:10:12Z",
+  "loop_tick": "2026-12-02T07:22:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
