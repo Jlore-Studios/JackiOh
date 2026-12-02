@@ -737,7 +737,7 @@ const TUTTI_CH = { brass: 11, choir: 12, tremolo: 13, hit: 14, trombone: 15 };
 /** Where in INTRO_SPAN_S a derived intro's tempo lands, by its family's feel. */
 const INTRO_FEELS = { slow: [4.2, 4.95], mid: [3.7, 4.6], fast: [3.2, 4.1] };
 const INTRO_TONICS = Object.keys(TONIC);
-const INTRO_SETS = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Infinite Assault", "Felinors vs Humans"];
+const INTRO_SETS = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Infinite Assault", "Felinors vs Humans", "Stinkyscape++"];
 /**
  * The set's glint into the cadence (a set not listed here takes Classic+'s). The Meditative set's is a
  * kalimba, a plucked run that rings like the set's East-Asian colors (compose.mjs's GM table names no
@@ -747,12 +747,12 @@ const INTRO_SETS = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", 
  * Stinkyscape+ set's is a glockenspiel, a bright steel chime over the Stinkyscape set's crystal (R3572000);
  * the single-player Infinite Assault set's is the synth "brightness", a glassy digital bell for the cards a
  * machine writes (R4596000); the Felinors vs Humans set's is a vibraphone, a cool struck bar that purrs on
- * its motor (R5222001).
+ * its motor (R5222001); the Stinkyscape++ set's tubular bells (#5689).
  */
 const INTRO_SET_GLINT = {
   Core: GM.harp, Classic: GM.dulcimer, "Classic+": GM.celesta, Meditative: GM.kalimba, "Meditative+": GM.musicBox, Stinkyscape: GM.crystal,
   "Training Grounds": GM.xylophone, "Stinkyscape+": GM.glock, "Infinite Assault": GM.brightness,
-  "Felinors vs Humans": GM.vibes,
+  "Felinors vs Humans": GM.vibes, "Stinkyscape++": GM.bells,
 };
 
 /**
@@ -2125,6 +2125,18 @@ const INTRO_CARDS = [
   { card: "felinorsvshumans-192", name: "Plagiarized: Loopback, Who Returns", set: "Felinors vs Humans", type: "Unit", tags: ["Plagiarized"], rarity: "Legendary" },
   { card: "felinorsvshumans-194", name: "Plagiarized: Model Collapse", set: "Felinors vs Humans", type: "Unit", tags: ["Plagiarized"], rarity: "Mythic" },
   { card: "felinorsvshumans-196", name: "Plagiarized: Singularity", set: "Felinors vs Humans", type: "Unit", tags: ["Plagiarized", "Wincon"], rarity: "Mythic" },
+  // ---- Stinkyscape++ (#5689): derived ----
+  { card: "stinkyscapeplusplus-003", name: "Starpiece Assembler mk5", set: "Stinkyscape++", type: "Unit", tags: ["Weapon"], rarity: "Legendary" },
+  { card: "stinkyscapeplusplus-006", name: "Spacemine Launcher", set: "Stinkyscape++", type: "Unit", tags: ["Weapon"], rarity: "Legendary" },
+  { card: "stinkyscapeplusplus-008", name: "Catalyst Conference", set: "Stinkyscape++", type: "Spell", tags: [], rarity: "Legendary" },
+  { card: "stinkyscapeplusplus-014", name: "Precision Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
+  { card: "stinkyscapeplusplus-016", name: "Strip Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
+  { card: "stinkyscapeplusplus-018", name: "Ice Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
+  { card: "stinkyscapeplusplus-036", name: "Above Sky Hangar", set: "Stinkyscape++", type: "Unit", tags: [], rarity: "Legendary" },
+  { card: "stinkyscapeplusplus-037", name: "Splicing Matrix", set: "Stinkyscape++", type: "Unit", tags: [], rarity: "Legendary" },
+  { card: "stinkyscapeplusplus-039", name: "Coda Aeterna", set: "Stinkyscape++", type: "Unit", tags: ["Terminus", "Wincon"], rarity: "Mythic" },
+  { card: "stinkyscapeplusplus-041", name: "Coercive Compute Build Out", set: "Stinkyscape++", type: "Spell", tags: [], rarity: "Legendary" },
+  { card: "stinkyscapeplusplus-042", name: "5 Year Plan", set: "Stinkyscape++", type: "Spell", tags: ["CN", "Quickdraw"], rarity: "Legendary" },
   // ---- Infinite Assault (R4596000): every card carries AI, so each takes the ai family ----
   { card: "infiniteassault-023", name: "The Generator", set: "Infinite Assault", type: "Unit", tags: ["AI"], rarity: "Legendary" },
   { card: "infiniteassault-024", name: "Mass Deployment", set: "Infinite Assault", type: "Spell", tags: ["AI"], rarity: "Legendary" },
