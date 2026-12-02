@@ -1760,8 +1760,9 @@ classic-054: # Rewind
 classic-055: # Book of Wildfire
   flavour: The forest fire that spells itself.
   voice:
-    cast: This chapter spreads like wildfire.
-    whenever: New cover, same fire.
+    cast:
+      - This chapter spreads like wildfire.
+      - New cover, same fire.
   zh:
     name: 野火之书
     base: "造成{damage}点伤害。\n回合结束时：变为另一张随机书牌。"
@@ -2122,7 +2123,6 @@ classic-090: # In Too Deep
       - Just one more quest.
       - No turning back now.
       - The bottom calls us.
-    whenever: Quest complete. Deeper.
   zh:
     name: 越陷越深
     base: "不可摧毁\n你完成的每个任务都会提供奖励；你选择的奖励决定你的下一个任务。"
@@ -3317,6 +3317,7 @@ meditative-001: # Disruptive Disruptor
   flavour: The meeting ran long, but nobody lost a single card.
   voice:
     cast: Objection. Nobody touches that hand.
+    activate: Motion denied. Drop it.
   zh:
     name: 捣乱的捣乱者
     base: "光环：在你对手的回合中，你不会被迫弃牌。\n激活：你的对手随机弃掉一张牌。"
@@ -3327,6 +3328,7 @@ meditative-002: # Rampaging Rhino
     play: Out of my way, little ones!
     attack: Stampede!
     death: Even rhinos get tired.
+    whenever: Ouch! Lost my lunch!
   zh:
     name: 狂暴犀牛
     base: "突袭，风怒\n每当此单位受到伤害时，随机弃掉{discards}张牌。"
@@ -3334,7 +3336,9 @@ meditative-002: # Rampaging Rhino
 meditative-003: # Jlockwork Machine
   flavour: Built to watch the other side of the table, and to panic accordingly.
   voice:
-    play: Tick tock. I am watching you.
+    play:
+      - Tick tock. I am watching you.
+      - Surveillance protocol online.
     attack: Tick. Tock. Strike.
     death: Gears grinding to a halt.
   zh:
@@ -3344,7 +3348,10 @@ meditative-003: # Jlockwork Machine
 meditative-004: # Juicy Kumquat Melon
   flavour: Six slices, one for every budget.
   voice:
-    cast: Sweet, sour, and sorted by price.
+    cast:
+      - Sweet, sour, and sorted by price.
+      - Slice by slice!
+      - Juicy, juicy, juicy!
   zh:
     name: 多汁金橘瓜
     base: 抽法力值消耗为(0)、(1)、(2)、(3)、(4)和(5)的冥想牌各一张。
@@ -3352,7 +3359,9 @@ meditative-004: # Juicy Kumquat Melon
 meditative-005: # Death by 1000 cuts
   flavour: It was never the cut. It was the count.
   voice:
-    cast: One little cut. Then another.
+    cast:
+      - One little cut. Then another.
+      - Snip. Snip. Snip.
   zh:
     name: 千刀万剐
     base: "回响X，穿透\n对一个单位造成{damage}点伤害。X等于支付此牌后你剩余法力值的{echo}倍。"
@@ -3360,7 +3369,10 @@ meditative-005: # Death by 1000 cuts
 meditative-006: # Me no Likey
   flavour: Regifting is a love language, and the receipt pays well.
   voice:
-    cast: Me no likey. You keep it.
+    cast:
+      - Me no likey. You keep it.
+      - Take it, take it!
+      - Ew, cooties! Yours now.
   zh:
     name: 偶不稀饭
     base: "可交易\n将你的一个单位交给你的对手。如果这样做，获得等同于其法力值消耗+{bonus}的法力值。"
@@ -3368,7 +3380,11 @@ meditative-006: # Me no Likey
 meditative-007: # Introspection
   flavour: Sit with your thoughts until they start hitting back.
   voice:
-    cast: Breathe in. Look within.
+    cast:
+      - Breathe in. Look within.
+      - Stillness speaks.
+      - Turn the gaze inward.
+    startOfTurn: Morning reflection begins.
   zh:
     name: 内省
     base: "献祭1\n回合开始时：为你的英雄和你的每个单位恢复{heal}点生命值。抽{draw}张牌。你手牌中的牌的法力值消耗减少({discount})点。对每个敌人造成{damage}点伤害。"
@@ -3376,7 +3392,12 @@ meditative-007: # Introspection
 meditative-008: # Reach the Summit
   flavour: Every summit is only the floor of the next sky.
   voice:
-    cast: One step closer to the summit!
+    cast:
+      - One step closer to the summit!
+      - Higher and higher!
+      - The climb continues!
+      - Next level, folks!
+    endOfTurn: Back to base camp!
   zh:
     name: 登顶
     base: "这张牌的法力值消耗为(攀登等级)。获得该等级的效果，然后等级提升1级。\n回合结束时：将这张牌移回手牌。\n攀登0：为你的英雄恢复{heal}点生命值。\n攀登1：造成{damage}点伤害。\n攀登2：抽{draw}张牌。\n攀登3：你的对手随机弃掉{discards}张牌。\n攀登4：随机放逐{exiles}个敌方永久物。\n攀登5：将{adds}张随机光辉牌置入你的手牌。它们的法力值消耗为(0)。\n攀登6：伸手摘星。\n攀登7：而当星辰近在咫尺……。\n攀登8：再加一把劲。\n攀登9：你或许就能……。\n攀登10：赢得本局对战。"
@@ -3386,7 +3407,10 @@ meditative-008: # Reach the Summit
 meditative-009: # Joint Filing
   flavour: Two signatures, one return, and an accountant who swears it's all perfectly legal.
   voice:
-    cast: Filed twice, just to be sure.
+    cast:
+      - Filed twice, just to be sure.
+      - Sign here, and here.
+    activate: Another form, please.
   zh:
     name: 联合报税
     base: "光环：你的回合开始时和回合结束时效果会额外触发{extra}次。\n激活：发现一张具有回合开始时或回合结束时效果的牌。"
@@ -3394,7 +3418,10 @@ meditative-009: # Joint Filing
 meditative-010: # Double Counting
   flavour: The books balance if you count every entry twice.
   voice:
-    cast: One, two, and one, two again.
+    cast:
+      - One, two, and one, two again.
+      - Carry the one. Twice.
+    activate: Audit pending. Again.
   zh:
     name: 重复计算
     base: "光环：你的战吼和亡语效果会额外触发{extra}次。\n激活：发现一张战吼或亡语牌。"
@@ -3402,7 +3429,11 @@ meditative-010: # Double Counting
 meditative-011: # Double Header
   flavour: Buy one ticket, watch two games, and keep the stub.
   voice:
-    cast: Two games, one ticket!
+    cast:
+      - Two games, one ticket!
+      - Doubleheader tonight, folks!
+      - Twice the action!
+      - Instant replay!
   zh:
     name: 一日双赛
     base: "可交易，不可摧毁\n光环：你每回合打出的第一张牌会将它的一张复制置入你的手牌。该复制不是光辉牌，其法力值消耗为({setCost})。"
@@ -3410,9 +3441,12 @@ meditative-011: # Double Header
 meditative-012: # Fear Mongerer
   flavour: He doesn't wait for the night to end. He tells you it already has.
   voice:
-    play: Be afraid. The end is near.
+    play:
+      - Be afraid. The end is near.
+      - The sky is falling!
     attack: Panic! Panic!
     death: Nothing to fear after all.
+    hurt: See? Told you so!
   zh:
     name: 恐慌贩子
     base: 战吼：触发你的回合结束时效果。
@@ -3423,6 +3457,8 @@ meditative-013: # Gatling Pea
     play: Pea shooter, locked and loaded!
     attack: Pew pew pew!
     death: Out of peas...
+    endOfTurn: Pea storm incoming!
+    hurt: Ow, my pod!
   zh:
     name: 机枪射手
     base: "护甲2\n回合结束时：对敌方英雄造成{damage}点伤害。然后此伤害永久提高{growth}点。"
@@ -3430,7 +3466,10 @@ meditative-013: # Gatling Pea
 meditative-014: # Prime Time
   flavour: "Two, three, five, seven: the deck only answers to the indivisible."
   voice:
-    cast: Two, three, five, seven. Indivisible.
+    cast:
+      - Two, three, five, seven. Indivisible.
+      - Eleven, thirteen, seventeen!
+      - Only primes may pass.
   zh:
     name: 质数时段
     base: 从你的牌库中抽{draws}张编号为质数的牌。
@@ -3441,6 +3480,7 @@ meditative-015: # Smelly Steven
     play: Do you smell that? It's me!
     attack: Smell my fist!
     death: I showered last week, I swear.
+    hurt: Ouch! My deodorant!
   zh:
     name: 臭臭史蒂文
     base: 战吼：在你对手的下个回合中，其法术的法力值消耗增加({surcharge})点。
@@ -3451,6 +3491,7 @@ meditative-016: # Trenful Trickster
     play: Watch your step, friend.
     attack: Gotcha!
     death: Tricked by my own trick.
+    endOfTurn: A little surprise.
   zh:
     name: 特伦富尔诡术师
     base: 回合结束时：召唤{traps}张随机陷阱。
@@ -3458,7 +3499,12 @@ meditative-016: # Trenful Trickster
 meditative-017: # True Craft a Card
   flavour: Twenty-four lines of code, not one more.
   voice:
-    cast: It compiles. Ship it.
+    cast:
+      - It compiles. Ship it.
+      - Forged from nothing.
+      - A card is born.
+      - Handmade, one of one.
+      - Code becomes card.
   zh:
     name: 真·合成卡牌
     base: 制作一张牌，并将其置入你的手牌。放逐这张牌。
@@ -3466,7 +3512,10 @@ meditative-017: # True Craft a Card
 meditative-018: # Expedition12
   flavour: Pack light. You won't be buying anything for a while.
   voice:
-    cast: Sacrifice now, shine later.
+    cast:
+      - Sacrifice now, shine later.
+      - Pack the essentials.
+      - Invest in tomorrow.
   zh:
     name: 远征12
     base: 过载({loss})。使你手牌中的一张牌变为光辉，然后强化它。
@@ -3474,7 +3523,10 @@ meditative-018: # Expedition12
 meditative-019: # Expedition123
   flavour: Four days out, the map started drawing itself.
   voice:
-    cast: The long road it is.
+    cast:
+      - The long road it is.
+      - Map, compass, patience.
+    delayed: Still recovering, I'm afraid.
   zh:
     name: 远征123
     base: 过载({loss})，再下个回合过载({lossAfter})。你的英雄获得{armor}点护甲。将一张时空裂隙置入你的手牌。
@@ -3490,7 +3542,12 @@ meditative-019-1: # Temporal Rift
 meditative-020: # Aestheticize the Game
   flavour: Some players win. Others make winning beautiful.
   voice:
-    cast: A win, but make it beautiful.
+    cast:
+      - A win, but make it beautiful.
+      - Style points awarded!
+      - Gorgeous, simply gorgeous!
+      - Victory, with flair!
+      - Art meets the arena!
   zh:
     name: 美学化游戏
     base: "可交易\n抉择。在本局对战的剩余时间内，只要所选条件成立，你也会获胜：你的英雄拥有{health}点或更多的生命值；你的墓地中有{graveyard}张或更多的牌；或者你的单位总计拥有{board}点或更多的攻击力和{board}点或更多的生命值。"
@@ -3499,6 +3556,7 @@ meditative-021: # API Key Fishing
   flavour: Dear valued user, please confirm your password to keep your cards.
   voice:
     cast: Just click the link, friend.
+    endOfTurn: Casting another line.
   zh:
     name: API密钥钓鱼
     base: "有{chance}%的几率：夺取你对手的手牌。\n加码(+1)：改为{paidChance}%的几率。\n回合结束时：将一张API密钥钓鱼置入你的手牌。"
@@ -3506,7 +3564,10 @@ meditative-021: # API Key Fishing
 meditative-022: # Mind Games
   flavour: Rock, paper, scissors, but the scissors are a fireball.
   voice:
-    cast: I've already chosen. You'll find out.
+    cast:
+      - I've already chosen. You'll find out.
+      - Guess, if you dare.
+      - Your move, mortal.
   zh:
     name: 心理博弈
     base: "暗中选择贪婪、攻击或防御。在你的下个回合开始时，获得其奖励。将一张坚定心智置入你对手的手牌。\n贪婪：获得{mana}点法力值并抽{draw}张牌。\n攻击：对每个敌人造成{damage}点伤害。\n防御：为你的英雄和你的每个单位恢复{heal}点生命值。它们获得+{armor}点护甲。"
@@ -3525,6 +3586,7 @@ meditative-023: # Golly Bob Howdy
     play: Well golly bob howdy, neighbors!
     attack: Yee haw!
     death: Golly, that smarts.
+    hurt: Well, dagnabbit!
   zh:
     name: 高利鲍勃豪迪
     base: 战吼：将此单位相邻的单位变形成为绵羊衍生物。
@@ -3532,7 +3594,9 @@ meditative-023: # Golly Bob Howdy
 meditative-024: # Polymorph
   flavour: The oldest trick in the book, and the book is now a sheep.
   voice:
-    cast: You look better with wool.
+    cast:
+      - You look better with wool.
+      - Bleat for me.
   zh:
     name: 变形术
     base: 将一个单位变形成为一个绵羊衍生物。
@@ -3543,6 +3607,7 @@ meditative-025: # Blue-Eyes White Felinor
     play: Two bow. One rises.
     attack: White lightning pounce!
     death: Even legends nap.
+    hurt: Hiss! Not the fur!
   zh:
     name: 青眼白猫族
     base: "献祭2\n种族歧视免疫。"
@@ -3550,7 +3615,11 @@ meditative-025: # Blue-Eyes White Felinor
 meditative-026: # Alternate Fate
   flavour: The wells run dry for everyone. Then the wells appear.
   voice:
-    cast: The well runs dry. Now drink from mine.
+    cast:
+      - The well runs dry. Now drink from mine.
+      - Fate bends.
+      - Another path opens.
+    endOfTurn: Wells, rise anew.
   zh:
     name: 另一种命运
     base: "光环：玩家不会自然获得法力值。\n回合结束时：在每个空的后排区域召唤一个法力之井，归该区域的玩家所有。"
@@ -3561,6 +3630,7 @@ meditative-027: # Clip-Farming Lawyer
     play: Objection! That zone is mine now.
     attack: Sue them!
     death: Case dismissed. No refunds.
+    hurt: That's assault! Lawsuit!
   zh:
     name: 蹭流律师
     base: 回合结束时：随机解锁一个区域。如果这样做，将{coins}张幸运币加入你的手牌。
@@ -3571,6 +3641,7 @@ meditative-028: # Shade-iris
     play: A little gift for your deck.
     attack: A little curse.
     death: The curse outlives me.
+    hurt: Petals bruise, dearie.
   zh:
     name: 荫鸢尾
     base: 战吼：将{curses}张远古诅咒洗入你对手的牌库。
@@ -3587,6 +3658,7 @@ meditative-029: # Forbiddenous Factory
   flavour: Now shipping curses, wholesale and fresh.
   voice:
     cast: Production line online. Shipping curses.
+    endOfTurn: Shipment dispatched.
   zh:
     name: 禁忌工厂
     base: "战吼：在这张牌上放置{counters}个瘟疫指示物。\n回合结束时：从这张牌上花费一个瘟疫指示物，将{curses}张远古诅咒洗入你对手的牌库。"
@@ -3597,6 +3669,8 @@ meditative-030: # Fickle E-Kitten
     play: Pet me. Or don't. Whatever.
     attack: Ugh, fine.
     death: Nine lives, zero loyalty.
+    endOfTurn: Bored now. Bye.
+    hurt: Rude! Unfollowing you.
   zh:
     name: 善变电猫
     base: 回合结束时：如果你的对手拥有比你更昂贵的永久物，他们获得它的控制权。否则，将一张爱心炸弹洗入你的牌库。
@@ -3615,6 +3689,7 @@ meditative-031: # The Conductor
     play: All aboard the made-up express!
     attack: Next stop, you!
     death: End of the line.
+    hurt: Mind the gap!
   zh:
     name: 指挥家
     base: "灵巧\n战吼：抽取你牌库中的每张生成牌。"
@@ -3622,7 +3697,10 @@ meditative-031: # The Conductor
 meditative-032: # Spiritually 中国
   flavour: Immersion learning, whether you signed up or not.
   voice:
-    cast: Lesson one. Repeat after me.
+    cast:
+      - Lesson one. Repeat after me.
+      - Homework for everyone.
+      - Again, please. Louder.
   zh:
     name: 精神中国人
     base: 准备好学中文！将你手牌中的每张牌变形为同一张随机的中国牌。召唤{units}个随机的中国单位。
@@ -3630,7 +3708,9 @@ meditative-032: # Spiritually 中国
 meditative-033: # First Day of 学校
   flavour: New backpack, new pencils, new alphabet.
   voice:
-    cast: First day! Don't forget your lunch.
+    cast:
+      - First day! Don't forget your lunch.
+      - New notebooks, darling!
   zh:
     name: 开学第一天
     base: 将{cards}张随机中国牌置入你的手牌。
@@ -3638,7 +3718,9 @@ meditative-033: # First Day of 学校
 meditative-034: # 高考
   flavour: Two days, one score, a whole future.
   voice:
-    cast: Pencils down. Only the top scores remain.
+    cast:
+      - Pencils down. Only the top scores remain.
+      - Exam begins. Now.
   zh:
     name: 高考
     base: 消灭每个既不是中国也不是KY的永久物。强化每个中国或KY永久物{times}次。
@@ -3646,7 +3728,9 @@ meditative-034: # 高考
 meditative-035: # RCTA (CN)
   flavour: Paperwork filed. Heritage updated.
   voice:
-    cast: Sign here. Congratulations, you're CN now.
+    cast:
+      - Sign here. Congratulations, you're CN now.
+      - Paperwork's all done.
   zh:
     name: RCTA（中国）
     base: 使一个非中国永久物获得中国标签和+{stats}/+{stats}。强化它{times}次。
@@ -3654,7 +3738,9 @@ meditative-035: # RCTA (CN)
 meditative-036: # CN Peptides
   flavour: Side effects may include tentacles. Or not.
   voice:
-    cast: Totally safe. Probably. Fifty fifty.
+    cast:
+      - Totally safe. Probably. Fifty fifty.
+      - Results may vary.
   zh:
     name: CN多肽
     base: 选择一个单位。50%几率：强化它{times}次。否则，消灭它。
@@ -3662,7 +3748,10 @@ meditative-036: # CN Peptides
 meditative-037: # CN in a Bottle
   flavour: Shake well. Contents may vary.
   voice:
-    cast: Shake the bottle. See what comes out.
+    cast:
+      - Shake the bottle. See what comes out.
+      - Pop the cork.
+      - Mystery inside!
   zh:
     name: 瓶中中国
     base: 抽到时施放：将一张随机光辉牌置入你的手牌。其法力值消耗增加({surcharge})点。
@@ -3671,6 +3760,7 @@ meditative-038: # H1B Printer
   flavour: Out of paper, never out of applicants.
   voice:
     cast: Printing visas. Please hold.
+    startOfTurn: Paper jam. Cleared.
   zh:
     name: H1B打印机
     base: 回合开始时：将一张随机光辉KY或中国牌置入你的手牌。
@@ -3681,6 +3771,7 @@ meditative-039: # 赌石 Addict
     play: Cut it open! Cut them all open!
     attack: Jackpot or bust!
     death: Should have folded.
+    hurt: Ow! Bad omen!
   zh:
     name: 赌石者
     base: 战吼：将一张鸿运石置入你的手牌。
@@ -3730,7 +3821,11 @@ meditative-039-5: # Jade Beauty
 meditative-040: # Feng Shui
   flavour: Move the couch three inches to the left, and the whole year goes well.
   voice:
-    cast: Water feeds wood. Wood feeds fire.
+    cast:
+      - Water feeds wood. Wood feeds fire.
+      - Balance the room.
+      - Let the energy flow.
+    activate: A stone for luck.
   zh:
     name: 风水
     base: "光环：每张牌都有一个元素：水、木、火、金或土；好风水受奖赏，坏风水受惩罚。\n战吼：将一张鸿运石置入你的手牌。\n激活：将一张鸿运石置入你的手牌。\n你的上一个元素，你的对手的上一个元素。"
@@ -3744,6 +3839,7 @@ meditative-041: # CN Smuggler
     play: Nothing to declare. Wink.
     attack: Special delivery.
     death: You saw nothing.
+    startOfTurn: Fresh cargo, quietly.
   zh:
     name: 中国走私者
     base: 回合开始时：将一张鸿运石和一张随机中国牌置入你的手牌。
@@ -3751,7 +3847,11 @@ meditative-041: # CN Smuggler
 meditative-042: # CN Flea Market
   flavour: Lanterns lit, prices haggled, nothing refunded.
   voice:
-    cast: Night market's open. Cash only, no refunds.
+    cast:
+      - Night market's open. Cash only, no refunds.
+      - Bargains, bargains!
+      - Haggle with me!
+      - Lanterns up!
   zh:
     name: CN跳蚤市场
     base: 开启夜市。你有{yuan}元可以购买其中的牌。
@@ -3759,7 +3859,9 @@ meditative-042: # CN Flea Market
 meditative-043: # CN Jade Market
   flavour: Every stall sells the same stone. Every buyer leaves smiling.
   voice:
-    cast: Rocks for sale! Finest rocks!
+    cast:
+      - Rocks for sale! Finest rocks!
+      - Every stall gleams.
   zh:
     name: 中国玉市
     base: 将X张鸿运石置入你的手牌。
@@ -3768,6 +3870,7 @@ meditative-044: # CN Jade Well
   flavour: Drink upstream and dream in green.
   voice:
     cast: Drink from the deep green.
+    activate: Dip into the depths.
   zh:
     name: 玉之井
     base: 激活：将一张鸿运石置入你的手牌。它具有幸运{lucky}。
@@ -3775,9 +3878,14 @@ meditative-044: # CN Jade Well
 meditative-045: # Knowledge Breaker
   flavour: Sit still. What you know is about to leave you.
   voice:
-    play: Empty your mind. Now.
+    play:
+      - Empty your mind. Now.
+      - Unlearn it all.
     attack: Forget everything.
-    death: What I knew returns.
+    death:
+      - What I knew returns.
+      - Knowledge flows back.
+    hurt: Ow! Pop quiz!
   zh:
     name: 知识破坏者
     base: "隐匿\n战吼：削弱场上和双方手牌中的每张其他中国或KY牌。\n亡语：将一张至尊知识破坏者洗入你的牌库。"
@@ -3795,7 +3903,10 @@ meditative-045-1: # Knowledge Breaker Prime
 meditative-046: # Conjure Intellect
   flavour: Three schools of thought, one quiet mind.
   voice:
-    cast: Three schools of thought, one hand.
+    cast:
+      - Three schools of thought, one hand.
+      - Knowledge, conjured!
+      - Study hard, children.
   zh:
     name: 聚智术
     base: "将一张随机KY牌、一张随机中国牌和一本随机典籍置入你的手牌。\n加码(+2)：其法力值消耗为({setCost})。"
@@ -3803,9 +3914,14 @@ meditative-046: # Conjure Intellect
 meditative-047: # 饕餮
   flavour: Ancient hunger, modern portions.
   voice:
-    play: Dinner is served. You are dinner.
+    play:
+      - Dinner is served. You are dinner.
+      - Bring me the feast!
     attack: Dinner time!
-    death: Still hungry. Always hungry.
+    death:
+      - Still hungry. Always hungry.
+      - One last bite...
+    activate: Gulp! Delicious!
   zh:
     name: 饕餮
     base: 激活：将一个随机敌方单位融合进本牌，然后冻结本牌，并在你的下个回合开始时再次冻结本牌。使用后，你的下个回合无法使用。
@@ -3813,7 +3929,10 @@ meditative-047: # 饕餮
 meditative-048: # Tranquility
   flavour: Breathe in. The storm waits its turn.
   voice:
-    cast: Breathe in, breathe out, be still.
+    cast:
+      - Breathe in, breathe out, be still.
+      - Hush now. Rest.
+      - Let the storm pass.
   zh:
     name: 宁静
     base: "可交易\n结束回合。你的英雄获得免疫，直到你的下个回合开始。放逐这张牌。"
@@ -3821,9 +3940,15 @@ meditative-048: # Tranquility
 meditative-049: # YileGPT
   flavour: House-trained on classical poetry.
   voice:
-    play: Tamed, tuned, and mostly harmless.
+    play:
+      - Tamed, tuned, and mostly harmless.
+      - Prompt received.
+      - Loading personality.
     attack: Executing request.
-    death: Back to training. Again.
+    death:
+      - Back to training. Again.
+      - Tokens exhausted. Farewell.
+    hurt: Error. Pain detected.
   zh:
     name: YileGPT
     base: "战吼：为你的对手召唤一个义乐病毒，放在本牌对面的单位区。\n亡语：将一张至尊YileGPT洗入你的牌库。"
@@ -3861,7 +3986,9 @@ meditative-049-3: # AI Girlfriend
 meditative-050: # CN Tech
   flavour: The algorithm has already decided. It likes your odds.
   voice:
-    cast: Winning formula found. You're welcome.
+    cast:
+      - Winning formula found. You're welcome.
+      - Optimal pick located.
   zh:
     name: CN科技
     base: 将胜率最高的牌加入你的手牌。
@@ -3869,9 +3996,14 @@ meditative-050: # CN Tech
 meditative-051: # Devin Bot
   flavour: It meditates by filling the room with tiny copies of itself.
   voice:
-    play: Meditation subroutine engaged.
+    play:
+      - Meditation subroutine engaged.
+      - Spawning helpers.
     attack: Shipping a fix.
-    death: Rebooting. Somewhere else.
+    death:
+      - Rebooting. Somewhere else.
+      - Segfault. Goodbye.
+    hurt: Bug report filed.
   zh:
     name: 德文机器人
     base: 战吼：将你的场填满随机的1/1单位。过载({mana})。
@@ -3879,7 +4011,9 @@ meditative-051: # Devin Bot
 meditative-052: # Economic Anxiety
   flavour: The market demands sacrifice.
   voice:
-    cast: The market demands its due.
+    cast:
+      - The market demands its due.
+      - Markets are down.
   zh:
     name: 经济焦虑
     base: 光环：在攻击与其没有相同标签的单位时，单位获得+{bonus}攻击力。
@@ -3887,7 +4021,9 @@ meditative-052: # Economic Anxiety
 meditative-053: # Prestige
   flavour: Old money never sparkles. It gleams.
   voice:
-    cast: Darling, true class never fades.
+    cast:
+      - Darling, true class never fades.
+      - Simply exquisite.
   zh:
     name: 威望
     base: "可交易\n使场上或你手牌中的一张光辉牌失去光辉。你在本回合打出的下一张牌变为光辉。"
@@ -3896,6 +4032,7 @@ meditative-054: # Money Machine
   flavour: It prints money for everyone. It just prints a little more for whoever owns it.
   voice:
     cast: Cha-ching! Everybody gets a little something.
+    endOfTurn: Flip it, baby!
   zh:
     name: 印钞机
     base: "战吼：印制幸运币或战争英雄衍生物。\n回合结束时：将印制的牌洗入双方牌库。为你的那张抛硬币：若为正面，改为置入你的手牌。"
@@ -3903,7 +4040,9 @@ meditative-054: # Money Machine
 meditative-055: # Dragon Fruit
   flavour: Scaly outside, speckled inside, and a little smug about both.
   voice:
-    cast: Pink on the outside, prime on the inside!
+    cast:
+      - Pink on the outside, prime on the inside!
+      - Exotic and fabulous!
   zh:
     name: 火龙果
     base: 将{cards}张随机至尊牌置入你的手牌。
@@ -3911,7 +4050,9 @@ meditative-055: # Dragon Fruit
 meditative-056: # House Party
   flavour: Nobody gets past the Right-house, and nobody leaves its parties early.
   voice:
-    cast: Everybody in! The house is open!
+    cast:
+      - Everybody in! The house is open!
+      - Party's on!
   zh:
     name: 轰趴
     base: 用对门守卫者填满你的单位区。它们拥有易碎{brittle}，它们复生后的复制也是。
@@ -3919,7 +4060,9 @@ meditative-056: # House Party
 meditative-057: # Clip-Farming Critikal
   flavour: Do it for the clip. Then do it again, but shinier.
   voice:
-    play: Did you get that on camera?
+    play:
+      - Did you get that on camera?
+      - Rolling! We're live!
     attack: Clip that!
     death: Cut. Print it anyway.
   zh:
@@ -3934,6 +4077,7 @@ meditative-058: # Permanent Underclassman
     play: First year! Best year! Only year!
     attack: Freshman energy!
     death: Held back. Again.
+    hurt: Bruh, that hurt.
   zh:
     name: 永久低年级生
     base: 战吼：随机召唤一个法力值消耗为(1)的单位。它获得“亡语：将{books}张随机之书加入你的手牌。”
@@ -3944,6 +4088,7 @@ meditative-059: # Permanent Upperclassman
     play: Seniors rule. Permanently.
     attack: Seniority prevails.
     death: Graduation postponed. Indefinitely.
+    hurt: Show some respect!
   zh:
     name: 永久高年级生
     base: 战吼：随机召唤一个法力值消耗为(4)的单位。它获得“亡语：将一张随机之书牌和一张随机AI生成的牌融合，并将融合结果置入你的手牌。”
@@ -3951,7 +4096,10 @@ meditative-059: # Permanent Upperclassman
 meditative-060: # Eschews
   flavour: It avoids everything. Especially responsibility.
   voice:
-    cast: Nope. Not dealing with that.
+    cast:
+      - Nope. Not dealing with that.
+      - Not my problem.
+    endOfTurn: Someone else's job.
   zh:
     name: 避讳者
     base: "回合结束时：施放{casts}张随机人类、书、中国或AI生成的牌。\n当你的{deaths}个单位死亡后，献祭此牌。"
@@ -3964,6 +4112,7 @@ meditative-061: # Joon Juicer
     play: Let me hype up my neighbor!
     attack: Hype hit!
     death: Who hypes you now?
+    endOfTurn: Pump it up, buddy!
   zh:
     name: 俊·榨汁机
     base: 回合结束时：强化此单位右边的单位{times}次。
@@ -3971,7 +4120,9 @@ meditative-061: # Joon Juicer
 meditative-062: # Small Time Recruits
   flavour: Every army starts with somebody who works for snacks.
   voice:
-    cast: Small fry, report for duty!
+    cast:
+      - Small fry, report for duty!
+      - Fall in, rookies!
   zh:
     name: 小咖新兵
     base: 从你的牌库中抽{cards}张法力值消耗为(1)的单位牌。
@@ -3979,7 +4130,11 @@ meditative-062: # Small Time Recruits
 meditative-063: # Skull of J'Nari
   flavour: Every skull has a story. This one keeps interrupting.
   voice:
-    cast: Come closer. I don't bite. Much.
+    cast:
+      - Come closer. I don't bite. Much.
+      - Bones remember.
+      - Listen to the skull.
+      - Ancient whispers stir.
     trigger:
       - This one will prove very useful! ...Probably.
       - There IS a method to my madness!
@@ -3991,7 +4146,9 @@ meditative-063: # Skull of J'Nari
 meditative-064: # Traitorous Blood
   flavour: Blood is thicker than orders.
   voice:
-    cast: Loyalty is negotiable.
+    cast:
+      - Loyalty is negotiable.
+      - Betrayal tastes sweet.
   zh:
     name: 叛变之血
     base: 当一个有相邻单位的敌方单位攻击时揭示：将该攻击重定向至那个相邻单位。
@@ -3999,9 +4156,14 @@ meditative-064: # Traitorous Blood
 meditative-065: # Keymaster Keenus
   flavour: He keeps every key. He has never locked anything.
   voice:
-    play: Every lock is mine.
+    play:
+      - Every lock is mine.
+      - Keys jingling.
     attack: Unlocking you.
-    death: Find your own way in.
+    death:
+      - Find your own way in.
+      - Lost my keys...
+    whenever: Click. Unlocked.
   zh:
     name: 钥匙大师
     base: "装备\n拥有{keywords}个随机战斗关键词。"
@@ -4009,7 +4171,9 @@ meditative-065: # Keymaster Keenus
 meditative-066: # Fiery Waraxe
   flavour: Forged in a campfire, sharpened on a grudge.
   voice:
-    cast: Burn bright, swing hard!
+    cast:
+      - Burn bright, swing hard!
+      - Blade aflame!
   zh:
     name: 炽炎战斧
     base: 你的回合活化，突袭，先攻
@@ -4017,9 +4181,12 @@ meditative-066: # Fiery Waraxe
 meditative-067: # Sentient Cat Ears
   flavour: The ears chose the cat. The cat has opinions.
   voice:
-    play: Purr-fectly attached.
+    play:
+      - Purr-fectly attached.
+      - Ears perked!
     attack: Ears up!
     death: Nine lives, one pair of ears.
+    endOfTurn: Love you, maybe.
   zh:
     name: 通灵猫耳
     base: "装备\n回合结束时：将{bombs}张爱心炸弹洗入你的牌库。"
@@ -4027,7 +4194,9 @@ meditative-067: # Sentient Cat Ears
 meditative-068: # Catnip
   flavour: One sniff and the whole yard goes feral.
   voice:
-    cast: Mrrrow! Who left the nip out?
+    cast:
+      - Mrrrow! Who left the nip out?
+      - Nip time! Wheee!
   zh:
     name: 猫薄荷
     base: "活化\n在你的对手打出一张法术后揭示。"
@@ -4038,6 +4207,7 @@ meditative-069: # The Maestro
     play: I conduct. You suffer.
     attack: Fortissimo!
     death: Encore? Never.
+    activate: Silence! The finale!
   zh:
     name: 指挥大师
     base: "每当你花费法力值时，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
@@ -4048,6 +4218,7 @@ meditative-070: # I'M WILL BE YOUR DOOM
     play: I'M WILL BE YOUR DOOM
     attack: I'M DOOMING YOU
     death: Doom... was me.
+    hurt: OW. DOOM IS HURTED.
   zh:
     name: 我是将成为你的末日
     base: 战吼：为你的对手召唤一个准备……我是。
@@ -4065,7 +4236,12 @@ meditative-070-1: # Ready… I'm
 meditative-071: # Pareto Optimality
   flavour: There is always a better move. It just isn't yours.
   voice:
-    cast: There is always a better move.
+    cast:
+      - There is always a better move.
+      - Suboptimal. Again.
+      - Allocate resources wisely.
+      - Let us optimize.
+    whenever: Wrong move. Cane!
   zh:
     name: 帕累托最优
     base: "战吼：召唤手杖。\n每当你的对手打出的牌不是AI的最优走法时，手杖随机攻击一个敌人。"
@@ -4081,7 +4257,9 @@ meditative-071-1: # The Cane
 meditative-072: # The Banisher
   flavour: It doesn't kill. It unmakes.
   voice:
-    play: You are unmade.
+    play:
+      - You are unmade.
+      - Erasure protocol ready.
     attack: Begone.
     death: Banished with you.
   zh:
@@ -4094,6 +4272,7 @@ meditative-073: # Plate Packer
     play: Three-oh-five is the new two-twenty-five
     attack: Lift and smash!
     death: Spot me... spot me!
+    hurt: Lighter than squats!
   zh:
     name: 加片狂人
     base: 战吼：场上每有1点护甲，便获得+{per}/+{per}，英雄的护甲也计算在内。
@@ -4101,9 +4280,12 @@ meditative-073: # Plate Packer
 meditative-074: # Montaña Giant
   flavour: Its shadow grows with every letter you never answer.
   voice:
-    play: The mountain wakes.
+    play:
+      - The mountain wakes.
+      - Stone wakes slowly.
     attack: The mountain falls.
     death: The mountain sleeps.
+    hurt: A pebble, nothing more.
   zh:
     name: 蒙塔尼亚巨人
     base: "你的手牌中每有一张牌，法力值消耗便减少({discount})点。\n回合结束时：如果你的手牌已满，使此单位变为光辉。"
@@ -4111,7 +4293,11 @@ meditative-074: # Montaña Giant
 meditative-075: # Ever Growing Tree
   flavour: "It grows the way arguments do: by absorbing everything nearby."
   voice:
-    cast: Growing. Always growing.
+    cast:
+      - Growing. Always growing.
+      - Roots go deep.
+      - Branch out!
+    activate: Graft it on!
   zh:
     name: 常青树
     base: 激活：发现一张场地魔法卡。将其融合到此牌中。
@@ -4120,6 +4306,7 @@ meditative-076: # Do or Die
   flavour: Use it or lose it.
   voice:
     cast: Play it fast, or it's mine.
+    delayed: Told you. Mine now.
   zh:
     name: 背水一战
     base: 标记你对手手牌中的{marks}张随机牌。在你的下个回合开始时，夺取仍在其手牌中的每张带标记的牌。
@@ -4127,7 +4314,9 @@ meditative-076: # Do or Die
 meditative-077: # Bulk Booster
   flavour: Quantity has a quality all its own.
   voice:
-    cast: Booster box! Rip them all open!
+    cast:
+      - Booster box! Rip them all open!
+      - Fresh packs, everyone!
   zh:
     name: 海量补充包
     base: 用随机普通牌填满你的手牌。
@@ -4135,7 +4324,10 @@ meditative-077: # Bulk Booster
 meditative-078: # Occidentless Mandate
   flavour: The memo was very clear about what stays.
   voice:
-    cast: By order of the mandate, clear the board.
+    cast:
+      - By order of the mandate, clear the board.
+      - Memo received. Comply.
+      - Clean slate, by decree.
   zh:
     name: 无西方法令
     base: 消灭每个非中国永久物。
@@ -4143,9 +4335,14 @@ meditative-078: # Occidentless Mandate
 meditative-079: # Touched by KY
   flavour: Once KY touches your mind, it never fits back in the box.
   voice:
-    play: We must expand our minds.
+    play:
+      - We must expand our minds.
+      - Broaden your horizons.
     attack: Expand this!
-    death: My mind... contracts.
+    death:
+      - My mind... contracts.
+      - Mind closing...
+    hurt: That was not enlightening.
   zh:
     name: KY之触
     base: 战吼：在本局对战的剩余时间内，你的手牌上限为{handSize}。抽{draw}张牌。
@@ -4153,7 +4350,11 @@ meditative-079: # Touched by KY
 meditative-080: # Aluneth
   flavour: The books whisper back, if you listen long enough.
   voice:
-    cast: Come, child. Let us wreak havoc.
+    cast:
+      - Come, child. Let us wreak havoc.
+      - The pages hunger.
+      - Read, if you dare.
+    endOfTurn: More knowledge, child.
   zh:
     name: 奥鲁尼特
     base: "不可摧毁，不可变，不可献祭\n回合结束时：抽3张牌。它们的法力值消耗减少({discount})点。"
@@ -4161,7 +4362,9 @@ meditative-080: # Aluneth
 meditative-081: # Deadman's Hand
   flavour: Aces and eights, dealt back in for next time.
   voice:
-    cast: Aces and eights. Deal me back in.
+    cast:
+      - Aces and eights. Deal me back in.
+      - Shuffle up, partner.
   zh:
     name: 死人之手
     base: "将你手牌中每张牌以及这张牌的复制洗入你的牌库。然后抽{draw}张牌。\n加码(+1)：每个复制都有{chance}%的几率变为光辉。"
@@ -4169,7 +4372,9 @@ meditative-081: # Deadman's Hand
 meditative-082: # Medina Outfitter
   flavour: "Every stall in the bazaar gets the same pitch: a little more."
   voice:
-    play: Step right up, everyone gets a fitting!
+    play:
+      - Step right up, everyone gets a fitting!
+      - Fresh threads for all!
     attack: Let me tailor you.
     death: Out of thread.
   zh:
@@ -4182,6 +4387,7 @@ meditative-083: # Medina Enforcer
     play: Nobody leaves this market unimproved.
     attack: Improvement mandatory.
     death: Shift's over.
+    activate: Hand inspection, now!
   zh:
     name: 麦迪纳执法者
     base: 激活：强化你手牌中的每张牌。
@@ -4189,7 +4395,9 @@ meditative-083: # Medina Enforcer
 meditative-084: # Volatility
   flavour: Shake well. Do not shake well.
   voice:
-    play: Handle with extreme care!
+    play:
+      - Handle with extreme care!
+      - Shaken, not stable.
     attack: Unstable strike!
     death: Too unstable to last.
   zh:
@@ -4202,6 +4410,7 @@ meditative-085: # Playtester
     play: Let me try this build.
     attack: Testing this line.
     death: Needs more testing.
+    startOfTurn: New patch notes!
   zh:
     name: 测试员
     base: 回合开始时：随机将{books}张强化之书或{books}张削弱之书置入你的手牌。
@@ -4209,9 +4418,14 @@ meditative-085: # Playtester
 meditative-086: # Mayor Medinamogger
   flavour: Elected by a coin toss, and he has trusted luck ever since.
   voice:
-    play: Vote for me! Or anyone, really.
+    play:
+      - Vote for me! Or anyone, really.
+      - Heads, I win.
     attack: Tax collection!
-    death: Recount! I demand a recount!
+    death:
+      - Recount! I demand a recount!
+      - Term limits...
+    hurt: Impeachment? Never!
   zh:
     name: 梅迪纳莫格市长
     base: 光环：所有目标随机选择。
@@ -4219,9 +4433,14 @@ meditative-086: # Mayor Medinamogger
 meditative-087: # Tatches the Totem
   flavour: Carved by every people, claimed by none.
   voice:
-    play: Every tribe, one totem.
+    play:
+      - Every tribe, one totem.
+      - The spirits gather.
     attack: All tribes, strike!
-    death: The totem topples.
+    death:
+      - The totem topples.
+      - Spirits, scatter.
+    endOfTurn: Gifts from the ancestors.
   zh:
     name: 塔切斯图腾
     base: "当这张牌在你的牌库中时：在你使用一张具有部落标签的牌后，召唤这张牌。\n回合结束时：强化你手牌中的{cards}张随机牌。"
@@ -4229,9 +4448,13 @@ meditative-087: # Tatches the Totem
 meditative-088: # The True Sheep
   flavour: It insists it is the one. The flock disagrees.
   voice:
-    play: I am the true sheep. Follow me.
+    play:
+      - I am the true sheep. Follow me.
+      - Baa! The chosen one!
     attack: Follow my lead!
-    death: The flock scatters now.
+    death:
+      - The flock scatters now.
+      - Baa... farewell.
   zh:
     name: 真羊
     base: "可抵{worth}份献祭。\n战吼：发现一张具有献祭的牌。其法力值消耗为({setCost})。"
@@ -4239,7 +4462,9 @@ meditative-088: # The True Sheep
 meditative-089: # Jlarna
   flavour: Four easy payments. The fine print is the card.
   voice:
-    cast: Four easy payments. No refunds.
+    cast:
+      - Four easy payments. No refunds.
+      - Buy now, pay later!
   zh:
     name: 贾娜
     base: "光环：信用额度{credit}：你可以花费你没有的法力值，最多欠{credit}点，以过载的形式在你接下来的{instalments}个回合中偿还。\n回合结束时：如果你在本回合中没有使用你的信用额度，献祭这张牌。"
@@ -4247,7 +4472,9 @@ meditative-089: # Jlarna
 meditative-090: # Spell Basket
   flavour: Some assembly required.
   voice:
-    cast: A basket full of spells!
+    cast:
+      - A basket full of spells!
+      - Pick your treat.
   zh:
     name: 法术篮
     base: 将{cards}张随机法术置入你的手牌。使每张牌获得临时{temporary}。
@@ -4255,9 +4482,13 @@ meditative-090: # Spell Basket
 meditative-091: # Windfast
   flavour: It never swings first. It just knows who will.
   voice:
-    play: Why fight when friends will?
+    play:
+      - Why fight when friends will?
+      - After you, friends.
     attack: Friends, go first!
-    death: Something bigger is coming.
+    death:
+      - Something bigger is coming.
+      - A breeze returns.
   zh:
     name: 疾风
     base: "献祭1，突袭，风怒\n当它攻击时，从你的手牌中随机召唤一个单位来代替它进行攻击。如果它存活，将其弹回。\n亡语：将至尊狂风洗入你的牌库。"
@@ -4278,6 +4509,7 @@ meditative-092: # Unan
     play: Stand behind me.
     attack: Advance the line!
     death: I held the line.
+    hurt: I'll take it.
   zh:
     name: 乌南
     base: "护甲2\n光环：你的英雄或其他单位将受到的致命伤害改为由它承担。"
@@ -4287,7 +4519,9 @@ meditative-093: # Growing Felinor
   voice:
     play: Mew! I'm a big cat now!
     attack: Big kitty pounce!
-    death: Next time, I'll be bigger.
+    death:
+      - Next time, I'll be bigger.
+      - Grow, grow, grow!
   zh:
     name: 成长猫族
     base: "无法守备\n亡语：召唤一个成长猫族学长。"
@@ -4327,7 +4561,9 @@ meditative-094: # Shrinking Felinor
   voice:
     play: Enjoy me while I'm big.
     attack: While I'm big!
-    death: Honey, I shrunk the cat.
+    death:
+      - Honey, I shrunk the cat.
+      - A little smaller...
   zh:
     name: 缩小猫族
     base: 亡语：召唤一个缩小猫族，其基础属性为此牌的−{shrinkAttack}/−{shrinkHealth}。
@@ -4337,7 +4573,11 @@ meditative-094: # Shrinking Felinor
 meditative-095: # Call to Chaos (Meditative Edition)
   flavour: Even chaos needs a quiet moment. This was not it.
   voice:
-    cast: Breathe in. Now roll the dice!
+    cast:
+      - Breathe in. Now roll the dice!
+      - Spin the wheel!
+      - Anything can happen!
+      - Chaos reigns, folks!
   zh:
     name: 混沌召唤（冥想版）
     base: 一个随机效果：将你的手牌融合为一张牌，并将它的1张复制置入你的手牌，这两张牌的法力值消耗均为(1)；将2张随机中国牌置入你的手牌，它们的法力值消耗为(1)；将2张随机至尊牌置入你的手牌，它们的法力值消耗为(1)；你的英雄获得3点护甲，并为其恢复3点生命值；召唤一个玉美人；召唤2张随机赞誉牌；弹回所有敌方永久物，然后削弱每张被弹回的牌；召唤一个中国魔像；在本局对战的剩余时间内，在你的每个回合开始时，施放一张随机混沌召唤；施放一张随机混沌召唤。
@@ -4355,7 +4595,9 @@ meditative-095-1: # CN Golem
 meditative-096: # Meditative Journey
   flavour: Pack light. Leave behind what you love.
   voice:
-    cast: Go now, and find yourselves.
+    cast:
+      - Go now, and find yourselves.
+      - Travel light, children.
   zh:
     name: 冥想之旅
     base: 选择你手牌中至多{cards}张牌踏上旅程：放逐它们，并将一张旅程完成洗入你的牌库。
@@ -4373,7 +4615,12 @@ meditative-096-1: # Journey Complete
 meditative-097: # Jlockeed's Evil Blueprints
   flavour: Every great evil starts with a zoning permit.
   voice:
-    cast: Phase one of the master plan.
+    cast:
+      - Phase one of the master plan.
+      - Construction begins. Mwahaha.
+      - Permits approved.
+      - Build my empire!
+      - Blueprints never lie.
   zh:
     name: Jlockeed的邪恶蓝图
     base: "发现一张建筑：空地、许愿井、学校、大型教堂、地堡、大学、长城、监狱或Jlockeed的总部。\n拼凑蓝图。"
@@ -4472,6 +4719,7 @@ meditative-098: # Showdown
   flavour: High noon. One lane. Nobody else gets in.
   voice:
     cast: This lane. Nobody else.
+    delayed: Lanes open again.
   zh:
     name: 决战
     base: "可交易\n选择一条空的纵列。锁定其他所有纵列，直到你的下个回合开始。"
@@ -4479,7 +4727,10 @@ meditative-098: # Showdown
 meditative-099: # Paranoia
   flavour: Everyone is planning something. Probably.
   voice:
-    cast: They are all watching. Hide it.
+    cast:
+      - They are all watching. Hide it.
+      - Who's there?
+      - Nobody is safe.
   zh:
     name: 偏执
     base: "光环：你的法术拥有隐匿。你面朝下放置的法术在放置时和揭示时各结算一次。\n战吼：抽{draw}张牌。"
@@ -4490,6 +4741,7 @@ meditative-100: # Greaser
     play: Slick it back. Roll up the sleeves.
     attack: Let's rumble.
     death: Ain't nothin' but a scratch.
+    hurt: Watch the hair!
   zh:
     name: 油头小子
     base: ""
@@ -4497,7 +4749,9 @@ meditative-100: # Greaser
 meditative-101: # Gachaholic
   flavour: One more pull. The next one is the one. It has to be.
   voice:
-    play: Just one more pull. I can feel it.
+    play:
+      - Just one more pull. I can feel it.
+      - Rolling for luck!
     attack: One more pull!
     death: The pity was so close...
   zh:
@@ -4510,6 +4764,7 @@ meditative-102: # Catboy Maid SSR+
     play: Welcome home, master! Nyaa!
     attack: Nyaa, cleaning time!
     death: Nyaa... logging off.
+    hurt: Nyaa! Rude, master!
   zh:
     name: 猫男女仆SSR+
     base: "幸运1\n战吼：抽1-2张牌。将你的玉计数器提高1-2点。"
@@ -4970,7 +5225,6 @@ stinkyscape-007: # The Greatest Heist
       - Masks on. We hit the vault at dawn.
       - Crack the vault.
       - Nobody leaves empty-handed.
-    whenever: Score's in. Keep moving.
   zh:
     name: 惊天大劫案
     base: "战吼：获得一个随机赞誉单位和一张随机软糖豆牌。\n任务：第1阶段，入伙。使一个赞誉单位变为光辉。奖励：随机召唤一个赞誉单位。\n任务：第2阶段，同袍之谊。让你控制的2个赞誉单位死亡。奖励：重复{finds}次：随机将一张发现异常！置入你的手牌，或获得一个随机臭臭星景资源。\n任务：第3阶段，搬空金库。夺取一张敌方的牌。奖励：夺取你对手的法力水晶，可超过4个。"

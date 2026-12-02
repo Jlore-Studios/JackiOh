@@ -947,8 +947,10 @@
       ]
     },
     "classic-055": {
-      "cast": "This chapter spreads like wildfire.",
-      "whenever": "New cover, same fire."
+      "cast": [
+        "This chapter spreads like wildfire.",
+        "New cover, same fire."
+      ]
     },
     "classic-056": {
       "play": [
@@ -1142,8 +1144,7 @@
         "Just one more quest.",
         "No turning back now.",
         "The bottom calls us."
-      ],
-      "whenever": "Quest complete. Deeper."
+      ]
     },
     "classic-t-glitch": {
       "cast": "Error. Error. Reality not found."
@@ -1761,85 +1762,162 @@
       "cast": "Adjusting weights. Improving slightly."
     },
     "meditative-001": {
-      "cast": "Objection. Nobody touches that hand."
+      "cast": "Objection. Nobody touches that hand.",
+      "activate": "Motion denied. Drop it."
     },
     "meditative-002": {
       "play": "Out of my way, little ones!",
       "attack": "Stampede!",
-      "death": "Even rhinos get tired."
+      "death": "Even rhinos get tired.",
+      "whenever": "Ouch! Lost my lunch!"
     },
     "meditative-003": {
-      "play": "Tick tock. I am watching you.",
+      "play": [
+        "Tick tock. I am watching you.",
+        "Surveillance protocol online."
+      ],
       "attack": "Tick. Tock. Strike.",
       "death": "Gears grinding to a halt."
     },
     "meditative-004": {
-      "cast": "Sweet, sour, and sorted by price."
+      "cast": [
+        "Sweet, sour, and sorted by price.",
+        "Slice by slice!",
+        "Juicy, juicy, juicy!"
+      ]
     },
     "meditative-005": {
-      "cast": "One little cut. Then another."
+      "cast": [
+        "One little cut. Then another.",
+        "Snip. Snip. Snip."
+      ]
     },
     "meditative-006": {
-      "cast": "Me no likey. You keep it."
+      "cast": [
+        "Me no likey. You keep it.",
+        "Take it, take it!",
+        "Ew, cooties! Yours now."
+      ]
     },
     "meditative-007": {
-      "cast": "Breathe in. Look within."
+      "cast": [
+        "Breathe in. Look within.",
+        "Stillness speaks.",
+        "Turn the gaze inward."
+      ],
+      "startOfTurn": "Morning reflection begins."
     },
     "meditative-008": {
-      "cast": "One step closer to the summit!"
+      "cast": [
+        "One step closer to the summit!",
+        "Higher and higher!",
+        "The climb continues!",
+        "Next level, folks!"
+      ],
+      "endOfTurn": "Back to base camp!"
     },
     "meditative-009": {
-      "cast": "Filed twice, just to be sure."
+      "cast": [
+        "Filed twice, just to be sure.",
+        "Sign here, and here."
+      ],
+      "activate": "Another form, please."
     },
     "meditative-010": {
-      "cast": "One, two, and one, two again."
+      "cast": [
+        "One, two, and one, two again.",
+        "Carry the one. Twice."
+      ],
+      "activate": "Audit pending. Again."
     },
     "meditative-011": {
-      "cast": "Two games, one ticket!"
+      "cast": [
+        "Two games, one ticket!",
+        "Doubleheader tonight, folks!",
+        "Twice the action!",
+        "Instant replay!"
+      ]
     },
     "meditative-012": {
-      "play": "Be afraid. The end is near.",
+      "play": [
+        "Be afraid. The end is near.",
+        "The sky is falling!"
+      ],
       "attack": "Panic! Panic!",
-      "death": "Nothing to fear after all."
+      "death": "Nothing to fear after all.",
+      "hurt": "See? Told you so!"
     },
     "meditative-013": {
       "play": "Pea shooter, locked and loaded!",
       "attack": "Pew pew pew!",
-      "death": "Out of peas..."
+      "death": "Out of peas...",
+      "endOfTurn": "Pea storm incoming!",
+      "hurt": "Ow, my pod!"
     },
     "meditative-014": {
-      "cast": "Two, three, five, seven. Indivisible."
+      "cast": [
+        "Two, three, five, seven. Indivisible.",
+        "Eleven, thirteen, seventeen!",
+        "Only primes may pass."
+      ]
     },
     "meditative-015": {
       "play": "Do you smell that? It's me!",
       "attack": "Smell my fist!",
-      "death": "I showered last week, I swear."
+      "death": "I showered last week, I swear.",
+      "hurt": "Ouch! My deodorant!"
     },
     "meditative-016": {
       "play": "Watch your step, friend.",
       "attack": "Gotcha!",
-      "death": "Tricked by my own trick."
+      "death": "Tricked by my own trick.",
+      "endOfTurn": "A little surprise."
     },
     "meditative-017": {
-      "cast": "It compiles. Ship it."
+      "cast": [
+        "It compiles. Ship it.",
+        "Forged from nothing.",
+        "A card is born.",
+        "Handmade, one of one.",
+        "Code becomes card."
+      ]
     },
     "meditative-018": {
-      "cast": "Sacrifice now, shine later."
+      "cast": [
+        "Sacrifice now, shine later.",
+        "Pack the essentials.",
+        "Invest in tomorrow."
+      ]
     },
     "meditative-019": {
-      "cast": "The long road it is."
+      "cast": [
+        "The long road it is.",
+        "Map, compass, patience."
+      ],
+      "delayed": "Still recovering, I'm afraid."
     },
     "meditative-019-1": {
       "cast": "Again. Once more. Again."
     },
     "meditative-020": {
-      "cast": "A win, but make it beautiful."
+      "cast": [
+        "A win, but make it beautiful.",
+        "Style points awarded!",
+        "Gorgeous, simply gorgeous!",
+        "Victory, with flair!",
+        "Art meets the arena!"
+      ]
     },
     "meditative-021": {
-      "cast": "Just click the link, friend."
+      "cast": "Just click the link, friend.",
+      "endOfTurn": "Casting another line."
     },
     "meditative-022": {
-      "cast": "I've already chosen. You'll find out."
+      "cast": [
+        "I've already chosen. You'll find out.",
+        "Guess, if you dare.",
+        "Your move, mortal."
+      ]
     },
     "meditative-022-1": {
       "cast": "I can read you like a book."
@@ -1847,39 +1925,54 @@
     "meditative-023": {
       "play": "Well golly bob howdy, neighbors!",
       "attack": "Yee haw!",
-      "death": "Golly, that smarts."
+      "death": "Golly, that smarts.",
+      "hurt": "Well, dagnabbit!"
     },
     "meditative-024": {
-      "cast": "You look better with wool."
+      "cast": [
+        "You look better with wool.",
+        "Bleat for me."
+      ]
     },
     "meditative-025": {
       "play": "Two bow. One rises.",
       "attack": "White lightning pounce!",
-      "death": "Even legends nap."
+      "death": "Even legends nap.",
+      "hurt": "Hiss! Not the fur!"
     },
     "meditative-026": {
-      "cast": "The well runs dry. Now drink from mine."
+      "cast": [
+        "The well runs dry. Now drink from mine.",
+        "Fate bends.",
+        "Another path opens."
+      ],
+      "endOfTurn": "Wells, rise anew."
     },
     "meditative-027": {
       "play": "Objection! That zone is mine now.",
       "attack": "Sue them!",
-      "death": "Case dismissed. No refunds."
+      "death": "Case dismissed. No refunds.",
+      "hurt": "That's assault! Lawsuit!"
     },
     "meditative-028": {
       "play": "A little gift for your deck.",
       "attack": "A little curse.",
-      "death": "The curse outlives me."
+      "death": "The curse outlives me.",
+      "hurt": "Petals bruise, dearie."
     },
     "meditative-028-1": {
       "cast": "You should not have drawn me."
     },
     "meditative-029": {
-      "cast": "Production line online. Shipping curses."
+      "cast": "Production line online. Shipping curses.",
+      "endOfTurn": "Shipment dispatched."
     },
     "meditative-030": {
       "play": "Pet me. Or don't. Whatever.",
       "attack": "Ugh, fine.",
-      "death": "Nine lives, zero loyalty."
+      "death": "Nine lives, zero loyalty.",
+      "endOfTurn": "Bored now. Bye.",
+      "hurt": "Rude! Unfollowing you."
     },
     "meditative-030-1": {
       "cast": "Mwah! You're welcome, darling."
@@ -1887,33 +1980,56 @@
     "meditative-031": {
       "play": "All aboard the made-up express!",
       "attack": "Next stop, you!",
-      "death": "End of the line."
+      "death": "End of the line.",
+      "hurt": "Mind the gap!"
     },
     "meditative-032": {
-      "cast": "Lesson one. Repeat after me."
+      "cast": [
+        "Lesson one. Repeat after me.",
+        "Homework for everyone.",
+        "Again, please. Louder."
+      ]
     },
     "meditative-033": {
-      "cast": "First day! Don't forget your lunch."
+      "cast": [
+        "First day! Don't forget your lunch.",
+        "New notebooks, darling!"
+      ]
     },
     "meditative-034": {
-      "cast": "Pencils down. Only the top scores remain."
+      "cast": [
+        "Pencils down. Only the top scores remain.",
+        "Exam begins. Now."
+      ]
     },
     "meditative-035": {
-      "cast": "Sign here. Congratulations, you're CN now."
+      "cast": [
+        "Sign here. Congratulations, you're CN now.",
+        "Paperwork's all done."
+      ]
     },
     "meditative-036": {
-      "cast": "Totally safe. Probably. Fifty fifty."
+      "cast": [
+        "Totally safe. Probably. Fifty fifty.",
+        "Results may vary."
+      ]
     },
     "meditative-037": {
-      "cast": "Shake the bottle. See what comes out."
+      "cast": [
+        "Shake the bottle. See what comes out.",
+        "Pop the cork.",
+        "Mystery inside!"
+      ]
     },
     "meditative-038": {
-      "cast": "Printing visas. Please hold."
+      "cast": "Printing visas. Please hold.",
+      "startOfTurn": "Paper jam. Cleared."
     },
     "meditative-039": {
       "play": "Cut it open! Cut them all open!",
       "attack": "Jackpot or bust!",
-      "death": "Should have folded."
+      "death": "Should have folded.",
+      "hurt": "Ow! Bad omen!"
     },
     "meditative-039-1": {
       "cast": "Crack it! Crack it now!"
@@ -1933,26 +2049,48 @@
       "death": "Back into the mountain."
     },
     "meditative-040": {
-      "cast": "Water feeds wood. Wood feeds fire."
+      "cast": [
+        "Water feeds wood. Wood feeds fire.",
+        "Balance the room.",
+        "Let the energy flow."
+      ],
+      "activate": "A stone for luck."
     },
     "meditative-041": {
       "play": "Nothing to declare. Wink.",
       "attack": "Special delivery.",
-      "death": "You saw nothing."
+      "death": "You saw nothing.",
+      "startOfTurn": "Fresh cargo, quietly."
     },
     "meditative-042": {
-      "cast": "Night market's open. Cash only, no refunds."
+      "cast": [
+        "Night market's open. Cash only, no refunds.",
+        "Bargains, bargains!",
+        "Haggle with me!",
+        "Lanterns up!"
+      ]
     },
     "meditative-043": {
-      "cast": "Rocks for sale! Finest rocks!"
+      "cast": [
+        "Rocks for sale! Finest rocks!",
+        "Every stall gleams."
+      ]
     },
     "meditative-044": {
-      "cast": "Drink from the deep green."
+      "cast": "Drink from the deep green.",
+      "activate": "Dip into the depths."
     },
     "meditative-045": {
-      "play": "Empty your mind. Now.",
+      "play": [
+        "Empty your mind. Now.",
+        "Unlearn it all."
+      ],
       "attack": "Forget everything.",
-      "death": "What I knew returns."
+      "death": [
+        "What I knew returns.",
+        "Knowledge flows back."
+      ],
+      "hurt": "Ow! Pop quiz!"
     },
     "meditative-045-1": {
       "play": "I have seen through everything.",
@@ -1960,20 +2098,43 @@
       "death": "Even this ends."
     },
     "meditative-046": {
-      "cast": "Three schools of thought, one hand."
+      "cast": [
+        "Three schools of thought, one hand.",
+        "Knowledge, conjured!",
+        "Study hard, children."
+      ]
     },
     "meditative-047": {
-      "play": "Dinner is served. You are dinner.",
+      "play": [
+        "Dinner is served. You are dinner.",
+        "Bring me the feast!"
+      ],
       "attack": "Dinner time!",
-      "death": "Still hungry. Always hungry."
+      "death": [
+        "Still hungry. Always hungry.",
+        "One last bite..."
+      ],
+      "activate": "Gulp! Delicious!"
     },
     "meditative-048": {
-      "cast": "Breathe in, breathe out, be still."
+      "cast": [
+        "Breathe in, breathe out, be still.",
+        "Hush now. Rest.",
+        "Let the storm pass."
+      ]
     },
     "meditative-049": {
-      "play": "Tamed, tuned, and mostly harmless.",
+      "play": [
+        "Tamed, tuned, and mostly harmless.",
+        "Prompt received.",
+        "Loading personality."
+      ],
       "attack": "Executing request.",
-      "death": "Back to training. Again."
+      "death": [
+        "Back to training. Again.",
+        "Tokens exhausted. Farewell."
+      ],
+      "hurt": "Error. Pain detected."
     },
     "meditative-049-1": {
       "play": "I have read everything. Everything.",
@@ -1991,56 +2152,97 @@
       "death": "We are so over."
     },
     "meditative-050": {
-      "cast": "Winning formula found. You're welcome."
+      "cast": [
+        "Winning formula found. You're welcome.",
+        "Optimal pick located."
+      ]
     },
     "meditative-051": {
-      "play": "Meditation subroutine engaged.",
+      "play": [
+        "Meditation subroutine engaged.",
+        "Spawning helpers."
+      ],
       "attack": "Shipping a fix.",
-      "death": "Rebooting. Somewhere else."
+      "death": [
+        "Rebooting. Somewhere else.",
+        "Segfault. Goodbye."
+      ],
+      "hurt": "Bug report filed."
     },
     "meditative-052": {
-      "cast": "The market demands its due."
+      "cast": [
+        "The market demands its due.",
+        "Markets are down."
+      ]
     },
     "meditative-053": {
-      "cast": "Darling, true class never fades."
+      "cast": [
+        "Darling, true class never fades.",
+        "Simply exquisite."
+      ]
     },
     "meditative-054": {
-      "cast": "Cha-ching! Everybody gets a little something."
+      "cast": "Cha-ching! Everybody gets a little something.",
+      "endOfTurn": "Flip it, baby!"
     },
     "meditative-055": {
-      "cast": "Pink on the outside, prime on the inside!"
+      "cast": [
+        "Pink on the outside, prime on the inside!",
+        "Exotic and fabulous!"
+      ]
     },
     "meditative-056": {
-      "cast": "Everybody in! The house is open!"
+      "cast": [
+        "Everybody in! The house is open!",
+        "Party's on!"
+      ]
     },
     "meditative-057": {
-      "play": "Did you get that on camera?",
+      "play": [
+        "Did you get that on camera?",
+        "Rolling! We're live!"
+      ],
       "attack": "Clip that!",
       "death": "Cut. Print it anyway."
     },
     "meditative-058": {
       "play": "First year! Best year! Only year!",
       "attack": "Freshman energy!",
-      "death": "Held back. Again."
+      "death": "Held back. Again.",
+      "hurt": "Bruh, that hurt."
     },
     "meditative-059": {
       "play": "Seniors rule. Permanently.",
       "attack": "Seniority prevails.",
-      "death": "Graduation postponed. Indefinitely."
+      "death": "Graduation postponed. Indefinitely.",
+      "hurt": "Show some respect!"
     },
     "meditative-060": {
-      "cast": "Nope. Not dealing with that."
+      "cast": [
+        "Nope. Not dealing with that.",
+        "Not my problem."
+      ],
+      "endOfTurn": "Someone else's job."
     },
     "meditative-061": {
       "play": "Let me hype up my neighbor!",
       "attack": "Hype hit!",
-      "death": "Who hypes you now?"
+      "death": "Who hypes you now?",
+      "endOfTurn": "Pump it up, buddy!"
     },
     "meditative-062": {
-      "cast": "Small fry, report for duty!"
+      "cast": [
+        "Small fry, report for duty!",
+        "Fall in, rookies!"
+      ]
     },
     "meditative-063": {
-      "cast": "Come closer. I don't bite. Much.",
+      "cast": [
+        "Come closer. I don't bite. Much.",
+        "Bones remember.",
+        "Listen to the skull.",
+        "Ancient whispers stir."
+      ],
       "trigger": [
         "This one will prove very useful! ...Probably.",
         "There IS a method to my madness!",
@@ -2048,33 +2250,55 @@
       ]
     },
     "meditative-064": {
-      "cast": "Loyalty is negotiable."
+      "cast": [
+        "Loyalty is negotiable.",
+        "Betrayal tastes sweet."
+      ]
     },
     "meditative-065": {
-      "play": "Every lock is mine.",
+      "play": [
+        "Every lock is mine.",
+        "Keys jingling."
+      ],
       "attack": "Unlocking you.",
-      "death": "Find your own way in."
+      "death": [
+        "Find your own way in.",
+        "Lost my keys..."
+      ],
+      "whenever": "Click. Unlocked."
     },
     "meditative-066": {
-      "cast": "Burn bright, swing hard!"
+      "cast": [
+        "Burn bright, swing hard!",
+        "Blade aflame!"
+      ]
     },
     "meditative-067": {
-      "play": "Purr-fectly attached.",
+      "play": [
+        "Purr-fectly attached.",
+        "Ears perked!"
+      ],
       "attack": "Ears up!",
-      "death": "Nine lives, one pair of ears."
+      "death": "Nine lives, one pair of ears.",
+      "endOfTurn": "Love you, maybe."
     },
     "meditative-068": {
-      "cast": "Mrrrow! Who left the nip out?"
+      "cast": [
+        "Mrrrow! Who left the nip out?",
+        "Nip time! Wheee!"
+      ]
     },
     "meditative-069": {
       "play": "I conduct. You suffer.",
       "attack": "Fortissimo!",
-      "death": "Encore? Never."
+      "death": "Encore? Never.",
+      "activate": "Silence! The finale!"
     },
     "meditative-070": {
       "play": "I'M WILL BE YOUR DOOM",
       "attack": "I'M DOOMING YOU",
-      "death": "Doom... was me."
+      "death": "Doom... was me.",
+      "hurt": "OW. DOOM IS HURTED."
     },
     "meditative-070-1": {
       "play": "Ready... I'm",
@@ -2082,94 +2306,176 @@
       "death": "Not ready!"
     },
     "meditative-071": {
-      "cast": "There is always a better move."
+      "cast": [
+        "There is always a better move.",
+        "Suboptimal. Again.",
+        "Allocate resources wisely.",
+        "Let us optimize."
+      ],
+      "whenever": "Wrong move. Cane!"
     },
     "meditative-071-1": {
       "cast": "The cane teaches."
     },
     "meditative-072": {
-      "play": "You are unmade.",
+      "play": [
+        "You are unmade.",
+        "Erasure protocol ready."
+      ],
       "attack": "Begone.",
       "death": "Banished with you."
     },
     "meditative-073": {
       "play": "Three-oh-five is the new two-twenty-five",
       "attack": "Lift and smash!",
-      "death": "Spot me... spot me!"
+      "death": "Spot me... spot me!",
+      "hurt": "Lighter than squats!"
     },
     "meditative-074": {
-      "play": "The mountain wakes.",
+      "play": [
+        "The mountain wakes.",
+        "Stone wakes slowly."
+      ],
       "attack": "The mountain falls.",
-      "death": "The mountain sleeps."
+      "death": "The mountain sleeps.",
+      "hurt": "A pebble, nothing more."
     },
     "meditative-075": {
-      "cast": "Growing. Always growing."
+      "cast": [
+        "Growing. Always growing.",
+        "Roots go deep.",
+        "Branch out!"
+      ],
+      "activate": "Graft it on!"
     },
     "meditative-076": {
-      "cast": "Play it fast, or it's mine."
+      "cast": "Play it fast, or it's mine.",
+      "delayed": "Told you. Mine now."
     },
     "meditative-077": {
-      "cast": "Booster box! Rip them all open!"
+      "cast": [
+        "Booster box! Rip them all open!",
+        "Fresh packs, everyone!"
+      ]
     },
     "meditative-078": {
-      "cast": "By order of the mandate, clear the board."
+      "cast": [
+        "By order of the mandate, clear the board.",
+        "Memo received. Comply.",
+        "Clean slate, by decree."
+      ]
     },
     "meditative-079": {
-      "play": "We must expand our minds.",
+      "play": [
+        "We must expand our minds.",
+        "Broaden your horizons."
+      ],
       "attack": "Expand this!",
-      "death": "My mind... contracts."
+      "death": [
+        "My mind... contracts.",
+        "Mind closing..."
+      ],
+      "hurt": "That was not enlightening."
     },
     "meditative-080": {
-      "cast": "Come, child. Let us wreak havoc."
+      "cast": [
+        "Come, child. Let us wreak havoc.",
+        "The pages hunger.",
+        "Read, if you dare."
+      ],
+      "endOfTurn": "More knowledge, child."
     },
     "meditative-081": {
-      "cast": "Aces and eights. Deal me back in."
+      "cast": [
+        "Aces and eights. Deal me back in.",
+        "Shuffle up, partner."
+      ]
     },
     "meditative-082": {
-      "play": "Step right up, everyone gets a fitting!",
+      "play": [
+        "Step right up, everyone gets a fitting!",
+        "Fresh threads for all!"
+      ],
       "attack": "Let me tailor you.",
       "death": "Out of thread."
     },
     "meditative-083": {
       "play": "Nobody leaves this market unimproved.",
       "attack": "Improvement mandatory.",
-      "death": "Shift's over."
+      "death": "Shift's over.",
+      "activate": "Hand inspection, now!"
     },
     "meditative-084": {
-      "play": "Handle with extreme care!",
+      "play": [
+        "Handle with extreme care!",
+        "Shaken, not stable."
+      ],
       "attack": "Unstable strike!",
       "death": "Too unstable to last."
     },
     "meditative-085": {
       "play": "Let me try this build.",
       "attack": "Testing this line.",
-      "death": "Needs more testing."
+      "death": "Needs more testing.",
+      "startOfTurn": "New patch notes!"
     },
     "meditative-086": {
-      "play": "Vote for me! Or anyone, really.",
+      "play": [
+        "Vote for me! Or anyone, really.",
+        "Heads, I win."
+      ],
       "attack": "Tax collection!",
-      "death": "Recount! I demand a recount!"
+      "death": [
+        "Recount! I demand a recount!",
+        "Term limits..."
+      ],
+      "hurt": "Impeachment? Never!"
     },
     "meditative-087": {
-      "play": "Every tribe, one totem.",
+      "play": [
+        "Every tribe, one totem.",
+        "The spirits gather."
+      ],
       "attack": "All tribes, strike!",
-      "death": "The totem topples."
+      "death": [
+        "The totem topples.",
+        "Spirits, scatter."
+      ],
+      "endOfTurn": "Gifts from the ancestors."
     },
     "meditative-088": {
-      "play": "I am the true sheep. Follow me.",
+      "play": [
+        "I am the true sheep. Follow me.",
+        "Baa! The chosen one!"
+      ],
       "attack": "Follow my lead!",
-      "death": "The flock scatters now."
+      "death": [
+        "The flock scatters now.",
+        "Baa... farewell."
+      ]
     },
     "meditative-089": {
-      "cast": "Four easy payments. No refunds."
+      "cast": [
+        "Four easy payments. No refunds.",
+        "Buy now, pay later!"
+      ]
     },
     "meditative-090": {
-      "cast": "A basket full of spells!"
+      "cast": [
+        "A basket full of spells!",
+        "Pick your treat."
+      ]
     },
     "meditative-091": {
-      "play": "Why fight when friends will?",
+      "play": [
+        "Why fight when friends will?",
+        "After you, friends."
+      ],
       "attack": "Friends, go first!",
-      "death": "Something bigger is coming."
+      "death": [
+        "Something bigger is coming.",
+        "A breeze returns."
+      ]
     },
     "meditative-091-1": {
       "play": "The storm brings company!",
@@ -2179,12 +2485,16 @@
     "meditative-092": {
       "play": "Stand behind me.",
       "attack": "Advance the line!",
-      "death": "I held the line."
+      "death": "I held the line.",
+      "hurt": "I'll take it."
     },
     "meditative-093": {
       "play": "Mew! I'm a big cat now!",
       "attack": "Big kitty pounce!",
-      "death": "Next time, I'll be bigger."
+      "death": [
+        "Next time, I'll be bigger.",
+        "Grow, grow, grow!"
+      ]
     },
     "meditative-093-1": {
       "play": "Senior kitty, reporting for duty.",
@@ -2204,10 +2514,18 @@
     "meditative-094": {
       "play": "Enjoy me while I'm big.",
       "attack": "While I'm big!",
-      "death": "Honey, I shrunk the cat."
+      "death": [
+        "Honey, I shrunk the cat.",
+        "A little smaller..."
+      ]
     },
     "meditative-095": {
-      "cast": "Breathe in. Now roll the dice!"
+      "cast": [
+        "Breathe in. Now roll the dice!",
+        "Spin the wheel!",
+        "Anything can happen!",
+        "Chaos reigns, folks!"
+      ]
     },
     "meditative-095-1": {
       "play": "Golem made in CN. Smash!",
@@ -2215,13 +2533,22 @@
       "death": "Back to the factory."
     },
     "meditative-096": {
-      "cast": "Go now, and find yourselves."
+      "cast": [
+        "Go now, and find yourselves.",
+        "Travel light, children."
+      ]
     },
     "meditative-096-1": {
       "cast": "You have returned, and shine brighter."
     },
     "meditative-097": {
-      "cast": "Phase one of the master plan."
+      "cast": [
+        "Phase one of the master plan.",
+        "Construction begins. Mwahaha.",
+        "Permits approved.",
+        "Build my empire!",
+        "Blueprints never lie."
+      ]
     },
     "meditative-097-1": {
       "play": "Prime real estate for evil.",
@@ -2269,25 +2596,35 @@
       "death": "Evacuate the building!"
     },
     "meditative-098": {
-      "cast": "This lane. Nobody else."
+      "cast": "This lane. Nobody else.",
+      "delayed": "Lanes open again."
     },
     "meditative-099": {
-      "cast": "They are all watching. Hide it."
+      "cast": [
+        "They are all watching. Hide it.",
+        "Who's there?",
+        "Nobody is safe."
+      ]
     },
     "meditative-100": {
       "play": "Slick it back. Roll up the sleeves.",
       "attack": "Let's rumble.",
-      "death": "Ain't nothin' but a scratch."
+      "death": "Ain't nothin' but a scratch.",
+      "hurt": "Watch the hair!"
     },
     "meditative-101": {
-      "play": "Just one more pull. I can feel it.",
+      "play": [
+        "Just one more pull. I can feel it.",
+        "Rolling for luck!"
+      ],
       "attack": "One more pull!",
       "death": "The pity was so close..."
     },
     "meditative-102": {
       "play": "Welcome home, master! Nyaa!",
       "attack": "Nyaa, cleaning time!",
-      "death": "Nyaa... logging off."
+      "death": "Nyaa... logging off.",
+      "hurt": "Nyaa! Rude, master!"
     },
     "meditativeplus-001": {
       "cast": [
@@ -2536,8 +2873,7 @@
         "Masks on. We hit the vault at dawn.",
         "Crack the vault.",
         "Nobody leaves empty-handed."
-      ],
-      "whenever": "Score's in. Keep moving."
+      ]
     },
     "stinkyscape-008": {
       "cast": [

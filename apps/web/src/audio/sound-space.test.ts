@@ -35,6 +35,8 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
   ["classic-001", "classic-t-glitch"],
   // #5199: Stinkyscape+ #91–#166, their tokens and the set's named tokens.
   ["stinkyscapeplus-091", "stinkyscapeplus-t-ai-07"],
+  // #5194: Meditative's 102 cards and its 30 tokens.
+  ["meditative-001", "meditative-102"],
   // #5200: Infinite Assault #1 to #120 and their tokens.
   ["infiniteassault-001", "infiniteassault-120"],
   // #5193: Classic+ and its 38 tokens.
@@ -61,6 +63,9 @@ const CENSUS_CAST_ONLY: readonly string[] = [
   // #5199: Stinkyscape+, its casts of one effect; its casts of a wind-up, a release and a tail (#95, #98, #99, #132,
   // #133, #138, #139, #142, #155, #164) hold theirs.
   "stinkyscapeplus-094", "stinkyscapeplus-100", "stinkyscapeplus-137", "stinkyscapeplus-158",
+  // #5194: Meditative, its Rare casts of one effect; its casts of a wind-up, a release and a tail hold their floor.
+  "meditative-033", "meditative-034", "meditative-043", "meditative-050", "meditative-052", "meditative-055",
+  "meditative-062", "meditative-081", "meditative-096",
   // #5200: Infinite Assault, the casts that still fall under their floor counted so; its casts of a wind-up, a
   // release and a tail (#19, #20, #24, #41, #43, #45, #47, #48, #90, #91, #95, #96, #113, #116, #117, #120) hold theirs.
   "infiniteassault-012", "infiniteassault-013", "infiniteassault-016", "infiniteassault-034", "infiniteassault-036",

@@ -136,7 +136,9 @@
 #    wasm; analysis/fixtures/dev-40.report.json and apps/web/src/audio/voice-manifest.json (the
 #    tools' acceptance.rs runs `format-json --check` on them, R5289000) tools, wasm;
 #    apps/web/src/audio/voice-text.json (the
-#    tools' export_card_text.rs writes it from crates/cards/card-text.yaml, #2498) tools, wasm; and
+#    tools' export_card_text.rs writes it from crates/cards/card-text.yaml, #2498) tools, wasm;
+#    apps/web/src/audio/card-audio.json5 (the same test holds its whenever sounds to the scripts'
+#    trigger conditions, R5194002) tools, wasm; and
 #    apps/web/src/game/cardModes.json (the tools' export_card_modes.rs writes it from the card
 #    scripts, #2646) tools, wasm; and spec/15-dungeon-run.md, spec/16-infinite-assault.md and
 #    spec/README.md (acceptance.rs holds the first two's tables of constants to
@@ -398,7 +400,7 @@ for file in $files; do
     e2e/cypress/e2e/01-* | e2e/cypress/e2e/13-*) on rust_tools_wasm ;;
     apps/web/.env.production | packages/* | apps/server/* | ladder/* | training/history/sweep-*.md) on rust_tools_wasm ;;
     training/history/hand.jsonl) on rust_ai ;;
-    apps/web/src/audio/voice-text.json | apps/web/src/audio/voice-manifest.json) on rust_tools_wasm ;;
+    apps/web/src/audio/voice-text.json | apps/web/src/audio/voice-manifest.json | apps/web/src/audio/card-audio.json5) on rust_tools_wasm ;;
     apps/web/src/game/cardModes.json) on rust_tools_wasm ;;
     spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/README.md) on rust_tools_wasm ;;
     scripts/ci-shards.toml) on $RUST ;;
