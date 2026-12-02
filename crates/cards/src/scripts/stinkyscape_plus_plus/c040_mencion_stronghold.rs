@@ -35,7 +35,10 @@ fn others(now: &str) -> Vec<&'static str> {
 }
 
 fn remember_stance(ctx: &EffectContext<'_>) -> Vec<Effect> {
-    match chosen_options(ctx).into_iter().find(|picked| STANCES.contains(&picked.as_str())) {
+    match chosen_options(ctx)
+        .into_iter()
+        .find(|picked| STANCES.contains(&picked.as_str()))
+    {
         Some(stance) => vec![remember(json_as(json!({ "key": STANCE, "value": stance })))],
         None => vec![],
     }
@@ -43,9 +46,16 @@ fn remember_stance(ctx: &EffectContext<'_>) -> Vec<Effect> {
 
 fn stance_aura() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
-        let yours: IndexSet<String> =
-            active_units_of(args.state, args.self_.controller).iter().map(|unit| unit.id.clone()).collect();
-        let stance = args.self_.memory.get(STANCE).and_then(Value::as_str).unwrap_or(IMMUNE);
+        let yours: IndexSet<String> = active_units_of(args.state, args.self_.controller)
+            .iter()
+            .map(|unit| unit.id.clone())
+            .collect();
+        let stance = args
+            .self_
+            .memory
+            .get(STANCE)
+            .and_then(Value::as_str)
+            .unwrap_or(IMMUNE);
         vec![AuraEntry {
             applies: Box::new(move |unit: &CardInstance| yours.contains(&unit.id)),
             mod_: StatMod {
@@ -66,7 +76,9 @@ fn stronghold(start_of_turn: Hook) -> Script {
 
 pub fn script() -> CardScripts {
     let base = stronghold(hook(|ctx| {
-        vec![remember_random(json_as(json!({ "key": STANCE, "options": others(&current(ctx)) })))]
+        vec![remember_random(json_as(
+            json!({ "key": STANCE, "options": others(&current(ctx)) }),
+        ))]
     }));
     let radiant = Script {
         modes: vec![ModeDecl {
@@ -107,7 +119,10 @@ mod tests {
         let (hand, backrow) = if played {
             (json!([{ "def": ID, "radiant": radiant }]), json!([]))
         } else {
-            (json!([]), json!([{ "def": ID, "radiant": radiant, "faceUp": true }]))
+            (
+                json!([]),
+                json!([{ "def": ID, "radiant": radiant, "faceUp": true }]),
+            )
         };
         let mut s = scenario(json!({
             "seed": seed,
@@ -156,7 +171,10 @@ mod tests {
 
     fn naming(options: &[String], word: &str) -> String {
         must(
-            options.iter().find(|option| option.to_lowercase().contains(word)).cloned(),
+            options
+                .iter()
+                .find(|option| option.to_lowercase().contains(word))
+                .cloned(),
             "an option naming the stance",
         )
     }
@@ -291,7 +309,9 @@ mod tests {
             play_choosing(&mut s, EVASIVE);
             crate::next_turn_of(&mut s, P1);
             let options = turn_start_choice(&s);
-            let held = options.iter().any(|option| option.to_lowercase().contains(EVASIVE));
+            let held = options
+                .iter()
+                .any(|option| option.to_lowercase().contains(EVASIVE));
             assert!(!held, "{options:?}");
             for word in [IMMUNE, ARMOR, INDESTRUCTIBLE] {
                 naming(&options, word);

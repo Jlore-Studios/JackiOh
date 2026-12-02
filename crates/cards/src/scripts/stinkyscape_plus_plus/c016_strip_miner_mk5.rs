@@ -60,7 +60,11 @@ mod tests {
     const LUCK_SEEDS: usize = 50;
 
     fn board(seed: &str, radiant: bool) -> Scenario {
-        crate::weapon_board(seed, json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({}))
+        crate::weapon_board(
+            seed,
+            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({}),
+        )
     }
 
     fn gained(s: &Scenario) -> Vec<CardInstance> {
@@ -141,7 +145,10 @@ mod tests {
                 }
                 (unlucky, even)
             });
-            assert!(unlucky > even, "{unlucky} Commons at net luck -1, {even} at net luck 0");
+            assert!(
+                unlucky > even,
+                "{unlucky} Commons at net luck -1, {even} at net luck 0"
+            );
         }
 
         #[test]

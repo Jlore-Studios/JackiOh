@@ -49,7 +49,10 @@ mod tests {
         let mut s = fielded(true, FOE);
         let (nav, _) = sides(&s);
         s.expect_stats(nav.as_str(), json!({ "attack": 18, "health": 10 }));
-        assert_eq!(keyword_names(&s, &nav), ["Deft", "Pierce", "Rush", "Starship Piece"]);
+        assert_eq!(
+            keyword_names(&s, &nav),
+            ["Deft", "Pierce", "Rush", "Starship Piece"]
+        );
     }
 
     #[test]

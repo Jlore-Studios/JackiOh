@@ -18,7 +18,11 @@ fn add_probe(id: &str, label: &str, probe: &'static str, radiant: bool) -> Activ
         modes: Vec::new(),
         can_activate: None,
         has: None,
-        run: hook(move |_ctx| vec![add_to_hand(json_as(json!({ "defId": probe, "radiant": radiant })))]),
+        run: hook(move |_ctx| {
+            vec![add_to_hand(json_as(
+                json!({ "defId": probe, "radiant": radiant }),
+            ))]
+        }),
     }
 }
 
@@ -29,7 +33,10 @@ fn station(radiant: bool) -> Script {
             "Add a Radiant Scanning Probe mk2 to your hand",
         )
     } else {
-        ("Add a Scanning Probe mk1 to your hand", "Add a Scanning Probe mk2 to your hand")
+        (
+            "Add a Scanning Probe mk1 to your hand",
+            "Add a Scanning Probe mk2 to your hand",
+        )
     };
     Script {
         activations: vec![
@@ -74,7 +81,10 @@ mod tests {
     fn abilities(s: &Scenario) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for action in s.activations_of(ID) {
-            if let ActionBody::Activate { ability: Some(ability), .. } = action
+            if let ActionBody::Activate {
+                ability: Some(ability),
+                ..
+            } = action
                 && !found.contains(&ability)
             {
                 found.push(ability);
@@ -119,7 +129,10 @@ mod tests {
             let mut s = station(false);
             let first = abilities(&s)[0].clone();
             assert_eq!(use_ability(&mut s, &first).len(), 1);
-            assert!(!abilities(&s).contains(&first), "a used Activate is no longer offered");
+            assert!(
+                !abilities(&s).contains(&first),
+                "a used Activate is no longer offered"
+            );
             s.expect_refused(|s| s.activate(ID, json!({ "ability": first.as_str() })));
             assert_eq!(abilities(&s).len(), 1, "the other Activate is still offered");
         }
@@ -153,7 +166,10 @@ mod tests {
             crate::run_as(&mut s, refresh_activates(), P1);
             both_used(&mut s);
             crate::run_as(&mut s, refresh_activates(), P1);
-            assert!(s.activations_of(ID).is_empty(), "a refresh gives no Durability back");
+            assert!(
+                s.activations_of(ID).is_empty(),
+                "a refresh gives no Durability back"
+            );
         }
 
         #[test]

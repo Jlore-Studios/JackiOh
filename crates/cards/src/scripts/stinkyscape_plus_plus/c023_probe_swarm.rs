@@ -116,8 +116,15 @@ mod tests {
         #[test]
         fn b25_it_casts_no_other_probe() {
             let s = cast(false, 3);
-            assert!(!probes(&s).is_empty(), "the Scanning Probe mk1 cast lands in the graveyard");
-            let mk2 = s.pile(P1, "graveyard").iter().filter(|card| card.def_id == PROBE_MK2).count();
+            assert!(
+                !probes(&s).is_empty(),
+                "the Scanning Probe mk1 cast lands in the graveyard"
+            );
+            let mk2 = s
+                .pile(P1, "graveyard")
+                .iter()
+                .filter(|card| card.def_id == PROBE_MK2)
+                .count();
             assert_eq!(mk2, 0, "never a Scanning Probe mk2");
         }
 

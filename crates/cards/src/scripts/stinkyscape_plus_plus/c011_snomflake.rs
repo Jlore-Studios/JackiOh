@@ -89,7 +89,11 @@ mod tests {
             eclipse(&mut s, &snom);
             s.expect_in_zone(snom.as_str(), "field");
             s.expect_stats(snom.as_str(), json!({ "health": 12 }));
-            assert_eq!(keyword_names(&s, &snom), ["Fragile"], "the shield is spent, Fragile stays");
+            assert_eq!(
+                keyword_names(&s, &snom),
+                ["Fragile"],
+                "the shield is spent, Fragile stays"
+            );
         }
 
         #[test]
@@ -98,7 +102,10 @@ mod tests {
             charge(&mut s, &snom);
             s.expect_in_zone(snom.as_str(), "field");
             s.expect_stats(snom.as_str(), json!({ "health": 12 }));
-            assert!(!has_keyword(&s.stats(snom.as_str()).keywords, KeywordKind::DivineShield));
+            assert!(!has_keyword(
+                &s.stats(snom.as_str()).keywords,
+                KeywordKind::DivineShield
+            ));
         }
 
         #[test]

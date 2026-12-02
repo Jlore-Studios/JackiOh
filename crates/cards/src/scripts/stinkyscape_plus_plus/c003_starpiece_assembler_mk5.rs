@@ -21,7 +21,11 @@ fn assemble(radiant: bool) -> Script {
         label: label.to_string(),
         uses: ActivationUses::Count(USES),
         cost: None,
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
+        targets: vec![TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "enemy", "of": ["unit"] }),
+        )],
         modes: Vec::new(),
         can_activate: Some(condition_hook(|c| {
             first_entry_zone(c.state, c.controller, Row::Units).is_some()
@@ -130,7 +134,10 @@ mod tests {
         let def = crate::card_def(def_id);
         assert_eq!(def.type_, CardType::Unit, "{seed}: {def_id}");
         assert_eq!(query_cost(&def), PIECE_COST, "{seed}: {def_id}");
-        assert!(has_keyword(&def.base.keywords, KeywordKind::StarshipPiece), "{seed}: {def_id}");
+        assert!(
+            has_keyword(&def.base.keywords, KeywordKind::StarshipPiece),
+            "{seed}: {def_id}"
+        );
         assert!(!def.token, "{seed}: {def_id} is a token");
         assert!(!def.tags.contains(&Tag::Weapon), "{seed}: {def_id} is a Weapon");
         (piece.clone(), *lane, def)
@@ -176,7 +183,11 @@ mod tests {
 
         #[test]
         fn b4_the_leftmost_open_zone_may_lie_left_of_the_assembler() {
-            let mut s = board("spp-003-leftmost", json!([{ "def": ID, "lane": 4 }]), json!([TOUGH]));
+            let mut s = board(
+                "spp-003-leftmost",
+                json!([{ "def": ID, "lane": 4 }]),
+                json!([TOUGH]),
+            );
             let target = s.unit_at(P2, 1);
             s.activate(ID, pick::targets(pick::instance(&target)));
             let (piece, lane, _) = the_piece(&s, "spp-003-leftmost");

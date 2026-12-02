@@ -48,7 +48,10 @@ mod tests {
         let mut s = mine(false, json!([FILLER]));
         let stabilizer = s.unit_at(P1, 1).id;
         s.expect_stats(stabilizer.as_str(), json!({ "attack": 5, "health": 9 }));
-        assert_eq!(keyword_names(&s, &stabilizer), ["Immutable", "Starship Piece", "Taunt"]);
+        assert_eq!(
+            keyword_names(&s, &stabilizer),
+            ["Immutable", "Starship Piece", "Taunt"]
+        );
         let mut s = mine(true, json!([FILLER]));
         let stabilizer = s.unit_at(P1, 1).id;
         s.expect_stats(stabilizer.as_str(), json!({ "attack": 10, "health": 18 }));
@@ -94,7 +97,10 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::id(&stabilizer)));
         s.expect_in_zone(stabilizer.as_str(), "graveyard");
         let ship = must(dormant_starship_of(s.state(), P1), "a Dormant Starship");
-        let pieces: Vec<String> = starship_pieces_of(ship).into_iter().map(|piece| piece.def_id).collect();
+        let pieces: Vec<String> = starship_pieces_of(ship)
+            .into_iter()
+            .map(|piece| piece.def_id)
+            .collect();
         assert_eq!(pieces, [ID]);
     }
 

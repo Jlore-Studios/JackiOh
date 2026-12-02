@@ -19,7 +19,9 @@ pub fn script() -> CardScripts {
             ..TargetDecl::hand(1, 1, json!({ "of": ["hand"], "check": WITHIN_LIMIT }))
         }],
         target_checks: IndexMap::from([(WITHIN_LIMIT, target_check(within_limit))]),
-        cry: Some(hook(|_ctx| vec![set_radiant(json_as(json!({ "target": { "of": "chosen" } })))])),
+        cry: Some(hook(|_ctx| {
+            vec![set_radiant(json_as(json!({ "target": { "of": "chosen" } })))]
+        })),
         ..Script::default()
     };
     let radiant = base.clone();

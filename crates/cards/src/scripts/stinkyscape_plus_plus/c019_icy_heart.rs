@@ -39,7 +39,10 @@ fn face(uses: i32) -> Script {
         cost: None,
         targets: vec![
             for_mode(FREEZE_MODE, json!({ "side": "any", "of": ["unit"] })),
-            for_mode(ALLURE_MODE, json!({ "side": "enemy", "of": ["unit"], "check": FROZEN })),
+            for_mode(
+                ALLURE_MODE,
+                json!({ "side": "enemy", "of": ["unit"], "check": FROZEN }),
+            ),
         ],
         modes: vec![ModeDecl {
             kind: PromptKind::Mode,
@@ -105,7 +108,10 @@ mod tests {
     fn offered_modes(s: &Scenario) -> Vec<String> {
         let mut modes: Vec<String> = Vec::new();
         for action in s.activations_of(ID) {
-            if let ActionBody::Activate { modes: Some(chosen), .. } = action {
+            if let ActionBody::Activate {
+                modes: Some(chosen), ..
+            } = action
+            {
                 for mode in chosen {
                     if !modes.contains(&mode) {
                         modes.push(mode);
@@ -118,7 +124,9 @@ mod tests {
 
     fn mode_naming(s: &Scenario, word: &str) -> String {
         must(
-            offered_modes(s).into_iter().find(|mode| mode.to_lowercase().contains(word)),
+            offered_modes(s)
+                .into_iter()
+                .find(|mode| mode.to_lowercase().contains(word)),
             "an offered Choose-one mode naming it",
         )
     }
@@ -126,7 +134,11 @@ mod tests {
     fn targets_for(s: &Scenario, mode: &str) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for action in s.activations_of(ID) {
-            if let ActionBody::Activate { modes: Some(chosen), targets: Some(picked), .. } = action
+            if let ActionBody::Activate {
+                modes: Some(chosen),
+                targets: Some(picked),
+                ..
+            } = action
                 && chosen.iter().any(|offered| offered == mode)
             {
                 found.extend(pick::instance_ids(&picked));
@@ -169,7 +181,11 @@ mod tests {
             assert!(targets_for(&s, &allure).contains(&frozen));
             use_mode(&mut s, &allure, &frozen);
             crate::next_turn_of(&mut s, P1);
-            assert_eq!(s.card(frozen.as_str()).controller, P1, "the Allurer takes it at their next turn");
+            assert_eq!(
+                s.card(frozen.as_str()).controller,
+                P1,
+                "the Allurer takes it at their next turn"
+            );
         }
 
         #[test]

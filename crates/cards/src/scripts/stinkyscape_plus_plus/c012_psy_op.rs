@@ -59,7 +59,11 @@ mod tests {
 
     fn cast(radiant: bool, embiggen: bool) -> Scenario {
         let mut s = board(radiant, EMBIGGENED_COST);
-        let play = if embiggen { json!({ "embiggen": true }) } else { json!({}) };
+        let play = if embiggen {
+            json!({ "embiggen": true })
+        } else {
+            json!({})
+        };
         s.play(ID, play);
         s
     }

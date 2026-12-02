@@ -65,7 +65,11 @@ mod tests {
     const WATER_OVER_HEAVY: (usize, usize) = (3, 2);
 
     fn board(seed: &str, radiant: bool) -> Scenario {
-        crate::weapon_board(seed, json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({}))
+        crate::weapon_board(
+            seed,
+            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({}),
+        )
     }
 
     fn gained(s: &Scenario) -> Vec<CardInstance> {
@@ -76,11 +80,19 @@ mod tests {
     fn mine_once(s: &mut Scenario, seed: &str) -> CardInstance {
         let held = crate::ids(&s.hand(P1));
         s.activate(ID, json!({}));
-        let new: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| !held.contains(&card.id)).collect();
+        let new: Vec<CardInstance> = s
+            .hand(P1)
+            .into_iter()
+            .filter(|card| !held.contains(&card.id))
+            .collect();
         let [card] = new.as_slice() else {
             panic!("{seed}: one card gained, got {:?}", crate::def_ids(&new));
         };
-        assert!(card.def_id == WATER || card.def_id == HEAVY_WATER, "{seed}: {}", card.def_id);
+        assert!(
+            card.def_id == WATER || card.def_id == HEAVY_WATER,
+            "{seed}: {}",
+            card.def_id
+        );
         card.clone()
     }
 
@@ -134,7 +146,8 @@ mod tests {
                 }
                 let hand = gained(&s);
                 assert!(
-                    hand.iter().all(|card| card.def_id == WATER || card.def_id == HEAVY_WATER),
+                    hand.iter()
+                        .all(|card| card.def_id == WATER || card.def_id == HEAVY_WATER),
                     "{seed}: {:?}",
                     crate::def_ids(&hand)
                 );

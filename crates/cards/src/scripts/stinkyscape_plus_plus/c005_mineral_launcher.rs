@@ -111,13 +111,20 @@ mod tests {
         let ally = s.unit_at(P1, 2);
         let before = s.stats(&ally);
         s.activate(ID, pick::targets(pick::instance(&ally)));
-        assert!(s.state().pending.is_none(), "{seed}: the Mineral is aimed, so it asks nothing");
+        assert!(
+            s.state().pending.is_none(),
+            "{seed}: the Mineral is aimed, so it asks nothing"
+        );
         let cast = minerals_cast(&s);
         let [(player, def_id, cost_paid)] = cast.as_slice() else {
             panic!("{seed}: one Mineral cast, got {cast:?}");
         };
         assert_eq!((*player, *cost_paid), (P1, 0), "{seed}: {def_id}");
-        assert_ne!(s.stats(&ally), before, "{seed}: {def_id} left the friendly Unit as it was");
+        assert_ne!(
+            s.stats(&ally),
+            before,
+            "{seed}: {def_id} left the friendly Unit as it was"
+        );
         let def_id = def_id.clone();
         (s, def_id)
     }
@@ -185,7 +192,10 @@ mod tests {
                 let seed = format!("spp-005-radiant-{n}");
                 let (s, mineral) = cast_on_the_ally(&seed, true);
                 let faces = nonempty(mineral_faces(&s), "a resolved Mineral");
-                assert!(faces.iter().all(|face| *face == Some(true)), "{seed}: {mineral} {faces:?}");
+                assert!(
+                    faces.iter().all(|face| *face == Some(true)),
+                    "{seed}: {mineral} {faces:?}"
+                );
             }
         }
 

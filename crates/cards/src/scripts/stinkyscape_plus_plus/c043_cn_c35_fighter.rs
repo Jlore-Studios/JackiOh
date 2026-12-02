@@ -40,7 +40,11 @@ mod tests {
     }
 
     fn kinds(s: &Scenario) -> Vec<KeywordKind> {
-        s.stats(ID).keywords.iter().map(|keyword| keyword.kind()).collect()
+        s.stats(ID)
+            .keywords
+            .iter()
+            .map(|keyword| keyword.kind())
+            .collect()
     }
 
     #[test]

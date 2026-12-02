@@ -32,9 +32,16 @@ fn summon_radi(radiant: bool) -> ActivationDecl {
         cost: None,
         targets: Vec::new(),
         modes: Vec::new(),
-        can_activate: Some(condition_hook(|c| first_entry_zone(c.state, c.controller, Row::Units).is_some())),
+        can_activate: Some(condition_hook(|c| {
+            first_entry_zone(c.state, c.controller, Row::Units).is_some()
+        })),
         has: None,
-        run: hook(move |_ctx| vec![summon(json_as(json!({ "defId": RADI, "radiant": radiant }))), radi_cry()]),
+        run: hook(move |_ctx| {
+            vec![
+                summon(json_as(json!({ "defId": RADI, "radiant": radiant }))),
+                radi_cry(),
+            ]
+        }),
     }
 }
 
@@ -156,7 +163,11 @@ mod tests {
         #[test]
         fn b48_summoned_it_overloads_nothing() {
             let mut s = side(json!({}));
-            run_as(&mut s, jackioh_engine::effects::summon(json_as(json!({ "defId": ID }))), P1);
+            run_as(
+                &mut s,
+                jackioh_engine::effects::summon(json_as(json!({ "defId": ID }))),
+                P1,
+            );
             assert_eq!(s.unit_at(P1, 1).def_id, ID, "the summon landed");
             assert_eq!(overload_of(&s, P1), 0);
         }
@@ -166,7 +177,10 @@ mod tests {
             let pieces = json!([{ "def": ID, "lane": 1 }]);
             let (mut s, ship) = built_starship("above-sky-hangar-launch", pieces, json!({}), json!({}));
             launch_starship(&mut s, &ship);
-            assert_eq!(launched_starship_of(s.state(), P1).map(|launched| launched.id.clone()), Some(ship));
+            assert_eq!(
+                launched_starship_of(s.state(), P1).map(|launched| launched.id.clone()),
+                Some(ship)
+            );
             assert_eq!(overload_of(&s, P1), 0);
         }
 

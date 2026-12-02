@@ -201,7 +201,11 @@ mod tests {
         #[test]
         fn b18_the_permanents_beside_it_stay() {
             let backrow = json!([face_up(FIELD_SPELL), face_up(FIELD_SPELL)]);
-            let mut s = holding(false, json!({}), json!({ "field": [TWO, THREE, FOUR], "backrow": backrow }));
+            let mut s = holding(
+                false,
+                json!({}),
+                json!({ "field": [TWO, THREE, FOUR], "backrow": backrow }),
+            );
             let target = s.unit_at(P2, 2);
             s.play(ID, pick::targets(pick::instance(&target)));
             assert_eq!(crate::def_ids(&s.hand(P2)), vec![THREE.to_string()]);
@@ -240,7 +244,9 @@ mod tests {
                 let gained = resources_in_hand_of(s.state(), P1);
                 assert_eq!(gained.len(), ROLLS as usize, "{seed}");
                 assert!(
-                    gained.iter().all(|card| card.def_id != ID && card.def_id != WATER),
+                    gained
+                        .iter()
+                        .all(|card| card.def_id != ID && card.def_id != WATER),
                     "{seed}: {:?}",
                     crate::def_ids(&gained)
                 );

@@ -43,7 +43,14 @@ mod tests {
     }
 
     fn unit_zone_2_locked(s: &Scenario) -> bool {
-        is_locked(s.state(), ZoneSlot { player: P1, row: Row::Units, lane: 2 })
+        is_locked(
+            s.state(),
+            ZoneSlot {
+                player: P1,
+                row: Row::Units,
+                lane: 2,
+            },
+        )
     }
 
     #[test]
@@ -129,7 +136,10 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::id(&anchor)));
         s.expect_in_zone(anchor.as_str(), "graveyard");
         let ship = must(dormant_starship_of(s.state(), P1), "a Dormant Starship");
-        let pieces: Vec<String> = starship_pieces_of(ship).into_iter().map(|piece| piece.def_id).collect();
+        let pieces: Vec<String> = starship_pieces_of(ship)
+            .into_iter()
+            .map(|piece| piece.def_id)
+            .collect();
         assert_eq!(pieces, [ID]);
     }
 }

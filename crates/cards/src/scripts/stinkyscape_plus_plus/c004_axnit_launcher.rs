@@ -19,7 +19,11 @@ fn launch(radiant: bool) -> Script {
         label: label.to_string(),
         uses: ActivationUses::Count(USES),
         cost: None,
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit", "hero"] }))],
+        targets: vec![TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "enemy", "of": ["unit", "hero"] }),
+        )],
         modes: Vec::new(),
         can_activate: None,
         has: None,
@@ -113,7 +117,10 @@ mod tests {
         fn b6_it_casts_an_axnit_at_the_enemy_hero_for_3_with_lifesteal() {
             let mut s = board(false);
             s.activate(ID, pick::targets(pick::hero(P2)));
-            assert!(s.state().pending.is_none(), "the cast is aimed at the declared enemy");
+            assert!(
+                s.state().pending.is_none(),
+                "the cast is aimed at the declared enemy"
+            );
             s.expect_health(P2, ENEMY_HEALTH - AXNIT_DAMAGE);
             s.expect_health(P1, OWN_HEALTH + AXNIT_DAMAGE);
             assert_eq!(axnits_cast(&s), vec![(P1, 0)]);
@@ -163,7 +170,10 @@ mod tests {
         fn b6_a_second_activate_in_the_turn_is_refused() {
             let mut s = board(false);
             s.activate(ID, pick::targets(pick::hero(P2)));
-            s.expect_refused_with(|s| s.activate(ID, pick::targets(pick::hero(P2))), "already been used");
+            s.expect_refused_with(
+                |s| s.activate(ID, pick::targets(pick::hero(P2))),
+                "already been used",
+            );
             s.expect_health(P2, ENEMY_HEALTH - AXNIT_DAMAGE);
             assert_eq!(axnits_cast(&s).len(), 1);
         }
@@ -178,7 +188,10 @@ mod tests {
             s.activate(ID, pick::targets(pick::hero(P2)));
             answer_any_echo(&mut s);
             let health = s.state().players[P2].hero.health;
-            assert!(health <= ENEMY_HEALTH - AXNIT_DAMAGE, "the enemy hero is at {health}");
+            assert!(
+                health <= ENEMY_HEALTH - AXNIT_DAMAGE,
+                "the enemy hero is at {health}"
+            );
             let faces = nonempty(axnit_faces(&s), "a resolved Axnit");
             assert!(faces.iter().all(|face| *face == Some(true)), "{faces:?}");
             assert!(axnits_cast(&s).iter().all(|cast| *cast == (P1, 0)));

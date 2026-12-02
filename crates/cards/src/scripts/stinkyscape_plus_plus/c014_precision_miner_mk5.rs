@@ -75,7 +75,11 @@ mod tests {
     const SEEDS: usize = 20;
 
     fn board(seed: &str, radiant: bool) -> Scenario {
-        crate::weapon_board(seed, json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({}))
+        crate::weapon_board(
+            seed,
+            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({}),
+        )
     }
 
     /// The open prompt's offer, once it is p1's Discover of three.

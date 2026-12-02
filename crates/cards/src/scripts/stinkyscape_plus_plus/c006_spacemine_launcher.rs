@@ -21,7 +21,11 @@ fn launch(radiant: bool, uses: i32) -> Script {
         label: label.to_string(),
         uses: ActivationUses::Count(uses),
         cost: None,
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
+        targets: vec![TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "enemy", "of": ["unit"] }),
+        )],
         modes: Vec::new(),
         can_activate: Some(condition_hook(|c| {
             first_entry_zone(c.state, c.controller, Row::Units).is_some()
@@ -185,7 +189,10 @@ mod tests {
             assert_eq!(lane, 2);
             assert!(s.card(mine.as_str()).radiant);
             assert_eq!(attacks(&s), vec![(mine.clone(), target.id.clone(), true)]);
-            s.expect_stats(&target, json!({ "health": TOUGH_HEALTH - RADIANT_SPACEMINE_ATTACK }));
+            s.expect_stats(
+                &target,
+                json!({ "health": TOUGH_HEALTH - RADIANT_SPACEMINE_ATTACK }),
+            );
         }
 
         #[test]
@@ -197,7 +204,11 @@ mod tests {
                 s.activate(ID, pick::targets(pick::instance(&target)));
                 let (mine, lane) = the_spacemine(&s);
                 assert_eq!(lane, 2 + use_, "use {use_}");
-                assert_eq!(attacks(&s), vec![(mine.clone(), target.id.clone(), true)], "use {use_}");
+                assert_eq!(
+                    attacks(&s),
+                    vec![(mine.clone(), target.id.clone(), true)],
+                    "use {use_}"
+                );
                 mines.push(mine);
             }
             assert!(mines.iter().all(|mine| s.card(mine.as_str()).radiant));
@@ -223,7 +234,11 @@ mod tests {
 
         #[test]
         fn b8_radiant_a_hero_or_a_friendly_unit_is_refused() {
-            let mut s = board("spp-006-radiant-wrong", json!([launcher(true), BODY]), json!([TOUGH]));
+            let mut s = board(
+                "spp-006-radiant-wrong",
+                json!([launcher(true), BODY]),
+                json!([TOUGH]),
+            );
             let own = s.unit_at(P1, 2);
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P2))));
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&own))));

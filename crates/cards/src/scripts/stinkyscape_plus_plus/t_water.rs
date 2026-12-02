@@ -131,7 +131,11 @@ mod tests {
         #[test]
         fn b17_a_backrow_card_is_refused() {
             let field_spell = json!({ "def": FIELD_SPELL, "faceUp": true });
-            let mut s = holding(false, json!({}), json!({ "field": [TWO], "backrow": [field_spell] }));
+            let mut s = holding(
+                false,
+                json!({}),
+                json!({ "field": [TWO], "backrow": [field_spell] }),
+            );
             let backrow = must(s.backrow(P2, 1), "p2's Field Spell");
             s.expect_refused(|s| s.play(ID, pick::targets(pick::instance(&backrow))));
             assert!(s.backrow(P2, 1).is_some());
@@ -183,7 +187,11 @@ mod tests {
             bounced.sort();
             assert_eq!(bounced, vec![ONE.to_string(), TWO.to_string(), THREE.to_string()]);
             assert_eq!(s.unit_at(P2, 4).def_id, FOUR, "lane 4 is not beside lane 2");
-            assert_eq!(s.unit_at(P1, 2).def_id, OWN, "the Unit across the lane is not beside it");
+            assert_eq!(
+                s.unit_at(P1, 2).def_id,
+                OWN,
+                "the Unit across the lane is not beside it"
+            );
         }
 
         #[test]
@@ -224,7 +232,11 @@ mod tests {
         #[test]
         fn b17_radiant_a_hero_or_a_backrow_card_is_refused() {
             let field_spell = json!({ "def": FIELD_SPELL, "faceUp": true });
-            let mut s = holding(true, json!({}), json!({ "field": [TWO], "backrow": [field_spell] }));
+            let mut s = holding(
+                true,
+                json!({}),
+                json!({ "field": [TWO], "backrow": [field_spell] }),
+            );
             let backrow = must(s.backrow(P2, 1), "p2's Field Spell");
             s.expect_refused(|s| s.play(ID, pick::targets(pick::hero(P2))));
             s.expect_refused(|s| s.play(ID, pick::targets(pick::instance(&backrow))));

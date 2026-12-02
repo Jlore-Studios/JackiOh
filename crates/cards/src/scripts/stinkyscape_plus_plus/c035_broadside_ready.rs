@@ -59,7 +59,13 @@ mod tests {
         s.expect_stats(broadside.as_str(), json!({ "attack": 16, "health": 4 }));
         assert_eq!(
             keyword_names(&s, &broadside),
-            ["Can't Defend", "First Strike", "Rush", "Starship Piece", "Trample"]
+            [
+                "Can't Defend",
+                "First Strike",
+                "Rush",
+                "Starship Piece",
+                "Trample"
+            ]
         );
     }
 
@@ -69,7 +75,11 @@ mod tests {
             let mut s = fielded(radiant, FOE);
             let broadside = s.unit_at(P1, 1).id;
             s.expect_refused(|s| s.switch_position(broadside.as_str()));
-            assert_eq!(s.stats(broadside.as_str()).position, Position::Atk, "radiant {radiant}");
+            assert_eq!(
+                s.stats(broadside.as_str()).position,
+                Position::Atk,
+                "radiant {radiant}"
+            );
         }
     }
 

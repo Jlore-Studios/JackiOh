@@ -86,7 +86,11 @@ mod tests {
     const MINERAL_LAUNCHER: &str = "stinkyscapeplusplus-005";
 
     fn board(seed: &str, radiant: bool) -> Scenario {
-        crate::weapon_board(seed, json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({}))
+        crate::weapon_board(
+            seed,
+            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({}),
+        )
     }
 
     /// The open prompt's offer, once it is p1's Discover.
@@ -122,7 +126,11 @@ mod tests {
             s.answer(pick::mode(&chosen));
             assert!(s.state().pending.is_none());
             let hand = gained(&s);
-            assert_eq!(crate::def_ids(&hand), vec![chosen], "the pick, and not the two passed by");
+            assert_eq!(
+                crate::def_ids(&hand),
+                vec![chosen],
+                "the pick, and not the two passed by"
+            );
             assert!(!hand[0].radiant);
             assert_eq!(s.hand(P1).len(), held + 1);
         }

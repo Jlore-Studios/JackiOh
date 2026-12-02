@@ -96,7 +96,10 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::id(&piece)));
         s.expect_in_zone(piece.as_str(), "graveyard");
         let ship = must(dormant_starship_of(s.state(), P1), "a Dormant Starship");
-        let pieces: Vec<String> = starship_pieces_of(ship).into_iter().map(|piece| piece.def_id).collect();
+        let pieces: Vec<String> = starship_pieces_of(ship)
+            .into_iter()
+            .map(|piece| piece.def_id)
+            .collect();
         assert_eq!(pieces, [ID]);
     }
 }

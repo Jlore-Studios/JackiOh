@@ -103,7 +103,11 @@ mod tests {
                 for card in nonempty(added(&s), "the added cards") {
                     let def_id = &card.def_id;
                     assert!(!card.radiant, "seed {n}: {def_id} is not Radiant");
-                    assert_eq!(priced(&s, &card), printed(&card), "seed {n}: {def_id} keeps its cost");
+                    assert_eq!(
+                        priced(&s, &card),
+                        printed(&card),
+                        "seed {n}: {def_id} keeps its cost"
+                    );
                 }
             }
         }

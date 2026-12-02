@@ -38,7 +38,9 @@ fn plan(radiant: bool) -> Script {
     Script {
         cry: Some(hook(|ctx| {
             let fruits = param(&*ctx, "fruits");
-            let mut effects = vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))];
+            let mut effects = vec![next_turn_mana(json_as(
+                json!({ "amount": -param(&*ctx, "mana") }),
+            ))];
             for (turns, (step, label)) in (1..).zip(YEARS) {
                 effects.push(delay(json_as(json!({
                     "at": { "phase": "start", "player": "self" },
@@ -55,7 +57,9 @@ fn plan(radiant: bool) -> Script {
             (
                 YEAR_1,
                 hook(move |_ctx| {
-                    vec![add_to_hand(json_as(json!({ "defId": COIN_DEF_ID, "radiant": radiant })))]
+                    vec![add_to_hand(json_as(
+                        json!({ "defId": COIN_DEF_ID, "radiant": radiant }),
+                    ))]
                 }),
             ),
             (
@@ -182,7 +186,10 @@ mod tests {
 
     /// The fusion's ingredients' printed costs, low to high; each ingredient a Unit.
     fn fused_costs(s: &Scenario, card: &CardInstance) -> Vec<i32> {
-        let parts = def_of(Some(s.state()), &card.def_id).ingredients.clone().unwrap_or_default();
+        let parts = def_of(Some(s.state()), &card.def_id)
+            .ingredients
+            .clone()
+            .unwrap_or_default();
         let mut costs: Vec<i32> = parts
             .iter()
             .map(|part| {
@@ -196,7 +203,10 @@ mod tests {
     }
 
     fn fused_radiant(s: &Scenario, card: &CardInstance) -> bool {
-        let parts = def_of(Some(s.state()), &card.def_id).ingredients.clone().unwrap_or_default();
+        let parts = def_of(Some(s.state()), &card.def_id)
+            .ingredients
+            .clone()
+            .unwrap_or_default();
         card.radiant || (!parts.is_empty() && parts.iter().all(|part| part.radiant == Some(true)))
     }
 
@@ -341,7 +351,12 @@ mod tests {
         fn b28_its_summons_land_on_the_casters_side_only() {
             let (s, _) = walk("spp-042-sides", false, YEARS);
             let theirs = crate::def_ids(&field_of(&s, P2));
-            assert!(!theirs.iter().any(|def_id| def_id == MANA_WELL || def_id == FIGHTER), "{theirs:?}");
+            assert!(
+                !theirs
+                    .iter()
+                    .any(|def_id| def_id == MANA_WELL || def_id == FIGHTER),
+                "{theirs:?}"
+            );
         }
 
         #[test]

@@ -35,7 +35,9 @@ fn tribute_this() -> ActivationDecl {
 
 fn coda(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(|_ctx| vec![exile_all(json_as(json!({ "side": "self", "rows": ["backrow"] })))])),
+        cry: Some(hook(|_ctx| {
+            vec![exile_all(json_as(json!({ "side": "self", "rows": ["backrow"] })))]
+        })),
         death: Some(hook(|ctx| {
             if !emptied(&*ctx.state, ctx.controller) {
                 return vec![];
@@ -76,7 +78,9 @@ mod tests {
     }
 
     fn backrow_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
-        (1..=BACKROW_ZONES).filter_map(|lane| s.backrow(player, lane)).collect()
+        (1..=BACKROW_ZONES)
+            .filter_map(|lane| s.backrow(player, lane))
+            .collect()
     }
 
     /// p2's turn, with `p2_hand` and mana to spare, against p1's side `p1`.
@@ -126,7 +130,10 @@ mod tests {
     #[test]
     fn b52_b54_its_faces_are_10_10_and_20_20() {
         for (radiant, size) in [(false, 10), (true, 20)] {
-            let mut s = against(json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!([FILLER]));
+            let mut s = against(
+                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!([FILLER]),
+            );
             let coda = s.unit_at(P1, 1).id;
             s.expect_stats(coda.as_str(), json!({ "attack": size, "health": size }));
         }
@@ -169,7 +176,11 @@ mod tests {
         #[test]
         fn b52_summoned_it_runs_no_cry_and_exiles_nothing() {
             let mut s = casting(false, json!({}));
-            run_as(&mut s, jackioh_engine::effects::summon(json_as(json!({ "defId": ID }))), P1);
+            run_as(
+                &mut s,
+                jackioh_engine::effects::summon(json_as(json!({ "defId": ID }))),
+                P1,
+            );
             assert_eq!(s.unit_at(P1, 1).def_id, ID, "the summon landed");
             assert_eq!(backrow_of(&s, P1).len(), 2);
             assert!(s.pile(P1, "exile").is_empty());

@@ -41,7 +41,10 @@ mod tests {
 
     fn table(seed: &str, radiant: bool, played: bool) -> Scenario {
         let (hand, backrow) = if played {
-            (json!([{ "def": ID, "radiant": radiant }, FILLER, FILLER]), json!([]))
+            (
+                json!([{ "def": ID, "radiant": radiant }, FILLER, FILLER]),
+                json!([]),
+            )
         } else {
             (
                 json!([FILLER, FILLER]),
@@ -108,7 +111,10 @@ mod tests {
             for n in 0..SEEDS {
                 let mut s = table(&format!("spp-024-{n}"), false, false);
                 let (_, def_id) = one_bean_at_your_turn_start(&mut s);
-                assert!(crate::card_def(&def_id).tags.contains(&Tag::JellyBean), "seed {n}: {def_id}");
+                assert!(
+                    crate::card_def(&def_id).tags.contains(&Tag::JellyBean),
+                    "seed {n}: {def_id}"
+                );
             }
         }
 
@@ -171,7 +177,10 @@ mod tests {
             for n in 0..SEEDS {
                 let mut s = table(&format!("spp-024-radiant-{n}"), true, false);
                 let (instance_id, def_id) = one_bean_at_your_turn_start(&mut s);
-                assert!(crate::card_def(&def_id).tags.contains(&Tag::JellyBean), "seed {n}: {def_id}");
+                assert!(
+                    crate::card_def(&def_id).tags.contains(&Tag::JellyBean),
+                    "seed {n}: {def_id}"
+                );
                 assert!(cast_radiant(&s, &instance_id), "seed {n}: {def_id} is Radiant");
             }
         }

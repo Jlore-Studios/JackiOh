@@ -52,19 +52,32 @@ mod tests {
 
     /// p1's Starship holding a Chancemaker, launched: the scenario and what it gained.
     fn launched(seed: &str, radiant: bool) -> (Scenario, i32, i32) {
-        let (mut s, ship) =
-            built_starship(seed, json!([{ "def": ID, "lane": 1, "radiant": radiant }]), json!({}), json!({}));
+        let (mut s, ship) = built_starship(
+            seed,
+            json!([{ "def": ID, "lane": 1, "radiant": radiant }]),
+            json!({}),
+            json!({}),
+        );
         let before = s.stats(ship.as_str());
         launch_starship(&mut s, &ship);
         let after = s.stats(ship.as_str());
-        (s, after.attack - before.attack, after.max_health - before.max_health)
+        (
+            s,
+            after.attack - before.attack,
+            after.max_health - before.max_health,
+        )
     }
 
     fn d12_rolls(events: &[GameEvent]) -> Vec<RollResult> {
         events
             .iter()
             .filter_map(|event| match event {
-                GameEvent::Rolled { kind: RollKind::Die, sides: SIDES, rolls, .. } => Some(rolls.clone()),
+                GameEvent::Rolled {
+                    kind: RollKind::Die,
+                    sides: SIDES,
+                    rolls,
+                    ..
+                } => Some(rolls.clone()),
                 _ => None,
             })
             .flatten()
@@ -91,7 +104,11 @@ mod tests {
             }));
             let chancemaker = s.unit_at(P1, 1).id;
             s.expect_stats(chancemaker.as_str(), json!({ "attack": size, "health": size }));
-            assert_eq!(keyword_names(&s, &chancemaker), [lucky, "Starship Piece"], "radiant {radiant}");
+            assert_eq!(
+                keyword_names(&s, &chancemaker),
+                [lucky, "Starship Piece"],
+                "radiant {radiant}"
+            );
         }
     }
 
@@ -100,7 +117,10 @@ mod tests {
         for seed in 0..SEEDS {
             let (_, attack, health) = launched(&format!("chancemaker-{seed}"), false);
             assert_eq!(attack, health, "seed {seed}: +X/+X");
-            assert!((1..=SIDES).contains(&attack), "seed {seed}: +{attack} is no d12 face");
+            assert!(
+                (1..=SIDES).contains(&attack),
+                "seed {seed}: +{attack} is no d12 face"
+            );
         }
     }
 
@@ -110,7 +130,10 @@ mod tests {
             let (_, attack, health) = launched(&format!("chancemaker-radiant-{seed}"), true);
             assert_eq!(attack, health, "seed {seed}: +2X/+2X");
             assert_eq!(attack % 2, 0, "seed {seed}: +{attack} is no doubled face");
-            assert!((2..=2 * SIDES).contains(&attack), "seed {seed}: +{attack} is past twice a d12");
+            assert!(
+                (2..=2 * SIDES).contains(&attack),
+                "seed {seed}: +{attack} is past twice a d12"
+            );
         }
     }
 
@@ -122,7 +145,11 @@ mod tests {
             assert_eq!(rolls.len(), 1, "seed {seed}: one d12");
             assert_eq!(rolls[0].faces.len(), 2, "seed {seed}: 1 + Lucky 1 rolls");
             let highest = must(rolls[0].faces.iter().copied().max(), "a face");
-            assert_eq!(rolls[0].kept_face(), highest, "seed {seed}: the highest face is kept");
+            assert_eq!(
+                rolls[0].kept_face(),
+                highest,
+                "seed {seed}: the highest face is kept"
+            );
             assert_eq!(attack, highest, "seed {seed}: +X/+X of the kept face");
         }
     }
@@ -135,7 +162,11 @@ mod tests {
             assert_eq!(rolls.len(), 1, "seed {seed}: one d12");
             assert_eq!(rolls[0].faces.len(), 3, "seed {seed}: 1 + Lucky 2 rolls");
             let highest = must(rolls[0].faces.iter().copied().max(), "a face");
-            assert_eq!(rolls[0].kept_face(), highest, "seed {seed}: the highest face is kept");
+            assert_eq!(
+                rolls[0].kept_face(),
+                highest,
+                "seed {seed}: the highest face is kept"
+            );
             assert_eq!(attack, 2 * highest, "seed {seed}: +2X/+2X of the kept face");
         }
     }
@@ -155,11 +186,19 @@ mod tests {
 
     #[test]
     fn b51_the_fusion_alone_rolls_nothing() {
-        let (s, ship) =
-            built_starship("chancemaker-dormant", json!([{ "def": ID, "lane": 1 }]), json!({}), json!({}));
+        let (s, ship) = built_starship(
+            "chancemaker-dormant",
+            json!([{ "def": ID, "lane": 1 }]),
+            json!({}),
+            json!({}),
+        );
         assert_eq!(s.count("rolled"), 0);
         let view = s.stats(ship.as_str());
-        assert_eq!((view.attack, view.max_health), (2, 2), "the Dormant Starship holds its 2/2 alone");
+        assert_eq!(
+            (view.attack, view.max_health),
+            (2, 2),
+            "the Dormant Starship holds its 2/2 alone"
+        );
     }
 
     #[test]
@@ -173,7 +212,10 @@ mod tests {
         let before = s.stats(ship.as_str());
         launch_starship(&mut s, &ship);
         let after = s.stats(ship.as_str());
-        assert_eq!((after.attack, after.max_health), (before.attack, before.max_health));
+        assert_eq!(
+            (after.attack, after.max_health),
+            (before.attack, before.max_health)
+        );
         assert!(d12_rolls(s.last_events()).is_empty());
     }
 }

@@ -21,7 +21,9 @@ fn build_out(radiant: bool) -> Script {
                 ..SummonArgs::default()
             })];
             if !radiant {
-                effects.push(next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") }))));
+                effects.push(next_turn_mana(json_as(
+                    json!({ "amount": -param(&*ctx, "mana") }),
+                )));
             }
             effects
         })),
@@ -74,13 +76,19 @@ mod tests {
     }
 
     fn datacenter(s: &Scenario) -> CardInstance {
-        must(datacenter_of(s, P1), "a Claude's Datacenter in the caster's backrow")
+        must(
+            datacenter_of(s, P1),
+            "a Claude's Datacenter in the caster's backrow",
+        )
     }
 
     fn summoned_with_giga_and_crater(s: &Scenario) {
         let landed = datacenter(s);
         assert_eq!(landed.giga, Some(true), "it arrives GIGA");
-        assert!(has_keyword(&s.stats(&landed).keywords, KeywordKind::Crater), "it arrives with Crater");
+        assert!(
+            has_keyword(&s.stats(&landed).keywords, KeywordKind::Crater),
+            "it arrives with Crater"
+        );
     }
 
     mod base {
@@ -98,7 +106,14 @@ mod tests {
             let Zone::Field { row, lane, .. } = &landed.zone else {
                 panic!("the Datacenter is on the field");
             };
-            assert!(is_locked(s.state(), ZoneSlot { player: P1, row: *row, lane: *lane }));
+            assert!(is_locked(
+                s.state(),
+                ZoneSlot {
+                    player: P1,
+                    row: *row,
+                    lane: *lane
+                }
+            ));
         }
 
         #[test]

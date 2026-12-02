@@ -42,7 +42,12 @@ mod tests {
     }
 
     fn fused(seed: &str, radiant: bool) -> (Scenario, String) {
-        built_starship(seed, json!([{ "def": ID, "lane": 1, "radiant": radiant }]), json!({}), json!({}))
+        built_starship(
+            seed,
+            json!([{ "def": ID, "lane": 1, "radiant": radiant }]),
+            json!({}),
+            json!({}),
+        )
     }
 
     fn holding() -> Scenario {
@@ -73,7 +78,11 @@ mod tests {
             }));
             let matrix = s.unit_at(P1, 1).id;
             s.expect_stats(matrix.as_str(), json!({ "attack": size, "health": size }));
-            assert_eq!(keyword_names(&s, &matrix), ["Starship Piece", "Tradable"], "radiant {radiant}");
+            assert_eq!(
+                keyword_names(&s, &matrix),
+                ["Starship Piece", "Tradable"],
+                "radiant {radiant}"
+            );
         }
     }
 

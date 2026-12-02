@@ -119,9 +119,17 @@ mod tests {
             .filter_map(|lane| s.unit(P2, lane))
             .filter(|unit| unit.def_id == YILES_VIRUS)
             .count();
-        assert_eq!(viruses, of(YILEGPT), "each YileGPT's Cry summons a Yile's Virus for the opponent");
+        assert_eq!(
+            viruses,
+            of(YILEGPT),
+            "each YileGPT's Cry summons a Yile's Virus for the opponent"
+        );
         let aesthetists = s.hand(P1).iter().filter(|card| card.def_id == AESTHETIST).count();
-        assert_eq!(aesthetists, of(YILE), "each Yile's Cry adds a Post Human Aesthetist");
+        assert_eq!(
+            aesthetists,
+            of(YILE),
+            "each Yile's Cry adds a Post Human Aesthetist"
+        );
         let portals = s
             .pile(P1, "library")
             .iter()
@@ -139,7 +147,9 @@ mod tests {
             for n in 0..SEEDS {
                 let s = convened(&format!("spp-008-{n}"), false, 0);
                 assert_eq!(summoned(&s).len(), UNITS, "seed {n}");
-                let lanes: Vec<i32> = (1..=UNIT_ZONES).filter(|lane| s.unit(P1, *lane).is_some()).collect();
+                let lanes: Vec<i32> = (1..=UNIT_ZONES)
+                    .filter(|lane| s.unit(P1, *lane).is_some())
+                    .collect();
                 assert_eq!(lanes, [1, 2, 3], "seed {n}");
             }
         }
@@ -197,7 +207,11 @@ mod tests {
                 let s = convened(&format!("spp-008-one-{n}"), false, open);
                 let units = summoned(&s);
                 assert_eq!(units.len(), 1, "seed {n}");
-                assert_eq!(s.unit_at(P1, UNIT_ZONES).id, units[0].id, "seed {n}: the last open zone");
+                assert_eq!(
+                    s.unit_at(P1, UNIT_ZONES).id,
+                    units[0].id,
+                    "seed {n}: the last open zone"
+                );
             }
         }
 
@@ -230,7 +244,10 @@ mod tests {
                 for unit in &units {
                     let def_id = &unit.def_id;
                     assert!(unit.radiant, "seed {n}: {def_id} is Radiant");
-                    assert!(crate::card_def(def_id).tags.contains(&Tag::Catalyst), "seed {n}: {def_id}");
+                    assert!(
+                        crate::card_def(def_id).tags.contains(&Tag::Catalyst),
+                        "seed {n}: {def_id}"
+                    );
                 }
             }
         }

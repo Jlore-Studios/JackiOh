@@ -67,7 +67,10 @@ mod tests {
     }
 
     fn permanents(s: &Scenario, player: PlayerId) -> [CardInstance; 2] {
-        [s.unit_at(player, 1), must(s.backrow(player, 1), "a face-up Field Spell")]
+        [
+            s.unit_at(player, 1),
+            must(s.backrow(player, 1), "a face-up Field Spell"),
+        ]
     }
 
     fn set_trap(s: &Scenario, player: PlayerId) -> CardInstance {
@@ -92,7 +95,10 @@ mod tests {
         fn b23_face_down_cards_are_passed_by() {
             let s = cast(false);
             for player in [P1, P2] {
-                assert!(!is_slumbering(&set_trap(&s, player)), "{player}'s set Trap stays awake");
+                assert!(
+                    !is_slumbering(&set_trap(&s, player)),
+                    "{player}'s set Trap stays awake"
+                );
             }
         }
 

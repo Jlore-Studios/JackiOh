@@ -8,7 +8,9 @@ const SPICE: &str = "stinkyscape-089";
 const SPICE_COST: i32 = 0;
 
 fn spice(radiant: bool) -> Effect {
-    add_to_hand(json_as(json!({ "defId": SPICE, "costOverride": SPICE_COST, "radiant": radiant })))
+    add_to_hand(json_as(
+        json!({ "defId": SPICE, "costOverride": SPICE_COST, "radiant": radiant }),
+    ))
 }
 
 fn zubron(radiant: bool) -> Script {
@@ -62,7 +64,10 @@ mod tests {
     }
 
     fn spices(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
-        s.hand(player).into_iter().filter(|card| card.def_id == SPICE).collect()
+        s.hand(player)
+            .into_iter()
+            .filter(|card| card.def_id == SPICE)
+            .collect()
     }
 
     #[test]
@@ -73,7 +78,10 @@ mod tests {
             s.expect_stats(zubron.as_str(), json!({ "attack": attack, "health": health }));
             let keywords = s.stats(zubron.as_str()).keywords;
             assert!(has_keyword(&keywords, KeywordKind::Flying), "radiant {radiant}");
-            assert!(has_keyword(&keywords, KeywordKind::CantAttack), "radiant {radiant}");
+            assert!(
+                has_keyword(&keywords, KeywordKind::CantAttack),
+                "radiant {radiant}"
+            );
         }
     }
 
