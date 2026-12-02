@@ -20739,6 +20739,10 @@
       "runs_on": "night-vm-muse",
       "started_at": "2026-12-02T05:15:33Z",
       "stop_requested": false,
+      "strike_log": [
+        "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5660:refs/heads/bot/issue-5660 failed (128): fatal: could not read Usernam"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": []
     },
