@@ -20576,15 +20576,8 @@
       }
     },
     "5659": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46877859690",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-02T12:22:20Z",
-        "until": "2026-12-02T12:52:20Z"
-      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-02T12:22:10Z",
@@ -20604,10 +20597,9 @@
         "reason": "planned on opus",
         "trail": "InboxBell.test.tsx | head -60\", \"description\": \"Read rest of I\u2026\n- Bash: {\"command\": \"sed -n 478,525p apps/web/src/inbox/InboxBell.test.tsx; sed -n 596,637p apps/web/src/inbox/InboxBell.test.tsx\", \"description\": \"Read existing request and daily inbox tests\"}\n- Bash: {\"command\": \"sed -n 168,200p apps/web/src/together/socialPoll.ts; sed -n 1,60p apps/web/src/test/fakeSocket.ts | grep -n \\\"export\\\\|deliver\\\\|open()\\\" \", \"description\": \"Check socket push handler and\u2026\n- Bash: {\"command\": \"ls apps/web/src/together/ | grep -i \\\"test\\\" | head -40; grep -n \\\"onNotificationGonePush\\\\|onNotificationPush\\\\|onLobbyInviteGonePush\\\" -r apps/web/src --include=*.test.* | head\", \"desc\u2026\n- Bash: {\"command\": \"grep -rln \\\"vi.mock(\\\\\\\"\\\\(\\\\.\\\\./\\\\)*\\\\(together/\\\\)\\\\?socialPoll\\\\|vi.mock(\\\\\\\"\\\\./socialPoll\\\\|socialPoll.ts\\\\\\\"\\\" apps/web/src --include=*.test.* | xargs grep -ln \\\"vi.mock\\\" | while\u2026\n- Bash: {\"command\": \"grep -n \\\"describe(\\\\| it(\\\\|ch-in\\\\|acceptSend\\\\|decline\\\" apps/web/src/daily/DailyRoute.test.tsx | head -60\", \"description\": \"Survey DailyRoute tests\"}\n- Bash: {\"command\": \"sed -n 1,142p apps/web/src/daily/DailyRoute.test.tsx | grep -v \\\"^$\\\" | head -150\", \"description\": \"Read DailyRoute test setup\"}\n- Bash: {\"command\": \"sed -n 286,313p apps/web/src/daily/DailyRoute.test.tsx; grep -n \\\"refusal\\\" apps/web/src/test/stubServer.ts | head -3\", \"description\": \"Read DailyRoute accept/decline test\"}\n- Bash: {\"command\": \"grep -n \\\"error\\\" apps/web/src/daily/testids.ts; grep -n \\\"dailyTestid.error\\\\|dailyTestid.acceptError\\\\|role=\\\\\\\"alert\\\\\\\"\\\" apps/web/src/daily/DailyRoute.tsx | head\", \"description\": \"F\u2026\n- Bash: {\"command\": \"grep -n \\\"rq-in\\\\|requests/.*accept\\\\|requests/.*decline\\\\|function renderPage\\\\|function world\\\\|function serve\\\\|\\\\\\\"requests\\\\\\\"\\\" apps/web/src/together/TogetherRoute.test.tsx | head \u2026\n- Bash: {\"command\": \"sed -n 110,200p apps/web/src/together/TogetherRoute.test.tsx; sed -n 660,760p apps/web/src/together/TogetherRoute.test.tsx\", \"description\": \"Read TogetherRoute serve/renderPage and reque\u2026\n- Bash: {\"command\": \"grep -n \\\"const TESTID\\\\|requestAccept\\\\|requestDecline\\\" apps/web/src/together/TogetherRoute.test.tsx | head -8; grep -n \\\"incoming requests\\\\|r-1\\\\|requestAccept\\\\|requestDecline\\\\|^de\u2026\n- Bash: {\"command\": \"sed -n 85,150p apps/web/src/together/FriendsButton.test.tsx; sed -n 558,620p apps/web/src/together/FriendsButton.test.tsx\", \"description\": \"Read FriendsButton setup and drawer request te\u2026\n- Bash: {\"command\": \"sed -n 1,70p apps/web/src/test/fakeSocket.ts\", \"description\": \"Read fakeSocket helper\"}\n- Bash: {\"command\": \"sed -n 82,118p apps/web/src/together/socialSocket.ts; grep -n \\\"export function parseFeedNotification\\\\|export function feedNotificationOf\\\\|function isFeedNotification\\\" -A25 apps/web/s\u2026\n- Bash: {\"command\": \"grep -c \\\"a sharer's take-back of a replay share its toast the same way (\\\\[\\\\[R5604000\\\\]\\\\])\\\\.\\\" spec/09-architecture/9.4-accounts-collection-loadouts.md; grep -o \\\"a sharer's take-ba\u2026\n- Bash: {\"command\": \"ls spec/rulings/ | grep \\\"^R5659\\\" ; ls spec/pending/5659.md 2>&1 | tail -1; grep -rn \\\"R5659\\\" apps/web/src crates spec --include=* -l 2>/dev/null | head\", \"description\": \"Confirm R5659\u2026\n- Bash: {\"command\": \"sed -n 1,30p apps/web/src/together/friendsDrawerChunk.test.ts | head -40\", \"description\": \"Check drawer chunk test constraints\"}\n- Bash: {\"command\": \"grep -rn \\\"onNotificationGonePush\\\\|notificationGone\\\" --include=*.md . 2>/dev/null | grep -v \\\"^./spec/\\\\|node_modules\\\\|\\\\.bot-\\\" | head\", \"description\": \"Check docs mentioning the gon\u2026\n- Bash: {\"command\": \"sed -n 1,60p apps/web/src/net/errors.ts | grep -n \\\"export function messageOf\\\" -A20; sed -n 200,212p apps/web/src/daily/DailyRoute.tsx; sed -n 262,270p apps/web/src/daily/DailyRoute.tsx\u2026\n- Bash: {\"command\": \"grep -n \\\"export function RequestRow\\\" -A30 apps/web/src/together/FriendRows.tsx | grep -n \\\"data-\\\\|<li\\\" | head; grep -n \\\"function incomingRequestRow\\\" -A8 apps/web/src/together/Toget\u2026\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/together/FriendsButton.test.tsx | grep -n \\\"import\\\\|^const SLOW\\\\|^const TEST_MS\\\"; grep -n \\\"^function request\\\\|^function friend\\\\|^function world\\\" -A4 apps\u2026\n- Bash: {\"command\": \"grep -rn \\\"actions.error\\\\|\\\\.error\\\\b\\\" apps/web/src/together/FriendsDrawer*.tsx apps/web/src/together/FriendsButton.tsx apps/web/src/together/TogetherRoute.tsx 2>/dev/null | head; ls a\u2026\n- Bash: {\"command\": \"sed -n 78,100p apps/web/src/together/useFriendActions.ts\", \"description\": \"Read useFriendActions act body\"}\n- Bash: {\"command\": \"ls spec/rulings/R3729002.md spec/rulings/R4039001.md spec/rulings/R4233000.md spec/rulings/R5535000.md spec/rulings/R5604000.md; grep -m1 \\\"^title:\\\" spec/rulings/R4233000.md spec/ruling\u2026\n- Bash: {\"command\": \"grep -n \\\"Patch:\\\" docs/issues-and-patches.md | head -8\", \"description\": \"Check what a Patch title implies\"}\n- Bash: {\"command\": \"grep -n \\\"prettier\\\" eslint.config.js package.json apps/web/package.json 2>/dev/null | head; ls .prettierrc* 2>/dev/null; grep -n \\\"printWidth\\\" .prettierrc* package.json 2>/dev/null\", \"\u2026\n- tool error: Exit code 2\n- Bash: {\"command\": \"ls -a | grep -i \\\"prettier\\\\|eslint\\\\|editorconfig\\\"; grep -rn \\\"prettier\\\" package.json apps/web/package.json | head -3\", \"description\": \"Look for formatter configs\"}\n- Bash: {\"command\": \"tail -5 apps/web/src/inbox/InboxBell.test.tsx apps/web/src/daily/DailyRoute.test.tsx apps/web/src/together/TogetherRoute.test.tsx apps/web/src/together/FriendsButton.test.tsx | head -40;\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5659/.bot-plan.md\", \"content\": \"# Draft plan #5659 (planner take 2, 2026-12-02) \\u2014 COMPLETE, final message mirrors this\\n\\nBranch clean at main; e\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"By the rule this is medium (client only, about 15 files, no engine, AI, cross-crate design or migration), but the bot already rated it hard and a rating may not go lower\"} --> ## Goal When the player's accept or decline of a friend request or daily challenge\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-02T12:06:51Z",
       "owner_why": "handed off from `muse`: its owner `muse` has no strong seat, which it needs",
@@ -20620,9 +20612,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-02T09:47:59Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46877859690",
+      "run_id": "pending:6101d1ae-1796215509",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-02T12:06:51Z",
+      "started_at": "2026-12-02T12:45:38Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -21221,9 +21213,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T12:38:16Z",
+    "at": "2026-12-02T12:45:38Z",
     "url": "",
-    "what": "revise #5661 on claude-6"
+    "what": "build #5659 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-02T12:36:22Z",
