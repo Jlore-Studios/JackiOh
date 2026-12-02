@@ -182,13 +182,15 @@ pub struct AiSearch {
     /// whose fused card reaches the hand at (0): its sweep of record found the beam cutting it too.
     pub discount_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt
-    /// the beam keeps past its width at each depth, best first, beside `discount_lines`' own, so that each
-    /// pick of Half-True Craft a Card's Discovers (3 × 3 on its base face) reaches the play of the card it
-    /// makes; the line's end-of-turn score still judges it.
+    /// of a `discount_def_ids` card (the prompt's `resume.def_id`) the beam keeps past its width at each
+    /// depth, best first, beside `discount_lines`' own, so that each pick of Half-True Craft a Card's
+    /// Discovers (3 × 3 on its base face) reaches the play of the card it makes; the line's end-of-turn
+    /// score still judges it. An answer of a card not listed is a step like any other (#5651).
     pub discount_answer_lines: i32,
-    /// R5419003: how many of a line's steps that answered the seat's own prompt after a listed discount
-    /// (the steps `discount_answer_lines` keeps) the beam does not count toward `SearchBudget.max_depth`,
-    /// so that Half-True Craft a Card's Discovers leave its line the steps the rest of the turn takes.
+    /// R5419003: how many of a line's steps that answered the seat's own prompt of a listed card after a
+    /// listed discount (the steps `discount_answer_lines` keeps) the beam does not count toward
+    /// `SearchBudget.max_depth`, so that Half-True Craft a Card's Discovers leave its line the steps the
+    /// rest of the turn takes.
     pub discount_answer_depth: i32,
     /// R4595003: a simulated step pays one more node for every this many events it emitted past
     /// `free_events`, so a step that runs a long chain (a summon loop to the engine's cap) costs the
