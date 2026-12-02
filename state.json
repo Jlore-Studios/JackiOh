@@ -20473,9 +20473,11 @@
     "what": "build #5316 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-02T01:42:01Z",
+    "at": "2026-12-02T01:49:29Z",
     "notes": [
-      "delivered review #5640 on muse (run 46752651447): approved"
+      "delivered build #5316 on claude-4 (run 46787562171): interrupted",
+      "delivered review #5650 on claude-7 (run 46785525628): approved",
+      "delivered review #5648 on muse (run 46777796871): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21181,7 +21183,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T01:42:01Z",
+  "loop_tick": "2026-12-02T01:49:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
