@@ -13833,7 +13833,7 @@
       "started_at": "2026-12-01T22:07:18Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "5420": {
       "action": "review",
