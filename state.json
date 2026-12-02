@@ -44124,7 +44124,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5668": {
+        "at": "2026-12-02T06:34:38Z",
+        "why": "Confirmed on main: Next pack remounts the scene (`key={round}`, PackOpening.tsx:1206), so `skipped` is false again; Skip to haul on the sealed pack sets `sealedHaul` and `tear()` hands over the queued opening synchronously (:1103-1106); the auto-tear effect checks `skipped` but never `sealedHaul` (:346), so behind the haul it runs `finishTear(0, false)`, which plays ten tapParchment grains over 90"
+      }
+    },
     "auto_approved": [
       "2026-12-01T08:12:13Z",
       "2026-12-01T10:39:26Z",
