@@ -1,5 +1,5 @@
-//! #1169: live match checkpoints (SPEC §9.3, §9.5, R768, §10.7).
-//! Match rebuilds resume from checkpoint and fold remaining rows to match full log fold.
+//! #1169: live match checkpoints (SPEC §9.3, §9.5, R768, §10.7): a rebuild resumes from the checkpoint
+//! and folds the remaining rows to the same state as a full-log fold.
 
 use serde_json::{Value, json};
 
@@ -20,19 +20,14 @@ use crate::support::engine::{begun_game, decks_the_engine_accepts, install_test_
 use crate::support::store::{fake_ref, from, to_json};
 
 const MATCH_ID: &str = "match-checkpoints";
-/// The rows logged before the drain.
 const LOGGED: usize = 40;
-/// The rows logged after it, before the next rebuild.
 const TAIL: usize = 6;
-/// How many seeds `game` tries for one still on at the length it needs.
 const SEED_SEARCH: usize = 200;
-/// How many whole games `every_state_…` checkpoints, and the most moves it plays of each.
 const WHOLE_GAMES: usize = 3;
 const WHOLE_GAME_CAP: usize = 400;
 
 type Decks = (Vec<String>, Vec<String>);
 
-/// A live match row, as the registry writes one.
 fn live_row(seed: &str, decks: &Decks) -> MatchRow {
     let created_at = now_ms();
     from(json!({
@@ -48,8 +43,6 @@ fn live_row(seed: &str, decks: &Decks) -> MatchRow {
     }))
 }
 
-/// The policy's first `length` moves under `seed`, nonces `cp-<seq>`, or `None` when the game ends
-/// before them or right on the last.
 fn policy_log(seed: &str, decks: &Decks, length: usize) -> Option<Vec<Action>> {
     let mut state = begun_game(seed, decks.clone());
     let mut policy = Rng::new(&format!("{seed}:policy"), 0);
@@ -71,7 +64,6 @@ fn policy_log(seed: &str, decks: &Decks, length: usize) -> Option<Vec<Action>> {
     state.result.is_none().then_some(log)
 }
 
-/// A seed whose game is still on after `length` moves, its decks and those moves.
 fn game(length: usize) -> (String, Decks, Vec<Action>) {
     let decks = decks_the_engine_accepts(&real_pool(), "checkpoints").1;
     (0..SEED_SEARCH)
@@ -80,7 +72,6 @@ fn game(length: usize) -> (String, Decks, Vec<Action>) {
         .expect("a seed whose game outlasts the log")
 }
 
-/// `actions` as the log's rows from `first` on, stamped with the match's creation.
 fn rows_of(row: &MatchRow, first: usize, actions: &[Action]) -> Vec<MatchActionRow> {
     actions
         .iter()
@@ -94,7 +85,6 @@ fn rows_of(row: &MatchRow, first: usize, actions: &[Action]) -> Vec<MatchActionR
         .collect()
 }
 
-/// The row written straight into the fake store with both profiles; its log is `append`'s.
 async fn write_match(app: &App, row: &MatchRow) {
     for n in [1, 2] {
         fake_ref(app).lock().await.seed_profile(json!({
@@ -140,13 +130,10 @@ async fn actor_of(app: &std::sync::Arc<App>) -> MatchActor {
         .expect("the rebuilt actor")
 }
 
-/// The seq the newest rebuild resumed after (`match.rebuilt`'s `fromSeq`).
 fn from_seq(logs: &RecordingLogger) -> Value {
     logs.named("match.rebuilt").last().expect("a rebuild").data["fromSeq"].clone()
 }
 
-/// Everything a rebuilt actor shows: its state (the open prompt included) and its hash, both seats'
-/// views, its clocks and its play telemetry.
 #[derive(Debug, PartialEq)]
 struct Seen {
     state: Value,
@@ -157,8 +144,8 @@ struct Seen {
 }
 
 /// The telemetry with the live clock readings stripped: `clockLeftMs` is recorded as each action
-/// lands and a fold has no clock to read it from, so a checkpoint written while the match is
-/// played differs from a whole-log fold in exactly that field.
+/// lands and a fold has no clock to read, so a checkpoint written while played differs from a
+/// whole-log fold in exactly that field.
 fn telemetry_without_clocks(actor: &MatchActor) -> Value {
     let mut value = to_json(&actor.telemetry());
     for timing in value
@@ -186,7 +173,6 @@ async fn seen(actor: &MatchActor) -> Seen {
     }
 }
 
-/// The state `actions` fold to from the row's setup, as `engine::fold` folds a whole log.
 fn folded(row: &MatchRow, actions: &[Action]) -> EngineState {
     fold(
         Pinned::default(),
@@ -203,7 +189,6 @@ fn folded(row: &MatchRow, actions: &[Action]) -> EngineState {
     .state
 }
 
-/// The answer a logged nonce gets sent again: its original ack.
 async fn ack_of(actor: &MatchActor, nonce: &str) -> Value {
     to_json(
         &actor
@@ -212,7 +197,6 @@ async fn ack_of(actor: &MatchActor, nonce: &str) -> Value {
     )
 }
 
-/// A live match whose `LOGGED` rows are written, rebuilt and drained: its checkpoint stored.
 async fn drained(app: &std::sync::Arc<App>) -> (MatchRow, Vec<Action>) {
     let (seed, decks, actions) = game(LOGGED + TAIL + 1);
     let row = live_row(&seed, &decks);
@@ -260,7 +244,6 @@ async fn a_drained_match_rebuilds_from_its_checkpoint_as_a_full_fold_rebuilds_it
     );
     assert!(logs.named("match.checkpoint.refused").is_empty());
     assert!(logs.named("match.fold.errors").is_empty());
-    // §9.3: the nonce map and the seq counter are the whole log's on both.
     for actor in [&resumed, &whole] {
         assert_eq!(
             ack_of(actor, "cp-1").await,
@@ -282,7 +265,6 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     install_test_cards();
     let logs = record_logs();
     let app = empty_test_app().await;
-    // One move past the rows played below, so the rebuilt actor can carry its sequence on.
     let (seed, decks, actions) = game(LOGGED + 1);
     let row = live_row(&seed, &decks);
     write_match(&app, &row).await;
@@ -322,7 +304,6 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     );
     assert_eq!(logs.named("match.checkpoint.written").len(), 1);
 
-    // A crash, or the reaper's stop, writes none: the rebuild resumes from the periodic one.
     app.matches.stop(MATCH_ID).await;
     let rebuilt = actor_of(&app).await;
     assert_eq!(from_seq(&logs), json!(MATCH_CHECKPOINT_MIN_ACTIONS));
@@ -347,8 +328,8 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     assert!(logs.named("match.checkpoint.refused").is_empty());
     assert!(logs.named("match.fold.errors").is_empty());
     assert!(logs.named("bot.turns.replay_failed").is_empty());
-    // §9.3: the nonce map and the seq counter are the whole log's on both: a nonce sent again
-    // by its own seat gets its original ack (R4013000: another seat's copy is taken).
+    // §9.3: the nonce map and seq counter are the whole log's on both: a nonce sent again by its own
+    // seat gets its original ack (R4013000: another seat's copy is taken).
     for actor in [&rebuilt, &whole] {
         for seq in [1, LOGGED] {
             let action = &actions[seq - 1];
@@ -362,7 +343,6 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
             );
         }
     }
-    // The rebuilt actor carries its sequence on from the checkpoint.
     let next = &actions[LOGGED];
     assert_eq!(
         to_json(
@@ -374,8 +354,8 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     );
     assert_eq!(logged(&app).await.len(), LOGGED + 1);
 
-    // Conceding ends the match, which drops the periodic checkpoint, and the drain's checkpoint on
-    // a finished match writes none.
+    // Conceding ends the match, which drops the periodic checkpoint; the drain's on a finished match
+    // writes none.
     let seat = seat_to_act(&rebuilt.engine_state()).expect("a seat to act");
     let conceded = rebuilt
         .submit(seat, "cp-concede".to_string(), ActionBody::Concede)
@@ -391,7 +371,6 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     assert!(checkpoints(&app).await.is_empty(), "a finished match writes none");
 }
 
-/// `actions`, the log's rows from seq `first` on, submitted to `actor`, each acked at its seq.
 async fn play(actor: &MatchActor, first: usize, actions: &[Action]) {
     for (n, action) in actions.iter().enumerate() {
         let seq = first + n;
@@ -408,7 +387,6 @@ async fn play(actor: &MatchActor, first: usize, actions: &[Action]) {
     actor.idle().await;
 }
 
-/// The checkpoint log lines so far (`match.checkpoint.*`), by event.
 fn checkpoint_lines(logs: &RecordingLogger) -> Vec<String> {
     logs.entries()
         .into_iter()
@@ -417,8 +395,8 @@ fn checkpoint_lines(logs: &RecordingLogger) -> Vec<String> {
         .collect()
 }
 
-/// #4291 (`docs/implicit-states.md`, C3): a periodic checkpoint replaces the drain's older one, and a
-/// crash then resumes from it.
+/// #4291 (`docs/implicit-states.md`, C3): a periodic checkpoint replaces the drain's older one, and
+/// a crash resumes from it.
 #[tokio::test(start_paused = true)]
 async fn a_periodic_checkpoint_replaces_an_older_one_and_a_crash_resumes_from_it() {
     install_test_cards();
@@ -454,8 +432,6 @@ async fn a_periodic_checkpoint_replaces_an_older_one_and_a_crash_resumes_from_it
     assert!(logs.named("match.checkpoint.refused").is_empty());
 }
 
-/// #4291 (C6): the restart drain right after a periodic checkpoint at the log's head stores nothing
-/// new: the one held is as new, so the store keeps it.
 #[tokio::test(start_paused = true)]
 async fn a_drain_right_after_a_periodic_checkpoint_keeps_it() {
     install_test_cards();
@@ -510,8 +486,6 @@ async fn a_match_finishing_while_its_periodic_checkpoint_is_queued_writes_none()
     assert_eq!(checkpoint_lines(&logs), Vec::<String>::new());
 }
 
-/// #4291 (C12): a checkpoint of a match another writer finished between the queue and the store is
-/// kept out by the store's own guard (a live row only).
 #[tokio::test(start_paused = true)]
 async fn a_checkpoint_of_a_match_another_writer_finished_is_kept_out() {
     use jackioh_server::db::fake::{CallOutcome, FakeTables};
@@ -543,7 +517,7 @@ async fn a_checkpoint_of_a_match_another_writer_finished_is_kept_out() {
 }
 
 /// #4291 (C14): a checkpoint the store fails costs only the shortcut: every row is acked, one warn
-/// line says so, and a later rebuild folds the whole log, the last checkpoint stored being none.
+/// line says so, and a later rebuild folds the whole log.
 #[tokio::test(start_paused = true)]
 async fn a_checkpoint_the_store_fails_is_logged_and_the_rebuild_folds_from_the_last_one_stored() {
     use crate::support::store::{fail_on, stop_failing};
@@ -574,7 +548,6 @@ async fn a_checkpoint_the_store_fails_is_logged_and_the_rebuild_folds_from_the_l
     );
 }
 
-/// Lets every task the actor tests spawned run until each waits on something.
 async fn yield_a_while() {
     for _ in 0..16 {
         tokio::task::yield_now().await;
@@ -582,8 +555,8 @@ async fn yield_a_while() {
 }
 
 /// #4291 (C10): `stop` lands while the row that makes a checkpoint due waits on the store, so the
-/// periodic checkpoint is still queued behind it: it finds the host stopped and writes nothing, not
-/// even a line, and the next rebuild folds the whole log.
+/// periodic checkpoint is queued behind it: it finds the host stopped and writes nothing, and the
+/// next rebuild folds the whole log.
 #[tokio::test(start_paused = true)]
 async fn a_periodic_checkpoint_queued_when_the_actor_is_stopped_writes_none() {
     install_test_cards();
@@ -625,8 +598,8 @@ async fn a_periodic_checkpoint_queued_when_the_actor_is_stopped_writes_none() {
 }
 
 /// #4291 (C10′, unspecified): `stop` lands once the periodic checkpoint has passed its check and its
-/// put waits on the store. The stop does not reach it: it is written, at the log's head, and the next
-/// rebuild resumes from it to the whole fold's state.
+/// put waits on the store. The stop does not reach it: it is written at the log's head and the next
+/// rebuild resumes from it.
 #[tokio::test(start_paused = true)]
 async fn a_periodic_checkpoint_in_flight_when_the_actor_is_stopped_is_written() {
     use jackioh_server::db::fake::{CallOutcome, FakeTables};
@@ -713,8 +686,8 @@ async fn a_periodic_checkpoint_in_flight_when_the_actor_is_stopped_is_written() 
 }
 
 /// #4291 (C16, unspecified): a checkpoint the rebuild refuses, at the log's head, is not replaced by
-/// the drain's good one of the same seq (only a later seq replaces a checkpoint), so the next
-/// rebuild refuses it again and folds the whole log.
+/// the drain's good one of the same seq (only a later seq replaces), so the next rebuild refuses it
+/// again and folds the whole log.
 #[tokio::test(start_paused = true)]
 async fn a_refused_checkpoint_at_the_logs_head_outlasts_the_drains_good_one() {
     install_test_cards();
@@ -897,7 +870,6 @@ async fn a_match_ending_after_a_checkpoint_rebuild_drops_it_and_its_replay_folds
     let seqs: Vec<i64> = logged(&app).await.iter().map(|row| row.seq).collect();
     assert_eq!(seqs, (1..=(LOGGED + TAIL + 1) as i64).collect::<Vec<i64>>());
 
-    // R768: the replay folds every row to the final hash the result recorded, or it answers 409.
     let token = add_user(&app, "user-1", "user-1@example.test", true);
     let (status, _headers, body) = call(
         &app,
@@ -946,7 +918,7 @@ async fn bot_turns_carried_on_from_a_checkpoint_equal_the_whole_logs() {
     let _logs = record_logs();
     let (seed, decks, actions) = game(LOGGED);
     let row = live_row(&seed, &decks);
-    // R1452: p2 is a bot: its moves are the server's `srv-bot-…` actions.
+    // R1452: p2 is a bot; its moves are `srv-bot-…` actions.
     let actions: Vec<Action> = actions
         .into_iter()
         .enumerate()
@@ -973,7 +945,6 @@ async fn bot_turns_carried_on_from_a_checkpoint_equal_the_whole_logs() {
     assert!(whole.p2.is_some());
 }
 
-/// Every state written as checkpoint verifying byte for byte on rebuild.
 #[tokio::test(start_paused = true)]
 async fn every_state_of_a_whole_game_checkpoints_and_passes_its_checks() {
     install_test_cards();
@@ -1012,10 +983,9 @@ async fn every_state_of_a_whole_game_checkpoints_and_passes_its_checks() {
     }
 }
 
-/// Every root `build.rs` hashes into `RULES_FINGERPRINT` exists. Cargo takes a `rerun-if-changed`
-/// path that is missing for changed on every run, so one dead root (`../cards/data`, deleted when the
-/// compiled win-rate table retired) recompiled this crate on every `cargo` call: the five of them in
-/// tests/db/run.sh took `db (store contract)` past seven minutes (#3436).
+/// Every root `build.rs` hashes into `RULES_FINGERPRINT` exists. Cargo takes a missing
+/// `rerun-if-changed` path for changed on every run, so one dead root (`../cards/data`) recompiled
+/// this crate on every `cargo` call and took `db (store contract)` past seven minutes (#3436).
 #[test]
 fn the_rules_fingerprints_roots_all_exist() {
     let build = include_str!("../../build.rs");

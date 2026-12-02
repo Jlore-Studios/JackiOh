@@ -2,8 +2,8 @@
 //! reach the database only through these methods, so the same handlers run on Postgres (`pg`) and on the
 //! in-memory fake (`fake`) the unit tests and `E2E=1` use.
 //!
-//! No traits: `Db` and `Tx` are enums, one variant per implementation, and each store method is one `Tx`
-//! method `<substore>_<method>` dispatching to `pg::<name>` or `fake::<name>`. A transaction is
+//! `Db` and `Tx` are enums, one variant per implementation; each store method is one `Tx` method
+//! `<substore>_<method>` dispatching to `pg::<name>` or `fake::<name>`. A transaction is
 //!
 //! ```ignore
 //! let mut tx = app.db.begin(Some(profile_id)).await?;
@@ -15,7 +15,7 @@
 //! `begin` snapshot). A `Tx` is passed down, so nothing nests.
 //!
 //! Clocks and limits: `config.rs` (R79; §9.4, §9.5). Epoch ms, counts, caps and sequence numbers are `i64`;
-//! ratings, deviations and volatilities `f64` (migration 0022: `double precision`).
+//! ratings, deviations and volatilities `f64` (`double precision`).
 
 use std::ops::{Index, IndexMut};
 use std::sync::Arc;
@@ -40,7 +40,7 @@ use crate::ranked::ladder::{Ladder, RankTier, SeasonRank, VisibleRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::username::render_username;
 
-/// R417: one card of a last board — the card and its face, never its stats (C+ #29).
+/// R417: one card of a last board: the card and its face, never its stats.
 pub use jackioh_engine::state::LastBoardEntry;
 
 /// R611: who played a side of a rated game: a person, or one of the AI bots (R610).
@@ -52,15 +52,14 @@ pub use jackioh_engine::wire::Pilot;
 /// a `None`) is never one.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
-    /// `results_insert`'s refusal of a second row for one match (§9.5), its own variant because a writer
-    /// whose `results_get_by_match` ran before a concurrent first writer committed meets the duplicate
-    /// only here, and `results.rs` retries and finds the winner's row. Postgres: `unique_violation`
-    /// (23505) on `results_pkey`.
+    /// `results_insert`'s refusal of a second row for one match (§9.5): a writer whose `results_get_by_match`
+    /// ran before a concurrent first writer committed meets the duplicate only here, and `results.rs` retries
+    /// and finds the winner's row. Postgres: `unique_violation` (23505) on `results_pkey`.
     #[error("result for match {0} is already recorded")]
     Duplicate(String),
-    /// R776000: `matches_append_actions` met a seq the log holds under another nonce, or a nonce it holds
-    /// at another seq: the log has moved past the actor (a commit whose answer was lost, or a second
-    /// writer). A nonce at its own seq is no clash: the log answers it with that row.
+    /// R776000: `matches_append_actions` met a seq the log holds under another nonce, or a nonce at another
+    /// seq: the log has moved past the actor (a lost commit answer, or a second writer). A nonce at its own
+    /// seq is no clash: the log answers it with that row.
     #[error("{0}")]
     SeqClash(String),
     /// R1523000: `seats_fence` found the seat epoch past the one this process booted on. The claiming
@@ -98,7 +97,6 @@ pub type StoreResult<T> = Result<T, StoreError>;
 
 // Serde helpers and the string unions
 
-// From `jackioh-shared`, whose frozen decks use it.
 pub(crate) use jackioh_shared::absent_or_null;
 
 /// A string-literal union as a Rust enum: one unit variant per literal, serialized as it, with `as_str`
@@ -182,7 +180,7 @@ pub struct Profile {
     /// R1432, R1434: the base name, NFKC-normalized (`Max` of `Max#3`); written only by the username
     /// routes, and every read that shows a player joins it from here (R1436).
     pub username_base: String,
-    /// R1434: the key two base names clash on, `username::username_key` of the base.
+    /// R1434: the key two base names clash on (`username::username_key`).
     pub username_key: String,
     /// R1434: the tag, 1 or more, when the base was taken; none for a bare name.
     pub username_tag: Option<i64>,
@@ -196,8 +194,8 @@ pub struct Profile {
     pub rating: f64,
     pub rating_deviation: f64,
     pub rating_volatility: f64,
-    /// R2778000: the All Random ladder's hidden Glicko-2 triple (migration 0076); the three above are
-    /// Constructed's. Server-only (R612).
+    /// R2778000: the All Random ladder's hidden Glicko-2 triple; the three above are Constructed's.
+    /// Server-only (R612).
     #[serde(default = "rating_start")]
     pub random_rating: f64,
     #[serde(default = "rating_deviation_start")]
@@ -364,10 +362,9 @@ store_union! {
 #[serde(rename_all = "camelCase")]
 pub struct RedeemInviteCodeInput {
     pub profile_id: String,
-    /// The keyed hash of the normalized code (`api::crypto`'s); the store never sees plaintext. `None`
-    /// when the string could never be a code (R104), passed down, not refused, because §9.4 logs the
-    /// attempt (step 4) before the lookup (step 5), so it still costs a `code_attempts` row. Both stores
-    /// answer `invalid_code` for it.
+    /// The keyed hash of the normalized code (`api::crypto`'s); the store never sees plaintext. `None` when
+    /// the string could never be a code (R104), passed down because §9.4 logs the attempt (step 4) before the
+    /// lookup (step 5), so it still costs a `code_attempts` row. Both stores answer `invalid_code` for it.
     pub code_hash: Option<String>,
     pub ip_hash: String,
 }
@@ -389,11 +386,11 @@ pub struct CollectionGrant {
     /// The signed change this grant applied, not a total (`collection_grants.delta`, `<> 0`). Not
     /// `quantity`: `CollectionEntry.quantity` is a total, and reading the ledger as totals doubles grants.
     pub delta: i64,
-    /// A closed set in the schema: pack, craft, reward, refund, admin, launch, and dev (migration 0046,
-    /// R1300000), written only with `dev` set.
+    /// A closed set in the schema: pack, craft, reward, refund, admin, launch, and dev (R1300000), written
+    /// only with `dev` set.
     pub reason: String,
-    /// §14.10: a row a dev tool wrote for a dev account itself (migration 0045's
-    /// `collection_grants.dev`). Written only when true; absent reads as false.
+    /// §14.10: a row a dev tool wrote for a dev account itself (`collection_grants.dev`). Written only when
+    /// true; absent reads as false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub dev: bool,
     pub at: i64,
@@ -482,8 +479,8 @@ impl From<UpsertOutcome> for TrioUpsertOutcome {
     }
 }
 
-/// R2100000: one earlier version of a saved deck (migration 0066): one save's name and cards, and when;
-/// not its portrait or cosmetics.
+/// R2100000: one earlier version of a saved deck: one save's name and cards, and when; not its portrait or
+/// cosmetics.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeckVersion {
@@ -592,16 +589,14 @@ pub struct MatchRow {
     pub decks: (Vec<String>, Vec<String>),
     pub catalog_version: String,
     /// R604: a match the queue paired (or a game of a series it paired) is ranked, a room challenge not;
-    /// only a ranked game moves a rating or rank. A false flag reads back absent (`matches.ranked`,
-    /// migration 0022).
+    /// only a ranked game moves a rating or rank. A false flag reads back absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ranked: Option<bool>,
-    /// R672: the mode of a rematch or a bot-vs-bot match (R1555000) (migration 0023); absent elsewhere,
-    /// where `matches_mode_of` derives it from tickets, room or series.
+    /// R672: the mode of a rematch or a bot-vs-bot match (R1555000); absent elsewhere, where
+    /// `matches_mode_of` derives it from tickets, room or series.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<QueueMode>,
-    /// R672: a double-or-nothing rematch's stakes (migration 0023): absent reads as 1; only 2 is written,
-    /// only on a ranked rematch.
+    /// R672: a double-or-nothing rematch's stakes: absent reads as 1; only 2 is written, on a ranked rematch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stake: Option<i64>,
     pub status: MatchStatus,
@@ -618,21 +613,21 @@ pub struct MatchRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub glitch_boards: Option<(Vec<LastBoardEntry>, Vec<LastBoardEntry>)>,
     /// R642: the hero portraits dealt to the seats, seat order. Cosmetic only: sent in the `portraits`
-    /// frame, never in `PlayerView`. Absent before portraits existed, reading as `vanilla`.
+    /// frame, never in `PlayerView`. Absent on an older match, reading as `vanilla`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portraits: Option<(PortraitId, PortraitId)>,
-    /// R1834002: the seats' loadouts frozen at the start, seat order (`matches.loadouts`, migration 0061).
-    /// Cosmetic only: sent in the `loadouts` and `cardLoadouts` frames and replay pages, never in
-    /// `PlayerView`, the log, a replay hash or a game record. Absent before them: `Loadout::defaults`.
+    /// R1834002: the seats' loadouts frozen at the start, seat order (`matches.loadouts`). Cosmetic only:
+    /// sent in the `loadouts` and `cardLoadouts` frames and replay pages, never in `PlayerView`, the log, a
+    /// replay hash or a game record. Absent on an older match: `Loadout::defaults`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loadouts: Option<(Loadout, Loadout)>,
-    /// R768: `hash_state` of the final state, written with the result (`matches_record_final_hash`,
-    /// migration 0035), never by `matches_create`. Absent before it, on a reaped match (R112) and a live one.
+    /// R768: `hash_state` of the final state, written with the result (`matches_record_final_hash`), never
+    /// by `matches_create`. Absent on an older match, a reaped one (R112) and a live one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub final_hash: Option<String>,
-    /// R3049000: the win-rate snapshot handed to the match at its start (`GameState.winRates`), a
-    /// `create_game` input frozen on the row (`matches.win_rates`, migration 0085) so every rebuild and
-    /// replay folds the same picks. Absent before it: such a match folds its version's table (R1266000).
+    /// R3049000: the win-rate snapshot handed to the match at its start (`GameState.winRates`), frozen on the
+    /// row (`matches.win_rates`) so every rebuild and replay folds the same picks. Absent on an older match,
+    /// which folds its version's table (R1266000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rates: Option<WinRateTable>,
 }
@@ -670,8 +665,7 @@ pub struct ReplayRow {
 
 /// R768: one row of the replays list (`GET /api/replays`) and the recently played list (`GET
 /// /api/friends/recent`), read in one query: seats, catalog version, ranked flag, portraits, result, log
-/// length and `matches_mode_of`'s answer. Without the decks, boards, loadouts and win rates a fold reads:
-/// a list opens no replay, and `replays_get` reads the opened one whole.
+/// length and `matches_mode_of`'s answer; not what a fold reads, which `replays_get` reads whole.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayListRow {
@@ -760,7 +754,7 @@ pub struct Room {
     /// The host's frozen trio in a Conquest room; null otherwise.
     pub host_trio: Option<FrozenTrio>,
     /// R1372, R924000: an All Random host's "More cards from" pick for their dealt deck
-    /// (`matches.room_lean_set`, migrations 0027 and 0036); none in other modes.
+    /// (`matches.room_lean_set`); none in other modes.
     #[serde(rename = "hostLeanSet", default, skip_serializing_if = "Option::is_none")]
     pub host_lean: Option<LeanPick>,
     pub catalog_version: String,
@@ -799,8 +793,8 @@ pub struct Ticket {
     pub deck_slots: Option<DeckSlots>,
     /// R259: a Conquest ticket's frozen trio; null in the other two modes.
     pub trio: Option<FrozenTrio>,
-    /// R1372, R924000: an All Random ticket's "More cards from" pick for its dealt deck (`tickets.lean_set`,
-    /// migrations 0027 and 0036); none in other modes.
+    /// R1372, R924000: an All Random ticket's "More cards from" pick for its dealt deck (`tickets.lean_set`);
+    /// none in other modes.
     #[serde(rename = "leanSet", default, skip_serializing_if = "Option::is_none")]
     pub lean: Option<LeanPick>,
     pub catalog_version: String,
@@ -860,9 +854,7 @@ pub struct GameRecordQuery {
 /// R1044000: which totals a read returns: a `GameRecordQuery`'s sources, mode and patch and, with
 /// `drills`, each card's turn and co-played counts, which only the current patch's drill-down reads.
 /// R5366000: Postgres reads `card_tallies` alone without them, and `card_totals` too with them. R5368000:
-/// a read of every patch that files each play version under its first or merges every patch
-/// (`CardRows::reads_rollups`) also reads `card_rollups`, each play version's rows with drills; any other
-/// read takes `card_thin_tallies`, each rolled version's breakdowns alone (`thin_stats`).
+/// a read `CardRows::reads_rollups` names also reads `card_rollups`; any other, `card_thin_tallies`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct StatsTotalsQuery {
@@ -920,9 +912,8 @@ impl CardRows {
 
     /// SPEC §11 R5368000: whether a read of `patch` (`None`: every patch) takes the rolled-up versions from
     /// `card_rollups`, each play version whole under its first: only a read of every patch that files them
-    /// so, `Merged`'s and a filing's that folds play versions (`patches` is `None`). Other card-total reads
-    /// take each rolled version's breakdowns from `card_thin_tallies` under its own patch, as `All` never
-    /// files a rolled play version's later versions under its first.
+    /// so (`Merged`'s, and a filing's that folds play versions). Other card-total reads take each rolled
+    /// version's breakdowns from `card_thin_tallies` under its own patch, as `All` files none under its first.
     pub fn reads_rollups(&self, patch: Option<&str>) -> bool {
         patch.is_none()
             && match self {
@@ -1073,9 +1064,9 @@ pub struct BatchFolded {
     pub left_out: usize,
 }
 
-/// R5364000 (migration 0105's `public.stats_answers`): one kept public answer of the card statistics: its
-/// route and query (`key`), the totals' generation read before building it, the builder's catalog version
-/// and build, when (epoch ms), and the bytes sent.
+/// R5364000 (`public.stats_answers`): one kept public answer of the card statistics: its route and query
+/// (`key`), the totals' generation read before building it, the builder's catalog version and build, when
+/// (epoch ms), and the bytes sent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StatsAnswerRow {
     pub key: String,
@@ -1107,20 +1098,19 @@ pub use jackioh_shared::ranked::season::Season;
 #[serde(rename_all = "camelCase")]
 pub struct BotRating {
     pub bot_id: String,
-    /// R2778000: the ladder the rating is on; a bot holds one per ladder (migration 0076).
+    /// R2778000: the ladder the rating is on; a bot holds one per ladder.
     #[serde(default)]
     pub format: Ladder,
     pub glicko: Glicko,
     pub games: i64,
     pub updated_at: i64,
-    /// R1560000: the AI generation (`crates/ai/generation.json`) the bot was last rated on; `None` if not
-    /// rated since (migration 0052).
+    /// R1560000: the AI generation (`crates/ai/generation.json`) the bot was last rated on, if rated since.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ai_generation: Option<i64>,
 }
 
-/// R1453, R1454, R1452: a ladder bot as the queue, the actor and the pool read it: its `bots` row (migration
-/// 0032), its profile's `created_at` and `current_match_id`, and its R610 rating. Server-only.
+/// R1453, R1454, R1452: a ladder bot as the queue, the actor and the pool read it: its `bots` row, its
+/// profile's `created_at` and `current_match_id`, and its R610 rating. Server-only.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct BotRow {
@@ -1155,14 +1145,14 @@ pub struct BotRow {
     pub random_rating: f64,
     /// The match it is in, as for a profile (§9.5).
     pub in_match_id: Option<String>,
-    /// R1555000: whether it grinds now (migration 0053), set and cleared by the pool's refresh.
+    /// R1555000: whether it grinds now, set and cleared by the pool's refresh.
     #[serde(default)]
     pub grinding: bool,
     /// R1555000: the rated games it has won since it started grinding or last stepped up.
     #[serde(default)]
     pub grind_wins: i32,
-    /// R1834005: its wardrobe and the picks it wears (`bots.cosmetics`, migration 0061), drawn by
-    /// the pool; none before the first draw. Never in the ledger or `GET /api/cosmetics`.
+    /// R1834005: its wardrobe and the picks it wears (`bots.cosmetics`), drawn by the pool; none before the
+    /// first draw. Never in the ledger or `GET /api/cosmetics`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cosmetics: Option<BotCosmetics>,
 }
@@ -1175,7 +1165,7 @@ pub struct BotState {
     pub profile_id: String,
     /// The match it is in, as for a profile (§9.5).
     pub in_match_id: Option<String>,
-    /// Whether it grinds now (migration 0053).
+    /// Whether it grinds now.
     pub grinding: bool,
     /// Epoch ms it was retired (R1454), or none while it is in the pool.
     pub retired_at: Option<i64>,
@@ -1237,7 +1227,7 @@ pub use jackioh_shared::ranked::game::RatedReason;
 pub struct RatedGameRow {
     pub id: String,
     pub kind: RatedGameKind,
-    /// R2778000: the ladder the game moved (migration 0076; a row from before it, Constructed).
+    /// R2778000: the ladder the game moved (a row from before it: Constructed).
     #[serde(default)]
     pub format: Ladder,
     pub season_id: String,
@@ -1581,11 +1571,10 @@ pub struct StartMatchInput {
     /// R604: true when the queue paired it, for the match row.
     pub ranked: bool,
     pub seats: (MatchSeat, MatchSeat),
-    /// R672: the mode of a rematch or a bot-vs-bot match (R1555000), which no ticket, room or series made,
-    /// for the match row; absent elsewhere (`matches_mode_of` derives it).
+    /// R672: the match row's mode, as `MatchRow.mode`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<QueueMode>,
-    /// R672: a double-or-nothing rematch's stakes, carried onto the match row. Absent reads as 1.
+    /// R672: the match row's stakes, as `MatchRow.stakes`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stake: Option<i64>,
     /// R3049000: the win-rate snapshot to start with instead of the cached card stats'
@@ -1594,7 +1583,7 @@ pub struct StartMatchInput {
     pub win_rates: Option<WinRateTable>,
 }
 
-// The store: Db (a pool or the fake's tables) and Tx (one transaction)
+// The store: Db and Tx
 
 /// Postgres behind a pool, or the fake's tables behind one lock (unit tests and `E2E=1`). Clones share them.
 #[derive(Clone)]
@@ -1610,7 +1599,7 @@ pub enum Tx<'a> {
 }
 
 impl Db {
-    /// An empty fake store (the unit tests' and `E2E=1`'s).
+    /// An empty fake store.
     pub fn fake() -> Db {
         Db::Fake(Arc::new(tokio::sync::Mutex::new(fake::FakeData::default())))
     }
@@ -1626,7 +1615,7 @@ impl Db {
         }
     }
 
-    /// Lets the pool's connections go, for an exiting CLI and `app::serve_until`'s drain; a no-op on the fake.
+    /// Lets the pool's connections go (an exiting CLI, `app::serve_until`'s drain); a no-op on the fake.
     pub async fn close(&self) {
         if let Db::Pg(pool) = self {
             pg::close(pool).await;
@@ -1649,8 +1638,8 @@ impl Db {
     }
 }
 
-/// One method body: the same call on whichever store this is: Postgres's async over the open transaction
-/// (`pg::PgTx`), the fake's plain functions over the locked tables.
+/// One method body: Postgres's async call over the open transaction (`pg::PgTx`), or the fake's plain one
+/// over the locked tables.
 macro_rules! dispatch {
     ($self:ident, $name:ident ( $($arg:expr),* $(,)? )) => {
         match $self {
@@ -1741,10 +1730,10 @@ impl Tx<'_> {
         dispatch!(self, profiles_username_tag_for(profile_id, key))
     }
 
-    /// R1434, R1435: claims a username for `claim.profile_id` under a transaction lock on the key, so two
-    /// simultaneous claims of one name get different tags. Refused during the cooldown (never on the first
-    /// change from the default) and when the tag would not be `claim.expected_tag`. A landed claim starts
-    /// the cooldown and answers the prompt.
+    /// R1434, R1435: claims a username under a transaction lock on the key, so two simultaneous claims of
+    /// one name get different tags. Refused during the cooldown (never on the first change from the default)
+    /// and when the tag would not be `claim.expected_tag`. A landed claim starts the cooldown and answers
+    /// the prompt.
     pub async fn profiles_claim_username(
         &mut self,
         claim: &UsernameClaim,
@@ -1759,7 +1748,7 @@ impl Tx<'_> {
 
     /// Seats the profile in `match_id`, compare-and-set (R890000): `Some` writes only while the seat is
     /// free, else answers `false`, so no queue pair, room join, rematch or series game seats a player
-    /// twice: the first writer wins. `Err` only for a missing profile. `None` clears unconditionally.
+    /// twice. `Err` only for a missing profile. `None` clears unconditionally.
     pub async fn profiles_set_in_match(
         &mut self,
         profile_id: &str,
@@ -1783,14 +1772,14 @@ impl Tx<'_> {
 
     /// Deletes the profile and all only its own: collection and ledger, decks, trios, tutorial progress,
     /// age check and terms acceptances (R757000, R757001), tickets, unjoined rooms it opened, and its code
-    /// attempts' link. Finished matches, results and series stay for the other player, the seat emptied
-    /// (migration 0012), as finished co-op matches do for the teammate (migration 0051, R1497000). False
-    /// for no such profile. The caller first refuses a profile in a live match, series or co-op match.
+    /// attempts' link. Finished matches, results and series stay for the other player, the seat emptied, as
+    /// finished co-op matches do for the teammate (R1497000). False for no such profile. The caller first
+    /// refuses a profile in a live match, series or co-op match.
     pub async fn profiles_remove(&mut self, profile_id: &str) -> StoreResult<bool> {
         dispatch!(self, profiles_remove(profile_id))
     }
 
-    // seats (R1523000, migration 0054): the seat ledger's epoch
+    // seats (R1523000): the seat ledger's epoch
 
     /// The fence every claiming transaction runs before writing a seat: `Err(Fenced)` unless
     /// `app.seat_epoch` still holds this process's boot `epoch`. Postgres takes the row `for share`, which
@@ -1823,7 +1812,7 @@ impl Tx<'_> {
     }
 
     /// Sets `revoked_at` on the code carrying `code_hash`, so §9.4 step 5 rejects it as an exhausted one.
-    /// True when a live row was newly revoked; false for no such row or one already revoked.
+    /// True only when a live row was newly revoked.
     pub async fn codes_revoke_by_hash(&mut self, code_hash: &str) -> StoreResult<bool> {
         dispatch!(self, codes_revoke_by_hash(code_hash))
     }
@@ -1901,9 +1890,8 @@ impl Tx<'_> {
         dispatch!(self, decks_get(deck_id))
     }
 
-    /// Inserts a deck with a new id, or replaces the profile's own deck's `name`, `cards`,
-    /// `catalog_version` and `updated_at` (keeping `created_at`). The cap is checked under a lock on the
-    /// profile, so two concurrent creates cannot both pass it (`app.upsert_deck`, migration 0007).
+    /// Inserts a deck with a new id, or replaces the profile's own deck (keeping `created_at`). The cap is
+    /// checked under a lock on the profile, so two concurrent creates cannot both pass it (`app.upsert_deck`).
     pub async fn decks_upsert(&mut self, deck: &SavedDeck, max_decks: i64) -> StoreResult<UpsertOutcome> {
         dispatch!(self, decks_upsert(deck, max_decks))
     }
@@ -1914,7 +1902,7 @@ impl Tx<'_> {
         dispatch!(self, decks_remove(profile_id, deck_id))
     }
 
-    // deck versions (R2100000, migration 0066)
+    // deck versions (R2100000)
 
     /// R2100000: the profile's own deck's versions, newest first by `saved_at` then `id`; none of another's.
     pub async fn deck_versions_list(
@@ -2006,8 +1994,8 @@ impl Tx<'_> {
         dispatch!(self, matches_finish(match_id, at))
     }
 
-    /// Every `live` match but a daily game's (§9.5). No server path reads the whole set (the reaper reads
-    /// `matches_past_ceiling`; a restart rebuilds a match on its first socket, R744); the store suites do.
+    /// Every `live` match but a daily game's (§9.5). Only the store suites read the whole set: the reaper
+    /// reads `matches_past_ceiling`, and a restart rebuilds a match on its first socket (R744).
     pub async fn matches_live(&mut self) -> StoreResult<Vec<MatchRow>> {
         dispatch!(self, matches_live())
     }
@@ -2068,7 +2056,7 @@ impl Tx<'_> {
 
     /// R768: the finished matches with a result and an unpurged log that `profile_id` sat in, newest ended
     /// first (the id breaks ties), `limit` from `offset`, each as `ReplayListRow` with `matches_mode_of`'s
-    /// answer, in one query rather than one per row.
+    /// answer, in one query.
     pub async fn replays_list_with_modes(
         &mut self,
         profile_id: &str,
@@ -2259,10 +2247,10 @@ impl Tx<'_> {
         dispatch!(self, ranked_standings(season_id, ladder))
     }
 
-    /// `ranked_standings` cut to what a rank read shows (#2022): the season's rows of `profile_ids`, plus
-    /// every row whose ladder is at least `min_ladder` (`ladder::jlorious_floor()`: every row Jlorious is
-    /// drawn from), each with the player's current rating, in profile-id order. `jlorious_order` over it,
-    /// and the rank of any profile asked for, answer as over the whole season.
+    /// `ranked_standings` cut to what a rank read shows: the season's rows of `profile_ids`, plus every row
+    /// whose ladder is at least `min_ladder` (`ladder::jlorious_floor()`: every row Jlorious is drawn from),
+    /// each with the player's current rating, in profile-id order. `jlorious_order` over it, and the rank of
+    /// any profile asked for, answer as over the whole season.
     pub async fn ranked_standings_subset(
         &mut self,
         season_id: &str,
@@ -2291,16 +2279,15 @@ impl Tx<'_> {
         dispatch!(self, ranked_ranks_of(profile_id))
     }
 
-    /// Insert or replace one player's season row. Only that player's own rated games call it.
-    /// `peak_jlorious` merges rather than replaces — keeps the better (lower) of the stored and
-    /// written positions — because a bystander's `ranked_note_peak_jlorious` can land between this
-    /// writer's read of the row and its write.
+    /// Insert or replace one player's season row; only that player's own rated games call it.
+    /// `peak_jlorious` keeps the better (lower) of the stored and written positions, because a bystander's
+    /// `ranked_note_peak_jlorious` can land between this writer's read of the row and its write.
     pub async fn ranked_put_rank(&mut self, row: &SeasonRank) -> StoreResult<()> {
         dispatch!(self, ranked_put_rank(row))
     }
 
-    /// R608: records that a player has held this Jlorious position, keeping the best. One targeted
-    /// write, so it cannot undo a game the same player has just finished elsewhere.
+    /// R608: records that a player has held this Jlorious position, keeping the best: one targeted write,
+    /// so it cannot undo a game the same player just finished elsewhere.
     pub async fn ranked_note_peak_jlorious(
         &mut self,
         season_id: &str,
@@ -2323,7 +2310,7 @@ impl Tx<'_> {
         dispatch!(self, ranked_put_bot(bot))
     }
 
-    // bots (R1453, R1454, R1451, R1452, migration 0032): the ladder bots
+    // bots (R1453, R1454, R1451, R1452): the ladder bots
 
     /// R1454: every ladder bot, retired ones included, oldest profile first (ties on id).
     pub async fn bots_list(&mut self) -> StoreResult<Vec<BotRow>> {
@@ -2335,16 +2322,14 @@ impl Tx<'_> {
         dispatch!(self, bots_states())
     }
 
-    /// R1454: a new bot in one write: an `active` profile of kind `bot` made at `created_at`, with
-    /// the default username a new account gets (the lowest free `Player#n`, R1434) and no auth user;
-    /// its `bots` row; and its `bot_ratings` row at `seed_rating` with a new player's deviation and
-    /// volatility and no games (R610).
+    /// R1454: a new bot in one write: an `active` profile of kind `bot` made at `created_at`, with the
+    /// default username (the lowest free `Player#n`, R1434) and no auth user; its `bots` row; and its
+    /// `bot_ratings` row at `seed_rating` with a new player's deviation and volatility and no games (R610).
     pub async fn bots_create(&mut self, bot: &NewBot) -> StoreResult<()> {
         dispatch!(self, bots_create(bot))
     }
 
-    /// R1454: retires the bot at `at`, or puts it back in the pool with `None`. A retired bot
-    /// finishes the match it is in.
+    /// R1454: retires the bot at `at`, or puts it back in the pool with `None`; a retired bot ends its match.
     pub async fn bots_set_retired(&mut self, profile_id: &str, at: Option<i64>) -> StoreResult<()> {
         dispatch!(self, bots_set_retired(profile_id, at))
     }
@@ -2368,8 +2353,8 @@ impl Tx<'_> {
         dispatch!(self, bots_set_cosmetics(profile_id, cosmetics))
     }
 
-    /// R1834006: every person's seat of a match begun at or after `since` (epoch ms) that froze a
-    /// loadout, oldest match first, its seats in seat order. A bot's seat is never one.
+    /// R1834006: every person's seat that froze a loadout in a match begun at or after `since` (epoch ms),
+    /// oldest match first, seats in seat order. Never a bot's seat.
     pub async fn matches_loadout_samples(&mut self, since: i64) -> StoreResult<Vec<LoadoutSample>> {
         dispatch!(self, matches_loadout_samples(since))
     }
@@ -2386,8 +2371,8 @@ impl Tx<'_> {
 
     /// R1453: claims one open ticket for a bot, single-shot as `tickets_claim_pair` is: false unless the bot
     /// is free (in no match, a side of no series that is not over (R641000), and not retired) and the ticket
-    /// still open. On true the ticket is matched to `match_id`, the `open` skeleton is written and the bot is
-    /// put in it; the ticket's owner is the caller's to put in the match.
+    /// still open. On true the ticket is matched to `match_id`, the `open` skeleton written and the bot put
+    /// in it; the caller seats the ticket's owner.
     pub async fn tickets_claim_for_bot(
         &mut self,
         ticket_id: &str,
@@ -2398,9 +2383,9 @@ impl Tx<'_> {
         dispatch!(self, tickets_claim_for_bot(ticket_id, bot_id, match_id, at))
     }
 
-    /// R641000: `tickets_claim_for_bot` for a Conquest (`bo3`) ticket, but the bot is put in no
-    /// match: `match_id` is game 1's reserved id, and the series the caller writes in the same
-    /// transaction is what holds the bot between games. False for a ticket of another mode.
+    /// R641000: `tickets_claim_for_bot` for a Conquest (`bo3`) ticket, but the bot is put in no match:
+    /// `match_id` is game 1's reserved id, and the series the caller writes in the same transaction holds
+    /// the bot between games. False for a ticket of another mode.
     pub async fn tickets_claim_for_bot_series(
         &mut self,
         ticket_id: &str,
@@ -2414,10 +2399,10 @@ impl Tx<'_> {
         )
     }
 
-    /// R639000: claims a bot for the rematch `match_id` of a match `players` played, single-shot as
+    /// R639000: claims a bot for the rematch `match_id` of `players`' match, single-shot as
     /// `tickets_claim_for_bot` is, with no ticket: false unless the bot is free (as there, R641000), whatever
-    /// its schedule. On true the `open` match skeleton is written for `players` and the bot is put in it; the
-    /// person is the caller's to put in the match.
+    /// its schedule. On true the `open` skeleton is written for `players` and the bot put in it; the caller
+    /// seats the person.
     pub async fn bots_claim_for_rematch(
         &mut self,
         bot_id: &str,
@@ -2432,15 +2417,13 @@ impl Tx<'_> {
         )
     }
 
-    /// R1555000: sets the bot grinding or not, its count of grinding wins back to 0 either way. An
-    /// unknown bot is an error.
+    /// R1555000: sets the bot grinding or not, its grinding wins back to 0; an unknown bot is an error.
     pub async fn bots_set_grinding(&mut self, profile_id: &str, grinding: bool) -> StoreResult<()> {
         dispatch!(self, bots_set_grinding(profile_id, grinding))
     }
 
-    /// R1555000: counts one rated win for the bot while it grinds: at `step_games` wins its
-    /// strength steps up one, to `strongest` at most, and the count goes back to 0. A bot that is
-    /// not grinding, or an id that is no bot, changes nothing.
+    /// R1555000: counts one rated win for a grinding bot: at `step_games` wins its strength steps up one, to
+    /// `strongest` at most, and the count goes back to 0. A bot not grinding, or no bot, changes nothing.
     pub async fn bots_note_grind_win(
         &mut self,
         bot_id: &str,
@@ -2450,10 +2433,9 @@ impl Tx<'_> {
         dispatch!(self, bots_note_grind_win(bot_id, step_games, strongest))
     }
 
-    /// R1555000: `bots_claim_for_rematch` for a match between two bots, `players` p1 and p2: false,
-    /// writing nothing, unless the two are different bots and both are free (in no match, a side of
-    /// no series that is not over, and not retired). On true the `open` match skeleton is written
-    /// and both are put in it.
+    /// R1555000: `bots_claim_for_rematch` for two bots, `players` p1 and p2: false, writing nothing, unless
+    /// they are different bots and both free (as there). On true the `open` skeleton is written and both
+    /// are put in it.
     pub async fn bots_claim_pair(
         &mut self,
         players: &(String, String),
@@ -2464,10 +2446,10 @@ impl Tx<'_> {
         dispatch!(self, bots_claim_pair(players, match_id, catalog_version, at))
     }
 
-    /// R1454: lets go every bot still in a match it was claimed for before `before` (epoch ms) that
-    /// never started (still the claim's `open` skeleton: a start a crash or a restart cut off). The
-    /// skeleton goes, and with it the in-match state of both its profiles, as `matches_discard_open`
-    /// lets a failed start's go; the ticket stays claimed. Answers the bots let go.
+    /// R1454: lets go every bot still in a match it was claimed for before `before` (epoch ms) that never
+    /// started (still the claim's `open` skeleton, cut off by a crash or a restart). The skeleton goes, and
+    /// with it both its profiles' in-match state, as in `matches_discard_open`; the ticket stays claimed.
+    /// Answers the bots let go.
     pub async fn bots_release_stale_starts(&mut self, before: i64) -> StoreResult<Vec<String>> {
         dispatch!(self, bots_release_stale_starts(before))
     }
@@ -2500,23 +2482,22 @@ impl Tx<'_> {
         dispatch!(self, ranked_game(id))
     }
 
-    /// R748000: every rated game with a bot side that ended at or after `since` (epoch ms), oldest
-    /// first, ties on id.
+    /// R748000: every rated game with a bot side that ended at or after `since` (epoch ms), oldest first,
+    /// ties on id.
     pub async fn ranked_bot_games_since(&mut self, since: i64) -> StoreResult<Vec<RatedGameRow>> {
         dispatch!(self, ranked_bot_games_since(since))
     }
 
-    // tutorial (R320: tutorial progress kept on the account)
+    // tutorial (R320)
 
     /// The profile's row, or `None` before its first write.
     pub async fn tutorial_get(&mut self, profile_id: &str) -> StoreResult<Option<TutorialProgressRow>> {
         dispatch!(self, tutorial_get(profile_id))
     }
 
-    /// R320: one atomic merge. The stored lessons become the union of the stored and the sent (a
-    /// write never removes one), and the stored choice is replaced only by a strictly newer one. A
-    /// profile with no row gets one. `max_lessons` is the caller's cap on the union
-    /// (`TUTORIAL_LESSONS_MAX`).
+    /// R320: one atomic merge: the stored lessons become the union of the stored and the sent (a write never
+    /// removes one), and the stored choice is replaced only by a strictly newer one. A profile with no row
+    /// gets one. `max_lessons` caps the union (`TUTORIAL_LESSONS_MAX`).
     pub async fn tutorial_merge(
         &mut self,
         input: &TutorialMergeInput,
@@ -2525,17 +2506,16 @@ impl Tx<'_> {
         dispatch!(self, tutorial_merge(input, max_lessons))
     }
 
-    // playerSettings (R633: the player's game settings kept on the account)
+    // playerSettings (R633)
 
     /// The profile's row, or `None` before its first write.
     pub async fn player_settings_get(&mut self, profile_id: &str) -> StoreResult<Option<PlayerSettingsRow>> {
         dispatch!(self, player_settings_get(profile_id))
     }
 
-    /// R4403000 (#4418): the locked read `put_settings` uses before its keep-out filter. The
-    /// profile's row, or `None` before its first write, exactly as `player_settings_get`; the lock
-    /// is held until the transaction commits, so the later `player_settings_merge` in the same
-    /// transaction cannot commit over a row this read did not see.
+    /// R4403000: the locked read `put_settings` uses before its keep-out filter: `player_settings_get`'s
+    /// answer, locked until commit, so the later `player_settings_merge` in the same transaction cannot
+    /// commit over a row this read did not see.
     pub async fn player_settings_get_for_update(
         &mut self,
         profile_id: &str,
@@ -2543,9 +2523,8 @@ impl Tx<'_> {
         dispatch!(self, player_settings_get_for_update(profile_id))
     }
 
-    /// R634: one atomic merge. For each group sent, the stored group becomes the sent one only when
-    /// the sent one's `at` is strictly later; a group the write does not name is left as it was. A
-    /// profile with no row gets one.
+    /// R634: one atomic merge: each group sent replaces the stored one only when its `at` is strictly later;
+    /// a group not sent stays. A profile with no row gets one.
     pub async fn player_settings_merge(
         &mut self,
         input: &PlayerSettingsMergeInput,
@@ -2554,7 +2533,7 @@ impl Tx<'_> {
         dispatch!(self, player_settings_merge(input, limits))
     }
 
-    // lastBoards (R417, R565: each profile's last finished game's board, per kind, C+ #29)
+    // lastBoards (R417, R565): each profile's last finished game's board, per kind
 
     /// The profile's last board of this kind, or `None` before its first finished game of it.
     pub async fn last_boards_get(
@@ -2565,7 +2544,7 @@ impl Tx<'_> {
         dispatch!(self, last_boards_get(profile_id, kind))
     }
 
-    /// R565: replace it, or write the first one, as a game of that kind ends (epoch ms `at`).
+    /// R565: replace it, or write the first, as a game of that kind ends (epoch ms `at`).
     pub async fn last_boards_put(
         &mut self,
         profile_id: &str,
@@ -2576,10 +2555,9 @@ impl Tx<'_> {
         dispatch!(self, last_boards_put(profile_id, kind, board, at))
     }
 
-    /// R678: up to `count` non-empty `server` boards of profiles NOT in `exclude_profile_ids`, each
-    /// from a different profile, chosen at random (Postgres: the boards from a random key on in profile
-    /// order, `pg::last_boards_sample_others` says what that costs in evenness; the fake takes them in
-    /// table order). Fewer when fewer exist.
+    /// R678: up to `count` non-empty `server` boards of profiles NOT in `exclude_profile_ids`, each from a
+    /// different profile, chosen at random (Postgres: from a random key on, in profile order, at the cost
+    /// in evenness `pg::last_boards_sample_others` gives; the fake: in table order). Fewer when fewer exist.
     pub async fn last_boards_sample_others(
         &mut self,
         exclude_profile_ids: &[String],
@@ -2588,11 +2566,11 @@ impl Tx<'_> {
         dispatch!(self, last_boards_sample_others(exclude_profile_ids, count))
     }
 
-    // gameRecords (R376: the card statistics' game records)
+    // gameRecords (R376)
 
-    /// R376: one record per id. False, and nothing written, when a record with this id exists, even
-    /// one whose detail the purge has gone through (R1044001). R1044000: a record written is folded
-    /// into the totals in the same transaction, and only then.
+    /// R376: one record per id: false, writing nothing, when a record with this id exists, even one the
+    /// purge emptied (R1044001). R1044000: a record written is folded into the totals in the same
+    /// transaction, and only then.
     pub async fn game_records_insert(&mut self, record: &GameRecord) -> StoreResult<bool> {
         Ok(self
             .game_records_insert_batch(std::slice::from_ref(record))
@@ -2602,8 +2580,8 @@ impl Tx<'_> {
             .unwrap_or(false))
     }
 
-    /// `game_records_insert` for each record in turn, answering for each whether it was written; the
-    /// ones written are folded into the totals together, in this transaction.
+    /// `game_records_insert` for each record in turn, answering whether each was written; those written are
+    /// folded into the totals together, in this transaction.
     pub async fn game_records_insert_batch(&mut self, records: &[GameRecord]) -> StoreResult<Vec<bool>> {
         dispatch!(self, game_records_insert_batch(records))
     }
@@ -2614,17 +2592,17 @@ impl Tx<'_> {
         dispatch!(self, game_records_list(query))
     }
 
-    /// R1044000: folds into the totals up to `limit` records written before the totals were (the
-    /// first in id order), marking each folded, and answers how many it folded, and each it set aside
-    /// unread (R1715000). A record is folded once: one written since is folded as it is written.
+    /// R1044000: folds into the totals up to `limit` records written before the totals were (first in id
+    /// order), marking each folded; answers how many, and each set aside unread (R1715000). A record is
+    /// folded once: one written since was folded as it was written.
     pub async fn game_records_fold_pending(&mut self, limit: usize) -> StoreResult<FoldedRecords> {
         dispatch!(self, game_records_fold_pending(limit))
     }
 
-    /// R1976000: a development run's file folded into the totals with no row per record. `batch` (the SHA-256
-    /// of the file's contents, lowercase hex) is claimed in `game_record_batches` first: `None`, and nothing
-    /// folded, when it is held already. Otherwise records whose id `game_records` holds, or the file named
-    /// before, are left out and the rest are folded, in this transaction.
+    /// R1976000: a development run's file folded into the totals with no row per record. `batch` (the
+    /// file's SHA-256, lowercase hex) is claimed in `game_record_batches` first: `None`, folding nothing,
+    /// when held already. Else records whose id `game_records` holds, or a file named before, are left out
+    /// and the rest folded, in this transaction.
     pub async fn game_record_batch_fold(
         &mut self,
         batch: &str,
@@ -2656,13 +2634,13 @@ impl Tx<'_> {
     }
 
     /// SPEC §11 R5368000: rolls up `version`'s card totals, a version before the run `filing` keeps as filed
-    /// (`rollable`; any other is an error): each card's row is added into its play version's in `card_rollups`,
-    /// under the play version's first version (`CardFiling::file`), its co-played counts kept to
-    /// `CO_PLAYED_KEPT` (R5387000), and into the version's own row of `card_thin_tallies`, its breakdowns alone;
-    /// a row `file` drops (a token's, a card with no play version there) goes to the thin table alone. Then the
-    /// version's rows of `card_tallies` and `card_totals` are deleted, in this transaction. Answers how many
-    /// `card_tallies` rows it moved: 0 once a version is rolled up, until a record is folded under it again.
-    /// The totals' generation stays: no figure moves.
+    /// (`rollable`; any other is an error): each card's row is added into its play version's in
+    /// `card_rollups`, under the play version's first (`CardFiling::file`), co-played counts kept to
+    /// `CO_PLAYED_KEPT` (R5387000), and into the version's own `card_thin_tallies` row, breakdowns alone; a
+    /// row `file` drops (a token's, a card with no play version there) goes to the thin table alone. Then
+    /// the version's `card_tallies` and `card_totals` rows are deleted, in this transaction. Answers how
+    /// many `card_tallies` rows moved: 0 once rolled up, until a record is folded under it again. The
+    /// totals' generation stays: no figure moves.
     pub async fn stats_totals_roll_up(&mut self, version: &str, filing: &CardFiling) -> StoreResult<u64> {
         dispatch!(self, stats_totals_roll_up(version, filing))
     }
@@ -2673,7 +2651,7 @@ impl Tx<'_> {
         dispatch!(self, stats_card_patches_held(patches))
     }
 
-    // statsAnswers (R5364000, migration 0105)
+    // statsAnswers (R5364000)
 
     /// R5364000: the totals' generation, which every fold into them bumps by one in its own transaction; 0
     /// before the first.
@@ -2724,21 +2702,19 @@ impl Tx<'_> {
         dispatch!(self, player_stats_list_public(options))
     }
 
-    // consent (R757000, R757001: the age check and the terms agreed to, migration 0034)
+    // consent (R757000, R757001): the age check and the terms agreed to
 
     /// The account's age check and terms acceptances; a row with neither when nothing is stored.
     pub async fn consent_get(&mut self, profile_id: &str) -> StoreResult<ConsentRow> {
         dispatch!(self, consent_get(profile_id))
     }
 
-    /// R757000: records that the account passed the age check against `min_age`. The first record
-    /// stands: a second call changes nothing.
+    /// R757000: records that the account passed the age check against `min_age`; the first record stands.
     pub async fn consent_record_age(&mut self, profile_id: &str, min_age: i32, at: i64) -> StoreResult<()> {
         dispatch!(self, consent_record_age(profile_id, min_age, at))
     }
 
-    /// R757001: records that the account agreed to `version`. Each version is recorded once; a
-    /// second call for it changes nothing.
+    /// R757001: records that the account agreed to `version`, once per version; a repeat changes nothing.
     pub async fn consent_record_terms(
         &mut self,
         profile_id: &str,
@@ -2749,18 +2725,17 @@ impl Tx<'_> {
         dispatch!(self, consent_record_terms(profile_id, version, source, at))
     }
 
-    // playTelemetry (R1442: how each seat played a match, migration 0029)
+    // playTelemetry (R1442): how each seat played a match
 
-    /// Writes one match's telemetry. A row whose key is already held is left as it stands, so a
-    /// repeated write changes nothing, and a row of a seat whose account has been deleted is left
-    /// out, so no write after the deletion puts back what it removed. Refused, with nothing written,
-    /// when a row names a match the store does not hold (the foreign key on `matches`).
+    /// Writes one match's telemetry. A row whose key is held stays as it is, so a repeat changes nothing,
+    /// and a seat whose account was deleted is left out, so no write puts back what the deletion removed.
+    /// Refused, writing nothing, when a row names a match the store lacks (the foreign key on `matches`).
     pub async fn play_telemetry_insert(&mut self, telemetry: &PlayTelemetry) -> StoreResult<()> {
         dispatch!(self, play_telemetry_insert(telemetry))
     }
 
-    /// R672: the account that began the match in `seat` offered a rematch; `made` when that offer
-    /// made one. A no-op when the seat has no signals row yet.
+    /// R672: the account that began the match in `seat` offered a rematch, `made` when it made one. A
+    /// no-op while the seat has no signals row.
     pub async fn play_telemetry_note_rematch(
         &mut self,
         match_id: &str,
@@ -2785,24 +2760,21 @@ impl Tx<'_> {
         dispatch!(self, play_telemetry_emotes())
     }
 
-    /// R639000: every signals row held beside its match's result, by match id then seat (p1 first),
-    /// for `timing-fit`. A row whose match has no result yet is left out.
+    /// R639000: every signals row held beside its match's result, by match id then seat (p1 first), for
+    /// `timing-fit`; none whose match has no result yet.
     pub async fn play_telemetry_outcomes(&mut self) -> StoreResult<Vec<SignalOutcomeRow>> {
         dispatch!(self, play_telemetry_outcomes())
     }
 
-    /// The finished matches whose action log is still held, that have no action timing yet and
-    /// whose accounts are not both deleted, by when they ended and then by id: what
-    /// `timing-backfill` folds.
+    /// The finished matches whose action log is still held, with no action timing yet and not both
+    /// accounts deleted, by end then id: what `timing-backfill` folds.
     pub async fn play_telemetry_unfolded(&mut self) -> StoreResult<Vec<String>> {
         dispatch!(self, play_telemetry_unfolded())
     }
 }
 
-// Social: friends, presence, challenges, chat (#937, #938, #941)
-// SPEC S7 (migration 0038): friend requests, friendships, blocks, presence, challenges and chat,
-// and the spectator setting on the profile. The rules are `social/*`; these are their rows, and
-// the methods below the one `impl Tx` they need.
+// Social (SPEC S7): friend requests, friendships, blocks, presence, challenges, chat and the profile's
+// spectator setting. The rules are `social/*`; these are their rows and `Tx` methods.
 
 /// B43: a pending friend request (`public.friend_requests`), one per direction and pair.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -2850,8 +2822,8 @@ store_union! {
     }
 }
 
-/// B48: a challenge to a friend and the room it opened (`public.challenges`). The room expires
-/// with the challenge (`expires_at`), and `mode` is the room's.
+/// B48: a challenge to a friend and the room it opened (`public.challenges`); the room expires with it
+/// (`expires_at`), and `mode` is the room's.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ChallengeRow {
@@ -2865,8 +2837,8 @@ pub struct ChallengeRow {
     pub state: ChallengeState,
 }
 
-/// B53: one chat message (`public.chat_messages`), its body as stored (trimmed and filtered), and
-/// when its recipient read it.
+/// B53: one chat message (`public.chat_messages`), its body as stored (trimmed and filtered), and when
+/// its recipient read it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatMessageRow {
@@ -2878,8 +2850,8 @@ pub struct ChatMessageRow {
     pub read_at: Option<i64>,
 }
 
-/// R1384000: a chat page's edge, the time and id of its oldest message; the page before it holds
-/// the messages that come before that one in `(created_at, id)` order.
+/// R1384000: a chat page's edge, its oldest message's time and id; the page before it holds the messages
+/// before that one in `(created_at, id)` order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChatCursor {
     pub created_at: i64,
@@ -2906,7 +2878,7 @@ pub struct ChatReportRow {
     pub created_at: i64,
 }
 
-/// B53, #970: a stored report and the message it reports, as `moderate chat-reports` lists it.
+/// B53: a stored report and the message it reports, as `moderate chat-reports` lists it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatReportListing {
@@ -2935,8 +2907,8 @@ impl Tx<'_> {
         dispatch!(self, friends_request_between(from, to))
     }
 
-    /// B43: writes the request. False, and nothing written, when its sender already has one to its
-    /// recipient (the unique key).
+    /// B43: writes the request. False, writing nothing, when its sender already has one to its recipient
+    /// (the unique key).
     pub async fn friends_request_create(&mut self, row: &FriendRequestRow) -> StoreResult<bool> {
         dispatch!(self, friends_request_create(row))
     }
@@ -2966,8 +2938,8 @@ impl Tx<'_> {
         dispatch!(self, friends_get(x, y))
     }
 
-    /// B44, B45: makes the two friends from `at` (a pair already friends keeps its row and its
-    /// date) and deletes every request between them, either way. Answers the friendship.
+    /// B44, B45: makes the two friends from `at` (a pair already friends keeps its row and date) and deletes
+    /// every request between them, either way. Answers the friendship.
     pub async fn friends_make(&mut self, x: &str, y: &str, at: i64) -> StoreResult<FriendshipRow> {
         dispatch!(self, friends_make(x, y, at))
     }
@@ -3011,15 +2983,14 @@ impl Tx<'_> {
         dispatch!(self, presence_last_seen(profile_ids))
     }
 
-    /// B47, one read for a whole friends list: those of the named profiles a Conquest series that
-    /// is not over holds (either side), in the order named.
+    /// B47, one read for a friends list: the named profiles a Conquest series not over holds (either side),
+    /// in the order named.
     pub async fn presence_in_series(&mut self, profile_ids: &[String]) -> StoreResult<Vec<String>> {
         dispatch!(self, presence_in_series(profile_ids))
     }
 
-    /// B47, one read for a whole friends list: the live co-op match holding each named profile (the
-    /// newest, as `duos_matches_live_for` answers one), by profile id in the order named; a profile
-    /// in none is left out.
+    /// B47, one read for a friends list: the live co-op match holding each named profile (the newest, as
+    /// `duos_matches_live_for` answers), by profile id in the order named; none for a profile in none.
     pub async fn presence_in_duos(
         &mut self,
         profile_ids: &[String],
@@ -3027,11 +2998,10 @@ impl Tx<'_> {
         dispatch!(self, presence_in_duos(profile_ids))
     }
 
-    /// B50, one read for a whole friends list: those of the named profiles whose live 1v1 match (their
-    /// in-match flag) `viewer` may watch as the store judges it: the two are friends, neither blocking the
-    /// other, the match is live, ranked or not, and seats the friend and not `viewer` (no setting of the
-    /// friend's refuses it, R2615000). In the order named. Room (`SPECTATORS_PER_MATCH`) is the actor's to
-    /// judge.
+    /// B50, one read for a friends list: the named profiles whose live 1v1 match (their in-match flag)
+    /// `viewer` may watch as the store judges it: friends, neither blocking the other, the match live,
+    /// ranked or not, seating the friend and not `viewer` (no setting of the friend's refuses it,
+    /// R2615000). In the order named. Room (`SPECTATORS_PER_MATCH`) is the actor's to judge.
     pub async fn presence_watchable(
         &mut self,
         viewer: &str,
@@ -3040,10 +3010,10 @@ impl Tx<'_> {
         dispatch!(self, presence_watchable(viewer, profile_ids))
     }
 
-    /// R2881000, one read for a whole friends list: those of the named co-op matches in which
-    /// `viewer` and a person seated (a1 or a2, and a 2v2's b1 or b2, R3731002) stand blocked, either
-    /// way, in the order named. A watcher of one seat is shown the other's duel (§13.6), so a block
-    /// with either refuses it; a 2v2's hint is the stricter, for the match and not the friend.
+    /// R2881000, one read for a friends list: the named co-op matches in which `viewer` and a seated person
+    /// (a1 or a2, and a 2v2's b1 or b2, R3731002) stand blocked, either way, in the order named. A watcher
+    /// of one seat is shown the other's duel (§13.6), so a block with either refuses it; a 2v2's hint is
+    /// the stricter, for the match and not the friend.
     pub async fn presence_duos_blocked(
         &mut self,
         viewer: &str,
@@ -3054,18 +3024,17 @@ impl Tx<'_> {
 
     // profiles (B46)
 
-    /// The profile a client named by id, or `None`: `profiles_get_by_id` for an id that came off
-    /// the wire, which may be no id at all (Postgres answers `None` for a text that is not a UUID
-    /// rather than failing the cast).
+    /// The profile a client named by id, or `None`: `profiles_get_by_id` for an id off the wire, which may be
+    /// no id at all (Postgres answers `None` for a non-UUID text rather than failing the cast).
     pub async fn profiles_find(&mut self, profile_id: &str) -> StoreResult<Option<Profile>> {
         dispatch!(self, profiles_find(profile_id))
     }
 
     // challenges (B48, B49)
 
-    /// B48: writes the open challenge. A challenge of the same pair (this direction) still open
-    /// but lapsed by `now` is marked expired first; one still open and live makes this false, with
-    /// nothing written (`challenges_open_pair_key`).
+    /// B48: writes the open challenge. One of the same pair (this direction) still open but lapsed by `now`
+    /// is marked expired first; one open and live makes this false, writing nothing
+    /// (`challenges_open_pair_key`).
     pub async fn challenges_create(&mut self, row: &ChallengeRow, now: i64) -> StoreResult<bool> {
         dispatch!(self, challenges_create(row, now))
     }
@@ -3075,8 +3044,7 @@ impl Tx<'_> {
         dispatch!(self, challenges_get(challenge_id))
     }
 
-    /// B48: the open challenges `profile_id` sent or received that have not lapsed by `now`,
-    /// oldest first.
+    /// B48: the open challenges `profile_id` sent or received not lapsed by `now`, oldest first.
     pub async fn challenges_open_of(&mut self, profile_id: &str, now: i64) -> StoreResult<Vec<ChallengeRow>> {
         dispatch!(self, challenges_open_of(profile_id, now))
     }
@@ -3090,8 +3058,8 @@ impl Tx<'_> {
         dispatch!(self, challenges_open_for_room(code, now))
     }
 
-    /// B49: moves an open challenge to `state` (declined or canceled) and answers it as it now
-    /// stands; `None`, and nothing written, when it is not open.
+    /// B49: moves an open challenge to `state` (declined or canceled) and answers it as it now stands;
+    /// `None`, writing nothing, when it is not open.
     pub async fn challenges_close(
         &mut self,
         challenge_id: &str,
@@ -3110,8 +3078,8 @@ impl Tx<'_> {
         dispatch!(self, challenges_close_between(x, y, state))
     }
 
-    /// B49: the room `code` was joined by `guest`: the open challenge to `guest` that opened it,
-    /// not lapsed by `now`, is accepted. False when no such challenge exists.
+    /// B49: `guest` joined the room `code`: the open challenge to `guest` that opened it, not lapsed by
+    /// `now`, is accepted. False when there is none.
     pub async fn challenges_accept_room(&mut self, code: &str, guest: &str, now: i64) -> StoreResult<bool> {
         dispatch!(self, challenges_accept_room(code, guest, now))
     }
@@ -3124,9 +3092,8 @@ impl Tx<'_> {
 
     // rooms
 
-    /// B49: frees an unjoined room: its code is open to the next room at once, and joining it is
-    /// the miss an unknown code is. A room someone has joined is never touched. False when there
-    /// was no unjoined room under the code.
+    /// B49: frees an unjoined room: its code is open to the next room at once, and joining it misses as an
+    /// unknown code does. A joined room is never touched. False when no unjoined room holds the code.
     pub async fn rooms_release(&mut self, code: &str) -> StoreResult<bool> {
         dispatch!(self, rooms_release(code))
     }
@@ -3163,8 +3130,7 @@ impl Tx<'_> {
         dispatch!(self, chat_unread(profile_id))
     }
 
-    /// B53: stores the report; false, and nothing written, when its reporter already reported the
-    /// message.
+    /// B53: stores the report; false, writing nothing, when its reporter already reported the message.
     pub async fn chat_report(&mut self, row: &ChatReportRow) -> StoreResult<bool> {
         dispatch!(self, chat_report(row))
     }
@@ -3175,16 +3141,14 @@ impl Tx<'_> {
         dispatch!(self, chat_purge(before))
     }
 
-    /// B53, #970: every report the store holds, each with its message, oldest report first, the
-    /// report's id breaking a tie. A report lasts as long as its message (`chat_purge`).
+    /// B53: every report held, each with its message, oldest report first, the report's id breaking a tie.
+    /// A report lasts as long as its message (`chat_purge`).
     pub async fn chat_reports_all(&mut self) -> StoreResult<Vec<ChatReportListing>> {
         dispatch!(self, chat_reports_all())
     }
 }
-// Social: watching and shared replays (#939, #940)
-// Migration 0038's `friendships`, `blocks` and `replay_shares`, as watching a friend's game (B50) and
-// sharing a replay with one (B52) read and write them. Friends may always watch (R2615000): migration
-// 0073 drops 0038's watching setting from `profiles`.
+// Social: watching a friend's game (B50) and sharing a replay with one (B52), over `friendships`, `blocks`
+// and `replay_shares`. Friends may always watch (R2615000): no profile setting refuses it.
 
 /// B52: one replay share (`public.replay_shares`): `sharer`, who held a seat in the finished match
 /// `match_id`, shares its replay with `friend`.
@@ -3210,14 +3174,13 @@ pub struct SharedReplayRow {
 }
 
 impl Tx<'_> {
-    /// B52: records a share and answers whether it wrote a row; one already held is left as it was
-    /// (its first `created_at`) and answers false.
+    /// B52: records a share, answering whether it wrote a row; one already held keeps its first
+    /// `created_at` and answers false.
     pub async fn shares_put(&mut self, share: &ReplayShare) -> StoreResult<bool> {
         dispatch!(self, shares_put(share))
     }
 
-    /// B52: removes `sharer`'s share of `match_id` with `friend` and answers whether a row
-    /// went; a share never held is a no-op answering false.
+    /// B52: removes `sharer`'s share of `match_id` with `friend`, answering whether a row went.
     pub async fn shares_remove(&mut self, match_id: &str, sharer: &str, friend: &str) -> StoreResult<bool> {
         dispatch!(self, shares_remove(match_id, sharer, friend))
     }
@@ -3234,15 +3197,13 @@ impl Tx<'_> {
         dispatch!(self, shares_purge_orphaned())
     }
 
-    /// B52: who shared the finished match `match_id` with `friend` and may still be read through: each
-    /// held a seat in it and is still `friend`'s friend, neither blocking the other. First shared
-    /// first.
+    /// B52: who shared the finished match `match_id` with `friend` and may still be read through: each held
+    /// a seat in it and is still `friend`'s friend, neither blocking the other. First shared first.
     pub async fn shares_sharers(&mut self, match_id: &str, friend: &str) -> StoreResult<Vec<String>> {
         dispatch!(self, shares_sharers(match_id, friend))
     }
 
-    /// B52: every share `friend` may read now (as `shares_sharers` judges each), newest first, at most
-    /// `limit` of them (#1825).
+    /// B52: every share `friend` may read now (as `shares_sharers` judges each), newest first, at most `limit`.
     pub async fn shares_for(&mut self, friend: &str, limit: i64) -> StoreResult<Vec<SharedReplayRow>> {
         dispatch!(self, shares_for(friend, limit))
     }
@@ -3254,11 +3215,10 @@ impl Tx<'_> {
     }
 }
 
-// Daily games (SPEC §9.13, #3727)
-// Migration 0089: a 1v1 match played at days per move beside its row in `matches`, its invites (a
-// challenge to a friend, a seek any other player may take), and how its players are told it is
-// their move (an email setting and its unsubscribe token, the browsers' push subscriptions). The
-// rules are `daily/*` and `jackioh_shared::host::daily`; these are their rows. Every time is epoch ms.
+// Daily games (SPEC §9.13): a 1v1 match played at days per move beside its `matches` row, its invites (a
+// challenge to a friend, a seek any other player may take), and how its players are told it is their move
+// (an email setting and its unsubscribe token, push subscriptions). The rules are `daily/*` and
+// `jackioh_shared::host::daily`; these are their rows. Every time is epoch ms.
 
 store_union! {
     /// §9.13: a challenge names one friend; a seek waits for any other player (`daily_invites.kind`).
@@ -3281,11 +3241,11 @@ store_union! {
     }
 }
 
-/// §9.13: a daily game beside its match (`public.daily_games`): the accounts at p1 and p2 as the
-/// game began (seat order, like `MatchRow.players`), its mode (`bo1` or `random`) and days per
-/// move, its clock and its public board, the earliest deadline its clock holds, and when it began
-/// and ended. Running while `ended_at` is `None`. A seat whose account was deleted after the game
-/// ended reads back as the empty id in both stores (migration 0100, R4621000).
+/// §9.13: a daily game beside its match (`public.daily_games`): the accounts at p1 and p2 as it began (seat
+/// order, like `MatchRow.players`), its mode (`bo1` or `random`) and days per move, its clock and public
+/// board, the earliest deadline its clock holds, and when it began and ended; running while `ended_at` is
+/// `None`. A seat whose account was deleted after the game ended reads back as the empty id in both
+/// stores (R4621000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DailyGameRow {
@@ -3361,9 +3321,8 @@ impl Tx<'_> {
         dispatch!(self, daily_games_get(match_id))
     }
 
-    /// §9.13, a player's list: every running game `profile_id` holds either seat in, oldest first,
-    /// then the newest `recent_finished` ended ones, newest ended first (the match id breaking a tie
-    /// in both).
+    /// §9.13, a player's list: every running game `profile_id` holds either seat in, oldest first, then the
+    /// newest `recent_finished` ended ones, newest ended first (the match id breaking ties).
     pub async fn daily_games_of(
         &mut self,
         profile_id: &str,
@@ -3372,11 +3331,11 @@ impl Tx<'_> {
         dispatch!(self, daily_games_of(profile_id, recent_finished))
     }
 
-    /// §9.13: after the move logged at `after + 1` (or the game's end), the running game's clock,
-    /// board, earliest deadline and `ended_at`, and its `seq` moved to `after + 1`. Only a running row
-    /// still at `after` is written: false, and nothing written, when the game has ended already, a
-    /// move was written after `after` (another request read the same seq, and its row stands in the
-    /// log, even under the same nonce), or there is none.
+    /// §9.13: after the move logged at `after + 1` (or the game's end), the running game's clock, board,
+    /// earliest deadline and `ended_at`, its `seq` moved to `after + 1`. Only a running row still at `after`
+    /// is written: false, writing nothing, when the game has ended, a move was written after `after`
+    /// (another request read the same seq, and its row stands in the log, even under the same nonce), or
+    /// there is none.
     pub async fn daily_games_put(
         &mut self,
         match_id: &str,
@@ -3392,11 +3351,10 @@ impl Tx<'_> {
         )
     }
 
-    /// §9.13, the sweep: the running games whose earliest deadline is at or before `now`, and the
-    /// games that ended by `now` whose match is still `live` (their result's write failed, so the
-    /// sweep writes it again), by that deadline or end (the match id breaking a tie). #4510: the
-    /// first kind is read through `daily_games_due_idx`, the second from the live matches, so the
-    /// finished games a store holds do not cost the sweep a read.
+    /// §9.13, the sweep: the running games whose earliest deadline is at or before `now`, and the games
+    /// ended by `now` whose match is still `live` (their result's write failed, so the sweep writes it
+    /// again), by that deadline or end (the match id breaking a tie). The first are read through
+    /// `daily_games_due_idx`, the second from the live matches, so finished games cost the sweep no read.
     pub async fn daily_games_due(&mut self, now: i64) -> StoreResult<Vec<String>> {
         dispatch!(self, daily_games_due(now))
     }
@@ -3412,19 +3370,19 @@ impl Tx<'_> {
         dispatch!(self, daily_active_count(profile_id, now))
     }
 
-    /// R3727004, #3842: a lock on the account's daily games, seeks and challenges until the
-    /// transaction ends, so two requests at once count and write one after the other (Postgres: a
-    /// transaction-level advisory lock; the fake runs one transaction at a time). A lock, no row.
+    /// R3727004: a lock on the account's daily games, seeks and challenges until the transaction ends, so
+    /// two requests at once count and write one after the other (Postgres: a transaction-level advisory
+    /// lock; the fake runs one transaction at a time). A lock, no row.
     pub async fn daily_lock_account(&mut self, profile_id: &str) -> StoreResult<()> {
         dispatch!(self, daily_lock_account(profile_id))
     }
 
     // daily invites
 
-    /// §9.13: writes the open invite. One of the same key (a challenge: the same sender and friend;
-    /// a seek: the same sender, mode and days per move) still open but lapsed by `now` is marked
-    /// expired first; one open and live makes this false, with nothing written
-    /// (`daily_invites_open_challenge_key`, `daily_invites_open_seek_key`).
+    /// §9.13: writes the open invite. One of the same key (a challenge: the same sender and friend; a seek:
+    /// the same sender, mode and days per move) still open but lapsed by `now` is marked expired first; one
+    /// open and live makes this false, writing nothing (`daily_invites_open_challenge_key`,
+    /// `daily_invites_open_seek_key`).
     pub async fn daily_invites_create(&mut self, row: &DailyInviteRow, now: i64) -> StoreResult<bool> {
         dispatch!(self, daily_invites_create(row, now))
     }
@@ -3444,8 +3402,8 @@ impl Tx<'_> {
         dispatch!(self, daily_invites_open_of(profile_id, now))
     }
 
-    /// §9.13: moves an open invite to `state`, naming `match_id` as the match it made (when one is
-    /// given), and answers it as it now stands; `None`, and nothing written, when it is not open.
+    /// §9.13: moves an open invite to `state`, naming `match_id` as the match it made (if given), and
+    /// answers it as it now stands; `None`, writing nothing, when it is not open.
     pub async fn daily_invites_close(
         &mut self,
         invite_id: &str,
@@ -3479,11 +3437,11 @@ impl Tx<'_> {
         dispatch!(self, daily_seek_peek(mode, per_move_days, me, now))
     }
 
-    /// R5440000, §9.13: `me` takes the seek `seek_id`, moving it to `paired`, naming `match_id`, and
-    /// answers it as it now stands, only if it still fits what `daily_seek_peek` reads (open, not
-    /// lapsed by `now`, of `mode` and `per_move_days`, another profile's, no block either way, an
-    /// active seeker); `None` when it no longer does. Of two claims of one seek the second is refused
-    /// (Postgres: it waits on the first's row, then finds the seek no longer open).
+    /// R5440000, §9.13: `me` takes the seek `seek_id`, moving it to `paired` and naming `match_id`, and
+    /// answers it as it now stands, only if it still fits what `daily_seek_peek` reads (open, not lapsed by
+    /// `now`, of `mode` and `per_move_days`, another profile's, no block either way, an active seeker); else
+    /// `None`. Of two claims of one seek the second is refused (Postgres: it waits on the first's row, then
+    /// finds the seek no longer open).
     pub async fn daily_seek_claim(
         &mut self,
         seek_id: &str,
@@ -3525,8 +3483,7 @@ impl Tx<'_> {
         dispatch!(self, daily_notify_get(profile_id))
     }
 
-    /// §9.13: sets whether the account is emailed (writing the row with the defaults first, when it
-    /// has none) and answers the row.
+    /// §9.13: sets whether the account is emailed (the default row written first if none); answers the row.
     pub async fn daily_notify_put(
         &mut self,
         profile_id: &str,
@@ -3535,8 +3492,8 @@ impl Tx<'_> {
         dispatch!(self, daily_notify_put(profile_id, email_on))
     }
 
-    /// §9.13: the account was emailed at `email_at` and pushed at `push_at`; each `Some` is written,
-    /// each `None` left as it was (the row written with the defaults first, when it has none).
+    /// §9.13: the account was emailed at `email_at` and pushed at `push_at`: each `Some` written, each `None`
+    /// left as it was (the default row written first if none).
     pub async fn daily_notify_sent(
         &mut self,
         profile_id: &str,
@@ -3554,15 +3511,14 @@ impl Tx<'_> {
 
     // the player mail's days
 
-    /// §9.13, #3843: takes one of the `cap` "your move" emails of the UTC day starting at `day`
-    /// (`utc_day_bounds(..).0`): true when one was left, false once all are taken and for a `cap` of 0
-    /// or below. One statement, so two senders at once never take more than `cap` between them.
+    /// §9.13: takes one of the `cap` "your move" emails of the UTC day starting at `day`
+    /// (`utc_day_bounds(..).0`): true when one was left, false once all are taken and for a `cap` of 0 or
+    /// below. One statement, so two senders at once never take more than `cap` between them.
     pub async fn daily_email_claim(&mut self, day: i64, cap: i32) -> StoreResult<bool> {
         dispatch!(self, daily_email_claim(day, cap))
     }
 
-    /// §9.13, #3843: gives back one email [`Tx::daily_email_claim`] took on `day`, for a send that
-    /// failed; never below 0.
+    /// §9.13: gives back one email [`Tx::daily_email_claim`] took on `day`, for a failed send; never below 0.
     pub async fn daily_email_release(&mut self, day: i64) -> StoreResult<()> {
         dispatch!(self, daily_email_release(day))
     }

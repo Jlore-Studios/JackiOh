@@ -1,25 +1,23 @@
 //! `cutover.yml`'s `dev-stats` step copies staging's development statistics into JackiOh-Production
-//! (R1933001): the development rows of every table that holds live and development totals. #5366 put a
-//! card's tallies in a table of their own (`card_tallies`, R5366000), and the step went on copying only
-//! the tables it named before (#5367, open question 3). This holds the step's two lists, the tables it
-//! copies and the tables whose columns it compares, to the migrations: a new totals table fails here
-//! until the step copies it.
+//! (R1933001): the development rows of every table holding live and development totals. #5366 put a
+//! card's tallies in a table of their own (`card_tallies`, R5366000) and the step kept copying only
+//! the tables it named before (#5367, open question 3). This holds the step's two lists, the tables
+//! it copies and the tables whose columns it compares, to the migrations: a new totals table fails
+//! here until the step copies it.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-/// The tables with a live or development `source` that the step leaves alone: the records themselves,
-/// whose development rows each database files for itself (R1933001 copies the totals alone).
+/// The tables with a live or development `source` that the step leaves alone: the records, whose
+/// development rows each database files for itself (R1933001 copies the totals alone).
 const NOT_COPIED: &[&str] = &["game_records"];
 
-/// What every copied table's `source` check reads, as the migrations write it.
 const SOURCE_CHECK: &str = "_source_check check (source in ('live', 'dev'))";
 
 fn manifest() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-/// Every table a migration gives a live-or-development `source` check, less any a later one drops.
 fn totals_tables() -> BTreeSet<String> {
     let mut paths: Vec<PathBuf> = std::fs::read_dir(manifest().join("migrations"))
         .expect("the migrations directory")
@@ -53,7 +51,6 @@ fn totals_tables() -> BTreeSet<String> {
     tables
 }
 
-/// The `dev-stats` step's script in `cutover.yml`.
 fn dev_stats_step() -> String {
     let path = manifest().join("../../.github/workflows/cutover.yml");
     let text = std::fs::read_to_string(&path).expect("cutover.yml reads");
@@ -65,7 +62,6 @@ fn dev_stats_step() -> String {
     rest[..end].to_string()
 }
 
-/// The names in `tables=(a b c)`.
 fn copied(step: &str) -> BTreeSet<String> {
     let line = step
         .lines()
@@ -79,7 +75,6 @@ fn copied(step: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// The names in the column check's `table_name in ('a', 'b')`.
 fn compared(step: &str) -> BTreeSet<String> {
     let start = step
         .find("table_name in (")

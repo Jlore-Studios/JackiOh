@@ -1,5 +1,5 @@
-//! Scripted cards for server tests (SURFACE §8, §11.2, §11.3, M6-T4, M7).
-//! Uses real engine scripts under testkit override to produce terminal states on demand:
+//! Scripted cards for server tests (SURFACE §8, §11.2, §11.3, M6-T4, M7), real engine scripts under
+//! the testkit override, to produce terminal states on demand:
 //!  - Nonce idempotence (SPEC §9.3), hand redaction (§10.8), fold recovery (R376).
 //!  - Mulligan sequencing (R265, R266, R268).
 //!  - Cards: `test-hears-emotes` (MD-D29, R1127), `test-prompt-enemy` (R79, §6.2),
@@ -26,8 +26,8 @@ use jackioh_engine::{
 };
 use serde_json::json;
 
-/// Scripted card IDs: self prompt, enemy prompt (R79), emote listener (MD-D29, R1127),
-/// lethal, mutual lethal draw (§2.5), glitch swap (R677), glitch void (R679), flee (R1843002).
+/// Scripted card ids: self prompt, enemy prompt (R79), emote listener (MD-D29, R1127), lethal,
+/// mutual lethal (§2.5), glitch swap (R677), glitch void (R679), flee (R1843002).
 pub const TEST_PROMPT_SELF: &str = "test-prompt-self";
 pub const TEST_PROMPT_ENEMY: &str = "test-prompt-enemy";
 pub const TEST_HEARS_EMOTES: &str = "test-hears-emotes";
@@ -37,25 +37,21 @@ pub const TEST_GLITCH_SWAP: &str = "test-glitch-swap";
 pub const TEST_GLITCH_VOID: &str = "test-glitch-void";
 pub const TEST_FLEE: &str = "test-flee";
 
-/// Panicking scripted card constants (R1253000).
+/// Panicking scripted cards (R1253000).
 pub const TEST_PANICS: &str = "test-panics";
 pub const TEST_PANICS_AT_TURN_END: &str = "test-panics-at-turn-end";
 pub const PANIC_TEXT: &str = "test-panics: the settle loop reached its cap";
 
-/// The filler cards' id prefix: `test-card-0`, `test-card-1`, …
 pub const FILLER_PREFIX: &str = "test-card-";
 
-/// The options a scripted prompt offers; answering either resumes at `ANSWERED_STEP`, which does
-/// nothing more.
+/// The options a scripted prompt offers; either resumes at `ANSWERED_STEP`.
 pub const PROMPT_OPTIONS: [&str; 2] = ["keep", "pass"];
-/// The resume step a scripted prompt's answer re-enters.
 pub const ANSWERED_STEP: &str = "answered";
 
 /// Health reduction multiple bypassing armor (R18).
 const LETHAL_MULTIPLE: i32 = 100;
 const FIRST_TEST_INDEX: i32 = 9001;
 
-/// One 0-cost Spell of the test catalog.
 fn test_def(id: &str, index: i32, text: &str) -> CardDef {
     json_as(json!({
         "id": id,
@@ -72,8 +68,8 @@ fn test_def(id: &str, index: i32, text: &str) -> CardDef {
     }))
 }
 
-/// Every card the server tests add to the real catalog: the five scripted cards, then the
-/// `DECK_SIZE` fillers `fake_deck` deals from.
+/// Every card the server tests add to the real catalog: the scripted ones, then the `DECK_SIZE`
+/// fillers `fake_deck` deals from.
 pub fn test_card_defs() -> Vec<CardDef> {
     let mut defs = vec![
         test_def(
@@ -118,7 +114,6 @@ pub fn test_card_defs() -> Vec<CardDef> {
             "Does nothing.",
         ));
     }
-    // After the fillers, so the indexes above stay where they were.
     let glitches = fillers + DECK_SIZE;
     defs.push(test_def(TEST_GLITCH_SWAP, glitches, "Quickdraw. Glitch: swap."));
     defs.push(test_def(
@@ -126,7 +121,6 @@ pub fn test_card_defs() -> Vec<CardDef> {
         glitches + 1,
         "Quickdraw. Glitch: void.",
     ));
-    // After the Glitches, so every index above stays where it was.
     defs.push(test_def(
         TEST_FLEE,
         glitches + 2,
@@ -135,7 +129,6 @@ pub fn test_card_defs() -> Vec<CardDef> {
     defs
 }
 
-/// §6.2: "Starts in the opening hand instead of a draw".
 fn quickdraw() -> Option<StaticFlags> {
     Some(StaticFlags {
         quickdraw: Some(true),
@@ -143,7 +136,7 @@ fn quickdraw() -> Option<StaticFlags> {
     })
 }
 
-/// A scripted prompt (`choose_mode`, §6.3), answered by `by` (`"self"` or `"enemy"`).
+/// A scripted prompt (`choose_mode`, §6.3) answered by `by`.
 fn prompt_script(by: &'static str) -> Script {
     let mut resume = IndexMap::new();
     resume.insert(ANSWERED_STEP, hook(|_ctx| Vec::new()));
@@ -162,8 +155,7 @@ fn prompt_script(by: &'static str) -> Script {
     }
 }
 
-/// A Glitch forced to one outcome (`subsystems::glitch::glitch`'s swap or void arm, without its
-/// draw): the public `glitched` event, then the outcome's write.
+/// A Glitch forced to one outcome (`subsystems::glitch::glitch`'s swap or void arm, without its draw).
 fn glitch_script(outcome: GlitchOutcome) -> Script {
     Script {
         static_flags: quickdraw(),
@@ -188,7 +180,6 @@ fn glitch_script(outcome: GlitchOutcome) -> Script {
     }
 }
 
-/// The scripted cards' scripts: both faces the same.
 fn test_card_scripts() -> Vec<(String, Script)> {
     let lethal = HERO_HEALTH * LETHAL_MULTIPLE;
     let mut scripts = vec![
@@ -218,7 +209,7 @@ fn test_card_scripts() -> Vec<(String, Script)> {
             },
         ),
         (
-            // §2.5, §4.5: Both heroes at 0 or less in same check is a draw.
+            // §2.5, §4.5: both heroes at 0 or less in one check is a draw.
             TEST_MUTUAL_LETHAL.to_string(),
             Script {
                 static_flags: quickdraw(),
@@ -248,7 +239,6 @@ fn test_card_scripts() -> Vec<(String, Script)> {
     scripts
 }
 
-/// The whole real catalog plus the test cards.
 pub fn test_catalog() -> CardDefs {
     let mut defs: CardDefs = jackioh_cards::CATALOG.clone();
     for def in test_card_defs() {
@@ -257,7 +247,6 @@ pub fn test_catalog() -> CardDefs {
     defs
 }
 
-/// Every real card's scripts plus the test cards'.
 pub fn test_scripts() -> IndexMap<String, CardScripts> {
     let mut scripts = jackioh_cards::scripts_of();
     for (id, script) in test_card_scripts() {
@@ -272,7 +261,7 @@ pub fn test_scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Installs test catalog and scripts under testkit override (SURFACE §8).
+/// Installs the test catalog and scripts under the testkit override (SURFACE §8).
 pub fn install_test_cards() {
     jackioh_cards::register_all();
     register_catalog(test_catalog());
@@ -280,14 +269,14 @@ pub fn install_test_cards() {
 }
 
 /// #1035: a 0-cost Quickdraw Spell whose play, while its `FoldGate` is armed, parks the fold that
-/// replays it. It is not in `install_test_cards`'s catalog: `install_gated_test_cards` adds it.
+/// replays it. `install_gated_test_cards` adds it.
 pub const TEST_FOLD_GATE: &str = "test-fold-gate";
 
-/// #1035: how long a parked fold waits to be released. Bounded, so a fold that holds the runtime
-/// (the probe cannot run to release it) ends its test on order and does not hang it.
+/// #1035: how long a parked fold waits to be released; bounded, so a fold holding the runtime ends
+/// its test instead of hanging it.
 pub const FOLD_GATE_WAIT: Duration = Duration::from_secs(5);
 
-/// #1035, #2213: parks fold until released, recording step order and pass count.
+/// #1035, #2213: parks a fold until released, recording step order and pass count.
 pub struct FoldGate {
     armed: AtomicBool,
     passes: AtomicUsize,
@@ -297,7 +286,6 @@ pub struct FoldGate {
 }
 
 impl FoldGate {
-    /// A disarmed gate, the sender that releases it and the receiver that says it has parked.
     pub fn new() -> (
         Arc<FoldGate>,
         mpsc::Sender<()>,
@@ -315,7 +303,6 @@ impl FoldGate {
         (gate, release, parks)
     }
 
-    /// The next play of `TEST_FOLD_GATE` parks, once.
     pub fn arm(&self) {
         self.armed.store(true, Ordering::SeqCst);
     }
@@ -334,7 +321,7 @@ impl FoldGate {
             .clone()
     }
 
-    /// #2213: how many plays of `TEST_FOLD_GATE` have run, armed or not: one for each fold of a log that plays it.
+    /// #2213: how many plays of `TEST_FOLD_GATE` have run, armed or not.
     pub fn passes(&self) -> usize {
         self.passes.load(Ordering::SeqCst)
     }
@@ -362,8 +349,7 @@ impl FoldGate {
     }
 }
 
-/// #1035: `install_test_cards`' cards plus `TEST_FOLD_GATE`, whose play parks its fold while `gate` is
-/// armed.
+/// #1035: `install_test_cards`' cards plus `TEST_FOLD_GATE`, parking its fold while `gate` is armed.
 pub fn install_gated_test_cards(gate: Arc<FoldGate>) {
     jackioh_cards::register_all();
     let mut defs = test_catalog();
@@ -392,7 +378,6 @@ pub fn install_gated_test_cards(gate: Arc<FoldGate>) {
     register_scripts(scripts);
 }
 
-/// R1253000: a hook that counts its run in `runs` and panics.
 fn panicking(runs: Arc<AtomicUsize>) -> Hook {
     hook(move |_ctx| {
         runs.fetch_add(1, Ordering::SeqCst);
@@ -401,11 +386,10 @@ fn panicking(runs: Arc<AtomicUsize>) -> Hook {
 }
 
 /// R1253000: `install_test_cards`' cards plus `TEST_PANICS` (its play panics) and
-/// `TEST_PANICS_AT_TURN_END` (the end of its controller's turn panics), each run counted in `runs`.
+/// `TEST_PANICS_AT_TURN_END` (its controller's turn end panics), each run counted in `runs`.
 pub fn install_panicking_test_cards(runs: Arc<AtomicUsize>) {
     jackioh_cards::register_all();
     let mut defs = test_catalog();
-    // Past `TEST_FOLD_GATE`'s index, so the two never meet.
     let index = FIRST_TEST_INDEX + test_card_defs().len() as i32 + 1;
     defs.insert(
         TEST_PANICS.to_string(),
@@ -458,10 +442,9 @@ pub fn install_panicking_test_cards(runs: Arc<AtomicUsize>) {
     register_scripts(scripts);
 }
 
-/// R1266000, R1329000: Cry adds card with highest win rate (#50 CN Tech).
+/// R1266000, R1329000: Cry adds the card with the highest win rate (#50 CN Tech).
 pub const TEST_TECH: &str = "test-tech";
 
-/// `test_catalog` plus `TEST_TECH`, past `TEST_PANICS_AT_TURN_END`'s index.
 pub fn tech_test_catalog() -> CardDefs {
     let mut defs = test_catalog();
     let index = FIRST_TEST_INDEX + test_card_defs().len() as i32 + 3;
@@ -476,9 +459,8 @@ pub fn tech_test_catalog() -> CardDefs {
     defs
 }
 
-/// R1266000, R1329000, R3049000: `install_test_cards`' cards plus `TEST_TECH`, which reads the
-/// win-rate table its game reads (`win_rate_leader`): its snapshot, else the frozen table of the
-/// version the fold runs under.
+/// R1266000, R1329000, R3049000: `install_test_cards`' cards plus `TEST_TECH`, which reads its
+/// game's win-rate table (`win_rate_leader`): its snapshot, else the frozen table of the fold's version.
 pub fn install_tech_test_cards() {
     jackioh_cards::register_all();
     register_catalog(tech_test_catalog());
@@ -501,7 +483,6 @@ pub fn install_tech_test_cards() {
     register_scripts(scripts);
 }
 
-/// R1253000: the Cry of each card panics when p1 plays it, counted in `runs`.
 pub fn install_panicking_plays(cards: &[String], runs: Arc<AtomicUsize>) {
     jackioh_cards::register_all();
     let mut scripts = jackioh_cards::scripts_of();
@@ -524,8 +505,8 @@ pub fn install_panicking_plays(cards: &[String], runs: Arc<AtomicUsize>) {
     register_scripts(scripts);
 }
 
-/// A `DECK_SIZE`-card deck of test ids, with `extra` scripted cards first; each of them has
-/// Quickdraw, so the opening deal puts them in the hand (up to the hand's size, R225).
+/// A `DECK_SIZE`-card deck of test ids, `extra` scripted cards first; each has Quickdraw, so the
+/// opening deal puts them in hand (up to the hand's size, R225).
 pub fn fake_deck(extra: &[&str]) -> Vec<String> {
     let mut deck: Vec<String> = extra.iter().map(|id| id.to_string()).collect();
     let fillers = (DECK_SIZE as usize).saturating_sub(extra.len());
@@ -535,8 +516,7 @@ pub fn fake_deck(extra: &[&str]) -> Vec<String> {
     deck
 }
 
-/// The real catalog's dealable cards (no token), in id order: the pool `decks_the_engine_accepts`
-/// slices.
+/// The real catalog's dealable cards (no token), in id order.
 pub fn real_pool() -> Vec<String> {
     let mut pool: Vec<String> = jackioh_cards::CATALOG
         .values()
@@ -547,7 +527,6 @@ pub fn real_pool() -> Vec<String> {
     pool
 }
 
-/// Every playable catalog id (no token), in `catalog.json` order.
 pub fn playable() -> Vec<String> {
     jackioh_cards::register_all();
     jackioh_cards::CATALOG
@@ -563,7 +542,6 @@ pub fn playable() -> Vec<String> {
         .collect()
 }
 
-/// A created, not yet begun, game on two decks (the test catalog's, which holds the real one).
 pub fn new_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> GameState {
     create_game(&CreateGameOptions {
         seed: seed.to_string(),
@@ -572,7 +550,6 @@ pub fn new_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> GameState {
     })
 }
 
-/// A begun game: `begin_game(create_game(...))`, panicking on a refusal.
 pub fn begun_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> GameState {
     let begun = begin_game(&new_game(seed, decks));
     if let Some(error) = begun.error {
@@ -581,8 +558,8 @@ pub fn begun_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> GameState {
     begun.state
 }
 
-/// Two legal, disjoint decks for the real engine playing real §8 cards.
-/// Deck size is sized dynamically by growing slices until accepted (BUILD §2).
+/// Two legal, disjoint decks for the real engine playing real §8 cards, sized by growing slices
+/// until accepted (BUILD §2).
 pub fn decks_the_engine_accepts(pool: &[String], seed: &str) -> (GameState, (Vec<String>, Vec<String>)) {
     let catalog = test_catalog();
     let mut refusals: Vec<String> = Vec::new();
@@ -608,8 +585,8 @@ pub fn decks_the_engine_accepts(pool: &[String], seed: &str) -> (GameState, (Vec
     );
 }
 
-/// `decks_the_engine_accepts`, narrowed to decks opening straight onto both mulligans (§2.1, R265).
-/// Slides second deck until deal asks nothing from start-of-game clauses (R224, R635, R151).
+/// `decks_the_engine_accepts`, narrowed to decks opening straight onto both mulligans (§2.1, R265):
+/// slides the second deck until the deal asks nothing of start-of-game clauses (R224, R635, R151).
 pub fn decks_that_open_on_the_mulligans(pool: &[String], seed: &str) -> (Vec<String>, Vec<String>) {
     let (_, (first, _)) = decks_the_engine_accepts(pool, seed);
     let size = first.len();
@@ -627,7 +604,6 @@ pub fn decks_that_open_on_the_mulligans(pool: &[String], seed: &str) -> (Vec<Str
     );
 }
 
-/// The instance ids of a seat's hand, in hand order.
 pub fn hand_ids(state: &GameState, seat: PlayerId) -> Vec<String> {
     state.players[seat]
         .hand
@@ -636,7 +612,6 @@ pub fn hand_ids(state: &GameState, seat: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// The instance id of the first card of `def_id` in a seat's hand, or `None`.
 pub fn hand_card(state: &GameState, seat: PlayerId, def_id: &str) -> Option<String> {
     state.players[seat]
         .hand
@@ -645,7 +620,6 @@ pub fn hand_card(state: &GameState, seat: PlayerId, def_id: &str) -> Option<Stri
         .map(|card| card.id.clone())
 }
 
-/// R265: the mulligan that keeps a seat's whole opening hand.
 pub fn keep_whole_hand(state: &GameState, seat: PlayerId, nonce: &str) -> Action {
     Action::new(
         ActionBody::Mulligan {
@@ -656,8 +630,7 @@ pub fn keep_whole_hand(state: &GameState, seat: PlayerId, nonce: &str) -> Action
     )
 }
 
-/// Both mulligans answered by keeping the whole hand, p1 first: the state at the start of turn 1,
-/// for a test that is not about the mulligan.
+/// Both mulligans answered by keeping the whole hand, p1 first: the start of turn 1.
 pub fn past_the_mulligans(state: &GameState) -> GameState {
     let mut state = state.clone();
     for (seat, nonce) in [

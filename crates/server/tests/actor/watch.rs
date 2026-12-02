@@ -1,14 +1,13 @@
-//! B50, B51 (#936, `.fullsend/SPEC.md` S7): watching a friend's live 1v1 game over `GET /ws/watch`.
-//! A friend's hello for a live match, ranked or unranked, that has room gets the friend's seat's
-//! views, each `SPECTATE_DELAY_MS` after the state it shows, with `legal: []`, whatever the friend's
-//! settings say (R2615000); full, non-friend and blocked are `forbidden` then closed; a watcher's
-//! frames never reach the reducer; a watcher leaving changes nothing in the match; the players' own
-//! match sockets hear `watchers {count}` when the count changes.
+//! B50, B51 (#936, `.fullsend/SPEC.md` S7): watching a friend's live 1v1 game over `GET /ws/watch`. A
+//! friend's hello for a live match, ranked or not, that has room gets the friend's seat's views, each
+//! `SPECTATE_DELAY_MS` after the state it shows, with `legal: []`, whatever the friend's settings say
+//! (R2615000); full, non-friend and blocked are `forbidden` then closed; a watcher's frames never
+//! reach the reducer; leaving changes nothing in the match; the players' match sockets hear
+//! `watchers {count}` when the count changes.
 //!
-//! The match is a real one on the registry, played with the server tests' cards
-//! (`support::engine`); its players are attached with in-memory sockets (`support::socket`). The watcher
-//! is a real WebSocket over the app served on in-memory pipes (`actor/duos.rs`'s harness), on tokio's
-//! paused clock.
+//! The match is a real one on the registry with the server tests' cards (`support::engine`), its
+//! players attached with in-memory sockets (`support::socket`). The watcher is a real WebSocket over
+//! the app served on in-memory pipes (`actor/duos.rs`'s harness), on tokio's paused clock.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -36,13 +35,10 @@ use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
 use crate::support::store::{Account, account, befriend, uuid};
 
-/// S7's watch socket.
 const WATCH_PATH: &str = "/ws/watch";
 /// How long after the watcher's hello the players act, so the delay is measured from their action.
 const BEFORE_THE_PLAYERS_ACT: Duration = Duration::from_secs(5);
-/// How late past `SPECTATE_DELAY_MS` a delayed view may still arrive.
 const DELAY_SLACK: Duration = Duration::from_secs(1);
-/// How far either side of `WS_IDLE_TIMEOUT_SECONDS` the hello gate's deadline is looked for.
 const IDLE_SLACK: Duration = Duration::from_secs(1);
 
 fn count<T>(value: T) -> usize
@@ -65,7 +61,6 @@ async fn block(app: &Arc<App>, who: &Account, whom: &Account) {
     assert_eq!(status, 204, "{body}");
 }
 
-/// A live 1v1 match between `p1` and `p2` on the real registry, both marked in it.
 async fn start_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, ranked: bool) {
     install_test_cards();
     let input: StartMatchInput = serde_json::from_value(json!({
@@ -92,8 +87,6 @@ async fn start_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account,
     }
 }
 
-/// The friend (p1) and a rival (p2) in a live match with their sockets attached; a watcher who is
-/// the friend's friend; the app served.
 struct World {
     app: Arc<App>,
     served: Served,
@@ -108,8 +101,8 @@ async fn world(ranked: bool) -> World {
     world_dressed(ranked, false).await
 }
 
-/// R1834002: dresses both players before their match starts: the friend's account wears a playmat,
-/// and every card of both decks a pick of its own (the friend's a border, the rival's a foil).
+/// R1834002: dresses both players before their match starts: the friend's account wears a playmat
+/// and every card of both decks a pick (the friend's a border, the rival's a foil).
 async fn dress(app: &Arc<App>, friend: &Account, rival: &Account) {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     let input: PlayerSettingsMergeInput = serde_json::from_value(json!({
@@ -139,7 +132,6 @@ async fn dress(app: &Arc<App>, friend: &Account, rival: &Account) {
     tx.commit().await.expect("commit");
 }
 
-/// `world`, the players dressed first when `dressed` says so (R1834002).
 async fn world_dressed(ranked: bool, dressed: bool) -> World {
     install_test_cards();
     let app = empty_test_app().await;
@@ -176,7 +168,6 @@ async fn world_dressed(ranked: bool, dressed: bool) -> World {
 }
 
 impl World {
-    /// `who` says hello to watch the friend in this match.
     async fn watch(&self, who: &Account) -> WsClient {
         self.watch_match(&self.match_id, who).await
     }
@@ -190,7 +181,6 @@ impl World {
         client
     }
 
-    /// Both players keep their whole opening hand: the friend's turn 1 begins.
     async fn keep_both(&self) {
         for (socket, nonce) in [(&self.p1, "keep-p1"), (&self.p2, "keep-p2")] {
             let view = last_view_of(socket);
@@ -208,7 +198,6 @@ impl World {
         }
     }
 
-    /// The friend concedes: the game is over.
     async fn friend_concedes(&self) {
         self.p1.receive_json(json!({
             "type": "action",
@@ -218,7 +207,6 @@ impl World {
     }
 }
 
-/// A player's latest `PlayerView`.
 fn last_view_of(socket: &FakeSocket) -> Value {
     socket
         .of_type("view")
@@ -234,7 +222,6 @@ fn hand_ids(view: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
-/// The counts a player's match socket was told, in order.
 fn watcher_counts(socket: &FakeSocket) -> Vec<Value> {
     socket
         .of_type("watchers")
@@ -243,7 +230,6 @@ fn watcher_counts(socket: &FakeSocket) -> Vec<Value> {
         .collect()
 }
 
-/// `forbidden`, then the socket closes, and no view ever arrived.
 async fn assert_forbidden(client: &WsClient) {
     let refusal = client
         .wait_for(0, PROMPTLY, |frame| {
@@ -258,7 +244,6 @@ async fn assert_forbidden(client: &WsClient) {
     assert!(client.of_type("view").is_empty(), "{:?}", client.frames());
 }
 
-// B50 — who may watch, and what they see
 
 mod b50_watching_a_friend {
     use super::*;
@@ -439,7 +424,6 @@ mod b50_watching_a_friend {
         let w = world(false).await;
         let other = account(&w.app, 31, "Ola").await;
         befriend(&w.app, &other, &w.friend).await;
-        // The friend blocks the first watcher; the second blocks the friend.
         block(&w.app, &w.friend, &w.watcher).await;
         block(&w.app, &other, &w.friend).await;
 
@@ -465,8 +449,8 @@ mod b50_watching_a_friend {
 
     #[tokio::test(start_paused = true)]
     async fn b50_an_uppercase_hello_is_admitted_to_the_friends_live_match() {
-        // `uuid()` ids are digits-only, so uppercasing one is a no-op: the match id names hex
-        // letters instead, and without the fix the seat check misses and the hello is forbidden.
+        // `uuid()` ids are digits-only, so uppercasing one is a no-op: the match id names hex letters
+        // instead, else the seat check misses and the hello is forbidden.
         install_test_cards();
         let app = empty_test_app().await;
         let friend = account(&app, 11, "Fern").await;
@@ -557,7 +541,6 @@ mod b50_watching_a_friend {
             "ignored, not answered: {:?}",
             watcher.frames()
         );
-        // The friend's own end of turn still lands: the reducer was there all along.
         w.p1.receive_json(json!({ "type": "action", "action": { "type": "endTurn", "nonce": "f-end" } }));
         settle().await;
         assert_eq!(last_view_of(&w.p2)["active"], "p2");
@@ -585,7 +568,6 @@ mod b50_watching_a_friend {
     }
 }
 
-// B51 — the count on the players' sockets
 
 mod b51_the_watcher_count {
     use super::*;
@@ -609,12 +591,10 @@ mod b51_the_watcher_count {
     }
 }
 
-// B50, B46 — a watch the friend withdraws, or that an unfriend or a block ends, ends at once
 
 mod b50_b46_a_watch_ends_when_its_leave_does {
     use super::*;
 
-    /// `forbidden`, as a refused hello gets, then the socket closes with R148's 4403.
     async fn assert_let_go(client: &WsClient) {
         let refusal = client
             .wait_for(0, PROMPTLY, |frame| {
@@ -630,8 +610,6 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
         );
     }
 
-    /// The world with a second friend of the friend's watching too, both admitted; the players' counts
-    /// cleared.
     async fn two_watching() -> (World, Account, WsClient, WsClient) {
         let w = world(false).await;
         let other = account(&w.app, 15, "Oda").await;
@@ -653,8 +631,8 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
     async fn r2615000_no_setting_lets_a_watcher_go_only_the_friendship_does() {
         let (w, _other, first, second) = two_watching().await;
 
-        // The body a client from before R2615000 sent alone is no body of settings now, and the one it
-        // sent beside the groups merges them and lets nobody go.
+        // The body a pre-R2615000 client sent alone is no body of settings now, and the one beside the
+        // groups merges them and lets nobody go.
         let (alone, body) = api(
             &w.app,
             "PUT",
@@ -759,8 +737,8 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
     }
 }
 
-// R835002 — the gate before the hello
 
+// R835002 — the gate before the hello
 mod r835002_the_hello_gate {
     use super::*;
 
@@ -769,7 +747,6 @@ mod r835002_the_hello_gate {
         let w = world(false).await;
         let idle = Duration::from_secs(u64::try_from(WS_IDLE_TIMEOUT_SECONDS).expect("a span"));
 
-        // Signed in, and then silent: the pings it answers keep it alive, the deadline does not.
         let client = w.served.connect(WATCH_PATH, &w.watcher.token).await;
         assert_eq!(client.wait_closed(idle - IDLE_SLACK).await, None);
         assert_eq!(client.wait_closed(IDLE_SLACK * 2).await, Some(4403));
@@ -787,14 +764,12 @@ mod r835002_the_hello_gate {
     }
 }
 
-// R1107000 — a watch ends with the match
 
+// R1107000 — a watch ends with the match
 mod r1107000_a_watch_ends_with_the_match {
     use super::*;
 
-    /// RFC 6455's normal closure.
     const CLOSE_NORMAL: u16 = 1000;
-    /// What the close of a finished match's watcher says.
     const MATCH_OVER: &str = "the match is over";
 
     fn result_of(socket: &FakeSocket) -> Value {
@@ -825,7 +800,6 @@ mod r1107000_a_watch_ends_with_the_match {
         let result = result_of(&w.p1);
         assert!(!result.is_null(), "the game is not over: {}", last_view_of(&w.p1));
 
-        // Nothing closes it before the view with the result is due.
         assert_eq!(watcher.wait_closed(delay - DELAY_SLACK).await, None);
         assert_eq!(watcher.wait_closed(DELAY_SLACK * 2).await, Some(CLOSE_NORMAL));
         let views = watcher.of_type("view");
@@ -878,7 +852,6 @@ mod r1107000_a_watch_ends_with_the_match {
         w.p1.clear();
         w.p2.clear();
 
-        // Straight to the actor: the hello refuses a match whose result has landed.
         let late = create_fake_socket();
         w.app
             .matches
@@ -906,8 +879,8 @@ mod r1107000_a_watch_ends_with_the_match {
     }
 }
 
-// R1103000 — a watcher's later hello is answered, so a wake probe hears a live socket
 
+// R1103000 — a later hello is answered, so a wake probe hears a live socket
 mod r1103000_a_watchers_later_hello {
     use super::*;
 
@@ -917,7 +890,6 @@ mod r1103000_a_watchers_later_hello {
         let watcher = w.watch(&w.watcher).await;
         let hello = json!({ "type": "hello", "matchId": w.match_id, "friendId": w.friend.id });
 
-        // No view is due yet, so there is nothing to answer with.
         watcher.send_json(hello.clone()).await;
         settle().await;
         assert!(watcher.of_type("view").is_empty(), "{:?}", watcher.frames());
@@ -938,7 +910,6 @@ mod r1103000_a_watchers_later_hello {
         let sent = watcher.of_type("view");
         let last = sent.last().cloned().expect("the watcher was sent its views");
         assert_eq!(last["view"]["active"], "p1", "{last}");
-        // The friend ends the turn: a state the watcher is not owed for SPECTATE_DELAY_MS.
         w.p1.receive_json(json!({ "type": "action", "action": { "type": "endTurn", "nonce": "f-end" } }));
         settle().await;
         assert_eq!(last_view_of(&w.p2)["active"], "p2");
@@ -960,7 +931,6 @@ mod r1103000_a_watchers_later_hello {
             assert!(socket.of_type("ack").is_empty(), "{:?}", socket.messages());
         }
 
-        // Any other frame is still dropped unread.
         let received = watcher.received();
         watcher.send_text("not json").await;
         watcher
@@ -971,12 +941,11 @@ mod r1103000_a_watchers_later_hello {
     }
 }
 
-// R2609000 — a watcher's socket keeps a seat's limits
 
+// R2609000 — a watcher keeps a seat's limits
 mod r2609000_a_watcher_keeps_a_seats_limits {
     use super::*;
 
-    /// The acceptance's burst of hellos.
     const HELLO_BURST: usize = 50;
 
     #[tokio::test(start_paused = true)]
@@ -1009,7 +978,6 @@ mod r2609000_a_watcher_keeps_a_seats_limits {
         for _ in 0..HELLO_BURST / 2 {
             watcher.send_json(hello.clone()).await;
         }
-        // Mid-burst the friend plays: the action lands as it would with no watcher.
         w.p1.receive_json(json!({ "type": "action", "action": { "type": "endTurn", "nonce": "f-end" } }));
         settle().await;
         for _ in 0..HELLO_BURST / 2 {
@@ -1028,8 +996,7 @@ mod r2609000_a_watcher_keeps_a_seats_limits {
         );
         assert_eq!(last_view_of(&w.p2)["active"], "p2", "the friend's action landed");
 
-        // An interval later a hello is answered again, with the same view: the end of the turn is
-        // not due yet.
+        // An interval later a hello is answered again with the same view: the turn's end is not due.
         tokio::time::sleep(ms(WATCH_HELLO_INTERVAL_MS)).await;
         let received = watcher.received();
         watcher.send_json(hello).await;
@@ -1079,8 +1046,8 @@ mod r2609000_a_watcher_keeps_a_seats_limits {
     }
 }
 
-// R1351000 — a block mutes the players' emotes
 
+// R1351000 — a block mutes the players' emotes
 mod r1351000_a_block_mutes_the_players_emotes {
     use super::*;
 
@@ -1093,12 +1060,10 @@ mod r1351000_a_block_mutes_the_players_emotes {
     async fn r1351000_a_block_made_mid_match_through_the_api_mutes_both_players_emotes() {
         let w = world(false).await;
 
-        // PREMISE: before the block the friend's emote reaches the rival.
         w.p1.receive_json(json!({ "type": "emote", "emote": dealt(&w.p1, 0) }));
         settle().await;
         assert_eq!(w.p2.of_type("emote").len(), 1);
 
-        // The friend blocks the rival (uuid 12), through the API, while the match is live.
         let (status, body) = api(
             &w.app,
             "POST",
@@ -1110,7 +1075,6 @@ mod r1351000_a_block_mutes_the_players_emotes {
         assert_eq!(status, 204, "{body}");
         settle().await;
 
-        // Past the rate window, so only the block can be why nothing relays.
         tokio::time::sleep(ms(EMOTE_WINDOW_MS)).await;
         w.p1.receive_json(json!({ "type": "emote", "emote": dealt(&w.p1, 1) }));
         w.p2.receive_json(json!({ "type": "emote", "emote": dealt(&w.p2, 0) }));
@@ -1124,14 +1088,13 @@ mod r1351000_a_block_mutes_the_players_emotes {
     }
 }
 
-// R1379000 — the credential on the handshake
 
+// R1379000 — the credential on the handshake
 mod r1379000_the_credential_on_the_handshake {
-    //! R1379000, R148, R1115000: watcher offers token as `jackioh.bearer.` subprotocol beside `jackioh.v1`.
+    //! R1379000, R148, R1115000: the watcher offers its token as `jackioh.bearer.` beside `jackioh.v1`.
     use super::*;
 
     impl World {
-        /// The hello that names the friend in this match.
         fn hello(&self) -> Value {
             json!({ "type": "hello", "matchId": self.match_id, "friendId": self.friend.id })
         }
@@ -1180,7 +1143,7 @@ mod r1379000_the_credential_on_the_handshake {
     }
 }
 
-/// R1834002, R1834003: watcher is sent both seats' loadouts as it attaches; picks follow delayed view.
+/// R1834002, R1834003: a watcher is sent both seats' loadouts on attach; picks follow the delayed view.
 mod r1834003_a_watcher_wears_the_seats_loadouts {
     use super::*;
     use crate::support::store::named_cards;
@@ -1210,7 +1173,7 @@ mod r1834003_a_watcher_wears_the_seats_loadouts {
             "foil": "foil-none",
             "finish": "finish-plain",
             "border": "border-standard",
-            // R3335000: the four Starship kinds, each its default.
+            // R3335000: the Starship kinds.
             "starshipHull": "starship-hull-standard",
             "starshipLivery": "starship-livery-standard",
             "starshipTrail": "starship-trail-standard",
@@ -1218,15 +1181,14 @@ mod r1834003_a_watcher_wears_the_seats_loadouts {
         });
         let mut friend = defaults.clone();
         friend["table"] = json!("table-felt");
-        // The loadouts come first, before any view, and once.
         assert_eq!(
             frames.first(),
             Some(&json!({ "type": "loadouts", "p1": friend, "p2": defaults }))
         );
         assert_eq!(watcher.of_type("loadouts").len(), 1);
 
-        // Each card's picks follow a view that shows that card, and only the friend's seat's: the
-        // rival's hand is a count in the friend's view, and nothing of it is on the field yet.
+        // Each card's picks follow a view that shows it, and only the friend's seat's: the rival's hand
+        // is a count in the friend's view and nothing of it is on the field yet.
         let mut view: Option<Value> = None;
         let mut sent: Vec<String> = Vec::new();
         for frame in &frames {
@@ -1246,7 +1208,6 @@ mod r1834003_a_watcher_wears_the_seats_loadouts {
                 _ => {}
             }
         }
-        // Every card the friend holds, as the watcher's latest view shows it, has had its picks.
         let latest = view.expect("a view");
         let held: Vec<String> = latest["you"]["hand"]
             .as_array()
@@ -1264,12 +1225,12 @@ mod r1834003_a_watcher_wears_the_seats_loadouts {
     }
 }
 
-// R2990000-R2990003 — a watcher's emotes from the sidelines
 
+// R2990000-R2990003 — a watcher's emotes
 mod r2990000_a_watchers_emotes {
-    //! A watcher throws emotes from its own hand of emoji (R2990001) under its own limit (R2990002); each
-    //! is relayed live to both players' match sockets and every other watcher, never to its sender, and
-    //! never to one either way of a block (R2990003); none reaches the reducer, the log or the hash.
+    //! A watcher throws emotes from its own emoji hand (R2990001) under its own limit (R2990002); each
+    //! is relayed live to both players' match sockets and every other watcher, never to its sender or
+    //! to one either way of a block (R2990003); none reaches the reducer, the log or the hash.
     use jackioh_engine::{EMOJI_EMOTE_IDS, VOICE_EMOTE_IDS};
     use jackioh_server::actor::engine::hash_state;
     use jackioh_server::config::{
@@ -1279,7 +1240,6 @@ mod r2990000_a_watchers_emotes {
 
     use super::*;
 
-    /// The hand the watcher was dealt, from its `spectatorHand` frame (R2990001).
     fn hand_of(client: &WsClient) -> Vec<Value> {
         client
             .of_type("spectatorHand")
@@ -1296,7 +1256,6 @@ mod r2990000_a_watchers_emotes {
         json!({ "type": "spectatorEmote", "watcher": who.name, "emote": id })
     }
 
-    /// The match's log, as the store holds it.
     async fn logged(w: &World) -> usize {
         let mut tx = w.app.db.begin(None).await.expect("a store transaction");
         let rows = tx.matches_actions(&w.match_id).await.expect("matches.actions");
@@ -1309,7 +1268,6 @@ mod r2990000_a_watchers_emotes {
         hash_state(&actor.engine_state())
     }
 
-    /// The world with a second friend of the friend's (Vic) watching beside the first.
     async fn two_watching() -> (World, Account, WsClient, WsClient) {
         let w = world(false).await;
         let vic = account(&w.app, 14, "Vic").await;
@@ -1382,14 +1340,12 @@ mod r2990000_a_watchers_emotes {
             at - thrown
         );
         assert_eq!(other.of_type_since(other_from, "spectatorEmote").len(), 1);
-        // No echo: the sender shows its own locally.
         assert!(
             sender.of_type_since(sender_from, "spectatorEmote").is_empty(),
             "{:?}",
             sender.frames()
         );
         assert!(sender.of_type("error").is_empty(), "{:?}", sender.frames());
-        // Never the game's: no action logged, the state untouched.
         assert_eq!(logged(&w).await, actions);
         assert_eq!(state_hash(&w), hash);
         let actor = w.app.matches.get(&w.match_id).expect("the live actor");
@@ -1431,7 +1387,6 @@ mod r2990000_a_watchers_emotes {
         );
         assert!(sender.close_code().is_none());
 
-        // None of the limit was spent: an emote of the hand goes at once, inside any cooldown.
         sender.send_json(emote(&hand[0])).await;
         settle().await;
         for socket in [&w.p1, &w.p2] {
@@ -1476,7 +1431,6 @@ mod r2990000_a_watchers_emotes {
 
         watcher.send_json(json!({ "type": "emote", "emote": 7 })).await;
         assert_eq!(watcher.wait_closed(PROMPTLY).await, Some(CLOSE_POLICY_VIOLATED));
-        // Answered before the close, as a seat's is (R835002).
         assert_eq!(
             watcher.of_type_since(from, "error").len(),
             MALFORMED_FRAMES_PER_WINDOW + 1
@@ -1507,13 +1461,11 @@ mod r2990000_a_watchers_emotes {
         settle().await;
         assert_eq!(heard(), 1);
 
-        // Inside the cooldown: dropped, unanswered.
         tokio::time::sleep(cooldown - one_ms).await;
         watcher.send_json(emote(&hand[1])).await;
         settle().await;
         assert_eq!(heard(), 1, "inside the cooldown");
 
-        // At the cooldown, and so on up to the window's cap.
         tokio::time::sleep(one_ms).await;
         for sent in 2..=SPECTATOR_EMOTE_WINDOW_MAX {
             watcher.send_json(emote(&hand[1])).await;
@@ -1522,12 +1474,10 @@ mod r2990000_a_watchers_emotes {
             tokio::time::sleep(cooldown).await;
         }
 
-        // Past the cooldown, but the window holds its cap.
         watcher.send_json(emote(&hand[2])).await;
         settle().await;
         assert_eq!(heard(), SPECTATOR_EMOTE_WINDOW_MAX, "past the window's cap");
 
-        // Once the first ages out of the window, one more goes.
         let window_ends = first + ms(SPECTATOR_EMOTE_WINDOW_MS);
         tokio::time::sleep_until(window_ends - one_ms).await;
         watcher.send_json(emote(&hand[2])).await;
@@ -1560,7 +1510,6 @@ mod r2990000_a_watchers_emotes {
         settle().await;
         assert_eq!(w.p1.of_type("spectatorEmote").len(), 1);
 
-        // The same account on a new socket, inside the cooldown: the same hand, the same limit.
         let second = w.watch(&w.watcher).await;
         assert_eq!(first.wait_closed(PROMPTLY).await, Some(1000), "replaced");
         assert_eq!(hand_of(&second), hand);
@@ -1581,8 +1530,8 @@ mod r2990000_a_watchers_emotes {
     async fn r2990003_a_block_between_the_watcher_and_the_rival_keeps_its_emotes_from_the_rival_alone() {
         let (w, vic, sender, other) = two_watching().await;
         let hand = hand_of(&sender);
-        // The watcher blocks the rival (uuid 12), and the other watcher blocks the watcher; neither
-        // ends a watch (B46 ends one only between the watcher and the friend it watches).
+        // The watcher blocks the rival (uuid 12) and the other watcher blocks the watcher; neither ends
+        // a watch (B46 ends one only between the watcher and its friend).
         let (status, body) = api(
             &w.app,
             "POST",
@@ -1615,7 +1564,6 @@ mod r2990000_a_watchers_emotes {
     }
 }
 
-// What the record reuses: the views the seats were sent, encoded once and only for a watcher
 
 mod the_record_reuses_the_seats_views {
     use super::*;
@@ -1689,7 +1637,6 @@ mod the_record_reuses_the_seats_views {
 
         let frames = watcher.of_type("view");
         let shown = frames.last().expect("the watcher was sent a view");
-        // The same pushed view, clock included.
         assert_eq!(shown["view"], seats, "{shown}");
         assert_eq!(shown["legal"], json!([]), "{shown}");
         assert!(shown.get("forecast").is_none(), "{shown}");

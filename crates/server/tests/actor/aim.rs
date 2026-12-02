@@ -19,27 +19,22 @@ use crate::support::store::sleep_settled;
 
 const MATCH_ID: &str = "match-aim";
 
-/// How many times `settle` yields: enough for every task woken at this instant to run.
 const SETTLE_YIELDS: usize = 8;
 
-/// A config number as milliseconds' arithmetic wants it, whatever integer type `config.rs` gives it.
 fn int(value: impl Into<i64>) -> i64 {
     value.into()
 }
 
-/// `AIM_RELAY_INTERVAL_MS`, in the milliseconds the tests count in.
 fn aim_interval() -> i64 {
     int(AIM_RELAY_INTERVAL_MS)
 }
 
-/// Lets every task woken at this instant run (the actor, its aim timers, the sockets' channels).
 async fn settle() {
     for _ in 0..SETTLE_YIELDS {
         tokio::task::yield_now().await;
     }
 }
 
-/// One client's end of a fake socket (`support::socket`), read as the JSON frames the server sent.
 struct Client(FakeSocket);
 
 impl Client {
@@ -47,12 +42,10 @@ impl Client {
         Client(create_fake_socket())
     }
 
-    /// The half the actor holds.
     fn socket(&self) -> Socket {
         self.0.socket()
     }
 
-    /// Every frame the server sent, parsed, in order.
     fn messages(&self) -> Vec<Value> {
         self.0
             .sent()
@@ -61,7 +54,6 @@ impl Client {
             .collect()
     }
 
-    /// Frames of one `type`, parsed.
     fn of_type(&self, kind: &str) -> Vec<Value> {
         self.messages()
             .into_iter()
@@ -69,12 +61,10 @@ impl Client {
             .collect()
     }
 
-    /// Simulate the client sending JSON.
     fn receive_json(&self, value: Value) {
         self.0.receive(&value.to_string());
     }
 
-    /// Simulate the transport dropping.
     fn drop_transport(&self) {
         self.0.drop();
     }
@@ -119,7 +109,6 @@ async fn harness() -> Harness {
 }
 
 impl Harness {
-    /// The frames sent so far have been handled and what they pushed has arrived.
     async fn idle(&self) {
         settle().await;
         self.actor.idle().await;
@@ -127,7 +116,6 @@ impl Harness {
     }
 }
 
-/// The rows `match_actions` holds for this match, as JSON.
 async fn match_actions(app: &App, match_id: &str) -> Vec<Value> {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     let rows = tx.matches_actions(match_id).await.expect("matches.actions");
@@ -315,7 +303,6 @@ mod r738_the_opponents_aim_through_the_actor_9_5 {
         assert_eq!(relayed_aims(&h.p2), vec![from_hand("p1", count - 1), Value::Null]);
     }
 
-    /// A real `PlayerView` for `viewer`, its hands and lanes cut down; the rest is a real deal's.
     fn cut_down_view(viewer: PlayerId) -> PlayerView {
         const DECK_SIZE: usize = jackioh_engine::config::DECK_SIZE as usize;
         jackioh_cards::register_all();

@@ -1,7 +1,7 @@
-//! #4169: live co-op and 2v2 checkpoints (SPEC §9.3, §13.9). A co-op actor's rebuild resumes from the
-//! checkpoint the restart drain or its periodic write stored and folds only the later rows, to what a
-//! full fold of the log rebuilds; a checkpoint that fails a check is refused and the whole log folds,
-//! as a 1v1 match's (`checkpoints.rs`).
+//! #4169: live co-op and 2v2 checkpoints (SPEC §9.3, §13.9). A co-op actor's rebuild resumes from
+//! the checkpoint the restart drain or periodic write stored and folds only the later rows, to what
+//! a full fold rebuilds; a checkpoint that fails a check is refused and the whole log folds, as a
+//! 1v1 match's (`checkpoints.rs`).
 
 use std::sync::Arc;
 
@@ -28,19 +28,14 @@ use crate::support::deps::{RecordingLogger, empty_test_app, record_logs};
 use crate::support::store::{account, fail_on, fake_ref, stop_failing, to_json};
 
 const MATCH_ID: &str = "duos-checkpoints";
-/// The rows logged before the drain.
 const LOGGED: usize = 40;
-/// The rows logged after it, before the next rebuild.
 const TAIL: usize = 6;
-/// How many seeds `game` tries for one still on at the length it needs.
 const SEED_SEARCH: usize = 200;
-/// The most moves `a_whole_coop_game_…` plays, and every how many rows it checkpoints the state (its
-/// last one too): a co-op state is some 200 KB, and each of a whole game's ~400 costs ~25 ms in a
-/// debug build.
+/// The most moves `a_whole_coop_game_…` plays, and every how many rows it checkpoints the state
+/// (its last too): a co-op state is ~200 KB and each of a whole game's ~400 costs ~25 ms in debug.
 const WHOLE_GAME_CAP: usize = 600;
 const WHOLE_GAME_STRIDE: usize = 6;
 
-/// The ids of `four` (a 2v2's) or two (a co-op match's) people, each with a profile.
 async fn people(app: &Arc<App>, four: bool) -> Vec<String> {
     let mut ids = Vec::new();
     for n in 1..=if four { 4 } else { 2 } {
@@ -49,8 +44,8 @@ async fn people(app: &Arc<App>, four: bool) -> Vec<String> {
     ids
 }
 
-/// A live match row as a join writes one: a co-op match against the easy AI team for two people, a
-/// 2v2 for four, every person's deck dealt.
+/// A live match row as a join writes one: co-op against the easy AI team for two people, a 2v2 for
+/// four, every person's deck dealt.
 fn live_row(match_id: &str, seed: &str, people: &[String]) -> DuosMatch {
     let random = DuosChoice::Random { lean: None };
     let team_b = if people.len() == 4 {
@@ -86,7 +81,7 @@ fn live_row(match_id: &str, seed: &str, people: &[String]) -> DuosMatch {
 }
 
 /// The policy's first `length` moves of `row`'s match, nonces `cp-<seq>`, each by the first seat the
-/// game waits on, or `None` when the game ends before them or right on the last.
+/// game waits on, or `None` when the game ends before or on the last.
 fn policy_log(row: &DuosMatch, length: usize) -> Option<Vec<DuosAction>> {
     let pinned = Pinned::default();
     let mut state = engine::create_and_begin(pinned, &engine::create_options(row)).expect("the match begins");
@@ -107,8 +102,8 @@ fn policy_log(row: &DuosMatch, length: usize) -> Option<Vec<DuosAction>> {
     state.result.is_none().then_some(log)
 }
 
-/// The policy's move at `seq`: one of the legal moves of the first seat the game waits on, never one
-/// the AI may not make (R188).
+/// The policy's move at `seq`: a legal move of the first seat the game waits on, never one the AI
+/// may not make (R188).
 fn policy_move(state: &DuosState, policy: &mut Rng, seq: usize) -> Option<DuosAction> {
     let seat = *duos_seats_to_act(state).first()?;
     let legal: Vec<DuosActionBody> = Pinned::default()
@@ -123,7 +118,6 @@ fn policy_move(state: &DuosState, policy: &mut Rng, seq: usize) -> Option<DuosAc
     })
 }
 
-/// A seed whose game is still on after `length` moves, its row and those moves.
 fn game(match_id: &str, people: &[String], length: usize) -> (DuosMatch, Vec<DuosAction>) {
     (0..SEED_SEARCH)
         .map(|k| live_row(match_id, &format!("duos-checkpoints-{k}"), people))
@@ -131,7 +125,6 @@ fn game(match_id: &str, people: &[String], length: usize) -> (DuosMatch, Vec<Duo
         .expect("a seed whose game outlasts the log")
 }
 
-/// `actions` as the log's rows from `first` on, stamped with the match's creation.
 fn rows_of(row: &DuosMatch, first: usize, actions: &[DuosAction]) -> Vec<DuosActionRow> {
     actions
         .iter()
@@ -182,12 +175,10 @@ async fn actor_of(app: &Arc<App>, match_id: &str) -> DuosActor {
         .expect("the rebuilt actor")
 }
 
-/// The seq the newest rebuild resumed after (`duos.rebuilt`'s `fromSeq`).
 fn from_seq(logs: &RecordingLogger) -> Value {
     logs.named("duos.rebuilt").last().expect("a rebuild").data["fromSeq"].clone()
 }
 
-/// The state `actions` fold to from the row's setup, as a whole log's fold, which refuses none.
 fn folded(row: &DuosMatch, actions: &[DuosAction]) -> DuosState {
     let result = engine::fold(
         Pinned::default(),
@@ -204,7 +195,6 @@ fn folded_hash(row: &DuosMatch, actions: &[DuosAction]) -> String {
     duos_hash(&folded(row, actions))
 }
 
-/// Everything a rebuilt actor shows: its state's hash, the log's next seq and every seat's view.
 #[derive(Debug, PartialEq)]
 struct Seen {
     hash: String,
@@ -224,7 +214,6 @@ async fn seen(actor: &DuosActor) -> Seen {
     }
 }
 
-/// What an actor folded from the whole of `actions` shows, read off the fold itself.
 fn seen_folded(row: &DuosMatch, actions: &[DuosAction]) -> Seen {
     let state = folded(row, actions);
     Seen {
@@ -237,7 +226,6 @@ fn seen_folded(row: &DuosMatch, actions: &[DuosAction]) -> Seen {
     }
 }
 
-/// The answer a logged nonce gets sent again by the seat that sent it: its original ack.
 async fn ack_of(actor: &DuosActor, action: &DuosAction) -> Value {
     to_json(
         &actor
@@ -246,7 +234,6 @@ async fn ack_of(actor: &DuosActor, action: &DuosAction) -> Value {
     )
 }
 
-/// A live match whose `LOGGED` rows are written, rebuilt and drained: its checkpoint stored.
 async fn drained(app: &Arc<App>, four: bool) -> (DuosMatch, Vec<DuosAction>) {
     let people = people(app, four).await;
     let (row, actions) = game(MATCH_ID, &people, LOGGED + TAIL + 1);
@@ -294,7 +281,6 @@ async fn a_drained_coop_match_rebuilds_from_its_checkpoint_as_a_full_fold_rebuil
     assert_eq!(from_checkpoint.next_seq, (LOGGED + TAIL + 1) as i64);
     assert!(logs.named("duos.checkpoint.refused").is_empty());
     assert!(logs.named("duos.fold.errors").is_empty());
-    // §9.3: the nonce map and the seq counter are the whole log's on both.
     for actor in [&resumed, &whole] {
         for (seq, action) in [(1, &actions[0]), (LOGGED + TAIL, &actions[LOGGED + TAIL - 1])] {
             assert_eq!(
@@ -486,7 +472,6 @@ async fn a_two_v_two_match_checkpoints_every_min_actions_rows_as_it_runs_and_a_c
     );
     assert_eq!(logs.named("duos.checkpoint.written").len(), 1);
 
-    // A crash, or the reaper's stop, writes none: the rebuild resumes from the periodic one.
     registry(&app).stop(MATCH_ID).await;
     let rebuilt = actor_of(&app, MATCH_ID).await;
     assert_eq!(from_seq(&logs), json!(MATCH_CHECKPOINT_MIN_ACTIONS));
@@ -581,13 +566,12 @@ async fn a_coop_match_ending_after_a_checkpoint_rebuild_drops_its_checkpoint() {
     assert!(resumed.is_finished());
     assert!(checkpoints(&app).await.is_empty(), "the ending drops it");
     assert!(stored_row(&app, MATCH_ID).await.ended_at.is_some());
-    // A drain after the end writes none back.
     assert_eq!(registry(&app).stop_all().await, 1);
     assert!(checkpoints(&app).await.is_empty());
 }
 
 /// The states of a whole co-op game, every `WHOLE_GAME_STRIDE`-th and its last, each written as a
-/// checkpoint, pass their checks and read back byte for byte, so a drain at any of them could be resumed.
+/// checkpoint, pass their checks and read back byte for byte, so a drain at any could be resumed.
 #[tokio::test(start_paused = true)]
 async fn a_whole_coop_games_states_checkpoint_and_pass_their_checks() {
     jackioh_cards::register_all();

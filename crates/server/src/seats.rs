@@ -1,21 +1,12 @@
-//! The seat ledger (SPEC §9.5, §13.9; R1523000, which amends R890000): the one game each profile
-//! holds, kept in this process so that every door into a game asks one question and takes its
-//! seats in the same step.
+//! The seat ledger (SPEC §9.5, §13.9; R1523000, amending R890000): each profile's one game, in
+//! process, so every door asks one question and takes its seats in one step: all or none, pending
+//! until `Lease::commit`. A held seat admits only itself (a retry, R639000's bot) and a series' next
+//! game (R264); else `Taken` (R1065000). `profiles.current_match_id` stays the record and a second
+//! guard (compare-and-set, R890000): `boot` fills the ledger from it, each reaper tick compares.
 //!
-//! A door reserves all of its seats at once (`Seats::reserve`) or none; a reserved seat is pending, and
-//! already taken, until the door's game stands (`Lease::commit`). A held seat admits only itself again (an
-//! idempotent retry, and R639000's bot that its rematch claim seated first) and, for a series between
-//! games, that series' next game (R264). Anything else is `Taken`, which the doors answer with R1065000's
-//! refusals.
-//!
-//! The in-match flag (`profiles.current_match_id`) stays the record and a second guard: the doors
-//! still write it compare-and-set (R890000) and the endings still clear it. Boot fills the ledger
-//! from the record (`boot`), and every reaper tick compares the two (`reconcile`).
-//!
-//! Two processes overlap while a deploy hands over, each with its own ledger, so every claim fences on
-//! `app.seat_epoch` (migration 0054) inside the transaction that writes its seats: boot bumps the epoch,
-//! which waits for the claims in flight, before it fills the ledger, and a claim on an older epoch writes
-//! nothing (`StoreError::Fenced`, answered 503). The mutex is never held across an `.await`.
+//! Deploys overlap, so a claim fences on `app.seat_epoch` (migration 0054) in its seat transaction:
+//! boot bumps it, waiting out claims in flight, then fills; a stale claim writes nothing
+//! (`StoreError::Fenced`, 503). The mutex is never held across an `.await`.
 
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -29,17 +20,15 @@ use crate::db::store::{SeatedProfile, SeriesRow, SeriesStatus, StoreError};
 /// The game a profile holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Seat {
-    /// A live 1v1 match, by id: the queue's, a room's or a rematch.
+    /// A live 1v1 match: the queue's, a room's or a rematch.
     Match(String),
-    /// A Conquest series that is not over, by id (R264), held between its games too; `game` is the
-    /// match of the game being played, if one is.
+    /// A Conquest series not over (R264), held between games too; `game` is the one in play.
     Series { id: String, game: Option<String> },
-    /// A live co-op match, by id (R1065000).
+    /// A live co-op match (R1065000).
     Duos(String),
 }
 
-/// A reservation refused: the first profile asked for whose seat does not admit the new one, and
-/// that seat.
+/// A refused reservation: the first profile whose seat refuses, and that seat.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Taken {
     pub profile: String,
@@ -54,7 +43,7 @@ pub struct Drift {
     pub record: Option<Seat>,
 }
 
-/// A series that is not over, as the record holds it: its two sides and its games' match ids.
+/// A series not over, as recorded: its two sides and its games' match ids.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SeriesSeats {
     pub id: String,
@@ -62,14 +51,14 @@ pub struct SeriesSeats {
     pub games: Vec<String>,
 }
 
-/// A live co-op match, as the record holds it: its people, two or a 2v2's four (R3731002).
+/// A live co-op match as recorded: two people, or a 2v2's four (R3731002).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DuosSeats {
     pub id: String,
     pub people: Vec<String>,
 }
 
-/// The ledger, one per `App` (`App::seats`), and the epoch its claims fence on.
+/// The ledger, one per `App`, and the epoch its claims fence on.
 #[derive(Default)]
 pub struct Seats {
     inner: Mutex<Inner>,
@@ -79,21 +68,18 @@ pub struct Seats {
 #[derive(Default)]
 struct Inner {
     held: IndexMap<String, Held>,
-    /// Counts every change to a profile's seat, so `settle` can leave alone what moved after the
-    /// record it compares was read.
+    /// Counts seat changes, so `settle` spares what moved after its read.
     clock: u64,
-    /// The profile -> the `clock` of its last change. A stamp is kept while a read in flight
-    /// marked before it, so that read's `settle` still leaves that profile alone.
+    /// Profile -> `clock` of its last change, kept while an earlier-marked read is open.
     changed: IndexMap<String, u64>,
-    /// The `clock` each read of the record in flight marked (`Seats::mark`), one entry per read:
-    /// reconciles overlap (the reaper's tick and the matchmaker's stale-start release), and one
-    /// settling must not drop the stamps an older one still needs.
+    /// Each open read's `clock` mark: reconciles overlap (reaper tick, matchmaker's stale-start
+    /// release), and one settling keeps an older one's stamps.
     reading: Vec<u64>,
     /// The last lease's id.
     leases: u64,
 }
 
-/// A profile's seat; `lease` is the reservation still pending on it, `None` once committed.
+/// A profile's seat; `lease` is its pending reservation, `None` once committed.
 #[derive(Clone, Debug)]
 struct Held {
     seat: Seat,
@@ -107,8 +93,7 @@ impl Inner {
     }
 }
 
-/// Whether a held seat lets its profile take `seat`: never while it is pending; the same seat again
-/// (a retry); and a series between games its own next game.
+/// Never while pending; else the same seat (a retry) or a series' next game.
 fn admits(held: &Held, seat: &Seat) -> bool {
     if held.lease.is_some() {
         return false;
@@ -122,8 +107,7 @@ fn admits(held: &Held, seat: &Seat) -> bool {
     )
 }
 
-/// Whether `held` is the game `seat` names: a match or a co-op match by id, a series by id whatever
-/// game it is on.
+/// A match or co-op match by id, a series by id on any game.
 fn same_game(held: &Seat, seat: &Seat) -> bool {
     match (held, seat) {
         (Seat::Match(a), Seat::Match(b)) | (Seat::Duos(a), Seat::Duos(b)) => a == b,
@@ -137,9 +121,8 @@ impl Seats {
         self.inner.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    /// All of `profiles`, or none (R1523000). A profile is reserved, pending, when it holds no seat
-    /// or a seat that admits `seat`; the first one in the order given that holds anything else
-    /// answers `Taken`, and nothing changes.
+    /// All or none (R1523000): a profile holding nothing or a seat admitting `seat` turns pending;
+    /// else the first other answers `Taken`, changing nothing.
     pub fn reserve(&self, profiles: &[&str], seat: Seat) -> Result<Lease<'_>, Taken> {
         let mut inner = self.lock();
         for profile in profiles {
@@ -177,13 +160,13 @@ impl Seats {
         })
     }
 
-    /// The seat the profile holds, a pending one included.
+    /// Pending included.
     pub fn of(&self, profile: &str) -> Option<Seat> {
         self.lock().held.get(profile).map(|held| held.seat.clone())
     }
 
-    /// Frees the profile's seat, only while it holds the game `seat` names and holds it committed
-    /// (as R890000's clear is conditional): a rival's seat taken meanwhile is left alone.
+    /// Only while it holds `seat`'s game committed (R890000's clear is conditional): a rival's seat
+    /// stays.
     pub fn release(&self, profile: &str, seat: &Seat) {
         let mut inner = self.lock();
         if inner
@@ -196,8 +179,7 @@ impl Seats {
         inner.touch(profile);
     }
 
-    /// The match `match_id` has ended for the profile: a 1v1 seat in it is freed, and a series on
-    /// it goes back to between games, which admits the series' next game.
+    /// A 1v1 seat in `match_id` is freed; a series on it goes back to between games.
     pub fn end_game(&self, profile: &str, match_id: &str) {
         let mut inner = self.lock();
         let between = match inner.held.get(profile) {
@@ -226,7 +208,7 @@ impl Seats {
         inner.touch(profile);
     }
 
-    /// The epoch this process's claims fence on (`app.seat_epoch`), 0 before `boot`.
+    /// The epoch claims fence on (`app.seat_epoch`), 0 before `boot`.
     pub fn epoch(&self) -> i64 {
         self.epoch.load(Ordering::SeqCst)
     }
@@ -235,8 +217,7 @@ impl Seats {
         self.epoch.store(epoch, Ordering::SeqCst);
     }
 
-    /// Opens a read of the record at the ledger's clock now, before the read starts: its
-    /// `Reading::settle` leaves alone every profile changed after it.
+    /// Marks the clock before the read; its `Reading::settle` spares profiles changed after.
     pub fn mark(&self) -> Reading<'_> {
         let mut inner = self.lock();
         let since = inner.clock;
@@ -244,8 +225,8 @@ impl Seats {
         Reading { seats: self, since }
     }
 
-    /// The record's seats in place of every committed one; a pending seat stays as it is. Every
-    /// profile it moves counts as changed, so a reconcile whose read began before it leaves them be.
+    /// The record replaces every committed seat, pending ones stay; moved profiles count as changed,
+    /// so an earlier-begun reconcile spares them.
     pub fn fill(&self, record: IndexMap<String, Seat>) {
         let mut inner = self.lock();
         let dropped: Vec<String> = inner
@@ -266,9 +247,8 @@ impl Seats {
         }
     }
 
-    /// Moves every committed seat that differs from the record to the record's and answers each
-    /// move. A profile whose seat is pending, or changed after `since` (so after the record was
-    /// read), is left alone.
+    /// Moves each committed seat that differs to the record's, answering the moves; spares a profile
+    /// pending or changed after `since`.
     fn settle(&self, record: &IndexMap<String, Seat>, since: u64) -> Vec<Drift> {
         let mut inner = self.lock();
         let mut profiles: Vec<String> = inner
@@ -317,8 +297,7 @@ impl Seats {
     }
 }
 
-/// One read of the record in flight, from `Seats::mark` (R1523000). Settled or dropped, it closes,
-/// and the stamps no read still open needs are let go.
+/// A read in flight (R1523000); closing, it lets go the stamps no open read needs.
 #[must_use = "a reading settles the record it marked"]
 pub struct Reading<'a> {
     seats: &'a Seats,
@@ -326,7 +305,7 @@ pub struct Reading<'a> {
 }
 
 impl Reading<'_> {
-    /// The record read after the mark, against the ledger (`Seats::settle`).
+    /// Against the ledger (`Seats::settle`).
     pub fn settle(self, record: &IndexMap<String, Seat>) -> Vec<Drift> {
         self.seats.settle(record, self.since)
     }
@@ -338,15 +317,14 @@ impl Drop for Reading<'_> {
         if let Some(at) = inner.reading.iter().position(|since| *since == self.since) {
             inner.reading.swap_remove(at);
         }
-        // A read opened later marks at the clock now or after, so it needs no stamp up to here.
+        // A later read marks at or after the clock now, so needs no stamp up to here.
         let oldest = inner.reading.iter().copied().min().unwrap_or(inner.clock);
         inner.changed.retain(|_, at| *at > oldest);
     }
 }
 
-/// The seats one `reserve` took, pending. `commit` makes them held; dropped uncommitted, it puts
-/// back what each profile held before, so a door that fails before its game stands needs no
-/// release of its own.
+/// One `reserve`'s pending seats; dropped uncommitted, it restores each profile's earlier seat, so a
+/// failing door needs no release.
 #[must_use = "a lease dropped at once gives its seats back"]
 pub struct Lease<'a> {
     seats: &'a Seats,
@@ -356,7 +334,7 @@ pub struct Lease<'a> {
 }
 
 impl Lease<'_> {
-    /// The game stands: its seats are held until its ending releases them.
+    /// Holds the seats until the game's ending releases them.
     pub fn commit(mut self) {
         let seats = self.seats;
         let mut inner = seats.lock();
@@ -399,10 +377,9 @@ impl Drop for Lease<'_> {
     }
 }
 
-/// The seats the record holds (R1523000): every set in-match flag as its match, as the
-/// compare-and-set sees it; a side of a series not over as that series, on the game its flag names
-/// when that is one of the series' own, and between games when it holds nothing; a person of a live
-/// co-op match as that match when they hold nothing else.
+/// The record's seats (R1523000): a set in-match flag as its match (as compare-and-set sees it); a
+/// series side as the series, on its flag's game if the series' own, else between games if it holds
+/// nothing; a co-op person as the match if holding nothing else.
 pub fn held_seats(
     seated: &[SeatedProfile],
     series: &[SeriesSeats],
@@ -440,7 +417,7 @@ pub fn held_seats(
     record
 }
 
-/// The record's seats, read in one transaction.
+/// Read in one transaction.
 async fn read_record(app: &App) -> Result<IndexMap<String, Seat>, StoreError> {
     let mut tx = app.db.begin(None).await?;
     let seated = tx.profiles_seated().await?;
@@ -470,9 +447,8 @@ async fn read_record(app: &App) -> Result<IndexMap<String, Seat>, StoreError> {
     Ok(held_seats(&seated, &series, &duos))
 }
 
-/// Boot (R1523000), before the port opens and before any loop starts: the epoch moves on, which
-/// fences every claim an older process still has in flight, and only then is the ledger filled from
-/// the record, which so holds every seat that process committed.
+/// R1523000: before the port opens and any loop starts, the epoch moves on, fencing an older
+/// process's claims in flight; only then does the record, holding all they committed, fill the ledger.
 pub async fn boot(app: &App) -> Result<(), StoreError> {
     let epoch = one_tx!(app.db, |t| t.seats_bump_epoch().await?)?;
     app.seats.set_epoch(epoch);
@@ -481,23 +457,21 @@ pub async fn boot(app: &App) -> Result<(), StoreError> {
     Ok(())
 }
 
-/// Fills the ledger from the record, as boot does after its bump.
+/// As boot does after its bump.
 pub async fn hydrate(app: &App) -> Result<(), StoreError> {
     let record = read_record(app).await?;
     app.seats.fill(record);
     Ok(())
 }
 
-/// The reaper's tick (R1523000): the ledger against the record. A seat whose game ended without its
-/// release is freed and a seat the record holds that the ledger lacks is adopted, each logged as
-/// `seats.drift`; what changed while the record was being read waits for the next tick.
+/// The reaper's tick (R1523000): frees a seat whose game ended unreleased, adopts a recorded seat the
+/// ledger lacks (each `seats.drift`); what changed mid-read waits a tick.
 pub async fn reconcile(app: &App) {
-    // A failed read is logged by `try_reconcile`; callers outside the reaper's loop need no more.
+    // `try_reconcile` logs a failed read.
     let _ = try_reconcile(app).await;
 }
 
-/// `reconcile`, answering the read's failure as well, which the reaper loop feeds to its
-/// `FailingStreak` (#3770).
+/// Also answers the read's failure, for the reaper loop's `FailingStreak`.
 pub async fn try_reconcile(app: &App) -> Result<(), StoreError> {
     let reading = app.seats.mark();
     let record = match read_record(app).await {
@@ -555,7 +529,7 @@ mod tests {
         })
     }
 
-    /// `reserve`'s answer with the lease committed at once.
+    /// `reserve`, committed at once.
     fn held(seats: &Seats, profiles: &[&str], seat: Seat) {
         seats
             .reserve(profiles, seat)
@@ -617,8 +591,7 @@ mod tests {
         assert_eq!((seats.of("a"), seats.of("b")), (None, None));
         held(&seats, &["a", "b"], game("m2"));
 
-        // A series between games takes its next game and gets back to between games when that
-        // game's start fails.
+        // A series takes its next game, and is back between games when its start fails.
         held(&seats, &["c", "d"], series("s1", None));
         let next = seats
             .reserve(&["c", "d"], series("s1", Some("g1")))
@@ -742,7 +715,7 @@ mod tests {
         held(&seats, &["moved"], game("m2"));
         let pending = seats.reserve(&["pending"], game("m3")).expect("free");
         let reading = seats.mark();
-        // After the mark, as a door's commit or an ending lands while the record is read.
+        // After the mark, as a commit or an ending lands mid-read.
         seats.end_game("moved", "m2");
 
         let record: IndexMap<String, Seat> = [
@@ -781,7 +754,7 @@ mod tests {
         );
         pending.commit();
 
-        // The next tick, on a record read after everything above.
+        // The next tick, reading after all of the above.
         let reading = seats.mark();
         let record: IndexMap<String, Seat> = [
             ("adopted".to_string(), Seat::Duos("d1".to_string())),
@@ -795,22 +768,22 @@ mod tests {
     #[test]
     fn r1523000_an_overlapping_reconcile_keeps_what_moved_after_the_older_read() {
         let seats = Seats::default();
-        // The reaper's tick marks and starts reading: the person holds nothing yet.
+        // The reaper's tick marks and reads: the person holds nothing yet.
         let older = seats.mark();
         // A door seats the person meanwhile.
         held(&seats, &["person"], Seat::Duos("d1".to_string()));
-        // The matchmaker's release reconciles too, reads the record with the seat and settles first.
+        // The matchmaker's release reads the seat and settles first.
         let newer = seats.mark();
         let seated: IndexMap<String, Seat> = [("person".to_string(), Seat::Duos("d1".to_string()))]
             .into_iter()
             .collect();
         assert_eq!(newer.settle(&seated), Vec::new());
 
-        // The older read, from before the door, settles last and must not free the live seat.
+        // The older read, from before the door, settles last: the live seat stays.
         assert_eq!(older.settle(&IndexMap::new()), Vec::new());
         assert_eq!(seats.of("person"), Some(Seat::Duos("d1".to_string())));
 
-        // With no read open, the stamps go, and a fresh read settles the record again.
+        // No read open: the stamps go, and a fresh read settles again.
         assert!(seats.lock().changed.is_empty());
         let fresh = seats.mark();
         assert_eq!(
