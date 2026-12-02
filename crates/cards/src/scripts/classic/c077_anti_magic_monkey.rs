@@ -159,8 +159,7 @@ mod tests {
                 .map(|action| action["x"].as_i64().unwrap_or(0))
                 .collect();
             assert_eq!(xs.iter().copied().max(), Some(4));
-            s.play(DIVIDEND, json!({ "x": 4, "modes": ["damage"], "targets": [{ "pick": "hero", "player": "p2" }] }))
-                .expect_mana(P1, 0);
+            s.play(DIVIDEND, json!({ "x": 4, "modes": ["mana"] })).expect_mana(P1, 0);
         }
 
         #[test]

@@ -424,10 +424,10 @@ mod tests {
                     [1, 2, 3].iter().map(|n| json!({ "pick": "mode", "option": n.to_string() })).collect();
                 assert_eq!(selections, Some(expected));
                 s.answer(json!("3"));
-                s.answer(json!("damage"));
-                s.answer(json!([{ "pick": "hero", "player": "p2" }]));
+                // The mana mode names no target (R5691009 keeps the damage off heroes): X = 3 more next turn.
+                s.answer(json!("mana"));
 
-                s.expect_health(P2, 27);
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, 3);
                 s.expect_mana(P1, 3);
             }
         }

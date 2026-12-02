@@ -118,9 +118,9 @@ mod tests {
 
     #[test]
     fn r1860003_end_of_turn_heals_allies_then_r1862001_damages_all_enemies() {
-        // Base: heal 3, damage 3. Radiant: heal 6, damage 6.
+        // Base: heal 2, damage 2. Radiant: heal 4, damage 4 (R5691005).
         for radiant in [false, true] {
-            let (heal, damage) = if radiant { (6, 6) } else { (3, 3) };
+            let (heal, damage) = if radiant { (4, 4) } else { (2, 2) };
             let mut s = on_field(
                 radiant,
                 json!({ "health": 20, "field": [{ "def": ID, "radiant": radiant }, { "def": SOLID, "lane": 2, "damage": 4 }] }),
@@ -153,10 +153,10 @@ mod tests {
     fn r1862001_enemy_hero_takes_the_damage_too() {
         let mut s = on_field(false, json!({}), json!({}));
         s.end_turn();
-        s.expect_health(P2, 30 - 3);
+        s.expect_health(P2, 30 - 2);
         // Its own hero is an ally it heals (R1860003), on top of the 30 a hero starts with: a hero's
         // health has no cap.
-        s.expect_health(P1, 30 + 3);
+        s.expect_health(P1, 30 + 2);
     }
 
     mod base {
