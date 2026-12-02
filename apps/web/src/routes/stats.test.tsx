@@ -5204,6 +5204,17 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
     within(scope).findAllByTestId(statsTestid.extendedOutputRow, undefined, SLOW);
   const headers = (scope: HTMLElement): (string | null)[] => [...scope.querySelectorAll("thead th")].map((cell) => cell.textContent);
 
+  it("R5692000 an Outcomes link for a card that rolled nothing opens its first section, Outputs, and shows no Outcomes", async () => {
+    serve();
+    at("/stats?card=meditative-097&extended=outcomes");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    await within(panel).findByTestId(statsTestid.extendedOutputs, undefined, SLOW);
+    expect(within(panel).getByTestId(statsTestid.extendedOutputsTab)).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).queryByTestId(statsTestid.extendedOutcomesTab)).toBeNull();
+    expect(within(panel).queryByTestId(statsTestid.extendedRolled)).toBeNull();
+  });
+
   it("R4679001 the Outputs segment lists each output with its thumbnail, name, share, games, tier and adjusted in the server's order, and a Discover's offered and pick rate", async () => {
     serve();
     at("/stats?card=meditative-097");
@@ -5414,16 +5425,17 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
   const cells = (row: HTMLElement): (string | null)[] => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
   const headers = (scope: HTMLElement): (string | null)[] => [...scope.querySelectorAll("thead th")].map((cell) => cell.textContent);
 
-  it("R4707002 a coin card's flips show in Outputs alone under Coin flips, Expected beside Share", async () => {
+  it("R4707002 R5692000 a coin card's flips show on Outcomes alone under Coin flips, Expected beside Share", async () => {
     serve();
-    // Gary names no token and made nothing: its flips alone earn the Outputs segment.
-    at("/stats?card=core-004&extended=outputs");
+    // Gary names no token and made nothing: its flips earn the Outcomes segment, and it has no Outputs.
+    at("/stats?card=core-004&extended=outcomes");
     render(<StatsRoute />);
     const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     const [coins, ...more] = await rolledTables(panel);
     expect(more).toHaveLength(0);
-    expect(within(panel).getByTestId(statsTestid.extendedOutputsTab)).toHaveAttribute("aria-pressed", "true");
-    expect(window.location.search).toContain("extended=outputs");
+    expect(within(panel).getByTestId(statsTestid.extendedOutcomesTab)).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).queryByTestId(statsTestid.extendedOutputsTab)).toBeNull();
+    expect(window.location.search).toContain("extended=outcomes");
     expect(coins).toHaveAttribute("data-kind", "coin");
     expect(coins!.querySelector("caption")).toHaveTextContent("Coin flips");
     // No outputs table and no empty line beside the flips.
@@ -5444,35 +5456,45 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
     cleanup();
 
     // With the ranges shown, each row that reads a rate shows its range under it.
-    at("/stats?card=core-004&extended=outputs&ranges=1");
+    at("/stats?card=core-004&extended=outcomes&ranges=1");
     render(<StatsRoute />);
     const ranged = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     await rolledTables(ranged);
     expect(within(ranged).getAllByTestId(statsTestid.adjustedRange)).toHaveLength(2);
     cleanup();
 
-    // An older server sends no rolled outcomes, and Gary has no Outputs segment.
+    // An older server sends no rolled outcomes, and Gary has no Outcomes segment.
     clearReadCache();
     serve(true);
-    at("/stats?card=core-004&extended=outputs");
+    at("/stats?card=core-004&extended=outcomes");
     render(<StatsRoute />);
     const older = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     await within(older).findByTestId(statsTestid.drillDownFaceLine, undefined, SLOW);
+    expect(within(older).queryByTestId(statsTestid.extendedOutcomesTab)).toBeNull();
     expect(within(older).queryByTestId(statsTestid.extendedOutputsTab)).toBeNull();
     expect(within(older).queryByTestId(statsTestid.extendedRolled)).toBeNull();
   });
 
-  it("R4707002 Call to Chaos's rolled effects follow its outputs under Rolled effects", async () => {
+  it("R5692000 Call to Chaos's outputs and its rolled effects sit on two segments, Outputs then Outcomes, and the address follows", async () => {
     serve();
     at("/stats?card=core-095&extended=outputs");
     render(<StatsRoute />);
     const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const outputs = await within(panel).findByTestId(statsTestid.extendedOutputs, undefined, SLOW);
+    expect(within(outputs).getByTestId(statsTestid.extendedOutputRow)).toHaveTextContent("Chaos Golem");
+    // Outputs holds the outputs table alone; its segments run Outputs, Outcomes, Radiant vs normal.
+    expect(within(panel).queryByTestId(statsTestid.extendedRolled)).toBeNull();
+    const outcomesTab = within(panel).getByTestId(statsTestid.extendedOutcomesTab);
+    expect(within(panel).getByTestId(statsTestid.extendedOutputsTab).nextElementSibling).toBe(outcomesTab);
+    expect(outcomesTab.nextElementSibling).toBe(within(panel).getByTestId(statsTestid.extendedFacesTab));
+    expect(outcomesTab).toHaveTextContent("Outcomes");
+    // Pressing Outcomes shows the rolled tables alone and writes it to the address.
+    fireEvent.click(outcomesTab);
     const [effects, ...more] = await rolledTables(panel);
     expect(more).toHaveLength(0);
-    const outputs = within(panel).getByTestId(statsTestid.extendedOutputs);
-    expect(within(outputs).getByTestId(statsTestid.extendedOutputRow)).toHaveTextContent("Chaos Golem");
-    // The outputs table first, then the rolled effects.
-    expect(outputs.compareDocumentPosition(effects!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(panel).queryByTestId(statsTestid.extendedOutputs)).toBeNull();
+    expect(outcomesTab).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(window.location.search).toContain("extended=outcomes"));
     expect(effects).toHaveAttribute("data-kind", "effect");
     expect(effects!.querySelector("caption")).toHaveTextContent("Rolled effects");
     // The server's order, its words as they are.
@@ -5488,13 +5510,16 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
     expect(rows[3]).toHaveTextContent("not enough games");
   });
 
-  it("R4707002 Dice of Doom's dice under Dice", async () => {
+  it("R4707002 R5692000 Dice of Doom's dice under Dice, and an Outputs link for a card that only rolled opens Outcomes", async () => {
     serve();
+    // An old `extended=outputs` link: Dice of Doom made nothing, so its first section, Outcomes, opens.
     at("/stats?card=stinkyscape-154&extended=outputs");
     render(<StatsRoute />);
     const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     const [dice, ...more] = await rolledTables(panel);
     expect(more).toHaveLength(0);
+    expect(within(panel).getByTestId(statsTestid.extendedOutcomesTab)).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).queryByTestId(statsTestid.extendedOutputsTab)).toBeNull();
     expect(dice).toHaveAttribute("data-kind", "die");
     expect(dice!.querySelector("caption")).toHaveTextContent("Dice");
     expect(within(panel).queryByTestId(statsTestid.extendedOutputs)).toBeNull();
