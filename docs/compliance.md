@@ -106,7 +106,8 @@ read them at least weekly.
 
 Each finished match leaves a game record (`game_records`, R376), which names no account: both
 decklists, opening hands, draws and plays, and the result. As it is written it is added into the
-card statistics' totals (`record_totals`, `card_tallies`, `card_totals`, `decklist_totals`), counts with no single
+card statistics' totals (`record_totals`, `card_tallies`, `card_totals`, `decklist_totals`, and, once a version is
+rolled up, `card_rollups` and `card_thin_tallies`, R5368000), counts with no single
 game in them. The retention loop empties a record's detail `GAME_RECORD_RAW_RETENTION_DAYS` (7) after
 it was written and keeps only its id, source, mode, patch and time, so the same game is not counted
 twice; the totals are kept as long as the statistics are. The Privacy Policy's "Card statistics that

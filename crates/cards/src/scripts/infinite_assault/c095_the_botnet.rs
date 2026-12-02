@@ -1,17 +1,11 @@
-//! SPEC §8.13 IA #95 The Botnet ((4) Field Spell, Legendary), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your Units have +{buff}/+{buff} for each other friendly Unit." (buff 1)
-//!   Radiant: "Aura: Your Units have +{buff}/+{buff} for each other friendly Unit and Rush." (buff 1)
-//!
-//! An aura over every Unit its controller controls (R4588004): the declared `buff` for every other
-//! friendly Unit, read live (§10.4 layer 5), so Health falls as Units leave; the Radiant face lends
-//! Rush beside it. With nothing to count the base face projects no entry. Its intro (row 10 of
-//! `docs/ADDING_CARDS.md`) is the release's.
+//! SPEC §8.13 IA #95 The Botnet (R4577000).
+//! An aura over its controller's Units (R4588004): `buff` per other friendly Unit, read live (§10.4
+//! layer 5); with nothing to count the base face projects no entry.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-095";
 
-/// "Your Units have +N/+N for each other friendly Unit".
 fn the_botnet(gives_rush: bool) -> AuraHook {
     aura_hook(move |ctx| {
         let per = param(&ctx, "buff");
@@ -49,7 +43,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #95 The Botnet — SPEC §8.13 row 95 (R4588004).
 #[cfg(test)]
 mod tests {
     use super::ID;

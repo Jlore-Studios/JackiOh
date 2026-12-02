@@ -1,20 +1,14 @@
-//! SPEC §8.14 FvH #6 Overpaid Intern ((2) Unit, Human, Common, 2/2 → 4/4), a card of the held Felinors vs
-//! Humans set (R5235000). Built by S09 (#5259).
-//!   Base:    "Tradable. Cry: Destroy an enemy backrow card."
-//!   Radiant: "Tradable. Cry: Steal an enemy backrow card."
-//!
-//! Engine: Tradable is the catalog's keyword (R1838000). The Cry (R1) takes one enemy backrow card picked
-//! with the play (R81, aimed to harm), a face-down Trap among them (IA #159 Antivirus's declaration); the base
-//! face destroys it (§6.3), the Radiant face steals it (§6.3 Steal, R15: its own lane on the thief's side if
-//! free, else the first free backrow zone; none, and it is destroyed instead, R4205000). With no enemy
-//! backrow card the Unit is still played and the Cry does nothing (R90). Declares no numbers.
+//! SPEC §8.14 FvH #6 Overpaid Intern (R5235000).
+//! Tradable is the catalog's keyword (R1838000). The Cry (R1) takes one enemy backrow card picked with the
+//! play (R81), a face-down Trap among them; base destroys it (§6.3), Radiant steals it (§6.3 Steal, R15: its
+//! own lane on the thief's side if free, else the first free zone; none, and it is destroyed, R4205000). No
+//! enemy backrow card: the Cry does nothing (R90).
 
 use jackioh_engine::effects::{destroy, steal};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-006";
 
-/// R81: one enemy backrow card, picked with the play and aimed to harm.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl {
         aim: Some(TargetAim::Harm),
@@ -37,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #6 Overpaid Intern — SPEC §8.14 row 6 (R1838000, R81, R15, R4205000, R90).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -48,7 +41,7 @@ mod tests {
 
     const UNIT: &str = "stand-in (1) 2/2";
     const FOE_TRAP: &str = "stand-in (1) Trap";
-    const FILLER: &str = "core-005"; // Stockpile: a card kept in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 
     fn board(radiant: bool, foe_backrow: Value) -> Scenario {
         scenario(json!({
@@ -68,7 +61,7 @@ mod tests {
         trap
     }
 
-    /// R1838000: the printed Tradable reaches play: Traded from the hand into the deck, a card drawn, at no mana.
+    /// R1838000: Traded from hand into the deck, a card drawn, at no mana.
     fn traded(radiant: bool) {
         let mut s = board(radiant, json!([]));
         let intern = s.card(ID).id.clone();

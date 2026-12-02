@@ -1,16 +1,12 @@
-//! SPEC §8.13 IA #121 Packet Sniffer ((1) Unit, Common, 2/2 → 4/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Look at your opponent's hand."
-//!   Radiant: "Cry: Look at your opponent's hand. Then Nerf a random card in it."
-//!
-//! The Cry opens the opponent's hand as a prompt with nothing to pick — the look itself (R4590006):
-//! an empty hand asks nothing. The Radiant face Nerfs one random card of it after the answer (§6.3).
+//! SPEC §8.13 IA #121 Packet Sniffer (R4577000).
+//! The Cry opens the opponent's hand as a prompt with nothing to pick, the look itself (R4590006);
+//! an empty hand asks nothing. Radiant Nerfs one random card of it after the answer (§6.3).
 
 use jackioh_engine::effects::{choose_from_hand, degrade};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-121";
 
-/// The resume step answering the look.
 const LOOK: &str = "look";
 
 fn sniffer(radiant: bool) -> Script {
@@ -48,7 +44,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #121 Packet Sniffer — SPEC §8.13 row 121 (R4590006).
 #[cfg(test)]
 mod tests {
     use super::ID;

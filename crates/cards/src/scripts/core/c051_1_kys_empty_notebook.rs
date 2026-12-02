@@ -1,17 +1,11 @@
 //! #51.1 KY's Empty Notebook (SPEC §8.3, §7, §5.1, §6.3 Shuffle into; R11, R50, R60, R80, R1828002).
-//! Spell token, cost 1, tags KY + Token. The only generator is #51 KY's Private Tutor's
-//! "No match at all → add a KY's Empty Notebook".
-//!   Base:    "Shuffle {cards|random KY card|random KY cards} into your deck." — cards 3
-//!   Radiant: "Shuffle {cards|random Radiant KY card|random Radiant KY cards} into your deck." — cards 3
-//!
-//! The whole card is one `shuffleRandomFromCatalog` (R1828002): `cards` independent picks (repeats
-//! allowed, R60) from the KY cards, Radiant on the Radiant face, R80's cap turning the rest away.
-//! Being a token is data (§7) and the text names no token, so §5.1 keeps the KY tokens out of the pool.
+//! Its only generator is #51 KY's Private Tutor's "No match at all".
+//! One `shuffleRandomFromCatalog` (R1828002): `cards` independent picks (repeats allowed, R60) from the KY
+//! cards, Radiant on the Radiant face, R80's cap turning the rest away. Being a token is data (§7) and the
+//! text names no token, so §5.1 keeps the KY tokens out of the pool.
 //! R11: a SPELL token goes to the GY like any spell (§3.2), so Discover can find it (R50, #72 Reminisce).
-//!
-//! Through v0.4.9 it was "Draw {draw}."; `script_v0_4_9` keeps that for those versions' replays (R767000).
-//! Through v0.2.5f it printed "Draw 1" and "Draw 2" and declared no number, so the kept script reads
-//! those printed numbers there (R2657006, R4382001).
+//! `script_v0_4_9` keeps "Draw {draw}" for replays through v0.4.9 (R767000); through v0.2.5f it declared
+//! no number, so it reads the printed ones (R2657006, R4382001).
 
 use jackioh_engine::effects::shuffle_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -32,14 +26,11 @@ fn notebook() -> Script {
     }
 }
 
-/// R4382001: what the base face drew through v0.2.5f, printed before `draw` was declared.
 const PRINTED_DRAW: i32 = 1;
 
-/// R4382001: what the Radiant face drew through v0.2.5f.
 const PRINTED_RADIANT_DRAW: i32 = 2;
 
-/// Through v0.4.9: draws `draw`, 1 on the base face and 2 on the Radiant; `printed` before v0.2.6 declared
-/// it (R2657006).
+/// Through v0.4.9: draws `draw`; `printed` before v0.2.6 declared it (R2657006).
 fn notebook_v0_4_9(printed: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -55,7 +46,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.4.9 the card drew; `KEPT_SCRIPTS` keeps it.
 pub fn script_v0_4_9() -> CardScripts {
     CardScripts {
         base: notebook_v0_4_9(PRINTED_DRAW),
@@ -63,8 +53,7 @@ pub fn script_v0_4_9() -> CardScripts {
     }
 }
 
-// #51.1 KY's Empty Notebook (SPEC §8.3, §7, §5.1, §6.3 Shuffle into; R11, R50, R60, R1828002).
-// BUILD M4-T4 row 51.1 (R1828002, R60, R80).
+// #51.1 KY's Empty Notebook (R11, R50, R60, R1828002, R80).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -74,25 +63,19 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// Three ordinary library cards, top first, so a draw is visible as an id moving to the hand.
     const LIBRARY: [&str; 3] = ["core-005", "core-016", "core-010"];
 
-    /// §2.5/R82 TURN ANCHOR. #10 Rapid Replenish, a 0-cost Spell, is always an affordable play, so one in
-    /// hand keeps a side's turn from auto-ending; it adds no body and nothing to a count but its own.
+    /// §2.5/R82 TURN ANCHOR: a 0-cost Spell in hand keeps a turn from auto-ending.
     const ANCHOR: &str = "core-010";
 
-    /// The ids a query answers, in its order.
     fn ids_of_defs<T: std::borrow::Borrow<CardDef>>(defs: Vec<T>) -> Vec<String> {
         defs.iter().map(|def| <T as std::borrow::Borrow<CardDef>>::borrow(def).id.clone()).collect()
     }
 
-    /// The non-token KY cards, the pool the Notebook shuffles from (§5.1).
     fn ky_pool() -> Vec<String> {
         ids_of_defs(crate::query::query(&json_as(json!({ "tags": ["KY"] }))))
     }
 
-    /// p1 plays the Notebook on `radiant`'s face, its `cards` stepped `step` times, with `seed`, and
-    /// returns the scenario and the cards its play put in the library.
     fn shuffled(seed: &str, radiant: bool, step: i32) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -107,7 +90,6 @@ mod tests {
         (s, added)
     }
 
-    /// How many cards the play shuffled into the deck, one `shuffledIn` event each.
     fn shuffled_in(s: &Scenario) -> usize {
         s.events().iter().filter(|event| event.event_type() == GameEventType::ShuffledIn).count()
     }
@@ -118,8 +100,6 @@ mod tests {
             let (s, _) = shuffled("notebook-tuned", false, step);
             assert_eq!(shuffled_in(&s), count);
         }
-        // A card shuffled in may leave the deck by its own effect, so the deck grows by the count only on a
-        // seed where none does: the first one that does for both steps.
         let seed = seed_where("notebook-tuned", |seed| {
             [(1, 4), (-1, 2)].iter().all(|&(step, count)| shuffled(seed, false, step).1.len() == count)
         });
@@ -135,8 +115,8 @@ mod tests {
 
         #[test]
         fn r1828002_shuffles_3_random_non_token_ky_cards_into_your_deck() {
-            // A card shuffled in may leave the deck by its own effect (M #87 Tatches the Totem summons itself),
-            // so the deck holds all three only on a seed where none does, searched for (#848).
+            // A card shuffled in may leave the deck by its own effect (M #87 Tatches the Totem), so search
+            // a seed where none does (#848).
             let seed = seed_where("notebook-base", |seed| shuffled(seed, false, 0).1.len() == 3);
             let (mut s, added) = shuffled(&seed, false, 0);
             assert_eq!(added.len(), 3);
@@ -148,7 +128,7 @@ mod tests {
             s.expect_in_zone("core-051-1", "graveyard");
         }
 
-        /// R80: a card shuffled into a full library is not created, so a deck one short of its cap takes one.
+        /// R80: a card shuffled into a full library is not created.
         #[test]
         fn r1828002_a_deck_one_short_of_its_cap_takes_one_and_turns_the_rest_away() {
             crate::register_all();
@@ -169,7 +149,6 @@ mod tests {
 
         #[test]
         fn r1828002_across_30_seeds_no_ky_token_is_shuffled_in() {
-            // The token pool as it is, not as the pool probe (#3117) rotates it: its order is asserted.
             let tokens = ids_of_defs(jackioh_engine::testkit::with_pool_shift(0, || {
                 crate::query::query(&json_as(json!({ "tags": ["KY", "Token"] })))
             }));
@@ -196,7 +175,6 @@ mod tests {
                     }
                 }
             }
-            // R60: the picks reach across the pool.
             assert!(seen.len() > 3);
         }
 
@@ -205,7 +183,6 @@ mod tests {
             let mut s = scenario(json!({ "p1": { "hand": ["core-051-1"], "library": LIBRARY } }));
 
             s.play("core-051-1", json!({})).expect_in_zone("core-051-1", "graveyard");
-            // R50: which is why #72 Reminisce can then Discover it back out of the graveyard.
             let graveyard = def_ids(&s.pile(P1, "graveyard"));
             assert!(graveyard.contains(&"core-051-1".to_string()));
         }
@@ -216,7 +193,6 @@ mod tests {
 
         #[test]
         fn r1828002_shuffles_3_random_radiant_ky_cards_into_your_deck() {
-            // As the base face's: a seed where no card shuffled in leaves the deck.
             let seed = seed_where("notebook-radiant", |seed| shuffled(seed, true, 0).1.len() == 3);
             let (s, added) = shuffled(&seed, true, 0);
             assert_eq!(added.len(), 3);
@@ -228,7 +204,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.4.9 and before.
     mod v0_4_9 {
         use super::*;
 
@@ -245,8 +220,8 @@ mod tests {
             });
         }
 
-        /// R4382001: through v0.2.5f the card declared no `draw` and printed "Draw 1" and "Draw 2", and a
-        /// replay of then folds under the same kept script, which draws those.
+        /// R4382001: through v0.2.5f the card printed "Draw 1" and "Draw 2"; a replay folds under the kept
+        /// script, which draws those.
         #[test]
         fn r4382001_a_game_on_v0_2_5f_draws_its_printed_1_and_2_radiant() {
             use super::super::{ID, PRINTED_DRAW, PRINTED_RADIANT_DRAW};
@@ -324,7 +299,6 @@ mod tests {
                 ids_of_defs(crate::query::query(&json_as(json!({ "defId": "core-051-1" })))),
                 vec!["core-051-1".to_string()]
             );
-            // A cost or type filter that does not ask for tokens still cannot reach it.
             assert!(
                 !ids_of_defs(crate::query::query(&json_as(json!({ "type": "Spell", "cost": 1 })))).contains(&"core-051-1".to_string())
             );

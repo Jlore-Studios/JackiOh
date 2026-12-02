@@ -1,30 +1,17 @@
-//! Meditative+ #20 KY's Competition (SPEC §8.9 row 20, R1184000, R1184001, R420, R465). (2) Spell,
-//! KY, Rare.
-//!
-//!   Base:    "Answer three-digit sums one after another until you stop, miss one or 60 seconds pass.
-//!             Then summon a Lil' Kenny with X/X, X your correct answers."
-//!   Radiant: "Answer one- and two-digit sums one after another until you stop, miss one or 60 seconds
-//!             pass. Then summon a Radiant Lil' Kenny with 2X/2X, X your correct answers."
-//!
-//! The whole card is the engine's question sequence (`subsystems/ky_competition.rs`): C+ #42's
-//! `answer` prompt asked again after each right answer, with Stop, the streak in the prompt's resume
-//! data, each question rolled from the match rng (three-digit addition or subtraction; the Radiant
-//! face one- and two-digit), the key never leaving the engine (R465); a wrong answer, Stop or a timeout
-//! (R1184001) ends it, and so does the `KY_COMPETITION_MAX`th right answer. The 60 seconds are its
-//! host's to keep (R1563006): the server's match clock and the practice session's machine answer Stop when
-//! they pass, as a timeout does; the engine names the open question for them. Then M+ #20.1 Lil' Kenny is
-//! summoned with X the right answers (R1184003), Radiant on the Radiant face, whose own face makes it
-//! 2X/2X; none at X = 0. Both faces run the same script: the steps read the face that cast it.
-//! Declares no numbers.
-//!
-//! Voice audio is owed with the patch that ships the set (R1420): the `card-audio.json5` entry and
-//! its `card-text.yaml` lines are written, and the release renders it (`[gen:voice]`, R1448).
+//! Meditative+ #20 KY's Competition (SPEC §8.9 row 20, R1184000, R1184001, R420, R465, R1184002).
+//! The engine's question sequence (`subsystems/ky_competition.rs`): C+ #42's `answer` prompt asked again
+//! after each right answer, with Stop, the streak in the resume data, each question rolled from the match
+//! rng (the key never leaving the engine, R465). A wrong answer, Stop, a timeout (R1184001) or the
+//! `KY_COMPETITION_MAX`th right answer ends it. The 60 seconds are the host's to keep (R1563006): the
+//! server's match clock and the practice machine answer Stop; the engine names the open question for
+//! them. Then M+ #20.1 Lil' Kenny is summoned with X the right answers (R1184003), Radiant on the Radiant
+//! face; none at X = 0. Both faces run one script.
+//! Voice audio is owed with the set's patch (R1420, `[gen:voice]` R1448).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-020";
 
-/// The token an ended sequence summons (M+ #20.1).
 const KENNY: &str = "meditativeplus-020-1";
 
 pub fn script() -> CardScripts {
@@ -38,8 +25,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Meditative+ #20 KY's Competition — SPEC §8.9 row 20, R1184000, R1184001, R420, R465, BUILD M11
-// row (R1184002).
 #[cfg(test)]
 mod tests {
     use super::*;

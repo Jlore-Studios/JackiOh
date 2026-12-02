@@ -1,24 +1,17 @@
-//! FvH #100.2 Human Golem (SPEC §8.14 row 100.2; R5237010): (4) Unit, Token (printed Legendary), Human,
-//! Golem, 5/5 → 10/10, of the held Felinors vs Humans set. Its maker is FvH #100 Call to Chaos (Felinors
-//! vs. Humans Edition), entry 9.
-//!   Base:    "Rush, Taunt / Immune to Felinors. / Aura: Your other Humans have +{buff}/+{buff}." — buff 5.
-//!   Radiant: the same text, buff 10.
-//! Engine: Rush and Taunt are catalog data. Immune to Felinors is `StaticFlags.immune_to_tag` Felinor
-//! (R5237010), as #100.1's Immune to Humans: a card whose tags hold Felinor cannot target, affect or damage
-//! it, a Felinor attacker's combat damage included; it bars no attack. Aura (§10.4): every other Human Unit
-//! its controller has on the field (granted tags read, R923; one standing in the backrow too, R1081000)
-//! has +`buff`/+`buff`, S #88 Siva 2's aura over Humans with TG #3's "other".
+//! FvH #100.2 Human Golem (SPEC §8.14 row 100.2; R5237010, R923, R1081000, §10.4).
+//! Immune to Felinors is `StaticFlags.immune_to_tag` Felinor (R5237010), as #100.1's: a card whose tags hold
+//! Felinor cannot target, affect or damage it, a Felinor attacker's combat damage included; it bars no
+//! attack. Aura (§10.4): every other Human Unit its controller has on the field (granted tags read, R923;
+//! one in the backrow too, R1081000) has +`buff`/+`buff`, as S #88's aura over Humans with TG #3's "other".
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-100-2";
 
-/// The declared "+{buff}/+{buff}" (`params`).
 const BUFF_KEY: &str = "buff";
 
 fn golem() -> Script {
     Script {
-        // R5237010: Immune to Felinors.
         static_flags: Some(StaticFlags {
             immune_to_tag: Some(Tag::Felinor),
             ..StaticFlags::default()
@@ -44,14 +37,12 @@ fn golem() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's +10/+10 is its declared `buff`, which `param` reads off the running
-    // face; its stats are the catalog's.
+    // One script: the Radiant face's +10/+10 is its declared `buff`, read off the running face.
     let base = golem();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #100.2 Human Golem — SPEC §8.14 row 100.2, R5237010.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -60,17 +51,15 @@ mod tests {
     use super::ID;
     use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    /// A Unit a test tags Human, another left untagged, and a sturdy one that strikes back.
+    const FILLER: &str = "core-005"; // Stockpile
     const ALLY: &str = "stand-in (1) 2/2";
     const OTHER: &str = "stand-in (1) 2/2";
     const WALL: &str = "stand-in (1) 3/9";
-    /// The declared buff on each face.
     const BUFF: i32 = 5;
     const RADIANT_BUFF: i32 = 10;
     const HEALTH: i32 = 5;
 
-    /// p1: the Golem in lane 1, a Human `ALLY` in lane 2, an untagged `OTHER` in lane 3; p2: a Human in lane 1.
+    /// p1: the Golem in lane 1, a Human ALLY in lane 2, an untagged OTHER in lane 3; p2: a Human in lane 1.
     fn board(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
@@ -105,7 +94,6 @@ mod tests {
         assert_eq!(stats_at(&s, P1, 1), own, "the Golem itself");
     }
 
-    /// The Golem attacks a Felinor, which strikes back for nothing.
     fn felinors_strike_it_for_nothing(radiant: bool, health: i32) {
         let mut s = board(radiant);
         let wall = s.unit_at(P2, 1).id;

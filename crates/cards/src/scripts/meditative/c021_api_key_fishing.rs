@@ -1,15 +1,9 @@
-//! M #21 API Key Fishing (SPEC §8.8 row 21, BUILD M10 row M 21). (0, embiggen 1) Spell, Rare.
-//!   Base:    "{chance}% chance: Steal your opponent's hand.
-//!            Embiggened (+1): {paidChance}% instead.
-//!            End of turn: Add an API Key Fishing to your hand." (2; 5 step 2)
-//!   Radiant: the same, but "End of turn: Add a Radiant API Key Fishing to your hand." (4; 10 step 2)
-//!
-//! Embiggen per §2.3. A success gives the opponent's whole hand: the cards become their taker's
-//! (E2/E16, R12), the hand cap burns the overflow into the taker's graveyard, and `stolen` is hidden
-//! per zone (R97). The `end_of_turn` hook works from the graveyard on the turn the card was played
-//! (the return flag, R153, R155) and adds a fresh copy while this one stays: a base one from the base
-//! face (a generated card isn't Radiant unless said, §5.2; R805), a Radiant one from the Radiant face
-//! (#1828, R1828000). Both numbers are read through `param` (R386).
+//! M #21 API Key Fishing (SPEC §8.8 row 21, §2.3, §5.2, R12, R97, R153, R155, R386, R805, R1828000).
+//! A success gives the opponent's whole hand: the cards become their taker's (E2/E16), the hand cap
+//! burns the overflow into the taker's graveyard, and `stolen` is hidden per zone. The `end_of_turn`
+//! hook works from the graveyard on the turn the card was played (the return flag) and adds a fresh
+//! copy while this one stays: base from the base face (a generated card isn't Radiant unless said,
+//! R805), Radiant from the Radiant face (R1828000). Both numbers are read through `param`.
 
 use jackioh_engine::effects::{add_to_hand, give_from_hand};
 use jackioh_engine::prelude::*;
@@ -19,7 +13,7 @@ pub const ID: &str = "meditative-021";
 const PERCENT: i32 = 100;
 
 /// §5.1 and R68, as Core #23 Reoccurring Dream reads them: at the end of the turn it was played on,
-/// the spell adds its copy from the graveyard — flagged for the return, or in this turn's play log.
+/// the spell adds its copy from the graveyard.
 fn returns_this_turn(ctx: &EffectContext<'_>) -> bool {
     let Some(self_) = ctx.live_self() else {
         return false;
@@ -30,7 +24,6 @@ fn returns_this_turn(ctx: &EffectContext<'_>) -> bool {
     was_played_this_turn(&*ctx.state, self_.controller, self_)
 }
 
-/// The script of a face whose end-of-turn copy is Radiant when `adds_radiant` is.
 fn fishing(adds_radiant: bool) -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -72,7 +65,6 @@ pub fn script_v0_4_9() -> CardScripts {
     }
 }
 
-// M #21 API Key Fishing — SPEC §8.8 row 21, BUILD M10 row M 21 (MD-A25).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,11 +77,10 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const FISHING: &str = "meditative-021";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
 
-    /// p1 holds a Radiant API Key Fishing, against a hand to take.
     fn radiant_return() -> Scenario {
         scenario(json!({
             "seed": "meditative-021-radiant-return",
@@ -98,7 +89,6 @@ mod tests {
         }))
     }
 
-    /// p1's hand defs of `def`, with radiance.
     fn hand_copies(s: &Scenario, def: &str) -> Vec<bool> {
         s.hand(P1).iter().filter(|card| card.def_id == def).map(|card| card.radiant).collect()
     }
@@ -106,8 +96,7 @@ mod tests {
     mod meditative_021 {
         use super::*;
 
-        /// The seeds the tests below use came from this sweep: on every seed the paid roll takes the
-        /// hand whenever the base roll does, the same draw read against higher odds.
+        /// The seeds below came from this sweep: the paid roll takes the hand whenever the base roll does.
         #[test]
         fn paid_odds_take_every_hand_the_base_odds_take() {
             crate::register_all();
@@ -134,7 +123,7 @@ mod tests {
         #[test]
         fn a_success_takes_their_whole_hand() {
             let mut s = scenario(json!({
-                // This seed passes the base 2%.
+                // Passes the base 2%.
                 "seed": "probe-32",
                 "p1": { "hand": [FISHING, TIMMY], "field": [TIMMY] },
                 "p2": { "hand": [FILLER, VANILLA], "field": [TIMMY] },
@@ -151,7 +140,7 @@ mod tests {
         #[test]
         fn a_failure_takes_nothing() {
             let mut s = scenario(json!({
-                // This seed fails the base 2% (and the paid 5%).
+                // Fails the base 2% and the paid 5%.
                 "seed": "probe-0",
                 "p1": { "hand": [FISHING, TIMMY], "field": [TIMMY] },
                 "p2": { "hand": [FILLER, VANILLA], "field": [TIMMY] },
@@ -166,7 +155,7 @@ mod tests {
         #[test]
         fn paid_1_uses_paid_chance() {
             crate::register_all();
-            // This seed fails the base 2% and passes the paid 5%: the same roll, two prices.
+            // Fails the base 2%, passes the paid 5%: one roll, two prices.
             let mut s = scenario(json!({
                 "seed": "probe-5",
                 "p1": { "hand": [FISHING, TIMMY], "mana": 9, "field": [TIMMY] },
@@ -192,8 +181,7 @@ mod tests {
 
             s.end_turn();
 
-            // A fresh card in hand, while the played one, named by its id (by its definition the
-            // new one in hand would answer), stays in the graveyard.
+            // The played card, named by its id, stays in the graveyard; the new one is in hand.
             assert_eq!(hand_copies(&s, FISHING), vec![false]);
             assert!(s.hand(P1).iter().all(|card| card.id != played));
             s.expect_in_zone(&played, "graveyard");
@@ -228,8 +216,7 @@ mod tests {
             s.expect_in_zone(&played, "graveyard");
         }
 
-        /// R1828000: the Radiant face rolls 4%, and 10% Embiggened. Each roll is pinned to a cursor whose
-        /// draw lands in the band named, `[lo, hi)`, the play drawing nothing before the roll.
+        /// R1828000: Radiant rolls 4%, 10% Embiggened; each roll is pinned to a cursor, band `[lo, hi)`.
         #[test]
         fn r1828000_the_radiant_face_rolls_4_and_10_embiggened() {
             const SEED: &str = "meditative-021-radiant-odds";
@@ -254,7 +241,6 @@ mod tests {
             assert!(!takes(band(0.10, 0.12), true), "v0.4.9's 12% is gone");
         }
 
-        /// R767000: a game on v0.4.9 folds under the kept script, whose Radiant face added a base copy.
         #[test]
         fn r767000_r1828000_a_game_on_v0_4_9_folds_under_the_kept_script_the_radiant_face_adds_a_base_copy() {
             crate::register_all();

@@ -1,19 +1,11 @@
-//! C #11 Mind Melt (SPEC §8.6 row 11, §10.6, §10.8; R65, R81, R177, R1838000). Spell,
-//! cost 1, Common.
-//!   Base:    "Tradable\nLook at your opponent's hand. Exile {cards|card|cards} from it."
-//!   Radiant: "Tradable\nLook at your opponent's hand. Choose a cost. Exile every card of that cost from it."
-//!   Tradable since issue #4440 (R1838000): catalog data the engine reads in the hand (`trade.rs`), so
-//!   nothing here runs for it, and the shipped catalogs keep it off through v0.6.9n (R767000).
-//!
-//! LOOKING AT THE HAND is the prompt itself (B5 E17): `chooseFromHand({ of: "enemy" })` offers the
-//! opponent's hand cards to you, and `viewFor` shows an open prompt's options to the player it is for
-//! alone — the hand's owner reads only that a prompt is open for you (R177). Exile is public, so from
-//! then on both players read the exiled cards. The count is `param(ctx, "cards")`, so an Upgrade makes
-//! it two; a shorter hand offers what it holds, and an empty hand asks nothing (`openPrompt`).
-//!
-//! THE RADIANT COST is the one each card would be played for now (R65, `effectiveCost`): the engine's
-//! `chooseCostInHand` groups the hand by it into the options of a `number` prompt, and `exileMatching`
-//! reads the same cost when it sweeps the hand, so the group chosen is the group exiled.
+//! C #11 Mind Melt (SPEC §8.6 row 11, §10.6, §10.8; R65, R81, R177, R386, R1838000).
+//! Tradable is catalog data the engine reads in the hand (`trade.rs`, R1838000); the shipped catalogs
+//! keep it off through v0.6.9n (R767000). The look is the prompt itself (B5 E17): `chooseFromHand`
+//! offers their hand to you, and `viewFor` shows its options to you alone, their owner reading only
+//! that a prompt is open (R177); exile is public. A shorter hand offers what it holds, an empty one asks
+//! nothing (`openPrompt`). The Radiant cost is each card's play cost now (R65, `effectiveCost`):
+//! `chooseCostInHand` groups the hand by it for a `number` prompt and `exileMatching` sweeps by the same
+//! cost, so the group chosen is the group exiled.
 
 use jackioh_engine::prelude::*;
 
@@ -62,10 +54,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #11 Mind Melt — SPEC §8.6 row 11, BUILD M9 Classic row C 11: the prompt's options are the
-// opponent's hand cards, readable by you alone (§10.8); their view shows a prompt open and names none
-// of its options (R177); radiant: the options are their hand grouped by cost (R65); its tuned number
-// (cards exiled) reads through `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -78,8 +66,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const MELT: &str = "classic-011";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, p1's spare card (§2.5).
-    const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
+    const FILLER: &str = "core-005"; // Stockpile: p1's spare card (§2.5).
+    const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const FELINORS: &str = "core-012"; // Duplicating Felinors
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
@@ -121,8 +109,7 @@ mod tests {
             .any(|event| matches!(event, GameEvent::Exiled { instance_id, .. } if instance_id == id))
     }
 
-    /// R1838000: Mind Melt is Tradable on both faces since issue #4440 — Traded from the hand into the deck
-    /// for a draw, at no mana — and a Trade is no play of it (R1838002): it looks at no hand.
+    /// R1838000; a Trade is no play of it (R1838002), so it looks at no hand.
     #[test]
     fn r1838000_both_faces_trade_into_the_deck_for_a_draw_at_no_mana() {
         for radiant in [false, true] {

@@ -1,17 +1,12 @@
-//! C+ #71 Book of Buff (SPEC §8.7 row 71, R386; BUILD M9 row C+ 71). (1) Spell, Book, Epic.
-//!   Base:    "Buff a permanent {times|time|times}." — times 3 (4 until issue #4154)
-//!   Radiant: "Buff a card {times|time|times}. It may be a card in your hand." — times 6 (8 until issue #4154)
-//!
-//! A declared target (R81): a permanent on either side, and on the Radiant face also a card in your own
-//! hand (a broader scope, R275, as C+ #72 Book of Nerf's). `times` separate Upgrades, each its own draw
-//! (R386); an Immutable card is left alone. The Radiant eight is the declared `times`.
+//! C+ #71 Book of Buff (SPEC §8.7 row 71, R386, R81, R275, R97, R177).
+//! A declared target (R81): a permanent on either side, on Radiant also a card in your hand (R275, as C+ #72's).
+//! `times` separate Upgrades, each its own draw (R386); an Immutable card is left alone.
 
 use jackioh_engine::effects::upgrade;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-071";
 
-/// One face: what it may target, a permanent, and with `hand` a card in your hand too.
 fn book(hand: bool) -> Script {
     let of = if hand { json!(["unit", "backrow", "hand"]) } else { json!(["unit", "backrow"]) };
     Script {
@@ -32,8 +27,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000 (#2179): through v0.5.2 both faces could take a card in your hand; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.5.2 both faces could take a card in your hand; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: book(true),
@@ -41,7 +35,6 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// C+ #71 Book of Buff — SPEC §8.7 row 71, BUILD M9 row C+ 71 (R177, R97).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,14 +47,13 @@ mod tests {
 
     const BOOK: &str = "classicplus-071";
     const UNIT: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Radiant it is Immutable.
-    const TRAP: &str = "core-041"; // Sheepish: set face-down
+    const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
+    const TRAP: &str = "core-041"; // Sheepish
     const FIELD: &str = "core-006"; // Mana Well
     const FILLER: &str = "core-005";
 
     use crate::js;
 
-    /// The `upgraded` events, as their JSON (`instanceId`, `defId`, `change`).
     fn upgrades(events: &[GameEvent]) -> Vec<Value> {
         events.iter().filter(|event| matches!(event, GameEvent::Upgraded { .. })).map(js).collect()
     }

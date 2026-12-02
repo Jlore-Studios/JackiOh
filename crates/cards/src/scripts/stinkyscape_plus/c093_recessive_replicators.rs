@@ -1,19 +1,15 @@
-//! SPEC §8.12 S+ #93 Recessive Replicators (Unit 4/4 → 8/8, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Evolves when a friendly Unit dies. / Evolve: Gain “Death: Resummon that Unit.”"
-//!   Radiant: "Evolves when a friendly Unit dies. / Evolve: Gain “Death: Resummon that Unit. Make it Radiant.”"
-//!
-//! R3542002: "that Unit" is the first friendly card that died as a Unit (R4423000, superseding R3542002's "whose
-//! definition is a Unit"; a token included) whose death evolved this, remembered with its face (`Destroyed` is
-//! the card's own trigger evolving itself, R3536001). A Unit set face-down by its Cloaked and destroyed before
-//! it reveals died as a Field Trap and evolves nothing; an Animated Field Spell or Trap killed in a unit zone
-//! died as a Unit and evolves it, and is resummoned as its printed card, which a summon places in the backrow.
-//! `script_v0_6_9i` keeps the definition's type for v0.6.9l and before (R767000).
-//! One that is already evolved, or that dies in the same pass as the Unit, remembers nothing more. Its Evolve
-//! text gains one Death each run (`gainedDeaths`, a list in its memory): under High Evolutionary's Aura it
-//! gains two or three, and the Death, read as it dies (R78), resummons a fresh copy of that Unit for each
-//! (`summon`, R1: no Cry, R64's zone). A copy is Radiant when that Unit died Radiant, and always on the
-//! Radiant face. A Replicators evolved with no such death (High Evolutionary's Cry) gains nothing. The preview
-//! names that Unit on the field, to both seats: the death was public (R2476000).
+//! SPEC §8.12 S+ #93 Recessive Replicators (R1420, R3535000, R3542002, R4423000, R2476000, R3536000, R3536003).
+//! R3542002: "that Unit" is the first friendly card that died as a Unit (R4423000, superseding R3542002's
+//! "whose definition is a Unit"; a token included) whose death evolved this, remembered with its face
+//! (`Destroyed` is the card's own trigger evolving itself, R3536001). A Unit set face-down by its Cloaked and
+//! destroyed before it reveals died as a Field Trap and evolves nothing; an Animated Field Spell or Trap
+//! killed in a unit zone died as a Unit, and is resummoned as its printed card, which a summon places in the
+//! backrow. One already evolved, or dying in the same pass as the Unit, remembers nothing more. Its Evolve
+//! text gains one Death per run (`gainedDeaths`): under High Evolutionary's Aura it gains two or three, and
+//! the Death, read as it dies (R78), resummons a fresh copy of that Unit for each (`summon`, R1: no Cry,
+//! R64's zone), Radiant when that Unit died Radiant and always on the Radiant face. Evolved with no such
+//! death it gains nothing. The preview names that Unit on the field to both seats: the death was public
+//! (R2476000). `script_v0_6_9i` reads the definition's type, for v0.6.9l and before (R767000).
 
 use jackioh_engine::effects::{remember, summon};
 use jackioh_engine::prelude::*;
@@ -21,14 +17,10 @@ use serde::{Deserialize, Serialize};
 
 pub const ID: &str = "stinkyscapeplus-093";
 
-/// The memory key of "that Unit".
 const THAT_UNIT: &str = "thatUnit";
-/// The memory key of the Deaths gained: one `ThatUnit` per run of its Evolve text.
 const GAINED: &str = "gainedDeaths";
-/// R2476000: the words of the text the preview follows.
 const THAT_UNIT_LABEL: &str = "that Unit";
 
-/// The Unit whose death evolved it, as it rides the card's memory (plain JSON).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct ThatUnit {
@@ -40,7 +32,6 @@ fn that_unit_in(stored: Option<&Value>) -> Option<ThatUnit> {
     serde_json::from_value(stored?.clone()).ok()
 }
 
-/// The Deaths gained so far; anything but a list reads as none.
 fn gained_in(stored: Option<&Value>) -> Vec<ThatUnit> {
     match stored {
         Some(Value::Array(list)) => list.iter().filter_map(|unit| that_unit_in(Some(unit))).collect(),
@@ -48,7 +39,7 @@ fn gained_in(stored: Option<&Value>) -> Vec<ThatUnit> {
     }
 }
 
-/// R2476000: "that Unit" after its words, once it is remembered, else the dash; on the field only.
+/// R2476000: the preview, on the field only.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -134,8 +125,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: a Unit's death read by the dead card's definition (R4423000), through v0.6.9l; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: replays through v0.6.9l, reading a death by the dead card's definition (R4423000).
 pub fn script_v0_6_9i() -> CardScripts {
     CardScripts {
         base: replicators(false, true),
@@ -143,7 +133,6 @@ pub fn script_v0_6_9i() -> CardScripts {
     }
 }
 
-// S+ #93 Recessive Replicators — SPEC §8.12 row 93 (R3542002; R1, R64, R78, R2476000, R3536000, R3536003).
 #[cfg(test)]
 mod tests {
     use super::{ID, THAT_UNIT_LABEL};
@@ -162,7 +151,6 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const OTHER: &str = "stand-in (2) 5/5 R10/10";
 
-    /// p1's Replicators (Radiant if `radiant`) in lane 1 and `field` after it, with `hand` and three Hit Jobs.
     fn board(seed: &str, radiant: bool, field: Value, hand: Value) -> Scenario {
         let mut units = vec![json!({ "def": ID, "radiant": radiant })];
         units.extend(field.as_array().cloned().unwrap_or_default());
@@ -175,7 +163,6 @@ mod tests {
         }))
     }
 
-    /// p1 kills the Unit of `player`'s in `lane` with a Hit Job.
     fn kill(s: &mut Scenario, player: PlayerId, lane: i32) {
         let target = pick::unit_at(s, player, lane);
         s.play(HIT_JOB, json!({ "targets": target }));
@@ -324,8 +311,8 @@ mod tests {
         }
     }
 
-    /// R2476000: it names that Unit after "that Unit" on the field, to both seats, a Radiant one as Radiant;
-    /// before it evolves it shows the dash.
+    /// R2476000: it names that Unit on the field, to both seats, a Radiant one as Radiant; before it evolves,
+    /// the dash.
     #[test]
     fn r2476000_it_names_that_unit_on_the_field_to_both_seats() {
         let mut s = board("s093-preview", false, json!([{ "def": VANILLA, "radiant": true }]), json!([]));
@@ -339,14 +326,13 @@ mod tests {
         assert_eq!(preview_seen(&s, P2, &replicators), named);
     }
 
-    /// R4423000: a friendly death evolves it by what the card was on the field as it died.
     mod r4423000_what_it_died_as {
         use super::*;
 
         const FILLER: &str = "core-005";
 
-        /// p1 sets a Cloaked Toe Cracker face-down and destroys it with Magic Jammed before it reveals,
-        /// its Replicators in unit lane 1; the Replicators' id and the set card's.
+        /// p1 sets a Cloaked Toe Cracker and destroys it with Magic Jammed before it reveals; the Replicators'
+        /// id and the set card's.
         fn jammed() -> (Scenario, String, String) {
             let mut s = scenario(json!({
                 "seed": "s093-cloaked",

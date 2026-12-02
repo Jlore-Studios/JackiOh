@@ -1,18 +1,12 @@
-//! SPEC §8.12 S+ #135 Crawler Swarm (§7, R64, R1136000, R1420, R3535000, R4154301): (3) Spell ((2) until
-//! issue #3996), Mindustrial, Common, a card of the Stinkyscape+ set.
-//!   Base:    "Fill your board with Crawlers."
-//!   Radiant: "Fill your board with Radiant Crawlers."
-//!
-//! Engine: its Cry is one `fillBoard` of the Crawler (S+ #120): a Crawler in every empty unit zone of its
-//! caster's side, left to right (R64, R1136000), Radiant on the Radiant face. Their arrival adds nothing:
-//! each Crawler's Death adds or cheapens a Toxopid (R4154301; through v0.6.6h the first Crawler to arrive
-//! each game added one, R3560000).
+//! SPEC §8.12 S+ #135 Crawler Swarm (§7, R64, R1136000, R1420, R3535000, R4154301).
+//! Its Cry is one `fillBoard` of the Crawler (S+ #120): one in every empty unit zone of its caster's side, left
+//! to right (R64, R1136000), Radiant on the Radiant face. Their arrival adds nothing: each Crawler's Death adds
+//! or cheapens a Toxopid (R4154301; through v0.6.6h the first to arrive added one, R3560000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-135";
 
-/// The Crawler (S+ #120).
 const CRAWLER: &str = "stinkyscapeplus-120";
 
 fn swarm(radiant: bool) -> Script {
@@ -31,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #135 Crawler Swarm — SPEC §8.12 row S+ 135 (R64, R4154301).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,7 +45,6 @@ mod tests {
         }))
     }
 
-    /// The Crawlers on p1's field, by lane.
     fn crawlers(s: &Scenario) -> Vec<(i32, CardInstance)> {
         (1..=UNIT_ZONES)
             .filter_map(|lane| s.unit(P1, lane).map(|unit| (lane, unit)))

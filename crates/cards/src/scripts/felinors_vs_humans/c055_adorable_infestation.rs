@@ -1,22 +1,15 @@
-//! FvH #55 Adorable Infestation (SPEC §8.14 row 55): (0) Spell, Common, of the Felinors vs Humans set.
-//!   Base:    "Give a Unit +{buff}/+{buff}. Summon a Felinor Token and add a Felinor Token to your hand."
-//!            (buff 1)
-//!   Radiant: "Echo 1" and the same.
-//!
-//! One declared Unit on either side (R81) takes a `buff` of the declared `buff` (R386); then a `summon` of
-//! a Felinor Token into the leftmost open unit zone (R64) and an `add_to_hand` of another, each the token's
-//! base face (the text says 1/1 on both faces), whatever the buff found. The Radiant face prints Echo 1
-//! (`StaticFlags.echo`, §6.2): it resolves once more and asks a new target, since it keeps none (R3048002).
-//! The Echo's 1 is a keyword count, fixed (R1748003).
+//! FvH #55 Adorable Infestation (SPEC §8.14 row 55; R81, R386, R64, R3048002, R1748003).
+//! One declared Unit on either side (R81) gets a `buff` (R386); then a `summon` of a Felinor Token into
+//! the leftmost open unit zone (R64) and an `add_to_hand` of another, each the base face, whatever the
+//! buff found. Radiant's Echo 1 (`StaticFlags.echo`, §6.2, fixed, R1748003) resolves once more and asks a
+//! new target (R3048002).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-055";
 
-/// The token it summons and adds.
 const FELINOR_TOKEN: &str = "core-t-felinor";
 
-/// The Radiant face's Echo 1: one more resolution.
 const RADIANT_ECHO: i32 = 1;
 
 fn infestation(echo: Option<i32>) -> Script {
@@ -54,7 +47,6 @@ mod tests {
 
     use crate::{filler, scenario};
 
-    /// A sturdy vanilla Unit for each side's lane 1.
     const WALL: &str = "stand-in (1) 1/5";
     /// Stockpile: a Spell each hand keeps.
     const FILLER: &str = "core-005";
@@ -67,7 +59,6 @@ mod tests {
         }))
     }
 
-    /// The Felinor Tokens on p1's field, lane by lane.
     fn tokens_on_field(s: &Scenario) -> Vec<CardInstance> {
         (1..=UNIT_ZONES)
             .filter_map(|lane| s.unit(P1, lane))
@@ -75,7 +66,6 @@ mod tests {
             .collect()
     }
 
-    /// The Felinor Tokens in p1's hand.
     fn tokens_in_hand(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id == FELINOR_TOKEN).collect()
     }

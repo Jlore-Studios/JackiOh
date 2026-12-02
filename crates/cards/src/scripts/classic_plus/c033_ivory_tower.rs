@@ -1,19 +1,15 @@
-//! C+ #33 Ivory Tower (SPEC §8.7 row 33, R418, R653, R1194000): (2) Field Spell, Rare.
-//!   Base:    "The first Unit you stack onto this is fused into it.\nAura: Your Units have Flying and Stack."
-//!   Radiant: "The first Unit you stack onto this becomes Radiant and is fused into it.\nAura: Your Units
-//!            have Flying and Stack."
+//! C+ #33 Ivory Tower (SPEC §8.7 row 33, R418, R653, R1194000).
 //! The engine owns the stacking (`fusesCarried`, R446, R653): a Unit you play may name this zone while
 //! no Unit has stood on it this stay, and stands on it while its play resolves, its Cry included. Once
-//! that play has resolved, the Unit on it is fused into this per R77, this the kept card: a Field Spell
-//! still, with the Unit's text and keywords, and the Unit ceases to exist. The Radiant face makes the
-//! Unit Radiant as it lands, so its Cry runs on that face, and fuses it in on its Radiant face (R469).
+//! that play has resolved the Unit is fused into this per R77, this the kept card, with the Unit's text
+//! and keywords. The Radiant face makes the Unit Radiant as it lands, so its Cry runs on that face and
+//! it fuses in Radiant (R469).
 
 use jackioh_engine::effects::{fuse_cards, set_radiant};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-033";
 
-/// The Unit standing on this Tower now, if any.
 fn rider_of(state: &GameState, tower: &CardInstance) -> Option<CardInstance> {
     let at = slot_of(state, tower)?;
     carried_at(state, at).cloned()
@@ -32,8 +28,7 @@ fn is_stacked_play(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     }
 }
 
-/// R653: once the stacked Unit's play has resolved, the Unit standing on this — that card, or what an
-/// answer to the play left in its place — is fused into it.
+/// R653: once the stacked Unit's play has resolved, what stands on this is fused into it.
 fn fuse_in(radiant: bool) -> TriggerDef {
     TriggerDef::new("ivory-tower-fuse", &[GameEventType::CardResolved], move |ctx, event| {
         // The condition is read in `run`, as a `when` would be for a trigger that is no trap (R2271000).
@@ -54,7 +49,6 @@ fn fuse_in(radiant: bool) -> TriggerDef {
     })
 }
 
-/// The Radiant face's landing trigger: the stacked Unit becomes Radiant as it is played onto this.
 fn radiant_on_landing() -> TriggerDef {
     TriggerDef::new("ivory-tower-radiant", &[GameEventType::CardPlayed], |ctx, event| match event {
         GameEvent::CardPlayed { instance_id, .. } if is_stacked_play(ctx, event) => {
@@ -64,9 +58,8 @@ fn radiant_on_landing() -> TriggerDef {
     })
 }
 
-/// R1194000: "Aura: Your Units have Flying and Stack." — its controller's Units on the field (R1081000),
-/// and the Unit cards in their hand and resolving zone, where a play's placement reads them (§10.5
-/// steps 1 and 4, R783007).
+/// R1194000: its controller's Units on the field (R1081000), and the Unit cards in hand and resolving
+/// zone, where a play's placement reads them (§10.5 steps 1 and 4, R783007).
 fn flying_and_stack() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
         let controller = args.self_.controller;
@@ -107,13 +100,11 @@ pub fn script() -> CardScripts {
     tower(Some(flying_and_stack()))
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, with no Aura (patch v0.3.13, #1194);
-/// `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: the scripts v0.3.7b and before ran, with no Aura (#1194); `KEPT_SCRIPTS` folds their replays.
 pub fn script_v0_3_7b() -> CardScripts {
     tower(None)
 }
 
-// C+ #33 Ivory Tower — SPEC §8.7 row 33.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -148,7 +139,6 @@ mod tests {
         p2_backrow: Option<Value>,
     }
 
-    /// p1 with a Tower in backrow lane 2; plays `rider` onto it. Answers `(s, tower, rider)`.
     fn tower_with(rider: &str, opts: TowerOptions) -> (Scenario, String, String) {
         let mut hand = vec![rider];
         hand.extend(opts.hand.unwrap_or_else(|| vec![FILLER]));
@@ -201,7 +191,6 @@ mod tests {
         (unit_has(s.state(), card, KeywordKind::Flying), unit_has(s.state(), card, KeywordKind::Stack))
     }
 
-    /// The first card of this def in `player`'s hand.
     fn held(s: &Scenario, player: PlayerId, def_id: &str) -> CardInstance {
         s.hand(player)
             .into_iter()
@@ -209,7 +198,6 @@ mod tests {
             .unwrap_or_else(|| panic!("no {def_id} in hand"))
     }
 
-    /// The zones `legal_actions` lists for a play of this card, in its order.
     fn zones_listed(s: &Scenario, card: &CardInstance) -> Vec<(Row, i32)> {
         plays_in(s.state(), P1, &card.id)
             .into_iter()
@@ -220,8 +208,7 @@ mod tests {
             .collect()
     }
 
-    /// R1194000: p1 holds a Menace, the opponent a Menace in hand and one on the field, and p1 a
-    /// Vanilla on the field and the Tower (Radiant on `radiant`) in backrow lane 2.
+    /// R1194000: p1 holds a Menace, p2 a Menace in hand and one on the field; p1 a Vanilla and the Tower.
     fn aura_board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
@@ -235,7 +222,6 @@ mod tests {
         }))
     }
 
-    /// R1194000: the Aura reaches p1's Units in hand and on the field and no Spell, and none of p2's.
     fn the_aura_reaches_your_units_alone(s: &Scenario) {
         assert_eq!(winged(s, &held(s, P1, MENACE)), (true, true));
         assert_eq!(winged(s, &s.unit(P1, 1).expect("p1's Vanilla")), (true, true));
@@ -250,8 +236,7 @@ mod tests {
         mod base {
             use super::*;
 
-            /// Issue #3951: Indestructible and Tradable on both faces; Guy Att's Cry destroys every backrow
-            /// card of yours, and the Tower stands, its fused Unit with it.
+            /// Issue #3951: Guy Att's Cry destroys your backrow cards, and the Tower stands with its Unit.
             #[test]
             fn issue_3951_a_destroy_leaves_the_tower_standing_with_its_fused_unit() {
                 for radiant in [false, true] {
@@ -275,9 +260,7 @@ mod tests {
             fn r418_r653_a_unit_you_play_may_name_the_tower_s_zone_its_cry_resolves_then_it_is_fused_into_the_tower() {
                 crate::register_all();
                 let (mut s, tower, rider) = tower_with(TOKENS, TowerOptions::default());
-                // Its Cry ran while it stood on the Tower: a Rush Token in the unit row.
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id).as_deref(), Some(RUSH));
-                // Then it was fused in: the Tower is the kept card, still a Field Spell in its zone.
                 assert_eq!(s.backrow(P1, 2).map(|card| card.id), Some(tower.clone()));
                 let fused = def_of(Some(s.state()), &s.card(&tower).def_id).clone();
                 assert_eq!(fused.type_, CardType::FieldSpell);
@@ -302,7 +285,6 @@ mod tests {
                 crate::register_all();
                 let (s, tower, _rider) =
                     tower_with(TOE_CRACKER, TowerOptions { hand: Some(vec![SHEEPISH, FILLER]), ..TowerOptions::default() });
-                // Issue #4440: Cloaked Toe Cracker's base Aura is "cost (2) less" since.
                 let text = text_of(&s, &tower);
                 assert!(text.contains("Aura: Your Traps cost (") && text.contains(") less."), "{text}");
                 assert_eq!(effective_cost(s.state(), s.card(SHEEPISH), Default::default()), 0);
@@ -319,7 +301,6 @@ mod tests {
                 s.end_turn();
                 let after = costs_of_hand(&s);
                 assert!(after.iter().sum::<i32>() < before.iter().sum::<i32>());
-                // p2's Menace may attack the hero: the Tower's Taunt is a backrow card's, and binds no attacker.
                 s.attack(MENACE, "hero");
                 s.expect_health(P1, HERO_HEALTH - 9);
             }
@@ -402,8 +383,8 @@ mod tests {
                 }));
                 let menace = held(&s, P1, MENACE);
                 let listed = zones_listed(&s, &menace);
-                // Stack: the occupied unit zone; Flying: the empty backrow zone; the Tower's zone as its one
-                // Unit; Flying and Stack: the backrow zone a face-down Trap holds.
+                // Stack: the occupied unit zone; Flying: the empty backrow zone; the Tower's zone as its
+                // one Unit; both: the zone a face-down Trap holds.
                 for zone in [(Row::Units, 1), (Row::Backrow, 1), (Row::Backrow, 2), (Row::Backrow, 3)] {
                     assert!(listed.contains(&zone), "{zone:?} not in {listed:?}");
                 }
@@ -460,7 +441,7 @@ mod tests {
             }
 
             /// R4834000: #55 named into the Tower's zone and paid with p2's units is handed over (R360,
-            /// R1081000), so no Unit stood on the Tower: nothing is carried or fused, and it takes the next.
+            /// R1081000): nothing is carried or fused, and it takes the next.
             #[test]
             fn r4834000_a_lava_golem_handed_to_the_opponent_from_the_tower_s_zone_is_neither_carried_nor_fused() {
                 let mut s = scenario(json!({
@@ -500,7 +481,6 @@ mod tests {
                 crate::register_all();
                 let (s, _tower, _rider) = tower_with(TOKENS, TowerOptions { radiant: true, ..TowerOptions::default() });
                 assert!(index_of(&s, GameEventType::RadiantSet) < index_of(&s, GameEventType::CardResolved));
-                // Me and Mr Token's Radiant Cry summons 3 Rush Tokens, its base Cry 1.
                 let rush = s
                     .events()
                     .iter()
@@ -513,8 +493,7 @@ mod tests {
             fn r469_it_is_fused_in_on_its_radiant_face() {
                 crate::register_all();
                 let (s, tower, _rider) = tower_with(TOE_CRACKER, TowerOptions { radiant: true, ..TowerOptions::default() });
-                // Cloaked Toe Cracker's Radiant face's Aura is "cost (0)", its base face's "(2) less" (issue
-                // #4440): the Radiant one, on both fused faces.
+                // Toe Cracker's Radiant Aura is "cost (0)", its base "(2) less": the Radiant one, on both faces.
                 assert!(text_of(&s, &tower).contains("Aura: Your Traps cost (0)."));
                 let base = def_of(Some(s.state()), &s.card(&tower).def_id).base.text.clone();
                 assert!(base.contains("Aura: Your Traps cost (0).") && !base.contains("less"), "{base}");
@@ -524,7 +503,7 @@ mod tests {
             fn r1194000_the_radiant_face_s_aura_is_the_same() {
                 let mut s = aura_board(true);
                 the_aura_reaches_your_units_alone(&s);
-                // Flying: into an empty backrow zone, standing there, and not made Radiant (it is not on the Tower).
+                // Flying: into an empty backrow zone, not made Radiant (not on the Tower).
                 let menace = held(&s, P1, MENACE);
                 s.play(&menace.id, json!({ "zone": 4, "row": "backrow" }));
                 assert_eq!(s.backrow(P1, 4).map(|card| card.id), Some(menace.id.clone()));

@@ -14,10 +14,11 @@ use sqlx::postgres::PgPoolOptions;
 
 use jackioh_engine::wire::{
     CardStats, CardStatsFilter, CardTotal, DrillCount, FaceTally, GAME_SOURCES, GameMode, GameReport,
-    GameSource, Pilot, PilotFilter, SourceFilter, StatsTotals, Tally, TotalsKey, card_stats, card_stats_of,
-    game_figures_of, game_report, parse_game_record, sources_of,
+    GameSource, PatchStep, PatchTier, Pilot, PilotFilter, PlayVersion, SourceFilter, StatsTotals, Tally,
+    TotalsKey, card_stats, card_stats_of, game_figures_of, game_report, parse_game_record, sources_of,
 };
 use jackioh_engine::{Action, DECK_SIZE, GameRecord, LastBoardEntry, PlayerId};
+use jackioh_server::api::stats::snapshot_filing;
 use jackioh_server::config::PersonaName;
 use jackioh_server::config::{
     DECK_VERSION_DEBOUNCE_MS, DECK_VERSIONS_KEPT, JLORIOUS_SIZE, PRACTICE_SEEDS_OPEN_MAX, STARTER_CARDS,
@@ -33,6 +34,7 @@ use jackioh_server::db::store::{
     ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeriesRow,
     StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput,
     TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals,
+    thin_stats,
 };
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
@@ -347,9 +349,10 @@ impl StoreHarness {
     }
 
     /// R1044000: every game record as one written before the totals were (migration 0041): not
-    /// folded, and the totals empty. In Postgres the rows' `folded` flag and the five totals
-    /// tables (R1994000's game_totals and R5366000's card_tallies among them); in memory the
-    /// ledger's flag and the one `StatsTotals`.
+    /// folded, and the totals empty. In Postgres the rows' `folded` flag and the seven totals
+    /// tables (R1994000's game_totals, R5366000's card_tallies and R5368000's card_rollups and
+    /// card_thin_tallies among them); in memory the ledger's flag, the one `StatsTotals` and the
+    /// rolled-up totals.
     pub async fn forget_game_record_folds(&self) {
         match &self.ends {
             Ends::Memory { data, .. } => {
@@ -358,11 +361,14 @@ impl StoreHarness {
                     row.folded = false;
                 }
                 data.tables.stats_totals = Default::default();
+                data.tables.stats_rollups = Default::default();
+                data.tables.stats_thin = Default::default();
             }
             Ends::Postgres { admin } => {
                 sqlx::raw_sql(
                     "update public.game_records set folded = false;
                      truncate public.record_totals, public.card_tallies, public.card_totals,
+                              public.card_rollups, public.card_thin_tallies,
                               public.decklist_totals, public.game_totals;",
                 )
                 .execute(admin)
@@ -478,7 +484,8 @@ fn unreadable_game_record_detail(id: &str) -> Value {
 /// leaves nothing behind.
 pub const TRUNCATE: &str = "truncate
   public.game_records, public.game_record_batches, public.record_totals, public.card_tallies,
-  public.card_totals, public.decklist_totals, public.game_totals, public.stats_answers,
+  public.card_totals, public.card_rollups, public.card_thin_tallies, public.decklist_totals,
+  public.game_totals, public.stats_answers,
   public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days,
   public.tutorial_progress, public.player_settings,
@@ -6433,6 +6440,420 @@ mod game_records {
         assert_eq!(q!(harness, t => t.stats_answers_get(&games.key, "v0.7.0")), None);
     }
 
+    /// R5368000: the shipped history of `r5368000_a_roll_up_answers_every_read_as_before_and_folds_nothing_twice`:
+    /// majors, patches and micros, every version with games, so its windows open at every major and patch.
+    fn roll_up_history() -> Vec<PatchStep> {
+        [
+            ("v0.1.0", PatchTier::Major),
+            ("v0.1.0b", PatchTier::Micro),
+            ("v0.1.1", PatchTier::Patch),
+            ("v0.1.1b", PatchTier::Micro),
+            ("v0.2.0", PatchTier::Major),
+            ("v0.2.0b", PatchTier::Micro),
+            ("v0.2.1", PatchTier::Patch),
+            ("v0.2.2", PatchTier::Patch),
+            ("v0.3.0", PatchTier::Major),
+            ("v0.3.1", PatchTier::Patch),
+            ("v0.3.1b", PatchTier::Micro),
+            ("v0.3.2", PatchTier::Patch),
+        ]
+        .into_iter()
+        .map(|(version, tier)| PatchStep {
+            version: version.to_string(),
+            tier,
+            plays: Vec::new(),
+        })
+        .collect()
+    }
+
+    /// R5368000: the play versions of the history's three deck cards, spanning patches and micros: core-001's
+    /// first ends at a patch and its second opens at a micro, core-003's second opens at a major.
+    fn roll_up_plays(history: &[PatchStep]) -> Vec<PlayVersion> {
+        let span = |card: &str, from: usize, to: usize| PlayVersion {
+            id: format!("{card}@{}", history[from].version),
+            card: card.to_string(),
+            name: card.to_string(),
+            versions: history[from..=to]
+                .iter()
+                .map(|step| step.version.clone())
+                .collect(),
+            live: to + 1 == history.len(),
+            iteration: 1,
+            iteration_letters: String::new(),
+        };
+        vec![
+            span("core-001", 0, 2),
+            span("core-001", 3, 11),
+            span("core-002", 0, 11),
+            span("core-003", 0, 7),
+            span("core-003", 8, 11),
+        ]
+    }
+
+    /// R5368000: three records a version: a live Best-of-1 between two people, a live Best-of-3 against an AI
+    /// seat and a development run, with turns played, co-played cards, a swing tally, a variant and a roll
+    /// (whose words are the same at every version, so no order of adding changes them), and the token coin.
+    /// The development run at the first version holds core-009, a card with no play version.
+    fn roll_up_records(history: &[PatchStep]) -> Vec<GameRecord> {
+        let rolled =
+            json!([{ "kind": "effect", "card": "core-002", "picked": [1], "labels": ["Gain 1"], "of": 10 }]);
+        let mut records = Vec::new();
+        for (at, step) in history.iter().enumerate() {
+            let version = step.version.as_str();
+            let sign = if at % 2 == 0 { 1 } else { -1 };
+            records.push(game_record(
+                &format!("m-{version}-bo1"),
+                json!({ "patch": version, "game": {
+                    "first": "p1", "winner": if at % 3 == 0 { "p2" } else { "p1" }, "reason": "hero-death", "turns": 8,
+                    "seats": {
+                        "p1": {
+                            "deck": ["core-001", "core-002", "core-003"], "opening": ["core-001"], "drawn": ["core-002"],
+                            "played": ["core-001", "core-002"], "playedTurns": [1, 3],
+                            "playedRadiant": [at % 2 == 0, false],
+                            "playedVariants": [{ "modes": ["one"] }, { "rolled": rolled }],
+                            "swingTurns": [
+                                { "turn": 1, "eval": 0, "facing": ["core-003"] },
+                                { "turn": 3, "eval": sign * 1_500_000, "acting": ["core-001"], "facing": ["core-003"] },
+                            ],
+                        },
+                        "p2": {
+                            "deck": ["core-002", "core-003"], "opening": ["core-003", "core-t-coin"], "drawn": [],
+                            "played": ["core-003"], "playedTurns": [2],
+                            "createdUnused": ["core-t-coin"], "createdUnusedSources": [null],
+                        },
+                    },
+                } }),
+            ));
+            records.push(game_record(
+                &format!("m-{version}-bo3"),
+                json!({ "patch": version, "mode": "bo3", "pilots": { "p1": "human", "p2": "ai" }, "game": {
+                    "first": "p2", "winner": if at % 4 == 1 { "draw" } else { "p1" }, "reason": "hero-death", "turns": 6,
+                    "seats": {
+                        "p1": {
+                            "deck": ["core-002", "core-003"], "opening": ["core-002"], "drawn": ["core-003"],
+                            "played": ["core-003"], "playedTurns": [2],
+                        },
+                        "p2": {
+                            "deck": ["core-001", "core-003"], "opening": ["core-001"], "drawn": [],
+                            "played": ["core-001"], "playedTurns": [1],
+                        },
+                    },
+                } }),
+            ));
+            let dev_deck = if at == 0 {
+                json!(["core-001", "core-009"])
+            } else {
+                json!(["core-001", "core-003"])
+            };
+            records.push(game_record(
+                &format!("dev:{version}:gather:1"),
+                json!({ "source": "dev", "mode": "random", "patch": version, "pilots": { "p1": "ai", "p2": "ai" }, "game": {
+                    "first": "p1", "winner": "p2", "reason": "hero-death", "turns": 8,
+                    "seats": {
+                        "p1": {
+                            "deck": dev_deck, "opening": [dev_deck[1].clone()], "drawn": [],
+                            "played": [dev_deck[1].clone()], "playedTurns": [1],
+                        },
+                        "p2": {
+                            "deck": ["core-002", "core-003"], "opening": [], "drawn": ["core-002"],
+                            "played": ["core-002"], "playedTurns": [4],
+                        },
+                    },
+                } }),
+            ));
+        }
+        records
+    }
+
+    /// R5368000: `totals` without `card`'s totals.
+    fn without(mut totals: StatsTotals, card: &str) -> StatsTotals {
+        for cards in totals.cards.values_mut() {
+            cards.shift_remove(card);
+        }
+        totals.cards.retain(|_, cards| !cards.is_empty());
+        totals
+    }
+
+    /// R5368000: `totals` as `card_thin_tallies` keeps them: each card's breakdowns alone (`thin_stats`).
+    fn thinned(mut totals: StatsTotals) -> StatsTotals {
+        for cards in totals.cards.values_mut() {
+            for total in cards.values_mut() {
+                total.stats = thin_stats(&total.stats);
+            }
+        }
+        totals
+    }
+
+    /// R5368000: `totals` with its totals at `rolled`'s versions as `card_thin_tallies` keeps them: each card's
+    /// breakdowns alone (`thin_stats`), and no drills.
+    fn thinned_at(mut totals: StatsTotals, rolled: &[String]) -> StatsTotals {
+        for (key, cards) in &mut totals.cards {
+            if !rolled.contains(&key.patch) {
+                continue;
+            }
+            for (card, total) in cards.iter_mut() {
+                *total = CardTotal {
+                    stats: thin_stats(&total.stats),
+                    ..CardTotal::new(card)
+                };
+            }
+        }
+        totals
+    }
+
+    /// SPEC §11 R5368000: a roll-up of every version before the run the snapshot keeps as filed leaves every read
+    /// the figures make as it was: the kept run's (the cards, the game figures, the drill-down's history), every
+    /// play version folded (the versions table and the Hall of Fame), with and without the drills, the current
+    /// patch's drills, the play rates' merged read (but a token's rows, which no play version files and the play
+    /// rates leave out), and the records and game totals. A dev account's older patch, by its reach or by name,
+    /// reads each rolled version's breakdowns, without its swing tallies and choices, and so does a read of
+    /// every total under its own patch (the admin scripts'), which files no rolled version's rows under its play
+    /// version's first version and keeps those no play version files. Rolling a version again
+    /// moves nothing and changes no read, a version in the kept run is refused, and a record folded under a rolled
+    /// version later is read at once and rolled up by the next pass, once.
+    async fn r5368000_a_roll_up_answers_every_read_as_before_and_folds_nothing_twice(harness: &StoreHarness) {
+        let history = roll_up_history();
+        let plays = roll_up_plays(&history);
+        let mut records = roll_up_records(&history);
+        assert_eq!(
+            q!(harness, t => t.game_records_insert_batch(&records)),
+            vec![true; records.len()]
+        );
+        let games_only = StatsTotalsQuery {
+            cards: CardRows::None,
+            drills: false,
+            ..every_total()
+        };
+        let current = "v0.3.2";
+        let filing_now = |records: &StatsTotals| snapshot_filing(&history, records, &plays, current);
+        let records_before = q!(harness, t => t.stats_totals_load(&games_only));
+        let filing = filing_now(&records_before);
+        assert_eq!(filing.kept_from, 4, "the kept run begins at v0.2.0");
+        let rolled: Vec<String> = filing.versions.iter().take(filing.kept_from).cloned().collect();
+
+        let kept = CardFiling {
+            folded: IndexMap::new(),
+            ..filing.clone()
+        };
+        let older = CardFiling {
+            kept_from: 0,
+            kept_to: 2,
+            also_kept: Vec::new(),
+            folded: IndexMap::new(),
+            ..filing.clone()
+        };
+        let reads: Vec<(&str, StatsTotalsQuery, bool)> = vec![
+            (
+                "the kept run",
+                StatsTotalsQuery {
+                    cards: CardRows::Filed(kept),
+                    drills: false,
+                    ..every_total()
+                },
+                false,
+            ),
+            (
+                "the play versions folded",
+                StatsTotalsQuery {
+                    cards: CardRows::Filed(filing.clone()),
+                    drills: false,
+                    ..every_total()
+                },
+                false,
+            ),
+            (
+                "the play versions folded, with the drills",
+                StatsTotalsQuery {
+                    cards: CardRows::Filed(filing.clone()),
+                    ..every_total()
+                },
+                false,
+            ),
+            (
+                "the play rates' merged read",
+                StatsTotalsQuery {
+                    source: SourceFilter::Live,
+                    cards: CardRows::Merged,
+                    drills: false,
+                    ..every_total()
+                },
+                false,
+            ),
+            (
+                "an older patch's reach",
+                StatsTotalsQuery {
+                    cards: CardRows::Filed(older),
+                    drills: false,
+                    ..every_total()
+                },
+                true,
+            ),
+            (
+                "a rolled version by name",
+                StatsTotalsQuery {
+                    patch: Some("v0.1.1".to_string()),
+                    drills: false,
+                    ..every_total()
+                },
+                true,
+            ),
+            (
+                "the current patch's drills",
+                StatsTotalsQuery {
+                    patch: Some(current.to_string()),
+                    ..every_total()
+                },
+                false,
+            ),
+            ("the records and game totals", games_only.clone(), false),
+            ("every total under its own patch", every_total(), false),
+        ];
+        let mut before = Vec::new();
+        for (what, query, _) in &reads {
+            let read = q!(harness, t => t.stats_totals_load(query));
+            assert!(
+                *what == "the records and game totals" || !read.cards.is_empty(),
+                "{}: {what} reads no card total",
+                harness.name
+            );
+            before.push(read);
+        }
+        // The folded read is the engine's fold of the records, filed.
+        assert_eq!(
+            before[1],
+            file_card_totals(
+                folded(&records).select(GAME_SOURCES, None, None, false),
+                &CardRows::Filed(filing.clone())
+            ),
+            "{}",
+            harness.name
+        );
+        let rolled_stats: Vec<&CardStats> = before[1]
+            .cards
+            .iter()
+            .filter(|(key, _)| rolled.contains(&key.patch))
+            .flat_map(|(_, cards)| cards.values())
+            .map(|total| &total.stats)
+            .collect();
+        assert!(
+            rolled_stats.iter().any(|stats| stats.swing.get().is_some()),
+            "a rolled play version's swing tally"
+        );
+        assert!(
+            rolled_stats.iter().any(|stats| stats.choices.get().is_some()),
+            "a rolled play version's choices"
+        );
+        let has_coin = |read: &StatsTotals| {
+            read.cards
+                .iter()
+                .any(|(key, cards)| rolled.contains(&key.patch) && cards.contains_key("core-t-coin"))
+        };
+        assert!(has_coin(&before[5]), "the coin's row at a rolled version");
+        let answers_as_before = |after: &[StatsTotals], when: &str| {
+            for (((what, _, thin), was), now) in reads.iter().zip(&before).zip(after) {
+                let (was, now) = match *what {
+                    "the play rates' merged read" => (
+                        without(was.clone(), "core-t-coin"),
+                        without(now.clone(), "core-t-coin"),
+                    ),
+                    "every total under its own patch" => (thinned_at(was.clone(), &rolled), now.clone()),
+                    _ if *thin => (thinned(was.clone()), now.clone()),
+                    _ => (was.clone(), now.clone()),
+                };
+                assert_eq!(now, was, "{}: {what} {when}", harness.name);
+            }
+        };
+
+        assert_eq!(
+            q!(harness, t => t.stats_card_patches_held(&rolled)),
+            rolled,
+            "{}",
+            harness.name
+        );
+        for version in &rolled {
+            let moved = q!(harness, t => t.stats_totals_roll_up(version, &filing));
+            assert!(moved > 0, "{}: {version} moved no row", harness.name);
+        }
+        assert_eq!(
+            q!(harness, t => t.stats_card_patches_held(&rolled)),
+            Vec::<String>::new(),
+            "{}",
+            harness.name
+        );
+        let mut after = Vec::new();
+        for (_, query, _) in &reads {
+            after.push(q!(harness, t => t.stats_totals_load(query)));
+        }
+        answers_as_before(&after, "after the roll-up");
+        assert!(has_coin(&after[5]), "the coin's thin row");
+        // No play version files the coin or core-009, so only the thin table keeps their rolled rows.
+        for card in ["core-t-coin", "core-009"] {
+            assert!(
+                after[8]
+                    .cards
+                    .iter()
+                    .any(|(key, cards)| key.patch == "v0.1.0" && cards.contains_key(card)),
+                "{}: {card}'s row at v0.1.0, under its own patch",
+                harness.name
+            );
+        }
+
+        // Twice: nothing moves and nothing changes. A version of the kept run is refused, and moves nothing.
+        for version in &rolled {
+            assert_eq!(
+                q!(harness, t => t.stats_totals_roll_up(version, &filing)),
+                0,
+                "{}: {version} rolled up twice",
+                harness.name
+            );
+        }
+        assert!(call!(harness, t => t.stats_totals_roll_up("v0.2.0", &filing)).is_err());
+        assert!(call!(harness, t => t.stats_totals_roll_up("v9.9.9", &filing)).is_err());
+        let mut again = Vec::new();
+        for (_, query, _) in &reads {
+            again.push(q!(harness, t => t.stats_totals_load(query)));
+        }
+        answers_as_before(&again, "after a second roll-up");
+
+        // A record folded under a rolled version later is read at once, beside the rolled rows, and the next
+        // pass rolls it up, once.
+        let late = game_record("m-late-v0.1.1", json!({ "patch": "v0.1.1" }));
+        assert!(q!(harness, t => t.game_records_insert(&late)));
+        records.push(late);
+        let records_after = q!(harness, t => t.stats_totals_load(&games_only));
+        assert_eq!(filing_now(&records_after), filing, "the late record moves no run");
+        let expected = file_card_totals(
+            folded(&records).select(GAME_SOURCES, None, None, false),
+            &CardRows::Filed(filing.clone()),
+        );
+        assert_eq!(
+            q!(harness, t => t.stats_totals_load(&reads[1].1)),
+            expected,
+            "{}: the late record, before its roll-up",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.stats_card_patches_held(&rolled)),
+            vec!["v0.1.1".to_string()],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, t => t.stats_totals_roll_up("v0.1.1", &filing)) > 0);
+        assert_eq!(q!(harness, t => t.stats_totals_roll_up("v0.1.1", &filing)), 0);
+        assert_eq!(
+            q!(harness, t => t.stats_totals_load(&reads[1].1)),
+            expected,
+            "{}: the late record, rolled up",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.stats_totals_load(&reads[5].1)),
+            thinned(folded(&records).select(GAME_SOURCES, None, Some("v0.1.1"), false)),
+            "{}: the late record's thin row",
+            harness.name
+        );
+    }
+
     both_stores!(
         r376_reads_a_match_s_mode_off_its_room_its_queue_tickets_or_its_series,
         r376_writes_one_record_per_game_and_refuses_a_second_with_the_same_id,
@@ -6456,6 +6877,7 @@ mod game_records {
         r5366000_folds_into_the_tallies_and_reads_back_every_total_the_records_give,
         r5366000_a_fold_reads_no_row_of_the_tallies_back,
         r5366000_the_back_fill_moves_every_total_the_records_folded_before_it,
+        r5368000_a_roll_up_answers_every_read_as_before_and_folds_nothing_twice,
     );
 }
 
@@ -16202,6 +16624,27 @@ mod r4039000_notifications {
             .collect()
     }
 
+    fn answered(
+        to: &str,
+        actor: Option<&str>,
+        subject: &str,
+        match_id: Option<&str>,
+        at: i64,
+    ) -> NewNotification {
+        NewNotification {
+            profile_id: to.to_string(),
+            kind: NotificationKind::DailyAnswered,
+            actor_id: actor.map(str::to_string),
+            subject: Some(subject.to_string()),
+            payload: match match_id {
+                Some(match_id) => json!({ "answer": "accepted", "matchId": match_id }),
+                None => json!({ "answer": "declined" }),
+            },
+            created_at: at,
+            read: false,
+        }
+    }
+
     /// R4039000: a row is written as asked and read back whole; a new row replaces its account's
     /// unread row of the same kind, actor and subject (never a read one, nor another account's or
     /// actor's), and past `keep` an account loses only its own oldest.
@@ -16580,6 +17023,117 @@ mod r4039000_notifications {
                 .count(),
             1,
             "{}",
+            harness.name
+        );
+    }
+
+    /// R5638000: `notifications_mark_game` marks only its account's unread rows about that daily
+    /// game: `dailyMove` and `dailyEnded` rows by subject, and the accepted `dailyAnswered` row
+    /// by its payload's `matchId` (the row's subject stays the challenge's id). A declined
+    /// answer (no `matchId`), another kind about the game, another game's rows, another
+    /// account's rows and read rows stay; a second call marks nothing; nothing is deleted and
+    /// no read row turns unread.
+    async fn r5638000_mark_game_marks_only_its_games_move_ended_and_accept_rows(harness: &StoreHarness) {
+        let ana = active_profile(harness, None).await;
+        let bo = active_profile(harness, None).await;
+        let cy = active_profile(harness, None).await;
+        let at = harness.now();
+        // A read row of the game stays read and is never replaced by the unread one below.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 100));
+        q!(harness, t => t.notifications_mark_read(&ana.id, None, at + 1));
+        // The game's rows: its move, its end and the accepted answer that started it.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyEnded, Some(&bo.id), "game-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&answered(&ana.id, Some(&bo.id), "ch-9", Some("game-1"), at + 2), 100));
+        // A declined answer carries no `matchId`, so no board read takes it.
+        q!(harness, t => t.notifications_add(&answered(&ana.id, Some(&bo.id), "ch-8", None, at + 2), 100));
+        // Another kind about the same game stays, though that kind keys on a match id too.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), "game-1", at + 2), 100));
+        // Every other kind stays.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), "ch-7", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::FriendRequest, Some(&bo.id), "req-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::FriendAccepted, Some(&bo.id), "fr-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&bo.id), "lobby-1", at + 2), 100));
+        // Another game's move and accept stay.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-2", at + 2), 100));
+        q!(harness, t => t.notifications_add(&answered(&ana.id, Some(&bo.id), "ch-6", Some("game-2"), at + 2), 100));
+        // Another account's rows about this game stay.
+        q!(harness, t => t.notifications_add(&notice(&cy.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&answered(&cy.id, Some(&bo.id), "ch-5", Some("game-1"), at + 2), 100));
+        assert_eq!(
+            q!(harness, t => t.notifications_page(&ana.id, None, 20)).len(),
+            12,
+            "{}",
+            harness.name
+        );
+
+        assert_eq!(
+            q!(harness, t => t.notifications_mark_game(&ana.id, "game-1", at + 3)),
+            3,
+            "{}",
+            harness.name
+        );
+        let anas = q!(harness, t => t.notifications_page(&ana.id, None, 20));
+        let read_at = |kind: NotificationKind, subject: &str| {
+            anas.iter()
+                .filter(|row| row.kind == kind && row.subject.as_deref() == Some(subject))
+                .map(|row| row.read_at)
+                .collect::<Vec<_>>()
+        };
+        // The game's move (beside its already-read one), end and accept are marked at once.
+        assert_eq!(
+            read_at(NotificationKind::DailyMove, "game-1"),
+            vec![Some(at + 3), Some(at + 1)],
+            "{}: {anas:?}",
+            harness.name
+        );
+        assert_eq!(
+            read_at(NotificationKind::DailyEnded, "game-1"),
+            vec![Some(at + 3)],
+            "{}: {anas:?}",
+            harness.name
+        );
+        let accept = anas
+            .iter()
+            .find(|row| row.kind == NotificationKind::DailyAnswered && row.subject.as_deref() == Some("ch-9"))
+            .expect("the accepted answer");
+        assert_eq!(accept.read_at, Some(at + 3), "{}: {anas:?}", harness.name);
+        // The declined answer, the other kind about the game, every other kind and the other
+        // game's rows stay unread; the other account's rows stay unread too.
+        for (kind, subject) in [
+            (NotificationKind::DailyAnswered, "ch-8"),
+            (NotificationKind::ReplayShared, "game-1"),
+            (NotificationKind::DailyChallenge, "ch-7"),
+            (NotificationKind::FriendRequest, "req-1"),
+            (NotificationKind::FriendAccepted, "fr-1"),
+            (NotificationKind::LobbyInvite, "lobby-1"),
+            (NotificationKind::DailyMove, "game-2"),
+            (NotificationKind::DailyAnswered, "ch-6"),
+        ] {
+            assert_eq!(
+                read_at(kind, subject),
+                vec![None],
+                "{}: {kind:?} {subject}",
+                harness.name
+            );
+        }
+        let cys = q!(harness, t => t.notifications_page(&cy.id, None, 10));
+        assert!(
+            cys.iter().all(|row| row.read_at.is_none()),
+            "{}: {cys:?}",
+            harness.name
+        );
+        // The mark changes nothing twice, touches nothing else and unreads nothing.
+        assert_eq!(
+            q!(harness, t => t.notifications_mark_game(&ana.id, "game-1", at + 4)),
+            0,
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.notifications_page(&ana.id, None, 20)).len(),
+            12,
+            "{}: nothing deleted",
             harness.name
         );
     }
@@ -16989,6 +17543,7 @@ mod r4039000_notifications {
         r4039000_purge_drops_rows_before_its_cutoff,
         r4039000_a_deleted_profile_takes_its_rows_both_ways,
         r4233000_mark_subject_marks_only_matching_kind_subject_and_actor,
+        r5638000_mark_game_marks_only_its_games_move_ended_and_accept_rows,
         r4233000_unread_leaves_out_a_dead_lobby_invite,
         r4348000_delete_between_removes_only_the_pairs_rows_either_way,
         r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby,

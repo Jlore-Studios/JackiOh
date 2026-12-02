@@ -1,22 +1,14 @@
-//! S+ #33 True Conservative (SPEC §8.12 row 33). (4) Unit, Human, Legendary, 4/4 → 8/8 (3/3 → 6/6 through v0.6.7k, issue #4285).
-//!   Base:    "Cry: Transform ALL Units into a version from their Past."
-//!   Radiant: "Cry: Transform ALL Units into a version from their Past. Yours become their strongest version."
-//!
-//! Cry (R1): every Unit on either side with a past becomes a random one of its past versions
-//! (`transform_random` over that card's own `past_ids_of`, R3538002, R129); a card with none is
-//! untouched. The Radiant face makes its controller's Units their strongest past version instead
-//! (R3538003). A Transform fires no Cry (R1) and an Immutable card refuses (R23).
-//! No True Conservative, this one or another on either side, becomes one of its own past versions on
-//! either face (R4321000): the base face's pool leaves them out (R387), and the Radiant face skips them.
-//! Its catalog row, sound, flavour and Chinese entries are already written.
+//! S+ #33 True Conservative (SPEC §8.12 row 33; R1, R3538002, R129, R3538003, R23, R4321000, R387).
+//! Cry (R1): each Unit with a past becomes a random one (`transform_random` over `past_ids_of`,
+//! R3538002, R129); one with none is untouched. Radiant turns its controller's Units into their
+//! strongest past (R3538003). A Transform fires no Cry (R1); Immutable refuses (R23). No True
+//! Conservative becomes its own past (R4321000): the base pool leaves them out (R387), Radiant skips them.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-033";
 
-/// R3538003: the strongest of `past` for a unit wearing `wears_radiant`: the past Unit definition
-/// with the highest attack + health on that face, then the highest cost, then the latest. `None`
-/// when no past version is a Unit.
+/// R3538003: the past Unit with the highest attack + health on that face, then cost, then latest.
 fn strongest(past: &[String], wears_radiant: bool) -> Option<String> {
     let mut best: Option<(i32, i32, usize, String)> = None;
     for (at, id) in past.iter().enumerate() {
@@ -53,8 +45,6 @@ fn face(radiant: bool) -> Script {
                     continue;
                 }
                 if radiant && player == controller {
-                    // R387, R4321000: never one of this card's own versions, as the base face's pool
-                    // leaves them out.
                     if past_card_of(&def_id) == ID {
                         continue;
                     }
@@ -87,7 +77,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #33 True Conservative — SPEC §8.12 row 33 (R3538003).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -98,9 +87,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// Core #13 Jlockeed Shredder-10: a Unit with past versions.
     const OLD: &str = "core-013";
-    /// A stand-in Unit, which has no past version.
     const NEW: &str = "stand-in (3) 9/9";
 
     fn board(radiant: bool, seed: &str) -> Scenario {
@@ -136,15 +123,13 @@ mod tests {
         assert!(!past.is_empty(), "core-013 has a past");
         let mut s = board(false, "true-conservative");
         s.play(ID, json!({ "zone": 3 }));
-        // Yours: True Conservative itself (never its own past, R4321000) and the stand-in (no past)
-        // stand on, core-013 became one of its past versions.
+        // Yours: True Conservative and the stand-in stand on; core-013 turned.
         let mine = field_defs(&s, P1);
         assert!(mine.contains(&ID.to_string()), "{mine:?}");
         assert!(mine.contains(&NEW.to_string()), "{mine:?}");
         let turned: Vec<&String> = mine.iter().filter(|def| *def != ID && *def != NEW).collect();
         assert_eq!(turned.len(), 1, "{mine:?}");
         assert!(past.contains(turned[0]), "{mine:?}");
-        // And the enemy's.
         let theirs = field_defs(&s, P2);
         assert_eq!(theirs.len(), 1, "{theirs:?}");
         assert!(past.contains(&theirs[0]), "{theirs:?}");
@@ -168,9 +153,8 @@ mod tests {
         assert!(past.contains(&theirs[0]), "{theirs:?}");
     }
 
-    /// R4321000: neither face turns a True Conservative into one of its own past versions, the one
-    /// played or another on either side, though its crafted past here (9/9, Radiant 18/18) is its
-    /// strongest; core-013 beside it still turns, so the Cry ran.
+    /// R4321000: neither face turns it into its own past (crafted 9/9, Radiant 18/18, is strongest);
+    /// core-013 beside it still turns, so the Cry ran.
     #[test]
     fn r4321000_neither_face_turns_a_true_conservative_into_its_own_past() {
         crate::register_all();
@@ -213,8 +197,7 @@ mod tests {
         }
     }
 
-    /// Core #13's past as `stats`, oldest first, each its base face's `(attack, health)` at its cost,
-    /// in place of the catalog's history (R3538002, the testkit's `register_past_defs`): their ids.
+    /// Core #13's past as `stats`, oldest first, in place of the catalog's history (R3538002): their ids.
     fn crafted_past(stats: &[(i32, i32)]) -> Vec<String> {
         crate::register_all();
         let defs: Vec<CardDef> = stats
@@ -233,7 +216,6 @@ mod tests {
         ids
     }
 
-    /// The defs p1's three core-013s (lanes 1, 2 and 4) and p2's four (lanes 1 to 4) became.
     fn turned(radiant: bool, seed: &str) -> (Vec<String>, Vec<String>) {
         let old = |lane: i32| json!({ "def": OLD, "lane": lane });
         let mut s = scenario(json!({

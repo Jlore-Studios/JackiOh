@@ -1,29 +1,19 @@
-//! SPEC §8.12 S+ #49 Metaglass (§4.3, §6.1 Ranged; §6.3 Buff; R81, R783000, R1420, R3535000, R3547000,
-//! R4783024): (1) Spell, Rare, Mindustrial, Mineral, a card of the Stinkyscape+ set.
-//!   Base:    "Give a Unit Ranged and +{attack} Attack." — 1.
-//!   Radiant: "Give a Unit Ranged and +{attack} Attack." — 5.
-//!
-//! Engine: a declared target, any Unit on either side (R81, R3547000), then `grant_keyword` Ranged
-//! (R783000: the Unit takes no strike back from a defender without it) and a `buff` of attack alone, the
-//! declared `attack` of the face (R386, R4783024).
-//!
-//! Issue #4783 (Stinkyscape+ Balance Changes VIII) gave the base face the attack too, 1, and made the
-//! Radiant face's 5, from 3. Before it (`script_v0_6_13h`, and `script_before_help_aim` before #4844's
-//! help aim, R767000) the base face gave Ranged
-//! alone and `attack` was declared for the Radiant face only (`tunedOn`, R2261001).
+//! SPEC §8.12 S+ #49 Metaglass (§4.3, §6.1, §6.3; R81, R783000, R1420, R3535000, R3547000, R4783024, R386, R656, R767000, R2261001).
+//! A declared target, any Unit (R81, R3547000), then `grant_keyword` Ranged (R783000) and a `buff` of
+//! attack alone, the face's declared `attack` (R386, R4783024). Kept for replays (R767000):
+//! `script_v0_6_13h` (base face gave Ranged alone, `attack` declared for Radiant only, `tunedOn`,
+//! R2261001) and `script_before_help_aim`.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-049";
 
-/// R81, R3547000: any Unit on either side, picked with the play.
-/// R656: Ranged always benefits its holder, so a random cast that targets enemies aims this at friends.
+/// R81, R3547000: any Unit on either side. R656: Ranged only benefits its holder, so a random cast
+/// that targets enemies aims this at friends.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
-/// Ranged, and, when `buffs`, the declared attack: both faces today; through v0.6.13h the Radiant face
-/// alone.
 fn metaglass(buffs: bool) -> Script {
     Script {
         targets: targets(),
@@ -51,8 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: what it ran before issue #4783, the base face giving Ranged alone, with the help aim
-/// (`script_before_help_aim` the same without it, for the versions before #4844).
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: metaglass(false),
@@ -60,9 +48,7 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-/// R767000: until its help aim shipped (issue #4844), the target declared no aim; `KEPT_SCRIPTS` folds
-/// those replays under it. Those versions also ran the faces before issue #4783, so the script built is
-/// `script_v0_6_13h`'s with the old targets.
+/// R767000: before the help aim shipped the target declared no aim; `KEPT_SCRIPTS` folds those replays.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let then = script_v0_6_13h();
@@ -72,7 +58,6 @@ pub fn script_before_help_aim() -> CardScripts {
     }
 }
 
-// S+ #49 Metaglass — SPEC §8.12 row S+ 49 (R81, R783000, R3547000, R656, R4783024).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -101,7 +86,6 @@ mod tests {
         s.stats(card).keywords.iter().filter(|keyword| keyword.kind() == kind).count()
     }
 
-    /// A 4/4 of p1's after Metaglass of `radiant`'s face: its Ranged count and its stats.
     fn glassed(radiant: bool) -> (usize, i32, i32) {
         let mut s = board(radiant, json!([VANILLA]), json!([]));
         let unit = s.unit_at(P1, 1);
@@ -193,8 +177,7 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays of v0.6.13h and before (issue #4783), under its v0.6.13h
-    /// `attack`: 3, the Radiant face's alone.
+    /// R767000: the kept script for v0.6.13h and before, under its `attack`: 3, Radiant alone.
     mod kept_v0_6_13h {
         use super::super::script_v0_6_13h;
         use super::*;
@@ -222,9 +205,8 @@ mod tests {
         }
     }
 
-    /// A (1) Cost Spell made a (2) Cost one by a `costMod` of 1: Palantir steals and casts it (R831001).
-    /// P1 holds the Spell and a Unit, P2 a Unit and a face-up Palantir: P1 plays it on their own
-    /// Unit, Palantir steals it and casts it at enemies.
+    /// A (1) Cost Spell made (2) by a `costMod` of 1: P1 plays it on their own Unit, P2's face-up
+    /// Palantir steals it and casts it at enemies (R831001).
     fn stolen_rig() -> (Scenario, CardInstance, CardInstance) {
         let mut s = scenario(json!({
             "seed": "audit-aim",

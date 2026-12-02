@@ -1,28 +1,16 @@
-//! SPEC §8.12 S+ #79 A Glimpse into the Endless Sea (4) Spell, Wincon, Terminus, Mythic, a card of
-//! the Stinkyscape+ set (R1420, R3535000; R3569005, R3569006).
-//!   Base:    "Exile your deck and every permanent. You are immune to fatigue damage. Start an {count}
-//!            turn countdown. When it ends, win the game." (7; 8 through v0.6.7k, issue #4285)
-//!   Radiant: "Exile your deck and every permanent. Your hero gains {armor} Armor. You are immune to
-//!            fatigue damage. Start an {count} turn countdown. When it ends, win the game." (7, Armor 8 since
-//!            #5183, R5183004; 5 before)
-//!
-//! Engine: the whole library is exiled with no draw, so no fatigue (§2.4), as S+ #80 does. The
-//! countdown is `delay` "in N turns" (R1181000): a badge on its owner's side counts down the turns they
-//! start, and at the start of their `count`th turn from now, before the draw (§2.2), the delayed step
-//! wins them the game (R850; a hero at 0 still loses first). Only the owner's turns tick it, one made
-//! on the other player's turn counting from their next (R3569005). The card is a Wincon, so Bob's Plan
-//! may pick it: its plan is Core #75 Infinite Reserves, which keeps the empty deck from costing its
-//! owner the game before the countdown ends (R3569006; `c001_bobs_plan.rs`). The Radiant face's Armor is
-//! `gain_hero_armor`, the declared `armor` (R386), kept until hits wear it (R124, R5183000). Issue #3951 took
-//! the base face's countdown from 10 to 8, a number, and gave the Radiant face its Armor, which
-//! `script_v0_6_4c` leaves out for the replays of v0.6.4c and before (R767000). Issue #4154 has both
-//! faces exile every permanent after the deck (R4154200): each side's board, the caster's first, by
-//! `exile_board` as S #80 The Last Voyage's, face-down and Dormant cards included and only a card no
-//! effect reaches spared; through v0.6.6h it exiled the deck alone, which `script_v0_6_6h` keeps. Issue
-//! #4353 makes both faces' caster immune to fatigue damage for the rest of the game (R4353020): a
-//! `fatigueImmune` player modifier, expiry `never`, after the exiles and the Armor, so each later draw from
-//! the empty deck is a fatigue draw, counted and announced, that deals their hero nothing; through v0.6.8d
-//! it gave none, which `script_v0_6_8b` keeps.
+//! SPEC §8.12 S+ #79 A Glimpse into the Endless Sea (R1420, R3535000, R3569005, R3569006).
+//! The whole library is exiled with no draw, so no fatigue (§2.4), as S+ #80 does. The countdown is `delay`
+//! "in N turns" (R1181000): a badge counts down the owner's turn starts, and at the start of their `count`th
+//! turn, before the draw (§2.2), the delayed step wins them the game (R850; a hero at 0 still loses first).
+//! Only the owner's turns tick it; one made on the other player's turn counts from their next (R3569005).
+//! A Wincon, so Bob's Plan may pick it: its Core #75 Infinite Reserves keeps the empty deck from costing
+//! the game before the countdown ends (R3569006; `c001_bobs_plan.rs`). Radiant's Armor is `gain_hero_armor`
+//! of the declared `armor` (R386), kept until hits wear it (R124, R5183000, R5183004). Both faces exile
+//! every permanent after the deck (R4154200), each side's board, the caster's first, by `exile_board` as
+//! S #80's, face-down and Dormant cards included. Both faces' caster then gets a `fatigueImmune` modifier,
+//! expiry `never`, so each later empty-deck draw is a counted fatigue draw that deals nothing (R4353020).
+//! Kept scripts (R767000): `script_v0_6_8b` has no immunity, `script_v0_6_6h` exiles the deck alone,
+//! `script_v0_6_4c` gives no Armor.
 
 use jackioh_engine::prelude::*;
 
@@ -30,13 +18,10 @@ pub const ID: &str = "stinkyscapeplus-079";
 
 /// The countdown's badge (R169).
 const BADGE: &str = "A Glimpse into the Endless Sea: you win";
-/// The delayed step, which `delayed` runs.
 const STEP: &str = "win";
 
-/// `armor`: whether the face gains its hero the declared `armor` (the Radiant face, since issue #3951);
-/// `board`: whether it exiles every permanent after the deck (R4154200, since issue #4154); `fatigue`:
-/// whether it makes its caster immune to fatigue damage for the rest of the game (R4353020, since issue
-/// #4353).
+/// `armor`: the Radiant face's hero Armor; `board`: exile every permanent after the deck (R4154200);
+/// `fatigue`: fatigue immunity (R4353020).
 fn glimpse(armor: bool, board: bool, fatigue: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -75,8 +60,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.8d, which gave no immunity to fatigue damage (issue #4353).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.8d, which gave no fatigue immunity.
 pub fn script_v0_6_8b() -> CardScripts {
     CardScripts {
         base: glimpse(false, true, false),
@@ -84,8 +68,7 @@ pub fn script_v0_6_8b() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.6h, which exiled the deck and no permanent (issue #4154).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.6h, which exiled no permanent.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: glimpse(false, false, false),
@@ -93,8 +76,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.4c, whose Radiant face gained no Armor (issue #3951). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: replays through v0.6.4c, whose Radiant face gained no Armor.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: glimpse(false, false, false),
@@ -102,7 +84,6 @@ pub fn script_v0_6_4c() -> CardScripts {
     }
 }
 
-// S+ #79 A Glimpse into the Endless Sea — SPEC §8.12 row 79 (R3569005, R3569006; R1181000, R850).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -131,7 +112,6 @@ mod tests {
         s
     }
 
-    /// Every badge on p1's side, as `viewer` reads them (R169).
     fn all_badges(s: &Scenario, viewer: PlayerId) -> Vec<String> {
         let view = s.view(viewer);
         let modifiers = if viewer == P1 {
@@ -142,7 +122,6 @@ mod tests {
         modifiers.iter().map(|modifier| modifier.label.clone()).collect()
     }
 
-    /// The countdown badges on p1's side, as `viewer` reads them (R169).
     fn badges(s: &Scenario, viewer: PlayerId) -> Vec<String> {
         all_badges(s, viewer).into_iter().filter(|label| label.starts_with(BADGE)).collect()
     }
@@ -150,7 +129,6 @@ mod tests {
     /// R4353020: the badge of the immunity to fatigue damage (`view_for`'s words for it).
     const FATIGUE_BADGE: &str = "You are immune to fatigue damage";
 
-    /// How many `fatigueImmune` modifiers `player` holds, each for the rest of the game.
     fn immunities(s: &Scenario, player: PlayerId) -> usize {
         s.state().players[player]
             .mods
@@ -159,7 +137,6 @@ mod tests {
             .count()
     }
 
-    /// How many of p1's own turns pass after the cast before the game is won, and the winner.
     fn turns_to_win(s: &mut Scenario, bound: usize) -> (usize, Option<Winner>) {
         for turns in 1..=bound {
             next_turn_of(s, P1);
@@ -182,8 +159,7 @@ mod tests {
             assert!(s.pile(P1, "library").is_empty(), "the deck is exiled");
             assert_eq!(s.pile(P1, "exile").len(), 5);
             assert!(s.pile(P2, "library").len() == 20, "only the owner's deck");
-            // The countdown is 7 of p1's turns (8 through v0.6.7k, issue #4285; 10 until issue #3951); none of
-            // the first six ends it.
+            // The countdown is 7 of p1's turns; none of the first six ends it.
             let (turns, winner) = turns_to_win(&mut s, 12);
             assert_eq!((turns, winner), (7, Some(Winner::P1)));
             assert_eq!(s.state().players[P1].hero.armor, 0, "the base face gives no Armor");
@@ -212,12 +188,12 @@ mod tests {
             s.state_mut().players[P1].library.clear();
             s.play(ID, json!({}));
             let (turns, winner) = turns_to_win(&mut s, 12);
-            // With no deck every draw is a fatigue draw, which hits nothing since issue #4353 (R4353020).
+            // With no deck every draw is a fatigue draw that hits nothing (R4353020).
             assert_eq!((turns, winner), (7, Some(Winner::P1)));
             assert_eq!(s.state().players[P1].hero.health, 200);
         }
 
-        /// R767000: through v0.6.8d it gave no immunity, so the empty deck's fatigue hits (issue #4353).
+        /// R767000: through v0.6.8d no immunity, so the empty deck's fatigue hits.
         #[test]
         fn r767000_the_script_kept_for_v0_6_8b_leaves_fatigue_hitting() {
             crate::under_kept(ID, script_v0_6_8b(), || {
@@ -231,7 +207,7 @@ mod tests {
             });
         }
 
-        /// R767000: through v0.6.4c neither face gave Armor (issue #3951).
+        /// R767000: through v0.6.4c neither face gave Armor.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_gives_the_radiant_face_no_armor() {
             crate::under_kept(ID, script_v0_6_4c(), || {
@@ -256,9 +232,8 @@ mod tests {
         }
     }
 
-    /// R4353020: both faces make their caster immune to fatigue damage for the rest of the game, issue
-    /// #4353: each of their turns' draws from the exiled deck is a fatigue draw, counted, and their hero
-    /// takes nothing. The badge says so on both seats; the opponent gets no immunity.
+    /// R4353020: both faces' caster is fatigue-immune: each draw from the exiled deck is a counted fatigue
+    /// draw that hurts nothing; the badge shows on both seats, the opponent gets none.
     #[test]
     fn r4353020_both_faces_make_the_caster_immune_to_fatigue_damage_for_the_rest_of_the_game() {
         for radiant in [false, true] {
@@ -278,15 +253,14 @@ mod tests {
         }
     }
 
-    /// R4154200: "every permanent", each side's, since issue #4154.
     mod every_permanent {
         use super::*;
 
         const UNIT: &str = "stand-in (1) 4/4 R12/12";
         const TRAP: &str = "stand-in (1) Trap";
 
-        /// The countdown's game, with p1's Unit and face-down Trap, and p2's Unit, Dormant Unit and
-        /// face-down Trap: the instance ids of the five, p1's first.
+        /// The countdown's game: p1's Unit and face-down Trap, p2's Unit, Dormant Unit and face-down Trap;
+        /// the five ids, p1's first.
         fn boards(seed: &str, radiant: bool) -> (Scenario, Vec<String>) {
             let mut s = scenario(json!({
                 "seed": seed,
@@ -340,7 +314,6 @@ mod tests {
                     assert!(s.unit(P1, lane).is_none() && s.unit(P2, lane).is_none(), "no Unit stays");
                     assert!(s.backrow(P1, lane).is_none() && s.backrow(P2, lane).is_none(), "nor a backrow card");
                 }
-                // The countdown and the Radiant face's Armor are as before.
                 let armor = if radiant { 8 } else { 0 };
                 assert_eq!(s.state().players[P1].hero.armor, armor);
                 let (turns, winner) = turns_to_win(&mut s, 12);
@@ -348,7 +321,7 @@ mod tests {
             }
         }
 
-        /// R767000: through v0.6.6h the deck alone was exiled (issue #4154).
+        /// R767000: through v0.6.6h the deck alone was exiled.
         #[test]
         fn r767000_the_script_kept_for_v0_6_6h_leaves_the_board() {
             crate::under_kept(ID, script_v0_6_6h(), || {

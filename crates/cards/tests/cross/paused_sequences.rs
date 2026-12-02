@@ -1,6 +1,6 @@
-//! Sequences a prompt interrupts, and the state check around them (SPEC §2.4, §4.5, §9.3, §10.3,
-//! §10.6, R17, R53, R59, R89, R113, R127, R156, R158, R174, #94; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md lens L7).
-//! Transient fixture card prompts for delayed effects, cast-on-draw, trap lists, and Death hooks.
+//! Sequences a prompt interrupts, and the state check around them (SPEC §2.4, §4.5, §5.2, §9.3,
+//! §10.3, §10.6, §10.8, R17, R53, R59, R81, R87, R89, R113, R127, R151, R153, R156, R158, R174,
+//! R831009, #94).
 
 use jackioh_cards::register_all;
 use jackioh_engine::effects;
@@ -180,8 +180,7 @@ mod r174_r59_a_delayed_effect_that_asks_is_still_followed_by_the_check_before_th
      {
         register_all();
         let mut s = scenario(json!({
-            // A (0) Spell keeps p1's turn open after the play (R82), as the Fanatic's own switch to Defense
-            // Position did until Can't Defend (R2657000).
+            // A (0) Spell keeps p1's turn open after the play (R82), as the Fanatic's switch did (R2657000).
             "p1": { "hand": [KPOP_FANATIC, RENO, "core-010"], "library": [RENO, RENO] },
             "p2": { "field": [TEMPO_TIMMY], "hand": [RENO], "library": [RENO, RENO] },
         }));
@@ -215,7 +214,6 @@ mod r174_r59_a_delayed_effect_that_asks_is_still_followed_by_the_check_before_th
         let pinger = place_fixture(&mut s, "edge-r5-pinger", P1, Row::Backrow, 5);
         delay_armed(&mut s, &pinger);
 
-        // D2: #50's steal of the 3/3 Tempo Timmy, due at the same point and created after D1 (R68).
         let timmy = must(s.unit(P2, 1), "p2's Tempo Timmy");
         s.play(
             KPOP_FANATIC,
@@ -224,8 +222,8 @@ mod r174_r59_a_delayed_effect_that_asks_is_still_followed_by_the_check_before_th
         s.start_turn();
         assert_eq!(pending_kind(&s), Some(PromptKind::Target));
 
-        // D1 deals Timmy its 3. §4.5 runs after that whole delayed effect, before D2 (R59), so Timmy
-        // has died as p2's by the time the steal fires, and the steal fizzles (R76, R174).
+        // D1 deals Timmy its 3. §4.5 runs after that whole effect, before D2 (R59), so Timmy has died
+        // as p2's when the steal fires, and it fizzles (R76, R174).
         s.answer(json!(timmy.id));
 
         assert!(!s.events().iter().any(
@@ -289,8 +287,6 @@ mod r59_no_state_check_between_the_halves_of_one_delayed_effect_or_one_cast {
             .options
             .iter()
             .any(|option| matches!(&option.selection, Selection::Instance { instance_id } if *instance_id == timmy.id)));
-        // The question is part of the delayed effect, so §4.5 has not run yet: Timmy is where the
-        // prompt offered it, on the field at -2 (R59: never between the parts of one effect).
         s.expect_in_zone(&timmy.id, "field");
 
         s.answer(json!(timmy.id));
@@ -336,10 +332,8 @@ mod r59_no_state_check_between_the_halves_of_one_delayed_effect_or_one_cast {
         );
         on_top_of_library(&mut s, "edge-r5-cod", P1);
 
-        // The turn's draw casts it (§2.4), and the cast asks mid-Cry.
         s.start_turn();
         must(s.state().pending.clone(), "the cast's target prompt");
-        // R59: the check follows the whole cast, so Timmy is still on the field while the cast asks.
         s.expect_in_zone(&timmy.id, "field");
 
         s.answer(json!(timmy.id));
@@ -388,8 +382,8 @@ mod r127_a_continuation_with_no_instance_keeps_its_script_across_its_own_prompt 
         );
         let orphan = place_fixture(&mut s, "edge-r5-orphan", P1, Row::Backrow, 5);
         delay_armed(&mut s, &orphan);
-        // The card that scheduled it is fused away onto p1's Mana Well and ceases to exist (R86, R102),
-        // as a K-Pop Fanatic #85 fuses does; its delayed effect still fires, named by its def (R127).
+        // The scheduler is fused away onto p1's Mana Well and ceases to exist (R86, R102); its delayed
+        // effect still fires, named by its def (R127).
         let well = must(s.backrow(P1, 1), "p1's Mana Well");
         must(
             with_sink(&mut s, |sink| {
@@ -452,11 +446,10 @@ mod s10_3_r113_a_trap_s_list_is_resumable_like_any_other {
             s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
             Some("trap: first question")
         );
-        // §5.1, §10.3: the trap has not finished, so it is not consumed yet, and the play waits.
         assert!(s.pile(P2, "graveyard").is_empty());
         s.answer(json!("first"));
-        // §10.3: the trap resolves to completion, prompts included, before the play continues; its
-        // second question is never dropped (R113).
+        // §5.1, §10.3: the trap resolves fully before the play continues (not consumed until it ends);
+        // its second question is never dropped (R113).
         assert_eq!(
             s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
             Some("trap: second question")
@@ -503,16 +496,12 @@ mod r53_r113_a_forced_run_waits_for_a_death_hook_s_question_before_its_next_comb
         let timmy = must(s.unit(P1, 2), "p1's Tempo Timmy");
         let moths = must(s.unit(P2, 1), "p2's Moths to the Flame");
 
-        // p2's start of turn: every p1 unit attacks Moths, lane 1 first (R53). Moths strikes the 1/1
-        // back and it dies in that combat's check, whose Death hook asks p1 something.
         s.start_turn();
         s.expect_in_zone(&last_word.id, "graveyard");
         assert_eq!(
             must(s.state().pending.clone(), "the Death hook's question").player_id,
             P1
         );
-        // §4.5 step 3 is part of the first combat's check (R59), and the run is a sequence spanning the
-        // question (R113): Timmy's combat comes after the answer, not over the open prompt.
         assert_eq!(s.card(&moths.id).damage, 1);
         assert_eq!(s.card(&timmy.id).damage, 0);
 
@@ -620,7 +609,6 @@ mod r17_r118_r427_the_traps_an_event_is_still_owed_answer_it_before_the_interrup
             must(s.state().pending.clone(), "the first trap's question").player_id,
             P2
         );
-        // §10.3, R118: the trap answering `cardPlayed` resolves before the play goes on, so the Cry waits.
         let rush_tokens = |s: &Scenario| {
             [1, 2, 3, 4, 5]
                 .into_iter()
@@ -630,8 +618,6 @@ mod r17_r118_r427_the_traps_an_event_is_still_owed_answer_it_before_the_interrup
         assert_eq!(rush_tokens(&s), 0);
         s.answer(json!("ok"));
 
-        // The play went on: the Cry summoned its Rush Token, the play resolved, and only then did
-        // Sheepish answer it (R427): Me and Mr Token is a Sheep, and the token its Cry made stands.
         assert!(s.state().pending.is_none());
         assert_eq!(
             s.unit(P1, 1).map(|card| card.def_id.clone()),
@@ -656,7 +642,7 @@ mod r59_activating_a_power_whose_draw_s_cast_is_still_asking_runs_no_state_check
             "p2": { "field": [TEMPO_TIMMY], "hand": [RENO] },
         }));
         let power = must(s.backrow(P1, 1), "p1's Heroic Power");
-        // R43: the power lives on the instance; this one is "lose 2 health, draw 1".
+        // R43: the power lives on the instance: "lose 2 health, draw 1".
         must(find_instance_mut(s.state_mut(), &power.id), "p1's Heroic Power")
             .memory
             .insert("power".to_string(), json!("draw"));
@@ -692,8 +678,6 @@ mod r59_activating_a_power_whose_draw_s_cast_is_still_asking_runs_no_state_check
 
         s.activate(&power.id, json!({}));
         must(s.state().pending.clone(), "the cast's target prompt");
-        // R59: the check follows the whole power, and its draw's cast is still asking, so Timmy is still
-        // on the field at -2 where the prompt offered it.
         s.expect_in_zone(&timmy.id, "field");
 
         s.answer(json!(timmy.id));
@@ -717,8 +701,6 @@ mod r44_r113_my_pawn_s_ai_turn_is_a_sequence_and_the_other_player_s_prompt_only_
         place_fixture(&mut s, "edge-r6-l7-asks-ai", P2, Row::Backrow, 2);
         let turn = s.state().turn;
 
-        // Timmy's 3 would be lethal: My Pawn cancels it and hands p1's turn to the AI (R44), whose play
-        // sets off p2's trap, which asks p2.
         let timmy = must(s.unit(P1, 1), "p1's Tempo Timmy");
         s.attack(&timmy.id, "hero");
         assert!(s.state().players.p1.ai_turn);
@@ -726,8 +708,7 @@ mod r44_r113_my_pawn_s_ai_turn_is_a_sequence_and_the_other_player_s_prompt_only_
         assert_eq!(pending.player_id, P2);
 
         s.answer(json!("ok"));
-        // R44: the AI plays out the rest of the turn while p1 is locked out, so once p2 has answered it
-        // goes on until the turn ends; the turn is not left to a player the lockout keeps out of it.
+        // R44: the AI plays out the turn while p1 is locked out, so once p2 answers it goes on until the turn ends.
         assert!(s.state().pending.is_none());
         assert!(
             s.state().turn > turn,
@@ -770,8 +751,6 @@ mod r70_r81_a_cast_asks_for_the_choices_its_card_declares {
         on_top_of_library(&mut s, "edge-r6-l7-targeted-cod", P1);
 
         s.start_turn();
-        // R81: a choice made during resolution — a cast's among them — is a prompt, and R70 gives it to
-        // the caster.
         let pending = must(s.state().pending.clone(), "the cast's target prompt");
         assert_eq!(pending.player_id, P1);
         s.answer(json!(timmy.id));
@@ -795,7 +774,6 @@ mod r87_r113_r423_call_to_chaos_s_play_waits_for_the_cast_its_recursion_is_still
             },
             "p2": { "hand": [RENO] },
         }));
-        // An onPlayHook that asks p1 something at §10.5 step 3 of every play, a cast's included (R70).
         fixture(
             &mut s,
             "edge-r6-l7-asks-on-every-play",
@@ -819,8 +797,7 @@ mod r87_r113_r423_call_to_chaos_s_play_waits_for_the_cast_its_recursion_is_still
             s.state().pending.clone(),
             "the hook's question for the play of Call to Chaos",
         );
-        // R423: pin the roll the answer's Cry makes to three that include the recursion (its first rng
-        // draw is the roll).
+        // R423: pin the roll the answer's Cry makes to three that include the recursion (the first rng draw).
         let seed = s.state().seed.clone();
         let mut cursor: Option<u32> = None;
         let mut at: u32 = 0;
@@ -854,8 +831,6 @@ mod r87_r113_r423_call_to_chaos_s_play_waits_for_the_cast_its_recursion_is_still
             .iter()
             .rposition(|event| matches!(event, GameEvent::PromptOpened { .. }));
         let after = types_of(&events[opened.map_or(0, |at| at + 1)..]);
-        // R87, R113: a cast that is asking has not resolved, so nothing may have happened after the prompt —
-        // not the cast's resolution, and not the played card's own landing.
         assert_eq!(
             after,
             Vec::<&str>::new(),
@@ -884,8 +859,6 @@ mod r174_a_trap_owed_an_event_behind_another_trap_s_question_meets_the_event_as_
             "p1": { "hand": [TEMPO_TIMMY, RENO], "mana": 4 },
             "p2": { "field": [RENO], "backrow": [{ "def": UNLICENSED_EXPERIMENTATION, "lane": 2 }], "hand": [RENO] },
         }));
-        // Lane 1, ahead of #85 in R68's order: asks about the opponent's resolved permanent, then
-        // destroys it.
         fixture(
             &mut s,
             "edge-r6-l7-asks-then-kills",
@@ -925,8 +898,8 @@ mod r174_a_trap_owed_an_event_behind_another_trap_s_question_meets_the_event_as_
         must(s.state().pending.clone(), "the first trap's question");
         s.answer(json!("ok"));
 
-        // The played Timmy died before #85 was offered the event, so the play is no longer in play:
-        // #85 is not set off (R61, R99), and Timmy stays in p1's graveyard rather than being fused away.
+        // The played Timmy died before #85 was offered the event: not in play, so #85 is not set off
+        // (R61, R99) and Timmy stays in p1's graveyard.
         let timmy = must(
             s.pile(P1, "graveyard")
                 .iter()
@@ -993,9 +966,8 @@ mod r174_r113_a_list_s_tail_after_a_prompt_still_meets_the_stay_the_play_chose {
         assert_eq!(s.card(&saintess.id).reborn_spent, Some(true));
         s.answer(json!("ok"));
 
-        // R174: the damage was aimed at the stay the play chose, which the sacrifice ended; the list is
-        // one effect list whether or not a prompt split it (R113), so the damage fizzles as it does with
-        // no question between.
+        // R174: the damage was aimed at the stay the play chose, which the sacrifice ended; a prompt
+        // does not split the effect list (R113), so it fizzles as without a question.
         s.expect_in_zone(&saintess.id, "field");
         s.expect_stats(&saintess.id, json!({ "health": 1 }));
     }
@@ -1053,11 +1025,9 @@ mod r156_r113_a_death_pass_whose_hook_ends_in_a_nested_death_that_asks_still_owe
         s.expect_in_zone(&sacrificer.id, "graveyard");
         s.expect_in_zone(&asker.id, "graveyard");
         must(s.state().pending.clone(), "the sacrificed unit's Death question");
-        // R156: while the question stands the Reborn unit waits in the graveyard, its zone reserved.
         s.expect_in_zone(&defender.id, "graveyard");
 
         s.answer(json!("ok"));
-        // §4.5 step 4 is still owed once the last Death hook has run: the defender comes back.
         s.expect_in_zone(&defender.id, "field");
         assert_eq!(s.card(&defender.id).reborn_spent, Some(true));
     }
@@ -1136,9 +1106,8 @@ mod r68_r62_a_delayed_effect_made_while_its_point_is_resolving_waits_for_the_nex
         must(s.state().pending.clone(), "the delayed effect's question");
         s.answer(json!("ok"));
 
-        // The new delayed effect was made at this start of turn, so it is due at p1's next one (R62: the
-        // stage resolves the effects due as it begins, in creation order, R68), as it would be had the
-        // first one not asked anything.
+        // The new delayed effect was made at this start of turn, so it is due at p1's next (R62, in
+        // creation order, R68), as without the question.
         s.expect_health(P2, 30);
         assert_eq!(
             s.state()
@@ -1201,8 +1170,6 @@ mod s10_5_step_3_r113_step_3_s_hooks_resume_where_they_stopped_whatever_the_answ
         must(s.state().pending.clone(), "the first hook's question");
         s.answer(json!("ok"));
 
-        // Both hooks were on the field when the play reached step 3, in R68's order: the first one
-        // leaving on its own answer does not drop the second (R113: a sequence is never dropped).
         s.expect_health(P2, 29);
     }
 }
@@ -1265,7 +1232,6 @@ mod s5_2_r113_a_queued_trigger_s_parked_tail_runs_the_face_its_head_ran {
         let faced = place_fixture(&mut s, "edge-r7-l7-face", P1, Row::Units, 2);
         let faced_id = faced.id.clone();
 
-        // Lane 1, ahead of it in R68's order: on any play, make the lane-2 unit Radiant.
         let radiates = Script {
             triggers: vec![TriggerDef::new(
                 "edge-r7-l7-radiates",
@@ -1286,15 +1252,12 @@ mod s5_2_r113_a_queued_trigger_s_parked_tail_runs_the_face_its_head_ran {
         );
         place_fixture(&mut s, "edge-r7-l7-radiates", P1, Row::Units, 1);
 
-        // The first queued trigger makes the lane-2 unit Radiant, so the second runs the radiant text (§5.2).
         s.play(RENO, json!({ "zone": 3 }));
         assert!(s.card(&faced.id).radiant);
         must(s.state().pending.clone(), "the lane-2 trigger's question");
         s.expect_health(P2, 28);
 
         s.answer(json!("ok"));
-        // One trigger, one face: the rest of its list after the prompt is the radiant text's 20, not the
-        // base text's 10 (R113: the paused list continues, it is not a different list).
         s.expect_health(P2, 8);
     }
 }
@@ -1331,7 +1294,6 @@ mod r174_10_5_step_3_step_3_s_hooks_are_the_stays_the_step_began_with {
         let pinger = place_fixture(&mut s, "edge-r7-l7-pinger", P1, Row::Units, 2);
         let pinger_id = pinger.id.clone();
 
-        // Lane 1, ahead of it in R68's order: its onPlayHook asks, and the answer sacrifices the pinger.
         let asks = Script {
             on_play_hook: Some(hook(|_ctx| {
                 vec![effects::choose_mode(json_as(
@@ -1364,12 +1326,10 @@ mod r174_10_5_step_3_step_3_s_hooks_are_the_stays_the_step_began_with {
         must(s.state().pending.clone(), "the lane-1 hook's question");
         s.answer(json!("ok"));
 
-        // The sacrifice is a death in full, and Reborn has put a new body in lane 2 (§4.5 step 4).
         assert_eq!(s.card(&pinger.id).reborn_spent, Some(true));
         s.expect_in_zone(&pinger.id, "field");
-        // R174: the stay step 3 began with has ended, and the body is a new arrival that was not a holder
-        // when the play reached step 3 (as a start-of-turn hook queued before a death does not fire for
-        // the Reborn body, R174), so it deals nothing for this play.
+        // R174: the step-3 stay has ended and the body is a new arrival, not a holder when the play
+        // reached step 3 (like a start-of-turn hook queued before a death, R174): nothing for this play.
         s.expect_health(P2, 30);
     }
 }
@@ -1451,12 +1411,10 @@ mod r1_r118_r174_a_played_unit_a_trap_killed_at_step_4_does_not_cry_with_its_reb
         );
         s.answer(json!("ok"));
 
-        // The trap resolved to completion before the play went on (§10.3): the unit died and Reborn put a
-        // new body in its zone (§4.5 step 4).
         assert_eq!(s.card(&crier.id).reborn_spent, Some(true));
         s.expect_in_zone(&crier.id, "field");
-        // R118: the Cry is lost where the trap has taken the card off the field. The body is a new
-        // arrival (R174, R83), and R1: Reborn never fires a Cry.
+        // R118: the Cry is lost, the trap took the card off the field. The body is a new arrival
+        // (R174, R83), and R1: Reborn never fires a Cry.
         s.expect_health(P2, 30);
     }
 }
@@ -1515,11 +1473,9 @@ mod r174_r17_sheepish_owed_the_play_behind_a_trap_that_took_the_unit_off_the_fie
         );
         s.answer(json!("ok"));
 
-        // The first trap resolved to completion (§10.3): Timmy is back in p1's hand.
         assert!(s.state().pending.is_none());
-        // R174: a trap answering a play meets it as no longer in play once an earlier trap answering the
-        // same play has taken the card off the field. Sheepish transforms the unit the opponent played
-        // (§8 #41), on the field; it never reaches into a hand to rewrite a card there.
+        // R174: a trap answering a play meets it as no longer in play once an earlier trap took the
+        // card off the field. Sheepish transforms the played unit (§8 #41), never a card in hand.
         assert!(
             !s.hand(P1).iter().any(|card| card.def_id == SHEEP_TOKEN),
             "a Sheep Token card in p1's hand"
@@ -1563,11 +1519,9 @@ mod r174_r17_sheepish_owed_the_play_behind_a_trap_that_took_the_unit_off_the_fie
         must(s.state().pending.clone(), "the first trap's question");
         s.answer(json!("ok"));
 
-        // The unit died and its Reborn body stands in lane 1: a new arrival nobody played (R83).
         assert!(s.events().iter().any(
             |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == unit.id)
         ));
-        // R174: the play Sheepish answers is no longer in play, so the body is not transformed.
         let lane1 = s.unit(P1, 1);
         assert_eq!(
             lane1.as_ref().map(|card| card.def_id.as_str()),
@@ -1592,7 +1546,6 @@ mod r122_2_4_the_answer_to_a_cast_s_own_choice_goes_on_with_the_draw_chain_not_t
             "p1": { "hand": [RENO], "library": [RENO, RENO] },
             "p2": { "backrow": [BEAR_HONEYPOT], "hand": [RENO] },
         }));
-        // Top card: a cast-on-draw Spell that declares a target, so its cast asks for it (R70, R81).
         let targeted = Script {
             static_flags: flags(json!({ "castOnDraw": true })),
             targets: vec![decl(
@@ -1650,7 +1603,6 @@ mod r122_2_4_the_answer_to_a_cast_s_own_choice_goes_on_with_the_draw_chain_not_t
             s.state_mut().players.p1.library.insert(at, card);
         }
 
-        // p1's turn draw casts the first; its cast asks p1 for a target (R70, R81).
         s.start_turn();
         assert_eq!(
             must(s.state().pending.clone(), "the cast's target prompt").player_id,
@@ -1658,10 +1610,9 @@ mod r122_2_4_the_answer_to_a_cast_s_own_choice_goes_on_with_the_draw_chain_not_t
         );
         s.answer(json!([{ "pick": "hero", "player": "p2" }]));
 
-        // §2.4: the draw repeats as soon as the cast has resolved, so the sweep is drawn and cast inside
-        // the same draw. R122: the answer goes on with what the prompt interrupted, the draw chain, and
-        // not with the resolution loop. A cast on draw is no play (R2179002), so p2's Bear Honeypot
-        // answers neither cast.
+        // §2.4: the draw repeats once the cast resolves, so the sweep is drawn and cast in the same
+        // draw. R122: the answer goes on with the draw chain, not the resolution loop. A cast on draw
+        // is no play (R2179002), so p2's Bear Honeypot answers neither.
         let events: Vec<GameEvent> = s.last_events().to_vec();
         let types = types_of(&events);
         let sweep_drawn = find_index(
@@ -1705,8 +1656,6 @@ mod r136_r113_a_list_a_prompt_split_still_reads_the_events_its_own_head_emitted 
             "p1": { "hand": [RENO, RENO], "mana": 4 },
             "p2": { "hand": [RENO] },
         }));
-        // p2's trap, #60 Bear Honeypot's list with a question in the middle: when the opponent's card
-        // resolves, summon a Rush Token, ask p2 something, then the tokens this list summoned attack it.
         let trap = Script {
             triggers: vec![
                 TriggerDef::new("edge-r7-l7-honeypot-asks", &[GameEventType::CardResolved], |_ctx, event| {
@@ -1743,9 +1692,8 @@ mod r136_r113_a_list_a_prompt_split_still_reads_the_events_its_own_head_emitted 
         assert_eq!(token.def_id, RUSH_TOKEN);
         s.answer(json!("ok"));
 
-        // R113: the list after the prompt is the same list, and R136's "the events its own script
-        // emitted" include the summon before the prompt: the token attacks Reno (3 damage) and dies to
-        // Reno's 4 strike back.
+        // R113: the list after the prompt is the same list and R136's "events its own script emitted"
+        // include the pre-prompt summon: the token hits Reno (3) and dies to Reno's 4.
         assert_eq!(s.card(&reno.id).damage, 3);
         s.expect_in_zone(&token.id, "gone");
     }
@@ -1797,13 +1745,11 @@ mod r174_r113_this_unit_later_in_a_list_a_prompt_split_is_the_stay_the_list_bega
 
         s.play(&unit.id, json!({ "zone": 1 }));
         must(s.state().pending.clone(), "the Cry's question");
-        // The sacrifice is a death in full: Reborn has already put a new body in lane 1 (§4.5 step 4).
         assert_eq!(s.card(&unit.id).reborn_spent, Some(true));
         s.answer(json!("ok"));
 
-        // R174: an effect later in the same list aimed at a card an earlier effect took off the field
-        // fizzles even once the card is back, and a prompt between them changes none of this (R113). The
-        // body is a new arrival (R83): it stays the printed 2/2 at 1 health.
+        // R174: a later effect aimed at a card an earlier one took off the field fizzles even once it
+        // is back, prompt between or not (R113). The body is a new arrival (R83): the printed 2/2 at 1 health.
         s.expect_in_zone(&unit.id, "field");
         s.expect_stats(&unit.id, json!({ "attack": 2, "maxHealth": 2, "health": 1 }));
     }
@@ -1833,8 +1779,8 @@ mod r174_r113_the_step_a_prompt_s_answer_re_enters_reads_the_stays_the_resolutio
         );
         let victim = place_fixture(&mut s, "edge-r7-l7-enemy-reborn", P2, Row::Units, 1);
 
-        // A 0-cost Spell: sacrifice the chosen enemy unit, ask something, and on the answer schedule
-        // "at the start of your next turn, steal it", watching it (#50 K-Pop Fanatic's steal, R76).
+        // A 0-cost Spell: sacrifice the chosen enemy unit, ask, then on the answer schedule "at your
+        // next start of turn, steal it" (#50's steal, R76).
         let spell = Script {
             targets: vec![decl(
                 json!({ "kind": "target", "min": 1, "max": 1, "filter": { "side": "enemy", "of": ["unit"] } }),
@@ -1904,8 +1850,7 @@ mod r174_r113_the_step_a_prompt_s_answer_re_enters_reads_the_stays_the_resolutio
         s.answer(json!("ok"));
 
         // R174: the steal is aimed at the stay the play chose, which the sacrifice ended before the
-        // question. The answer continues the same resolution (R113, §10.6), so it is never scheduled for
-        // the body that came back.
+        // question; the answer continues the same resolution (R113, §10.6): never the Reborn body.
         let scheduled: Vec<DelayedEffect> = s
             .state()
             .delayed
@@ -2016,14 +1961,11 @@ mod r174_10_5_step_6_an_echo_repeat_s_fresh_target_is_aimed_at_the_stay_it_was_c
             &spell.id,
             json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }),
         );
-        // The first resolution hit the 5/5 for 1; the repeat asks for a fresh target (R81).
         assert_eq!(s.card(&victim.id).damage, 1);
         let pending = must(s.state().pending.clone(), "the Echo repeat's target prompt");
         assert!(pending.prompt.contains("Echo"));
         s.answer(json!(victim.id));
 
-        // The repeat is step 5 again: its Combo draw casts the destroyer, which kills the victim, and
-        // Reborn puts a new body in lane 1 (§4.5 step 4, R83) before the repeat's script runs.
         let events: Vec<GameEvent> = s.last_events().to_vec();
         let reborn = find_index(
             &events,
@@ -2033,8 +1975,6 @@ mod r174_10_5_step_6_an_echo_repeat_s_fresh_target_is_aimed_at_the_stay_it_was_c
             reborn >= 0,
             "the victim's Reborn body came back during the repeat"
         );
-        // R174: the repeat's damage was aimed at the stay chosen at its prompt, which the cast ended, as
-        // the control's was aimed at step 1's.
         s.expect_in_zone(&victim.id, "field");
         s.expect_stats(&victim.id, json!({ "health": 1 }));
     }
@@ -2144,9 +2084,8 @@ mod s10_3_r99_a_trap_that_declined_an_event_is_not_offered_it_again_because_a_la
         );
         s.answer(json!("ok"));
 
-        // §10.3: the traps check the event as it is dispatched, each once. The lane-1 trap was offered
-        // the play before the lane-2 trap fired and declined it; the question only paused the dispatch
-        // after that (R113 resumes where it stopped), so it does not get a second look at the same play.
+        // §10.3: traps check the event as dispatched, each once. The lane-1 trap declined the play
+        // before the lane-2 trap fired; the question only paused the dispatch (R113), so no second look.
         s.expect_health(P1, 29);
         s.expect_in_zone(&guard.id, "field");
         assert!(!s.card(&guard.id).face_up.unwrap_or(false));
@@ -2156,7 +2095,6 @@ mod s10_3_r99_a_trap_that_declined_an_event_is_not_offered_it_again_because_a_la
 mod s10_3_r113_the_traps_still_owed_an_event_after_a_question_meet_it_in_the_order_the_dispatch_had {
     use super::*;
 
-    /// A trap that answers every `cardPlayed` and does nothing else (R61: it fires and is consumed).
     fn silent_trap(s: &mut Scenario, id: &str, player: PlayerId, lane: i32) -> CardInstance {
         fixture_faces(
             s.state_mut(),
@@ -2235,9 +2173,7 @@ mod s10_3_r113_the_traps_still_owed_an_event_after_a_question_meet_it_in_the_ord
     fn r113_p2_s_lane_4_and_lane_5_traps_fire_in_the_order_the_play_s_dispatch_offered_them_though_the_answer_rotated_the_lane_5_one_onto_p1_s_side_10_3_r68()
      {
         register_all();
-        // The dispatch offers the play to p1's rotor, then to
-        // p2's lane-4 and lane-5 traps in the order it read as it began (R68), whichever side the
-        // rotation has put them on by then.
+        // read as it began (R68), whichever side the rotation put them on.
         let mut control =
             scenario(json!({ "p1": { "hand": [TEMPO_TIMMY], "mana": 4 }, "p2": { "hand": [RENO] } }));
         rotating_trap(&mut control, false);
@@ -2262,8 +2198,6 @@ mod s10_3_r113_the_traps_still_owed_an_event_after_a_question_meet_it_in_the_ord
         s.answer(json!("ok"));
         assert!(crossed_to_p1(&s, &b.id));
 
-        // R113: the dispatch the question paused resumes where it stopped — the traps it still owed, in
-        // the order it had (as the end-of-turn window's remainder keeps its owed list's order).
         assert_eq!(
             fired_order(&s, &[a.id.as_str(), b.id.as_str()]),
             vec![a.id.clone(), b.id.clone()]
@@ -2292,9 +2226,6 @@ mod r174_r113_an_effect_naming_a_card_by_id_after_a_prompt_meets_the_stay_the_ru
             json!({ "keywords": [{ "kind": "Reborn" }] }),
         );
         let played = in_hand(&mut s, "edge-r8-played-reborn", P1);
-        // p2's trap, #60 Bear Honeypot's list with a question in it: when the opponent's permanent
-        // resolves, summon a Rush Token and ask p2; the answer sacrifices the played unit; then the
-        // tokens this list summoned attack the played unit.
         fixture_faces(
             s.state_mut(),
             "edge-r8-honeypot-sacrifices",
@@ -2336,8 +2267,6 @@ mod r174_r113_an_effect_naming_a_card_by_id_after_a_prompt_meets_the_stay_the_ru
         let token = must(s.unit(P2, 1), "the Rush Token the trap summoned");
         s.answer(json!("ok"));
 
-        // The answer's sacrifice is a death in full: the played unit's Reborn body came back in lane 1
-        // (R83) before the tail ran.
         let events: Vec<GameEvent> = s.last_events().to_vec();
         let died = find_index(
             &events,
@@ -2349,9 +2278,8 @@ mod r174_r113_an_effect_naming_a_card_by_id_after_a_prompt_meets_the_stay_the_ru
         );
         assert!(died >= 0, "the answer sacrificed the played unit");
         assert!(reborn > died, "Reborn brought its body back");
-        // R174: "they attack it" is aimed at the played unit's stay, which the answer ended before the
-        // tail ran — the list is one run whether or not a prompt split it (R113), and the answered step
-        // and the tail share its mark, so #60's tokens do not attack the Reborn body.
+        // R174: "they attack it" is aimed at the played unit's stay, which the answer ended; the list
+        // is one run prompt or not (R113), so #60's tokens do not attack the Reborn body.
         let attacked = events.iter().any(|event| {
             matches!(event, GameEvent::AttackDeclared { forced, target_id, .. } if *forced && *target_id == played.id)
         });
@@ -2421,9 +2349,8 @@ mod r174_r113_an_effect_naming_a_card_by_id_after_a_prompt_meets_the_stay_the_ru
         assert_eq!(s.card(&victim.id).reborn_spent, Some(true));
         s.answer(json!("ok"));
 
-        // R174: the damage is aimed at the stay the play chose, which the sacrifice ended before the
-        // question; the answered step continues the same resolution (R113), and naming the card by id
-        // rather than as "the chosen one" does not make the Reborn body the card it was aimed at.
+        // R174: the damage is aimed at the stay the play chose, which the sacrifice ended; the answered
+        // step continues the same resolution (R113), and naming the card by id changes nothing.
         s.expect_in_zone(&victim.id, "field");
         s.expect_stats(&victim.id, json!({ "health": 1 }));
     }
@@ -2501,7 +2428,6 @@ mod r174_10_6_a_card_picked_at_a_prompt_is_aimed_at_the_stay_the_prompt_offered 
             &spell.id,
             json!({ "targets": [{ "pick": "instance", "instanceId": victim.id }] }),
         );
-        // Reborn put the body back before the prompt opened, so the prompt offers it (R83).
         assert_eq!(s.card(&victim.id).reborn_spent, Some(true));
         let pending = must(s.state().pending.clone(), "the Spell's target prompt");
         let offered = pending
@@ -2511,9 +2437,8 @@ mod r174_10_6_a_card_picked_at_a_prompt_is_aimed_at_the_stay_the_prompt_offered 
         assert!(offered, "the prompt offers the Reborn body");
         s.answer(json!(victim.id));
 
-        // §10.6: the answer re-invokes the script with the selection, and the selection is a card on
-        // the field as the prompt offered it. R174 aims an effect at the stay it was chosen on — here,
-        // the body's — so the 5 damage lands and kills it.
+        // §10.6: the answer re-invokes the script with the selection, a field card as offered. R174
+        // aims an effect at the stay it was chosen on (the body's), so the 5 damage kills it.
         let hit = s
             .last_events()
             .iter()
@@ -2608,10 +2533,9 @@ mod r226_10_1_a_card_being_played_is_never_left_in_two_zones_by_a_question_its_t
             s.answer(json!(key));
         }
 
-        // §10.1: every card is in exactly one zone. Discarded by the answer while it waits in hand
-        // between steps 2 and 4, the card being played would also land on the field at step 4, so either
-        // the question does not offer it (it is leaving the hand, as R90 says of the play's own
-        // choices), or a card discarded that way is not played.
+        // §10.1: every card is in exactly one zone. Discarded by the answer while waiting in hand
+        // between steps 2 and 4, the played card would also land on the field at step 4, so the
+        // question does not offer it (R90) or a card discarded that way is not played.
         assert_eq!(
             piles_holding(s.state(), &played.id).len(),
             1,
@@ -2696,8 +2620,6 @@ mod r59_10_5_step_4_a_trigger_that_answered_the_play_and_asked_is_followed_by_th
     fn r59_the_unit_the_trigger_s_answer_killed_has_died_before_the_played_card_s_cry_counts_the_board_as_it_has_when_nothing_asks_r118_r113()
      {
         register_all();
-        // Control: the trigger deals its 5 at once. §10.5 step 4's loop runs it, then the check (R59),
-        // and Tempo Timmy has died before the Cry counts the enemy's units: 0 damage.
         let mut control = scenario(
             json!({ "p1": { "hand": [RENO], "mana": 4 }, "p2": { "field": [TEMPO_TIMMY], "hand": [RENO] } }),
         );
@@ -2718,8 +2640,8 @@ mod r59_10_5_step_4_a_trigger_that_answered_the_play_and_asked_is_followed_by_th
         must(s.state().pending.clone(), "the trigger's question");
         s.answer(json!("ok"));
 
-        // R59: the check follows the whole trigger, answered step included, and step 4's loop is where
-        // the play left it (R113, R118) — so Timmy, at -2, dies before step 5.
+        // R59: the check follows the whole trigger and step 4's loop is where the play left it
+        // (R113, R118): Timmy, at -2, dies before step 5.
         s.expect_in_zone(&timmy.id, "graveyard");
         s.expect_health(P2, 30);
     }
@@ -2789,8 +2711,8 @@ mod r102_r43_a_fused_heroic_power_s_prompted_power {
             .memory
             .insert(subsystems::POWER_KEY.to_string(), json!("discover"));
 
-        // p1 plays its Heroic Power (which uses nothing but its Cry, R752, R3134002), answers the Cry's
-        // Discover of its power, and p2's #85 fuses it onto p2's own.
+        // p1 plays its Heroic Power (only its Cry, R752, R3134002), answers the Cry's Discover, and
+        // p2's #85 fuses it onto p2's own.
         g.play(&played.id, json!({ "zone": 1 }));
         let first_power = must(
             g.state()
@@ -2809,7 +2731,6 @@ mod r102_r43_a_fused_heroic_power_s_prompted_power {
                 .as_deref(),
             Some("discover")
         );
-        // Each ingredient's text has the rolled power (R102): the alias names the first ingredient's.
         assert_eq!(
             subsystems::power_ability_of(g.state(), &fused)
                 .map(|decl| decl.id.clone())
@@ -2822,11 +2743,10 @@ mod r102_r43_a_fused_heroic_power_s_prompted_power {
         }
         assert_eq!(g.state().active, P2);
         assert_eq!(g.state().phase, Phase::Main);
-        // R345: p2's turn ends when the test ends it, never on its own (R82). Whether the Unit Discovered
-        // leaves p2 a play is the pool's roll, and the spent use is read on this turn.
+        // R345: p2's turn ends when the test ends it (R82). The pool's roll decides whether the
+        // Unit Discovered leaves p2 a play; the spent use is read on this turn.
         g.state_mut().players.p2.auto_end_turn = Some(false);
         let hand_before = g.state().players.p2.hand.len();
-        // One activation of the card's power: Witness Value Discovers (§10.6), and the answer finishes it.
         g.activate(&fused.id, json!({}));
         assert_eq!(pending_kind(&g), Some(PromptKind::Discover));
         let picked = must(
@@ -2853,7 +2773,6 @@ mod r66_r113_a_card_s_list_resumed_after_a_prompt_keeps_the_effects_it_built {
         let mut g = scenario(
             json!({ "p1": { "hand": [GENNS_GREED], "library": [SEVEN_SEVEN, SPECIESIST, SPECIESIST, SEVEN_SEVEN] } }),
         );
-        // A 2-cost cast-on-draw Spell whose cast asks its caster something (R70, R81).
         fixture_card(
             &mut g,
             "edge-r9-cod-asks",
@@ -2895,7 +2814,6 @@ mod r66_r113_a_card_s_list_resumed_after_a_prompt_keeps_the_effects_it_built {
         assert_eq!(second.map(|card| card.def_id.as_str()), Some(SPECIESIST));
         assert_eq!(top.map(|card| card.def_id.as_str()), Some(SEVEN_SEVEN));
 
-        // The fixture is drawn first and cast (§2.4), and its cast asks.
         g.play(GENNS_GREED, json!({}));
         assert_eq!(pending_kind(&g), Some(PromptKind::Mode));
         g.answer(json!("a"));
@@ -2948,7 +2866,7 @@ mod r70_r17_r427_a_cast_unit_and_sheepish {
         assert!(g.events().iter().any(
             |event| matches!(event, GameEvent::Transformed { instance_id, .. } if *instance_id == cod.id)
         ));
-        // R427: a cast is a play (R70), and Sheepish answers its resolution, after the Cry: the 5 landed.
+        // R427: a cast is a play (R70); Sheepish answers its resolution after the Cry: the 5 landed.
         g.expect_health(P2, 25);
         let types = types_of(g.events());
         assert!(type_index(&types, "transformed") > type_index(&types, "damage"));
@@ -3021,9 +2939,8 @@ mod r70_10_3_a_cast_s_step_4_window_inside_an_effect_offers_each_event_once {
     fn r70_r2179002_a_cast_s_step_4_window_inside_a_spell_s_draw_does_not_offer_the_spell_s_own_play_to_the_triggers_a_second_time_10_3()
      {
         register_all();
-        // The cast runs inside #5 Stockpile's "draw 2", whose context is the only sink its step 4 has.
-        // The play's `cardPlayed` was dispatched by the play's own step 4, before the draw: the cast's
-        // window must not collect it again (§10.3: an event is offered once).
+        // The cast runs inside #5 Stockpile's "draw 2". The play's `cardPlayed` was dispatched by its
+        // own step 4 before the draw: the cast's window must not collect it again (§10.3).
         let mut g = scenario(json!({
             "p1": { "hand": ["core-005", RENO], "field": [{ "def": SEVEN_SEVEN, "lane": 5 }], "library": [RENO, RENO, RENO] },
             "p2": { "hand": [RENO], "library": [RENO, RENO] },
@@ -3058,8 +2975,7 @@ mod r70_10_3_a_cast_s_step_4_window_inside_an_effect_offers_each_event_once {
 
         g.play("core-005", json!({}));
 
-        // One play, Stockpile: the cast Unit is logged (`cardPlayed`) but is no play and wakes no trigger
-        // (R2179002), so one hit, not two.
+        // One play, Stockpile: the cast Unit is logged but is no play and wakes no trigger (R2179002): one hit.
         let played: Vec<String> = g
             .events()
             .iter()
@@ -3113,8 +3029,8 @@ mod r98_a_card_that_left_the_resolving_zone_before_its_question_is_answered {
         s.answer(json!("a"));
         assert!(s.state().pending.is_none());
 
-        // R98: "A card that has left the resolving zone before its own prompt is answered resumes with
-        // no self" — so the answered step's "this" names nothing, and the card in hand is untouched.
+        // R98: a card that left the resolving zone before its prompt is answered resumes with no
+        // self: "this" names nothing, and the card in hand is untouched.
         assert_eq!(s.card(&spell.id).cost_mod, 0);
     }
 }
@@ -3193,9 +3109,8 @@ mod r59_a_sacrifice_whose_death_asks_inside_a_list {
         s.answer(json!("a"));
         assert!(s.state().pending.is_none());
 
-        // §4.5 and R59: the check runs after "a card's whole Cry, spell, trap or triggered script",
-        // never between the effects of one. The Death's question splits the list across two actions
-        // (R113), which changes nothing: the heal lands before the check, as it does without a question.
+        // §4.5, R59: the check runs after a card's whole script, never between its effects. The Death's
+        // question splits the list across two actions (R113): the heal still lands before the check.
         s.expect_in_zone(&plain.id, "field");
         assert_eq!(unit_view(s.state(), s.card(&plain.id)).health, 5);
     }
@@ -3209,8 +3124,6 @@ mod r151_r113_a_start_of_game_clause_that_asks_run_as_its_card_arrives_in_a_hand
     {
         register_all();
         let mut s = scenario(json!({ "p1": { "hand": [RENO] }, "p2": { "hand": [RENO] } }));
-        // "Start of game: choose one; then deal 3 damage to the enemy hero." R151 runs it when the card
-        // arrives in a hand, as it does for #98's roll.
         fixture(
             &mut s,
             "edge-r10-asks-at-start",
@@ -3248,7 +3161,6 @@ mod r151_r113_a_start_of_game_clause_that_asks_run_as_its_card_arrives_in_a_hand
 
         s.play(&spell.id, json!({}));
         assert_eq!(pending_kind(&s), Some(PromptKind::Mode));
-        // §9.3, R113: a choice is state, and the effects after it wait for the answer.
         assert_eq!(s.state().players.p2.hero.health, before);
 
         s.answer(json!("a"));
@@ -3276,7 +3188,6 @@ mod r226_r70_a_cast_card_an_onplayhook_s_answer_moved_before_step_4 {
         );
         let cod = on_top_of_library(&mut s, "edge-r10-cod", P1);
         let (asked_about, exiled) = (cod.id.clone(), cod.id.clone());
-        // A permanent whose onPlayHook (§10.5 step 3, R153) asks about the cast card, and exiles it on "exile".
         fixture(
             &mut s,
             "edge-r10-hook",
@@ -3324,13 +3235,12 @@ mod r226_r70_a_cast_card_an_onplayhook_s_answer_moved_before_step_4 {
         let spell = in_hand(&mut s, "edge-r10-draw-one", P1);
 
         s.play(&spell.id, json!({}));
-        // The draw cast the Unit (§2.4, R70), and its step 3 is asking.
         assert_eq!(pending_kind(&s), Some(PromptKind::Mode));
         s.answer(json!("exile it"));
         assert!(s.state().pending.is_none());
 
-        // R226's rule for a card taken away before §10.5 step 4 can place it: it stays where that move put
-        // it and is not played. Exile is a pile nothing takes a card back out of (§6.3).
+        // R226: a card taken away before step 4 stays where that move put it, unplayed. Exile is a
+        // pile nothing takes a card back out of (§6.3).
         s.expect_in_zone(&cod.id, "exile");
         assert!(!s.events().iter().any(
             |event| matches!(event, GameEvent::CardPlayed { instance_id, .. } if *instance_id == cod.id)
@@ -3411,8 +3321,8 @@ mod r174_a_card_picked_at_a_prompt_watched_by_a_delayed_effect_the_answered_step
         s.answer(json!([{ "pick": "instance", "instanceId": reborn.id }]));
         assert!(s.state().pending.is_none());
 
-        // R174: "A card picked at a prompt, though, is picked on the stay the prompt offered it on …
-        // and the answered step's effect lands on it" — a delayed effect aimed at it by id included.
+        // R174: a card picked at a prompt is picked on the stay the prompt offered it on; a delayed
+        // effect aimed at it by id included.
         assert_eq!(
             s.state()
                 .delayed
@@ -3432,7 +3342,6 @@ mod r122_r113_the_engine_s_answer_called_directly_on_the_prompt_an_echo_repeat_o
      {
         register_all();
         let mut s = scenario(json!({ "p1": { "hand": [RENO] }, "p2": { "hand": [RENO] } }));
-        // "Deal 1 damage to a target. Echo 1": the repeat asks its target again (R81, §10.6).
         fixture(
             &mut s,
             "edge-r10-echo-ping",
@@ -3462,7 +3371,6 @@ mod r122_r113_the_engine_s_answer_called_directly_on_the_prompt_an_echo_repeat_o
         assert_eq!(pending.kind, PromptKind::Target);
         assert_eq!(s.state().players.p2.hero.health, before - 1);
 
-        // A caller driving the engine directly answers through the engine's own `answerPrompt` (R122).
         let refused = with_sink(&mut s, |sink| {
             answer_prompt(
                 sink,
@@ -3475,9 +3383,8 @@ mod r122_r113_the_engine_s_answer_called_directly_on_the_prompt_an_echo_repeat_o
         });
         assert!(refused.is_ok(), "{refused:?}");
 
-        // R122: the answer re-enters what the prompt interrupted and drains what is owed — the repeat
-        // resolves and the Spell reaches its graveyard, rather than stopping short of it (R113: a
-        // sequence is never dropped in silence).
+        // R122: the answer re-enters what the prompt interrupted and drains what is owed: the repeat
+        // resolves and the Spell reaches its graveyard (R113: a sequence is never dropped).
         let state = s.state();
         assert!(state.pending.is_none());
         assert_eq!(state.players.p2.hero.health, before - 2);
@@ -3487,25 +3394,22 @@ mod r122_r113_the_engine_s_answer_called_directly_on_the_prompt_an_echo_repeat_o
 }
 
 /// #3678 (`docs/implicit-states.md`, state 2): the engine's paused action, `pending`, `work` and
-/// `work_cursor` read together with `result` and `mulligan`, each combination reached through `reduce`
+/// `work_cursor` read with `result` and `mulligan`, each combination reached through `reduce`
 /// (`work.rs`'s header; §9.3, §10.3, §10.6, R113). Never a field set by hand.
 mod paused_action_states_3678 {
     use super::*;
 
-    /// Whether a prompt is open, how many items are owed, and where the next park goes (R113).
     fn paused_action(s: &Scenario) -> (bool, usize, usize) {
         let state = s.state();
         (state.pending.is_some(), state.work.len(), state.work_cursor)
     }
 
-    /// §10.1: the paused state survives a JSON round trip unchanged, so a checkpoint or replay resumes it.
     fn survives_json(s: &Scenario) {
         let text = serde_json::to_value(s.state()).expect("the state serializes");
         let back: GameState = serde_json::from_value(text).expect("the state deserializes");
         assert_eq!(back, *s.state());
     }
 
-    /// The def ids the open Discover offers p1, as its holder sees them (§10.8).
     fn offered(s: &Scenario) -> Vec<String> {
         match s.view(P1).pending {
             Some(PendingView::ForYou(prompt)) => prompt
@@ -3517,7 +3421,6 @@ mod paused_action_states_3678 {
         }
     }
 
-    /// §2.5, R216: nothing happens after the game is over; `reduce` refuses every action.
     fn refuses_everything_after(s: &Scenario) {
         for (body, seat) in [
             (ActionBody::EndTurn, P1),
@@ -3529,8 +3432,8 @@ mod paused_action_states_3678 {
         }
     }
 
-    /// E1, E3: a settled game owes nothing; #7's Cry opens its Discover (§10.5 step 5) and the rest of the
-    /// play is owed behind it, the cursor just past what the cascade parked (R113); the answer drains it.
+    /// E1, E3: a settled game owes nothing; #7's Cry opens its Discover (§10.5 step 5), the rest of
+    /// the play is owed behind it, the cursor past what the cascade parked (R113); the answer drains it.
     #[test]
     fn e1_e3_a_cry_that_asks_owes_the_rest_of_its_play_at_the_cursor_and_survives_json() {
         register_all();
@@ -3552,8 +3455,6 @@ mod paused_action_states_3678 {
         assert_eq!(paused_action(&s), (false, 0, 0));
     }
 
-    /// E2: C #81's reduce asks for a card of the hand as the activation resolves (R831009); its answer is
-    /// the prompt's own continuation, so nothing waits in `work` behind it.
     #[test]
     fn e2_an_activation_that_asks_as_it_resolves_owes_nothing_behind_its_prompt() {
         register_all();
@@ -3574,10 +3475,9 @@ mod paused_action_states_3678 {
         assert_eq!(paused_action(&s), (false, 0, 0));
     }
 
-    /// E3, E4: the Radiant Mask asks twice at its controller's start of turn (§8.3). The first question
-    /// parks the rest of the turn start at the cursor (cursor = len); answering it takes that item back
-    /// up and resets the cursor (R113), so the second question is open with the turn start still owed
-    /// ahead of the cursor (cursor < len). The second answer drains it.
+    /// E3, E4: the Radiant Mask asks twice at its controller's start of turn (§8.3). The first
+    /// question parks the turn start at the cursor (cursor = len); answering resets it (R113), so the
+    /// second question opens with the turn start still owed (cursor < len).
     #[test]
     fn e3_e4_a_second_question_of_one_start_of_turn_clause_waits_with_the_turn_start_owed_past_the_cursor() {
         register_all();
@@ -3600,8 +3500,7 @@ mod paused_action_states_3678 {
     }
 
     /// E6, E7: a concession under an open prompt (R211) ends the game; `end_game` closes the prompt
-    /// (R216), and the rest of the play stays owed in `work` as it stood (testkit invariant I7: a game
-    /// over keeps its debt). Nothing runs after.
+    /// (R216) and the play stays owed in `work` (testkit invariant I7). Nothing runs after.
     #[test]
     fn e6_e7_a_concession_under_an_open_prompt_closes_it_and_leaves_the_rest_of_the_play_owed() {
         register_all();

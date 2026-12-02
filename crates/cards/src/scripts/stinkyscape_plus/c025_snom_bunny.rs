@@ -1,14 +1,8 @@
-//! SPEC §8.12 S+ #25 Snom Bunny, a card of the Stinkyscape+ set (R1420, R3535000).
-//! A new card, not the shipped Snom Bunny Mind Control.
-//!   Base:    5/5, "Can't be in defense position"; "Death: A random enemy Permanent comes under
-//!            your control."
-//!   Radiant: 10/10, Lucky 1; "Death:" the same.
-//!
-//! Engine: the Death takes a random enemy permanent (E6's take control, R3550009) through the
-//! match rng. On the Radiant face the draw is luck-based (R3567005): it draws again for its
-//! Lucky plus its controller's Luck (R1438) and keeps the dearer permanent (`effective_cost`),
-//! the earlier draw on a tie. Can't Defend and Lucky 1 are catalog data (R2657000).
-//! Its catalog row, sound, flavour and Chinese entries are already written.
+//! SPEC §8.12 S+ #25 Snom Bunny (R1420, R3535000).
+//! The Death takes a random enemy permanent (E6's take control, R3550009) through the match rng. On
+//! the Radiant face the draw is luck-based (R3567005): it draws again for its Lucky plus its
+//! controller's Luck (R1438) and keeps the dearer permanent (`effective_cost`), the earlier draw on a
+//! tie. Can't Defend and Lucky 1 are catalog data (R2657000).
 
 use jackioh_engine::prelude::*;
 
@@ -62,8 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// v0.6.9k and before: the Death drew among every enemy permanent, across a slash too (R3554003);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// v0.6.9k and before: the Death drew across a slash too (R3554003); `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_9j() -> CardScripts {
     CardScripts {
         base: snom_bunny(false),
@@ -82,18 +75,13 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A 6/4 Unit whose name holds no M, O, U, S or E.
     const TYLANNT: &str = "stinkyscape-006"; // Tylannt
-    /// A cheap enemy permanent and a dear one.
     const CHEAP: &str = "stand-in (1) 1/1";
     const DEAR: &str = "stand-in (5) 5/5";
-    /// Hit Job: Destroy target Unit.
     const HIT_JOB: &str = "core-016"; // Hit Job
     /// A Field Spell printing Dormant (R3556000).
     const DOME: &str = "stinkyscapeplus-063"; // Overdrive Dome
 
-    /// Kills the Bunny with a Hit Job, so its Death resolves: the def of the enemy
-    /// permanent it took, if any.
     fn death_takes(seed: &str, radiant: bool, enemies: Value) -> Option<String> {
         let mut s = weapon_board(
             seed,
@@ -116,8 +104,6 @@ mod tests {
             .map(|unit| unit.def_id)
     }
 
-    /// `death_takes` against `enemies` in lanes 1 and 2, with p1's `backrow` beside the Bunny and the
-    /// match rng set so that the Death's next two draws over the two would be `draws`: the def it took.
     fn death_takes_drawing(
         radiant: bool,
         backrow: Value,
@@ -153,8 +139,7 @@ mod tests {
             .map(|unit| unit.def_id)
     }
 
-    /// The base Bunny killed by a Hit Job at `cursor`, with `enemies` on the enemy field beside an
-    /// Overdrive Dome asleep in their backrow (R4322000).
+    /// The base Bunny killed at `cursor`, with an Overdrive Dome asleep in the enemy backrow (R4322000).
     fn death_beside_a_dormant_dome(cursor: u32, enemies: Value) -> Scenario {
         let mut s = weapon_board(
             "s025-dormant",
@@ -179,8 +164,7 @@ mod tests {
         s
     }
 
-    /// R3554003: on a slashed board the Death's pick stops at the slash: the Bunny in lane 1 takes the
-    /// permanent on its own half, never the dearer one across it, whatever the draw.
+    /// R3554003: on a slashed board the Death's pick stops at the slash, whatever the draw.
     #[test]
     fn r3554003_its_death_draws_only_among_the_permanents_of_its_own_half() {
         for cursor in 0..16u32 {
@@ -238,12 +222,11 @@ mod tests {
         }
     }
 
-    /// R3567005, R987: its controller's Luck draws that many more times beside the card's own Lucky, so the
-    /// base face too keeps the dearer permanent. No card gives Luck since R3140000, so Feng Shui's kept
-    /// v0.5.11r script, "You have Luck 1", lends it.
+    /// R3567005, R987: its controller's Luck adds draws, so the base face too keeps the dearer permanent.
+    /// No card gives Luck since R3140000, so Feng Shui's kept v0.5.11r script lends it.
     #[test]
     fn r3567005_its_controllers_luck_draws_again_and_keeps_the_dearer_permanent() {
-        const FENG_SHUI: &str = "meditative-040"; // Feng Shui: "You have Luck 1" through v0.5.11r
+        const FENG_SHUI: &str = "meditative-040"; // Feng Shui
         crate::under_kept(FENG_SHUI, crate::scripts::meditative::c040_feng_shui::script_v0_5_11o(), || {
             let taken = death_takes_drawing(false, json!([FENG_SHUI]), [CHEAP, DEAR], (0, 1));
             assert_eq!(taken, Some(DEAR.to_string()), "the second draw, the dearer, is kept");

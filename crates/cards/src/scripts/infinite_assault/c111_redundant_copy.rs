@@ -1,12 +1,8 @@
-//! SPEC §8.13 IA #111 Redundant Copy ((1) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when a friendly Unit dies: Summon a copy of it."
-//!   Radiant: "Reveals when a friendly Unit dies: Summon a copy of it with +{buff}/+{buff}." (buff 2)
-//!
-//! C #14 Shadowstep's trigger shape: the trap answers its controller's Unit deaths (`is_unit_death`,
-//! R4423000), summoning a fresh copy of the card that died on the face it died with (R4577002),
-//! with no Cry (R1). The Radiant face then buffs every copy the firing summoned, S Z'Zoth's shape
-//! (`summoned_so_far`, R4589001's one pick). A backrow Trap fires once; the Field Trap IA #117
-//! fires on every death.
+//! SPEC §8.13 IA #111 Redundant Copy (R4577000).
+//! C #14 Shadowstep's trigger shape on its controller's Unit deaths (`is_unit_death`, R4423000): a
+//! fresh copy on the face it died with (R4577002), no Cry (R1). Radiant buffs every copy the firing
+//! summoned, S Z'Zoth's shape (`summoned_so_far`, R4589001's one pick). A backrow Trap fires once;
+//! the Field Trap IA #117 fires on every death.
 
 use jackioh_engine::prelude::*;
 
@@ -60,7 +56,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #111 Redundant Copy — SPEC §8.13 row 111.
 #[cfg(test)]
 mod tests {
     use super::ID;

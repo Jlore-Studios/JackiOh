@@ -1,19 +1,13 @@
-//! SPEC §8.12 S+ #13 Shield Repairer (Unit 2/2 → 4/4, Starship Piece, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            End of turn: gain Divine Shield"
-//!   Radiant: "Starship Piece, Divine Shield
-//!            End of turn: gain Divine Shield"
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then takes the End-of-turn trigger and gains the shield (R1852000).
-//! "Gain Divine Shield" is `grant_keyword`: it gives a spent or absent shield and does nothing to a
-//! standing one (§6.1). The two faces share the hook; the Radiant face's printed Divine Shield is catalog data.
+//! SPEC §8.12 S+ #13 Shield Repairer (R1420, R3535000).
+//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
+//! it fuses into it (R1086), which then takes the End-of-turn trigger and gains the shield (R1852000).
+//! "Gain Divine Shield" is `grant_keyword`: it gives a spent or absent shield, nothing to a standing
+//! one (§6.1). The faces share the hook; the Radiant face's printed shield is catalog data.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-013";
 
-/// "End of turn: gain Divine Shield".
 fn repairer() -> Script {
     Script {
         end_of_turn: Some(hook(|_ctx| {
@@ -43,9 +37,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// An equipped host.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
-    /// A durable enemy to spend a shield on.
     const TOUGH: &str = "stand-in (1) 2/30";
 
     fn shielded(s: &Scenario, id: &str) -> bool {
@@ -60,8 +52,7 @@ mod tests {
         )
     }
 
-    /// Ends p1's turn, p2's Unit hits `id`, and p1's turn comes back round: its shield
-    /// is spent between the two end-of-turns.
+    /// Ends p1's turn, p2's Unit hits `id`, and p1's turn comes back round.
     fn hit_by_enemy(s: &mut Scenario, id: &str) {
         s.end_turn();
         assert_eq!(s.state().active, P2);

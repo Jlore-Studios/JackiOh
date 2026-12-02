@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #69 Rev Limiter ((4) Unit, Epic, 7/7 → 14/14), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Rush. After this attacks, it gains +{attack} Attack and deals {damage} damage to your hero." (attack 3, damage 2)
-//!   Radiant: "Rush. After this attacks, it gains +{attack} Attack and deals {damage} damage to your hero." (attack 6, damage 2)
-//!
-//! Rush is the catalog's. `after_attack` (S #91 The Propagation's Wasp's hook, R1849001) gains the
-//! declared `attack` on itself (`buff`, §6.3) and deals the declared `damage` to its controller's
-//! hero (§4.4): the limiter revs up and its hero pays for it.
+//! SPEC §8.13 IA #69 Rev Limiter (R4577000).
+//! S #91's `after_attack` hook (R1849001): `attack` on itself (`buff`, §6.3), then `damage` to its
+//! controller's hero (§4.4).
 
 use jackioh_engine::prelude::*;
 
@@ -29,7 +25,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #69 Rev Limiter — SPEC §8.13 row 69.
 #[cfg(test)]
 mod tests {
     use super::ID;

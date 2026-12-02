@@ -1,15 +1,5 @@
-//! C #63 Crop Dusting (SPEC §8.6 row 63). (1) Trap, Common.
-//!   Base:    "Start of turn: Reveal. Place {tokens|Plague Counter|Plague Counters} on each
-//!            permanent. Draw {draw}." — 1 counter, draw 1
-//!   Radiant: the same text — 2 counters, draw 2
-//!   Engine:  "A Trap whose condition is its controller's start of turn, fired with the start-of-turn
-//!            triggers (§2.2, R62); it fires once and goes to the graveyard. Each permanent on the field,
-//!            both sides, face-down ones included, gets one placement (Plague Counters, §6.3) of 1
-//!            (Radiant 2). Tunes: tokens 1 ↑; draw 1 ↑."
-//!
-//! A Trap is set face-down (R33) and answers its controller's `turnStarted` (§5.1, R99) before the turn's draw (R62).
-//! Placements go in R68's order to every permanent (the firing trap included, R550, R78), unrevealed to
-//! players who may not read them (R97). Both numbers are declared `tokens` and `draw` (R386).
+//! C #63 Crop Dusting (SPEC §8.6 row 63; §2.2, §6.3, §5.1; R33, R62, R68, R78, R97, R99, R386, R550).
+//! A Trap fired at its controller's start of turn with the start-of-turn triggers (§2.2, R62), once, then the graveyard. Set face-down (R33), it answers `turnStarted` (§5.1, R99) before the turn's draw. Each permanent on both sides, face-down included, gets the placements in R68's order, the firing trap too (R550, R78), unrevealed to players who may not read them (R97). Numbers: R386.
 
 use jackioh_engine::effects::{draw, place_plague_each};
 use jackioh_engine::prelude::*;
@@ -44,8 +34,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #63 Crop Dusting — SPEC §8.6 row 63, BUILD M9 Classic row C 63 (R33, R62, R97, R386).
-// The C #27 Pestilent Slime case needs C #27's script registered.
+// The C #27 case needs C #27's script registered.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -56,13 +45,13 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const DUSTING: &str = "classic-063";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler: whenever Plague Counters are placed on this, draw 1.
-    const SLIME: &str = "classic-027"; // Pestilent Slime: Plague Counters placed on this are doubled.
+    const CRAWLER: &str = "classic-053"; // Plague Crawler
+    const SLIME: &str = "classic-027"; // Pestilent Slime
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FIENDER: &str = "core-092"; // Felinor Fiender
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const FILLER: &str = "core-005"; // Stockpile: a Spell to keep a turn from auto-ending (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
     const Y: &str = "core-011"; // Tempo Timmy: library filler of another kind, to tell draws apart

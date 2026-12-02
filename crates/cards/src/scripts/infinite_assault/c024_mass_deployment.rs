@@ -1,20 +1,15 @@
-//! SPEC §8.13 IA #24 Mass Deployment ((4) Spell, Legendary), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Summon a random Infinite Assault Unit of each Cost from (1) to (3). They have Rush."
-//!   Radiant: "Summon a random Radiant Infinite Assault Unit of each Cost from (1) to (3). They have Rush."
-//!
-//! S+ #142.1 Mindustrial Golem's `summonRandomWith`, one per printed cost (R65), lowest first, each
-//! from the set-named pool of Units at that cost (R1846001, R4577000; this card and the tokens left out, R387, §5.1) and given
-//! Rush as it lands; an empty pool or a full board summons nothing for its cost (R129, §3.2). The (1)
-//! and the (3) are prices the pools' filters name (R1748003).
+//! SPEC §8.13 IA #24 Mass Deployment (R4577000).
+//! S+ #142.1's `summonRandomWith`, one per printed cost (R65), lowest first, each from the set-named pool
+//! of Units at that cost (R1846001; this card and the tokens left out, R387, §5.1), given Rush as it
+//! lands; an empty pool or a full board skips its cost (R129, §3.2). The (1) and (3) are prices the
+//! filters name (R1748003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-024";
 
-/// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
-/// "of each Cost from (1) to (3)".
 const LOWEST: i32 = 1;
 const HIGHEST: i32 = 3;
 
@@ -43,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #24 Mass Deployment — SPEC §8.13 row 24.
 #[cfg(test)]
 mod tests {
     use super::ID;

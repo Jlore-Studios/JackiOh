@@ -1,9 +1,6 @@
-//! SPEC §8.12 S+ #T-AI-4 Jlockeed Large Language Model, a card of the Stinkyscape+ set (R1420, R3535000). Built by S25 (#3571).
-//!   Base:    "GIGA, Taunt"
-//!   Radiant: "GIGA, Taunt, Divine Shield"
-//! Engine: a (2) Unit 2/5 → 4/10, Jlockeed, AI, Token (no printed rarity, R482). Every word is a catalog keyword
-//!   (§6.1): GIGA fills four zones (R3546000), Taunt and, on the Radiant face, Divine Shield, so there is no
-//!   script to run. Declares no numbers.
+//! SPEC §8.12 S+ #T-AI-4 Jlockeed Large Language Model (R482, R1420, R3535000, R3546000).
+//! Every word is a catalog keyword (§6.1): GIGA fills four zones (R3546000), Taunt, Divine Shield on the
+//! Radiant face; no script to run.
 
 use jackioh_engine::prelude::*;
 
@@ -11,12 +8,11 @@ pub const ID: &str = "stinkyscapeplus-t-ai-04";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds Divine Shield and doubles the stats: catalog data only.
+    // Same script: the Radiant face's Divine Shield and stats are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #T-AI-4 Jlockeed Large Language Model — SPEC §8.12 row T-AI-4 (R3546000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -27,10 +23,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// What attacks into it.
     const ATTACKER: &str = "stand-in (1) 3/3";
 
-    /// The model in p1's hand with mana to play it, and p2's attacker on the field.
     fn holding(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
@@ -39,7 +33,6 @@ mod tests {
         )
     }
 
-    /// Every unit lane a play of the model is offered, sorted.
     fn offered_lanes(s: &Scenario) -> Vec<i32> {
         let mut lanes: Vec<i32> = s
             .plays_of(ID)

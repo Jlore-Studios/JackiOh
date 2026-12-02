@@ -1,20 +1,13 @@
-//! Meditative+ #1.3 Garage Sale (SPEC §8.9 row 1.3, §7, R1178002, R1563003, R11, §2.4). (1) Spell, AI,
-//! Token: an AI generated card M+ #1 Bob's Plan offers after M #20 Aestheticize the Game (#1563).
-//!   Base:    "Fill your hand with Coins, then discard your hand."
-//!   Radiant: "Do this {rounds|time|times}: fill your hand with Coins, then discard your hand."
-//!
-//! M #20's graveyard line (100 cards, Radiant 90) wants cards in the graveyard. Each round adds as many
-//! Coins as the hand has room for (its owner's hand size, §6.3, less the cards held; this Spell is
-//! resolving, out of the hand), then discards the whole hand, the Coins with it: a Coin is a Spell token,
-//! so it reaches the graveyard as any discarded card does (R11 spares only a unit-token card). The
-//! numbers are read as the hook runs, so a second round fills a hand the first emptied.
+//! Meditative+ #1.3 Garage Sale (SPEC §8.9 row 1.3, §7, R1178002, R1563003, R11, §2.4, R749).
+//! Each round adds as many Coins as the hand has room for (hand size, §6.3, less cards held; this Spell
+//! is out of the hand), then discards the whole hand: a Coin is a Spell token, so it reaches the
+//! graveyard (R11 spares only a unit-token card). Numbers are read as the hook runs, so round two refills.
 
 use jackioh_engine::effects::discard_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-001-3";
 
-/// The Coin.
 const COIN: &str = "core-t-coin";
 
 fn garage_sale() -> Script {
@@ -36,12 +29,11 @@ fn garage_sale() -> Script {
 
 pub fn script() -> CardScripts {
     let base = garage_sale();
-    // The Radiant face's extra round is its declared `rounds`: the same script.
+    // Same script: the Radiant extra round is its declared `rounds`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Meditative+ #1.3 Garage Sale — SPEC §8.9 row 1.3, BUILD M11 row M+ 1.3 (R749).
 #[cfg(test)]
 mod tests {
     use super::*;

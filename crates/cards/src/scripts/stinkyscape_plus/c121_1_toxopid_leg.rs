@@ -1,20 +1,7 @@
-//! SPEC §8.12 S+ #121.1 Toxopid Leg, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 2/8
-//! **Flexible**
-//! **Crater**
-//! **Can’t attack**
-//! **Taunt**
-//! \~\~\~
-//! 4/16
-//! **Flexible**
-//! **Crater**
-//! **Can’t attack**
-//! **Taunt**
-//!
-//! Flexible, Crater, Can't attack and Taunt are catalog data; since issue #5048 it is Flexible, so S+ #121
-//! Toxopid's Cry may stand it in a backrow zone (R5048000). Since issue #4154 both faces are also "Immune to
-//! Toxic", a static flag (`immuneToToxic`, R4154001): no Toxic goes on it, so the Toxopid's own
-//! end-of-turn Toxic spares a Leg on its controller's opponent's side.
+//! SPEC §8.12 S+ #121.1 Toxopid Leg (R1420, R3535000, R5048000, R4154001).
+//! Flexible lets S+ #121 Toxopid's Cry stand it in a backrow zone (R5048000). Both faces are "Immune to
+//! Toxic", a static flag (`immuneToToxic`, R4154001): the Toxopid's own end-of-turn Toxic spares a Leg on its
+//! controller's opponent's side.
 
 use jackioh_engine::prelude::*;
 
@@ -32,14 +19,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.6.6h the Leg had no script (issue #4154); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6h the Leg had no script; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_6h() -> CardScripts {
     let base = Script::default();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #121.1 Toxopid Leg — SPEC §8.12 row 121.1.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,8 +54,7 @@ mod tests {
         }
     }
 
-    /// R4154001: a Scourge Mortar mk3's Toxic adds nothing to a Leg, on either face, while it still Toxics a
-    /// Unit beside it.
+    /// R4154001: a Scourge Mortar mk3's Toxic adds nothing to a Leg, on either face, while it still Toxics a Unit beside it.
     #[test]
     fn r4154001_a_leg_takes_no_toxic() {
         const MORTAR: &str = "stinkyscapeplus-146"; // Scourge Mortar mk3: the Toxic

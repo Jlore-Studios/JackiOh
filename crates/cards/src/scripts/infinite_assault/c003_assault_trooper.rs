@@ -1,8 +1,5 @@
-//! SPEC §8.13 IA #3 Assault Trooper ((1) Unit, Common, 3/2 → 6/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Rush"
-//!   Radiant: "Rush, First Strike"
-//!
-//! Keywords only, so the script is empty: they are the catalog's data (§6.1).
+//! SPEC §8.13 IA #3 Assault Trooper (R4577000).
+//! Keywords only: catalog data (§6.1).
 
 use jackioh_engine::prelude::*;
 
@@ -10,12 +7,10 @@ pub const ID: &str = "infiniteassault-003";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds First Strike and doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #3 Assault Trooper — SPEC §8.13 row 3.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,13 +1,7 @@
-//! SPEC §8.14 FvH #98 Yarma ((1) Unit, Felinor, Catalyst, Legendary, 1/3 → 2/6), a card of the held
-//! Felinors vs Humans set. Built by S10 (#5260).
-//!   Base:    "Cry: Shuffle a Dream Portal into your deck. / Death: Shuffle a Yarma Prime into your deck."
-//!   Radiant: "Cry: Shuffle a Radiant Dream Portal into your deck. / Death: Shuffle a Radiant Yarma Prime
-//!            into your deck."
-//!
-//! A Catalyst, in Meditative #45 Knowledge Breaker's shape. Cry (R1): `shuffle_into` of one FvH #98.2
-//! Dream Portal; Death: `shuffle_into` of one FvH #98.1 Yarma Prime; each Radiant on the Radiant face, a
-//! full deck refusing it (R80, R316). Yarma Prime carries Prime, so it is in the Prime pool. Declares no
-//! numbers.
+//! SPEC §8.14 FvH #98 Yarma (R1, R80, R316).
+//! A Catalyst, in Meditative #45's shape. Cry (R1): `shuffle_into` of one FvH #98.2 Dream Portal; Death:
+//! `shuffle_into` of one FvH #98.1 Yarma Prime; each Radiant on the Radiant face, a full deck refusing it
+//! (R80, R316). Yarma Prime carries Prime, so it is in the Prime pool.
 
 use jackioh_engine::prelude::*;
 
@@ -45,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #98 Yarma — SPEC §8.14 row 98 (R1, R80, R316).
 #[cfg(test)]
 mod tests {
     use super::{DREAM_PORTAL, ID, PRIME};
@@ -55,9 +48,8 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the removal
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
-    /// p1's library cards of `def_id`, each one's Radiant flag.
     fn in_library(s: &Scenario, def_id: &str) -> Vec<bool> {
         s.pile(P1, "library")
             .into_iter()

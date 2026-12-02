@@ -1,22 +1,15 @@
-//! SPEC §8.12 S+ #51 Chains Bind Me, a card of the Stinkyscape+ set (R1420, R3535000). (2) Spell,
-//! Common.
-//!   Base:    "Dormant a permanent for {count} turns. When it awakens, Buff it {times} times if it's yours
-//!            or Nerf it {times2} times if it's an enemy's." (2; 2, 2)
-//!   Radiant: the same (2; 5, 5)
-//!
-//! A declared target: one Unit of either side (R81, R3557002; Dormant's rules reach no other card,
-//! R1839000). `dormant_target` puts it to sleep for `count` of its controller's turns (R1839001), and a
-//! delayed step is armed for the start of that controller's `count`th turn from now (R1181000), which
-//! comes after the awakening of that turn's start (`turn.rs`: Brittle, awaken, then the delayed
-//! effects). The step reads who controls the Unit then: the caster's, it is Buffed `times` times, any
-//! other's Nerfed `times2` times. A Unit that left the field in between is forgotten (R174).
+//! SPEC §8.12 S+ #51 Chains Bind Me (R1420, R3535000; R81, R3557002, R1839000, R1839001, R1181000, R174, §10.6).
+//! Target: one Unit of either side (R81, R3557002; Dormant reaches no other card, R1839000).
+//! `dormant_target` sleeps it `count` of its controller's turns (R1839001), and a delayed step is
+//! armed for the start of their `count`th turn (R1181000), after that start's awakening (`turn.rs`:
+//! Brittle, awaken, delayed effects). The step reads who controls it then: the caster's is Buffed,
+//! another's Nerfed. A Unit gone by then is forgotten (R174).
 
 use jackioh_engine::effects::{degrade, dormant_target, upgrade};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-051";
 
-/// The step the awakening comes back to (§10.6).
 const AWAKENED: &str = "awakened";
 
 fn chains() -> Script {
@@ -64,13 +57,11 @@ fn chains() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face's 5 and 5 are its declared `times` and `times2`.
     let base = chains();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #51 Chains Bind Me — SPEC §8.12 row 51 (R3557002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

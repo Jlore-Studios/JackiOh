@@ -1,17 +1,8 @@
-//! SPEC §8.14 FvH #91 KY's Log Exp of the FFT ((X) Spell, KY, Legendary), a card of the Felinors vs Humans
-//! set (R5235000).
-//!   Base:    "Deal X√(log₂X) damage, rounded down, to an enemy. If X is a power of 2, deal it to every enemy
-//!            instead."
-//!   Radiant: "X rounds up to a power of 2, at least 2. Deal X√(log₂X) damage, rounded down, to every enemy."
-//!
-//! An X Spell (X at least 1, R348). The damage is `ky_fft_damage(X)`, the `KY_FFT_DAMAGE` table of
-//! ⌊n·√log₂n⌋ worked out offline so no float runs (FV3 E4), X clamped at `KY_FFT_MAX_POINTS`; at X = 1 it
-//! is 0, the joke (FV2 #91). Base: one declared enemy, Unit or hero, aimed Harm (R81), one `damage`; when
-//! X is a power of 2 (1 = 2⁰ among them), `damage_all` over every enemy instead, each enemy Unit and the
-//! enemy hero one hit each (R59). Radiant: no target; X padded up to a power of 2, at least 2, and
-//! `damage_all` of its table value to every enemy. A 0 deals nothing (R5256000). Spell Damage adds per
-//! hit. The table is a formula, so it declares no number (R1748003). Its `preview` is the damage at the
-//! mana its player holds, the X a play now could pay (R280, R5256000).
+//! SPEC §8.14 FvH #91 KY's Log Exp of the FFT (R5235000, R348, R81, R59, R5256000, R1748003, R280).
+//! An X Spell. Damage is `ky_fft_damage(X)`, the `KY_FFT_DAMAGE` table of ⌊n·√log₂n⌋ worked out offline so no
+//! float runs (FV3 E4), X clamped at `KY_FFT_MAX_POINTS`. Base: one declared enemy, aimed Harm (R81), one
+//! `damage`; X a power of 2 (1 = 2⁰): `damage_all` over every enemy instead, one hit each (R59). Radiant: no
+//! target; X padded up to a power of 2, at least 2. Its `preview` is the damage at the mana its player holds.
 
 use jackioh_engine::prelude::*;
 
@@ -19,17 +10,13 @@ pub const ID: &str = "felinorsvshumans-091";
 
 /// The formula as both faces print it, the preview's label (R280: a substring of the face's text).
 const FORMULA: &str = "X√(log₂X)";
-/// R348: an X is at least 1.
 const LEAST_X: i32 = 1;
-/// The Radiant face's "at least 2": the smallest padded X, a printed number of the formula (R1748003).
 const LEAST_PADDED: i32 = 2;
 
-/// Whether `x` is a power of 2, 1 = 2⁰ included.
 fn is_power_of_two(x: i32) -> bool {
     u32::try_from(x).is_ok_and(u32::is_power_of_two)
 }
 
-/// The Radiant face's X: rounded up to a power of 2, at least 2, never past the table's end.
 fn padded(x: i32) -> i32 {
     u32::try_from(x.max(LEAST_PADDED))
         .ok()
@@ -37,17 +24,14 @@ fn padded(x: i32) -> i32 {
         .map_or(KY_FFT_MAX_POINTS, |p| p.min(KY_FFT_MAX_POINTS))
 }
 
-/// The points a resolution of X reads the table at, on its face.
 fn points(x: i32, radiant: bool) -> i32 {
     if radiant { padded(x) } else { x }
 }
 
-/// Every enemy, the hero included, one hit each.
 fn every_enemy(amount: i32) -> Effect {
     damage_all(json_as(json!({ "side": "enemy", "amount": amount, "heroes": true })))
 }
 
-/// The base face: the chosen enemy, or every enemy when X is a power of 2.
 fn base_cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let amount = ky_fft_damage(ctx.x);
     if amount <= 0 {
@@ -60,7 +44,6 @@ fn base_cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// The Radiant face: every enemy, at the padded X.
 fn radiant_cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let amount = ky_fft_damage(points(ctx.x, true));
     if amount <= 0 {
@@ -123,12 +106,10 @@ mod tests {
         )
     }
 
-    /// The base face's play at `x`, aimed at the enemy hero.
     fn at_hero(x: i32) -> Value {
         merged(pick::targets(pick::hero("p2")), json!({ "x": x }))
     }
 
-    /// p2's hero and WALL each took `amount`, once.
     fn expect_every_enemy(s: &mut Scenario, wall: &str, amount: i32) {
         s.expect_health(P2, 30 - amount);
         s.expect_stats(wall, json!({ "health": 40 - amount }));

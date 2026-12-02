@@ -1,10 +1,5 @@
-//! IA #193 Seedling Mind (SPEC §8.13 row 193), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "End of turn: Gain +{buff}/+{buff}."
-//!   Radiant: "End of turn: Gain +{buff}/+{buff}."
-//!
-//! Engine: an `end_of_turn` hook (its controller's, R68): a permanent `buff` of the declared
-//! `buff` on itself. Built by C9 (#4593).
+//! IA #193 Seedling Mind (SPEC §8.13 row 193, R4577000).
+//! An `end_of_turn` hook (its controller's, R68): a permanent `buff` of the declared `buff` on itself.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -26,7 +21,7 @@ fn seedling() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's +2/+2 is its declared `buff`.
+    // Same script on both faces; `buff` is read off the running face.
     let radiant = seedling();
     CardScripts {
         base: seedling(),
@@ -34,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #193 Seedling Mind — SPEC §8.13 row 193.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

@@ -1,13 +1,6 @@
-//! SPEC §8.10 Stinkyscape 132 Defensive Crystal, a card of the Stinkyscape set.
-//! (2) Unit, Common, 3/6 → 6/12: Starship Piece.
-//! "Death: Your hero gains {heroArmor} Armor." — heroArmor 3, Radiant 6 since #5183 (R5183004); 1 and
-//! 2 before (R1860006).
-//!
-//! Engine: Starship Piece: its death fuses a copy into its owner's Dormant Starship, summoned
-//! first if they have none (R1852000). Death (§6.2): `gain_hero_armor`, §6.1's Armor on the hero,
-//! taken off each hit on the hero, as Meditative #95's "your hero gains 3 Armor" (R124), each hit it
-//! meets wearing 1 off it (R5183000). The Radiant face runs the same script: its Armor is the declared
-//! `heroArmor` (R386).
+//! SPEC §8.10 Stinkyscape 132 Defensive Crystal (§6.1, §6.2, R124, R386, R1852000, R1860006, R4334000, R5183000, R5183004).
+//! Starship Piece: its death fuses a copy into a Dormant Starship. Death: `gain_hero_armor` (§6.1's Armor
+//! on the hero, as Meditative #95's), each hit wearing 1 off it. The Radiant Armor is the declared `heroArmor`.
 
 use jackioh_engine::prelude::*;
 
@@ -22,13 +15,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // One script: the Radiant 6 is the declared `heroArmor`, which `param` reads off the running
-    // face; its stats are the catalog's.
+    // Same script: the Radiant 6 is the declared `heroArmor`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #132 Defensive Crystal — SPEC §8.10 row 132, BUILD M12 row S 132 (R124, R1852000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,8 +93,7 @@ mod tests {
 
         const RADIANT_HERO_ARMOR: i32 = 6;
 
-        /// R4334000: a launched Starship holding a Radiant copy gives its hero the Radiant
-        /// `heroArmor` when it dies, and shows it.
+        /// R4334000: a launched Starship holding a Radiant copy gives its hero the Radiant `heroArmor` when it dies.
         #[test]
         fn r4334000_a_starship_holding_a_radiant_copy_uses_its_radiant_number() {
             let (mut s, ship) = fam::piece_ship(
@@ -117,7 +107,7 @@ mod tests {
                 fam::shown_number(&s, &ship, "heroArmor"),
                 Some(RADIANT_HERO_ARMOR)
             );
-            // The piece's own Death gave its hero Armor already, as it died to build the Starship.
+            // The piece's own Death gave Armor already, as it died to build the Starship.
             let before = armor_of(&s, PlayerId::P1);
             s.state_mut().players.p1.mana.current = 10;
             s.play(HIT_JOB, json!({ "targets": pick::id(&ship) }));

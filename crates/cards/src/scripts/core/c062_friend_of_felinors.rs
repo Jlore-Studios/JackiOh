@@ -1,13 +1,11 @@
-//! #62 Friend of Felinors (SPEC §8.3, §7, R64).
-//! Base: "Fill your board with Felinor Tokens". Radiant: "Then your units get +2/+2" (§8 Conventions).
-//! Fills empty zones with Felinor tokens (R64, §3.2, §7, R1136000); radiant adds permanent +2/+2 buff (R78, §10.4).
+//! #62 Friend of Felinors (SPEC §8.3, §7, R64; §8 Conventions).
+//! Fills empty zones with Felinor tokens (R64, §3.2, R1136000); radiant adds a permanent +2/+2 buff (R78, §10.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-062";
 
-/// §7's shared Felinor Token. Read through `card_def` so a wrong id fails as the script is built, not
-/// in play.
+/// §7's shared Felinor Token, read via `card_def` so a wrong id fails at build.
 fn felinor_token() -> String {
     crate::card_def("core-t-felinor").id
 }
@@ -22,11 +20,11 @@ pub fn script() -> CardScripts {
         },
         radiant: Script {
             cry: Some(hook(move |ctx| {
-                // The +2/+2 is the declared number `buff` (R386).
+                // `buff` is declared (R386).
                 let buff = param(&*ctx, "buff");
                 vec![
                     fill_board(json_as(json!({ "defId": radiant_token }))),
-                    // "Then your units get +2/+2": after the fill, so the new tokens are included.
+                    // After the fill, so the new tokens are included.
                     buff_all_units(json_as(json!({ "side": "self", "attack": buff, "health": buff }))),
                 ]
             })),
@@ -35,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #62 Friend of Felinors — SPEC §8.3, BUILD M4-T4 row 62.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -51,7 +48,6 @@ mod tests {
         LANES.iter().map(|&lane| s.unit(player, lane).map(|u| u.def_id)).collect()
     }
 
-    /// A row of def ids (or empty zones) as `defs_of` reads one.
     fn row(ids: &[Option<&str>]) -> Vec<Option<String>> {
         ids.iter().map(|id| id.map(str::to_string)).collect()
     }
@@ -71,7 +67,6 @@ mod tests {
             );
             let token = s.unit_at(PlayerId::P1, 2);
             s.expect_stats(&token, json!({ "attack": 1, "maxHealth": 1 }));
-            // The pre-existing unit is untouched by the base face.
             let timmy = s.unit_at(PlayerId::P1, 1);
             s.expect_stats(&timmy, json!({ "attack": 3, "maxHealth": 3 }));
         }
@@ -82,7 +77,6 @@ mod tests {
 
             s.play(FRIEND, json!({}));
 
-            // "Then": the buff lands after the fill, so the Felinors it just made are units you control.
             let timmy = s.unit_at(PlayerId::P1, 1);
             s.expect_stats(&timmy, json!({ "attack": 5, "maxHealth": 5 }));
             for lane in [2, 3, 4, 5] {

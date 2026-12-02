@@ -1,25 +1,19 @@
-//! SPEC §8.12 S+ #68 Shadiris Visions, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell,
-//! Rare.
-//!   Base:    "Discover a Spell in your deck; add a copy of it to your hand."
-//!   Radiant: "Discover a Spell in your deck; add a Radiant copy of it to your hand, it costs (1) less."
-//!
-//! One Discover of three (§6.3) over the Spells of the caster's library (`discover_from_library`): its
-//! options are library cards shown to their owner alone (§10.8), the count of them the owner's secret
-//! (R2739000). The chosen card stays in the deck and a fresh copy of it reaches the hand (`add_to_hand`
-//! with `copyOf`, R57's riders, a full hand burning it, §2.4). The Radiant face's copy is Radiant and
-//! carries a cost change of `DISCOUNT` less, never below (0) (R65). A deck with no Spell offers
-//! nothing (R129).
+//! SPEC §8.12 S+ #68 Shadiris Visions (R1420, R3535000).
+//! One Discover of three (§6.3) over the caster's library Spells (`discover_from_library`): options are
+//! shown to their owner alone (§10.8), their count the owner's secret (R2739000). The chosen card stays
+//! in the deck and `add_to_hand` with `copyOf` adds a copy (R57's riders; a full hand burns it, §2.4).
+//! The Radiant copy is Radiant and costs `DISCOUNT` less, never below (0) (R65). No Spell, no offer (R129).
 
 use jackioh_engine::effects::{add_to_hand, discover_from_library};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-068";
 
-/// The resume step the Discover's answer comes back to (§10.6).
+/// Resume step for the Discover's answer (§10.6).
 const PICKED: &str = "picked";
-/// §6.3 Discover: 1 of 3, so three Spells of the deck are shown.
+/// §6.3 Discover of 3.
 const REVEAL_COUNT: i32 = 3;
-/// "it costs (1) less" on the Radiant face (R1748003: printed, declared nowhere).
+/// "it costs (1) less" (R1748003).
 const DISCOUNT: i32 = 1;
 
 fn visions(radiant: bool) -> Script {
@@ -59,7 +53,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #68 Shadiris Visions — SPEC §8.12 row 68.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

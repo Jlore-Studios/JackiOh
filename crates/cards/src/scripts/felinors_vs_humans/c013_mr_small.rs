@@ -1,10 +1,5 @@
-//! SPEC §8.14 FvH #13 Mr. Small ((5) Unit, Human, Common, 20/20 → 60/60), a card of the held Felinors vs
-//! Humans set (R5235000).
-//!   Base:    no text.
-//!   Radiant: no text.
-//!
-//! A card with no text has no hooks, so both Scripts are empty (Core #8 Mr. Vanilla's shape): its Radiant
-//! face is its stats alone. Declares no numbers. Built by S01 (#5251).
+//! SPEC §8.14 FvH #13 Mr. Small (R5235000).
+//! Vanilla: both Scripts are empty.
 
 use jackioh_engine::prelude::*;
 
@@ -12,14 +7,12 @@ pub const ID: &str = "felinorsvshumans-013";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // No text on either face: the Radiant face is its catalog stats alone.
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// FvH #13 Mr. Small — SPEC §8.14 row 13.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -28,9 +21,9 @@ mod tests {
     use super::ID;
     use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
+    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
-    /// p1 plays Mr. Small (`radiant` its face) into lane 1: the Unit there.
+    /// The Unit p1 plays into lane 1.
     fn played(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },

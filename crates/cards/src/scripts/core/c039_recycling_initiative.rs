@@ -1,25 +1,16 @@
 //! #39 Recycling Initiative (SPEC §8.2; R4, R57, R65, R71, R78, R86, R126, R127, R133, R215, R275).
-//! Spell, cost 0.
-//!   Base:    "Exile this on play. End of turn: add a copy of every other card you played this
-//!            turn to your hand"
-//!   Radiant: "Exile this on play. End of turn: add a Radiant copy of every other card you played
-//!            this turn to your hand; the copies cost 1 less" — §8's cell "Copies are Radiant and
-//!            cost 1 less" (R275's raise: the copies' face and their price). The cell restates only
-//!            what a copy is and costs, so the exile and the end-of-turn clause are kept unchanged
-//!            (§8 Conventions).
-//! R71: the log is read when the delayed effect RUNS, so cards played AFTER this one are copied too;
-//! a delayed effect, not an `endOfTurn` hook, since the card is in exile by then and
-//! `turn.triggerOrder` walks only units and the backrow. R86: an id whose instance ceased to exist (a
-//! unit token that left the field, R11) is skipped; one that merely changed zone is still copied, so
-//! nothing filters on `zone`. R133: the set of cards played, not the list of plays, so a card played,
-//! bounced and replayed (#24) is copied ONCE. A flag is only ever set, never taken away (§5.2).
-//! R126, R127: the continuation is registered ONCE, in the `resume` step table (`hook: RESUME_HOOK`),
-//! and named by stored def id (the shape R76 gives #50 K-Pop Fanatic), so it comes back with the card
-//! gone from play, which is why the id it needs travels in `data`.
-//! The discount is R65's `costMod`, not a `costOverride`, which would make an X-cost copy free and
-//! erase an embiggen price; it is `addToHand`'s `costMod` (the copy does not exist yet for
-//! `setCostMod` to name), which R78 keeps in every zone. A copy a full hand burns reaches the
-//! graveyard with its radiant flag and without the discount (§2.4, R4, R215).
+//! §8's cell "Copies are Radiant and cost 1 less" (R275) changes only the copies; the exile and the
+//! end-of-turn clause stay (§8 Conventions).
+//! R71: the log is read when the delayed effect RUNS, so later plays are copied too; a delayed effect, not
+//! an `endOfTurn` hook, since the card is in exile and `turn.triggerOrder` walks only units and backrow.
+//! R86: an id whose instance ceased to exist (a unit token that left, R11) is skipped; a mere zone change
+//! is still copied, so nothing filters on `zone`. R133: the set of cards played, so a card played,
+//! bounced and replayed (#24) is copied ONCE. A flag is only ever set (§5.2).
+//! R126, R127: the continuation is registered once in the `resume` step table and named by stored def id
+//! (as R76 gives #50), so it survives the card leaving play; the id it needs travels in `data`.
+//! The discount is R65's `costMod` on `addToHand` (the copy does not exist yet for `setCostMod`), not a
+//! `costOverride`, which would make an X-cost copy free; R78 keeps it in every zone. A copy a full hand
+//! burns reaches the graveyard Radiant and undiscounted (§2.4, R4, R215).
 
 use indexmap::IndexSet;
 use jackioh_engine::effects::{add_to_hand, delay, exile};
@@ -30,9 +21,7 @@ use jackioh_engine::state::find_instance;
 
 pub const ID: &str = "core-039";
 
-/// What a face does to each copy: whether it is Radiant regardless and costs less. Base: a plain copy
-/// at its printed price, radiant flag kept (R57). Radiant: a Radiant copy that costs (1) less, the
-/// declared number `discount` (R386).
+/// What a face does to each copy: Radiant regardless, and its price cut (R57, R386).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct CopyTerms {
     radiant: bool,
@@ -42,20 +31,16 @@ const BASE_TERMS: CopyTerms = CopyTerms { radiant: false };
 
 const RADIANT_TERMS: CopyTerms = CopyTerms { radiant: true };
 
-/// The step the end-of-turn delayed effect re-enters (§10.6: `script.resume[step]`).
+/// The step the end-of-turn delayed effect re-enters (§10.6).
 const COPY_STEP: &str = "copies";
 
-/// The one thing the continuation captures: which play was this card's own (R71's "every other").
 const SELF_KEY: &str = "selfId";
 
-/// The copies' discount: none on the base face; on the Radiant face the card's `discount` as it stands
-/// in exile, where the continuation finds it (R386 keeps its tuning there), or the printed one when the
-/// card has ceased to exist (R127: the continuation still names its definition).
+/// The copies' discount: Radiant's as in exile, or the printed one if the card is gone (R127, R386).
 fn discount_of(ctx: &EffectContext<'_>, terms: CopyTerms) -> i32 {
     if terms.radiant { param(ctx, "discount") } else { 0 }
 }
 
-/// The captured id, narrowed rather than cast: `data` is JSON that crossed a phase boundary.
 fn excluded_id(ctx: &EffectContext<'_>) -> Option<String> {
     if let Some(Value::String(captured)) = ctx.data.get(SELF_KEY) {
         return Some(captured.clone());
@@ -63,8 +48,7 @@ fn excluded_id(ctx: &EffectContext<'_>) -> Option<String> {
     ctx.self_.as_ref().map(|card| card.id.clone())
 }
 
-/// R71, R86, R133: the other cards `player` played this turn that still exist, each once, in play order:
-/// the cards the end of turn copies, and the count its preview shows (R2476000).
+/// R71, R86, R133: the other cards `player` played this turn that still exist, each once, in play order.
 fn other_plays(state: &GameState, player: PlayerId, self_id: Option<&str>) -> Vec<CardInstance> {
     let mut seen: IndexSet<String> = IndexSet::new();
     let mut out = Vec::new();
@@ -80,12 +64,9 @@ fn other_plays(state: &GameState, player: PlayerId, self_id: Option<&str>) -> Ve
     out
 }
 
-/// R2476000: the words the count follows on both faces.
 const OTHER_PLAYS: &str = "each other card you played this turn";
 
-/// R2476000: in its owner's hand, the copies its end of turn would add were it played now: the other
-/// cards played this turn so far. A floor, as cards played after it are copied too (R71). Plays are
-/// public. Once played it is in exile, where no preview is asked.
+/// R2476000: the copies its end of turn would add now, a floor (R71).
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Hand {
@@ -96,11 +77,8 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// R71: the log is read here, when the delayed effect runs, so later plays are in it (the engine's
-/// read-only `playedIdsThisTurn`, ids in play order). R86: an id whose instance no longer exists is
-/// skipped rather than fizzled on. R133: a card played, bounced and replayed is two log entries and one
-/// card, and "every other card you played this turn" is the set of cards, so each id yields one copy;
-/// deduping by id leaves R86's skip untouched.
+/// R71: the log is read here, when the delayed effect runs. R86: a missing instance is skipped. R133: a
+/// card played, bounced and replayed is one card, so each id yields one copy.
 fn copies_of_other_plays(ctx: &EffectContext<'_>, terms: CopyTerms) -> Vec<Effect> {
     let discount = discount_of(ctx, terms);
     let mut out: Vec<Effect> = Vec::new();
@@ -108,7 +86,6 @@ fn copies_of_other_plays(ctx: &EffectContext<'_>, terms: CopyTerms) -> Vec<Effec
         let mut args = json!({
             "defId": card.def_id,
             "player": "self",
-            // R57: a fresh copy carries the radiant flag and nothing else; the radiant face sets it.
             "radiant": terms.radiant || card.radiant,
         });
         if discount != 0 {
@@ -124,9 +101,7 @@ fn copies_of_other_plays(ctx: &EffectContext<'_>, terms: CopyTerms) -> Vec<Effec
     out
 }
 
-/// The two faces differ only in what a copy is and costs.
 fn recycling_initiative(terms: CopyTerms) -> Script {
-    // R62's continuation, registered once: the `resume` step table the `delay` below names.
     let copy_step: Hook = hook(move |ctx| copies_of_other_plays(ctx, terms));
 
     Script {
@@ -141,7 +116,6 @@ fn recycling_initiative(terms: CopyTerms) -> Script {
                 args["data"][SELF_KEY] = json!(self_.id);
             }
             vec![
-                // Armed before the exile, so the continuation records this instance while it still exists.
                 delay(json_as(args)),
                 exile(json_as(json!({ "target": { "of": "self" } }))),
             ]
@@ -159,8 +133,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #39 Recycling Initiative — SPEC §8.2 row 39, BUILD M4-T4 row 39, R71, R62, R65.
-// Exiled on play; end-of-turn adds copies of cards played this turn; radiant copies cost 1 less.
+// #39 Recycling Initiative (R71, R62, R65).
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -169,16 +142,16 @@ mod tests {
 
     use crate::scenario;
 
-    const RECYCLING: &str = "core-039"; // Recycling Initiative: a Spell
-    const TIMMY: &str = "core-011"; // Tempo Timmy: Rush, First Strike, no Cry
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
-    const BIG_D: &str = "core-001"; // Big D-fender: an aura and no Cry: nothing to fire on a replay
-    const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap, fires in the end-of-turn trap window (R62)
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: the body that kills a Rush Token on the strike-back
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: the unit-token CARD, playable from a hand (#75), Rush
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell, the spare card that keeps a turn meaningful (§2.5)
-    const MENACE: &str = "core-019"; // Midrange Menace: library filler
-    const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: library filler
+    const RECYCLING: &str = "core-039"; // Recycling Initiative
+    const TIMMY: &str = "core-011"; // Tempo Timmy
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const BIG_D: &str = "core-001"; // Big D-fender
+    const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap, fires in the end-of-turn window (R62)
+    const FELINORS: &str = "core-012"; // Duplicating Felinors
+    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: the unit-token CARD (#75)
+    const STOCKPILE: &str = "core-005"; // Stockpile: the spare card keeping a turn alive (§2.5)
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
 
     /// Both sides keep a card in hand and cards in the library, so no turn auto-ends (§2.5, R82).
     fn spare() -> Value {
@@ -194,7 +167,6 @@ mod tests {
         side
     }
 
-    /// `register_all` first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -203,7 +175,6 @@ mod tests {
         def_ids(&s.pile(player, zone)).iter().filter(|id| *id == def_id).count()
     }
 
-    /// The index in the cumulative log of the first event matching, or -1.
     fn index_of(s: &Scenario, matches: impl Fn(&GameEvent) -> bool) -> i64 {
         s.events().iter().position(matches).map_or(-1, |at| at as i64)
     }
@@ -217,7 +188,7 @@ mod tests {
         }
     }
 
-    /// What the client is told a hand card costs (§10.8): `effectiveCost`, so R65's `costMod` is in it.
+    /// What the client is told a hand card costs (§10.8): `effectiveCost`, with R65's `costMod`.
     fn view_cost(s: &Scenario, player: &str, instance_id: &str) -> i64 {
         let view = js(&s.view(player));
         let hand = view["you"]["hand"]
@@ -237,8 +208,7 @@ mod tests {
             .unwrap_or_else(|| panic!("no copy of {def_id} in p1's hand"))
     }
 
-    /// R2476000: on either face, in hand, the copies its end of turn would add, after "each other card you
-    /// played this turn": 0, then 1 once Timmy is played, and the end of turn adds exactly that one copy.
+    /// R2476000: the preview counts "each other card you played this turn": 0, then 1 after Timmy.
     #[test]
     fn r2476000_in_hand_it_previews_the_other_cards_played_this_turn_and_copies_that_many() {
         for radiant in [false, true] {
@@ -292,7 +262,6 @@ mod tests {
             s.play(MR_TOKEN, json!({ "zone": 2 })); // played AFTER the spell, and still copied (R71)
             s.end_turn();
 
-            // The originals are on the field, so a copy is the only way either def reaches the hand.
             assert_eq!(count_in(&s, "p1", "hand", TIMMY), 1);
             assert_eq!(count_in(&s, "p1", "hand", MR_TOKEN), 1);
         }
@@ -356,7 +325,7 @@ mod tests {
                 "p2": spare(),
             }));
 
-            s.play(TIMMY, json!({ "zone": 1 })); // 1 of 4 mana, so the turn ends with 3 unspent for #18 to read
+            s.play(TIMMY, json!({ "zone": 1 }));
             s.play(RECYCLING, json!({}));
             s.end_turn();
 
@@ -379,8 +348,8 @@ mod tests {
             s.play(RECYCLING, json!({}));
 
             let token = s.unit("p1", 1).expect("the Rush Token in lane 1");
-            // Rush lets it attack a unit the turn it arrives; the 3/4 body kills it on the strike-back, and
-            // R11 makes a unit token that leaves the field cease to exist.
+            // Rush lets it attack the turn it arrives; the 3/4 body kills it, and R11 makes a unit
+            // token that leaves the field cease to exist.
             let felinors = s.unit("p2", 1).expect("Felinors in p2's lane 1");
             s.attack(&token, &felinors);
             s.expect_in_zone(&token, "gone");
@@ -437,7 +406,7 @@ mod tests {
                 "p2": spare(),
             }));
 
-            s.play(BIG_D, json!({ "zone": 1 })); // #1 Big D-fender, printed cost 2
+            s.play(BIG_D, json!({ "zone": 1 }));
             s.play(RECYCLING, json!({}));
             s.end_turn();
 
@@ -494,9 +463,9 @@ mod tests {
                 "p2": spare(),
             }));
 
-            s.play(TIMMY, json!({ "zone": 1 })); // printed cost 1, played as the base 3/3
+            s.play(TIMMY, json!({ "zone": 1 }));
             s.play(RECYCLING, json!({}));
-            s.play(MR_TOKEN, json!({ "zone": 2 })); // printed cost 1, played after it (R71)
+            s.play(MR_TOKEN, json!({ "zone": 2 }));
             s.end_turn();
 
             for def_id in [TIMMY, MR_TOKEN] {
@@ -520,7 +489,7 @@ mod tests {
             assert!(!crate::can_degrade_number(&s, RECYCLING, "discount"));
             assert_eq!(crate::upgrade_number(&mut s, RECYCLING, "discount"), 2);
 
-            s.play(BIG_D, json!({ "zone": 1 })); // printed cost 2
+            s.play(BIG_D, json!({ "zone": 1 }));
             s.play(RECYCLING, json!({}));
             s.end_turn();
 
@@ -543,7 +512,7 @@ mod tests {
             s.play(RECYCLING, json!({}));
             s.end_turn();
             let copy = copy_in_hand(&s, TIMMY);
-            s.end_turn(); // back to p1
+            s.end_turn();
 
             s.play(&copy, json!({ "zone": 2 }));
             // #11 Tempo Timmy's Radiant face is a 6/6 (§8.1 row 11), for 0 mana.
@@ -561,7 +530,7 @@ mod tests {
                 "p2": spare(),
             }));
 
-            s.play(BIG_D, json!({ "zone": 1 })); // printed cost 2
+            s.play(BIG_D, json!({ "zone": 1 }));
             s.play(RECYCLING, json!({}));
             s.end_turn();
 
@@ -582,13 +551,13 @@ mod tests {
 
             s.play(BIG_D, json!({ "zone": 1 }));
             s.play(RECYCLING, json!({}));
-            s.end_turn(); // p1's copies arrive; p2's turn starts
+            s.end_turn();
             let copy = copy_in_hand(&s, BIG_D);
-            s.end_turn(); // p2 ends; p1's turn starts, mana back to MAX_MANA 4
+            s.end_turn();
 
             s.expect_mana("p1", 4);
             s.play(&copy, json!({ "zone": 2 }));
-            s.expect_mana("p1", 3); // 2 printed − 1 = 1 paid (R65, R78: the costMod survived the zone change)
+            s.expect_mana("p1", 3);
         }
 
         #[test]

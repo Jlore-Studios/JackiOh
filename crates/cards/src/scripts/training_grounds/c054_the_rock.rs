@@ -1,33 +1,16 @@
-//! SPEC §8.11 Training Grounds #54 Legacy: The Rock,
-//! the Legacy card of Core #66 The Rock (`core-066`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). The Core
-//! file's notes, as they stood:
-//!
-//! #66 The Rock (SPEC §8.3, §6.3 Tribute, §3.2, R23, R46, R69, R81, R90).
-//!
-//! Base "Tribute 1, Indestructible"; radiant "Plus Immutable" (§8 Conventions: the base list plus X).
-//! Both lists are on the catalog faces and §10.4 layer 1 reads them off the def, so this file grants
-//! no keyword. It carries only the Tribute cost (§6.3: "an additional cost of playing a card"), which
-//! `play_choices.rs` validates: `tribute_cost_of` reads `static_flags.tribute`; `tribute_value_of` gives
-//! the Sheep Token 2 and any other unit 1 (§3.2, §6.3); `legal_tribute_units` offers only the chooser's
-//! own units (only #55 Lava Golem sets `tribute_enemies`); `refuse_tributes` refuses an unpayable play.
-//! Chosen units travel in the `play` action's `tributes` (R81, R90), so there is no hook.
-//!
-//! Engine-side: Indestructible takes no damage (§4.4 step 4); R46 and §4.5 step 1 ignore a destroy
-//! mark, and the unit switches to Attack Position and loses Taunt for the turn; R69: it dies anyway
-//! once max health is 0 or less, since no destroy effect is involved; §6.1: Sacrifice and Exile still
-//! remove it. Immutable (R23) blocks Vanilla, Transform and Fuse-onto; Radiant is still allowed and
-//! #41 Sheepish still fires, consumed for nothing (R17).
+//! SPEC §8.11 Training Grounds #54 Legacy: The Rock (R1420, R2194000, R2195003, R2511000, R2511001).
+//! A copy of Core #66's code (SPEC §8.3, §8 Conventions, §3.2), not a re-export. Both keyword lists are on the
+//! catalog faces (§10.4 layer 1), so this file grants none; it carries only the Tribute cost (§6.3), validated
+//! in `play_choices.rs` from the `play` action's `tributes` (R81, R90): no hook. Engine-side: Indestructible
+//! takes no damage (§4.4 step 4); R46 and §4.5 step 1 ignore a destroy mark, and the unit switches to Attack
+//! Position and loses Taunt for the turn; R69: it dies at max health 0 or less; §6.1: Sacrifice and Exile
+//! still remove it. Immutable (R23) blocks Vanilla, Transform and Fuse-onto; #41 Sheepish still fires,
+//! consumed for nothing (R17).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-054";
 
-/// §6.3 "Tribute 1": one of your units, or one Sheep Token, which is worth 2 of it (§3.2).
 const TRIBUTE_COST: i32 = 1;
 
 pub fn script() -> CardScripts {
@@ -38,15 +21,13 @@ pub fn script() -> CardScripts {
         }),
         ..Script::default()
     };
-    // The radiant cell adds a keyword and nothing else, and §8's Conventions keep every base clause a
-    // radiant cell does not restate — so the Tribute cost is kept and the script is the same object.
+    // The radiant cell adds a keyword only, so the Tribute cost is kept and the script is the same object (§8's Conventions).
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// #66 The Rock — SPEC §8.3, BUILD M4-T4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -57,14 +38,12 @@ mod tests {
     const RUSH: &str = "core-t-rush"; // Rush Token: a second body, so an action can run a state check
     const AURA: &str = "core-046"; // Suppressive Aura: a Field Spell, embiggen price 4 — R69's debuff
 
-    /// R82 auto-ends a turn whose only legal actions are ending it, conceding and offering a draw, so
-    /// every scenario keeps this free Spell in p1's hand; it is never played.
+    /// R82 auto-ends a turn with no other legal action, so every scenario keeps this free Spell in p1's hand, never played.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
-    /// The refusal names the Tribute, capitalised or not, so the word's common tail is matched.
+    /// Matches the Tribute refusal's common tail.
     const TRIBUTE_TEXT: &str = "ribute";
 
-    /// `scenario(opts)` with ANCHOR appended to p1's hand. The shipped cards are registered first.
     fn board(opts: Value) -> Scenario {
         crate::register_all();
         let mut opts = opts;
@@ -76,7 +55,6 @@ mod tests {
         scenario(opts)
     }
 
-    /// The keyword set §10.4 computes for a unit, as the engine's own view reports it.
     fn keywords_of(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         let view = s.view(PlayerId::P1);
         let side = if player == PlayerId::P1 { &view.you } else { &view.opponent };
@@ -91,7 +69,6 @@ mod tests {
     mod the_rock {
         use super::*;
 
-        // The script itself
 
         #[test]
         fn r81_r90_the_tribute_travels_in_the_play_actions_own_list_so_the_card_declares_no_targets() {
@@ -101,7 +78,6 @@ mod tests {
             assert!(scripts.base.modes.is_empty());
         }
 
-        // Base: the Tribute cost (§6.3, §3.2)
 
         #[test]
         fn build_row_66_refuses_the_play_with_no_unit_on_the_board_to_tribute_s6_3() {
@@ -141,8 +117,7 @@ mod tests {
 
         #[test]
         fn s6_1_a_tribute_sacrifices_an_indestructible_unit_sacrifice_bypasses_it() {
-            // Two copies: the string form resolves the hand one for `play` and the field one for `tributes`,
-            // because each search is narrowed to its own place.
+            // Two copies: each string search is narrowed to its own place (hand for `play`, field for `tributes`).
             let mut s = board(json!({ "p1": { "hand": [ROCK], "field": [ROCK] } }));
             let on_field = s.unit(PlayerId::P1, 1);
             s.play(ROCK, json!({ "tributes": [ROCK] }));
@@ -150,7 +125,6 @@ mod tests {
             s.expect_in_zone(on_field.as_ref().expect("setup: p1 holds The Rock in lane 1"), "graveyard");
         }
 
-        // Base: Indestructible (§4.4 step 4, R46, R69)
 
         #[test]
         fn s4_4_step_4_indestructible_takes_no_damage_at_all_and_the_attacker_takes_the_full_10_back() {
@@ -165,8 +139,7 @@ mod tests {
             let mut s = board(json!({
                 "p1": { "field": [{ "def": ROCK, "position": "DEF", "lane": 1 }, { "def": RUSH, "lane": 2 }] }
             }));
-            // No reachable verb destroys a chosen unit yet, so the destroy mark (§6.3: Destroy "only marks
-            // the card") is set directly through `s.state_mut()`, a test-only liberty.
+            // No reachable verb destroys a chosen unit yet: set the destroy mark (§6.3) via `s.state_mut()`.
             let rock = s.card(ROCK).id.clone();
             find_instance_mut(s.state_mut(), &rock)
                 .expect("setup: The Rock is on the field")
@@ -176,13 +149,11 @@ mod tests {
             s.expect_in_zone(ROCK, "field").expect_events(json!(["positionSwitched"]));
             assert_ne!(s.card(ROCK).marked_destroyed, Some(true));
             assert_eq!(s.card(ROCK).position, Some(Position::Atk));
-            // R46's other half: Taunt is suppressed for this turn. The Rock prints no Taunt, so the stamp is
-            // what there is to see; #19 Midrange Menace and #55 Lava Golem are where it bites.
+            // R46's other half: Taunt is suppressed this turn; the Rock prints none, so the stamp is what shows.
             assert_eq!(s.card(ROCK).taunt_suppressed_turn, Some(s.state().turn));
         }
 
-        /// R5113000: Indestructible, it is Immutable (R4353000), so no other card's aura reaches it: #46's
-        /// Radiant −2/−2 three times over and a paid −4/−4 leave it at its 10 Health, standing.
+        /// R5113000: Immutable (R4353000), so no aura reaches it: #46's Radiant -2/-2 three times and a paid -4/-4 leave its 10 Health.
         #[test]
         fn r5113000_no_other_cards_aura_reaches_it_n46_radiant_3_2_2_then_paid_4_4_4() {
             let radiant_aura = json!({ "def": AURA, "radiant": true });
@@ -196,19 +167,16 @@ mod tests {
             s.expect_stats(ROCK, json!({ "maxHealth": 10 }));
         }
 
-        // Radiant: "Plus Immutable" (§8 Conventions, R23)
 
         #[test]
         fn r23_the_radiant_face_computes_as_indestructible_plus_immutable_s8_conventions_plus() {
             let s = board(json!({ "p1": { "field": [{ "def": ROCK, "radiant": true }] } }));
             let kinds = keywords_of(&s, PlayerId::P1, 1);
-            // Both are there, whatever else is.
             assert!(
                 ["Indestructible", "Immutable"].iter().all(|wanted| kinds.iter().any(|kind| kind == wanted)),
                 "keywords {kinds:?}"
             );
-            // R23's blocking lives in `effects/transform.rs` and in `traps.rs` for #41 Sheepish; its
-            // cross-card cases live in #41, #61, #83 and #85.
+            // R23's blocking lives in `effects/transform.rs` and `traps.rs`; its cross-card cases in #41, #61, #83, #85.
         }
 
         #[test]
@@ -229,7 +197,7 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-066, on both faces.
+    /// R2195003: plays exactly as core-066 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_066() {
         for radiant in [false, true] {

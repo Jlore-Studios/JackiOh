@@ -1,16 +1,12 @@
-//! SPEC §8.13 IA #6 Hotfix ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Give a friendly Unit +{buff}/+{buff}. If it's Created, draw a card." (buff 2)
-//!   Radiant: "Give a friendly Unit +{buff}/+{buff} and Divine Shield. If it's Created, draw a card." (buff 4)
-//!
-//! TG #2 Personal Trainer's friendly target and buff (aimed to help, R656); whether the Unit is
-//! Created (R943) is read before anything resolves, so the draw follows the Unit chosen.
+//! SPEC §8.13 IA #6 Hotfix (R4577000).
+//! TG #2's friendly target and buff (R656); whether the Unit is Created (R943) is read before anything
+//! resolves, so the draw follows the Unit chosen.
 
 use jackioh_engine::effects::{buff, draw, grant_keyword};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-006";
 
-/// "draw a card".
 const DRAWS: i32 = 1;
 
 fn targets() -> Vec<TargetDecl> {
@@ -51,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #6 Hotfix — SPEC §8.13 row 6.
 #[cfg(test)]
 mod tests {
     use super::ID;

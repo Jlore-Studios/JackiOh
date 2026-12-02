@@ -30,7 +30,7 @@ use crate::config::{
     DAILY_CHALLENGE_TTL_DAYS, DAILY_MAX_ACTIVE_GAMES, DAILY_SEEK_PAIR_ATTEMPTS, DAILY_SEEK_TTL_DAYS,
     MS_PER_DAY,
 };
-use crate::daily::games::{NewDaily, prepare_daily};
+use crate::daily::games::{NewDaily, prepare_daily, settle_overdue};
 use crate::db::store::{DailyInviteKind, DailyInviteRow, DailyInviteState, ProfileStatus, QueueMode, Tx};
 use crate::notifications::store::NotificationKind;
 use crate::notifications::{Notice, mark_subject, notify};
@@ -88,8 +88,18 @@ fn asked(body: &Value, timed: bool) -> Result<Result<Asked, ApiResult>, ApiError
 
 /// R3727004: whether `profile_id` may hold one daily game, seek or challenge more, read before the
 /// choice is frozen or the game prepared, so a full account is refused cheaply; the write's
-/// transaction counts again ([`has_room_locked`]).
-async fn has_room(app: &App, profile_id: &str, now: i64) -> Result<bool, ApiError> {
+/// transaction counts again ([`has_room_locked`]). At the cap the caller's games past their
+/// deadline are settled first (R3727000, as the list does), so a game already lost on time counts
+/// no more; a game that fails to settle still counts, and the request is refused `daily_full`,
+/// never 500.
+async fn has_room(app: &Arc<App>, profile_id: &str, now: i64) -> Result<bool, ApiError> {
+    let mut tx = app.db.begin(Some(profile_id)).await?;
+    let held = tx.daily_active_count(profile_id, now).await?;
+    tx.commit().await?;
+    if held < i64::from(DAILY_MAX_ACTIVE_GAMES) {
+        return Ok(true);
+    }
+    settle_overdue(app, profile_id, now).await?;
     let mut tx = app.db.begin(Some(profile_id)).await?;
     let held = tx.daily_active_count(profile_id, now).await?;
     tx.commit().await?;

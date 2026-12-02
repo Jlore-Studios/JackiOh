@@ -1,35 +1,26 @@
 //! FvH #112 Jilliax Deluxe (SPEC §8.14 row 112, FV2 #112; §6.3 Discover and Fuse, R77, R348, R352, R387,
-//! R469, R5239005, R5262001, R5262002, R5482005, R5482006): (X) Unit, Mythic, 0/1 → 0/1.
-//!   Base:    "X can be 0. / Cry: Discover a Module of (X) Cost or less, then another, each from the four
-//!            dearest. Equip both into this."
-//!   Radiant: "X can be 0. / Cry: Discover a Radiant Module of (X) Cost or less, then another, each from the
-//!            four dearest. Equip both into this."
-//!
-//! R5262001: two chained Discovers (C+ #30 Felinor Fuser's shape, R352) over the thirteen module tokens
-//! #112.1 to #112.13 printed at X or less, `order: dearest` (R5239005): the four dearest, a tie at the cut
-//! drawn by the match rng, never a module already picked or already fused in. X is the X paid as the Cry
-//! runs, carried in the prompt's data, so the second offer reads the same X. Then one `fuse_cards` of both
-//! into this (R77), Radiant modules on the Radiant face (R469), so a Radiant Viral Module's Immutable lands
-//! only once both are in. A second offer with nothing left fuses the one pick. The body stands while the
-//! Discovers are open: no state check runs while a prompt is open on a play, and its 1 Health lives through
-//! the one a trigger resolving in §10.5's step-4 window, before the Cry, runs. After the fusion, from
-//! the picks alone: Starpiece's Starship Piece is granted to the fused card (which R1852001 keeps), and Twin
-//! summons copies of the whole fused card, one (Radiant two), no Cry (R1). R5262002: the fused card costs
-//! R77's min(X + the modules' costs, 4) and is no X card, so a Radiant Recursion Module's Flashback replay
-//! runs this Cry with X 0.
-//!
-//! Issue #5482 (Felinors vs Humans Balance Changes II) reworded it, the Equip its words now name being the
-//! same fusion, and: R5482005, "X can be 0": `StaticFlags.x_can_be_zero` lowers its least X to 0 from R348's
-//! 1, so it is played with no mana and offers the two (0) Modules; R5482006, the face prints the fused card as
-//! a unit holding gear does, named Jilliax Deluxe with its Modules listed under Equipped (`jackioh-shared`'s
-//! `equipped_of`). Before the issue its X was at least 1 (`script_before_5482`, kept, R767000).
+//! R469, R5239005, R5262001, R5262002, R5482005, R5482006, R767000, R1852001, R1, §10.5).
+//! R5262001: two chained Discovers (C+ #30's shape, R352) over the thirteen module tokens #112.1 to #112.13
+//! printed at X or less, `order: dearest` (R5239005): the four dearest, a tie at the cut drawn by the match
+//! rng, never a module already picked or fused in. X is the X paid as the Cry runs, carried in the prompt's
+//! data, so the second offer reads the same X. Then one `fuse_cards` of both into this (R77), Radiant
+//! modules on the Radiant face (R469), so a Radiant Viral Module's Immutable lands only once both are in. A
+//! second offer with nothing left fuses the one pick. The body stands while the Discovers are open: no state
+//! check runs while a prompt is open on a play, and its 1 Health lives through the one a trigger resolving
+//! in §10.5's step-4 window, before the Cry, runs. After the fusion, from the picks alone: Starpiece's
+//! Starship Piece is granted to the fused card (which R1852001 keeps), and Twin summons copies of the whole
+//! fused card, one (Radiant two), no Cry (R1). R5262002: the fused card costs R77's min(X + the modules'
+//! costs, 4) and is no X card, so a Radiant Recursion Module's Flashback replay runs this Cry with X 0.
+//! R5482005: `StaticFlags.x_can_be_zero` lowers its least X to 0 from R348's 1; R5482006: the face prints
+//! the fused card as a unit holding gear does, its Modules listed under Equipped (`equipped_of`).
+//! `script_before_5482` is kept (R767000): its X was at least 1.
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-112";
 
-/// FV2 #112: the thirteen modules, #112.1 to #112.13, the pool every offer draws from.
+/// FV2 #112: the thirteen modules, the pool every offer draws from.
 const MODULES: [&str; 13] = [
     "felinorsvshumans-112-1",
     "felinorsvshumans-112-2",
@@ -45,22 +36,19 @@ const MODULES: [&str; 13] = [
     "felinorsvshumans-112-12",
     "felinorsvshumans-112-13",
 ];
-/// #112.4 Starpiece Module, whose Starship Piece the post-step grants.
+/// #112.4 Starpiece Module, granted by the post-step.
 const STARPIECE: &str = "felinorsvshumans-112-4";
-/// #112.9 Twin Module, whose copies the post-step summons.
+/// #112.9 Twin Module, summoned by the post-step.
 const TWIN: &str = "felinorsvshumans-112-9";
 
-/// "one of the four dearest".
 const OFFER: i32 = 4;
-/// R352: "Discover one …, then another".
 const PICKS: usize = 2;
-/// Twin's "a copy" (base) and "two copies" (Radiant).
 const TWIN_COPIES: usize = 1;
 const RADIANT_TWIN_COPIES: usize = 2;
 
 /// The resume step each Discover's answer re-enters (§10.6).
 const PICKED: &str = "picked";
-/// The data keys the picks so far, the X paid and the modules already fused in travel under.
+/// Data keys: the picks so far, the X paid, the modules already fused in.
 const PICKS_KEY: &str = "picks";
 const X_KEY: &str = "x";
 const FUSED_KEY: &str = "fused";
@@ -68,7 +56,7 @@ const FUSED_KEY: &str = "fused";
 const PROMPT: &str = "Discover one of the four dearest Modules";
 const RADIANT_PROMPT: &str = "Discover one of the four dearest Radiant Modules";
 
-/// R5262001: every module the card `def_id` names has fused into it, a fused ingredient read through.
+/// R5262001: every module fused into the card `def_id` names, a fused ingredient read through.
 fn fused_modules(state: &GameState, def_id: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut left: Vec<String> = vec![def_id.to_string()];
@@ -85,7 +73,6 @@ fn fused_modules(state: &GameState, def_id: &str) -> Vec<String> {
     found
 }
 
-/// R5262001: the modules printed at `x` or less, tokens all, never one of `excluded`.
 fn module_query(x: i32, excluded: &[String]) -> Value {
     let mut query = json!({ "defId": MODULES, "withTokens": true, "costRange": { "max": x } });
     if !excluded.is_empty() {
@@ -94,7 +81,6 @@ fn module_query(x: i32, excluded: &[String]) -> Value {
     query
 }
 
-/// `picks` and `fused` together: what no offer of this Cry may hold.
 fn excluded_by(picks: &[String], fused: &[String]) -> Vec<String> {
     let mut excluded = fused.to_vec();
     excluded.extend(picks.iter().cloned());
@@ -117,7 +103,6 @@ fn discover(radiant: bool, x: i32, picks: &[String], fused: &[String]) -> Effect
     discover_from_catalog(json_as(args))
 }
 
-/// A list of ids a paused Cry carries in its prompt's data.
 fn ids_at(ctx: &EffectContext<'_>, key: &str) -> Vec<String> {
     match ctx.data.get(key).and_then(Value::as_array) {
         Some(stored) => stored
@@ -130,7 +115,7 @@ fn ids_at(ctx: &EffectContext<'_>, key: &str) -> Vec<String> {
 
 /// R77, R5262001: one fusion of the picks into this, then the post-steps the picks alone decide.
 fn fuse_picks(ctx: &EffectContext<'_>, radiant: bool, picks: &[String]) -> Vec<Effect> {
-    // The unit fused onto is this one, while it still stands on the field (R77).
+    // Fused onto this one, while it still stands (R77).
     let Some(me) = ctx.self_.as_ref() else {
         return vec![];
     };
@@ -139,14 +124,14 @@ fn fuse_picks(ctx: &EffectContext<'_>, radiant: bool, picks: &[String]) -> Vec<E
         args["radiantIngredients"] = json!(true);
     }
     let mut effects = vec![fuse_cards(json_as(args))];
-    // R1852001: a fusion that keeps this drops the module's printed piece; the grant is this card's own.
+    // R1852001: a fusion that keeps this drops the module's printed piece; the grant is its own.
     if picks.iter().any(|pick| pick == STARPIECE) {
         effects.push(grant_keyword(json_as(json!({
             "target": { "of": "self" },
             "keyword": Keyword::StarshipPiece,
         }))));
     }
-    // R5262001: "the fused card" is the whole of this once both are in; the copies run no Cry (R1).
+    // R5262001: "the fused card" is the whole of this; the copies run no Cry (R1).
     if picks.iter().any(|pick| pick == TWIN) {
         let copies = if radiant { RADIANT_TWIN_COPIES } else { TWIN_COPIES };
         for _ in 0..copies {
@@ -167,7 +152,6 @@ fn jilliax(radiant: bool) -> Script {
     }
 }
 
-/// The card before issue #5482: its X at least 1 (R348).
 fn jilliax_before_5482(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -214,7 +198,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #5482 its X was at least 1 (R348); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through #5482 its X was at least 1 (R348); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
         base: jilliax_before_5482(false),
@@ -222,7 +206,6 @@ pub fn script_before_5482() -> CardScripts {
     }
 }
 
-// FvH #112 Jilliax Deluxe — SPEC §8.14 row 112, R5239005, R5262001, R5262002, R5482005.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -243,12 +226,11 @@ mod tests {
     const DEBUFF: &str = "felinorsvshumans-112-12";
     const INDESTRUCTIBLE: &str = "felinorsvshumans-112-13";
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const KWZKA: &str = "stinkyscape-037"; // Kwzka: a trigger on each cheaper enemy Unit played
+    const FILLER: &str = "core-005"; // Stockpile
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const KWZKA: &str = "stinkyscape-037"; // Kwzka
     const MANA: i32 = 10;
 
-    /// p1 plays Jilliax on `radiant`'s face into lane 1 for X = `x`.
     fn played(seed: &str, radiant: bool, x: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -266,7 +248,6 @@ mod tests {
         s
     }
 
-    /// `played`, then both Discovers answered with `first` and `second`.
     fn fused_with(seed: &str, radiant: bool, x: i32, first: &str, second: &str) -> Scenario {
         let mut s = played(seed, radiant, x);
         s.answer(json!(first));
@@ -284,12 +265,10 @@ mod tests {
         sorted(ids.iter().map(|id| id.to_string()).collect())
     }
 
-    /// The modules fused into p1's lane-`lane` Unit.
     fn modules_at(s: &Scenario, lane: i32) -> Vec<String> {
         sorted(fused_modules(s.state(), &s.unit_at(P1, lane).def_id))
     }
 
-    /// p1's lane-1 card destroyed by Hit Job, then played again from the graveyard by its Flashback.
     fn flashed_back(s: &mut Scenario) {
         let fused = s.unit_at(P1, 1);
         s.play(
@@ -383,9 +362,8 @@ mod tests {
             s.expect_stats(fused.id.as_str(), json!({ "attack": 8, "health": 7 }));
         }
 
-        /// §10.5's step-4 window runs §4.5's check once a trigger resolves there: an enemy Kwzka's Allure of a
-        /// cheaper Unit played is one, which a 0/0 body would not live through; the 0/1 body does, so its Cry
-        /// fuses both picks.
+        /// §10.5's step-4 window runs §4.5's check once a trigger resolves there: an enemy Kwzka's Allure
+        /// is one, which a 0/0 body would not live through; the 0/1 body does, so its Cry fuses both picks.
         #[test]
         fn r5262001_a_trigger_resolving_before_its_cry_runs_the_check_and_the_0_1_body_lives_to_fuse() {
             let mut s = scenario(json!({
@@ -459,7 +437,6 @@ mod tests {
         }
     }
 
-    /// The modules fused into `card`.
     fn modules_at_card(s: &Scenario, card: &CardInstance) -> Vec<String> {
         sorted(fused_modules(s.state(), &card.def_id))
     }
@@ -520,7 +497,6 @@ mod tests {
         }
     }
 
-    /// R5482005: p1 holds Jilliax on `radiant`'s face and `mana` mana.
     fn holding(radiant: bool, mana: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": "jilliax-x0",
@@ -537,7 +513,6 @@ mod tests {
         s
     }
 
-    /// The X values p1 may choose for the Jilliax in hand.
     fn x_values(s: &Scenario) -> Vec<i32> {
         let jilliax = must(
             s.hand(P1).into_iter().find(|card| card.def_id == ID),

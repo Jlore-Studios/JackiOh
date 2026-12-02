@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #102 Loop Guard ((3) Unit, Common, 4/6 → 8/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt, Reborn"
-//!   Radiant: "Taunt, Divine Shield, Reborn"
-//!
-//! Taunt, Reborn and Divine Shield are the catalog's: the script is empty, as C+ #6 Wrong-House
-//! Attacker's is, and the Radiant face only adds Divine Shield.
+//! SPEC §8.13 IA #102 Loop Guard (R4577000).
+//! Empty script, as C+ #6 Wrong-House Attacker's: Taunt, Reborn and Divine Shield are the catalog's.
 
 use jackioh_engine::prelude::*;
 
@@ -11,12 +7,11 @@ pub const ID: &str = "infiniteassault-102";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds Divine Shield and doubles the stats: catalog data only.
+    // Radiant differs in catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #102 Loop Guard — SPEC §8.13 row 102.
 #[cfg(test)]
 mod tests {
     use super::ID;

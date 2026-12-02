@@ -1,27 +1,13 @@
-//! SPEC §8.14 FvH #143 Plagiarized: Deepfake, a frozen copy of IA #36 Deepfake (R2195003, FV4), a card of the
-//! held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Deepfake`, tagged Plagiarized only, and a token it makes stays the IA token. Its change from
-//! IA #36: none. The IA file's notes, as they stood:
-//!
-//! IA #36 Deepfake (SPEC §8.13 row 36), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Choose an enemy Unit. Summon a copy of it for yourself with Brittle 2."
-//!   Radiant: "Choose an enemy Unit. Summon a copy of it for yourself."
-//!
-//! The chosen Unit is a declared target; the copy lands for its controller (R57), then the base
-//! face gives it Brittle 2 once it stands. The Radiant face gives no Brittle (R4586009).
-//!
-//! Engine: `summon_copy`, `give_brittle` (R4586009). Built by C2 (#4586).
+//! SPEC §8.14 FvH #143 Plagiarized: Deepfake (R2195003, R4577000, R57, R4586009, R1748003, §8.13).
+//! A copy of IA #36 as of the set's founding (FV4), not a re-export; no change. The chosen Unit is a declared
+//! target; the copy lands for its controller (R57), then the base face gives it Brittle 2 once it stands
+//! (`summon_copy`, `give_brittle`, R4586009); Radiant gives none.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-143";
 
-/// "Brittle N" on the base face's copy.
-/// A Spell declares no number it prints unless the cross test names why it is fixed
-/// (`tests/cross/params.rs`, R1748003): the base face's 2 is that file's `FIXED` Brittle row.
+/// Brittle on the base face's copy; the 2 is the cross test's `FIXED` Brittle row (`tests/cross/params.rs`, R1748003).
 const BASE_BRITTLE: i32 = 2;
 
 fn targets() -> Vec<TargetDecl> {
@@ -60,8 +46,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #143 Plagiarized: Deepfake — SPEC §8.14 row 143; IA #36's tests (SPEC §8.13 row 36, R4586009), on this
-// card.
+// FvH #143 — SPEC §8.14 row 143; IA #36's tests (SPEC §8.13 row 36, R4586009), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -70,7 +55,7 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const VICTIM: &str = "core-008"; // Mr. Vanilla
 
     fn cast(radiant: bool, seed: &str) -> Scenario {

@@ -1,18 +1,14 @@
-//! C+ #8 Withering Storm (SPEC §8.7 row 8). (1) Spell ((2) until issue #3138), Rare.
-//! One Degrade (R386) on each of {cards} different random cards of the opponent's deck, drawn among the
-//! cards a Degrade can change (R60; all of them when fewer), then draw {draw}. Radiant: one Degrade on
-//! every card of their deck. The changes stay hidden from both players while in the deck (R311).
-//!
-//! R569: so the count of `degraded` cues never says how many deck cards could change (R440), the pick is
-//! padded to {cards} (or the deck's size) with cues on cards no change reaches, which the Degrade leaves
-//! alone with the change `none` — the same cue R440 gives every unchangeable card of the Radiant sweep.
+//! C+ #8 Withering Storm (SPEC §8.7 row 8, R177).
+//! Degrades (R386) fall on distinct random opponent deck cards a Degrade can change (R60; all when fewer),
+//! hidden in the deck (R311). R569: the pick is padded to `cards` with cues on cards no change reaches
+//! (change `none`), so the `degraded` cue count never reveals how many could change (R440).
 
 use indexmap::IndexSet;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-008";
 
-/// The deck cards the base face reaches, in deck order (R242); read once, so a pause resumes over them (R113).
+/// The base face's deck cards, in deck order (R242); read once so a pause resumes over them (R113).
 fn picks(ctx: &mut EffectContext<'_>) -> Vec<CardInstance> {
     let deck = zone_cards(ctx.state, opponent_of(ctx.controller), OffFieldZone::Library);
     let count = param(&*ctx, "cards").min(deck.len() as i32).max(0) as usize;
@@ -21,7 +17,7 @@ fn picks(ctx: &mut EffectContext<'_>) -> Vec<CardInstance> {
         .filter(|card| !applicable_changes(ctx.state, card, TuneDirection::Degrade).is_empty())
         .cloned()
         .collect();
-    // R60, R129: N different cards, or all of them (and no draw) when there are no more than N.
+    // R60, R129: all of them (and no draw) when there are no more than N.
     let chosen: Vec<CardInstance> = if changeable.len() <= count {
         changeable.clone()
     } else {
@@ -36,12 +32,10 @@ fn picks(ctx: &mut EffectContext<'_>) -> Vec<CardInstance> {
     deck.into_iter().filter(|card| ids.contains(&card.id)).collect()
 }
 
-/// `forEachCard`'s `cards`, typed (ids here).
 fn cards_of(f: impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static) -> ForEachCardCards {
     Arc::new(f)
 }
 
-/// `forEachCard`'s `each`, typed.
 fn each_of(f: impl Fn(&str) -> Effect + Send + Sync + 'static) -> ForEachCardEach {
     Arc::new(f)
 }
@@ -72,20 +66,18 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #8 Withering Storm — SPEC §8.7 row 8 (R177).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
     use jackioh_engine::testkit::*;
 
     const STORM: &str = "classicplus-008";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: a Degrade can change its cost or its stats.
-    const NETHER: &str = "core-088"; // Twisting Nether: no keywords, no numbers: no Degrade reaches it.
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw: … Discard 1 at random with no prompt (R682).
+    const VANILLA: &str = "core-008"; // Mr. Vanilla: a Degrade can change it
+    const NETHER: &str = "core-088"; // Twisting Nether: no Degrade reaches it
+    const HINDER: &str = "core-021"; // Hinder: discards at random, no prompt (R682)
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
-    /// Radiant Midrange Menace: Immutable.
     fn immutable() -> Value {
         json!({ "def": "core-019", "radiant": true })
     }
@@ -128,12 +120,10 @@ mod tests {
         }
     }
 
-    /// Whether a Degrade left anything on the card (its cost or its tuning).
     fn was_changed(card: &CardInstance) -> bool {
         card.cost_mod != 0 || card.tuning.is_some()
     }
 
-    /// Issue #3138: it costs (1), from (2), on both faces: refused with no mana, played with 1.
     #[test]
     fn issue_3138_it_costs_1_on_both_faces() {
         for radiant in [false, true] {
@@ -216,7 +206,7 @@ mod tests {
             s.play(STORM, json!({}));
 
             assert_eq!(changed(s.events()).len(), 0);
-            assert_eq!(cues(s.events()).len(), 3); // R440: one cue per card it reached, `none` on each
+            assert_eq!(cues(s.events()).len(), 3); // R440: a `none` cue per card it reached
             assert!(!s.pile(P2, "library").iter().any(was_changed));
             assert_eq!(s.state().rng_cursor, cursor);
             assert_eq!(s.hand(P1).len(), hand);

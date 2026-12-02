@@ -1,14 +1,8 @@
-//! SPEC §8.14 FvH #75 Illinois Jones ((2) Unit, Human, Legendary, 5/4 → 10/8), a card of the held
-//! Felinors vs Humans set. Built by S10 (#5260).
-//!   Base:    "Cry: Destroy an enemy Field Spell. Draw cards equal to its cost."
-//!   Radiant: "Cry: Steal an enemy Field Spell. Draw cards equal to its cost."
-//!
-//! Cry (R1): one declared enemy Field Spell in the backrow (R81), so a face-down card, which is no Field
-//! Spell to its enemy, is never offered. Its cost is read as the Cry resolves, before it moves (R65, an X
-//! card's X as 0; R66); then `destroy` it (Radiant: `steal` it into the stealer's backrow, destroyed with
-//! no room, R15, R4205000) and `draw` that many, the hand cap burning the rest (R4). A pick gone from the
-//! field by the time the Cry resolves takes nothing and draws nothing. No legal target: it enters and the
-//! Cry does nothing (R90). The voice line is the card's text data. Declares no numbers.
+//! SPEC §8.14 FvH #75 Illinois Jones (R1, R65, R66, R81, R90, R15, R4, R4205000).
+//! Cry (R1): one declared enemy Field Spell in the backrow (R81), so a face-down card is never offered. Its
+//! cost is read as the Cry resolves, before it moves (R65, X as 0; R66); then `destroy` it (Radiant: `steal`
+//! it into the stealer's backrow, destroyed with no room, R15, R4205000) and `draw` that many, the hand cap
+//! burning the rest (R4). A pick gone by then takes and draws nothing. No legal target: nothing (R90).
 
 use jackioh_engine::prelude::*;
 
@@ -58,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #75 Illinois Jones — SPEC §8.14 row 75 (R1, R4, R15, R65, R81, R90, R4205000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -69,13 +62,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// The enemy's Field Spell, and the cards its cost draws.
     const FIELD: &str = "stand-in (3) Field Spell";
     const ITS_COST: usize = 3;
-    /// A face-down card in the enemy's backrow.
     const TRAP: &str = "stand-in (2) Trap";
 
-    /// p1 with Illinois in hand; p2's backrow `backrow`.
     fn jones_board(radiant: bool, backrow: Value) -> Scenario {
         weapon_board(
             "fvh075",

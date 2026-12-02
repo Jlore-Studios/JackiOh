@@ -1,25 +1,15 @@
-//! #92 Felinor Fiender (SPEC §8.4, §3.2, §10.4 layer 2, R13, R39, R362, BUILD M4-T4 row 92).
-//!
-//! Base: "Stack. Also has the stats of all your Felinors, including those under Stack." Radiant:
-//! "Stack. Also has twice the stats of all your Felinors, including those under Stack." Both faces
-//! print Stack alone (§8 Conventions), so §10.4 layer 1 grants it and this file grants nothing. "Has
-//! the stats of" is R39's printed-plus-the-sum, and R362 doubles only the sum on the Radiant face.
-//!
-//! The whole card is §10.4 LAYER 2 (`Script.setStat`), the set-stat layer that exists for this card
-//! alone. Each Felinor is measured with `statsWithBuffs` (layers 1 to 4, BEFORE auras): `unitView` is
-//! layer 5, the wrong number, and calls this hook, so the layers would recurse. Layer 2 ADDS what the
-//! hook returns, flooring each component at 0 (R116), so it returns the sum alone; R115 skips it on a
-//! Vanilla'd card. R13: "cards under a Stack are not on the field except for Felinor Fiender's count"
-//! (§3.2). R39 (decide, `FIENDER_STATS_MODE = "printed-plus-sum"`): "never below printed".
-//!
-//! Fiender is tagged Human, not Felinor, but is excluded by id anyway: Fuse unions tags (R77), and R131
-//! rules a fused Fiender never counts itself; a second Fiender adds only printed and buffed stats (R116).
+//! #92 Felinor Fiender (SPEC §8.4, §3.2, §5, §7, §10.4 layer 2, R13, R39, R362, BUILD M4-T4 row 92).
+//! Both faces print Stack alone, so §10.4 layer 1 grants it. The stats are §10.4 LAYER 2
+//! (`Script.setStat`): each Felinor is read with `statsWithBuffs` (layers 1-4, before auras), since
+//! `unitView` is layer 5 and calls this hook. Layer 2 ADDS the hook's value, floored at 0 (R116), so
+//! it returns the sum alone (R39, R362 doubles it); R115 skips it on a Vanilla'd card. R13: cards
+//! under a Stack count (§3.2).
+//! Fiender is excluded by id: Fuse unions tags (R77), R131 says a fused Fiender never counts itself.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-092";
 
-/// §5, §8: the tag that makes a unit one of "your Felinors".
 const FELINOR: Tag = Tag::Felinor;
 
 /// "All your Felinors, including ones under a Stack" (R13, §3.2); nothing here writes (CLAUDE.md rule 5).
@@ -51,9 +41,7 @@ fn set_stat_times(multiple: i32) -> SetStatHook {
     })
 }
 
-/// "Has the stats of all your Felinors": the sum once (R39).
 const BASE_MULTIPLE: i32 = 1;
-/// "Has twice the stats of all your Felinors": the sum twice (R362).
 const RADIANT_MULTIPLE: i32 = 2;
 
 pub fn script() -> CardScripts {
@@ -69,12 +57,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #92 Felinor Fiender (SPEC §8 row 92, §3.2, §10.4 layer 2; R13, R39, R92, R362; BUILD M4-T4 row 92):
-// the two faces are checked in separate blocks below (CLAUDE.md rule 6).
-// R39's floor is per sum, so "no Felinors at all" is its reachable boundary: a NEGATIVE total is
-// unreachable, as only an aura (§10.4 layer 5) subtracts stats (#46 Suppressive Aura, #65.1 Spikey
-// Pillow) and layer 2 reads layer 4. SPEC §8 TAGS #92 `Human`, NOT `Felinor`, so a second Fiender
-// contributes nothing.
+// #92 (SPEC §8 row 92, §3.2, §10.4 layer 2; R13, R39, R92, R362; BUILD M4-T4 row 92).
+// R39's floor is per sum; a NEGATIVE total is unreachable, as only a layer-5 aura subtracts and
+// layer 2 reads layer 4. A second Fiender is tagged `Human` and contributes nothing.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,20 +70,16 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const FIENDER: &str = "core-092";
-    /// #43 Big Felinor, 3/10, tagged Felinor — a Cry that never fires from a `field` setup (R1).
+    /// #43 Big Felinor: its Cry never fires from a `field` setup (R1).
     const BIG_FELINOR: &str = "core-043";
-    /// The shared Felinor Token, 1/1 (§7).
     const FELINOR_TOKEN: &str = "core-t-felinor";
-    /// #65.1 Spikey Pillow: "your units have −2 attack" as an aura, i.e. §10.4 layer 5.
     const SPIKEY_PILLOW: &str = "core-065-1";
-    /// #44 True Strike: 4 damage to a target, for killing a Felinor mid-turn (#35 Lunar Eclipse's script throws).
     const TRUE_STRIKE: &str = "core-044";
 
     fn keyword_kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card).keywords.iter().map(|keyword| keyword.kind().to_string()).collect()
     }
 
-    /// `s.state.players.p1.units[0]` (the pile in lane 1, top first).
     fn pile_in_lane_1(s: &Scenario) -> Vec<CardInstance> {
         s.state().players[P1].units.first().cloned().flatten().unwrap_or_default()
     }
@@ -151,7 +132,6 @@ mod tests {
                 "p2": { "hand": ["core-005"] },
             }));
             s.expect_stats(FIENDER, json!({ "attack": 5, "maxHealth": 7, "health": 7 }));
-            // Grant the Vanilla Felinor: the Fiender sums it (MD-B15).
             let vanilla = s.unit(P1, 2).expect("the Vanilla");
             find_instance_mut(s.state_mut(), &vanilla.id).expect("the unit").granted_tags =
                 Some(vec![Tag::Felinor]);
@@ -206,8 +186,7 @@ mod tests {
         #[test]
         fn s10_4_layer_2_reads_each_felinor_s_layer_4_stats_before_auras() {
             crate::register_all();
-            // The Pillow's layer-5 aura takes the Big Felinor's attack from 3 to 1 and the Fiender's by 2;
-            // layer 2 must still add the 3 (5 + 3 − 2 = 6), where summing `unitView` would read 4.
+            // Layer 2 must still add the 3 (5 + 3 − 2 = 6), where summing `unitView` would read 4.
             let mut s = scenario(json!({
                 "seed": "core-092-aura-layers",
                 "p1": { "field": [FIENDER, BIG_FELINOR, SPIKEY_PILLOW], "hand": ["core-005"] },
@@ -229,7 +208,7 @@ mod tests {
             assert_eq!(token.as_ref().map(|card| card.def_id.as_str()), Some(FELINOR_TOKEN));
             s.expect_stats(FIENDER, json!({ "attack": 6, "maxHealth": 8 }));
 
-            // 4 damage kills the 1/1 token, which — being a unit token — ceases to exist (R11).
+            // A unit token that dies ceases to exist (R11).
             let token_id = token.as_ref().map(|card| card.id.clone()).unwrap_or_default();
             s.play(TRUE_STRIKE, json!({ "targets": [{ "pick": "instance", "instanceId": token_id }] }));
 
@@ -269,7 +248,6 @@ mod tests {
 
             s.play(FIENDER, json!({ "zone": 1 }));
 
-            // The pile is ordered top-first; the card beneath keeps its place and stops acting.
             let pile: Vec<String> = pile_in_lane_1(&s).iter().map(|card| card.def_id.clone()).collect();
             assert_eq!(pile, vec![FIENDER.to_string(), BIG_FELINOR.to_string()]);
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id), Some(FIENDER.to_string()));
@@ -285,7 +263,6 @@ mod tests {
 
             s.play(FIENDER, json!({ "zone": 1 }));
 
-            // 5 + 3 / 7 + 10, read off the Felinor nobody else on the board can see or target.
             s.expect_stats(FIENDER, json!({ "attack": 8, "maxHealth": 17 }));
         }
 
@@ -343,7 +320,6 @@ mod tests {
             let dormant = pile_in_lane_1(&s).get(1).cloned();
             assert_eq!(dormant.as_ref().map(|card| card.id.clone()), felinor.map(|card| card.id));
             assert_eq!(dormant.as_ref().map(|card| card.damage), Some(4));
-            // §3.2: only the top of the pile is the acting card, and the pile is still one field zone.
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id), Some(FIENDER.to_string()));
             if let Some(dormant) = &dormant {
                 s.expect_in_zone(dormant, "field");
@@ -378,7 +354,6 @@ mod tests {
                 "p2": { "hand": ["core-005"] },
             }));
 
-            // 10 + 2 × (3 + 1) / 14 + 2 × (10 + 1).
             s.expect_stats(FIENDER, json!({ "attack": 18, "maxHealth": 36 }));
         }
 
@@ -392,7 +367,6 @@ mod tests {
 
             s.play(FIENDER, json!({ "zone": 2 }));
             assert_eq!(keyword_kinds(&s, FIENDER), vec!["Stack".to_string()]);
-            // 10 + 2 × 3 attack while the Big Felinor stands beside it.
             s.expect_stats(FIENDER, json!({ "attack": 16, "maxHealth": 34 }));
             s.expect_refused(|s| s.attack(FIENDER, "hero"));
         }

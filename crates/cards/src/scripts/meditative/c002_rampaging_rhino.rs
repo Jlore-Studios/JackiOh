@@ -1,21 +1,15 @@
-//! M #2 Rampaging Rhino (SPEC §8.8 row 2, R59, R63, R174, R212, R386, R682, R780, R800): (2) Unit, Common,
-//! 5/9 → 10/18, Rush and Windfury (Radiant: First Strike, Rush, Windfury).
-//!
-//! Base:    "Rush, Windfury\nWhenever this takes damage, discard {discards|random card|random cards}."
-//! Radiant: "First Strike, Rush, Windfury\nWhenever this takes damage, discard {discards|random card|random cards}."
-//! A trigger on `damage` aimed at this card, as Core #91 Fed Fauci's: every damage instance is one
-//! discard (R59). A hit Armor or a cap took whole, or a Divine Shield took, emits no `damage` event
-//! (R63), so it costs nothing. The discard comes from the hand of whoever controls the Rhino as the hit
-//! lands (R212); an empty hand draws no random number (R129). A hit that kills it discards nothing:
-//! the state check removes it before its trigger pops, and a trigger of a card that has left the field
-//! ends there (R153, R174, R780). Its keywords are catalog data (#831), so both faces share one script.
+//! M #2 Rampaging Rhino (SPEC §8.8 row 2, R59, R63, R174, R212, R386, R682, R780, R800).
+//! A trigger on `damage` aimed at this card, as Core #91 Fed Fauci's: each damage instance is one
+//! discard (R59). A hit Armor, a cap or a Divine Shield took whole emits no `damage` event (R63). The
+//! discard comes from the hand of whoever controls the Rhino as the hit lands (R212); an empty hand
+//! draws no random number (R129). A killing hit discards nothing: the state check removes it before
+//! its trigger pops (R153, R174, R780). Keywords are catalog data, so both faces share one script.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-002";
 
-/// "Whenever THIS takes damage": the event carries the target, so a hit this card dealt (its strike-back,
-/// its Trample overflow) is not a hit it took.
+/// The event carries the target, so a hit this card dealt is not one it took.
 fn is_hit_on_self(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(self_) = ctx.self_.as_ref() else {
         return false;
@@ -51,12 +45,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #2 Rampaging Rhino — SPEC §8.8 row 2, BUILD M10 row M 2.
-// Fixtures: #61 Prejudiced Postdoc (2/4, its Cry never fires when it is placed, R1) hits for 2 and dies to the
-// Rhino's 5; #4 Gary the Gambler is a 1/1 striker and #8 Mr. Vanilla a 4/4; #13 Shredder-10 deals 2 to each
-// enemy Unit at its end of turn; #10 Rapid Replenish is a (0) Spell, which fills a hand and keeps the acting
-// side from auto-ending its turn (R82); #49 Snom Bunny Mind Control steals the Rhino and #35 Lunar Eclipse
-// hits it for 3.
+// Fixtures: #61 Prejudiced Postdoc (its Cry never fires when it is placed, R1); #10 Rapid Replenish is
+// a (0) Spell that keeps the acting side from auto-ending its turn (R82).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -82,7 +72,6 @@ mod tests {
         }))
     }
 
-    /// How many of `owner`'s cards the game has discarded since setup.
     fn discarded(s: &Scenario, owner: PlayerId) -> usize {
         s.events()
             .iter()
@@ -97,7 +86,6 @@ mod tests {
             .count()
     }
 
-    /// The keywords the client sees on p1's lane-1 unit, by kind.
     fn kinds_of_p1_lane_1(s: &Scenario) -> Vec<String> {
         s.view(P1)
             .you
@@ -165,7 +153,6 @@ mod tests {
             }));
             let rhinos: Vec<CardInstance> = [1, 2].iter().filter_map(|lane| s.unit(P1, *lane)).collect();
             s.end_turn();
-            // Shredder's end of turn hits each Rhino once, and each hit is its own instance.
             for rhino in &rhinos {
                 assert_eq!(damage_events_on(&s, &rhino.id), 1);
             }
@@ -264,7 +251,6 @@ mod tests {
                 "p2": { "field": [VANILLA], "hand": [FILLER], "library": [VANILLA, VANILLA] },
             }));
             s.attack(ID, VANILLA);
-            // Vanilla's 4 comes back on the Rhino; the Rhino's 5 killed it.
             s.expect_stats(ID, json!({ "attack": 5, "health": 5, "maxHealth": 9 }));
             assert_eq!(discarded(&s, P1), 1);
             assert_eq!(s.hand(P1).len(), 2);
@@ -317,7 +303,6 @@ mod tests {
 
         #[test]
         fn still_discards_one_per_hit() {
-            // A Spell's hit: its First Strike kills an attacker like the Postdoc before it lands one.
             let mut s = crate::scenario(json!({
                 "active": "p2",
                 "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER, FILLER, FILLER], "library": [VANILLA, VANILLA] },

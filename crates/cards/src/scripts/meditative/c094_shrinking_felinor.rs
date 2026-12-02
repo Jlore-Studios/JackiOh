@@ -1,34 +1,26 @@
-//! M #94 Shrinking Felinor (SPEC §8.8 row 94): (4) Unit, Felinor, Rare, 9/9 → 18/18.
-//!
-//! Base and Radiant: "Death: Summon a Shrinking Felinor whose base stats are this one's
-//!                   −{shrinkAttack}/−{shrinkHealth}."
-//! Engine:
-//! - **What it reads:** `ctx.self_` is the card as it died, its `statsOverride` still on it (R78), and
-//!   `base_stats_of` reads its §10.4 layer-1 stats off that: the override as its face wears it, else its
-//!   printed stats (R1181). Buffs, tuning, auras and damage are not base stats. Reading the graveyard
-//!   copy instead would restart every chain at 9/9, since R78 clears the override there.
-//! - **What it summons:** a fresh base Shrinking Felinor, not a copy (R57), so no buff, granted keyword or
-//!   tuning carries, into the leftmost open unit zone (R64), shrunk by the dying face's numbers. The
-//!   Radiant face summons a base body too (R1828003, #1828), so its chain goes on on the base face.
-//! - **The end:** a body whose health would be 0 or less is not summoned; each shrink is a declared
-//!   number (R386) that never tunes below 1, so the chain always ends.
+//! M #94 Shrinking Felinor (SPEC §8.8 row 94, §10.4, R57, R64, R78, R386, R1181, R1828003).
+//! - `ctx.self_` is the card as it died, `statsOverride` still on it (R78); `base_stats_of` reads its
+//!   §10.4 layer-1 stats off that (R1181). Buffs, tuning, auras and damage are not base stats. The
+//!   graveyard copy would restart every chain at 9/9, since R78 clears the override there.
+//! - Summons a fresh base Shrinking Felinor, not a copy (R57), into the leftmost open unit zone (R64),
+//!   shrunk by the dying face's numbers; the Radiant face summons a base body too (R1828003).
+//! - A body whose health would be 0 or less is not summoned; each shrink never tunes below 1 (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-094";
 
-/// The base stats the Death summons the next Felinor with: this one's base stats less the shrink,
-/// attack floored at 0; `None` when its health would be 0 or less (R1181), which ends the chain.
+/// This one's base stats less the shrink, attack floored at 0; `None` when health would be 0 or
+/// less (R1181), which ends the chain.
 fn next_body(state: &GameState, this: &CardInstance, shrink_attack: i32, shrink_health: i32) -> Option<AttackHealth> {
     let base = base_stats_of(state, this);
     let health = base.health - shrink_health;
     (health > 0).then(|| AttackHealth { attack: (base.attack - shrink_attack).max(0), health })
 }
 
-/// R2476000: after "Summon a Shrinking Felinor", the base stats its Death would summon one with ("6/6"),
-/// its own base stats down the chain less the shrink; the dash where the chain ends. Its value is that
-/// Health, 0 for none. On the field, where a chain lowers its base stats; in hand the face's numbers
-/// say it already (R78). Base stats are public.
+/// R2476000: the base stats the Death would summon ("6/6"), the dash where the chain ends; its value
+/// is that Health, 0 for none. On the field, where a chain lowers base stats; in hand the face's
+/// numbers say it already (R78). Base stats are public.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -70,15 +62,15 @@ fn shrinking(summons_radiant: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // R1828003: both faces summon a base body; the Radiant face still shrinks by its own numbers.
-    // R2476000: the preview is the current faces' alone; the kept script below ran without one.
+    // R1828003: both faces summon a base body, shrinking by their own numbers.
+    // R2476000: the kept script below ran without a preview.
     CardScripts {
         base: Script { preview: Some(preview()), ..shrinking(false) },
         radiant: Script { preview: Some(preview()), ..shrinking(false) },
     }
 }
 
-/// R767000: through v0.4.9 the Radiant face summoned a Radiant body; `KEPT_SCRIPTS` keeps it.
+/// R767000: through v0.4.9 the Radiant face summoned a Radiant body.
 pub fn script_v0_4_9() -> CardScripts {
     CardScripts {
         base: shrinking(false),
@@ -86,7 +78,6 @@ pub fn script_v0_4_9() -> CardScripts {
     }
 }
 
-// M #94 Shrinking Felinor — SPEC §8.8 row 94, BUILD M10 row M 94 (MD-E20).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -117,7 +108,6 @@ mod tests {
             .collect()
     }
 
-    /// Kills the Shrinking Felinor in lane 1 and returns the body that stands there after.
     fn shrink(s: &mut Scenario) -> Option<CardInstance> {
         let id = s
             .unit(P1, 1)
@@ -127,8 +117,6 @@ mod tests {
         s.unit(P1, 1)
     }
 
-    /// The bodies the chain runs through from `s`'s lane 1 on, as (attack, health, radiant), until the
-    /// summon fails.
     fn run_chain(s: &mut Scenario) -> Vec<(i32, i32, bool)> {
         let mut bodies = Vec::new();
         while let Some(next) = shrink(s) {
@@ -150,7 +138,7 @@ mod tests {
                 let mut s = game(json!([ID]), 3);
                 let start = s.unit(P1, 1).unwrap_or_else(|| panic!("the card"));
                 s.expect_stats(&start, json!({ "attack": 9, "maxHealth": 9 }));
-                // R78: each body is read off the one that died, its override included, not its printed face.
+                // R78: each body is read off the one that died, its override included.
                 assert_eq!(run_chain(&mut s), vec![(6, 6, false), (3, 3, false)]);
                 assert_eq!(row_defs(&s), vec![None, None, None, None, None]);
             }
@@ -162,7 +150,7 @@ mod tests {
                 s.card_mut(id.as_str()).buffs = AttackHealth { attack: 3, health: 3 };
                 s.card_mut(id.as_str()).granted_keywords = vec![Keyword::Taunt];
                 let next = shrink(&mut s).unwrap_or_else(|| panic!("the next body"));
-                // 9/9 less 3/3: the buff's +3/+3 is not a base stat, and Taunt stays on the dead card.
+                // 9/9 less 3/3: the buff's +3/+3 is not a base stat.
                 s.expect_stats(&next, json!({ "attack": 6, "maxHealth": 6 }));
                 assert!(keywords_of(s.state(), &next).is_empty());
                 assert_eq!(next.buffs, AttackHealth::default());
@@ -220,7 +208,6 @@ mod tests {
                 );
                 let next = shrink(&mut s).unwrap_or_else(|| panic!("the next body"));
                 assert!(!next.radiant);
-                // 6/8 less the Radiant 3/3: the printed 18/18 never enters into it.
                 s.expect_stats(&next, json!({ "attack": 3, "maxHealth": 5 }));
             }
 
@@ -234,7 +221,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.4.9 and before.
+        /// R767000: replays of v0.4.9 and before.
         mod v0_4_9 {
             use super::*;
 
@@ -245,7 +232,6 @@ mod tests {
                 jackioh_engine::with_shipped(crate::catalog_at("v0.4.9"), || {
                     let mut s = game(json!([{ "def": ID, "radiant": true }]), 1);
                     let start = s.unit(P1, 1).unwrap_or_else(|| panic!("the card"));
-                    // v0.4.9's own numbers: 18/22, shrinking 2/3.
                     s.expect_stats(&start, json!({ "attack": 18, "maxHealth": 22 }));
                     let next = shrink(&mut s).unwrap_or_else(|| panic!("the next body"));
                     assert!(next.radiant);
@@ -261,8 +247,7 @@ mod tests {
         }
     }
 
-    /// R2476000: after "Summon a Shrinking Felinor", the stats its Death would summon, to both seats: 6/6
-    /// on the 9/9, and 3/3 on the 6/6 that Death summons.
+    /// R2476000: the stats the Death would summon, to both seats: 6/6 on the 9/9, 3/3 on the 6/6.
     #[test]
     fn r2476000_it_previews_the_stats_its_death_would_summon() {
         let mut s = game(json!([ID]), 1);

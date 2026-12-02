@@ -26,7 +26,7 @@ import { isFullArtCard } from "../cards/fullArt.ts";
 import { defaultLookOf, isFullBleed } from "../cards/versions.ts";
 import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
 import { wearsCatEars } from "../cards/CatEars.tsx";
-import { INSPECT_LOC } from "../cards/inspect/testids.ts";
+import { INSPECT_COMPLEXITY, INSPECT_LOC } from "../cards/inspect/testids.ts";
 import Board from "./Board.tsx";
 import Card, * as CardModule from "./Card.tsx";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
@@ -1030,6 +1030,8 @@ describe("R693: lines of code is a hidden stat in matches", () => {
       });
       expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
       expect(screen.queryByTestId(INSPECT_LOC)).toBeNull();
+      // R5558000: no level either, as the match hides the lines of code (R693).
+      expect(screen.queryByTestId(INSPECT_COMPLEXITY)).toBeNull();
       fireEvent.pointerLeave(root, { pointerType: "mouse" });
     }
   });

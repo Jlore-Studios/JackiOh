@@ -1,33 +1,17 @@
-//! SPEC §8.12 S+ #67 Phase Wall, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! 0/6 embiggen 0/24  
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **Immutable, Immune to Spells**  
-//! **Embiggen: GIGA**  
-//! \~\~\~  
-//! 0/12 embiggen 0/48  
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **Immutable, Immune to Spells**  
-//! **Armor 2**  
-//! **Embiggen: GIGA**
-//!
-//! The Walls' shared embiggened text alone (R3555001): Immutable and Immune to Spells are catalog
-//! data, and Immutable never stops its own text. Armor 2 on the Radiant face is catalog data too.
+//! SPEC §8.12 S+ #67 Phase Wall (R1420, R3535000).
+//! The Walls' shared embiggened text alone (R3555001); Immutable never stops its own text.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-067";
 
 pub fn script() -> CardScripts {
-    // Immutable, Immune to Spells and the Radiant face's Armor 2 are catalog data.
     let base = super::c065_thorium_wall::embiggened_wall();
     let radiant = super::c065_thorium_wall::embiggened_wall();
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (issue #3935).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (#3935).
 pub fn script_v0_6_5c() -> CardScripts {
     let base = super::c065_thorium_wall::embiggened_wall_v0_6_5c();
     let radiant = super::c065_thorium_wall::embiggened_wall_v0_6_5c();

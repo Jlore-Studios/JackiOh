@@ -1,19 +1,14 @@
-//! S #114 Arctic Citadel (SPEC §8.10 row 114): (4) Unit, Human, Epic, 4/4 → 8/8, of the Stinkyscape set.
-//!   Base:    "Cry: Fuse {cards|random card|random cards} in your exile into this." (cards 5)
-//!   Radiant: "Cry: Fuse {cards|random card|random cards} in both exiles into this." (cards 5)
-//! Engine: Cry (R1): `fuse_cards` (R77, R102): since issue #5382 (R5382001) the declared `cards` of the cards in
-//! its controller's exile pile (the Radiant face: both exiles, its controller's first), drawn at random inside
-//! the effect (`ingredient_count`) and kept oldest first, fused into this card in one Fuse, this card kept:
-//! summed stats, the union of keywords, the scripts concatenated, its cost R77's; with that many or fewer
-//! there, every one of them, with no draw. The exiled cards cease to exist (R77), the exile counter unchanged
-//! (R55). An empty exile, nothing. Through v0.7.0 it fused every card there (`script_before_5382`, R767000).
+//! S #114 Arctic Citadel (SPEC §8.10 row 114; R1, R55, R77, R102, R5382001, R767000).
+//! Cry (R1): `fuse_cards` fuses the declared `cards` of its controller's exile (Radiant: both exiles,
+//! its controller's first), drawn at random inside the effect (`ingredient_count`) and kept oldest
+//! first, into this card in one Fuse; with that many or fewer there, every one, no draw. The exiled
+//! cards cease to exist, the exile counter unchanged (R55).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-114";
 
-/// One face: `both` reads both exiles; `every` fuses every card there, as through v0.7.0, else the declared
-/// `cards` at random (R5382001).
+/// One face: `both` reads both exiles; `every` fuses every card there (`script_before_5382`), else `cards` at random (R5382001).
 fn citadel(both: bool, every: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -50,8 +45,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, which fused every exiled card (issue #5382). `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.7.0 it fused every exiled card; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: citadel(false, true),
@@ -59,7 +53,6 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S #114 Arctic Citadel — SPEC §8.10 row 114, BUILD M12 row S 114 (R1, R77).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -115,7 +108,7 @@ mod tests {
         assert_eq!(s.pile(P2, "exile").len(), 1);
     }
 
-    /// R5382001: with more than `cards` (5) there, five of them, drawn at random, are fused and the rest stay.
+    /// R5382001: with more than `cards` (5) there, five drawn at random are fused and the rest stay.
     #[test]
     fn r5382001_with_more_than_five_it_fuses_five_and_the_rest_stay() {
         let exiled = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, TIMMY]);
@@ -139,7 +132,7 @@ mod tests {
         let mut s = exiles(true, json!([VANILLA]), json!([MENACE]));
         s.play(ID, json!({ "zone": 1 }));
         let fused = citadel(&s);
-        // R77: a Radiant kept card wears the fused Radiant face, every ingredient's Radiant stats summed:
+        // R77: a Radiant kept card wears the fused Radiant face, every ingredient's Radiant stats summed.
         s.expect_stats(&fused, json!({ "attack": 38, "health": 38 }));
         assert!(unit_has(s.state(), &fused, KeywordKind::Taunt));
         assert!(s.pile(P1, "exile").is_empty());

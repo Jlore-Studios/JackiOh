@@ -1,21 +1,14 @@
-//! SPEC §8.10 Stinkyscape 67 Tractor Beam, a card of the Stinkyscape set.
-//!   Base:    "Starship Piece\nStart of turn: Gain a random Stinkyscape Resource." (0/2)
-//!   Radiant: "Starship Piece\nStart of turn: Gain a random Radiant Stinkyscape Resource." (0/4)
-//!
-//! Starship Piece is a printed keyword, the engine's (Equip was one too through v0.6.7k, R4285001): its death
-//! fuses a copy into its owner's Dormant Starship (R1852000), and Equipped onto one of its controller's Units
-//! it fuses into that Unit,
-//! the host taking its Start of turn line and staying no piece (R1086, R1852001). Start of turn (R62):
-//! `gain_resources` of one random Resource into its controller's hand (R1840000, R1840002's roll), a
-//! ninth sold at once (R1840001); the first gain opens the Marketplace (R1853000). Radiant: a Radiant
-//! Resource.
+//! SPEC §8.10 Stinkyscape 67 Tractor Beam (R4285001, R1086, R1852000, R1852001).
+//! Start of turn (R62): `gain_resources` of one random Resource into its controller's hand (R1840000,
+//! R1840002's roll), a ninth sold at once (R1840001); the first gain opens the Marketplace (R1853000).
+//! Equipped, the host takes the Start of turn line and stays no piece.
 
 use jackioh_engine::effects::gain_resources;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-067";
 
-/// "Gain a random Stinkyscape Resource": one, printed in the words.
+/// One Resource.
 const RESOURCES: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -36,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S 67 Tractor Beam — SPEC §8.10 row 67, BUILD M12 row S 67 (R1852000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

@@ -1,25 +1,18 @@
-//! FvH #68 Closeted Commentator (SPEC §8.14 row 68): (1) Unit, Human, Rare, 3/1 → 6/2. Built by S08 (#5258).
-//!   Base:    "Evolves when a card transforms.\nEvolve: Gain the Felinor tag and Allure every enemy Unit."
-//!   Radiant: "Evolves immediately.\nEvolve: Gain the Felinor tag and Allure every enemy Unit."
-//!
-//! "Evolves when" (R3536001). Base: the card's own trigger on `transformed`, any card of either side in
-//! any zone while it stands on the field (a hidden zone's transform shows only that one happened, R177),
-//! which evolves it (IA #112 Evolutionary Loop's shape). Radiant (the list's "Evolve IMMEDIATELY"): an
-//! always-true `evolves_when`, so it evolves at the first settled state check after it enters, played or
-//! summoned. It evolves once (R3536000), the multiplier as ever (R3536003). Evolve: `grant_tag` Felinor
-//! on itself (R923) and `allure_enemy_units`, each enemy Unit stolen at the start of its controller's
-//! next turn, or destroyed with no room (R963). Declares no numbers.
+//! FvH #68 Closeted Commentator (SPEC §8.14 row 68; R3536001, R177, R3536000, R3536003, R923, R963).
+//! "Evolves when" (R3536001). Base: its own trigger on `transformed`, any card of either side in any zone
+//! while it stands (a hidden zone's transform shows only that it happened, R177), as IA #112's. Radiant: an
+//! always-true `evolves_when`, so it evolves at the first settled state check after it enters. Once
+//! (R3536000), multiplier as ever (R3536003). Evolve: `grant_tag` Felinor on itself (R923) and
+//! `allure_enemy_units`, each enemy stolen at its controller's next turn start, or destroyed with no room (R963).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-068";
 
-/// Whether this card stands on the field not yet evolved.
 fn unevolved(ctx: &EffectContext<'_>) -> bool {
     ctx.live_self().is_some_and(|me| me.evolved != Some(true))
 }
 
-/// "Evolve: Gain the Felinor tag and Allure every enemy Unit."
 fn come_out() -> Hook {
     hook(|_ctx| {
         vec![
@@ -55,7 +48,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #68 Closeted Commentator — SPEC §8.14 row 68.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -66,10 +58,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const POLYMORPH: &str = "meditative-024"; // Polymorph: transforms a Unit
+    const POLYMORPH: &str = "meditative-024"; // Polymorph
     const SPELL: &str = "stand-in (0) Spell";
     const OTHER: &str = "stand-in (1) 3/3";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn evolved(s: &Scenario) -> bool {
         s.card(ID).evolved == Some(true)

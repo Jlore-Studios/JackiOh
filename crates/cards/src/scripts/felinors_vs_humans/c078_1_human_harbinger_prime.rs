@@ -1,16 +1,8 @@
-//! FvH #78.1 Human Harbinger Prime (SPEC §8.14 row 78.1): (3) Unit, Human, Prime, Token (printed
-//! Legendary), 6/6 → 12/12; the card FvH #78's Death shuffles in. Built by S08 (#5258).
-//!   Base:    "Taunt\nCry: Fill your board with copies of this.\nAura: Your other Humans have
-//!            +{aura}/+{aura}." — aura 2
-//!   Radiant: the same text, aura 4.
-//!
-//! C+ #46.1 Felinor Flagbearer Prime's shape with Human for Felinor. Taunt is catalog data. "Fill your
-//! board" is one `summon_copy` of itself per unit zone: each takes the leftmost empty, unlocked,
-//! unreserved zone (R64), else the leftmost empty Locked one (R688, R1136000), and fizzles once none is
-//! left, so a full board makes none. The copies are made per R57 (the Radiant flag, buffs and granted
-//! keywords kept) and run no Cry (R1), so nothing loops; copies are not generation (R387). The aura
-//! (§10.4 layer 5) reaches its controller's other Human-tagged Units (tags now, R923), so every copy's
-//! aura lifts the others. Tunes: aura 2 ↑ (Radiant 4).
+//! FvH #78.1 Human Harbinger Prime (SPEC §8.14 row 78.1; §10.4, R64, R688, R1136000, R57, R1, R387, R923).
+//! C+ #46.1's shape with Human for Felinor. One `summon_copy` of itself per unit zone: the leftmost empty,
+//! unlocked, unreserved zone (R64), else the leftmost empty Locked one (R688, R1136000), fizzling once none
+//! is left. Copies per R57, no Cry (R1) so nothing loops, not generation (R387). The aura (§10.4 layer 5)
+//! reaches other Human-tagged Units (tags now, R923), so every copy lifts the others.
 
 use jackioh_engine::prelude::*;
 
@@ -42,13 +34,12 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face's 12/12 is catalog data and its +4/+4 its declared `aura`.
+    // Same script: 12/12 is catalog data, +4/+4 its `aura`.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-// FvH #78.1 Human Harbinger Prime — SPEC §8.14 row 78.1.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,9 +50,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Human
+    const HUMAN: &str = "core-008"; // Mr. Vanilla
     const OTHER: &str = "stand-in (1) 3/3";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn muster(radiant: bool, field: Value) -> Scenario {
         scenario(json!({

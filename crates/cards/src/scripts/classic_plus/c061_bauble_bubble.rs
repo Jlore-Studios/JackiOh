@@ -1,14 +1,7 @@
-//! C+ #61 Bauble Bubble (SPEC §8.7 row 61). (1) Field Spell, Rare (no Fruit tag since patch v0.3.10).
-//!   Base:    "Brittle 1\nDeath: Add {cards|Stockpile|Stockpiles} to your hand. Each costs (0)." — cards 2
-//!   Radiant: "Brittle 1\nDeath: Add {cards|Radiant Stockpile|Radiant Stockpiles} to your hand. Each
-//!            costs (0)."
-//!   Engine:  "A Death on a backrow card (§4.5): it fires when the card goes from the field to a
-//!            graveyard, destroyed or sacrificed, as a Unit's does; not on bounce, exile, transform or
-//!            steal (§6.2). Stockpile is #5; `costOverride` 0; the hand cap burns extras. Tunes: cards 2 ↑."
-//!
-//! §4.5 step 3 fires a collected backrow card's Death as it does a Unit's, so the card is one Death
-//! hook. Its Brittle 1 (#1828) is the printed keyword the engine ticks (§6.1), and the crumble is a
-//! destroy, so the Death adds the Stockpiles then.
+//! C+ #61 Bauble Bubble (SPEC §8.7 row 61, R385, R428, R97, §4.5, §6.1, §6.2).
+//! A Death on a backrow card (§4.5 step 3): fires on field to graveyard, destroyed or sacrificed, not on
+//! bounce, exile, transform or steal (§6.2). Brittle 1 is the keyword the engine ticks (§6.1); its crumble
+//! is a destroy, so the Death adds the Stockpiles then.
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -37,19 +30,18 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #61 Bauble Bubble — SPEC §8.7 row 61, BUILD M9 Classic+ row C+ 61 (R385, R428, R97).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     const BAUBLE: &str = "classicplus-061";
     const STOCKPILE: &str = "core-005";
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
-    const JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card, Lock its zone
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: exile target permanent and a random card of the enemy deck
-    const TRANSMOGULATE: &str = "core-083"; // Transmogulate: replace every card of yours with a random Legendary
-    const SILAS: &str = "core-052"; // Silly Silas: Radiant: cards crossing to the opponent bounce to their controller's hand
-    const CUBE: &str = "core-022"; // Carnivorous Cube: its Cry tributes one of your other Units
+    const NETHER: &str = "core-088"; // Twisting Nether
+    const JAMMED: &str = "core-036"; // Magic Jammed
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const TRANSMOGULATE: &str = "core-083"; // Transmogulate
+    const SILAS: &str = "core-052"; // Silly Silas: Radiant bounces crossing cards
+    const CUBE: &str = "core-022"; // Carnivorous Cube
     const VANILLA: &str = "core-008";
     const FILLER: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // never a Stockpile, so the adds read plainly
 
@@ -175,7 +167,7 @@ mod tests {
         #[test]
         fn s6_2_a_bounce_adds_nothing_a_radiant_silly_silas_rotates_it_across_so_it_bounces_home() {
             let mut s = bubble(false, json!([{ "def": SILAS, "radiant": true }, FILLER]), Some(5), json!([]));
-            // Silas costs (6) since issue #4353, past the 4 mana a turn gives.
+            // Silas costs (6), past the 4 mana a turn gives.
             s.state_mut().players.p1.mana.current = 10;
             s.play(SILAS, json!({ "modes": ["right"] }));
             s.expect_in_zone(BAUBLE, "hand");
@@ -192,7 +184,7 @@ mod tests {
         fn s6_2_a_transform_adds_nothing_transmogulate_replaces_it() {
             let mut s = bubble(false, json!([TRANSMOGULATE, FILLER]), None, json!([]));
             let id = s.card(BAUBLE).id.clone();
-            // Since #2179 only the Embiggened Transmogulate reaches the board.
+            // Only the Embiggened Transmogulate reaches the board.
             s.play(TRANSMOGULATE, json!({ "embiggen": true }));
             assert!(s.events().iter().any(|event| matches!(event, GameEvent::Transformed { .. })));
             assert!(!any_stockpile_added(&s));

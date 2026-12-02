@@ -1,25 +1,14 @@
-//! S+ #157 Phantom Shipyard (SPEC §8.12 row S+ #157; §6.1 Dormant, §6.3 Launch; R3539003,
-//! R3539004): (4) Unit, Legendary, 0/0.
-//!   Base:    "Start of turn: Fuse a random Starship Piece into this.\nDormant until launched.
-//!            \nActivate 3: Exile the shipyard and launch as a Starship."
-//!   Radiant: "Start of turn: Fuse a random Radiant Starship Piece into this.\nDormant until
-//!            launched.\nActivate 3: Exile the shipyard and launch as a Starship."
-//!
-//! Engine: the shipyard is a hull (`starship_hull`) that fuses in a random Starship Piece — a Radiant
-//! one on the Radiant card — at the start of its controller's turn (`starship_yard`,
-//! `yard_at_turn_start`, R3539004). Its Activate (`shipyard`) needs at least one fused piece, then
-//! exiles it and launches as a Starship holding every piece it fused in (`launch_as_starship`), for
-//! nothing (R1852006). Any other awakening launches the shipyard itself. One script serves both
-//! faces: the yard fuses Radiant pieces because the card is Radiant. "Activate 3" is three uses a
-//! turn (R1857003).
+//! S+ #157 Phantom Shipyard (SPEC §8.12 row S+ #157; §6.1 Dormant, §6.3 Launch; R3539003, R3539004).
+//! A hull (`starship_hull`) fusing a random Starship Piece, Radiant when the card is, at its controller's turn
+//! start (`yard_at_turn_start`). Its Activate (`shipyard`) needs a fused piece, then exiles it and launches as
+//! a Starship holding them all, for nothing (R1852006). One script serves both faces; "Activate 3" is three
+//! uses a turn (R1857003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-157";
 
-/// R1857003: "Activate 3" is three uses a turn.
 const USES: i32 = 3;
-/// R3539004: the ability's id, which the shipyard's Dormant text names as its awakening.
 const ABILITY: &str = "shipyard";
 
 fn shipyard() -> Script {
@@ -58,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #157 Phantom Shipyard — SPEC §8.12 row S+ #157 (R3539003, R3539004).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -72,8 +60,7 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job: the removal
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece
 
-    /// The shipyard played into lane 2: a play is a real arrival, so it enters Dormant with its
-    /// memory, as a setup-written zone never does.
+    /// Played into lane 2: a real arrival enters Dormant with its memory; a setup-written zone does not.
     fn yarded(radiant: bool) -> Scenario {
         let hand = if radiant {
             json!([{ "def": SHIPYARD, "radiant": true }])

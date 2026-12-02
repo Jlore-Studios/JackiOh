@@ -1,18 +1,13 @@
-//! SPEC §8.13 IA #106 Checkpoint Daemon ((3) Unit, Rare, 2/6 → 4/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "End of turn: Take a snapshot of your hero's Health.\nDeath: Set your hero's Health to that snapshot."
-//!   Radiant: "End of turn: Take a snapshot of your hero's Health.\nDeath: Set your hero's Health to that snapshot and gain {armor} Armor." (armor 5)
-//!
-//! `remember` keeps the controller's hero Health on the card's memory at each of its end of turns,
-//! and the Death reads it back with `recalled` (the latest end of turn wins, R4589005). With no
-//! snapshot the Death sets nothing, though the Radiant face still gains its Armor; setting Health
-//! may lower it, as `set_health` does.
+//! SPEC §8.13 IA #106 Checkpoint Daemon (R4577000).
+//! `remember` keeps the hero's Health on the card's memory at each of its end of turns; the Death
+//! reads it back with `recalled` (latest wins, R4589005). With no snapshot it sets nothing, though
+//! the Radiant face still gains Armor; setting Health may lower it, as `set_health` does.
 
 use jackioh_engine::effects::{gain_hero_armor, remember, set_health};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-106";
 
-/// The memory key of the Health snapshot.
 const SNAPSHOT_KEY: &str = "@checkpointHealth";
 
 fn daemon(radiant: bool) -> Script {
@@ -49,7 +44,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #106 Checkpoint Daemon — SPEC §8.13 row 106 (R4589005).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -60,7 +54,6 @@ mod tests {
 
     const HIT_JOB: &str = "core-016"; // Hit Job: the kill
 
-    /// p1 plays the Daemon, snaps at its end of turn, takes a hit, then p2 kills it.
     fn snapped(radiant: bool, health: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

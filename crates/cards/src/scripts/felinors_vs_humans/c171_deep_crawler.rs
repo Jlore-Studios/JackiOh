@@ -1,16 +1,5 @@
-//! SPEC §8.14 FvH #171 Plagiarized: Deep Crawler, a frozen copy of IA #185 Deep Crawler (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Deep Crawler`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #185: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #185 Deep Crawler ((3) Unit, Epic, 5/7 → 10/14), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Start of turn: Discover a card from your opponent's deck."
-//!   Radiant: "Start of turn: Discover a card from your opponent's deck twice."
-//!
-//! Built by C8 (#4592). R4592000, R4592002, R4592005.
+//! SPEC §8.14 FvH #171 Plagiarized: Deep Crawler, a frozen copy of IA #185 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it. Rulings R4592000, R4592002, R4592005.
 
 use jackioh_engine::effects::{
     DiscoverFromLibraryArgs, add_to_hand, discover_from_library,
@@ -81,8 +70,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #171 Plagiarized: Deep Crawler — SPEC §8.14 row 171; IA #185's tests (SPEC §8.13 row 185), on this
-// card.
+// IA #185's tests, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

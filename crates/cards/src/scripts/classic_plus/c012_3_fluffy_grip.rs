@@ -1,8 +1,6 @@
-//! C+ #12.3 Fluffy Grip (SPEC §8.7 row 12.3): (1) Spell, Pancake, Token (printed Legendary).
-//!   Base:    "Steal a random Unit from your opponent's deck and put it in your hand. It costs (0)."
-//!   Radiant: "… It costs (0) and becomes Radiant."
-//! E2/E16 (`takeFromLibrary`): a random Unit card of their library becomes yours, in your hand, with
-//! `costOverride` 0; a full hand burns it into your graveyard, now its owner's; none, nothing (R129).
+//! C+ #12.3 Fluffy Grip (SPEC §8.7 row 12.3, R12, R60, R97, R129, R386, R11).
+//! E2/E16 (`takeFromLibrary`): a random Unit of their library into your hand with `costOverride` 0; a
+//! full hand burns it into your graveyard, now its owner's; none, nothing (R129).
 
 use jackioh_engine::prelude::*;
 
@@ -10,7 +8,7 @@ pub const ID: &str = "classicplus-012-3";
 
 pub fn script() -> CardScripts {
     CardScripts {
-        // "It costs (0)": the declared number `setCost` (R386), on both faces.
+        // `setCost` 0 on both faces (R386).
         base: Script {
             cry: Some(hook(|ctx| {
                 vec![take_from_library(json_as(json!({
@@ -37,8 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #12.3 Fluffy Grip — SPEC §8.7 row 12.3, BUILD M9 Classic+ row C+ 12.3 (R12, R60, R97); a
-// unit-token card follows R11.
 #[cfg(test)]
 mod tests {
     use crate::def_ids;
@@ -50,9 +46,9 @@ mod tests {
     const GRIP: &str = "classicplus-012-3";
     const MENACE: &str = "core-019"; // Midrange Menace
     const ROCK: &str = "core-066"; // The Rock
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: a unit-token card (R11)
+    const LUNAR: &str = "core-035"; // Lunar Eclipse
+    const FILLER: &str = "core-005"; // Stockpile
+    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
 
     use crate::merged;
 

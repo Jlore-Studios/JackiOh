@@ -1,20 +1,18 @@
-//! R5519000: a card of a series of marks is named `<Name> mk<N>`, a lowercase `mk` and a numeral with no
-//! space, every card of the series its mark included (S+ #14 Hull Repairer mk1 beside #15 Hull Repairer
-//! mk2); the texts that name one, and its Chinese name and texts, write the mark the same way (issue #5519).
+//! R5519000: a series' cards, its first included, are named `<Name> mk<N>` (lowercase `mk`, a numeral,
+//! no space), in the texts that name one and in Chinese alike.
 
 use indexmap::IndexSet;
 use jackioh_cards::{CATALOG, chinese_json};
 
 use super::sidecar;
 
-/// Whether `c` joins the word before it: an ASCII letter or digit. A Han character does not, so the
-/// `v3` of a Chinese name, written straight after it (光束炮v3), starts a word.
+/// A Han character does not join, so 光束炮v3's `v3` starts a word.
 fn joins(c: char) -> bool {
     c.is_ascii_alphanumeric()
 }
 
-/// Every mark in `text` not written `mk<N>`, as it is written: `v3`, `Mk1`, `MK2`, `Mk.II`, `mk 2`,
-/// `mk.2`, `Mark 1`. A version (`v0.6.1`) is no mark, nor a `v` inside a word (Shockwave447, 1v1).
+/// Every mark in `text` not written `mk<N>` (`v3`, `Mk1`, `Mk.II`, `mk 2`, `Mark 1`). A version
+/// (`v0.6.1`) is no mark, nor a `v` inside a word (Shockwave447, 1v1).
 fn odd_marks(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let at = |i: usize| chars.get(i).copied();
@@ -40,7 +38,7 @@ fn odd_marks(text: &str) -> Vec<String> {
             if next.is_some_and(|c| c.is_ascii_digit() || c == '.') || spaced {
                 let end = digits_from(i + 2);
                 let lowercase = chars[i] == 'm' && chars[i + 1] == 'k';
-                // A full stop that ends the sentence ("… a Paragon mk1.") is no part of the mark.
+                // A sentence's full stop ("… a Paragon mk1.") is no part of the mark.
                 let dotted = at(end) == Some('.') && at(end + 1).is_some_and(joins);
                 if !lowercase || end == i + 2 || dotted {
                     odd.push(shown(i));
@@ -60,15 +58,14 @@ fn odd_marks(text: &str) -> Vec<String> {
     odd
 }
 
-/// The name a marked name is a mark of, `Hull Repairer` for `Hull Repairer mk2` (船体修复器 for
-/// 船体修复器mk2), or `None` for a name that ends in no mark.
+/// `Hull Repairer` for `Hull Repairer mk2` (船体修复器 for 船体修复器mk2); `None` if unmarked.
 fn stem_of(name: &str) -> Option<&str> {
     let digits = name.trim_end_matches(|c: char| c.is_ascii_digit());
     let stem = digits.strip_suffix("mk")?;
     (digits.len() < name.len() && !stem.is_empty()).then_some(stem.trim_end())
 }
 
-/// The cards whose name is the stem of another card's marked name, the first of a series left unmarked.
+/// A series' first card left unmarked.
 fn unmarked_stems<'a>(names: impl Iterator<Item = (&'a str, &'a str)>) -> Vec<String> {
     let names: Vec<(&str, &str)> = names.collect();
     let stems: IndexSet<&str> = names.iter().filter_map(|(_, name)| stem_of(name)).collect();

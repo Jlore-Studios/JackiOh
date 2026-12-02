@@ -1,30 +1,13 @@
-//! SPEC §8.12 S+ #122 Quad, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 3/9 (3/12 until issue #5482)
-//! **Tribute 1**
-//! **Can’t attack**
-//! **Can’t defend**
-//! **Flying**
-//! **End of turn:** Heal all allies 3 hp and deal 3 damage to all enemies
-//! \~\~\~
-//! 6/18 (6/24 until issue #5482)
-//! **Tribute 1**
-//! **Can’t attack**
-//! **Can’t defend**
-//! **Flying**
-//! **End of turn:** Heal all allies 6 hp and deal 6 damage to all enemies
-//!
-//! Tribute 1 (Tribute 2 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
-//! `tribute` (R101, R366); the other keywords are catalog data. Issue #4285 cut
-//! `heal` 6 → 3 (Radiant 12 → 6) and took the Radiant face's Armor 2, both catalog data (R767000).
-//! End of turn (R62) heals first (R1860003), then damages (R1862001).
+//! SPEC §8.12 S+ #122 Quad (R1420, R3535000, R101, R366, R62, R1860003, R1862001, R767000).
+//! Tribute 1 is the script's `tribute` (R101, R366); `script_before_5382` replays Tribute 2. End of turn
+//! (R62) heals first (R1860003), then damages (R1862001).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-122";
 
-/// "Tribute 1" (R101).
 const TRIBUTE: i32 = 1;
-/// "Tribute 2", through v0.7.0 (issue #5382).
+/// "Tribute 2", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 2;
 
 fn face(tribute: i32) -> Script {
@@ -72,7 +55,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 2 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE_BEFORE_5382),
@@ -80,7 +63,6 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #122 Quad — SPEC §8.12 row 122.
 #[cfg(test)]
 mod tests {
     use super::*;

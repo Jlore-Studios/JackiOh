@@ -1,22 +1,15 @@
-//! SPEC §8.14 FvH #108 Rush Token Boss ((4) Unit, Human, Rare, 8/10 → 16/20), a card of the Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "End of turn: Summon {tokens|Rush Token|Rush Tokens}. Each attacks a random enemy." (2)
-//!   Radiant: "End of turn: Summon {tokens|Radiant Rush Token|Radiant Rush Tokens}. Each attacks a random
-//!            enemy." (2)
-//!
-//! At the end of its controller's turn (R62): `tokens` summons of the Rush Token (`core-t-rush`), each
-//! into R64's zone, Radiant on the Radiant face, each remembered (TG #15 In a hurry's shape, R1126), and
-//! then each makes one `forced_attack_random` (R53) on an enemy it may attack, the hero included, drawn as
-//! that attack begins, so two may pick the same one. A token with no zone is not summoned and attacks
-//! nothing (R129), and a token an earlier end of turn summoned never attacks again: each key is cleared
-//! before its summon (R5261005). Built by S11 (#5261).
+//! SPEC §8.14 FvH #108 Rush Token Boss (R5235000, R62, R64, R1126, R53, R129, R5261005).
+//! At the end of its controller's turn (R62): `tokens` summons of the Rush Token, each into R64's zone,
+//! Radiant on the Radiant face, each remembered (TG #15's shape, R1126), then each makes one
+//! `forced_attack_random` (R53) on an enemy it may attack, the hero included, drawn as that attack begins,
+//! so two may pick the same one. No zone: not summoned, attacks nothing (R129); a token an earlier end of
+//! turn summoned never attacks again, each key being cleared before its summon (R5261005).
 
 use jackioh_engine::effects::{forced_attack_random, remember};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-108";
 
-/// The token summoned.
 const RUSH_TOKEN: &str = "core-t-rush";
 
 /// The key the `n`th token of this end of turn is remembered under.
@@ -24,7 +17,7 @@ fn token_key(n: i32) -> String {
     format!("token{n}")
 }
 
-/// The tokens this end of turn summoned, by id: a key its summon left cleared names none.
+/// The tokens this end of turn summoned, by id.
 fn summoned(ctx: &mut EffectContext<'_>, tokens: i32) -> Vec<String> {
     (0..tokens)
         .filter_map(|n| recalled(ctx, &token_key(n)))
@@ -61,14 +54,13 @@ fn boss() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's tokens are Radiant by its face (`ctx.radiant`).
+    // Same script: the tokens are Radiant by the face (`ctx.radiant`).
     CardScripts {
         base: boss(),
         radiant: boss(),
     }
 }
 
-// FvH #108 Rush Token Boss — SPEC §8.14 row 108 (R5261005).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,7 +71,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 1/1";
     /// An enemy that strikes back for nothing and outlives any token's hit.
     const SPONGE: &str = "stand-in (1) 0/30";
@@ -105,7 +97,6 @@ mod tests {
         hero_of(s.state(), P2).health
     }
 
-    /// The token's base Attack and its Radiant face's.
     fn token_attack(radiant: bool) -> i32 {
         let def = def_of(None, RUSH_TOKEN);
         let face = if radiant { &def.radiant } else { &def.base };

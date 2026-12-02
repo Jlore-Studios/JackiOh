@@ -1,26 +1,14 @@
-//! SPEC §8.14 FvH #170 Plagiarized: Checkpoint Daemon, a frozen copy of IA #106 Checkpoint Daemon (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Checkpoint Daemon`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #106: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #106 Checkpoint Daemon ((3) Unit, Rare, 2/6 → 4/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "End of turn: Take a snapshot of your hero's Health.\nDeath: Set your hero's Health to that snapshot."
-//!   Radiant: "End of turn: Take a snapshot of your hero's Health.\nDeath: Set your hero's Health to that snapshot and gain {armor} Armor." (armor 5)
-//!
-//! `remember` keeps the controller's hero Health on the card's memory at each of its end of turns,
-//! and the Death reads it back with `recalled` (the latest end of turn wins, R4589005). With no
-//! snapshot the Death sets nothing, though the Radiant face still gains its Armor; setting Health
-//! may lower it, as `set_health` does.
+//! SPEC §8.14 FvH #170 Plagiarized: Checkpoint Daemon, a frozen copy of IA #106 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! `remember` keeps the hero's Health at each of its end of turns and the Death reads it back with `recalled`
+//! (latest wins, R4589005). With no snapshot the Death sets nothing, though the Radiant face still gains
+//! its Armor; `set_health` may lower Health.
 
 use jackioh_engine::effects::{gain_hero_armor, remember, set_health};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-170";
 
-/// The memory key of the Health snapshot.
 const SNAPSHOT_KEY: &str = "@checkpointHealth";
 
 fn daemon(radiant: bool) -> Script {
@@ -57,8 +45,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #170 Plagiarized: Checkpoint Daemon — SPEC §8.14 row 170; IA #106's tests (SPEC §8.13 row 106,
-// R4589005), on this card.
+// IA #106's tests (R4589005), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
