@@ -1,9 +1,11 @@
-//! STUB (#5680): S04 (#5685) builds it.
+//! Infiltrator (S++ #26).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplusplus-026";
 
 pub fn script() -> CardScripts {
-    CardScripts::default()
+    let base = Script::default();
+    let radiant = base.clone();
+    CardScripts { base, radiant }
 }
