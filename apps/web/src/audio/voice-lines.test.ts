@@ -140,6 +140,24 @@ function catalogKind(id: string): EntryKind | undefined {
   return typeof type === "string" ? KIND_OF_TYPE[type] : undefined;
 }
 
+/**
+ * R2783000: a hook's marker comes as the hook starts to resolve, even when its effects then do nothing,
+ * and each of these cards checks its condition inside the hook, after the marker. A sound on such a hook
+ * would play on runs where the card does nothing, so these hooks get none (#5600's review).
+ * - Ravager's `whenever` runs on every Unit's death while it is on the field. It gains only when it was
+ *   the killer (`c009_ravager.rs`).
+ * - Level Up!'s `allyAttack` runs on every attack by one of its controller's Units (`combat.rs` marks each
+ *   one). It makes a Unit Radiant only when that Unit survived, and on the base face only when it destroyed
+ *   an enemy Unit (`c031_level_up.rs`).
+ * - Corpse Eater's in-hand `whenever` runs on every `destroyed`, a token's or a Field Spell's included. It
+ *   feeds only on a non-token Unit, and not at all once at its cap (`c056_corpse_eater.rs`).
+ */
+const SILENT_HOOKS: Readonly<Record<string, readonly Hook[]>> = {
+  "traininggrounds-009": ["whenever"],
+  "traininggrounds-031": ["allyAttack"],
+  "traininggrounds-056": ["whenever"],
+};
+
 /** Every hook assignment in the file, whatever its shape, so a malformed one is still checked. */
 type Assignment = { defId: string; key: string; hook: string; value: unknown };
 
@@ -359,6 +377,15 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
       }
     }
     expect(wrong).toEqual([]);
+  });
+
+  it("R2783000 R5188000 puts no sound on a hook whose marker comes on runs where the card does nothing (SILENT_HOOKS)", () => {
+    const sounded = Object.entries(SILENT_HOOKS).flatMap(([defId, hooks]) =>
+      hooks.filter((hook) => CARDS[defId]?.[hook] !== undefined).map((hook) => `${defId}-${hook}`),
+    );
+    expect(sounded, "a line or an effect there would play when the card did nothing").toEqual([]);
+    const unknown = Object.keys(SILENT_HOOKS).filter((defId) => catalogKind(defId) === undefined);
+    expect(unknown, "SILENT_HOOKS names only catalog cards").toEqual([]);
   });
 
   it("B33 names only voices that exist", () => {

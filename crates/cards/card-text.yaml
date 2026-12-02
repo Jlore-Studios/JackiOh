@@ -4204,7 +4204,11 @@ meditative-102: # Catboy Maid SSR+
 meditativeplus-001: # Bob's Plan
   flavour: "Step one: win. Step two: see step one. Bob has never once needed a step three."
   voice:
-    cast: Bob has a plan. Bob always does.
+    cast:
+      - Bob has a plan. Bob always does.
+      - Step one, win.
+      - Bob drew a map.
+      - Trust the plan.
   zh:
     name: 鲍勃的计划
     base: 将一张随机胜利条件牌置入你的手牌，并附上它的计划：登顶附上大本营；奥特兰疆域附上星际航图；无尽之海一瞥附上无限储备；美学化游戏则发现一张水疗日、车库大甩卖或练腿日。
@@ -4252,7 +4256,9 @@ meditativeplus-001-5: # Star Chart
 meditativeplus-002: # NA Tech
   flavour: The best and the worst of the meta, stapled together and sold as a bundle.
   voice:
-    cast: Best and worst, together. Balance achieved.
+    cast:
+      - Best and worst, together. Balance achieved.
+      - Merging. Please hold.
   zh:
     name: NA科技
     base: 将胜率最低的牌与胜率最高的牌融合，并将其置入你的手牌。
@@ -4260,7 +4266,9 @@ meditativeplus-002: # NA Tech
 meditativeplus-003: # Wondrous Wand
   flavour: Wave it twice and mean it. The wand remembers what you wished for.
   voice:
-    cast: Twice the wishes, none of the warnings.
+    cast:
+      - Twice the wishes, none of the warnings.
+      - A flick, a fortune.
   zh:
     name: 奇妙魔杖
     base: "抽{draw}张牌。它们的法力值消耗为({setCost})。\n加码(+2)：改为抽{embiggenedDraw}张牌。"
@@ -4269,6 +4277,7 @@ meditativeplus-004: # Jlockeed's Supply Drop
   flavour: The crate is always late, and always worth the wait.
   voice:
     cast: Hold tight. The drop is inbound.
+    delayed: Heads up, drop zone!
   zh:
     name: Jlockeed的空投补给
     base: "抉择：{turns}个回合后，对每个敌人造成{damage}点伤害，具有穿透和吸血；或者{turns}个回合后，将{cards}张随机光辉Jlockeed牌置入你的手牌，每张的法力值消耗为({suppliesCost})。\n加码(+2)：改为{embiggenedTurns}个回合后；造成{embiggenedDamage}点伤害，或者置入{embiggenedCards}张。"
@@ -4277,6 +4286,7 @@ meditativeplus-005: # Spirit Lash
   flavour: One crack, and every shadow on the field feels it.
   voice:
     cast: Feel the sting on both sides now.
+    hit: Every soul flinches.
   zh:
     name: 灵魂鞭笞
     base: "闪回\n对所有单位造成{damage}点伤害。\n加码(+1)：这些伤害具有吸血和穿透。"
@@ -4284,7 +4294,9 @@ meditativeplus-005: # Spirit Lash
 meditativeplus-006: # Bloodbloom
   flavour: It blooms brightest in the moment you can least afford it.
   voice:
-    cast: Pay in blood. The petals open.
+    cast:
+      - Pay in blood. The petals open.
+      - Bloom, little thorn.
   zh:
     name: 血色绽放
     base: 你的下一个法术改为消耗等同于其法力值消耗{multiple}倍的生命值，而非法力值。
@@ -4333,6 +4345,7 @@ meditativeplus-011: # Living Mana Potion
     play: Glug glug! Bottled brilliance!
     attack: Splash attack!
     death: Bottoms up...
+    activate: Down the hatch!
   zh:
     name: 活体法力药水
     base: 激活：献祭这张牌。本回合中，你拥有法术伤害+{spellDamage}。
@@ -4343,6 +4356,7 @@ meditativeplus-012: # Living Armor Potion
     play: Bottoms up! Feel that plating settle.
     attack: Clink!
     death: Drained to the dregs.
+    activate: Plate up, boss!
   zh:
     name: 活体护甲药水
     base: 激活：献祭这张牌。你的英雄获得{armor}点护甲。
@@ -4353,6 +4367,7 @@ meditativeplus-013: # Living Health Potion
     play: Warm soup, coming right up!
     attack: Sip!
     death: Seconds for everyone...
+    activate: Soup for everyone!
   zh:
     name: 活体生命药水
     base: 激活：献祭这张牌。为你的英雄和你的每个单位恢复{heal}点生命值。
@@ -4360,7 +4375,9 @@ meditativeplus-013: # Living Health Potion
 meditativeplus-014: # Potion Pouch
   flavour: A clinking bag of maybe. Open it away from your face.
   voice:
-    cast: Reach in, pull out something fizzy.
+    cast:
+      - Reach in, pull out something fizzy.
+      - Ooh, a fizzy one!
   zh:
     name: 药水袋
     base: 将{cards}张随机药水牌置入你的手牌。
@@ -4368,7 +4385,9 @@ meditativeplus-014: # Potion Pouch
 meditativeplus-015: # Book of Potions
   flavour: Every page a recipe, every recipe glowing faintly gold.
   voice:
-    cast: Chapter one, brew something glowing.
+    cast:
+      - Chapter one, brew something glowing.
+      - Page forty, bubbling.
   zh:
     name: 药水之书
     base: 将{cards}张随机光辉药水牌置入你的手牌。
@@ -4378,7 +4397,9 @@ meditativeplus-016: # Jazakus
   voice:
     play: Name your poison. I'll bottle it.
     attack: Taste test time!
-    death: My finest brew awaits...
+    death:
+      - My finest brew awaits...
+      - Prime time awaits.
   zh:
     name: 贾扎库斯
     base: "战吼：制作一瓶自定义药水。其法力值消耗为(1)点。\n亡语：将一张至尊贾扎库斯洗入你的牌库。"
@@ -4397,6 +4418,7 @@ meditativeplus-017: # Dogpile
   flavour: One bad spell deserves another, and another, and another.
   voice:
     cast: Everybody jump on!
+    hit: Pile on, everybody!
   zh:
     name: 群殴
     base: "对一个敌人造成{damage}点伤害。\n当这张牌在你的手牌或牌库中时：在你的另一个以敌人为目标的法术结算后，对该敌人施放这张牌。"
@@ -4404,7 +4426,9 @@ meditativeplus-017: # Dogpile
 meditativeplus-018: # Cognitive Offloading
   flavour: Why think when the machine can do it for you?
   voice:
-    cast: Autopilot engaged. Hands off.
+    cast:
+      - Autopilot engaged. Hands off.
+      - Thinking? Outsourced.
   zh:
     name: 认知卸载
     base: 抽到时施放：获得{mana}点法力值并抽{draw}张牌。AI替你打完本回合剩余的部分。
@@ -4420,7 +4444,9 @@ meditativeplus-019: # Grubby Gloves
 meditativeplus-020: # KY's Competition
   flavour: Thirty problems, no calculators, and KY reads every answer out loud.
   voice:
-    cast: Pencils up. Speed round, starting now.
+    cast:
+      - Pencils up. Speed round, starting now.
+      - Pencils down, please.
   zh:
     name: KY的竞赛
     base: 依次回答三位数的加减题，直到你停止、答错一题或60秒用尽。然后召唤一个X/X的小肯尼，X为你答对的题数。
@@ -4450,7 +4476,9 @@ meditativeplus-021: # Harmony Spirit
 meditativeplus-022: # Mountaintop Garden
   flavour: The air is thin, the soil is rich, and every seed dreams large.
   voice:
-    cast: Up here, everything grows bigger.
+    cast:
+      - Up here, everything grows bigger.
+      - Breathe the thin air.
   zh:
     name: 山顶花园
     base: "战吼：将一张随机加码牌置入你的手牌。\n光环：加码牌以其普通价格打出其加码版本。不是光辉的任何牌都可以多花({premium})点以光辉打出。"
@@ -4458,7 +4486,9 @@ meditativeplus-022: # Mountaintop Garden
 meditativeplus-023: # Enormous Elderberry
   flavour: Picked by a crew of six on ladders. Eaten by one brave soul.
   voice:
-    cast: One berry. Far too big.
+    cast:
+      - One berry. Far too big.
+      - Mind the juice.
   zh:
     name: 巨型接骨木莓
     base: "将{cards}张随机加码牌置入你的手牌。其加码版本不额外消耗法力值。\n加码(+2)：改为置入{embiggenedCards}张。"
@@ -4466,9 +4496,14 @@ meditativeplus-023: # Enormous Elderberry
 meditativeplus-024: # Bob, Wisconsin's Strongest Soldier
   flavour: He bench-presses snowplows and still makes it home in time for the Friday fish fry.
   voice:
-    play: Bob reporting for duty. Pick your poison.
+    play:
+      - Bob reporting for duty. Pick your poison.
+      - Bob's here. Relax.
     attack: For Wisconsin!
-    death: Tell the fish fry... I'm sorry...
+    death:
+      - Tell the fish fry... I'm sorry...
+      - Bob... tired now.
+    hurt: Bob felt that.
   zh:
     name: 鲍勃，威斯康星最强士兵
     base: 战吼：抉择：冻结所有敌方单位；将一个敌方单位置入你的手牌，你的对手获得{coins}枚幸运币；发现一张单位牌并使其变为光辉；或者抽1张牌，然后用它的复制填满你的手牌。
@@ -4476,7 +4511,9 @@ meditativeplus-024: # Bob, Wisconsin's Strongest Soldier
 meditativeplus-025: # KY's Intuition
   flavour: You can tell what it does from how it was written. Probably.
   voice:
-    cast: Read the code. Trust your gut.
+    cast:
+      - Read the code. Trust your gut.
+      - Gut says this one.
   zh:
     name: KY的直觉
     base: 从3段卡牌代码中发现一段。将拥有该代码的光辉牌置入你的手牌。
@@ -4484,7 +4521,11 @@ meditativeplus-025: # KY's Intuition
 meditativeplus-026: # Scratch Pad
   flavour: No templates, no tooltips, no hints. Just a blinking cursor and your nerve.
   voice:
-    cast: Blank file. No hints. Good luck.
+    cast:
+      - Blank file. No hints. Good luck.
+      - Compiling genius.
+      - Hello, new card.
+      - Syntax? Optional.
   zh:
     name: 草稿本
     base: 从零开始编写一张牌，并将其置入你的手牌。放逐这张牌。
@@ -7002,6 +7043,7 @@ traininggrounds-018: # Knife Juggler
     play: Put this apple on your head.
     attack: Catch!
     death: Dropped one.
+    whenever: Heads up!
   zh:
     name: 飞刀杂耍者
     base: "穿透\n在你召唤一个单位后，对一个随机敌人造成{damage}点伤害。"
@@ -7010,6 +7052,7 @@ traininggrounds-019: # Extra Rations
   flavour: Seconds for everyone, thirds for the quick.
   voice:
     cast: Seconds, anyone?
+    startOfTurn: Chow time!
   zh:
     name: 额外口粮
     base: 回合开始时：抽{draw}张牌。
@@ -7018,6 +7061,7 @@ traininggrounds-020: # Recruitment Posters
   flavour: Join the Training Grounds! Free lunch, terms and conditions apply.
   voice:
     cast: We want you! Sign up today!
+    startOfTurn: New blood arrives!
   zh:
     name: 征兵海报
     base: 回合开始时：将一张随机训练场牌置入你的手牌。
@@ -7055,7 +7099,9 @@ traininggrounds-023: # Quadrupling Felinors
 traininggrounds-024: # Goliath Situation
   flavour: The bigger they come, the cheaper your answer.
   voice:
-    cast: Big guy? Big discount!
+    cast:
+      - Big guy? Big discount!
+      - Everything's cheaper now!
   zh:
     name: 歌利亚局面
     base: 当你的对手打出一个单位时揭示：你手牌中法力值消耗低于该单位的牌，其法力值消耗变为({setCost})。
@@ -7065,7 +7111,9 @@ traininggrounds-025: # Trigor
   voice:
     play: Three for one, one for more!
     attack: Trigor!
-    death: I'll be back, bigger.
+    death:
+      - I'll be back, bigger.
+      - Trigor returns!
   zh:
     name: 三重戈尔
     base: "献祭3\n亡语：召唤一个三重戈尔，其基础属性为此牌的+{grow}/+{grow}。"
@@ -7075,7 +7123,9 @@ traininggrounds-025: # Trigor
 traininggrounds-026: # Path of Exile
   flavour: The road out of town is one way only.
   voice:
-    cast: Walk the path. Do not return.
+    cast:
+      - Walk the path. Do not return.
+      - Gone. Forever gone.
   zh:
     name: 放逐之路
     base: 放逐一个永久物。抽{draw}张牌。
@@ -7083,7 +7133,9 @@ traininggrounds-026: # Path of Exile
 traininggrounds-027: # Hopeful Jelly Bean
   flavour: Tastes like believing in yourself, with a hint of lemon.
   voice:
-    cast: Make a wish and shine!
+    cast:
+      - Make a wish and shine!
+      - Shine bright, buddy!
   zh:
     name: 希望软糖豆
     base: 使一个永久物变为光辉。
@@ -7114,6 +7166,7 @@ traininggrounds-030: # Floodgates
     play: The gates hold.
     attack: Hold!
     death: The flood comes.
+    whenever: Brace the floodwall.
   zh:
     name: 泄洪闸
     base: "护甲3\n每当一个单位被召唤时，此单位获得+{armorGain}护甲。\n亡语：消灭你的所有单位。"
@@ -7121,7 +7174,9 @@ traininggrounds-030: # Floodgates
 traininggrounds-031: # Level Up!
   flavour: Ding!
   voice:
-    cast: Level up!
+    cast:
+      - Level up!
+      - The grind pays off.
   zh:
     name: 升级！
     base: 在你的一个单位攻击后，如果它消灭了一个敌方单位，它变为光辉。
@@ -7131,7 +7186,9 @@ traininggrounds-032: # Selfless Protector
   voice:
     play: I'll protect you all.
     attack: For them!
-    death: Stay safe.
+    death:
+      - Stay safe.
+      - Live on, friends.
   zh:
     name: 无私守护者
     base: 亡语：使你的单位获得圣盾。
@@ -7142,6 +7199,7 @@ traininggrounds-033: # Guerilla Felinor
     play: Mrrow! From the bushes!
     attack: Ambush!
     death: Spotted.
+    hit: Claws from nowhere!
   zh:
     name: 游击猫族
     base: 战吼：造成{damage}点伤害，随机分配到所有敌方单位身上。
@@ -7149,7 +7207,9 @@ traininggrounds-033: # Guerilla Felinor
 traininggrounds-034: # Dino-size
   flavour: Rawr means grow in dinosaur.
   voice:
-    cast: Rawr! Get big!
+    cast:
+      - Rawr! Get big!
+      - Stomp stomp stomp!
   zh:
     name: 恐龙化
     base: 将一个单位的攻击力和生命值变为10/10。
@@ -7158,6 +7218,7 @@ traininggrounds-035: # Corpse Recycler
   flavour: Nothing goes to waste on the training grounds. Nothing.
   voice:
     cast: Waste not, want not.
+    whenever: Back to work.
   zh:
     name: 尸体回收站
     base: 在一个非衍生物单位死亡后，为你召唤一个突袭衍生物。
@@ -7168,6 +7229,7 @@ traininggrounds-036: # Training Dummy
     play: Hit me! I can take it!
     attack: Boing!
     death: Lesson learned!
+    hurt: Harder! Hit harder!
   zh:
     name: 训练假人
     base: "无法守备\n亡语：将{cards}张随机光辉训练场牌置入你的手牌。"
@@ -7175,7 +7237,10 @@ traininggrounds-036: # Training Dummy
 traininggrounds-037: # Seance
   flavour: The spirits answer, and they come back exactly as they left.
   voice:
-    cast: Is anyone there? Come back to me.
+    cast:
+      - Is anyone there? Come back to me.
+      - Speak to me.
+      - The veil thins.
   zh:
     name: 降神会
     base: 将一个永久物的完全复制置入你的手牌，保留其法力值消耗的改变。
@@ -7183,9 +7248,13 @@ traininggrounds-037: # Seance
 traininggrounds-038: # Tutorial Master
   flavour: Has explained this before, and will explain it again, slowly.
   voice:
-    play: Lesson one, pay attention.
+    play:
+      - Lesson one, pay attention.
+      - Today's lesson, winning.
     attack: Pop quiz!
-    death: Class dismissed.
+    death:
+      - Class dismissed.
+      - Study hard, students.
   zh:
     name: 教程大师
     base: 战吼与亡语：将{cards}张随机训练场牌置入你的手牌。
@@ -7193,7 +7262,10 @@ traininggrounds-038: # Tutorial Master
 traininggrounds-039: # Call to Chaos (Training-Grounds Edition)
   flavour: The final exam, graded by dice.
   voice:
-    cast: Class is chaos! Roll the dice!
+    cast:
+      - Class is chaos! Roll the dice!
+      - Spin the wheel!
+      - Chaos, class edition!
   zh:
     name: 混沌召唤（训练场版）
     base: 一个随机效果：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤2个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭、践踏和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机混沌召唤置入你的手牌；施放一张随机混沌召唤。
@@ -7211,7 +7283,11 @@ traininggrounds-039-1: # Training-Grounds Golem
 traininggrounds-040: # Goetzmann Game Design
   flavour: Every card you have ever played started here, on a napkin.
   voice:
-    cast: Let me design you something.
+    cast:
+      - Let me design you something.
+      - Playtested. Mostly.
+      - Fresh off the whiteboard.
+      - Balanced, I promise.
   zh:
     name: 高兹曼游戏设计
     base: 将一张随机牌置入你的手牌。其法力值消耗减少({discount})点。
@@ -7257,7 +7333,9 @@ traininggrounds-044: # Legacy: Duplicating Felinors
 traininggrounds-045: # Legacy: Jlockeed's Weapons
   flavour: Every gun ships with a brochure and a smaller gun.
   voice:
-    cast: Defense contract approved.
+    cast:
+      - Defense contract approved.
+      - Lock and load.
   zh:
     name: 传统：Jlockeed军火
     base: 光环：你的单位拥有+{attack}攻击力。
@@ -7265,7 +7343,9 @@ traininggrounds-045: # Legacy: Jlockeed's Weapons
 traininggrounds-046: # Legacy: Hit Job
   flavour: Clean, quiet, and billed by the hour.
   voice:
-    cast: Nothing personal, pal.
+    cast:
+      - Nothing personal, pal.
+      - Clean job.
   zh:
     name: 传统：雇凶刺杀
     base: 消灭一个单位。
@@ -7276,6 +7356,7 @@ traininggrounds-047: # Legacy: Midrange Menace
     play: Not too big. Not too small.
     attack: Medium smash.
     death: Should have gone aggro.
+    endOfTurn: Good as new.
   zh:
     name: 传统：中速恶霸
     base: "嘲讽\n回合结束时：为此单位恢复所有生命值。"
@@ -7286,6 +7367,7 @@ traininggrounds-048: # Legacy: Jlockeed Shredder-10
     play: Shredder online. Paperwork offline.
     attack: Shredding commenced.
     death: Warranty void.
+    endOfTurn: Shredding cycle engaged.
   zh:
     name: 传统：Jlockeed收割机-10
     base: 回合结束时：对每个敌人造成{damage}点伤害。
@@ -7294,6 +7376,7 @@ traininggrounds-049: # Legacy: Reoccurring Dream
   flavour: You were here last night. You'll be here again tonight.
   voice:
     cast: Wait. Haven't we done this?
+    endOfTurn: Back to dreaming.
   zh:
     name: 传统：反复梦境
     base: "你手牌中的一张随机牌有{chance}%的几率变为光辉。\n回合结束时：将这张牌移回手牌。"
@@ -7301,7 +7384,9 @@ traininggrounds-049: # Legacy: Reoccurring Dream
 traininggrounds-050: # Legacy: Glowy Jelly Bean
   flavour: Tastes like lemon and destiny.
   voice:
-    cast: Taste the glow!
+    cast:
+      - Taste the glow!
+      - Glowing, glowing, glowed.
   zh:
     name: 传统：发光软糖豆
     base: 使你手牌中的一张牌变为光辉。其法力值消耗增加({surcharge})点。
@@ -7319,7 +7404,9 @@ traininggrounds-051: # Legacy: Big Felinor
 traininggrounds-052: # Legacy: Snom Bunny Mind Control
   flavour: It's very soft. It's very persuasive. It's very yours now.
   voice:
-    cast: Hop along. You're mine now.
+    cast:
+      - Hop along. You're mine now.
+      - Come along, bunny.
   zh:
     name: 传统：Snom兔精神控制
     base: 夺取一个敌方单位。过载({loss})。
@@ -7347,7 +7434,9 @@ traininggrounds-054: # Legacy: The Rock
 traininggrounds-055: # Legacy: Reminisce
   flavour: The good old days, slightly marked down.
   voice:
-    cast: Ah, the good old days.
+    cast:
+      - Ah, the good old days.
+      - Down memory lane.
   zh:
     name: 传统：追忆
     base: 从你的墓地中发现一张牌。其法力值消耗减少({discount})点。放逐这张牌。
@@ -7366,6 +7455,7 @@ traininggrounds-057: # Legacy: Recycling Initiative
   flavour: Reduce, reuse, recast.
   voice:
     cast: Reduce, reuse, replay!
+    delayed: Again, but free!
   zh:
     name: 传统：回收计划
     base: "放逐这张牌。\n回合结束时：将你在本回合中打出的其他每张牌的复制置入你的手牌。"
@@ -7375,7 +7465,9 @@ traininggrounds-057: # Legacy: Recycling Initiative
 traininggrounds-058: # Legacy: True Strike
   flavour: Aim once. Hit once. Leave.
   voice:
-    cast: Bullseye, baby.
+    cast:
+      - Bullseye, baby.
+      - Never misses.
   zh:
     name: 传统：精准打击
     base: "穿透\n造成{damage}点伤害。放逐这张牌。"
@@ -7383,7 +7475,9 @@ traininggrounds-058: # Legacy: True Strike
 traininggrounds-059: # Legacy: Fig of Life
   flavour: One fig a day keeps the healer away.
   voice:
-    cast: A fig a day!
+    cast:
+      - A fig a day!
+      - Ripe and ready.
   zh:
     name: 传统：生命无花果
     base: 为一个目标恢复{heal}点生命值。
@@ -7392,6 +7486,7 @@ traininggrounds-060: # Legacy: Rush Token Farm
   flavour: Locally grown, freshly sprinted.
   voice:
     cast: Fresh tokens, farm to table!
+    startOfTurn: Another one, fresh!
   zh:
     name: 传统：突袭衍生物农场
     base: 回合开始时：召唤一个突袭衍生物。

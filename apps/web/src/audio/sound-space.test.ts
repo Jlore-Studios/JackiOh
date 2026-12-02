@@ -37,6 +37,9 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
   ["infiniteassault-001", "infiniteassault-120"],
   // #5201: the Infinite Assault's #121 to #240 and their five tokens.
   ["infiniteassault-121", "infiniteassault-240"],
+  // #5195 (part 8 of #5187): Meditative+ and Training Grounds, tokens included.
+  ["meditativeplus-001", "meditativeplus-026"],
+  ["traininggrounds-001", "traininggrounds-060"],
   // #5196 (part 9 of #5187): Stinkyscape #1 to #100 and their 20 tokens.
   ["stinkyscape-001", "stinkyscape-100"],
 ];
