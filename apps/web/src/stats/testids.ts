@@ -142,6 +142,8 @@ export const statsTestid = {
   extendedChoicesTab: "stats-extended-choices-tab",
   extendedFacesTab: "stats-extended-faces-tab",
   extendedChoices: "stats-extended-choices",
+  /** R5695000: what a choice's tier is read against. */
+  extendedChoicesNote: "stats-extended-choices-note",
   extendedKind: "stats-extended-kind",
   extendedRow: "stats-extended-row",
   extendedTier: "stats-extended-tier",
