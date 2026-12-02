@@ -20621,15 +20621,8 @@
       "taken_asks": []
     },
     "5660": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46849081857",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-02T09:31:29Z",
-        "until": "2026-12-02T10:01:29Z"
-      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-02T09:31:20Z",
@@ -20649,10 +20642,9 @@
         "reason": "planned on opus",
         "trail": "ep 5633; grep -n \\\"proven_in\\\" spec/README.md | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660; grep -n \\\"Patch:\\\" docs/issues-and-patches.md | head -20; cat spec/pending/5633.md | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; grep -n \\\"function fxRig\\\\|const FX_LINES\\\\|const FX_MANIFEST\\\\|function cueGains\\\\|function buses\\\\|function voiceSources\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; grep -n \\\"R5633000\\\" engine.test.ts | head -20; grep -n \\\"function cueGains\\\\|const cueGains\\\\|cueGains =\\\" engine.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; sed -n 1680,1730p engine.test.ts; sed -n 2375,2500p engine.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; grep -n \\\"^ *it(\\\\|^describe\\\\|^import\\\\|R5633000\\\\|beforeEach\\\\|afterEach\\\" wiring.test.tsx | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; sed -n 26,143p wiring.test.tsx; sed -n 215,330p wiring.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660; grep -rn \\\"playPickup\\\\|usePickupSound\\\\|crowd director\\\\|AudioScope\\\\|R5633000\\\" apps/web/README.md docs/architecture.md docs/v0.3.0/SURFACE.m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660; ls spec | head -40; grep -rln \\\"R5633000\\\" spec/ | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660; grep -n \\\"R5633000\\\\|pick-up\\\\|pickup\\\\|crowd\\\" spec/10-engine-guide/10.11-audio.md | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660; sed -n 55,66p spec/10-engine-guide/10.11-audio.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; sed -n 99,226p test/fakeAudio.ts; grep -n \\\"startedSources\\\\|reaches(\\\\|nodesOf\\\\|nodeOf(\\\\|advance\\\\|currentTime\\\" test/fak\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src; grep -n \\\"reactionMs\\\\|applauseTailMs\\\\|reactionDebounceMs\\\\|applauseDelayMs\\\" game/damageFeel.ts | head; grep -n \\\"length\\\\|sampl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; sed -n 560,572p engine.ts; sed -n 1318,1345p engine.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src; grep -n \\\"silent\\\" game/Game.tsx | head -12; grep -rn \\\"silent$\\\\|silent={\\\\| silent \\\" --include=*.tsx routes components 2>/dev/n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src; sed -n 262,272p game/Game.tsx; grep -rn \\\"silent\\\" --include=*.tsx . | grep -v test | grep -v \\\"game/Game.tsx\\\" | grep -i \\\"silent\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src; grep -rn \\\"playEffect\\\" --include=*.ts --include=*.tsx . | grep -v \\\"test\\\\.\\\\|/test/\\\" | grep -v \\\"^./audio/engine.ts\\\" | head; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src; sed -n 850,872p game/Game.tsx; sed -n 1052,1060p game/Game.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; awk 'NR>1685 && /^}\\\\);/ {print NR; exit}' engine.test.ts; sed -n 1960,1985p engine.test.ts; grep -n \\\"^import\\\\|SCOPE_CLOSE\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; sed -n 169,230p engine.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio; sed -n 1,14p engine.ts; grep -n \\\"export function emptySide\\\\|export function unit\\\\b\\\\|export function unit(\\\" ../test/fixt\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660; ls apps/web/src/audio/*.md 2>/dev/null; grep -n \\\"audio\\\\b\\\\|Audio\\\" apps/web/README.md | head -10\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5660/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"rated hard already (step-up) and may not go lower; client-only audio c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src; grep -rn \\\"StrictMode\\\" --include=*.tsx . | grep -v test | head -5; sed -n 70,90p audio/useGameAudio.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660; grep -n \\\"\\\\\\\"test\\\\|\\\\\\\"pretest\\\\|\\\\\\\"typecheck\\\" apps/web/package.json; ls apps/web/src/wasm/pkg 2>/dev/null | head -3\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5660/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"already rated hard (step-up) and never lower; by the rule alone it is \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src; grep -n \\\"export function must\\\" -A3 test/stubServer.ts; grep -n \\\"must\\\\b\\\" audio/wiring.test.tsx | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660 && python3 - <<'EOF'\\np='.bot-plan.md'; s=open(p).read()\\nold_imp='Add `fireEvent` to the `@testing-library/react` import, `emptySide` and `unit\u2026\n- said: The plan is complete but about 230 words over the 2,500-word limit, so I'm cutting it down before I hand it over.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'; s=open(p).read()\\nreps = [\\n('When a board leaves, it cuts its attack pick-up sound and its crowd reactions, as R5633000 already promises. The pick-u\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'; s=open(p).read()\\nreps=[\\n(' - Append to the header comment: \\\"It plays through the board\\\\'s scope (R5633000), so the line and effect cut when the b\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'; s=open(p).read()\\nreps=[\\n(' - Replace every `engine.playPickup` with `scope.playPickup`. That is lines 76, 132, 136, 137, 242, 260, 272, 291, 372 an\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"already rated hard (step-up) and never lower; by the rule alone it is medium: client-only audio, about 13 files, no engine, AI, cross-crate design or migration\"} --> ## 1. Goal A board that leaves cuts its attack pick-up and its crowd reactions, as R5633000 \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-02T09:14:54Z",
       "owner_why": "handed off from `claude-6`: `claude-6` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5660:r); it is left alone until 2026-12-02T09:43:44Z",
@@ -20665,9 +20657,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-02T08:53:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46849081857",
+      "run_id": "pending:8398e79e-1796206356",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-02T09:14:54Z",
+      "started_at": "2026-12-02T10:13:08Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -21185,9 +21177,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T10:04:02Z",
+    "at": "2026-12-02T10:13:08Z",
     "url": "",
-    "what": "revise #5658 on claude-4"
+    "what": "build #5660 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-02T10:02:00Z",
