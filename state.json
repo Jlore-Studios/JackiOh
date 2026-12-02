@@ -20602,6 +20602,9 @@
         "sha": "84ecdbeb49a3744267b54035bc1d8697c5989c4e",
         "tiers": {}
       }
+    },
+    "5657": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -44826,6 +44829,13 @@
         "at": "2026-12-02T02:58:45Z",
         "number": 5653,
         "title": "Patch: Immutable keeps another card's granted Death and End-of-turn abilities off a card, so Scandalous Top Hat and Post Human Aesthetist leave an Immutable Unit as it is",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-02T04:18:38Z",
+        "number": 5657,
+        "title": "Patch: a player whose connection comes back mid-game is told how many friends watch now, even none, so the watching line goes once the last friend has left",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
