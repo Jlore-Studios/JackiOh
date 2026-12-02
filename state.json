@@ -21189,17 +21189,10 @@
     "what": "build #5668 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-02T09:09:29Z",
+    "at": "2026-12-02T09:22:42Z",
     "notes": [
-      "could not deliver review #5590 on claude-8 (run 46816845980), try 1 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5590/comments: HTTP 403: Unable to create comment because issue is locked.): it is tried again next tick (2 more)",
-      "started build #5666 on claude-8 (run 46848520321)",
-      "started build #5659 on muse (run 46848660832)",
-      "started build #5669 on claude-1 (run 46848798302)",
-      "started build #5670 on claude-1 (run 46848943581)",
-      "started plan #5660 on claude-8 (run 46849081857)",
-      "started build #5668 on muse (run 46849234513)",
-      "nothing more to start: nothing is queued",
-      "pruned 5 plan file(s) older than 7 days",
+      "could not deliver review #5590 on claude-8 (run 46816845980), try 2 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5590/comments: HTTP 403: Unable to create comment because issue is locked.): it is tried again next tick (1 more)",
+      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5658/comments: HTTP 403: Unable to create comment because issue is locked.)",
       "runner gate: started 0 of 3 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve; run 46827977295 on bot/issue-5194: it waits on nothing this account may approve; run 46827984658 on bot/issue-5198: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -21898,7 +21891,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T09:09:29Z",
+  "loop_tick": "2026-12-02T09:22:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
