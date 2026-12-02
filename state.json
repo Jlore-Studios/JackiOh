@@ -18306,7 +18306,7 @@
       "verdict_rounds": 3
     },
     "5600": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -18329,9 +18329,9 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5195,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner_gave_up": {
         "at": "2026-12-01T22:28:44Z",
         "provider": "claude-8",
@@ -18339,16 +18339,17 @@
       },
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-01T20:16:08Z",
       "round_tier": "strong",
-      "run_id": "46736544949",
+      "run_id": "pending:ff0ef1e5-1796193351",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
+      "spot_check": true,
       "spot_check_n": 750,
-      "started_at": "2026-12-01T20:20:06Z",
+      "started_at": "2026-12-02T06:36:29Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 5,
@@ -21035,9 +21036,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T06:31:28Z",
+    "at": "2026-12-02T06:36:29Z",
     "url": "",
-    "what": "plan #5666 on claude-8"
+    "what": "spot-check #5600 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-02T06:28:30Z",
@@ -44138,7 +44139,15 @@
         "n": 750,
         "pr": 5600,
         "queued_at": "2026-12-02T06:34:12Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:ff0ef1e5-1796193351",
         "sha": "5511ab2437870935bdacce19b0ae95f2a31ece6c",
+        "started_at": "2026-12-02T06:36:29Z",
         "status": "queued",
         "title": "Patch: more card sounds for the Meditative+ and Training Grounds sets: trigger lines and effects",
         "tries": 0
