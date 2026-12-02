@@ -845,6 +845,8 @@ pub struct PublicOutputRow {
     pub adjusted_high: Option<f64>,
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
+    /// R5697000: shown under Relevant only: enough games of its own, or offered in as many seat-games.
+    pub relevant: bool,
     /// A Discover-like card's: the seat-games the output was offered in; absent for a card that offers none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offered: Option<i64>,
@@ -991,6 +993,7 @@ fn card_outputs(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -
                 adjusted_high: row.adjusted.map(|(_, (_, high))| high),
                 tier: row.tier,
                 has_enough_games: row.has_enough_games,
+                relevant: row.relevant,
                 offered: row.offered.map(i64::from),
                 pick_rate: row.pick_rate,
                 key: row.card,

@@ -1865,6 +1865,11 @@ export type PublicOutputRow = {
   offered?: number;
   /** Picked over offered, 0..1; absent when it was never offered. */
   pickRate?: number;
+  /**
+   * R5697000: whether Relevant only shows it: it has enough games, or the card offered it in as many seat-games;
+   * absent from an older server.
+   */
+  relevant?: boolean;
 };
 
 /** R4707001: one outcome a card rolled, read against its expected share and the card's other outcomes of its kind. */

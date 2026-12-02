@@ -5555,6 +5555,60 @@ mod r4679000_outputs {
         assert_eq!(school["tier"], Value::Null);
         assert_eq!(rows[3]["offered"], json!(20));
     }
+
+    #[tokio::test]
+    async fn r5697000_each_output_row_says_whether_relevant_only_shows_it() {
+        let app = test_app().await;
+        let building = |n: u8| format!("{BLUEPRINTS}-{n}");
+        let pick = |offered: [u8; 2], picked: u8| {
+            json!([{
+                "source": { "card": BLUEPRINTS, "radiant": false },
+                "offered": offered.map(building),
+                "picked": [building(picked)],
+            }])
+        };
+        let mut records = games(
+            "a",
+            BLUEPRINTS,
+            json!([made(&building(1), BLUEPRINTS, false)]),
+            Some(pick([1, 2], 1)),
+            12,
+            25,
+        );
+        records.extend(games(
+            "b",
+            BLUEPRINTS,
+            json!([made(&building(2), BLUEPRINTS, false)]),
+            Some(pick([2, 3], 2)),
+            2,
+            5,
+        ));
+        // Made without an offer in 5 games: a stray, like Drone Assembler mk4's Scandalous Top Hat.
+        records.extend(games(
+            "c",
+            BLUEPRINTS,
+            json!([made(&building(4), BLUEPRINTS, false)]),
+            None,
+            2,
+            5,
+        ));
+        insert_records(&app, records).await;
+
+        let (status, _, drill) = get_public(&app, &format!("/api/stats/cards/{BLUEPRINTS}?mode=bo1")).await;
+        assert_eq!(status, 200);
+        let rows = outputs(&drill);
+        let relevant = |n: u8| {
+            let key = building(n);
+            let row = rows.iter().find(|row| row["key"] == json!(key)).expect("the row");
+            row["relevant"].clone()
+        };
+        // 25 games of its own; 5 games but offered in 30 seat-games; offered in 5; 5 games, never offered.
+        assert_eq!(
+            [relevant(1), relevant(2), relevant(3), relevant(4)],
+            [json!(true), json!(true), json!(false), json!(false)]
+        );
+        assert_eq!(rows.len(), 4);
+    }
 }
 
 // R4707001: `GET /api/stats/cards/:id`'s `rolled`: each outcome a Call to Chaos and a dice card rolled, read

@@ -2829,6 +2829,8 @@ pub struct OutputFigures {
     pub offered: Option<i32>,
     /// Picked over offered; `None` when it was never offered on the face.
     pub pick_rate: Option<f64>,
+    /// R5697000: whether Relevant only shows it: enough games of its own, or offered in as many seat-games.
+    pub relevant: bool,
 }
 
 /// R4679000: a source's outputs and offers on `face` in `field`, empty ones out; best adjusted rate first,
@@ -2872,6 +2874,7 @@ pub fn output_figures(choices: &CardChoices, face: StatsFace, field: &StatsField
                 pick_rate: offered
                     .filter(|&offered| offered > 0)
                     .map(|offered| round_share(f64::from(picked) / f64::from(offered))),
+                relevant: figures.has_enough_games || offered.unwrap_or(0) >= field.drawn_floor.max(1),
             })
         })
         .collect();
@@ -7570,6 +7573,47 @@ mod tests {
             let only = output_figures(&asked, StatsFace::All, &field);
             assert_eq!(keys(&only), ["z"]);
             assert!(close(only[0].share, 0.0) && only[0].pick_rate == Some(0.2));
+        }
+
+        #[test]
+        fn r5697000_a_row_is_relevant_with_enough_games_or_offered_in_as_many_seat_games() {
+            let offer = |offered: i32| OfferTally {
+                offered: normal(tally(offered, 0, 0)),
+                picked: normal(tally(0, 0, 0)),
+            };
+            // Drone Assembler mk4's case: a real output, and a 6-game stray no offer keeps.
+            let maker = CardChoices {
+                outputs: [("interceptor", won(1869, 0.5)), ("hat", won(6, 0.5))]
+                    .into_iter()
+                    .map(|(card, games)| (card.to_string(), normal(games)))
+                    .collect(),
+                ..CardChoices::default()
+            };
+            let field = output_field([&maker], StatsFace::All, 20);
+            let relevant = |rows: &[OutputFigures]| -> Vec<(String, bool)> {
+                rows.iter().map(|row| (row.card.clone(), row.relevant)).collect()
+            };
+            let rows = output_figures(&maker, StatsFace::All, &field);
+            assert_eq!(
+                relevant(&rows),
+                [("interceptor".to_string(), true), ("hat".to_string(), false)]
+            );
+            // A Discover's offer keeps a row offered in the floor's seat-games, made in none or a few.
+            let discover = CardChoices {
+                outputs: [("made", won(20, 0.5)), ("few", won(3, 0.5))]
+                    .into_iter()
+                    .map(|(card, games)| (card.to_string(), normal(games)))
+                    .collect(),
+                offers: [("few", offer(20)), ("never", offer(20)), ("rare", offer(19))]
+                    .into_iter()
+                    .map(|(card, offer)| (card.to_string(), offer))
+                    .collect(),
+                ..CardChoices::default()
+            };
+            let rows = output_figures(&discover, StatsFace::All, &field);
+            let flag = |card: &str| row(&rows, card).relevant;
+            assert!(flag("made") && flag("few") && flag("never"));
+            assert!(!flag("rare"));
         }
 
         #[test]
